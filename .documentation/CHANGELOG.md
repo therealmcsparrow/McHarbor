@@ -10,6 +10,11 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-11-26 17:06 — McHarbor 2026.11.03 — Fetched-back backup archive staging
+
+### Changed
+- `getting-started/configuration/README.md` — the Cleanup paragraph lists the `mcharbor-fetch-` prefix, and a new "Fetched-back archives" paragraph says where a fetched archive is staged, when it is reused, when the sweep removes it and that it is left alone while in use.
+
 ## 2026-11-19 19:39 — McHarbor 2026.11.03 — Backup archives off the system disk
 
 ### Changed

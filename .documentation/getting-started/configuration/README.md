@@ -210,13 +210,20 @@ is returned as an error and nothing changes.
 
 **Cleanup.** An hourly sweep and the manual cleanup delete only McHarbor-named entries
 (`mcharbor-run-`, `mcharbor-backup-entry-`, `mcharbor-frozen-`, `mcharbor-probe-`,
-`restore-subset-`), never anything else in the folder, and both skip entries that belong to a
+`mcharbor-fetch-`, `restore-subset-`), never anything else in the folder, and both skip entries that belong to a
 running backup. The hourly sweep also skips entries less than an hour old. Manual cleanup
 removes every McHarbor-named entry that no run owns when no backup is running, and only
 entries older than an hour while one is. The sweep also removes `.mcharbor-backup-` and
 `.mcharbor-agent-backup-` partial files older than an hour from local backup destinations,
 and archive copies in `<data directory>/backups/containers` that no plan keeps and every
 destination holds. Manual cleanup covers the current and retired temp roots only.
+
+**Fetched-back archives.** When a restore, browse, download or migration needs an archive the
+server does not hold, it is fetched from a destination into `mcharbor-fetch-<run id>` in the temp
+root (mode 0700), never into `backups/containers`. An entry already at that name is replaced. A
+copy from an earlier fetch is reused only when it is a regular file of the size the run
+recorded; otherwise it is fetched again. The sweep removes it an hour after its last use and
+leaves it alone while a restore, browse, download or migration is reading it.
 
 **Spooled data.** Temporary entries can hold unencrypted copies of volume data, which may
 include personal data. Choose a folder on an access-restricted or encrypted volume.

@@ -48,7 +48,9 @@ func TestFetchedBackArchiveStagesInTheBackupTempLocation(t *testing.T) {
 	})
 	t.Cleanup(func() { configureTempRoot(f.database, f.svc.dataDir, os.Getenv) })
 
-	if err := f.svc.ensureLocalArchive(context.Background(), f.runID, f.archive); err != nil {
+	release, err := f.svc.ensureLocalArchive(context.Background(), f.runID, f.archive)
+	defer release()
+	if err != nil {
 		t.Fatal(err)
 	}
 	if left := regularFilesUnder(t, f.svc.backupDir()); len(left) != 0 {

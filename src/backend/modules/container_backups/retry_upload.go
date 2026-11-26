@@ -103,7 +103,7 @@ func (s *Service) RetryDestinationUpload(ctx context.Context, runID, destination
 		return nil, fmt.Errorf("backup destination is missing a remote path")
 	}
 
-	archivePath, err := s.cleanBackupArchiveSource(run.ArchivePath)
+	archivePath, err := s.cleanBackupArchiveSource(ctx, run.ID, run.ArchivePath)
 	if err != nil {
 		return nil, fmt.Errorf("local backup archive is no longer available: %w", err)
 	}

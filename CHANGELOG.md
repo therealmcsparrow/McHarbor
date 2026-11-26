@@ -39,6 +39,11 @@ rebuilt for this release and needs McHarbor 2026.11.03 or newer.
 
 ### Fixed
 
+- **Archives fetched back from a destination are staged safely in the backup temp folder.** A restore, browse,
+  download or migration that fetches an archive from a destination now writes it into its own
+  `mcharbor-fetch-<run id>` folder (mode 0700) under the backup temp location instead of `backups/containers`.
+  A planted file or link at that name is replaced rather than followed, a leftover copy is reused only when it is
+  a regular file of the recorded size, and the hourly sweep leaves the copy alone while it is being read.
 - **The Containers page no longer crashes after you log in again.** Logging back in after an idle timeout or an
   expired session returns you to the page you were on. When that page was Containers, it failed with "Too many
   re-renders" (React error #301 in a production build), and reloading did not help. The same happened whenever

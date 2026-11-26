@@ -305,15 +305,7 @@ func (s *Service) MigrateCompletedRunsToLocalStorage(ctx context.Context, storag
 				)
 			}
 			targetPath := backupMigrationRemotePath(*location, run, migEnvSegment)
-			err := s.ensureLocalArchive(ctx, run.ID, run.ArchivePath)
-			var sourcePath string
-			if err == nil {
-				sourcePath, err = s.cleanBackupArchiveSource(s.servedArchivePath(ctx, run.ID, run.ArchivePath))
-			}
-			if err == nil {
-				err = s.copyBackupFileAtomic(ctx, sourcePath, targetPath, run.ArchiveSize, nil)
-			}
-			if err != nil {
+			if err := s.migrateRunArchive(ctx, run, targetPath); err != nil {
 				result.Failed++
 				if s.logger != nil {
 					s.logger.Error("container backup local migration failed", "run", run.ID, "storage", storageLocationID, "error", err)
@@ -478,7 +470,30 @@ func (s *Service) upsertMigratedRunDestination(ctx context.Context, runID string
 	return nil
 }
 
-func (s *Service) cleanBackupArchiveSource(sourcePath string) (string, error) {
+// migrateRunArchive copies one run's archive to targetPath from the handle openValidatedArchive returns,
+// never by reopening a path, so a fetched copy swapped after validation cannot be copied instead.
+func (s *Service) migrateRunArchive(ctx context.Context, run backupMigrationRun, targetPath string) error {
+	releaseArchive, err := s.ensureLocalArchive(ctx, run.ID, run.ArchivePath)
+	if err != nil {
+		return err
+	}
+	defer releaseArchive()
+	source, err := s.openValidatedArchive(ctx, run.ID, s.servedArchivePath(ctx, run.ID, run.ArchivePath))
+	if err != nil {
+		return fmt.Errorf("opening backup archive for migration: %w", err)
+	}
+	defer closeLogged(source, "backup archive source")
+	info, err := source.Stat()
+	if err != nil {
+		return fmt.Errorf("checking backup archive: %w", err)
+	}
+	if info.Size() <= 0 {
+		return fmt.Errorf("backup archive is empty")
+	}
+	return s.copyBackupFileAtomic(ctx, source, targetPath, run.ArchiveSize, nil)
+}
+
+func (s *Service) cleanBackupArchiveSource(ctx context.Context, runID, sourcePath string) (string, error) {
 	sourcePath = strings.TrimSpace(sourcePath)
 	if sourcePath == "" {
 		return "", fmt.Errorf("backup archive path is empty")
@@ -498,9 +513,10 @@ func (s *Service) cleanBackupArchiveSource(sourcePath string) (string, error) {
 	}
 	if rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
 		resolved, evalErr := filepath.EvalSymlinks(archivePath)
-		if evalErr != nil || !fetchedArchiveAllowed(context.Background(), resolved) {
+		if evalErr != nil || !fetchedArchiveAllowed(ctx, runID, resolved) {
 			return "", fmt.Errorf("backup archive path is outside the managed backup directory")
 		}
+		archivePath = resolved
 	}
 	if filepath.Base(archivePath) != "mcharbor.tar" {
 		return "", fmt.Errorf("backup archive file name is not valid")
@@ -788,7 +804,12 @@ func (s *Service) uploadBackupToLocalWithDestination(ctx context.Context, runID,
 	if err != nil {
 		return "", err
 	}
-	err = s.copyBackupFileAtomic(ctx, archivePath, targetPath, size, func(uploaded int64) {
+	source, err := os.Open(archivePath)
+	if err != nil {
+		return "", fmt.Errorf("opening backup archive for local copy: %w", err)
+	}
+	defer closeLogged(source, "backup archive source")
+	err = s.copyBackupFileAtomic(ctx, source, targetPath, size, func(uploaded int64) {
 		s.updateRunProgress(ctx, runID, "uploading", backupUploadProgressMessage(location.Name, uploaded, size))
 		if destinationID != "" {
 			s.updateDestinationProgress(ctx, destinationID, uploaded, size)
@@ -800,7 +821,9 @@ func (s *Service) uploadBackupToLocalWithDestination(ctx context.Context, runID,
 	return targetPath, nil
 }
 
-func (s *Service) copyBackupFileAtomic(ctx context.Context, archivePath, targetPath string, size int64, onProgress func(uploaded int64)) error {
+// copyBackupFileAtomic copies from an already-open source so the caller decides how the archive is opened;
+// a path reopened here could name a different file than the one the caller validated.
+func (s *Service) copyBackupFileAtomic(ctx context.Context, source *os.File, targetPath string, size int64, onProgress func(uploaded int64)) error {
 	targetPath, err := cleanLocalBackupPath(targetPath)
 	if err != nil {
 		return err
@@ -809,12 +832,6 @@ func (s *Service) copyBackupFileAtomic(ctx context.Context, archivePath, targetP
 	if err := os.MkdirAll(targetDir, 0750); err != nil {
 		return fmt.Errorf("creating local backup destination directory: %w", err)
 	}
-
-	source, err := os.Open(archivePath)
-	if err != nil {
-		return fmt.Errorf("opening backup archive for local copy: %w", err)
-	}
-	defer closeLogged(source, "backup archive source")
 
 	tmp, err := os.CreateTemp(targetDir, ".mcharbor-backup-*")
 	if err != nil {

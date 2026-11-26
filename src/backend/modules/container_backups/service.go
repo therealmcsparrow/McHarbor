@@ -1886,7 +1886,7 @@ func (s *Service) DeleteRun(ctx context.Context, id string) (bool, error) {
 	}
 
 	if strings.TrimSpace(run.ArchivePath) != "" {
-		archivePath, err := s.validatedArchivePath(run.ID, run.ArchivePath)
+		archivePath, err := s.validatedArchivePath(ctx, run.ID, run.ArchivePath)
 		if err == nil {
 			if err := os.RemoveAll(filepath.Dir(archivePath)); err != nil {
 				return false, fmt.Errorf("removing backup archive directory: %w", err)
@@ -2123,7 +2123,7 @@ func (s *Service) Download(ctx context.Context, runID string) (*BackupDownload, 
 	}
 	defer releaseArchive()
 
-	file, err := s.openValidatedArchive(run.ID, run.ArchivePath)
+	file, err := s.openValidatedArchive(ctx, run.ID, run.ArchivePath)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return nil, nil
@@ -2174,7 +2174,7 @@ func (s *Service) RestoreOptions(ctx context.Context, runID string, input Restor
 	}
 	defer releaseArchive()
 
-	file, decrypted, err := s.openRestoreArchive(run, input.SecretKey)
+	file, decrypted, err := s.openRestoreArchive(ctx, run, input.SecretKey)
 	if err != nil {
 		return nil, err
 	}
@@ -2329,7 +2329,7 @@ func (s *Service) restoreFromRun(ctx context.Context, progressRunID string, run 
 	if progressRunID != "" {
 		s.updateRunProgress(ctx, progressRunID, "restore_scanning", "")
 	}
-	file, decrypted, err := s.openRestoreArchive(run, input.SecretKey)
+	file, decrypted, err := s.openRestoreArchive(ctx, run, input.SecretKey)
 	if err != nil {
 		return nil, err
 	}
@@ -2532,7 +2532,7 @@ func (s *Service) restoreFromRunViaAgentArchive(ctx context.Context, progressRun
 	if err != nil {
 		return nil, err
 	}
-	archivePath, err := s.validatedArchivePath(run.ID, run.ArchivePath)
+	archivePath, err := s.validatedArchivePath(ctx, run.ID, run.ArchivePath)
 	if err != nil {
 		return nil, err
 	}
@@ -2627,8 +2627,8 @@ func (s *Service) copyRestoreEntryToContainerViaAgent(ctx context.Context, run *
 	return nil
 }
 
-func (s *Service) openRestoreArchive(run *BackupRun, secretKey string) (*os.File, io.ReadCloser, error) {
-	if _, err := s.validatedArchivePath(run.ID, run.ArchivePath); err != nil {
+func (s *Service) openRestoreArchive(ctx context.Context, run *BackupRun, secretKey string) (*os.File, io.ReadCloser, error) {
+	if _, err := s.validatedArchivePath(ctx, run.ID, run.ArchivePath); err != nil {
 		return nil, nil, err
 	}
 
@@ -2637,7 +2637,7 @@ func (s *Service) openRestoreArchive(run *BackupRun, secretKey string) (*os.File
 		return nil, nil, err
 	}
 
-	file, err := s.openValidatedArchive(run.ID, run.ArchivePath)
+	file, err := s.openValidatedArchive(ctx, run.ID, run.ArchivePath)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return nil, nil, ErrBackupRunNotDownloadable
@@ -2731,7 +2731,7 @@ func (s *Service) StageUploaded(ctx context.Context, input RestoreUploadedBackup
 	archive.path, archive.size, err = s.storeUploadedArchive(run.ID, input.Reader)
 	if err == nil {
 		var available []string
-		available, err = s.uploadedArchiveItems(run.ID, archive, secretKey)
+		available, err = s.uploadedArchiveItems(ctx, run.ID, archive, secretKey)
 		if err == nil {
 			run, err = s.finishRun(ctx, run.ID, archive, nil)
 			if err != nil {
@@ -2764,14 +2764,14 @@ func (s *Service) StageUploaded(ctx context.Context, input RestoreUploadedBackup
 
 // uploadedArchiveItems opens a just-stored upload with the key it will be restored with
 // and lists its item keys, which proves the key and the tar before the run is offered.
-func (s *Service) uploadedArchiveItems(runID string, archive archiveResult, secretKey string) ([]string, error) {
+func (s *Service) uploadedArchiveItems(ctx context.Context, runID string, archive archiveResult, secretKey string) ([]string, error) {
 	probe := &BackupRun{
 		ID:                runID,
 		ArchivePath:       archive.path,
 		ArchiveEncryption: archive.encryption,
 		ArchiveKeyID:      archive.keyID,
 	}
-	file, decrypted, err := s.openRestoreArchive(probe, secretKey)
+	file, decrypted, err := s.openRestoreArchive(ctx, probe, secretKey)
 	if err != nil {
 		return nil, err
 	}
@@ -3767,7 +3767,7 @@ func (s *Service) FilesystemEntriesForRestore(ctx context.Context, runID, innerP
 		return nil, false, restoreChildrenCap, err
 	}
 	defer releaseArchive()
-	file, decrypted, err := s.openRestoreArchive(run, secretKey)
+	file, decrypted, err := s.openRestoreArchive(ctx, run, secretKey)
 	if err != nil {
 		return nil, false, restoreChildrenCap, err
 	}
@@ -3795,7 +3795,7 @@ func (s *Service) MountEntriesForRestore(ctx context.Context, runID, mountTarget
 		return nil, false, restoreChildrenCap, err
 	}
 	defer releaseArchive()
-	file, decrypted, err := s.openRestoreArchive(run, secretKey)
+	file, decrypted, err := s.openRestoreArchive(ctx, run, secretKey)
 	if err != nil {
 		return nil, false, restoreChildrenCap, err
 	}
@@ -3831,7 +3831,7 @@ func (s *Service) ConfigEntriesForRestore(ctx context.Context, runID, parentKey,
 		return nil, false, restoreChildrenCap, err
 	}
 	defer releaseArchive()
-	file, decrypted, err := s.openRestoreArchive(run, secretKey)
+	file, decrypted, err := s.openRestoreArchive(ctx, run, secretKey)
 	if err != nil {
 		return nil, false, restoreChildrenCap, err
 	}
@@ -4038,33 +4038,82 @@ func slugFilePart(value, fallback string) string {
 	return slug
 }
 
-func (s *Service) validatedArchivePath(runID, path string) (string, error) {
-	_, _, resolved, err := s.resolveArchive(runID, path)
+func (s *Service) validatedArchivePath(ctx context.Context, runID, path string) (string, error) {
+	_, _, resolved, err := s.resolveArchive(ctx, runID, path)
 	return resolved, err
 }
 
 // afterArchiveValidated is a test seam that runs between validation and open, where a hostile swap lands.
+// It is package state, so no test that sets it may call t.Parallel.
 var afterArchiveValidated func()
 
-// openValidatedArchive validates the archive path and opens it through an os.Root over the trusted root,
-// so a link swapped in after validation cannot lead the open out of that root (CWE-367).
-func (s *Service) openValidatedArchive(runID, path string) (*os.File, error) {
-	root, rel, _, err := s.resolveArchive(runID, path)
+// errArchiveNotPlain is returned when an archive path component is a link, or the archive is not a regular
+// file, at open time; it wraps ErrBackupRunNotDownloadable so handlers refuse it like any untrusted path.
+var errArchiveNotPlain = fmt.Errorf("%w: archive is not a plain file in real directories", ErrBackupRunNotDownloadable)
+
+// openValidatedArchive validates the archive path and opens it through openArchiveInRoot, so a link swapped
+// in after validation can lead the open neither out of the trusted root nor to another file inside it.
+func (s *Service) openValidatedArchive(ctx context.Context, runID, path string) (*os.File, error) {
+	root, rel, _, err := s.resolveArchive(ctx, runID, path)
 	if err != nil {
 		return nil, err
 	}
 	if afterArchiveValidated != nil {
 		afterArchiveValidated()
 	}
-	file, err := os.OpenInRoot(root, rel)
+	return openArchiveInRoot(root, rel)
+}
+
+// openArchiveInRoot opens rel under root and keeps the handle only when every folder on the way is a real
+// directory, the file is a regular file and the handle is that same file; os.Root alone follows in-root
+// links (CWE-367). archiveOpenFlags carries O_NONBLOCK so a planted FIFO cannot hang the open.
+func openArchiveInRoot(root, rel string) (*os.File, error) {
+	rt, err := os.OpenRoot(root)
+	if err != nil {
+		return nil, fmt.Errorf("opening backup archive root: %w", err)
+	}
+	defer closeLogged(rt, "backup archive root")
+	file, err := rt.OpenFile(rel, archiveOpenFlags, 0)
 	if err != nil {
 		return nil, fmt.Errorf("opening backup archive: %w", err)
+	}
+	if err := checkPlainArchive(rt, rel, file); err != nil {
+		closeLogged(file, "refused backup archive")
+		return nil, err
 	}
 	return file, nil
 }
 
+// checkPlainArchive applies openArchiveInRoot's checks to an open handle.
+func checkPlainArchive(rt *os.Root, rel string, file *os.File) error {
+	opened, err := file.Stat()
+	if err != nil {
+		return fmt.Errorf("checking opened backup archive: %w", err)
+	}
+	if !opened.Mode().IsRegular() {
+		return errArchiveNotPlain
+	}
+	for dir := filepath.Dir(rel); dir != "." && dir != string(filepath.Separator); dir = filepath.Dir(dir) {
+		info, err := rt.Lstat(dir)
+		if err != nil {
+			return fmt.Errorf("checking backup archive folder: %w", err)
+		}
+		if !info.IsDir() {
+			return errArchiveNotPlain
+		}
+	}
+	named, err := rt.Lstat(rel)
+	if err != nil {
+		return fmt.Errorf("checking backup archive file: %w", err)
+	}
+	if !named.Mode().IsRegular() || !os.SameFile(opened, named) {
+		return errArchiveNotPlain
+	}
+	return nil
+}
+
 // resolveArchive returns the trusted root, the archive's path relative to it and the resolved absolute path.
-func (s *Service) resolveArchive(runID, path string) (root, rel, resolved string, err error) {
+func (s *Service) resolveArchive(ctx context.Context, runID, path string) (root, rel, resolved string, err error) {
 	backupRoot, err := filepath.Abs(s.backupDir())
 	if err != nil {
 		return "", "", "", fmt.Errorf("resolving backup directory: %w", err)
@@ -4088,7 +4137,7 @@ func (s *Service) resolveArchive(runID, path string) (root, rel, resolved string
 		return "", "", "", fmt.Errorf("checking backup archive path: %w", err)
 	}
 	if rel == "." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || rel == ".." || filepath.IsAbs(rel) {
-		if tempRoot, ok := fetchedArchiveRoot(context.Background(), runID, resolvedArchive); ok {
+		if tempRoot, ok := fetchedArchiveRoot(ctx, runID, resolvedArchive); ok {
 			return tempRoot, filepath.Join(fetchedFolderName(runID), fetchedArchiveName), resolvedArchive, nil
 		}
 		return "", "", "", ErrBackupRunNotDownloadable

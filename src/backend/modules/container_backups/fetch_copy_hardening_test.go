@@ -102,19 +102,19 @@ func TestFetchedArchiveTrustGate(t *testing.T) {
 			return filepath.Join(dir, "mcharbor.tar")
 		},
 	}
-	if _, err := f.svc.validatedArchivePath(f.runID, own); err != nil {
+	if _, err := f.svc.validatedArchivePath(context.Background(), f.runID, own); err != nil {
 		t.Fatalf("the run's own fetched copy was refused: %v", err)
 	}
-	if _, err := f.svc.cleanBackupArchiveSource(f.runID, own); err != nil {
+	if _, err := f.svc.cleanBackupArchiveSource(context.Background(), f.runID, own); err != nil {
 		t.Fatalf("the run's own fetched copy was refused by the source check: %v", err)
 	}
 	for name, plant := range cases {
 		t.Run(name, func(t *testing.T) {
 			path := plant(t)
-			if got, err := f.svc.validatedArchivePath(f.runID, path); err == nil {
+			if got, err := f.svc.validatedArchivePath(context.Background(), f.runID, path); err == nil {
 				t.Errorf("validatedArchivePath accepted %s as %s", path, got)
 			}
-			if got, err := f.svc.cleanBackupArchiveSource(f.runID, path); err == nil {
+			if got, err := f.svc.cleanBackupArchiveSource(context.Background(), f.runID, path); err == nil {
 				t.Errorf("cleanBackupArchiveSource accepted %s as %s", path, got)
 			}
 		})
@@ -187,55 +187,144 @@ func TestFetchNeverFollowsAPlantedLink(t *testing.T) {
 	}
 }
 
-// TestOpenRefusesAPathSwappedAfterValidation: the fetch folder is swapped for a link to a victim between
-// validation and open (CWE-367); every reader that opens the copy must be refused, not served the victim.
-func TestOpenRefusesAPathSwappedAfterValidation(t *testing.T) {
-	ctx := context.Background()
-	open := map[string]func(f localCopyFixture) (*os.File, error){
-		"openValidatedArchive": func(f localCopyFixture) (*os.File, error) {
-			return f.svc.openValidatedArchive(f.runID, f.svc.fetchedArchivePath(ctx, f.runID))
+// archiveOpeners are every reader of a fetched copy; each returns what it served (nil when it served nothing).
+func archiveOpeners(ctx context.Context) map[string]func(t *testing.T, f localCopyFixture) (*os.File, error) {
+	return map[string]func(t *testing.T, f localCopyFixture) (*os.File, error){
+		"openValidatedArchive": func(_ *testing.T, f localCopyFixture) (*os.File, error) {
+			return f.svc.openValidatedArchive(ctx, f.runID, f.svc.fetchedArchivePath(ctx, f.runID))
 		},
-		"Download": func(f localCopyFixture) (*os.File, error) {
+		"Download": func(_ *testing.T, f localCopyFixture) (*os.File, error) {
 			d, err := f.svc.Download(ctx, f.runID)
 			if d != nil {
 				return d.File, err
 			}
 			return nil, err
 		},
+		"migration": func(t *testing.T, f localCopyFixture) (*os.File, error) {
+			target := filepath.Join(t.TempDir(), "migrated", "mcharbor.tar")
+			run := backupMigrationRun{ID: f.runID, ArchivePath: f.archive, ArchiveSize: int64(len(f.content))}
+			err := f.svc.migrateRunArchive(ctx, run, target)
+			if file, openErr := os.Open(target); openErr == nil {
+				return file, err
+			}
+			return nil, err
+		},
 	}
-	for name, run := range open {
-		t.Run(name, func(t *testing.T) {
+}
+
+// archiveSwaps replace the fetch folder or the archive between validation and open (CWE-367): with a link
+// out of the temp root, or with a relative link to a run workspace inside it that os.Root alone follows.
+var archiveSwaps = map[string]func(t *testing.T, root, folder, victimDir string){
+	"folder linked out of the temp root": func(t *testing.T, _, folder, victimDir string) {
+		mustRename(t, folder, folder+".moved")
+		plantSymlink(t, victimDir, folder)
+	},
+	"folder linked to a workspace inside the temp root": func(t *testing.T, root, folder, _ string) {
+		writeFile(t, filepath.Join(root, "mcharbor-run-other", fetchedArchiveName), []byte("secret"))
+		mustRename(t, folder, folder+".moved")
+		plantSymlink(t, "mcharbor-run-other", folder)
+	},
+	"archive linked to a file inside the temp root": func(t *testing.T, root, folder, _ string) {
+		writeFile(t, filepath.Join(root, "mcharbor-run-other", fetchedArchiveName), []byte("secret"))
+		archive := filepath.Join(folder, fetchedArchiveName)
+		mustRename(t, archive, archive+".moved")
+		plantSymlink(t, filepath.Join("..", "mcharbor-run-other", fetchedArchiveName), archive)
+	},
+}
+
+func readAndClose(t *testing.T, file *os.File) []byte {
+	t.Helper()
+	defer closeLogged(file, "test archive")
+	data, err := io.ReadAll(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+func mustRename(t *testing.T, from, to string) {
+	t.Helper()
+	if err := os.Rename(from, to); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestOpenRefusesAPathSwappedAfterValidation: every reader that opens the fetched copy, the migration
+// included, is refused when the path is swapped between validation and open, and serves nothing.
+func TestOpenRefusesAPathSwappedAfterValidation(t *testing.T) {
+	ctx := context.Background()
+	for openerName, open := range archiveOpeners(ctx) {
+		for swapName, swap := range archiveSwaps {
+			t.Run(openerName+"/"+swapName, func(t *testing.T) {
+				f := newLocalCopyFixture(t, false, "success")
+				f.finish(t)
+				root := f.useTempRoot(t)
+				release, err := f.svc.ensureLocalArchive(ctx, f.runID, f.archive)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer release()
+
+				victimDir := t.TempDir()
+				writeFile(t, filepath.Join(victimDir, fetchedArchiveName), []byte("secret"))
+				folder := filepath.Join(root, fetchedArchivePrefix+f.runID)
+				swapped := false
+				afterArchiveValidated = func() {
+					afterArchiveValidated = nil
+					swap(t, root, folder, victimDir)
+					swapped = true
+				}
+				t.Cleanup(func() { afterArchiveValidated = nil })
+
+				file, err := open(t, f)
+				if !swapped {
+					t.Fatalf("the swap seam never ran (err %v)", err)
+				}
+				if file != nil {
+					data := readAndClose(t, file)
+					t.Fatalf("a swapped path was opened and served %q (err %v)", data, err)
+				}
+				if err == nil {
+					t.Fatal("the swapped path was not refused")
+				}
+			})
+		}
+	}
+}
+
+// TestUnswappedArchivesStillOpen: the checks refuse only a swap; the fetched copy, a stored archive and a
+// migration from the fetched copy all still serve the run's own bytes.
+func TestUnswappedArchivesStillOpen(t *testing.T) {
+	ctx := context.Background()
+	t.Run("stored archive", func(t *testing.T) {
+		f := newLocalCopyFixture(t, true, "success")
+		file, err := f.svc.openValidatedArchive(ctx, f.runID, f.archive)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if data := readAndClose(t, file); !bytes.Equal(data, f.content) {
+			t.Fatalf("served %q, want %q", data, f.content)
+		}
+	})
+	for name, open := range archiveOpeners(ctx) {
+		t.Run("fetched copy/"+name, func(t *testing.T) {
 			f := newLocalCopyFixture(t, false, "success")
 			f.finish(t)
-			root := f.useTempRoot(t)
+			f.useTempRoot(t)
 			release, err := f.svc.ensureLocalArchive(ctx, f.runID, f.archive)
 			if err != nil {
 				t.Fatal(err)
 			}
 			defer release()
-
-			victimDir := t.TempDir()
-			writeFile(t, filepath.Join(victimDir, fetchedArchiveName), []byte("secret"))
-			folder := filepath.Join(root, fetchedArchivePrefix+f.runID)
-			swapped := false
-			afterArchiveValidated = func() {
-				afterArchiveValidated = nil
-				if err := os.Rename(folder, folder+".moved"); err != nil {
-					t.Fatal(err)
-				}
-				plantSymlink(t, victimDir, folder)
-				swapped = true
+			file, err := open(t, f)
+			if err != nil {
+				t.Fatal(err)
 			}
-			t.Cleanup(func() { afterArchiveValidated = nil })
-
-			file, err := run(f)
-			if file != nil {
-				data, _ := io.ReadAll(file)
-				file.Close()
-				t.Fatalf("a swapped path was opened and served %q (err %v)", data, err)
+			if file == nil {
+				t.Fatal("nothing was served")
 			}
-			if swapped && err == nil {
-				t.Fatal("the swapped path was not refused")
+			if data := readAndClose(t, file); !bytes.Equal(data, f.content) {
+				t.Fatalf("served %q, want %q", data, f.content)
 			}
 		})
 	}
