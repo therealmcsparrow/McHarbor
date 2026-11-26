@@ -4051,6 +4051,9 @@ func (s *Service) validatedArchivePath(path string) (string, error) {
 		return "", fmt.Errorf("checking backup archive path: %w", err)
 	}
 	if rel == "." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || rel == ".." || filepath.IsAbs(rel) {
+		if fetchedArchiveAllowed(context.Background(), resolvedArchive) {
+			return resolvedArchive, nil
+		}
 		return "", ErrBackupRunNotDownloadable
 	}
 	if filepath.Base(resolvedArchive) != "mcharbor.tar" {

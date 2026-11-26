@@ -38,7 +38,7 @@ const (
 
 // tempRootPrefixes names the only top-level entries a temp root may hold that McHarbor created; a sweep or
 // cleanup must never delete anything else, because an admin may point the root at a shared disk.
-var tempRootPrefixes = []string{"mcharbor-run-", "mcharbor-backup-entry-", "mcharbor-frozen-", tempProbePrefix, "restore-subset-"}
+var tempRootPrefixes = []string{"mcharbor-run-", fetchedArchivePrefix, "mcharbor-backup-entry-", "mcharbor-frozen-", tempProbePrefix, "restore-subset-"}
 
 var (
 	errTempNotAbsolute   = errors.New("backup temp folder must be an absolute path")

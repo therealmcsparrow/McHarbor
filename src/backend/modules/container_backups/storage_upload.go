@@ -308,7 +308,7 @@ func (s *Service) MigrateCompletedRunsToLocalStorage(ctx context.Context, storag
 			err := s.ensureLocalArchive(ctx, run.ID, run.ArchivePath)
 			var sourcePath string
 			if err == nil {
-				sourcePath, err = s.cleanBackupArchiveSource(run.ArchivePath)
+				sourcePath, err = s.cleanBackupArchiveSource(s.servedArchivePath(ctx, run.ID, run.ArchivePath))
 			}
 			if err == nil {
 				err = s.copyBackupFileAtomic(ctx, sourcePath, targetPath, run.ArchiveSize, nil)
@@ -497,7 +497,10 @@ func (s *Service) cleanBackupArchiveSource(sourcePath string) (string, error) {
 		return "", fmt.Errorf("checking backup archive path: %w", err)
 	}
 	if rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
-		return "", fmt.Errorf("backup archive path is outside the managed backup directory")
+		resolved, evalErr := filepath.EvalSymlinks(archivePath)
+		if evalErr != nil || !fetchedArchiveAllowed(context.Background(), resolved) {
+			return "", fmt.Errorf("backup archive path is outside the managed backup directory")
+		}
 	}
 	if filepath.Base(archivePath) != "mcharbor.tar" {
 		return "", fmt.Errorf("backup archive file name is not valid")

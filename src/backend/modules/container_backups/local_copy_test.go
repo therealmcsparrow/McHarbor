@@ -58,6 +58,20 @@ func mustExec(t *testing.T, database *sql.DB, query string, args ...any) {
 	}
 }
 
+// useTempRoot points the backup temp location at a fresh folder for one test and returns it.
+func (f localCopyFixture) useTempRoot(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+	configureTempRoot(f.database, f.svc.dataDir, func(k string) string {
+		if k == tempDirEnv {
+			return root
+		}
+		return ""
+	})
+	t.Cleanup(func() { configureTempRoot(f.database, f.svc.dataDir, os.Getenv) })
+	return root
+}
+
 func (f localCopyFixture) finish(t *testing.T) *BackupRun {
 	t.Helper()
 	run, err := f.svc.runByID(context.Background(), f.runID)
@@ -114,10 +128,11 @@ func TestDropLocalCopyKeepsTheArchive(t *testing.T) {
 func TestEnsureLocalArchiveFetchesItBack(t *testing.T) {
 	f := newLocalCopyFixture(t, false, "success")
 	f.finish(t)
+	f.useTempRoot(t)
 	if err := f.svc.ensureLocalArchive(context.Background(), f.runID, f.archive); err != nil {
 		t.Fatal(err)
 	}
-	got, err := os.ReadFile(f.archive)
+	got, err := os.ReadFile(f.svc.fetchedArchivePath(context.Background(), f.runID))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,13 +150,14 @@ func TestEnsureLocalArchiveFetchesItBack(t *testing.T) {
 func TestEnsureLocalArchiveRefusesAShortCopy(t *testing.T) {
 	f := newLocalCopyFixture(t, false, "success")
 	f.finish(t)
+	f.useTempRoot(t)
 	if err := os.WriteFile(f.remote, f.content[:5], 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.svc.ensureLocalArchive(context.Background(), f.runID, f.archive); err == nil {
 		t.Fatal("a truncated destination copy was accepted")
 	}
-	entries, err := os.ReadDir(filepath.Dir(f.archive))
+	entries, err := os.ReadDir(filepath.Dir(f.svc.fetchedArchivePath(context.Background(), f.runID)))
 	if err != nil && !os.IsNotExist(err) {
 		t.Fatal(err)
 	}
@@ -154,19 +170,21 @@ func TestEnsureLocalArchiveRefusesAShortCopy(t *testing.T) {
 func TestSweepRemovesOnlyStaleFetchedCopies(t *testing.T) {
 	f := newLocalCopyFixture(t, false, "success")
 	f.finish(t)
+	f.useTempRoot(t)
 	if err := f.svc.ensureLocalArchive(context.Background(), f.runID, f.archive); err != nil {
 		t.Fatal(err)
 	}
+	fetched := f.svc.fetchedArchivePath(context.Background(), f.runID)
 	f.svc.sweepRefetchedCopies(context.Background())
-	if _, err := os.Stat(f.archive); err != nil {
+	if _, err := os.Stat(fetched); err != nil {
 		t.Fatalf("a fresh fetch was swept: %v", err)
 	}
 	old := time.Now().Add(-2 * localCopyRefetchGrace)
-	if err := os.Chtimes(f.archive, old, old); err != nil {
+	if err := os.Chtimes(fetched, old, old); err != nil {
 		t.Fatal(err)
 	}
 	f.svc.sweepRefetchedCopies(context.Background())
-	if _, err := os.Stat(f.archive); !os.IsNotExist(err) {
+	if _, err := os.Stat(fetched); !os.IsNotExist(err) {
 		t.Fatalf("a stale fetch survived the sweep (%v)", err)
 	}
 }
