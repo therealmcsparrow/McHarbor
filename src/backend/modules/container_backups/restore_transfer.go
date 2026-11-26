@@ -210,7 +210,7 @@ func (s *Service) writeRestoreTransferEntry(ctx context.Context, w http.Response
 		return ErrBackupRunNotDownloadable
 	}
 
-	file, decrypted, err := s.openRestoreArchive(run, entry.SecretKey)
+	file, decrypted, err := s.openRestoreArchive(ctx, run, entry.SecretKey)
 	if err != nil {
 		return err
 	}
