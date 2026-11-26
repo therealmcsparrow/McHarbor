@@ -166,12 +166,8 @@ func (s *Service) receiveAgentArchive(ctx context.Context, entry agentArchiveTra
 	return nil
 }
 
-func (s *Service) streamAgentArchive(ctx context.Context, writer io.Writer, sourcePath string) error {
-	archivePath, err := s.validatedArchivePath(sourcePath)
-	if err != nil {
-		return err
-	}
-	file, err := os.Open(archivePath)
+func (s *Service) streamAgentArchive(ctx context.Context, writer io.Writer, runID, sourcePath string) error {
+	file, err := s.openValidatedArchive(runID, sourcePath)
 	if err != nil {
 		return fmt.Errorf("opening agent restore archive: %w", err)
 	}

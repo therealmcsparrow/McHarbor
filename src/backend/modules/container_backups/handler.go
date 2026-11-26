@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"os"
 	"strings"
 	"time"
 
@@ -402,16 +401,7 @@ func (h *Handler) HandleDownloadRun(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	file, err := os.Open(download.Path)
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			response.NotFoundCode(w, r, i18n.ErrNotFound)
-			return
-		}
-		h.app.Logger.Error("open container backup archive failed", "run", runID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
-		return
-	}
+	file := download.File
 	defer closeLogged(file, "backup archive")
 
 	stat, err := file.Stat()
@@ -974,7 +964,7 @@ func (h *Handler) HandleAgentArchiveDownload(w http.ResponseWriter, r *http.Requ
 	}
 	w.Header().Set("Content-Type", "application/x-tar")
 	w.Header().Set("Cache-Control", "no-store")
-	if err := h.service.streamAgentArchive(r.Context(), w, entry.SourcePath); err != nil {
+	if err := h.service.streamAgentArchive(r.Context(), w, entry.RunID, entry.SourcePath); err != nil {
 		h.app.Logger.Error("agent backup archive download failed", "transfer", transferID, "run", entry.RunID, "error", err)
 		return
 	}

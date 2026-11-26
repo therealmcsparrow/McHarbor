@@ -3,6 +3,8 @@
 
 package container_backups
 
+import "os"
+
 // BackupPlan stores manual or scheduled backup configuration for one container.
 type BackupPlan struct {
 	ID            string `json:"id"`
@@ -121,10 +123,11 @@ type BackupMigrationResult struct {
 	Failed            int    `json:"failed"`
 }
 
-// BackupDownload describes a validated backup archive ready to stream.
+// BackupDownload describes a validated backup archive ready to stream; File is already open and the
+// caller closes it, so the archive is never reopened by a path that could have been swapped.
 type BackupDownload struct {
 	RunID       string
-	Path        string
+	File        *os.File
 	FileName    string
 	ContentType string
 	Size        int64

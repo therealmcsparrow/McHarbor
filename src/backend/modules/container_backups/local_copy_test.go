@@ -129,7 +129,9 @@ func TestEnsureLocalArchiveFetchesItBack(t *testing.T) {
 	f := newLocalCopyFixture(t, false, "success")
 	f.finish(t)
 	f.useTempRoot(t)
-	if err := f.svc.ensureLocalArchive(context.Background(), f.runID, f.archive); err != nil {
+	release, err := f.svc.ensureLocalArchive(context.Background(), f.runID, f.archive)
+	defer release()
+	if err != nil {
 		t.Fatal(err)
 	}
 	got, err := os.ReadFile(f.svc.fetchedArchivePath(context.Background(), f.runID))
@@ -143,6 +145,7 @@ func TestEnsureLocalArchiveFetchesItBack(t *testing.T) {
 	if err != nil || download == nil || download.Size != int64(len(f.content)) {
 		t.Fatalf("download after fetch: %+v, %v", download, err)
 	}
+	defer download.File.Close()
 }
 
 // TestEnsureLocalArchiveRefusesAShortCopy: a destination file that does not match the recorded size
@@ -154,7 +157,9 @@ func TestEnsureLocalArchiveRefusesAShortCopy(t *testing.T) {
 	if err := os.WriteFile(f.remote, f.content[:5], 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.svc.ensureLocalArchive(context.Background(), f.runID, f.archive); err == nil {
+	release, err := f.svc.ensureLocalArchive(context.Background(), f.runID, f.archive)
+	defer release()
+	if err == nil {
 		t.Fatal("a truncated destination copy was accepted")
 	}
 	entries, err := os.ReadDir(filepath.Dir(f.svc.fetchedArchivePath(context.Background(), f.runID)))
@@ -171,9 +176,11 @@ func TestSweepRemovesOnlyStaleFetchedCopies(t *testing.T) {
 	f := newLocalCopyFixture(t, false, "success")
 	f.finish(t)
 	f.useTempRoot(t)
-	if err := f.svc.ensureLocalArchive(context.Background(), f.runID, f.archive); err != nil {
+	release, err := f.svc.ensureLocalArchive(context.Background(), f.runID, f.archive)
+	if err != nil {
 		t.Fatal(err)
 	}
+	release()
 	fetched := f.svc.fetchedArchivePath(context.Background(), f.runID)
 	f.svc.sweepRefetchedCopies(context.Background())
 	if _, err := os.Stat(fetched); err != nil {
