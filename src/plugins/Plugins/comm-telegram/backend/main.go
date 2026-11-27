@@ -209,6 +209,6 @@ var Plugin plugin.Plugin = &CommTelegramPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "comm-telegram",
 		Name:    "Telegram",
-		Version: "2026.10.01",
+		Version: "2026.11.01",
 	},
 }

@@ -1,7 +1,7 @@
 schema: "mcharbor.plugin/v1"
 slug: "storage-dropbox"
 name: "Dropbox"
-version: "2026.10.01"
+version: "2026.11.01"
 description: "Backup destination backed by Dropbox (Dropbox API v2). Long-lived access token from a Dropbox app."
 author: "Maintainer Name <maintainer@example.com>"
 homepage: "https://www.mcharbor.eu/docs/plugins"

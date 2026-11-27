@@ -1487,6 +1487,10 @@
                                         "backupDisk":  {
                                                            "title":  "Backups off the system disk",
                                                            "description":  "A backup now builds its archive in the backup temp folder, and a new plan keeps no copy on this server. Under Backups, turn Keep a copy on this server off on existing plans to free the copies already in the data directory."
+                                                       },
+                                        "pluginRefresh":  {
+                                                           "title":  "Plugins 2026.11.01",
+                                                           "description":  "Every plugin is rebuilt against the updated dependencies as version 2026.11.01, and a 2026.10.01 plugin no longer loads. Open Store → Plugins and press Update on each installed plugin."
                                                        }
                                     },
                      "2026_11_02":  {

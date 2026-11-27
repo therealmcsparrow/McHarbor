@@ -14,7 +14,7 @@ const (
 	llamacppProviderType = "llamacpp"
 	llamacppPluginSlug   = "ai-provider-llamacpp"
 	llamacppPluginName   = "llama.cpp"
-	llamacppVersion      = "2026.10.01"
+	llamacppVersion      = "2026.11.01"
 	llamacppDescription  = "Routes McHarbor AI chat completions through a self-hosted llama.cpp server (llama-server) over its OpenAI-compatible /v1 endpoint. Runs fully offline."
 )
 

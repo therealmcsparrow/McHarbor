@@ -89,6 +89,6 @@ var Plugin plugin.Plugin = &GLPIPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "comm-glpi",
 		Name:    "GLPI",
-		Version: "2026.10.01",
+		Version: "2026.11.01",
 	},
 }

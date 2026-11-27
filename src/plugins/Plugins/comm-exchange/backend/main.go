@@ -112,7 +112,7 @@ var Plugin plugin.Plugin = &CommExchangePlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "comm-exchange",
 		Name:    "Exchange",
-		Version: "2026.10.01",
+		Version: "2026.11.01",
 		Author:  "McSparrow <support@mcsparrow.eu>",
 		Desc:    "Exchange Online communication channel. Delivers workflow, alert, and backup notifications as email through Microsoft Graph.",
 	},

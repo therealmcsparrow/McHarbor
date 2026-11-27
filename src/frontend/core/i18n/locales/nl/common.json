@@ -1487,6 +1487,10 @@
                                         "backupDisk":  {
                                                            "title":  "Back-ups niet meer op de systeemschijf",
                                                            "description":  "Een back-up bouwt zijn archief nu in de tijdelijke back-upmap, en een nieuw plan bewaart geen kopie op deze server. Zet onder Back-ups Kopie op deze server bewaren uit bij bestaande plannen om de kopieën in de datamap vrij te maken."
+                                                       },
+                                        "pluginRefresh":  {
+                                                           "title":  "Plugins 2026.11.01",
+                                                           "description":  "Elke plug-in is opnieuw gebouwd tegen de bijgewerkte afhankelijkheden als versie 2026.11.01, en een plug-in van 2026.10.01 laadt niet meer. Open Store → Plugins en klik bij elke geïnstalleerde plug-in op Bijwerken."
                                                        }
                                     },
                      "2026_11_02":  {

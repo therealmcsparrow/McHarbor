@@ -116,7 +116,7 @@ var Plugin plugin.Plugin = &miniMaxPlugin{
 		Schema:   "mcharbor.plugin/v1",
 		Slug:     miniMaxSlug,
 		Name:     "MiniMax",
-		Version:  "2026.10.01",
+		Version:  "2026.11.01",
 		Author:   "McSparrow",
 		License:  "Apache-2.0",
 		Homepage: "https://www.mcharbor.eu/docs/plugins",

@@ -276,6 +276,6 @@ var Plugin plugin.Plugin = &CommSignalPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "comm-signal",
 		Name:    "Signal",
-		Version: "2026.10.01",
+		Version: "2026.11.01",
 	},
 }

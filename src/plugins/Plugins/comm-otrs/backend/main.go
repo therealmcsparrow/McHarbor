@@ -87,7 +87,7 @@ var Plugin plugin.Plugin = &CommOTRSPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "comm-otrs",
 		Name:    "OTRS / Znuny / OTOBO",
-		Version: "2026.10.01",
+		Version: "2026.11.01",
 		Author:  "McSparrow <support@mcsparrow.eu>",
 		Desc:    "OTRS-family ITSM channel. Opens, updates and closes tickets in OTRS, Znuny or OTOBO through a GenericInterface REST web service and reads their state back.",
 	},

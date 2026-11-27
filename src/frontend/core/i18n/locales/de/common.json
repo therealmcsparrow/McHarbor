@@ -1487,6 +1487,10 @@
                                         "backupDisk":  {
                                                            "title":  "Backups nicht mehr auf der Systemplatte",
                                                            "description":  "Ein Backup erstellt sein Archiv jetzt im temporären Backup-Ordner, und ein neuer Plan behält keine Kopie auf diesem Server. Schalten Sie unter Backups bei bestehenden Plänen Kopie auf diesem Server behalten aus, um die Kopien im Datenverzeichnis freizugeben."
+                                                       },
+                                        "pluginRefresh":  {
+                                                           "title":  "Plugins 2026.11.01",
+                                                           "description":  "Jedes Plugin wurde gegen die aktualisierten Abhängigkeiten als Version 2026.11.01 neu gebaut, und ein Plugin der Version 2026.10.01 lädt nicht mehr. Öffnen Sie Store → Plugins und klicken Sie bei jedem installierten Plugin auf Aktualisieren."
                                                        }
                                     },
                      "2026_11_02":  {

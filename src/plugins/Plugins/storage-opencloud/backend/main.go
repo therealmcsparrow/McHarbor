@@ -165,6 +165,6 @@ var Plugin plugin.Plugin = &StorageOpencloudPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "storage-opencloud",
 		Name:    "OpenCloud",
-		Version: "2026.10.01",
+		Version: "2026.11.01",
 	},
 }

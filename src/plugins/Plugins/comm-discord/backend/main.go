@@ -92,7 +92,7 @@ var Plugin plugin.Plugin = &CommDiscordPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "comm-discord",
 		Name:    "Discord",
-		Version: "2026.10.01",
+		Version: "2026.11.01",
 		Author:  "McSparrow <support@mcsparrow.eu>",
 		Desc:    "Discord communication channel. Delivers workflow, alert, and backup notifications to a Discord channel through a webhook URL.",
 	},

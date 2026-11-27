@@ -114,7 +114,7 @@ var Plugin plugin.Plugin = &ollamaPlugin{
 		Schema:   "mcharbor.plugin/v1",
 		Slug:     "ai-provider-ollama",
 		Name:     "Ollama",
-		Version:  "2026.10.01",
+		Version:  "2026.11.01",
 		Author:   "McSparrow",
 		License:  "Apache-2.0",
 		Homepage: "https://www.mcharbor.eu/docs/plugins",

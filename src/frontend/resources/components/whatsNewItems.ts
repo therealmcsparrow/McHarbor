@@ -18,6 +18,10 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
         titleKey: 'whatsNew.2026_11_03.backupDisk.title',
         descriptionKey: 'whatsNew.2026_11_03.backupDisk.description',
       },
+      {
+        titleKey: 'whatsNew.2026_11_03.pluginRefresh.title',
+        descriptionKey: 'whatsNew.2026_11_03.pluginRefresh.description',
+      },
     ];
   }
   if (version === '2026.11.02') {

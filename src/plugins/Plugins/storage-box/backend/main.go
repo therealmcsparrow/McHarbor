@@ -186,6 +186,6 @@ var Plugin plugin.Plugin = &StorageBoxPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "storage-box",
 		Name:    "Box",
-		Version: "2026.10.01",
+		Version: "2026.11.01",
 	},
 }

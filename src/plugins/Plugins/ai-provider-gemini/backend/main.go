@@ -14,7 +14,7 @@ const (
 	geminiProviderType = "gemini"
 	geminiPluginSlug   = "ai-provider-gemini"
 	geminiPluginName   = "Google Gemini"
-	geminiVersion      = "2026.10.01"
+	geminiVersion      = "2026.11.01"
 	geminiDescription  = "Routes McHarbor AI chat completions through Google Gemini's OpenAI-compatible endpoint. Models include Gemini 2.5 Pro, Gemini 2.5 Flash, and Gemini 2.0 Flash."
 )
 

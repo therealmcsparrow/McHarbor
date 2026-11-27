@@ -94,7 +94,7 @@ var Plugin plugin.Plugin = &CommGotifyPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "comm-gotify",
 		Name:    "Gotify",
-		Version: "2026.10.01",
+		Version: "2026.11.01",
 		Author:  "McSparrow <support@mcsparrow.eu>",
 		Desc:    "Gotify communication channel. Delivers workflow, alert, and backup notifications to a Gotify server through an application token.",
 	},

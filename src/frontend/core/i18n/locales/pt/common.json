@@ -1487,6 +1487,10 @@
                                         "backupDisk":  {
                                                            "title":  "Backups fora do disco do sistema",
                                                            "description":  "Um backup agora cria o seu arquivo na pasta temporária de backup, e um plano novo não mantém nenhuma cópia neste servidor. Em Backups, desative Manter uma cópia neste servidor nos planos existentes para liberar as cópias que já estão no diretório de dados."
+                                                       },
+                                        "pluginRefresh":  {
+                                                           "title":  "Plugins 2026.11.01",
+                                                           "description":  "Cada plugin foi recompilado com as dependências atualizadas como versão 2026.11.01, e um plugin da versão 2026.10.01 não carrega mais. Abra Loja → Plugins e clique em Atualizar em cada plugin instalado."
                                                        }
                                     },
                      "2026_11_02":  {

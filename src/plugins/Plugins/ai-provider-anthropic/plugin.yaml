@@ -5,7 +5,7 @@ schema: "mcharbor.plugin/v1"
 
 slug: "ai-provider-anthropic"
 name: "Anthropic Claude"
-version: "2026.10.01"
+version: "2026.11.01"
 author: "McSparrow <support@mcsparrow.eu>"
 license: "Apache-2.0"
 homepage: "https://www.mcharbor.eu/docs/plugins"

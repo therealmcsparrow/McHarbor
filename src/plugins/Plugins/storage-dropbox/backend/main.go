@@ -159,6 +159,6 @@ var Plugin plugin.Plugin = &StorageDropboxPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "storage-dropbox",
 		Name:    "Dropbox",
-		Version: "2026.10.01",
+		Version: "2026.11.01",
 	},
 }

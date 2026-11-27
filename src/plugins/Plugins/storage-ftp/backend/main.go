@@ -249,7 +249,7 @@ var Plugin plugin.Plugin = &FTPPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "storage-ftp",
 		Name:    "FTP/FTPS",
-		Version: "2026.10.01",
+		Version: "2026.11.01",
 		Perms:   []string{"storage.adapter.register", "audit.emit"},
 	},
 }

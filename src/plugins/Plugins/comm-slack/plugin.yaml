@@ -6,7 +6,7 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "comm-slack"
 name:     "Slack"
-version:  "2026.10.01"
+version:  "2026.11.01"
 author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"

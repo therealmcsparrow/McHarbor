@@ -177,6 +177,6 @@ var Plugin plugin.Plugin = &SnapshotTruenasPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "snapshot-truenas",
 		Name:    "TrueNAS",
-		Version: "2026.10.01",
+		Version: "2026.11.01",
 	},
 }

@@ -90,6 +90,7 @@ McHarbor 2026.11.03 lets you move the backup temp folder and cleans it up on its
 - **Containers page after re-login**: Logging in again after an idle timeout no longer leaves the Containers page on a "Too many re-renders" error, and the page also loads when the container list fails to load.
 - **Large uploads on agent environments**: Uploading a file over 8 MiB into a container on a remote-agent environment no longer fails with HTTP 500, and a failed upload shows the server's reason with a Details action.
 - **Backups off the system disk**: A backup builds its archive in the backup temp folder, and a new plan keeps no copy on this server, so backups stored on another disk no longer fill the data directory. An hourly sweep clears copies left behind earlier.
+- **Dependencies and plugins 2026.11.01**: The backend and frontend dependencies are updated, and every plugin is rebuilt against them as version 2026.11.01. Update McHarbor first, then update the plugins from the Plugin Store.
 
 ## What's New in 2026.11.02
 

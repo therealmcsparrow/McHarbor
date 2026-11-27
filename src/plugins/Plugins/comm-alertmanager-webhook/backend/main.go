@@ -89,6 +89,6 @@ var Plugin plugin.Plugin = &AlertmanagerWebhookPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "comm-alertmanager-webhook",
 		Name:    "Alertmanager webhook",
-		Version: "2026.10.01",
+		Version: "2026.11.01",
 	},
 }

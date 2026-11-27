@@ -313,6 +313,6 @@ var Plugin plugin.Plugin = &CommWhatsappPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "comm-whatsapp",
 		Name:    "WhatsApp",
-		Version: "2026.10.01",
+		Version: "2026.11.01",
 	},
 }

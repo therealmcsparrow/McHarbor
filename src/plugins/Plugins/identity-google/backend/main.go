@@ -199,6 +199,6 @@ var Plugin plugin.Plugin = &IdentityGooglePlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "identity-google",
 		Name:    "Google",
-		Version: "2026.10.01",
+		Version: "2026.11.01",
 	},
 }

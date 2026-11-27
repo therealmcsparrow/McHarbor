@@ -14,7 +14,7 @@ const (
 	localaiProviderType = "localai"
 	localaiPluginSlug   = "ai-provider-localai"
 	localaiPluginName   = "LocalAI"
-	localaiVersion      = "2026.10.01"
+	localaiVersion      = "2026.11.01"
 	localaiDescription  = "Routes McHarbor AI chat completions through a self-hosted LocalAI instance over its OpenAI-compatible /v1 endpoint. Runs GGUF and other local backends offline."
 )
 

@@ -248,6 +248,6 @@ var Plugin plugin.Plugin = &StorageSambaPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "storage-samba",
 		Name:    "Samba",
-		Version: "2026.10.01",
+		Version: "2026.11.01",
 	},
 }

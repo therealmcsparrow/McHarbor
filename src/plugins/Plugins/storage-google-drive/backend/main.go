@@ -176,6 +176,6 @@ var Plugin plugin.Plugin = &StorageGoogleDrivePlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "storage-google-drive",
 		Name:    "Google Drive",
-		Version: "2026.10.01",
+		Version: "2026.11.01",
 	},
 }

@@ -89,6 +89,6 @@ var Plugin plugin.Plugin = &ITopPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "comm-itop",
 		Name:    "iTop",
-		Version: "2026.10.01",
+		Version: "2026.11.01",
 	},
 }

@@ -225,7 +225,7 @@ var Plugin plugin.Plugin = &NFSPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "storage-nfs",
 		Name:    "NFS",
-		Version: "2026.10.01",
+		Version: "2026.11.01",
 		Perms:   []string{"storage.adapter.register", "audit.emit"},
 	},
 }

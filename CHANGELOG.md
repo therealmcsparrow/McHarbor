@@ -35,8 +35,9 @@ rebuilt for this release and needs McHarbor 2026.11.03 or newer.
   temp location is set, in `backups/containers` otherwise.
 - **Backend and frontend dependencies updated** within their current major versions, among them chi 5.5,
   the Docker API 1.57 and client 0.6.3, the SQLite driver 1.63, pgx 5.13, OpenTelemetry 1.47, `golang.org/x/crypto`
-  0.59, Radix, TanStack Query and React 19.3.1. Every plugin is rebuilt against them: update McHarbor first, and
-  the plugins repair themselves from the catalog on the next start.
+  0.59, Radix, TanStack Query and React 19.3.1. Every plugin is rebuilt against them and moves to version
+  2026.11.01. Update McHarbor first, then update the plugins from the Plugin Store: a 2026.10.01 plugin does not
+  load on this build.
 - The startup sweep of `.mcharbor-agent-backup-*` partials now waits an hour instead of ten minutes, and also
   removes `.mcharbor-backup-*` partials.
 - The generic settings route refuses `backup_temp_dir` and `backup_temp_dir_retired`; only the backup temp route,
@@ -44,6 +45,10 @@ rebuilt for this release and needs McHarbor 2026.11.03 or newer.
 
 ### Fixed
 
+- **Plugins that bring their own Go dependencies load on an updated host.** Packaging a plugin could downgrade a
+  module the host only uses indirectly, so the Kubernetes plugin failed to load with "plugin was built with a
+  different version of package golang.org/x/net/idna". The packager now keeps every module in the host's module
+  graph at the host's version.
 - **Kept backup archives follow the Backup temp location.** Once a temp location is set
   (`MCHARBOR_BACKUP_TEMP_DIR` or the setting), an archive kept on the server, whether the plan keeps a copy, a
   destination failed or you uploaded it, is stored in `<temp root>/mcharbor-archives/<run id>/mcharbor.tar`

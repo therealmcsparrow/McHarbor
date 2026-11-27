@@ -77,7 +77,7 @@ var manifest = plugin.Manifest{
 	Schema:   "mcharbor.plugin/v1",
 	Slug:     "addon-kvm",
 	Name:     "Virtual Machines",
-	Version:  "2026.10.01",
+	Version:  "2026.11.01",
 	Author:   "McSparrow",
 	License:  "Apache-2.0",
 	Homepage: "https://www.mcharbor.eu/docs/plugins",

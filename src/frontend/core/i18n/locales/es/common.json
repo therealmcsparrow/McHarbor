@@ -1487,6 +1487,10 @@
                                         "backupDisk":  {
                                                            "title":  "Copias de seguridad fuera del disco del sistema",
                                                            "description":  "Una copia de seguridad crea ahora su archivo en la carpeta temporal de copias, y un plan nuevo no conserva ninguna copia en este servidor. En Copias de seguridad, desactive Conservar una copia en este servidor en los planes existentes para liberar las copias que ya están en el directorio de datos."
+                                                       },
+                                        "pluginRefresh":  {
+                                                           "title":  "Plugins 2026.11.01",
+                                                           "description":  "Cada plugin se ha recompilado con las dependencias actualizadas como versión 2026.11.01, y un plugin de la versión 2026.10.01 ya no se carga. Abra Tienda → Plugins y pulse Actualizar en cada plugin instalado."
                                                        }
                                     },
                      "2026_11_02":  {

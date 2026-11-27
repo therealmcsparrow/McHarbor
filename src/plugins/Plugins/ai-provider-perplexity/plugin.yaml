@@ -5,7 +5,7 @@ schema: "mcharbor.plugin/v1"
 
 slug: "ai-provider-perplexity"
 name: "Perplexity"
-version: "2026.10.01"
+version: "2026.11.01"
 author: "McSparrow <support@mcsparrow.eu>"
 license: "McHarbor"
 homepage: "https://www.mcharbor.eu/docs/plugins"

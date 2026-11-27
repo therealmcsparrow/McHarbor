@@ -14,7 +14,7 @@ const (
 	vllmProviderType = "vllm"
 	vllmPluginSlug   = "ai-provider-vllm"
 	vllmPluginName   = "vLLM"
-	vllmVersion      = "2026.10.01"
+	vllmVersion      = "2026.11.01"
 	vllmDescription  = "Routes McHarbor AI chat completions through a self-hosted vLLM OpenAI-compatible server. Suited to GPU inference of open-weights models on the operator's own cluster."
 )
 

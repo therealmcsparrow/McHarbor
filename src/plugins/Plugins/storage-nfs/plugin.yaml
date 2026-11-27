@@ -1,7 +1,7 @@
 schema: "mcharbor.plugin/v1"
 slug: "storage-nfs"
 name: "NFS"
-version: "2026.10.01"
+version: "2026.11.01"
 description: "Backup destination backed by an NFS (RFC 7530) export. AUTH_SYS (UID-based) plus Kerberos flavors (krb5/krb5i/krb5p) via the kernel nfs client."
 author: "Maintainer Name <maintainer@example.com>"
 homepage: "https://www.mcharbor.eu/docs/plugins"

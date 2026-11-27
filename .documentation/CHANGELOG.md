@@ -10,6 +10,11 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-11-27 10:31 — McHarbor 2026.11.03 — Plugin packaging keeps the host's module graph
+
+### Changed
+- `how-to/plugin/abi-and-libc.md` — the packager rule covers every module in the host's module graph, transitive ones included, with the `addon-kubernetes` `golang.org/x/term` case that broke it; held modules are recorded at the host's version, and a plugin-only dependency that raises a host-linked module needs a host upgrade.
+
 ## 2026-11-27 02:05 — McHarbor 2026.11.03 — Kept backup archives under the temp location
 
 ### Changed

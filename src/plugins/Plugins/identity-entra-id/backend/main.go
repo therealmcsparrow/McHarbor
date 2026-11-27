@@ -191,6 +191,6 @@ var Plugin plugin.Plugin = &IdentityEntraIDPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "identity-entra-id",
 		Name:    "Microsoft Entra ID",
-		Version: "2026.10.01",
+		Version: "2026.11.01",
 	},
 }

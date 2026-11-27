@@ -27,7 +27,7 @@ const (
 	callTimeout  = 30 * time.Second
 	dialTimeout  = 10 * time.Second
 	defaultRetry = 30 * time.Second
-	userAgent    = "McHarbor-Alertmanager-Webhook/2026.10.01"
+	userAgent    = "McHarbor-Alertmanager-Webhook/2026.11.01"
 )
 
 var errBlockedAddress = errors.New("comm-alertmanager-webhook: blocked address")

@@ -187,6 +187,6 @@ var Plugin plugin.Plugin = &SnapshotSynologyPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "snapshot-synology",
 		Name:    "Synology DSM",
-		Version: "2026.10.01",
+		Version: "2026.11.01",
 	},
 }

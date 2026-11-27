@@ -184,7 +184,7 @@ var Plugin plugin.Plugin = &LoggingSIEMPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "logging-siem",
 		Name:    "SIEM",
-		Version: "2026.10.01",
+		Version: "2026.11.01",
 	},
 	client: newSIEMClient(),
 }

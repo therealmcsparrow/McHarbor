@@ -13,7 +13,7 @@ const (
 	mistralProviderType = "mistral"
 	mistralPluginSlug   = "ai-provider-mistral"
 	mistralPluginName   = "Mistral"
-	mistralVersion      = "2026.10.01"
+	mistralVersion      = "2026.11.01"
 	mistralDescription  = "Routes McHarbor AI chat completions through Mistral's OpenAI-compatible /v1/chat/completions endpoint. Models include Mistral Large, Mistral Medium, and Mixtral open-weights line."
 )
 

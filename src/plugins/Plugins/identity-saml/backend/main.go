@@ -166,6 +166,6 @@ var Plugin plugin.Plugin = &IdentitySamlPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "identity-saml",
 		Name:    "SAML 2.0",
-		Version: "2026.10.01",
+		Version: "2026.11.01",
 	},
 }

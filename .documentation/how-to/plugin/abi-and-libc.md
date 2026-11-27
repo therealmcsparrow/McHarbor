@@ -37,13 +37,25 @@ happily **downgrade** a module the host already pins. The `.so` then compiles ag
 different `golang.org/x/sys` than the host binary, and `plugin.Open` refuses it naming
 `golang.org/x/sys/cpu` rather than anything the plugin author wrote.
 
-So the rule the packager enforces: **a module the host already requires is never moved,
-whichever version the plugin names.** Building inside the host module tree only means
-something if the host's versions win. The build logs each one it holds:
+The module does not have to be one the host names in its own `go.mod`. `addon-kubernetes`
+pins `golang.org/x/term v0.46.0`, which the host only pulls in through `golang.org/x/crypto`
+at `v0.48.0`. Asking for the older `x/term` made `go get` downgrade `x/crypto` and
+`golang.org/x/net` to fit, and the `.so` was refused naming `golang.org/x/net/idna`.
+
+So the rule the packager enforces: **a module anywhere in the host's module graph is never
+moved, whichever version the plugin names.** The packager reads that graph with
+`go list -m all`, so transitive modules count as well as direct ones. After the plugin's own
+modules are added, it records each held module at the version the host selects, because Go
+refuses to build a package whose module has no requirement in `go.mod`. Building inside the
+host module tree only means something if the host's versions win. The build logs each one it
+holds:
 
 ```
 keeping host pin for golang.org/x/sys (plugin asked for v0.47.0)
 ```
+
+A plugin-only dependency can still *raise* a module the host links. That is a real ABI
+change and shows up as the same `plugin.Open` error. Upgrade the host to that version.
 
 A plugin that genuinely cannot work against the host's version of a shared dependency is
 telling you the host needs upgrading, not that the pin needs overriding.

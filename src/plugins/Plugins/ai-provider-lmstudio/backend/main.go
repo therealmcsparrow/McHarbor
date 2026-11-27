@@ -14,7 +14,7 @@ const (
 	lmstudioProviderType = "lmstudio"
 	lmstudioPluginSlug   = "ai-provider-lmstudio"
 	lmstudioPluginName   = "LM Studio"
-	lmstudioVersion      = "2026.10.01"
+	lmstudioVersion      = "2026.11.01"
 	lmstudioDescription  = "Routes McHarbor AI chat completions through a local LM Studio server over its OpenAI-compatible /v1 endpoint. Runs fully offline on the operator's own hardware."
 )
 

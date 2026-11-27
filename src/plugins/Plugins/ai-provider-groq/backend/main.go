@@ -14,7 +14,7 @@ const (
 	groqProviderType = "groq"
 	groqPluginSlug   = "ai-provider-groq"
 	groqPluginName   = "Groq"
-	groqVersion      = "2026.10.01"
+	groqVersion      = "2026.11.01"
 	groqDescription  = "Routes McHarbor AI chat completions through Groq's OpenAI-compatible LPU inference API. Serves Llama, Qwen, and Kimi open-weights models at very low latency."
 )
 

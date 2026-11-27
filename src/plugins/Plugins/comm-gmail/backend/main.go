@@ -109,7 +109,7 @@ var Plugin plugin.Plugin = &CommGmailPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "comm-gmail",
 		Name:    "Gmail",
-		Version: "2026.10.01",
+		Version: "2026.11.01",
 		Author:  "McSparrow <support@mcsparrow.eu>",
 		Desc:    "Gmail communication channel. Delivers workflow, alert, and backup notifications as email through the Gmail API.",
 	},

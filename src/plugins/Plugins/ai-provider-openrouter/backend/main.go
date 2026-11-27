@@ -14,7 +14,7 @@ const (
 	openrouterProviderType = "openrouter"
 	openrouterPluginSlug   = "ai-provider-openrouter"
 	openrouterPluginName   = "OpenRouter"
-	openrouterVersion      = "2026.10.01"
+	openrouterVersion      = "2026.11.01"
 	openrouterDescription  = "Routes McHarbor AI chat completions through OpenRouter, a single OpenAI-compatible gateway in front of hundreds of hosted models from many vendors."
 )
 

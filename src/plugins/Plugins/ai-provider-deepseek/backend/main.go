@@ -14,7 +14,7 @@ const (
 	deepseekProviderType = "deepseek"
 	deepseekPluginSlug   = "ai-provider-deepseek"
 	deepseekPluginName   = "DeepSeek"
-	deepseekVersion      = "2026.10.01"
+	deepseekVersion      = "2026.11.01"
 	deepseekDescription  = "Routes McHarbor AI chat completions through DeepSeek's OpenAI-compatible /v1/chat/completions endpoint. Models include deepseek-chat (V3) and deepseek-reasoner (R1)."
 )
 

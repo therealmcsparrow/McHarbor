@@ -9,7 +9,7 @@ slug:     "addon-kubernetes"
 # uninstall still finds them.
 table_prefix: "plugin_kubernetes_"
 name:     "Kubernetes"
-version:  "2026.10.01"
+version:  "2026.11.01"
 author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"

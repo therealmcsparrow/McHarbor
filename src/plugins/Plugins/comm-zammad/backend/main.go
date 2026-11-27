@@ -89,6 +89,6 @@ var Plugin plugin.Plugin = &ZammadPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "comm-zammad",
 		Name:    "Zammad",
-		Version: "2026.10.01",
+		Version: "2026.11.01",
 	},
 }

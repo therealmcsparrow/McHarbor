@@ -1487,6 +1487,10 @@
                                         "backupDisk":  {
                                                            "title":  "Sauvegardes hors du disque système",
                                                            "description":  "Une sauvegarde crée désormais son archive dans le dossier temporaire des sauvegardes, et un nouveau plan ne conserve aucune copie sur ce serveur. Dans Sauvegardes, désactivez Conserver une copie sur ce serveur sur les plans existants pour libérer les copies déjà présentes dans le répertoire de données."
+                                                       },
+                                        "pluginRefresh":  {
+                                                           "title":  "Plugins 2026.11.01",
+                                                           "description":  "Chaque plugin est recompilé avec les dépendances mises à jour en version 2026.11.01, et un plugin en version 2026.10.01 ne se charge plus. Ouvrez Boutique → Plugins et cliquez sur Mettre à jour pour chaque plugin installé."
                                                        }
                                     },
                      "2026_11_02":  {

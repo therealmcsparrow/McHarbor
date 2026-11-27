@@ -136,6 +136,6 @@ var Plugin plugin.Plugin = &StorageTruenasPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "storage-truenas",
 		Name:    "TrueNAS",
-		Version: "2026.10.01",
+		Version: "2026.11.01",
 	},
 }
