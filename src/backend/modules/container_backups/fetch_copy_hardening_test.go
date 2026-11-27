@@ -52,6 +52,10 @@ func TestFetchedArchiveTrustGate(t *testing.T) {
 	body := []byte("archive")
 
 	own := filepath.Join(root, fetchedArchivePrefix+f.runID, "mcharbor.tar")
+	// A fetch folder is trusted only in the private shape fetchFromDestination makes it.
+	if err := os.Mkdir(filepath.Dir(own), 0o700); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, own, body)
 
 	cases := map[string]func(t *testing.T) string{
@@ -256,8 +260,8 @@ func TestOpenRefusesAPathSwappedAfterValidation(t *testing.T) {
 	for openerName, open := range archiveOpeners(ctx) {
 		for swapName, swap := range archiveSwaps {
 			t.Run(openerName+"/"+swapName, func(t *testing.T) {
-				f := newLocalCopyFixture(t, false, "success")
-				f.finish(t)
+				f := newLocalCopyFixture(t, false, "success") //nolint:contextcheck // the fixture seeds its own test database
+				f.finish(t)                                   //nolint:contextcheck // the fixture seeds its own test database
 				root := f.useTempRoot(t)
 				release, err := f.svc.ensureLocalArchive(ctx, f.runID, f.archive)
 				if err != nil {
@@ -297,7 +301,7 @@ func TestOpenRefusesAPathSwappedAfterValidation(t *testing.T) {
 func TestUnswappedArchivesStillOpen(t *testing.T) {
 	ctx := context.Background()
 	t.Run("stored archive", func(t *testing.T) {
-		f := newLocalCopyFixture(t, true, "success")
+		f := newLocalCopyFixture(t, true, "success") //nolint:contextcheck // the fixture seeds its own test database
 		file, err := f.svc.openValidatedArchive(ctx, f.runID, f.archive)
 		if err != nil {
 			t.Fatal(err)
@@ -308,8 +312,8 @@ func TestUnswappedArchivesStillOpen(t *testing.T) {
 	})
 	for name, open := range archiveOpeners(ctx) {
 		t.Run("fetched copy/"+name, func(t *testing.T) {
-			f := newLocalCopyFixture(t, false, "success")
-			f.finish(t)
+			f := newLocalCopyFixture(t, false, "success") //nolint:contextcheck // the fixture seeds its own test database
+			f.finish(t)                                   //nolint:contextcheck // the fixture seeds its own test database
 			f.useTempRoot(t)
 			release, err := f.svc.ensureLocalArchive(ctx, f.runID, f.archive)
 			if err != nil {

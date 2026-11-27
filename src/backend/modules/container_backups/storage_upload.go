@@ -503,15 +503,7 @@ func (s *Service) cleanBackupArchiveSource(ctx context.Context, runID, sourcePat
 	if err != nil {
 		return "", fmt.Errorf("resolving backup archive path: %w", err)
 	}
-	backupRoot, err := filepath.Abs(s.backupDir())
-	if err != nil {
-		return "", fmt.Errorf("resolving backup root path: %w", err)
-	}
-	rel, err := filepath.Rel(backupRoot, archivePath)
-	if err != nil {
-		return "", fmt.Errorf("checking backup archive path: %w", err)
-	}
-	if rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
+	if _, ok := s.storedArchiveRoot(ctx, runID, archivePath); !ok {
 		resolved, evalErr := filepath.EvalSymlinks(archivePath)
 		if evalErr != nil || !fetchedArchiveAllowed(ctx, runID, resolved) {
 			return "", fmt.Errorf("backup archive path is outside the managed backup directory")

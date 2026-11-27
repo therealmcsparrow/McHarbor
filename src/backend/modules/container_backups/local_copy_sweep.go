@@ -44,13 +44,17 @@ func (r *localCopySweepResult) add(n int64) {
 // sweepLocalCopies frees the server-side archives nothing needs any more: copies every destination
 // holds whose plan does not keep one (or that have no plan), failed runs past failedArchiveGrace, and
 // run folders with no run row. Paths are derived from the run id, never read from the row.
-func sweepLocalCopies(ctx context.Context, db *sql.DB, dataDir string, now time.Time) (localCopySweepResult, error) {
+// Each trusted archive root is swept, so copies kept under a Backup temp location are freed like those in
+// the data directory.
+func sweepLocalCopies(ctx context.Context, db *sql.DB, dataDir string, getenv func(string) string, now time.Time) (localCopySweepResult, error) {
 	var res localCopySweepResult
-	root := LocalBackupDir(dataDir)
-	errs := []error{
-		sweepRedundantCopies(ctx, db, root, now, &res),
-		sweepFailedArchives(ctx, db, root, now, &res),
-		sweepOrphanRunDirs(ctx, db, root, now, &res),
+	var errs []error
+	for _, root := range trustedArchiveRootsFor(ctx, db, dataDir, getenv) {
+		errs = append(errs,
+			sweepRedundantCopies(ctx, db, root, now, &res),
+			sweepFailedArchives(ctx, db, root, now, &res),
+			sweepOrphanRunDirs(ctx, db, root, now, &res),
+		)
 	}
 	return res, errors.Join(errs...)
 }

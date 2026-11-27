@@ -74,7 +74,7 @@ func ptr(b bool) *bool { return &b }
 func TestSettleNeverCopiesARedundantArchiveToTheServer(t *testing.T) {
 	f := newSettleFixture(t, ptr(false), "success", "success")
 	got := f.settle(t, "plan1", true)
-	managed := f.svc.managedArchivePath(f.runID)
+	managed := f.svc.managedArchivePath(context.Background(), f.runID)
 	if exists(t, managed) {
 		t.Fatal("the archive was copied to the server although every destination holds it")
 	}
@@ -103,7 +103,7 @@ func TestSettleKeepsTheArchiveWhenItIsNeeded(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			f := newSettleFixture(t, tc.keep, tc.dests...)
 			got := f.settle(t, tc.planID, true)
-			managed := f.svc.managedArchivePath(f.runID)
+			managed := f.svc.managedArchivePath(context.Background(), f.runID)
 			if !exists(t, managed) || got.path != managed || got.dropped {
 				t.Fatalf("settled = %+v, archive kept = %v; want it moved to %s", got, exists(t, managed), managed)
 			}
@@ -118,7 +118,7 @@ func TestSettleKeepsTheArchiveWhenItIsNeeded(t *testing.T) {
 func TestSettleDropsAnAdhocRunEveryDestinationHolds(t *testing.T) {
 	f := newSettleFixture(t, nil, "success")
 	got := f.settle(t, "", true)
-	if exists(t, f.svc.managedArchivePath(f.runID)) || !got.dropped {
+	if exists(t, f.svc.managedArchivePath(context.Background(), f.runID)) || !got.dropped {
 		t.Fatalf("settled = %+v; an ad-hoc run every destination holds must not keep a server copy", got)
 	}
 }
@@ -127,7 +127,7 @@ func TestSettleDropsAnAdhocRunEveryDestinationHolds(t *testing.T) {
 func TestSettleDiscardsAnIncompleteArchive(t *testing.T) {
 	f := newSettleFixture(t, ptr(true), "failure")
 	got := f.settle(t, "plan1", false)
-	if got.path != "" || exists(t, f.staged) || exists(t, f.svc.managedArchivePath(f.runID)) {
+	if got.path != "" || exists(t, f.staged) || exists(t, f.svc.managedArchivePath(context.Background(), f.runID)) {
 		t.Fatalf("settled = %+v; an incomplete archive must be removed and not recorded", got)
 	}
 }
@@ -154,7 +154,7 @@ func newCopySweepFixture(t *testing.T) copySweepFixture {
 func (f copySweepFixture) run(t *testing.T, planID any, status string, completed time.Time, destStatus string) string {
 	t.Helper()
 	id := xid.New().String()
-	archive := f.svc.managedArchivePath(id)
+	archive := f.svc.managedArchivePath(context.Background(), id)
 	if err := os.MkdirAll(filepath.Dir(archive), 0o750); err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +173,7 @@ func (f copySweepFixture) run(t *testing.T, planID any, status string, completed
 
 func (f copySweepFixture) sweep(t *testing.T) localCopySweepResult {
 	t.Helper()
-	res, err := sweepLocalCopies(context.Background(), f.database, f.dataDir, f.now)
+	res, err := sweepLocalCopies(context.Background(), f.database, f.dataDir, nil, f.now)
 	if err != nil {
 		t.Fatalf("sweepLocalCopies: %v", err)
 	}
@@ -182,7 +182,7 @@ func (f copySweepFixture) sweep(t *testing.T) localCopySweepResult {
 
 func (f copySweepFixture) archiveThere(t *testing.T, id string) bool {
 	t.Helper()
-	return exists(t, f.svc.managedArchivePath(id))
+	return exists(t, f.svc.managedArchivePath(context.Background(), id))
 }
 
 // TestSweepClearsTheCopiesNothingNeeds is the cleanup of copies already on disk: redundant copies of

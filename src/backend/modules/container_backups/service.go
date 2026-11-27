@@ -192,6 +192,7 @@ var runCancelers sync.Map
 // NewService creates a backup service.
 func NewService(database *sql.DB, pool *coredocker.ClientPool, dataDir string, backupCrypto *backupcrypto.Service, enc *encryption.Service, logger *slog.Logger) *Service {
 	configureTempRoot(database, dataDir, os.Getenv)
+	ensurePlansSwitchedToNoServerCopy(database)
 	return &Service{
 		db:           database,
 		pool:         pool,
@@ -1438,14 +1439,16 @@ func sanitizeBackupError(err error) string {
 }
 
 func (s *Service) recoverAbandonedRun(ctx context.Context, runID string) error {
-	archivePath := filepath.Join(s.backupDir(), safeArchiveName.ReplaceAllString(runID, "-"), "mcharbor.tar")
-	_, statErr := os.Stat(archivePath)
-	if statErr != nil && !os.IsNotExist(statErr) {
-		return fmt.Errorf("checking abandoned backup archive: %w", statErr)
-	}
-	if statErr == nil {
-		if err := os.RemoveAll(filepath.Dir(archivePath)); err != nil {
-			return fmt.Errorf("removing abandoned backup archive directory: %w", err)
+	for _, root := range s.trustedArchiveRoots(ctx) {
+		archivePath := filepath.Join(root, runDirName(runID), runArchiveName)
+		_, statErr := os.Stat(archivePath)
+		if statErr != nil && !os.IsNotExist(statErr) {
+			return fmt.Errorf("checking abandoned backup archive: %w", statErr)
+		}
+		if statErr == nil {
+			if err := os.RemoveAll(filepath.Dir(archivePath)); err != nil {
+				return fmt.Errorf("removing abandoned backup archive directory: %w", err)
+			}
 		}
 	}
 	if err := s.failUploadingDestinations(ctx, runID, "Upload did not finish before the backup run ended."); err != nil {
@@ -1895,9 +1898,10 @@ func (s *Service) DeleteRun(ctx context.Context, id string) (bool, error) {
 			return false, fmt.Errorf("validating backup archive before delete: %w", err)
 		}
 	} else {
-		runDir := filepath.Join(s.backupDir(), safeArchiveName.ReplaceAllString(run.ID, "-"))
-		if err := os.RemoveAll(runDir); err != nil {
-			return false, fmt.Errorf("removing backup run directory: %w", err)
+		for _, root := range s.trustedArchiveRoots(ctx) {
+			if err := os.RemoveAll(filepath.Join(root, runDirName(run.ID))); err != nil {
+				return false, fmt.Errorf("removing backup run directory: %w", err)
+			}
 		}
 	}
 
@@ -2728,7 +2732,7 @@ func (s *Service) StageUploaded(ctx context.Context, input RestoreUploadedBackup
 		return nil, err
 	}
 
-	archive.path, archive.size, err = s.storeUploadedArchive(run.ID, input.Reader)
+	archive.path, archive.size, err = s.storeUploadedArchive(ctx, run.ID, input.Reader)
 	if err == nil {
 		var available []string
 		available, err = s.uploadedArchiveItems(ctx, run.ID, archive, secretKey)
@@ -2812,11 +2816,12 @@ func (s *Service) restoreCrypto(run *BackupRun, secretKey string) (*backupcrypto
 	return cryptoSvc, nil
 }
 
-func (s *Service) storeUploadedArchive(runID string, reader io.Reader) (string, int64, error) {
-	if err := os.MkdirAll(s.backupDir(), 0750); err != nil {
-		return "", 0, fmt.Errorf("creating backup directory: %w", err)
+func (s *Service) storeUploadedArchive(ctx context.Context, runID string, reader io.Reader) (string, int64, error) {
+	root := s.archiveRoot(ctx)
+	if err := ensureArchiveRoot(root); err != nil {
+		return "", 0, err
 	}
-	runDir := filepath.Join(s.backupDir(), safeArchiveName.ReplaceAllString(runID, "-"))
+	runDir := filepath.Join(root, runDirName(runID))
 	if err := os.MkdirAll(runDir, 0750); err != nil {
 		return "", 0, fmt.Errorf("creating backup upload directory: %w", err)
 	}
@@ -4113,40 +4118,34 @@ func checkPlainArchive(rt *os.Root, rel string, file *os.File) error {
 }
 
 // resolveArchive returns the trusted root, the archive's path relative to it and the resolved absolute path.
+// Only <root>/<run>/mcharbor.tar under a trusted archive root, or the run's own fetched copy, passes: a path
+// naming a root itself would let a delete remove every run's archive.
 func (s *Service) resolveArchive(ctx context.Context, runID, path string) (root, rel, resolved string, err error) {
-	backupRoot, err := filepath.Abs(s.backupDir())
-	if err != nil {
-		return "", "", "", fmt.Errorf("resolving backup directory: %w", err)
-	}
 	archivePath, err := filepath.Abs(strings.TrimSpace(path))
 	if err != nil {
 		return "", "", "", fmt.Errorf("resolving backup archive: %w", err)
-	}
-
-	resolvedRoot, err := filepath.EvalSymlinks(backupRoot)
-	if err != nil {
-		return "", "", "", fmt.Errorf("resolving backup directory links: %w", err)
 	}
 	resolvedArchive, err := filepath.EvalSymlinks(archivePath)
 	if err != nil {
 		return "", "", "", fmt.Errorf("resolving backup archive links: %w", err)
 	}
 
-	rel, err = filepath.Rel(resolvedRoot, resolvedArchive)
-	if err != nil {
-		return "", "", "", fmt.Errorf("checking backup archive path: %w", err)
-	}
-	if rel == "." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || rel == ".." || filepath.IsAbs(rel) {
-		if tempRoot, ok := fetchedArchiveRoot(ctx, runID, resolvedArchive); ok {
-			return tempRoot, filepath.Join(fetchedFolderName(runID), fetchedArchiveName), resolvedArchive, nil
+	want := filepath.Join(runDirName(runID), runArchiveName)
+	for _, candidate := range s.trustedArchiveRoots(ctx) {
+		resolvedRoot, rootErr := filepath.EvalSymlinks(candidate)
+		if rootErr != nil {
+			continue
 		}
-		return "", "", "", ErrBackupRunNotDownloadable
+		got, relErr := filepath.Rel(resolvedRoot, resolvedArchive)
+		if relErr != nil || got != want || !s.archiveRootTrusted(candidate, resolvedRoot) {
+			continue
+		}
+		return resolvedRoot, got, resolvedArchive, nil
 	}
-	if filepath.Base(resolvedArchive) != "mcharbor.tar" {
-		return "", "", "", ErrBackupRunNotDownloadable
+	if tempRoot, ok := fetchedArchiveRoot(ctx, runID, resolvedArchive); ok {
+		return tempRoot, filepath.Join(fetchedFolderName(runID), fetchedArchiveName), resolvedArchive, nil
 	}
-
-	return resolvedRoot, rel, resolvedArchive, nil
+	return "", "", "", ErrBackupRunNotDownloadable
 }
 
 func (s *Service) writeArchive(ctx context.Context, plan *BackupPlan, runID string) (archiveResult, error) {

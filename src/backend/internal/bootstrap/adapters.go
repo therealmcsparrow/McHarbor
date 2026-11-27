@@ -491,9 +491,14 @@ func (r workflowContainerBackupRunner) Download(ctx context.Context, runID strin
 	if err != nil || download == nil {
 		return nil, err
 	}
+	// The workflow node reports metadata only, so the validated handle is not streamed and must not leak.
+	path := download.File.Name()
+	if closeErr := download.File.Close(); closeErr != nil {
+		slog.Warn("workflows: closing container backup archive failed", "error", closeErr, "run", runID)
+	}
 	return &workflows.ContainerBackupDownload{
 		RunID:       download.RunID,
-		Path:        download.Path,
+		Path:        path,
 		FileName:    download.FileName,
 		ContentType: download.ContentType,
 		Size:        download.Size,

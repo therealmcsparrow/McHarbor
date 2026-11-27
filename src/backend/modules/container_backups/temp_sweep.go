@@ -117,7 +117,7 @@ func sweepTemp(ctx context.Context, db *sql.DB, dataDir string, getenv func(stri
 		res.KeptOwned += k
 	}
 
-	copies, err := sweepLocalCopies(ctx, db, dataDir, now)
+	copies, err := sweepLocalCopies(ctx, db, dataDir, getenv, now)
 	if err != nil {
 		errs = append(errs, err)
 	}
@@ -199,6 +199,14 @@ func sweepTempRoot(ctx context.Context, dir string, now time.Time, minAge time.D
 	var errs []error
 	for _, e := range list {
 		name := e.Name()
+		if name == keptArchiveDirName {
+			// Kept server copies are never swept here, and a retired root holding them stays listed so they
+			// remain readable.
+			if held, rerr := fs.ReadDir(rt.FS(), name); rerr == nil && len(held) > 0 {
+				p.remaining++
+			}
+			continue
+		}
 		if !isTempRootEntry(name) {
 			continue
 		}

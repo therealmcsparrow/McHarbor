@@ -10,6 +10,13 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-11-27 02:05 — McHarbor 2026.11.03 — Kept backup archives under the temp location
+
+### Changed
+- `backup/screen/fields.md` — **Keep a copy on this server** says it was switched off once on older plans; the "server copy folder" is `<temp root>/mcharbor-archives/<run>/` when a temp location is set and `<DATA_DIR>/backups/containers/<run>/` otherwise, uploads land there too, and older copies stay readable where they are.
+- `getting-started/configuration/README.md` — "Backup temporary files" says kept archives live under the temp location once one is set, that a retired root stays listed while it holds kept archives, that the sweep never removes `mcharbor-archives`, and that a fetched copy is read only from a 0700 folder McHarbor owns.
+- `settings/system/support/state-inventory.md` — the container backups row names `mcharbor-archives` under the temp root.
+
 ## 2026-11-26 17:06 — McHarbor 2026.11.03 — Fetched-back backup archive staging
 
 ### Changed

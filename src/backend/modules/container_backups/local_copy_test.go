@@ -27,7 +27,7 @@ func newLocalCopyFixture(t *testing.T, keepLocal bool, destStatus string) localC
 	t.Helper()
 	svc, database := newStageService(t)
 	f := localCopyFixture{svc: svc, database: database, runID: "run1", content: []byte("encrypted-archive-bytes")}
-	f.archive = svc.managedArchivePath(f.runID)
+	f.archive = svc.managedArchivePath(context.Background(), f.runID)
 	if err := os.MkdirAll(filepath.Dir(f.archive), 0o750); err != nil {
 		t.Fatal(err)
 	}
@@ -145,7 +145,7 @@ func TestEnsureLocalArchiveFetchesItBack(t *testing.T) {
 	if err != nil || download == nil || download.Size != int64(len(f.content)) {
 		t.Fatalf("download after fetch: %+v, %v", download, err)
 	}
-	defer download.File.Close()
+	defer closeLogged(download.File, "downloaded backup archive")
 }
 
 // TestEnsureLocalArchiveRefusesAShortCopy: a destination file that does not match the recorded size

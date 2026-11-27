@@ -32,16 +32,17 @@ func localCopyLock(runID string) *sync.Mutex {
 	return lock.(*sync.Mutex)
 }
 
-// managedArchivePath is where the server keeps a run's own archive. Every path this file removes or
-// writes is derived here rather than read from the row, so a corrupt row cannot point it elsewhere.
-func (s *Service) managedArchivePath(runID string) string {
-	return filepath.Join(s.backupDir(), safeArchiveName.ReplaceAllString(runID, "-"), "mcharbor.tar")
+// managedArchivePath is where the server keeps a new run's own archive: under the Backup temp location when
+// one is set. Every path this file writes is derived here rather than read from the row, so a corrupt row
+// cannot point it elsewhere.
+func (s *Service) managedArchivePath(ctx context.Context, runID string) string {
+	return filepath.Join(s.archiveRoot(ctx), runDirName(runID), runArchiveName)
 }
 
-// isManagedArchive reports whether a stored archive path is the managed path for runID.
-func (s *Service) isManagedArchive(runID, archivePath string) bool {
-	abs, err := filepath.Abs(strings.TrimSpace(archivePath))
-	return err == nil && abs == s.managedArchivePath(runID)
+// isManagedArchive reports whether a stored archive path is runID's server copy under a trusted root.
+func (s *Service) isManagedArchive(ctx context.Context, runID, archivePath string) bool {
+	_, ok := s.storedArchiveRoot(ctx, runID, archivePath)
+	return ok
 }
 
 // storedOnEveryDestination reports whether a run's archive reached at least one destination and
@@ -96,7 +97,7 @@ func (s *Service) storedEverywhere(ctx context.Context, runID string) (bool, err
 // download, restore and retry upload expect it.
 func (s *Service) settleArchive(ctx context.Context, planID, runID string, archive archiveResult, complete bool) (archiveResult, error) {
 	staged := strings.TrimSpace(archive.path)
-	managed := s.managedArchivePath(runID)
+	managed := s.managedArchivePath(ctx, runID)
 	if staged == "" || staged == managed {
 		return archive, nil
 	}
@@ -128,7 +129,11 @@ func (s *Service) settleArchive(ctx context.Context, planID, runID string, archi
 	lock := localCopyLock(runID)
 	lock.Lock()
 	defer lock.Unlock()
-	if err := moveArchive(settleCtx, staged, managed); err != nil {
+	err = ensureArchiveRoot(filepath.Dir(filepath.Dir(managed)))
+	if err == nil {
+		err = moveArchive(settleCtx, staged, managed)
+	}
+	if err != nil {
 		if everywhere {
 			// The destinations hold it, so the run stays usable: restore fetches it back.
 			if s.logger != nil {
@@ -186,7 +191,7 @@ func moveArchive(ctx context.Context, src, dst string) error {
 func (s *Service) dropLocalCopyAfterRun(ctx context.Context, run *BackupRun) {
 	s.sweepRefetchedCopies(ctx)
 	if run == nil || run.Operation != "backup" || run.Status != "success" || run.LocalCopyDropped ||
-		!s.isManagedArchive(run.ID, run.ArchivePath) {
+		!s.isManagedArchive(ctx, run.ID, run.ArchivePath) {
 		return
 	}
 	keep, err := s.planKeepsLocalCopy(ctx, run.PlanID)
@@ -219,7 +224,11 @@ func (s *Service) dropLocalCopyAfterRun(ctx context.Context, run *BackupRun) {
 		return
 	}
 	run.LocalCopyDropped = true
-	if err := os.RemoveAll(filepath.Dir(s.managedArchivePath(run.ID))); err != nil && s.logger != nil {
+	root, ok := s.storedArchiveRoot(ctx, run.ID, run.ArchivePath)
+	if !ok {
+		return
+	}
+	if err := os.RemoveAll(filepath.Join(root, runDirName(run.ID))); err != nil && s.logger != nil {
 		s.logger.Warn("container backup: removing the local copy failed", "run", run.ID, "error", err)
 	}
 }
@@ -256,14 +265,28 @@ func (s *Service) fetchedArchivePath(ctx context.Context, runID string) string {
 	return filepath.Join(currentTempRoot(ctx), fetchedFolderName(runID), fetchedArchiveName)
 }
 
-// servedArchivePath is the path a reader opens for runID: the fetched copy in the temp location when
-// one is there, else the stored path.
+// servedArchivePath is the path a reader opens for runID: the stored copy when it is on disk, else a
+// fetched copy in the temp location whose folder this process made, else the stored path.
 func (s *Service) servedArchivePath(ctx context.Context, runID, stored string) string {
-	fetched := s.fetchedArchivePath(ctx, runID)
-	if fileExists(fetched) {
-		return fetched
+	if strings.TrimSpace(stored) != "" && fileExists(stored) {
+		return stored
+	}
+	if s.fetchedCopyTrusted(ctx, runID) {
+		return s.fetchedArchivePath(ctx, runID)
 	}
 	return stored
+}
+
+// fetchedCopyTrusted reports whether runID's fetch folder in the current temp root is one this process
+// created, so a folder another user planted in a shared root is never served.
+func (s *Service) fetchedCopyTrusted(ctx context.Context, runID string) bool {
+	rootDir := currentTempRoot(ctx)
+	rt, err := os.OpenRoot(rootDir)
+	if err != nil {
+		return false
+	}
+	defer closeRoot(rt, rootDir)
+	return fetchFolderTrusted(rt, fetchedFolderName(runID))
 }
 
 // fileExists reports whether path can be stat'ed.
@@ -281,6 +304,14 @@ func fetchedArchiveRoot(ctx context.Context, runID, archivePath string) (string,
 		return "", false
 	}
 	if archivePath != filepath.Join(root, fetchedFolderName(runID), fetchedArchiveName) {
+		return "", false
+	}
+	rt, err := os.OpenRoot(root)
+	if err != nil {
+		return "", false
+	}
+	defer closeRoot(rt, root)
+	if !fetchFolderTrusted(rt, fetchedFolderName(runID)) {
 		return "", false
 	}
 	return root, true
@@ -311,11 +342,11 @@ func (s *Service) ensureLocalArchive(ctx context.Context, runID, archivePath str
 	if !dropped {
 		return noop, nil
 	}
-	if !s.isManagedArchive(runID, archivePath) {
+	if !s.isManagedArchive(ctx, runID, archivePath) {
 		return noop, ErrBackupRunNotDownloadable
 	}
 	release := ownTempPath(filepath.Dir(s.fetchedArchivePath(ctx, runID)))
-	if err := s.stageFetchedArchive(ctx, runID, size); err != nil {
+	if err := s.stageFetchedArchive(ctx, runID, archivePath, size); err != nil {
 		release()
 		return noop, err
 	}
@@ -323,11 +354,11 @@ func (s *Service) ensureLocalArchive(ctx context.Context, runID, archivePath str
 }
 
 // stageFetchedArchive reuses a valid fetched copy or fetches a new one, under the run's lock.
-func (s *Service) stageFetchedArchive(ctx context.Context, runID string, size int64) error {
+func (s *Service) stageFetchedArchive(ctx context.Context, runID, stored string, size int64) error {
 	lock := localCopyLock(runID)
 	lock.Lock()
 	defer lock.Unlock()
-	if managed := s.managedArchivePath(runID); fileExists(managed) {
+	if managed, err := filepath.Abs(stored); err == nil && fileExists(managed) {
 		now := time.Now()
 		if err := os.Chtimes(managed, now, now); err != nil && s.logger != nil {
 			s.logger.Warn("container backup: refreshing the managed archive's grace failed", "run", runID, "error", err)
@@ -372,8 +403,7 @@ func (s *Service) reuseFetchedCopy(ctx context.Context, runID string, size int64
 	}
 	defer closeRoot(rt, rootDir)
 	folder := fetchedFolderName(runID)
-	dirInfo, err := rt.Lstat(folder)
-	if err != nil || !dirInfo.IsDir() {
+	if !fetchFolderTrusted(rt, folder) {
 		return false
 	}
 	file := filepath.Join(folder, fetchedArchiveName)
@@ -520,7 +550,7 @@ func (s *Service) sweepRefetchedCopy(ctx context.Context, runID string, cutoff t
 		return
 	}
 	defer lock.Unlock()
-	for _, target := range []string{s.fetchedArchivePath(ctx, runID), s.managedArchivePath(runID)} {
+	for _, target := range []string{s.fetchedArchivePath(ctx, runID), s.legacyArchivePath(runID)} {
 		info, err := os.Stat(target)
 		if err != nil || info.ModTime().After(cutoff) || tempPathOwned(filepath.Dir(target)) {
 			continue

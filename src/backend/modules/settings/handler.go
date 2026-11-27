@@ -154,6 +154,7 @@ var sensitiveKeys = map[string]struct{}{
 var moduleOwnedKeys = map[string]struct{}{
 	"backup_temp_dir":         {},
 	"backup_temp_dir_retired": {},
+	"backup_keep_copy_off":    {},
 }
 
 // isProtectedWrite reports whether a generic write of key under category is refused: either a

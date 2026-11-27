@@ -30,8 +30,13 @@ rebuilt for this release and needs McHarbor 2026.11.03 or newer.
   when the server has none, which needs the storage plugin that wrote it.
 - **Backups build their archive in the backup temp folder.** The archive used to be written to
   `<data directory>/backups/containers` and copied to the destinations from there. It is now built in the run's
-  own temp folder, and the temp folder needs room for the largest archive a run produces. It moves to
-  `backups/containers` only when the plan keeps a copy or a destination failed.
+  own temp folder, and the temp folder needs room for the largest archive a run produces. It stays on the
+  server only when the plan keeps a copy or a destination failed: in `<temp root>/mcharbor-archives` when a
+  temp location is set, in `backups/containers` otherwise.
+- **Backend and frontend dependencies updated** within their current major versions, among them chi 5.5,
+  the Docker API 1.57 and client 0.6.3, the SQLite driver 1.63, pgx 5.13, OpenTelemetry 1.47, `golang.org/x/crypto`
+  0.59, Radix, TanStack Query and React 19.3.1. Every plugin is rebuilt against them: update McHarbor first, and
+  the plugins repair themselves from the catalog on the next start.
 - The startup sweep of `.mcharbor-agent-backup-*` partials now waits an hour instead of ten minutes, and also
   removes `.mcharbor-backup-*` partials.
 - The generic settings route refuses `backup_temp_dir` and `backup_temp_dir_retired`; only the backup temp route,
@@ -39,6 +44,14 @@ rebuilt for this release and needs McHarbor 2026.11.03 or newer.
 
 ### Fixed
 
+- **Kept backup archives follow the Backup temp location.** Once a temp location is set
+  (`MCHARBOR_BACKUP_TEMP_DIR` or the setting), an archive kept on the server, whether the plan keeps a copy, a
+  destination failed or you uploaded it, is stored in `<temp root>/mcharbor-archives/<run id>/mcharbor.tar`
+  instead of `<data directory>/backups/containers`, so the data directory's disk no longer fills up. Archives
+  kept before the change, or under an earlier temp location, stay where they are and still download, restore and
+  delete. **Keep a copy on this server** is switched off once on every existing plan, because plans made before
+  it defaulted to off had it on. Turn it back on for any plan whose server copy you want. A fetched-back copy is
+  now read only when its folder is McHarbor's own with mode 0700.
 - **Archives fetched back from a destination are staged safely in the backup temp folder.** A restore, browse,
   download or migration that fetches an archive from a destination now writes it into its own
   `mcharbor-fetch-<run id>` folder (mode 0700) under the backup temp location instead of `backups/containers`.

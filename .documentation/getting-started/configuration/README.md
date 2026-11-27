@@ -181,9 +181,11 @@ A container backup or restore stages files in a temporary folder while it runs. 
 works in its own `mcharbor-run-<run id>` folder (mode 0700) under the temp root and removes
 it when the run ends. A backup also builds its encrypted archive there before uploading it,
 so the temp root needs room for the largest archive a run produces. When the data directory
-is on a small system disk, put the temp root on the same disk as your backups. Where the
-archive goes after the upload is described under
-[Keep a copy on this server](../../backup/screen/fields.md).
+is on a small system disk, put the temp root on the same disk as your backups. Once a temp
+location is set (variable or setting), the archives McHarbor keeps on this server live under
+it too, in `<temp root>/mcharbor-archives/<run id>/mcharbor.tar` (folder mode 0700), and
+nothing new is written to `<data directory>/backups/containers`. Which archives are kept is
+described under [Keep a copy on this server](../../backup/screen/fields.md).
 
 | Variable | Default | What it does |
 |---|---|---|
@@ -196,8 +198,9 @@ The root is chosen in this order, and the first that applies is used:
 3. `<data directory>/backups/tmp`.
 
 A new run uses the root resolved at the moment it starts. Changing the location does not
-move a run already in progress; the old root is kept on a list of retired roots until it
-holds no McHarbor-named entry.
+move a run already in progress, and archives kept under the old root stay there; the old
+root is kept on a list of retired roots (at most ten) until it holds no McHarbor-named entry
+and no kept archive, and its kept archives stay readable while it is listed.
 
 **Validation.** The path must be absolute and must not contain a `..` segment. It is refused
 when it is `/`, one of `/etc`, `/proc`, `/sys`, `/dev`, `/boot`, `/bin`, `/sbin`, `/lib`,
@@ -210,19 +213,20 @@ is returned as an error and nothing changes.
 
 **Cleanup.** An hourly sweep and the manual cleanup delete only McHarbor-named entries
 (`mcharbor-run-`, `mcharbor-backup-entry-`, `mcharbor-frozen-`, `mcharbor-probe-`,
-`mcharbor-fetch-`, `restore-subset-`), never anything else in the folder, and both skip entries that belong to a
+`mcharbor-fetch-`, `restore-subset-`), never anything else in the folder and never `mcharbor-archives`, and both skip entries that belong to a
 running backup. The hourly sweep also skips entries less than an hour old. Manual cleanup
 removes every McHarbor-named entry that no run owns when no backup is running, and only
 entries older than an hour while one is. The sweep also removes `.mcharbor-backup-` and
 `.mcharbor-agent-backup-` partial files older than an hour from local backup destinations,
-and archive copies in `<data directory>/backups/containers` that no plan keeps and every
-destination holds. Manual cleanup covers the current and retired temp roots only.
+and archive copies in `<data directory>/backups/containers` or a temp root's
+`mcharbor-archives` that no plan keeps and every destination holds. Manual cleanup covers the current and retired temp roots only.
 
 **Fetched-back archives.** When a restore, browse, download or migration needs an archive the
 server does not hold, it is fetched from a destination into `mcharbor-fetch-<run id>` in the temp
 root (mode 0700), never into `backups/containers`. An entry already at that name is replaced. A
-copy from an earlier fetch is reused only when it is a regular file of the size the run
-recorded; otherwise it is fetched again. The sweep removes it an hour after its last use and
+copy from an earlier fetch is reused or read only when its folder is owned by McHarbor's user
+with mode 0700 and the file is a regular file of the size the run recorded; otherwise it is
+fetched again. The sweep removes it an hour after its last use and
 leaves it alone while a restore, browse, download or migration is reading it.
 
 **Spooled data.** Temporary entries can hold unencrypted copies of volume data, which may
