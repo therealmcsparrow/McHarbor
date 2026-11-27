@@ -147,13 +147,13 @@ WORKDIR /build/src/backend
 # sigs.k8s.io, and the Kubernetes add-on then failed with "no required
 # module provides package k8s.io/client-go/…".
 #
-# A module the host already requires is SKIPPED, whichever version the plugin
-# names. `go get` would otherwise move the host's pin — addon-swarm asks for
+# A module anywhere in the host's module graph is SKIPPED, whichever version
+# the plugin names. `go get` would otherwise move the host's pin — addon-swarm asks for
 # golang.org/x/sys v0.47.0 against the host's v0.48.0, and the resulting .so
 # failed plugin.Open with "built with a different version of package
 # golang.org/x/sys/cpu". Building in the host module context is only
 # meaningful if the host's versions win.
-RUN awk '/^[[:space:]]+[A-Za-z0-9.-]+\.[A-Za-z]+\/[^ ]+ v[0-9]/{print $1}' go.mod \
+RUN go list -m -f '{{.Path}}' all \
         | tr -d '\r' | sort -u > /tmp/host-modules.txt \
  && PLUGIN_DEPS=$(grep -E '^\s+[A-Za-z0-9.-]+\.[A-Za-z]+/[^ ]+ v[0-9]' \
         /build/src/plugins/Plugins/${PLUGIN_SLUG}/go.mod 2>/dev/null | \
@@ -168,6 +168,12 @@ RUN awk '/^[[:space:]]+[A-Za-z0-9.-]+\.[A-Za-z]+\/[^ ]+ v[0-9]/{print $1}' go.mo
                 continue; \
             fi; \
             go get "$dep" >/tmp/goget.log 2>&1 || { echo "go get $dep failed:"; cat /tmp/goget.log; }; \
+        done; \
+        for dep in $PLUGIN_DEPS; do \
+            mod="${dep%@*}"; \
+            grep -Fxq "$mod" /tmp/host-modules.txt || continue; \
+            ver=$(go list -m -f '{{.Version}}' "$mod"); \
+            go get "$mod@$ver" >/tmp/goget.log 2>&1 || { echo "go get $mod@$ver failed:"; cat /tmp/goget.log; }; \
         done; \
     fi
 
