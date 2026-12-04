@@ -35,6 +35,7 @@ export function useTabCommands<TabId extends string>({
         label: `${pageLabel}: ${tab.label}`,
         icon: tab.icon,
         group: 'jump',
+        // GlobalSearch runs `action` instead of navigating when one is set, so this is never followed.
         to: '',
         action: () => onTabChange(tab.id),
         keywords: ['tab', pageLabel, tab.id, tab.label, ...keywords, ...(tab.keywords ?? [])],

@@ -1,0 +1,105 @@
+{
+  "config": {
+    "name": {
+      "label": "Nome do canal",
+      "placeholder": "ServiceNow produção"
+    },
+    "instance_url": {
+      "label": "URL da instância",
+      "help": "URL base da instância, apenas https://, sem caminho."
+    },
+    "mode": {
+      "label": "Modo",
+      "help": "Incident usa a Table API e funciona com qualquer licença ITSM. Event usa o Event Management e requer uma licença ITOM."
+    },
+    "auth_type": {
+      "label": "Autenticação",
+      "help": "Basic usa um utilizador de integração. OAuth usa client credentials, que as instâncias de desenvolvimento não suportam."
+    },
+    "username": {
+      "label": "Utilizador de integração",
+      "help": "Um utilizador dedicado com acesso apenas a serviços web."
+    },
+    "password": {
+      "label": "Palavra-passe"
+    },
+    "client_id": {
+      "label": "ID de cliente OAuth"
+    },
+    "client_secret": {
+      "label": "Segredo de cliente OAuth"
+    },
+    "caller_id": {
+      "label": "Requerente (sys_id ou user_name)",
+      "help": "O requerente de cada incidente; obrigatório na maioria dos tenants."
+    },
+    "default_assignment_group": {
+      "label": "sys_id do grupo de atribuição"
+    },
+    "category": {
+      "label": "Categoria"
+    },
+    "close_code": {
+      "label": "Código de resolução",
+      "help": "Tem de corresponder a uma opção ativa de código de resolução na instância."
+    },
+    "event_source": {
+      "label": "Origem do evento"
+    },
+    "update_on_repeat": {
+      "label": "Adicionar uma nota de trabalho quando o alerta se repete",
+      "help": "Quando um alerta dispara de novo enquanto o seu incidente está aberto, é adicionada uma nota de trabalho; o requerente não recebe e-mail."
+    },
+    "reopen_window_minutes": {
+      "label": "Janela de reabertura (minutos)",
+      "help": "Se o alerta disparar de novo dentro destes minutos após a resolução do incidente, esse incidente é reaberto em vez de ser criado um novo. 0 cria sempre um novo incidente."
+    },
+    "poll_interval_minutes": {
+      "label": "Intervalo de consulta (minutos)",
+      "help": "Com que frequência o McHarbor lê o estado dos incidentes abertos quando não há uma Business Rule configurada. 0 significa apenas webhook."
+    },
+    "severity_map": {
+      "label": "Substituição do mapa de gravidade (JSON)",
+      "help": "JSON opcional que associa critical, warning e info a impacto e urgência (1-3), ou a gravidade (1-5) no modo evento."
+    },
+    "verify_signature": {
+      "label": "Exigir webhooks assinados com HMAC",
+      "help": "Rejeitar webhooks sem uma assinatura HMAC válida. Desative apenas se a sincronização usar o Flow Designer, que não consegue assinar."
+    }
+  },
+  "form": {
+    "title": "Incidentes do ServiceNow",
+    "intro": "O McHarbor abre um incidente do ServiceNow por alerta, adiciona notas de trabalho nas repetições e resolve-o quando o alerta recupera. No modo evento envia, em vez disso, eventos do Event Management.",
+    "modeIncident": "Incidente (Table API)",
+    "modeEvent": "Evento (Event Management)",
+    "authBasic": "Basic (utilizador de integração)",
+    "authOAuth": "OAuth (credenciais do cliente)",
+    "secretKeep": "Deixe em branco para manter o valor guardado.",
+    "required": "Obrigatório",
+    "httpsOnly": "Tem de começar por https://",
+    "hostOnly": "Use apenas o anfitrião, por exemplo https://acme.service-now.com",
+    "badNumber": "Tem de ser um número inteiro de 0 a {{max}}",
+    "badJson": "Tem de ser um objeto JSON válido",
+    "badSeverityMap": "Use critical, warning ou info com impacto e urgência 1-3 e gravidade 1-5",
+    "badCloseCode": "Não pode conter o carácter ^"
+  },
+  "guide": {
+    "title": "Ligar o ServiceNow",
+    "step1": "Crie o utilizador <b>mcharbor.integration</b>: marque <b>Web service access only</b>, defina <b>Time zone</b> como <b>GMT</b> e atribua-lhe a função <code>itil</code> (modo incidente) ou <code>evt_mgmt_integration</code> (modo evento).",
+    "step2": "Autenticação Basic: defina uma palavra-passe para esse utilizador e introduza ambos neste canal.",
+    "step3": "OAuth: em <b>System Properties</b> adicione <code>glide.oauth.inbound.client.credential.grant_type.enabled</code> com o valor true. Depois abra <b>System OAuth, Application Registry, New, Create an OAuth API endpoint for external clients</b> e defina <b>OAuth Application User</b> como o utilizador de integração. <warn>As instâncias de desenvolvimento não o suportam.</warn>",
+    "step4": "Se uma ACL personalizada o bloquear, dê ao utilizador acesso de escrita a <code>incident.correlation_id</code> e <code>incident.correlation_display</code>. <b>Testar ligação</b> verifica o comprimento do campo e o código de resolução.",
+    "step5": "Escolha o grupo de atribuição, copie o seu sys_id e confirme o valor do código de resolução em <b>System Definition, Choice Lists</b>.",
+    "step6": "Guarde o canal e abra-o de novo. Na secção do webhook de entrada, renove o segredo e copie o URL e o segredo; <warn>são mostrados uma só vez</warn>.",
+    "step7": "Em <b>System Properties</b> adicione <code>x_mcharbor.webhook_url</code> (string) e <code>x_mcharbor.webhook_secret</code> (tipo <b>password2</b>) com esses dois valores.",
+    "step8": "Em <b>System Definition, Business Rules, New</b> defina a tabela como <b>Incident</b>, When como <b>after</b>, marque <b>Update</b> e <b>Advanced</b>, e defina a condição como <code>current.state.changes() && current.correlation_display == 'McHarbor'</code>.",
+    "step9": "Cole o script abaixo na regra.",
+    "step10": "Alternativa com o Flow Designer: um acionador em <b>Incident updated</b> seguido de um passo REST para o URL, com <b>Exigir webhooks assinados com HMAC</b> desativado. <warn>É mais fraco: o token do URL passa a ser a única verificação.</warn>",
+    "step11": "Clique em <b>Testar ligação</b>, dispare um alerta de teste, resolva o incidente no ServiceNow e observe o separador Incidentes.",
+    "step12": "Modo evento: crie uma <b>Alert Management Rule</b> que gere incidentes a partir dos alertas cuja origem seja <code>McHarbor</code>, se quiser incidentes em vez de alertas.",
+    "scriptTitle": "Script de Business Rule",
+    "copy": "Copiar o script",
+    "copied": "Copiado para a área de transferência.",
+    "manualCopy": "Copie manualmente com Ctrl+C."
+  }
+}

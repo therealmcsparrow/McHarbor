@@ -32,11 +32,11 @@ import (
 // coordinator holds a long-lived *sql.Conn for the lifetime of
 // the process.
 func openMySQL(dsn string) (*sql.DB, error) {
-	return openMySQLContext(context.Background(), dsn)
+	return openMySQLContext(context.Background(), dsn, nil)
 }
 
 // openMySQLContext is openMySQL with the caller's context bounding the connectivity check.
-func openMySQLContext(ctx context.Context, dsn string) (*sql.DB, error) {
+func openMySQLContext(ctx context.Context, dsn string, wrap ConnectorWrapper) (*sql.DB, error) {
 	if dsn == "" {
 		return nil, fmt.Errorf("mysql driver requires MCHARBOR_DB_DSN")
 	}
@@ -51,7 +51,7 @@ func openMySQLContext(ctx context.Context, dsn string) (*sql.DB, error) {
 		return nil, fmt.Errorf("MCHARBOR_DB_DSN must be a go-sql-driver/mysql DSN (e.g. `user:pass@tcp(host:3306)/db?parseTime=true&loc=UTC`)")
 	}
 
-	database, err := openDriver("mysql", dsn, DriverMySQL)
+	database, err := openDriver("mysql", dsn, DriverMySQL, wrap)
 	if err != nil {
 		return nil, fmt.Errorf("opening mysql database: %w", err)
 	}

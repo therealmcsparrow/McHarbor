@@ -1,0 +1,105 @@
+{
+  "config": {
+    "name": {
+      "label": "Nom du canal",
+      "placeholder": "ServiceNow production"
+    },
+    "instance_url": {
+      "label": "URL de l’instance",
+      "help": "URL de base de l’instance, https:// uniquement, sans chemin."
+    },
+    "mode": {
+      "label": "Mode",
+      "help": "Incident utilise la Table API et fonctionne avec toute licence ITSM. Event utilise Event Management et exige une licence ITOM."
+    },
+    "auth_type": {
+      "label": "Authentification",
+      "help": "Basic utilise un utilisateur d’intégration. OAuth utilise les client credentials, que les instances de développement ne prennent pas en charge."
+    },
+    "username": {
+      "label": "Utilisateur d’intégration",
+      "help": "Un utilisateur dédié avec accès aux services web uniquement."
+    },
+    "password": {
+      "label": "Mot de passe"
+    },
+    "client_id": {
+      "label": "ID client OAuth"
+    },
+    "client_secret": {
+      "label": "Secret client OAuth"
+    },
+    "caller_id": {
+      "label": "Demandeur (sys_id ou user_name)",
+      "help": "Le demandeur de chaque incident ; obligatoire sur la plupart des tenants."
+    },
+    "default_assignment_group": {
+      "label": "sys_id du groupe d’affectation"
+    },
+    "category": {
+      "label": "Catégorie"
+    },
+    "close_code": {
+      "label": "Code de résolution",
+      "help": "Doit correspondre à un choix actif de code de résolution sur l’instance."
+    },
+    "event_source": {
+      "label": "Source d’événement"
+    },
+    "update_on_repeat": {
+      "label": "Ajouter une note de travail lors d’un nouveau déclenchement",
+      "help": "Quand une alerte se redéclenche alors que son incident est ouvert, une note de travail est ajoutée ; le demandeur ne reçoit pas d’e-mail."
+    },
+    "reopen_window_minutes": {
+      "label": "Fenêtre de réouverture (minutes)",
+      "help": "Si l’alerte se redéclenche dans ce nombre de minutes après la résolution de l’incident, cet incident est rouvert au lieu d’en créer un nouveau. 0 crée toujours un nouvel incident."
+    },
+    "poll_interval_minutes": {
+      "label": "Intervalle d’interrogation (minutes)",
+      "help": "Fréquence à laquelle McHarbor lit l’état des incidents ouverts quand aucune Business Rule n’est configurée. 0 signifie webhook uniquement."
+    },
+    "severity_map": {
+      "label": "Remplacement de la table de gravité (JSON)",
+      "help": "JSON facultatif associant critical, warning et info à l’impact et l’urgence (1-3), ou à la gravité (1-5) en mode événement."
+    },
+    "verify_signature": {
+      "label": "Exiger des webhooks signés HMAC",
+      "help": "Rejeter les webhooks sans signature HMAC valide. À désactiver uniquement si la synchronisation utilise Flow Designer, qui ne sait pas signer."
+    }
+  },
+  "form": {
+    "title": "Incidents ServiceNow",
+    "intro": "McHarbor ouvre un incident ServiceNow par alerte, ajoute des notes de travail lors des répétitions et le résout quand l’alerte se rétablit. En mode événement, il envoie à la place des événements Event Management.",
+    "modeIncident": "Incident (Table API)",
+    "modeEvent": "Événement (Event Management)",
+    "authBasic": "Basic (utilisateur d’intégration)",
+    "authOAuth": "OAuth (identifiants client)",
+    "secretKeep": "Laisser vide pour conserver la valeur enregistrée.",
+    "required": "Obligatoire",
+    "httpsOnly": "Doit commencer par https://",
+    "hostOnly": "Utilisez uniquement l’hôte, par exemple https://acme.service-now.com",
+    "badNumber": "Doit être un entier de 0 à {{max}}",
+    "badJson": "Doit être un objet JSON valide",
+    "badSeverityMap": "Utilisez critical, warning ou info avec impact et urgence 1-3 et gravité 1-5",
+    "badCloseCode": "Ne doit pas contenir le caractère ^"
+  },
+  "guide": {
+    "title": "Connecter ServiceNow",
+    "step1": "Créez l’utilisateur <b>mcharbor.integration</b> : cochez <b>Web service access only</b>, réglez <b>Time zone</b> sur <b>GMT</b> et donnez-lui le rôle <code>itil</code> (mode incident) ou <code>evt_mgmt_integration</code> (mode événement).",
+    "step2": "Authentification Basic : définissez un mot de passe pour cet utilisateur et saisissez les deux dans ce canal.",
+    "step3": "OAuth : dans <b>System Properties</b>, ajoutez <code>glide.oauth.inbound.client.credential.grant_type.enabled</code> avec la valeur true. Ouvrez ensuite <b>System OAuth, Application Registry, New, Create an OAuth API endpoint for external clients</b> et réglez <b>OAuth Application User</b> sur l’utilisateur d’intégration. <warn>Les instances de développement ne le prennent pas en charge.</warn>",
+    "step4": "Si une ACL personnalisée le bloque, accordez à l’utilisateur l’écriture sur <code>incident.correlation_id</code> et <code>incident.correlation_display</code>. <b>Tester la connexion</b> vérifie la longueur du champ et le code de résolution.",
+    "step5": "Choisissez le groupe d’affectation, copiez son sys_id et confirmez la valeur du code de résolution sous <b>System Definition, Choice Lists</b>.",
+    "step6": "Enregistrez le canal puis rouvrez-le. Dans la section du webhook entrant, renouvelez le secret et copiez l’URL et le secret ; <warn>ils ne sont affichés qu’une fois</warn>.",
+    "step7": "Dans <b>System Properties</b>, ajoutez <code>x_mcharbor.webhook_url</code> (string) et <code>x_mcharbor.webhook_secret</code> (type <b>password2</b>) avec ces deux valeurs.",
+    "step8": "Dans <b>System Definition, Business Rules, New</b>, réglez la table sur <b>Incident</b>, When sur <b>after</b>, cochez <b>Update</b> et <b>Advanced</b>, et réglez la condition sur <code>current.state.changes() && current.correlation_display == 'McHarbor'</code>.",
+    "step9": "Collez le script ci-dessous dans la règle.",
+    "step10": "Alternative avec Flow Designer : un déclencheur sur <b>Incident updated</b> suivi d’une étape REST vers l’URL, avec <b>Exiger des webhooks signés HMAC</b> désactivé. <warn>C’est moins sûr : le jeton de l’URL est alors la seule vérification.</warn>",
+    "step11": "Cliquez sur <b>Tester la connexion</b>, déclenchez une alerte de test, résolvez l’incident dans ServiceNow et surveillez l’onglet Incidents.",
+    "step12": "Mode événement : créez une <b>Alert Management Rule</b> qui crée des incidents à partir des alertes dont la source est <code>McHarbor</code>, si vous voulez des incidents plutôt que des alertes.",
+    "scriptTitle": "Script de Business Rule",
+    "copy": "Copier le script",
+    "copied": "Copié dans le presse-papiers.",
+    "manualCopy": "Copiez-le manuellement avec Ctrl+C."
+  }
+}

@@ -127,6 +127,8 @@ export function MappingPreviewPanel({ providerId, providerType, config, suggeste
       {fetchGroups.isError && <Alert variant="destructive">{fetchGroups.error.message}</Alert>}
       {preview.isError && <Alert variant="destructive">{preview.error.message}</Alert>}
       {preview.data && <SampleResult preview={preview.data} />}
+      {/* The backend returns impact only for a saved provider, so the create
+          wizard, which has no providerId yet, gets the sample alone. */}
       {preview.data?.impact && <RoleImpactList impact={preview.data.impact} />}
     </div>
   );

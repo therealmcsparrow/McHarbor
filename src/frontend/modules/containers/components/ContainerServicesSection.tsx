@@ -18,6 +18,8 @@ type ContainerServicesSectionProps = {
   onSelect: (service: ContainerService) => void;
 };
 
+// The backend's DetectServices passes each init system's own status word through,
+// so the set is open and anything not listed here stays neutral.
 function serviceStatusVariant(statusValue: string) {
   if (statusValue === 'running') return 'success' as const;
   if (['stopped', 'dead', 'exited', 'failed'].includes(statusValue)) return 'destructive' as const;
@@ -61,7 +63,7 @@ export function ContainerServicesSection({
         <ErrorState variant="inline" error={error} onRetry={onRefresh} />
       ) : loading ? (
         <div className="flex h-20 items-center justify-center gap-2 text-xs text-muted-foreground">
-          <Spinner size="sm" />
+          <Spinner decorative size="sm" />
           {t('processes.loadingServices')}
         </div>
       ) : result && result.services.length > 0 ? (

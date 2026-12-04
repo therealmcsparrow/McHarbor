@@ -92,6 +92,7 @@ const (
 
 	actScannerTest = "plugin.adapter.scanner.test"
 	actScannerScan = "plugin.adapter.scanner.scan"
+	actScannerSBOM = "plugin.adapter.scanner.sbom"
 )
 
 // maxAuditErrorLen caps the error text stored in the details column.
@@ -705,15 +706,58 @@ type auditedRicherScannerClient struct {
 	rich plugin.RicherScannerTester
 }
 
+// auditedSBOMScannerClient preserves the OPTIONAL SBOMGenerator contract
+// across wrapping; modules/scans type-asserts for it before generating.
+type auditedSBOMScannerClient struct {
+	auditedScannerClient
+	sbom plugin.SBOMGenerator
+}
+
+// auditedRicherSBOMScannerClient carries both optional contracts, because
+// Go cannot add an interface to a value after the fact.
+type auditedRicherSBOMScannerClient struct {
+	auditedRicherScannerClient
+	sbom plugin.SBOMGenerator
+}
+
 func wrapScannerClient(aud *adapterAuditor, slug, key string, inner plugin.ImageScannerAdapterClient) plugin.ImageScannerAdapterClient {
 	if aud == nil || aud.log == nil || inner == nil {
 		return inner
 	}
 	base := auditedScannerClient{inner: inner, aud: aud, slug: slug, key: key}
-	if rich, ok := inner.(plugin.RicherScannerTester); ok {
+	rich, isRich := inner.(plugin.RicherScannerTester)
+	sbom, isSBOM := inner.(plugin.SBOMGenerator)
+	switch {
+	case isRich && isSBOM:
+		return &auditedRicherSBOMScannerClient{
+			auditedRicherScannerClient: auditedRicherScannerClient{auditedScannerClient: base, rich: rich},
+			sbom:                       sbom,
+		}
+	case isRich:
 		return &auditedRicherScannerClient{auditedScannerClient: base, rich: rich}
+	case isSBOM:
+		return &auditedSBOMScannerClient{auditedScannerClient: base, sbom: sbom}
 	}
 	return &base
+}
+
+func auditedGenerateSBOM(ctx context.Context, c *auditedScannerClient, gen plugin.SBOMGenerator, config map[string]string, imageRef, format string) ([]byte, error) {
+	start := time.Now()
+	doc, err := gen.GenerateSBOM(ctx, config, imageRef, format)
+	c.aud.record(ctx, c.slug, actScannerSBOM, c.key, start, err, auditAlways, map[string]any{
+		"image":  imageRef,
+		"format": format,
+		"bytes":  len(doc),
+	})
+	return doc, err
+}
+
+func (c *auditedSBOMScannerClient) GenerateSBOM(ctx context.Context, config map[string]string, imageRef, format string) ([]byte, error) {
+	return auditedGenerateSBOM(ctx, &c.auditedScannerClient, c.sbom, config, imageRef, format)
+}
+
+func (c *auditedRicherSBOMScannerClient) GenerateSBOM(ctx context.Context, config map[string]string, imageRef, format string) ([]byte, error) {
+	return auditedGenerateSBOM(ctx, &c.auditedScannerClient, c.sbom, config, imageRef, format)
 }
 
 // Available is deliberately not audited: the Scanners tab calls it on

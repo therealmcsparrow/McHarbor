@@ -16,12 +16,19 @@ import { Badge } from '@resources/components/ui/Badge';
 import { Button } from '@resources/components/ui/Button';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@resources/components/ui/Tooltip';
 import { ContainerIcon } from '../components/ContainerIcon';
-import { HEALTH_COLORS, parseHealth, getStackName } from '../components/container-utils';
+import { ExplainButton } from '@resources/components/ExplainButton';
+import { ServiceLinkButton } from '@resources/components/ServiceLinkButton';
+import { containerServiceLinks } from '@resources/hooks/useServiceLinks';
+import { useCurrentServiceHost } from '@resources/hooks/useServiceHost';
+import { useEnvironmentStore } from '@resources/stores/environment';
+import { isFailingContainerState } from '@resources/utils/container-state';
+import { HEALTH_COLORS, STATE_VARIANTS, parseHealth, getStackName } from '../components/container-utils';
 
 export type ContainerUpdateResult = { containerId: string; updateAvailable: boolean; error?: string };
 
 export function ContainerNameCell({ container }: { container: ContainerInfo }) {
   const { t } = useTranslation('containers');
+  const serviceHost = useCurrentServiceHost();
   return (
     <div className="flex min-w-0 items-center gap-x-2">
       <ContainerIcon image={container.Image} />
@@ -34,7 +41,25 @@ export function ContainerNameCell({ container }: { container: ContainerInfo }) {
           <TooltipContent>{t('actions.locked', { ns: 'common' })}</TooltipContent>
         </Tooltip>
       )}
+      <ServiceLinkButton links={containerServiceLinks(container, serviceHost)} />
     </div>
+  );
+}
+
+export function ContainerStateCell({ container }: { container: ContainerInfo }) {
+  const envId = useEnvironmentStore((s) => s.currentId);
+  // The list payload has no exit code field, so it is read from "Exited (137) 2 minutes ago".
+  const exitCode = /^Exited \((-?\d+)\)/.exec(container.Status ?? '')?.[1];
+  const failing = isFailingContainerState(
+    container.State,
+    exitCode === undefined ? null : Number(exitCode),
+    parseHealth(container.Status),
+  );
+  return (
+    <span className="flex items-center gap-1">
+      <Badge variant={STATE_VARIANTS[container.State] ?? 'secondary'}>{container.State}</Badge>
+      {failing && <ExplainButton target={{ kind: 'container', envId, id: container.Id }} />}
+    </span>
   );
 }
 

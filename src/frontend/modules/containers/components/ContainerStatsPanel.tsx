@@ -24,6 +24,8 @@ type ContainerStatsPanelProps = {
 
 export function ContainerStatsPanel({ containerId, stats, activeMetric, onShowHistory }: ContainerStatsPanelProps) {
   const { t } = useTranslation('containers');
+  // The detail page passes the stream it already holds. Only a standalone mount opens
+  // its own EventSource, so the same container is never streamed twice.
   const ownStats = useContainerStats(containerId, !stats);
   const { current, history: historyData, connected } = stats ?? ownStats;
 
@@ -31,7 +33,7 @@ export function ContainerStatsPanel({ containerId, stats, activeMetric, onShowHi
     return (
       <div className="mc-glass rounded-lg p-6 lg:col-span-2">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Spinner size="sm" />
+          <Spinner decorative size="sm" />
           {t('stats.connecting')}
         </div>
       </div>

@@ -154,6 +154,7 @@ export function NetworkCreateDialog({ open: isOpen, onOpenChange }: NetworkCreat
             mode={mode}
             onModeChange={(m) => {
               setMode(m);
+              // The server refuses a host link on a passthru macvlan (ErrHostLinkPassthru).
               if (m === 'passthru') setHostLink(EMPTY_HOST_LINK);
             }}
             internal={internal}

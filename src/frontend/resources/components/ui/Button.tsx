@@ -68,6 +68,8 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> &
      * button enforces the same permission on every request.
      */
     permission?: string | string[];
+    /** Environment the action acts on: a grant scoped to it satisfies `permission`, as the backend allows. */
+    permissionEnvironmentId?: string;
     /**
      * Tooltip text for an icon-only button.
      *
@@ -83,14 +85,16 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> &
   };
 
 function BaseButton(
-  { className, variant, size, asChild = false, ...props }: Omit<ButtonProps, 'permission'>,
+  { className, variant, size, asChild = false, ...props }: Omit<ButtonProps, 'permission' | 'permissionEnvironmentId'>,
   ref: ForwardedRef<HTMLButtonElement>,
 ) {
   const Comp = asChild ? Slot : 'button';
   return <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} />;
 }
 
-const BaseButtonForwarded = forwardRef<HTMLButtonElement, Omit<ButtonProps, 'permission'>>(BaseButton);
+const BaseButtonForwarded = forwardRef<HTMLButtonElement, Omit<ButtonProps, 'permission' | 'permissionEnvironmentId'>>(
+  BaseButton,
+);
 BaseButtonForwarded.displayName = 'BaseButton';
 
 /**
@@ -100,8 +104,8 @@ BaseButtonForwarded.displayName = 'BaseButton';
  * renderable outside a QueryClientProvider (Ladle stories, error fallbacks).
  */
 const GatedButton = forwardRef<HTMLButtonElement, ButtonProps & { permission: string | string[] }>(
-  ({ permission, onClick, asChild, ...props }, ref) => {
-    const { denied, reason } = usePermissionGate(permission);
+  ({ permission, permissionEnvironmentId, onClick, asChild, ...props }, ref) => {
+    const { denied, reason } = usePermissionGate(permission, permissionEnvironmentId);
 
     if (!denied) {
       return <BaseButtonForwarded ref={ref} asChild={asChild} onClick={onClick} {...props} />;
@@ -176,19 +180,26 @@ function TooltipOnIcon({
   );
 }
 
-const Button = forwardRef<HTMLButtonElement, ButtonProps>(({ permission, tooltip, ...props }, ref) => {
-  const inner =
-    permission === undefined ? (
-      <BaseButtonForwarded ref={ref} {...props} />
-    ) : (
-      <GatedButton ref={ref} permission={permission} {...props} />
+const Button = forwardRef<HTMLButtonElement, ButtonProps>(
+  ({ permission, permissionEnvironmentId, tooltip, ...props }, ref) => {
+    const inner =
+      permission === undefined ? (
+        <BaseButtonForwarded ref={ref} {...props} />
+      ) : (
+        <GatedButton ref={ref} permission={permission} permissionEnvironmentId={permissionEnvironmentId} {...props} />
+      );
+    return (
+      <TooltipOnIcon
+        size={props.size}
+        tooltip={tooltip}
+        asChild={props.asChild ?? false}
+        ariaLabel={props['aria-label']}
+      >
+        {inner}
+      </TooltipOnIcon>
     );
-  return (
-    <TooltipOnIcon size={props.size} tooltip={tooltip} asChild={props.asChild ?? false} ariaLabel={props['aria-label']}>
-      {inner}
-    </TooltipOnIcon>
-  );
-});
+  },
+);
 Button.displayName = 'Button';
 
 export { Button, buttonVariants };

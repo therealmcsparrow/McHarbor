@@ -1788,5 +1788,52 @@
         "saveFailed": "Kan de tijdelijke back-uplocatie niet opslaan",
         "cleanupFailed": "Kan de tijdelijke back-upmap niet opschonen"
     }
+  },
+  "composeConvert": {
+    "batchAction": "Converteren naar Compose",
+    "title": "Converteren naar Compose",
+    "description_one": "Genereer een Compose-bestand voor {{count}} container. Er verandert niets totdat je hem overneemt als stack.",
+    "description_other": "Genereer een Compose-bestand voor {{count}} containers. Er verandert niets totdat je ze overneemt als stack.",
+    "loading": "Compose-bestand wordt gegenereerd...",
+    "yamlLabel": "Compose-bestand",
+    "variables": "Opgeslagen als stackvariabelen in plaats van in het bestand: {{names}}",
+    "notesTitle": "Om te controleren",
+    "notesNone": "Alles is in het bestand uitgedrukt.",
+    "stackName": "Stacknaam",
+    "stackNameHint": "Kleine letters, cijfers, - en _",
+    "saveOnly": "Alleen stack opslaan",
+    "severity": {
+      "info": "Informatie",
+      "warning": "Waarschuwing"
+    },
+    "adopt": {
+      "open": "Overnemen als stack",
+      "title": "Overnemen als stack",
+      "description_one": "Dit maakt de stack {{name}} aan en maakt de container er opnieuw onder aan. Het origineel wordt eerst hernoemd en gestopt en teruggezet als de stack niet start. Volumes worden nooit verwijderd.",
+      "description_other": "Dit maakt de stack {{name}} aan en maakt {{count}} containers er opnieuw onder aan. De originelen worden eerst hernoemd en gestopt en teruggezet als de stack niet start. Volumes worden nooit verwijderd.",
+      "confirm": "Overnemen als stack"
+    },
+    "toast": {
+      "failed": "De containers konden niet worden overgenomen",
+      "adopted": "Stack {{name}} aangemaakt en de containers opnieuw eronder aangemaakt",
+      "adoptedLeftovers": "Stack {{name}} aangemaakt, maar {{count}} vervangen containers konden niet worden verwijderd: {{names}}",
+      "saved": "Stack {{name}} opgeslagen zonder de containers aan te raken"
+    },
+    "notes": {
+      "anonymous_volume": "{{service}}: het anonieme volume op {{detail}} behoudt zijn gegenereerde naam en wordt als bestaand volume gedeclareerd, zodat de data met de container meegaat.",
+      "external_volumes": "Benoemde volumes worden als bestaande volumes gedeclareerd, zodat het verwijderen van de stack hun data nooit wist: {{detail}}.",
+      "external_networks": "Netwerken worden als bestaande netwerken gedeclareerd, zodat het verwijderen van de stack ze nooit wist: {{detail}}.",
+      "default_bridge": "{{service}}: blijft op het standaard bridge-netwerk, waar containers elkaar via IP-adres bereiken en niet via naam. Zet hem op een projectnetwerk voor naamresolutie.",
+      "default_bridge_dropped": "{{service}}: was ook verbonden met het standaard bridge-netwerk, waar Compose niet naast andere netwerken aan kan deelnemen. Die koppeling vervalt.",
+      "auto_remove": "{{service}}: de instelling voor automatisch verwijderen kan niet in Compose worden uitgedrukt en vervalt.",
+      "links_dropped": "{{service}}: verouderde links naar containers buiten dit project vervallen ({{detail}}). Gebruik in plaats daarvan een gedeeld netwerk en zijn aliassen.",
+      "publish_all_ports": "{{service}}: alle poorten publiceren kan niet in Compose worden uitgedrukt, dus de willekeurig toegewezen hostpoorten blijven niet behouden.",
+      "unsupported_resources": "{{service}}: deze resource-instellingen kunnen niet in Compose worden uitgedrukt en vervallen: {{detail}}.",
+      "unsupported_mount": "{{service}}: een mount van een niet-ondersteund type vervalt ({{detail}}).",
+      "secret_mount": "{{service}}: de beheerde mount met geheimbestanden wordt niet gekopieerd, omdat de stack die zelf weer levert.",
+      "already_compose": "{{service}}: hoort al bij het Compose-project {{detail}} en kan dus niet worden overgenomen.",
+      "env_variables": "{{service}}: omgevingswaarden die op inloggegevens lijken blijven uit het bestand en worden als stackvariabelen opgeslagen.",
+      "network_mode_ports": "{{service}}: gepubliceerde poorten worden genegeerd in netwerkmodus {{detail}} en niet gekopieerd."
+    }
   }
 }

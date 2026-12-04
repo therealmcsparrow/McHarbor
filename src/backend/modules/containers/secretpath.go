@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/therealmcsparrow/mcharbor/core/auth"
-	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 	"github.com/therealmcsparrow/mcharbor/core/secrets"
@@ -81,7 +80,7 @@ func (h *Handler) guardSecretPath(
 	}
 	if !h.canRevealSecrets(r, envID) {
 		h.logSecretFileAudit(r, envID, id, action+"_denied", p)
-		response.ForbiddenCode(w, r, i18n.ErrSecretPathForbidden)
+		response.ForbiddenCode(w, r, ErrSecretPathForbidden)
 		return false
 	}
 	h.logSecretFileAudit(r, envID, id, action, p)

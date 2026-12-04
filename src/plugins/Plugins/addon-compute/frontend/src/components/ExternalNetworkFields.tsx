@@ -55,6 +55,7 @@ export function ExternalNetworkFields({
                   : link.name,
             }))}
             onChange={(value) => {
+              // Consent was given for one adapter; picking another must not carry it over.
               onUplinkChange(value);
               onAcceptExternalChange(false);
             }}

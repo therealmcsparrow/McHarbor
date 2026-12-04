@@ -46,8 +46,8 @@ func MountWithRuntime(app *router.AppDeps, adapters any) {
 			// unlocking everything, and the identity_providers.* keys unlock
 			// their own tier. Reads include client ids, so view is not
 			// widened to settings.view.
-			view := rbac.RequireAnyGlobalPermission(app.RBACService, rbac.PermSettingsManage, rbac.PermIdentityProvidersView)
-			manage := rbac.RequireAnyGlobalPermission(app.RBACService, rbac.PermSettingsManage, rbac.PermIdentityProvidersManage)
+			view := rbac.RequireAnyGlobalPermission(app.RBACService, rbac.PermSettingsManage, PermIdentityProvidersView)
+			manage := rbac.RequireAnyGlobalPermission(app.RBACService, rbac.PermSettingsManage, PermIdentityProvidersManage)
 			r.With(view).Get("/", h.HandleList)
 			r.With(view).Get("/endpoint-urls", h.HandleEndpointURLs, apispec.Query("providerId", ""), apispec.Response(ProviderEndpointURLs{}))
 			r.With(manage).Post("/metadata-import", h.HandleMetadataImport, apispec.Request(MetadataImportInput{}), apispec.Response(MetadataImportResult{}))

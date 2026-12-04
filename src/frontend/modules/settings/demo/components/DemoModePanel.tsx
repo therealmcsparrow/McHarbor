@@ -59,7 +59,9 @@ export function DemoModePanel() {
 
   if (currentStatus.isLoading) return <TableSkeleton rows={3} columns={2} />;
   if (currentStatus.isError || !currentStatus.data) {
-    return <ErrorState title={t('errorTitle')} error={currentStatus.error} onRetry={() => currentStatus.refetch()} />;
+    return (
+      <ErrorState title={t('errorTitle')} error={currentStatus.error} onRetry={() => void currentStatus.refetch()} />
+    );
   }
 
   const demo = currentStatus.data;

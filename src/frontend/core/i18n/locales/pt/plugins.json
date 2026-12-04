@@ -206,6 +206,24 @@
     "signedTooltip": "Verificado com uma chave de assinatura confiável.",
     "unsignedTooltip": "Sem assinatura verificada de uma chave confiável. Instale por sua conta e risco."
   },
+  "verified": {
+    "hostTooltip": "Verificado pelo seu anfitrião McHarbor",
+    "sbomNote": "O tarball está assinado. A sua SBOM tem uma assinatura separada, indicada no índice.",
+    "checking": "A verificar",
+    "invalid": "O seu anfitrião McHarbor não conseguiu verificar a SBOM desta versão.",
+    "sbomLink": "SBOM (SPDX)"
+  },
+  "trust": {
+    "title": {
+      "expired": "Catálogo recusado: a assinatura expirou",
+      "replayed": "Catálogo recusado: foi oferecida uma cópia mais antiga",
+      "untrusted_key": "Catálogo recusado: chave de assinatura desconhecida",
+      "trust_unreadable": "Catálogo recusado: lista de confiança ilegível",
+      "metadata_missing": "Catálogo recusado: falta o ficheiro de assinatura",
+      "index_mismatch": "Catálogo recusado: não corresponde à sua assinatura"
+    },
+    "usingCopy": "A usar a cópia aceite em {{date}}"
+  },
   "repair": {
     "needed": "Requer reparo",
     "explanation": "Este plug-in não foi carregado neste McHarbor. Reparar transfere-o novamente do catálogo.",
@@ -229,6 +247,7 @@
   },
   "channels": {
     "saveFailed": "Não foi possível guardar a definição de pré-lançamentos",
+    "saved": "Definição de pré-lançamentos guardada",
     "needs": "Requer {{permission}}.",
     "unavailable": "Definição indisponível. Requer {{permission}}.",
     "loadFailed": "Não foi possível carregar a definição de pré-lançamentos.",

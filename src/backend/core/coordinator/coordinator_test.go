@@ -16,10 +16,14 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/telemetry"
 )
 
-func twoNodes(t *testing.T, driver db.Driver, dsn string) (*Coordinator, *Coordinator, *sql.DB) {
+func twoNodes(t *testing.T, driver db.Driver, dsn string, wrap ...db.ConnectorWrapper) (*Coordinator, *Coordinator, *sql.DB) {
 	t.Helper()
+	cfg := db.Config{Driver: driver, DSN: dsn}
+	if len(wrap) > 0 {
+		cfg.Wrap = wrap[0]
+	}
 	open := func() *sql.DB {
-		database, err := db.Open(db.Config{Driver: driver, DSN: dsn})
+		database, err := db.Open(cfg)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -126,12 +130,10 @@ func TestCoordinatorMSSQL(t *testing.T) {
 	if dsn == "" {
 		t.Skip("MCHARBOR_TEST_MSSQL_DSN not set")
 	}
-	db.SetConnectorWrapper(func(c driver.Connector, backend db.Driver) driver.Connector {
+	c1, c2, admin := twoNodes(t, db.DriverMSSQL, dsn, func(c driver.Connector, backend db.Driver) driver.Connector {
 		return telemetry.WrapDBConnectorWithDialect(c, string(backend), telemetry.Dialect{
 			Rewrite: sqldialect.MSSQL, Args: sqldialect.MSSQLArgs, Value: sqldialect.MSSQLValue})
 	})
-	t.Cleanup(func() { db.SetConnectorWrapper(nil) })
-	c1, c2, admin := twoNodes(t, db.DriverMSSQL, dsn)
 	exercise(t, c1, c2, func(c *Coordinator) {
 		var spid int64
 		if err := c.conn.QueryRowContext(context.Background(), "SELECT @@SPID").Scan(&spid); err != nil {

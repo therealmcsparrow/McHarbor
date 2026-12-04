@@ -14,7 +14,7 @@ import (
 // decisionAttributes loads what a policy can read for the route gate; each lookup
 // fails soft so a broken provider never locks anyone out.
 func (s *Service) decisionAttributes(ctx context.Context, req AuthzRequest) *Attributes {
-	attrs := &Attributes{Resource: req.ResourceAttributes, Request: req.Request}
+	attrs := &Attributes{Resource: req.ResourceAttributes, Request: req.Request, requestUnknown: req.requestUnknown()}
 	if u, err := FetchUserAttributes(ctx, s.db, req.UserID); err == nil {
 		attrs.User = u
 	}
@@ -70,6 +70,19 @@ func readsUnresolvedEnv(expression string) bool {
 	return false
 }
 
+// requestRef finds every mention of the request bundle.
+var requestRef = regexp.MustCompile(`\brequest\b`)
+
+// readsRequest reports whether expression mentions request at all, outside string
+// literals; like readsUnresolvedEnv it errs towards true, which only makes an unattended
+// decision more conservative.
+func readsRequest(expression string) bool {
+	return requestRef.MatchString(stripStringLiterals(expression))
+}
+
+// requestUnknown reports whether req is an unattended decision with no request facts.
+func (req AuthzRequest) requestUnknown() bool { return req.Unattended && req.Request == nil }
+
 // stripStringLiterals empties every '…' and "…" literal, honouring backslash escapes.
 // Template literals are kept whole because ${env.name} inside one is a real read. An
 // unterminated literal is dropped to the end, which only hides text that cannot compile.
@@ -101,19 +114,21 @@ func stripStringLiterals(s string) string {
 //
 // When the environment lookup failed, a policy reading env beyond env.id fails closed:
 // a deny applies without evaluation and an allow is skipped, because an empty env.name
-// would otherwise satisfy `env.name != "prod"` and grant in prod.
+// would otherwise satisfy `env.name != "prod"` and grant in prod. An unattended decision
+// treats any policy reading request the same way, since there is no request to read.
 func (s *Service) evalPolicies(ctx context.Context, policies []ABACPolicy, req AuthzRequest, attrs *Attributes, record bool) *ABACPolicy {
 	for i := range policies {
 		p := &policies[i]
 		if p.ResourceType != "" && p.ResourceType != req.ResourceType {
 			continue
 		}
-		if attrs != nil && attrs.envUnresolved && readsUnresolvedEnv(p.Expression) {
+		if attrs != nil && ((attrs.envUnresolved && readsUnresolvedEnv(p.Expression)) ||
+			(attrs.requestUnknown && readsRequest(p.Expression))) {
 			if p.Effect != "deny" {
 				continue
 			}
 			if record {
-				RecordABACDenied(attrs, req, p.ID)
+				s.recordABACDenied(attrs, req, p.ID)
 			}
 			return p
 		}
@@ -122,7 +137,7 @@ func (s *Service) evalPolicies(ctx context.Context, policies []ABACPolicy, req A
 			// A broken expression is shown to the admin who wrote it and skipped;
 			// it never denies the end user.
 			if record && errors.Is(res.Err, ErrABACInvalidExpression) {
-				RecordABACDenied(attrs, req, p.ID)
+				s.recordABACDenied(attrs, req, p.ID)
 			}
 			continue
 		}
@@ -130,7 +145,7 @@ func (s *Service) evalPolicies(ctx context.Context, policies []ABACPolicy, req A
 			continue
 		}
 		if record && p.Effect == "deny" {
-			RecordABACDenied(attrs, req, p.ID)
+			s.recordABACDenied(attrs, req, p.ID)
 		}
 		return p
 	}

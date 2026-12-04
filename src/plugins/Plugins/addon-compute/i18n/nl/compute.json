@@ -270,11 +270,11 @@
     "overcommit": "Gasten op deze pool zijn ingericht met {{allocated}} tegenover {{capacity}} aan echte ruimte. Dat is prima zolang ze thin blijven, maar de pool pauzeert alle gasten als hij echt vol raakt.",
     "searchPlaceholder": "Pools zoeken…",
     "move": {
-      "title": "Gegevens van {{name}} verplaatsen",
-      "body": "De pool bewaart de schijven van zijn gasten in één map. Bij het verplaatsen worden ze naar de nieuwe locatie gekopieerd, worden alle rijen die ernaar verwijzen bijgewerkt en worden de paden in de images herschreven.",
-      "target": "Nieuwe locatie",
+      "title": "Locatie van {{name}} wijzigen",
+      "body": "Waar de pool de schijven van zijn gasten bewaart. Als je dit wijzigt, wordt alles in de pool naar de nieuwe locatie gekopieerd, worden alle rijen die naar de bestanden verwijzen bijgewerkt en worden de paden in de images herschreven.",
+      "target": "Locatie",
       "current": "Nu op {{path}}",
-      "check": "Controleren",
+      "unchanged": "Hier staat de pool nu. Voer een ander pad in om hem te verplaatsen.",
       "planning": "De host wordt gevraagd wat er staat...",
       "footprint": "{{entries}} bestanden, {{size}}.",
       "progress": "{{percent}}% - {{moved}} van {{total}}",
@@ -289,7 +289,7 @@
         "title": "{{count}} gast(en) worden afgesloten",
         "body": "Een gast kan niet blijven draaien terwijl zijn schijf wordt verplaatst. Ze worden vóór het verplaatsen netjes afgesloten en daarna niet opnieuw gestart, dus start ze vanuit de machinelijst zodra het klaar is."
       },
-      "action": "Gegevens verplaatsen"
+      "action": "Locatie wijzigen"
     }
   },
   "networks": {
@@ -584,6 +584,12 @@
         "global": "McHarbor-standaard",
         "environment": "Voor deze host ingesteld",
         "agent": "Agentstandaard"
+      },
+      "move": {
+        "title": "Bestaande gegevens verplaatsen?",
+        "body": "Een nieuwe locatie geldt alleen voor wat deze host hierna wegschrijft. Verplaats ook wat er al staat, zodat bestaande gasten en images vanaf de nieuwe plek blijven werken.",
+        "nothing": "Op de huidige locatie staat niets, dus alleen de instelling verandert.",
+        "saveOnly": "Alleen de locatie wijzigen"
       }
     },
     "detail": {
@@ -620,7 +626,7 @@
       "defaultNetwork": "Standaardnetwerk",
       "defaultNetworkHint": "Nieuwe gasten worden hieraan gekoppeld tenzij een ander netwerk wordt gekozen.",
       "nonePicked": "Niet ingesteld",
-      "movePool": "Pool verplaatsen",
+      "movePool": "Locatie wijzigen",
       "noPools": {
         "title": "Nog geen opslagpool",
         "description": "Een pool is waar gastschijven staan. Deze host kan geen gasten dragen totdat hij er een heeft."

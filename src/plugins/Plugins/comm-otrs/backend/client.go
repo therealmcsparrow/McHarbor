@@ -40,7 +40,8 @@ type Client struct {
 func NewClient() *Client {
 	return &Client{
 		http: &http.Client{
-			Timeout: 35 * time.Second,
+			Timeout:   35 * time.Second,
+			Transport: guardedTransport(),
 			CheckRedirect: func(*http.Request, []*http.Request) error {
 				return http.ErrUseLastResponse
 			},

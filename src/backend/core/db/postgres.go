@@ -29,11 +29,11 @@ import (
 // a conservative pool ceiling so a misbehaving collector can't
 // exhaust the connection limit and stall every other goroutine.
 func openPostgres(dsn string) (*sql.DB, error) {
-	return openPostgresContext(context.Background(), dsn)
+	return openPostgresContext(context.Background(), dsn, nil)
 }
 
 // openPostgresContext is openPostgres with the caller's context bounding the connectivity check.
-func openPostgresContext(ctx context.Context, dsn string) (*sql.DB, error) {
+func openPostgresContext(ctx context.Context, dsn string, wrap ConnectorWrapper) (*sql.DB, error) {
 	// Minimal sanity check on the DSN so we fail fast with a
 	// readable error instead of a pgx parse error buried in
 	// sql.Open. We require a scheme (postgres:// or postgresql://).
@@ -41,7 +41,7 @@ func openPostgresContext(ctx context.Context, dsn string) (*sql.DB, error) {
 		return nil, fmt.Errorf("MCHARBOR_DB_DSN must start with postgres:// or postgresql:// (got prefix %q)", truncate(dsn, 16))
 	}
 
-	database, err := openDriver("pgx", dsn, DriverPostgres)
+	database, err := openDriver("pgx", dsn, DriverPostgres, wrap)
 	if err != nil {
 		return nil, fmt.Errorf("opening postgres database: %w", err)
 	}

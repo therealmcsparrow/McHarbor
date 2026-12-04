@@ -19,6 +19,8 @@ export function updateIpam(
   field: 'Subnet' | 'Gateway' | 'IPRange',
   value: string,
 ): MoveNetworkConfig {
+  // Only the first IPAM pool is editable, and writing it drops any later pool, so a
+  // dual-stack network loses its IPv6 subnet once a field here is touched.
   const first = network.ipam?.Config?.[0] ?? {};
   return {
     ...network,

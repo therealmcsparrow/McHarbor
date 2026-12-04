@@ -58,6 +58,7 @@ export function registerServiceWorker(): void {
   const hadController = Boolean(navigator.serviceWorker.controller);
   let announced = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
+    // With no controller at load, this change is the first install's clients.claim() in sw.ts, not an update.
     if (!hadController || announced) return;
     announced = true;
     toast.info(i18n.t('oncall:update.ready'), {

@@ -183,6 +183,10 @@ func (p *LXCPlugin) Init(ctx context.Context, host plugin.HostContext) error {
 
 	p.svc = NewService(host.DB, host.AgentRPC, host.BackupLog,
 		host.Environments, host.Storage, p.logger)
+	p.svc.setVault(host.Secrets)
+	if host.RBAC != nil {
+		p.svc.setReveal(host.RBAC)
+	}
 
 	// Columns added after the first release. Applied here because a plugin's
 	// migrations run only at install and would otherwise never reach an

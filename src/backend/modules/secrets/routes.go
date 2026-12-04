@@ -43,7 +43,7 @@ func Mount(app *router.AppDeps) {
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsDelete)).Delete("/", h.HandleDelete, apispec.Query("force", ""))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsView)).Get("/references", h.HandleReferences)
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsView)).Get("/impact", h.HandleImpact)
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsApply)).Post("/apply", h.HandleApply, apispec.Request(coresecrets.ApplyRequest{}))
+				r.With(rbac.RequirePermission(app.RBACService, PermSecretsApply)).Post("/apply", h.HandleApply, apispec.Request(coresecrets.ApplyRequest{}))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsManage)).Post("/references/prune", h.HandlePruneReferences, apispec.Request(coresecrets.ApplyRequest{}))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsView)).Get("/versions", h.HandleVersions)
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsManage)).Post("/rollback", h.HandleRollback, apispec.Scoped(), apispec.Request(coresecrets.RollbackRequest{}))

@@ -107,5 +107,65 @@
     "revealShow": "Afficher le secret",
     "revealHide": "Masquer le secret",
     "revealCopy": "Copier le secret"
+  },
+  "writeback": {
+    "title": "Source Git",
+    "description": "Liez cette pile à un dépôt pour que les modifications Compose et d'environnement enregistrées soient renvoyées dans Git.",
+    "notLinked": "Cette pile n'est liée à aucun dépôt Git.",
+    "repo": "Dépôt",
+    "repoPlaceholder": "Choisir un dépôt",
+    "branch": "Branche",
+    "composePath": "Chemin du fichier Compose",
+    "envPath": "Chemin du fichier d'environnement",
+    "envPathHint": "Facultatif. Les variables qui ressemblent à des identifiants ne sont jamais écrites dans Git.",
+    "mode": "Réécriture vers Git",
+    "modes": {
+      "off": "Désactivée",
+      "branch": "Commiter sur la branche",
+      "pull_request": "Ouvrir une pull request"
+    },
+    "modeHint": "Le mode pull request pousse une nouvelle branche nommée mcharbor/<pile>-<heure> et ouvre une pull request vers la branche ci-dessus.",
+    "save": "Enregistrer la source Git",
+    "unlink": "Délier",
+    "unlinkTitle": "Délier cette pile de Git ?",
+    "unlinkDescription": "McHarbor cesse de commiter les modifications de cette pile. Rien ne change dans le dépôt.",
+    "mergePullRequest": "Fusionner la pull request",
+    "mergeTitle": "Fusionner cette pull request ?",
+    "mergeDescription": "McHarbor demande à l'hébergeur Git de fusionner la pull request ouverte dans la branche de la pile. Cela modifie le dépôt distant et ne peut pas être annulé d'ici.",
+    "mergeDone": "Pull request fusionnée",
+    "mergeFailed": "La fusion de la pull request a échoué",
+    "recordedCommit": "Commit enregistré",
+    "lastWriteback": "Dernière réécriture",
+    "pullRequest": "Pull request",
+    "pushNow": "Commiter les fichiers actuels",
+    "commitMessage": "Message de commit",
+    "commitMessagePlaceholder": "Mettre à jour {{stack}} depuis McHarbor",
+    "commitHint": {
+      "branch": "L'enregistrement commite aussi cette modification sur {{branch}}.",
+      "pull_request": "L'enregistrement ouvre aussi une pull request vers {{branch}}."
+    },
+    "toast": {
+      "saved": "Source Git enregistrée",
+      "unlinked": "Pile déliée de Git",
+      "committed": "{{commit}} commité sur {{branch}}",
+      "pullRequest": "Pull request ouverte depuis {{branch}}",
+      "unchanged": "Rien à commiter : Git contient déjà ces fichiers",
+      "providerError": "La branche {{branch}} a été poussée, mais la pull request n'a pas pu être ouverte : {{error}}",
+      "withheld": "Laissées hors de Git car elles ressemblent à des identifiants : {{keys}}"
+    },
+    "error": {
+      "load": "Impossible de charger la source Git",
+      "save": "L'enregistrement de la source Git a échoué",
+      "writeback": "Le commit vers Git a échoué"
+    },
+    "conflict": {
+      "title": "La branche a avancé sur le dépôt distant",
+      "description": "Quelqu'un a poussé sur {{branch}} après le commit enregistré {{recorded}} de cette pile. McHarbor ne force jamais un push, donc rien n'a été commité.",
+      "remote": "Distant à {{commit}}",
+      "local": "Votre fichier enregistré",
+      "diff": "Différences (- distant, + le vôtre)",
+      "hint": "Examinez d'abord la modification distante. Commiter par-dessus conserve ce commit et ajoute le vôtre après.",
+      "commitOnTop": "Commiter par-dessus le distant"
+    }
   }
 }

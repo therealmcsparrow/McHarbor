@@ -64,6 +64,66 @@ func (t *AgentTransport) relayTapFor(msg *WSMessage) RelayTap {
 	return nil
 }
 
+// CloseCodeAgentMoved is the close code a relaying node sends when the agent left it. The
+// asking node's transport records it, so a session can tell "moved" from "the link broke".
+const CloseCodeAgentMoved = 4001
+
+// BrowserCloseAgentMoved is the close code a session socket carries to the browser when the
+// session ended because its agent moved to another node; the page reopens on it unprompted.
+const BrowserCloseAgentMoved = 4010
+
+// AgentMoved reports whether the transport ended because the node relaying it said the
+// agent left that node, which is the one ending a session may recover from by reopening.
+func (t *AgentTransport) AgentMoved() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.closeCode == CloseCodeAgentMoved
+}
+
+// UnsolicitedTap receives a copy of every observable frame the agent pushes unasked, for a
+// relay that mirrors them to another node. Like RelayTap it runs on ReadLoop: never block.
+type UnsolicitedTap interface {
+	DeliverUnsolicited(msg *WSMessage)
+}
+
+// AddUnsolicitedTap mirrors observable pushes to tap until RemoveUnsolicitedTap.
+func (t *AgentTransport) AddUnsolicitedTap(tap UnsolicitedTap) {
+	if tap == nil {
+		return
+	}
+	t.mu.Lock()
+	if t.unsolicitedTaps == nil {
+		t.unsolicitedTaps = map[UnsolicitedTap]struct{}{}
+	}
+	t.unsolicitedTaps[tap] = struct{}{}
+	t.mu.Unlock()
+}
+
+// RemoveUnsolicitedTap stops mirroring pushes to tap.
+func (t *AgentTransport) RemoveUnsolicitedTap(tap UnsolicitedTap) {
+	t.mu.Lock()
+	delete(t.unsolicitedTaps, tap)
+	t.mu.Unlock()
+}
+
+// fanOutUnsolicited hands msg to every unsolicited tap after local dispatch; the taps are
+// copied out so a slow one cannot hold the transport lock against the read loop.
+func (t *AgentTransport) fanOutUnsolicited(msg *WSMessage) {
+	t.mu.Lock()
+	if len(t.unsolicitedTaps) == 0 {
+		t.mu.Unlock()
+		return
+	}
+	taps := make([]UnsolicitedTap, 0, len(t.unsolicitedTaps))
+	for tap := range t.unsolicitedTaps {
+		taps = append(taps, tap)
+	}
+	t.mu.Unlock()
+	for _, tap := range taps {
+		tap.DeliverUnsolicited(msg)
+	}
+}
+
 // RelayKeys lists the ids a frame can be routed by: its request id, and the transfer id a
 // transfer or backup frame carries in its payload rather than in ID.
 func RelayKeys(msg *WSMessage) []string {
@@ -128,6 +188,10 @@ func (t *AgentTransport) finish(err error) {
 	t.mu.Lock()
 	reason := closeReasonFor(err, t.disconnectReason)
 	t.closeReason = reason
+	var closeErr *websocket.CloseError
+	if errors.As(err, &closeErr) {
+		t.closeCode = closeErr.Code
+	}
 	sessions := make([]*ExecSession, 0, len(t.execSessions))
 	for id, s := range t.execSessions {
 		sessions = append(sessions, s)
@@ -185,4 +249,16 @@ func (s *ExecSession) end(reason string) {
 	default:
 		close(s.DoneCh)
 	}
+}
+
+// InFlight counts the requests and sessions waiting on this transport, so the node link can
+// tell a relayed connection nobody is using from one an operator is working through.
+func (t *AgentTransport) InFlight() int {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return len(t.pending) + len(t.execSessions) + len(t.composeWaiters) + len(t.hostStatsWaiters) +
+		len(t.pruneWaiters) + len(t.snapshotWaiters) + len(t.computeWaiters) + len(t.consoleSessions) +
+		len(t.computeStreams) + len(t.hostLogWaiters) + len(t.hostOSInfoWaiters) + len(t.hostUpdateWaiters) +
+		len(t.hostServiceWaiters) + len(t.hostLinkWaiters) + len(t.hostTerminalWaiters) + len(t.transferWaiters) +
+		len(t.agentUpdateWaiters)
 }

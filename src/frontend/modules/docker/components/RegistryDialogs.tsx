@@ -81,6 +81,8 @@ export function EditRegistryDialog({
       url: form.url,
       username: form.username,
     };
+    // The server never sends the password back, so the field starts blank. The registry service
+    // only overwrites the stored secret when `password` is present, even if it is "".
     if (form.password) {
       input.password = form.password;
     }

@@ -55,7 +55,9 @@ WHAT IT DOES
     2. Merges entries that share a slug, so a plugin listed twice ends up
        with one entry carrying both versions.
     3. Adds a checksum (hex sha256) for each version whose tarball is
-       present in files/.
+       present in files/, and sbom_sha256 for each row that names an SBOM.
+       A row whose SBOM is missing, bound to another tarball or signed
+       differently from its .sig sidecar stops the build.
     4. Cross-checks the entries against files/ and icons/, warning about
        any drift (see WARNINGS).
     5. Writes ${INDEX_NAME} as a JSON array, sorted by slug with versions
@@ -75,6 +77,7 @@ WARNINGS (non-fatal — the index is still written)
       two versions of one plugin: build-signed-plugin.sh rewrites <slug>.json
       with only the version it just built, while files/ keeps both.
     - a tarball with no .sig sidecar
+    - an SBOM with no .spdx.json.sig sidecar
     - a plugin with no icons/<slug>/plugin.svg
 
 ENVIRONMENT OVERRIDES
@@ -168,6 +171,7 @@ out_dir, index_name, script_dir = sys.argv[1:4]
 sys.dont_write_bytecode = True
 sys.path.insert(0, script_dir)
 import catalog_entry
+import sbom_bind
 files_dir = os.path.join(out_dir, "files")
 icons_dir = os.path.join(out_dir, "icons")
 index_path = os.path.join(out_dir, index_name)
@@ -270,6 +274,31 @@ for slug in sorted(entries):
                 warnings.append("%s %s: no .sig sidecar next to %s" % (slug, number, tarball))
         else:
             warnings.append("%s %s: files/%s is missing" % (slug, number, tarball))
+
+        version.pop("sbom_sha256", None)
+        if version.get("sbom_url"):
+            fail = lambda why: (sys.stderr.write("error: %s %s: %s" % (slug, number, why) + chr(10)), sys.exit(1))
+            sbom_path = tar_path + ".spdx.json"
+            if not os.path.isfile(tar_path):
+                fail("a row with an sbom_url needs its tarball in files/ so checksum can be written")
+            if not os.path.isfile(sbom_path):
+                fail("files/%s.spdx.json is missing but the row names an SBOM" % tarball)
+            if not version.get("sbom_signature"):
+                fail("the row names an SBOM but carries no sbom_signature")
+            if version["sbom_url"] != str(version.get("download_url")) + ".spdx.json":
+                fail("sbom_url is not the sibling of download_url")
+            try:
+                sbom_bind.verify_file(sbom_path, slug, tar_path)
+            except (ValueError, OSError) as exc:
+                fail(str(exc))
+            sig_path = sbom_path + ".sig"
+            if not os.path.isfile(sig_path):
+                warnings.append("%s %s: no .sig sidecar next to %s.spdx.json" % (slug, number, tarball))
+            else:
+                with open(sig_path, encoding="utf-8") as fh:
+                    if fh.read().strip() != version["sbom_signature"]:
+                        fail("sbom_signature differs from the .spdx.json.sig next to the SBOM")
+            version["sbom_sha256"] = sha256(sbom_path)
 
     ranked = sorted(seen.values(), key=version_key, reverse=True)
     entry["versions"] = [v for v in ranked if not catalog_entry.is_prerelease(str(v.get("version")))]

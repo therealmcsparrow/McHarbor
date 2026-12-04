@@ -8,7 +8,7 @@ plugin's `backend/main.go`. Do not edit this page by hand — re-run the generat
 ## How to read it
 
 - **Requires McHarbor** is the manifest's `mcharbor:` range. The columns after it evaluate that range against
-  the current `VERSION` (2026.09.01) and the release before it (2.0.8).
+  the current `VERSION` (2026.12.01) and the release before it (2026.11.03).
 - A range is necessary, not sufficient. A plugin backend is a Go `.so` loaded with `plugin.Open`, and Go refuses
   a `.so` built against a different build of the host packages. Every McHarbor upgrade therefore needs the
   bundled plugins rebuilt and updated through the Plugin Store, whatever the range says — see
@@ -21,87 +21,94 @@ plugin's `backend/main.go`. Do not edit this page by hand — re-run the generat
 
 | | Count |
 |---|---|
-| Plugins | 68 |
-| Declare they run on 2026.09.01 | 68 |
-| Declare they run on 2.0.8 | 0 |
+| Plugins | 75 |
+| Declare they run on 2026.12.01 | 75 |
+| Declare they run on 2026.11.03 | 2 |
 | Range unparseable | 0 |
-| Version symbol differs from manifest | 0 |
+| Version symbol differs from manifest | 1 |
 
 ## Matrix
 
-| Plugin | Family | Version | Requires McHarbor | Runs on 2026.09.01 | Runs on 2.0.8 | Go | Symbol matches manifest |
+| Plugin | Family | Version | Requires McHarbor | Runs on 2026.12.01 | Runs on 2026.11.03 | Go | Symbol matches manifest |
 |---|---|---|---|---|---|---|---|
-| `addon-compute` | Add-on | `2026.09.03` | `>=2026.09.01` | yes | no | `>=1.25` | yes |
-| `addon-kubernetes` | Add-on | `2026.09.01` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `addon-kvm` | Add-on | `2026.09.04` | `>=2026.09.01` | yes | no | `>=1.25` | yes |
-| `addon-lxc` | Add-on | `2026.09.13` | `>=2026.09.01` | yes | no | `>=1.25` | yes |
-| `addon-reporting` | Add-on | `2026.09.01` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `addon-swarm` | Add-on | `2026.09.01` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `ai-provider-anthropic` | AI provider | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `ai-provider-cohere` | AI provider | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `ai-provider-deepseek` | AI provider | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `ai-provider-fireworks` | AI provider | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `ai-provider-gemini` | AI provider | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `ai-provider-groq` | AI provider | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `ai-provider-llamacpp` | AI provider | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `ai-provider-lmstudio` | AI provider | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `ai-provider-localai` | AI provider | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `ai-provider-minimax` | AI provider | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `ai-provider-mistral` | AI provider | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `ai-provider-ollama` | AI provider | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `ai-provider-openai` | AI provider | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `ai-provider-openrouter` | AI provider | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `ai-provider-perplexity` | AI provider | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `ai-provider-together` | AI provider | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `ai-provider-vllm` | AI provider | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `ai-provider-xai` | AI provider | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `comm-alertmanager-webhook` | Communication | `2026.09.01` | `>=2026.09.01` | yes | no | `>=1.26` | yes |
-| `comm-discord` | Communication | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `comm-exchange` | Communication | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `comm-glpi` | Communication | `2026.09.01` | `>=2026.09.01` | yes | no | `>=1.26` | yes |
-| `comm-gmail` | Communication | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `comm-gotify` | Communication | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `comm-itop` | Communication | `2026.09.01` | `>=2026.09.01` | yes | no | `>=1.26` | yes |
-| `comm-ntfy` | Communication | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `comm-otrs` | Communication | `2026.09.01` | `>=2026.09.01` | yes | no | `>=1.26` | yes |
-| `comm-pagerduty` | Communication | `2026.09.01` | `>=2026.09.01` | yes | no | `>=1.26` | yes |
-| `comm-request-tracker` | Communication | `2026.09.01` | `>=2026.09.01` | yes | no | `>=1.26` | yes |
-| `comm-signal` | Communication | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `comm-slack` | Communication | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `comm-smtp` | Communication | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `comm-teams` | Communication | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `comm-telegram` | Communication | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `comm-whatsapp` | Communication | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `comm-zammad` | Communication | `2026.09.01` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `identity-entra-id` | Identity | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `identity-generic-oidc` | Identity | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `identity-google` | Identity | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `identity-ldap` | Identity | `2026.09.02` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `identity-saml` | Identity | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `logging-siem` | Audit log forwarder | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `logging-syslog` | Audit log forwarder | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `scanner-clair` | Image scanner | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `scanner-grype` | Image scanner | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `scanner-trivy` | Image scanner | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `snapshot-synology` | Snapshot driver | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `snapshot-truenas` | Snapshot driver | `1.0.0` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `storage-box` | Storage | `1.0.1` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `storage-dropbox` | Storage | `1.0.1` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `storage-ftp` | Storage | `1.0.1` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `storage-google-drive` | Storage | `1.0.1` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `storage-nextcloud` | Storage | `1.0.1` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `storage-nfs` | Storage | `1.0.1` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `storage-onedrive-business` | Storage | `1.0.1` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `storage-onedrive-personal` | Storage | `1.0.5` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `storage-opencloud` | Storage | `1.0.1` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `storage-owncloud` | Storage | `1.0.1` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `storage-samba` | Storage | `1.0.1` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `storage-sftp` | Storage | `1.0.1` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `storage-sharepoint-online` | Storage | `1.0.1` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
-| `storage-truenas` | Storage | `1.0.1` | `>=2026.09.01` | yes | no | `>=1.23` | yes |
+| `addon-compute` | Add-on | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.25` | yes |
+| `addon-ingress` | Add-on | `2026.12.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `addon-kubernetes` | Add-on | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `addon-kvm` | Add-on | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.25` | yes |
+| `addon-lxc` | Add-on | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.25` | yes |
+| `addon-podman` | Add-on | `1.0.0` | `>=2026.10.01` | yes | yes | `>=1.23` | yes |
+| `addon-reporting` | Add-on | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `addon-swarm` | Add-on | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `ai-provider-anthropic` | AI provider | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `ai-provider-cohere` | AI provider | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `ai-provider-deepseek` | AI provider | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `ai-provider-fireworks` | AI provider | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `ai-provider-gemini` | AI provider | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `ai-provider-groq` | AI provider | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `ai-provider-llamacpp` | AI provider | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `ai-provider-lmstudio` | AI provider | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `ai-provider-localai` | AI provider | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `ai-provider-minimax` | AI provider | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `ai-provider-mistral` | AI provider | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `ai-provider-ollama` | AI provider | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `ai-provider-openai` | AI provider | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `ai-provider-openrouter` | AI provider | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `ai-provider-perplexity` | AI provider | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `ai-provider-together` | AI provider | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `ai-provider-vllm` | AI provider | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `ai-provider-xai` | AI provider | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `comm-alertmanager-webhook` | Communication | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.26` | yes |
+| `comm-discord` | Communication | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `comm-exchange` | Communication | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `comm-freshservice` | Communication | `2026.12.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `comm-glpi` | Communication | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.26` | yes |
+| `comm-gmail` | Communication | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `comm-gotify` | Communication | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `comm-itop` | Communication | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.26` | yes |
+| `comm-jira-service-management` | Communication | `2026.12.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `comm-ntfy` | Communication | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `comm-opentext-sm` | Communication | `2026.12.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `comm-otrs` | Communication | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.26` | yes |
+| `comm-pagerduty` | Communication | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.26` | yes |
+| `comm-request-tracker` | Communication | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.26` | yes |
+| `comm-servicenow` | Communication | `1.0.0` | `>=2026.10.01` | yes | yes | `>=1.23` | yes |
+| `comm-signal` | Communication | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `comm-slack` | Communication | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `comm-smtp` | Communication | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `comm-teams` | Communication | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `comm-telegram` | Communication | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `comm-topdesk` | Communication | `2026.12.01` | `>=2026.12.01` | yes | no | `>=1.23` | no (`1.0.0`) |
+| `comm-whatsapp` | Communication | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `comm-zammad` | Communication | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `identity-entra-id` | Identity | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `identity-generic-oidc` | Identity | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `identity-google` | Identity | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `identity-ldap` | Identity | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `identity-saml` | Identity | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `logging-siem` | Audit log forwarder | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `logging-syslog` | Audit log forwarder | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `scanner-clair` | Image scanner | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `scanner-grype` | Image scanner | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `scanner-trivy` | Image scanner | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `snapshot-synology` | Snapshot driver | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `snapshot-truenas` | Snapshot driver | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `storage-box` | Storage | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `storage-dropbox` | Storage | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `storage-ftp` | Storage | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `storage-google-drive` | Storage | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `storage-nextcloud` | Storage | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `storage-nfs` | Storage | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `storage-onedrive-business` | Storage | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `storage-onedrive-personal` | Storage | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `storage-opencloud` | Storage | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `storage-owncloud` | Storage | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `storage-samba` | Storage | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `storage-sftp` | Storage | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `storage-sharepoint-online` | Storage | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `storage-truenas` | Storage | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
 
 ## Related
 
 - [Catalog](./catalog.md)
-- [Architecture](../development/plugins/architecture.md)
-- [Developing a plugin](../development/plugins/developing.md)
+- [Architecture](./architecture.md)
+- [Developing a plugin](./developing.md)

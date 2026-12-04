@@ -34,6 +34,8 @@ function useDetail(path: StatsPath): string | null {
 
 export function StatsPathNotice({ envId }: { envId: string }) {
   const { t } = useTranslation('environments');
+  // GET /metrics/stats-path is gated by host.view; without it the 15s poll would
+  // fail every time, so the notice is left out instead.
   const allowed = usePermission(PERM.HOST_VIEW);
   const { data } = useStatsPath(envId, allowed);
   const detail = useDetail(data ?? { mode: 'off' });

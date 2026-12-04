@@ -1,0 +1,43 @@
+# Copyright (c) 2026 McSparrow. All rights reserved.
+# McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+# catalog-trust v1. Written by src/backend/cmd/pluginsigner (driven by scripts/development/catalog.sh
+# and .github/workflows/catalog-refresh.yml), read by src/backend/core/catalogtrust.
+contract: catalog-trust
+version: 1
+files:
+  root: "root/<n>.json, every version kept forever; hosts walk n+1 from their newest accepted root, at most 16 per refresh"
+  snapshot: "snapshot.json, signed by the release role: index.json version, sha256 and length"
+  timestamp: "timestamp.json, signed by the timestamp role: which snapshot (index version, sha256, length) is current, and until when"
+  index: "index.json, unchanged shape; covered byte for byte by the snapshot"
+envelope:
+  shape: '{"payloadType": "...", "payload": "<base64>", "signatures": [{"keyid": "<hex sha256 of the raw public key>", "sig": "<base64 ed25519>"}]}'
+  signed_bytes: "DSSE PAE: 'DSSEv1 ' + len(type) + ' ' + type + ' ' + len(payload) + ' ' + payload"
+  decoding: "strict; unknown fields and trailing data refused; payloadType must match the file and _type must match the payload"
+payload_types:
+  root: application/vnd.mcharbor.catalog.root+json
+  snapshot: application/vnd.mcharbor.catalog.snapshot+json
+  timestamp: application/vnd.mcharbor.catalog.timestamp+json
+root:
+  fields: [_type, version, expires, catalog, keys, roles]
+  roles: "exactly root, release, timestamp; each threshold >= 1 and <= its key count; every keyid listed under keys"
+  rotation: "root n+1 carries a threshold of root n's root role and of its own root role"
+  lifetime: 365 days
+snapshot:
+  fields: [_type, version, root_version, index]
+  index_fields: [path, sha256, length]
+  path: index.json
+  version: "the signing minute yyyyMMddHHmm as an integer, forced above the published one"
+timestamp:
+  fields: [_type, version, expires, root_version, index]
+  index_fields: [version, sha256, length]
+  lifetime: 30 days
+  version: "the signing minute yyyyMMddHHmm, forced above the published one"
+host_rules:
+  - "timestamp verified by the timestamp role, snapshot by the release role; both must name the same index version, sha256 and length"
+  - "a timestamp key can freeze a host on what it has; it cannot make one accept an index the release key did not sign, or an index version below the last accepted"
+  - "index version refused below max(stored, baked floor); equal version with another sha256 refused"
+  - "timestamp version refused below the stored one; equal version accepted only as the identical bytes"
+  - "snapshot root_version is the root it was signed under: refused above the newest accepted root or above the timestamp's root_version"
+  - "a stored version whose key the current root no longer lists counts as never accepted"
+  - "floor 0 and no pinned root: unverified; floor 0 with a root: unsigned until the first signed copy, signed forever after; floor > 0: signed required from first boot"

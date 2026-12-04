@@ -137,7 +137,7 @@ export function DataGridTable<T extends RowData>({
               <tr>
                 <td colSpan={totalColSpan} className="px-6 py-12 text-center">
                   <Flex align="center" justify="center" gap={2}>
-                    <Spinner size="sm" />
+                    <Spinner decorative size="sm" />
                     <UiText size="sm" tone="muted">
                       {t('dataGrid.loading')}
                     </UiText>

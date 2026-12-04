@@ -24,6 +24,7 @@ export function useNewNetworkDraft(onNetworkCreated: (network: NetworkInfo) => v
     if (!newName.trim()) return;
     const cfg = DRIVER_CONFIG[newDriver];
     const options: Record<string, string> = {};
+    // This inline form has no mode picker; DRIVER_CONFIG lists Docker's default mode first (bridge, l2).
     if (cfg.hasMode && cfg.modes && cfg.modes.length > 0) {
       const key = newDriver === 'macvlan' ? 'macvlan_mode' : 'ipvlan_mode';
       options[key] = cfg.modes[0] ?? '';

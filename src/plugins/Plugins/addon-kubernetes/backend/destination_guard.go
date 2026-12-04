@@ -142,6 +142,9 @@ func (t bodyStrippingTransport) RoundTrip(req *http.Request) (*http.Response, er
 		return resp, err
 	}
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		if resp.Body != nil && isVersionProbe(req.Context()) {
+			resp.Body = &cappedVersionBody{body: resp.Body}
+		}
 		return resp, nil
 	}
 	if resp.Body != nil && t.trust.confirmed() && keepStatusBody(resp) {

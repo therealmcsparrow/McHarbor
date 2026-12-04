@@ -84,6 +84,8 @@ export function MoveNetworkSettings({
     networks[0]?.sourceName ||
     '';
 
+  // The network the container's network mode names takes its target from the mode select,
+  // and changing the mode re-patches it; every other network keeps its own targetName.
   const isPrimaryNetwork = (network: MoveNetworkConfig) => network.sourceName === primarySourceName;
   const targetNameFor = (network: MoveNetworkConfig) => (isPrimaryNetwork(network) ? networkMode : network.targetName);
 

@@ -79,7 +79,7 @@ export function SpiceFileButton({ vm, supported, reason }: { vm: VM; supported: 
           disabled={download.isPending}
           onClick={() => download.mutate({ id: vm.id, name: vm.name, host }, { onSuccess: () => setOpen(false) })}
         >
-          {download.isPending && <Spinner className="mr-2 h-4 w-4" />}
+          {download.isPending && <Spinner decorative className="mr-2 h-4 w-4" />}
           {t('console.spiceFile.download')}
         </Button>
       </PopoverContent>

@@ -67,6 +67,8 @@ type decision struct {
 	// originating request, with its user and client address.
 	req *http.Request
 	log *audit.Logger
+	// svc runs the denial hooks a refusal records; nil (WithDecision) runs none.
+	svc *rbac.Service
 }
 
 type ctxKey struct{}
@@ -92,7 +94,7 @@ func Middleware(svc *rbac.Service, log *audit.Logger) func(http.Handler) http.Ha
 					return false, nil
 				}
 				return svc.HasPermission(ctx, user.ID, "", Permission)
-			}, log: log}
+			}, log: log, svc: svc}
 			r = r.WithContext(context.WithValue(ctx, ctxKey{}, d))
 			d.req = r
 			next.ServeHTTP(w, r)
@@ -171,7 +173,11 @@ func AuditRefusal(ctx context.Context, ref *Refusal, entry audit.Entry) {
 }
 
 func record(r *http.Request, log *audit.Logger, ref *Refusal, entry audit.Entry) {
-	rbac.RecordDenied(r, auth.UserFromContext(r.Context()), Permission, entry.EnvironmentID)
+	var svc *rbac.Service
+	if d, ok := r.Context().Value(ctxKey{}).(*decision); ok {
+		svc = d.svc
+	}
+	svc.RecordDenied(r, auth.UserFromContext(r.Context()), Permission, entry.EnvironmentID)
 	if log == nil {
 		return
 	}

@@ -17,6 +17,8 @@ export const httpResponse: NodeDefinition = {
       required: false,
       default: 200,
     },
+    // There is no body field: the webhook caller gets msg.payload. A string payload is sent raw
+    // unless a `Content-Type: application/json` header is set here (responseBodyFromMsg).
     {
       key: 'headers',
       label: 'Headers',

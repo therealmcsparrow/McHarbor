@@ -34,6 +34,7 @@ export function useContainersPageTable(
     onUpdateSelected: (rows) => runOnRows('update', rows),
     onRecreateSelected: (rows) => runOnRows('recreate', rows),
     onRemoveSelected: (rows) => ui.setBulkRemoveTargets(rows),
+    onConvertSelected: (rows) => ui.setComposeTargets(rows),
   });
   return { columns, batchActions };
 }

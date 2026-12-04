@@ -64,6 +64,9 @@ func TestReconcileRouteKeepsAMatchingInstallAndNamesAMissingVersion(t *testing.T
 	if w.Code != http.StatusConflict || env.Data["slug"] != "comm-ntfy" {
 		t.Fatalf("a version the catalog does not carry must fail by name: %d %s", w.Code, w.Body.String())
 	}
+	if !strings.Contains(w.Body.String(), "err.plugin.reconcile_failed") {
+		t.Fatalf("a failed reconcile must carry its own code: %s", w.Body.String())
+	}
 	if _, leaked := env.Data["detail"]; leaked {
 		t.Fatalf("the raw error text must stay in the server log, not the response: %s", w.Body.String())
 	}

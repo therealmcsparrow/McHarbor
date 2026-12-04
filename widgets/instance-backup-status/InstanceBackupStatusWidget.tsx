@@ -24,6 +24,8 @@ import {
 
 export const STALE_HOURS = 48;
 
+// The first match is the newest only because GET /instance-backups lists
+// created_at DESC (instancebackup/service.go).
 export function freshness(exports: InstanceExport[], now = Date.now()) {
   const completed = exports.find((e) => e.status === 'completed');
   const verified = exports.find((e) => e.verifyStatus === 'passed' && e.verifiedAt);
@@ -44,7 +46,9 @@ export default function InstanceBackupStatusWidget({ typeId: _typeId }: { colSpa
     (a, b) => Number(b.lastStatus === 'failed') - Number(a.lastStatus === 'failed'),
   );
   const shown = ordered.slice(0, Math.max(capacity - 1, 1));
-  const openSettings = () => navigate('/settings?tab=instance-backup');
+  const openSettings = () => {
+    void navigate('/settings?tab=instance-backup');
+  };
 
   return (
     <WidgetFrame

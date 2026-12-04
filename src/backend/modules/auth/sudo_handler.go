@@ -95,7 +95,7 @@ func (h *Handler) HandleSudo(w http.ResponseWriter, r *http.Request) {
 				EntityType: "session",
 				EntityName: scope,
 			})
-			response.ForbiddenCode(w, r, i18n.ErrSudoFailed)
+			response.ForbiddenCode(w, r, ErrSudoFailed)
 			return
 		}
 		h.app.Logger.Error("auth: step-up failed", "error", err)

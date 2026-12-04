@@ -135,8 +135,12 @@ store**, default `linux/amd64`) on the Docker daemon it runs on, and keeps it as
 
 - When the release lists a signed `image.txt`, the image is pulled **by that digest**, so the
   signature covers it.
-- Otherwise it is pulled from **Image repository** (default
-  `ghcr.io/therealmcsparrow/mcharbor-agent`) at `:<version>`.
+- Otherwise, and only when **Image repository** is the built-in default
+  (`ghcr.io/therealmcsparrow/mcharbor-agent`), it is pulled from there at `:<version>`. This is the
+  fallback for releases published before the image digest was signed. McHarbor logs a warning once
+  per version when it takes it.
+- With any other repository and no signed `image.txt`, the image is not pulled and the platform
+  shows the unpinned-image error: only a signed digest can vouch for an image from another registry.
 
 A failed image pull does not refuse the release (the binaries are verified and stored), but
 the **Images** column shows the error behind its icon, and container agents on that
@@ -230,8 +234,20 @@ an unsigned release. With the `AGENT_RELEASE_TOKEN` secret set it also creates t
 `v<version>` release on `therealmcsparrow/mcharbor-agent`; without it the signed set is the
 workflow artifact `mcharbor-agent-release`.
 
+The stable release path (`prod.yml`, then `catalog.yml` with `agents: true`) records the same
+digest. `prod.yml` passes the digest of the agent image it pushed as the `agent_image_digest`
+input; when the input is empty, `catalog.yml` resolves `ghcr.io/<owner>/mcharbor-agent:<VERSION>`
+with `docker buildx imagetools inspect`. It fails, rather than publish, when no digest can be
+named. `build-agent.sh` lists `image.txt` in `SHA256SUMS` before signing; afterwards the
+**Verify the release is signed** step fails the run when `SHA256SUMS.sig` is missing or `image.txt`
+is not listed.
+
 Locally, `scripts/development/build-agent.sh` writes `SHA256SUMS` beside the binaries in
 `agents/` and signs it when `signing/agent-signing.key` (or `$AGENT_SIGNING_KEY_FILE`) exists.
+`--image <ref>` (or `AGENT_IMAGE_REF`) takes the pushed image as `repository@sha256:<64 hex>`;
+a reference that is not digest-pinned is refused. The script writes it to `image.txt` and lists
+it in `SHA256SUMS` before signing. Without it no `image.txt` is written, and a stale one in the
+output folder is removed.
 
 ## When something does not behave
 

@@ -24,6 +24,9 @@ class FakeXhr {
   }
   open() {}
   setRequestHeader() {}
+  getResponseHeader() {
+    return null;
+  }
   send() {}
   progress(loaded: number, total: number) {
     this.upload.onprogress?.({ lengthComputable: true, loaded, total });

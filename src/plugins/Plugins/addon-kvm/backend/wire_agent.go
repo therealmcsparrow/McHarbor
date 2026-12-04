@@ -55,6 +55,21 @@ type agentComputePayload struct {
 type agentCapability struct {
 	CanRunVMs    bool              `json:"canRunVms"`
 	QEMUBinaries []agentQEMUBinary `json:"qemuBinaries,omitempty"`
+	// HostCPUs counts threads; the balancer reads both to size a host against its guests.
+	HostCPUs        int   `json:"hostCpus,omitempty"`
+	HostMemoryBytes int64 `json:"hostMemoryBytes,omitempty"`
+	// Bridges are the host's bridge links, which the balancer matches against the bridges a
+	// guest's interfaces attach to before it proposes a move.
+	Bridges []agentHostLink `json:"bridges,omitempty"`
+	// MacvlanParents are the up links a macvlan interface can stack on. It stays nil on an agent
+	// that predates the field (it sends null or nothing), and a list, possibly empty, on one that
+	// reports it, so the two can be told apart.
+	MacvlanParents *[]string `json:"macvlanParents,omitempty"`
+}
+
+type agentHostLink struct {
+	Name string `json:"name"`
+	Kind string `json:"kind"`
 }
 
 type agentQEMUBinary struct {

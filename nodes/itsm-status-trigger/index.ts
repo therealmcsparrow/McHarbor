@@ -11,6 +11,8 @@ export const itsmStatusTrigger: NodeDefinition = {
   icon: 'IconBellRinging2',
   configSchema: [
     {
+      // Optional on purpose: ITSMStatusMatches treats an empty channel, or an empty
+      // States list, as accepting every report.
       key: 'channel_id',
       label: 'Ticketing Channel',
       type: 'communication-channel-select',

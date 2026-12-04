@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { InfoRow } from '@resources/components/ui/InfoRow';
 import type { EditFormData } from '../../types/edit-form';
 
+// Empty entries are kept on purpose: each input re-renders from the joined array on every keystroke,
+// and dropping them would eat the comma the operator just typed.
 function splitCsvValue(value: string): string[] {
   return value ? value.split(',').map((item) => item.trim()) : [];
 }

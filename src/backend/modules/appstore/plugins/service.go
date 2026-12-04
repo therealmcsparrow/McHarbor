@@ -41,6 +41,11 @@ type Service struct {
 	// overrideMu serialises override saves in this process: each is a read then a write, and two
 	// SQLite transactions that both read first deadlock on the lock upgrade without waiting.
 	overrideMu sync.Mutex
+	// trust verifies the official catalog against the trust list this build carries.
+	trust *catalogTrust
+	// sbomOnce builds sbomV on first use, so every constructor of a Service gets one.
+	sbomOnce sync.Once
+	sbomV    *sbomVerifier
 }
 
 // NewService constructs a Service backed by db, an optional catalog
@@ -56,7 +61,7 @@ type Service struct {
 //   - When both are empty, ListCatalog returns []PluginEntry{}
 //     (UI renders the unconfigured state).
 func NewService(db *sql.DB, resolver CatalogResolver, catalogDir string) *Service {
-	return &Service{db: db, resolver: resolver, catalogDir: catalogDir}
+	return &Service{db: db, resolver: resolver, catalogDir: catalogDir, trust: newCatalogTrust(db)}
 }
 
 // SetRuntimeLoaded wires a callback that reports the runtime's view

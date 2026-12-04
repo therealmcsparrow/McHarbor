@@ -58,6 +58,7 @@ export function ImportReviewStep({ form, found }: { form: ImportForm; found: Imp
           {(found.disks ?? []).map((disk) => (
             <li key={disk.index} className="text-xs text-muted-foreground">
               {disk.sourceFormat} · {formatBytes(disk.virtualSize)}
+              {/* backend/imports.go sets IsBoot on index 0 when it converts, so this label matches the new guest. */}
               {disk.index === 0 ? ` · ${t('import.bootDisk')}` : ''}
             </li>
           ))}

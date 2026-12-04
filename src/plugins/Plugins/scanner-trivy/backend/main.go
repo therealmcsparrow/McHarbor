@@ -81,6 +81,8 @@ func (p *ScannerTrivyPlugin) RegisterAdapters(reg plugin.AdapterRegistry) error 
 				EncryptedCredentials: false,
 				RequiresLocalBinary:  true,
 				SupportsTest:         true,
+				SupportsSBOM:         true,
+				SBOMFormats:          []string{plugin.SBOMFormatCycloneDX, plugin.SBOMFormatSPDX},
 			},
 			ConfigSchema: trivyConfigSchema(),
 		},

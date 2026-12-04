@@ -57,7 +57,7 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 	providers, err := h.service.List(r.Context())
 	if err != nil {
 		h.app.Logger.Error("failed to list identity providers", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrIdentityListFailed, err)
+		response.InternalErrorCause(w, r, ErrIdentityListFailed, err)
 		return
 	}
 	response.OK(w, providers)
@@ -69,11 +69,11 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	provider, err := h.service.ByID(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("failed to get identity provider", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrIdentityListFailed, err)
+		response.InternalErrorCause(w, r, ErrIdentityListFailed, err)
 		return
 	}
 	if provider == nil {
-		response.NotFoundCode(w, r, i18n.ErrIdentityNotFound)
+		response.NotFoundCode(w, r, ErrIdentityNotFound)
 		return
 	}
 	response.OK(w, provider)
@@ -91,18 +91,18 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if input.Name == "" {
-		response.BadRequestCode(w, r, i18n.ErrIdentityNameRequired)
+		response.BadRequestCode(w, r, ErrIdentityNameRequired)
 		return
 	}
 	if _, _, ok := h.service.identityAdapter(input.ProviderType); !ok {
-		response.BadRequestCode(w, r, i18n.ErrIdentityInvalidType)
+		response.BadRequestCode(w, r, ErrIdentityInvalidType)
 		return
 	}
 
 	provider, err := h.service.Create(r.Context(), input)
 	if err != nil {
 		h.app.Logger.Error("failed to create identity provider", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrIdentityCreateFailed, err)
+		response.InternalErrorCause(w, r, ErrIdentityCreateFailed, err)
 		return
 	}
 
@@ -129,16 +129,16 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	provider, err := h.service.Update(r.Context(), id, input)
 	if errors.Is(err, ErrIdentityAdapterUnavailable) {
 		h.app.Logger.Warn("identity provider config change refused: adapter not loaded", "id", id)
-		response.BadRequestCode(w, r, i18n.ErrIdentityInvalidType)
+		response.BadRequestCode(w, r, ErrIdentityInvalidType)
 		return
 	}
 	if err != nil {
 		h.app.Logger.Error("failed to update identity provider", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrIdentityUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrIdentityUpdateFailed, err)
 		return
 	}
 	if provider == nil {
-		response.NotFoundCode(w, r, i18n.ErrIdentityNotFound)
+		response.NotFoundCode(w, r, ErrIdentityNotFound)
 		return
 	}
 
@@ -164,12 +164,12 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 
 	err := h.service.Delete(r.Context(), id)
 	if errors.Is(err, sql.ErrNoRows) {
-		response.NotFoundCode(w, r, i18n.ErrIdentityNotFound)
+		response.NotFoundCode(w, r, ErrIdentityNotFound)
 		return
 	}
 	if err != nil {
 		h.app.Logger.Error("failed to delete identity provider", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrIdentityRemoveFailed, err)
+		response.InternalErrorCause(w, r, ErrIdentityRemoveFailed, err)
 		return
 	}
 
@@ -185,7 +185,7 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 		EntityName: name,
 	})
 
-	response.OKMsg(w, r, i18n.MsgIdentityRemoved)
+	response.OKMsg(w, r, MsgIdentityRemoved)
 }
 
 // HandleTest runs the per-step connection test against an identity
@@ -202,7 +202,7 @@ func (h *Handler) HandleTest(w http.ResponseWriter, r *http.Request) {
 		h.app.Logger.Error("identity provider audit lookup failed", "error", lookupErr, "id", id)
 	}
 	if provider == nil && lookupErr == nil {
-		response.NotFoundCode(w, r, i18n.ErrIdentityNotFound)
+		response.NotFoundCode(w, r, ErrIdentityNotFound)
 		return
 	}
 
@@ -210,7 +210,7 @@ func (h *Handler) HandleTest(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		h.auditTest(r, id, provider, "fail")
 		h.app.Logger.Error("identity provider test failed", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrIdentityTestFailed, err)
+		response.InternalErrorCause(w, r, ErrIdentityTestFailed, err)
 		return
 	}
 
@@ -254,7 +254,7 @@ func (h *Handler) HandleFetchGroups(w http.ResponseWriter, r *http.Request) {
 	groups, err := h.service.FetchProviderGroups(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("failed to fetch provider groups", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrIdentityFetchGroupsFailed, err)
+		response.InternalErrorCause(w, r, ErrIdentityFetchGroupsFailed, err)
 		return
 	}
 
@@ -267,7 +267,7 @@ func (h *Handler) HandleEnabledProviders(w http.ResponseWriter, r *http.Request)
 	providers, err := h.service.AllEnabled(r.Context())
 	if err != nil {
 		h.app.Logger.Error("failed to list enabled providers", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrIdentityListFailed, err)
+		response.InternalErrorCause(w, r, ErrIdentityListFailed, err)
 		return
 	}
 	response.OK(w, providers)

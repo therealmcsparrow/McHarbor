@@ -145,7 +145,7 @@ func TestEnsureLocalArchiveFetchesItBack(t *testing.T) {
 	if err != nil || download == nil || download.Size != int64(len(f.content)) {
 		t.Fatalf("download after fetch: %+v, %v", download, err)
 	}
-	defer closeLogged(download.File, "downloaded backup archive")
+	defer download.Close()
 }
 
 // TestEnsureLocalArchiveRefusesAShortCopy: a destination file that does not match the recorded size
@@ -193,5 +193,49 @@ func TestSweepRemovesOnlyStaleFetchedCopies(t *testing.T) {
 	f.svc.sweepRefetchedCopies(context.Background())
 	if _, err := os.Stat(fetched); !os.IsNotExist(err) {
 		t.Fatalf("a stale fetch survived the sweep (%v)", err)
+	}
+}
+
+// TestDownloadHoldsTheFetchedCopyUntilClosed: the sweep must not take the fetched archive while the
+// response is still streaming, so the hold lasts until the caller closes the download.
+func TestDownloadHoldsTheFetchedCopyUntilClosed(t *testing.T) {
+	f := newLocalCopyFixture(t, false, "success")
+	f.finish(t)
+	f.useTempRoot(t)
+	download, err := f.svc.Download(context.Background(), f.runID)
+	if err != nil || download == nil {
+		t.Fatalf("download: %+v, %v", download, err)
+	}
+	fetched := f.svc.fetchedArchivePath(context.Background(), f.runID)
+	if !tempPathOwned(fetched) {
+		t.Fatal("the fetched copy is not held while the download is open")
+	}
+	download.Close()
+	if tempPathOwned(fetched) {
+		t.Fatal("the fetched copy is still held after the download closed")
+	}
+	download.Close()
+}
+
+// TestDeleteRunRemovesTheFetchedCopy: deleting a run takes its fetched archive out of the temp root at once
+// instead of leaving it to the hourly sweep.
+func TestDeleteRunRemovesTheFetchedCopy(t *testing.T) {
+	f := newLocalCopyFixture(t, false, "success")
+	f.finish(t)
+	f.useTempRoot(t)
+	release, err := f.svc.ensureLocalArchive(context.Background(), f.runID, f.archive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	release()
+	fetched := f.svc.fetchedArchivePath(context.Background(), f.runID)
+	if _, err := os.Stat(fetched); err != nil {
+		t.Fatalf("the fetch did not stage a copy: %v", err)
+	}
+	if ok, err := f.svc.DeleteRun(context.Background(), f.runID); err != nil || !ok {
+		t.Fatalf("DeleteRun = %v, %v", ok, err)
+	}
+	if _, err := os.Stat(filepath.Dir(fetched)); !os.IsNotExist(err) {
+		t.Fatalf("the deleted run's fetched copy survived (%v)", err)
 	}
 }

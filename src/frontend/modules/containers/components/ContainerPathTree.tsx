@@ -44,7 +44,7 @@ export function ContainerPathChildren({
   if (isLoading) {
     return (
       <div className="flex items-center gap-2 py-1 pl-6 text-xs text-muted-foreground">
-        <Spinner size="sm" />
+        <Spinner decorative size="sm" />
         {t('backups.treeLoading')}
       </div>
     );

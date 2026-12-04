@@ -286,8 +286,9 @@ func TestCLIPathsAreUnique(t *testing.T) {
 	// 76 since nic set (T5.17).
 	// 82 since display-profile list|get|create|update|duplicate|delete (T5.19).
 	// 83 since vm stats-history.
-	if len(reg.commands) != 83 {
-		t.Errorf("declared %d commands, want 83", len(reg.commands))
+	// 90 since balance group create|update|delete.
+	if len(reg.commands) != 90 {
+		t.Errorf("declared %d commands, want 90", len(reg.commands))
 	}
 }
 

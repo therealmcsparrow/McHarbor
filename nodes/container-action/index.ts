@@ -74,6 +74,8 @@ export const containerAction: NodeDefinition = {
         action: 'rename',
       },
     },
+    // Lifts the mutability check for McHarbor's own container only; a container with the protected
+    // label is still refused (ensureWorkflowContainerMutable in workflows/service.go).
     {
       key: 'unlock_protected',
       label: 'Unlock Protected Container',

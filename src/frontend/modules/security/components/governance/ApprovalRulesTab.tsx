@@ -3,6 +3,7 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useApprovalCategoryLabel } from '../../hooks/useApprovalCategoryLabel';
 import { IconGavel, IconPlus } from '@tabler/icons-react';
 import { SettingsGroup } from '@resources/components/settings/SettingsGroup';
 import { Badge } from '@resources/components/ui/Badge';
@@ -16,6 +17,7 @@ import { ApprovalRuleDialog } from './ApprovalRuleDialog';
 
 export function ApprovalRulesTab() {
   const { t } = useTranslation('security');
+  const categoryLabel = useApprovalCategoryLabel();
   const rules = useApprovalRules();
   const environments = useEnvironmentList();
   const remove = useDeleteApprovalRule();
@@ -54,9 +56,7 @@ export function ApprovalRulesTab() {
           >
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-semibold text-foreground">
-                  {t(`governance.categories.${rule.category}`)}
-                </span>
+                <span className="text-sm font-semibold text-foreground">{categoryLabel(rule.category)}</span>
                 <Badge variant={rule.enabled ? 'success' : 'secondary'}>
                   {rule.enabled ? t('governance.rules.on') : t('governance.rules.off')}
                 </Badge>
@@ -88,6 +88,8 @@ export function ApprovalRulesTab() {
         ))}
       </ul>
 
+      {/* ApprovalRuleDialog seeds its draft from `rule` in a useState initializer, so the key
+          remounts it whenever a different rule is opened. */}
       {editing && (
         <ApprovalRuleDialog
           key={editing.rule?.id ?? 'new'}
@@ -101,7 +103,7 @@ export function ApprovalRulesTab() {
         onOpenChange={(isOpen) => !isOpen && setDeleting(null)}
         title={t('governance.rules.deleteTitle')}
         description={t('governance.rules.deleteDescription', {
-          category: deleting ? t(`governance.categories.${deleting.category}`) : '',
+          category: deleting ? categoryLabel(deleting.category) : '',
         })}
         permission={PERM.APPROVALS_MANAGE}
         mutation={remove}

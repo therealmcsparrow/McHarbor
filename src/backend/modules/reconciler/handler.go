@@ -13,7 +13,6 @@ import (
 	"github.com/moby/moby/client"
 
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
-	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
@@ -56,10 +55,10 @@ func validateInput(kind, containerName, imageRef, stackName, envID, config strin
 	switch kind {
 	case KindContainer:
 		if containerName == "" {
-			return i18n.ErrReconcilerContainerReq
+			return ErrReconcilerContainerReq
 		}
 		if imageRef == "" {
-			return i18n.ErrReconcilerImageRequired
+			return ErrReconcilerImageRequired
 		}
 	case KindStack:
 		if stackName == "" {
@@ -85,7 +84,7 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 	items, total, err := h.service.List(r.Context(), page, perPage, response.ParseEnvID(r))
 	if err != nil {
 		h.app.Logger.Error("reconciler: list error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrReconcilerListFailed, err)
+		response.InternalErrorCause(w, r, ErrReconcilerListFailed, err)
 		return
 	}
 
@@ -104,7 +103,7 @@ func (h *Handler) HandleReport(w http.ResponseWriter, r *http.Request) {
 	rows, err := h.service.Report(r.Context(), response.ParseEnvID(r), class)
 	if err != nil {
 		h.app.Logger.Error("reconciler: drift report failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrReconcilerListFailed, err)
+		response.InternalErrorCause(w, r, ErrReconcilerListFailed, err)
 		return
 	}
 	response.OK(w, rows)
@@ -117,11 +116,11 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	ds, err := h.service.ByID(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("reconciler: get error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrReconcilerFailed, err)
+		response.InternalErrorCause(w, r, ErrReconcilerFailed, err)
 		return
 	}
 	if ds == nil {
-		response.NotFoundCode(w, r, i18n.ErrReconcilerNotFound)
+		response.NotFoundCode(w, r, ErrReconcilerNotFound)
 		return
 	}
 
@@ -136,12 +135,12 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// The watch is created in the body's environment, which the route gate never saw.
-	if !h.app.RBACService.GateOn(w, r, input.EnvID, rbac.PermReconcilerManage) {
+	if !h.app.RBACService.GateOn(w, r, input.EnvID, PermReconcilerManage) {
 		return
 	}
 
 	if input.Name == "" {
-		response.BadRequestCode(w, r, i18n.ErrReconcilerNameRequired)
+		response.BadRequestCode(w, r, ErrReconcilerNameRequired)
 		return
 	}
 	if input.Kind == "" {
@@ -170,13 +169,13 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 	ds, err := h.service.Create(r.Context(), input)
 	if err != nil {
 		h.app.Logger.Error("reconciler: create error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrReconcilerCreateFailed, err)
+		response.InternalErrorCause(w, r, ErrReconcilerCreateFailed, err)
 		return
 	}
 
 	if ds == nil {
 		h.app.Logger.Error("reconciler: created desired state could not be read back")
-		response.InternalErrorCode(w, r, i18n.ErrReconcilerCreateFailed)
+		response.InternalErrorCode(w, r, ErrReconcilerCreateFailed)
 		return
 	}
 	response.Created(w, Redacted(*ds))
@@ -191,18 +190,18 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		response.BadRequestCause(w, r, i18n.ErrInvalidBody, err)
 		return
 	}
-	if input.EnvID != nil && !h.app.RBACService.GateOn(w, r, *input.EnvID, rbac.PermReconcilerManage) {
+	if input.EnvID != nil && !h.app.RBACService.GateOn(w, r, *input.EnvID, PermReconcilerManage) {
 		return
 	}
 
 	existing, err := h.service.ByID(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("reconciler: update lookup error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrReconcilerUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrReconcilerUpdateFailed, err)
 		return
 	}
 	if existing == nil {
-		response.NotFoundCode(w, r, i18n.ErrReconcilerNotFound)
+		response.NotFoundCode(w, r, ErrReconcilerNotFound)
 		return
 	}
 	if input.Mode != nil {
@@ -212,7 +211,7 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if existing.SourceID != "" && input.touchesIntent() {
-		response.ErrCodeWithData(w, r, http.StatusConflict, i18n.ErrReconcilerUpdateFailed, map[string]string{"reason": "git_managed"})
+		response.ErrCodeWithData(w, r, http.StatusConflict, ErrReconcilerUpdateFailed, map[string]string{"reason": "git_managed"})
 		return
 	}
 	pick := func(p *string, current string) string {
@@ -243,11 +242,11 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	ds, err := h.service.Update(r.Context(), id, input)
 	if err != nil {
 		h.app.Logger.Error("reconciler: update error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrReconcilerUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrReconcilerUpdateFailed, err)
 		return
 	}
 	if ds == nil {
-		response.NotFoundCode(w, r, i18n.ErrReconcilerNotFound)
+		response.NotFoundCode(w, r, ErrReconcilerNotFound)
 		return
 	}
 
@@ -262,12 +261,12 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if ds.SourceID != "" {
-		response.ErrCodeWithData(w, r, http.StatusConflict, i18n.ErrReconcilerFailed, map[string]string{"reason": "git_managed"})
+		response.ErrCodeWithData(w, r, http.StatusConflict, ErrReconcilerFailed, map[string]string{"reason": "git_managed"})
 		return
 	}
 	if err := h.service.Delete(r.Context(), ds.ID); err != nil {
 		h.app.Logger.Error("reconciler: delete error", "error", err, "id", ds.ID)
-		response.NotFoundCause(w, r, i18n.ErrReconcilerNotFound, err)
+		response.NotFoundCause(w, r, ErrReconcilerNotFound, err)
 		return
 	}
 	if err := h.responder.Proposals.SupersedePending(r.Context(), ds.ID, "desired state deleted"); err != nil {
@@ -303,15 +302,15 @@ func (h *Handler) HandleReconcile(w http.ResponseWriter, r *http.Request) {
 	ds, err := h.service.ByID(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("reconciler: reconcile lookup error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrReconcilerFailed, err)
+		response.InternalErrorCause(w, r, ErrReconcilerFailed, err)
 		return
 	}
 	if ds == nil {
-		response.NotFoundCode(w, r, i18n.ErrReconcilerNotFound)
+		response.NotFoundCode(w, r, ErrReconcilerNotFound)
 		return
 	}
 	if ds.Kind != KindContainer {
-		response.ErrCodeWithData(w, r, http.StatusConflict, i18n.ErrReconcilerFailed,
+		response.ErrCodeWithData(w, r, http.StatusConflict, ErrReconcilerFailed,
 			map[string]string{"reason": "observe-only", "kind": ds.Kind})
 		return
 	}
@@ -319,7 +318,7 @@ func (h *Handler) HandleReconcile(w http.ResponseWriter, r *http.Request) {
 	cli, err := h.app.DockerPool.GetContext(r.Context(), ds.EnvID)
 	if err != nil {
 		h.app.Logger.Error("reconciler: docker client error", "error", err, "env", ds.EnvID)
-		response.InternalErrorCause(w, r, i18n.ErrReconcilerDockerFailed, err)
+		response.InternalErrorCause(w, r, ErrReconcilerDockerFailed, err)
 		return
 	}
 
@@ -415,11 +414,11 @@ func (h *Handler) HandleDrift(w http.ResponseWriter, r *http.Request) {
 	ds, err := h.service.ByID(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("reconciler: drift lookup error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrReconcilerFailed, err)
+		response.InternalErrorCause(w, r, ErrReconcilerFailed, err)
 		return
 	}
 	if ds == nil {
-		response.NotFoundCode(w, r, i18n.ErrReconcilerNotFound)
+		response.NotFoundCode(w, r, ErrReconcilerNotFound)
 		return
 	}
 
@@ -428,7 +427,7 @@ func (h *Handler) HandleDrift(w http.ResponseWriter, r *http.Request) {
 		dcli, err := h.app.DockerPool.GetContext(r.Context(), ds.EnvID)
 		if err != nil {
 			h.app.Logger.Error("reconciler: docker client error for drift", "error", err, "env", ds.EnvID)
-			response.InternalErrorCause(w, r, i18n.ErrReconcilerDockerFailed, err)
+			response.InternalErrorCause(w, r, ErrReconcilerDockerFailed, err)
 			return
 		}
 		cli = dcli
@@ -442,14 +441,14 @@ func (h *Handler) HandleDrift(w http.ResponseWriter, r *http.Request) {
 		peers, err = h.service.ListAll(ctx)
 		if err != nil {
 			h.app.Logger.Error("reconciler: listing peers failed", "error", err, "id", id)
-			response.InternalErrorCause(w, r, i18n.ErrReconcilerFailed, err)
+			response.InternalErrorCause(w, r, ErrReconcilerFailed, err)
 			return
 		}
 	}
 	report, err := h.detector.Detect(ctx, cli, ds, peers)
 	if err != nil {
 		h.app.Logger.Error("reconciler: drift check failed", "error", err, "env", ds.EnvID, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrReconcilerDockerFailed, err)
+		response.InternalErrorCause(w, r, ErrReconcilerDockerFailed, err)
 		return
 	}
 	mergeFirstSeen(ds.LastReport, report)
@@ -490,10 +489,10 @@ func (h *Handler) HandlePluginCurrent(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) pluginReply(w http.ResponseWriter, r *http.Request, data any, err error) {
 	switch {
 	case errors.Is(err, ErrPluginUnavailable):
-		response.NotFoundCode(w, r, i18n.ErrReconcilerNotFound)
+		response.NotFoundCode(w, r, ErrReconcilerNotFound)
 	case err != nil:
 		h.app.Logger.Warn("reconciler: plugin kind lookup failed", "error", err, "source", chi.URLParam(r, "source"))
-		response.InternalErrorCause(w, r, i18n.ErrReconcilerFailed, err)
+		response.InternalErrorCause(w, r, ErrReconcilerFailed, err)
 	default:
 		response.OK(w, data)
 	}

@@ -16,6 +16,8 @@ export type StatsAreaChartProps = {
   compact?: boolean;
 };
 
+// Lazy so recharts loads with the first chart, not in the chunk of every page that
+// imports StatsAreaChart; the pulse below holds the space meanwhile.
 const StatsAreaChartImpl = lazy(() =>
   import('./StatsAreaChartImpl').then((module) => ({ default: module.StatsAreaChartImpl })),
 );

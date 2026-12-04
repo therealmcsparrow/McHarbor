@@ -11,6 +11,7 @@ import {
   ContainerHealthCell,
   ContainerNameCell,
   ContainerStackCell,
+  ContainerStateCell,
   ContainerUpdateCell,
   type ContainerUpdateResult,
 } from './container-column-cells';
@@ -23,7 +24,7 @@ import {
   uptimeSeconds,
 } from './container-sort-values';
 import { ContainerActionsCell } from '../components/ContainerActionsCell';
-import { STATE_VARIANTS, parseUptime, formatPorts, getContainerIP, getAutoUpdate } from '../components/container-utils';
+import { parseUptime, formatPorts, getContainerIP, getAutoUpdate } from '../components/container-utils';
 
 type UseContainerColumnsProps = {
   action: { mutate: (vars: { id: string; action: string }) => void };
@@ -69,9 +70,7 @@ export function useContainerColumns({
         accessorKey: 'State',
         header: t('columns.state'),
         size: 75,
-        cell: ({ row }) => (
-          <Badge variant={STATE_VARIANTS[row.original.State] ?? 'secondary'}>{row.original.State}</Badge>
-        ),
+        cell: ({ row }) => <ContainerStateCell container={row.original} />,
       },
       {
         id: 'health',

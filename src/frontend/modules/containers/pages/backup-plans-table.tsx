@@ -44,6 +44,8 @@ export function BackupPlansTable({
         icon: IconTrash,
         variant: 'destructive',
         confirm: true,
+        // A plugin plan is deleted through its own plugin's route (PluginPlanActionsCell),
+        // so selected plugin rows are left out of the host bulk delete.
         onClick: (rows) => onBulkDelete((rows as BackupPlanRow[]).filter(isContainerPlan)),
       },
     ],

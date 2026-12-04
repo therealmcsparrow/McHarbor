@@ -12,6 +12,7 @@ export function matchesFacet(vm: VM, facet: StateFacet): boolean {
     case 'running':
       return vm.state === 'running';
     case 'stopped':
+      // `defined` is a created, cloned or imported guest that has never been started.
       return vm.state === 'stopped' || vm.state === 'defined';
     case 'problem':
       return vm.state === 'crashed' || !vm.hostAvailable;

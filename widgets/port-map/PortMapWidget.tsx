@@ -101,7 +101,7 @@ export default function PortMapWidget({ typeId: _typeId }: { colSpan: number; ty
                     <ToneDot tone={p.running ? 'success' : 'neutral'} />
                   </>
                 }
-                onClick={() => navigate(`/containers/${p.containerId}`)}
+                onClick={() => void navigate(`/containers/${p.containerId}`)}
               />
             </li>
           ))}

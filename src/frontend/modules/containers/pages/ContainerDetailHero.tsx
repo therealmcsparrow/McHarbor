@@ -49,7 +49,7 @@ export function ContainerDetailHero({
           actionsLocked={perms.actionPending}
           onToggleEditLock={onToggleEditLock}
           onRecreate={onRecreate}
-          onOpenConfigEditor={() => navigate(`/containers/${container.Id}/edit`)}
+          onOpenConfigEditor={() => void navigate(`/containers/${container.Id}/edit`)}
           onRename={dialogs.openRenameDialog}
           stackName={stackName}
           onAction={dialogs.handleContainerAction}

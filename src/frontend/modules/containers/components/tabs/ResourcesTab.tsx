@@ -20,6 +20,7 @@ type ResourcesTabProps = {
 export function ResourcesTab({ container, editing, editData, onFieldChange, onInlineFieldSave }: ResourcesTabProps) {
   const { t } = useTranslation('containers');
   const hc = container.HostConfig;
+  // Count drops to 0 when device IDs are set, as in buildDeviceRequestsPayload (types/edit-form-payload.ts).
   const gpuRequests = editing
     ? editData?.gpuEnabled
       ? [

@@ -6,6 +6,7 @@ export const READ_CACHE = 'mcharbor-read-v1';
 export const SHELL_CACHE_PREFIX = 'mcharbor-shell-';
 export const CLEAR_READ_CACHE = 'mcharbor:clear-read-cache';
 
+// Network first: readThrough in sw.ts stores these and serves the last copy only when the fetch itself throws.
 const READ_PATHS: RegExp[] = [
   /^\/api\/auth\/status$/,
   /^\/api\/auth\/session$/,
@@ -38,6 +39,7 @@ export function isShellAsset(url: URL, originValue: string): boolean {
   return url.origin === originValue && (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/fonts/'));
 }
 
+// On a 401 readThrough drops the whole read cache, so the next person on this browser never gets the old session's data offline.
 export function isSessionEnd(res: Response): boolean {
   return res.status === 401;
 }

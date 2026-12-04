@@ -2,7 +2,9 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useEnvironmentStore } from '@resources/stores/environment';
+import { AGENT_MOVED_REOPEN_DELAY_MS, shouldReopenAfterMove } from '@resources/utils/agentMoved';
 import { resolveAnsiPalette, resolveSurfaceTokens } from '@resources/theme/resolveToken';
 
 type UseXTermOptions = {
@@ -55,14 +57,24 @@ function loadTerminalAssets() {
 export function useXTerm(containerId: string, options?: UseXTermOptions) {
   const { autoConnect = false, active = true, shell, user, workingDir, debugSession } = options ?? {};
   const envId = useEnvironmentStore((s) => s.currentId);
+  const { t } = useTranslation('common');
   const [connected, setConnected] = useState(false);
   const termRef = useRef<HTMLDivElement>(null);
   const xtermRef = useRef<XTermInstance | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const fitRef = useRef<FitAddonInstance | null>(null);
   const connectAttemptRef = useRef(0);
+  // A shell cannot follow an agent to another node, so the server closes with a distinct
+  // code and the page opens a new session, which the server routes to the new node.
+  const reopensRef = useRef(0);
+  const reopenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const connectRef = useRef<() => Promise<void>>(async () => {});
 
   const disconnect = useCallback(() => {
+    if (reopenTimerRef.current) {
+      clearTimeout(reopenTimerRef.current);
+      reopenTimerRef.current = null;
+    }
     connectAttemptRef.current += 1;
     wsRef.current?.close();
     wsRef.current = null;
@@ -78,6 +90,8 @@ export function useXTerm(containerId: string, options?: UseXTermOptions) {
     const attemptId = connectAttemptRef.current;
 
     const { Terminal, FitAddon } = await loadTerminalAssets();
+    // disconnect() bumps the attempt counter, so a close or a newer connect during the
+    // xterm import leaves this attempt stale and it must not open a second socket.
     if (attemptId !== connectAttemptRef.current || !termRef.current) {
       return;
     }
@@ -108,6 +122,8 @@ export function useXTerm(containerId: string, options?: UseXTermOptions) {
 
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const params = new URLSearchParams({ container: containerId });
+    // A debug session always runs the busybox the debug-shell route uploaded; the terminal
+    // handler replaces any shell param with it, so none is sent.
     if (shell && !debugSession) params.set('shell', shell);
     if (user) params.set('user', user);
     if (workingDir) params.set('workDir', workingDir);
@@ -118,6 +134,7 @@ export function useXTerm(containerId: string, options?: UseXTermOptions) {
     wsRef.current = ws;
 
     ws.onopen = () => {
+      reopensRef.current = 0;
       setConnected(true);
       term.focus();
     };
@@ -126,9 +143,18 @@ export function useXTerm(containerId: string, options?: UseXTermOptions) {
       term.write(typeof e.data === 'string' ? e.data : new Uint8Array(e.data as ArrayBuffer));
     };
 
-    ws.onclose = () => {
-      term.writeln('\r\n\x1b[31m--- Connection closed ---\x1b[0m');
+    ws.onclose = (closeEvent) => {
       setConnected(false);
+      if (wsRef.current === ws && shouldReopenAfterMove(closeEvent.code, reopensRef.current)) {
+        reopensRef.current += 1;
+        term.writeln(`\r\n\x1b[33m${t('agentSession.movedReopening')}\x1b[0m`);
+        reopenTimerRef.current = setTimeout(() => {
+          reopenTimerRef.current = null;
+          void connectRef.current();
+        }, AGENT_MOVED_REOPEN_DELAY_MS);
+        return;
+      }
+      term.writeln('\r\n\x1b[31m--- Connection closed ---\x1b[0m');
     };
 
     ws.onerror = () => {
@@ -147,7 +173,11 @@ export function useXTerm(containerId: string, options?: UseXTermOptions) {
         ws.send(JSON.stringify({ type: 'resize', cols, rows }));
       }
     });
-  }, [containerId, envId, disconnect, shell, user, workingDir, debugSession]);
+  }, [containerId, envId, disconnect, shell, user, workingDir, debugSession, t]);
+
+  useEffect(() => {
+    connectRef.current = connect;
+  }, [connect]);
 
   // Disconnect when inactive
   useEffect(() => {
@@ -160,7 +190,7 @@ export function useXTerm(containerId: string, options?: UseXTermOptions) {
   // Auto-connect
   useEffect(() => {
     if (!autoConnect) return;
-    const timer = setTimeout(connect, 100);
+    const timer = setTimeout(() => void connect(), 100);
     return () => {
       clearTimeout(timer);
       disconnect();

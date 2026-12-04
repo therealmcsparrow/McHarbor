@@ -118,12 +118,12 @@ type sourceDescriptor struct {
 // the installed platform plugins declare, plus Docker's own, so the menu
 // offers exactly the platforms this installation can answer for.
 func sourceCatalog() []sourceDescriptor {
-	return append(builtinSourceCatalog(), facetSourceCatalog()...)
+	return append(append(builtinSourceCatalog(), integrationSourceCatalog()...), facetSourceCatalog()...)
 }
 
 func builtinSourceCatalog() []sourceDescriptor {
 	return []sourceDescriptor{
-		{srcEnvironments, "Configured environments and their connection kind", []string{"name", "kind", "status"}},
+		{srcEnvironments, "Configured environments, their connection kind and container runtime", []string{"name", "kind", "status", "runtime"}},
 		{srcDockerInfo, "Docker daemon version, driver and totals", nil},
 		{srcContainers, "Every container: state, status, image, stack", []string{"name", "state", "status", "image", "stack", "created"}},
 		{srcImages, "Images: repo, tag, size, whether in use", []string{"repo", "tag", "size_bytes", "in_use"}},
@@ -135,7 +135,7 @@ func builtinSourceCatalog() []sourceDescriptor {
 		{srcCompliancePacks, "Compliance pack check verdicts per control framework (evidence for a framework, not a compliance verdict)", []string{"framework", "control", "title", "coverage", "verdict", "reasons"}},
 		{srcComplianceAttestations, "Compliance sign-offs: who reviewed and accepted which framework's evidence (including the access review), on which run, when, with what note. Newest first; superseded sign-offs included", []string{"framework", "run", "scope", "attested_by", "attested_at", "note"}},
 		{srcRbRunbooks, "Runbooks: the written procedures this instance holds, what each is attached to, how many steps it has, whether it is enabled and whether it runs unattended", []string{"runbook", "attached_to", "steps", "enabled", "unattended", "author", "updated_at"}},
-		{srcRunbookRuns, "Runbook runs: who responded to an incident, which runbook they followed, how it ended and which step it stopped at", []string{"runbook", "subject", "responder", "outcome", "stopped_at_step", "stopped_at_title", "incident", "started_at", "finished_at"}},
+		{srcRunbookRuns, "Runbook runs: who responded to an incident, which runbook they followed, what started the run (manual, alert or schedule), how it ended and which step it stopped at", []string{"runbook", "subject", "responder", "trigger", "outcome", "stopped_at_step", "stopped_at_title", "incident", "started_at", "finished_at"}},
 		{srcActivity, "Container activity events", []string{"container", "action", "at"}},
 		{srcAlerts, "Alert rules: target, severity, whether enabled", []string{"name", "target", "severity", "enabled"}},
 		{srcEvents, "Alert events: each time an alert rule fired or resolved inside the period, with its severity and what it fired on", []string{"alert", "severity", "state", "subject", "environment", "value", "at"}},
@@ -201,7 +201,7 @@ func projectSource(snap *Snapshot, key string, cap int) any {
 				break
 			}
 			out = append(out, map[string]any{
-				"name": e.Name, "kind": e.Connection, "status": e.IsActive,
+				"name": e.Name, "kind": e.Connection, "status": e.IsActive, "runtime": runtimeOf(e),
 			})
 		}
 		return out
@@ -341,7 +341,7 @@ func projectSource(snap *Snapshot, key string, cap int) any {
 				}
 			}
 			out = append(out, map[string]any{
-				"runbook": r.RunbookName, "subject": r.SubjectName, "responder": r.StartedBy,
+				"runbook": r.RunbookName, "subject": r.SubjectName, "responder": r.StartedBy, "trigger": r.Trigger,
 				"outcome": r.Outcome, "stopped_at_step": stopPos, "stopped_at_title": stopTitle,
 				"incident": r.IncidentID, "started_at": r.StartedAt, "finished_at": r.FinishedAt,
 			})
@@ -734,6 +734,9 @@ func projectSource(snap *Snapshot, key string, cap int) any {
 			})
 		}
 		return out
+	}
+	if v := projectIntegration(snap, key, cap); v != nil {
+		return v
 	}
 	if facet, platform, ok := parseFacetSource(key); ok {
 		return projectFacet(snap, facet, platform, cap)

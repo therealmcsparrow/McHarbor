@@ -160,7 +160,7 @@ func (h *Handler) HandleAgentWS(w http.ResponseWriter, r *http.Request) {
 		Conn:               conn,
 	}
 
-	transport := coreagent.NewAgentTransport(agentConn, h.app.DB, h.app.Logger)
+	transport := h.app.AgentPool.NewTransport(agentConn, h.app.DB, h.app.Logger)
 	// Rows the agent buffered while it could not reach us are replayed
 	// right after auth; the service persists them into the same tables
 	// the live collectors write.
@@ -178,6 +178,10 @@ func (h *Handler) HandleAgentWS(w http.ResponseWriter, r *http.Request) {
 		)
 		return
 	}
+
+	// Plugins that keep state on the agent (addon-compute's pool registry) re-send it
+	// now, so an agent that was replaced or lost its state is whole again.
+	h.app.AgentPool.NotifyConnected(envID)
 
 	// Claim the connection for this node. In active/active another node serving a
 	// request for this environment reads the claim and forwards the call here; the
@@ -203,6 +207,11 @@ func (h *Handler) HandleAgentWS(w http.ResponseWriter, r *http.Request) {
 
 	// Invalidate cached Docker client so next Get() uses agent transport
 	h.app.DockerPool.Remove(envID)
+
+	// The probe rides the agent transport, whose responses ReadLoop below delivers, so it runs beside
+	// that loop rather than before it.
+	// goroutine lifecycle: ends when the probe returns or the agent connection's request context is cancelled.
+	go h.detectRuntime(r.Context(), envID)
 
 	h.app.Logger.Info("agent connected",
 		"env", envID,
@@ -310,7 +319,7 @@ func (h *Handler) HandleStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if info == nil {
-		response.NotFoundCode(w, r, i18n.ErrAgentNotFound)
+		response.NotFoundCode(w, r, ErrAgentNotFound)
 		return
 	}
 
@@ -351,7 +360,7 @@ func (h *Handler) HandleHealthHistory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if history == nil {
-		response.NotFoundCode(w, r, i18n.ErrAgentNotFound)
+		response.NotFoundCode(w, r, ErrAgentNotFound)
 		return
 	}
 
@@ -372,7 +381,7 @@ func (h *Handler) HandleAgentLogs(w http.ResponseWriter, r *http.Request) {
 	items, total, err := h.service.ListAgentLogs(r.Context(), envID, page, perPage)
 	if err != nil {
 		h.app.Logger.Error("failed to list agent logs", "env", envID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrAgentLogsFailed, err)
+		response.InternalErrorCause(w, r, ErrAgentLogsFailed, err)
 		return
 	}
 
@@ -452,11 +461,11 @@ func (h *Handler) HandleProbe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.SSHHost == "" || req.SSHUser == "" {
-		response.BadRequestCode(w, r, i18n.ErrAgentDeploySSHRequired)
+		response.BadRequestCode(w, r, ErrAgentDeploySSHRequired)
 		return
 	}
 	if req.HostKeyFingerprint == "" {
-		response.BadRequestCode(w, r, i18n.ErrAgentDeployHostKeyRequired)
+		response.BadRequestCode(w, r, ErrAgentDeployHostKeyRequired)
 		return
 	}
 	if req.Method == "" {
@@ -492,15 +501,15 @@ func (h *Handler) HandleInstallPrereqs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.SSHHost == "" || req.SSHUser == "" {
-		response.BadRequestCode(w, r, i18n.ErrAgentDeploySSHRequired)
+		response.BadRequestCode(w, r, ErrAgentDeploySSHRequired)
 		return
 	}
 	if req.HostKeyFingerprint == "" {
-		response.BadRequestCode(w, r, i18n.ErrAgentDeployHostKeyRequired)
+		response.BadRequestCode(w, r, ErrAgentDeployHostKeyRequired)
 		return
 	}
 	if len(req.InstallPrereqs) == 0 {
-		response.BadRequestCode(w, r, i18n.ErrAgentPrereqNoneSelected)
+		response.BadRequestCode(w, r, ErrAgentPrereqNoneSelected)
 		return
 	}
 	// An install resolves its packages from the report, so it always probes
@@ -539,11 +548,11 @@ func (h *Handler) HandleRedeploy(w http.ResponseWriter, r *http.Request) {
 	saved, err := h.service.SavedDeploymentFor(r.Context(), envID)
 	if err != nil {
 		if errors.Is(err, ErrNoSavedDeployment) {
-			response.BadRequestCode(w, r, i18n.ErrAgentDeployNoSaved)
+			response.BadRequestCode(w, r, ErrAgentDeployNoSaved)
 			return
 		}
 		h.app.Logger.Error("agent redeploy: reading saved deployment", "env", envID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrAgentDeployFailed, err)
+		response.InternalErrorCause(w, r, ErrAgentDeployFailed, err)
 		return
 	}
 
@@ -589,7 +598,7 @@ func (h *Handler) HandleDeploy(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if req.SSHHost == "" || req.SSHUser == "" {
-		response.BadRequestCode(w, r, i18n.ErrAgentDeploySSHRequired)
+		response.BadRequestCode(w, r, ErrAgentDeploySSHRequired)
 		return
 	}
 
@@ -598,23 +607,23 @@ func (h *Handler) HandleDeploy(w http.ResponseWriter, r *http.Request) {
 	if req.SSHSecretID == "" {
 		if req.SSHAuthType == "password" {
 			if req.SSHPassword == "" {
-				response.BadRequestCode(w, r, i18n.ErrAgentDeploySSHRequired)
+				response.BadRequestCode(w, r, ErrAgentDeploySSHRequired)
 				return
 			}
 		} else {
 			if req.SSHKey == "" {
-				response.BadRequestCode(w, r, i18n.ErrAgentDeploySSHRequired)
+				response.BadRequestCode(w, r, ErrAgentDeploySSHRequired)
 				return
 			}
 		}
 	}
 
 	if req.Method != DeployDocker && req.Method != DeployBinary {
-		response.BadRequestCode(w, r, i18n.ErrAgentDeployInvalidMethod)
+		response.BadRequestCode(w, r, ErrAgentDeployInvalidMethod)
 		return
 	}
 	if req.HostKeyFingerprint == "" {
-		response.BadRequestCode(w, r, i18n.ErrAgentDeployHostKeyRequired)
+		response.BadRequestCode(w, r, ErrAgentDeployHostKeyRequired)
 		return
 	}
 
@@ -634,7 +643,7 @@ func (h *Handler) runDeploy(
 	result, err := h.service.DeployViaSSH(r.Context(), envID, req, serverURL, httpx.WebSocketScheme(r) == "wss", h.app.Logger)
 	if err != nil {
 		h.app.Logger.Error("agent deploy failed", "env", envID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrAgentDeployFailed, err)
+		response.InternalErrorCause(w, r, ErrAgentDeployFailed, err)
 		return
 	}
 
@@ -686,7 +695,7 @@ func (h *Handler) HandleCreateInstallToken(w http.ResponseWriter, r *http.Reques
 	result, err := h.service.CreateInstallToken(r.Context(), envID, serverURL, forceTLS)
 	if err != nil {
 		h.app.Logger.Error("failed to create install token", "env", envID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrAgentInstallTokenFailed, err)
+		response.InternalErrorCause(w, r, ErrAgentInstallTokenFailed, err)
 		return
 	}
 

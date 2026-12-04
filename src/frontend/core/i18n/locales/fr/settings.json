@@ -26,7 +26,8 @@
     "about": "À propos",
     "contact": "Nous contacter",
     "updates-host": "OS de l'hôte",
-    "host-services": "Services"
+    "host-services": "Services",
+    "config-sync": "Configuration en tant que code"
   },
   "groups": {
     "general": "Général",
@@ -879,7 +880,7 @@
     "imageMatchLabel": "Correspondance des images",
     "imageMatchHint": "Motif glob pour les noms d'images (par exemple \"nginx:*\", \"*\")",
     "strategyLabel": "Stratégie de mise à jour",
-    "strategyHint": "Comment déterminer si une image plus récente est disponible",
+    "strategyHint": "Latest et digest suivent les nouvelles versions du tag du conteneur ; semver passe aussi au tag le plus récent de même version majeure et de même forme (1.4-alpine → 1.6-alpine, jamais 2.0)",
     "strategyLatest": "Tag latest",
     "strategySemver": "Versionnement sémantique",
     "strategyDigest": "Digest de l'image",
@@ -899,7 +900,122 @@
     "noContainers": "Aucun conteneur trouvé dans cet environnement.",
     "noContainersMatch": "Aucun conteneur ne correspond à votre recherche.",
     "noneSelected": "Rien de sélectionné",
-    "selectedCount": "{{count}} sélectionné(s)"
+    "selectedCount": "{{count}} sélectionné(s)",
+    "deleteTitle": "Supprimer la politique {{name}} ?",
+    "deleteDescription": "La politique et son historique de mises à jour sont supprimés. Les conteneurs qu’elle a mis à jour continuent de fonctionner tels quels.",
+    "runner": {
+      "label": "Exécuter les politiques selon leur planification",
+      "onHint": "Les politiques activées recherchent de nouvelles images et les appliquent selon leur planification.",
+      "offHint": "Désactivé : aucune politique ne s’exécute seule. « Exécuter maintenant » reste disponible pour chaque politique.",
+      "detached": "L’exécuteur de mises à jour n’est pas actif sur ce serveur : rien ne s’exécute avant son redémarrage.",
+      "saveFailed": "Impossible de modifier l’exécuteur de mises à jour"
+    },
+    "webhooks": {
+      "title": "Webhooks du registre",
+      "description": "Un push vers le registre ou un pull d’image met en file une vérification des conteneurs qui utilisent cette image ; le planning devient le repli. Les webhooks suivent l’interrupteur de l’exécuteur ci-dessus.",
+      "add": "Ajouter un webhook",
+      "nameLabel": "Nom",
+      "namePlaceholder": "Registre de production",
+      "kindLabel": "Registre",
+      "kinds": {
+        "generic": "Générique",
+        "dockerhub": "Docker Hub",
+        "github": "GitHub (GHCR)",
+        "harbor": "Harbor"
+      },
+      "hint": {
+        "generic": "Envoyez l’heure Unix actuelle dans X-Mcharbor-Timestamp et signez \"<timestamp>.<body>\" avec HMAC-SHA256 et le secret dans X-Mcharbor-Signature, ou envoyez le secret dans X-Mcharbor-Token. Une livraison sans horodatage ou de plus de 12 heures est refusée. Corps : {\"image\": \"repo:tag\"}.",
+        "dockerhub": "Docker Hub ne peut pas signer les requêtes, le secret fait donc partie de l’URL. Traitez l’URL comme un secret.",
+        "github": "Ajoutez cette URL comme webhook d’événements de paquet et collez le secret dans le champ Secret.",
+        "harbor": "Créez un webhook pour les événements push et mettez le secret dans le champ Auth header."
+      },
+      "create": "Créer le webhook",
+      "empty": "Aucun webhook de registre. Les politiques ne s’exécutent que selon leur planning.",
+      "lastDelivery": "Dernière livraison {{when}} ({{status}})",
+      "neverDelivered": "Aucune livraison pour l’instant",
+      "copyUrl": "Copier l’URL",
+      "copySecret": "Copier le secret",
+      "copyUrlFor": "Copier l’URL de {{name}}",
+      "rotate": "Renouveler",
+      "rotateFor": "Renouveler le secret de {{name}}",
+      "rotateTitle": "Renouveler le secret de {{name}} ?",
+      "rotateDescription": "Un nouveau secret remplace l’actuel. Les livraisons signées avec l’ancien secret sont refusées jusqu’à la mise à jour du registre.",
+      "deleteFor": "Supprimer {{name}}",
+      "deleteTitle": "Supprimer le webhook {{name}} ?",
+      "deleteDescription": "L’URL cesse de fonctionner et le registre reçoit des refus tant que le webhook n’y est pas retiré.",
+      "created": "Webhook créé",
+      "rotated": "Secret du webhook renouvelé",
+      "deleted": "Webhook supprimé",
+      "createFailed": "Impossible de créer le webhook",
+      "rotateFailed": "Impossible de renouveler le secret du webhook",
+      "deleteFailed": "Impossible de supprimer le webhook",
+      "revealTitle": "Webhook {{name}}",
+      "warningTitle": "Il n’est affiché qu’une seule fois",
+      "warningBody": "McHarbor stocke le secret chiffré et ne peut pas l’afficher de nouveau. En cas de perte, renouvelez le secret.",
+      "urlLabel": "URL",
+      "secretLabel": "Secret",
+      "scope": {
+        "edit": "Modifier la portée de {{name}}",
+        "title": "Portée de {{name}}",
+        "description": "Limite ce qu’une livraison vers ce webhook peut vérifier. Une liste sans sélection signifie aucune limite sur cet axe.",
+        "policies": "Politiques",
+        "environments": "Environnements",
+        "noPolicies": "Aucune politique de mise à jour n’existe encore.",
+        "noEnvironments": "Aucun environnement.",
+        "save": "Enregistrer la portée",
+        "saved": "Portée du webhook enregistrée",
+        "saveFailed": "Impossible d’enregistrer la portée du webhook",
+        "summary": "Politiques : {{policies}}. Environnements : {{environments}}.",
+        "all": "tous",
+        "count": "{{count}} sélectionnés"
+      }
+    },
+    "run": {
+      "now": "Exécuter maintenant",
+      "started": "Exécution de la politique lancée",
+      "alreadyRunning": "Cette politique est déjà en cours d’exécution",
+      "failed": "Impossible de lancer l’exécution de la politique"
+    },
+    "safety": {
+      "minAgeLabel": "Retenir les nouvelles images (heures)",
+      "minAgeHint": "Une image n’est appliquée qu’une fois connue de McHarbor depuis ce délai. 0 l’applique immédiatement.",
+      "gateLabel": "Contrôle des vulnérabilités",
+      "gateHint": "Analyse d’abord la nouvelle image avec le scanner par défaut et la refuse si elle ajoute des vulnérabilités de ce niveau. Une analyse en échec retient aussi la mise à jour.",
+      "gateOff": "Aucun contrôle des vulnérabilités",
+      "gateNoNewCritical": "Refuser les nouvelles vulnérabilités critiques",
+      "gateNoNewHigh": "Refuser les nouvelles vulnérabilités critiques ou élevées",
+      "edit": "Modifier la sécurité des mises à jour",
+      "dialogTitle": "Sécurité des mises à jour pour {{name}}",
+      "dialogDescription": "Ces contrôles s’exécutent avant que la politique ne modifie un conteneur.",
+      "ageBadge_one": "Retenue {{count}} heure",
+      "ageBadge_other": "Retenue {{count}} heures"
+    },
+    "history": {
+      "title": "Historique des exécutions",
+      "empty": "Aucune mise à jour enregistrée pour l’instant.",
+      "applyAnyway": "Appliquer quand même",
+      "confirmTitle": "Appliquer la mise à jour retenue à {{container}} ?",
+      "confirmDescription": "Cela installe {{image}} sans les contrôles qui l’ont retenue, et recrée le conteneur si la politique redémarre les conteneurs.",
+      "applied": "Mise à jour appliquée",
+      "applyFailed": "Impossible d’appliquer la mise à jour",
+      "status": {
+        "success": "Appliquée",
+        "failure": "Échec",
+        "skipped": "Retenue",
+        "rolled_back": "Annulée"
+      },
+      "reason": {
+        "updated": "Mis à jour vers la nouvelle image",
+        "pulled": "Nouvelle image téléchargée ; le conteneur n’a pas été redémarré",
+        "override": "Appliquée sans les contrôles par {{actor}}",
+        "cooldown": "Nouvelle image retenue jusqu’au {{until}}",
+        "scan_gate": "Refusée par le contrôle des vulnérabilités : critiques {{baseCritical}} → {{candCritical}}, élevées {{baseHigh}} → {{candHigh}}",
+        "scan_failed": "Retenue car l’analyse des vulnérabilités a échoué",
+        "check_failed": "La vérification du registre a échoué",
+        "apply_failed": "L’application de la mise à jour a échoué",
+        "moved": "Passé à {{image}}"
+      }
+    }
   },
   "about": {
     "tagline": "Plateforme de gestion de conteneurs auto-hébergée",
@@ -1281,7 +1397,8 @@
     "about": "Version, dépendances et réinitialisation d'usine.",
     "contact": "Comment joindre les mainteneurs de McHarbor.",
     "updates-host": "Mises à jour de paquets du système d'exploitation sur lequel tourne l'hôte Docker.",
-    "host-services": "Services systemd de la machine sur laquelle McHarbor est installé."
+    "host-services": "Services systemd de la machine sur laquelle McHarbor est installé.",
+    "config-sync": "Exportez la configuration en fichiers YAML et réimportez-la via un plan vérifié."
   },
   "theme": {
     "oklch": {
@@ -1391,6 +1508,71 @@
       "roboto-mono": "Roboto Mono",
       "ibm-plex-mono": "IBM Plex Mono",
       "fira-code": "Fira Code"
+    }
+  },
+  "notificationItems": {
+    "title": "Éléments de notification dans l'application",
+    "description": "Choisissez quels événements arrivent dans la cloche et sur la page des notifications pour tout le monde. Un élément qui reste actif peut rester modifiable, afin que chacun puisse le masquer pour son propre compte.",
+    "saved": "Éléments de notification enregistrés",
+    "saveFailed": "Impossible d'enregistrer les éléments de notification",
+    "profileSaveFailed": "Impossible d'enregistrer votre choix de notification",
+    "onCount": "{{on}} sur {{total}} activés",
+    "allOn": "Tout activer",
+    "allOff": "Tout désactiver",
+    "itemLabel": "{{area}} · {{action}}",
+    "on": "Activé",
+    "onFor": "{{item}} : activé",
+    "usersMayChange": "Les utilisateurs peuvent modifier",
+    "usersMayChangeFor": "{{item}} : les utilisateurs peuvent modifier",
+    "offForEveryone": "Désactivé pour tout le monde par un administrateur",
+    "lockedNote": "Défini par votre administrateur",
+    "profileTitle": "Notifications dans votre cloche",
+    "profileDescription": "Choisissez quels événements apparaissent dans votre propre cloche et sur votre page de notifications. Cela ne change que ce que vous voyez ; les éléments masqués reviennent dès que vous les réactivez.",
+    "areas": {
+      "containers": "Conteneurs",
+      "stacks": "Stacks et déploiements",
+      "images": "Images",
+      "volumes_networks": "Volumes et réseaux",
+      "environments": "Environnements et agents",
+      "access": "Utilisateurs et rôles",
+      "plugins": "Plugins",
+      "backups": "Sauvegardes",
+      "alerts": "Alertes et incidents",
+      "autoheal": "Auto-réparation",
+      "security": "Contrôles de sécurité",
+      "secrets": "Secrets",
+      "workflows": "Workflows et automatisation",
+      "system": "Système",
+      "other": "Autre"
+    },
+    "actions": {
+      "created": "Créé",
+      "updated": "Mis à jour",
+      "deleted": "Supprimé",
+      "removed": "Retiré",
+      "started": "Démarré",
+      "stopped": "Arrêté",
+      "restarted": "Redémarré",
+      "pulled": "Téléchargé",
+      "imported": "Importé",
+      "exported": "Exporté",
+      "role_assigned": "Rôle attribué",
+      "role_unassigned": "Rôle retiré",
+      "member_added": "Membre ajouté",
+      "member_removed": "Membre retiré",
+      "agent_deployed": "Agent déployé ou mis à jour",
+      "webhook_changed": "Modifications de webhook",
+      "executed": "Exécuté ou appliqué",
+      "backup_run": "Sauvegarde ou restauration",
+      "maintenance": "Maintenance",
+      "credentials": "Identifiants et accès",
+      "fired": "Déclenchée",
+      "resolved": "Résolue",
+      "integrity_failed": "Échec du contrôle d'intégrité",
+      "clock_drift": "Dérive d'horloge",
+      "revealed": "Révélé",
+      "message": "Message de workflow",
+      "other": "Autre"
     }
   },
   "notifications": {
@@ -2041,6 +2223,7 @@
     "needs": "{{key}} est requis.",
     "loadFailed": "Impossible de charger les réglages des préversions.",
     "retry": "Réessayer",
+    "viewChanges": "Afficher les modifications",
     "confirmAuto": {
       "title": "Installer les préversions automatiquement ?",
       "confirm": "Activer"
@@ -2112,5 +2295,22 @@
     "cannotGoBack": "Vous ne pourrez plus revenir à une version plus ancienne ensuite.",
     "statusLabel": "État des mises à jour",
     "badge": "Préversion"
+  },
+  "mcp": {
+    "title": "Serveur MCP",
+    "description": "Permet à des agents d’IA externes comme Claude Code d’utiliser les outils McHarbor avec une clé d’API disposant de ai_assistant.mcp. Les lectures s’exécutent aussitôt ; tout ce qui modifie l’instance attend ici une approbation.",
+    "connectHint": "Ajoutez McHarbor à Claude Code avec une clé d’API (Paramètres → Clés d’API) :",
+    "copy": "Copier la commande",
+    "pendingTitle": "En attente d’approbation",
+    "noPending": "Aucune action d’agent en attente.",
+    "approve": "Approuver et exécuter",
+    "deny": "Refuser",
+    "confirmTitle": "Exécuter {{tool}} pour l’agent ?",
+    "confirmDescription": "L’agent a demandé à McHarbor de faire ceci. Une fois approuvé, cela s’exécute avec vos autorisations.",
+    "approved": "Action approuvée et exécutée",
+    "approveFailed": "Impossible d’exécuter l’action approuvée",
+    "denied": "Action refusée",
+    "denyFailed": "Impossible de refuser l’action",
+    "saveFailed": "Impossible de modifier le réglage du serveur MCP"
   }
 }

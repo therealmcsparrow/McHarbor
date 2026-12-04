@@ -24,7 +24,6 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
 	coredb "github.com/therealmcsparrow/mcharbor/core/db"
-	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
@@ -189,7 +188,7 @@ func TestProtectedStopAndDisableNeverReachTheAgent(t *testing.T) {
 		for _, action := range []string{"stop", "disable"} {
 			_, err := svc.Action(context.Background(), EnvTarget("env-native"), unit, action)
 			var refusal *Refusal
-			if !errors.As(err, &refusal) || refusal.Code != i18n.ErrHostServicesProtected || refusal.Status != http.StatusConflict {
+			if !errors.As(err, &refusal) || refusal.Code != ErrHostServicesProtected || refusal.Status != http.StatusConflict {
 				t.Errorf("%s %s: err = %v, want 409 protected", action, unit, err)
 			}
 		}
@@ -238,7 +237,7 @@ func TestAgentRefusalCarriesSystemdsReason(t *testing.T) {
 	}}
 	_, err := newTestService(openDB(t), link).Action(context.Background(), EnvTarget("env-native"), "nginx.service", "start")
 	var refusal *Refusal
-	if !errors.As(err, &refusal) || refusal.Code != i18n.ErrHostServicesActionFailed || !strings.Contains(refusal.Detail, "control process exited") {
+	if !errors.As(err, &refusal) || refusal.Code != ErrHostServicesActionFailed || !strings.Contains(refusal.Detail, "control process exited") {
 		t.Fatalf("err = %v", err)
 	}
 }
@@ -293,12 +292,12 @@ func as(userID string, req *http.Request) *http.Request {
 func TestRoutesAreGatedOnTheHostServicesKeys(t *testing.T) {
 	_, reg := mountForTest(t, openDB(t), &fakeLink{supported: true})
 	want := map[string]string{
-		"GET /api/host-services":                         string(rbac.PermHostServicesView),
-		"GET /api/host-services/{unit}/override":         string(rbac.PermHostServicesView),
-		"PUT /api/host-services/{unit}/override":         string(rbac.PermHostServicesManage),
-		"DELETE /api/host-services/{unit}/override":      string(rbac.PermHostServicesManage),
-		"POST /api/host-services/{unit}/{action}":        string(rbac.PermHostServicesManage),
-		"POST /api/host-services/daemon-reload":          string(rbac.PermHostServicesManage),
+		"GET /api/host-services":                         string(PermHostServicesView),
+		"GET /api/host-services/{unit}/override":         string(PermHostServicesView),
+		"PUT /api/host-services/{unit}/override":         string(PermHostServicesManage),
+		"DELETE /api/host-services/{unit}/override":      string(PermHostServicesManage),
+		"POST /api/host-services/{unit}/{action}":        string(PermHostServicesManage),
+		"POST /api/host-services/daemon-reload":          string(PermHostServicesManage),
 		"GET /api/host-services/self":                    string(rbac.PermHostSelfView),
 		"GET /api/host-services/self/{unit}/override":    string(rbac.PermHostSelfView),
 		"PUT /api/host-services/self/{unit}/override":    string(rbac.PermHostSelfManage),
@@ -392,7 +391,7 @@ func TestProtectedStopOverHTTPIsAuditedAndRefused(t *testing.T) {
 	mux, _ := mountForTest(t, database, link)
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, as("system", httptest.NewRequest(http.MethodPost, "/host-services/sshd.service/stop?env=env-native", nil)))
-	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), string(i18n.ErrHostServicesProtected)) {
+	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), string(ErrHostServicesProtected)) {
 		t.Fatalf("status %d body %s", rec.Code, rec.Body.String())
 	}
 	var details string
@@ -421,7 +420,7 @@ func TestSystemdReasonReachesTheErrorText(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatal(err)
 	}
-	if rec.Code != http.StatusConflict || body.Success || body.Code != string(i18n.ErrHostServicesActionFailed) || !strings.Contains(body.Error, reason) {
+	if rec.Code != http.StatusConflict || body.Success || body.Code != string(ErrHostServicesActionFailed) || !strings.Contains(body.Error, reason) {
 		t.Fatalf("status %d body %+v; the operator must see systemd's own reason", rec.Code, body)
 	}
 }

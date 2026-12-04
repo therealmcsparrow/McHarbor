@@ -30,6 +30,8 @@ export function useUploadFile(containerId: string) {
       const params = new URLSearchParams({ path });
       if (envId) params.set('env', envId);
       const form = new FormData();
+      // The upload handler in modules/containers/handler.go pairs each `paths` part
+      // with the `files` part beside it, so the two must stay adjacent.
       files.forEach((item) => {
         form.append('paths', item.path);
         form.append('files', item.file, item.file.name);
@@ -46,6 +48,8 @@ export function useUploadFile(containerId: string) {
     },
     onMutate: async () => {
       setProgress(0);
+      // startUpload switches off this environment's polls (useContainers, useEnvironmentMetrics);
+      // the cancels below drop the requests already in flight.
       startUpload(envId);
       await Promise.all([
         queryClient.cancelQueries({ queryKey: ['containers'] }),

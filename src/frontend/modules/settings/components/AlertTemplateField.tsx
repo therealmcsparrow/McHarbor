@@ -50,6 +50,8 @@ export function AlertTemplateField({
     const start = el?.selectionStart ?? value.length;
     const end = el?.selectionEnd ?? value.length;
     onChange(value.slice(0, start) + text + value.slice(end));
+    // The textarea is controlled from the parent's form state, so the caret can
+    // only be placed after the parent re-renders with the new value.
     requestAnimationFrame(() => {
       el?.focus();
       el?.setSelectionRange(start + text.length, start + text.length);

@@ -4,9 +4,11 @@
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@resources/components/ui/Badge';
 import { Spinner } from '@resources/components/ui/Spinner';
+import { keyedByOccurrence } from '@resources/utils/listKeys';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@resources/components/ui/Card';
 import type { DockerSystemInfo } from '@core/types/docker';
 import { useDockerInfo } from '@resources/hooks/useDockerInfo';
+import { useEnvironmentCapabilities } from '@resources/hooks/useEnvironmentCapabilities';
 import { InfoRow, Section, formatBytes } from './EnvironmentDockerInfoParts';
 
 type EnvironmentDockerTabProps = {
@@ -16,7 +18,10 @@ type EnvironmentDockerTabProps = {
 export function EnvironmentDockerTab({ envId }: EnvironmentDockerTabProps) {
   const { t } = useTranslation('environments');
   const enabled = !!envId;
+  // useDockerInfo queries the sidebar's selected environment (useEnvironmentStore.currentId),
+  // not envId; only the capabilities below follow this page's environment.
   const { data: info, isLoading } = useDockerInfo(enabled);
+  const capabilities = useEnvironmentCapabilities(envId);
 
   if (!enabled) {
     return (
@@ -89,8 +94,8 @@ export function EnvironmentDockerTab({ envId }: EnvironmentDockerTabProps) {
               value={<code className="text-xs">{info.dockerRootDir}</code>}
             />
             <InfoRow label={t('detail.docker.loggingDriver')} value={info.loggingDriver} />
-            {info.driverStatus.map((pair, i) => (
-              <InfoRow key={`ds-${pair[0] ?? i}-${i}`} label={pair[0] ?? ''} value={pair[1] ?? ''} />
+            {keyedByOccurrence(info.driverStatus, (pair) => `ds-${pair[0] ?? ''}`).map(({ key, item: pair }) => (
+              <InfoRow key={key} label={pair[0] ?? ''} value={pair[1] ?? ''} />
             ))}
           </Section>
 
@@ -126,20 +131,26 @@ export function EnvironmentDockerTab({ envId }: EnvironmentDockerTabProps) {
           </Section>
 
           <Section title={t('detail.docker.swarm')}>
-            <InfoRow
-              label={t('detail.docker.status')}
-              value={
-                <Badge variant={info.swarmActive ? 'default' : 'secondary'}>
-                  {info.swarmActive ? t('detail.docker.swarmActive') : t('detail.docker.swarmInactive')}
-                </Badge>
-              }
-            />
-            {info.swarmActive && (
+            {capabilities.swarm ? (
               <>
-                <InfoRow label={t('detail.docker.swarmNodeId')} value={info.swarmNodeId} />
-                <InfoRow label={t('detail.docker.swarmManagers')} value={info.swarmManagers} />
-                <InfoRow label={t('detail.docker.swarmNodes')} value={info.swarmNodes} />
+                <InfoRow
+                  label={t('detail.docker.status')}
+                  value={
+                    <Badge variant={info.swarmActive ? 'default' : 'secondary'}>
+                      {info.swarmActive ? t('detail.docker.swarmActive') : t('detail.docker.swarmInactive')}
+                    </Badge>
+                  }
+                />
+                {info.swarmActive && (
+                  <>
+                    <InfoRow label={t('detail.docker.swarmNodeId')} value={info.swarmNodeId} />
+                    <InfoRow label={t('detail.docker.swarmManagers')} value={info.swarmManagers} />
+                    <InfoRow label={t('detail.docker.swarmNodes')} value={info.swarmNodes} />
+                  </>
+                )}
               </>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t('runtime.swarmUnsupported')}</p>
             )}
           </Section>
 

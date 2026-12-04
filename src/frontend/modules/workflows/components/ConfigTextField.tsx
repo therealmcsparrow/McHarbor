@@ -59,6 +59,7 @@ export function ConfigTextField({ field, strVal, onChange, fieldLabel }: ConfigT
           onChange={(e) => onChange(e.target.value)}
           rows={3}
           className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-xs ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          // An edit to the masked text would save the bullet characters as the secret.
           readOnly={field.secret && !showSecret}
         />
       </div>

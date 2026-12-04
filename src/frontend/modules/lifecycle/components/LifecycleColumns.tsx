@@ -133,6 +133,7 @@ export function useLifecycleColumns({
           <div className="min-w-0">
             <div className="truncate font-medium">{humanizeAction(row.original.action, t)}</div>
             <div className="truncate text-xs text-muted-foreground">
+              {/* lifecycle.state.* lives in common, not settings; without the ns this computed key renders raw. */}
               {row.original.state
                 ? t(`lifecycle.state.${row.original.state}`, { ns: 'common' })
                 : row.original.eventType}

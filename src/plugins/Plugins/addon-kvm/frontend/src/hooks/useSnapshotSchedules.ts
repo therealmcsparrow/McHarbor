@@ -24,6 +24,7 @@ function useScheduleMutation<TInput extends { id: string }, TResult>(run: (input
     mutationFn: run,
     onSettled: (_data, _error, input) => {
       void queryClient.invalidateQueries({ queryKey: KEYS.schedules(input.id) });
+      // A run takes a snapshot and its retention prunes old ones, so SnapshotPanel's list moves too.
       void queryClient.invalidateQueries({ queryKey: ['vms', 'snapshots', input.id] });
     },
   });

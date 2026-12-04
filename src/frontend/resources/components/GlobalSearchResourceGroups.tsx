@@ -12,6 +12,7 @@ import type { GlobalSearchResults } from './useGlobalSearchResults';
 type ResourceGroupsProps = {
   results: GlobalSearchResults;
   select: (path: string, envId?: string) => void;
+  openLink: (url: string) => void;
 };
 
 const NAME_CLASS = 'min-w-0 truncate font-medium';
@@ -21,11 +22,30 @@ function Dot({ className }: { className: string }) {
   return <span className={`h-2 w-2 shrink-0 rounded-full ${className}`} />;
 }
 
-export function GlobalSearchResourceGroups({ results, select }: ResourceGroupsProps) {
+export function GlobalSearchResourceGroups({ results, select, openLink }: ResourceGroupsProps) {
   const { t } = useTranslation('common');
-  const { filteredContainers, filteredImages, filteredVolumes, filteredNetworks, filteredStacks } = results;
+  const { filteredContainers, filteredImages, filteredVolumes, filteredNetworks, filteredStacks, filteredApps } =
+    results;
   return (
     <>
+      {filteredApps.length > 0 && (
+        <Command.Group heading={t('globalSearch.apps', { count: filteredApps.length })} className={GROUP_CLASS}>
+          {filteredApps.map((app) => (
+            <Command.Item
+              key={`a-${app.envId}-${app.containerId}-${app.url}`}
+              value={`app ${app.label} ${app.containerName} ${app.url} ${app.envName}`}
+              onSelect={() => openLink(app.url)}
+              className={ITEM_CLASS}
+            >
+              <Dot className={(app.state && CONTAINER_DOT[app.state]) || DEFAULT_DOT} />
+              <span className={NAME_CLASS}>{app.label}</span>
+              <span className="min-w-0 truncate text-xs text-muted-foreground">{app.url}</span>
+              {app.envName && <EnvTag name={app.envName} />}
+            </Command.Item>
+          ))}
+        </Command.Group>
+      )}
+
       {filteredContainers.length > 0 && (
         <Command.Group
           heading={t('globalSearch.containers', { count: filteredContainers.length })}

@@ -4,7 +4,11 @@
 import { useMemo } from 'react';
 import { IconDatabase, IconDeviceDesktop, IconTrash } from '@tabler/icons-react';
 import { Button } from '@resources/components/ui/Button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@resources/components/ui/Tooltip';
+import { TooltipFocusTarget } from '@resources/components/ui/TooltipFocusTarget';
+import { useEnvironmentCapabilities } from '@resources/hooks/useEnvironmentCapabilities';
 import { HostDiskStatus } from '@resources/components/host/HostDiskStatus';
+import { HostMountList } from '@resources/components/host/HostMountList';
 import type { HostMetrics, PruneType } from '@core/types/docker';
 import { cssVars } from '@resources/utils/cssVars';
 import { splitBytes } from '@resources/utils/format';
@@ -87,21 +91,25 @@ export function HostFSPanel({
         <div className="mb-2 text-xs text-muted-foreground">{t('detail.host.hostFs.path', { path: hostFs.path })}</div>
       )}
       <HostDiskStatus envId={envId} />
+      <HostMountList envId={envId} className="mt-4" />
     </div>
   );
 }
 
 export function PrunePanel({
+  envId,
   onPrune,
   busy,
   agentLimited,
   t,
 }: {
+  envId?: string;
   onPrune: (target: { type: PruneType; volumes: boolean }) => void;
   busy: boolean;
   agentLimited: boolean;
   t: (key: string, options?: Record<string, unknown>) => string;
 }) {
+  const capabilities = useEnvironmentCapabilities(envId);
   return (
     <div className="mc-glass rounded-xl p-4">
       <div className="mb-3 flex items-center gap-2 text-sm font-medium text-foreground">
@@ -114,6 +122,21 @@ export function PrunePanel({
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {PRUNE_TYPES.map((type) => {
           const destructive = type === 'volumes';
+          if (type === 'builder' && !capabilities.buildCachePrune) {
+            return (
+              <Tooltip key={type}>
+                <TooltipTrigger asChild>
+                  <TooltipFocusTarget className="flex">
+                    <Button variant="outline" size="sm" disabled aria-disabled="true" className="w-full justify-start">
+                      <IconTrash className="mr-2 h-3.5 w-3.5 text-destructive" />
+                      {t(`detail.host.prune.${type}.label`)}
+                    </Button>
+                  </TooltipFocusTarget>
+                </TooltipTrigger>
+                <TooltipContent>{t('runtime.buildPruneUnsupported')}</TooltipContent>
+              </Tooltip>
+            );
+          }
           return (
             <Button
               permission={PERM.HOST_MANAGE}

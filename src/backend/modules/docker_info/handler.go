@@ -37,7 +37,7 @@ func (h *Handler) HandleSystemInfo(w http.ResponseWriter, r *http.Request) {
 	info, err := h.service.SystemInfo(r.Context(), envID)
 	if err != nil {
 		h.app.Logger.Error("failed to get Docker system info", "error", err, "env", envID)
-		response.InternalErrorCause(w, r, i18n.ErrDockerInfoFailed, err)
+		response.InternalErrorCause(w, r, ErrDockerInfoFailed, err)
 		return
 	}
 

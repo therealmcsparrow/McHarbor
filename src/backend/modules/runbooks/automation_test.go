@@ -20,13 +20,15 @@ const principalName = "runbook-bot"
 // principalGrants is an Authorizer that records who every check was made for,
 // so a test can show the step was authorised as the principal and nobody else.
 type principalGrants struct {
-	held map[rbac.Permission]bool
-	who  []string
+	held  map[rbac.Permission]bool
+	who   []string
+	asked []rbac.AuthzRequest
 }
 
-func (p *principalGrants) HasPermission(_ context.Context, userID, _ string, perm rbac.Permission) (bool, error) {
-	p.who = append(p.who, userID)
-	return p.held[perm], nil
+func (p *principalGrants) AuthorizeContext(_ context.Context, req rbac.AuthzRequest) (bool, error) {
+	p.who = append(p.who, req.UserID)
+	p.asked = append(p.asked, req)
+	return p.held[req.Permission], nil
 }
 
 func seedPrincipal(t *testing.T, db *sql.DB, id, name, kind string, active bool) {
@@ -63,7 +65,7 @@ func automatedFixture(t *testing.T, steps []StepInput, held ...rbac.Permission) 
 func TestUnattendedStepDeniedWhenThePrincipalLacksTheKey(t *testing.T) {
 	f, authz := automatedFixture(t, []StepInput{
 		{Kind: StepAction, Title: "Restart it", ActionKey: "container.restart", Required: true},
-	}, rbac.PermRunbooksRun)
+	}, PermRunbooksRun)
 
 	run, err := f.svc.RunUnattended(context.Background(), f.runbook, TriggerSchedule, nil)
 	if err != nil {
@@ -95,7 +97,7 @@ func TestUnattendedStepDeniedWhenThePrincipalLacksTheKey(t *testing.T) {
 func TestUnattendedRunIsAttributedToThePrincipal(t *testing.T) {
 	f, _ := automatedFixture(t, []StepInput{
 		{Kind: StepDiagnostic, Title: "Look at it", DiagnosticKey: "container.state", Required: true},
-	}, rbac.PermRunbooksRun, rbac.PermContainersView)
+	}, PermRunbooksRun, rbac.PermContainersView)
 
 	run, err := f.svc.RunUnattended(context.Background(), f.runbook, TriggerSchedule, nil)
 	if err != nil {
@@ -144,7 +146,7 @@ func TestUnattendedRunStopsAtTheFirstInstruction(t *testing.T) {
 		{Kind: StepDiagnostic, Title: "Look at it", DiagnosticKey: "container.state", Required: true},
 		{Kind: StepInstruction, Title: "Call the owner", Required: true},
 		{Kind: StepAction, Title: "Restart it", ActionKey: "container.restart", Required: true},
-	}, rbac.PermRunbooksRun, rbac.PermContainersView, rbac.PermContainersManage)
+	}, PermRunbooksRun, rbac.PermContainersView, rbac.PermContainersManage)
 
 	run, err := f.svc.RunUnattended(context.Background(), f.runbook, TriggerSchedule, nil)
 	if err != nil {
@@ -216,7 +218,7 @@ func TestAutomationRefusals(t *testing.T) {
 func TestEngineAnswersEachAlertOnce(t *testing.T) {
 	f, _ := automatedFixture(t, []StepInput{
 		{Kind: StepDiagnostic, Title: "Look at it", DiagnosticKey: "container.state", Required: true},
-	}, rbac.PermRunbooksRun, rbac.PermContainersView)
+	}, PermRunbooksRun, rbac.PermContainersView)
 	now := time.Now().UTC().Add(time.Minute).Format(time.RFC3339)
 	if _, err := f.db.Exec(`INSERT INTO alert_events (id, alert_id, alert_name, source_type, condition_key,
 		environment_id, subject_name, state, severity, message, created_at)
@@ -241,11 +243,11 @@ func TestEngineAnswersEachAlertOnce(t *testing.T) {
 func TestEditingAnAutomatedRunbookNeedsAutomate(t *testing.T) {
 	f, authz := automatedFixture(t, []StepInput{
 		{Kind: StepDiagnostic, Title: "Look at it", DiagnosticKey: "container.state", Required: true},
-	}, rbac.PermRunbooksManage)
+	}, PermRunbooksManage)
 	if err := f.svc.GuardAutomatedEdit(context.Background(), nil, f.runbook.ID, actor); !errors.Is(err, ErrAutomateRequired) {
 		t.Fatalf("want ErrAutomateRequired without runbooks.automate, got %v", err)
 	}
-	authz.held[rbac.PermRunbooksAutomate] = true
+	authz.held[PermRunbooksAutomate] = true
 	if err := f.svc.GuardAutomatedEdit(context.Background(), nil, f.runbook.ID, actor); err != nil {
 		t.Fatalf("with runbooks.automate the edit must pass, got %v", err)
 	}

@@ -16,6 +16,8 @@ export const dockerPrune: NodeDefinition = {
       type: 'environment-select',
       required: true,
     },
+    // 'all' prunes volumes too, and a step that fails inside it is only logged: the node still
+    // leaves through output, where a single-resource prune would take the error port.
     {
       key: 'resource',
       label: 'Resource',

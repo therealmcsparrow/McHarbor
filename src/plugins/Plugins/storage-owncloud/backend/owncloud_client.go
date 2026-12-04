@@ -124,7 +124,7 @@ func (c *owncloudClient) propfind(ctx context.Context, cfg map[string]string, ta
 	req.Header.Set("Content-Type", "application/xml")
 	req.Header.Set("Depth", strconv.Itoa(depth))
 
-	cli := &http.Client{Timeout: owncloudAPIRequestTimeout}
+	cli := &http.Client{Timeout: owncloudAPIRequestTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return fmt.Errorf("owncloud: PROPFIND request: %w", err)
@@ -285,7 +285,7 @@ func (c *owncloudClient) doPut(ctx context.Context, cfg map[string]string, targe
 	if contentRange != "" {
 		req.Header.Set("Content-Range", contentRange)
 	}
-	cli := &http.Client{Timeout: owncloudAPIRequestTimeout}
+	cli := &http.Client{Timeout: owncloudAPIRequestTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return fmt.Errorf("owncloud: PUT request: %w", err)
@@ -370,7 +370,7 @@ func (c *owncloudClient) uploadChunk(ctx context.Context, cfg map[string]string,
 	req.Header.Set("Authorization", "Basic "+basicAuthHeader(owncloudAuthHeader(cfg)))
 	req.Header.Set("Content-Type", "application/octet-stream")
 
-	cli := &http.Client{Timeout: owncloudAPIRequestTimeout}
+	cli := &http.Client{Timeout: owncloudAPIRequestTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return fmt.Errorf("owncloud: PUT chunk %d-%d: %w", start, end, err)
@@ -399,7 +399,7 @@ func (c *owncloudClient) Download(ctx context.Context, cfg map[string]string, ke
 	}
 	req.Header.Set("Authorization", "Basic "+basicAuthHeader(owncloudAuthHeader(cfg)))
 
-	cli := &http.Client{Timeout: owncloudAPIRequestTimeout}
+	cli := &http.Client{Timeout: owncloudAPIRequestTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("owncloud: GET request: %w", err)
@@ -432,7 +432,7 @@ func (c *owncloudClient) Delete(ctx context.Context, cfg map[string]string, key 
 	}
 	req.Header.Set("Authorization", "Basic "+basicAuthHeader(owncloudAuthHeader(cfg)))
 
-	cli := &http.Client{Timeout: owncloudAPIRequestTimeout}
+	cli := &http.Client{Timeout: owncloudAPIRequestTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return fmt.Errorf("owncloud: DELETE request: %w", err)
@@ -475,7 +475,7 @@ func (c *owncloudClient) List(ctx context.Context, cfg map[string]string, prefix
 	req.Header.Set("Content-Type", "application/xml")
 	req.Header.Set("Depth", "1")
 
-	cli := &http.Client{Timeout: owncloudAPIRequestTimeout}
+	cli := &http.Client{Timeout: owncloudAPIRequestTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("owncloud: PROPFIND list: %w", err)
@@ -638,7 +638,7 @@ func (c *owncloudClient) ConsentCallback(ctx context.Context, _ string, _ string
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Accept", "application/json")
 
-	cli := &http.Client{Timeout: owncloudTokenTimeout}
+	cli := &http.Client{Timeout: owncloudTokenTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("owncloud: token request: %w", err)

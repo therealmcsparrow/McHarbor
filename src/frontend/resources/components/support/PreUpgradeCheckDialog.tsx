@@ -53,7 +53,7 @@ export function PreUpgradeCheckDialog({ open: isOpen, onOpenChange, target }: Pr
         </DialogBody>
         <DialogFooter>
           <Button variant="outline" onClick={() => void report.refetch()} disabled={report.isFetching}>
-            {report.isFetching ? <Spinner size="sm" /> : <IconRefresh className="size-4" />}
+            {report.isFetching ? <Spinner decorative size="sm" /> : <IconRefresh className="size-4" />}
             {t('preUpgrade.rerun')}
           </Button>
           <Button onClick={() => onOpenChange(false)}>{t('actions.close', { ns: 'common' })}</Button>

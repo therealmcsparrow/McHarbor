@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/therealmcsparrow/mcharbor/core/auth"
+	"github.com/therealmcsparrow/mcharbor/core/rbac"
 )
 
 // PluginPermissionMiddleware returns a chi middleware that enforces
@@ -60,6 +61,26 @@ func PluginPermissionMiddleware(deps interface {
 // plugin route; deps without it keep the key-only check.
 type PluginRouteDecider interface {
 	DecidePluginRoute(r *http.Request, userID, envID, perm, pattern string) (bool, error)
+}
+
+// RBACPluginDecider is the one PluginRouteDecider the host uses: the route gate and the
+// approval gate both call it, so a request is held only when the route would let it through.
+type RBACPluginDecider struct{ RBAC *rbac.Service }
+
+// DecidePluginRoute gates a plugin route like a host route: a policy bound to the plugin's
+// resource type decides when one matches, otherwise the role check stands. pattern is the
+// route's declared absolute path, which is what resource-type prefixes are matched against.
+func (d RBACPluginDecider) DecidePluginRoute(r *http.Request, userID, envID, perm, pattern string) (bool, error) {
+	resType, resID := rbac.ResourceFromPattern(pattern, r.URL.Path)
+	matched, allow := d.RBAC.PolicyDecision(r.Context(), rbac.AuthzRequest{
+		UserID: userID, Permission: rbac.Permission(perm), EnvironmentID: envID,
+		ResourceType: resType, ResourceID: resID, Request: rbac.RequestFromHTTP(r),
+		APIKey: rbac.APIKeyFromContext(r.Context()),
+	})
+	if matched {
+		return allow, nil
+	}
+	return d.RBAC.HasPermission(r.Context(), userID, envID, rbac.Permission(perm))
 }
 
 // PluginPermissionMiddlewareFor is PluginPermissionMiddleware that also knows the

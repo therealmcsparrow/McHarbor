@@ -17,8 +17,8 @@ import (
 	_ "modernc.org/sqlite"
 
 	"github.com/therealmcsparrow/mcharbor/core/docker"
-	"github.com/therealmcsparrow/mcharbor/core/fleetfixture"
 	"github.com/therealmcsparrow/mcharbor/internal/closeutil"
+	"github.com/therealmcsparrow/mcharbor/internal/testfixtures/fleetfixture"
 	"github.com/therealmcsparrow/mcharbor/modules/containers"
 	"github.com/therealmcsparrow/mcharbor/modules/metrics"
 )
@@ -140,7 +140,7 @@ func TestFleetMeasure(t *testing.T) {
 		defer d.Close()
 		db := openEnvDB(t, "agent-env")
 		pool := fixturePool(t, db, "agent-env", d)
-		hub := metrics.NewStatsHub(db, pool)
+		hub := metrics.NewStatsHub(db, pool, nil)
 		defer hub.Close()
 		svc := containers.NewService(pool, db, t.TempDir(), nil)
 		svc.SetStatsHub(hub)

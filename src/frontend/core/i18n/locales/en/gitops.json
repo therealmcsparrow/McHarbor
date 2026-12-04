@@ -107,5 +107,65 @@
     "revealShow": "Show secret",
     "revealHide": "Hide secret",
     "revealCopy": "Copy secret"
+  },
+  "writeback": {
+    "title": "Git source",
+    "description": "Link this stack to a repository so saved Compose and environment edits are committed back to Git.",
+    "notLinked": "This stack is not linked to a Git repository.",
+    "repo": "Repository",
+    "repoPlaceholder": "Select a repository",
+    "branch": "Branch",
+    "composePath": "Compose file path",
+    "envPath": "Environment file path",
+    "envPathHint": "Optional. Variables that look like credentials are never written to Git.",
+    "mode": "Writeback",
+    "modes": {
+      "off": "Off",
+      "branch": "Commit to the branch",
+      "pull_request": "Open a pull request"
+    },
+    "modeHint": "Pull request mode pushes a new branch named mcharbor/<stack>-<time> and opens a pull request into the branch above.",
+    "save": "Save Git source",
+    "unlink": "Unlink",
+    "unlinkTitle": "Unlink this stack from Git?",
+    "unlinkDescription": "McHarbor stops committing edits for this stack. Nothing in the repository changes.",
+    "mergePullRequest": "Merge pull request",
+    "mergeTitle": "Merge this pull request?",
+    "mergeDescription": "McHarbor asks the Git host to merge the open pull request into the stack's branch. This changes the remote repository and cannot be undone from here.",
+    "mergeDone": "Pull request merged",
+    "mergeFailed": "Merging the pull request failed",
+    "recordedCommit": "Recorded commit",
+    "lastWriteback": "Last writeback",
+    "pullRequest": "Pull request",
+    "pushNow": "Commit current files",
+    "commitMessage": "Commit message",
+    "commitMessagePlaceholder": "Update {{stack}} from McHarbor",
+    "commitHint": {
+      "branch": "Saving also commits this change to {{branch}}.",
+      "pull_request": "Saving also opens a pull request into {{branch}}."
+    },
+    "toast": {
+      "saved": "Git source saved",
+      "unlinked": "Stack unlinked from Git",
+      "committed": "Committed {{commit}} to {{branch}}",
+      "pullRequest": "Pull request opened from {{branch}}",
+      "unchanged": "Nothing to commit: Git already has these files",
+      "providerError": "The branch {{branch}} was pushed, but the pull request could not be opened: {{error}}",
+      "withheld": "Left out of Git because they look like credentials: {{keys}}"
+    },
+    "error": {
+      "load": "Could not load the Git source",
+      "save": "Saving the Git source failed",
+      "writeback": "Committing to Git failed"
+    },
+    "conflict": {
+      "title": "The branch moved on the remote",
+      "description": "Someone pushed to {{branch}} after this stack's recorded commit {{recorded}}. McHarbor never force-pushes, so nothing was committed.",
+      "remote": "Remote at {{commit}}",
+      "local": "Your saved file",
+      "diff": "Difference (- remote, + yours)",
+      "hint": "Review the remote change first. Committing on top keeps that commit and adds yours after it.",
+      "commitOnTop": "Commit on top of the remote"
+    }
   }
 }

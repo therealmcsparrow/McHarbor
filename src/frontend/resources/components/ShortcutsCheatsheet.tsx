@@ -12,6 +12,7 @@ function formatKey(key: string): string {
   return key
     .split('+')
     .map((part) => {
+      // useShortcuts reads both Ctrl and Cmd as 'mod', so Cmd works on macOS too.
       if (part === 'mod') return 'Ctrl';
       if (part === 'shift') return 'Shift';
       if (part === 'alt') return 'Alt';

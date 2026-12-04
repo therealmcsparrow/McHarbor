@@ -33,6 +33,8 @@ function draftFrom(view: AuditRetentionView): Draft {
   return draft;
 }
 
+// WriteRetentionOverrides reads the map three ways: a missing severity is left alone, null
+// deletes its override, a number sets it. So only the rows the operator touched are sent.
 export function changedOverrides(
   view: AuditRetentionView,
   draft: Draft,
@@ -80,7 +82,7 @@ function RetentionForm({ view }: { view: AuditRetentionView }) {
       )}
       <div className="flex justify-end">
         <Button permission={PERM.SETTINGS_MANAGE} onClick={save} disabled={!dirty || update.isPending}>
-          {update.isPending ? <Spinner size="sm" /> : <IconDeviceFloppy className="size-4" />}
+          {update.isPending ? <Spinner decorative size="sm" /> : <IconDeviceFloppy className="size-4" />}
           {t('retention.save')}
         </Button>
       </div>
@@ -101,7 +103,7 @@ export function AuditRetentionPanel() {
         </h3>
         <p className="mt-1 text-xs text-muted-foreground">{t('retention.description')}</p>
       </div>
-      {isLoading && <Spinner size="sm" />}
+      {isLoading && <Spinner decorative size="sm" />}
       {isError && <Alert variant="destructive" title={t('retention.loadFailed')} description={error.message} />}
       {data && (
         <>
@@ -117,6 +119,8 @@ export function AuditRetentionPanel() {
               {t('retention.openSettings')}
             </Link>
           </p>
+          {/* The draft is seeded once from `view`. Keying on the saved values remounts it after a
+              save writes the new view into the cache, so the form is clean again. */}
           <RetentionForm key={JSON.stringify(data.overrides) + data.defaultDays} view={data} />
           <p className="text-xs text-muted-foreground">
             {t('retention.zeroHint')} {t('retention.chainNote')}

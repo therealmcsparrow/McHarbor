@@ -40,6 +40,7 @@ const POLICY_KEYS: Array<keyof PolicyForm> = [
   'password_history_size',
 ];
 
+/** Must match DefaultPasswordPolicy in core/auth/password_policy.go, which the backend enforces when a row is missing. */
 export const POLICY_DEFAULTS: PolicyForm = {
   password_min_length: 12,
   password_require_upper: true,

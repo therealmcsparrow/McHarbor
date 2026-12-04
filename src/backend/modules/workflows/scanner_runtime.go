@@ -3,32 +3,16 @@
 
 package workflows
 
-import "context"
+import (
+	scanc "github.com/therealmcsparrow/mcharbor/core/contracts/scan"
+)
 
 // ImageScanInput contains the scan request data needed by workflow nodes.
-type ImageScanInput struct {
-	ImageRef      string
-	Scanner       string
-	EnvironmentID string
-}
+type ImageScanInput = scanc.ImageScanInput
 
 // ImageScanResult contains the scan fields exposed to workflow messages.
-type ImageScanResult struct {
-	ID            string
-	ImageRef      string
-	Scanner       string
-	Status        string
-	Severity      string
-	TotalVulns    int
-	CriticalCount int
-	HighCount     int
-	MediumCount   int
-	LowCount      int
-}
+type ImageScanResult = scanc.ImageScanResult
 
 // ImageScanner adapts vulnerability scanning into workflows without coupling
 // the workflows module to the concrete scans module.
-type ImageScanner interface {
-	StartScan(ctx context.Context, input ImageScanInput) (*ImageScanResult, error)
-	StartScanSync(ctx context.Context, input ImageScanInput) (*ImageScanResult, error)
-}
+type ImageScanner = scanc.ImageScanner

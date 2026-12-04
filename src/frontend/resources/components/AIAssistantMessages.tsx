@@ -79,7 +79,7 @@ export function AIMessageList({ messages }: { messages: AIAssistanceMessage[] })
               </span>
               {m.pending ? (
                 <Flex align="center" gap={2} className="text-muted-foreground">
-                  <Spinner size="sm" />
+                  <Spinner decorative size="sm" />
                   <UiText variant="muted" className="text-xs">
                     {t('aiAssistant.thinking')}
                   </UiText>

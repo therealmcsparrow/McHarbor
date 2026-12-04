@@ -38,6 +38,8 @@ export function useFleetHealth(): FleetHealth {
   const envId = useEnvironmentStore((state) => state.currentId);
   const { data: containers = [], isLoading, isError } = useContainers();
   const { data: plans } = useAllContainerBackupPlans(envId);
+  // Undefined until Check updates has run in this session (no query fetches
+  // the key), which is why the facts line says "unchecked" rather than "none".
   const updateResults = useContainerUpdateResults();
 
   return useMemo(() => {
@@ -76,6 +78,8 @@ export function useFleetHealth(): FleetHealth {
 
       if (container.State === 'dead') {
         dead += 1;
+        // The bar has no dead segment, so a dead container is drawn as exited;
+        // the stopped card below subtracts dead back out.
         exited += 1;
         items.push({
           id: `dead:${container.Id}`,

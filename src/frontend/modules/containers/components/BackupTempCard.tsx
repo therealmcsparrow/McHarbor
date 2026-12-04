@@ -85,7 +85,12 @@ export function BackupTempCard() {
     body = (
       <div className="space-y-4" aria-busy={query.isLoading}>
         <BackupTempLocationField />
-        {query.isLoading && <Skeleton className="h-16 w-full" />}
+        {query.isLoading && (
+          <>
+            <Skeleton className="h-16 w-full" />
+            <output className="sr-only">{t('common.loading', { ns: 'common' })}</output>
+          </>
+        )}
         {query.data && <Readout temp={query.data} />}
         <BackupTempCleanup temp={query.data} />
       </div>

@@ -2,6 +2,7 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import type { ConfigFieldType, NodeDefinition } from '@resources/types/workflows';
+import { compareNodeDefinitions } from './order';
 import { normalizeRequirement, type NodeRequirement } from './requirements';
 
 export type { ConfigFieldType, NodeDefinition };
@@ -43,8 +44,6 @@ export const CATEGORY_GLOW_CLASS: Record<string, string> = {
 };
 
 export const FALLBACK_GLOW_CLASS = 'shadow-lg shadow-primary/40 ring-2 ring-primary/40';
-
-const categoryOrder = ['trigger', 'action', 'logic', 'utility', 'integration'];
 
 const nodeModules = import.meta.glob<Record<string, unknown>>('@nodes/*/index.ts', {
   eager: true,
@@ -92,11 +91,7 @@ function extractNodeKey(path: string): string | null {
 
 export const NODE_DEFINITIONS: NodeDefinition[] = Object.values(nodeModules)
   .flatMap((mod) => Object.values(mod).flatMap((value) => collectNodeDefinitions(value)))
-  .sort((a, b) => {
-    const catDiff = categoryOrder.indexOf(a.category) - categoryOrder.indexOf(b.category);
-    if (catDiff !== 0) return catDiff;
-    return a.key.localeCompare(b.key);
-  });
+  .sort(compareNodeDefinitions);
 
 export const NODE_DEFINITION_MAP: Record<string, NodeDefinition> = Object.fromEntries(
   NODE_DEFINITIONS.map((d) => [d.key, d]),
@@ -109,29 +104,6 @@ export const NODE_REQUIREMENT_MAP: Record<string, NodeRequirement> = Object.from
 );
 
 const nodeDocumentationCache = new Map<string, Promise<NodeDocumentation | undefined>>();
-
-export function getAllNodeDefinitions(customNodes: NodeDefinition[]): NodeDefinition[] {
-  if (customNodes.length === 0) return NODE_DEFINITIONS;
-  const builtinKeys = new Set(NODE_DEFINITIONS.map((d) => d.key));
-  const unique = customNodes.filter((d) => !builtinKeys.has(d.key));
-  const combined = [...NODE_DEFINITIONS, ...unique];
-  return combined.sort((a, b) => {
-    const catDiff = categoryOrder.indexOf(a.category) - categoryOrder.indexOf(b.category);
-    if (catDiff !== 0) return catDiff;
-    return a.key.localeCompare(b.key);
-  });
-}
-
-export function getAllNodeDefinitionMap(customNodes: NodeDefinition[]): Record<string, NodeDefinition> {
-  if (customNodes.length === 0) return NODE_DEFINITION_MAP;
-  const map = { ...NODE_DEFINITION_MAP };
-  for (const d of customNodes) {
-    if (!map[d.key]) {
-      map[d.key] = d;
-    }
-  }
-  return map;
-}
 
 export function getNodeRequirement(definition: NodeDefinition): NodeRequirement | undefined {
   return NODE_REQUIREMENT_MAP[definition.key] ?? normalizeRequirement(definition);

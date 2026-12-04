@@ -38,11 +38,18 @@ const BucketSeconds = 3600
 
 // Subject kinds. A rootfs subject is the environment's own filesystem, readable
 // on both transports; a storage_location subject is a backup destination, which
-// is what a backup actually fills.
+// is what a backup actually fills; a mount subject is one further filesystem the
+// host reports, its subject id being the mount path.
 const (
 	KindRootFS          = "rootfs"
 	KindStorageLocation = "storage_location"
+	KindMount           = "mount"
 )
+
+// MountStaleAfter is how long a mount subject may go unsampled before it is left
+// out of projections. A disk that was unmounted stops being written, and without
+// this its last trend would keep alerting about a filesystem that is gone.
+const MountStaleAfter = 24 * time.Hour
 
 // Reading is one capacity observation about to be written: used of total, for one
 // subject, at one time.

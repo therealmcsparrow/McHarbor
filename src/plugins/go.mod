@@ -11,11 +11,10 @@
 // github.com/therealmcsparrow/mcharbor.
 module github.com/therealmcsparrow/mcharbor-addons
 
-go 1.27.2
+go 1.27.4
 
 require (
-	github.com/docker/docker v28.5.2+incompatible
-	github.com/go-chi/chi/v5 v5.3.2
+	github.com/go-chi/chi/v5 v5.5.0
 	github.com/therealmcsparrow/mcharbor v0.0.0
 	gopkg.in/yaml.v3 v3.0.1
 )
@@ -66,7 +65,7 @@ require (
 	modernc.org/libc v1.75.7 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.12.1 // indirect
-	modernc.org/sqlite v1.58.0 // indirect
+	modernc.org/sqlite v1.63.0 // indirect
 )
 
 replace github.com/therealmcsparrow/mcharbor => ../backend

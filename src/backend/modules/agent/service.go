@@ -383,13 +383,15 @@ func (s *Service) DirectTransferTest(ctx context.Context, req DirectTransferTest
 		return result, nil
 	}
 
-	sourceConn, ok := s.agentPool.Get(result.SourceEnvID)
+	// Resolve, not Get: in active/active either agent may be held by another node, and the
+	// probe's request/reply frames cross the signed node-to-node stream relay unchanged.
+	sourceConn, ok := s.agentPool.Resolve(result.SourceEnvID)
 	if !ok || sourceConn.Transport == nil {
 		result.SourceConnected = false
 		result.Error = "Source agent is not connected."
 		return result, nil
 	}
-	targetConn, ok := s.agentPool.Get(result.TargetEnvID)
+	targetConn, ok := s.agentPool.Resolve(result.TargetEnvID)
 	if !ok || targetConn.Transport == nil {
 		result.TargetConnected = false
 		result.Error = "Target agent is not connected."

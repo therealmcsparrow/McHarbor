@@ -46,6 +46,8 @@ const CATEGORY_ICONS: Record<HostDeviceCategory, SelectOption['icon']> = {
 
 export const CGROUP_PERMISSION_PRESETS = ['rwm', 'rw', 'r', 'm'] as const;
 
+// The stored host path is the udev link stableDevicePath picks (by-id first), so a
+// /dev/ttyUSB0 that renumbers after a replug still maps the same device.
 export function deviceValue(device: HostDevice): string {
   return device.stablePath || device.path;
 }
@@ -125,6 +127,8 @@ export function nextContainerPath(
   nextHostPath: string,
   nextDevice: HostDevice | undefined,
 ): string {
+  // The container path follows the host pick only while the operator has not typed one;
+  // a by-id host path proposes the device node (/dev/ttyUSB0) inside the container.
   const untouched =
     currentContainerPath === '' ||
     currentContainerPath === previousHostPath ||

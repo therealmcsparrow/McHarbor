@@ -83,6 +83,9 @@ func policyConflicts(policies []ABACPolicy) []ConflictWarning {
 		if enabled[i].Priority != enabled[j].Priority {
 			return enabled[i].Priority < enabled[j].Priority
 		}
+		if di, dj := enabled[i].Effect == "deny", enabled[j].Effect == "deny"; di != dj {
+			return di
+		}
 		return enabled[i].Name < enabled[j].Name
 	})
 

@@ -3,7 +3,11 @@
 
 package rbac
 
-import "context"
+import (
+	"context"
+
+	"github.com/therealmcsparrow/mcharbor/core/audit"
+)
 
 // APIKeyPrincipal is the authorization identity of a request that was
 // authenticated with a Bearer API key. It travels in the request context
@@ -22,6 +26,10 @@ type apiKeyContextKey struct{}
 
 // WithAPIKey stores the principal in ctx.
 func WithAPIKey(ctx context.Context, p *APIKeyPrincipal) context.Context {
+	if p != nil {
+		// The audit row names the key; audit cannot import this package to ask.
+		ctx = audit.WithAPIKeyRef(ctx, p.KeyID, p.Name)
+	}
 	return context.WithValue(ctx, apiKeyContextKey{}, p)
 }
 

@@ -143,6 +143,7 @@ export type SwarmServiceRollout = {
 export type SwarmServiceDetail = SwarmService & {
   command: string[] | null;
   args: string[] | null;
+  /** Credential-looking values arrive masked; `useSwarmServiceEnv` reads them through the audited `/env` route. */
   env: string[] | null;
   mounts: SwarmServiceMount[] | null;
   constraints: string[] | null;

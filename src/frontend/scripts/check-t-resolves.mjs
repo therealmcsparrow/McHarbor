@@ -93,7 +93,7 @@ function buildNamespaceKeyMap() {
     map.set(ns, flattenKeys(readJson(join(enDir, file))));
   }
   // dashboard absorbs widget translations at runtime (see
-  // src/frontend/modules/dashboard/widgets/i18n-loader.ts); mirror
+  // widgets/i18n-loader.ts); mirror
   // that merge here so widget-defined keys don't false-positive.
   // MERGE widget keys into the locale file's parsed object — don't
   // replace it — otherwise host keys like `dashboard.title` are lost.

@@ -3,6 +3,7 @@
 
 import { useTranslation } from 'react-i18next';
 import type { Block, ReportDocument, Section } from '../types';
+import { keyed } from './keys';
 import { ChartBlock } from './ChartBlock';
 import { DataTable } from './DataTableBlock';
 import { KpiRow, Callout, Findings, KeyValues, ScorecardBlock } from './Blocks';
@@ -28,8 +29,8 @@ export function sectionAnchorId(level: string, index: number): string {
 export function DocumentView({ doc }: Props) {
   return (
     <article className="mx-auto w-full max-w-4xl">
-      {doc.sections.map((section, i) => (
-        <SectionView key={`${section.level}-${i}`} doc={doc} section={section} index={i} />
+      {keyed(doc.sections, (entry) => entry.level).map(({ key: sectionKey, item: section }, i) => (
+        <SectionView key={sectionKey} doc={doc} section={section} index={i} />
       ))}
     </article>
   );
@@ -48,9 +49,8 @@ function SectionView({ doc, section, index }: { doc: ReportDocument; section: Se
       <h2 className="mt-1.5 text-2xl font-bold text-foreground">{section.title}</h2>
       {section.intent ? <p className="mt-1 text-sm text-muted-foreground">{section.intent}</p> : null}
       <div className="mt-5 pb-8">
-        {section.blocks.map((block, position) => (
-          // A rendered document is immutable, so a block's position is its identity.
-          <BlockView key={position} doc={doc} block={block} />
+        {keyed(section.blocks, (entry) => entry.kind).map(({ key: blockKey, item: block }) => (
+          <BlockView key={blockKey} doc={doc} block={block} />
         ))}
       </div>
     </section>

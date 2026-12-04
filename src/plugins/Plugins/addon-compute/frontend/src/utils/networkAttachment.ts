@@ -3,6 +3,8 @@
 
 import type { Network } from '../types';
 
+// ipvlan can no longer be created, but older network rows still carry it and still own a
+// host interface, so they render like macvlan (isDirectMode in backend/directnet.go).
 export function isDirectNetwork(mode: string): boolean {
   return mode === 'macvlan' || mode === 'ipvlan';
 }
@@ -15,6 +17,7 @@ export function defaultHostLinkName(networkId?: string): string {
 /** The host's own interface on a direct network, or '' when the host has none. */
 export function hostLinkLabel(network: Network): string {
   if (!isDirectNetwork(network.mode) || !network.hostAccess) return '';
+  // An empty IPv6 address with IPv6 on means the host link takes one by SLAAC.
   const address = [network.hostAccessIp, network.ipv6Enabled ? network.hostAccessIpv6 || 'SLAAC' : '']
     .filter(Boolean)
     .join(' · ');

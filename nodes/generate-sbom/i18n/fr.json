@@ -1,0 +1,15 @@
+{
+  "label": "Générer un SBOM",
+  "description": "Générer et enregistrer une nomenclature logicielle pour une image de conteneur",
+  "config": {
+    "environment": "Environnement",
+    "image": "Image",
+    "format": "Format"
+  },
+  "options": {
+    "format": {
+      "cyclonedx": "CycloneDX",
+      "spdx": "SPDX"
+    }
+  }
+}

@@ -5,6 +5,7 @@ import { cssVars } from '@resources/utils/cssVars';
 import { useMemo } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { keyedByOccurrence } from '@resources/utils/listKeys';
 import { ErrorState } from '@resources/components/ui/ErrorState';
 import { api } from '@core/api/client';
 import type { ImageHistoryItem } from '@core/types/docker';
@@ -18,6 +19,8 @@ type LayersTabProps = {
   services: StackSvc[];
 };
 
+// Classic-builder history records metadata steps as `/bin/sh -c #(nop) ENV ...` and shell steps
+// as `/bin/sh -c <cmd>`; both are turned back into what the Dockerfile said.
 function formatInstruction(cmd: string): string {
   return cmd.replace(/^\/bin\/sh -c #\(nop\)\s+/, '').replace(/^\/bin\/sh -c\s+/, 'RUN ');
 }
@@ -99,7 +102,7 @@ function ImageLayersCard({ image, layers, isLoading, isError, error, t }: ImageL
 
       {isLoading && (
         <div className="flex items-center justify-center py-8">
-          <Spinner size="md" />
+          <Spinner decorative size="md" />
           <span className="ml-2 text-sm text-muted-foreground">{t('detail.loadingLayers')}</span>
         </div>
       )}
@@ -108,10 +111,10 @@ function ImageLayersCard({ image, layers, isLoading, isError, error, t }: ImageL
 
       {layers && !isLoading && (
         <div className="divide-y divide-border">
-          {layers.map((layer, i) => {
+          {keyedByOccurrence(layers, (entry) => entry.Id).map(({ key, item: layer }) => {
             const pct = layer.Size > 0 ? (layer.Size / maxLayerSize) * 100 : 0;
             return (
-              <div key={`${layer.Id}-${i}`} className="flex items-center gap-3 px-4 py-2">
+              <div key={key} className="flex items-center gap-3 px-4 py-2">
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-mono text-xs text-foreground/80">{formatInstruction(layer.CreatedBy)}</p>
                   <div className="mt-1.5 h-1.5 w-full rounded-full bg-muted">

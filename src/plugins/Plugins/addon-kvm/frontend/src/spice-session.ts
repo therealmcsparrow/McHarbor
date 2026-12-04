@@ -60,10 +60,12 @@ export async function openSpice(options: {
   onError: (message: string) => void;
   /** Called when the guest's spice-vdagent attaches, which is when resizing starts to work. */
   onAgent?: () => void;
+  /** Called with the close code when the server closes the main channel's socket. */
+  onClosed?: (code: number) => void;
 }): Promise<SpiceHandle> {
   const { main, msg, enums } = await loadSpice();
   const { SpiceMainConn } = main;
-  const { screenEl, urls, onConnected, onError, onAgent } = options;
+  const { screenEl, urls, onConnected, onError, onAgent, onClosed } = options;
   if (!screenEl.id) {
     screenSeq += 1;
     screenEl.id = `mcharbor-spice-screen-${screenSeq}`;
@@ -78,6 +80,7 @@ export async function openSpice(options: {
     onerror: (error) => onError(error.message),
     onagent: () => onAgent?.(),
   });
+  connection.ws?.addEventListener('close', (evt) => onClosed?.(evt.code));
   // Past the last ticket there is no URL a gateway would accept; handing back
   // the main one makes that channel fail visibly rather than hang.
   connection.channel_uri = () => {

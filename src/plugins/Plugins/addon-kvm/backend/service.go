@@ -21,6 +21,14 @@ import (
 
 // Service holds every query and every agent call.
 type Service struct {
+	// hostCaps caches each host's thread count and memory for the balancer.
+	hostCapMu sync.Mutex
+	hostCaps  map[string]cachedHostCap
+	// balanceBusy holds the groups currently applying moves, so two runs never overlap.
+	balanceBusy sync.Map
+	// moveGuest starts a migration and waits for it; a test replaces it.
+	moveGuest func(ctx context.Context, vmID string, req MigrateRequest) (MigrationStatus, error)
+
 	db     plugin.DBHandle
 	rpc    *agentBridge
 	logger pluginLogger
@@ -37,6 +45,9 @@ type Service struct {
 	workflows plugin.WorkflowHandle
 	// vault reads the secrets a create names; nil when the host gave none.
 	vault vaultView
+	// reveal proves the requester holds secrets.reveal before a vault value is read; nil when
+	// the host gave no RBAC handle, which refuses every secret.
+	reveal revealChecker
 	// backupLog puts this plugin's backup and restore events in the host's
 	// Backups log, beside the container ones. nil on a host that wired none.
 	backupLog plugin.BackupLogHandle
@@ -676,6 +687,9 @@ func (s *Service) call(
 
 	raw, err := s.rpc.send(ctx, envID, messageType, body)
 	if err != nil {
+		if refusal := poolUnknownRefusal(raw); refusal != nil {
+			return nil, refusal
+		}
 		return nil, err
 	}
 
@@ -785,6 +799,7 @@ func changedColdSettings(req UpdateRequest) []string {
 		"virtioMem":     req.VirtioMem != nil,
 		"hugePages":     req.HugePages != nil,
 		"numaPolicy":    req.NUMAPolicy != nil,
+		"numaHostNodes": req.NUMAHostNodes != nil,
 		"ioThread":      req.IOThread != nil,
 		"vsockEnabled":  req.VSockEnabled != nil,
 	}

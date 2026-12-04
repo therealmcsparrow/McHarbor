@@ -163,7 +163,7 @@ func TestFetchNamesAMissingComposeFile(t *testing.T) {
 // TestComposePathMustStayInsideTheRepository guards the one input an operator
 // types that becomes a path.
 func TestComposePathMustStayInsideTheRepository(t *testing.T) {
-	for _, bad := range []string{"../etc/passwd", "/etc/passwd", "a/../../b", `..\x`, "."} {
+	for _, bad := range []string{"../etc/passwd", "/etc/passwd", "a/../../b", `..\x`, ".", ".git/config", "a/.GIT/hooks/x"} {
 		if _, err := cleanComposePath(bad); err == nil {
 			t.Fatalf("%q was accepted", bad)
 		}

@@ -38,6 +38,8 @@ export function HostUpdatesPanel({ target }: HostUpdatesPanelProps) {
   const osInfo = useHostOSInfo(target, true);
   const state = useHostUpdateState(target, true);
   const check = useHostUpdateCheck(target);
+  // runningJobId is the server's active job for this host, so a reload or a second tab
+  // reattaches to the progress stream of an update started elsewhere.
   const jobId = startedJobId ?? state.data?.runningJobId ?? null;
   const { progress } = useHostUpdateProgress(target, jobId);
 
@@ -73,7 +75,7 @@ export function HostUpdatesPanel({ target }: HostUpdatesPanelProps) {
               onClick={() => check.mutate()}
             >
               {check.isPending ? (
-                <Spinner className="mr-1.5 h-4 w-4" />
+                <Spinner decorative className="mr-1.5 h-4 w-4" />
               ) : (
                 <IconRefresh className="mr-1.5 h-4 w-4" aria-hidden="true" />
               )}
@@ -86,7 +88,7 @@ export function HostUpdatesPanel({ target }: HostUpdatesPanelProps) {
               onClick={() => setApplyOpen(true)}
             >
               {busy ? (
-                <Spinner className="mr-1.5 h-4 w-4" />
+                <Spinner decorative className="mr-1.5 h-4 w-4" />
               ) : (
                 <IconDownload className="mr-1.5 h-4 w-4" aria-hidden="true" />
               )}
@@ -103,7 +105,7 @@ export function HostUpdatesPanel({ target }: HostUpdatesPanelProps) {
           <p className="py-2 text-sm text-muted-foreground">{t('detail.hostUpdates.unavailable')}</p>
         ) : state.isPending ? (
           <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
-            <Spinner className="h-4 w-4" />
+            <Spinner decorative className="h-4 w-4" />
             {t('detail.hostUpdates.loading')}
           </div>
         ) : state.data?.available ? (
@@ -137,7 +139,7 @@ export function HostUpdatesPanel({ target }: HostUpdatesPanelProps) {
             <h3 className="text-sm font-medium text-foreground">{t('detail.hostUpdates.progressTitle')}</h3>
             {progress.running ? (
               <Badge variant="outline">
-                <Spinner className="mr-1.5 h-3 w-3" />
+                <Spinner decorative className="mr-1.5 h-3 w-3" />
                 {t('detail.hostUpdates.running', {
                   count: progress.lines.length,
                 })}

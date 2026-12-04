@@ -17,6 +17,8 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/transport"
 	"github.com/go-git/go-git/v5/plumbing/transport/http"
+
+	"github.com/therealmcsparrow/mcharbor/core/gitssh"
 )
 
 // syncTimeout bounds every network call. A wedged or slow remote must not
@@ -164,6 +166,13 @@ func fetchAndCheckout(
 // through the vault. The decrypted secret stays inside this package: Repo as
 // returned by the API has it redacted.
 func (s *Service) authFor(ctx context.Context, repo *Repo) (transport.AuthMethod, error) {
+	// Rows written before URL validation existed are checked again at use.
+	if err := gitssh.ValidateRemoteURL(repo.URL); err != nil {
+		return nil, err
+	}
+	if gitssh.IsSSHURL(repo.URL) != (repo.AuthType == "ssh_key") {
+		return nil, ErrSSHAuthMismatch
+	}
 	switch repo.AuthType {
 	case "", "none":
 		return nil, nil
@@ -182,6 +191,12 @@ func (s *Service) authFor(ctx context.Context, repo *Repo) (transport.AuthMethod
 			return nil, fmt.Errorf("git: basic credential for %s is not user:password", repo.Name)
 		}
 		return &http.BasicAuth{Username: user, Password: pass}, nil
+	case "ssh_key":
+		auth, err := s.sshAuthFor(ctx, repo)
+		if err != nil {
+			return nil, err
+		}
+		return auth, nil
 	default:
 		return nil, fmt.Errorf("%w: %s", ErrAuthUnsupported, repo.AuthType)
 	}
@@ -214,7 +229,8 @@ func splitBasic(cred string) (string, string, bool) {
 
 // RemoteAccess returns a repository's URL, the auth go-git needs to reach it,
 // and the bare secret a Git host's API accepts as a token, so other modules
-// can clone and open pull requests without reading credentials themselves.
+// can clone and open pull requests without reading credentials themselves. An
+// ssh_key repository answers with its separate API token: the key never travels as one.
 func (s *Service) RemoteAccess(ctx context.Context, repoID string) (string, transport.AuthMethod, string, error) {
 	if !remoteReachable() {
 		return "", nil, "", ErrRemoteOffline
@@ -233,6 +249,12 @@ func (s *Service) RemoteAccess(ctx context.Context, repoID string) (string, tran
 	token := ""
 	if basic, ok := auth.(*http.BasicAuth); ok {
 		token = basic.Password
+	}
+	if repo.AuthType == "ssh_key" {
+		token, err = s.apiTokenFor(ctx, repo.ID)
+		if err != nil {
+			return "", nil, "", err
+		}
 	}
 	return repo.URL, auth, token, nil
 }

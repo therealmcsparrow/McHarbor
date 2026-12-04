@@ -93,6 +93,7 @@ export function ElevationsTab() {
           </label>
           <label className="block space-y-1 sm:col-span-1">
             <span className="text-xs font-medium text-muted-foreground">{t('elevations.minutes')}</span>
+            {/* 1440 is the elevations service's own cap; it clamps anything longer to 24 hours silently. */}
             <NumberInput
               nullable
               min={1}
@@ -142,6 +143,8 @@ export function ElevationsTab() {
           title={t('elevations.inboxTitle')}
           description={t('elevations.inboxDescription')}
         >
+          {/* Own requests are left out: the elevations service refuses them with
+              ErrSelfApproval, so approve would only ever fail. */}
           <ElevationRequestList
             requests={(pending.data ?? []).filter((r) => r.requesterId !== myId)}
             loading={pending.isLoading}

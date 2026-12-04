@@ -17,7 +17,7 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/core/plugin"
-	"github.com/therealmcsparrow/mcharbor/core/snapshotdrivers"
+	"github.com/therealmcsparrow/mcharbor/modules/container_backups/snapshotdrivers"
 )
 
 // ErrSnapshotDriverUnavailable means no driver answers to the name a

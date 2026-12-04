@@ -49,6 +49,7 @@ export function CapabilityPanel({
   probedAt,
   available,
   unavailableReason,
+  // Mirrors ComputeMinVersion in core/agent/version.go; no caller passes its own.
   agentVersionRequired = '3.0.0',
   agentVersionCurrent = '',
 }: CapabilityPanelProps) {
@@ -72,7 +73,7 @@ export function CapabilityPanel({
           disabled={probe.isPending}
         >
           {probe.isPending ? (
-            <Spinner className="mr-2 h-4 w-4" />
+            <Spinner decorative className="mr-2 h-4 w-4" />
           ) : (
             <IconRefresh className="mr-2 h-4 w-4" aria-hidden="true" />
           )}

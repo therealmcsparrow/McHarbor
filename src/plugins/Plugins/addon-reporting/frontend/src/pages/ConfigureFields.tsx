@@ -51,6 +51,8 @@ export function ConfigureFields({ type, state }: { type: ReportType; state: Conf
     <>
       {isAdHoc ? (
         <Field label={t('studio.prompt')}>
+          {/* handler.go silently cuts an ad-hoc prompt to 2000 bytes. This cap
+              counts characters, so it only matches for plain ASCII text. */}
           <textarea
             value={promptText}
             onChange={(e) => setPrompt(e.target.value)}

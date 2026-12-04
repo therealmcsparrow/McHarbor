@@ -567,7 +567,7 @@ func facetKPI(d *facetData, facet string) (KPI, bool) {
 	hint := strings.Join(d.platformNames(), ", ")
 	var n, a, b int
 	for _, p := range d.Platforms {
-		if !p.OK {
+		if !p.OK || p.Supplemental {
 			continue
 		}
 		r := p.Result

@@ -1157,6 +1157,7 @@
       "decisionApprove": "Approved by {{name}} on {{date}}",
       "decisionDeny": "Denied by {{name}} on {{date}}",
       "resultFailed": "The approved action ran and the server answered {{status}} ({{code}}).",
+      "pluginProposal": "Proposed by the {{plugin}} plugin.",
       "approved": "Request approved",
       "denied": "Request denied",
       "executed": "Approved action ran",
@@ -1172,6 +1173,8 @@
       "dialogDescription": "A rule applies to every route of its category. An environment-specific rule wins over an all-environments rule.",
       "category": "Risk category",
       "matches": "Holds these routes:",
+      "pluginCategory": "{{plugin}}: {{action}}",
+      "pluginCategoryUnknown": "Plugin action {{key}}",
       "environment": "Environment",
       "allEnvironments": "All environments",
       "requiredApprovers": "Required approvers",
@@ -1340,6 +1343,24 @@
       "rotationDueHint_one": "Created {{count}} day ago",
       "rotationDueHint_other": "Created {{count}} days ago",
       "expiringSoon": "Expiring soon"
+    }
+  },
+  "sbomSearch": {
+    "title": "SBOM search",
+    "description": "Find which environments and containers run a package, across every SBOM McHarbor has stored. Generate SBOMs from an image's SBOM tab.",
+    "packagePlaceholder": "Package name",
+    "belowPlaceholder": "Below version (optional)",
+    "unreachable": "Containers could not be listed in: {{names}}. Images there may run the package without showing it here.",
+    "notRunning": "Not running",
+    "emptyPrompt": "Search for a package",
+    "emptyPromptHint": "Type a package name, such as log4j-core or openssl, and optionally a version to find everything older.",
+    "emptyNoMatch": "No stored SBOM lists a matching package",
+    "column": {
+      "package": "Package",
+      "version": "Version",
+      "type": "Type",
+      "image": "Image",
+      "runningIn": "Running in"
     }
   }
 }

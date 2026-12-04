@@ -126,7 +126,7 @@ export function ResetRequestForm({ onBack }: { onBack: () => void }) {
           {t('passwordReset.requestSubmitted')}
         </output>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
           <div>
             <Label htmlFor="identifier" className="mb-1">
               {t('passwordReset.identifier')}

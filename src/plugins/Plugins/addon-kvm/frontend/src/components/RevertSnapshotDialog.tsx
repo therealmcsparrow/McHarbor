@@ -93,7 +93,7 @@ export function RevertDialog({
             disabled={typedName.trim() !== vm.name || pending}
             onClick={onConfirm}
           >
-            {pending && <Spinner className="mr-2 h-4 w-4" />}
+            {pending && <Spinner decorative className="mr-2 h-4 w-4" />}
             {t('snapshots.revert.submit')}
           </Button>
         </DialogFooter>

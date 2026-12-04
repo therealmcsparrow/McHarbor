@@ -24,7 +24,7 @@ func testBackupKey(fill byte) string {
 func TestNativeBackupKeyInstallWritesTheFileAndRestarts(t *testing.T) {
 	dataDir := t.TempDir()
 	restarts := 0
-	SetNativeHost(dataDir, func(context.Context) error { restarts++; return nil })
+	setNativeHost(dataDir, func(context.Context) error { restarts++; return nil })
 	t.Cleanup(func() { nativeHost.set = false })
 
 	svc := &Service{}
@@ -69,7 +69,7 @@ func TestNativeBackupKeyInstallWritesTheFileAndRestarts(t *testing.T) {
 // TestNativeBackupKeyInstallWithoutSupervisorSaysSo: the key is written, but nothing would start
 // McHarbor again, and the operator must hear that rather than wait out a restart timeout.
 func TestNativeBackupKeyInstallWithoutSupervisorSaysSo(t *testing.T) {
-	SetNativeHost(t.TempDir(), func(context.Context) error { return ErrNativeRestartUnsupervised })
+	setNativeHost(t.TempDir(), func(context.Context) error { return ErrNativeRestartUnsupervised })
 	t.Cleanup(func() { nativeHost.set = false })
 
 	if _, err := (&Service{}).InstallBackupKeyWithPath(context.Background(), testBackupKey('c'), ""); !errors.Is(err, ErrNativeRestartUnsupervised) {

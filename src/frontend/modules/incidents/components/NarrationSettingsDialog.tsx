@@ -117,7 +117,7 @@ export function NarrationSettingsDialog({
         {settings.data ? (
           <Form settings={settings.data} onDone={() => onOpenChange(false)} />
         ) : settings.isError ? (
-          <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />
+          <ErrorState error={settings.error} onRetry={() => void settings.refetch()} retrying={settings.isFetching} />
         ) : (
           <Spinner />
         )}

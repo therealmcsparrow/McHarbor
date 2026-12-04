@@ -11,5 +11,6 @@ export function parsePluginWidgetSize(
   const w = Number(match[1]);
   const h = Number(match[2]);
   if (!Number.isFinite(w) || !Number.isFinite(h) || w < 1 || h < 1) return fallback;
+  // 12 is WidgetGrid's `lg` column count. Height has no cap because the grid grows downward.
   return { w: Math.min(12, w), h };
 }

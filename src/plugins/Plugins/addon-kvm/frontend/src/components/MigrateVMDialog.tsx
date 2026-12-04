@@ -135,7 +135,7 @@ export function MigrateVMDialog({ vm, onClose }: { vm: VM; onClose: () => void }
                 {t('actions.back')}
               </Button>
               <Button permission={VM_PERM.MIGRATE} disabled={migrate.isPending || !form.body} onClick={submit}>
-                {migrate.isPending && <Spinner className="mr-2 h-4 w-4" />}
+                {migrate.isPending && <Spinner decorative className="mr-2 h-4 w-4" />}
                 {t('migrate.submit')}
               </Button>
             </>

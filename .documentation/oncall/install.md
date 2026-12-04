@@ -1,5 +1,38 @@
 # Installing on a phone
 
+## The install page
+
+`/oncall/install` is a page that shows how to install, and is signed-in only. Open it from the user menu (**Install app**) or
+from *Device → Install as an app*. It has no permission key of its own and calls no API.
+
+| Part | What it does |
+|---|---|
+| **Open this instance on your phone** | A QR code of this instance's address (the page's origin), drawn in the browser, with the address under it as *Instance address*. Scan it with a phone camera to open McHarbor there; nothing leaves the browser. |
+| **Install McHarbor** button | Shown only when the browser has offered an install prompt (Chromium on Android and desktop). *This browser can install McHarbor right now.* One tap shows the browser's own prompt; a prompt can be used once, so the button goes away after you answer, and after the app is installed. |
+| Guides | Steps for *iPhone and iPad (Safari)*, *Android (Chrome, Edge, Samsung Internet)* and *Desktop (Chrome, Edge)*, and the iOS note that push needs iOS 16.4 or later and the Home Screen icon. |
+| Notes | "Installing and push need HTTPS with a certificate this device trusts. A self-signed certificate usually blocks both." When the page is already open in the installed app it says *McHarbor is already running as an installed app.* |
+| **Saved instances** | Links to the launcher below. |
+
+Safari on iOS never fires an install prompt, so there the button does not appear and the iPhone steps are the way in.
+A browser that does not trust the certificate does not fire one either (see the next section).
+
+## Saved instances
+
+`/oncall/instances` is a launcher for several McHarbor servers, for someone who runs more than one (a lab and a
+production one). Each entry is a name and an address; **Open** goes to that address, and the one you are on is marked
+*This instance*.
+
+| Field | Rule |
+|---|---|
+| Name | Optional; empty uses the address's host |
+| Address | Reduced to its origin: a pasted page URL, a path or a trailing slash does not make a second entry. An address with no scheme is read as `https://`. Only `http` and `https`, and no user name or password, are accepted |
+
+*Remove* asks "Remove `<name>`?" and removes only the saved address: "The server is not affected." Refusals: "Enter a valid
+http or https address." and "That address is already saved." The list is kept **in this browser only**
+(`localStorage`, key `mcharbor-saved-instances`): a name and an origin, never a password, token or session, and it is not
+synced between devices or stored on the server. An installed app belongs to one address; to use another server as an app,
+open it and install it there.
+
 ## What the browser is given
 
 | Item | Where | Notes |
@@ -76,5 +109,6 @@ to.
 | Symptom | Cause |
 |---|---|
 | No install option in the browser menu | The certificate is not trusted, or the page is plain HTTP |
+| The **Install McHarbor** button is missing | The browser has not offered an install prompt: Safari never does, a browser that does not trust the certificate does not, and a prompt already answered is not offered again; use the browser menu or the guide steps |
 | The installed icon is the McHarbor mark, not yours | No branding icon was uploaded, or it was uploaded after install and the platform has not refreshed it yet |
 | *Device* shows the iPhone instruction on an installed app | The app was opened from Safari rather than from the Home Screen icon |

@@ -21,6 +21,8 @@
     "snapshot": "Snapshot maken",
     "revert": "Terugzetten",
     "clone": "Klonen",
+    "newFromImage": "Nieuwe container van deze image",
+    "newFromImageHint": "Opent het aanmaakvenster, ingevuld vanuit deze container. Er wordt een aparte container gebouwd; deze blijft zoals hij is.",
     "makeTemplate": "Template maken",
     "unTemplate": "Geen template meer zijn",
     "addNic": "Interface toevoegen",
@@ -111,7 +113,10 @@
       "neverStarted": "Nooit gestart",
       "exitReason": "Reden van afsluiten",
       "lastError": "Laatste fout",
-      "unknown": "Onbekend"
+      "unknown": "Onbekend",
+      "detectedInit": "Gedetecteerd init-systeem",
+      "ociImage": "Bron-image",
+      "ociDigest": "Image-digest"
     }
   },
   "console": {
@@ -244,7 +249,27 @@
       "template": "Een van je templates",
       "templateHint": "Een container die je als template hebt gemarkeerd. Op een copy-on-write-pool is dit vrijwel direct.",
       "noImages": "Er zijn nog geen containerimages naar deze host gedownload.",
-      "downloadImages": "Images downloaden"
+      "downloadImages": "Images downloaden",
+      "kind": "Bron",
+      "kindImage": "Een gedownloade image",
+      "kindOci": "Een OCI-image uit een registry",
+      "ociImage": "Image-verwijzing",
+      "ociImageHint": "Elke registry-image, zoals ghcr.io/owner/app:1.2 of alpine:3.20. De lagen worden op de host binnengehaald en het entrypoint van de image wordt de init van de container.",
+      "ociSecret": "Registry-inloggegevens",
+      "ociSecretNone": "Geen (openbare image)",
+      "ociSecretHint": "Een kluisgeheim met gebruikersnaam:wachtwoord. De browser ziet de waarde nooit.",
+      "ociRegistry": "Opgeslagen registry-login",
+      "ociRegistryNone": "Geen",
+      "ociRegistryHint": "Een login uit Instellingen > Registries. De host gebruikt hem voor het ophalen en de browser ziet het wachtwoord nooit.",
+      "ociInitNote": "Het entrypoint van de image bepaalt hoe deze container start, dus het init-systeem dat je in de volgende stap kiest wordt vervangen."
+    },
+    "createWarnings": {
+      "title": "Aangemaakt met benaderingen",
+      "intro": "De container bestaat, maar de image kon niet exact worden overgenomen:",
+      "env_skipped": "De omgevingsvariabele \"{{name}}\" is geen geldige naam en is overgeslagen.",
+      "no_shell": "De image heeft geen shell, dus de omgevingsvariabelen, de werkmap en de gebruiker zijn niet toegepast. Het commando draait als root in /.",
+      "other": "{{detail}}",
+      "open": "Container openen"
     },
     "profile": {
       "title": "Hoe moet hij worden geïsoleerd?",
@@ -299,7 +324,8 @@
     "summary": {
       "title": "Klaar om aan te maken",
       "startAfterCreate": "Starten zodra hij is aangemaakt",
-      "startHint": "Standaard uit, zodat je zijn netwerkconfiguratie kunt controleren voordat hij op het netwerk zit."
+      "startHint": "Standaard uit, zodat je zijn netwerkconfiguratie kunt controleren voordat hij op het netwerk zit.",
+      "source": "Bron"
     }
   },
   "clone": {
@@ -551,6 +577,18 @@
       "command_failed": "De host kon dat niet uitvoeren.",
       "agent_too_old": "De host van deze container draait een agent die te oud is om de rootfs van een container te bouwen of te verwijderen. Werk de agent op die host bij en probeer het opnieuw.",
       "image_not_cached": "Die image is nog niet naar deze host gedownload. Download hem naar de host via Compute → Images en maak de container daarna opnieuw aan.",
+      "oci_image_invalid": "Dat is geen bruikbare image-verwijzing. Gebruik een naam zoals ghcr.io/owner/app:1.2.",
+      "oci_secret_format": "Het registry-geheim moet gebruikersnaam:wachtwoord bevatten.",
+      "oci_agent_too_old": "De host van deze container draait een agent die te oud is om een container uit een OCI-image te maken. Werk de agent op die host bij en probeer het opnieuw.",
+      "vault_unavailable": "Deze McHarbor geeft de plugin geen toegang tot de geheimenkluis, dus registry-inloggegevens kunnen niet worden gebruikt.",
+      "vault_denied": "Je mag in deze omgeving geen geheimen lezen.",
+      "vault_reveal_required": "Een registry-geheim gebruiken stuurt de waarde naar de registry, dus je hebt in deze omgeving de rechten secrets.reveal nodig. Vraag een beheerder erom, of haal een publieke image op zonder geheim.",
+      "vault_secret_not_found": "In deze omgeving is geen geheim met die naam zichtbaar.",
+      "oci_source_conflict": "Kies een opgeslagen registry-login of een kluisgeheim, niet allebei.",
+      "oci_registry_unavailable": "Deze McHarbor kan de plugin geen opgeslagen registry-login geven. Werk McHarbor bij of gebruik een kluisgeheim.",
+      "oci_registry_denied": "Voor een opgeslagen registry-login heb je de rechten registry.view nodig.",
+      "oci_registry_not_found": "Die registry bestaat niet meer. Kies hem opnieuw uit de lijst.",
+      "oci_registry_host_mismatch": "Die registry bedient de host van de image niet. Kies de registry waar de image vandaan komt.",
       "stats_unavailable": "De agent van de host gaf geen statistieken terug voor deze draaiende container. Werk de agent op deze host bij om live gebruik te zien.",
       "nic_ipv6_invalid": "Voer een IPv6-adres in met prefixlengte, zoals 2001:db8::50/64, en een IPv6-gateway. IPv4-waarden zijn in deze velden niet toegestaan.",
       "nic_ipv6_macvlan_only": "Een statisch IPv6-adres is alleen beschikbaar op directe (macvlan-)netwerken.",

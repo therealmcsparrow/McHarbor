@@ -1,0 +1,98 @@
+{
+  "config": {
+    "name": {
+      "label": "Channel name"
+    },
+    "instance_url": {
+      "label": "Helpdesk URL",
+      "help": "Base URL of the Freshservice account; https:// only."
+    },
+    "api_key": {
+      "label": "API key",
+      "help": "API key of a dedicated agent that can create and edit tickets. Encrypted at rest."
+    },
+    "requester_email": {
+      "label": "Requester email",
+      "help": "Requester the tickets are raised for; Freshservice creates it when unknown."
+    },
+    "default_assignment_group": {
+      "label": "Group ID",
+      "help": "Optional numeric id of the group new tickets go to."
+    },
+    "category": {
+      "label": "Category"
+    },
+    "source_id": {
+      "label": "Source ID",
+      "help": "2 is Portal; use the id of your custom Monitoring source if you have one."
+    },
+    "correlation_mode": {
+      "label": "Correlation",
+      "help": "How McHarbor finds the ticket of an alert: a tag, or a custom ticket field."
+    },
+    "correlation_field": {
+      "label": "Custom field name",
+      "help": "Name of a single-line text ticket field; lowercase letters, digits and underscores."
+    },
+    "resolve_fields": {
+      "label": "Extra fields on resolve (JSON)",
+      "help": "Merged into the resolve request for fields your account requires when resolving. status, tags and id are not allowed."
+    },
+    "ack_status_ids": {
+      "label": "Custom status IDs meaning acknowledged",
+      "help": "Comma-separated ids; a ticket in one of these statuses still counts as live."
+    },
+    "cancel_status_ids": {
+      "label": "Custom status IDs meaning cancelled",
+      "help": "Comma-separated ids of statuses that mean the ticket was cancelled."
+    },
+    "update_on_repeat": {
+      "label": "Add a private note on repeat firing",
+      "help": "When an alert fires again while its ticket is live, add a private note; the requester is not emailed."
+    },
+    "reopen_window_minutes": {
+      "label": "Reopen window (minutes)",
+      "help": "When the alert fires again within this many minutes of the ticket being resolved, that ticket is reopened instead of a new one being created. 0 always creates a new ticket."
+    },
+    "poll_interval_minutes": {
+      "label": "Poll interval (minutes)",
+      "help": "How often McHarbor reads the status of open tickets when no webhook is set up. 0 means webhook only. The rate limit is shared with every integration on the account."
+    },
+    "severity_map": {
+      "label": "Severity map override (JSON)",
+      "help": "Optional JSON mapping critical, warning and info to priority (1-4), urgency (1-3) and impact (1-3)."
+    }
+  },
+  "form": {
+    "title": "Freshservice tickets",
+    "intro": "McHarbor opens a Freshservice incident tagged mcharbor, adds private notes on repeats and resolves it when the alert recovers.",
+    "correlationTag": "Tag",
+    "correlationCustomField": "Custom ticket field",
+    "secretKeep": "Leave blank to keep the stored value.",
+    "required": "Required",
+    "httpsOnly": "Must start with https://",
+    "badEmail": "Must be a valid email address",
+    "badFieldName": "Use lowercase letters, digits and underscores, starting with a letter",
+    "badNumber": "Must be a whole number",
+    "badJson": "Must be a valid JSON object",
+    "reservedResolveKey": "status, tags and id are set by McHarbor and cannot be used here",
+    "badIdList": "Use comma-separated numbers, for example 6,7"
+  },
+  "guide": {
+    "title": "Connect Freshservice",
+    "step1": "Create an agent <b>McHarbor Integration</b> with a role that can create, edit and resolve tickets in the target group.",
+    "step2": "Sign in as that agent, open <b>Profile Settings</b>, and copy <b>Your API Key</b>.",
+    "step3": "Note the group id: open <b>Admin, Groups</b>, select the group, and read the id from the URL.",
+    "step4": "Open <b>Admin, Field Manager, Ticket fields</b>. Note every field marked <b>Required when resolving</b> and put a value for it in <b>Extra fields on resolve</b>. <b>Test connection</b> lists the fields it finds.",
+    "step5": "Optional: under <b>Admin, Sources</b>, create a source named <b>Monitoring</b> and enter its id as the source id.",
+    "step6": "If <b>Test connection</b> reports that the tag filter is unavailable, add a single-line text ticket field <code>mcharbor_key</code> and set Correlation to <b>Custom ticket field</b>.",
+    "step7": "Save the channel and open it again. Under the inbound webhook section, rotate the secret and copy the URL and the secret; <warn>they are shown once</warn>.",
+    "step8": "In Freshservice open <b>Admin, Workflow Automator, New Workflow, Ticket</b>. Set the event to <b>Ticket is updated</b> with Status or Agent changed, and the condition to <b>Tags contains mcharbor</b>.",
+    "step9": "Add the action <b>Trigger Webhook</b>: POST, the McHarbor URL, JSON encoding, authentication with the username <code>mcharbor</code> and the secret as password, and the advanced content below. Activate the workflow.",
+    "step10": "Click <b>Test connection</b>, fire a test alert, set the ticket to <b>Pending</b>, and check the Incidents tab. Freshservice retries a failed webhook 4 times over about 34 minutes and allows 1,000 webhook calls an hour.",
+    "automatorBody": "Advanced content",
+    "copy": "Copy the advanced content",
+    "copied": "Copied to the clipboard.",
+    "manualCopy": "Copy it manually with Ctrl+C."
+  }
+}

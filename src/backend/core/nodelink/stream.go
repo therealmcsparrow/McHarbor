@@ -39,11 +39,28 @@ import (
 // the reason in the close frame, and the owner sends the agent the end frame for each
 // session the asking node never closed, so a vanished browser frees its process across
 // both hops without waiting for a TCP timeout.
+//
+// Moves. When the agent leaves the owner, the owner closes with CloseAgentGone. The asking
+// node records that code on its transport (agent.AgentMoved), drops the link, and re-targets:
+// it waits for the lease to name the new owner and dials it ahead of the next session.
+// What a session does depends on where its state lives:
+//   - exec, host terminal, guest console: the process died with the agent's old socket, so
+//     nothing can be re-attached. The browser socket closes with agent.BrowserCloseAgentMoved
+//     and the page opens a new session itself, which reaches the new owner.
+//   - one-shot reads (host logs, OS info, every request/reply message): the caller retries
+//     once on the new owner, which is transparent because the agent keeps no state for them.
+//   - transfers and backups: they end with the reason; the job they belong to decides.
+//
+// Pushes. Frames the agent sends unasked carry no id to route by. The owner mirrors the
+// ones whose observer keeps only in-memory progress (fanOutFrame) to every link for the
+// agent, through a separate queue of relayPushQueue frames that drops its oldest frame
+// (counted) rather than block the agent read loop. Pushes whose observer writes the shared
+// database stay on the owner, because a second node would record them twice.
 
 // Relay close codes, from the private-use range. The text of the close frame is the
 // reason, and it reaches the operator unchanged.
 const (
-	CloseAgentGone = 4001
+	CloseAgentGone = agent.CloseCodeAgentMoved
 	CloseOverflow  = 4002
 	CloseShutdown  = 4003
 )
@@ -61,9 +78,14 @@ const (
 	relayWriteTimeout = 30 * time.Second
 	// relayReadLimit matches the agent socket's own frame ceiling.
 	relayReadLimit = 17 * 1024 * 1024
+	// relayPushQueue bounds the mirrored pushes waiting for one link; progress frames
+	// supersede each other, so the oldest is the one worth losing.
+	relayPushQueue = 64
 	// helloType names the one frame the node link adds: the owner's first frame, which
 	// carries the agent's identity so the asking node applies the same feature gates.
 	helloType = "node_link_hello"
+	// relayReplacedReason is the close text of a link a newer one from the same node replaced.
+	relayReplacedReason = "a newer link from the same node replaced this one"
 	// streamClaimPath is the signed path of a stream request, so an agent-rpc signature
 	// cannot open a stream and the other way round.
 	streamClaimPath = "/agent-stream"
@@ -126,6 +148,12 @@ type relay struct {
 
 	dropped  atomic.Int64
 	maxDepth atomic.Int64
+
+	// pushMu guards the mirrored-push queue; pushReady wakes the writer for it.
+	pushMu      sync.Mutex
+	pushes      [][]byte
+	pushReady   chan struct{}
+	pushDropped atomic.Int64
 }
 
 var streamUpgrader = websocket.Upgrader{
@@ -184,6 +212,11 @@ func (l *Link) ServeAgentStream(w http.ResponseWriter, r *http.Request, envID st
 		refuse(w, http.StatusConflict, "this node does not hold the agent connection for "+envID)
 		return
 	}
+	if l.relaysBesides(claims.NodeID, envID) >= maxRelays {
+		w.Header().Set("Retry-After", "30")
+		refuse(w, http.StatusServiceUnavailable, "this node is relaying as many agent links as it allows")
+		return
+	}
 
 	conn, err := streamUpgrader.Upgrade(w, r, nil)
 	if err != nil {
@@ -210,8 +243,13 @@ func (l *Link) ServeAgentStream(w http.ResponseWriter, r *http.Request, envID st
 	rl := &relay{
 		link: l, envID: envID, peer: claims.NodeID, conn: conn, transport: transport,
 		out: make(chan []byte, relayQueue), done: make(chan struct{}), taps: map[string]*tapState{},
+		pushReady: make(chan struct{}, 1),
 	}
-	l.trackRelay(rl, true)
+	replaced := l.admitRelay(rl)
+	for _, old := range replaced {
+		old.close(websocket.CloseNormalClosure, relayReplacedReason)
+	}
+	transport.AddUnsolicitedTap(rl)
 	l.logger.Info("nodelink: relaying agent sessions for another node", "env", envID, "peer", claims.NodeID)
 
 	go rl.writeLoop()
@@ -348,6 +386,56 @@ func (rl *relay) DeliverRelay(raw []byte, msg *agent.WSMessage) {
 	}
 }
 
+// DeliverUnsolicited mirrors one observable push to the asking node. It runs on the agent's
+// read loop, so a full queue loses its oldest frame instead of waiting for the writer.
+func (rl *relay) DeliverUnsolicited(msg *agent.WSMessage) {
+	if msg == nil || !fanOutFrame(msg.Type) {
+		return
+	}
+	select {
+	case <-rl.done:
+		return
+	default:
+	}
+	raw, err := json.Marshal(msg)
+	if err != nil {
+		return
+	}
+	rl.pushMu.Lock()
+	if len(rl.pushes) >= relayPushQueue {
+		rl.pushes[0] = nil
+		rl.pushes = rl.pushes[1:]
+		rl.pushDropped.Add(1)
+	}
+	rl.pushes = append(rl.pushes, raw)
+	rl.pushMu.Unlock()
+	select {
+	case rl.pushReady <- struct{}{}:
+	default:
+	}
+}
+
+// takePushes empties the mirrored-push queue for the writer.
+func (rl *relay) takePushes() [][]byte {
+	rl.pushMu.Lock()
+	defer rl.pushMu.Unlock()
+	out := rl.pushes
+	rl.pushes = nil
+	return out
+}
+
+// fanOutFrame lists the pushes mirrored to other nodes: those whose observer keeps only
+// in-memory progress that the node running the operation polls. A guest event, a DHCP
+// lease, CT-backup progress and offline replay are written to the shared database by the
+// node that received them, so mirroring them would record each one twice.
+func fanOutFrame(msgType string) bool {
+	switch msgType {
+	case agent.MsgVMImportProgress, agent.MsgComputeMigrateProgress:
+		return true
+	}
+	return false
+}
+
 // noteInbound learns a host terminal's exec id from its first frame, and forgets an id
 // whose reply has arrived.
 func (rl *relay) noteInbound(msg *agent.WSMessage) {
@@ -377,16 +465,31 @@ func (rl *relay) writeLoop() {
 		case <-rl.done:
 			return
 		case raw := <-rl.out:
-			if err := rl.conn.SetWriteDeadline(time.Now().Add(relayWriteTimeout)); err != nil {
-				rl.close(websocket.CloseAbnormalClosure, "")
+			if !rl.send(raw) {
 				return
 			}
-			if err := rl.conn.WriteMessage(websocket.TextMessage, raw); err != nil {
-				rl.close(websocket.CloseAbnormalClosure, "")
-				return
+		case <-rl.pushReady:
+			for _, raw := range rl.takePushes() {
+				if !rl.send(raw) {
+					return
+				}
 			}
 		}
 	}
+}
+
+// send writes one frame to the asking node under the hop's write deadline, closing the
+// link and reporting false when it cannot.
+func (rl *relay) send(raw []byte) bool {
+	if err := rl.conn.SetWriteDeadline(time.Now().Add(relayWriteTimeout)); err != nil {
+		rl.close(websocket.CloseAbnormalClosure, "")
+		return false
+	}
+	if err := rl.conn.WriteMessage(websocket.TextMessage, raw); err != nil {
+		rl.close(websocket.CloseAbnormalClosure, "")
+		return false
+	}
+	return true
 }
 
 // watch ends the link when the agent leaves this node, naming that as the reason, which
@@ -416,6 +519,8 @@ func (rl *relay) close(code int, reason string) {
 			}
 		}
 		closeQuietly(rl.conn)
+		rl.transport.RemoveUnsolicitedTap(rl)
+		rl.takePushes()
 
 		rl.mu.Lock()
 		taps := rl.taps
@@ -533,6 +638,38 @@ func (l *Link) trackRelay(rl *relay, add bool) {
 	delete(l.relays, rl)
 }
 
+// maxRelays caps the relays this node runs for other nodes, across every agent and peer.
+var maxRelays = 1024
+
+// relaysBesides counts the relays running except the one peer already holds for envID, which
+// a new link from that peer replaces rather than adds to.
+func (l *Link) relaysBesides(peer, envID string) int {
+	l.streamMu.Lock()
+	defer l.streamMu.Unlock()
+	n := 0
+	for rl := range l.relays {
+		if rl.peer != peer || rl.envID != envID {
+			n++
+		}
+	}
+	return n
+}
+
+// admitRelay records a new relay and returns the ones it replaces: one link per agent per
+// asking node, so an older link from the same node for the same agent is stale by definition.
+func (l *Link) admitRelay(rl *relay) []*relay {
+	l.streamMu.Lock()
+	defer l.streamMu.Unlock()
+	var replaced []*relay
+	for old := range l.relays {
+		if old.peer == rl.peer && old.envID == rl.envID {
+			replaced = append(replaced, old)
+		}
+	}
+	l.relays[rl] = struct{}{}
+	return replaced
+}
+
 // RelayStats is what one owning-side relay has done, for diagnostics and tests.
 type RelayStats struct {
 	EnvID    string `json:"envId"`
@@ -541,6 +678,9 @@ type RelayStats struct {
 	Queued   int    `json:"queued"`
 	MaxDepth int64  `json:"maxDepth"`
 	Dropped  int64  `json:"dropped"`
+	// PushQueued and PushDropped count the mirrored pushes waiting and lost to drop-oldest.
+	PushQueued  int   `json:"pushQueued"`
+	PushDropped int64 `json:"pushDropped"`
 }
 
 // Relays reports every relay this node is running for other nodes.
@@ -559,8 +699,12 @@ func (l *Link) Relays() []RelayStats {
 		rl.mu.Lock()
 		taps := len(rl.taps)
 		rl.mu.Unlock()
+		rl.pushMu.Lock()
+		pushQueued := len(rl.pushes)
+		rl.pushMu.Unlock()
 		out = append(out, RelayStats{EnvID: rl.envID, Peer: rl.peer, Taps: taps, Queued: len(rl.out),
-			MaxDepth: rl.maxDepth.Load(), Dropped: rl.dropped.Load()})
+			MaxDepth: rl.maxDepth.Load(), Dropped: rl.dropped.Load(),
+			PushQueued: pushQueued, PushDropped: rl.pushDropped.Load()})
 	}
 	return out
 }

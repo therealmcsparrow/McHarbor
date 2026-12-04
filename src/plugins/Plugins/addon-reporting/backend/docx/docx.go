@@ -116,6 +116,9 @@ type relationship struct {
 type Doc struct {
 	Title, Author, Subject, Keywords, Company string
 
+	// Integrity is written to the core properties as dc:identifier.
+	Integrity string
+
 	// PageWidth/Height/Margins are in points.
 	PageWidth, PageHeight          float64
 	MarginTop, MarginRight         float64
@@ -298,10 +301,19 @@ func (d *Doc) coreProps(now time.Time) string {
 		`<dc:subject>` + esc(d.Subject) + `</dc:subject>` +
 		`<dc:creator>` + esc(d.Author) + `</dc:creator>` +
 		`<cp:keywords>` + esc(d.Keywords) + `</cp:keywords>` +
+		d.identifierXML() +
 		`<cp:lastModifiedBy>McHarbor Reporting</cp:lastModifiedBy>` +
 		`<dcterms:created xsi:type="dcterms:W3CDTF">` + ts + `</dcterms:created>` +
 		`<dcterms:modified xsi:type="dcterms:W3CDTF">` + ts + `</dcterms:modified>` +
 		`</cp:coreProperties>`
+}
+
+// identifierXML is the integrity marker, or nothing when none was set.
+func (d *Doc) identifierXML() string {
+	if d.Integrity == "" {
+		return ""
+	}
+	return `<dc:identifier>` + esc(d.Integrity) + `</dc:identifier>`
 }
 
 func (d *Doc) appProps() string {

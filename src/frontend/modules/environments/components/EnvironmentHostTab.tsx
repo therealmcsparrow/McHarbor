@@ -33,6 +33,8 @@ export function EnvironmentHostTab({ envId, env }: EnvironmentHostTabProps) {
     isFetching,
     dataUpdatedAt,
   } = useEnvironmentHostMetrics(envId);
+  // useHostPrune posts to the sidebar's selected environment (useEnvironmentStore.currentId),
+  // not envId, so on another environment's page the prune lands on the selected one.
   const prune = useHostPrune();
   const [pending, setPending] = useState<{ type: PruneType; volumes: boolean } | null>(null);
 
@@ -93,7 +95,13 @@ export function EnvironmentHostTab({ envId, env }: EnvironmentHostTabProps) {
             <HostFSPanel envId={envId} metrics={metrics} t={t} />
           </div>
 
-          <PrunePanel onPrune={setPending} busy={prune.isPending} agentLimited={metrics.agentLimit} t={t} />
+          <PrunePanel
+            envId={envId}
+            onPrune={setPending}
+            busy={prune.isPending}
+            agentLimited={metrics.agentLimit}
+            t={t}
+          />
         </CardContent>
       </Card>
 

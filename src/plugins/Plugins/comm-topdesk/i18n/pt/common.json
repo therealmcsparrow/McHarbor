@@ -1,0 +1,108 @@
+{
+  "config": {
+    "name": {
+      "label": "Nome do canal",
+      "placeholder": "Incidentes do TOPdesk"
+    },
+    "instance_url": {
+      "label": "URL do TOPdesk",
+      "help": "O endereço com que abre o TOPdesk, apenas https, sem /tas."
+    },
+    "login_name": {
+      "label": "Nome de início de sessão da conta de API",
+      "help": "Nome de início de sessão da conta de API a que pertence o token de aplicação."
+    },
+    "application_token": {
+      "label": "Token de aplicação",
+      "help": "Mostrado uma única vez no TOPdesk ao ser criado. Guardado cifrado."
+    },
+    "caller_email": {
+      "label": "E-mail do solicitante",
+      "help": "Uma ficha de pessoa com a caixa Solicitante marcada. Deixe vazio para usar o nome do solicitante como solicitante não registado."
+    },
+    "caller_name": {
+      "label": "Nome do solicitante",
+      "help": "Usado quando não há e-mail do solicitante definido."
+    },
+    "default_assignment_group": {
+      "label": "ID do grupo de operadores",
+      "help": "UUID do grupo de operadores que recebe os novos incidentes."
+    },
+    "entry_type": {
+      "label": "Tipo de entrada"
+    },
+    "call_type": {
+      "label": "Tipo de chamada"
+    },
+    "category": {
+      "label": "Categoria"
+    },
+    "subcategory": {
+      "label": "Subcategoria"
+    },
+    "closure_code": {
+      "label": "Código de encerramento",
+      "help": "Nome do código de encerramento definido quando o McHarbor encerra um incidente após a recuperação."
+    },
+    "resolved_status": {
+      "label": "Estado de processamento ao resolver"
+    },
+    "reopen_status": {
+      "label": "Estado de processamento ao reabrir"
+    },
+    "ack_status": {
+      "label": "Estado de processamento que significa reconhecido",
+      "help": "Opcional. Quando um incidente chega a este estado de processamento, o McHarbor considera o alerta reconhecido."
+    },
+    "action_invisible_for_caller": {
+      "label": "Ocultar as ações do McHarbor ao solicitante"
+    },
+    "update_on_repeat": {
+      "label": "Adicionar uma ação quando o alerta dispara de novo"
+    },
+    "reopen_window_minutes": {
+      "label": "Janela de reabertura (minutos)",
+      "help": "De 0 a 1440. Dentro desta janela, um alerta recorrente reabre o incidente encerrado em vez de criar um novo. Com 0 é sempre criado um novo incidente."
+    },
+    "poll_interval_minutes": {
+      "label": "Intervalo de consulta (minutos)",
+      "help": "De 0 a 60. Com que frequência o McHarbor consulta os incidentes abertos quando não há sequência de ações configurada. 0 significa apenas sequência de ações."
+    },
+    "severity_map": {
+      "label": "Mapeamento de gravidade (JSON)",
+      "help": "Nomes de impacto, urgência e prioridade por gravidade, tal como o TOPdesk os mostra. Os nomes vazios não são enviados e o TOPdesk aplica os seus valores por omissão."
+    }
+  },
+  "form": {
+    "sections": {
+      "connection": "Ligação ao TOPdesk",
+      "incident": "Campos do incidente",
+      "lifecycle": "Ciclo de vida"
+    },
+    "secretKeep": "Deixe vazio para manter o valor guardado.",
+    "required": "Obrigatório",
+    "httpsOnly": "Tem de começar por https://",
+    "badEmail": "Introduza um endereço de e-mail válido",
+    "badUuid": "Tem de ser um UUID, por exemplo 6a1e2d3c-0000-4000-8000-0123456789ab",
+    "badRange": "Introduza um número inteiro de {{min}} a {{max}}",
+    "badSeverityMap": "Tem de ser um objeto JSON com critical, warning ou info, cada um com nomes de impact, urgency e priority"
+  },
+  "guide": {
+    "title": "Ligar o TOPdesk",
+    "step1": "No TOPdesk, abra Ficheiros de suporte > Grupos de permissões e crie um grupo para o McHarbor com REST API Leitura, Usar tokens de aplicação Escrita, e Leitura, Criação e Edição em incidentes de 1.ª e 2.ª linha.",
+    "step2": "Abra Ficheiros de suporte > Novo > Conta de API. Introduza um nome, uma filial e o nome de início de sessão mcharbor-api, marque Tem acesso e guarde.",
+    "step3": "Na conta de API, associe o grupo de permissões do passo 1. Se os seus filtros de incidentes restringem por grupo de operadores ou categoria, inclua o grupo de operadores que vai receber os incidentes do McHarbor.",
+    "step4": "Em Tokens de aplicação, clique em Adicionar, dê-lhe o nome McHarbor, defina uma data de expiração, crie-o e copie o token. O TOPdesk mostra-o uma única vez.",
+    "step5": "Preencha nesta página o URL do TOPdesk, o nome de início de sessão e o token, e depois o ID do grupo de operadores e os nomes do código de encerramento e dos estados de processamento exatamente como o TOPdesk os mostra.",
+    "step6": "Guarde o canal e clique em Testar ligação. O teste verifica o acesso de leitura e se cada nome introduzido existe; não cria nenhum incidente.",
+    "step7": "Para receber as alterações de estado sem consulta periódica, abra o canal guardado, renove o segredo do webhook de entrada e copie o URL e o segredo. São mostrados uma única vez.",
+    "step8": "No TOPdesk, abra Gestão de ações > Ações automáticas > Sequências de ações e crie uma sequência com um passo HTTP: método POST, o URL de entrada, o cabeçalho X-McHarbor-Secret com o segredo e o cabeçalho Content-Type application/json.",
+    "step9": "Use o corpo abaixo no passo HTTP. O McHarbor volta a ler o incidente através da API, por isso o corpo só precisa do número do incidente.",
+    "step10": "Crie um acionador de evento sobre incidentes para quando uma ficha é modificada, limitado aos incidentes cujo número externo começa por mch-, e faça-o executar a sequência de ações.",
+    "step11": "Encerre um incidente de teste no TOPdesk e verifique a sua linha no separador Incidentes. Sem sequência de ações, o McHarbor lê o estado em cada intervalo de consulta.",
+    "bodyTitle": "Corpo do passo HTTP",
+    "copy": "Copiar o corpo",
+    "copied": "Copiado para a área de transferência.",
+    "manualCopy": "Copie manualmente com Ctrl+C."
+  }
+}

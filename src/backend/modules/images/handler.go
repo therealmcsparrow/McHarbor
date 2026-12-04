@@ -67,7 +67,7 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 	images, err := h.svc.List(r.Context(), envID, all)
 	if err != nil {
 		h.app.Logger.Error("list images failed", "env", envID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrImageListFailed, err)
+		response.InternalErrorCause(w, r, ErrImageListFailed, err)
 		return
 	}
 
@@ -91,14 +91,14 @@ func (h *Handler) HandlePull(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if req.Image == "" {
-		response.BadRequestCode(w, r, i18n.ErrImageRefRequired)
+		response.BadRequestCode(w, r, ErrImageRefRequired)
 		return
 	}
 
 	output, err := h.svc.Pull(r.Context(), envID, req)
 	if err != nil {
 		h.app.Logger.Error("pull image failed", "env", envID, "image", req.Image, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrImagePullFailed, err)
+		response.InternalErrorCause(w, r, ErrImagePullFailed, err)
 		return
 	}
 
@@ -132,11 +132,11 @@ func (h *Handler) HandleInspect(w http.ResponseWriter, r *http.Request) {
 	info, err := h.svc.Inspect(r.Context(), envID, id)
 	if err != nil {
 		if cerrdefs.IsNotFound(err) {
-			response.NotFoundCode(w, r, i18n.ErrImageNotFound)
+			response.NotFoundCode(w, r, ErrImageNotFound)
 			return
 		}
 		h.app.Logger.Error("inspect image failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrImageInspectFailed, err)
+		response.InternalErrorCause(w, r, ErrImageInspectFailed, err)
 		return
 	}
 
@@ -167,11 +167,11 @@ func (h *Handler) HandleRemove(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if cerrdefs.IsNotFound(err) {
-			response.NotFoundCode(w, r, i18n.ErrImageNotFound)
+			response.NotFoundCode(w, r, ErrImageNotFound)
 			return
 		}
 		h.app.Logger.Error("remove image failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrImageRemoveFailed, err)
+		response.InternalErrorCause(w, r, ErrImageRemoveFailed, err)
 		return
 	}
 
@@ -203,7 +203,7 @@ func (h *Handler) HandleTag(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if req.Repo == "" {
-		response.BadRequestCode(w, r, i18n.ErrImageRepoRequired)
+		response.BadRequestCode(w, r, ErrImageRepoRequired)
 		return
 	}
 
@@ -212,7 +212,7 @@ func (h *Handler) HandleTag(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("tag image failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrImageTagFailed, err)
+		response.InternalErrorCause(w, r, ErrImageTagFailed, err)
 		return
 	}
 
@@ -225,7 +225,7 @@ func (h *Handler) HandleTag(w http.ResponseWriter, r *http.Request) {
 		EnvironmentID: envID,
 	})
 
-	response.OKMsg(w, r, i18n.MsgImageTagged)
+	response.OKMsg(w, r, MsgImageTagged)
 }
 
 // HandleHistory returns the history of an image with the values of credential-looking ENV
@@ -247,7 +247,7 @@ func (h *Handler) HandleHistory(w http.ResponseWriter, r *http.Request) {
 	history, err := h.svc.History(r.Context(), envID, id)
 	if err != nil {
 		h.app.Logger.Error("image history failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrImageHistoryFailed, err)
+		response.InternalErrorCause(w, r, ErrImageHistoryFailed, err)
 		return
 	}
 
@@ -272,7 +272,7 @@ func (h *Handler) HandlePrune(w http.ResponseWriter, r *http.Request) {
 	report, err := h.svc.Prune(r.Context(), envID)
 	if err != nil {
 		h.app.Logger.Error("prune images failed", "env", envID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrImagePruneFailed, err)
+		response.InternalErrorCause(w, r, ErrImagePruneFailed, err)
 		return
 	}
 
@@ -299,7 +299,7 @@ func (h *Handler) HandleExport(w http.ResponseWriter, r *http.Request) {
 	reader, filename, err := h.svc.Export(r.Context(), envID, id)
 	if err != nil {
 		h.app.Logger.Error("export image failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrImageExportFailed, err)
+		response.InternalErrorCause(w, r, ErrImageExportFailed, err)
 		return
 	}
 	defer func() {
@@ -351,7 +351,7 @@ func (h *Handler) HandleImport(w http.ResponseWriter, r *http.Request) {
 	output, err := h.svc.Import(r.Context(), envID, file)
 	if err != nil {
 		h.app.Logger.Error("import image failed", "env", envID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrImageImportFailed, err)
+		response.InternalErrorCause(w, r, ErrImageImportFailed, err)
 		return
 	}
 

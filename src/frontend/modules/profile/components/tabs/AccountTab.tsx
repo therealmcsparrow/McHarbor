@@ -73,7 +73,7 @@ export function AccountTab({ username, displayName, email, canEdit, identityProv
           <p className="mt-1 text-sm text-muted-foreground">{t('profile.account.description')}</p>
         </div>
 
-        <form className="space-y-4" onSubmit={handleSubmit}>
+        <form className="space-y-4" onSubmit={(e) => void handleSubmit(e)}>
           {identityProviderLocked && (
             <div
               className="rounded-md border border-warning/30 bg-warning/10 p-3 text-xs text-warning"

@@ -72,7 +72,12 @@ export type UpdatePolicy = {
   lastRunStatus: string;
   createdAt: string;
   updatedAt: string;
+  minImageAgeHours: number;
+  scanGate: ScanGate;
 };
+
+/** `no_new_high` also refuses a new critical; see scanGateRefuses in modules/updates/container_decide.go. */
+export type ScanGate = 'off' | 'no_new_critical' | 'no_new_high';
 
 export type CreatePolicyInput = {
   name: string;
@@ -81,6 +86,55 @@ export type CreatePolicyInput = {
   schedule: string;
   strategy: string;
   autoRestart: boolean;
+  minImageAgeHours: number;
+  scanGate: ScanGate;
+};
+
+/** Must match `RunnerSettings` in modules/updates/container_gates.go. */
+export type ContainerUpdateRunner = {
+  enabled: boolean;
+  attached: boolean;
+};
+
+export type UpdateHistoryReason =
+  | 'updated'
+  | 'pulled'
+  | 'override'
+  | 'cooldown'
+  | 'scan_gate'
+  | 'scan_failed'
+  | 'check_failed'
+  | 'apply_failed';
+
+/** Must match `HistoryDetail` in modules/updates/container_runner.go. */
+export type UpdateHistoryDetail = {
+  env?: string;
+  envName?: string;
+  reason: UpdateHistoryReason;
+  image?: string;
+  until?: string;
+  base?: { critical: number; high: number; scanId?: string };
+  cand?: { critical: number; high: number; scanId?: string };
+  error?: string;
+  actor?: string;
+  trigger?: string;
+};
+
+export type UpdateHistoryRow = {
+  id: string;
+  policyId: string;
+  container: string;
+  oldImage: string;
+  newImage: string;
+  status: 'success' | 'failure' | 'skipped' | 'rolled_back';
+  message: string;
+  executedAt: string;
+  detail?: UpdateHistoryDetail;
+};
+
+export type RunStartResult = {
+  started: boolean;
+  alreadyRunning: boolean;
 };
 
 export type UpdatePolicyInput = {
@@ -91,6 +145,8 @@ export type UpdatePolicyInput = {
   strategy?: string;
   autoRestart?: boolean;
   enabled?: boolean;
+  minImageAgeHours?: number;
+  scanGate?: ScanGate;
 };
 
 export type FactoryResetResponse = {

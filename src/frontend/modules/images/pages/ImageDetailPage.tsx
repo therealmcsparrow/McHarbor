@@ -31,6 +31,7 @@ import { ImageDetailTabs, imageTabIDs, type ImageTabId } from '../components/Ima
 import { ImageHistoryCard } from '../components/ImageHistoryCard';
 import { ImageLabelsCard } from '../components/ImageLabelsCard';
 import { ImageOverviewCard } from '../components/ImageOverviewCard';
+import { ImageSBOMCard } from '../components/ImageSBOMCard';
 
 export default function ImageDetailPage() {
   const { t } = useTranslation('images');
@@ -82,7 +83,7 @@ export default function ImageDetailPage() {
           title={t('notFound')}
           primaryAction={{
             label: t('detail.back'),
-            onClick: () => navigate('/images'),
+            onClick: () => void navigate('/images'),
           }}
         />
       </div>
@@ -129,13 +130,14 @@ export default function ImageDetailPage() {
           {activeTab === 'config' && <ImageConfigCard image={image} />}
           {activeTab === 'labels' && <ImageLabelsCard image={image} />}
           {activeTab === 'history' && <ImageHistoryCard imageId={image.Id} history={layerHistory} />}
+          {activeTab === 'sbom' && <ImageSBOMCard imageRef={image.RepoTags?.[0] ?? image.Id} />}
         </div>
       </PageBody>
 
       <RemoveImageDialog
         imageId={removeOpen ? image.Id : null}
         onOpenChange={(next) => !next && setRemoveOpen(false)}
-        onSuccess={() => navigate('/images')}
+        onSuccess={() => void navigate('/images')}
       />
     </div>
   );
@@ -155,5 +157,7 @@ function tabLabel(tab: ImageTabId, t: (key: string) => string): string {
       return t('detail.tabs.labels');
     case 'history':
       return t('detail.tabs.history');
+    case 'sbom':
+      return t('detail.tabs.sbom');
   }
 }

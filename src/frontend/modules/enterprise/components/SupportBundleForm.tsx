@@ -30,6 +30,7 @@ export function SupportBundleForm({ busy }: { busy: boolean }) {
 
   const toggle = (c: BundleCategory, on: boolean) => {
     setSelected((cur) => BUNDLE_CATEGORIES.filter((k) => (k === c ? on : cur.includes(k))));
+    // The size estimate below belongs to the old selection, so drop it rather than show a wrong total.
     preview.reset();
   };
 
@@ -80,7 +81,7 @@ export function SupportBundleForm({ busy }: { busy: boolean }) {
             disabled={none || busy || generate.isPending}
             permission={PERM.SUPPORT_MANAGE}
           >
-            {generate.isPending ? <Spinner size="sm" /> : <IconArchive className="size-4" />}
+            {generate.isPending ? <Spinner decorative size="sm" /> : <IconArchive className="size-4" />}
             {t('bundle.generate')}
           </Button>
         </div>

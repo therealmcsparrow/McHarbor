@@ -19,6 +19,8 @@ export type CreateEnvironmentData = {
   socketPath?: string;
   host?: string;
   port?: number;
+  /** "auto" (or omitted) lets McHarbor detect the runtime from the daemon. */
+  runtime?: 'auto' | 'docker' | 'podman';
   /**
    * Existing agent token to import. When the operator has already
    * deployed an McHarbor agent on another host (typical multi-host
@@ -42,6 +44,7 @@ export type UpdateEnvironmentData = {
   socketPath?: string;
   host?: string;
   port?: number;
+  runtime?: 'auto' | 'docker' | 'podman';
   isDefault?: boolean;
   isActive?: boolean;
   scheduledUpdateCheckEnabled?: boolean;
@@ -107,6 +110,8 @@ export function useUpdateEnvironment() {
         return current.map((item) => (item.id === environment.id ? { ...item, ...environment } : item));
       });
       useEnvironmentStore.getState().upsertEnvironment(environment);
+      // With collection off, useContainersBulkStats and useEnvironmentMetrics stop
+      // fetching, so their last cached figures would otherwise stay on screen.
       if (!environment.collectContainerMetricsEnabled) {
         queryClient.removeQueries({
           queryKey: ['containers-bulk-stats', environment.id],

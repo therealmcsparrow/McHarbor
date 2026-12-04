@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"sync"
@@ -23,7 +24,49 @@ const (
 	versionProbeTimeout = 10 * time.Second
 	// maxStatusBody caps the reply the transport will buffer to look for a Kubernetes Status.
 	maxStatusBody = 64 << 10
+	// maxVersionBody caps the /version reply the probe reads; a real one is a few hundred bytes,
+	// and the address being probed is exactly the one not yet trusted.
+	maxVersionBody = 64 << 10
 )
+
+// errVersionBodyTooLarge is the read error the transport returns past maxVersionBody on a probe.
+var errVersionBodyTooLarge = errors.New("kubernetes: the /version reply is larger than a version document")
+
+type versionProbeKey struct{}
+
+// capVersionProbe marks ctx so bodyStrippingTransport caps the reply at maxVersionBody.
+func capVersionProbe(ctx context.Context) context.Context {
+	return context.WithValue(ctx, versionProbeKey{}, true)
+}
+
+func isVersionProbe(ctx context.Context) bool {
+	v, _ := ctx.Value(versionProbeKey{}).(bool)
+	return v
+}
+
+// cappedVersionBody fails the read once more than maxVersionBody bytes arrive, so client-go's
+// whole-body read stops there instead of buffering whatever the address sends.
+type cappedVersionBody struct {
+	body io.ReadCloser
+	read int64
+}
+
+func (c *cappedVersionBody) Read(p []byte) (int, error) {
+	if c.read > maxVersionBody {
+		return 0, errVersionBodyTooLarge
+	}
+	if int64(len(p)) > maxVersionBody+1-c.read {
+		p = p[:maxVersionBody+1-c.read]
+	}
+	n, err := c.body.Read(p)
+	c.read += int64(n)
+	if c.read > maxVersionBody {
+		return n, errVersionBodyTooLarge
+	}
+	return n, err
+}
+
+func (c *cappedVersionBody) Close() error { return c.body.Close() }
 
 // errAPIUnverified marks an address that answered the /version probe with a 2xx that is not a
 // Kubernetes version document, so nothing it sends may be streamed or echoed to the caller.
@@ -32,10 +75,16 @@ var errAPIUnverified = errors.New("kubernetes: the address did not answer like a
 // apiTrust records, per cluster connection, that the address answered a real /version probe
 // recently. The body-stripping transport reads it to decide whether a Status message may pass.
 type apiTrust struct {
-	mu      sync.Mutex
-	until   time.Time
-	now     func() time.Time
-	probeMu sync.Mutex
+	mu       sync.Mutex
+	until    time.Time
+	now      func() time.Time
+	inflight *probeCall
+}
+
+// probeCall is one /version probe that concurrent callers wait on and share the result of.
+type probeCall struct {
+	done chan struct{}
+	err  error
 }
 
 func newAPITrust(now func() time.Time) *apiTrust {
@@ -67,26 +116,49 @@ func (t *apiTrust) revoke() {
 	t.mu.Unlock()
 }
 
-// ensure runs probe unless a recent one succeeded; a nil trust probes every time. Concurrent callers share one probe so a
-// dashboard that fires a dozen requests at once costs the cluster a single /version.
+// ensure runs probe unless a recent one succeeded; a nil trust probes every time. Concurrent callers
+// share one in-flight probe and its result, failure included, so a dashboard that fires a dozen
+// requests at an unreachable cluster costs it one /version; a waiter whose own ctx ends stops waiting.
 func (t *apiTrust) ensure(ctx context.Context, probe func(context.Context) error) error {
 	if t == nil {
 		return probe(ctx)
 	}
-	if t.confirmed() {
-		return nil
+	for {
+		t.mu.Lock()
+		if t.now().Before(t.until) {
+			t.mu.Unlock()
+			return nil
+		}
+		call := t.inflight
+		if call == nil {
+			call = &probeCall{done: make(chan struct{})}
+			t.inflight = call
+			t.mu.Unlock()
+			call.err = probe(ctx)
+			t.mu.Lock()
+			if call.err != nil {
+				t.until = time.Time{}
+			} else {
+				t.until = t.now().Add(versionProbeTTL)
+			}
+			t.inflight = nil
+			t.mu.Unlock()
+			close(call.done)
+			return call.err
+		}
+		t.mu.Unlock()
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("waiting for the Kubernetes API probe: %w", ctx.Err())
+		case <-call.done:
+		}
+		// The leader's own request ending is not an answer about the cluster, so a waiter
+		// that is still live probes again rather than inheriting a cancellation.
+		if call.err != nil && (errors.Is(call.err, context.Canceled) || errors.Is(call.err, context.DeadlineExceeded)) && ctx.Err() == nil {
+			continue
+		}
+		return call.err
 	}
-	t.probeMu.Lock()
-	defer t.probeMu.Unlock()
-	if t.confirmed() {
-		return nil
-	}
-	if err := probe(ctx); err != nil {
-		t.revoke()
-		return err
-	}
-	t.confirm()
-	return nil
 }
 
 // probeAPIServer asks the address for /version and accepts only a 200 whose JSON carries a
@@ -94,10 +166,13 @@ func (t *apiTrust) ensure(ctx context.Context, probe func(context.Context) error
 // client error (an unreachable cluster); any other 2xx is errAPIUnverified, and the body is
 // never quoted in either case.
 func probeAPIServer(ctx context.Context, cs *kubernetes.Clientset) error {
-	ctx, cancel := context.WithTimeout(ctx, versionProbeTimeout)
+	ctx, cancel := context.WithTimeout(capVersionProbe(ctx), versionProbeTimeout)
 	defer cancel()
 	var code int
 	raw, err := cs.Discovery().RESTClient().Get().AbsPath("/version").Do(ctx).StatusCode(&code).Raw()
+	if errors.Is(err, errVersionBodyTooLarge) {
+		return errAPIUnverified
+	}
 	if err != nil {
 		return fmt.Errorf("probing Kubernetes API server: %w", err)
 	}

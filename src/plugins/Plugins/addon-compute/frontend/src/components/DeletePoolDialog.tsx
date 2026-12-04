@@ -106,7 +106,7 @@ export function DeletePoolDialog({ pool, onClose }: { pool: Pool; onClose: () =>
             {t('actions.cancel')}
           </Button>
           <Button variant="destructive" permission={COMPUTE_PERM.DELETE} onClick={submit} disabled={!canSubmit}>
-            {remove.isPending && <Spinner className="mr-2 h-4 w-4" />}
+            {remove.isPending && <Spinner decorative className="mr-2 h-4 w-4" />}
             {t('pools.delete.submit')}
           </Button>
         </DialogFooter>

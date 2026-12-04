@@ -38,7 +38,7 @@ func (c *truenasClient) Quota(ctx context.Context, cfg map[string]string) (plugi
 	// Depth 0 asks about the collection itself, not its children.
 	req.Header.Set("Depth", "0")
 
-	cli := &http.Client{Timeout: truenasAPIRequestTimeout}
+	cli := &http.Client{Timeout: truenasAPIRequestTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return plugin.StorageQuota{}, fmt.Errorf("truenas: quota PROPFIND request: %w", err)

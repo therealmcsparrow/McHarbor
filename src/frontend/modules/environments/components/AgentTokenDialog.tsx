@@ -93,7 +93,7 @@ export function AgentTokenDialog({
             token={token}
             copiedKey={copied}
             ariaLabel={t('agentToken.copyToken')}
-            onCopy={copyWithFeedback}
+            onCopy={(text, key, label) => void copyWithFeedback(text, key, label)}
           />
 
           <div className="flex items-start justify-between gap-3 rounded-lg border border-border p-3">
@@ -126,7 +126,7 @@ export function AgentTokenDialog({
                   copyKey="script-docker"
                   copiedKey={copied}
                   ariaLabel={t('agentToken.copyScript')}
-                  onCopy={copyWithFeedback}
+                  onCopy={(text, key, label) => void copyWithFeedback(text, key, label)}
                   note={t('agentToken.installUrlNote')}
                 />
                 <AgentCopyBlock
@@ -135,7 +135,7 @@ export function AgentTokenDialog({
                   copyKey="script-binary"
                   copiedKey={copied}
                   ariaLabel={t('agentToken.copyScript')}
-                  onCopy={copyWithFeedback}
+                  onCopy={(text, key, label) => void copyWithFeedback(text, key, label)}
                   note={t('agentToken.scriptExpiry')}
                 />
               </TabsContent>
@@ -148,7 +148,7 @@ export function AgentTokenDialog({
                 copyKey="compose"
                 copiedKey={copied}
                 ariaLabel={t('agentToken.copyComposeFile')}
-                onCopy={copyWithFeedback}
+                onCopy={(text, key, label) => void copyWithFeedback(text, key, label)}
                 note={t('agentToken.composeLoadNote')}
               />
             </TabsContent>
@@ -160,7 +160,7 @@ export function AgentTokenDialog({
                 copyKey="docker"
                 copiedKey={copied}
                 ariaLabel={t('agentToken.copyDockerCommand')}
-                onCopy={copyWithFeedback}
+                onCopy={(text, key, label) => void copyWithFeedback(text, key, label)}
               />
             </TabsContent>
 
@@ -174,7 +174,7 @@ export function AgentTokenDialog({
                 transferAdvertiseUrl={transferAdvertiseUrl}
                 pin={pin}
                 copiedKey={copied}
-                onCopy={copyWithFeedback}
+                onCopy={(text, key, label) => void copyWithFeedback(text, key, label)}
               />
             </TabsContent>
           </Tabs>

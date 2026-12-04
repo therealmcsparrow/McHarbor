@@ -4,6 +4,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import type { ComponentType } from 'react';
+import '@core/router/modules';
+import { moduleRegistry } from '@core/module/registry';
+import type { LeafRouteDecl, ModuleRoute, RouteMount } from '@core/module/types';
 
 // PageShell's contract (resources/layout/PageShell.tsx): a route declaring
 // `scroll: "data"` does NOT scroll itself — the shell is overflow-hidden and the
@@ -19,8 +23,6 @@ import { describe, expect, it } from 'vitest';
 // silent.
 
 const FRONTEND = resolve(__dirname, '..');
-const ROUTER_FILES = [resolve(FRONTEND, 'core/router.tsx'), resolve(FRONTEND, 'core/router/appRoutes.tsx')];
-const LAZY_PAGES = resolve(FRONTEND, 'core/router/lazyPages.ts');
 
 /** Anything that establishes a scroll region inside the page. */
 const SCROLLERS = ['PageBody', 'TablePage', 'data-scroll-exempt', 'overflow-y-auto', 'overflow-auto'];
@@ -68,41 +70,38 @@ const BASELINE = new Set([
 
 type DataPage = { rel: string; file: string; source: string };
 
+/** The page file a `lazy()` loader imports; Vitest hands the loader over with its specifier resolved. */
+function lazyLoader(page: unknown): unknown {
+  if (typeof page !== 'object' || page === null || !('_payload' in page)) return undefined;
+  const payload: unknown = page._payload;
+  if (typeof payload !== 'object' || payload === null || !('_result' in payload)) return undefined;
+  return payload._result;
+}
+
+function pageFile(page: ComponentType): string | null {
+  const loader = lazyLoader(page);
+  const src = typeof loader === 'function' ? loader.toString() : '';
+  const spec = /(?:\bimport|__vite_ssr_dynamic_import__)\(\s*["']([^"']+)["']/.exec(src)?.[1];
+  return spec ? spec.replace(/^\//, '') : null;
+}
+
+function leaves(route: ModuleRoute): LeafRouteDecl[] {
+  return 'layout' in route ? route.children : [route];
+}
+
 function dataScrollPages(): DataPage[] {
-  const lazyPages = readFileSync(LAZY_PAGES, 'utf8');
-  const routeSources = ROUTER_FILES.map((file) => readFileSync(file, 'utf8')).join('\n');
-
-  const modules = new Map<string, string>();
-  // The lazy() call wraps onto a second line for longer paths, so the pattern has
-  // to cross newlines rather than stop at one.
-  for (const m of lazyPages.matchAll(/(\w+)\s*=[\s\S]{0,120}?import\(['"]([^'"]+)['"]\)/g)) {
-    if (!modules.has(m[1]!)) modules.set(m[1]!, m[2]!);
-  }
-
-  // A route's handle is either an inline object or a const declared beside the table.
-  const handles = new Map<string, string>();
-  for (const m of routeSources.matchAll(/const (\w+)\s*=\s*(\{[^}]*\})\s*as const/g)) {
-    handles.set(m[1]!, m[2]!);
-  }
-
+  const mounts: RouteMount[] = ['root', 'auth', 'app'];
   const pages: DataPage[] = [];
   const seen = new Set<string>();
-  for (const m of routeSources.matchAll(/pageRoute\(\s*['"][^'"]*['"],\s*P\.(\w+)\s*(?:,\s*(\w+|\{[^}]*\}))?\s*\)/g)) {
-    const handle = m[2] ? (handles.get(m[2]) ?? m[2]) : '';
-    if (!/scroll:\s*['"]data['"]/.test(handle)) continue;
-    const spec = modules.get(m[1]!);
-    if (!spec) continue;
-
-    const rel = spec.replace(/^@modules\//, 'modules/').replace(/^@resources\//, 'resources/');
-    const candidates = [`${rel}.tsx`, `${rel}.ts`];
-    const found = candidates.find((c) => existsSync(resolve(FRONTEND, c)));
-    if (!found || seen.has(found)) continue;
+  for (const decl of mounts.flatMap((m) => moduleRegistry.routes(m)).flatMap(leaves)) {
+    if ('redirect' in decl || decl.handle?.scroll !== 'data') continue;
+    const found = pageFile(decl.page);
+    // Feature pages only, as when this read the hand-written router: the centred auth cards under
+    // core/auth were never in scope (tracked in the 2026-12-03 modular-core-p7 journal).
+    if (!found || !/^(?:modules|resources)\//.test(found)) continue;
+    if (seen.has(found) || !existsSync(resolve(FRONTEND, found))) continue;
     seen.add(found);
-    pages.push({
-      rel: found,
-      file: resolve(FRONTEND, found),
-      source: readFileSync(resolve(FRONTEND, found), 'utf8'),
-    });
+    pages.push({ rel: found, file: resolve(FRONTEND, found), source: readFileSync(resolve(FRONTEND, found), 'utf8') });
   }
   return pages;
 }

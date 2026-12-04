@@ -31,6 +31,8 @@ export function containerToEditForm(c: ContainerInspect): EditFormData {
   const gpuRequest = hc?.DeviceRequests?.[0];
   const gpuCapabilities = gpuRequest?.Capabilities?.flat().filter(Boolean) ?? ['gpu'];
   const gpuDeviceIds = gpuRequest?.DeviceIDs?.filter(Boolean) ?? [];
+  // Count -1 is Docker's `--gpus all`. A request that names DeviceIDs carries Count 0, which
+  // also lands on -1 here; buildDeviceRequestsPayload sends 0 again whenever IDs are set.
   const gpuCount = typeof gpuRequest?.Count === 'number' && gpuRequest.Count !== 0 ? gpuRequest.Count : -1;
 
   return {

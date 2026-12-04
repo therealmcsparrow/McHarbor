@@ -8,7 +8,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Button } from '@resources/components/ui/Button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@resources/components/ui/Tooltip';
 import { cn } from '@resources/utils/cn';
-import type { NavItem } from './sidebar-data';
+import type { NavItem } from '@core/contracts/navigation';
 import { BottomDockLink } from './BottomDockLink';
 import type { SidebarItemBadgeData } from './SidebarItemBadge';
 
@@ -89,7 +89,7 @@ export function SidebarBottomDock({ items, activePath, badges, collapsed }: Side
                   // Radix owns focus and dismissal here, so navigation goes
                   // through the router imperatively rather than nesting a
                   // NavLink inside the item.
-                  onSelect={() => navigate(item.to)}
+                  onSelect={() => void navigate(item.to)}
                   className={cn(
                     'flex cursor-pointer items-center gap-2 px-2 py-1.5 text-sm transition-colors outline-none focus:bg-accent focus:text-accent-foreground',
                     isActive && 'bg-primary/10 text-primary',

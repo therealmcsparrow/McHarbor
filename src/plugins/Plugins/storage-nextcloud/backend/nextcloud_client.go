@@ -148,7 +148,7 @@ func nextcloudRefreshToken(ctx context.Context, cfg map[string]string) (string, 
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Accept", "application/json")
 
-	cli := &http.Client{Timeout: nextcloudTokenTimeout}
+	cli := &http.Client{Timeout: nextcloudTokenTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return "", fmt.Errorf("nextcloud: token request: %w", err)
@@ -251,7 +251,7 @@ func (c *nextcloudClient) propfind(ctx context.Context, cfg map[string]string, t
 	req.Header.Set("Content-Type", "application/xml")
 	req.Header.Set("Depth", strconv.Itoa(depth))
 
-	cli := &http.Client{Timeout: nextcloudAPIRequestTimeout}
+	cli := &http.Client{Timeout: nextcloudAPIRequestTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return fmt.Errorf("nextcloud: PROPFIND request: %w", err)
@@ -492,7 +492,7 @@ func (c *nextcloudClient) doPut(ctx context.Context, cfg map[string]string, targ
 	if contentRange != "" {
 		req.Header.Set("Content-Range", contentRange)
 	}
-	cli := &http.Client{Timeout: nextcloudAPIRequestTimeout}
+	cli := &http.Client{Timeout: nextcloudAPIRequestTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return fmt.Errorf("nextcloud: PUT request: %w", err)
@@ -593,7 +593,7 @@ func (c *nextcloudClient) uploadChunk(ctx context.Context, cfg map[string]string
 	req.Header.Set("Authorization", "Basic "+basicAuthHeader(nextcloudAuthHeader(cfg)))
 	req.Header.Set("Content-Type", "application/octet-stream")
 
-	cli := &http.Client{Timeout: nextcloudAPIRequestTimeout}
+	cli := &http.Client{Timeout: nextcloudAPIRequestTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return fmt.Errorf("nextcloud: PUT chunk %d-%d: %w", start, end, err)
@@ -626,7 +626,7 @@ func (c *nextcloudClient) Download(ctx context.Context, cfg map[string]string, k
 	}
 	req.Header.Set("Authorization", "Basic "+basicAuthHeader(nextcloudAuthHeader(cfg)))
 
-	cli := &http.Client{Timeout: nextcloudAPIRequestTimeout}
+	cli := &http.Client{Timeout: nextcloudAPIRequestTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("nextcloud: GET request: %w", err)
@@ -661,7 +661,7 @@ func (c *nextcloudClient) Delete(ctx context.Context, cfg map[string]string, key
 	}
 	req.Header.Set("Authorization", "Basic "+basicAuthHeader(nextcloudAuthHeader(cfg)))
 
-	cli := &http.Client{Timeout: nextcloudAPIRequestTimeout}
+	cli := &http.Client{Timeout: nextcloudAPIRequestTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return fmt.Errorf("nextcloud: DELETE request: %w", err)
@@ -714,7 +714,7 @@ func (c *nextcloudClient) List(ctx context.Context, cfg map[string]string, prefi
 	req.Header.Set("Content-Type", "application/xml")
 	req.Header.Set("Depth", "1")
 
-	cli := &http.Client{Timeout: nextcloudAPIRequestTimeout}
+	cli := &http.Client{Timeout: nextcloudAPIRequestTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("nextcloud: PROPFIND list: %w", err)
@@ -924,7 +924,7 @@ func (c *nextcloudClient) ConsentCallback(ctx context.Context, _ string, _ strin
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Accept", "application/json")
 
-	cli := &http.Client{Timeout: nextcloudTokenTimeout}
+	cli := &http.Client{Timeout: nextcloudTokenTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("nextcloud: token request: %w", err)

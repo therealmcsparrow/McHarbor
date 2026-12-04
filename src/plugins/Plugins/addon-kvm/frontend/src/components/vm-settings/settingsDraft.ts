@@ -32,6 +32,8 @@ export type Draft = {
 
 export type GroupName = 'identity' | 'resources' | 'platform' | 'display' | 'startup' | 'features';
 
+// A group unlocks only when every one of its fields is in the server's
+// `editableNow`, which is built from hotSettings/coldSettings in settings.go.
 export const GROUP_FIELDS: Record<GroupName, readonly (keyof Draft)[]> = {
   identity: ['name', 'description'],
   resources: ['vcpus', 'memoryMb', 'memoryMaxMb', 'cpuModel'],
@@ -65,6 +67,8 @@ export function draftFrom(vm: VM): Draft {
     hugePages: vm.hugePages ?? false,
     numaPolicy: vm.numaPolicy ?? '',
     ioThread: vm.ioThread ?? false,
+    // The VM carries no vsock flag, only its CID. The kernel reserves 0 to 2,
+    // so the server allocates from 3 upward.
     vsockEnabled: (vm.vsockCid ?? 0) >= 3,
     numaHostNodes: vm.numaHostNodes ?? [],
   };

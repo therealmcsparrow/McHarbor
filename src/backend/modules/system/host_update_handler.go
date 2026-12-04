@@ -36,7 +36,7 @@ func (h *Handler) serveHostOSInfo(w http.ResponseWriter, r *http.Request, target
 	info, err := h.hostUpdates.OSInfo(r.Context(), target)
 	if err != nil {
 		h.app.Logger.Error("system: host os info failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrHostOSInfoFailed, err)
+		response.InternalErrorCause(w, r, ErrHostOSInfoFailed, err)
 		return
 	}
 	response.OK(w, info)
@@ -61,7 +61,7 @@ func (h *Handler) serveHostUpdateState(w http.ResponseWriter, r *http.Request, t
 	state, err := h.hostUpdates.State(r.Context(), target)
 	if err != nil {
 		h.app.Logger.Error("system: host update state failed", "target", target.rowID(), "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrHostUpdateStateFailed, err)
+		response.InternalErrorCause(w, r, ErrHostUpdateStateFailed, err)
 		return
 	}
 	if job := h.hostUpdates.ActiveJob(target); job != nil {
@@ -133,7 +133,7 @@ func (h *Handler) serveHostUpdateSchedule(w http.ResponseWriter, r *http.Request
 		Details: fmt.Sprintf("host OS update check enabled=%t at %s (withNewPackages=%t, skipUnavailable=%t, removeUnused=%t)",
 			schedule.Enabled, schedule.Time, schedule.WithNewPackages, schedule.SkipUnavailable, schedule.RemoveUnused),
 	})
-	response.OKMsg(w, r, i18n.MsgHostUpdateScheduleSaved)
+	response.OKMsg(w, r, MsgHostUpdateScheduleSaved)
 }
 
 // HandleHostUpdateApply starts the upgrade and returns the job carrying it.
@@ -171,7 +171,7 @@ func (h *Handler) serveHostUpdateApply(w http.ResponseWriter, r *http.Request, t
 	})
 	if err != nil {
 		h.app.Logger.Error("system: starting host upgrade failed", "target", target.rowID(), "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrHostUpdateApplyFailed, err)
+		response.InternalErrorCause(w, r, ErrHostUpdateApplyFailed, err)
 		return
 	}
 
@@ -209,7 +209,7 @@ func (h *Handler) serveHostUpdateStream(w http.ResponseWriter, r *http.Request, 
 
 	job := h.hostUpdates.Job(r.URL.Query().Get("job"))
 	if job == nil || job.Target.Self != self {
-		response.NotFoundCode(w, r, i18n.ErrHostUpdateJobNotFound)
+		response.NotFoundCode(w, r, ErrHostUpdateJobNotFound)
 		return
 	}
 

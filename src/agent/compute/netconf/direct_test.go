@@ -99,3 +99,24 @@ func TestValidateHostShimChecksAddressFamilies(t *testing.T) {
 		}
 	}
 }
+
+func TestMacvlanParentsKeepsOnlyUpStackableLinks(t *testing.T) {
+	links := []Link{
+		{Name: "eth1", Kind: "physical", Up: true},
+		{Name: "eth0", Kind: "physical", Up: true},
+		{Name: "eth2", Kind: "physical", Up: false},
+		{Name: "bond0", Kind: "bond", Up: true},
+		{Name: "eth0.20", Kind: "vlan", Up: true},
+		{Name: "br0", Kind: "bridge", Up: true},
+		{Name: "mchv1", Kind: "vlan", Up: true, Managed: true},
+		{Name: "mv0", Kind: "macvlan", Up: true},
+		{Name: "lo", Kind: "loopback", Up: true},
+	}
+	got := strings.Join(MacvlanParents(links), ",")
+	if got != "bond0,eth0,eth0.20,eth1" {
+		t.Fatalf("parents = %q", got)
+	}
+	if MacvlanParents(nil) == nil {
+		t.Fatal("an empty answer must be a non-nil list, so it differs from a probe that did not run")
+	}
+}

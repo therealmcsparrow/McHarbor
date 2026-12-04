@@ -1,0 +1,108 @@
+{
+  "config": {
+    "name": {
+      "label": "Kanalname",
+      "placeholder": "TOPdesk-Incidents"
+    },
+    "instance_url": {
+      "label": "TOPdesk-URL",
+      "help": "Die Adresse, unter der Sie TOPdesk öffnen, nur https, ohne /tas."
+    },
+    "login_name": {
+      "label": "Anmeldename des API-Kontos",
+      "help": "Anmeldename des API-Kontos, dem das Anwendungstoken gehört."
+    },
+    "application_token": {
+      "label": "Anwendungstoken",
+      "help": "Wird in TOPdesk beim Erstellen nur einmal angezeigt. Verschlüsselt gespeichert."
+    },
+    "caller_email": {
+      "label": "E-Mail-Adresse des Melders",
+      "help": "Eine Personenkarte mit gesetztem Kontrollkästchen „Melder“. Leer lassen, um den Namen des Melders als nicht registrierten Melder zu verwenden."
+    },
+    "caller_name": {
+      "label": "Name des Melders",
+      "help": "Wird verwendet, wenn keine E-Mail-Adresse des Melders gesetzt ist."
+    },
+    "default_assignment_group": {
+      "label": "Operatorgruppen-ID",
+      "help": "UUID der Operatorgruppe, die neue Meldungen erhält."
+    },
+    "entry_type": {
+      "label": "Eingangsart"
+    },
+    "call_type": {
+      "label": "Meldungsart"
+    },
+    "category": {
+      "label": "Kategorie"
+    },
+    "subcategory": {
+      "label": "Unterkategorie"
+    },
+    "closure_code": {
+      "label": "Abschlusscode",
+      "help": "Name des Abschlusscodes, der gesetzt wird, wenn McHarbor eine Meldung nach der Wiederherstellung schließt."
+    },
+    "resolved_status": {
+      "label": "Bearbeitungsstatus beim Lösen"
+    },
+    "reopen_status": {
+      "label": "Bearbeitungsstatus beim Wiedereröffnen"
+    },
+    "ack_status": {
+      "label": "Bearbeitungsstatus für „bestätigt“",
+      "help": "Optional. Erreicht eine Meldung diesen Bearbeitungsstatus, wertet McHarbor den Alarm als bestätigt."
+    },
+    "action_invisible_for_caller": {
+      "label": "McHarbor-Aktionen vor dem Melder verbergen"
+    },
+    "update_on_repeat": {
+      "label": "Aktion hinzufügen, wenn der Alarm erneut auslöst"
+    },
+    "reopen_window_minutes": {
+      "label": "Wiedereröffnungsfenster (Minuten)",
+      "help": "0 bis 1440. Innerhalb dieses Fensters öffnet ein wiederkehrender Alarm die geschlossene Meldung erneut, statt eine neue anzulegen. Bei 0 wird immer eine neue Meldung angelegt."
+    },
+    "poll_interval_minutes": {
+      "label": "Abfrageintervall (Minuten)",
+      "help": "0 bis 60. Wie oft McHarbor offene Meldungen abfragt, wenn keine Aktionsfolge eingerichtet ist. 0 bedeutet nur Aktionsfolge."
+    },
+    "severity_map": {
+      "label": "Schweregrad-Zuordnung (JSON)",
+      "help": "Namen für Auswirkung, Dringlichkeit und Priorität je Schweregrad, genau wie TOPdesk sie anzeigt. Leere Namen werden nicht gesendet, dann gelten die TOPdesk-Standardwerte."
+    }
+  },
+  "form": {
+    "sections": {
+      "connection": "TOPdesk-Verbindung",
+      "incident": "Meldungsfelder",
+      "lifecycle": "Lebenszyklus"
+    },
+    "secretKeep": "Leer lassen, um den gespeicherten Wert beizubehalten.",
+    "required": "Pflichtfeld",
+    "httpsOnly": "Muss mit https:// beginnen",
+    "badEmail": "Geben Sie eine gültige E-Mail-Adresse ein",
+    "badUuid": "Muss eine UUID sein, zum Beispiel 6a1e2d3c-0000-4000-8000-0123456789ab",
+    "badRange": "Geben Sie eine ganze Zahl von {{min}} bis {{max}} ein",
+    "badSeverityMap": "Muss ein JSON-Objekt mit critical, warning oder info sein, jeweils mit Namen für impact, urgency und priority"
+  },
+  "guide": {
+    "title": "TOPdesk verbinden",
+    "step1": "Öffnen Sie in TOPdesk Unterstützende Dateien > Berechtigungsgruppen und legen Sie eine Gruppe für McHarbor an mit REST API Lesen, Anwendungstokens verwenden Schreiben sowie Lesen, Erstellen und Bearbeiten bei Meldungen der 1. und 2. Ebene.",
+    "step2": "Öffnen Sie Unterstützende Dateien > Neu > API-Konto. Geben Sie einen Namen, eine Niederlassung und den Anmeldenamen mcharbor-api ein, setzen Sie Hat Zugriff und speichern Sie.",
+    "step3": "Verknüpfen Sie beim API-Konto die Berechtigungsgruppe aus Schritt 1. Schränken Ihre Meldungsfilter nach Operatorgruppe oder Kategorie ein, nehmen Sie die Operatorgruppe auf, die die McHarbor-Meldungen erhält.",
+    "step4": "Klicken Sie unter Anwendungstokens auf Hinzufügen, nennen Sie es McHarbor, legen Sie ein Ablaufdatum fest, erstellen Sie es und kopieren Sie das Token. TOPdesk zeigt es nur einmal an.",
+    "step5": "Tragen Sie auf dieser Seite die TOPdesk-URL, den Anmeldenamen und das Token ein, danach die Operatorgruppen-ID und die Namen von Abschlusscode und Bearbeitungsstatus genau so, wie TOPdesk sie anzeigt.",
+    "step6": "Speichern Sie den Kanal und klicken Sie auf Verbindung testen. Der Test prüft die Leseberechtigung und ob jeder eingegebene Name existiert; es wird keine Meldung angelegt.",
+    "step7": "Um Statusänderungen ohne Abfrage zu erhalten, öffnen Sie den gespeicherten Kanal, erneuern Sie das Geheimnis des eingehenden Webhooks und kopieren Sie URL und Geheimnis. Beides wird nur einmal angezeigt.",
+    "step8": "Öffnen Sie in TOPdesk Aktionsmanagement > Automatische Aktionen > Aktionsfolgen und legen Sie eine Folge mit einem HTTP-Schritt an: Methode POST, die eingehende URL, der Header X-McHarbor-Secret mit dem Geheimnis und der Header Content-Type application/json.",
+    "step9": "Verwenden Sie den folgenden Body für den HTTP-Schritt. McHarbor liest die Meldung über die API zurück, der Body braucht also nur die Meldungsnummer.",
+    "step10": "Legen Sie einen Ereignis-Trigger für Meldungen an, der beim Ändern einer Karte auslöst, beschränkt auf Meldungen, deren externe Nummer mit mch- beginnt, und lassen Sie ihn die Aktionsfolge ausführen.",
+    "step11": "Schließen Sie in TOPdesk eine Testmeldung und prüfen Sie ihre Zeile auf dem Tab Vorfälle. Ohne Aktionsfolge liest McHarbor den Status stattdessen in jedem Abfrageintervall.",
+    "bodyTitle": "Body des HTTP-Schritts",
+    "copy": "Body kopieren",
+    "copied": "In die Zwischenablage kopiert.",
+    "manualCopy": "Kopieren Sie manuell mit Strg+C."
+  }
+}

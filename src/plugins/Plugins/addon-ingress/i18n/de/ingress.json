@@ -1,0 +1,97 @@
+{
+  "links": {
+    "group": "Ingress-Hostnamen"
+  },
+  "nav": {
+    "title": "Ingress"
+  },
+  "page": {
+    "title": "Ingress und TLS",
+    "description": "{{count}} Routen werden über den Reverse-Proxy dieses Hosts veröffentlicht."
+  },
+  "controller": {
+    "title": "Ingress-Controller",
+    "errorTitle": "Controller-Fehler",
+    "summary": "Image {{image}} im Netzwerk {{network}}",
+    "intro": "Installieren Sie einen verwalteten Caddy-Proxy, um Container unter eigenem Hostnamen mit automatischem HTTPS zu veröffentlichen.",
+    "reload": "Neu laden",
+    "uninstall": "Deinstallieren",
+    "install": "Controller installieren",
+    "installTitle": "Ingress-Controller installieren",
+    "installDescription": "Startet einen Caddy-Container, der die Ports 80 und 443 dieses Hosts veröffentlicht. Die Installation wird abgelehnt, wenn bereits ein anderer Container einen dieser Ports belegt.",
+    "email": "ACME-E-Mail",
+    "emailHelp": "Let's Encrypt nutzt diese Adresse für Hinweise zu Ablauf und Konto. Optional.",
+    "uninstallTitle": "Ingress-Controller deinstallieren?",
+    "uninstallDescription": "Der Caddy-Container wird entfernt und keine Route wird mehr ausgeliefert. Die Routen bleiben gespeichert und werden bei einer Neuinstallation wieder angewendet.",
+    "purge": "Auch den Zertifikatsspeicher löschen (Zertifikate werden bei der Neuinstallation neu ausgestellt)",
+    "state": {
+      "notInstalled": "Nicht installiert",
+      "running": "Läuft",
+      "stopped": "Gestoppt"
+    }
+  },
+  "tls": {
+    "none": "Kein Zertifikat",
+    "valid": "Gültig",
+    "expires": "Läuft am {{date}} ab ({{days}} Tage)"
+  },
+  "columns": {
+    "address": "Adresse",
+    "target": "Ziel",
+    "options": "Optionen",
+    "tls": "Zertifikat"
+  },
+  "route": {
+    "errorTitle": "Routenfehler",
+    "editTitle": "Route bearbeiten",
+    "createTitle": "Route hinzufügen",
+    "description": "Veröffentlichen Sie einen Container unter einem Hostnamen. Der Proxy prüft die Konfiguration vor dem Neuladen und behält die bisherige, falls sie abgelehnt wird.",
+    "host": "Hostname",
+    "hostHelp": "DNS-Name in Kleinbuchstaben, zum Beispiel app.example.com. Der DNS-Eintrag muss auf diesen Host zeigen.",
+    "target": "Ziel-Container",
+    "port": "Port",
+    "path": "Pfadpräfix (optional)",
+    "strip": "Präfix vor der Weiterleitung entfernen",
+    "redirect": "HTTP auf HTTPS umleiten",
+    "authUser": "Basic-Auth-Benutzer",
+    "password": "Basic-Auth-Passwort",
+    "passwordKept": "Leer lassen, um das aktuelle Passwort zu behalten",
+    "clearAuth": "Basic-Auth entfernen",
+    "allowIps": "Erlaubte IP-Adressen (optional)",
+    "allowIpsHelp": "Eine Adresse oder ein CIDR-Bereich pro Zeile. Andere Clients erhalten 403."
+  },
+  "options": {
+    "redirect": "HTTPS-Umleitung",
+    "auth": "Basic-Auth",
+    "allow": "IP-Zulassungsliste"
+  },
+  "actions": {
+    "edit": "Bearbeiten",
+    "delete": "Löschen"
+  },
+  "routes": {
+    "searchPlaceholder": "Hostnamen und Ziele suchen",
+    "add": "Route hinzufügen",
+    "empty": "Noch keine Routen. Fügen Sie eine Route hinzu, um einen Container zu veröffentlichen.",
+    "emptyNoController": "Installieren Sie den Ingress-Controller, um Routen zu veröffentlichen."
+  },
+  "deleteRoute": {
+    "title": "{{address}} löschen?",
+    "description": "Der Hostname {{address}} wird nicht mehr ausgeliefert. Sein Zertifikat bleibt im Speicher."
+  },
+  "toast": {
+    "installed": "Ingress-Controller installiert",
+    "installFailed": "Installation des Ingress-Controllers fehlgeschlagen",
+    "uninstalled": "Ingress-Controller entfernt",
+    "reloaded": "Proxy-Konfiguration neu geladen",
+    "reloadFailed": "Neuladen des Proxys fehlgeschlagen",
+    "routeSaved": "Route gespeichert",
+    "routeSaveFailed": "Speichern der Route fehlgeschlagen",
+    "routeDeleted": "Route gelöscht"
+  },
+  "reporting": {
+    "platform": {
+      "label": "Ingress"
+    }
+  }
+}

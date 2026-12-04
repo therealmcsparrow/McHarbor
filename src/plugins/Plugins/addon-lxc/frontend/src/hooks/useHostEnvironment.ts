@@ -39,3 +39,8 @@ export function useHostEnvironment(): string {
     () => '',
   );
 }
+
+/** The environment's display name from the host bridge, or its id when the bridge or the entry is absent. */
+export function hostEnvironmentName(id: string): string {
+  return bridge()?.list?.().find((env) => env.id === id)?.name ?? id;
+}

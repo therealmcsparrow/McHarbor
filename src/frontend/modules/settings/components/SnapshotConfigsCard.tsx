@@ -95,7 +95,11 @@ export function SnapshotConfigsCard({
                       disabled={probingId === cfg.id}
                       aria-label={t('snapshots.configs.testConnection')}
                     >
-                      {probingId === cfg.id ? <Spinner className="size-4" /> : <IconRefresh className="size-4" />}
+                      {probingId === cfg.id ? (
+                        <Spinner decorative className="size-4" />
+                      ) : (
+                        <IconRefresh className="size-4" />
+                      )}
                       {t('snapshots.configs.testConnection')}
                     </Button>
                     <Button

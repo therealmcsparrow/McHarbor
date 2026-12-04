@@ -36,8 +36,8 @@ func Mount(app *router.AppDeps, model Model, coord Coordinator) *Engine {
 	}
 	svc := &Service{Store: store, Assembler: asm, Model: model, Audit: app.AuditLog, Logger: app.Logger}
 	h := &Handler{app: app, svc: svc}
-	view := rbac.RequirePermission(app.RBACService, rbac.PermIncidentsView)
-	manage := rbac.RequirePermission(app.RBACService, rbac.PermIncidentsManage)
+	view := rbac.RequirePermission(app.RBACService, PermIncidentsView)
+	manage := rbac.RequirePermission(app.RBACService, PermIncidentsManage)
 
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/incidents", func(r *apispec.Router) {

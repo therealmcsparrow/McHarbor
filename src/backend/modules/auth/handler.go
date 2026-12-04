@@ -29,24 +29,30 @@ type Handler struct {
 	// mfa gates the second login step. Injected as a narrow contract so
 	// this module does not import the mfa module (see bridges.go).
 	mfa MFAVerifier
+	// enrollment raises the login and session flag for a user who owes MFA enrolment.
+	enrollment MFAEnrollment
 }
 
 // NewHandler creates a new auth handler with no second-factor bridge: every
 // account then logs in with a password alone. main.go uses NewHandlerWithMFA.
 func NewHandler(app *router.AppDeps) *Handler {
-	return NewHandlerWithMFA(app, nil)
+	return NewHandlerWithMFA(app, nil, nil)
 }
 
 // NewHandlerWithMFA creates the handler with the second-factor verifier
-// injected (see bridges.go).
-func NewHandlerWithMFA(app *router.AppDeps, verifier MFAVerifier) *Handler {
+// and the enrolment policy injected (see bridges.go); nil means no MFA module.
+func NewHandlerWithMFA(app *router.AppDeps, verifier MFAVerifier, enrollment MFAEnrollment) *Handler {
 	if verifier == nil {
 		verifier = noMFA{}
 	}
+	if enrollment == nil {
+		enrollment = noEnrollment{}
+	}
 	return &Handler{
-		app:     app,
-		service: NewService(app.DB, app.Logger),
-		mfa:     verifier,
+		app:        app,
+		service:    NewService(app.DB, app.Logger),
+		mfa:        verifier,
+		enrollment: enrollment,
 	}
 }
 
@@ -246,15 +252,12 @@ func (h *Handler) completeLogin(w http.ResponseWriter, r *http.Request, result *
 
 	// The session is still minted when enrolment is owed, because the user needs it to
 	// reach the enrolment routes; the session gate holds it there until they finish.
-	enrollmentOwed := false
-	if h.app.MFAEnrollmentOwed != nil {
-		enrollmentOwed, err = h.app.MFAEnrollmentOwed(r.Context(), result.User)
-		if err != nil {
-			h.app.Logger.Error("mfa policy lookup failed during login", "userId", result.User.ID, "error", err)
-			h.app.AuthService.DestroySessionContext(context.WithoutCancel(r.Context()), result.SessionID)
-			response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
-			return
-		}
+	enrollmentOwed, err := h.enrollment.EnrollmentOwed(r.Context(), result.User)
+	if err != nil {
+		h.app.Logger.Error("mfa policy lookup failed during login", "userId", result.User.ID, "error", err)
+		h.app.AuthService.DestroySessionContext(context.WithoutCancel(r.Context()), result.SessionID)
+		response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
+		return
 	}
 
 	// Set session cookie
@@ -352,7 +355,7 @@ func (h *Handler) HandleLoginMFA(w http.ResponseWriter, r *http.Request) {
 	userID, err := h.mfa.PeekChallenge(r.Context(), req.ChallengeID)
 	if err != nil {
 		if errors.Is(err, ErrMFAChallengeInvalid) {
-			response.UnauthorizedCode(w, r, i18n.ErrMFAChallengeInvalid)
+			response.UnauthorizedCode(w, r, ErrCodeMFAChallengeInvalid)
 			return
 		}
 		h.app.Logger.Error("mfa challenge lookup failed", "error", err)
@@ -387,7 +390,7 @@ func (h *Handler) HandleLoginMFA(w http.ResponseWriter, r *http.Request) {
 	// requests are resolved to exactly one winner.
 	if _, err := h.mfa.ConsumeChallenge(r.Context(), req.ChallengeID); err != nil {
 		if errors.Is(err, ErrMFAChallengeInvalid) {
-			response.UnauthorizedCode(w, r, i18n.ErrMFAChallengeInvalid)
+			response.UnauthorizedCode(w, r, ErrCodeMFAChallengeInvalid)
 			return
 		}
 		h.app.Logger.Error("consuming mfa challenge failed", "userId", userID, "error", err)
@@ -398,7 +401,7 @@ func (h *Handler) HandleLoginMFA(w http.ResponseWriter, r *http.Request) {
 	user, err := h.app.AuthService.ValidateUserByIDContext(r.Context(), userID)
 	if err != nil || user == nil {
 		h.app.Logger.Error("mfa login user lookup failed", "userId", userID, "error", err)
-		response.UnauthorizedCode(w, r, i18n.ErrAuthInvalidCredentials)
+		response.UnauthorizedCode(w, r, ErrAuthInvalidCredentials)
 		return
 	}
 
@@ -506,15 +509,11 @@ func (h *Handler) HandleSession(w http.ResponseWriter, r *http.Request) {
 
 	// A reload lands here rather than on the login body, so the flag has to be
 	// recomputed or a held user would see the shell and a wall of 403s.
-	owed := false
-	if h.app.MFAEnrollmentOwed != nil {
-		var err error
-		owed, err = h.app.MFAEnrollmentOwed(r.Context(), user)
-		if err != nil {
-			h.app.Logger.Error("mfa policy lookup failed during session read", "userId", user.ID, "error", err)
-			response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
-			return
-		}
+	owed, err := h.enrollment.EnrollmentOwed(r.Context(), user)
+	if err != nil {
+		h.app.Logger.Error("mfa policy lookup failed during session read", "userId", user.ID, "error", err)
+		response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
+		return
 	}
 
 	response.OK(w, sessionView{User: user, MFAEnrollmentRequired: owed})
@@ -583,13 +582,59 @@ func (h *Handler) HandleMyPermissions(w http.ResponseWriter, r *http.Request) {
 		values[i] = string(p)
 	}
 
-	response.OK(w, struct {
-		Permissions []string `json:"permissions"`
-		Wildcard    bool     `json:"wildcard"`
-	}{
-		Permissions: values,
-		Wildcard:    hasWildcard,
+	response.OK(w, MyPermissionsView{
+		Permissions:  values,
+		Wildcard:     hasWildcard,
+		Environments: h.environmentPermissions(r.Context(), user.ID, values, hasWildcard),
 	})
+}
+
+// MyPermissionsView is the /auth/me/permissions payload. Environments maps an environment
+// id to the keys a role on that environment adds beyond the global set, so a gate for a
+// resource of that environment can tell a scoped grant from none.
+type MyPermissionsView struct {
+	Permissions  []string            `json:"permissions"`
+	Wildcard     bool                `json:"wildcard"`
+	Environments map[string][]string `json:"environments,omitempty"`
+}
+
+// environmentPermissions expands the user's per-environment grants. A failure leaves the
+// map empty, which only means a scoped grant reads as absent until the next refresh: the
+// backend still authorizes by the real scope.
+func (h *Handler) environmentPermissions(ctx context.Context, userID string, global []string, wildcard bool) map[string][]string {
+	if wildcard {
+		return nil
+	}
+	ids, err := h.service.EnvironmentGrantIDs(ctx, userID)
+	if err != nil {
+		h.app.Logger.Error("auth: environment grants lookup failed", "userId", userID, "error", err)
+		return nil
+	}
+	have := make(map[string]bool, len(global))
+	for _, g := range global {
+		have[g] = true
+	}
+	out := map[string][]string{}
+	for _, envID := range ids { // bounded by maxPermissionEnvironments
+		perms, err := h.app.RBACService.EffectivePermissions(ctx, userID, envID)
+		if err != nil {
+			h.app.Logger.Error("auth: environment permissions lookup failed", "userId", userID, "environmentId", envID, "error", err)
+			continue
+		}
+		extra := []string{}
+		for _, p := range perms {
+			if !have[string(p)] {
+				extra = append(extra, string(p))
+			}
+		}
+		if len(extra) > 0 {
+			out[envID] = extra
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
 }
 
 // HandlePermissionCatalog returns the canonical permission metadata.
@@ -717,7 +762,7 @@ func (h *Handler) HandleUpdateProfile(w http.ResponseWriter, r *http.Request) {
 		// service returns a clear error so the frontend can show
 		// the same message under the inputs.
 		if user.IdentityProviderID != "" {
-			response.BadRequestCode(w, r, i18n.ErrProfileIdentityProviderLocked)
+			response.BadRequestCode(w, r, ErrProfileIdentityProviderLocked)
 			return
 		}
 		h.app.Logger.Error("auth: update profile error", "error", err, "userId", user.ID)
@@ -772,7 +817,7 @@ func (h *Handler) HandleSetup(w http.ResponseWriter, r *http.Request) {
 	h.app.FirstRun.Lock()
 	defer h.app.FirstRun.Unlock()
 	if h.app.AuthService.HasAnyUserContext(r.Context()) {
-		response.ConflictCode(w, r, i18n.ErrAuthSetupCompleted)
+		response.ConflictCode(w, r, ErrAuthSetupCompleted)
 		return
 	}
 	if !h.app.FirstRun.Valid(r) {

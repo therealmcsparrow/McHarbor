@@ -19,8 +19,10 @@ import (
 	"github.com/moby/moby/client"
 	"github.com/rs/xid"
 
+	containersc "github.com/therealmcsparrow/mcharbor/core/contracts/containers"
 	"github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/core/docker"
+	"github.com/therealmcsparrow/mcharbor/core/hooks"
 	"github.com/therealmcsparrow/mcharbor/core/quiesce"
 	coreSettings "github.com/therealmcsparrow/mcharbor/core/settings"
 )
@@ -50,23 +52,21 @@ type Collector struct {
 	// environments are not gated: only the node holding the agent can stream them.
 	leader func(ctx context.Context) bool
 
-	// containerListener sees container lifecycle events as they arrive. It is
+	// bus carries container.state_changed and image.pulled; nil publishes nothing. It is
 	// an atomic pointer because it is wired after Start, by services built later.
-	containerListener atomic.Pointer[ContainerListener]
+	bus *hooks.Bus
 }
 
-// ContainerListener receives a container lifecycle event: envID is the real
-// environment id (the local one resolved), never empty.
-type ContainerListener func(ctx context.Context, envID, containerID, containerName, action string)
+// CollectorOption configures a Collector at construction.
+type CollectorOption func(*Collector)
 
-// SetContainerListener lets another module react to container create, rename
-// and start events without opening a second Docker event stream per environment.
-func (c *Collector) SetContainerListener(fn ContainerListener) {
-	if fn == nil {
-		c.containerListener.Store(nil)
-		return
-	}
-	c.containerListener.Store(&fn)
+// WithBus makes the collector publish container.state_changed and image.pulled on b, so
+// another module reacts without opening a second Docker event stream per environment.
+func WithBus(b *hooks.Bus) CollectorOption { return func(c *Collector) { c.bus = b } }
+
+// WithLeader is SetLeader at construction.
+func WithLeader(fn func(ctx context.Context) bool) CollectorOption {
+	return func(c *Collector) { c.SetLeader(fn) }
 }
 
 // SetLeader installs the leader check; nil keeps the single-node behaviour.
@@ -80,13 +80,17 @@ func (c *Collector) mayStream(ctx context.Context, envID string) bool {
 }
 
 // NewCollector creates a new activity event collector.
-func NewCollector(db *sql.DB, pool *docker.ClientPool, logger *slog.Logger) *Collector {
-	return &Collector{
+func NewCollector(db *sql.DB, pool *docker.ClientPool, logger *slog.Logger, opts ...CollectorOption) *Collector {
+	c := &Collector{
 		db:         db,
 		dockerPool: pool,
 		logger:     logger,
 		service:    NewService(db),
 	}
+	for _, opt := range opts {
+		opt(c)
+	}
+	return c
 }
 
 // Start launches the background collection goroutines.
@@ -536,6 +540,7 @@ func (c *Collector) persistEvent(ctx context.Context, envID string, event events
 		}
 	}
 	c.notifyContainerListener(ctx, envPtr, event)
+	c.notifyImageListener(ctx, envPtr, event)
 
 	subjectName := event.Actor.Attributes["name"]
 	var namePtr *string
@@ -617,12 +622,26 @@ func (c *Collector) notifyContainerListener(ctx context.Context, envPtr *string,
 	default:
 		return
 	}
-	fn := c.containerListener.Load()
 	name := strings.TrimPrefix(event.Actor.Attributes["name"], "/")
-	if fn == nil || name == "" || event.Actor.ID == "" {
+	if c.bus == nil || name == "" || event.Actor.ID == "" {
 		return
 	}
-	(*fn)(ctx, *envPtr, event.Actor.ID, name, string(event.Action))
+	hooks.Publish(c.bus, containersc.StateChangedEvent, containersc.StateChanged{
+		EnvironmentID: *envPtr, ContainerID: event.Actor.ID, Name: name, Action: string(event.Action),
+	})
+}
+
+// notifyImageListener forwards image pull events; the listener debounces them.
+func (c *Collector) notifyImageListener(ctx context.Context, envPtr *string, event events.Message) {
+	if event.Type != events.ImageEventType || event.Action != events.ActionPull || envPtr == nil {
+		return
+	}
+	if c.bus == nil || event.Actor.ID == "" {
+		return
+	}
+	hooks.Publish(c.bus, containersc.ImagePulledEvent, containersc.ImagePulled{
+		EnvironmentID: *envPtr, Ref: event.Actor.ID, Action: string(event.Action),
+	})
 }
 
 // SubjectTypeForDockerEvent is the exported form of dockerEventToSubjectType

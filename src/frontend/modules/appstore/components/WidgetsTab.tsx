@@ -10,7 +10,7 @@ import { Badge } from '@resources/components/ui/Badge';
 import { parsePluginWidgetSize } from '@core/plugins/bridge-widgets';
 import { usePermissionGate } from '@resources/hooks/usePermissionGate';
 import { PERM } from '@core/auth/permissionKeys';
-import { resolvePluginIcon } from './plugin-icons';
+import { resolvePluginIcon } from '@resources/components/pluginCatalogIcons';
 import { StoreItemCard } from './StoreItemCard';
 import { WidgetCatalogSection } from './WidgetCatalogSection';
 import { StoreSearchGrid } from './StoreSearchGrid';

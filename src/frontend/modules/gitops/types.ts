@@ -114,6 +114,7 @@ export type UpdatePipelineInput = {
   description?: string;
   enabled?: boolean;
   triggerType?: TriggerType;
+  // When present, UpdatePipeline deletes every stage and reinserts these with fresh ids.
   stages?: StageInput[];
 };
 

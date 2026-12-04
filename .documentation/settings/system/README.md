@@ -11,6 +11,7 @@ What McHarbor is running as.
 | [Supportability](./support/README.md) | Support bundles, diagnostics, the `DATA_DIR` state inventory, the pre-upgrade check and the encryption-key warning | `support.view` / `support.manage`; `updates.view` for the pre-upgrade check |
 | [Agent](./agent/README.md) | Defaults and diagnostics for the remote agent transport | `settings.manage` |
 | [Licence](./license/README.md) | Licence key, edition, seats and entitlement status | `license.view` / `license.manage` |
+| [Configuration as code](../../config-as-code/README.md) | Export update policies, alert rules, stacks, custom roles and environments as YAML, review an import plan, apply it | `config_sync.view` / `config_sync.manage`, plus each kind's own keys |
 | [About](./about/README.md) | Version, dependencies, update checking, and factory reset | `settings.manage` to act |
 
 ## The two that can disconnect you

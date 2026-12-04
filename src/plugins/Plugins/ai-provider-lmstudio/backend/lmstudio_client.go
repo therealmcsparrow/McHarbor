@@ -87,7 +87,8 @@ type lmstudioChatResponse struct {
 
 func newLmstudioClient() *lmstudioClient {
 	return &lmstudioClient{httpClient: &http.Client{
-		Timeout: lmstudioRequestTimeout,
+		Transport: guardedTransport,
+		Timeout:   lmstudioRequestTimeout,
 		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
@@ -345,6 +346,9 @@ func (c *lmstudioClient) doJSON(ctx context.Context, config map[string]string, m
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return fmt.Errorf("lmstudio: request canceled: %w", ctxErr)
+		}
+		if errors.Is(err, errDestinationRefused) {
+			return errDestinationRefused
 		}
 		return errors.New("lmstudio: API request failed")
 	}

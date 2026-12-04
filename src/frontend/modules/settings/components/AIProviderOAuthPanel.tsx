@@ -74,7 +74,7 @@ export function AIProviderOAuthPanel({ connectionId, permission }: AIProviderOAu
               </Button>
             )}
             <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-              <Spinner size="sm" />
+              <Spinner decorative size="sm" />
               {t('aiProviders.auth.waitingForApproval')}
             </span>
           </div>

@@ -14,6 +14,7 @@ export type ContainerEvent = {
   containerId: string;
   action: string;
   eventType: string;
+  /** Docker's event Actor.Attributes as JSON, written by the activity collector; `image` and `exitCode` are Docker's own keys. */
   metadata: string | null;
   createdAt?: string;
 };

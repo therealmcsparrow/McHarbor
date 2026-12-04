@@ -45,11 +45,11 @@ export function SnapshotDetectionCard({ envId, onSetUp }: SnapshotDetectionCardP
         <Button
           variant="outline"
           size="sm"
-          onClick={() => drivers.refetch()}
+          onClick={() => void drivers.refetch()}
           disabled={!envId || drivers.isFetching}
           aria-label={t('snapshots.detection.rescan')}
         >
-          {drivers.isFetching ? <Spinner className="size-4" /> : <IconRefresh className="size-4" />}
+          {drivers.isFetching ? <Spinner decorative className="size-4" /> : <IconRefresh className="size-4" />}
           {t('snapshots.detection.rescan')}
         </Button>
       </CardHeader>

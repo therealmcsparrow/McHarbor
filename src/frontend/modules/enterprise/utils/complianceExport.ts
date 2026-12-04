@@ -93,6 +93,8 @@ export async function renderComplianceDocx(modelName: ComplianceDocument): Promi
   return Packer.toBlob(doc);
 }
 
+// jsPDF's built-in Helvetica only encodes WinAnsi (Latin-1 plus these cp1252 extras); any other
+// character prints as garbage, so the common symbols get ASCII stand-ins and the rest become '?'.
 const CP1252_EXTRA = '€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
 const PDF_REPLACEMENTS: Record<string, string> = {
   '→': '->',

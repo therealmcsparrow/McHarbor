@@ -35,7 +35,7 @@ const hostOpTimeout = 30 * time.Second
 // cannot hold the caller waiting on a transfer path decision.
 const probeHTTPTimeout = 10 * time.Second
 
-const agentVersion = "2026.11.03"
+const agentVersion = "2026.12.01"
 
 // agentBuild is the yyyyMMddHHmm stamp of this binary, set with -ldflags at
 // build time. It stays "dev" for a `go build` from a source tree, which is
@@ -412,6 +412,10 @@ func (a *Agent) Connect(ctx context.Context) error {
 		dialer.Proxy = http.ProxyFromEnvironment
 	}
 
+	// Probed before the dial: McHarbor allows ten seconds for the auth frame, and these
+	// probes may take up to five.
+	runtimeCaps := runtimeCapabilities(ctx, a.cfg.DockerHost)
+
 	conn, resp, err := dialer.DialContext(ctx, wsURL, nil)
 	if resp != nil && resp.Body != nil {
 		errlog.Log(resp.Body.Close())
@@ -440,7 +444,7 @@ func (a *Agent) Connect(ctx context.Context) error {
 			HostIP:        primaryOutboundIP(ctx),
 			DockerVersion: dockerVersion,
 			InstallKind:   detectInstallKind(),
-			Capabilities:  agentCapabilities(),
+			Capabilities:  append(agentCapabilities(), runtimeCaps...),
 			TLSMode:       a.tlsMode(wsURL),
 			TransferURL:   a.transferAdvertiseURL(),
 
@@ -547,6 +551,7 @@ func (a *Agent) Connect(ctx context.Context) error {
 	var cancelMu sync.Mutex
 	cancels := make(map[string]context.CancelFunc)
 	composeCancels := make(map[string]context.CancelFunc)
+	buildxCancels := make(map[string]context.CancelFunc)
 	transferCancels := make(map[string]context.CancelFunc)
 	uploads := make(map[string]*uploadBuffer)
 	spooledUploads := make(map[string]*spooledUpload)
@@ -557,6 +562,9 @@ func (a *Agent) Connect(ctx context.Context) error {
 			cancel()
 		}
 		for _, cancel := range composeCancels {
+			cancel()
+		}
+		for _, cancel := range buildxCancels {
 			cancel()
 		}
 		for _, cancel := range transferCancels {
@@ -774,6 +782,34 @@ func (a *Agent) Connect(ctx context.Context) error {
 			}
 			cancelMu.Unlock()
 
+		case MsgBuildxRun:
+			if msg.Buildx == nil {
+				continue
+			}
+			buildxCtx, buildxCancel := context.WithCancel(ctx)
+			cancelMu.Lock()
+			buildxCancels[msg.ID] = buildxCancel
+			cancelMu.Unlock()
+			// goroutine lifecycle: ends when the build does; buildx_cancel or the connection's
+			// end cancels buildxCtx, which kills the docker process.
+			go func(id string, payload BuildxPayload) {
+				defer func() {
+					cancelMu.Lock()
+					delete(buildxCancels, id)
+					cancelMu.Unlock()
+					buildxCancel()
+				}()
+				a.runBuildx(buildxCtx, conn, id, payload)
+			}(msg.ID, *msg.Buildx)
+
+		case MsgBuildxCancel:
+			cancelMu.Lock()
+			if cancel, ok := buildxCancels[msg.ID]; ok {
+				cancel()
+				delete(buildxCancels, msg.ID)
+			}
+			cancelMu.Unlock()
+
 		case MsgTransferPrepare:
 			if msg.Transfer == nil {
 				continue
@@ -911,6 +947,20 @@ func (a *Agent) Connect(ctx context.Context) error {
 			}
 			go a.handleHostServiceRequest(ctx, conn, msg.ID, *msg.HostService)
 
+		// Podman on this host: an allow-listed libpod call, or a quadlet unit file.
+		// goroutine lifecycle: each is bounded by its own timeout (30 s, 10 min for kube play).
+		case MsgPodmanRequest:
+			if msg.Podman == nil {
+				continue
+			}
+			go a.handlePodmanRequest(ctx, conn, msg.ID, *msg.Podman)
+
+		case MsgQuadletRequest:
+			if msg.Podman == nil {
+				continue
+			}
+			go a.handleQuadletRequest(ctx, conn, msg.ID, *msg.Podman)
+
 		// Host links: a named macvlan child on the host itself, for Docker and
 		// compute networks alike. Its own goroutine, like the services above.
 		case MsgHostLinkRequest:
@@ -933,6 +983,7 @@ func (a *Agent) Connect(ctx context.Context) error {
 			MsgComputeConfigRequest, MsgComputeMigrateRequest,
 			MsgPoolDetectRequest, MsgPoolCreateRequest, MsgPoolStatsRequest,
 			MsgPoolRemoveRequest, MsgPoolBrowseRequest, MsgPoolFileRequest,
+			MsgPoolRegisterRequest,
 			MsgNetDetectRequest, MsgNetEnsureRequest, MsgNetRemoveRequest,
 			MsgImageFetchRequest, MsgImageListRequest, MsgImageRemoveRequest,
 			MsgImageCancelRequest,

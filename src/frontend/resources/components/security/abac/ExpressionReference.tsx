@@ -33,6 +33,7 @@ type Props = {
 export function ExpressionReference({ reference, resourceType, onInsert, onReplace }: Props) {
   const { t } = useTranslation('abac');
   const [tab, setTab] = useState<Tab>('variables');
+  // Only host attributes have keys under reference.vars; a plugin's attributes bring their own description text.
   const describe = (a: ReferenceAttribute, fromPlugin: boolean) =>
     fromPlugin ? a.description : t(`reference.vars.${a.path.replace(/\./g, '_')}`);
 

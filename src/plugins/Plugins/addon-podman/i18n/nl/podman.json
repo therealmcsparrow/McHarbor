@@ -1,0 +1,154 @@
+{
+  "nav": {
+    "title": "Podman"
+  },
+  "page": {
+    "title": "Podman-pods",
+    "description": "Pods op de gekozen Podman-omgeving.",
+    "descriptionVersion": "Pods op de gekozen Podman-omgeving, Podman-API {{version}}."
+  },
+  "columns": {
+    "name": "Naam",
+    "status": "Toestand",
+    "containers": "Containers",
+    "created": "Aangemaakt",
+    "kind": "Soort",
+    "service": "Service",
+    "state": "Status",
+    "modified": "Gewijzigd"
+  },
+  "pods": {
+    "running": "{{running}} van {{total}} actief",
+    "searchPlaceholder": "Zoek pods of containers",
+    "empty": "Nog geen pods",
+    "emptyDescription": "Maak pods aan vanuit Kubernetes-YAML met YAML afspelen, of met podman pod create op de host."
+  },
+  "unavailable": {
+    "title": "Pods zijn hier niet beschikbaar",
+    "notPodman": "Deze omgeving draait Docker, geen Podman. Kies een Podman-omgeving.",
+    "agent": "Deze McHarbor geeft de Podman-plugin geen agentbrug, dus deze agentomgeving is niet bereikbaar. Werk McHarbor bij of installeer de plugin opnieuw.",
+    "transport": "Het verbindingstype van deze omgeving kan de Podman-API niet bereiken. Gebruik een socket- of gewone TCP-verbinding.",
+    "agentOutdated": "De agent van deze omgeving is te oud voor Podman. Werk de agent bij om hier pods en quadlets te beheren.",
+    "agentNoSocket": "De agenthost heeft geen Podman-API-socket. Schakel die in met systemctl enable --now podman.socket en verbind de agent opnieuw.",
+    "agentOffline": "De agent van deze omgeving is niet verbonden.",
+    "quadletsNeedAgent": "Quadlets zijn unitbestanden op de host en vereisen daarom een agentomgeving. Een socketverbinding kan ze niet bereiken.",
+    "quadletsUnsupported": "Deze agent kan geen quadlets beheren. Daarvoor is een native agent nodig op een host met systemd."
+  },
+  "actions": {
+    "unpause": "Hervatten"
+  },
+  "kube": {
+    "play": "YAML afspelen",
+    "down": "YAML afbreken",
+    "playTitle": "Kubernetes-YAML afspelen",
+    "playDescription": "Podman maakt de pods, containers en volumes uit de YAML aan en start ze. Images worden eerst opgehaald, wat enkele minuten kan duren.",
+    "downTitle": "Kubernetes-YAML afbreken",
+    "downDescription": "Stopt en verwijdert elke pod die de YAML heeft aangemaakt. Plak dezelfde YAML die is afgespeeld.",
+    "yamlLabel": "Kubernetes-YAML",
+    "yamlPlaceholder": "Plak een Pod-, Deployment- of ConfigMap-manifest",
+    "replace": "Pods met dezelfde naam vervangen",
+    "downForce": "Ook de volumes verwijderen die de YAML heeft aangemaakt",
+    "generate": "YAML genereren",
+    "generateTitle": "Kubernetes-YAML voor {{name}}",
+    "generateDescription": "Door Podman gegenereerd uit de draaiende pod. Bewaar het om de pod elders opnieuw te maken met YAML afspelen."
+  },
+  "confirm": {
+    "stopTitle": "Pod {{name}} stoppen?",
+    "stopDescription": "Elke container in {{name}} wordt gestopt. Diensten in de pod zijn onbereikbaar tot hij weer wordt gestart.",
+    "restartTitle": "Pod {{name}} herstarten?",
+    "restartDescription": "Elke container in {{name}} wordt gestopt en opnieuw gestart. Verbindingen met de pod vallen kort weg.",
+    "killTitle": "Pod {{name}} afbreken met kill?",
+    "killDescription": "Elke container in {{name}} krijgt SIGKILL en kan niet netjes afsluiten. Niet-opgeslagen gegevens in de containers kunnen verloren gaan.",
+    "removeTitle": "Pod {{name}} verwijderen?",
+    "removeDescription": "De pod {{name}} en zijn containers worden verwijderd. Dit kan niet ongedaan worden gemaakt.",
+    "removeForce": "Ook draaiende containers stoppen en verwijderen",
+    "quadletRemoveTitle": "Quadlet {{name}} verwijderen?",
+    "quadletRemoveDescription": "De service {{service}} wordt gestopt, {{name}} wordt verwijderd en systemd wordt herladen. Dit kan niet ongedaan worden gemaakt.",
+    "quadletStopTitle": "{{name}} stoppen?",
+    "quadletStopDescription": "systemd stopt {{service}}. De containers blijven uit tot de service weer wordt gestart."
+  },
+  "toast": {
+    "actionDone": "Podactie voltooid.",
+    "actionFailed": "Podactie mislukt",
+    "removed": "Pod verwijderd.",
+    "removeFailed": "Verwijderen van de pod mislukt",
+    "played": "Kubernetes-YAML afgespeeld.",
+    "playFailed": "Afspelen van de YAML mislukt",
+    "tornDown": "Workloads afgebroken.",
+    "downFailed": "Afbreken van de YAML mislukt",
+    "quadletSaved": "Quadlet opgeslagen en systemd herladen.",
+    "quadletSaveFailed": "Opslaan van de quadlet is mislukt",
+    "quadletRemoved": "Quadlet verwijderd.",
+    "quadletRemoveFailed": "Verwijderen van de quadlet is mislukt",
+    "quadletActionDone": "Serviceactie in de wachtrij gezet.",
+    "quadletActionFailed": "Serviceactie is mislukt"
+  },
+  "estate": {
+    "pods": "Podman-pods"
+  },
+  "search": {
+    "group": {
+      "pods": "Podman-pods"
+    }
+  },
+  "reporting": {
+    "platform": {
+      "label": "Podman"
+    }
+  },
+  "tabs": {
+    "pods": "Pods",
+    "quadlets": "Quadlets"
+  },
+  "quadlets": {
+    "title": "Podman-quadlets",
+    "description": "Quadlet-units op de geselecteerde agenthost. systemd maakt van elk een service.",
+    "descriptionRootless": "Rootless quadlet-units van de agentgebruiker op de geselecteerde host. systemd maakt van elk een gebruikersservice.",
+    "searchPlaceholder": "Zoek quadlets of services",
+    "empty": "Nog geen quadlets",
+    "emptyDescription": "Maak een .container-, .pod- of .kube-unit met Nieuwe quadlet.",
+    "new": "Nieuwe quadlet",
+    "unavailableTitle": "Quadlets zijn hier niet beschikbaar",
+    "createTitle": "Nieuwe quadlet",
+    "editTitle": "{{name}} bewerken",
+    "editorDescription": "Schrijf een .container-, .pod- of .kube-unit. Opslaan herlaadt systemd; start de service vanuit de lijst.",
+    "nameLabel": "Bestandsnaam",
+    "namePlaceholder": "web.container",
+    "nameHint": "Eindigt op .container, .pod of .kube. Alleen letters, cijfers en . _ -.",
+    "contentLabel": "Unitbestand",
+    "contentPlaceholder": "Begin met [Container], [Pod] of [Kube]. Een container heeft Image= nodig, bijvoorbeeld Image=docker.io/library/nginx:latest.",
+    "kind": {
+      "container": "Container",
+      "pod": "Pod",
+      "kube": "Kubernetes-YAML"
+    },
+    "state": {
+      "active": "Actief",
+      "activating": "Wordt gestart",
+      "deactivating": "Wordt gestopt",
+      "inactive": "Inactief",
+      "failed": "Mislukt",
+      "unknown": "Onbekend"
+    }
+  },
+  "permissions": {
+    "podman.pods.view": {
+      "label": "Podman-pods bekijken"
+    },
+    "podman.pods.manage": {
+      "label": "Podman-pods beheren"
+    },
+    "podman.pods.delete": {
+      "label": "Podman-pods verwijderen"
+    },
+    "podman.kube.manage": {
+      "label": "Kubernetes-YAML afspelen"
+    },
+    "podman.kube.delete": {
+      "label": "Kubernetes-YAML afbreken"
+    },
+    "podman.quadlets.manage": {
+      "label": "Podman-quadlets beheren"
+    }
+  }
+}

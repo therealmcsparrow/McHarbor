@@ -58,6 +58,7 @@ export function ConfigForm({ value, onChange, onError, t: hostT, mode }: Props) 
 
   function set(key: string, nextValue: string) {
     const next = { ...value, [key]: nextValue };
+    // gmail_client.go still reads a legacy `from` key when from_address is empty.
     if (key === 'from_address') {
       delete next.from;
     }

@@ -46,10 +46,13 @@ type pdfRenderer struct {
 	reg, semi, bold, mono *pdf.Font
 	logoWord, logoMark    *pdf.Image
 
-	meta     Meta
-	paper    pageSize
-	contentW float64
-	y        float64
+	meta Meta
+	// integrity is the document's content digest, printed small in every
+	// footer and written whole into the file's metadata.
+	integrity string
+	paper     pageSize
+	contentW  float64
+	y         float64
 
 	toc       []tocEntry
 	tocOffset int
@@ -60,12 +63,17 @@ type pdfRenderer struct {
 
 // renderPDF turns a document into a PDF file.
 func renderPDF(d *Document, a *assets, ps pageSize) ([]byte, error) {
+	digest, err := contentDigest(d)
+	if err != nil {
+		return nil, err
+	}
 	// Pass one: lay the body out with no contents page, to learn where
 	// each heading falls.
 	measure, err := newPDFRenderer(d.Meta, a, ps)
 	if err != nil {
 		return nil, err
 	}
+	measure.setIntegrity(digest)
 	measure.renderBody(d)
 	entries := measure.toc
 
@@ -86,12 +94,18 @@ func renderPDF(d *Document, a *assets, ps pageSize) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	final.setIntegrity(digest)
 	final.bookmarksOn = true
 	final.tocOffset = tocPages
 	final.renderCover(d)
 	final.renderContents(entries, tocPages)
 	final.renderBody(d)
 	return final.doc.Bytes()
+}
+
+func (r *pdfRenderer) setIntegrity(digest string) {
+	r.integrity = digest
+	r.doc.Integrity = digest
 }
 
 func newPDFRenderer(meta Meta, a *assets, ps pageSize) (*pdfRenderer, error) {
@@ -159,8 +173,11 @@ func (r *pdfRenderer) drawFooter() {
 	}
 	r.page.Line(pageMargin, r.bottom()+footerRuleGap, r.doc.W-pageMargin,
 		r.bottom()+footerRuleGap, colHairline, 0.5)
-	r.page.Text(r.reg, sizeCaption, colFaint, pageMargin, r.footerY(),
-		r.meta.Classification+" · "+r.meta.Product)
+	left := r.meta.Classification + " · " + r.meta.Product
+	if r.integrity != "" {
+		left += " · " + shortDigest(r.integrity)
+	}
+	r.page.Text(r.reg, sizeCaption, colFaint, pageMargin, r.footerY(), left)
 	// The page number is stamped at the end, once the total is known.
 }
 

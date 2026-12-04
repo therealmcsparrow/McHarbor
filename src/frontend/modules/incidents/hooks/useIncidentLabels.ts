@@ -35,6 +35,8 @@ export function useIncidentLabels() {
     return { types, signals };
   }, [sources.data]);
 
+  // No source means a host container incident, labelled from this bundle. /incidents/sources lists
+  // loaded plugins only, so an incident from a plugin since removed falls back to its raw key.
   const signal = useCallback(
     (in_: Pick<Incident, 'source' | 'subjectType' | 'signal'>) =>
       in_.source

@@ -45,6 +45,8 @@ export function ProposalDialog({ proposal, onOpenChange }: ProposalDialogProps) 
     approve.mutate(shown.id, {
       onSuccess: (outcome) => {
         setConfirming(null);
+        // On a stale approval Responder.Approve applied nothing; when the drift changed it
+        // returns the fresh pending plan, so the dialog switches to that for a new review.
         setStaleNotice(outcome.stale);
         setShown(outcome.proposal);
       },

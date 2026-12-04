@@ -270,24 +270,12 @@ func (s *Service) migrationBlockers(ctx context.Context, vm VM, req MigrateReque
 			return fmt.Errorf("%w: %s", ErrTemplateInUse, strings.Join(clones, ", "))
 		}
 	}
-	if len(vm.Snapshots) > 0 {
-		return ErrMigrateSnapshots
-	}
-	if len(vm.Devices) > 0 {
-		return ErrMigrateDevices
-	}
-	if vm.TPMEnabled {
-		return ErrMigrateTPM
-	}
-	for _, disk := range vm.Disks {
-		if disk.IsCDROM {
-			return ErrMigrateMedia
-		}
-	}
-	if shares, err := s.listShares(ctx, vm.ID); err != nil {
+	shares, err := s.listShares(ctx, vm.ID)
+	if err != nil {
 		return err
-	} else if len(shares) > 0 {
-		return ErrMigrateShares
+	}
+	if err := guestBoundBlocker(vm, len(shares)); err != nil {
+		return err
 	}
 	if req.Live && !vm.Running() {
 		return ErrNotRunning
@@ -840,4 +828,26 @@ func (s *Service) runLiveMigration(ctx context.Context, job *migrationJob) (stri
 		warnings = append(warnings, warning)
 	}
 	return strings.Join(warnings, " "), nil
+}
+
+// guestBoundBlocker names what ties a guest to its host: snapshots, passed-through devices, a
+// vTPM, installer media or folder shares. The balancer asks it too, so the two never disagree.
+func guestBoundBlocker(vm VM, shares int) error {
+	switch {
+	case len(vm.Snapshots) > 0:
+		return ErrMigrateSnapshots
+	case len(vm.Devices) > 0:
+		return ErrMigrateDevices
+	case vm.TPMEnabled:
+		return ErrMigrateTPM
+	}
+	for _, disk := range vm.Disks {
+		if disk.IsCDROM {
+			return ErrMigrateMedia
+		}
+	}
+	if shares > 0 {
+		return ErrMigrateShares
+	}
+	return nil
 }

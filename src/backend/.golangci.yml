@@ -30,7 +30,7 @@ linters:
     generated: strict
     rules:
       - { path: '_test\.go$', linters: [gosec, forbidigo, containedctx, noctx] }
-      - { path: 'core/(i18n|rbac)/', linters: [gosec], text: 'G101', source: '\b(MsgCode|Permission)\b' }
+      - { path: 'core/(i18n|rbac)/|modules/.+/(codes|permissions)[a-z_]*\.go$', linters: [gosec], text: 'G101', source: '\b(MsgCode|Permission)\b' }
       - { linters: [gosec], text: 'G20[12]', source: 'QuoteIdent\(|// SQL identifier:' }
       - { linters: [gocritic], text: 'SQL built with Sprintf', source: 'QuoteIdent\(|// SQL identifier:' }
       - { linters: [forbidigo], source: '// panic-ok:' }

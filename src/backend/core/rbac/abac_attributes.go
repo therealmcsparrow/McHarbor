@@ -13,7 +13,6 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
-	"github.com/therealmcsparrow/mcharbor/core/docker"
 
 	"github.com/moby/moby/client"
 )
@@ -183,16 +182,22 @@ func loadUserLabels(ctx context.Context, db *sql.DB, userID string) map[string]s
 
 // --- Container attribute provider ---------------------------------------
 
+// DockerClients is the Docker client source the host resource types read through;
+// core/docker's ClientPool satisfies it, so this package does not import a higher layer.
+type DockerClients interface {
+	Get(envID string) (*client.Client, error)
+}
+
 // ContainerAttributeProvider resolves a container's labels from the
 // Docker daemon. Uses the ClientPool so it works for both local Docker
 // and remote agents.
 type ContainerAttributeProvider struct {
-	pool   *docker.ClientPool
+	pool   DockerClients
 	logger *slog.Logger
 }
 
 // NewContainerAttributeProvider builds the provider.
-func NewContainerAttributeProvider(pool *docker.ClientPool, logger *slog.Logger) *ContainerAttributeProvider {
+func NewContainerAttributeProvider(pool DockerClients, logger *slog.Logger) *ContainerAttributeProvider {
 	return &ContainerAttributeProvider{pool: pool, logger: logger}
 }
 

@@ -86,7 +86,7 @@ export function CapabilityRow({ item, environmentId }: { item: CapabilityItem; e
             </code>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label={t('actions.copyCommand')} onClick={copy}>
+                <Button variant="ghost" size="icon" aria-label={t('actions.copyCommand')} onClick={() => void copy()}>
                   {copied ? (
                     <IconCheck className="h-4 w-4 text-success" aria-hidden="true" />
                   ) : (

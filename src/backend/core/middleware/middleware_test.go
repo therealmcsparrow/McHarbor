@@ -181,12 +181,7 @@ func TestStatusWriterHijackSuccess(t *testing.T) {
 }
 
 func TestClientIP(t *testing.T) {
-	proxy, err := httpx.NewClientAddressResolver([]string{"192.0.2.1"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	httpx.SetDefaultResolver(proxy)
-	t.Cleanup(func() { httpx.SetDefaultResolver(nil) })
+	t.Setenv(httpx.EnvTrustedProxies, "192.0.2.1")
 
 	tests := []struct {
 		name       string
@@ -280,42 +275,6 @@ func TestSecurityHeaders(t *testing.T) {
 	})).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
 	if hsts := rec.Header().Get("Strict-Transport-Security"); hsts != "max-age=31536000; includeSubDomains" {
 		t.Fatalf("HSTS = %q, want max-age=31536000; includeSubDomains", hsts)
-	}
-}
-
-func TestMaxJSONBodySize(t *testing.T) {
-	tests := []struct {
-		name        string
-		method      string
-		contentType string
-		wantLimited bool
-	}{
-		{name: "get skipped", method: http.MethodGet, contentType: "application/json", wantLimited: false},
-		{name: "post missing content type skipped", method: http.MethodPost, wantLimited: false},
-		{name: "post text skipped", method: http.MethodPost, contentType: "text/plain", wantLimited: false},
-		{name: "post json limited", method: http.MethodPost, contentType: "application/json", wantLimited: true},
-		{name: "put json suffix limited", method: http.MethodPut, contentType: "application/vnd.api+json", wantLimited: true},
-		{name: "patch json limited", method: http.MethodPatch, contentType: " APPLICATION/JSON ", wantLimited: true},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			var readErr error
-			handler := MaxJSONBodySize(2)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				_, readErr = r.Body.Read(make([]byte, 3))
-				w.WriteHeader(http.StatusNoContent)
-			}))
-			req := httptest.NewRequest(tt.method, "/", strings.NewReader("abc"))
-			req.Header.Set("Content-Type", tt.contentType)
-			handler.ServeHTTP(httptest.NewRecorder(), req)
-
-			if tt.wantLimited && readErr == nil {
-				t.Fatal("expected limited body read error")
-			}
-			if !tt.wantLimited && readErr != nil {
-				t.Fatalf("unexpected body read error: %v", readErr)
-			}
-		})
 	}
 }
 

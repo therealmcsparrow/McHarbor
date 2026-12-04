@@ -47,6 +47,8 @@ export function ServiceDetailHeader({ service, onScale, onRemove }: Props) {
                 {t(`updateState.${service.updateState}`)}
               </StatusBadge>
             )}
+            {/* Services are created with `QueryRegistry: true`, which pins `@sha256:…` onto
+                the image. The header shows the tag; the Overview panel keeps the full reference. */}
             <span className="truncate rounded-md bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
               {service.image.split('@')[0]}
             </span>

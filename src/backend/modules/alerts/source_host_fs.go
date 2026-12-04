@@ -57,7 +57,7 @@ func (s *hostSource) evaluateHostFSPercent(ctx context.Context, req alerting.Eva
 		return nil, fmt.Errorf("host filesystem reported total %d used %d", usage.Total, usage.Used)
 	}
 	value := float64(usage.Used) / float64(usage.Total) * 100
-	return []alerting.AlertObservation{{
+	observations := []alerting.AlertObservation{{
 		SubjectID:   req.EnvironmentID,
 		SubjectName: req.EnvironmentName,
 		Value:       value,
@@ -67,7 +67,35 @@ func (s *hostSource) evaluateHostFSPercent(ctx context.Context, req alerting.Eva
 			"used_bytes":  strconv.FormatInt(usage.Used, 10),
 			"total_bytes": strconv.FormatInt(usage.Total, 10),
 		},
-	}}, nil
+	}}
+	return append(observations, mountObservations(req, usage.Mounts)...), nil
+}
+
+// mountObservations makes one subject per mount, keyed by its path, so the seeded
+// rules cover a data disk without a rule of its own. Root is the environment subject
+// already, and a mount with no size is skipped rather than read as empty.
+func mountObservations(req alerting.EvaluateRequest, mounts []HostFSMount) []alerting.AlertObservation {
+	var out []alerting.AlertObservation
+	for _, m := range mounts {
+		if m.Path == "" || m.Path == "/" || m.Total <= 0 || m.Used < 0 {
+			continue
+		}
+		value := float64(m.Used) / float64(m.Total) * 100
+		out = append(out, alerting.AlertObservation{
+			SubjectID:   m.Path,
+			SubjectName: req.EnvironmentName + " " + m.Path,
+			Value:       value,
+			ValueLabel:  formatFloat(value) + "%",
+			Context: map[string]string{
+				"subject_kind": "mount",
+				"path":         m.Path,
+				"fstype":       m.FSType,
+				"used_bytes":   strconv.FormatInt(m.Used, 10),
+				"total_bytes":  strconv.FormatInt(m.Total, 10),
+			},
+		})
+	}
+	return out
 }
 
 // evaluateHostFSStale fires while no usable disk reading exists. It asks the

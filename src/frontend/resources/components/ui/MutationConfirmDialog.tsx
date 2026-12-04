@@ -15,6 +15,7 @@ type MutationConfirmDialogProps<TData, TVariables> = {
   confirmLabel?: string;
   variant?: 'destructive' | 'default' | 'caution';
   permission?: string | string[];
+  permissionEnvironmentId?: string;
   mutation: UseMutationResult<TData, Error, TVariables>;
   variables: TVariables;
   blocked?: boolean;
@@ -33,6 +34,7 @@ export function MutationConfirmDialog<TData, TVariables>({
   confirmLabel,
   variant = 'destructive',
   permission,
+  permissionEnvironmentId,
   mutation,
   variables,
   blocked = false,
@@ -44,8 +46,12 @@ export function MutationConfirmDialog<TData, TVariables>({
 }: MutationConfirmDialogProps<TData, TVariables>) {
   const { t } = useTranslation('common');
   const { reset } = mutation;
+  // An approval_required refusal means the request is already queued for approvers,
+  // so confirm stays disabled instead of letting a second click file another request.
   const held = mutation.isError && isApprovalRequired(mutation.error);
 
+  // The mutation belongs to the caller and outlives the dialog, so without this
+  // the previous attempt's error would greet the next open.
   useEffect(() => {
     if (isOpen) reset();
   }, [isOpen, reset]);
@@ -76,6 +82,7 @@ export function MutationConfirmDialog<TData, TVariables>({
       softDisabled={softDisabled}
       confirmDescribedBy={confirmDescribedBy}
       permission={permission}
+      permissionEnvironmentId={permissionEnvironmentId}
       onConfirm={handleConfirm}
     >
       {children}

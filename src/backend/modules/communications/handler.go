@@ -47,7 +47,7 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 	items, err := h.service.List(r.Context())
 	if err != nil {
 		h.app.Logger.Error("communications: list error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrCommChannelListFailed, err)
+		response.InternalErrorCause(w, r, ErrCommChannelListFailed, err)
 		return
 	}
 
@@ -59,7 +59,7 @@ func (h *Handler) HandleCapabilities(w http.ResponseWriter, r *http.Request) {
 	items, err := h.dispatcher.Capabilities(r.Context())
 	if err != nil {
 		h.app.Logger.Error("communications: capabilities error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrCommChannelListFailed, err)
+		response.InternalErrorCause(w, r, ErrCommChannelListFailed, err)
 		return
 	}
 	if items == nil {
@@ -75,7 +75,7 @@ func (h *Handler) HandleAdapterCapabilities(w http.ResponseWriter, r *http.Reque
 	items, err := h.service.AdapterCapabilities(r.Context())
 	if err != nil {
 		h.app.Logger.Error("communications: adapter capabilities error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrCommChannelListFailed, err)
+		response.InternalErrorCause(w, r, ErrCommChannelListFailed, err)
 		return
 	}
 
@@ -91,18 +91,18 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if input.Name == "" {
-		response.BadRequestCode(w, r, i18n.ErrCommChannelNameRequired)
+		response.BadRequestCode(w, r, ErrCommChannelNameRequired)
 		return
 	}
 	if !h.service.HasNotificationAdapter(input.ChannelType) {
-		response.BadRequestCode(w, r, i18n.ErrCommChannelTypeInvalid)
+		response.BadRequestCode(w, r, ErrCommChannelTypeInvalid)
 		return
 	}
 
 	ch, err := h.service.Create(r.Context(), input)
 	if err != nil {
 		h.app.Logger.Error("communications: create error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrCommChannelCreateFailed, err)
+		response.InternalErrorCause(w, r, ErrCommChannelCreateFailed, err)
 		return
 	}
 
@@ -123,11 +123,11 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	ch, err := h.service.ByID(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("communications: get error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrCommChannelListFailed, err)
+		response.InternalErrorCause(w, r, ErrCommChannelListFailed, err)
 		return
 	}
 	if ch == nil {
-		response.NotFoundCode(w, r, i18n.ErrCommChannelNotFound)
+		response.NotFoundCode(w, r, ErrCommChannelNotFound)
 		return
 	}
 
@@ -147,11 +147,11 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	ch, err := h.service.Update(r.Context(), id, input)
 	if err != nil {
 		h.app.Logger.Error("communications: update error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrCommChannelUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrCommChannelUpdateFailed, err)
 		return
 	}
 	if ch == nil {
-		response.NotFoundCode(w, r, i18n.ErrCommChannelNotFound)
+		response.NotFoundCode(w, r, ErrCommChannelNotFound)
 		return
 	}
 
@@ -186,11 +186,11 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 	deleted, err := h.service.Delete(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("communications: delete error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrCommChannelRemoveFailed, err)
+		response.InternalErrorCause(w, r, ErrCommChannelRemoveFailed, err)
 		return
 	}
 	if !deleted {
-		response.NotFoundCode(w, r, i18n.ErrCommChannelNotFound)
+		response.NotFoundCode(w, r, ErrCommChannelNotFound)
 		return
 	}
 
@@ -210,7 +210,7 @@ func (h *Handler) HandleSetDefault(w http.ResponseWriter, r *http.Request) {
 
 	if err := h.service.SetDefault(r.Context(), id); err != nil {
 		h.app.Logger.Error("communications: set default error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrCommChannelUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrCommChannelUpdateFailed, err)
 		return
 	}
 
@@ -221,7 +221,7 @@ func (h *Handler) HandleSetDefault(w http.ResponseWriter, r *http.Request) {
 		EntityName: h.auditChannelName(r.Context(), id),
 	})
 
-	response.OKMsg(w, r, i18n.MsgCommChannelDefaultSet)
+	response.OKMsg(w, r, MsgCommChannelDefaultSet)
 }
 
 // HandleTest sends a test notification via the specified channel and
@@ -243,11 +243,11 @@ func (h *Handler) HandleTest(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		h.auditTest(r, id, channel, "fail")
 		if errors.Is(err, ErrChannelNotFound) {
-			response.NotFoundCode(w, r, i18n.ErrCommChannelNotFound)
+			response.NotFoundCode(w, r, ErrCommChannelNotFound)
 			return
 		}
 		h.app.Logger.Error("communications: test error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrCommChannelTestFailed, err)
+		response.InternalErrorCause(w, r, ErrCommChannelTestFailed, err)
 		return
 	}
 

@@ -73,10 +73,10 @@ install type.
 
 | Stage | Base image | Links |
 |---|---|---|
-| `backend` (the host binary) | `golang:1.27.2-bookworm` | glibc |
+| `backend` (the host binary) | `golang:1.27.4-bookworm` | glibc |
 | `production` (the runtime image) | `debian:bookworm-slim` | glibc |
-| `plugin-packager` (plugin `.so` builds) | `golang:1.27.2-bookworm` | glibc |
-| native payload (`.deb`, `.rpm`, tarball) | `golang:1.27.2-bookworm` | glibc |
+| `plugin-packager` (plugin `.so` builds) | `golang:1.27.4-bookworm` | glibc |
+| native payload (`.deb`, `.rpm`, tarball) | `golang:1.27.4-bookworm` | glibc |
 | `frontend` | `node:26-bookworm-slim` | n/a |
 
 Before this, the container was Alpine and linked musl while the `.deb` and `.rpm` linked
@@ -197,7 +197,7 @@ compares it with the toolchain the host was built with. A mismatch fails that pl
 ```
 plugin runtime: load failed slug=addon-kvm version=2026.09.04
   err="plugin built with a different Go toolchain: …/plugin.so was built with go1.26.6,
-       host runs go1.27.2; rebuild it from the catalog"
+       host runs go1.27.4; rebuild it from the catalog"
 ```
 
 The same message is the plugin's error in `GET /api/plugins/loader/status`. A file with no

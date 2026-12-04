@@ -34,6 +34,8 @@ export function useStackAction() {
     mutationFn: ({ stack, action }: { stack: StackInfo; action: string }) => {
       const request = () =>
         api.post(`/stacks/${stack.name}/${action}${envId ? `?env=${envId}` : ''}`).then(assertSuccess);
+      // Restarting McHarbor's own stack can cut this request off; runWithMcHarborRestart reads that
+      // network error as expected, waits for the server to come back and reloads the page.
       return action === 'restart' && stack.targetsSelf ? runWithMcHarborRestart(request) : request();
     },
     meta: {

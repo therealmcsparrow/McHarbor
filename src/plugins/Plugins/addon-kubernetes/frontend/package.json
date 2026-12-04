@@ -6,7 +6,8 @@
   "description": "UMD bundle for the McHarbor Kubernetes plugin.",
   "scripts": {
     "build": "vite build --config vite-plugin.config.ts",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "test": "node ../../../../frontend/node_modules/vitest/vitest.mjs run --config vitest.config.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^6.0.2",

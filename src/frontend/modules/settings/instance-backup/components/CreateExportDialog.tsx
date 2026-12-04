@@ -29,6 +29,8 @@ type CreateExportDialogProps = {
   onOpenChange: (open: boolean) => void;
 };
 
+// Mirrors MinPassphraseLength in core/instancebackup/key.go, which counts runes;
+// canSubmit counts code points with Array.from, the same count as Go's rune length.
 export const MIN_PASSPHRASE = 12;
 
 export type ExportForm = {

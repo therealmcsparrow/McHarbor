@@ -27,11 +27,11 @@ import (
 // it and says loudly when it is off, since silently running under locking reads
 // is how a multi-node install deadlocks under load.
 func openMSSQL(dsn string) (*sql.DB, error) {
-	return openMSSQLContext(context.Background(), dsn)
+	return openMSSQLContext(context.Background(), dsn, nil)
 }
 
 // openMSSQLContext is openMSSQL with the caller's context bounding the connectivity check.
-func openMSSQLContext(ctx context.Context, dsn string) (*sql.DB, error) {
+func openMSSQLContext(ctx context.Context, dsn string, wrap ConnectorWrapper) (*sql.DB, error) {
 	if dsn == "" {
 		return nil, fmt.Errorf("mssql driver requires MCHARBOR_DB_DSN")
 	}
@@ -39,7 +39,7 @@ func openMSSQLContext(ctx context.Context, dsn string) (*sql.DB, error) {
 		return nil, fmt.Errorf("MCHARBOR_DB_DSN must be a go-mssqldb URL (e.g. `sqlserver://user:pass@host:1433?database=mcharbor&encrypt=true`); the ODBC keyword form is not accepted")
 	}
 
-	database, err := openDriver("sqlserver", dsn, DriverMSSQL)
+	database, err := openDriver("sqlserver", dsn, DriverMSSQL, wrap)
 	if err != nil {
 		return nil, fmt.Errorf("opening mssql database: %w", err)
 	}

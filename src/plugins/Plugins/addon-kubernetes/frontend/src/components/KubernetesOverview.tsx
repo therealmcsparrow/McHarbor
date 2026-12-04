@@ -88,6 +88,7 @@ export function KubernetesOverview({ summary }: { summary: KubernetesSummary }) 
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Panel title={t('overview.general')}>
+          {/* Always yes: KubernetesPage renders this only once summary.connected is true. */}
           <InfoRow label={t('fields.connected')}>
             <StatusIndicator tone="success" label={t('values.yes')} />
           </InfoRow>

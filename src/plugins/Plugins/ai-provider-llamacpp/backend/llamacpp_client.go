@@ -87,7 +87,8 @@ type llamacppChatResponse struct {
 
 func newLlamacppClient() *llamacppClient {
 	return &llamacppClient{httpClient: &http.Client{
-		Timeout: llamacppRequestTimeout,
+		Transport: guardedTransport,
+		Timeout:   llamacppRequestTimeout,
 		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
@@ -345,6 +346,9 @@ func (c *llamacppClient) doJSON(ctx context.Context, config map[string]string, m
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return fmt.Errorf("llamacpp: request canceled: %w", ctxErr)
+		}
+		if errors.Is(err, errDestinationRefused) {
+			return errDestinationRefused
 		}
 		return errors.New("llamacpp: API request failed")
 	}

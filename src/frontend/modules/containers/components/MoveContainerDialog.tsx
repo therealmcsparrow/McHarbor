@@ -141,6 +141,8 @@ export function MoveContainerDialog({ container, open: isOpen, onOpenChange, onS
     },
   ];
 
+  // The plan query is keyed on networks and volumes, so every edit refetches it. Seeding
+  // only while a list is still empty keeps that refetch from overwriting the edits.
   if (isOpen && plan && networks.length === 0 && seededNetworksFor !== plan) {
     setSeededNetworksFor(plan);
     setNetworkMode(plan.networkMode ?? 'bridge');

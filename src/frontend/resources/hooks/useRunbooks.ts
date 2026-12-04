@@ -47,6 +47,7 @@ function resolveTargetParams(target: RunbookTarget): Record<string, string> {
 
 export function useResolvedRunbooks(target: RunbookTarget, enabled = true) {
   const params = resolveTargetParams(target);
+  // /api/runbooks/for is in READ_PATHS (core/pwa/cachePolicy.ts), so an on-call page still lists runbooks without a network.
   const query = useOnCallQuery<ResolvedRunbooks>(['runbooks', 'for', params], '/runbooks/for', params, {
     enabled: enabled && Object.keys(params).length > 0,
   });
@@ -161,6 +162,7 @@ export function useRecordStep(runId: string) {
           },
         )
         .then(recordStep),
+    // Settled, not success: a failed step's message is recorded on the run server-side and must show up.
     onSettled: () => void client.invalidateQueries({ queryKey: [...RUNBOOKS_KEY, 'run', runId] }),
   });
 }

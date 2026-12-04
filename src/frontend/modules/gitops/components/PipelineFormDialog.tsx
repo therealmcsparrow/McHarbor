@@ -75,6 +75,8 @@ export function PipelineFormDialog({
   };
 
   const handleRemoveStage = (index: number) => {
+    // The gitops service finds the next stage at stageIndex + 1, so a removal
+    // renumbers rather than leave a gap that would end promotion early.
     setStages((prev) => prev.filter((_, i) => i !== index).map((s, i) => ({ ...s, stageIndex: i })));
   };
 

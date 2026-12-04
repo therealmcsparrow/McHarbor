@@ -119,7 +119,7 @@ export function CLIDownloadDialog({ open: isOpen, onOpenChange }: CLIDownloadDia
             </div>
             <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/50 p-3">
               <code className="flex-1 font-mono text-sm break-all">{command}</code>
-              <Button variant="outline" size="sm" onClick={handleCopy} aria-label={t('cli.copyCommand')}>
+              <Button variant="outline" size="sm" onClick={() => void handleCopy()} aria-label={t('cli.copyCommand')}>
                 <IconCopy className="size-4" />
               </Button>
             </div>

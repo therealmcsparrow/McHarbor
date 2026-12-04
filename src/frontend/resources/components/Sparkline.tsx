@@ -16,6 +16,7 @@ export function Sparkline({ data, width = 100, height = 30, color = 'var(--prima
 
   const max = Math.max(...data);
   const min = Math.min(...data);
+  // A flat series would divide by zero and give NaN points; it draws along the bottom instead.
   const range = max - min || 1;
 
   const points = data.map((v, i) => {

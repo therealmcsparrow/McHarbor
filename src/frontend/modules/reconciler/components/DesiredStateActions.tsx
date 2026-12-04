@@ -106,6 +106,8 @@ export function DesiredStateActions({
         permission={PERM.RECONCILER_MANAGE}
         variant="ghost"
         size="icon"
+        // A Git-managed row is removed by deleting its document; the next sync would restore
+        // a row deleted here, so HandleDelete refuses it with `git_managed`.
         disabled={Boolean(state.sourceId)}
         title={state.sourceId ? t('gitManagedDelete', { ns: 'reconciler' }) : t('reconciler.deleteTooltip')}
         aria-label={t('reconciler.deleteTooltip')}

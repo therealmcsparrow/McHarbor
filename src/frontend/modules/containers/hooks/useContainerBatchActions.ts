@@ -3,7 +3,16 @@
 
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { IconPlayerPlay, IconPlayerStop, IconRotate, IconBlocks, IconArrowUp, IconTrash } from '@tabler/icons-react';
+import {
+  IconPlayerPlay,
+  IconPlayerStop,
+  IconRotate,
+  IconBlocks,
+  IconArrowUp,
+  IconTrash,
+  IconFileCode,
+} from '@tabler/icons-react';
+import { PERM } from '@core/auth/permissionKeys';
 import type { ContainerInfo } from '@core/types/docker';
 import { canRunContainerUpdateOperation, isProtectedContainer } from '@core/utils/protection';
 import type { BatchAction } from '@resources/layout/table-page/types';
@@ -13,6 +22,7 @@ type UseContainerBatchActionsProps = {
   onUpdateSelected?: (rows: ContainerInfo[]) => void;
   onRecreateSelected?: (rows: ContainerInfo[]) => void;
   onRemoveSelected?: (rows: ContainerInfo[]) => void;
+  onConvertSelected?: (rows: ContainerInfo[]) => void;
 };
 
 export function useContainerBatchActions({
@@ -20,8 +30,10 @@ export function useContainerBatchActions({
   onUpdateSelected,
   onRecreateSelected,
   onRemoveSelected,
+  onConvertSelected,
 }: UseContainerBatchActionsProps) {
   const { t: tc } = useTranslation('common');
+  const { t } = useTranslation('containers');
 
   return useMemo<BatchAction[]>(
     () => [
@@ -62,6 +74,8 @@ export function useContainerBatchActions({
         },
       },
       {
+        // Update and recreate keep McHarbor's own container (canRunContainerUpdateOperation);
+        // every other batch action drops protected rows.
         label: tc('batch.updateSelected'),
         icon: IconArrowUp,
         iconClassName: 'text-success',
@@ -76,6 +90,14 @@ export function useContainerBatchActions({
         onClick: (rows) => onRecreateSelected?.((rows as ContainerInfo[]).filter(canRunContainerUpdateOperation)),
       },
       {
+        label: t('composeConvert.batchAction'),
+        icon: IconFileCode,
+        iconClassName: 'text-info',
+        variant: 'default',
+        permission: PERM.CONTAINERS_VIEW,
+        onClick: (rows) => onConvertSelected?.((rows as ContainerInfo[]).filter((c) => !isProtectedContainer(c))),
+      },
+      {
         label: tc('batch.remove'),
         icon: IconTrash,
         iconClassName: 'text-destructive',
@@ -86,6 +108,6 @@ export function useContainerBatchActions({
         },
       },
     ],
-    [tc, action, onUpdateSelected, onRecreateSelected, onRemoveSelected],
+    [tc, t, action, onUpdateSelected, onRecreateSelected, onRemoveSelected, onConvertSelected],
   );
 }

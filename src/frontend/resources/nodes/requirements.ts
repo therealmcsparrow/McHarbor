@@ -81,6 +81,8 @@ export function normalizeRequirement(definition: NodeDefinition): NodeRequiremen
     return dockerScopedRequirement;
   }
 
+  // A field behind showWhen appears only for some settings of the node, so it must not
+  // mark the whole node unavailable in isNodeDefinitionAvailable.
   const inferred = definition.configSchema
     .filter((field) => !field.showWhen)
     .map((field) => FIELD_TYPE_REQUIREMENTS[field.type])

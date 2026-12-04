@@ -27,6 +27,7 @@ export function ScheduleList() {
   const schedules = useExportSchedules();
   const run = useRunSchedule();
   const remove = useDeleteSchedule();
+  // undefined keeps ScheduleDialog unmounted; null opens it to create a schedule.
   const [editing, setEditing] = useState<ExportSchedule | null | undefined>(undefined);
   const [deleting, setDeleting] = useState<ExportSchedule | null>(null);
   const [query, setQuery] = useState('');

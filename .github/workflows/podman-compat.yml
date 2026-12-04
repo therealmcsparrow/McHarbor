@@ -1,0 +1,100 @@
+# Copyright (c) 2026 McSparrow. All rights reserved.
+# McHarbor is licensed under the McHarbor License. See LICENSE for details.
+name: Podman compatibility
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - src/backend/core/docker/**
+      - src/backend/modules/terminal/**
+      - src/backend/modules/stacks/**
+      - src/agent/proxy.go
+      - .github/workflows/podman-compat.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: podman-compat-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PODMAN_SERVICE: mcharbor-podman-service
+  PODMAN_ADDR: 127.0.0.1:8888
+
+jobs:
+  proof:
+    name: Podman ${{ matrix.podman.tag }} ${{ matrix.mode }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        podman:
+          - tag: v5.8.9
+            digest: sha256:f7a17ef911a2b9b866ada8a9426a07e29a6e4f8109ef8c0e0b7010c2541b4e49
+          - tag: v6.2.1
+            digest: sha256:698a499ca0ec8bf2222306973bcba3bf34926345335bc081e224ae9869ce9e7f
+        mode: [rootful, rootless]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.27.4'
+          cache-dependency-path: src/backend/go.sum
+
+      - name: Start the Podman service
+        run: |
+          user=root
+          if [ "${{ matrix.mode }}" = rootless ]; then user=podman; fi
+          docker run -d --name "$PODMAN_SERVICE" --privileged --user "$user" \
+            --security-opt label=disable --device /dev/fuse -p 127.0.0.1:8888:8888 \
+            quay.io/podman/stable:${{ matrix.podman.tag }}@${{ matrix.podman.digest }} \
+            podman system service --time=0 tcp://0.0.0.0:8888
+          for _ in $(seq 1 60); do
+            if curl -fsS "http://$PODMAN_ADDR/_ping" >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          docker logs "$PODMAN_SERVICE"
+          exit 1
+
+      - name: Podman SDK proof
+        working-directory: src/backend
+        env:
+          GOWORK: off
+          MCHARBOR_PODMAN_PROOF: tcp://127.0.0.1:8888
+          MCHARBOR_PODMAN_ROOTLESS: ${{ matrix.mode == 'rootless' }}
+        run: go test ./core/docker/ -run 'TestPodmanProof|TestWantRootless' -count=1 -v
+
+      - name: Raw exec attach proof
+        working-directory: src/backend
+        env:
+          GOWORK: off
+          MCHARBOR_PODMAN_PROOF: tcp://127.0.0.1:8888
+        run: go test ./modules/terminal/ -run TestRawExecAttachAgainstPodman -count=1 -v
+
+      - name: Compose up, ps, down
+        env:
+          DOCKER_HOST: tcp://127.0.0.1:8888
+        run: |
+          dir="$(mktemp -d)"
+          printf 'services:\n  web:\n    image: docker.io/library/alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc\n    command: ["sleep", "600"]\n' > "$dir/compose.yaml"
+          docker compose -f "$dir/compose.yaml" -p mcharbor-proof up -d
+          docker compose -f "$dir/compose.yaml" -p mcharbor-proof ps --format json | grep -q '"running"'
+          docker compose -f "$dir/compose.yaml" -p mcharbor-proof down
+
+      - name: Podman service log
+        if: failure()
+        run: docker logs "$PODMAN_SERVICE"
+
+      - name: Remove the Podman service
+        if: always()
+        run: docker rm -f "$PODMAN_SERVICE"

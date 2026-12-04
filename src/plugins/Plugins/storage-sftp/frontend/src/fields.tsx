@@ -98,6 +98,8 @@ export const FIELDS: FieldDescriptor[] = [
     type: 'text',
     visible: (a) => a === 'agent',
   },
+  // Optional, but left blank buildHostKeyCallback in backend/sftp_client.go accepts any host
+  // key, so this field is the only thing standing between a backup and a spoofed server.
   {
     key: 'host_key_fingerprint',
     labelKey: 'config.field.host_key_fingerprint.label',

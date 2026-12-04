@@ -13,10 +13,15 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/requestid"
 )
 
-// APIResponse matches the frontend contract: { success, data?, error?, message?, code?, detail?, requestId? }.
+// EnvelopeVersion is the envelope version this server emits; it must equal `version` in
+// src/contracts/errorenvelope/envelope.yaml, and readers treat an absent field as 1.
+const EnvelopeVersion = 1
+
+// APIResponse matches the frontend contract: { success, version?, data?, error?, message?, code?, detail?, requestId? }.
 // Detail is the redacted cause behind a coded failure; RequestID ties a failure to its server log line.
 type APIResponse struct {
 	Success   bool   `json:"success"`
+	Version   int    `json:"version,omitempty"`
 	Data      any    `json:"data,omitempty"`
 	Error     string `json:"error,omitempty"`
 	Message   string `json:"message,omitempty"`
@@ -35,6 +40,10 @@ type PaginatedData struct {
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
+	if env, ok := v.(APIResponse); ok && env.Version == 0 {
+		env.Version = EnvelopeVersion
+		v = env
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	if err := json.NewEncoder(w).Encode(v); err != nil {

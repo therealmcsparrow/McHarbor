@@ -138,7 +138,7 @@ export function ScannerCard({ scanner, onEdit }: ScannerCardProps) {
               onClick={runTest}
               disabled={test.isPending || !scanner.installed}
             >
-              {test.isPending ? <Spinner size="sm" /> : <IconPlayerPlay className="size-4" />}
+              {test.isPending ? <Spinner decorative size="sm" /> : <IconPlayerPlay className="size-4" />}
               {t('scanning.test.button')}
             </Button>
           )}

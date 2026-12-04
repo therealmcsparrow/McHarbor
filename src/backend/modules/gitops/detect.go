@@ -17,6 +17,9 @@ import (
 	"github.com/go-git/go-git/v5/storage/memory"
 
 	gogit "github.com/go-git/go-git/v5"
+
+	"github.com/therealmcsparrow/mcharbor/core/egress"
+	"github.com/therealmcsparrow/mcharbor/core/gitssh"
 )
 
 // lsRemoteTimeout bounds the remote ref listing. The scheduler walks every
@@ -37,6 +40,10 @@ func (s *Service) RemoteTip(ctx context.Context, repoID, branch string) (string,
 		branch = "main"
 	}
 
+	ctx, err = egress.WithGitPolicy(ctx, url)
+	if err != nil {
+		return "", fmt.Errorf("gitops: listing refs for %s: %w", repoID, err)
+	}
 	ctx, cancel := context.WithTimeout(ctx, lsRemoteTimeout)
 	defer cancel()
 
@@ -65,11 +72,11 @@ func (s *Service) remoteFor(ctx context.Context, repoID string) (string, gogitcl
 	if err := forgeReachable(); err != nil {
 		return "", nil, err
 	}
-	var url string
-	var authType, credRef sql.NullString
+	var url, hostKeys string
+	var authType, credRef, passphrase sql.NullString
 	err := s.db.QueryRowContext(ctx,
-		`SELECT url, auth_type, credential_ref FROM git_repos WHERE id = ?`, repoID,
-	).Scan(&url, &authType, &credRef)
+		`SELECT url, auth_type, credential_ref, host_keys, ssh_passphrase FROM git_repos WHERE id = ?`, repoID,
+	).Scan(&url, &authType, &credRef, &hostKeys, &passphrase)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", nil, fmt.Errorf("gitops: repository %s not found", repoID)
 	}
@@ -77,9 +84,33 @@ func (s *Service) remoteFor(ctx context.Context, repoID string) (string, gogitcl
 		return "", nil, fmt.Errorf("gitops: reading repository %s: %w", repoID, err)
 	}
 
+	if err := gitssh.ValidateRemoteURL(url); err != nil {
+		return "", nil, fmt.Errorf("gitops: repository %s: %w", repoID, err)
+	}
+	if gitssh.IsSSHURL(url) != (authType.String == "ssh_key") {
+		return "", nil, fmt.Errorf("gitops: repository %s: an SSH URL needs ssh_key auth and ssh_key auth needs an SSH URL", repoID)
+	}
 	switch authType.String {
 	case "", "none":
 		return url, nil, nil
+	case "ssh_key":
+		key := credRef.String
+		if s.enc != nil && key != "" {
+			plain, decErr := s.enc.Decrypt(key)
+			if decErr != nil {
+				return "", nil, fmt.Errorf("gitops: decrypting the SSH key for repository %s: %w", repoID, decErr)
+			}
+			key = plain
+		}
+		pass, passErr := s.decryptOptional(passphrase.String)
+		if passErr != nil {
+			return "", nil, fmt.Errorf("gitops: decrypting the SSH key passphrase for repository %s: %w", repoID, passErr)
+		}
+		auth, authErr := gitssh.NewAuthWithPassphrase(url, key, pass, hostKeys)
+		if authErr != nil {
+			return "", nil, fmt.Errorf("gitops: SSH access for repository %s: %w", repoID, authErr)
+		}
+		return url, auth, nil
 	case "token", "basic":
 		cred := credRef.String
 		if s.enc != nil && cred != "" {

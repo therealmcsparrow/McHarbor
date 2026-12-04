@@ -19,6 +19,8 @@ export const useLanguageStore = create<LanguageState>()(
         set({ language: lang });
       },
     }),
+    // core/api/client.ts reads state.language from this blob for Accept-Language, which picks the
+    // locale of every backend error message; renaming the key or the field breaks that silently.
     { name: 'mcharbor-language' },
   ),
 );

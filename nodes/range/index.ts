@@ -19,5 +19,7 @@ export const range: NodeDefinition = {
     },
   ],
   inputPorts: ['input'],
+  // Splits like Loop (splitMessagesForPath): one message per array item on `output`,
+  // each with `parts`. A value that is not an array passes through as one message.
   outputPorts: ['output', 'error'],
 };

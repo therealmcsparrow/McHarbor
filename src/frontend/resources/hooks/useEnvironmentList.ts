@@ -4,10 +4,21 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@core/api/client';
 
+export type EnvironmentLocation = { latitude: number; longitude: number; label?: string };
+
+export type EnvironmentCapabilities = { swarm: boolean; buildCachePrune: boolean };
+
 export type EnvironmentListItem = {
+  runtime?: string;
+  runtimeRootless?: boolean;
+  runtimeVersion?: string;
+  capabilities?: EnvironmentCapabilities;
+  location?: EnvironmentLocation | null;
+  publicHost?: string;
   id: string;
   name: string;
   connectionType: string;
+  /** Absent without environments.manage: redactConnection strips the socket, host and SSH fields from the list. */
   socketPath?: string;
   host?: string;
   port?: number;

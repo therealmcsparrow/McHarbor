@@ -14,7 +14,8 @@
     "denied": "You need the {{permission}} permission to see the capacity forecast.",
     "kind": {
       "rootfs": "Host filesystem",
-      "storageLocation": "Storage destination"
+      "storageLocation": "Storage destination",
+      "mount": "Mounted filesystem"
     },
     "refusal": {
       "no_fit": "Not enough history yet — a projection needs at least two samples.",
@@ -67,6 +68,12 @@
       "normal": "within limits",
       "warning": "above warning threshold",
       "critical": "above critical threshold"
+    },
+    "mounts": {
+      "title": "Mounted filesystems",
+      "label": "Filesystem usage per mount",
+      "inodes": "{{used}} of {{total}} inodes used",
+      "empty": "This host reports no other filesystems. An agent older than this release reports the root filesystem only."
     }
   }
 }

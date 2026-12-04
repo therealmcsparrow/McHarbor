@@ -82,6 +82,8 @@ export function ContainerSelect({ value, onChange, envId }: ContainerSelectProps
                   type="button"
                   variant="ghost"
                   onClick={() => {
+                    // The name is stored rather than the ID: a recreated container keeps its
+                    // name but gets a new ID. The `selected` lookup above still accepts an ID.
                     onChange(containerName || c.Id);
                     setIsOpen(false);
                   }}

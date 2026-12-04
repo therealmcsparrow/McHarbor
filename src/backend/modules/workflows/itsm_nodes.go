@@ -30,8 +30,9 @@ type ITSMEmitter interface {
 
 var itsmEmitter atomic.Pointer[ITSMEmitter]
 
-// SetITSMEmitter installs the ITSM service the action nodes emit through.
-func SetITSMEmitter(e ITSMEmitter) {
+// setITSMEmitter installs the ITSM service the action nodes emit through; Runtimes.ITSM
+// carries it from the composition root.
+func setITSMEmitter(e ITSMEmitter) {
 	if e == nil {
 		itsmEmitter.Store(nil)
 		return

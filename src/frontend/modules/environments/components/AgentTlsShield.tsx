@@ -14,6 +14,8 @@ const MODE_KEYS = {
   plaintext: 'tls.mode.plaintext',
 } as const;
 
+// `encrypted` is what core/agent fills in for an agent too old to report its mode over wss: the
+// channel is TLS, only how it was verified is unknown.
 const SECURE_MODES = new Set<string>(['pinned', 'verified', 'encrypted']);
 
 type AgentTlsShieldProps = {

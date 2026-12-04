@@ -27,12 +27,19 @@ type Repo struct {
 	Path          string `json:"path"`          // path to compose file within repo
 	AuthType      string `json:"authType"`      // none, token, ssh_key, basic
 	CredentialRef string `json:"credentialRef"` // encrypted credential reference
-	AutoSync      bool   `json:"autoSync"`
-	SyncInterval  int    `json:"syncInterval"` // seconds between syncs
-	LastSyncAt    string `json:"lastSyncAt"`
-	LastSyncError string `json:"lastSyncError"`
-	CreatedAt     string `json:"createdAt"`
-	UpdatedAt     string `json:"updatedAt"`
+	// HostKeys are the operator's pinned SSH host keys (known_hosts lines or SHA256
+	// fingerprints). A host key is public, so it is stored and returned in plain text.
+	HostKeys string `json:"hostKeys"`
+	// APITokenSet and SSHPassphraseSet say whether the write-only forge API token and key
+	// passphrase are stored; neither value is ever returned.
+	APITokenSet      bool   `json:"apiTokenSet"`
+	SSHPassphraseSet bool   `json:"sshPassphraseSet"`
+	AutoSync         bool   `json:"autoSync"`
+	SyncInterval     int    `json:"syncInterval"` // seconds between syncs
+	LastSyncAt       string `json:"lastSyncAt"`
+	LastSyncError    string `json:"lastSyncError"`
+	CreatedAt        string `json:"createdAt"`
+	UpdatedAt        string `json:"updatedAt"`
 	// EnvironmentName, LastDeployStatus and LastDeployCommit are joined in
 	// ListRepos only — RepoByID leaves them nil.
 	EnvironmentName  *string `json:"environmentName,omitempty"`
@@ -60,6 +67,11 @@ type CreateRepoInput struct {
 	Path          string `json:"path"`
 	AuthType      string `json:"authType"`
 	CredentialRef string `json:"credentialRef"`
+	HostKeys      string `json:"hostKeys"`
+	// APIToken is the forge API token an ssh_key repository uses to open pull requests and
+	// post comments, since its deploy key cannot. SSHPassphrase opens an encrypted key.
+	APIToken      string `json:"apiToken"`
+	SSHPassphrase string `json:"sshPassphrase"`
 	AutoSync      bool   `json:"autoSync"`
 	SyncInterval  int    `json:"syncInterval"`
 }
@@ -72,6 +84,10 @@ type UpdateRepoInput struct {
 	Path          *string `json:"path"`
 	AuthType      *string `json:"authType"`
 	CredentialRef *string `json:"credentialRef"`
+	HostKeys      *string `json:"hostKeys"`
+	// APIToken and SSHPassphrase are kept when absent and cleared by an empty string.
+	APIToken      *string `json:"apiToken"`
+	SSHPassphrase *string `json:"sshPassphrase"`
 	AutoSync      *bool   `json:"autoSync"`
 	SyncInterval  *int    `json:"syncInterval"`
 }
@@ -108,7 +124,8 @@ func (s *Service) ListReposContext(ctx context.Context, page, perPage int) ([]Re
 
 	offset := (page - 1) * perPage
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT g.id, g.name, g.url, g.branch, g.path, g.auth_type, g.credential_ref, g.auto_sync,
+		`SELECT g.id, g.name, g.url, g.branch, g.path, g.auth_type, g.credential_ref, g.host_keys,
+		        g.api_token, g.ssh_passphrase, g.auto_sync,
 		        g.sync_interval, g.last_sync_at, g.last_sync_error, g.created_at, g.updated_at,
 		        ge.name,
 		        (SELECT d.status FROM git_deployments d WHERE d.repo_id = g.id ORDER BY d.created_at DESC, d.id DESC LIMIT 1),
@@ -127,11 +144,12 @@ func (s *Service) ListReposContext(ctx context.Context, page, perPage int) ([]Re
 	for rows.Next() {
 		var r Repo
 		var branch, path, authType, credRef, lastSyncAt, lastSyncError sql.NullString
+		var apiToken, passphrase sql.NullString
 		var autoSync sql.NullBool
 		var syncInterval sql.NullInt64
 		var envName, lastDeployStatus, lastDeployCommit sql.NullString
-		if err := rows.Scan(&r.ID, &r.Name, &r.URL, &branch, &path, &authType, &credRef,
-			&autoSync, &syncInterval, &lastSyncAt, &lastSyncError, &r.CreatedAt, &r.UpdatedAt,
+		if err := rows.Scan(&r.ID, &r.Name, &r.URL, &branch, &path, &authType, &credRef, &r.HostKeys,
+			&apiToken, &passphrase, &autoSync, &syncInterval, &lastSyncAt, &lastSyncError, &r.CreatedAt, &r.UpdatedAt,
 			&envName, &lastDeployStatus, &lastDeployCommit); err != nil {
 			return nil, 0, fmt.Errorf("scanning git repo: %w", err)
 		}
@@ -140,8 +158,10 @@ func (s *Service) ListReposContext(ctx context.Context, page, perPage int) ([]Re
 		r.AuthType = authType.String
 		// Redact credential_ref in list responses — never expose secrets to the frontend
 		if credRef.String != "" {
-			r.CredentialRef = "••••••••"
+			r.CredentialRef = credentialMask
 		}
+		r.APITokenSet = apiToken.String != ""
+		r.SSHPassphraseSet = passphrase.String != ""
 		r.AutoSync = autoSync.Bool
 		r.SyncInterval = int(syncInterval.Int64)
 		r.LastSyncAt = lastSyncAt.String
@@ -175,14 +195,15 @@ func (s *Service) ListReposContext(ctx context.Context, page, perPage int) ([]Re
 func (s *Service) RepoByID(ctx context.Context, id string) (*Repo, error) {
 	var r Repo
 	var branch, path, authType, credRef, lastSyncAt, lastSyncError sql.NullString
+	var apiToken, passphrase sql.NullString
 	var autoSync sql.NullBool
 	var syncInterval sql.NullInt64
 
 	err := s.db.QueryRowContext(ctx,
-		`SELECT id, name, url, branch, path, auth_type, credential_ref, auto_sync,
-		        sync_interval, last_sync_at, last_sync_error, created_at, updated_at
+		`SELECT id, name, url, branch, path, auth_type, credential_ref, host_keys, api_token, ssh_passphrase,
+		        auto_sync, sync_interval, last_sync_at, last_sync_error, created_at, updated_at
 		 FROM git_repos WHERE id = ?`, id,
-	).Scan(&r.ID, &r.Name, &r.URL, &branch, &path, &authType, &credRef,
+	).Scan(&r.ID, &r.Name, &r.URL, &branch, &path, &authType, &credRef, &r.HostKeys, &apiToken, &passphrase,
 		&autoSync, &syncInterval, &lastSyncAt, &lastSyncError, &r.CreatedAt, &r.UpdatedAt)
 
 	if errors.Is(err, sql.ErrNoRows) {
@@ -197,8 +218,10 @@ func (s *Service) RepoByID(ctx context.Context, id string) (*Repo, error) {
 	r.AuthType = authType.String
 	// Redact credential_ref in API responses — never expose secrets to the frontend
 	if credRef.String != "" {
-		r.CredentialRef = "••••••••"
+		r.CredentialRef = credentialMask
 	}
+	r.APITokenSet = apiToken.String != ""
+	r.SSHPassphraseSet = passphrase.String != ""
 	r.AutoSync = autoSync.Bool
 	r.SyncInterval = int(syncInterval.Int64)
 	r.LastSyncAt = lastSyncAt.String
@@ -218,6 +241,22 @@ func (s *Service) CreateRepo(ctx context.Context, input CreateRepoInput) (*Repo,
 	if input.AuthType == "" {
 		input.AuthType = "none"
 	}
+	input.HostKeys = trimmedHostKeys(input.HostKeys)
+	if input.AuthType != "ssh_key" {
+		// The token and passphrase exist only beside a deploy key; any other auth carries its own.
+		input.APIToken, input.SSHPassphrase = "", ""
+	}
+	if err := validateRepoAccess(input.URL, input.AuthType, input.HostKeys, &input.CredentialRef, input.SSHPassphrase); err != nil {
+		return nil, err
+	}
+	apiToken, err := s.encryptOptional(input.APIToken)
+	if err != nil {
+		return nil, err
+	}
+	passphrase, err := s.encryptOptional(input.SSHPassphrase)
+	if err != nil {
+		return nil, err
+	}
 
 	// Encrypt credential_ref before storage
 	credRef := input.CredentialRef
@@ -229,11 +268,11 @@ func (s *Service) CreateRepo(ctx context.Context, input CreateRepoInput) (*Repo,
 		credRef = encrypted
 	}
 
-	_, err := s.db.ExecContext(ctx,
-		`INSERT INTO git_repos (id, name, url, branch, path, auth_type, credential_ref,
-		 auto_sync, sync_interval, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+	_, err = s.db.ExecContext(ctx,
+		`INSERT INTO git_repos (id, name, url, branch, path, auth_type, credential_ref, host_keys, api_token, ssh_passphrase,
+		 auto_sync, sync_interval, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		id, input.Name, input.URL, input.Branch, input.Path, input.AuthType,
-		credRef, input.AutoSync, input.SyncInterval, now, now,
+		credRef, input.HostKeys, apiToken, passphrase, input.AutoSync, input.SyncInterval, now, now,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("inserting git repo: %w", err)
@@ -274,9 +313,23 @@ func (s *Service) UpdateRepo(ctx context.Context, id string, input UpdateRepoInp
 	if input.AuthType != nil {
 		authType = *input.AuthType
 	}
-	credRef := existing.CredentialRef
-	if input.CredentialRef != nil {
+	hostKeys := existing.HostKeys
+	if input.HostKeys != nil {
+		hostKeys = trimmedHostKeys(*input.HostKeys)
+	}
+	// RepoByID returns the credential masked, so an update that sends no new one (or
+	// sends the mask back) keeps the stored ciphertext rather than encrypting the mask.
+	newCred := input.CredentialRef != nil && *input.CredentialRef != credentialMask
+	var credRef string
+	if newCred {
 		credRef = *input.CredentialRef
+	}
+	want, err := s.resolveUpdateSecrets(ctx, id, authType, input, newCred, credRef)
+	if err != nil {
+		return nil, err
+	}
+	if err := validateRepoAccess(url, authType, hostKeys, want.keyToCheck, want.passphrase); err != nil {
+		return nil, err
 	}
 	// Encrypt credential_ref before storage
 	if credRef != "" && !encryption.IsEncrypted(credRef) {
@@ -295,13 +348,24 @@ func (s *Service) UpdateRepo(ctx context.Context, id string, input UpdateRepoInp
 		syncInterval = *input.SyncInterval
 	}
 
-	_, err = s.db.ExecContext(ctx,
-		`UPDATE git_repos SET name = ?, url = ?, branch = ?, path = ?, auth_type = ?,
-		 credential_ref = ?, credential_secret_id = NULL, auto_sync = ?, sync_interval = ?, updated_at = ? WHERE id = ?`,
-		name, url, branch, repoPath, authType, credRef, autoSync, syncInterval, now, id,
-	)
+	if newCred {
+		_, err = s.db.ExecContext(ctx,
+			`UPDATE git_repos SET name = ?, url = ?, branch = ?, path = ?, auth_type = ?,
+			 credential_ref = ?, credential_secret_id = NULL, host_keys = ?, auto_sync = ?, sync_interval = ?, updated_at = ? WHERE id = ?`,
+			name, url, branch, repoPath, authType, credRef, hostKeys, autoSync, syncInterval, now, id,
+		)
+	} else {
+		_, err = s.db.ExecContext(ctx,
+			`UPDATE git_repos SET name = ?, url = ?, branch = ?, path = ?, auth_type = ?,
+			 host_keys = ?, auto_sync = ?, sync_interval = ?, updated_at = ? WHERE id = ?`,
+			name, url, branch, repoPath, authType, hostKeys, autoSync, syncInterval, now, id,
+		)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("updating git repo: %w", err)
+	}
+	if err := s.storeUpdateSecrets(ctx, id, want); err != nil {
+		return nil, err
 	}
 
 	return s.RepoByID(ctx, id)

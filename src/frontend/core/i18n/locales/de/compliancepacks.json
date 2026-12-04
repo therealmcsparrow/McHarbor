@@ -159,6 +159,8 @@
     "containersSeccompUnconfined": "Container laufen mit deaktiviertem seccomp.",
     "containersMayGainPrivileges": "Container können zusätzliche Berechtigungen erlangen.",
     "containersWithoutPIDsLimit": "Container haben kein PID-Limit, sodass eine Fork-Bombe den Host erschöpfen kann.",
-    "containersMountDockerSocket": "Container binden den Docker-Socket ein, was Host-Root entspricht."
+    "containersMountDockerSocket": "Container binden den Docker-Socket ein, was Host-Root entspricht.",
+    "sbomUnavailable": "Es ist keine SBOM-Quelle verfügbar, daher hat diese Kontrolle kein Ergebnis.",
+    "containersWithoutSBOM": "Laufende Container verwenden Images ohne gespeicherte SBOM."
   }
 }

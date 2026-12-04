@@ -189,6 +189,22 @@ func (s *Service) LoadCode(key string) (string, error) {
 	return string(data), nil
 }
 
+// OutputPorts returns the output ports a custom node's definition declares.
+func (s *Service) OutputPorts(key string) ([]string, error) {
+	if err := validateKey(key); err != nil {
+		return nil, err
+	}
+	raw, err := os.ReadFile(filepath.Join(s.nodesDir, key, "definition.json"))
+	if err != nil {
+		return nil, fmt.Errorf("reading definition for %s: %w", key, err)
+	}
+	var def CustomNodeDefinition
+	if err := json.Unmarshal(raw, &def); err != nil {
+		return nil, fmt.Errorf("invalid definition for %s: %w", key, err)
+	}
+	return def.OutputPorts, nil
+}
+
 // IsCustomNode checks if a node key corresponds to a custom node on disk.
 func (s *Service) IsCustomNode(key string) bool {
 	dir := filepath.Join(s.nodesDir, key)

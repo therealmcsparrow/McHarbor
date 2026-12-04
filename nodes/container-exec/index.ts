@@ -22,6 +22,8 @@ export const containerExec: NodeDefinition = {
       type: 'container-select',
       required: true,
     },
+    // Run as `sh -c`, so an image without a shell cannot use this node. A non-zero exit code
+    // leaves through the error port with the output attached.
     {
       key: 'command',
       label: 'Command',

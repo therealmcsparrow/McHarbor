@@ -8,7 +8,9 @@ import { capacityTone } from '@resources/utils/capacity';
 import type { CapacitySubject } from '@resources/hooks/useCapacity';
 
 export function capacityKindKey(kind: CapacitySubject['subjectKind']) {
-  return kind === 'storage_location' ? 'capacity.kind.storageLocation' : 'capacity.kind.rootfs';
+  if (kind === 'storage_location') return 'capacity.kind.storageLocation';
+  if (kind === 'mount') return 'capacity.kind.mount';
+  return 'capacity.kind.rootfs';
 }
 
 type CapacitySentenceProps = {

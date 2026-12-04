@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// TestInfoViewMatchesService guards the clusterinfo boundary health, compliance
+// TestInfoViewMatchesService guards the cluster-contract boundary health, compliance
 // and support read: no registry is a nil Membership (not a typed nil, which
 // would panic their nil checks), and checks and nodes arrive unchanged.
 func TestInfoViewMatchesService(t *testing.T) {

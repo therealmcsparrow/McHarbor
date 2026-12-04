@@ -1,6 +1,7 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
+/** Mirrors the `Move*` structs in modules/containers/model.go; keys follow their json tags. */
 export type MoveContainerPlan = {
   sourceEnvId: string;
   targetEnvId: string;

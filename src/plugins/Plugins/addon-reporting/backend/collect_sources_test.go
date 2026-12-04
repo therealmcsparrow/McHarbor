@@ -124,3 +124,23 @@ func writeSourceBody(t *testing.T, w http.ResponseWriter, body string) {
 		t.Error(err)
 	}
 }
+
+func TestGitopsSourceReadsPromotionsPerPipeline(t *testing.T) {
+	api := hostStub(t, map[string]string{
+		"/api/gitops/pipelines": `{"success":true,"data":[{"id":"pl1","name":"web"}]}`,
+		"/api/gitops/pipelines/pl1/promotions": `{"success":true,"data":{"items":[
+			{"id":"p1","fromStageId":"dev","environmentId":"e1","status":"succeeded","triggeredBy":"ann","createdAt":"2026-09-10T10:00:00Z","finishedAt":"2026-09-10T11:00:00Z"}],"total":1}}`,
+	})
+	snap := &Snapshot{}
+	collectJobs(context.Background(), api, snap, Period{})[srcGitops]()
+	if st := sourceStatus(t, api, srcGitops); !st.OK {
+		t.Fatalf("gitops source not ok: %q", st.Note)
+	}
+	if len(snap.Pipelines) != 1 || len(snap.Promotions) != 1 {
+		t.Fatalf("pipelines=%+v promotions=%+v", snap.Pipelines, snap.Promotions)
+	}
+	if p := snap.Promotions[0]; p.PipelineID != "pl1" || p.ToEnv != "e1" || p.Status != "succeeded" || p.CompletedAt == "" {
+		t.Fatalf("promotion = %+v", p)
+	}
+	assertProjectsCatalogColumns(t, snap, srcGitops)
+}

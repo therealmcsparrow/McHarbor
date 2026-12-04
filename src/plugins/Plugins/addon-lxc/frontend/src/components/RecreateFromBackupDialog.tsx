@@ -46,7 +46,7 @@ export function RecreateFromBackupDialog({
 
         {manifest.isLoading && (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Spinner className="h-4 w-4" />
+            <Spinner decorative className="h-4 w-4" />
             {t('recreate.dialog.loading')}
           </p>
         )}

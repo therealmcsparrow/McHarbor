@@ -225,8 +225,8 @@ func TestOwnedPartialReadsOwnedUntilReleased(t *testing.T) {
 	if tempPathOwned(filepath.Join(dest, ".mcharbor-backup-other")) {
 		t.Fatal("a sibling must not read as owned")
 	}
-	if got := activeTempOwners(); got != before+1 {
-		t.Fatalf("activeTempOwners = %d, want %d", got, before+1)
+	if got := activeTempOwners(); got != before {
+		t.Fatalf("activeTempOwners = %d, want %d: a held partial is not a run", got, before)
 	}
 
 	release()
@@ -269,5 +269,22 @@ func TestAcquireRunTempRefusesExistingFolderAndBadIDs(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(filepath.Dir(root), "escape")); err == nil {
 		t.Fatal("a path-traversal run id created a folder outside the root")
+	}
+}
+
+func TestActiveTempOwnersCountsRunFoldersNotHeldPartials(t *testing.T) {
+	before := activeTempOwners()
+	release := ownTempPath(filepath.Join(t.TempDir(), "fetched-run-1"))
+	t.Cleanup(release)
+	if got := activeTempOwners(); got != before {
+		t.Fatalf("a held fetch folder counted as a run: %d, want %d", got, before)
+	}
+	_, _, releaseRun := mustAcquire(t, context.Background(), "run-count")
+	if got := activeTempOwners(); got != before+1 {
+		t.Fatalf("activeTempOwners = %d, want %d with one run folder", got, before+1)
+	}
+	releaseRun()
+	if got := activeTempOwners(); got != before {
+		t.Fatalf("activeTempOwners = %d, want %d after the run released", got, before)
 	}
 }

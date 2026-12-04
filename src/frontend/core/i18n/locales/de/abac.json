@@ -94,6 +94,9 @@
     "updated": "Richtlinie aktualisiert",
     "deleted": "Richtlinie gelöscht"
   },
+  "refusal": {
+    "grantNotHeld": "Du besitzt {{permission}} nicht selbst, daher kann eine Richtlinie von dir es weder gewähren noch schützen."
+  },
   "reference": {
     "title": "Ausdrucksreferenz",
     "intro": "Ein Ausdruck liefert true, wenn die Richtlinie greift. Klicken Sie auf einen Eintrag, um ihn an der Cursorposition einzufügen.",

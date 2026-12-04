@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
+	"github.com/therealmcsparrow/mcharbor/core/middleware"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
@@ -40,7 +41,13 @@ func Mount(app *router.AppDeps) {
 // runtime is also pushed into the scheduler's service at the
 // caller so both the scheduler and the HTTP route resolver see
 // the same adapter map.
-func MountWithRuntime(app *router.AppDeps, runtime any, recreator ContainerRecreator) {
+// shared are services built before the runtime (the scheduler's), which get the same
+// runtime and recreator here.
+func MountWithRuntime(app *router.AppDeps, runtime any, recreator ContainerRecreator, shared ...*Service) {
+	for _, s := range shared {
+		s.SetPluginStorageAdapter(runtime)
+		s.SetContainerRecreator(recreator)
+	}
 	h := newMountedHandler(app, runtime, recreator)
 
 	go h.service.reconcileOrphansOnStartup(app.Logger)
@@ -63,7 +70,7 @@ func MountWithRuntime(app *router.AppDeps, runtime any, recreator ContainerRecre
 	// permission gate would have no session user to resolve.
 	app.RegisterPublicRoutes(func(r *apispec.Router) {
 		r.Get("/container-backups/internal/transfers/{transferId}", h.HandleRestoreTransfer)
-		r.Put("/container-backups/internal/agent-archives/{transferId}", h.HandleAgentArchiveUpload, apispec.Exempt("agent transfer: a one-shot bearer token minted per transfer is the credential"))
+		r.With(middleware.LiftBodyCap).Put("/container-backups/internal/agent-archives/{transferId}", h.HandleAgentArchiveUpload, apispec.Exempt("agent transfer: a one-shot bearer token minted per transfer is the credential"))
 		r.Get("/container-backups/internal/agent-archives/{transferId}", h.HandleAgentArchiveDownload)
 	})
 
@@ -71,8 +78,8 @@ func MountWithRuntime(app *router.AppDeps, runtime any, recreator ContainerRecre
 		r.Route("/containers/{id}/backups", func(r *apispec.Router) {
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermBackupsView)).Get("/options", h.HandleOptions, apispec.Scoped())
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermBackupsManage)).Post("/run", h.HandleRunAdhoc, apispec.Scoped(), apispec.Request(RunBackupInput{}))
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermRestoreRun)).Post("/restore-upload", h.HandleRestoreUpload, apispec.Scoped())
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermRestoreRun)).Post("/upload", h.HandleStageUpload, apispec.Scoped(), apispec.Response(BackupRun{}))
+			r.With(rbac.RequirePermission(app.RBACService, rbac.PermRestoreRun), middleware.LiftBodyCap).Post("/restore-upload", h.HandleRestoreUpload, apispec.Scoped())
+			r.With(rbac.RequirePermission(app.RBACService, rbac.PermRestoreRun), middleware.LiftBodyCap).Post("/upload", h.HandleStageUpload, apispec.Scoped(), apispec.Response(BackupRun{}))
 		})
 		r.Route("/container-backups", func(r *apispec.Router) {
 			mountTempRoutes(r, app, h)
@@ -89,7 +96,7 @@ func MountWithRuntime(app *router.AppDeps, runtime any, recreator ContainerRecre
 			r.Group(func(r *apispec.Router) {
 				r.Use(rbac.PinEnvToResource(h.runEnvironment))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermBackupsView)).Get("/runs/{runId}", h.HandleRun)
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermBackupsDownload)).Get("/runs/{runId}/download", h.HandleDownloadRun)
+				r.With(rbac.RequirePermission(app.RBACService, PermBackupsDownload)).Get("/runs/{runId}/download", h.HandleDownloadRun)
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermRestoreView)).Post("/runs/{runId}/restore-options", h.HandleRestoreOptions, apispec.Request(RestoreBackupOptionsInput{}))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermRestoreView)).Post("/runs/{runId}/restore-filesystem-entries", h.HandleRestoreFilesystemEntries, apispec.Request(RestoreFilesystemEntriesInput{}))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermRestoreView)).Post("/runs/{runId}/restore-mount-entries", h.HandleRestoreMountEntries, apispec.Request(RestoreMountEntriesInput{}))

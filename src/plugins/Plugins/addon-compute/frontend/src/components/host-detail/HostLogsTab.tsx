@@ -21,6 +21,8 @@ import type { HostLogSource } from '../../types';
 
 const SOURCES: HostLogSource[] = ['activity', 'system', 'kernel', 'auth', 'docker', 'libvirt', 'agent', 'qemu'];
 
+// The codes OSLogResult.Notices documents in modules/system/model.go, plus the agent's
+// no_guests from host_log.go. A newer agent's code falls through to notices.unknown.
 const KNOWN_NOTICES: readonly string[] = [
   'permission_denied',
   'no_supported_log_source',
@@ -42,6 +44,8 @@ export function HostLogsTab({ envId }: HostLogsTabProps) {
   const [target, setTarget] = useState('');
   const [live, setLive] = useState(false);
 
+  // OS sources go through the host's /system/os-logs, gated on logs.view rather than a compute key.
+  // An empty envId keeps useHostLogs from sending a request that would only come back 403.
   const osDenied = source !== 'activity' && !canReadOsLogs;
   const view = useHostLogs(osDenied ? '' : envId, source, tail, target, live);
 

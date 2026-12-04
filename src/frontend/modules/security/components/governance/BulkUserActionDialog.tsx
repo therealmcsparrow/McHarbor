@@ -24,6 +24,8 @@ const OUTCOME_VARIANT: Record<BulkItem['outcome'], 'success' | 'secondary' | 'de
   failed: 'destructive',
 };
 
+// Every reason modules/users/bulk.go puts on a skipped or failed item. One missing here renders the
+// generic outcome label instead of a raw translation key.
 const REASONS = [
   'self',
   'not_found',

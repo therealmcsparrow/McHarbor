@@ -30,6 +30,7 @@ const RUNNER_TIMEOUTS = {
   'sync-locales': 10_000,
   sanity: 30_000,
   duplication: 20_000,
+  'arch-ratchet': 40_000,
 };
 
 // Every file in this module carries `//go:build ruleguard`, so `go vet`/`golangci-lint`
@@ -566,6 +567,65 @@ export function duplicationFindings(data, touched, startMs = null) {
   return findings;
 }
 
+// Growth here is forbidden today (modular-core.md, "Forbidden now"). The other ratchet
+// metrics still grow by one when a module is added, until Phases 4, 6 and 7 give the
+// module a registry to join instead, so they warn.
+const RATCHET_BLOCKING = new Set([
+  'coreSetterGlobals',
+  'lookupServiceSites',
+  'registerServiceSites',
+  'appDepsFeatureFields',
+  'coreLayerViolations',
+  'coreImportsModules',
+  'feCoreToModules',
+  'feResourcesToModules',
+  'hostPluginSlugLiterals',
+]);
+
+/**
+ * ratchetFindings turns coupling-ratchet.mjs --json into findings: a metric over its
+ * ceiling is reported on each touched file that contributes to it, as an error for a
+ * forbidden-now metric and a warning for the rest. Untouched contributors are not this
+ * session's, so they are not reported here.
+ */
+export function ratchetFindings(stdout, root, touched) {
+  let data;
+  try {
+    data = JSON.parse(stdout);
+  } catch {
+    return [];
+  }
+  const byRel = new Map(touched.map((x) => [keyOf(x.rel), x.abs]));
+  const findings = [];
+  for (const row of data.rows ?? []) {
+    if (!row.over) continue;
+    const seen = new Set();
+    for (const f of row.files ?? []) {
+      // Package-level metrics (a layer edge, core -> modules) name the package directory;
+      // any touched Go file directly in it is a contributor.
+      const exact = byRel.get(keyOf(f.file));
+      const hitsIn = exact
+        ? [exact]
+        : touched.filter((x) => x.rel.endsWith('.go') && keyOf(x.rel.slice(0, x.rel.lastIndexOf('/'))) === keyOf(f.file)).map((x) => x.abs);
+      for (const abs of hitsIn) {
+        const k = `${abs}:${f.line ?? ''}`;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        findings.push({
+          file: abs,
+          line: f.line ?? null,
+          fileLevel: f.line == null,
+          tool: 'arch-ratchet',
+          rule: `arch/ratchet-${row.id}`,
+          message: `${row.label} is ${row.value}, above its ceiling ${row.ceiling} — burn it down instead (decouple skill, .claude/rules/modular-core.md); scripts/sanity/modularity/coupling-baseline.json only goes down`,
+          severity: RATCHET_BLOCKING.has(row.id) ? 'error' : 'warn',
+        });
+      }
+    }
+  }
+  return findings;
+}
+
 /* ─── runner ─────────────────────────────────────────────────────── */
 
 // Fire-and-forget: a synchronous taskkill would stall every other runner's
@@ -913,6 +973,25 @@ export async function runChecks({ root, files, runner = defaultRunner, deadline,
           const md = readText(join(outDir, `gate-${check}.md`));
           if (md) findings.push(...parseSanityReport(md, check, root));
         }
+      }),
+    );
+  }
+
+  const archRels = rels.map((x) => x.rel).filter((r) => /^src\/(?:backend|frontend)\//.test(r));
+  const ratchet = join(root, 'scripts', 'sanity', 'modularity', 'coupling-ratchet.mjs');
+  if (archRels.length && existsSync(ratchet)) {
+    tasks.push(
+      guard('arch-ratchet', async () => {
+        const goTouched = archRels.some((r) => r.startsWith('src/backend/core/'));
+        const res = await call({
+          label: 'arch-ratchet',
+          cmd: process.execPath,
+          args: [ratchet, '--json', '--no-write', '--fast', ...(goTouched ? [] : ['--no-go'])],
+          cwd: root,
+        });
+        const why = outcome('arch-ratchet', res);
+        if (why) return skip(why);
+        findings.push(...ratchetFindings(res.stdout, root, rels));
       }),
     );
   }

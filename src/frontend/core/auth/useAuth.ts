@@ -80,7 +80,13 @@ export const useAuth = create<AuthState>((set, get) => ({
     // weren't already authenticated (otherwise a logged-in user
     // racing the auth check would be redirected to /setup).
     if (statusRes.success && statusRes.data?.needsSetup && !wasAuthenticated) {
-      set({ user: null, isAuthenticated: false, needsSetup: true, oidcProviders, isLoading: false });
+      set({
+        user: null,
+        isAuthenticated: false,
+        needsSetup: true,
+        oidcProviders,
+        isLoading: false,
+      });
       return;
     }
 
@@ -105,7 +111,13 @@ export const useAuth = create<AuthState>((set, get) => ({
       // re-check) will reconcile if the cookie truly is gone.
       set({ isLoading: false });
     } else {
-      set({ user: null, isAuthenticated: false, needsSetup: false, oidcProviders, isLoading: false });
+      set({
+        user: null,
+        isAuthenticated: false,
+        needsSetup: false,
+        oidcProviders,
+        isLoading: false,
+      });
     }
   },
 

@@ -26,6 +26,7 @@ const WATCHED = [
   ...Object.keys(RANGES),
 ];
 
+// Same pattern as safeName in backend/config.go: queue and custom-field names are spliced into TicketSQL.
 const SAFE_NAME = /^[\p{L}\p{N} _.-]{1,200}$/u;
 const EMAIL = /^[^\s@,;<>"']+@[^\s@,;<>"']+\.[^\s@,;<>"']+$/;
 

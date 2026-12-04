@@ -71,6 +71,17 @@ func containers(in Inputs, id string, st Status, reason string, violates func(Co
 	return b.done()
 }
 
+// checkSBOMPresent warns for every running container whose image has no stored
+// SBOM. An unreadable coverage source is unknown, never a pass.
+func checkSBOMPresent(in Inputs) Result {
+	if in.ContainersKnown && !in.SBOMKnown {
+		return newResult("6.3").unassessed("sbomUnavailable")
+	}
+	return containers(in, "6.3", StatusWarn, "containersWithoutSBOM", func(c Container) bool {
+		return c.Running && !c.SBOMCovered
+	})
+}
+
 // --- 1 Host configuration -------------------------------------------------
 
 // checkEngineVersion records the running engine version. It is informational by

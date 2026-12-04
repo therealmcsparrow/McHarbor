@@ -370,6 +370,9 @@ func TestCallCoversTheWholeTypedFamily(t *testing.T) {
 	for _, tc := range typedCases() {
 		covered[tc.msgType] = true
 	}
+	// pool_register_request was born plugin-only: no typed transport method ever sent it, so
+	// there is nothing to hold it level with.
+	covered[MsgPoolRegisterRequest] = true
 	for _, r := range PluginRoutes() {
 		if (r.Slot == SlotCompute || r.Slot == SlotPool || r.Slot == SlotComputeImage ||
 			r.Type == MsgNetDetectRequest) && !covered[r.Type] {

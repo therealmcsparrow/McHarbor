@@ -90,7 +90,7 @@ export function DatabaseMigrationOutcome({ phase, status: currentStatus, percent
     <Stack gap={2}>
       <Flex align="center" justify="between" gap={2} wrap>
         <Flex align="center" gap={2}>
-          <Spinner className="size-4" />
+          <Spinner decorative className="size-4" />
           <TypographyText size="sm">{t(`migration.phase.${phase}`)}</TypographyText>
         </Flex>
         <TypographyText size="sm" tone="muted">

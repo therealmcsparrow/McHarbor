@@ -62,12 +62,12 @@ func (h *Handler) refuse(w http.ResponseWriter, r *http.Request, err error, logM
 	switch reason := reasonOf(err); reason {
 	case "unknown":
 		h.app.Logger.Warn(logMsg, "error", err)
-		response.ErrCodeWithData(w, r, http.StatusServiceUnavailable, i18n.ErrReconcilerDockerFailed, map[string]string{"reason": reason})
+		response.ErrCodeWithData(w, r, http.StatusServiceUnavailable, ErrReconcilerDockerFailed, map[string]string{"reason": reason})
 	case "":
 		h.app.Logger.Error(logMsg, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrReconcilerFailed, err)
+		response.InternalErrorCause(w, r, ErrReconcilerFailed, err)
 	default:
-		response.ErrCodeWithData(w, r, http.StatusConflict, i18n.ErrReconcilerFailed, map[string]string{"reason": reason})
+		response.ErrCodeWithData(w, r, http.StatusConflict, ErrReconcilerFailed, map[string]string{"reason": reason})
 	}
 }
 
@@ -84,7 +84,7 @@ func (h *Handler) HandleListProposals(w http.ResponseWriter, r *http.Request) {
 	items, total, err := h.responder.Proposals.List(r.Context(), status, response.ParseEnvID(r), page, perPage)
 	if err != nil {
 		h.app.Logger.Error("reconciler: listing proposals failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrReconcilerListFailed, err)
+		response.InternalErrorCause(w, r, ErrReconcilerListFailed, err)
 		return
 	}
 	response.Paginated(w, items, total, page, perPage)
@@ -95,13 +95,13 @@ func (h *Handler) HandleGetProposal(w http.ResponseWriter, r *http.Request) {
 	p, err := h.responder.Proposals.Get(r.Context(), chi.URLParam(r, "pid"))
 	if err != nil {
 		h.app.Logger.Error("reconciler: reading proposal failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrReconcilerFailed, err)
+		response.InternalErrorCause(w, r, ErrReconcilerFailed, err)
 		return
 	}
 	// The route pins ?env= to the proposal's own environment; answering 404 on a mismatch
 	// keeps a direct or mis-wired call from reading another environment's plan.
 	if p == nil || p.EnvID != response.ParseEnvID(r) {
-		response.NotFoundCode(w, r, i18n.ErrReconcilerNotFound)
+		response.NotFoundCode(w, r, ErrReconcilerNotFound)
 		return
 	}
 	response.OK(w, p)
@@ -142,7 +142,7 @@ func (h *Handler) HandleApprove(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if p == nil {
-		response.NotFoundCode(w, r, i18n.ErrReconcilerNotFound)
+		response.NotFoundCode(w, r, ErrReconcilerNotFound)
 		return
 	}
 	ds, dsErr := h.service.ByID(r.Context(), p.DesiredStateID)
@@ -206,13 +206,13 @@ func (h *Handler) HandleEnforce(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := h.service.SetMode(r.Context(), ds.ID, ModeEnforce); err != nil {
 		h.app.Logger.Error("reconciler: enabling enforcement failed", "error", err, "id", ds.ID)
-		response.InternalErrorCause(w, r, i18n.ErrReconcilerUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrReconcilerUpdateFailed, err)
 		return
 	}
 	h.audit(r, "reconciler.enforce.enabled", "warning", ds, map[string]any{"previousMode": ds.Mode})
 	updated, err := h.service.ByID(r.Context(), ds.ID)
 	if err != nil || updated == nil {
-		response.InternalErrorCode(w, r, i18n.ErrReconcilerUpdateFailed)
+		response.InternalErrorCode(w, r, ErrReconcilerUpdateFailed)
 		return
 	}
 	response.OK(w, updated)
@@ -223,7 +223,7 @@ func (h *Handler) HandleGetSettings(w http.ResponseWriter, r *http.Request) {
 	st, err := h.responder.Settings.Load(r.Context())
 	if err != nil {
 		h.app.Logger.Error("reconciler: reading settings failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrReconcilerFailed, err)
+		response.InternalErrorCause(w, r, ErrReconcilerFailed, err)
 		return
 	}
 	response.OK(w, st)
@@ -238,7 +238,7 @@ func (h *Handler) HandleSetConfirmPasses(w http.ResponseWriter, r *http.Request)
 	}
 	if err := h.responder.Settings.SetConfirmPasses(r.Context(), in.ConfirmPasses); err != nil {
 		h.app.Logger.Error("reconciler: saving settings failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrReconcilerUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrReconcilerUpdateFailed, err)
 		return
 	}
 	h.audit(r, "reconciler.settings.updated", "info", nil, map[string]any{"confirmPasses": in.ConfirmPasses})
@@ -255,7 +255,7 @@ func (h *Handler) HandleSetEnforcement(w http.ResponseWriter, r *http.Request) {
 	st, err := h.responder.Settings.Load(r.Context())
 	if err != nil {
 		h.app.Logger.Error("reconciler: reading settings failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrReconcilerFailed, err)
+		response.InternalErrorCause(w, r, ErrReconcilerFailed, err)
 		return
 	}
 	st.EnforceEnabled, st.MaxActionsPerPass, st.CooldownSeconds, st.FailureThreshold =
@@ -267,7 +267,7 @@ func (h *Handler) HandleSetEnforcement(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := h.responder.Settings.SetEnforcement(r.Context(), st); err != nil {
 		h.app.Logger.Error("reconciler: saving enforcement failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrReconcilerUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrReconcilerUpdateFailed, err)
 		return
 	}
 	h.audit(r, "reconciler.enforcement.updated", "warning", nil, map[string]any{
@@ -281,7 +281,7 @@ func (h *Handler) HandleSetEnforcement(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) HandleResetBreaker(w http.ResponseWriter, r *http.Request) {
 	if err := h.responder.Settings.Reset(r.Context()); err != nil {
 		h.app.Logger.Error("reconciler: resetting breaker failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrReconcilerUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrReconcilerUpdateFailed, err)
 		return
 	}
 	h.audit(r, "reconciler.enforce.breaker_reset", "warning", nil, map[string]any{})
@@ -294,11 +294,11 @@ func (h *Handler) desired(w http.ResponseWriter, r *http.Request) (*DesiredState
 	ds, err := h.service.ByID(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("reconciler: lookup failed", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrReconcilerFailed, err)
+		response.InternalErrorCause(w, r, ErrReconcilerFailed, err)
 		return nil, false
 	}
 	if ds == nil {
-		response.NotFoundCode(w, r, i18n.ErrReconcilerNotFound)
+		response.NotFoundCode(w, r, ErrReconcilerNotFound)
 		return nil, false
 	}
 	return ds, true

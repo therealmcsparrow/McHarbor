@@ -6,7 +6,6 @@ package settings
 import (
 	"testing"
 
-	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 )
 
@@ -18,8 +17,8 @@ func TestValidateSettingValueMFARequirement(t *testing.T) {
 	}
 	for _, value := range []string{"", "on", "admin", "everyone"} {
 		code, ok := validateSettingValue(rbac.SettingMFARequired, value)
-		if ok || code != i18n.ErrSettingsMFARequirementInvalid {
-			t.Fatalf("%q: ok=%v code=%s, want rejection with %s", value, ok, code, i18n.ErrSettingsMFARequirementInvalid)
+		if ok || code != ErrSettingsMFARequirementInvalid {
+			t.Fatalf("%q: ok=%v code=%s, want rejection with %s", value, ok, code, ErrSettingsMFARequirementInvalid)
 		}
 	}
 }

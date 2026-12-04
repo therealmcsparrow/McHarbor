@@ -57,7 +57,7 @@ export default function QuickActionsWidget({ typeId: _typeId }: { colSpan: numbe
       tone: 'primary',
       label: t('quickActionsWidget.liveLogs'),
       hint: t('quickActionsWidget.liveLogsDesc'),
-      run: () => navigate('/logs'),
+      run: () => void navigate('/logs'),
       isPending: false,
     },
     {

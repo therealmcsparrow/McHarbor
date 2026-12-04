@@ -44,7 +44,7 @@ func (h *Handler) HandleStreamLogs(w http.ResponseWriter, r *http.Request) {
 	}
 	containerID := chi.URLParam(r, "id")
 	if containerID == "" {
-		response.BadRequestCode(w, r, i18n.ErrLogsContainerReq)
+		response.BadRequestCode(w, r, ErrLogsContainerReq)
 		return
 	}
 
@@ -167,7 +167,13 @@ func (h *Handler) HandleStreamLogs(w http.ResponseWriter, r *http.Request) {
 						h.app.Logger.Debug("write log stream error event failed", "env", envID, "container", containerID, "error", err)
 					}
 				}
-				h.endSSE(w, controller, streamEnd{Reason: streamResult.Reason, Cursor: lastCursor})
+				reason := streamResult.Reason
+				if reason == "cancelled" && r.Context().Err() == nil {
+					// The session deadline ended the read before the select saw it; the browser
+					// reconnects on session_limit and would stop on cancelled.
+					reason = "session_limit"
+				}
+				h.endSSE(w, controller, streamEnd{Reason: reason, Cursor: lastCursor})
 				return
 			}
 			if event.Record == nil {

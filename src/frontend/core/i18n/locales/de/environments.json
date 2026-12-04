@@ -48,6 +48,14 @@
   "badges": {
     "default": "Standard"
   },
+  "runtime": {
+    "docker": "Docker",
+    "podman": "Podman",
+    "rootless": "Rootless",
+    "swarmUnsupported": "Swarm ist in Podman-Umgebungen nicht verfügbar.",
+    "buildPruneUnsupported": "Podman hat keinen Build-Cache zum Bereinigen.",
+    "unsupported": "Unter Podman nicht verfügbar"
+  },
   "platform": {
     "docker": "Docker"
   },
@@ -98,7 +106,18 @@
       "setDefault": "Standardumgebung",
       "setDefaultHint": "Neue Sitzungen öffnen sich in dieser Umgebung.",
       "active": "Aktiv",
-      "activeHint": "Inaktive Umgebungen bleiben erhalten, werden aber nicht abgefragt."
+      "activeHint": "Inaktive Umgebungen bleiben erhalten, werden aber nicht abgefragt.",
+      "location": "Standort auf der Karte",
+      "locationHint": "Optional. Platziert diese Umgebung auf der Standortkarte des Dashboards. Beide Koordinaten leer lassen, um sie zu entfernen.",
+      "locationLabel": "Ortsname",
+      "locationLabelPlaceholder": "Amsterdam",
+      "latitude": "Breitengrad",
+      "longitude": "Längengrad",
+      "locationInvalid": "Der Breitengrad muss zwischen -90 und 90 liegen, der Längengrad zwischen -180 und 180, und beide müssen zusammen ausgefüllt werden.",
+      "publicHost": "Öffentlicher Host",
+      "publicHostHint": "Optional. Die Adresse, unter der Browser oder CLI die Dienste dieser Umgebung erreichen; sie ersetzt {{host}} in Dienstlinks dieser Umgebung. Hostname oder IP mit optionalem Port, ohne Schema oder Pfad.",
+      "publicHostPlaceholder": "nas.lan",
+      "publicHostInvalid": "Gib einen Hostnamen oder eine IP-Adresse mit optionalem Port ein, ohne Schema oder Pfad."
   },
   "create": {
     "title": "Umgebung hinzufügen",
@@ -133,6 +152,9 @@
     "sshPassword": "SSH-Passwort",
     "sshKeyPlaceholder": "-----BEGIN OPENSSH PRIVATE KEY-----",
     "socketPathPlaceholder": "/var/run/docker.sock",
+    "runtime": "Container-Laufzeit",
+    "runtimeAuto": "Automatisch erkennen",
+    "runtimeHint": "Bei „Automatisch erkennen“ wird die Laufzeit beim Verbindungstest vom Daemon gelesen; wählen Sie Podman für einen Podman-Socket, der schon vor dem ersten Test so gekennzeichnet sein soll.",
     "sshPasswordWarning": "Passwortauthentifizierung ist weniger sicher als schlüsselbasierte Authentifizierung. Erwägen Sie stattdessen einen SSH-Schlüssel zu verwenden.",
     "deployAs": "Bereitstellen als",
     "deployAsDocker": "Docker-Container",
@@ -922,6 +944,101 @@
     "title": "Eine andere Umgebung erreicht dieselbe Maschine ({{hostname}})",
     "thisHost": "derselbe Docker-Daemon",
     "body": "Sowohl diese Umgebung als auch {{others}} melden denselben Docker-Daemon. Zwei Umgebungen auf einem Host verdoppeln dessen Abfragekosten und zählen ihn im Reporting doppelt."
+  },
+  "maintenance": {
+    "title": "Wartungsmodus",
+    "description": "Während der Wartung werden die Warnungen dieser Umgebung unterdrückt, Auto-Heal startet keine Container neu und Update-Richtlinien überspringen sie.",
+    "status": {
+      "on": "In Wartung",
+      "off": "Nicht in Wartung"
+    },
+    "noReason": "Kein Grund angegeben",
+    "startedBy": "Gestartet von {{user}} am {{when}}.",
+    "fromWindow": "Von einem geplanten Fenster gestartet.",
+    "banner": {
+      "chip": "{{name}} in Wartung",
+      "title": "{{name}} ist in Wartung",
+      "paused": "Warnungen, Auto-Heal und Update-Richtlinien sind pausiert.",
+      "until": "Endet {{when}}."
+    },
+    "enter": {
+      "title": "{{name}} in Wartung versetzen",
+      "description": "Warnungen für diese Umgebung werden unterdrückt, Auto-Heal ist pausiert und Update-Richtlinien warten, bis Sie die Wartung beenden.",
+      "confirm": "Wartung starten"
+    },
+    "exit": {
+      "title": "Wartung von {{name}} beenden",
+      "description": "Warnungen, Auto-Heal und Update-Richtlinien laufen für diese Umgebung wieder.",
+      "confirm": "Wartung beenden"
+    },
+    "drain": {
+      "title": "{{name}} erneut entleeren",
+      "description": "Bittet jedes installierte Plugin, das dazu in der Lage ist, seine Workloads von diesem Host wegzuverlagern. Workloads, die nicht verschoben werden können, werden danach aufgelistet.",
+      "confirm": "Entleeren starten",
+      "run": "Erneut entleeren"
+    },
+    "field": {
+      "reason": "Grund",
+      "reasonPlaceholder": "Kernel-Update, Festplattentausch",
+      "until": "Endet um (optional)",
+      "untilHint": "Leer lassen, um in Wartung zu bleiben, bis Sie sie beenden.",
+      "untilInvalid": "Die Endzeit muss in der Zukunft liegen.",
+      "drain": "Zuerst entleeren",
+      "drainHint": "VMs und Dienste von diesem Host verlagern, bevor die Wartung beginnt."
+    },
+    "plan": {
+      "loading": "Prüfe, was verschoben werden kann",
+      "failed": "Die Vorschau des Entleerens ist fehlgeschlagen.",
+      "nothing": "Kein installiertes Plugin bietet Entleeren an.",
+      "empty": "Nichts zu verschieben.",
+      "movable": "Wird verschoben",
+      "stays": "Bleibt"
+    },
+    "report": {
+      "title": "Ergebnis des Entleerens",
+      "none": "Kein Plugin hat am Entleeren teilgenommen.",
+      "moved_one": "{{count}} verschoben",
+      "moved_other": "{{count}} verschoben",
+      "failed_one": "{{count}} konnte nicht verschoben werden",
+      "failed_other": "{{count}} konnten nicht verschoben werden",
+      "to": "nach {{target}}"
+    },
+    "restore": {
+      "title": "Ergebnis der Wiederherstellung",
+      "restored_one": "{{count}} wiederhergestellt",
+      "restored_other": "{{count}} wiederhergestellt",
+      "failed_one": "{{count}} konnte nicht wiederhergestellt werden",
+      "failed_other": "{{count}} konnten nicht wiederhergestellt werden"
+    },
+    "windows": {
+      "title": "Geplante Fenster",
+      "add": "Fenster hinzufügen",
+      "empty": "Keine geplanten Fenster.",
+      "createTitle": "Wartungsfenster hinzufügen",
+      "createDescription": "Das Fenster startet die Wartung dieser Umgebung nach seinem Zeitplan und beendet sie nach seiner Länge selbst.",
+      "save": "Fenster speichern",
+      "name": "Name",
+      "cron": "Zeitplan",
+      "cronHint": "Wann das Fenster öffnet.",
+      "length": "Länge (Minuten)",
+      "delete": "Fenster löschen",
+      "deleteTitle": "Fenster {{name}} löschen",
+      "deleteDescription": "Das Fenster startet keine Wartung mehr. Bereits laufende Wartung wird nicht beendet.",
+      "deleteLabel": "Fenster {{name}} löschen",
+      "disabled": "Deaktiviert",
+      "drain": "Vor der Wartung entleeren",
+      "drainHint": "Beim Öffnen des Fensters werden zuerst VMs und Dienste in Ihrem Namen von diesem Host verschoben. Besitzen Sie dann die Wartungsberechtigung nicht mehr, beginnt die Wartung ohne Entleeren.",
+      "drains": "Entleert zuerst",
+      "lasts": "dauert {{minutes}} Min.",
+      "next": "Nächste: {{when}}"
+    },
+    "toast": {
+      "entered": "Umgebung ist in Wartung",
+      "exited": "Wartung beendet",
+      "drained": "Entleeren abgeschlossen",
+      "windowCreated": "Fenster gespeichert",
+      "windowDeleted": "Fenster gelöscht"
+    }
   },
   "hostServices": {
     "title": "Dienste",

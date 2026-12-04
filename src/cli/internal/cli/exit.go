@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 )
@@ -42,6 +43,8 @@ type Error struct {
 	ServerCode string `json:"code,omitempty"`
 	// Permissions lists the keys the operation's route enforces.
 	Permissions []string `json:"permissions,omitempty"`
+	// Detail is the server's redacted cause; human output prints it under the message.
+	Detail string `json:"detail,omitempty"`
 	// RequestID is the server's request id header, when it sent one.
 	RequestID string `json:"requestId,omitempty"`
 }
@@ -59,6 +62,18 @@ func (e *Error) Error() string {
 		msg += "; missing permission: " + strings.Join(e.Permissions, ", ")
 	}
 	return msg
+}
+
+// writeHumanError prints e for a person: the one-line message, then the server's redacted
+// cause and request id, so a failure can be reported or looked up in the server log.
+func writeHumanError(w io.Writer, e *Error) {
+	emitln(w, "Error:", e.Error())
+	if e.Detail != "" {
+		emitln(w, "  detail:", e.Detail)
+	}
+	if e.RequestID != "" {
+		emitln(w, "  request id:", e.RequestID)
+	}
 }
 
 // usageError is a mistake in how the command was invoked.

@@ -86,11 +86,10 @@ func openMergeDB(t *testing.T, backend mergeBackend) *sql.DB {
 		t.Skip(backend.envVar + " not set")
 	}
 	scratch := scratchMergeDSN(t, backend.driver, dsn)
-	db.SetConnectorWrapper(func(c driver.Connector, driverName db.Driver) driver.Connector {
-		return telemetry.WrapDBConnectorWithDialect(c, string(driverName), backend.dialect)
-	})
-	t.Cleanup(func() { db.SetConnectorWrapper(nil) })
-	database, err := db.Open(db.Config{Driver: backend.driver, DSN: backend.normalise(scratch)})
+	database, err := db.Open(db.Config{Driver: backend.driver, DSN: backend.normalise(scratch),
+		Wrap: func(c driver.Connector, driverName db.Driver) driver.Connector {
+			return telemetry.WrapDBConnectorWithDialect(c, string(driverName), backend.dialect)
+		}})
 	if err != nil {
 		t.Fatal(err)
 	}

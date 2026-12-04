@@ -10,6 +10,8 @@ type UrlSearchStateOptions<T extends string> = {
   replace?: boolean;
 };
 
+// Shared across every writer for one tick: a filter change that also resets the page
+// calls two setters before the router re-renders, and each would otherwise drop the other's param.
 let pending: URLSearchParams | null = null;
 
 function useUrlParamWriter(replace: boolean) {

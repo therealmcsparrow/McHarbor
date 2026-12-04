@@ -132,6 +132,10 @@ func LocalImageRef(version string) string {
 	return LocalImageName + ":" + version
 }
 
+// ErrUnpinnedImage refuses a release with no signed image digest when the configured
+// repository is not the built-in one, because an unpinned tag pull is unverifiable.
+var ErrUnpinnedImage = errors.New("release names no signed image digest; unpinned pull refused outside the built-in repository")
+
 // saveImages turns the release's image into one tarball per configured
 // platform inside dir and returns the assets. The source is the release's
 // signed, digest-pinned image.txt when it has one, else repository:version.
@@ -141,7 +145,16 @@ func (s *Store) saveImages(ctx context.Context, dir, version, pinnedRef, reposit
 	}
 	source := pinnedRef
 	if source == "" {
+		// Only a signed image.txt can vouch for an image from another registry; a stored
+		// repository setting alone must never decide what every agent host runs.
+		if repository != DefaultImageRepository {
+			return nil, fmt.Errorf("%w: release %s from %s", ErrUnpinnedImage, version, repository)
+		}
 		source = repository + ":" + version
+		if _, seen := s.unpinnedLogged.LoadOrStore(version, true); !seen {
+			s.logger.Warn("agent-releases: release has no signed image.txt; pulling the agent image by tag from the built-in repository",
+				"version", version, "ref", source)
+		}
 	}
 	local := LocalImageRef(version)
 	// The tag is shared across platforms, so saves run one at a time.

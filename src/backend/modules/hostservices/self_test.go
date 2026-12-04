@@ -21,7 +21,6 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
 	"github.com/therealmcsparrow/mcharbor/core/audit"
-	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 	"github.com/therealmcsparrow/mcharbor/core/selfhost"
@@ -156,7 +155,7 @@ func TestSelfProtectedStopNeverReachesTheHost(t *testing.T) {
 		for _, action := range []string{"stop", "disable"} {
 			_, err := svc.Action(context.Background(), SelfTarget(), unit, action)
 			var refusal *Refusal
-			if !errors.As(err, &refusal) || refusal.Code != i18n.ErrHostServicesProtected {
+			if !errors.As(err, &refusal) || refusal.Code != ErrHostServicesProtected {
 				t.Errorf("%s %s on the self host: err = %v, want protected", action, unit, err)
 			}
 		}
@@ -190,7 +189,7 @@ func TestSelfActionFailureCarriesSystemdsReason(t *testing.T) {
 	host := &fakeSelfHost{output: func(string) string { return marker("action_rc", "1") + marker("action", b64(reason)) }}
 	_, err := newSelfService(openDB(t), host).Action(context.Background(), SelfTarget(), "nginx.service", "start")
 	var refusal *Refusal
-	if !errors.As(err, &refusal) || refusal.Code != i18n.ErrHostServicesActionFailed || !strings.Contains(refusal.Detail, "control process exited") {
+	if !errors.As(err, &refusal) || refusal.Code != ErrHostServicesActionFailed || !strings.Contains(refusal.Detail, "control process exited") {
 		t.Fatalf("err = %v", err)
 	}
 }
@@ -231,7 +230,7 @@ func TestSelfStepFailureNamesTheStep(t *testing.T) {
 	host := &fakeSelfHost{output: func(string) string { return marker("failed", "mkdir") + marker("err", b64("Read-only file system")) }}
 	err := newSelfService(openDB(t), host).RevertOverride(context.Background(), SelfTarget(), "nginx.service")
 	var refusal *Refusal
-	if !errors.As(err, &refusal) || refusal.Code != i18n.ErrHostServicesOverrideFailed || !strings.Contains(refusal.Detail, "Read-only file system") {
+	if !errors.As(err, &refusal) || refusal.Code != ErrHostServicesOverrideFailed || !strings.Contains(refusal.Detail, "Read-only file system") {
 		t.Fatalf("err = %v", err)
 	}
 }

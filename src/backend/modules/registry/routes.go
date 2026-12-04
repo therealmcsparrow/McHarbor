@@ -15,12 +15,12 @@ func Mount(app *router.AppDeps) {
 
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/registries", func(r *apispec.Router) {
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermRegistryView)).Get("/", h.HandleList, apispec.Paginated())
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermRegistryManage)).Post("/", h.HandleCreate, apispec.Request(CreateRegistryInput{}))
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermRegistryView)).Get("/{id}", h.HandleGet)
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermRegistryManage)).Put("/{id}", h.HandleUpdate, apispec.Request(UpdateRegistryInput{}))
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermRegistryManage)).Delete("/{id}", h.HandleDelete)
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermRegistryManage)).Post("/{id}/test", h.HandleTestConnection)
+			r.With(rbac.RequirePermission(app.RBACService, PermRegistryView)).Get("/", h.HandleList, apispec.Paginated())
+			r.With(rbac.RequirePermission(app.RBACService, PermRegistryManage)).Post("/", h.HandleCreate, apispec.Request(CreateRegistryInput{}))
+			r.With(rbac.RequirePermission(app.RBACService, PermRegistryView)).Get("/{id}", h.HandleGet)
+			r.With(rbac.RequirePermission(app.RBACService, PermRegistryManage)).Put("/{id}", h.HandleUpdate, apispec.Request(UpdateRegistryInput{}))
+			r.With(rbac.RequirePermission(app.RBACService, PermRegistryManage)).Delete("/{id}", h.HandleDelete)
+			r.With(rbac.RequirePermission(app.RBACService, PermRegistryManage)).Post("/{id}/test", h.HandleTestConnection)
 		})
 	})
 }

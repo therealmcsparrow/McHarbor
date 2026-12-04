@@ -76,6 +76,10 @@ export function PluginFormOutlet({
     update?: (patch: { value?: Record<string, string> }) => void;
   };
   const handleRef = useRef<BundleHandle | null>(null);
+  // The mount effect runs once per plugin identity, so the context it hands the
+  // bundle must read the newest callbacks and value instead of the render it ran in.
+  const latestRef = useRef({ value, onChange, onError });
+  latestRef.current = { value, onChange, onError };
   const [error, setError] = useState<string | null>(null);
 
   // Pick the highest-priority form for this slot. Plugins may
@@ -141,9 +145,9 @@ export function PluginFormOutlet({
           return;
         }
         const ctx = {
-          value,
-          onChange,
-          onError: onError ?? (() => {}),
+          value: latestRef.current.value,
+          onChange: (next: Record<string, string>) => latestRef.current.onChange(next),
+          onError: (field: string, message: string | null) => latestRef.current.onError?.(field, message),
           readOnlyFields,
           kind,
           mode: mode ?? 'create',

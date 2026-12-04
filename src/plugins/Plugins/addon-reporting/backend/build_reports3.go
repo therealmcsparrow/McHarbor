@@ -155,8 +155,11 @@ func capacityRefusalText(c capacitySubject) string {
 }
 
 func capacitySubjectKindLabel(kind string) string {
-	if kind == "storage_location" {
+	switch kind {
+	case "storage_location":
 		return "Storage destination"
+	case "mount":
+		return "Mounted filesystem"
 	}
 	return "Filesystem"
 }

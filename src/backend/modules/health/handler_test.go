@@ -13,14 +13,14 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/therealmcsparrow/mcharbor/core/clusterinfo"
+	clusterc "github.com/therealmcsparrow/mcharbor/core/contracts/cluster"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 	appversion "github.com/therealmcsparrow/mcharbor/core/version"
 )
 
 func TestMountRegistersHealthRoutes(t *testing.T) {
 	app := &router.AppDeps{}
-	Mount(app)
+	Mount(app, nil, Host{})
 
 	r := chi.NewRouter()
 	app.MountPublicRoutes(r)
@@ -115,24 +115,21 @@ func TestHandleAboutWithoutBuildInfoUsesEmptyDependencySlice(t *testing.T) {
 
 type fakeReady struct{ ok bool }
 
-func (f fakeReady) Ready(context.Context) (bool, []clusterinfo.ReadyCheck) {
-	return f.ok, []clusterinfo.ReadyCheck{{Name: "database", OK: f.ok}}
+func (f fakeReady) Ready(context.Context) (bool, []clusterc.ReadyCheck) {
+	return f.ok, []clusterc.ReadyCheck{{Name: "database", OK: f.ok}}
 }
-func (fakeReady) Membership() clusterinfo.Membership { return nil }
-func (f fakeReady) Info() clusterinfo.Readiness      { return f }
+func (fakeReady) Membership() clusterc.Membership { return nil }
+func (f fakeReady) Info() clusterc.Readiness      { return f }
 
 // TestReadyzIs503UntilReady guards the load-balancer contract: livez stays 200 while
 // readyz turns 503 for a node that must be kept out of rotation.
 func TestReadyzIs503UntilReady(t *testing.T) {
 	for _, tc := range []struct {
-		svc  any
+		svc  clusterc.Provider
 		want int
 	}{{nil, http.StatusServiceUnavailable}, {fakeReady{false}, http.StatusServiceUnavailable}, {fakeReady{true}, http.StatusOK}} {
 		app := &router.AppDeps{}
-		if tc.svc != nil {
-			app.RegisterService("cluster", tc.svc)
-		}
-		Mount(app)
+		Mount(app, tc.svc, Host{})
 		r := chi.NewRouter()
 		app.MountPublicRoutes(r)
 		rec := httptest.NewRecorder()
@@ -149,9 +146,9 @@ func TestReadyzIs503UntilReady(t *testing.T) {
 }
 
 func TestHandleAboutReportsHowMcHarborRuns(t *testing.T) {
-	t.Cleanup(func() { SetNativeHost(false) })
+	t.Cleanup(func() { setNativeHost(false) })
 	for _, native := range []bool{false, true} {
-		SetNativeHost(native)
+		setNativeHost(native)
 		rec := httptest.NewRecorder()
 		handleAbout(rec, httptest.NewRequest(http.MethodGet, "/about", nil))
 		var resp struct {

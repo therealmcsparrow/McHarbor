@@ -2,7 +2,7 @@
 # McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 # Stage 1: the Go backend. Plugins are built and published separately.
-ARG GO_BASE=golang:1.27.2-bookworm
+ARG GO_BASE=golang:1.27.4-bookworm
 FROM ${GO_BASE} AS backend
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git gcc libc6-dev \
@@ -46,7 +46,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 # The agent needs CGO against musl — libcontainer/nsenter carries a C
 # constructor that runs before the Go runtime starts — which is why this is a
 # separate stage from the pure-Go backend above rather than another line in it.
-FROM golang:1.27.2-alpine AS agentbin
+FROM golang:1.27.4-alpine AS agentbin
 RUN apk add --no-cache gcc musl-dev libseccomp-dev libseccomp-static pkgconfig
 WORKDIR /src/agent
 COPY src/agent/ .
@@ -103,7 +103,7 @@ FROM scratch AS busyboxexport
 COPY --from=busybox-amd64 /out/ /
 COPY --from=busybox-arm64 /out/ /
 
-FROM golang:1.27.2-bookworm AS cli
+FROM golang:1.27.4-bookworm AS cli
 COPY src/cli /src/cli
 COPY VERSION BUILD /src/
 RUN --mount=type=cache,target=/go/pkg/mod \
@@ -175,19 +175,24 @@ RUN set -eu; \
     echo "${grype_sha}  grype.tar.gz" | sha256sum -c - && \
     tar -xzf trivy.tar.gz -C /out trivy && \
     tar -xzf grype.tar.gz -C /out grype && \
-    chmod 0755 /out/trivy /out/grype
+    chmod 0755 /out/trivy /out/grype && \
+    cd / && rm -r /tmp/dl
 
 # Stage 3: Production
 FROM debian:bookworm-slim AS production
+ARG DOCKER_APT_KEY_FINGERPRINT=9DC858229FC7DD38854AE2D88D81803C0EBFCD88
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         tini sqlite3 curl bash ca-certificates tzdata gnupg \
     && install -m 0755 -d /etc/apt/keyrings \
     && curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc \
+    && actual="$(gpg --show-keys --with-colons /etc/apt/keyrings/docker.asc | awk -F: '/^fpr:/ {print $10; exit}')" \
+    && [ "$actual" = "$DOCKER_APT_KEY_FINGERPRINT" ] \
+    || { echo "Docker apt key fingerprint mismatch: got '$actual', want '$DOCKER_APT_KEY_FINGERPRINT'" >&2; exit 1; } \
     && chmod a+r /etc/apt/keyrings/docker.asc \
-    && echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian bookworm stable" > /etc/apt/sources.list.d/docker.list \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian bookworm stable" > /etc/apt/sources.list.d/docker.list \
     && apt-get update \
-    && apt-get install -y --no-install-recommends docker-ce-cli docker-compose-plugin \
+    && apt-get install -y --no-install-recommends docker-ce-cli docker-compose-plugin docker-buildx-plugin \
     && apt-get clean && find /var/lib/apt/lists -mindepth 1 -delete
 
 COPY --from=scanners /out/trivy /out/grype /usr/local/bin/

@@ -165,7 +165,7 @@ func TestDetectConflicts(t *testing.T) {
 		"r1":         ConflictCategoryWildcard + ":warning",
 		"r2":         ConflictWildcardGrant + ":warning",
 		"p2":         ConflictPolicyShadowed + ":warning",
-		"p4":         ConflictPolicyTie + ":info",
+		"p3":         ConflictPolicyTie + ":info", // at equal priority the deny p4 is evaluated first
 	}
 	if len(got) != len(want) {
 		t.Fatalf("got %d findings, want %d: %+v", len(got), len(want), got)

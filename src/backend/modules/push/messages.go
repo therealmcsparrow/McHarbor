@@ -17,6 +17,7 @@ const (
 	MsgAlertResolved      = pushmsg.MsgAlertResolved
 	MsgElevationRequested = pushmsg.MsgElevationRequested
 	MsgTest               = pushmsg.MsgTest
+	MsgAckLabel           = pushmsg.MsgAckLabel
 )
 
 // message is one notification's title and body in one language; {name}-style
@@ -25,36 +26,42 @@ type message struct{ title, body string }
 
 var catalog = map[string]map[string]message{
 	"en": {
+		MsgAckLabel:           {"Acknowledge", ""},
 		MsgAlertTriggered:     {"Alert triggered: {name}", ""},
 		MsgAlertResolved:      {"Alert resolved: {name}", ""},
 		MsgElevationRequested: {"Elevation requested", "{user} asks for {permission} for {minutes} minutes"},
 		MsgTest:               {"McHarbor test notification", "Push notifications reach this device."},
 	},
 	"nl": {
+		MsgAckLabel:           {"Bevestigen", ""},
 		MsgAlertTriggered:     {"Waarschuwing actief: {name}", ""},
 		MsgAlertResolved:      {"Waarschuwing opgelost: {name}", ""},
 		MsgElevationRequested: {"Verhoging aangevraagd", "{user} vraagt {permission} voor {minutes} minuten"},
 		MsgTest:               {"McHarbor-testmelding", "Pushmeldingen bereiken dit apparaat."},
 	},
 	"de": {
+		MsgAckLabel:           {"Bestätigen", ""},
 		MsgAlertTriggered:     {"Alarm ausgelöst: {name}", ""},
 		MsgAlertResolved:      {"Alarm behoben: {name}", ""},
 		MsgElevationRequested: {"Rechteerweiterung angefragt", "{user} bittet um {permission} für {minutes} Minuten"},
 		MsgTest:               {"McHarbor-Testbenachrichtigung", "Push-Benachrichtigungen erreichen dieses Gerät."},
 	},
 	"es": {
+		MsgAckLabel:           {"Reconocer", ""},
 		MsgAlertTriggered:     {"Alerta activada: {name}", ""},
 		MsgAlertResolved:      {"Alerta resuelta: {name}", ""},
 		MsgElevationRequested: {"Elevación solicitada", "{user} solicita {permission} durante {minutes} minutos"},
 		MsgTest:               {"Notificación de prueba de McHarbor", "Las notificaciones push llegan a este dispositivo."},
 	},
 	"fr": {
+		MsgAckLabel:           {"Acquitter", ""},
 		MsgAlertTriggered:     {"Alerte déclenchée : {name}", ""},
 		MsgAlertResolved:      {"Alerte résolue : {name}", ""},
 		MsgElevationRequested: {"Élévation demandée", "{user} demande {permission} pendant {minutes} minutes"},
 		MsgTest:               {"Notification de test McHarbor", "Les notifications push arrivent sur cet appareil."},
 	},
 	"pt": {
+		MsgAckLabel:           {"Reconhecer", ""},
 		MsgAlertTriggered:     {"Alerta disparado: {name}", ""},
 		MsgAlertResolved:      {"Alerta resolvido: {name}", ""},
 		MsgElevationRequested: {"Elevação solicitada", "{user} pede {permission} por {minutes} minutos"},
@@ -92,6 +99,13 @@ func localize(n Notification, lang string) Notification {
 	}
 	out := n
 	out.Title = fill(m.title, n.Args)
+	if n.Ack != nil {
+		ack := *n.Ack
+		if label, ok := msgs[MsgAckLabel]; ok {
+			ack.Label = label.title
+		}
+		out.Ack = &ack
+	}
 	if m.body != "" {
 		out.Body = fill(m.body, n.Args)
 	}

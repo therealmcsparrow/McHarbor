@@ -21,6 +21,8 @@ import (
 
 	coredb "github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
+	"github.com/therealmcsparrow/mcharbor/core/inapp"
+	"github.com/therealmcsparrow/mcharbor/core/notifyprefs"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 )
 
@@ -1030,16 +1032,14 @@ func (s *Service) NotifyReveal(ctx context.Context, username string, sec *Secret
 	if s.db == nil {
 		return nil
 	}
-	now := time.Now().UTC().Format(time.RFC3339)
-	_, err := s.db.ExecContext(ctx, `
-		INSERT INTO in_app_notifications (id, level, title, message, entity_type, entity_id, created_at, updated_at)
-		VALUES (?, 'warning', ?, ?, 'secret', ?, ?, ?)
-	`,
-		xid.New().String(),
-		"Secret revealed",
-		username+" revealed the value of "+sec.Name+" ("+sec.Scope+" scope).",
-		sec.ID, now, now,
-	)
+	err := inapp.CreateBroadcastContext(ctx, s.db, inapp.Record{
+		Level:      "warning",
+		Title:      "Secret revealed",
+		Message:    username + " revealed the value of " + sec.Name + " (" + sec.Scope + " scope).",
+		EntityType: "secret",
+		EntityID:   sec.ID,
+		ItemKey:    notifyprefs.ItemSecretRevealed,
+	})
 	if err != nil {
 		return fmt.Errorf("insert reveal notification: %w", err)
 	}

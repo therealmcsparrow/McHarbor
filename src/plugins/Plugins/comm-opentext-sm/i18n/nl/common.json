@@ -1,0 +1,93 @@
+{
+  "config": {
+    "name": {
+      "label": "Kanaalnaam"
+    },
+    "instance_url": {
+      "label": "Instantie-URL",
+      "help": "Basis-URL van de tenanthost, alleen https, zonder /saw of /rest."
+    },
+    "tenant_id": {
+      "label": "Tenant-ID",
+      "help": "Numerieke TENANTID die na het inloggen in de adresbalk van de browser staat."
+    },
+    "username": {
+      "label": "Integratiegebruiker",
+      "help": "Login van de integratiegebruiker. Dit moet de Authorized User van het externe systeem hieronder zijn."
+    },
+    "password": {
+      "label": "Wachtwoord",
+      "help": "Wachtwoord van de integratiegebruiker. Versleuteld opgeslagen en nooit meer getoond."
+    },
+    "external_system": {
+      "label": "Naam van extern systeem",
+      "help": "Naam van het External System-record dat onder Integration Management is aangemaakt."
+    },
+    "service_id": {
+      "label": "Service-ID",
+      "help": "Numeriek ID van de actuele service waarvoor nieuwe incidenten worden geregistreerd."
+    },
+    "default_assignment_group": {
+      "label": "ID van servicedeskgroep",
+      "help": "Optioneel numeriek ID van de groep die als ServiceDeskGroup op nieuwe incidenten wordt gezet."
+    },
+    "completion_code": {
+      "label": "Afsluitcode",
+      "help": "CompletionCode-waarde die wordt gebruikt wanneer McHarbor een incident oplost. Kopieer hem uit Studio."
+    },
+    "resolve_phase": {
+      "label": "Oplosfase",
+      "help": "Met Review bevestigt een medewerker de oplossing. Met Close wordt het incident direct afgesloten."
+    },
+    "update_on_repeat": {
+      "label": "Reageren bij herhaling",
+      "help": "Wanneer de melding opnieuw afgaat terwijl het incident open is, wordt er een opmerking toegevoegd."
+    },
+    "poll_interval_minutes": {
+      "label": "Pollinterval (minuten)",
+      "help": "Hoe vaak McHarbor de status van open incidenten leest als er geen webhook is ingesteld. 0 betekent alleen webhook, maximaal 60."
+    },
+    "dedup_lookback_hours": {
+      "label": "Dedup-terugkijkperiode (uren)",
+      "help": "Hoever McHarbor terugkijkt naar een incident dat het mogelijk al heeft geopend, 1 tot 168 uur."
+    },
+    "severity_map": {
+      "label": "Ernstmapping (JSON)",
+      "help": "Optionele JSON die ImpactScope en Urgency overschrijft voor critical, warning en info."
+    }
+  },
+  "form": {
+    "title": "OpenText Service Management-incidenten",
+    "intro": "McHarbor opent een incident via de Case Exchange API als de integratiegebruiker hieronder, plaatst opmerkingen bij herhalingen en zet het in de oplosfase wanneer de melding herstelt.",
+    "phaseReview": "Review (een medewerker bevestigt)",
+    "phaseClose": "Close (direct afsluiten)",
+    "secretKeep": "Laat leeg om de opgeslagen waarde te behouden.",
+    "required": "Verplicht",
+    "httpsOnly": "Moet beginnen met https://",
+    "bareHost": "Gebruik alleen de host, zonder pad, inloggegevens of query",
+    "digitsOnly": "Alleen cijfers",
+    "badPhase": "Gebruik Review of Close",
+    "badLookback": "Gebruik een geheel getal van 1 tot 168",
+    "badJson": "Moet een geldig JSON-object zijn",
+    "badSeverityMap": "Gebruik critical, warning of info met een geldige ImpactScope en Urgency"
+  },
+  "guide": {
+    "title": "OpenText Service Management koppelen",
+    "intro": "Een tenantbeheerder doet deze stappen eenmalig. Menunamen volgen de 24.x-interface en kunnen in uw versie afwijken.",
+    "step1": "Maak een persoon voor McHarbor aan met een login. Gebruik een apart account waarmee niemand interactief inlogt.",
+    "step2": "Geef die persoon de rol Integration user en een rol die incidenten kan aanmaken en bijwerken voor de service die u gaat gebruiken.",
+    "step3": "Maak onder Integration Management een External System met de naam McHarbor en stel de Authorized User in op de persoon uit stap 1.",
+    "step4": "Open de actuele service waartoe nieuwe incidenten behoren en kopieer het numerieke ID uit de adresbalk naar Service-ID.",
+    "step5": "Open Studio, Incident, Completion code en kopieer de waarde die McHarbor moet gebruiken wanneer het een incident oplost.",
+    "step6": "Vul hier de instantie-URL, het tenant-ID, de gebruiker, het wachtwoord en de naam van het externe systeem in, sla op en kies Verbinding testen. De test leest geen incidentgegevens maar bewijst de login en de koppeling met de Authorized User.",
+    "step7": "Voor directe statusupdates slaat u het kanaal op en opent u het opnieuw. Vernieuw in het gedeelte voor de inkomende webhook het geheim en kopieer de URL en het geheim; het wordt eenmalig getoond.",
+    "step8": "Maak in Integration Studio een REST-endpoint dat naar die URL wijst en daarna een regel bij Incident update die Execute Rest uitvoert met methode POST en de payload hieronder.",
+    "step9": "Voeg een header X-McHarbor-Secret toe met het geheim uit stap 7 als waarde en beperk de regel tot incidenten waarvan het External System McHarbor is.",
+    "step10": "Zonder webhook pollt McHarbor elk gekoppeld incident op het pollinterval. Laat polling aan staan tot de webhook werkt.",
+    "payloadLabel": "Payload voor de Execute Rest-actie",
+    "copy": "Payload kopiëren",
+    "copied": "Gekopieerd naar het klembord.",
+    "manualCopy": "Kopieer handmatig met Ctrl+C.",
+    "securityNote": "OpenText kan webhook-berichten niet ondertekenen. De geheime header wordt in constante tijd vergeleken; vernieuw hem zodra een beheerder vertrekt."
+  }
+}

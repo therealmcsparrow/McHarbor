@@ -1,0 +1,18 @@
+{
+  "widgets": {
+    "myApps": {
+      "label": "My apps",
+      "description": "Launcher for services linked from container labels"
+    }
+  },
+  "myAppsWidget": {
+    "title": "My apps",
+    "loading": "Loading apps...",
+    "empty": "No linked apps",
+    "emptyHint": "Add a mcharbor.url label to a container to see it here.",
+    "healthy": "{{up}} of {{total}} healthy",
+    "viewAll": "All containers",
+    "open": "Open {{name}} ({{state}})",
+    "openLink": "Open {{name}}"
+  }
+}

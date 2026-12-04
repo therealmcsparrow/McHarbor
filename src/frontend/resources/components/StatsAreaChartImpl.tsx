@@ -21,6 +21,8 @@ export function StatsAreaChartImpl({
     <div className={compact ? 'h-full min-h-0 min-w-0' : 'my-2 min-h-[120px] min-w-0 flex-1'}>
       <MeasuredResponsiveContainer>
         <AreaChart data={data} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
+          {/* SVG ids are document-wide, so two charts with the same dataKey (ContainerStatsPanel's
+              CPU and memory charts both pass "value") both fill with the first one's gradient. */}
           <defs>
             <linearGradient id={`gradient-${dataKey}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="5%" stopColor={color} stopOpacity={0.3} />

@@ -29,6 +29,8 @@ export function useSidebarStatusBadges(visiblePaths: readonly string[]): Record<
   const { t } = useTranslation('common');
   const envId = useEnvironmentStore((s) => s.currentId);
   const envParams: Record<string, string> | undefined = envId ? { env: envId } : undefined;
+  // visiblePaths is the permission-filtered nav from Sidebar.tsx, so the dashboard and
+  // scans queries stay off when none of the pages they count for is shown.
   const visible = useMemo(() => new Set(visiblePaths), [visiblePaths]);
   const showDockerCounts =
     visible.has('/containers') ||

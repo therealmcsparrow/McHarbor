@@ -125,6 +125,8 @@ func (p *mcharborProvider) Resources(_ context.Context) []func() resource.Resour
 		newAlertRuleResource,
 		newStorageLocationResource,
 		newBackupPlanResource,
+		newGitopsPipelineResource,
+		newVMBalancingGroupResource,
 	}
 }
 

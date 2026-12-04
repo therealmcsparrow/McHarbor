@@ -217,7 +217,7 @@ func (s *Service) grantingRoles(ctx context.Context, req ExplainRequest) ([]Expl
 // ABAC-denied audit rows. It hydrates user and environment but no resource, and an
 // environment whose lookup fails still exposes its id to policies.
 func (s *Service) explainMatchingPolicy(ctx context.Context, policies []ABACPolicy, authz AuthzRequest) *ABACPolicy {
-	attrs := &Attributes{}
+	attrs := &Attributes{requestUnknown: authz.requestUnknown()}
 	if u, err := FetchUserAttributes(ctx, s.db, authz.UserID); err == nil {
 		attrs.User = u
 	}

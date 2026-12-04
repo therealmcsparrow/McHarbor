@@ -22,8 +22,14 @@ import (
 // This is the single-arg form used by every other module; the
 // handler is constructed from app so the module does not bypass
 // the standard *router.AppDeps injection convention.
-func Mount(app *router.AppDeps) *Handler {
+// reload is the contribution rescan /reload runs; nil answers the reload with nothing to do.
+// builtinSnapshots lists the host's own snapshot drivers; nil lists only plugin drivers.
+func Mount(app *router.AppDeps, reload func() error, builtinSnapshots BuiltinSnapshotSpecs) *Handler {
 	h := NewHandler(app)
+	h.builtinSnapshots = builtinSnapshots
+	if reload != nil {
+		h.SetReloadFn(reload)
+	}
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		// The loader's own diagnostic routes are recorded like any other.
 		// Plugin-contributed routes are not: they are registered dynamically

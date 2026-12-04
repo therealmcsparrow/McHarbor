@@ -38,6 +38,8 @@ function CatalogRow({ widget, onRemove }: { widget: CatalogWidget; onRemove: (w:
             <Button
               size="sm"
               permission={PERM.DASHBOARD_WIDGETS_INSTALL}
+              // No consent path as for plugins: Service.Install in modules/widgets/catalog.go
+              // refuses any bundle whose signature does not verify.
               disabled={!widget.signed || install.isPending}
               onClick={() => install.mutate(widget.key)}
             >

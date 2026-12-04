@@ -4,6 +4,8 @@
 package compliancepacks
 
 import (
+	"context"
+	"errors"
 	"strings"
 	"testing"
 )
@@ -29,6 +31,63 @@ func goodDaemon() Inputs {
 		},
 		ContainersKnown: true,
 		Containers:      []Container{goodContainer()},
+		SBOMKnown:       true,
+	}
+}
+
+// TestSBOMControl covers the three verdicts of 6.3: a covered image passes, an
+// uncovered running one warns, and an unreadable coverage source is unknown.
+func TestSBOMControl(t *testing.T) {
+	in := goodDaemon()
+	if got := checkSBOMPresent(in); got.Status != StatusPass {
+		t.Fatalf("covered image: %q %v", got.Status, got.Reasons)
+	}
+	in.Containers[0].SBOMCovered = false
+	if got := checkSBOMPresent(in); got.Status != StatusWarn || !hasReason(got, "containersWithoutSBOM") {
+		t.Errorf("uncovered running image: %q %v", got.Status, got.Reasons)
+	}
+	in.Containers[0].Running = false
+	if got := checkSBOMPresent(in); got.Status != StatusPass {
+		t.Errorf("a stopped container is out of scope: %q %v", got.Status, got.Reasons)
+	}
+	in = goodDaemon()
+	in.SBOMKnown = false
+	if got := checkSBOMPresent(in); got.Status != StatusUnknown || !hasReason(got, "sbomUnavailable") {
+		t.Errorf("no coverage source: %q %v", got.Status, got.Reasons)
+	}
+}
+
+type fakeCoverage struct {
+	covered map[string]bool
+	err     error
+}
+
+func (f fakeCoverage) SBOMCoverage(context.Context, string, []string) (map[string]bool, error) {
+	return f.covered, f.err
+}
+
+// TestGatherSBOMCoverage checks the gatherer marks only covered running images and
+// reports unknown when the source is missing or fails.
+func TestGatherSBOMCoverage(t *testing.T) {
+	cs := func() []Container {
+		return []Container{{Name: "a", Running: true, ImageID: "sha256:a"}, {Name: "b", Running: true, ImageID: "sha256:b"}}
+	}
+	g := NewGatherer(nil, nil, nil)
+	if g.gatherSBOMCoverage(context.Background(), "e", cs()) {
+		t.Error("nil resolver must be unknown")
+	}
+	g.WithSBOMCoverage(func() SBOMCoverage { return nil })
+	if g.gatherSBOMCoverage(context.Background(), "e", cs()) {
+		t.Error("nil source must be unknown")
+	}
+	g.WithSBOMCoverage(func() SBOMCoverage { return fakeCoverage{err: errors.New("boom")} })
+	if g.gatherSBOMCoverage(context.Background(), "e", cs()) {
+		t.Error("failing source must be unknown")
+	}
+	g.WithSBOMCoverage(func() SBOMCoverage { return fakeCoverage{covered: map[string]bool{"sha256:a": true}} })
+	list := cs()
+	if !g.gatherSBOMCoverage(context.Background(), "e", list) || !list[0].SBOMCovered || list[1].SBOMCovered {
+		t.Errorf("coverage not applied: %+v", list)
 	}
 }
 
@@ -36,6 +95,9 @@ func goodDaemon() Inputs {
 func goodContainer() Container {
 	return Container{
 		Name:            "web",
+		Running:         true,
+		ImageID:         "sha256:web",
+		SBOMCovered:     true,
 		User:            "app",
 		HasHealthcheck:  true,
 		Privileged:      false,

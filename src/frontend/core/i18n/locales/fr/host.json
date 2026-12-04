@@ -14,7 +14,8 @@
     "denied": "Vous avez besoin de l'autorisation {{permission}} pour voir la prévision de capacité.",
     "kind": {
       "rootfs": "Système de fichiers de l'hôte",
-      "storageLocation": "Destination de stockage"
+      "storageLocation": "Destination de stockage",
+      "mount": "Système de fichiers monté"
     },
     "refusal": {
       "no_fit": "Pas encore assez d'historique : une projection nécessite au moins deux échantillons.",
@@ -67,6 +68,12 @@
       "normal": "dans les limites",
       "warning": "au-dessus du seuil d’avertissement",
       "critical": "au-dessus du seuil critique"
+    },
+    "mounts": {
+      "title": "Systèmes de fichiers montés",
+      "label": "Utilisation par point de montage",
+      "inodes": "{{used}} inodes utilisés sur {{total}}",
+      "empty": "Cet hôte ne signale aucun autre système de fichiers. Un agent antérieur à cette version ne signale que le système de fichiers racine."
     }
   }
 }

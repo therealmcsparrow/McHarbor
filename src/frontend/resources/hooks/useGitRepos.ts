@@ -16,6 +16,10 @@ export type GitRepo = {
   lastSyncError: string | null;
   createdAt: string;
   authType?: string;
+  hostKeys?: string;
+  /** The API token and key passphrase are write-only; the server only says whether each is stored. */
+  apiTokenSet?: boolean;
+  sshPassphraseSet?: boolean;
   syncInterval?: number;
   updatedAt?: string;
   environmentName?: string;
@@ -46,10 +50,21 @@ export function useSyncRepo(t: (key: string) => string) {
   });
 }
 
+export type CreateRepoInput = {
+  name: string;
+  url: string;
+  branch: string;
+  authType?: string;
+  credentialRef?: string;
+  hostKeys?: string;
+  apiToken?: string;
+  sshPassphrase?: string;
+};
+
 export function useCreateRepo(t: (key: string) => string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: { name: string; url: string; branch: string }) => api.post('/git', data).then(assertSuccess),
+    mutationFn: (data: CreateRepoInput) => api.post('/git', data).then(assertSuccess),
     meta: { success: t('git.mutationAdded') },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['git-repos'] });

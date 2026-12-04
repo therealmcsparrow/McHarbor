@@ -6,12 +6,14 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Button } from '@resources/components/ui/Button';
 import { Spinner } from '@resources/components/ui/Spinner';
 import { CT_PERM } from '../permissions';
+import { CreateWarnings } from './create-container/CreateWarnings';
 import { NetworkStep } from './create-container/NetworkStep';
 import { ProfileStep } from './create-container/ProfileStep';
 import { ResourcesStep } from './create-container/ResourcesStep';
 import { SetupStep } from './create-container/SetupStep';
 import { SourceStep } from './create-container/SourceStep';
 import { SummaryStep } from './create-container/SummaryStep';
+import type { CreatePrefill } from './create-container/prefill';
 import { STEPS, useCreateContainerForm } from './create-container/useCreateContainerForm';
 
 /**
@@ -32,12 +34,30 @@ interface CreateContainerDialogProps {
   environments: { id: string; name: string }[];
   onClose: () => void;
   onCreated: (id: string) => void;
+  /** Fields carried over from an existing container ("New container from this image"). */
+  prefill?: CreatePrefill;
 }
 
-export function CreateContainerDialog({ environments, onClose, onCreated }: CreateContainerDialogProps) {
+export function CreateContainerDialog({ environments, onClose, onCreated, prefill }: CreateContainerDialogProps) {
   const { t } = useTranslation('ct');
-  const form = useCreateContainerForm(environments, onCreated);
-  const { step, setStep, index, last, create, ctName, poolId, submit } = form;
+  const form = useCreateContainerForm(environments, onCreated, prefill);
+  const { step, setStep, index, last, create, ctName, poolId, sourceReady, submit, warned } = form;
+
+  if (warned?.warnings) {
+    return (
+      <Dialog open onOpenChange={(next) => !next && onCreated(warned.id)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{warned.name}</DialogTitle>
+          </DialogHeader>
+          <CreateWarnings warnings={warned.warnings} />
+          <DialogFooter>
+            <Button onClick={() => onCreated(warned.id)}>{t('create.createWarnings.open')}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog open onOpenChange={(next) => !next && onClose()}>
@@ -80,8 +100,12 @@ export function CreateContainerDialog({ environments, onClose, onCreated }: Crea
             </Button>
           )}
           {last ? (
-            <Button permission={CT_PERM.MANAGE} disabled={!ctName || !poolId || create.isPending} onClick={submit}>
-              {create.isPending && <Spinner className="mr-2 h-4 w-4" />}
+            <Button
+              permission={CT_PERM.MANAGE}
+              disabled={!ctName || !poolId || !sourceReady || create.isPending}
+              onClick={submit}
+            >
+              {create.isPending && <Spinner decorative className="mr-2 h-4 w-4" />}
               {t('actions.create')}
             </Button>
           ) : (

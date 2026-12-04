@@ -2,7 +2,7 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { useTranslation } from 'react-i18next';
-import { IconDatabase, IconFolderSymlink, IconRefresh, IconServer, IconTrash } from '@tabler/icons-react';
+import { IconDatabase, IconPencil, IconRefresh, IconServer, IconTrash } from '@tabler/icons-react';
 import { Badge } from '@resources/components/ui/Badge';
 import { Button } from '@resources/components/ui/Button';
 import { Card, CardContent, CardFooter } from '@resources/components/ui/Card';
@@ -99,7 +99,7 @@ export function PoolCard({ pool, hostName, refreshing, onRefresh, onDelete, onMo
           disabled={pool.backend !== 'dir'}
           onClick={() => onMove(pool)}
         >
-          <IconFolderSymlink className="h-4 w-4" aria-hidden="true" />
+          <IconPencil className="h-4 w-4" aria-hidden="true" />
         </Button>
         <Button
           variant="ghost"

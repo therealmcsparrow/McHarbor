@@ -45,11 +45,13 @@ func openDB(t *testing.T) *sql.DB {
 type grants struct {
 	held  map[rbac.Permission]bool
 	calls int
+	asked []rbac.AuthzRequest
 }
 
-func (g *grants) HasPermission(_ context.Context, _, _ string, perm rbac.Permission) (bool, error) {
+func (g *grants) AuthorizeContext(_ context.Context, req rbac.AuthzRequest) (bool, error) {
 	g.calls++
-	return g.held[perm], nil
+	g.asked = append(g.asked, req)
+	return g.held[req.Permission], nil
 }
 
 // spyRuntime counts every call a step makes, so a test can assert the absence
@@ -191,7 +193,7 @@ func (f *fixture) req() *http.Request { return newRequest() }
 func TestActionStepDeniedNamesTheKeyAndTouchesNoRuntime(t *testing.T) {
 	f := newFixture(t, []StepInput{
 		{Kind: StepAction, Title: "Restart it", ActionKey: "container.restart", Required: true},
-	}, rbac.PermRunbooksRun)
+	}, PermRunbooksRun)
 	run := f.start(t)
 
 	_, err := f.svc.RecordStep(context.Background(), f.req(), run.ID, f.runbook.Steps[0].ID,
@@ -220,7 +222,7 @@ func TestPermissionRevokedMidRunStopsTheLaterStep(t *testing.T) {
 	f := newFixture(t, []StepInput{
 		{Kind: StepDiagnostic, Title: "Look at it", DiagnosticKey: "container.state", Required: true},
 		{Kind: StepAction, Title: "Restart it", ActionKey: "container.restart", Required: true},
-	}, rbac.PermRunbooksRun, rbac.PermContainersView, rbac.PermContainersManage)
+	}, PermRunbooksRun, rbac.PermContainersView, rbac.PermContainersManage)
 	run := f.start(t)
 	op := Operator{UserID: actor, Username: actorName}
 
@@ -247,7 +249,7 @@ func TestPermissionRevokedMidRunStopsTheLaterStep(t *testing.T) {
 func TestEveryExecutedStepAuditsTheRealOperatorAgainstTheRun(t *testing.T) {
 	f := newFixture(t, []StepInput{
 		{Kind: StepDiagnostic, Title: "Look at it", DiagnosticKey: "container.state", Required: true},
-	}, rbac.PermRunbooksRun, rbac.PermContainersView)
+	}, PermRunbooksRun, rbac.PermContainersView)
 	run := f.start(t)
 
 	if _, err := f.svc.RecordStep(context.Background(), f.req(), run.ID, f.runbook.Steps[0].ID,
@@ -297,7 +299,7 @@ func TestRunRecordsWhereItStoppedAndIsOfferedBackForResume(t *testing.T) {
 		{Kind: StepInstruction, Title: "Check the dashboard", Required: true},
 		{Kind: StepDiagnostic, Title: "Look at it", DiagnosticKey: "container.state", Required: true},
 		{Kind: StepInstruction, Title: "Page the owner", Required: false},
-	}, rbac.PermRunbooksRun, rbac.PermContainersView)
+	}, PermRunbooksRun, rbac.PermContainersView)
 	run := f.start(t)
 	op := Operator{UserID: actor, Username: actorName}
 
@@ -339,7 +341,7 @@ func TestSkipRecordsItsReasonAndSurvivesAReorder(t *testing.T) {
 	f := newFixture(t, []StepInput{
 		{Kind: StepInstruction, Title: "Check the dashboard", Required: true},
 		{Kind: StepInstruction, Title: "Page the owner", Required: false},
-	}, rbac.PermRunbooksRun)
+	}, PermRunbooksRun)
 	run := f.start(t)
 
 	if _, err := f.svc.RecordStep(context.Background(), f.req(), run.ID, f.runbook.Steps[1].ID,
@@ -381,7 +383,7 @@ func TestSkipRecordsItsReasonAndSurvivesAReorder(t *testing.T) {
 func TestAFailedStepPersistsTheServerMessageForTheOperator(t *testing.T) {
 	f := newFixture(t, []StepInput{
 		{Kind: StepAction, Title: "Restart it", ActionKey: "container.restart", Required: true},
-	}, rbac.PermRunbooksRun, rbac.PermContainersManage)
+	}, PermRunbooksRun, rbac.PermContainersManage)
 	f.rt.failWith = errors.New("cannot restart container web: tried to kill container, but did not receive an exit event")
 	run := f.start(t)
 
@@ -409,7 +411,7 @@ func TestAFailedStepPersistsTheServerMessageForTheOperator(t *testing.T) {
 func TestAFinishedRunRefusesFurtherStepsAndKeepsItsOutcome(t *testing.T) {
 	f := newFixture(t, []StepInput{
 		{Kind: StepInstruction, Title: "Check the dashboard", Required: true},
-	}, rbac.PermRunbooksRun)
+	}, PermRunbooksRun)
 	run := f.start(t)
 	op := Operator{UserID: actor, Username: actorName}
 

@@ -39,10 +39,11 @@ export function ToggleButton({
 
 export function Rails({ rails, isLast }: { rails: boolean[]; isLast: boolean }) {
   if (rails.length === 0) return null;
+  const levels = rails.slice(0, -1).map((continues, level) => ({ id: `level-${level}`, continues }));
   return (
     <div className="flex shrink-0" aria-hidden="true">
-      {rails.slice(0, -1).map((continues, depth) => (
-        <Fragment key={depth}>
+      {levels.map(({ id, continues }) => (
+        <Fragment key={id}>
           <span className={`w-6 ${continues ? 'border-l border-border' : ''}`} />
         </Fragment>
       ))}

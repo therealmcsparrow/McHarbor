@@ -113,6 +113,13 @@ export interface Snapshot {
   updatedAt: string;
 }
 
+export type OciWarningCode = 'env_skipped' | 'no_shell' | 'other';
+
+export interface OciWarning {
+  code: OciWarningCode;
+  detail?: string;
+}
+
 export interface Container {
   id: string;
   environmentId: string;
@@ -136,6 +143,13 @@ export interface Container {
 
   initSystem: InitSystem;
   initArgv?: string[];
+  /** What /sbin/init in the rootfs was when it was built; differs from initSystem for an Alpine minirootfs. */
+  detectedInit?: string;
+  /** Registry reference and manifest digest of an OCI-created container. */
+  ociImage?: string;
+  ociDigest?: string;
+  /** Present on a create response only; never stored. */
+  warnings?: OciWarning[];
 
   privileged: boolean;
   nesting: boolean;

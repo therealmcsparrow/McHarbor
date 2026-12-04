@@ -1,0 +1,35 @@
+# Copyright (c) 2026 McSparrow. All rights reserved.
+# McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+# Shared by src/backend/core/catalogtrust (cases_test.go) and any other reader of catalog-trust v1.
+# pae: want is the exact signed byte string.
+# root / snapshot / timestamp: valid says whether a reader accepts the payload (signatures aside).
+# The single key below is 32 zero bytes; its keyid is the hex sha256 of those bytes.
+pae:
+  - { type: "application/vnd.mcharbor.catalog.timestamp+json", payload: "{}", want: "DSSEv1 47 application/vnd.mcharbor.catalog.timestamp+json 2 {}" }
+  - { type: "t", payload: "", want: "DSSEv1 1 t 0 " }
+root:
+  - valid: true
+    payload: '{"_type":"root","version":1,"expires":"2027-12-04T00:00:00Z","catalog":"https://catalog.test.invalid/Plugins","keys":{"66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925":{"ed25519":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}},"roles":{"root":{"keyids":["66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925"],"threshold":1},"release":{"keyids":["66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925"],"threshold":1},"timestamp":{"keyids":["66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925"],"threshold":1}}}'
+  - valid: false
+    why: no timestamp role
+    payload: '{"_type":"root","version":1,"expires":"2027-12-04T00:00:00Z","catalog":"https://catalog.test.invalid/Plugins","keys":{"66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925":{"ed25519":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}},"roles":{"root":{"keyids":["66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925"],"threshold":1},"release":{"keyids":["66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925"],"threshold":1}}}'
+  - valid: false
+    why: keyid does not match the key
+    payload: '{"_type":"root","version":1,"expires":"2027-12-04T00:00:00Z","catalog":"https://catalog.test.invalid/Plugins","keys":{"00":{"ed25519":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}},"roles":{"root":{"keyids":["00"],"threshold":1},"release":{"keyids":["00"],"threshold":1},"timestamp":{"keyids":["00"],"threshold":1}}}'
+  - valid: false
+    why: unknown field
+    payload: '{"_type":"root","version":1,"expires":"2027-12-04T00:00:00Z","catalog":"https://catalog.test.invalid/Plugins","keys":{},"roles":{},"delegations":{}}'
+  - valid: false
+    why: wrong _type
+    payload: '{"_type":"timestamp","version":1,"expires":"2027-12-04T00:00:00Z","catalog":"https://catalog.test.invalid/Plugins","keys":{},"roles":{}}'
+snapshot:
+  - { valid: true, payload: '{"_type":"snapshot","version":202612041530,"root_version":1,"index":{"path":"index.json","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","length":2}}' }
+  - { valid: false, why: other path, payload: '{"_type":"snapshot","version":1,"root_version":1,"index":{"path":"evil.json","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","length":2}}' }
+  - { valid: false, why: upper-case hash, payload: '{"_type":"snapshot","version":1,"root_version":1,"index":{"path":"index.json","sha256":"E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855","length":2}}' }
+  - { valid: false, why: carries an expiry, payload: '{"_type":"snapshot","version":1,"root_version":1,"expires":"2027-01-01T00:00:00Z","index":{"path":"index.json","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","length":2}}' }
+timestamp:
+  - { valid: true, payload: '{"_type":"timestamp","version":202612041531,"expires":"2027-01-03T15:31:00Z","root_version":1,"index":{"version":202612041530,"sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","length":2}}' }
+  - { valid: false, why: no expiry, payload: '{"_type":"timestamp","version":1,"root_version":1,"index":{"version":1,"sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","length":2}}' }
+  - { valid: false, why: index over 16 MiB, payload: '{"_type":"timestamp","version":1,"expires":"2027-01-03T15:31:00Z","root_version":1,"index":{"version":1,"sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","length":16777217}}' }
+  - { valid: false, why: trailing data, payload: '{"_type":"timestamp","version":1,"expires":"2027-01-03T15:31:00Z","root_version":1,"index":{"version":1,"sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","length":2}} {}' }

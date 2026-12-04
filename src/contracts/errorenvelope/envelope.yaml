@@ -1,0 +1,51 @@
+# Copyright (c) 2026 McSparrow. All rights reserved.
+# McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+# The error envelope every failed McHarbor request returns, who reads it, and what
+# each reader promises. cases.yaml is the shared sample set; every consumer below runs it.
+# Source: .references/roadmap/2026-12-03-1207-open-work/security-and-supply-chain.md (SEC-5).
+
+# Current envelope version. core/response stamps it on every envelope it writes. An absent
+# `version` reads as 1: plugin bundles and hosts built before the field existed keep running
+# on the envelope they were built against. A change that is not additive is a version 2 and is
+# flagged at the Plan Gate.
+version: 1
+
+# Versions every consumer accepts, an absent version included. A body whose version is higher is still read for the
+# fields below (unknown fields are ignored), never rejected and never a crash.
+accepts: [1]
+
+fields:
+  success:   { type: bool,   required: true,  note: "false on a failure" }
+  error:     { type: string, required: false, note: "translated message" }
+  message:   { type: string, required: false, note: "legacy plain message, used when error is empty" }
+  code:      { type: string, required: false, note: "i18n code, err.<area>.<name>" }
+  detail:    { type: string, required: false, note: "redacted cause; authenticated requests only; absent more often than not" }
+  requestId: { type: string, required: false, note: "also the X-Request-Id header; the CLI reads the header" }
+  data:      { type: any,    required: false, note: "structure that travels with a failure, for example an approval hold" }
+  version:   { type: int,    required: false, note: "absent means 1; emitted by core/response on every envelope" }
+
+# Every consumer is on this list. A reader that is not listed is not a consumer.
+consumers:
+  - { name: "Go producer", where: "src/backend/core/response", test: "src/backend/api/errorenvelope_contract_test.go", accepts_const: "response.EnvelopeVersion (the server emits it; the test asserts it equals version)" }
+  - { name: "CLI error parser", where: "src/cli/internal/cli/api.go apiError", test: "src/cli/internal/cli/errorenvelope_test.go", accepts_const: "acceptedEnvelopeVersions" }
+  - { name: "frontend error path", where: "src/frontend/resources/utils/api-mutation.ts assertSuccess, apiErrorOf, errorDetailsOf", test: "src/frontend/resources/utils/api-mutation.errorshape.test.ts", accepts_const: "ACCEPTED_ENVELOPE_VERSIONS" }
+  - { name: "plugin bundles", where: "the same api-mutation.ts, compiled into each plugin bundle", test: "same file as the frontend error path", accepts_const: "ACCEPTED_ENVELOPE_VERSIONS" }
+  - { name: "plugin toast", where: "src/frontend/core/plugins/toastBridge.ts hostToast.error with errorDetailsOf", test: "src/frontend/resources/utils/api-mutation.errorshape.test.ts", accepts_const: "ACCEPTED_ENVELOPE_VERSIONS" }
+  - { name: "widget loader", where: "src/frontend/core/plugins/PluginWidgetMount.tsx", test: "src/frontend/core/plugins/PluginWidgetMount.errorshape.test.tsx", accepts_const: "ACCEPTED_ENVELOPE_VERSIONS" }
+
+# GDPR check on `detail` (SEC-5, traced 2026-12-04).
+# detail is redacted for credentials, tokens, keys, PEM, ciphertext and socket paths, but
+# not for hostnames, usernames or paths, which are personal data. No consumer persists or
+# forwards it:
+no_consumer_persists_detail: true
+evidence:
+  - "src/frontend/resources/stores/errorDetails.ts:18-22 holds the open failure in a plain zustand store, no persist middleware: memory only, gone on reload."
+  - "src/frontend/resources/utils/toast.ts:25-44 renders detail in a toast and hands it to that store; nothing is written or sent."
+  - "src/frontend/core/plugins/toastBridge.ts:13-14 passes the plugin's details straight to toastErrorDetails; same path."
+  - "src/frontend/resources/utils/hostToast.ts:36-39 falls back to console.error(tag, details) when the host bridge is absent: browser console only."
+  - "src/frontend/core/plugins/PluginWidgetMount.tsx:62,79-80,107 keeps the failure in component state and renders it; console.error logs the thrown value in the browser."
+  - "src/cli/internal/cli/exit.go writeHumanError prints detail and request id to the terminal (stderr) after the message and JSON output carries them; nothing is written to disk, logged or sent on. The CLI is the operator's own process, so this is display, not storage."
+  - "No error reporting, telemetry, Sentry, sendBeacon or localStorage/sessionStorage write exists in src/frontend/core or src/frontend/resources that reads an error's detail (grep, 2026-12-04)."
+user_initiated_copy:
+  - "src/frontend/resources/components/ErrorDetailsDialog.tsx:53-57 puts detail in the transcript the operator copies to the clipboard with the Copy button; a user action, not storage by McHarbor."

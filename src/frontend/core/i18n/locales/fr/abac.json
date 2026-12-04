@@ -94,6 +94,9 @@
     "updated": "Politique mise à jour",
     "deleted": "Politique supprimée"
   },
+  "refusal": {
+    "grantNotHeld": "Vous ne détenez pas {{permission}} : une stratégie que vous écrivez ne peut donc ni l'accorder ni le protéger."
+  },
   "reference": {
     "title": "Référence des expressions",
     "intro": "Une expression renvoie true lorsque la politique s'applique. Cliquez sur un élément pour l'insérer au niveau du curseur.",

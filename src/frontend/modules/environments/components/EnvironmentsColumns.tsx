@@ -17,6 +17,8 @@ import { PERM } from '@core/auth/permissionKeys';
 import { AgentTlsShield } from './AgentTlsShield';
 import { useEnvironmentOptionalColumns } from './useEnvironmentOptionalColumns';
 
+// The list endpoint redacts socketPath, host and port for callers without
+// environments.manage, so their endpoint cells read '-' and sort as empty.
 function environmentEndpoint(e: EnvironmentListItem): string {
   if (e.connectionType === 'agent') return e.agentHostname ?? '';
   return e.socketPath ?? (e.host ? `${e.host}:${e.port ?? ''}` : '');
@@ -116,11 +118,7 @@ export function useEnvironmentColumns({ onTest, onInstall, onRemove }: UseEnviro
         enableSorting: false,
         meta: { label: t('columns.disk'), noExport: true },
         cell: ({ row }) => (
-          <HostDiskStatus
-            envId={row.original.id}
-            enabled={row.original.isActive}
-            className="min-w-40"
-          />
+          <HostDiskStatus envId={row.original.id} enabled={row.original.isActive} className="min-w-40" />
         ),
       },
       {

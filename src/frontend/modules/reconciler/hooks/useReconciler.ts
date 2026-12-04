@@ -143,6 +143,8 @@ export function useSetMode() {
   });
 }
 
+// PUT /reconciler/{id} refuses mode `enforce` (reason `enforce_route`); it has its own
+// route, gated by reconciler.enforce instead of reconciler.manage.
 export function useEnforce() {
   const queryClient = useQueryClient();
   return useMutation({

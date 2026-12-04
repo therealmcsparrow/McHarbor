@@ -56,6 +56,21 @@ func NewHandler(app *router.AppDeps) *Handler {
 	}
 }
 
+// maxShellFrame bounds one inbound terminal frame. The browser sends keystrokes, pastes and resize
+// events as small JSON messages, so a megabyte holds any real paste and a larger frame is refused
+// rather than buffered whole.
+const maxShellFrame = 1 << 20
+
+// upgradeShell upgrades the request and caps every frame the browser may send at maxShellFrame.
+func (h *Handler) upgradeShell(w http.ResponseWriter, r *http.Request) (*websocket.Conn, error) {
+	conn, err := h.upgrader.Upgrade(w, r, nil)
+	if err != nil {
+		return nil, fmt.Errorf("upgrading the terminal websocket: %w", err)
+	}
+	conn.SetReadLimit(maxShellFrame)
+	return conn, nil
+}
+
 // wsMessage represents an incoming WebSocket message from the client.
 type wsMessage struct {
 	Type string `json:"type"` // "input" or "resize"
@@ -88,7 +103,7 @@ func (h *Handler) HandleWS(w http.ResponseWriter, r *http.Request) {
 	}
 	if containerID == "" {
 		h.auditShellSession(r, "shell.session.denied", "container", "", "container shell", envID, "reason=missing_container")
-		response.BadRequestCode(w, r, i18n.ErrTerminalContainer)
+		response.BadRequestCode(w, r, ErrTerminalContainer)
 		return
 	}
 
@@ -135,7 +150,7 @@ func (h *Handler) HandleWS(w http.ResponseWriter, r *http.Request) {
 	h.app.Logger.Info("terminal: WebSocket connection requested", "container", containerID, "env", envID)
 
 	// Upgrade to WebSocket
-	conn, err := h.upgrader.Upgrade(w, r, nil)
+	conn, err := h.upgradeShell(w, r)
 	if err != nil {
 		h.app.Logger.Error("terminal: websocket upgrade failed", "error", err)
 		h.auditShellSession(r, "shell.session.failed", "container", containerID, "container shell", envID, "reason=websocket_upgrade")
@@ -404,6 +419,12 @@ func (h *Handler) attachViaAgent(ctx context.Context, wsConn *websocket.Conn, cl
 			// shell whose node link dropped must not read as "shell exited".
 			if reason := session.Reason(); reason != "" {
 				writeWSError(wsConn, reason)
+				// A moved agent killed this shell with its old socket; the distinct code
+				// tells the page to open a new one, which reaches the agent's new node.
+				if agentConn.Transport.AgentMoved() {
+					h.endSessionCode(wsConn, agent.BrowserCloseAgentMoved, reason)
+					return
+				}
 				h.endSessionWith(wsConn, reason)
 				return
 			}
@@ -566,10 +587,16 @@ func (h *Handler) endSession(conn *websocket.Conn) {
 // endSessionWith closes the client socket with reason in the close frame, trimmed to the
 // 123 bytes a close frame can carry.
 func (h *Handler) endSessionWith(conn *websocket.Conn, reason string) {
+	h.endSessionCode(conn, websocket.CloseNormalClosure, reason)
+}
+
+// endSessionCode is endSessionWith with the close code chosen by the caller, so a session
+// the page should reopen by itself is told apart from one that simply ended.
+func (h *Handler) endSessionCode(conn *websocket.Conn, code int, reason string) {
 	if len(reason) > 120 {
 		reason = reason[:120]
 	}
-	msg := websocket.FormatCloseMessage(websocket.CloseNormalClosure, reason)
+	msg := websocket.FormatCloseMessage(code, reason)
 	if err := conn.WriteControl(websocket.CloseMessage, msg, time.Now().Add(time.Second)); err != nil && !errors.Is(err, websocket.ErrCloseSent) {
 		h.app.Logger.Debug("terminal: close frame not sent", "error", err)
 	}
@@ -624,7 +651,7 @@ func rawExecAttach(ctx context.Context, dockerHost, execID string) (net.Conn, *b
 		return nil, nil, fmt.Errorf("reading response: %w", err)
 	}
 
-	if resp.StatusCode != http.StatusSwitchingProtocols {
+	if !execAttachAccepted(resp) {
 		respBody, readErr := io.ReadAll(resp.Body)
 		if readErr != nil {
 			slog.Debug("terminal: reading docker attach refusal", "error", readErr)
@@ -635,6 +662,21 @@ func rawExecAttach(ctx context.Context, dockerHost, execID string) (net.Conn, *b
 	}
 
 	return conn, reader, nil
+}
+
+// execAttachAccepted reports whether an exec start answer opened a raw stream. Docker answers 101
+// Switching Protocols; Podman's compat layer may answer 200 with a raw-stream content type, so that
+// is accepted too and any other 200 is still refused as an error body.
+func execAttachAccepted(resp *http.Response) bool {
+	if resp.StatusCode == http.StatusSwitchingProtocols {
+		return true
+	}
+	if resp.StatusCode != http.StatusOK {
+		return false
+	}
+	ct := resp.Header.Get("Content-Type")
+	return strings.HasPrefix(ct, "application/vnd.docker.raw-stream") ||
+		strings.HasPrefix(ct, "application/vnd.docker.multiplexed-stream")
 }
 
 // detectShell checks which shell is available in the container.

@@ -197,9 +197,10 @@ func archiveOpeners(ctx context.Context) map[string]func(t *testing.T, f localCo
 		"openValidatedArchive": func(_ *testing.T, f localCopyFixture) (*os.File, error) {
 			return f.svc.openValidatedArchive(ctx, f.runID, f.svc.fetchedArchivePath(ctx, f.runID))
 		},
-		"Download": func(_ *testing.T, f localCopyFixture) (*os.File, error) {
+		"Download": func(t *testing.T, f localCopyFixture) (*os.File, error) {
 			d, err := f.svc.Download(ctx, f.runID)
 			if d != nil {
+				t.Cleanup(d.Close)
 				return d.File, err
 			}
 			return nil, err
@@ -273,12 +274,11 @@ func TestOpenRefusesAPathSwappedAfterValidation(t *testing.T) {
 				writeFile(t, filepath.Join(victimDir, fetchedArchiveName), []byte("secret"))
 				folder := filepath.Join(root, fetchedArchivePrefix+f.runID)
 				swapped := false
-				afterArchiveValidated = func() {
-					afterArchiveValidated = nil
+				f.svc.afterArchiveValidated = func() {
+					f.svc.afterArchiveValidated = nil
 					swap(t, root, folder, victimDir)
 					swapped = true
 				}
-				t.Cleanup(func() { afterArchiveValidated = nil })
 
 				file, err := open(t, f)
 				if !swapped {

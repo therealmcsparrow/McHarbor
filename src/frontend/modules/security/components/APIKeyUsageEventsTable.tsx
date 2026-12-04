@@ -69,6 +69,8 @@ export function APIKeyUsageEventsTable({ apiKeyId }: APIKeyUsageEventsTableProps
     { value: '4xx', label: '4xx' },
     { value: '5xx', label: '5xx' },
   ];
+  // The four values are the Outcome constants in core/apikeyusage/contracts.go.
+  // A new one there belongs here, with an apiKeys.usage.outcome.* label that apiKeyUsageColumns also reads.
   const outcomeOptions = [
     { value: '', label: t('apiKeys.usage.allOutcomes') },
     ...(['accepted', 'revoked', 'expired', 'owner_invalid'] as const).map((outcome) => ({

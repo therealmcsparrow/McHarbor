@@ -33,7 +33,7 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 	items, total, err := h.service.List(r.Context(), page, perPage)
 	if err != nil {
 		h.app.Logger.Error("schedules: list error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrScheduleListFailed, err)
+		response.InternalErrorCause(w, r, ErrScheduleListFailed, err)
 		return
 	}
 
@@ -49,26 +49,26 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if input.Name == "" {
-		response.BadRequestCode(w, r, i18n.ErrScheduleNameRequired)
+		response.BadRequestCode(w, r, ErrScheduleNameRequired)
 		return
 	}
 	if input.Cron == "" {
-		response.BadRequestCode(w, r, i18n.ErrScheduleCronRequired)
+		response.BadRequestCode(w, r, ErrScheduleCronRequired)
 		return
 	}
 	if input.Action == "" {
-		response.BadRequestCode(w, r, i18n.ErrScheduleActionRequired)
+		response.BadRequestCode(w, r, ErrScheduleActionRequired)
 		return
 	}
 	if input.Target == "" {
-		response.BadRequestCode(w, r, i18n.ErrScheduleTargetRequired)
+		response.BadRequestCode(w, r, ErrScheduleTargetRequired)
 		return
 	}
 
 	sched, err := h.service.Create(r.Context(), input)
 	if err != nil {
 		h.app.Logger.Error("schedules: create error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrScheduleCreateFailed, err)
+		response.InternalErrorCause(w, r, ErrScheduleCreateFailed, err)
 		return
 	}
 
@@ -82,11 +82,11 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	sched, err := h.service.ByID(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("schedules: get error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrScheduleListFailed, err)
+		response.InternalErrorCause(w, r, ErrScheduleListFailed, err)
 		return
 	}
 	if sched == nil {
-		response.NotFoundCode(w, r, i18n.ErrScheduleNotFound)
+		response.NotFoundCode(w, r, ErrScheduleNotFound)
 		return
 	}
 
@@ -106,11 +106,11 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	sched, err := h.service.Update(r.Context(), id, input)
 	if err != nil {
 		h.app.Logger.Error("schedules: update error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrScheduleUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrScheduleUpdateFailed, err)
 		return
 	}
 	if sched == nil {
-		response.NotFoundCode(w, r, i18n.ErrScheduleNotFound)
+		response.NotFoundCode(w, r, ErrScheduleNotFound)
 		return
 	}
 
@@ -124,11 +124,11 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 	deleted, err := h.service.Delete(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("schedules: delete error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrScheduleRemoveFailed, err)
+		response.InternalErrorCause(w, r, ErrScheduleRemoveFailed, err)
 		return
 	}
 	if !deleted {
-		response.NotFoundCode(w, r, i18n.ErrScheduleNotFound)
+		response.NotFoundCode(w, r, ErrScheduleNotFound)
 		return
 	}
 
@@ -143,7 +143,7 @@ func (h *Handler) HandleListExecutions(w http.ResponseWriter, r *http.Request) {
 	items, total, err := h.service.ListExecutions(r.Context(), scheduleID, page, perPage)
 	if err != nil {
 		h.app.Logger.Error("schedules: executions list error", "error", err, "scheduleId", scheduleID)
-		response.InternalErrorCause(w, r, i18n.ErrScheduleListFailed, err)
+		response.InternalErrorCause(w, r, ErrScheduleListFailed, err)
 		return
 	}
 

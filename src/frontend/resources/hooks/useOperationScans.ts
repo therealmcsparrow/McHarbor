@@ -39,6 +39,8 @@ export function useOperationScans() {
 
   function createBatchScanner() {
     let scanPlanPromise: Promise<ScanPlan> | null = null;
+    // One scanner serves a whole batch in useContainerOperationRunner and useStackBatchOperations,
+    // so an image shared by several targets is scanned once per batch.
     const imageCache = new Map<string, Promise<ScanSummary[]>>();
 
     async function loadScanPlan(): Promise<ScanPlan> {

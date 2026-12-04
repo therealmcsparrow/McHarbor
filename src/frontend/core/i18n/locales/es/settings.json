@@ -26,7 +26,8 @@
     "about": "Acerca de",
     "contact": "Contacto",
     "updates-host": "SO del host",
-    "host-services": "Servicios"
+    "host-services": "Servicios",
+    "config-sync": "Configuración como código"
   },
   "groups": {
     "general": "General",
@@ -879,7 +880,7 @@
     "imageMatchLabel": "Coincidencia de imágenes",
     "imageMatchHint": "Patrón glob para los nombres de imagen (p. ej., \"nginx:*\", \"*\")",
     "strategyLabel": "Estrategia de actualización",
-    "strategyHint": "Cómo determinar si hay una imagen más nueva disponible",
+    "strategyHint": "Latest y digest siguen las nuevas compilaciones de la etiqueta del contenedor; semver además pasa a la etiqueta más reciente de la misma versión mayor y forma (1.4-alpine → 1.6-alpine, nunca 2.0)",
     "strategyLatest": "Etiqueta latest",
     "strategySemver": "Versionado semántico",
     "strategyDigest": "Digest de la imagen",
@@ -899,7 +900,122 @@
     "noContainers": "No se encontraron contenedores en este entorno.",
     "noContainersMatch": "Ningún contenedor coincide con su búsqueda.",
     "noneSelected": "Nada seleccionado",
-    "selectedCount": "{{count}} seleccionados"
+    "selectedCount": "{{count}} seleccionados",
+    "deleteTitle": "¿Eliminar la política {{name}}?",
+    "deleteDescription": "Se eliminan la política y su historial de actualizaciones. Los contenedores que actualizó siguen funcionando tal como están.",
+    "runner": {
+      "label": "Ejecutar las políticas según su programación",
+      "onHint": "Las políticas activadas buscan imágenes nuevas y las aplican según su programación.",
+      "offHint": "Desactivado: ninguna política se ejecuta sola. «Ejecutar ahora» sigue funcionando para cada política.",
+      "detached": "El ejecutor de actualizaciones no está activo en este servidor, así que nada se ejecuta hasta reiniciarlo.",
+      "saveFailed": "No se pudo cambiar el ejecutor de actualizaciones"
+    },
+    "webhooks": {
+      "title": "Webhooks del registro",
+      "description": "Un push al registro o un pull de imagen pone en cola una comprobación de los contenedores que usan esa imagen, de modo que la programación pasa a ser el respaldo. Los webhooks siguen el interruptor del ejecutor de arriba.",
+      "add": "Añadir webhook",
+      "nameLabel": "Nombre",
+      "namePlaceholder": "Registro de producción",
+      "kindLabel": "Registro",
+      "kinds": {
+        "generic": "Genérico",
+        "dockerhub": "Docker Hub",
+        "github": "GitHub (GHCR)",
+        "harbor": "Harbor"
+      },
+      "hint": {
+        "generic": "Envía la hora Unix actual en X-Mcharbor-Timestamp y firma \"<timestamp>.<body>\" con HMAC-SHA256 y el secreto en X-Mcharbor-Signature, o envía el secreto en X-Mcharbor-Token. Una entrega sin marca de tiempo o de más de 12 horas se rechaza. Cuerpo: {\"image\": \"repo:tag\"}.",
+        "dockerhub": "Docker Hub no puede firmar solicitudes, así que el secreto forma parte de la URL. Trata la URL como un secreto.",
+        "github": "Añade esta URL como webhook de eventos de paquetes y pega el secreto en el campo Secret.",
+        "harbor": "Crea un webhook para eventos push y pon el secreto en el campo Auth header."
+      },
+      "create": "Crear webhook",
+      "empty": "No hay webhooks de registro. Las políticas se ejecutan solo según su programación.",
+      "lastDelivery": "Última entrega {{when}} ({{status}})",
+      "neverDelivered": "Aún sin entregas",
+      "copyUrl": "Copiar URL",
+      "copySecret": "Copiar secreto",
+      "copyUrlFor": "Copiar la URL de {{name}}",
+      "rotate": "Rotar",
+      "rotateFor": "Rotar el secreto de {{name}}",
+      "rotateTitle": "¿Rotar el secreto de {{name}}?",
+      "rotateDescription": "Un secreto nuevo sustituye al actual. Las entregas firmadas con el secreto anterior se rechazan hasta que se actualice el registro.",
+      "deleteFor": "Eliminar {{name}}",
+      "deleteTitle": "¿Eliminar el webhook {{name}}?",
+      "deleteDescription": "La URL deja de funcionar y el registro recibe rechazos hasta que se quite el webhook allí.",
+      "created": "Webhook creado",
+      "rotated": "Secreto del webhook rotado",
+      "deleted": "Webhook eliminado",
+      "createFailed": "No se pudo crear el webhook",
+      "rotateFailed": "No se pudo rotar el secreto del webhook",
+      "deleteFailed": "No se pudo eliminar el webhook",
+      "revealTitle": "Webhook {{name}}",
+      "warningTitle": "Solo se muestra esta vez",
+      "warningBody": "McHarbor guarda el secreto cifrado y no puede mostrarlo de nuevo. Si lo pierdes, rota el secreto.",
+      "urlLabel": "URL",
+      "secretLabel": "Secreto",
+      "scope": {
+        "edit": "Editar el alcance de {{name}}",
+        "title": "Alcance de {{name}}",
+        "description": "Limita lo que una entrega a este webhook puede comprobar. Una lista sin selección significa sin límite en ese eje.",
+        "policies": "Políticas",
+        "environments": "Entornos",
+        "noPolicies": "Todavía no hay políticas de actualización.",
+        "noEnvironments": "No hay entornos.",
+        "save": "Guardar alcance",
+        "saved": "Alcance del webhook guardado",
+        "saveFailed": "No se pudo guardar el alcance del webhook",
+        "summary": "Políticas: {{policies}}. Entornos: {{environments}}.",
+        "all": "todos",
+        "count": "{{count}} seleccionados"
+      }
+    },
+    "run": {
+      "now": "Ejecutar ahora",
+      "started": "Ejecución de la política iniciada",
+      "alreadyRunning": "Esta política ya se está ejecutando",
+      "failed": "No se pudo iniciar la ejecución de la política"
+    },
+    "safety": {
+      "minAgeLabel": "Retener imágenes nuevas (horas)",
+      "minAgeHint": "Una imagen solo se aplica cuando McHarbor la conoce desde hace este tiempo. Con 0 se aplica al momento.",
+      "gateLabel": "Control de vulnerabilidades",
+      "gateHint": "Analiza primero la imagen nueva con el escáner predeterminado y la rechaza si añade vulnerabilidades de este nivel. Un análisis fallido también retiene la actualización.",
+      "gateOff": "Sin control de vulnerabilidades",
+      "gateNoNewCritical": "Rechazar nuevas vulnerabilidades críticas",
+      "gateNoNewHigh": "Rechazar nuevas vulnerabilidades críticas o altas",
+      "edit": "Editar la seguridad de actualización",
+      "dialogTitle": "Seguridad de actualización de {{name}}",
+      "dialogDescription": "Estas comprobaciones se ejecutan antes de que la política cambie un contenedor.",
+      "ageBadge_one": "Retenida {{count}} hora",
+      "ageBadge_other": "Retenida {{count}} horas"
+    },
+    "history": {
+      "title": "Historial de ejecuciones",
+      "empty": "Aún no hay actualizaciones registradas.",
+      "applyAnyway": "Aplicar de todos modos",
+      "confirmTitle": "¿Aplicar la actualización retenida a {{container}}?",
+      "confirmDescription": "Esto instala {{image}} sin las comprobaciones que la retuvieron y recrea el contenedor si la política reinicia contenedores.",
+      "applied": "Actualización aplicada",
+      "applyFailed": "No se pudo aplicar la actualización",
+      "status": {
+        "success": "Aplicada",
+        "failure": "Fallida",
+        "skipped": "Retenida",
+        "rolled_back": "Revertida"
+      },
+      "reason": {
+        "updated": "Actualizado a la imagen nueva",
+        "pulled": "Imagen nueva descargada; el contenedor no se reinició",
+        "override": "Aplicada sin las comprobaciones por {{actor}}",
+        "cooldown": "Imagen nueva retenida hasta {{until}}",
+        "scan_gate": "Rechazada por el control de vulnerabilidades: críticas {{baseCritical}} → {{candCritical}}, altas {{baseHigh}} → {{candHigh}}",
+        "scan_failed": "Retenida porque falló el análisis de vulnerabilidades",
+        "check_failed": "Falló la comprobación del registro",
+        "apply_failed": "Falló la aplicación de la actualización",
+        "moved": "Cambiado a {{image}}"
+      }
+    }
   },
   "about": {
     "tagline": "Plataforma de gestión de contenedores autohospedada",
@@ -1281,7 +1397,8 @@
     "about": "Versión, dependencias y restablecimiento de fábrica.",
     "contact": "Cómo contactar con los mantenedores de McHarbor.",
     "updates-host": "Actualizaciones de paquetes del sistema operativo en el que se ejecuta el host de Docker.",
-    "host-services": "Servicios systemd de la máquina en la que está instalado el propio McHarbor."
+    "host-services": "Servicios systemd de la máquina en la que está instalado el propio McHarbor.",
+    "config-sync": "Exporta la configuración como archivos YAML e impórtala de nuevo mediante un plan revisado."
   },
   "theme": {
     "oklch": {
@@ -1391,6 +1508,71 @@
       "roboto-mono": "Roboto Mono",
       "ibm-plex-mono": "IBM Plex Mono",
       "fira-code": "Fira Code"
+    }
+  },
+  "notificationItems": {
+    "title": "Elementos de notificación en la aplicación",
+    "description": "Elige qué eventos llegan a la campana y a la página de notificaciones para todos. Un elemento que sigue activo puede dejarse modificable, de modo que cada persona lo oculte en su propia cuenta.",
+    "saved": "Elementos de notificación guardados",
+    "saveFailed": "No se pudieron guardar los elementos de notificación",
+    "profileSaveFailed": "No se pudo guardar tu elección de notificaciones",
+    "onCount": "{{on}} de {{total}} activos",
+    "allOn": "Activar todo",
+    "allOff": "Desactivar todo",
+    "itemLabel": "{{area}} · {{action}}",
+    "on": "Activado",
+    "onFor": "{{item}}: activado",
+    "usersMayChange": "Los usuarios pueden cambiarlo",
+    "usersMayChangeFor": "{{item}}: los usuarios pueden cambiarlo",
+    "offForEveryone": "Desactivado para todos por un administrador",
+    "lockedNote": "Establecido por tu administrador",
+    "profileTitle": "Notificaciones en tu campana",
+    "profileDescription": "Elige qué eventos aparecen en tu propia campana y en tu página de notificaciones. Solo cambia lo que ves tú; los elementos ocultos vuelven al activarlos de nuevo.",
+    "areas": {
+      "containers": "Contenedores",
+      "stacks": "Stacks y despliegues",
+      "images": "Imágenes",
+      "volumes_networks": "Volúmenes y redes",
+      "environments": "Entornos y agentes",
+      "access": "Usuarios y roles",
+      "plugins": "Plugins",
+      "backups": "Copias de seguridad",
+      "alerts": "Alertas e incidentes",
+      "autoheal": "Autorreparación",
+      "security": "Comprobaciones de seguridad",
+      "secrets": "Secretos",
+      "workflows": "Flujos de trabajo y automatización",
+      "system": "Sistema",
+      "other": "Otros"
+    },
+    "actions": {
+      "created": "Creado",
+      "updated": "Actualizado",
+      "deleted": "Eliminado",
+      "removed": "Quitado",
+      "started": "Iniciado",
+      "stopped": "Detenido",
+      "restarted": "Reiniciado",
+      "pulled": "Descargado",
+      "imported": "Importado",
+      "exported": "Exportado",
+      "role_assigned": "Rol asignado",
+      "role_unassigned": "Rol retirado",
+      "member_added": "Miembro añadido",
+      "member_removed": "Miembro eliminado",
+      "agent_deployed": "Agente desplegado o actualizado",
+      "webhook_changed": "Cambios de webhook",
+      "executed": "Ejecutado o aplicado",
+      "backup_run": "Copia o restauración",
+      "maintenance": "Mantenimiento",
+      "credentials": "Credenciales y acceso",
+      "fired": "Disparada",
+      "resolved": "Resuelta",
+      "integrity_failed": "Falló la comprobación de integridad",
+      "clock_drift": "Desfase del reloj",
+      "revealed": "Revelado",
+      "message": "Mensaje de flujo de trabajo",
+      "other": "Otros"
     }
   },
   "notifications": {
@@ -2041,6 +2223,7 @@
     "needs": "Se necesita {{key}}.",
     "loadFailed": "No se pudieron cargar los ajustes de preversiones.",
     "retry": "Reintentar",
+    "viewChanges": "Ver cambios",
     "confirmAuto": {
       "title": "¿Instalar preversiones automáticamente?",
       "confirm": "Activar"
@@ -2112,5 +2295,22 @@
     "cannotGoBack": "Después no podrá volver a una versión anterior.",
     "statusLabel": "Estado de actualización",
     "badge": "Preversión"
+  },
+  "mcp": {
+    "title": "Servidor MCP",
+    "description": "Permite que agentes de IA externos como Claude Code usen herramientas de McHarbor con una clave de API que tenga ai_assistant.mcp. Las lecturas se ejecutan al momento; todo lo que cambia la instancia espera aquí su aprobación.",
+    "connectHint": "Añada McHarbor a Claude Code con una clave de API (Configuración → Claves de API):",
+    "copy": "Copiar comando",
+    "pendingTitle": "Esperando aprobación",
+    "noPending": "No hay ninguna acción de agente esperando.",
+    "approve": "Aprobar y ejecutar",
+    "deny": "Rechazar",
+    "confirmTitle": "¿Ejecutar {{tool}} para el agente?",
+    "confirmDescription": "El agente pidió a McHarbor que hiciera esto. Se ejecuta con sus permisos una vez que lo apruebe.",
+    "approved": "Acción aprobada y ejecutada",
+    "approveFailed": "No se pudo ejecutar la acción aprobada",
+    "denied": "Acción rechazada",
+    "denyFailed": "No se pudo rechazar la acción",
+    "saveFailed": "No se pudo cambiar el ajuste del servidor MCP"
   }
 }

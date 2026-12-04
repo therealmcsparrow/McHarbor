@@ -64,6 +64,7 @@ function getItemIcon(item: BatchProgressItem) {
 export function OperationProgressDialog({ state, onClose }: OperationProgressDialogProps) {
   const { t } = useTranslation('common');
   const logEndRef = useRef<HTMLDivElement>(null);
+  // At most 12 segments, one per grid-cols-12 track; a larger batch fills them proportionally.
   const segmentCount = Math.min(Math.max(state.total, 1), 12);
   const filledSegments = state.total === 0 ? 0 : Math.round((state.completed / state.total) * segmentCount);
 

@@ -5,23 +5,32 @@ package approvals
 
 import (
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
+	pushc "github.com/therealmcsparrow/mcharbor/core/contracts/push"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
 
 // Mount registers the approvals API and installs the gate on the protected
 // router. Rules are empty on a fresh install, so the gate changes nothing until
-// an admin adds one.
-func Mount(app *router.AppDeps) {
+// an admin adds one. push notifies the approvers of a held request; nil sends nothing.
+func Mount(app *router.AppDeps, push pushc.Notifier) {
 	h := NewHandler(app)
-	app.ApprovalGate = NewGate(h.svc, app.RBACService, app.AuditLog, app.Logger, h.notifyApprovers).Middleware
+	h.push = push
+	// Both chains: a plugin action a rule names (plugin:<permission key>) is held like a host one.
+	if err := app.UseProtected(router.ProtectedGate{
+		Name:       "approval",
+		Phase:      router.PhaseBeforeAudit,
+		Middleware: NewGate(h.svc, pluginAwareChecker{PermissionChecker: app.RBACService, PluginRouteDecider: router.RBACPluginDecider{RBAC: app.RBACService}}, app.AuditLog, app.Logger, h.notifyApprovers).Middleware,
+	}); err != nil {
+		panic(err) // panic-ok: boot-time wiring; a security gate that cannot register must stop the boot
+	}
 
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/approvals", func(r *apispec.Router) {
-			read := rbac.RequireAnyGlobalPermission(app.RBACService, rbac.PermApprovalsView, rbac.PermApprovalsDecide)
-			rules := rbac.RequireAnyGlobalPermission(app.RBACService, rbac.PermApprovalsView, rbac.PermApprovalsManage)
-			manage := rbac.RequireGlobalPermission(app.RBACService, rbac.PermApprovalsManage)
-			decide := rbac.RequireGlobalPermission(app.RBACService, rbac.PermApprovalsDecide)
+			read := rbac.RequireAnyGlobalPermission(app.RBACService, PermApprovalsView, PermApprovalsDecide)
+			rules := rbac.RequireAnyGlobalPermission(app.RBACService, PermApprovalsView, PermApprovalsManage)
+			manage := rbac.RequireGlobalPermission(app.RBACService, PermApprovalsManage)
+			decide := rbac.RequireGlobalPermission(app.RBACService, PermApprovalsDecide)
 
 			r.With(read).Get("/", h.HandleList, apispec.Paginated(), apispec.Query("status", "pending, approved, denied, expired, cancelled, executing or executed."))
 			r.Get("/mine", h.HandleListMine, apispec.Paginated(), apispec.Query("status", ""))

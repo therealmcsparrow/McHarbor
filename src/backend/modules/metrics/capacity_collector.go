@@ -144,7 +144,8 @@ func (c *Collector) capacityService() *Service {
 	return NewServiceWithAgent(c.dockerPool, pool)
 }
 
-// sampleRootFS records one environment's root filesystem. Local environments are
+// sampleRootFS records one environment's root filesystem and, beside it, every
+// other mount the host reports. Local environments are
 // read with statfs(2) on the McHarbor process; agent environments ask the agent,
 // which already carries FSTotal and FSUsed in its host-stats payload — no new
 // protocol message is needed for any of this.
@@ -173,6 +174,12 @@ func (c *Collector) sampleRootFS(ctx context.Context, svc *Service, envID string
 	}
 	if err := capacity.Write(ctx, c.db, reading, at); err != nil {
 		c.logger.Error("capacity collector: failed to record root filesystem sample", "env", dbEnvID, "error", err)
+	}
+	for _, r := range mountReadings(dbEnvID, usage) {
+		if err := capacity.Write(ctx, c.db, r, at); err != nil {
+			c.logger.Error("capacity collector: failed to record mount sample",
+				"env", dbEnvID, "mount", r.SubjectID, "error", err)
+		}
 	}
 }
 

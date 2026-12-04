@@ -10,6 +10,7 @@ export const delay: NodeDefinition = {
   description: 'Pause workflow execution for a number of seconds',
   icon: 'IconClockPause',
   configSchema: [
+    // The executor clamps this to 0..30 seconds, whatever the field accepts.
     {
       key: 'seconds',
       label: 'Seconds',

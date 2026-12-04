@@ -64,7 +64,7 @@ export function BackupKeyRevealPanel({
             <Button
               variant="outline"
               size="sm"
-              onClick={() => copyValue(backupKey.key, t('backupKey.title'), t('toast.backupKeyCopied'))}
+              onClick={() => void copyValue(backupKey.key, t('backupKey.title'), t('toast.backupKeyCopied'))}
             >
               <IconCopy className="size-4" />
               {t('backupKey.copy')}
@@ -91,7 +91,7 @@ export function BackupKeyRevealPanel({
               variant="outline"
               size="sm"
               onClick={() =>
-                copyValue(backupKey.setupCommand, t('backupKey.setupTitle'), t('toast.backupKeySetupCopied'))
+                void copyValue(backupKey.setupCommand, t('backupKey.setupTitle'), t('toast.backupKeySetupCopied'))
               }
             >
               <IconTerminal2 className="size-4" />

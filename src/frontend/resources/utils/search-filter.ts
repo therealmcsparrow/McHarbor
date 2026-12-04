@@ -41,6 +41,8 @@ export function createSearchMatcher(query: string, mode: SearchMode): SearchMatc
         matches: (value: string) => pattern.test(value),
       };
     } catch {
+      // A half-typed pattern such as `[a` keeps every row visible; callers like ImagesPage
+      // mark the search field from `error` instead of emptying the table.
       return {
         error: 'invalid',
         matches: () => true,

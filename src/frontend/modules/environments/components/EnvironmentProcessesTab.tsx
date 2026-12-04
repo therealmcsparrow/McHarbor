@@ -23,6 +23,8 @@ type EnvironmentProcessesTabProps = {
 
 function useEnvironmentContainerProcesses(envId: string) {
   const uploadActive = useEnvironmentUploadActive(envId);
+  // The metrics toggle is read from the sidebar's selected environment, not envId, so
+  // this tab follows that environment's "collect container metrics" setting.
   const { collectContainerMetricsEnabled } = useCurrentEnvironmentActivitySettings();
   return useQuery({
     queryKey: ['containers-bulk-stats', envId],

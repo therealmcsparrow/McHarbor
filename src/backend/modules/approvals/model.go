@@ -84,9 +84,15 @@ type Request struct {
 	CreatedAt          string     `json:"createdAt"`
 	UpdatedAt          string     `json:"updatedAt"`
 	Decisions          []Decision `json:"decisions"`
+	// SourcePlugin and SourceSubject name the plugin and subject type that proposed this request
+	// through an approval-source; both are empty for a request the gate held.
+	SourcePlugin  string `json:"sourcePlugin,omitempty"`
+	SourceSubject string `json:"sourceSubject,omitempty"`
 
 	bodyEncrypted string
 	apiKeyID      string
+	sourceKey     string
+	sourceState   string
 }
 
 // DecideInput is the body of POST /approvals/{id}/decide.

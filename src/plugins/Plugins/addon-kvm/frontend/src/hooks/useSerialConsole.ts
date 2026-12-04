@@ -2,6 +2,7 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AGENT_MOVED_REOPEN_DELAY_MS, shouldReopenAfterMove } from '@resources/utils/agentMoved';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { useConsoleTicket } from './useVMDevices';
@@ -25,7 +26,17 @@ export function useSerialConsole(vm: VM) {
   const terminalRef = useRef<Terminal | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
+  const reopensRef = useRef(0);
+  const reopenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const connectRef = useRef<() => Promise<void>>(async () => {});
   const ticket = useConsoleTicket();
+
+  const cancelReopen = useCallback(() => {
+    if (reopenTimerRef.current) {
+      clearTimeout(reopenTimerRef.current);
+      reopenTimerRef.current = null;
+    }
+  }, []);
 
   const release = useCallback(() => {
     socketRef.current?.close();
@@ -36,10 +47,12 @@ export function useSerialConsole(vm: VM) {
   }, []);
 
   const disconnect = useCallback(() => {
+    cancelReopen();
+    reopensRef.current = 0;
     release();
     setStatus('idle');
     setViewers(0);
-  }, [release]);
+  }, [cancelReopen, release]);
 
   const connect = useCallback(async () => {
     release();
@@ -77,6 +90,7 @@ export function useSerialConsole(vm: VM) {
     };
 
     socket.onopen = () => {
+      reopensRef.current = 0;
       setStatus('connected');
       sendSize(terminal.cols, terminal.rows);
     };
@@ -85,8 +99,19 @@ export function useSerialConsole(vm: VM) {
     };
     socket.onclose = (evt) => {
       if (socketRef.current !== socket) return;
-      setStatus('disconnected');
       if (evt.reason) setDetail(evt.reason);
+      // The agent moved to another node and took the guest's serial session with it; a new
+      // ticket reaches it where it reconnected, a few times before giving up.
+      if (shouldReopenAfterMove(evt.code, reopensRef.current)) {
+        reopensRef.current += 1;
+        setStatus('connecting');
+        reopenTimerRef.current = setTimeout(() => {
+          reopenTimerRef.current = null;
+          void connectRef.current();
+        }, AGENT_MOVED_REOPEN_DELAY_MS);
+        return;
+      }
+      setStatus('disconnected');
     };
     socket.onerror = () => {
       if (socketRef.current === socket) setStatus('error');
@@ -97,9 +122,19 @@ export function useSerialConsole(vm: VM) {
     terminal.onResize(({ cols, rows }) => sendSize(cols, rows));
   }, [release, ticket, vm.environmentId, vm.id]);
 
+  useEffect(() => {
+    connectRef.current = connect;
+  }, [connect]);
+
   const refit = useCallback(() => fitRef.current?.fit(), []);
 
-  useEffect(() => release, [release]);
+  useEffect(
+    () => () => {
+      cancelReopen();
+      release();
+    },
+    [cancelReopen, release],
+  );
 
   return { status: state, detail, viewers, screenRef, connect, disconnect, refit };
 }

@@ -129,6 +129,7 @@ export function useNetworkInspect(id: string) {
 export function useContainersForNetwork() {
   const envId = useEnvironmentStore((s) => s.currentId);
   return useQuery({
+    // Shares useContainers(true)'s cache entry, so both must keep resolving to a plain ContainerInfo[].
     queryKey: ['containers', envId, true],
     queryFn: () => api.get<ContainerInfo[]>('/containers', { env: envId ?? '', all: 'true' }).then((r) => r.data ?? []),
   });

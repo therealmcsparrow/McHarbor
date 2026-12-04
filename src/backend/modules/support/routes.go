@@ -9,7 +9,8 @@ import (
 	"path/filepath"
 
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
-	"github.com/therealmcsparrow/mcharbor/core/clusterinfo"
+	clusterc "github.com/therealmcsparrow/mcharbor/core/contracts/cluster"
+	"github.com/therealmcsparrow/mcharbor/core/contracts/tlsreload"
 	coredb "github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/core/pluginruntime"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
@@ -17,16 +18,17 @@ import (
 )
 
 // Mount builds the support service from the app and registers its routes. logs may be nil,
-// in which case bundles say the process keeps no log history.
-func Mount(app *router.AppDeps, logs *LogRing) *Service {
-	svc := NewService(app.ContextOrBackground(), depsFromApp(app, logs))
+// in which case bundles say the process keeps no log history; a nil cluster or tls leaves
+// those sections of a bundle out.
+func Mount(app *router.AppDeps, logs *LogRing, cluster clusterc.Provider, tls *tlsreload.Holder) *Service {
+	svc := NewService(app.ContextOrBackground(), depsFromApp(app, logs, cluster, tls))
 	mountRoutes(app, NewHandler(svc, app.AuditLog))
 	return svc
 }
 
 func mountRoutes(app *router.AppDeps, h *Handler) {
-	view := rbac.RequirePermission(app.RBACService, rbac.PermSupportView)
-	manage := rbac.RequirePermission(app.RBACService, rbac.PermSupportManage)
+	view := rbac.RequirePermission(app.RBACService, PermSupportView)
+	manage := rbac.RequirePermission(app.RBACService, PermSupportManage)
 	updatesView := rbac.RequirePermission(app.RBACService, rbac.PermUpdatesView)
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/support", func(r *apispec.Router) {
@@ -44,7 +46,7 @@ func mountRoutes(app *router.AppDeps, h *Handler) {
 	})
 }
 
-func depsFromApp(app *router.AppDeps, logs *LogRing) Deps {
+func depsFromApp(app *router.AppDeps, logs *LogRing, cluster clusterc.Provider, tls *tlsreload.Holder) Deps {
 	cfg := app.Config
 	driver, _ := cfg.DBConfig()
 	if d := coredb.DriverOf(); d != "" {
@@ -84,15 +86,10 @@ func depsFromApp(app *router.AppDeps, logs *LogRing) Deps {
 		return out, true
 	}
 	d.Cluster = func(ctx context.Context) (ClusterView, bool) {
-		svc, ok := app.LookupService("cluster")
-		if !ok {
+		if cluster == nil {
 			return ClusterView{}, false
 		}
-		p, ok := svc.(clusterinfo.Provider)
-		if !ok {
-			return ClusterView{}, false
-		}
-		cs := p.Info()
+		cs := cluster.Info()
 		ready, checks := cs.Ready(ctx)
 		view := ClusterView{Ready: ready, Checks: map[string]bool{}}
 		for _, c := range checks {
@@ -113,11 +110,7 @@ func depsFromApp(app *router.AppDeps, logs *LogRing) Deps {
 		return view, true
 	}
 	d.TLSCertPath = func() string {
-		svc, ok := app.LookupService("tls_reloader")
-		if !ok {
-			return ""
-		}
-		if rl, ok := svc.(interface{ CertPath() string }); ok {
+		if rl := tls.Current(); rl != nil {
 			return rl.CertPath()
 		}
 		return ""

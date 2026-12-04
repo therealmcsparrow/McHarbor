@@ -29,6 +29,8 @@ export function PodLogsDialog({ target, onOpenChange }: PodLogsDialogProps) {
   const logs = useQuery({
     queryKey: ['kubernetes', 'logs', envId, target?.namespace, target?.name, tail, previous],
     enabled: Boolean(target),
+    // No container is sent, so the API server refuses a pod with more than one
+    // container and this dialog shows only the plugin's logs-failed summary.
     queryFn: () =>
       fetchPodLogs(envId, {
         namespace: target?.namespace ?? '',

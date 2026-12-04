@@ -62,6 +62,8 @@ type ComputePlugin struct {
 	logger   pluginLogger
 	// rpc is nil when the host wired no agent bridge.
 	rpc *agentBridge
+	// stop ends the pool registrations Init and agent handshakes start.
+	stop context.CancelFunc
 }
 
 // Plugin is the symbol the host looks up after dlopen.
@@ -73,7 +75,7 @@ var manifest = plugin.Manifest{
 	Schema:   "mcharbor.plugin/v1",
 	Slug:     "addon-compute",
 	Name:     "Compute Foundation",
-	Version:  "2026.11.01",
+	Version:  "2026.12.01",
 	Author:   "McSparrow",
 	License:  "Apache-2.0",
 	Homepage: "https://www.mcharbor.eu/docs/plugins",
@@ -195,11 +197,22 @@ func (p *ComputePlugin) Init(ctx context.Context, host plugin.HostContext) error
 	// McHarbor intended.
 	// Relocation progress arrives the same way and is kept by the bridge.
 	if p.rpc != nil {
+		bg, stop := context.WithCancel(context.Background())
+		p.stop = stop
 		p.rpc.Subscribe(func(event GuestEvent) {
 			// The host delivers from this plugin's own queue, so a slow upsert
 			// delays only this plugin's frames; one upsert per lease keeps it short.
 			p.svc.RecordLease(context.Background(), event)
+		}, func(envID string) {
+			// Off the queue: a registration is a round trip per pool, and leases
+			// must not wait behind it.
+			// goroutine lifecycle: bounded by poolRegistryBudget, and ends at Shutdown through bg.
+			go p.svc.ReconcilePoolRegistry(bg, envID)
 		})
+		// The agents that are already connected; one that connects later is
+		// covered by its agent_connected frame.
+		// goroutine lifecycle: bounded by poolRegistryBudget, and ends at Shutdown through bg.
+		go p.svc.ReconcilePoolRegistry(bg, "")
 	}
 
 	p.logger.Info("compute foundation ready")
@@ -213,6 +226,9 @@ func (p *ComputePlugin) Shutdown(_ context.Context) error {
 	// has stopped serving.
 	if p.rpc != nil {
 		p.rpc.Unsubscribe()
+	}
+	if p.stop != nil {
+		p.stop()
 	}
 	return nil
 }
@@ -253,6 +269,9 @@ func (p *ComputePlugin) RegisterRoutes(reg plugin.Registry) error {
 		{http.MethodPut, "/api/compute/locations/{envId}", false, (*Handler).HandleSaveLocations},
 		{http.MethodDelete, "/api/compute/locations/{envId}", false, (*Handler).HandleRemoveLocations},
 		{http.MethodPost, "/api/compute/locations/{envId}/apply", false, (*Handler).HandleApplyLocations},
+		{http.MethodPost, "/api/compute/locations/{envId}/move/plan", false, (*Handler).HandlePlanLocationsMove},
+		{http.MethodPost, "/api/compute/locations/{envId}/move", false, (*Handler).HandleStartLocationsMove},
+		{http.MethodGet, "/api/compute/locations/{envId}/move", false, (*Handler).HandleLocationsMoveStatus},
 
 		{http.MethodGet, "/api/compute/environments", false, (*Handler).HandleListEnvironments},
 		{http.MethodGet, "/api/compute/environments/{envId}/capability", false, (*Handler).HandleGetCapability},

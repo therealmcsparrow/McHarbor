@@ -3,6 +3,7 @@
 
 /// <reference lib="webworker" />
 
+import { ACK_ACTION, ackActions, parseAck, performAck } from './ackAction';
 import {
   CACHED_AT_HEADER,
   CLEAR_READ_CACHE,
@@ -35,6 +36,7 @@ type PushPayload = {
   severity?: string;
   url?: string;
   tag?: string;
+  ack?: unknown;
 };
 
 sw.addEventListener('install', (evt) => {
@@ -128,6 +130,11 @@ sw.addEventListener('fetch', (evt) => {
   }
 });
 
+// The DOM lib omits `actions` from NotificationOptions although every service-worker browser reads it.
+function notificationActions(ack: ReturnType<typeof parseAck>): NotificationOptions {
+  return { actions: ackActions(ack) } as NotificationOptions;
+}
+
 sw.addEventListener('push', (evt) => {
   let payload: PushPayload;
   try {
@@ -135,6 +142,7 @@ sw.addEventListener('push', (evt) => {
   } catch {
     payload = { body: evt.data?.text() };
   }
+  const ack = parseAck(payload.ack);
   const critical = payload.severity === 'critical' || payload.severity === 'error';
   evt.waitUntil(
     sw.registration.showNotification(payload.title || 'McHarbor', {
@@ -143,26 +151,34 @@ sw.addEventListener('push', (evt) => {
       icon: '/api/pwa/icons/192.png',
       badge: '/api/pwa/icons/192.png',
       requireInteraction: critical,
-      data: { url: payload.url || '/oncall' },
+      data: { url: payload.url || '/oncall', ack },
+      ...notificationActions(ack),
     }),
   );
 });
 
+function openTarget(raw: string | undefined): Promise<void> {
+  const target = raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/oncall';
+  return sw.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (windows) => {
+    const existing = windows.find((w) => new URL(w.url).origin === sw.location.origin);
+    if (existing) {
+      await existing.focus();
+      return existing
+        .navigate(target)
+        .catch(() => sw.clients.openWindow(target))
+        .then(() => undefined);
+    }
+    return sw.clients.openWindow(target).then(() => undefined);
+  });
+}
+
 sw.addEventListener('notificationclick', (evt) => {
   evt.notification.close();
-  const raw = (evt.notification.data as { url?: string } | undefined)?.url ?? '/oncall';
-  const target = raw.startsWith('/') && !raw.startsWith('//') ? raw : '/oncall';
-  evt.waitUntil(
-    sw.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (windows) => {
-      const existing = windows.find((w) => new URL(w.url).origin === sw.location.origin);
-      if (existing) {
-        await existing.focus();
-        return existing
-          .navigate(target)
-          .catch(() => sw.clients.openWindow(target))
-          .then(() => undefined);
-      }
-      return sw.clients.openWindow(target).then(() => undefined);
-    }),
-  );
+  const data = evt.notification.data as { url?: string; ack?: unknown } | undefined;
+  const ack = evt.action === ACK_ACTION ? parseAck(data?.ack) : null;
+  if (ack) {
+    evt.waitUntil(performAck(ack).then((outcome) => (outcome === 'fallback' ? openTarget(data?.url) : undefined)));
+    return;
+  }
+  evt.waitUntil(openTarget(data?.url));
 });

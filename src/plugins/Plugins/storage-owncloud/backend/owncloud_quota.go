@@ -38,7 +38,7 @@ func (c *owncloudClient) Quota(ctx context.Context, cfg map[string]string) (plug
 	// Depth 0 asks about the collection itself, not its children.
 	req.Header.Set("Depth", "0")
 
-	cli := &http.Client{Timeout: owncloudAPIRequestTimeout}
+	cli := &http.Client{Timeout: owncloudAPIRequestTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return plugin.StorageQuota{}, fmt.Errorf("owncloud: quota PROPFIND request: %w", err)

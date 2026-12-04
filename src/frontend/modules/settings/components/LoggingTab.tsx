@@ -77,7 +77,7 @@ export function LoggingTab() {
               ? { label: t('logging.addForwarder'), onClick: () => setCreateOpen(true) }
               : {
                   label: t('logging.openAppStore'),
-                  onClick: () => navigate('/store?tab=plugins'),
+                  onClick: () => void navigate('/store?tab=plugins'),
                 }
           }
         />

@@ -35,11 +35,16 @@ add notes, recovery resolves it, and the ITSM's own status comes back. See
 | Plugin | Channel type | Status back from the ITSM | What it talks to |
 |---|---|---|---|
 | [Alertmanager webhook](./alertmanager-webhook/README.md) | `alertmanager_webhook` | One-way | Any receiver that ingests Alertmanager webhook v4: Grafana IRM, Squadcast, Zenduty, Keep. |
+| [Freshservice](./freshservice/README.md) | `freshservice` | Workflow Automator webhook or polling | Freshservice incident tickets through API v2. |
 | [GLPI](./glpi/README.md) | `glpi` | Webhook (GLPI 11) or polling | GLPI 9.5, 10 and 11 tickets through the legacy or the high-level API. |
 | [iTop](./itop/README.md) | `itop` | Webhook or polling | Combodo iTop incidents or user requests, following the iTop lifecycle. |
+| [Jira Service Management](./jira-service-management/README.md) | `jira_service_management` | Admin webhook, Automation or polling | Jira Service Management requests or JSM Operations alerts. |
+| [OpenText Service Management](./opentext-service-management/README.md) | `opentext_sm` | Integration Studio webhook or polling | OpenText Service Management (SMAX) incidents through the Case Exchange API. |
 | [OTRS / Znuny / OTOBO](./otrs/README.md) | `otrs` | Webhook or polling | Tickets through a GenericInterface REST web service the plugin ships. |
 | [PagerDuty](./pagerduty/README.md) | `pagerduty` | Signed v3 webhook or REST polling | Incidents through Events API v2. |
 | [Request Tracker](./request-tracker/README.md) | `request_tracker` | Signed Scrip callout or polling | RT 5 and 6 tickets through REST2. |
+| [ServiceNow](./servicenow/README.md) | `servicenow` | Business Rule webhook or polling | ServiceNow incidents through the Table API, or Event Management events. |
+| [TOPdesk](./topdesk/README.md) | `topdesk` | Action sequence webhook or polling | TOPdesk incidents through the Incident Management API. |
 | [Zammad](./zammad/README.md) | `zammad` | HMAC-signed trigger webhook or polling | Zammad tickets through the REST API. |
 
 ## What they have in common

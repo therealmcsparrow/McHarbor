@@ -173,6 +173,32 @@ func TestValidateTempRootRefusesASymlinkIntoASensitiveRoot(t *testing.T) {
 	}
 }
 
+// TestValidateTempRootRefusesTheTargetOfASymlinkedBackupDir: when <data>/backups/containers is a link
+// to another disk, the folder it points at holds the live server copies and must be as protected as
+// the link's own name, or the temp sweep would delete them.
+func TestValidateTempRootRefusesTheTargetOfASymlinkedBackupDir(t *testing.T) {
+	base := t.TempDir()
+	dataDir := filepath.Join(base, "data")
+	if err := os.MkdirAll(filepath.Join(dataDir, "backups"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	linkTarget := filepath.Join(base, "bigdisk", "containers")
+	if err := os.MkdirAll(linkTarget, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(linkTarget, LocalBackupDir(dataDir)); err != nil {
+		t.Skipf("cannot create a symlink: %v", err)
+	}
+	for _, raw := range []string{linkTarget, filepath.Join(linkTarget, "mcharbor-tmp"), filepath.Dir(linkTarget)} {
+		if _, err := validateTempRoot(raw, dataDir); !errors.Is(err, errTempSensitive) {
+			t.Errorf("validateTempRoot(%q) = %v, want errTempSensitive for the symlinked backup dir's target", raw, err)
+		}
+	}
+	if _, err := validateTempRoot(filepath.Join(base, "scratch"), dataDir); err != nil {
+		t.Errorf("an unrelated folder was refused: %v", err)
+	}
+}
+
 func TestValidateTempRootRefusesAWorldWritableRoot(t *testing.T) {
 	skipOnWindows(t, "mode bits are POSIX only")
 	base := t.TempDir()

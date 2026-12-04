@@ -21,6 +21,8 @@
     "snapshot": "Prendre un instantané",
     "revert": "Revenir en arrière",
     "clone": "Cloner",
+    "newFromImage": "Nouveau conteneur à partir de cette image",
+    "newFromImageHint": "Ouvre la boîte de création préremplie à partir de ce conteneur. Un conteneur distinct est créé ; celui-ci reste tel quel.",
     "makeTemplate": "Créer un modèle",
     "unTemplate": "Ne plus être un modèle",
     "addNic": "Ajouter une interface",
@@ -111,7 +113,10 @@
       "neverStarted": "Jamais démarré",
       "exitReason": "Raison de sortie",
       "lastError": "Dernière erreur",
-      "unknown": "Inconnu"
+      "unknown": "Inconnu",
+      "detectedInit": "Init détecté",
+      "ociImage": "Image source",
+      "ociDigest": "Digest de l'image"
     }
   },
   "console": {
@@ -244,7 +249,27 @@
       "template": "Un de vos modèles",
       "templateHint": "Un conteneur que vous avez marqué comme modèle. Sur un pool en copie sur écriture, c'est quasi instantané.",
       "noImages": "Aucune image de conteneur n'a encore été téléchargée sur cet hôte.",
-      "downloadImages": "Télécharger des images"
+      "downloadImages": "Télécharger des images",
+      "kind": "Source",
+      "kindImage": "Une image téléchargée",
+      "kindOci": "Une image OCI depuis un registre",
+      "ociImage": "Référence de l'image",
+      "ociImageHint": "Toute image de registre, comme ghcr.io/owner/app:1.2 ou alpine:3.20. Les couches sont récupérées sur l'hôte et l'entrypoint de l'image devient l'init du conteneur.",
+      "ociSecret": "Identifiants du registre",
+      "ociSecretNone": "Aucun (image publique)",
+      "ociSecretHint": "Un secret du coffre contenant utilisateur:mot de passe. Le navigateur n'en voit jamais la valeur.",
+      "ociRegistry": "Identifiants de registre enregistrés",
+      "ociRegistryNone": "Aucun",
+      "ociRegistryHint": "Des identifiants de Paramètres > Registres. L'hôte les utilise pour le téléchargement et le navigateur ne voit jamais le mot de passe.",
+      "ociInitNote": "L'entrypoint de l'image décide du démarrage de ce conteneur : le système d'init choisi à l'étape suivante est donc remplacé."
+    },
+    "createWarnings": {
+      "title": "Créé avec des approximations",
+      "intro": "Le conteneur existe, mais l'image n'a pas pu être reprise exactement :",
+      "env_skipped": "La variable d'environnement « {{name}} » n'est pas un nom valide et a été ignorée.",
+      "no_shell": "L'image n'a pas de shell : ses variables d'environnement, son répertoire de travail et son utilisateur n'ont pas été appliqués. La commande s'exécute en root dans /.",
+      "other": "{{detail}}",
+      "open": "Ouvrir le conteneur"
     },
     "profile": {
       "title": "Comment doit-il être isolé ?",
@@ -299,7 +324,8 @@
     "summary": {
       "title": "Prêt à créer",
       "startAfterCreate": "Le démarrer une fois créé",
-      "startHint": "Désactivé par défaut, afin de pouvoir vérifier sa configuration réseau avant qu'il ne soit sur le réseau."
+      "startHint": "Désactivé par défaut, afin de pouvoir vérifier sa configuration réseau avant qu'il ne soit sur le réseau.",
+      "source": "Source"
     }
   },
   "clone": {
@@ -551,6 +577,18 @@
       "command_failed": "L'hôte n'a pas pu exécuter cette action.",
       "agent_too_old": "L'hôte de ce conteneur exécute un agent trop ancien pour créer ou supprimer le rootfs d'un conteneur. Mettez à jour l'agent sur cet hôte, puis réessayez.",
       "image_not_cached": "Cette image n'a pas encore été téléchargée sur cet hôte. Téléchargez-la sur l'hôte depuis Calcul → Images, puis créez à nouveau le conteneur.",
+      "oci_image_invalid": "Cette référence d'image n'est pas utilisable. Utilisez un nom tel que ghcr.io/owner/app:1.2.",
+      "oci_secret_format": "Le secret du registre doit contenir utilisateur:mot de passe.",
+      "oci_agent_too_old": "L'agent de l'hôte de ce conteneur est trop ancien pour créer un conteneur à partir d'une image OCI. Mettez l'agent à jour sur cet hôte, puis réessayez.",
+      "vault_unavailable": "Ce McHarbor ne donne pas au plugin accès au coffre de secrets : des identifiants de registre ne peuvent donc pas être utilisés.",
+      "vault_denied": "Vous n'avez pas le droit de lire les secrets dans cet environnement.",
+      "vault_reveal_required": "Utiliser un secret de registre envoie sa valeur au registre : la permission secrets.reveal est donc requise dans cet environnement. Demandez-la à un administrateur ou récupérez une image publique sans secret.",
+      "vault_secret_not_found": "Aucun secret portant ce nom n'est visible dans cet environnement.",
+      "oci_source_conflict": "Choisissez des identifiants de registre enregistrés ou un secret du coffre, pas les deux.",
+      "oci_registry_unavailable": "Ce McHarbor ne peut pas transmettre d'identifiants de registre enregistrés au plugin. Mettez McHarbor à jour ou utilisez un secret du coffre.",
+      "oci_registry_denied": "L'utilisation d'identifiants de registre enregistrés nécessite la permission registry.view.",
+      "oci_registry_not_found": "Ce registre n'existe plus. Choisissez-le à nouveau dans la liste.",
+      "oci_registry_host_mismatch": "Ce registre ne dessert pas l'hôte de l'image. Choisissez le registre d'où provient l'image.",
       "stats_unavailable": "L'agent de l'hôte n'a renvoyé aucune statistique pour ce conteneur en cours d'exécution. Mettez à jour l'agent sur cet hôte pour voir l'utilisation en direct.",
       "nic_ipv6_invalid": "Saisissez une adresse IPv6 avec sa longueur de préfixe, par exemple 2001:db8::50/64, et une passerelle IPv6. Les valeurs IPv4 ne sont pas acceptées dans ces champs.",
       "nic_ipv6_macvlan_only": "Une adresse IPv6 statique n'est disponible que sur les réseaux directs (macvlan).",

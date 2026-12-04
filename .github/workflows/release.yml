@@ -20,26 +20,35 @@ on:
         description: Architectures to build native packages for
         default: amd64
         type: string
+      allow_unpinned:
+        description: Release a host build with no catalog root pinned (hosts read the plugin catalog unverified)
+        default: false
+        type: boolean
 
 permissions:
   contents: read
-  packages: write
-  id-token: write
   pull-requests: read
 
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  TRIVY_IMAGE: aquasec/trivy@sha256:a22415a38938a56c379387a8163fcb0ce38b10ace73e593475d3658d578b2436
+
 jobs:
   build:
     name: Build & verify
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Assert stable version
         shell: bash
@@ -59,13 +68,13 @@ jobs:
           echo "release_sha=$release_sha" >> "$GITHUB_OUTPUT"
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
         with:
-          go-version: '1.27.2'
+          go-version: '1.27.4'
           cache: true
 
       - name: Set up Node
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version: '26'
           cache: 'npm'
@@ -82,6 +91,17 @@ jobs:
       - name: Permission and route contract
         working-directory: src/backend
         run: go test ./core/rbac/ ./core/apispec/ ./api/
+
+      - name: Plugin catalog trust pin is not expired
+        working-directory: src/backend
+        env:
+          ALLOW_UNPINNED: ${{ inputs.allow_unpinned == true || vars.CATALOG_ALLOW_UNPINNED == 'true' }}
+        run: |
+          if [ "$ALLOW_UNPINNED" = "true" ]; then
+            go run ./cmd/pluginsigner -check-pin modules/appstore/plugins/trust -allow-unpinned
+          else
+            go run ./cmd/pluginsigner -check-pin modules/appstore/plugins/trust
+          fi
 
       - name: OpenAPI document is current
         working-directory: src/backend
@@ -134,7 +154,14 @@ jobs:
 
       - name: Install npm dependencies
         working-directory: src/frontend
-        run: npm ci --legacy-peer-deps
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            npm ci --legacy-peer-deps --ignore-scripts
+          else
+            npm ci --legacy-peer-deps
+          fi
 
       - name: Verify TypeScript build
         working-directory: src/frontend
@@ -160,7 +187,7 @@ jobs:
           GO111MODULE=off go install github.com/quasilyte/go-ruleguard/dsl
 
       - name: golangci-lint (backend)
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a
         env:
           GOWORK: off
         with:
@@ -170,7 +197,7 @@ jobs:
           only-new-issues: ${{ github.event_name == 'pull_request' }}
 
       - name: golangci-lint (agent)
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a
         env:
           GOWORK: off
         with:
@@ -180,7 +207,7 @@ jobs:
           only-new-issues: ${{ github.event_name == 'pull_request' }}
 
       - name: golangci-lint (cli)
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a
         env:
           GOWORK: off
         with:
@@ -194,7 +221,7 @@ jobs:
         env:
           GOWORK: off
         run: |
-          go install golang.org/x/vuln/cmd/govulncheck@latest
+          go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
           status=0
           for dir in src/backend src/agent; do
             (cd "$dir" && "$(go env GOPATH)/bin/govulncheck" ./...) || status=1
@@ -228,7 +255,7 @@ jobs:
 
       - name: Upload sanity reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: sanity-reports
           path: .results/sanity/*
@@ -295,16 +322,16 @@ jobs:
           --health-cmd "mariadb-admin ping -ptest --silent" --health-interval 5s --health-timeout 5s --health-retries 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
 
       - name: Assert stable version
         shell: bash
         run: bash scripts/release/assert-version-channel.sh stable
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
         with:
-          go-version: '1.27.2'
+          go-version: '1.27.4'
           cache: true
 
       - name: Migrate from empty on SQLite, PostgreSQL, MySQL and MariaDB
@@ -317,7 +344,7 @@ jobs:
         run: go test ./core/db/ -run 'TestMigrate' -count=1 -v
 
   publish-release-image:
-    name: Publish release image
+    name: Scan and publish release image
     runs-on: ubuntu-latest
     needs: [build, migrations]
     if: github.event_name == 'push'
@@ -327,7 +354,7 @@ jobs:
       id-token: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
 
       - name: Assert stable version
         shell: bash
@@ -343,36 +370,72 @@ jobs:
           echo "release_sha=$release_sha" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
 
       - name: Log in to GHCR
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
         with:
           registry: ghcr.io
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GHCR_PAT || secrets.GITHUB_TOKEN }}
 
-      - name: Build and push release image
+      - name: Build and push release image by digest
         id: build
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
         with:
           context: .
           file: docker/Dockerfile
           platforms: linux/amd64,linux/arm64
-          push: true
           sbom: true
           provenance: mode=max
-          tags: |
-            ghcr.io/${{ github.repository_owner }}/mcharbor:release
-            ghcr.io/${{ github.repository_owner }}/mcharbor:release-${{ steps.versions.outputs.release_sha }}
-            ghcr.io/${{ github.repository_owner }}/mcharbor:${{ steps.versions.outputs.app_version }}
+          cache-from: type=gha,scope=release-mcharbor
+          cache-to: type=gha,mode=max,scope=release-mcharbor
+          outputs: type=image,name=ghcr.io/${{ github.repository_owner }}/mcharbor,push-by-digest=true,name-canonical=true,push=true
           labels: |
             org.opencontainers.image.version=${{ steps.versions.outputs.app_version }}
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.ref=release
 
+      - name: Scan the pushed digest
+        shell: bash
+        env:
+          REF: ghcr.io/${{ github.repository_owner }}/mcharbor@${{ steps.build.outputs.digest }}
+          TRIVY_USERNAME: ${{ github.repository_owner }}
+          TRIVY_PASSWORD: ${{ secrets.GHCR_PAT || secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          for platform in linux/amd64 linux/arm64; do
+            docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD "$TRIVY_IMAGE" image \
+              --platform "$platform" --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$REF"
+          done
+
+      - name: Tag the scanned digest
+        shell: bash
+        env:
+          SRC: ghcr.io/${{ github.repository_owner }}/mcharbor@${{ steps.build.outputs.digest }}
+          TAGS: |
+            ghcr.io/${{ github.repository_owner }}/mcharbor:release
+            ghcr.io/${{ github.repository_owner }}/mcharbor:release-${{ steps.versions.outputs.release_sha }}
+            ghcr.io/${{ github.repository_owner }}/mcharbor:${{ steps.versions.outputs.app_version }}
+        run: |
+          set -euo pipefail
+          args=()
+          while read -r tag; do
+            if [ -n "$tag" ]; then args+=(--tag "$tag"); fi
+          done <<< "$TAGS"
+          docker buildx imagetools create "${args[@]}" "$SRC"
+          want="${SRC##*@}"
+          while read -r tag; do
+            [ -n "$tag" ] || continue
+            got="$(docker buildx imagetools inspect "$tag" --format '{{.Manifest.Digest}}')"
+            if [ "$got" != "$want" ]; then
+              echo "::error::$tag resolves to $got, not the scanned digest $want."
+              exit 1
+            fi
+          done <<< "$TAGS"
+
       - name: Generate image SBOM
-        uses: anchore/sbom-action@55dc4ee22412511ee8c3142cbea40418e6cec693
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
         with:
           image: ghcr.io/${{ github.repository_owner }}/mcharbor@${{ steps.build.outputs.digest }}
           format: spdx-json
@@ -381,7 +444,7 @@ jobs:
           upload-release-assets: false
 
       - name: Install cosign
-        uses: sigstore/cosign-installer@v3.7.0
+        uses: sigstore/cosign-installer@dc72c7d5c4d10cd6bcb8cf6e3fd625a9e5e537da
 
       - name: Sign image and attest SBOM (keyless)
         shell: bash
@@ -395,7 +458,7 @@ jobs:
           cosign sign-blob --yes --bundle "$SBOM.cosign.bundle" "$SBOM"
 
       - name: Upload image SBOM
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: mcharbor-image-sbom
           path: |
@@ -404,7 +467,7 @@ jobs:
           retention-days: 90
 
   publish-release-agent:
-    name: Publish release agent
+    name: Scan and publish release agent
     runs-on: ubuntu-latest
     needs: build
     if: github.event_name == 'push'
@@ -416,7 +479,7 @@ jobs:
       digest: ${{ steps.build.outputs.digest }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
 
       - name: Assert stable version
         shell: bash
@@ -432,36 +495,72 @@ jobs:
           echo "release_sha=$release_sha" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
 
       - name: Log in to GHCR
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
         with:
           registry: ghcr.io
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GHCR_PAT || secrets.GITHUB_TOKEN }}
 
-      - name: Build and push release agent
+      - name: Build and push release agent by digest
         id: build
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
         with:
           context: .
           file: docker/Dockerfile.agent
           platforms: linux/amd64,linux/arm64
-          push: true
           sbom: true
           provenance: mode=max
-          tags: |
-            ghcr.io/${{ github.repository_owner }}/mcharbor-agent:release
-            ghcr.io/${{ github.repository_owner }}/mcharbor-agent:release-${{ steps.version.outputs.release_sha }}
-            ghcr.io/${{ github.repository_owner }}/mcharbor-agent:${{ steps.version.outputs.agent_version }}
+          cache-from: type=gha,scope=release-agent
+          cache-to: type=gha,mode=max,scope=release-agent
+          outputs: type=image,name=ghcr.io/${{ github.repository_owner }}/mcharbor-agent,push-by-digest=true,name-canonical=true,push=true
           labels: |
             org.opencontainers.image.version=${{ steps.version.outputs.agent_version }}
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.ref=release
 
+      - name: Scan the pushed digest
+        shell: bash
+        env:
+          REF: ghcr.io/${{ github.repository_owner }}/mcharbor-agent@${{ steps.build.outputs.digest }}
+          TRIVY_USERNAME: ${{ github.repository_owner }}
+          TRIVY_PASSWORD: ${{ secrets.GHCR_PAT || secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          for platform in linux/amd64 linux/arm64; do
+            docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD "$TRIVY_IMAGE" image \
+              --platform "$platform" --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$REF"
+          done
+
+      - name: Tag the scanned digest
+        shell: bash
+        env:
+          SRC: ghcr.io/${{ github.repository_owner }}/mcharbor-agent@${{ steps.build.outputs.digest }}
+          TAGS: |
+            ghcr.io/${{ github.repository_owner }}/mcharbor-agent:release
+            ghcr.io/${{ github.repository_owner }}/mcharbor-agent:release-${{ steps.version.outputs.release_sha }}
+            ghcr.io/${{ github.repository_owner }}/mcharbor-agent:${{ steps.version.outputs.agent_version }}
+        run: |
+          set -euo pipefail
+          args=()
+          while read -r tag; do
+            if [ -n "$tag" ]; then args+=(--tag "$tag"); fi
+          done <<< "$TAGS"
+          docker buildx imagetools create "${args[@]}" "$SRC"
+          want="${SRC##*@}"
+          while read -r tag; do
+            [ -n "$tag" ] || continue
+            got="$(docker buildx imagetools inspect "$tag" --format '{{.Manifest.Digest}}')"
+            if [ "$got" != "$want" ]; then
+              echo "::error::$tag resolves to $got, not the scanned digest $want."
+              exit 1
+            fi
+          done <<< "$TAGS"
+
       - name: Generate agent image SBOM
-        uses: anchore/sbom-action@55dc4ee22412511ee8c3142cbea40418e6cec693
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
         with:
           image: ghcr.io/${{ github.repository_owner }}/mcharbor-agent@${{ steps.build.outputs.digest }}
           format: spdx-json
@@ -470,7 +569,7 @@ jobs:
           upload-release-assets: false
 
       - name: Install cosign
-        uses: sigstore/cosign-installer@v3.7.0
+        uses: sigstore/cosign-installer@dc72c7d5c4d10cd6bcb8cf6e3fd625a9e5e537da
 
       - name: Sign agent image and attest SBOM (keyless)
         shell: bash
@@ -484,7 +583,7 @@ jobs:
           cosign sign-blob --yes --bundle "$SBOM.cosign.bundle" "$SBOM"
 
       - name: Upload agent image SBOM
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: mcharbor-agent-image-sbom
           path: |
@@ -492,16 +591,24 @@ jobs:
             mcharbor-agent-${{ steps.version.outputs.agent_version }}.spdx.json.cosign.bundle
           retention-days: 90
 
-  publish-release-agent-binaries:
-    name: Publish signed agent release
+  build-release-agent-binaries:
+    name: Build release agent binaries
     runs-on: ubuntu-latest
     needs: publish-release-agent
     if: github.event_name == 'push'
     permissions:
       contents: read
+      id-token: write
+      attestations: write
+    outputs:
+      agent_version: ${{ steps.version.outputs.agent_version }}
+      build: ${{ steps.version.outputs.build }}
+      sums: ${{ steps.sums.outputs.sums }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
 
       - name: Assert stable version
         shell: bash
@@ -517,16 +624,16 @@ jobs:
           echo "build=$(tr -d '[:space:]' < BUILD)" >> "$GITHUB_OUTPUT"
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
         with:
-          go-version: '1.27.2'
+          go-version: '1.27.4'
           cache: true
 
       - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
 
       - name: Build agent binaries
         shell: bash
@@ -564,6 +671,72 @@ jobs:
           printf '{"version":"%s","build":"%s"}\n' "$version" "$build" > latest.json
           cat SHA256SUMS
 
+      - name: Hash the unsigned agent release
+        id: sums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist/agent
+          echo "sums=$(find . -maxdepth 1 -type f | LC_ALL=C sort | xargs sha256sum | base64 -w0)" >> "$GITHUB_OUTPUT"
+
+      - name: Attest build provenance of the agent binaries
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+        with:
+          subject-path: dist/agent/mcharbor-agent-*
+
+      - name: Upload unsigned agent release
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mcharbor-agent-release-unsigned
+          path: dist/agent/*
+          retention-days: 1
+          if-no-files-found: error
+
+  sign-release-agent-binaries:
+    name: Sign release agent
+    runs-on: ubuntu-latest
+    needs: build-release-agent-binaries
+    environment: agent-signing
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+
+      - name: Assert stable version
+        shell: bash
+        run: bash scripts/release/assert-version-channel.sh stable
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.27.4'
+          cache: false
+
+      - name: Download unsigned agent release
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: mcharbor-agent-release-unsigned
+          path: dist/agent
+
+      - name: Check the agent release against the build job's outputs
+        shell: bash
+        env:
+          SUMS: ${{ needs.build-release-agent-binaries.outputs.sums }}
+        run: |
+          set -euo pipefail
+          [ -n "$SUMS" ] || { echo "::error::The build job published no agent hashes."; exit 1; }
+          cd dist/agent
+          printf '%s' "$SUMS" | base64 -d > "$RUNNER_TEMP/agent-release.sha256"
+          sha256sum -c --strict "$RUNNER_TEMP/agent-release.sha256"
+          if [ "$(find . -maxdepth 1 -type f | wc -l)" != "$(wc -l < "$RUNNER_TEMP/agent-release.sha256")" ] || [ -n "$(find . -mindepth 1 -type d)" ]; then
+            echo "::error::The agent artifact holds files the build job did not hash."
+            exit 1
+          fi
+          sha256sum -c --strict SHA256SUMS
+
       - name: Sign SHA256SUMS
         shell: bash
         env:
@@ -575,33 +748,49 @@ jobs:
             exit 1
           fi
           key="$RUNNER_TEMP/agent-signing.key"
+          trap 'rm -f "$key"' EXIT
           printf '%s' "$AGENT_SIGNING_KEY" | base64 -d > "$key"
           trust=()
           if [ -f signing/agent-signing.pub ]; then
             trust=(-trust "$GITHUB_WORKSPACE/signing/agent-signing.pub")
           fi
           (cd src/backend && GOWORK=off go run ./cmd/pluginsigner -file "$GITHUB_WORKSPACE/dist/agent/SHA256SUMS" -key "$key" "${trust[@]}")
-          rm -f "$key"
           test -s dist/agent/SHA256SUMS.sig
 
       - name: Upload agent release
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: mcharbor-agent-release
           path: dist/agent/*
           retention-days: 90
+          if-no-files-found: error
+
+  publish-release-agent-binaries:
+    name: Publish signed agent release
+    runs-on: ubuntu-latest
+    needs: [build-release-agent-binaries, sign-release-agent-binaries]
+    permissions:
+      contents: read
+    steps:
+      - name: Download signed agent release
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: mcharbor-agent-release
+          path: dist/agent
 
       - name: Publish to the agent repository
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.AGENT_RELEASE_TOKEN }}
+          AGENT_VERSION: ${{ needs.build-release-agent-binaries.outputs.agent_version }}
         run: |
           set -euo pipefail
           if [ -z "$GH_TOKEN" ]; then
             echo "AGENT_RELEASE_TOKEN is not set; the signed release is available as the workflow artifact only."
             exit 0
           fi
-          tag="v${{ steps.version.outputs.agent_version }}"
+          test -s dist/agent/SHA256SUMS.sig
+          tag="v${AGENT_VERSION}"
           repo="therealmcsparrow/mcharbor-agent"
           if gh release view "$tag" --repo "$repo" >/dev/null 2>&1; then
             gh release upload "$tag" dist/agent/* --repo "$repo" --clobber
@@ -620,14 +809,14 @@ jobs:
       id-token: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
 
       - name: Assert stable version
         shell: bash
         run: bash scripts/release/assert-version-channel.sh stable
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
 
       - name: Read version
         id: versions
@@ -652,7 +841,7 @@ jobs:
           done
 
       - name: Generate packages SBOM
-        uses: anchore/sbom-action@55dc4ee22412511ee8c3142cbea40418e6cec693
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
         with:
           path: dist/packages
           format: spdx-json
@@ -665,14 +854,14 @@ jobs:
         run: sha256sum * > SHA256SUMS
 
       - name: Install cosign
-        uses: sigstore/cosign-installer@v3.7.0
+        uses: sigstore/cosign-installer@dc72c7d5c4d10cd6bcb8cf6e3fd625a9e5e537da
 
       - name: Sign checksums (keyless)
         working-directory: dist/packages
         run: cosign sign-blob --yes --bundle SHA256SUMS.cosign.bundle SHA256SUMS
 
       - name: Upload packages
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: mcharbor-packages-amd64
           path: dist/packages/*

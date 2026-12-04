@@ -40,6 +40,8 @@ export function SharesPanel({ vm }: { vm: VM }) {
   const canAdd = feature.supported && availableRoots.length > 0;
 
   function submit() {
+    // The root picker is a convenience, not the check: validateSharePath in
+    // backend/shares.go refuses `..` and anything outside the host's roots.
     const base = root || availableRoots[0] || '';
     const trimmed = subPath.trim().replace(/^\/+/, '');
     const hostPath = trimmed ? `${base}/${trimmed}` : base;

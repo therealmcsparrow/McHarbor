@@ -25,6 +25,8 @@ export async function buildNodeTranslations(lang: string): Promise<Record<string
 
   for (const [path, loadTranslations] of Object.entries(nodeI18nModules)) {
     const match = path.match(/[\\/]([^\\/]+)[\\/]i18n[\\/]([^\\/]+)\.json$/);
+    // The folder name becomes the key in the `nodes` namespace, and NodePalette looks labels up
+    // as `${definition.key}.label`, so a folder must be named exactly like its node's key.
     const nodeKey = match?.[1];
     const fileLang = match?.[2];
     if (!nodeKey || !fileLang || fileLang !== lang) {

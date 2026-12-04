@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sync"
 	"time"
 
@@ -18,10 +19,34 @@ import (
 // maxLogLines caps the number of log lines captured per execution.
 const maxLogLines = 100
 
+// maxScriptBytes caps a script's source; goja parses the whole text before running a line, so an
+// unbounded script is memory the sandbox timeout never gets to interrupt.
+const maxScriptBytes = 256 << 10
+
+// maxResultBytes caps the JSON size of the msg a script hands on, which the workflow engine stores
+// and passes to every later node.
+const maxResultBytes = 1 << 20
+
+// ErrScriptTooLarge is returned, before the VM is built, for a script above maxScriptBytes.
+var ErrScriptTooLarge = errors.New("custom node script exceeds the size limit")
+
+// ErrResultTooLarge is returned when a script's result encodes to more than maxResultBytes.
+var ErrResultTooLarge = errors.New("custom node result exceeds the size limit")
+
+// CheckScriptSize refuses a script above maxScriptBytes, so the save routes reject it as the runner would.
+func CheckScriptSize(code string) error {
+	if len(code) > maxScriptBytes {
+		return ErrScriptTooLarge
+	}
+	return nil
+}
+
 const (
 	customNodeScriptTimedOut      = "script timed out"
 	customNodeScriptFailed        = "script execution failed"
 	customNodeInvalidScriptResult = "script returned an invalid result"
+	customNodeScriptTooLarge      = "script is too large"
+	customNodeResultTooLarge      = "script result is too large"
 )
 
 // Executor runs custom node JavaScript in a sandboxed goja VM.
@@ -49,7 +74,22 @@ func (e *Executor) Execute(ctx context.Context, nodeKey string, config map[strin
 		return nil, fmt.Errorf("loading script for %s: %w", nodeKey, err)
 	}
 
-	return e.RunScript(ctx, code, config, msg, timeoutSec)
+	result, err := e.RunScript(ctx, code, config, msg, timeoutSec)
+	if err != nil || result == nil || result.Port == "error" {
+		return result, err
+	}
+	// A port the node never declared leads nowhere in the canvas, so a typo would silently end the branch.
+	if ports, perr := e.service.OutputPorts(nodeKey); perr == nil && !slices.Contains(ports, result.Port) {
+		e.logger.Warn("custom-nodes: script chose an undeclared output port", "node", nodeKey, "port", result.Port)
+		return &ExecResult{
+			Port: "error",
+			Msg: map[string]interface{}{
+				"payload": map[string]interface{}{"error": customNodeInvalidScriptResult},
+			},
+			Logs: result.Logs,
+		}, nil
+	}
+	return result, nil
 }
 
 // RunScript executes arbitrary JavaScript code with config and msg inputs.
@@ -62,6 +102,14 @@ func (e *Executor) RunScript(ctx context.Context, code string, config map[string
 		timeoutSec = 60
 	}
 	timeout := time.Duration(timeoutSec * float64(time.Second))
+	if err := CheckScriptSize(code); err != nil {
+		return &ExecResult{
+			Port: "error",
+			Msg: map[string]interface{}{
+				"payload": map[string]interface{}{"error": customNodeScriptTooLarge},
+			},
+		}, err
+	}
 
 	vm := goja.New()
 
@@ -168,6 +216,17 @@ func (e *Executor) RunScript(ctx context.Context, code string, config map[string
 			},
 			Logs: logs,
 		}, nil
+	}
+
+	if encoded, err := json.Marshal(result.Msg); err != nil || len(encoded) > maxResultBytes {
+		e.logger.Warn("custom-nodes: script result refused", "bytes", len(encoded), "error", err)
+		return &ExecResult{
+			Port: "error",
+			Msg: map[string]interface{}{
+				"payload": map[string]interface{}{"error": customNodeResultTooLarge},
+			},
+			Logs: logs,
+		}, ErrResultTooLarge
 	}
 
 	result.Logs = logs

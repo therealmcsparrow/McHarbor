@@ -145,6 +145,8 @@ export const sendEmail: NodeDefinition = {
       },
     },
     {
+      // Left empty, no recipient override is sent, so the notify dispatcher delivers
+      // to the recipients saved on the channel.
       key: 'to',
       label: 'To',
       type: 'multiselect',

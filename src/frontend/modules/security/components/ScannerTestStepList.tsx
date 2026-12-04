@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { IconAlertCircle, IconAlertTriangle, IconCheck, IconCircle, IconHelp } from '@tabler/icons-react';
 import { Badge } from '@resources/components/ui/Badge';
 import { cn } from '@resources/utils/cn';
+import { keyedByOccurrence } from '@resources/utils/listKeys';
 import type { ScannerTestStep } from '../hooks/useScanners';
 
 const STATUS_ICON: Record<ScannerTestStep['status'], typeof IconCheck> = {
@@ -51,11 +52,11 @@ export function ScannerTestStepList({ steps }: ScannerTestStepListProps) {
 
   return (
     <ul className="space-y-2" data-testid="scan-test-steps">
-      {steps.map((step, index) => {
+      {keyedByOccurrence(steps, (entry) => entry.name).map(({ key, item: step }) => {
         const StepIcon = STATUS_ICON[step.status];
         return (
           <li
-            key={`${step.name}-${index}`}
+            key={key}
             className={cn('rounded-lg border p-3 text-sm', STATUS_BG[step.status])}
             data-testid={`scan-test-step-${step.name}`}
           >

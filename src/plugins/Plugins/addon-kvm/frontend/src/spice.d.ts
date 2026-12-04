@@ -31,6 +31,8 @@ declare module '@spice-project/spice-html5/src/main.js' {
     agent_connected?: boolean;
     /** Sends VD_AGENT_MONITORS_CONFIG for one monitor: the guest's vdagent applies it. */
     resize_window(flags: number, width: number, height: number, depth: number, x: number, y: number): void;
+    /** The main channel's socket; its close code says why the gateway ended the session. */
+    ws?: WebSocket;
     stop(): void;
   }
 

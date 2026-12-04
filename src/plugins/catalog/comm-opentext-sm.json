@@ -1,0 +1,16 @@
+{
+  "slug": "comm-opentext-sm",
+  "name": "OpenText Service Management",
+  "author": "McSparrow <support@mcsparrow.eu>",
+  "license": "Apache-2.0",
+  "homepage": "https://www.mcharbor.eu/docs/plugins",
+  "description": "Adds OpenText Service Management (formerly SMAX) as an incident channel: alerts open, comment on and resolve incidents through the Case Exchange REST API, and status flows back by poll or webhook.",
+  "category": "Communication channels",
+  "icon": "IconTicket",
+  "versions": [
+    {
+      "version": "2026.12.01",
+      "download_url": "file:///app/ai-plugin-catalog/comm-opentext-sm-2026.12.01.tar.gz"
+    }
+  ]
+}

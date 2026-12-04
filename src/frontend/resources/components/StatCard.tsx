@@ -10,6 +10,7 @@ type StatCardProps = {
   unit?: string;
   description?: string;
   icon?: ReactNode;
+  /** A CSS colour, normally the same CHART_COLORS value the card's chart draws with, so icon and line match. */
   accentColor?: string;
   trend?: { value: number; label: string };
   chart?: ReactNode;

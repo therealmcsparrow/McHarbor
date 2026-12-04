@@ -50,7 +50,6 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState,
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
@@ -155,7 +154,8 @@ class AIContextRegistry {
     this.store = { ...this.store, contexts };
     this.notify();
     return () => {
-      this.store = { ...this.store, contexts: this.store.contexts.filter((c) => c.source !== context.source) };
+      // A newer registration under the same source replaced this one, so only remove our own entry.
+      this.store = { ...this.store, contexts: this.store.contexts.filter((c) => c !== context) };
       this.notify();
     };
   }
@@ -188,10 +188,7 @@ export function pickFocusedContext(contexts: AIContext[]): AIContext {
   return sorted[0] ?? { source: 'system', type: 'general' };
 }
 
-const AIContextStateContext = createContext<{
-  store: AIContextStore;
-  subscribe: (l: Listener) => () => void;
-} | null>(null);
+const AIContextStateContext = createContext<{ store: AIContextStore } | null>(null);
 
 interface AIContextProviderProps {
   children: ReactNode;
@@ -205,7 +202,7 @@ export function AIContextProvider({ children }: AIContextProviderProps) {
   // useSyncExternalStore also catches registrations children made before this component subscribed.
   const store = useSyncExternalStore(registry.subscribeFn, registry.snapshotFn);
 
-  const value = useMemo(() => ({ store, subscribe: registry.subscribe.bind(registry) }), [store]);
+  const value = useMemo(() => ({ store }), [store]);
 
   return <AIContextStateContext.Provider value={value}>{children}</AIContextStateContext.Provider>;
 }
@@ -288,14 +285,8 @@ export function useAIContexts(): {
   registerContext: (ctx: AIContext) => () => void;
   registerProvider: (p: AIProviderInfo) => () => void;
 } {
+  // The provider's store snapshot is replaced on every change, so the context value changes and this re-renders.
   const ctx = useContext(AIContextStateContext);
-  const force = useRef(0);
-  const [, forceRender] = useState(0);
-
-  useEffect(() => {
-    if (!ctx) return;
-    return ctx.subscribe(() => forceRender(force.current++));
-  }, [ctx]);
 
   const store = ctx?.store ?? { contexts: [], providers: [] };
   const focused = useMemo(() => pickFocusedContext(store.contexts), [store.contexts]);

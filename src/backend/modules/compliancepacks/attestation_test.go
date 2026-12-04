@@ -105,7 +105,7 @@ func TestAttestationRoutesAreCreateAndReadOnly(t *testing.T) {
 	r := apispec.NewRouter(mux, reg, "/api", apispec.GroupProtected)
 	registerAttestationRoutes(r, &handler{},
 		rbac.RequirePermission(nil, rbac.PermComplianceView),
-		rbac.RequireGlobalPermission(nil, rbac.PermComplianceAttest))
+		rbac.RequireGlobalPermission(nil, PermComplianceAttest))
 
 	methods := map[string][]string{}
 	for _, op := range reg.Operations() {
@@ -117,7 +117,7 @@ func TestAttestationRoutesAreCreateAndReadOnly(t *testing.T) {
 			t.Errorf("%s %s exists; an attestation is superseded, never edited or deleted", op.Method, op.Path)
 		}
 	}
-	if keys := methods[http.MethodPost]; len(keys) != 1 || keys[0] != string(rbac.PermComplianceAttest) {
+	if keys := methods[http.MethodPost]; len(keys) != 1 || keys[0] != string(PermComplianceAttest) {
 		t.Fatalf("POST is gated by %v, want only compliance.attest — not compliance.manage", keys)
 	}
 	if keys := methods[http.MethodGet]; len(keys) != 1 || keys[0] != string(rbac.PermComplianceView) {

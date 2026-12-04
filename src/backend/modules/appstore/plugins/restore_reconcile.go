@@ -117,7 +117,7 @@ func (h *Handler) handleReconcile(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := h.refuseOffChannel(r.Context(), slug, in.Version); err != nil {
 		slog.Warn("plugin reconcile refused", "slug", slug, "version", in.Version, "error", err)
-		response.ConflictCause(w, r, i18n.ErrPluginUpdateFailed, err)
+		response.ConflictCause(w, r, i18n.ErrPluginPrereleaseNotEnabled, err)
 		return
 	}
 	enabled := true
@@ -127,7 +127,7 @@ func (h *Handler) handleReconcile(w http.ResponseWriter, r *http.Request) {
 	out := h.ReconcileInstalled(r.Context(), []PluginTarget{{Slug: slug, Version: in.Version, Enabled: enabled, AllowUnsigned: in.AllowUnsigned}})[0]
 	if out.Action == "failed" {
 		slog.Warn("plugin reconcile failed", "slug", slug, "version", in.Version, "error", out.Error)
-		response.ErrCodeWithData(w, r, http.StatusConflict, i18n.ErrPluginUpdateFailed, map[string]string{"slug": slug})
+		response.ErrCodeWithData(w, r, http.StatusConflict, i18n.ErrPluginReconcileFailed, map[string]string{"slug": slug})
 		return
 	}
 	if h.audit != nil {

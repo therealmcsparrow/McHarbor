@@ -2,6 +2,7 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { IconRefresh } from '@tabler/icons-react';
 import { Badge } from '@resources/components/ui/Badge';
@@ -17,13 +18,14 @@ import {
   useRemoveLocations,
   useSaveLocations,
 } from '../../hooks/useLocations';
+import { MoveLocationsDialog, type LocationsDraft } from './MoveLocationsDialog';
 import type { LocationSource, OverviewEntry } from '../../types';
 
 interface HostRootsSectionProps {
   entry: OverviewEntry;
 }
 
-type Draft = { vmPath: string; diskPath: string; imagePath: string };
+type Draft = LocationsDraft;
 
 const FIELDS: { key: keyof Draft; sourceOf: (view: RootSources) => LocationSource }[] = [
   { key: 'vmPath', sourceOf: (view) => view.vmSource },
@@ -43,9 +45,13 @@ export function HostRootsSection({ entry }: HostRootsSectionProps) {
   const save = useSaveLocations();
   const remove = useRemoveLocations();
   const apply = useApplyLocations();
+  const queryClient = useQueryClient();
+  const [moving, setMoving] = useState(false);
 
   const [draft, setDraft] = useState<Draft>({ vmPath: '', diskPath: '', imagePath: '' });
 
+  // Re-seeded on every fresh fetch, so the draft follows a save or reset. useEnvironmentLocations
+  // turns focus refetch off, so switching windows does not overwrite what is being typed.
   const [seededAt, setSeededAt] = useState<number | null>(null);
   if (data && seededAt !== dataUpdatedAt) {
     setSeededAt(dataUpdatedAt);
@@ -67,6 +73,17 @@ export function HostRootsSection({ entry }: HostRootsSectionProps) {
 
   const effective = data.effective;
   const busy = save.isPending || remove.isPending || apply.isPending;
+  // Only a field that names a different path than the one in force has data to move.
+  const changesPath = FIELDS.some((field) => {
+    const next = draft[field.key].trim();
+    return next !== '' && next !== effective[field.key];
+  });
+  const saveOnly = () => save.mutate({ envId: entry.environmentId, body: { scopeId: entry.environmentId, ...draft } });
+  const closeMove = () => {
+    setMoving(false);
+    void queryClient.invalidateQueries({ queryKey: ['compute', 'locations', entry.environmentId] });
+    void queryClient.invalidateQueries({ queryKey: ['compute', 'overview'] });
+  };
 
   return (
     <Card className="space-y-4 p-5">
@@ -112,7 +129,7 @@ export function HostRootsSection({ entry }: HostRootsSectionProps) {
           size="sm"
           permission={COMPUTE_PERM.MANAGE}
           disabled={busy}
-          onClick={() => save.mutate({ envId: entry.environmentId, body: { scopeId: entry.environmentId, ...draft } })}
+          onClick={() => (changesPath ? setMoving(true) : saveOnly())}
         >
           {t('hosts.roots.save')}
         </Button>
@@ -138,6 +155,17 @@ export function HostRootsSection({ entry }: HostRootsSectionProps) {
           </Button>
         )}
       </div>
+      {moving && (
+        <MoveLocationsDialog
+          envId={entry.environmentId}
+          draft={draft}
+          onSaveOnly={() => {
+            saveOnly();
+            setMoving(false);
+          }}
+          onClose={closeMove}
+        />
+      )}
     </Card>
   );
 }

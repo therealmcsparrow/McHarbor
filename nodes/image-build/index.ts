@@ -29,6 +29,8 @@ export const imageBuild: NodeDefinition = {
       required: false,
       default: 'Dockerfile',
     },
+    // A relative path resolves under `<data dir>/files/` on the McHarbor host, and the folder is
+    // sent to the target daemon as a tar, so the default '.' ships all of it.
     {
       key: 'context_path',
       label: 'Context Path',

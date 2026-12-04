@@ -69,6 +69,8 @@ export function MigrateConnectionDialog({
   const [agentToken, setAgentToken] = useState('');
   const [immediate, setImmediate] = useState(false);
   const [deployAgent, setDeployAgent] = useState(true);
+  // A default install serves HTTPS on a certificate it signed itself, which the
+  // deployed agent cannot verify, so skipping verification starts on under https.
   const [insecureTls, setInsecureTls] = useState(
     typeof window !== 'undefined' && window.location.protocol === 'https:',
   );
@@ -107,6 +109,8 @@ export function MigrateConnectionDialog({
       { id: environment.id, data },
       {
         onSuccess: (result) => {
+          // A minted agentToken comes back in this response only, so whenever the agent
+          // was not deployed it goes to onAgentToken for the operator to copy.
           if (result.agent?.attempted && !result.agent.deployed) {
             setDeployError(result.agent.error ?? t('migrate.deployFailed'));
             if (result.agentToken) onAgentToken(result.agentToken);
@@ -186,7 +190,7 @@ export function MigrateConnectionDialog({
             {t('actions.cancel', { ns: 'common' })}
           </Button>
           <Button permission={PERM.ENVIRONMENTS_MANAGE} onClick={submit} disabled={!canSubmit || migrate.isPending}>
-            {migrate.isPending && <Spinner className="mr-2 h-4 w-4" />}
+            {migrate.isPending && <Spinner decorative className="mr-2 h-4 w-4" />}
             {t('migrate.submit')}
           </Button>
         </DialogFooter>

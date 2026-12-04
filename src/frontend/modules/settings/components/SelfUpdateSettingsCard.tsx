@@ -23,6 +23,8 @@ export function SelfUpdateSettingsCard() {
 
   const current = settings;
 
+  // PUT /updates/settings is a full replace: SaveSettings writes every field, so a
+  // partial body would reset the schedule and auto-install settings to defaults.
   function update(patch: Partial<typeof current>) {
     save.mutate({ ...current, ...patch });
   }

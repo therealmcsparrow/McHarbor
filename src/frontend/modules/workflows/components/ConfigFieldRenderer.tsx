@@ -31,6 +31,8 @@ function parseJsonInput(text: string, emptyValue: unknown): unknown {
   try {
     return JSON.parse(text);
   } catch {
+    // Half-typed JSON is kept as the raw string so the textarea does not drop
+    // keystrokes; the value becomes an object once it parses.
     return text;
   }
 }

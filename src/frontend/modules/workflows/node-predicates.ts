@@ -3,6 +3,8 @@
 
 import type { ConfigField } from './types';
 
+// evaluateCondition in backend/modules/workflows/service.go returns true for an unknown operator,
+// so every value here must be in its switch. node-predicates.contract.test.ts checks both ways.
 export const PREDICATE_OPERATORS = [
   { value: '==', label: 'Equals' },
   { value: '!=', label: 'Not equal' },

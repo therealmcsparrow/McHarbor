@@ -107,11 +107,181 @@
       "overview": "Overzicht",
       "config": "Configuratie",
       "labels": "Labels",
-      "history": "Geschiedenis"
+      "history": "Geschiedenis",
+      "sbom": "SBOM"
     },
     "badges": {
       "tagged": "Getagd",
       "dangling": "Verweesd"
+    }
+  },
+  "sbom": {
+    "title": "Software-stuklijst",
+    "description": "Elk pakket in dit image, gemaakt door een geïnstalleerde scanner en opgeslagen per image-digest. Zoeken over alle omgevingen leest deze lijst.",
+    "format": {
+      "cyclonedx": "CycloneDX",
+      "spdx": "SPDX"
+    },
+    "noGenerator": "Geen ingeschakelde scanner kan een SBOM maken. Installeer en activeer Trivy of Grype onder Beveiliging → Scanners.",
+    "formatUnsupported": "Geen ingeschakelde scanner kan {{format}} maken.",
+    "generate": "{{format}} maken",
+    "generating": "Bezig met maken…",
+    "generateFailed": "Het maken van de SBOM is mislukt",
+    "loadFailed": "De SBOM kon niet worden geladen",
+    "storedSummary_one": "{{count}} pakket · {{size}} · {{scanner}} · {{when}}",
+    "storedSummary_other": "{{count}} pakketten · {{size}} · {{scanner}} · {{when}}",
+    "notGenerated": "Nog niet gemaakt",
+    "download": "Downloaden",
+    "packagesEmpty": "Maak een SBOM om de pakketten in dit image te tonen.",
+    "packagesTitle_one": "{{count}} pakket",
+    "packagesTitle_other": "{{count}} pakketten",
+    "packagesSearch": "Pakketten filteren",
+    "column": {
+      "name": "Pakket",
+      "version": "Versie",
+      "type": "Soort",
+      "purl": "Pakket-URL"
+    },
+    "previousPage": "Vorige pagina",
+    "nextPage": "Volgende pagina",
+    "pageOf": "Pagina {{page}} van {{total}}"
+  },
+  "builds": {
+    "title": "Image-builds",
+    "description": "Bouw containerimages vanuit een Git-repository op een builderomgeving en push ze naar een register.",
+    "create": "Nieuwe build",
+    "emptyTitle": "Nog geen image-builds",
+    "emptyDescription": "Markeer een omgeving als builder en maak daarna een build vanuit een Git-repository.",
+    "run": "Starten",
+    "edit": "Bewerken",
+    "manualOnly": "Alleen handmatig of via webhook",
+    "column": {
+      "name": "Build",
+      "repository": "Bestemming",
+      "builder": "Builder",
+      "schedule": "Planning",
+      "lastRun": "Laatste run"
+    },
+    "status": {
+      "never": "Nooit gedraaid",
+      "queued": "In wachtrij",
+      "running": "Bezig",
+      "succeeded": "Geslaagd",
+      "failed": "Mislukt",
+      "cancelled": "Geannuleerd"
+    },
+    "trigger": {
+      "manual": "Handmatig",
+      "schedule": "Planning",
+      "webhook": "Webhook"
+    },
+    "editor": {
+      "createTitle": "Nieuwe image-build",
+      "editTitle": "Image-build bewerken",
+      "description": "Inloggegevens en geheime buildargumenten zijn ${secret:NAME}-verwijzingen naar de geheimenkluis en worden alleen op de server opgelost."
+    },
+    "field": {
+      "name": "Naam",
+      "builder": "Builderomgeving",
+      "builderHint": "Alleen als builder gemarkeerde omgevingen kunnen builds draaien.",
+      "noBuilders": "Nog geen builderomgeving",
+      "repoUrl": "URL van de Git-repository",
+      "ref": "Branch, tag of commit",
+      "refHint": "Pushes naar deze branch of tag activeren de webhook.",
+      "gitUsername": "Git-gebruikersnaam",
+      "gitToken": "Git-token",
+      "secretHint": "Een ${secret:NAME}-verwijzing naar een geheim met de builder-omgeving als bereik; opslaan vereist daar secrets.reveal. Laat leeg voor een openbare repository.",
+      "contextPath": "Contextpad",
+      "dockerfilePath": "Dockerfile-pad",
+      "dockerfileHint": "Relatief ten opzichte van het contextpad.",
+      "target": "Buildfase",
+      "platform": "Doelplatform",
+      "platformHint": "Optioneel. Eén platform gebruikt de klassieke builder; twee of meer bouwen een manifestlijst met docker buildx en moeten pushen. Leeg bouwt voor het platform van de builder zelf.",
+      "platformNative": "Eigen platform van de builder",
+      "repository": "Doelrepository",
+      "tags": "Tags",
+      "tagsHint": "Eén tag per regel. Plaatshouders: {{placeholders}}",
+      "buildArgs": "Buildargumenten",
+      "buildArgsHint": "Eén KEY=waarde per regel; een waarde mag een ${secret:NAME}-verwijzing naar een geheim van de builder-omgeving zijn. Een naam met PASSWORD, TOKEN, SECRET, KEY of CREDENTIAL moet een verwijzing gebruiken.",
+      "push": "Naar het register pushen",
+      "noCache": "Bouwen zonder cache",
+      "scheduleEnabled": "Volgens planning draaien",
+      "redeployStacks": "Stacks die dit image gebruiken opnieuw uitrollen",
+      "redeployStacksHint": "Na een geslaagde push worden stacks waarvan het composebestand de doelrepository noemt opnieuw opgehaald en aangemaakt. Alleen stacks die de maker van de definitie mag beheren worden aangeraakt.",
+      "schedule": "Planning",
+      "scheduleHint": "Geplande builds draaien alleen op de clusterleider."
+    },
+    "multiPlatform": {
+      "needsPush": "Een build voor meerdere platforms moet pushen: alleen een registry kan een image voor meerdere platforms bewaren. Zet Push aan of houd één platform.",
+      "unsupported": "Deze builder kan niet voor meerdere platforms bouwen. Daarvoor is een agent van 2026.12.01 of nieuwer met de docker buildx-plugin op de host nodig, of de eigen socket van McHarbor.",
+      "connection": "Deze builder wordt bereikt via TCP, TLS of SSH en bouwt één platform. Gebruik een builder met lokale socket of agent voor meerdere."
+    },
+    "history": {
+      "open": "Buildgeschiedenis",
+      "title": "Geschiedenis van {{name}}",
+      "empty": "Deze build heeft nog niet gedraaid.",
+      "runs": "Buildruns",
+      "errorTitle": "Waarom de build mislukte",
+      "cancel": "Build annuleren",
+      "sbom": {
+        "stored": "SBOM opgeslagen voor de gepushte image.",
+        "failed": "Er is geen SBOM gegenereerd.",
+        "errorTitle": "Waarom de SBOM niet is gegenereerd",
+        "view": "SBOM bekijken",
+        "spdxFailed": "Er is geen SPDX-SBOM gegenereerd.",
+        "spdxErrorTitle": "Waarom de SPDX-SBOM niet is gegenereerd",
+        "download": "{{format}} downloaden"
+      },
+      "redeploy": {
+        "title": "Stacks opnieuw uitgerold",
+        "errorTitle": "Waarom het opnieuw uitrollen mislukte",
+        "status": {
+          "redeployed": "Opnieuw uitgerold",
+          "skipped": "Overgeslagen",
+          "failed": "Mislukt"
+        },
+        "reason": {
+          "not_permitted": "De maker van de definitie mag deze stack niet beheren.",
+          "permission_check_failed": "De rechtencontrole kon niet worden uitgevoerd.",
+          "creator_unavailable": "De maker van de definitie is verwijderd of gedeactiveerd."
+        }
+      }
+    },
+    "log": {
+      "empty": "Nog geen uitvoer."
+    },
+    "builders": {
+      "open": "Builders",
+      "title": "Builderomgevingen",
+      "description": "Een build voert een Dockerfile uit op de opgegeven omgeving. Geen enkele omgeving is een builder totdat u die hier markeert, ook de McHarbor-host niet.",
+      "toggle": "{{name}} als builder gebruiken",
+      "prune": "Buildcache opschonen",
+      "pruneTitle": "Buildcache opschonen?",
+      "pruneDescription": "Ongebruikte buildcache op deze builder wordt verwijderd. De volgende build van elk image begint zonder cache en duurt langer."
+    },
+    "webhook": {
+      "open": "Webhook",
+      "title": "Webhook voor {{name}}",
+      "configured": "Er is een geheim ingesteld. Een nieuw geheim maakt het oude ongeldig.",
+      "notConfigured": "Er is geen geheim ingesteld, dus elke levering wordt geweigerd.",
+      "once": "Kopieer deze nu: het geheim wordt maar één keer getoond.",
+      "url": "Payload-URL",
+      "secret": "Geheim",
+      "explain": "Voeg de URL en het geheim toe als push-webhook in GitHub, Gitea of GitLab. Een push naar de ref van de build start een build.",
+      "rotate": "Geheim vernieuwen",
+      "generate": "Geheim genereren"
+    },
+    "delete": {
+      "title": "Build {{name}} verwijderen?",
+      "description": "De definitie en de volledige buildgeschiedenis worden verwijderd. Al gepushte images blijven in het register."
+    },
+    "toast": {
+      "saved": "Build opgeslagen",
+      "deleted": "Build verwijderd",
+      "started": "Build gestart",
+      "cancelled": "Annulering aangevraagd",
+      "builderSaved": "Builderinstelling opgeslagen",
+      "pruned": "Buildcache opgeschoond"
     }
   }
 }

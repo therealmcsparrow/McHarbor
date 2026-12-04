@@ -180,7 +180,7 @@ export function ServicesTab({ stackName }: ServicesTabProps) {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  onClick={() => navigate(`/containers/${row.original.Id}`)}
+                  onClick={() => void navigate(`/containers/${row.original.Id}`)}
                   aria-label={t('detail.viewContainer')}
                 >
                   <IconExternalLink className="h-3.5 w-3.5 text-muted-foreground" />

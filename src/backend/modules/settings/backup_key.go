@@ -26,7 +26,6 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/backupcrypto"
 	coredocker "github.com/therealmcsparrow/mcharbor/core/docker"
-	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/procenv"
 	"github.com/therealmcsparrow/mcharbor/internal/closeutil"
 )
@@ -113,7 +112,7 @@ func (s *Service) InstallBackupKeyWithPath(ctx context.Context, key, projectPath
 	if err != nil || len(decoded) != 32 {
 		return BackupKeyInstallResponse{}, &ErrValidation{
 			Message: "backup key must be a base64 encoded 32-byte value",
-			Code:    i18n.ErrSettingsBackupKeyInvalid,
+			Code:    ErrSettingsBackupKeyInvalid,
 		}
 	}
 	// A native McHarbor has no container to recreate; looking for one could only find
@@ -147,7 +146,7 @@ func (s *Service) InstallBackupKeyWithPath(ctx context.Context, key, projectPath
 	if projectPath == "" {
 		return BackupKeyInstallResponse{}, &ErrValidation{
 			Message: "mcharbor compose project path was not found",
-			Code:    i18n.ErrSettingsComposeProjectMissing,
+			Code:    ErrSettingsComposeProjectMissing,
 		}
 	}
 

@@ -73,10 +73,12 @@ jobs:
       - name: Resolve commit SHA
         id: sha
         shell: bash
+        env:
+          INPUT_SHA: ${{ inputs.sha }}
         run: |
           set -euo pipefail
-          if [[ -n "${{ inputs.sha }}" ]]; then
-            sha="${{ inputs.sha }}"
+          if [[ -n "${INPUT_SHA}" ]]; then
+            sha="${INPUT_SHA}"
           else
             sha="$(git rev-parse origin/${{ inputs.source }})"
           fi
@@ -104,7 +106,7 @@ jobs:
           echo "Latest CHANGELOG heading: $latest"
 
       - name: Checkout source
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: ${{ steps.sha.outputs.sha }}
           fetch-depth: 0
@@ -131,7 +133,7 @@ jobs:
 
       - name: Open promotion PR
         if: inputs.dry_run != true
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
         with:
           script: |
             const source = '${{ inputs.source }}';

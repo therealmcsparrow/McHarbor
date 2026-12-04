@@ -46,11 +46,11 @@ func (h *Handler) HandleEndpointURLs(w http.ResponseWriter, r *http.Request) {
 		provider, err := h.service.ByID(r.Context(), providerID)
 		if err != nil {
 			h.app.Logger.Error("identity endpoint urls lookup failed", "error", err, "id", providerID)
-			response.InternalErrorCause(w, r, i18n.ErrIdentityListFailed, err)
+			response.InternalErrorCause(w, r, ErrIdentityListFailed, err)
 			return
 		}
 		if provider == nil {
-			response.NotFoundCode(w, r, i18n.ErrIdentityNotFound)
+			response.NotFoundCode(w, r, ErrIdentityNotFound)
 			return
 		}
 	}
@@ -104,7 +104,7 @@ func (h *Handler) HandleMappingPreview(w http.ResponseWriter, r *http.Request) {
 	}
 	preview, err := h.service.PreviewMapping(r.Context(), input)
 	if errors.Is(err, sql.ErrNoRows) {
-		response.NotFoundCode(w, r, i18n.ErrIdentityNotFound)
+		response.NotFoundCode(w, r, ErrIdentityNotFound)
 		return
 	}
 	if err != nil {

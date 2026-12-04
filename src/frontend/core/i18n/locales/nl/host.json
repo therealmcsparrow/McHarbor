@@ -14,7 +14,8 @@
     "denied": "Je hebt de machtiging {{permission}} nodig om de capaciteitsvoorspelling te zien.",
     "kind": {
       "rootfs": "Hostbestandssysteem",
-      "storageLocation": "Opslagbestemming"
+      "storageLocation": "Opslagbestemming",
+      "mount": "Gekoppeld bestandssysteem"
     },
     "refusal": {
       "no_fit": "Nog niet genoeg historie — een projectie heeft minstens twee metingen nodig.",
@@ -67,6 +68,12 @@
       "normal": "binnen de grenzen",
       "warning": "boven waarschuwingsdrempel",
       "critical": "boven kritieke drempel"
+    },
+    "mounts": {
+      "title": "Gekoppelde bestandssystemen",
+      "label": "Gebruik per koppelpunt",
+      "inodes": "{{used}} van {{total}} inodes in gebruik",
+      "empty": "Deze host meldt geen andere bestandssystemen. Een agent ouder dan deze release meldt alleen het rootbestandssysteem."
     }
   }
 }

@@ -8,6 +8,8 @@ import (
 	"net/http"
 
 	"github.com/spf13/cobra"
+
+	"github.com/therealmcsparrow/mcharbor-cli/internal/client"
 )
 
 // backupTempTarget names the cleanup for the --confirm check; the command has
@@ -28,7 +30,7 @@ var backupTempCleanColumns = []Column{
 	{Header: "ACTIVE RUNS", Path: "activeRuns"},
 }
 
-// addBackupTempCommands adds `backup temp status|clean`. Both routes need the
+// addBackupTempCommands adds `backup temp status|set|reset|clean`. Every route needs the
 // global backups.manage grant, so a 403 reaches the operator with the server's message.
 func addBackupTempCommands(bk *cobra.Command, g *globals) {
 	temp := &cobra.Command{Use: "temp", Short: "The scratch folder backups and restores work in"}
@@ -38,6 +40,19 @@ func addBackupTempCommands(bk *cobra.Command, g *globals) {
 			return g.runGet(cmd, "containerBackupsGetTemp", func(ctx context.Context, a *API) (*http.Response, error) {
 				return a.c.ContainerBackupsGetTemp(ctx)
 			}, backupTempStatusColumns)
+		},
+	})
+	temp.AddCommand(&cobra.Command{
+		Use: "set <path>", Short: "Move the temp location to an absolute folder", Args: cobra.ExactArgs(1),
+		Long: "The server validates and probes the folder and retires the old one, which the next cleanup still covers. It needs backups.manage (global) and is refused while MCHARBOR_BACKUP_TEMP_DIR is set.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return g.saveBackupTemp(cmd, args[0])
+		},
+	})
+	temp.AddCommand(&cobra.Command{
+		Use: "reset", Short: "Go back to the default temp location", Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return g.saveBackupTemp(cmd, "")
 		},
 	})
 	temp.AddCommand(&cobra.Command{
@@ -63,4 +78,19 @@ func addBackupTempCommands(bk *cobra.Command, g *globals) {
 		},
 	})
 	bk.AddCommand(temp)
+}
+
+// saveBackupTemp PUTs the temp location; an empty path resets it to the default.
+func (g *globals) saveBackupTemp(cmd *cobra.Command, path string) error {
+	p, err := g.printer()
+	if err != nil {
+		return err
+	}
+	v, err := g.fetch(cmd, "containerBackupsSaveTemp", func(ctx context.Context, a *API) (*http.Response, error) {
+		return a.c.ContainerBackupsSaveTemp(ctx, client.ContainerBackupsSaveTempJSONRequestBody{Path: path})
+	})
+	if err != nil {
+		return err
+	}
+	return p.Object(v, backupTempStatusColumns)
 }

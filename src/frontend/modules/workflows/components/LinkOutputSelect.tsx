@@ -79,6 +79,7 @@ export function LinkOutputSelect({ value, onChange }: LinkOutputSelectProps) {
                     {groupName}
                   </p>
                   {items.map((item) => {
+                    // The link-in executor splits this on the first colon to fetch the stored message.
                     const compositeKey = `${item.workflowId}:${item.nodeId}`;
                     const isSelected = compositeKey === value;
                     return (

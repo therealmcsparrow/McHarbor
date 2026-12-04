@@ -67,6 +67,8 @@ export function BulkRemoveContainerDialog({
 
   if (!isOpen || containers.length === 0) return null;
 
+  // One at a time. A rejected mutateAsync stops the loop with the dialog open and the rest
+  // untouched; the global MutationCache toast reports the failure.
   const handleRemove = async () => {
     for (const c of containers) {
       const stackName = c.StackName ?? c.Labels?.['com.docker.compose.project'] ?? null;
@@ -172,7 +174,7 @@ export function BulkRemoveContainerDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t('actions.cancel', { ns: 'common' })}
           </Button>
-          <Button variant="destructive" onClick={handleRemove} disabled={removeMutation.isPending}>
+          <Button variant="destructive" onClick={() => void handleRemove()} disabled={removeMutation.isPending}>
             {removeMutation.isPending ? t('bulkRemoveDialog.removing') : t('actions.remove')}
           </Button>
         </DialogFooter>

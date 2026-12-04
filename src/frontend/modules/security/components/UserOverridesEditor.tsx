@@ -95,7 +95,7 @@ export function UserOverridesEditor({ userId }: UserOverridesEditorProps) {
           disabled={!dirty || setOverrides.isPending}
           data-testid="save-overrides"
         >
-          {setOverrides.isPending ? <Spinner size="sm" /> : t('actions.save', { ns: 'common' })}
+          {setOverrides.isPending ? <Spinner decorative size="sm" /> : t('actions.save', { ns: 'common' })}
         </Button>
       </div>
     </div>

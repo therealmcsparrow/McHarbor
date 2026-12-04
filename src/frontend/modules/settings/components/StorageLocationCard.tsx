@@ -57,6 +57,8 @@ export function StorageLocationCard({ location: storageLocation, onEdit }: Stora
   const { data: pluginAdapters } = useStorageAdapters();
   const provider = storageProvider(storageLocation.locationType, pluginAdapters);
   const summary = locationSummary(storageLocation) || t('storage.noEndpoint');
+  // Every backup falls back to the seeded local location, so storage_locations refuses to
+  // disable or delete it (ErrLocalStorageProtected); the controls say so up front.
   const protectedLocal = storageLocation.id === 'default-local-backup';
 
   function handleDelete() {

@@ -18,6 +18,7 @@ import { COMPUTE_PERM } from '../permissions';
 import { usePools, useRefreshPool } from '../hooks/useCompute';
 import { PoolCapacityBar } from '../components/PoolCapacityBar';
 import { PoolFileBrowser } from '../components/PoolFileBrowser';
+import { MovePoolDialog } from '../components/MovePoolDialog';
 import { PoolDetailHeader } from './PoolDetailHeader';
 
 type PoolDetailPageProps = {
@@ -36,6 +37,7 @@ type PoolDetailPageProps = {
 export function PoolDetailPage({ poolId, environments, onBack }: PoolDetailPageProps) {
   const { t } = useTranslation('compute');
   const [tab, setTab] = useState<'overview' | 'files'>('overview');
+  const [editing, setEditing] = useState(false);
 
   const { data, isLoading, isError, refetch } = usePools();
   const refresh = useRefreshPool();
@@ -97,6 +99,7 @@ export function PoolDetailPage({ poolId, environments, onBack }: PoolDetailPageP
             hostName={hostName}
             onRefresh={() => refresh.mutate(pool.id)}
             refreshing={refresh.isPending}
+            onEditLocation={() => setEditing(true)}
           />
 
           <Tabs className="px-5 py-3" value={tab} onValueChange={(next) => setTab(next as 'overview' | 'files')}>
@@ -157,6 +160,8 @@ export function PoolDetailPage({ poolId, environments, onBack }: PoolDetailPageP
           {tab === 'files' && browsable && canBrowse && <PoolFileBrowser pool={pool} />}
         </div>
       </div>
+
+      {editing && <MovePoolDialog pool={pool} onClose={() => setEditing(false)} />}
     </div>
   );
 }

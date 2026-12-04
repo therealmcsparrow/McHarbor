@@ -6,6 +6,7 @@
   "backend": "Backend",
   "target": "Target",
   "force": true,
+  "removed": true,
   "path": "Path",
   "newName": "NewName",
   "mode": "Mode",

@@ -27,6 +27,8 @@ export const file: NodeDefinition = {
         },
       ],
     },
+    // Joined onto `<data dir>/files/` on the McHarbor host, even when written as an absolute
+    // path. It never reaches into a container.
     {
       key: 'path',
       label: 'Path',

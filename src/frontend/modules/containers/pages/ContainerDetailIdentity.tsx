@@ -8,7 +8,9 @@ import { Badge } from '@resources/components/ui/Badge';
 import { Button } from '@resources/components/ui/Button';
 import { PageHeadIdentity } from '@resources/layout/PageHeadIdentity';
 import { truncateId } from '@resources/utils/format';
-import { containerStatePresentation } from '@resources/utils/container-state';
+import { containerStatePresentation, isFailingContainerState } from '@resources/utils/container-state';
+import { ExplainButton } from '@resources/components/ExplainButton';
+import { useEnvironmentStore } from '@resources/stores/environment';
 import type { ContainerInspect } from '@core/types/docker';
 import { StatusIndicator } from '@resources/components/ui/StatusIndicator';
 import { ContainerIcon } from '@resources/components/ContainerIcon';
@@ -30,6 +32,7 @@ export function ContainerDetailIdentity({
 }: ContainerDetailIdentityProps) {
   const navigate = useNavigate();
   const { t } = useTranslation('containers');
+  const envId = useEnvironmentStore((s) => s.currentId);
   const state = container.State?.Status ?? 'unknown';
   const statePresentation = containerStatePresentation(state, container.State?.Health?.Status);
   return (
@@ -51,6 +54,9 @@ export function ContainerDetailIdentity({
         </h1>
         <div className="mt-1 flex flex-wrap items-center gap-1.5">
           <StatusIndicator tone={statePresentation.tone} label={state} size="sm" pulse={state === 'running'} />
+          {isFailingContainerState(state, container.State?.ExitCode, container.State?.Health?.Status) && (
+            <ExplainButton target={{ kind: 'container', envId, id: container.Id }} />
+          )}
           {protectedContainer && (
             <Badge variant="secondary" className="gap-1 px-1.5 py-0 text-[10px]">
               {editUnlocked ? <IconLockOpen className="size-3" /> : <IconLock className="size-3" />}
@@ -62,7 +68,7 @@ export function ContainerDetailIdentity({
               variant="ghost"
               size="sm"
               className="h-auto bg-primary/10 px-1.5 py-0 text-[10px] text-primary hover:bg-primary/20 focus-visible:ring-2 focus-visible:ring-ring"
-              onClick={() => navigate(`/stacks/${resolvedStackName}`)}
+              onClick={() => void navigate(`/stacks/${resolvedStackName}`)}
             >
               {resolvedStackName}
             </Button>

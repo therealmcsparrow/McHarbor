@@ -55,7 +55,7 @@ export function AIAssistantForm({ input, setInput, inputRef, pending, promptHist
         }}
       />
       <Button type="submit" disabled={pending || !input.trim()}>
-        {pending ? <Spinner size="sm" /> : <IconBolt className="size-4" />}
+        {pending ? <Spinner decorative size="sm" /> : <IconBolt className="size-4" />}
         {t('aiAssistant.send')}
       </Button>
     </form>

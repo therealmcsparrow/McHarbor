@@ -67,3 +67,33 @@ func TestBootResolutionIsColdAndReachesTheSpec(t *testing.T) {
 		t.Fatalf("changedColdSettings = %v, want displayWidth", got)
 	}
 }
+
+// TestNUMAHostNodesIsColdAndEditableWhenStopped guards the Features group: the UI
+// unlocks it only when every field it lists is in editableNow.
+func TestNUMAHostNodesIsColdAndEditableWhenStopped(t *testing.T) {
+	if !slices.Contains(editableSettings(StateStopped), "numaHostNodes") {
+		t.Fatal("numaHostNodes must be editable on a stopped guest")
+	}
+	if slices.Contains(editableSettings(StateRunning), "numaHostNodes") {
+		t.Fatal("numaHostNodes is read at launch and must not be editable while running")
+	}
+	nodes := []int{0, 1}
+	if got := changedColdSettings(UpdateRequest{NUMAHostNodes: &nodes}); !slices.Contains(got, "numaHostNodes") {
+		t.Fatalf("changedColdSettings = %v, want numaHostNodes", got)
+	}
+
+	svc, _, db := newIntentTestService(t)
+	ctx := context.Background()
+	insertIntentTestVM(t, db, "vm1", StateStopped)
+	policy := "mirror"
+	if _, err := svc.Update(ctx, "vm1", UpdateRequest{NUMAPolicy: &policy, NUMAHostNodes: &nodes}); err != nil {
+		t.Fatalf("setting NUMA nodes: %v", err)
+	}
+	vm, err := svc.Get(ctx, "vm1")
+	if err != nil || !slices.Equal(vm.NUMAHostNodes, nodes) {
+		t.Fatalf("stored nodes = %v (%v), want %v", vm.NUMAHostNodes, err, nodes)
+	}
+	if spec := svc.buildSpec(ctx, vm); !slices.Equal(spec.NUMAHostNodes, nodes) {
+		t.Fatalf("spec nodes = %v, want %v", spec.NUMAHostNodes, nodes)
+	}
+}

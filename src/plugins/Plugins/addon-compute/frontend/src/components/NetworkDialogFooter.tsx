@@ -24,7 +24,7 @@ export function NetworkDialogFooter({ editing, canSubmit, pending, onClose, onSu
         {t('actions.cancel')}
       </Button>
       <Button permission={COMPUTE_PERM.MANAGE} onClick={onSubmit} disabled={!canSubmit || pending}>
-        {pending && <Spinner className="mr-2 h-4 w-4" />}
+        {pending && <Spinner decorative className="mr-2 h-4 w-4" />}
         {editing ? t('networks.edit.submit') : t('networks.create.submit')}
       </Button>
     </DialogFooter>

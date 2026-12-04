@@ -536,3 +536,33 @@ func TestValidateAdmitsOnlyTheOwnerOfALiveUnattachedSession(t *testing.T) {
 		t.Errorf("an expired session: %v", err)
 	}
 }
+
+func TestLeftoversListsOnlyFailedOrExpiredOpenSessions(t *testing.T) {
+	h := newHarness(t)
+	clean := h.install(t)
+	failed, err := h.svc.Install(context.Background(), InstallRequest{EnvironmentID: "env2", ContainerID: "svc", UserID: "u1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.docker.rmExit = 1
+	if err := h.svc.End(t.Context(), failed.ID, TriggerSessionEnd); err == nil {
+		t.Fatal("a failed removal must report itself")
+	}
+
+	got, err := h.svc.Leftovers(context.Background(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Sessions) != 1 || got.Sessions[0].ID != failed.ID || got.Sessions[0].LastError == "" {
+		t.Fatalf("only the failed session is left behind, not the live %s: %+v", clean.ID, got.Sessions)
+	}
+	if scoped, err := h.svc.Leftovers(context.Background(), "env1"); err != nil || len(scoped.Sessions) != 0 {
+		t.Fatalf("env1 has nothing left behind: %+v %v", scoped, err)
+	}
+
+	h.advance(SessionTTL + time.Second)
+	got, err = h.svc.Leftovers(context.Background(), "")
+	if err != nil || len(got.Sessions) != 2 {
+		t.Fatalf("an expired open session is left behind too: %+v %v", got, err)
+	}
+}

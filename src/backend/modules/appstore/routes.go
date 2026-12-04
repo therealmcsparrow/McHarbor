@@ -30,13 +30,13 @@ func MountWithService(app *router.AppDeps, service *Service) {
 
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/app-store", func(r *apispec.Router) {
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermStoreAppsView)).Get("/", h.HandleList, apispec.Paginated(), apispec.Query("category", ""), apispec.Query("search", ""))
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermStoreAppsView)).Get("/categories", h.HandleCategories)
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermStoreAppsView)).Get("/sync/status", h.HandleSyncStatus)
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermStoreAppsManage)).Post("/install/stream", h.HandleInstallStream, apispec.SSE(), apispec.Request(InstallRequest{}))
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermStoreAppsManage)).Post("/installations/{id}/uninstall/stream", h.HandleUninstallStream, apispec.SSE())
+			r.With(rbac.RequirePermission(app.RBACService, PermStoreAppsView)).Get("/", h.HandleList, apispec.Paginated(), apispec.Query("category", ""), apispec.Query("search", ""))
+			r.With(rbac.RequirePermission(app.RBACService, PermStoreAppsView)).Get("/categories", h.HandleCategories)
+			r.With(rbac.RequirePermission(app.RBACService, PermStoreAppsView)).Get("/sync/status", h.HandleSyncStatus)
+			r.With(rbac.RequirePermission(app.RBACService, PermStoreAppsManage)).Post("/install/stream", h.HandleInstallStream, apispec.SSE(), apispec.Request(InstallRequest{}))
+			r.With(rbac.RequirePermission(app.RBACService, PermStoreAppsManage)).Post("/installations/{id}/uninstall/stream", h.HandleUninstallStream, apispec.SSE())
 			r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSettingsManage)).Post("/sync", h.HandleSync)
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermStoreAppsView)).Get("/{slug}", h.HandleGet)
+			r.With(rbac.RequirePermission(app.RBACService, PermStoreAppsView)).Get("/{slug}", h.HandleGet)
 		})
 	})
 }

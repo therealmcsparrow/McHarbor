@@ -30,7 +30,7 @@ jobs:
       app_version: ${{ steps.versions.outputs.app_version }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
 
       - name: Assert stable version
         shell: bash
@@ -67,10 +67,10 @@ jobs:
         run: go build ./...
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
 
       - name: Log in to GHCR
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
         with:
           registry: ghcr.io
           username: ${{ github.repository_owner }}
@@ -78,7 +78,7 @@ jobs:
 
       - name: Extract mcharbor metadata
         id: meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302
         with:
           images: ghcr.io/${{ github.repository_owner }}/mcharbor
           tags: |
@@ -86,7 +86,7 @@ jobs:
             type=raw,value=latest
 
       - name: Build and push mcharbor
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
         with:
           context: .
           file: docker/Dockerfile
@@ -100,9 +100,11 @@ jobs:
 
   publish-agent:
     runs-on: ubuntu-latest
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
 
       - name: Assert stable version
         shell: bash
@@ -116,10 +118,10 @@ jobs:
           echo "agent_version=$agent_version" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
 
       - name: Log in to GHCR
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
         with:
           registry: ghcr.io
           username: ${{ github.repository_owner }}
@@ -127,7 +129,7 @@ jobs:
 
       - name: Extract agent metadata
         id: meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302
         with:
           images: ghcr.io/${{ github.repository_owner }}/mcharbor-agent
           tags: |
@@ -135,7 +137,8 @@ jobs:
             type=raw,value=latest
 
       - name: Build and push mcharbor-agent
-        uses: docker/build-push-action@v7
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
         with:
           context: .
           file: docker/Dockerfile.agent
@@ -152,6 +155,7 @@ jobs:
     uses: ./.github/workflows/catalog.yml
     with:
       agents: true
+      agent_image_digest: ${{ needs.publish-agent.outputs.digest }}
     secrets: inherit
 
   build-packages:
@@ -160,14 +164,14 @@ jobs:
     needs: publish-mcharbor
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
 
       - name: Assert stable version
         shell: bash
         run: bash scripts/release/assert-version-channel.sh stable
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
 
       - name: Read version
         id: versions
@@ -196,7 +200,7 @@ jobs:
         run: sha256sum * > SHA256SUMS
 
       - name: Upload packages
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: mcharbor-packages-amd64
           path: dist/packages/*
@@ -209,7 +213,7 @@ jobs:
       contents: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           fetch-depth: 0
 
@@ -282,7 +286,7 @@ jobs:
 
       - name: Download packages
         if: steps.version.outputs.version != ''
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: mcharbor-packages-amd64
           path: dist/packages

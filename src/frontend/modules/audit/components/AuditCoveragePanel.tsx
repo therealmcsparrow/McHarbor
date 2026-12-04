@@ -34,7 +34,7 @@ export function AuditCoveragePanel() {
   if (isLoading) {
     return (
       <div className="mc-glass flex items-center gap-2 rounded-lg p-6 text-sm text-muted-foreground">
-        <Spinner size="sm" />
+        <Spinner decorative size="sm" />
         {t('audit.coverage.loading')}
       </div>
     );

@@ -41,6 +41,8 @@ export type WidgetTypeId =
   | 'instance-backup-status'
   | 'update-queue'
   | 'snapshot-status'
+  | 'my-apps'
+  | 'site-map'
   // Plugin-supplied widget ids are namespaced as `plugin:<slug>:<key>`;
   // they must satisfy the `WidgetTypeId` constraint even though the
   // catalogue can't enumerate them. The string variant lets the

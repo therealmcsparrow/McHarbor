@@ -54,7 +54,7 @@ func (h *Handler) HandleDisable(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if targetID == user.ID {
-		response.BadRequestCode(w, r, i18n.ErrUserSelfDelete)
+		response.BadRequestCode(w, r, ErrUserSelfDelete)
 		return
 	}
 
@@ -70,17 +70,17 @@ func (h *Handler) HandleDisable(w http.ResponseWriter, r *http.Request) {
 		response.NotFoundCode(w, r, i18n.ErrUserNotFound)
 		return
 	case errors.Is(err, ErrUserAlreadyDisabled):
-		response.ConflictCode(w, r, i18n.ErrUserAlreadyDisabled)
+		response.ConflictCode(w, r, ErrCodeUserAlreadyDisabled)
 		return
 	case errors.Is(err, ErrLastAdmin):
-		response.ConflictCode(w, r, i18n.ErrUserLastAdmin)
+		response.ConflictCode(w, r, ErrUserLastAdmin)
 		return
 	case errors.Is(err, ErrUserIdentityProviderLocked):
-		response.ConflictCode(w, r, i18n.ErrUserIdentityProviderLocked)
+		response.ConflictCode(w, r, ErrCodeUserIdentityProviderLocked)
 		return
 	case err != nil:
 		h.app.Logger.Error("users: disable failed", "error", err, "id", targetID)
-		response.InternalErrorCause(w, r, i18n.ErrUserUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrUserUpdateFailed, err)
 		return
 	}
 
@@ -91,7 +91,7 @@ func (h *Handler) HandleDisable(w http.ResponseWriter, r *http.Request) {
 		EntityName: h.auditUsername(r.Context(), targetID),
 		Details:    "reason=" + input.Reason,
 	})
-	response.OKMsg(w, r, i18n.MsgUserDisabled)
+	response.OKMsg(w, r, MsgUserDisabled)
 }
 
 // HandleEnable re-enables a previously disabled user. POST /users/{id}/enable
@@ -104,11 +104,11 @@ func (h *Handler) HandleEnable(w http.ResponseWriter, r *http.Request) {
 		response.NotFoundCode(w, r, i18n.ErrUserNotFound)
 		return
 	case errors.Is(err, ErrUserNotDisabled):
-		response.ConflictCode(w, r, i18n.ErrUserNotDisabled)
+		response.ConflictCode(w, r, ErrCodeUserNotDisabled)
 		return
 	case err != nil:
 		h.app.Logger.Error("users: enable failed", "error", err, "id", targetID)
-		response.InternalErrorCause(w, r, i18n.ErrUserUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrUserUpdateFailed, err)
 		return
 	}
 	h.app.AuditLog.Log(r, audit.Entry{
@@ -117,7 +117,7 @@ func (h *Handler) HandleEnable(w http.ResponseWriter, r *http.Request) {
 		EntityID:   targetID,
 		EntityName: h.auditUsername(r.Context(), targetID),
 	})
-	response.OKMsg(w, r, i18n.MsgUserEnabled)
+	response.OKMsg(w, r, MsgUserEnabled)
 }
 
 // HandleForceResetPassword stamps must_reset_password on the user.
@@ -136,11 +136,11 @@ func (h *Handler) HandleForceResetPassword(w http.ResponseWriter, r *http.Reques
 		response.NotFoundCode(w, r, i18n.ErrUserNotFound)
 		return
 	case errors.Is(err, ErrUserIdentityProviderLocked):
-		response.ConflictCode(w, r, i18n.ErrUserIdentityProviderLocked)
+		response.ConflictCode(w, r, ErrCodeUserIdentityProviderLocked)
 		return
 	case err != nil:
 		h.app.Logger.Error("users: force-reset failed", "error", err, "id", targetID)
-		response.InternalErrorCause(w, r, i18n.ErrUserUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrUserUpdateFailed, err)
 		return
 	}
 	h.app.AuditLog.Log(r, audit.Entry{
@@ -149,7 +149,7 @@ func (h *Handler) HandleForceResetPassword(w http.ResponseWriter, r *http.Reques
 		EntityID:   targetID,
 		EntityName: h.auditUsername(r.Context(), targetID),
 	})
-	response.OKMsg(w, r, i18n.MsgUserForceReset)
+	response.OKMsg(w, r, MsgUserForceReset)
 }
 
 // HandleUnlock clears any active lockout and the failed-attempt
@@ -164,7 +164,7 @@ func (h *Handler) HandleUnlock(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if targetID == user.ID {
-		response.BadRequestCode(w, r, i18n.ErrUserSelfDelete)
+		response.BadRequestCode(w, r, ErrUserSelfDelete)
 		return
 	}
 	err := h.service.Unlock(r.Context(), targetID, user.ID)
@@ -174,7 +174,7 @@ func (h *Handler) HandleUnlock(w http.ResponseWriter, r *http.Request) {
 		return
 	case err != nil:
 		h.app.Logger.Error("users: unlock failed", "error", err, "id", targetID)
-		response.InternalErrorCause(w, r, i18n.ErrUserUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrUserUpdateFailed, err)
 		return
 	}
 	h.app.AuditLog.Log(r, audit.Entry{
@@ -183,7 +183,7 @@ func (h *Handler) HandleUnlock(w http.ResponseWriter, r *http.Request) {
 		EntityID:   targetID,
 		EntityName: h.auditUsername(r.Context(), targetID),
 	})
-	response.OKMsg(w, r, i18n.MsgUserUnlocked)
+	response.OKMsg(w, r, MsgUserUnlocked)
 }
 
 // HandleAdminSetPassword overwrites a user's password without
@@ -201,7 +201,7 @@ func (h *Handler) HandleAdminSetPassword(w http.ResponseWriter, r *http.Request)
 	// A local `< 8` check would silently pre-empt a policy set to
 	// 12 and report the wrong reason.
 	if input.NewPassword == "" {
-		response.BadRequestCode(w, r, i18n.ErrUserPasswordRequired)
+		response.BadRequestCode(w, r, ErrUserPasswordRequired)
 		return
 	}
 	err := h.service.AdminSetPassword(r.Context(), targetID, input.NewPassword)
@@ -210,7 +210,7 @@ func (h *Handler) HandleAdminSetPassword(w http.ResponseWriter, r *http.Request)
 		response.NotFoundCode(w, r, i18n.ErrUserNotFound)
 		return
 	case errors.Is(err, ErrUserIdentityProviderLocked):
-		response.ConflictCode(w, r, i18n.ErrUserIdentityProviderLocked)
+		response.ConflictCode(w, r, ErrCodeUserIdentityProviderLocked)
 		return
 	case err != nil:
 		var pverr *auth.PasswordValidationError
@@ -219,7 +219,7 @@ func (h *Handler) HandleAdminSetPassword(w http.ResponseWriter, r *http.Request)
 			return
 		}
 		h.app.Logger.Error("users: admin set password failed", "error", err, "id", targetID)
-		response.InternalErrorCause(w, r, i18n.ErrUserUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrUserUpdateFailed, err)
 		return
 	}
 	h.app.AuditLog.Log(r, audit.Entry{
@@ -228,7 +228,7 @@ func (h *Handler) HandleAdminSetPassword(w http.ResponseWriter, r *http.Request)
 		EntityID:   targetID,
 		EntityName: h.auditUsername(r.Context(), targetID),
 	})
-	response.OKMsg(w, r, i18n.MsgUserPasswordUpdated)
+	response.OKMsg(w, r, MsgUserPasswordUpdated)
 }
 
 // HandleListSessions returns the active + recent sessions for the
@@ -247,7 +247,7 @@ func (h *Handler) HandleListSessions(w http.ResponseWriter, r *http.Request) {
 	items, err := h.service.ListSessions(r.Context(), targetID, currentSessionID)
 	if err != nil {
 		h.app.Logger.Error("users: list sessions failed", "error", err, "id", targetID)
-		response.InternalErrorCause(w, r, i18n.ErrUserSessionListFailed, err)
+		response.InternalErrorCause(w, r, ErrUserSessionListFailed, err)
 		return
 	}
 	response.OK(w, items)
@@ -276,7 +276,7 @@ func (h *Handler) HandleRevokeSession(w http.ResponseWriter, r *http.Request) {
 		return
 	case err != nil:
 		h.app.Logger.Error("users: revoke session failed", "error", err, "id", targetID, "session", sessionID)
-		response.InternalErrorCause(w, r, i18n.ErrUserSessionRevokeFailed, err)
+		response.InternalErrorCause(w, r, ErrUserSessionRevokeFailed, err)
 		return
 	}
 	h.app.AuditLog.Log(r, audit.Entry{
@@ -286,7 +286,7 @@ func (h *Handler) HandleRevokeSession(w http.ResponseWriter, r *http.Request) {
 		EntityName: h.auditUsername(r.Context(), targetID),
 		Details:    "sessionId=" + sessionID,
 	})
-	response.OKMsg(w, r, i18n.MsgUserSessionRevoked)
+	response.OKMsg(w, r, MsgUserSessionRevoked)
 }
 
 // HandleRevokeAllSessions revokes every session for the target
@@ -314,7 +314,7 @@ func (h *Handler) HandleRevokeAllSessions(w http.ResponseWriter, r *http.Request
 	n, err := h.service.RevokeAllSessions(r.Context(), targetID, keep, current.ID)
 	if err != nil {
 		h.app.Logger.Error("users: revoke all sessions failed", "error", err, "id", targetID)
-		response.InternalErrorCause(w, r, i18n.ErrUserSessionRevokeFailed, err)
+		response.InternalErrorCause(w, r, ErrUserSessionRevokeFailed, err)
 		return
 	}
 	h.app.AuditLog.Log(r, audit.Entry{
@@ -339,7 +339,7 @@ func (h *Handler) HandleMySessions(w http.ResponseWriter, r *http.Request) {
 	items, err := h.service.ListSessions(r.Context(), current.ID, currentSessionID)
 	if err != nil {
 		h.app.Logger.Error("users: list my sessions failed", "error", err, "id", current.ID)
-		response.InternalErrorCause(w, r, i18n.ErrUserSessionListFailed, err)
+		response.InternalErrorCause(w, r, ErrUserSessionListFailed, err)
 		return
 	}
 	response.OK(w, items)
@@ -366,7 +366,7 @@ func (h *Handler) HandleRevokeMySession(w http.ResponseWriter, r *http.Request) 
 		return
 	case err != nil:
 		h.app.Logger.Error("users: revoke my session failed", "error", err, "id", current.ID, "session", sessionID)
-		response.InternalErrorCause(w, r, i18n.ErrUserSessionRevokeFailed, err)
+		response.InternalErrorCause(w, r, ErrUserSessionRevokeFailed, err)
 		return
 	}
 	h.app.AuditLog.Log(r, audit.Entry{
@@ -376,7 +376,7 @@ func (h *Handler) HandleRevokeMySession(w http.ResponseWriter, r *http.Request) 
 		EntityName: current.Username,
 		Details:    "sessionId=" + sessionID,
 	})
-	response.OKMsg(w, r, i18n.MsgUserSessionRevoked)
+	response.OKMsg(w, r, MsgUserSessionRevoked)
 }
 
 // HandleRevokeAllMySessions revokes all the user's other sessions
@@ -391,7 +391,7 @@ func (h *Handler) HandleRevokeAllMySessions(w http.ResponseWriter, r *http.Reque
 	n, err := h.service.RevokeAllSessions(r.Context(), current.ID, keep, current.ID)
 	if err != nil {
 		h.app.Logger.Error("users: revoke all my sessions failed", "error", err, "id", current.ID)
-		response.InternalErrorCause(w, r, i18n.ErrUserSessionRevokeFailed, err)
+		response.InternalErrorCause(w, r, ErrUserSessionRevokeFailed, err)
 		return
 	}
 	h.app.AuditLog.Log(r, audit.Entry{

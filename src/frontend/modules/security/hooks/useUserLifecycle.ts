@@ -110,6 +110,7 @@ export function useBulkUserAction() {
     meta: {
       success: (data: unknown) => {
         const result = data as BulkResult;
+        // The MutationCache in main.tsx skips an empty message, so a dry run raises no toast.
         return result.dryRun ? '' : t('governance.lifecycle.bulkDone', result.summary);
       },
     },

@@ -121,6 +121,8 @@ func (s *Scheduler) tick(ctx context.Context) {
 	if coredemo.Active() {
 		return
 	}
+	// Scheduled stack backups share this leader-gated tick; a failing pipeline list must not skip them.
+	s.service.RunDueBackups(ctx)
 	pipelines, err := s.service.ListPipelinesCtx(ctx)
 	if err != nil {
 		slog.Warn("gitops: scheduler list pipelines failed", "error", err)
@@ -132,6 +134,11 @@ func (s *Scheduler) tick(ctx context.Context) {
 	// it survives a restart without any scheduler state.
 	if err := s.service.ReapPreviews(ctx); err != nil {
 		slog.Warn("gitops: reaping previews failed", "error", err)
+	}
+	if swept, err := s.service.SweepOrphanedStackSources(ctx); err != nil {
+		slog.Warn("gitops: sweeping orphaned stack sources failed", "error", err)
+	} else if swept > 0 {
+		slog.Info("gitops: removed write-back links of deleted stacks", "count", swept)
 	}
 
 	for i := range pipelines {

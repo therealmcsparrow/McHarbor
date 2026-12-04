@@ -167,6 +167,7 @@ CREATE TABLE in_app_notifications (
 	action TEXT,
 	entity_type TEXT,
 	entity_id TEXT,
+	item_key TEXT NOT NULL DEFAULT '',
 	created_at TEXT NOT NULL,
 	updated_at TEXT NOT NULL
 );
@@ -179,6 +180,25 @@ CREATE TABLE in_app_notification_reads (
 	deleted_at TEXT,
 	created_at TEXT NOT NULL,
 	updated_at TEXT NOT NULL
+);
+
+CREATE TABLE notification_item_policies (
+	id TEXT PRIMARY KEY,
+	item_key TEXT NOT NULL UNIQUE,
+	enabled INTEGER NOT NULL DEFAULT 1,
+	user_changeable INTEGER NOT NULL DEFAULT 1,
+	created_at TEXT NOT NULL DEFAULT '',
+	updated_at TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE user_notification_preferences (
+	id TEXT PRIMARY KEY,
+	user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	item_key TEXT NOT NULL,
+	enabled INTEGER NOT NULL DEFAULT 1,
+	created_at TEXT NOT NULL DEFAULT '',
+	updated_at TEXT NOT NULL DEFAULT '',
+	UNIQUE (user_id, item_key)
 );
 
 CREATE UNIQUE INDEX idx_in_app_notification_reads_unique

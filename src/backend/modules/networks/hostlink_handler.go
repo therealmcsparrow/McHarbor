@@ -56,11 +56,11 @@ func (h *Handler) HandleHostLink(w http.ResponseWriter, r *http.Request) {
 	status, err := h.svc.HostLinkStatus(r.Context(), envID, id)
 	if err != nil {
 		if cerrdefs.IsNotFound(err) {
-			response.NotFoundCode(w, r, i18n.ErrNetworkNotFound)
+			response.NotFoundCode(w, r, ErrNetworkNotFound)
 			return
 		}
 		h.app.Logger.Error("host link status failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrNetworkInspectFailed, err)
+		response.InternalErrorCause(w, r, ErrNetworkInspectFailed, err)
 		return
 	}
 	response.OK(w, status)
@@ -79,14 +79,14 @@ func (h *Handler) HandleHostLinkApply(w http.ResponseWriter, r *http.Request) {
 	status, err := h.svc.ReapplyHostLink(r.Context(), envID, id)
 	if err != nil {
 		if cerrdefs.IsNotFound(err) {
-			response.NotFoundCode(w, r, i18n.ErrNetworkNotFound)
+			response.NotFoundCode(w, r, ErrNetworkNotFound)
 			return
 		}
-		if h.writeHostLinkError(w, r, i18n.ErrNetworkCreateFailed, "reapply host link", envID, err) {
+		if h.writeHostLinkError(w, r, ErrNetworkCreateFailed, "reapply host link", envID, err) {
 			return
 		}
 		h.app.Logger.Error("reapply host link failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrNetworkInspectFailed, err)
+		response.InternalErrorCause(w, r, ErrNetworkInspectFailed, err)
 		return
 	}
 

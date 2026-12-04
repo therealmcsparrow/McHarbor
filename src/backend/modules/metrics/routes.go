@@ -40,7 +40,7 @@ func Mount(app *router.AppDeps) {
 			// touch Docker, so they stay available when the daemon is down.
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermHostView)).Get("/host/history", h.HandleHostHistory, apispec.Scoped())
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermHostView)).Get("/containers/{id}/history", h.HandleContainerHistory, apispec.Scoped())
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermHostManage)).Post("/host/prune", h.HandleHostPrune, apispec.Scoped(), apispec.Request(PruneRequest{}))
+			r.With(rbac.RequirePermission(app.RBACService, PermHostManage)).Post("/host/prune", h.HandleHostPrune, apispec.Scoped(), apispec.Request(PruneRequest{}))
 
 			// Capacity forecasting. Both reads are host.view like the rest of
 			// this subtree: a projection is a read of data that key already

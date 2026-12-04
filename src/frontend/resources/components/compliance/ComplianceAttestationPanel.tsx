@@ -36,6 +36,7 @@ export function ComplianceAttestationPanel({
   const canView = usePermission(PERM.COMPLIANCE_VIEW);
   const latest = useLatestAttestation(framework, canView);
   const [isOpen, setOpen] = useState(false);
+  // compliancepacks refuses to attest a running run (ErrAttestationRunOpen): its result is not a snapshot yet.
   const runOpen = run?.status === 'running';
 
   return (

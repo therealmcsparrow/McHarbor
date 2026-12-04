@@ -19,5 +19,7 @@ export const tryCatch: NodeDefinition = {
     },
   ],
   inputPorts: ['input'],
+  // catch fires when a node downstream of output fails. With nested guards, the
+  // innermost one that has a catch edge wired takes it (try_catch.go).
   outputPorts: ['output', 'catch'],
 };

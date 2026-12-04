@@ -110,7 +110,7 @@ type Client struct {
 // NewClient returns a Client over hc (nil means a fresh client with a 35s backstop timeout) that
 // never follows redirects, because App-Token and Session-Token would travel to the new host.
 func NewClient(hc *http.Client) *Client {
-	base := http.Client{Timeout: 35 * time.Second}
+	base := http.Client{Timeout: 35 * time.Second, Transport: guardedTransport()}
 	if hc != nil {
 		base = *hc
 	}

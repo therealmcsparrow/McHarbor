@@ -1,0 +1,117 @@
+# Copyright (c) 2026 McSparrow. All rights reserved.
+# McHarbor is licensed under the McHarbor License. See LICENSE for details.
+name: Catalog refresh
+
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Catalog, Prod, Prerelease]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalog-publish
+  cancel-in-progress: false
+
+env:
+  CATALOG_REPO: therealmcsparrow/McHarbor-Catalog
+
+jobs:
+  refresh:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: catalog-timestamp
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.27.4'
+          cache: false
+
+      - name: Clone the published trust metadata
+        run: |
+          set -euo pipefail
+          dir="${RUNNER_TEMP}/catalog"
+          git clone --depth 1 --filter=blob:none --no-checkout "https://github.com/${CATALOG_REPO}.git" "$dir"
+          git -C "$dir" sparse-checkout set --no-cone /Plugins/index.json /Plugins/snapshot.json /Plugins/timestamp.json '/Plugins/root/*'
+          git -C "$dir" checkout
+          echo "CATALOG_DIR=${dir}/Plugins" >> "$GITHUB_ENV"
+
+      - name: Re-sign timestamp.json
+        id: sign
+        env:
+          CATALOG_TIMESTAMP_KEY: ${{ secrets.CATALOG_TIMESTAMP_KEY }}
+          CATALOG_ROOT_PUBKEY_PEM: ${{ vars.CATALOG_ROOT_PUBKEY_PEM }}
+        run: |
+          set -euo pipefail
+          if [ ! -f "${CATALOG_DIR}/root/1.json" ] || [ ! -f "${CATALOG_DIR}/snapshot.json" ]; then
+            echo "Catalog trust metadata is not published yet; nothing to refresh." >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$CATALOG_TIMESTAMP_KEY" ]; then
+            echo "::error::Secret CATALOG_TIMESTAMP_KEY (base64 of the 32-byte timestamp key) is required in the catalog-timestamp environment."
+            exit 1
+          fi
+          umask 077
+          key="${RUNNER_TEMP}/timestamp.key"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$CATALOG_TIMESTAMP_KEY" | base64 -d > "$key"
+          if [ "$(wc -c < "$key")" -ne 32 ]; then
+            echo "::error::CATALOG_TIMESTAMP_KEY must be the base64 of a 32-byte ed25519 seed."
+            exit 1
+          fi
+          if [ ! -f src/backend/modules/appstore/plugins/trust/root.json ]; then
+            if [ -z "$CATALOG_ROOT_PUBKEY_PEM" ]; then
+              echo "::error::No catalog root is pinned (catalog.sh pin) and the repository variable CATALOG_ROOT_PUBKEY_PEM is empty: the published root/1.json cannot be trusted on its own, so the timestamp is not re-signed."
+              exit 1
+            fi
+            printf '%s\n' "$CATALOG_ROOT_PUBKEY_PEM" > "${RUNNER_TEMP}/catalog-root.pub"
+            export MCHARBOR_CATALOG_ROOT_PUBKEY="${RUNNER_TEMP}/catalog-root.pub"
+          fi
+          MCHARBOR_PLUGIN_OUTPUT_DIR="$CATALOG_DIR" NO_COLOR=1 bash scripts/development/catalog.sh refresh --timestamp-key "$key" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: Push timestamp.json alone
+        if: ${{ steps.sign.outputs.skip != 'true' }}
+        env:
+          CATALOG_DEPLOY_KEY: ${{ secrets.CATALOG_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$CATALOG_DEPLOY_KEY" ]; then
+            echo "::error::Secret CATALOG_DEPLOY_KEY (private SSH deploy key with write access to ${CATALOG_REPO} only) is required in the catalog-timestamp environment."
+            exit 1
+          fi
+          umask 077
+          ssh_dir="${RUNNER_TEMP}/ssh"
+          mkdir -p "$ssh_dir"
+          trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "$CATALOG_DEPLOY_KEY" > "${ssh_dir}/id"
+          cat > "${ssh_dir}/known_hosts" <<'KNOWN'
+          github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
+          github.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBEmKSENjQEezOmxkZMy7opKgwFB9nkt5YRrYMjNuG5N87uRgg6CLrbo5wAdT/y6v0mKV0U2w0WZ2YB/++Tpockg=
+          github.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCj7ndNxQowgcQnjshcLrqPEiiphnt+VTTvDP6mHBL9j1aNUkY4Ue1gvwnGLVlOhGeYrnZaMgRK6+PKCUXaDbC7qtbW8gIkhL7aGCsOr/C56SJMy/BCZfxd1nWzAOxSDPgVsmerOBYfNqltV9/hWCqBywINIR+5dIg6JTJ72pcEpEjcYgXkE2YEFXV1JHnsKgbLWNlhScqb2UmyRkQyytRLtL+38TGxkxCflmO+5Z8CSSNY7GidjMIZ7Q4zMjA2n1nGrlTDkzwDCsw+wqFPGQA179cnfGWOWRVruj16z6XyvxvjJwbz0wQZ75XK5tKSb7FNyeIEs4TT4jk+S4dhPeAUC5y+bDYirYgM4GC7uEnztnZyaVWQ7B381AK4Qdrwt51ZqExKbQpTUNn+EjqoTwvqNj4kqx5QUCI0ThS/YkOxJCXmPUWZbhjpCg56i+2aB6CmK2JGhn57K5mj0MNdBXA4/WnwH6XoPWJzK5Nyu2zB3nAZp+S5hpQs+p1vN1/wsjk=
+          KNOWN
+          export GIT_SSH_COMMAND="ssh -i ${ssh_dir}/id -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${ssh_dir}/known_hosts"
+          cd "${RUNNER_TEMP}/catalog"
+          changed="$(git status --porcelain)"
+          if [ "$changed" != " M Plugins/timestamp.json" ]; then
+            echo "::error::The refresh changed more than Plugins/timestamp.json: ${changed}"
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Plugins/timestamp.json
+          git commit -q -m "Refresh Plugins/timestamp.json from McHarbor ${GITHUB_SHA::12}"
+          git push "git@github.com:${CATALOG_REPO}.git" HEAD:main
+          echo "Published Plugins/timestamp.json to https://github.com/${CATALOG_REPO}" >> "$GITHUB_STEP_SUMMARY"

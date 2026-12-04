@@ -17,9 +17,9 @@ import (
 )
 
 // transferRouteTTL bounds how long a proven direct-transfer route is reused
-// before it is probed again. The cache lives on the target's connection and so
-// already dies when that agent reconnects; the TTL covers the source agent
-// moving networks while the target stayed up.
+// before it is probed again. The pool's cache outlives a reconnect or a reopened
+// relay link, and a route the target stops advertising is not reused; the TTL
+// covers the source agent moving networks while the target stayed up.
 const transferRouteTTL = 10 * time.Minute
 
 // maxTransferCandidates caps how many addresses a single agent can advertise.
@@ -254,6 +254,13 @@ func (ac *AgentConnection) ProvenTransferBase(sourceEnvID string) (string, bool)
 	if sourceEnvID == "" {
 		return "", false
 	}
+	if ac.Routes != nil {
+		base, ok := ac.Routes.get(ac.EnvID, sourceEnvID, time.Now())
+		if !ok || !ac.advertises(base) {
+			return "", false
+		}
+		return base, true
+	}
 	ac.routeMu.Lock()
 	defer ac.routeMu.Unlock()
 	route, ok := ac.transferRoutes[sourceEnvID]
@@ -269,6 +276,10 @@ func (ac *AgentConnection) RememberTransferRoute(sourceEnvID, candidateURL strin
 	sourceEnvID = strings.TrimSpace(sourceEnvID)
 	base := TransferBaseOf(candidateURL)
 	if sourceEnvID == "" || base == "" {
+		return
+	}
+	if ac.Routes != nil {
+		ac.Routes.put(ac.EnvID, sourceEnvID, base, time.Now())
 		return
 	}
 	ac.routeMu.Lock()
@@ -287,6 +298,10 @@ func (ac *AgentConnection) RememberTransferRoute(sourceEnvID, candidateURL strin
 func (ac *AgentConnection) ForgetTransferRoute(sourceEnvID string) {
 	sourceEnvID = strings.TrimSpace(sourceEnvID)
 	if sourceEnvID == "" {
+		return
+	}
+	if ac.Routes != nil {
+		ac.Routes.forget(ac.EnvID, sourceEnvID)
 		return
 	}
 	ac.routeMu.Lock()

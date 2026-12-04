@@ -13,8 +13,6 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
-	"strings"
-	"syscall"
 	"time"
 )
 
@@ -66,6 +64,11 @@ var rfc6052Offsets = [][4]int{
 // registry); metadata, link-local and multicast stay refused whatever it says.
 type Policy struct {
 	AllowLoopback bool
+	// RefusePrivate also refuses RFC1918, ULA and shared (CGNAT) space, for a destination whose
+	// own host is public and so has no business pivoting onto the operator's network.
+	RefusePrivate bool
+	// Allow lists destinations the operator named explicitly; they pass every refusal above.
+	Allow []netip.Prefix
 }
 
 // CheckAddress refuses a resolved "ip:port" the policy forbids. A hostname is refused because
@@ -86,11 +89,19 @@ func CheckAddress(address string, p Policy) error {
 // policy forbids it. Unmap and an empty zone come first because Prefix.Contains is false for both.
 func CheckIP(ip netip.Addr, p Policy) error {
 	ip = ip.Unmap().WithZone("")
+	for _, prefix := range p.Allow {
+		if prefix.Contains(ip) {
+			return nil
+		}
+	}
 	for _, candidate := range append([]netip.Addr{ip}, embeddedIPv4s(ip)...) {
 		for _, prefix := range alwaysRefused {
 			if prefix.Contains(candidate) {
 				return ErrDestinationRefused
 			}
+		}
+		if p.RefusePrivate && IsPrivate(candidate) {
+			return ErrDestinationRefused
 		}
 		if p.AllowLoopback {
 			continue
@@ -102,6 +113,12 @@ func CheckIP(ip netip.Addr, p Policy) error {
 		}
 	}
 	return nil
+}
+
+// IsPrivate reports whether ip is RFC1918, ULA or shared CGNAT space.
+func IsPrivate(ip netip.Addr) bool {
+	ip = ip.Unmap()
+	return ip.IsPrivate() || netip.MustParsePrefix("100.64.0.0/10").Contains(ip)
 }
 
 // embeddedIPv4s returns every IPv4 address ip encodes: NAT64, 6to4, Teredo (server and
@@ -148,26 +165,26 @@ type Options struct {
 // maxRedirects bounds a redirect chain; a CDN alias needs one or two.
 const maxRedirects = 5
 
-// proxyResolveTimeout bounds the lookup done before a request is handed to a proxy.
+// proxyResolveTimeout bounds the one lookup a guarded dial makes for its target.
 const proxyResolveTimeout = 10 * time.Second
 
-// NewClient returns a client whose dialer checks every address it connects to, whose redirects
-// may not downgrade https to http, and which keeps honouring HTTP(S)_PROXY for operators behind
-// one, after resolving the target and checking it first, since the dial then only sees the proxy.
+// NewClient returns a client that resolves each target once, checks every address against the
+// policy and connects only to those literals; redirects may not downgrade https to http. Behind
+// HTTP(S)_PROXY the proxy gets a CONNECT to the checked literal, never the name, and the proxy's
+// own address must not be metadata, link-local or multicast.
 func NewClient(o Options) *http.Client {
-	dialer := &net.Dialer{
-		Timeout:   10 * time.Second,
-		KeepAlive: 30 * time.Second,
-		Control: func(network, address string, _ syscall.RawConn) error {
-			if strings.HasPrefix(network, "unix") {
-				return ErrDestinationRefused
+	return newClient(o, net.DefaultResolver, http.ProxyFromEnvironment)
+}
+
+func newClient(o Options, resolver lookuper, proxy func(*http.Request) (*url.URL, error)) *http.Client {
+	base := &http.Transport{
+		DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
+			choice, ok := ctx.Value(clientProxyKey{}).(clientProxy)
+			if !ok {
+				return nil, fmt.Errorf("%w: no proxy decision for this request", ErrDestinationRefused)
 			}
-			return CheckAddress(address, o.Policy)
+			return dialGuarded(ctx, o.Policy, resolver, choice.url, network, address)
 		},
-	}
-	transport := &http.Transport{
-		Proxy:                 checkedProxy(o.Policy, http.ProxyFromEnvironment, net.DefaultResolver),
-		DialContext:           dialer.DialContext,
 		ForceAttemptHTTP2:     true,
 		MaxIdleConns:          10,
 		IdleConnTimeout:       90 * time.Second,
@@ -175,10 +192,34 @@ func NewClient(o Options) *http.Client {
 		ExpectContinueTimeout: time.Second,
 	}
 	return &http.Client{
-		Transport:     transport,
+		Transport:     guardedTransport{base: base, proxy: proxy},
 		Timeout:       o.Timeout,
 		CheckRedirect: CheckRedirect,
 	}
+}
+
+// clientProxyKey carries a request's proxy choice from RoundTrip to the dial, which sees only
+// "host:port"; the base transport's own proxy support stays off, because it sends the name.
+type clientProxyKey struct{}
+
+type clientProxy struct{ url *url.URL }
+
+// guardedTransport records the proxy choice for each request, redirect hops included. Pooled
+// connections stay safe to share: the client's policy is fixed and the proxy choice is a function
+// of the host, so any connection keyed by the same address was dialled under the same rule.
+type guardedTransport struct {
+	base  *http.Transport
+	proxy func(*http.Request) (*url.URL, error)
+}
+
+// RoundTrip picks the proxy before anything is dialled.
+func (t guardedTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	chosen, err := t.proxy(req)
+	if err != nil {
+		return nil, fmt.Errorf("egress: choosing a proxy: %w", err)
+	}
+	ctx := context.WithValue(req.Context(), clientProxyKey{}, clientProxy{url: chosen})
+	return t.base.RoundTrip(req.WithContext(ctx))
 }
 
 // CheckRedirect is NewClient's redirect policy, exported so a caller with a stricter scheme
@@ -196,35 +237,7 @@ func CheckRedirect(req *http.Request, via []*http.Request) error {
 	return nil
 }
 
-// lookuper is the part of net.Resolver checkedProxy needs, so a test can stub resolution.
+// lookuper is the part of net.Resolver the guarded dials need, so a test can stub resolution.
 type lookuper interface {
 	LookupNetIP(ctx context.Context, network, host string) ([]netip.Addr, error)
-}
-
-// checkedProxy wraps a proxy selector so a proxied request's target is resolved and checked
-// before the proxy sees it. The proxy resolves again, so a rebinding name can still slip past;
-// that residual is the price of keeping proxied installs able to reach a catalog at all.
-func checkedProxy(p Policy, next func(*http.Request) (*url.URL, error), resolver lookuper) func(*http.Request) (*url.URL, error) {
-	return func(req *http.Request) (*url.URL, error) {
-		proxyURL, err := next(req)
-		if err != nil || proxyURL == nil {
-			return proxyURL, err
-		}
-		host := req.URL.Hostname()
-		if ip, parseErr := netip.ParseAddr(host); parseErr == nil {
-			return proxyURL, CheckIP(ip, p)
-		}
-		ctx, cancel := context.WithTimeout(req.Context(), proxyResolveTimeout)
-		defer cancel()
-		addrs, err := resolver.LookupNetIP(ctx, "ip", host)
-		if err != nil {
-			return nil, fmt.Errorf("resolving %s before proxying: %w", host, err)
-		}
-		for _, addr := range addrs {
-			if err := CheckIP(addr, p); err != nil {
-				return nil, err
-			}
-		}
-		return proxyURL, nil
-	}
 }

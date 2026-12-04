@@ -227,7 +227,7 @@ func publishNtfyAttachment(
 		req.Header.Set("Content-Type", ct)
 	}
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := guardedClient.Do(req)
 	if err != nil {
 		return fmt.Errorf("comm-ntfy: publishing attachment: %w", err)
 	}
@@ -327,7 +327,7 @@ func ntfyRequest(
 		}
 	}
 
-	cli := &http.Client{Timeout: ntfyHTTPTimeout}
+	cli := &http.Client{Timeout: ntfyHTTPTimeout, Transport: guardedTransport()}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("comm-ntfy: publish request to %s: %w", endpoint, err)

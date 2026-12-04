@@ -17,8 +17,8 @@ import (
 // names, the name "mcharbor" and the compose labels let a retagged image, an HA peer or a
 // renamed own container through.
 func TestClassifyCatchesRenamedAndMirroredMcHarbor(t *testing.T) {
-	SetSelfContainerIDs([]string{"abcdef012345"})
-	t.Cleanup(func() { SetSelfContainerIDs(nil) })
+	OverrideSelfContainerIDs([]string{"abcdef012345"})
+	t.Cleanup(func() { OverrideSelfContainerIDs(nil) })
 
 	cases := []struct {
 		name string

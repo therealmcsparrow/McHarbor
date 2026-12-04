@@ -35,7 +35,12 @@ type docxRenderer struct {
 }
 
 func renderDOCX(d *Document, a *assets, ps pageSize) ([]byte, error) {
+	digest, err := contentDigest(d)
+	if err != nil {
+		return nil, err
+	}
 	doc := docx.New(ps.Width, ps.Height)
+	doc.Integrity = digest
 	doc.Title = d.Meta.Title
 	doc.Author = d.Meta.Organisation
 	doc.Subject = d.Meta.Environment + " · " + d.Meta.ReportType
@@ -46,7 +51,7 @@ func renderDOCX(d *Document, a *assets, ps pageSize) ([]byte, error) {
 		Start: d.Meta.PeriodStart, End: d.Meta.PeriodEnd,
 		PointInTime: d.Meta.PeriodStart.Equal(d.Meta.PeriodEnd),
 	})
-	doc.FooterLeft = d.Meta.Classification + " · " + d.Meta.Product + " " + d.Meta.Version
+	doc.FooterLeft = d.Meta.Classification + " · " + d.Meta.Product + " " + d.Meta.Version + " · " + shortDigest(digest)
 
 	doc.EmbedFont("Inter Tight", "020B0604020202020204", a.fontRegular, a.fontBold)
 	doc.EmbedFont("JetBrains Mono", "020B0609020204030204", a.fontMono, nil)

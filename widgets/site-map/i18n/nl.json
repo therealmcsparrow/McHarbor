@@ -1,0 +1,21 @@
+{
+    "widgets": {
+        "siteMap": {
+            "label": "Locatiekaart",
+            "description": "Omgevingen op een wereldkaart, gekleurd naar verbindingsstatus"
+        }
+    },
+    "siteMapWidget": {
+        "loading": "Locatiekaart laden…",
+        "unavailable": "Locatiekaart niet beschikbaar",
+        "mapLabel": "Wereldkaart met {{count}} geplaatste omgevingen",
+        "legend": "Omgevingsstatus",
+        "unplaced": "Geen locatie ingesteld",
+        "empty": "Nog geen omgevingen.",
+        "status": {
+            "online": "Online",
+            "offline": "Offline",
+            "inactive": "Inactief"
+        }
+    }
+}

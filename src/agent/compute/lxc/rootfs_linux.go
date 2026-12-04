@@ -113,10 +113,15 @@ func populate(ctx context.Context, target string, fill func(ctx context.Context,
 	parent := filepath.Dir(target)
 	_, statErr := os.Lstat(parent)
 	parentCreated := errors.Is(statErr, fs.ErrNotExist)
-	// 0755 because the container's init runs as the mapped root, which is an
-	// ordinary host user and needs search permission down to its rootfs.
-	if err := os.MkdirAll(parent, 0o755); err != nil {
+	// The per-container directory is private to host root. An unprivileged
+	// container's init never walks it (stageRootfs bind-mounts the rootfs at a
+	// separate path) and a privileged one is host root, so 0700 costs nothing and
+	// keeps every other host user away from setuid binaries and files an image owns.
+	if err := os.MkdirAll(parent, 0o700); err != nil {
 		return fmt.Errorf("lxc: preparing %s: %w", parent, err)
+	}
+	if err := os.Chmod(parent, 0o700); err != nil {
+		return fmt.Errorf("lxc: closing %s to other users: %w", parent, err)
 	}
 
 	suffix, err := randomSuffix()
@@ -124,6 +129,8 @@ func populate(ctx context.Context, target string, fill func(ctx context.Context,
 		return err
 	}
 	staging := target + ".unpack-" + suffix
+	// 0755 is the root mode the container sees when an image has no "./" entry; the
+	// private parent directory is what keeps host users out.
 	if err := os.Mkdir(staging, 0o755); err != nil {
 		return fmt.Errorf("lxc: creating staging tree %s: %w", staging, err)
 	}
@@ -225,6 +232,15 @@ type dirMeta struct {
 // opened with O_NOFOLLOW, and hard links may only name members already inside
 // the tree.
 func extractTar(ctx context.Context, stream io.Reader, root string, shift IDShift) error {
+	return extractTarHook(ctx, stream, root, shift, nil)
+}
+
+// memberHook sees each member after its name has been validated and before it is
+// written; skip drops the member. The OCI layer unpacker uses it to apply whiteouts.
+type memberHook func(header *tar.Header, rel string) (skip bool, err error)
+
+// extractTarHook is extractTar with an optional per-member hook.
+func extractTarHook(ctx context.Context, stream io.Reader, root string, shift IDShift, hook memberHook) error {
 	rootUID, err := shift.UID(0)
 	if err != nil {
 		return err
@@ -237,6 +253,7 @@ func extractTar(ctx context.Context, stream io.Reader, root string, shift IDShif
 		return fmt.Errorf("lxc: owning the rootfs root: %w", err)
 	}
 
+	tree := &RootTree{root: root, shift: shift}
 	reader := tar.NewReader(stream)
 	var dirs []dirMeta
 	for {
@@ -252,6 +269,9 @@ func extractTar(ctx context.Context, stream io.Reader, root string, shift IDShif
 		}
 		if header.Typeflag == tar.TypeXGlobalHeader {
 			continue
+		}
+		if err := refuseSparse(header); err != nil {
+			return err
 		}
 
 		rel, err := EntryPath(header.Name)
@@ -275,12 +295,26 @@ func extractTar(ctx context.Context, stream io.Reader, root string, shift IDShif
 			continue
 		}
 
-		dst := filepath.Join(root, filepath.FromSlash(rel))
-		if err := ensureParents(root, rel, rootUID, rootGID, true); err != nil {
-			return err
+		if hook != nil {
+			skip, err := hook(header, rel)
+			if err != nil {
+				return err
+			}
+			if skip {
+				continue
+			}
 		}
 
-		written, err := writeMember(reader, header, root, rel, dst)
+		// A parent that is a symlink is followed as the container would follow it
+		// (a usrmerge image's bin -> usr/bin), confined to root; a link that would
+		// climb out of root is refused.
+		parent, _, err := tree.parentDir(rel, true)
+		if err != nil {
+			return err
+		}
+		dst := filepath.Join(parent, path.Base(rel))
+
+		written, err := writeMember(reader, header, tree, rel, dst)
 		if err != nil {
 			return err
 		}
@@ -291,7 +325,7 @@ func extractTar(ctx context.Context, stream io.Reader, root string, shift IDShif
 		if err := os.Lchown(dst, uid, gid); err != nil {
 			return fmt.Errorf("lxc: owning %s: %w", rel, err)
 		}
-		applyXattrs(dst, header.PAXRecords)
+		applyXattrs(dst, header.PAXRecords, uint32(rootUID))
 		switch header.Typeflag {
 		case tar.TypeDir:
 			dirs = append(dirs, dirMeta{path: dst, mode: mode, mtime: header.ModTime})
@@ -314,41 +348,10 @@ func extractTar(ctx context.Context, stream io.Reader, root string, shift IDShif
 	return nil
 }
 
-// ensureParents refuses a parent of rel that is a symlink, which is the path an
-// archive would use to write onto the host, and creates missing ones when asked.
-func ensureParents(root, rel string, uid, gid int, create bool) error {
-	dir := path.Dir(rel)
-	if dir == "." {
-		return nil
-	}
-	current := root
-	for _, part := range strings.Split(dir, "/") {
-		current = filepath.Join(current, part)
-		info, err := os.Lstat(current)
-		switch {
-		case errors.Is(err, fs.ErrNotExist) && !create:
-			return fmt.Errorf("%w: %s names a path that is not in the rootfs", ErrUnsafeArchive, rel)
-		case errors.Is(err, fs.ErrNotExist):
-			if err := os.Mkdir(current, 0o755); err != nil {
-				return fmt.Errorf("lxc: creating %s: %w", current, err)
-			}
-			if err := os.Lchown(current, uid, gid); err != nil {
-				return fmt.Errorf("lxc: owning %s: %w", current, err)
-			}
-		case err != nil:
-			return fmt.Errorf("lxc: reading %s: %w", current, err)
-		case info.Mode()&fs.ModeSymlink != 0:
-			return fmt.Errorf("%w: %s would be written through the symlink %s", ErrUnsafeArchive, rel, current)
-		case !info.IsDir():
-			return fmt.Errorf("%w: %s would be written beneath the non-directory %s", ErrUnsafeArchive, rel, current)
-		}
-	}
-	return nil
-}
-
-// writeMember creates one member at dst. It reports false for a member that is
-// deliberately not created — a device node, which libcontainer provides itself.
-func writeMember(reader io.Reader, header *tar.Header, root, rel, dst string) (bool, error) {
+// writeMember creates one member at dst, which the caller resolved inside the
+// tree. It reports false for a member that is deliberately not created, such as a
+// device node, which libcontainer provides itself.
+func writeMember(reader io.Reader, header *tar.Header, tree *RootTree, rel, dst string) (bool, error) {
 	existing, statErr := os.Lstat(dst)
 	if statErr == nil {
 		if header.Typeflag == tar.TypeDir && existing.IsDir() {
@@ -391,10 +394,14 @@ func writeMember(reader io.Reader, header *tar.Header, root, rel, dst string) (b
 		if err != nil || linkRel == "" {
 			return false, fmt.Errorf("%w: hard link %s -> %s", ErrUnsafeArchive, rel, header.Linkname)
 		}
-		if err := ensureParents(root, linkRel, 0, 0, false); err != nil {
+		linkParent, present, err := tree.parentDir(linkRel, false)
+		if err != nil {
 			return false, err
 		}
-		source := filepath.Join(root, filepath.FromSlash(linkRel))
+		if !present {
+			return false, fmt.Errorf("%w: hard link %s names %s, which is not in the rootfs", ErrUnsafeArchive, rel, header.Linkname)
+		}
+		source := filepath.Join(linkParent, path.Base(linkRel))
 		info, err := os.Lstat(source)
 		if err != nil {
 			return false, fmt.Errorf("%w: hard link %s names %s, which is not in the rootfs", ErrUnsafeArchive, rel, header.Linkname)
@@ -420,15 +427,21 @@ func writeMember(reader io.Reader, header *tar.Header, root, rel, dst string) (b
 	return true, nil
 }
 
-// applyXattrs restores extended attributes best-effort, as GNU tar does: a
-// filesystem that cannot hold one still yields a bootable rootfs.
-func applyXattrs(dst string, records map[string]string) {
+// applyXattrs restores the extended attributes sanitizeXattr allows, best-effort
+// as GNU tar does: a filesystem that cannot hold one still yields a bootable
+// rootfs. rootUID is the host id of the container's root, which a file capability
+// is rebound to.
+func applyXattrs(dst string, records map[string]string, rootUID uint32) {
 	for key, value := range records {
 		name, ok := strings.CutPrefix(key, xattrPrefix)
 		if !ok || name == "" {
 			continue
 		}
-		errlog.Log(unix.Lsetxattr(dst, name, []byte(value), 0))
+		clean, keep := sanitizeXattr(name, []byte(value), rootUID)
+		if !keep {
+			continue
+		}
+		errlog.Log(unix.Lsetxattr(dst, name, clean, 0))
 	}
 }
 
@@ -504,7 +517,7 @@ func writeTreeAsTar(ctx context.Context, source string, base templateBase, out i
 				seen[key] = rel
 			}
 		}
-		header.PAXRecords = readXattrs(current)
+		header.PAXRecords = readXattrs(current, uint32(base.uid))
 
 		if err := writer.WriteHeader(header); err != nil {
 			return err
@@ -526,8 +539,10 @@ func writeTreeAsTar(ctx context.Context, source string, base templateBase, out i
 	return writer.Close()
 }
 
-// readXattrs collects a file's extended attributes in archive/tar's PAX form.
-func readXattrs(file string) map[string]string {
+// readXattrs collects a file's extended attributes in archive/tar's PAX form. A file
+// capability is rebased from the template's root id to the neutral form the
+// extractor binds to the new container; one it cannot rebase is left out.
+func readXattrs(file string, templateRoot uint32) map[string]string {
 	size, err := unix.Llistxattr(file, nil)
 	if err != nil || size <= 0 {
 		return nil
@@ -552,7 +567,15 @@ func readXattrs(file string) map[string]string {
 				continue
 			}
 		}
-		out[xattrPrefix+name] = string(value[:valueSize])
+		data := value[:valueSize]
+		if name == capXattrName {
+			rebased, ok := rewriteFileCap(data, templateRoot, 0)
+			if !ok {
+				continue
+			}
+			data = rebased
+		}
+		out[xattrPrefix+name] = string(data)
 	}
 	if len(out) == 0 {
 		return nil

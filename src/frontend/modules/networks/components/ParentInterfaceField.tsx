@@ -28,6 +28,8 @@ function describe(iface: HostInterface, t: (key: string) => string): string {
   const primary = iface.addresses?.[0];
   if (primary) parts.push(primary);
   if (iface.mtu) parts.push(`MTU ${iface.mtu}`);
+  // An `in-use` row is only a parent name taken from another macvlan/ipvlan network, not read
+  // from the host, so its `up` is unset and says nothing about the link's state.
   if (!iface.up && iface.source === 'agent') parts.push(t('create.parentDown'));
   if (iface.inUseBy?.length) parts.push(t('create.parentInUseShort'));
   return parts.join(' · ');

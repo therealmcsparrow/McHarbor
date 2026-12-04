@@ -54,6 +54,7 @@ notification inbox or an alert delivery, not in a toast.
 | Page | What it covers |
 |---|---|
 | [Reference](./reference.md) | Every setting, its default, and what changing it costs |
+| [In-app notification items](./items/README.md) | Which events reach the bell, for everyone, and which users may hide |
 
 ## Related
 

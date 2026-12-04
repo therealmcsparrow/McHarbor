@@ -54,10 +54,9 @@ func (c *truenasClient) ensureInit(cfg map[string]string) {
 	if c.httpClient != nil {
 		return
 	}
-	tr := &http.Transport{
-		TLSClientConfig: &tls.Config{
-			InsecureSkipVerify: cfg["verify_tls"] == "false",
-		},
+	tr := newGuardedTransport()
+	tr.TLSClientConfig = &tls.Config{
+		InsecureSkipVerify: cfg["verify_tls"] == "false",
 	}
 	c.httpClient = &http.Client{Transport: tr, Timeout: 30 * time.Second}
 }

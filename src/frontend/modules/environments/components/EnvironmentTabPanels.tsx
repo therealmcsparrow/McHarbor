@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { PluginTabPanel } from '@core/plugins/PluginTabPanel';
 import { parsePluginTabId, type PluginTabId } from '@core/plugins/usePluginPageTabs';
 import { EnvironmentHostUpdatesTab } from '@resources/components/host/EnvironmentHostUpdatesTab';
+import { EnvironmentMaintenanceCard } from '@resources/components/maintenance/EnvironmentMaintenanceCard';
 import type { HostMetrics } from '@core/types/docker';
 import type {
   AutoUpdateDay,
@@ -106,17 +107,20 @@ export function EnvironmentTabPanels({
         />
       )}
       {showBuiltIn && activeTab === 'automation' && (
-        <EnvironmentAutomationTab
-          scheduledUpdateCheckEnabled={state.scheduledUpdateCheckEnabled}
-          automaticImagePruningEnabled={state.automaticImagePruningEnabled}
-          imagePruneDanglingOnly={state.imagePruneDanglingOnly}
-          timezone={state.timezone}
-          isSaving={isSaving}
-          onScheduledUpdateCheckChange={state.setScheduledUpdateCheckEnabled}
-          onAutomaticImagePruningChange={state.setAutomaticImagePruningEnabled}
-          onImagePruneDanglingOnlyChange={state.setImagePruneDanglingOnly}
-          onTimezoneChange={state.setTimezone}
-        />
+        <>
+          <EnvironmentMaintenanceCard envId={env.id} envName={env.name} />
+          <EnvironmentAutomationTab
+            scheduledUpdateCheckEnabled={state.scheduledUpdateCheckEnabled}
+            automaticImagePruningEnabled={state.automaticImagePruningEnabled}
+            imagePruneDanglingOnly={state.imagePruneDanglingOnly}
+            timezone={state.timezone}
+            isSaving={isSaving}
+            onScheduledUpdateCheckChange={state.setScheduledUpdateCheckEnabled}
+            onAutomaticImagePruningChange={state.setAutomaticImagePruningEnabled}
+            onImagePruneDanglingOnlyChange={state.setImagePruneDanglingOnly}
+            onTimezoneChange={state.setTimezone}
+          />
+        </>
       )}
       {showBuiltIn && activeTab === 'retention' && (
         <EnvironmentRetentionTab

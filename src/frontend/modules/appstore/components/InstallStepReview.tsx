@@ -2,6 +2,7 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { useTranslation } from 'react-i18next';
+import { keyedByOccurrence } from '@resources/utils/listKeys';
 import type { AppNetworkSettings, PortMapping, VolumeMount } from '../types';
 
 const DEFAULT_PROTOCOL = 'tcp';
@@ -90,8 +91,8 @@ export function InstallStepReview({
         <div>
           <span className="text-muted-foreground">{t('appStore.reviewPorts')}</span>
           <div className="mt-1 space-y-0.5">
-            {ports.map((p, i) => (
-              <div key={`review-port-${p.container}-${i}`} className="text-xs text-foreground">
+            {keyedByOccurrence(ports, (p) => `review-port-${p.container}`).map(({ key, item: p }) => (
+              <div key={key} className="text-xs text-foreground">
                 {p.host}:{p.container}/{p.protocol || DEFAULT_PROTOCOL}
               </div>
             ))}
@@ -102,8 +103,8 @@ export function InstallStepReview({
         <div>
           <span className="text-muted-foreground">{t('appStore.reviewVolumes')}</span>
           <div className="mt-1 space-y-0.5">
-            {volumes.map((v, i) => (
-              <div key={`review-vol-${v.container}-${i}`} className="text-xs text-foreground">
+            {keyedByOccurrence(volumes, (v) => `review-vol-${v.container}`).map(({ key, item: v }) => (
+              <div key={key} className="text-xs text-foreground">
                 {v.host} &rarr; {v.container}
               </div>
             ))}

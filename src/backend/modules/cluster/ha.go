@@ -46,6 +46,8 @@ type Auditor func(action, nodeID, details string)
 // HAController decides this node's role on every tick: in peer mode it does nothing,
 // in active/passive mode it competes for ActiveLock and hands it over on request.
 type HAController struct {
+	// standby is this node's standby flag, which the gate cluster.Mount contributes reads.
+	standby  *middleware.StandbyState
 	mode     string
 	coord    *coordinator.Coordinator
 	reg      *Registry
@@ -66,10 +68,11 @@ func (h *HAController) SetOnPromote(fn func(context.Context)) { h.onPromote = fn
 // NewHAController wires the controller and, in active/passive mode, gates the
 // coordinator so a standby wins no singleton job.
 func NewHAController(mode string, coord *coordinator.Coordinator, reg *Registry, database *sql.DB, audit Auditor, logger *slog.Logger) *HAController {
-	h := &HAController{mode: strings.TrimSpace(mode), coord: coord, reg: reg, database: database, audit: audit, logger: logger}
+	h := &HAController{mode: strings.TrimSpace(mode), coord: coord, reg: reg, database: database, audit: audit, logger: logger,
+		standby: &middleware.StandbyState{}}
 	if h.ActivePassive() {
 		reg.SetRole(RoleStandby)
-		middleware.SetStandby(true)
+		h.standby.Mark(true)
 		coord.SetEligible(func(name string) bool { return name == ActiveLock || reg.Role() == RoleActive })
 	}
 	return h
@@ -184,7 +187,7 @@ func (h *HAController) setRole(ctx context.Context, role string) {
 		return
 	}
 	h.reg.SetRole(role)
-	middleware.SetStandby(role == RoleStandby)
+	h.standby.Mark(role == RoleStandby)
 	if err := h.reg.Beat(ctx); err != nil {
 		h.logger.Warn("cluster: publishing role failed", "role", role, "error", err)
 	}

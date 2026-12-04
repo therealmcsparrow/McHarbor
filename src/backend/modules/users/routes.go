@@ -5,6 +5,7 @@ package users
 
 import (
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
+	pushc "github.com/therealmcsparrow/mcharbor/core/contracts/push"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
@@ -15,9 +16,11 @@ func Mount(app *router.AppDeps) {
 }
 
 // MountWithAPIKeyArchiver registers the module with the API-key archive
-// collaborator a user delete needs (see bridges.go). Used by main.go.
-func MountWithAPIKeyArchiver(app *router.AppDeps, archiver APIKeyArchiver) {
+// collaborator a user delete needs (see bridges.go) and the push notifier a
+// break-glass activation uses (nil sends nothing). Used by main.go.
+func MountWithAPIKeyArchiver(app *router.AppDeps, archiver APIKeyArchiver, push pushc.Notifier) {
 	h := NewHandler(app)
+	h.push = push
 	h.service.SetAPIKeyArchiver(archiver)
 	mountRoutes(app, h)
 }
@@ -98,8 +101,8 @@ func mountRoutes(app *router.AppDeps, h *Handler) {
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermAccountManage)).Post("/unlock", h.HandleUnlock)
 
 				// Admin password overrides (Phase 4).
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermAccountPasswordReset)).Post("/force-reset-password", h.HandleForceResetPassword)
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermAccountPasswordReset)).Post("/password/admin", h.HandleAdminSetPassword, apispec.Request(AdminSetPasswordInput{}))
+				r.With(rbac.RequirePermission(app.RBACService, PermAccountPasswordReset)).Post("/force-reset-password", h.HandleForceResetPassword)
+				r.With(rbac.RequirePermission(app.RBACService, PermAccountPasswordReset)).Post("/password/admin", h.HandleAdminSetPassword, apispec.Request(AdminSetPasswordInput{}))
 
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermUsersView)).Get("/groups", h.HandleListGroups)
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermUsersView)).Get("/roles", h.HandleListRoles, apispec.Response([]UserRole{}))
@@ -111,12 +114,12 @@ func mountRoutes(app *router.AppDeps, h *Handler) {
 				// requires rbac.policies.manage so only admins who can
 				// already grant permissions can also override them.
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermUsersView)).Get("/overrides", h.HandleListOverrides)
-				r.With(rbac.RequireAnyPermission(app.RBACService, rbac.PermRbacPoliciesManage, rbac.PermPermissionsAssign)).Put("/overrides", h.HandleSetOverrides, apispec.Request(SetUserOverridesInput{}))
+				r.With(rbac.RequireAnyPermission(app.RBACService, rbac.PermRbacPoliciesManage, PermPermissionsAssign)).Put("/overrides", h.HandleSetOverrides, apispec.Request(SetUserOverridesInput{}))
 
 				// Admin session management (Phase 4).
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSessionsManage)).Get("/sessions", h.HandleListSessions)
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSessionsManage)).Delete("/sessions/{sessionId}", h.HandleRevokeSession)
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSessionsManage)).Post("/sessions/revoke-all", h.HandleRevokeAllSessions, apispec.Query("includeSelf", ""))
+				r.With(rbac.RequirePermission(app.RBACService, PermSessionsManage)).Get("/sessions", h.HandleListSessions)
+				r.With(rbac.RequirePermission(app.RBACService, PermSessionsManage)).Delete("/sessions/{sessionId}", h.HandleRevokeSession)
+				r.With(rbac.RequirePermission(app.RBACService, PermSessionsManage)).Post("/sessions/revoke-all", h.HandleRevokeAllSessions, apispec.Query("includeSelf", ""))
 			})
 		})
 	})

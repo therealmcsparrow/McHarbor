@@ -3,6 +3,8 @@
 
 package environments
 
+import "github.com/therealmcsparrow/mcharbor/core/docker"
+
 // TopologyNode is a single node in an environment's topology graph. Nodes
 // can represent containers, networks, or volumes.
 type TopologyNode struct {
@@ -47,8 +49,19 @@ type Environment struct {
 	SSHKey         *string `json:"sshKey,omitempty"`
 	IsDefault      bool    `json:"isDefault"`
 	IsActive       bool    `json:"isActive"`
-	DockerVersion  *string `json:"dockerVersion,omitempty"`
-	LastConnected  *string `json:"lastConnected,omitempty"`
+	// Location is the optional site-map position; it is not a connection secret.
+	Location *Location `json:"location,omitempty"`
+	// PublicHost is the address people browse this environment's services on; service links use it for {{host}}.
+	// It is not a connection credential, so viewers see it.
+	PublicHost    string  `json:"publicHost,omitempty"`
+	DockerVersion *string `json:"dockerVersion,omitempty"`
+	LastConnected *string `json:"lastConnected,omitempty"`
+	// Runtime is "docker" or "podman"; Capabilities is what the UI may offer for it, so no screen
+	// branches on the runtime name.
+	Runtime         string                     `json:"runtime"`
+	RuntimeRootless bool                       `json:"runtimeRootless"`
+	RuntimeVersion  string                     `json:"runtimeVersion,omitempty"`
+	Capabilities    docker.RuntimeCapabilities `json:"capabilities"`
 	// Agent fields
 	AgentToken    *string `json:"agentToken,omitempty"`
 	AgentStatus   *string `json:"agentStatus,omitempty"`
@@ -115,6 +128,9 @@ type CreateRequest struct {
 	SSHUser        *string `json:"sshUser,omitempty"`
 	SSHKey         *string `json:"sshKey,omitempty"`
 	IsDefault      bool    `json:"isDefault"`
+	// Runtime is an optional hint ("docker", "podman" or "auto"); a Podman hint makes an empty
+	// socket path resolve to Podman's socket, and detection corrects it on the first connection test.
+	Runtime *string `json:"runtime,omitempty"`
 	// Agent fields — AgentToken is the existing token issued by another
 	// McHarbor host when an agent is already running and this install
 	// needs to accept its incoming WebSocket connection. When set,
@@ -144,6 +160,7 @@ type UpdateRequest struct {
 	SSHKey                              *string `json:"sshKey,omitempty"`
 	IsDefault                           *bool   `json:"isDefault,omitempty"`
 	IsActive                            *bool   `json:"isActive,omitempty"`
+	Runtime                             *string `json:"runtime,omitempty"`
 	ScheduledUpdateCheckEnabled         *bool   `json:"scheduledUpdateCheckEnabled,omitempty"`
 	AutomaticImagePruningEnabled        *bool   `json:"automaticImagePruningEnabled,omitempty"`
 	TrackContainerEventsEnabled         *bool   `json:"trackContainerEventsEnabled,omitempty"`
@@ -162,6 +179,8 @@ type UpdateRequest struct {
 	AutoUpdateWindowEnd                 *string `json:"autoUpdateWindowEnd,omitempty"`
 	AutoUpdateDays                      *string `json:"autoUpdateDays,omitempty"`
 	MetricRetentionHours                *int    `json:"metricRetentionHours,omitempty"`
+	// PublicHost is validated by ValidatePublicHost; an empty string clears it.
+	PublicHost *string `json:"publicHost,omitempty"`
 }
 
 // DetectedSocket represents an auto-detected Docker socket.

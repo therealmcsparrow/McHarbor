@@ -4,6 +4,8 @@
 package plugins
 
 import (
+	"net/http"
+
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
@@ -27,7 +29,16 @@ func mountRoutes(r *apispec.Router, app *router.AppDeps, h *Handler) {
 	remove := rbac.RequireAnyPermission(app.RBACService, rbac.PermPluginsManage, rbac.PermPluginsDelete)
 	r.With(view).Get("/appstore/plugins/installed", h.handleListInstalled)
 	r.With(view).Get("/appstore/plugins/catalog", h.handleListCatalog)
+	seeURLs := settingsViewGate(func(req *http.Request) (bool, error) {
+		if app.RBACService == nil {
+			return false, nil
+		}
+		return app.RBACService.AllowedOn(req, "", rbac.PermSettingsView)
+	})
+	h.seeURLs = seeURLs
+	r.With(view).Get("/appstore/plugins/catalog/trust", h.handleCatalogTrust, apispec.Response(CatalogTrustStatus{}))
 	r.With(view).Get("/appstore/plugins/{slug}", h.handleGet)
+	r.With(view).Get("/appstore/plugins/{slug}/sbom", h.handleSBOM, apispec.Response(SBOMReport{}), apispec.Query("version", "release to check, the newest stable when absent"))
 	r.With(view).Get("/appstore/plugins/{slug}/icon", h.handleCatalogIcon, apispec.Binary(), apispec.Query("variant", "dark for the plugin's dark-mode mark, falling back to the plain one"))
 	r.With(manage).Post("/appstore/plugins/install/stream", h.handleInstallStream, apispec.SSE(), apispec.Request(InstallRequest{}))
 	r.With(manage).Post("/appstore/plugins/{slug}/update/stream", h.handleUpdateStream, apispec.SSE(), apispec.Request(UpdateRequest{}))

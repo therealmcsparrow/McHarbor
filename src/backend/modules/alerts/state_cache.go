@@ -10,10 +10,14 @@ import "sync"
 type stateCache struct {
 	mu    sync.Mutex
 	rules map[string]map[string]alertState
+	// gens and epoch count the times a rule (or every rule) was dropped, so a tick that
+	// started before a drop can tell that its rule may since have been deleted.
+	gens  map[string]uint64
+	epoch uint64
 }
 
 func newStateCache() *stateCache {
-	return &stateCache{rules: make(map[string]map[string]alertState)}
+	return &stateCache{rules: make(map[string]map[string]alertState), gens: make(map[string]uint64)}
 }
 
 // sharedStateCache is the cache the engine, the rule service and the ITSM
@@ -58,6 +62,30 @@ func (c *stateCache) put(alertID string, state alertState) {
 	states[state.Key] = state
 }
 
+// generation returns a token that changes whenever alertID is dropped, read before a tick starts.
+func (c *stateCache) generation(alertID string) uint64 {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.gens[alertID] + c.epoch
+}
+
+// putIfCurrent records a state only while alertID has not been dropped since generation was read, so a
+// rule deleted mid-tick is not put back into the cache; it reports whether the state was recorded.
+func (c *stateCache) putIfCurrent(alertID string, state alertState, generation uint64) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.gens[alertID]+c.epoch != generation {
+		return false
+	}
+	states, ok := c.rules[alertID]
+	if !ok {
+		states = make(map[string]alertState)
+		c.rules[alertID] = states
+	}
+	states[state.Key] = state
+	return true
+}
+
 // forget removes subjects that stopped being reported.
 func (c *stateCache) forget(alertID string, keys []string) {
 	c.mu.Lock()
@@ -72,6 +100,7 @@ func (c *stateCache) drop(alertID string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	delete(c.rules, alertID)
+	c.gens[alertID]++
 }
 
 // dropAll makes every rule cold, for a node that lost leadership.
@@ -79,6 +108,7 @@ func (c *stateCache) dropAll() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.rules = make(map[string]map[string]alertState)
+	c.epoch++
 }
 
 // acknowledge marks a cached state as acknowledged by an ITSM.

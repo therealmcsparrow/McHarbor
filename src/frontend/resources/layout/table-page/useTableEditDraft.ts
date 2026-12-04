@@ -9,6 +9,8 @@ import type { TableColumnAlign, TableColumnWidth } from './types';
 export function useTableEditDraft(view: TableView, isOpen: boolean) {
   const [draft, setDraft] = useState<ResolvedLayout>(view.resolved);
   const [wasOpen, setWasOpen] = useState(isOpen);
+  // Each opening of TableEditSheet starts from the stored view, so closing it without
+  // Save throws the draft away.
   if (wasOpen !== isOpen) {
     setWasOpen(isOpen);
     if (isOpen) setDraft(view.resolved);

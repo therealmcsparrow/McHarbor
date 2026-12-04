@@ -711,6 +711,7 @@ func (s *Service) CreatePool(ctx context.Context, req PoolCreateRequest) (Pool, 
 			s.logger.Warn("setting default pool failed", "pool", pool.ID, "error", err)
 		}
 	}
+	s.registerPool(ctx, pool, false)
 	s.recordPoolLifecycle(ctx, pool, "created", "success")
 	return pool, nil
 }
@@ -796,6 +797,7 @@ func (s *Service) DeletePool(ctx context.Context, id string, force bool) error {
 	if _, err = s.db.Exec(ctx, `DELETE FROM plugin_addon_compute_pools WHERE id = ?`, id); err != nil {
 		return err
 	}
+	s.registerPool(ctx, pool, true)
 	s.recordPoolLifecycle(ctx, pool, "removed", "warning")
 	return nil
 }

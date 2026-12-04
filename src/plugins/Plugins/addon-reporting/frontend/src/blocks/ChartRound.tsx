@@ -2,6 +2,7 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import type { Chart, ChartPoint } from '../types';
+import { keyed } from './keys';
 import { W, arcPath, fmt, truncate } from './chart-helpers';
 import { seriesColor } from './tokens';
 
@@ -28,11 +29,11 @@ export function Donut({ chart, height }: { chart: Chart; height: number }) {
           strokeOpacity={0.4}
         />
       ) : (
-        pts.map((p, i) => {
+        keyed(pts, (point) => point.label).map(({ key: pointKey, item: p }, i) => {
           const sweep = (360 * p.value) / total;
           const d = arcPath(cx, cy, r, inner, angle, sweep);
           angle += sweep;
-          return <path key={p.label + i} d={d} fill={seriesColor(i, p.status)} />;
+          return <path key={pointKey} d={d} fill={seriesColor(i, p.status)} />;
         })
       )}
       <text
@@ -71,11 +72,11 @@ export function DonutLegend({
   const startY = (height - rowH * pts.length) / 2;
   return (
     <g>
-      {pts.map((p, i) => {
+      {keyed(pts, (point) => point.label).map(({ key: pointKey, item: p }, i) => {
         const y = startY + rowH * i + rowH / 2;
         const share = total > 0 ? (100 * p.value) / total : 0;
         return (
-          <g key={p.label + i}>
+          <g key={pointKey}>
             <rect x={x} y={y - 4} width={8} height={8} rx={2} fill={seriesColor(i, p.status)} />
             <text x={x + 14} y={y + 3.5} fontSize={11} fill="currentColor" className="text-foreground">
               {truncate(p.label, 24)}

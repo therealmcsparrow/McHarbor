@@ -7,6 +7,7 @@ export type Step = 'source' | 'resources' | 'storage' | 'network' | 'setup' | 's
 export type Source = 'image' | 'iso' | 'blank' | 'template';
 export type DiskMode = 'new' | 'existing';
 export const IMAGE_STEPS: Step[] = ['source', 'resources', 'storage', 'network', 'setup', 'summary'];
+// No setup step: useCreateVMSubmit drops cloud-init for anything but an image.
 export const MANUAL_STEPS: Step[] = ['source', 'resources', 'storage', 'network', 'summary'];
 export const TEMPLATE_STEPS: Step[] = ['source', 'summary'];
 

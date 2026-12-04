@@ -80,6 +80,7 @@ export class InstanceBackupRefusal extends Error {
   }
 }
 
+/** The instancebackup handlers refuse bad input with a reason key in `data` (InvalidReason, ArtifactProblem); dialogs translate it. */
 export function refusalOf<T>(res: ApiResponse<T>): T {
   if (!res.success) {
     const data = res.data as { reason?: unknown; detail?: unknown } | undefined;
@@ -139,6 +140,7 @@ export function useDownloadStepUp() {
     mutationFn: ({ password, totpCode }: { password?: string; totpCode?: string }) =>
       api
         .post<{ expiresAt: string }>('/auth/sudo', {
+          // Must equal SudoScopeDownload in core/instancebackup/key.go, which HandleDownload checks.
           scope: 'instance_backup.download',
           password,
           totpCode,

@@ -40,5 +40,7 @@ export const switchNode: NodeDefinition = {
     },
   ],
   inputPorts: ['input'],
+  // Placeholder only: getEffectiveOutputPorts in @resources/types/workflows
+  // builds one case_N port per entry in config.switch_cases, then default.
   outputPorts: ['case_0', 'default'],
 };

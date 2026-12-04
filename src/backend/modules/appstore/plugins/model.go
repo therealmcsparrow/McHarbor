@@ -82,6 +82,8 @@ type PluginEntry struct {
 	Checksum    string `json:"checksum,omitempty"`
 	Signature   string `json:"signature,omitempty"`
 	MinMcharbor string `json:"min_mcharbor,omitempty"`
+	// SBOMState mirrors Versions[0].SBOMState for the card, like the other top-level fields.
+	SBOMState string `json:"sbom_state,omitempty"`
 }
 
 // PluginVersion is one release of a plugin the catalog can serve.
@@ -110,6 +112,14 @@ type PluginVersion struct {
 	// mcharbor range in its plugin.yaml. Empty means no floor. It says nothing about
 	// ABI: only plugin.Open can tell whether the .so fits a given host.
 	MinMcharbor string `json:"min_mcharbor,omitempty"`
+	// SBOMURL is the release's SPDX SBOM, always the sibling of DownloadURL with ".spdx.json"
+	// appended; SBOMSHA256 and SBOMSignature pin its bytes. All three arrive under the signed index.
+	SBOMURL       string `json:"sbom_url,omitempty"`
+	SBOMSHA256    string `json:"sbom_sha256,omitempty"`
+	SBOMSignature string `json:"sbom_signature,omitempty"`
+	// SBOMState is this host's own verdict on the SBOM (verified, invalid, pending, unverified or
+	// absent); it is computed per request and never read from a catalog file.
+	SBOMState string `json:"sbom_state,omitempty"`
 }
 
 // InstalledPlugin is one row in the appstore_plugins table plus

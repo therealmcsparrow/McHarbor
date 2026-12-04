@@ -9,6 +9,10 @@ on:
         description: Build, sign and publish the agent binaries (Agents/)
         type: boolean
         default: false
+      agent_image_digest:
+        description: Digest of the pushed agent image (sha256:...); empty resolves the VERSION tag
+        type: string
+        default: ''
       plugins:
         description: Build, sign and publish plugins (Plugins/)
         type: boolean
@@ -30,6 +34,9 @@ on:
       agents:
         type: boolean
         default: false
+      agent_image_digest:
+        type: string
+        default: ''
       plugins:
         type: boolean
         default: false
@@ -66,58 +73,52 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
 
       - name: Assert stable version
         shell: bash
         run: bash scripts/release/assert-version-channel.sh stable
 
-  agents:
+  agents-build:
     needs: guard
     if: inputs.agents == true
     runs-on: ubuntu-latest
     timeout-minutes: 150
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    outputs:
+      published: ${{ steps.seed.outputs.published }}
+      sums: ${{ steps.sums.outputs.sums }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
 
       - name: Free disk space
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
         with:
-          go-version: '1.27.2'
+          go-version: '1.27.4'
           cache-dependency-path: |
             src/backend/go.sum
             src/agent/go.sum
 
       - name: Set up Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version: '26'
 
       - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Write agent signing key
-        env:
-          AGENT_SIGNING_KEY: ${{ secrets.AGENT_SIGNING_KEY }}
-          AGENT_SIGNING_PUB: ${{ secrets.AGENT_SIGNING_PUB }}
-        run: |
-          if [ -z "$AGENT_SIGNING_KEY" ] || [ -z "$AGENT_SIGNING_PUB" ]; then
-            echo "::error::Secrets AGENT_SIGNING_KEY (base64) and AGENT_SIGNING_PUB are required: an unsigned agent release is refused by every McHarbor."
-            exit 1
-          fi
-          mkdir -p signing
-          printf '%s' "$AGENT_SIGNING_KEY" | base64 -d > signing/agent-signing.key
-          printf '%s\n' "$AGENT_SIGNING_PUB" > signing/agent-signing.pub
-          if [ "$(wc -c < signing/agent-signing.key)" -ne 32 ]; then
-            echo "::error::AGENT_SIGNING_KEY must be the base64 of the 32-byte signing/agent-signing.key."
-            exit 1
-          fi
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
 
       - name: Seed from the published catalog
         id: seed
@@ -136,19 +137,133 @@ jobs:
             echo "published=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build and sign agents
+      - name: Resolve the agent image digest
+        id: image
         if: steps.seed.outputs.published != 'true'
+        env:
+          AGENT_IMAGE_DIGEST: ${{ inputs.agent_image_digest }}
+        run: |
+          set -euo pipefail
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          repository="ghcr.io/${owner}/mcharbor-agent"
+          digest="$AGENT_IMAGE_DIGEST"
+          if [ -z "$digest" ]; then
+            tag="${repository}:$(tr -d '[:space:]' < VERSION)"
+            digest="$(docker buildx imagetools inspect "$tag" --format '{{.Manifest.Digest}}' || true)"
+          fi
+          if ! printf '%s' "$digest" | grep -Eq '^sha256:[0-9a-f]{64}$'; then
+            echo "::error::No agent image digest for this release (got '${digest}'). Publish the agent image first, or pass agent_image_digest: a release without a signed image.txt makes every McHarbor pull the agent image by tag."
+            exit 1
+          fi
+          echo "ref=${repository}@${digest}" >> "$GITHUB_OUTPUT"
+
+      - name: Build agents
+        if: steps.seed.outputs.published != 'true'
+        env:
+          AGENT_IMAGE_REF: ${{ steps.image.outputs.ref }}
         run: bash scripts/development/build-agent.sh --cross --linux-arm64
 
-      - name: Verify the release is signed
+      - name: Hash the unsigned release
+        id: sums
         if: steps.seed.outputs.published != 'true'
         run: |
-          test -s agents/SHA256SUMS.sig || { echo "::error::SHA256SUMS.sig was not written."; exit 1; }
+          set -euo pipefail
+          test ! -e agents/SHA256SUMS.sig || { echo "::error::The build job produced a signature."; exit 1; }
+          grep -Eq '^[0-9a-f]{64} [ *]image\.txt$' agents/SHA256SUMS || { echo "::error::SHA256SUMS does not list image.txt."; exit 1; }
           test -s agents/catalog/index.json || { echo "::error::agents/catalog/index.json was not written."; exit 1; }
+          release="$(tr -d '[:space:]' < VERSION)/$(tr -d '[:space:]' < BUILD)"
+          cd agents/catalog
+          echo "sums=$({ find "${release}" -maxdepth 1 -type f; echo index.json; } | LC_ALL=C sort | xargs sha256sum | base64 -w0)" >> "$GITHUB_OUTPUT"
+
+      - name: Attest build provenance of the agent binaries
+        if: steps.seed.outputs.published != 'true'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+        with:
+          subject-path: agents/mcharbor-agent-*
+
+      - name: Upload the unsigned Agents
+        if: steps.seed.outputs.published != 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: agents-unsigned
+          path: agents/catalog/
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+
+  agents:
+    needs: [guard, agents-build]
+    if: inputs.agents == true && needs.agents-build.outputs.published != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: agent-signing
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.27.4'
+          cache: false
+
+      - name: Download the unsigned Agents
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: agents-unsigned
+          path: agents/catalog
+
+      - name: Check the release against the build job's outputs
+        env:
+          SUMS: ${{ needs.agents-build.outputs.sums }}
+        run: |
+          set -euo pipefail
+          [ -n "$SUMS" ] || { echo "::error::The build job published no agent hashes."; exit 1; }
+          release="$(tr -d '[:space:]' < VERSION)/$(tr -d '[:space:]' < BUILD)"
+          cd agents/catalog
+          printf '%s' "$SUMS" | base64 -d > "$RUNNER_TEMP/agents.sha256"
+          sha256sum -c --strict "$RUNNER_TEMP/agents.sha256"
+          grep -Eq '^[0-9a-f]{64} [ *]index\.json$' "$RUNNER_TEMP/agents.sha256" || { echo "::error::The build job did not hash index.json."; exit 1; }
+          if [ "$(( $(find "${release}" -maxdepth 1 -type f | wc -l) + 1 ))" != "$(wc -l < "$RUNNER_TEMP/agents.sha256")" ] || [ -n "$(find "${release}" -mindepth 1 -type d)" ]; then
+            echo "::error::The release folder holds files the build job did not hash."
+            exit 1
+          fi
+          (cd "${release}" && sha256sum -c --strict SHA256SUMS)
+
+      - name: Sign the release
+        env:
+          AGENT_SIGNING_KEY: ${{ secrets.AGENT_SIGNING_KEY }}
+          AGENT_SIGNING_PUB: ${{ secrets.AGENT_SIGNING_PUB }}
+        run: |
+          set -euo pipefail
+          if [ -z "$AGENT_SIGNING_KEY" ] || [ -z "$AGENT_SIGNING_PUB" ]; then
+            echo "::error::Secrets AGENT_SIGNING_KEY (base64) and AGENT_SIGNING_PUB are required: an unsigned agent release is refused by every McHarbor."
+            exit 1
+          fi
+          key="$RUNNER_TEMP/agent-signing.key"
+          pub="$RUNNER_TEMP/agent-signing.pub"
+          trap 'rm -f "$key" "$pub"' EXIT
+          printf '%s' "$AGENT_SIGNING_KEY" | base64 -d > "$key"
+          printf '%s\n' "$AGENT_SIGNING_PUB" > "$pub"
+          if [ "$(wc -c < "$key")" -ne 32 ]; then
+            echo "::error::AGENT_SIGNING_KEY must be the base64 of the 32-byte signing/agent-signing.key."
+            exit 1
+          fi
+          release="$(tr -d '[:space:]' < VERSION)/$(tr -d '[:space:]' < BUILD)"
+          sums="$GITHUB_WORKSPACE/agents/catalog/${release}/SHA256SUMS"
+          (cd src/backend && GOWORK=off go run ./cmd/pluginsigner -file "$sums" -key "$key" -trust "$pub")
+
+      - name: Verify the release is signed
+        run: |
+          set -euo pipefail
+          release="$(tr -d '[:space:]' < VERSION)/$(tr -d '[:space:]' < BUILD)"
+          test -s "agents/catalog/${release}/SHA256SUMS.sig" || { echo "::error::SHA256SUMS.sig was not written."; exit 1; }
+          test -s agents/catalog/index.json || { echo "::error::agents/catalog/index.json is missing."; exit 1; }
 
       - name: Upload Agents
-        if: steps.seed.outputs.published != 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: catalog-Agents
           path: agents/catalog/
@@ -156,68 +271,285 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
-  plugins:
+  plugin-frontends:
     needs: guard
     if: inputs.plugins == true
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 120
+    outputs:
+      sums: ${{ steps.sums.outputs.sums }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Stage the catalog outside the Docker build context
-        run: echo "PLUGIN_CATALOG_DIR=${RUNNER_TEMP}/plugin-catalog" >> "$GITHUB_ENV"
-
-      - name: Free disk space
-        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-
-      - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          go-version: '1.27.2'
-          cache-dependency-path: src/backend/go.sum
+          persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version: '26'
 
       - name: Install host frontend dependencies
         working-directory: src/frontend
-        run: npm ci --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Build plugin frontend bundles
+        env:
+          PLUGIN_SLUGS: ${{ inputs.plugin_slugs }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/frontends"
+          mkdir -p "$out"
+          if [ -z "$PLUGIN_SLUGS" ] || [ "$PLUGIN_SLUGS" = "all" ]; then
+            mapfile -t slugs < <(grep -vE '^[[:space:]]*(#|$)' scripts/development/plugins.list)
+          else
+            read -r -a slugs <<< "$PLUGIN_SLUGS"
+          fi
+          [ "${#slugs[@]}" -gt 0 ] || { echo "::error::No plugin slug given."; exit 1; }
+          for slug in "${slugs[@]}"; do
+            [[ "$slug" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "::error::'$slug' is not a plugin slug."; exit 1; }
+            dir="src/plugins/Plugins/$slug/frontend"
+            [ -f "$dir/package.json" ] || continue
+            if [ -f "$dir/package-lock.json" ]; then
+              (cd "$dir" && npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund && npm run build)
+            else
+              (cd "$dir" && npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund && npm run build)
+            fi
+            [ -f "$dir/$slug.umd.cjs" ] || { echo "::error::$slug built no $slug.umd.cjs."; exit 1; }
+            mkdir -p "$out/$slug/frontend"
+            cp "$dir/$slug.umd.cjs" "$out/$slug/frontend/$slug.umd.cjs"
+          done
+          printf '%s\n' "${slugs[@]}" > "$out/slugs.txt"
+
+      - name: Hash the bundles
+        id: sums
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/frontends"
+          echo "sums=$(find . -type f | LC_ALL=C sort | xargs sha256sum | base64 -w0)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the bundles
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: plugin-frontends
+          path: ${{ runner.temp }}/frontends/
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+
+  plugins-build:
+    needs: [guard, plugin-frontends]
+    if: inputs.plugins == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    outputs:
+      sums: ${{ steps.sums.outputs.sums }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+
+      - name: Stage the tarballs outside the Docker build context
+        run: echo "PLUGIN_STAGE_DIR=${RUNNER_TEMP}/plugin-stage" >> "$GITHUB_ENV"
+
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '26'
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
 
-      - name: Write plugin signing key
+      - name: Download the plugin frontend bundles
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: plugin-frontends
+          path: ${{ runner.temp }}/frontends
+
+      - name: Place the bundles that the frontend job hashed
         env:
-          PLUGIN_SIGNING_KEY: ${{ secrets.PLUGIN_SIGNING_KEY }}
+          SUMS: ${{ needs.plugin-frontends.outputs.sums }}
         run: |
-          if [ -z "$PLUGIN_SIGNING_KEY" ]; then
-            echo "::error::Secret PLUGIN_SIGNING_KEY (base64) is required: a plugin signed with any other key installs as unsigned."
+          set -euo pipefail
+          [ -n "$SUMS" ] || { echo "::error::The frontend job published no bundle hashes."; exit 1; }
+          cd "$RUNNER_TEMP/frontends"
+          printf '%s' "$SUMS" | base64 -d > "$RUNNER_TEMP/frontends.sha256"
+          sha256sum -c --strict "$RUNNER_TEMP/frontends.sha256"
+          if [ "$(find . -type f | wc -l)" != "$(wc -l < "$RUNNER_TEMP/frontends.sha256")" ]; then
+            echo "::error::The bundle artifact holds files the frontend job did not hash."
             exit 1
           fi
-          printf '%s' "$PLUGIN_SIGNING_KEY" | base64 -d > signing/plugin-signing.key
-          if [ "$(wc -c < signing/plugin-signing.key)" -ne 32 ]; then
-            echo "::error::PLUGIN_SIGNING_KEY must be the base64 of the 32-byte signing/plugin-signing.key."
+          for bundle in */frontend/*.umd.cjs; do
+            [ -e "$bundle" ] || continue
+            slug="${bundle%%/*}"
+            [ "$(basename "$bundle")" = "$slug.umd.cjs" ] || { echo "::error::Unexpected bundle $bundle."; exit 1; }
+            [ -d "$GITHUB_WORKSPACE/src/plugins/Plugins/$slug/frontend" ] || { echo "::error::No frontend directory for $slug."; exit 1; }
+            cp "$bundle" "$GITHUB_WORKSPACE/src/plugins/Plugins/$slug/frontend/$slug.umd.cjs"
+          done
+
+      - name: Package unsigned plugins
+        env:
+          MCHARBOR_PLUGIN_STAGE: build
+          MCHARBOR_PLUGIN_STAGE_DIR: ${{ env.PLUGIN_STAGE_DIR }}
+          MCHARBOR_PREBUILT_FRONTEND: '1'
+          PLUGIN_SLUGS: ${{ inputs.plugin_slugs }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PLUGIN_SLUGS" ] || [ "$PLUGIN_SLUGS" = "all" ]; then
+            mapfile -t slugs < <(grep -vE '^[[:space:]]*(#|$)' scripts/development/plugins.list)
+          else
+            read -r -a slugs <<< "$PLUGIN_SLUGS"
+          fi
+          [ "${#slugs[@]}" -gt 0 ] || { echo "::error::No plugin slug given."; exit 1; }
+          for slug in "${slugs[@]}"; do
+            [[ "$slug" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "::error::'$slug' is not a plugin slug."; exit 1; }
+          done
+          printf '%s\n' "${slugs[@]}" | xargs -P 2 -I{} timeout 1800 bash scripts/development/build-plugin.sh {} "${CATALOG_BASE}/Plugins"
+
+      - name: Hash the unsigned tarballs
+        id: sums
+        run: |
+          set -euo pipefail
+          cd "$PLUGIN_STAGE_DIR"
+          echo "sums=$(sha256sum ./*.tar.gz ./*.spdx.json ./*.build | base64 -w0)" >> "$GITHUB_OUTPUT"
+
+      - name: Attest build provenance of the unsigned tarballs
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+        with:
+          subject-path: ${{ env.PLUGIN_STAGE_DIR }}/*.tar.gz
+
+      - name: Upload the unsigned plugins
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: plugin-stage-unsigned
+          path: ${{ env.PLUGIN_STAGE_DIR }}/
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+
+  plugins:
+    needs: [guard, plugins-build]
+    if: inputs.plugins == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: plugin-signing
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+
+      - name: Stage the catalog outside the Docker build context
+        run: |
+          echo "PLUGIN_CATALOG_DIR=${RUNNER_TEMP}/plugin-catalog" >> "$GITHUB_ENV"
+          echo "PLUGIN_STAGE_DIR=${RUNNER_TEMP}/plugin-stage" >> "$GITHUB_ENV"
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.27.4'
+          cache: false
+
+      - name: Download the unsigned plugins
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: plugin-stage-unsigned
+          path: ${{ env.PLUGIN_STAGE_DIR }}
+
+      - name: Check the tarballs against the build job's outputs
+        env:
+          SUMS: ${{ needs.plugins-build.outputs.sums }}
+          PLUGIN_SLUGS: ${{ inputs.plugin_slugs }}
+        run: |
+          set -euo pipefail
+          [ -n "$SUMS" ] || { echo "::error::The build job published no tarball hashes."; exit 1; }
+          if [ -z "$PLUGIN_SLUGS" ] || [ "$PLUGIN_SLUGS" = "all" ]; then
+            mapfile -t slugs < <(grep -vE '^[[:space:]]*(#|$)' scripts/development/plugins.list)
+          else
+            read -r -a slugs <<< "$PLUGIN_SLUGS"
+          fi
+          cd "$PLUGIN_STAGE_DIR"
+          printf '%s' "$SUMS" | base64 -d > "$RUNNER_TEMP/plugin-tarballs.sha256"
+          sha256sum -c --strict "$RUNNER_TEMP/plugin-tarballs.sha256"
+          found="$(find . -maxdepth 1 -name '*.tar.gz' | wc -l)"
+          if [ "$found" != "${#slugs[@]}" ]; then
+            echo "::error::The stage holds $found tarballs for ${#slugs[@]} requested plugins."
+            exit 1
+          fi
+          sboms="$(find . -maxdepth 1 -name '*.tar.gz.spdx.json' | wc -l)"
+          if [ "$sboms" != "$found" ]; then
+            echo "::error::The stage holds $sboms SBOMs for $found tarballs."
             exit 1
           fi
 
       - name: Seed from the published catalog
         run: |
-          git clone --depth 1 "https://github.com/${CATALOG_REPO}.git" .catalog
+          git clone --depth 1 "https://github.com/${CATALOG_REPO}.git" "${RUNNER_TEMP}/catalog-seed"
           mkdir -p "${PLUGIN_CATALOG_DIR}"
-          if [ -d .catalog/Plugins ]; then
-            cp -a .catalog/Plugins/. "${PLUGIN_CATALOG_DIR}/"
+          if [ -d "${RUNNER_TEMP}/catalog-seed/Plugins" ]; then
+            cp -a "${RUNNER_TEMP}/catalog-seed/Plugins/." "${PLUGIN_CATALOG_DIR}/"
           fi
-          rm -rf .catalog
+          rm -rf "${RUNNER_TEMP}/catalog-seed"
 
-      - name: Build and sign plugins
+      - name: Verify the seeded catalog against the trust root
         env:
+          CATALOG_ROOT_PUBKEY_PEM: ${{ vars.CATALOG_ROOT_PUBKEY_PEM }}
+        run: |
+          set -euo pipefail
+          trust="src/backend/modules/appstore/plugins/trust"
+          if [ ! -f "${PLUGIN_CATALOG_DIR}/root/1.json" ]; then
+            if [ -f "${trust}/root.json" ]; then
+              echo "::error::A catalog root is pinned but the published catalog has no root/1.json: an unsigned index would be refused by every pinned host."
+              exit 1
+            fi
+            echo "No catalog trust metadata is published yet; the index is published unsigned."
+            exit 0
+          fi
+          anchor=()
+          if [ -f "${trust}/root.json" ]; then
+            anchor=(-trusted-root "$GITHUB_WORKSPACE/${trust}/root.json")
+          elif [ -n "$CATALOG_ROOT_PUBKEY_PEM" ]; then
+            printf '%s\n' "$CATALOG_ROOT_PUBKEY_PEM" > "$RUNNER_TEMP/catalog-root.pub"
+            echo "MCHARBOR_CATALOG_ROOT_PUBKEY=$RUNNER_TEMP/catalog-root.pub" >> "$GITHUB_ENV"
+            anchor=(-root-pubkey "$RUNNER_TEMP/catalog-root.pub")
+          else
+            echo "::error::No catalog root is pinned (catalog.sh pin) and the repository variable CATALOG_ROOT_PUBKEY_PEM is empty: the published root/1.json cannot be trusted on its own, so nothing is re-signed."
+            exit 1
+          fi
+          floor="$(tr -d '[:space:]' < "${trust}/floor")"
+          cd src/backend
+          GOWORK=off go run ./cmd/pluginsigner -guard-publish "$PLUGIN_CATALOG_DIR" -signed-index "$PLUGIN_CATALOG_DIR/index.json" \
+            -catalog "${CATALOG_BASE}/Plugins" -floor "$floor" "${anchor[@]}"
+
+      - name: Sign the plugins and write the catalog
+        env:
+          PLUGIN_SIGNING_KEY: ${{ secrets.PLUGIN_SIGNING_KEY }}
           MCHARBOR_CATALOG_URL: ${{ env.CATALOG_BASE }}/Plugins
           MCHARBOR_PLUGIN_OUTPUT_DIR: ${{ env.PLUGIN_CATALOG_DIR }}
+          MCHARBOR_PLUGIN_STAGE: sign
+          MCHARBOR_PLUGIN_STAGE_DIR: ${{ env.PLUGIN_STAGE_DIR }}
+          MCHARBOR_PLUGIN_SIGNING_KEY: ${{ runner.temp }}/plugin-signing.key
           PLUGIN_SLUGS: ${{ inputs.plugin_slugs }}
         run: |
+          set -euo pipefail
+          if [ -z "$PLUGIN_SIGNING_KEY" ]; then
+            echo "::error::Secret PLUGIN_SIGNING_KEY (base64) is required: a plugin signed with any other key installs as unsigned."
+            exit 1
+          fi
+          trap 'rm -f "$MCHARBOR_PLUGIN_SIGNING_KEY"' EXIT
+          printf '%s' "$PLUGIN_SIGNING_KEY" | base64 -d > "$MCHARBOR_PLUGIN_SIGNING_KEY"
+          if [ "$(wc -c < "$MCHARBOR_PLUGIN_SIGNING_KEY")" -ne 32 ]; then
+            echo "::error::PLUGIN_SIGNING_KEY must be the base64 of the 32-byte signing/plugin-signing.key."
+            exit 1
+          fi
           cd scripts/development
           if [ -z "$PLUGIN_SLUGS" ] || [ "$PLUGIN_SLUGS" = "all" ]; then
             bash catalog.sh build --all --catalog "$MCHARBOR_CATALOG_URL" --jobs 2 --timeout 30
@@ -244,13 +576,21 @@ jobs:
               const url = v.download_url || '';
               if (!url.startsWith(prefix)) bad.push(`${p.slug || p.id}: ${url}`);
               else if (!fs.existsSync(path.join(dir, 'files', url.slice(prefix.length)))) bad.push(`${p.slug || p.id}: missing ${url.slice(prefix.length)}`);
+              if (v.sbom_url || v.sbom_signature || v.sbom_sha256) {
+                const sbom = path.join(dir, 'files', url.slice(prefix.length) + '.spdx.json');
+                if (v.sbom_url !== url + '.spdx.json') bad.push(`${p.slug || p.id}: sbom_url is not the sibling of ${url}`);
+                else if (!v.sbom_signature || Buffer.from(String(v.sbom_signature), 'base64').length !== 64) bad.push(`${p.slug || p.id}: ${v.version} has an SBOM without a 64-byte sbom_signature`);
+                else if (!v.checksum) bad.push(`${p.slug || p.id}: ${v.version} has an SBOM but no checksum`);
+                else if (!fs.existsSync(sbom) || !fs.existsSync(sbom + '.sig')) bad.push(`${p.slug || p.id}: ${v.version} is missing its SBOM or SBOM signature file`);
+                else if (require('node:crypto').createHash('sha256').update(fs.readFileSync(sbom)).digest('hex') !== v.sbom_sha256) bad.push(`${p.slug || p.id}: ${v.version} sbom_sha256 does not match the file`);
+              }
             }
           }
           if (bad.length) {
             console.error(bad.join('\n'));
             process.exit(1);
           }
-          console.log(`${plugins.length} plugins, every download_url under ${prefix}`);
+          console.log(`${plugins.length} plugins, every download_url under ${prefix}, every SBOM row checked`);
           EOF
           if grep -l 'file:///' "${PLUGIN_CATALOG_DIR}"/*.json; then
             echo "::error::A catalog entry still names a file:// URL."
@@ -258,7 +598,7 @@ jobs:
           fi
 
       - name: Upload Plugins
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: catalog-Plugins
           path: ${{ env.PLUGIN_CATALOG_DIR }}/
@@ -273,7 +613,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
 
       - name: Validate the app index
         run: |
@@ -289,7 +631,7 @@ jobs:
           cp apps/index.json .out/Apps/index.json
 
       - name: Upload Apps
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: catalog-Apps
           path: .out/Apps/
@@ -303,10 +645,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version: '26'
 
@@ -317,7 +661,7 @@ jobs:
           node scripts/compute/build-image-index.mjs .out/Images
 
       - name: Upload Images
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: catalog-Images
           path: .out/Images/
@@ -325,7 +669,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: [guard, agents, plugins, apps, images]
+    needs: [guard, agents-build, agents, plugin-frontends, plugins-build, plugins, apps, images]
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && contains(needs.*.result, 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -343,7 +687,7 @@ jobs:
 
       - name: Download built folders
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           pattern: catalog-*
           path: .artifacts

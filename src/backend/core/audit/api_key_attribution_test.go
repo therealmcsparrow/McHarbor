@@ -4,7 +4,6 @@
 package audit
 
 import (
-	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"database/sql"
@@ -80,17 +79,10 @@ func TestRequestsWithAKeyAreAttributedToIt(t *testing.T) {
 	if err := coredb.Migrate(database, coredb.DriverSQLite); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
-	SetAPIKeyResolver(func(ctx context.Context) (string, string) {
-		if ctx.Value(testKeyCtx{}) != nil {
-			return "key-1", "ci-deploy"
-		}
-		return "", ""
-	})
-	t.Cleanup(func() { SetAPIKeyResolver(nil) })
 
 	logger := NewLogger(database, "secret")
 	withKey := httptest.NewRequest("POST", "/api/volumes", nil)
-	withKey = withKey.WithContext(context.WithValue(withKey.Context(), testKeyCtx{}, true))
+	withKey = withKey.WithContext(WithAPIKeyRef(withKey.Context(), "key-1", "ci-deploy"))
 	logger.Log(withKey, Entry{Action: "create", EntityType: "volume", EntityName: "data"})
 	logger.Log(httptest.NewRequest("POST", "/api/volumes", nil), Entry{Action: "create", EntityType: "volume", EntityName: "cache"})
 
@@ -125,8 +117,6 @@ func TestRequestsWithAKeyAreAttributedToIt(t *testing.T) {
 		t.Fatalf("session row carries a key: %+v", got["cache"])
 	}
 }
-
-type testKeyCtx struct{}
 
 func legacyHash(t *testing.T, secret string, row legacyHashRow) string {
 	t.Helper()

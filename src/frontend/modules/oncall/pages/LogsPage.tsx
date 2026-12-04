@@ -53,6 +53,8 @@ export default function LogsPage() {
   const [follow, setFollow] = useState(true);
   const [search, setSearch] = useState('');
 
+  // useContainerLogs takes the environment from the store, not the URL, so the store follows
+  // the route's envId and LogView waits behind the spinner until the two agree.
   useEffect(() => {
     if (envId && currentEnv !== envId) setCurrentEnv(envId);
   }, [envId, currentEnv, setCurrentEnv]);

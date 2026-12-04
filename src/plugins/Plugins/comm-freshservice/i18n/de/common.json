@@ -1,0 +1,98 @@
+{
+  "config": {
+    "name": {
+      "label": "Kanalname"
+    },
+    "instance_url": {
+      "label": "Helpdesk-URL",
+      "help": "Basis-URL des Freshservice-Kontos; nur https://."
+    },
+    "api_key": {
+      "label": "API-Schlüssel",
+      "help": "API-Schlüssel eines dedizierten Agenten, der Tickets erstellen und bearbeiten darf. Verschlüsselt gespeichert."
+    },
+    "requester_email": {
+      "label": "E-Mail des Anfragenden",
+      "help": "Anfragender, für den Tickets erstellt werden; Freshservice legt ihn an, falls unbekannt."
+    },
+    "default_assignment_group": {
+      "label": "Gruppen-ID",
+      "help": "Optionale numerische ID der Gruppe, an die neue Tickets gehen."
+    },
+    "category": {
+      "label": "Kategorie"
+    },
+    "source_id": {
+      "label": "Quellen-ID",
+      "help": "2 ist Portal; verwenden Sie die ID Ihrer eigenen Quelle „Monitoring“, falls vorhanden."
+    },
+    "correlation_mode": {
+      "label": "Korrelation",
+      "help": "Wie McHarbor das Ticket zu einem Alarm findet: über ein Tag oder ein benutzerdefiniertes Ticketfeld."
+    },
+    "correlation_field": {
+      "label": "Name des benutzerdefinierten Felds",
+      "help": "Name eines einzeiligen Textfelds im Ticket; Kleinbuchstaben, Ziffern und Unterstriche."
+    },
+    "resolve_fields": {
+      "label": "Zusätzliche Felder beim Lösen (JSON)",
+      "help": "Wird in die Lösen-Anfrage übernommen, für Felder, die Ihr Konto beim Lösen verlangt. status, tags und id sind nicht erlaubt."
+    },
+    "ack_status_ids": {
+      "label": "Benutzerdefinierte Status-IDs für „bestätigt“",
+      "help": "Kommagetrennte IDs; ein Ticket in einem dieser Status gilt weiterhin als aktiv."
+    },
+    "cancel_status_ids": {
+      "label": "Benutzerdefinierte Status-IDs für „abgebrochen“",
+      "help": "Kommagetrennte IDs von Status, die bedeuten, dass das Ticket abgebrochen wurde."
+    },
+    "update_on_repeat": {
+      "label": "Private Notiz bei wiederholtem Auslösen hinzufügen",
+      "help": "Fügt eine private Notiz hinzu, wenn ein Alarm erneut auslöst, solange das Ticket aktiv ist; der Anfragende erhält keine E-Mail."
+    },
+    "reopen_window_minutes": {
+      "label": "Wiederöffnungsfenster (Minuten)",
+      "help": "Löst der Alarm innerhalb dieser Minuten nach dem Lösen erneut aus, wird das Ticket wieder geöffnet, statt ein neues zu erstellen. 0 erstellt immer ein neues Ticket."
+    },
+    "poll_interval_minutes": {
+      "label": "Abfrageintervall (Minuten)",
+      "help": "Wie oft McHarbor den Status offener Tickets liest, wenn kein Webhook eingerichtet ist. 0 bedeutet nur Webhook. Das Limit teilen sich alle Integrationen des Kontos."
+    },
+    "severity_map": {
+      "label": "Schweregrad-Zuordnung (JSON)",
+      "help": "Optionales JSON, das critical, warning und info auf Priorität (1-4), Dringlichkeit (1-3) und Auswirkung (1-3) abbildet."
+    }
+  },
+  "form": {
+    "title": "Freshservice-Tickets",
+    "intro": "McHarbor öffnet einen Freshservice-Incident mit dem Tag mcharbor, fügt bei Wiederholungen private Notizen hinzu und löst ihn, sobald der Alarm behoben ist.",
+    "correlationTag": "Tag",
+    "correlationCustomField": "Benutzerdefiniertes Ticketfeld",
+    "secretKeep": "Leer lassen, um den gespeicherten Wert zu behalten.",
+    "required": "Erforderlich",
+    "httpsOnly": "Muss mit https:// beginnen",
+    "badEmail": "Muss eine gültige E-Mail-Adresse sein",
+    "badFieldName": "Kleinbuchstaben, Ziffern und Unterstriche verwenden, mit einem Buchstaben beginnend",
+    "badNumber": "Muss eine ganze Zahl sein",
+    "badJson": "Muss ein gültiges JSON-Objekt sein",
+    "reservedResolveKey": "status, tags und id setzt McHarbor selbst und sind hier nicht erlaubt",
+    "badIdList": "Kommagetrennte Zahlen verwenden, zum Beispiel 6,7"
+  },
+  "guide": {
+    "title": "Freshservice verbinden",
+    "step1": "Legen Sie einen Agenten <b>McHarbor Integration</b> mit einer Rolle an, die Tickets in der Zielgruppe erstellen, bearbeiten und lösen darf.",
+    "step2": "Melden Sie sich als dieser Agent an, öffnen Sie die <b>Profileinstellungen</b> und kopieren Sie <b>Ihren API-Schlüssel</b>.",
+    "step3": "Notieren Sie die Gruppen-ID: Öffnen Sie <b>Admin, Gruppen</b>, wählen Sie die Gruppe und lesen Sie die ID aus der URL.",
+    "step4": "Öffnen Sie <b>Admin, Feldmanager, Ticketfelder</b>. Notieren Sie jedes als <b>Beim Lösen erforderlich</b> markierte Feld und tragen Sie einen Wert unter <b>Zusätzliche Felder beim Lösen</b> ein. <b>Verbindung testen</b> listet die gefundenen Felder auf.",
+    "step5": "Optional: Legen Sie unter <b>Admin, Quellen</b> eine Quelle namens <b>Monitoring</b> an und tragen Sie deren ID als Quellen-ID ein.",
+    "step6": "Meldet <b>Verbindung testen</b>, dass der Tag-Filter nicht verfügbar ist, fügen Sie ein einzeiliges Textfeld <code>mcharbor_key</code> zum Ticket hinzu und stellen Sie Korrelation auf <b>Benutzerdefiniertes Ticketfeld</b>.",
+    "step7": "Speichern Sie den Kanal und öffnen Sie ihn erneut. Erneuern Sie im Abschnitt für eingehende Webhooks das Geheimnis und kopieren Sie URL und Geheimnis; <warn>sie werden nur einmal angezeigt</warn>.",
+    "step8": "Öffnen Sie in Freshservice <b>Admin, Workflow Automator, Neuer Workflow, Ticket</b>. Stellen Sie das Ereignis auf <b>Ticket wird aktualisiert</b> mit geändertem Status oder Agenten ein und die Bedingung auf <b>Tags enthalten mcharbor</b>.",
+    "step9": "Fügen Sie die Aktion <b>Webhook auslösen</b> hinzu: POST, die McHarbor-URL, JSON-Kodierung, Authentifizierung mit dem Benutzernamen <code>mcharbor</code> und dem Geheimnis als Passwort sowie den untenstehenden erweiterten Inhalt. Aktivieren Sie den Workflow.",
+    "step10": "Klicken Sie auf <b>Verbindung testen</b>, lösen Sie einen Testalarm aus, setzen Sie das Ticket auf <b>Ausstehend</b> und prüfen Sie den Tab Incidents. Freshservice wiederholt einen fehlgeschlagenen Webhook 4-mal innerhalb von etwa 34 Minuten und erlaubt 1.000 Webhook-Aufrufe pro Stunde.",
+    "automatorBody": "Erweiterter Inhalt",
+    "copy": "Erweiterten Inhalt kopieren",
+    "copied": "In die Zwischenablage kopiert.",
+    "manualCopy": "Kopieren Sie es manuell mit Strg+C."
+  }
+}

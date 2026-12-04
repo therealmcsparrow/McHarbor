@@ -129,7 +129,7 @@ export function DeleteContainerDialog({
               )
             }
           >
-            {remove.isPending && <Spinner className="mr-2 h-4 w-4" />}
+            {remove.isPending && <Spinner decorative className="mr-2 h-4 w-4" />}
             {t('actions.delete')}
           </Button>
         </DialogFooter>

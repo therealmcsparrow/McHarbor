@@ -33,7 +33,7 @@ type HoldInput struct {
 const requestColumns = `id, COALESCE(rule_id, ''), category, requester_id, requester_name, environment_id, method, path,
 	route_pattern, resource_name, body_redacted, body_encrypted, COALESCE(api_key_id, ''), status, required_approvers,
 	approvals_count, approver_permission, expires_at, decided_at, executed_at, result_status, result_code,
-	created_at, updated_at`
+	created_at, updated_at, source_plugin, source_subject, source_key, source_state`
 
 func scanRequest(row interface{ Scan(...any) error }) (*Request, error) {
 	var r Request
@@ -42,7 +42,7 @@ func scanRequest(row interface{ Scan(...any) error }) (*Request, error) {
 	if err := row.Scan(&r.ID, &r.RuleID, &r.Category, &r.RequesterID, &r.RequesterName, &env, &r.Method, &r.Path,
 		&r.RoutePattern, &r.ResourceName, &r.BodyRedacted, &r.bodyEncrypted, &r.apiKeyID, &r.Status, &r.RequiredApprovers,
 		&r.ApprovalsCount, &r.ApproverPermission, &r.ExpiresAt, &decided, &executed, &result, &r.ResultCode,
-		&r.CreatedAt, &r.UpdatedAt); err != nil {
+		&r.CreatedAt, &r.UpdatedAt, &r.SourcePlugin, &r.SourceSubject, &r.sourceKey, &r.sourceState); err != nil {
 		return nil, err
 	}
 	if env.Valid && env.String != "" {
@@ -310,6 +310,9 @@ func (s *Service) Claim(ctx context.Context, id, requesterID string) (*Request, 
 	req, err := s.Get(ctx, id)
 	if err != nil {
 		return nil, nil, err
+	}
+	if req.SourcePlugin != "" {
+		return nil, nil, ErrPluginSourced
 	}
 	if req.RequesterID != requesterID {
 		return nil, nil, ErrNotRequester

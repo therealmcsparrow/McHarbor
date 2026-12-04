@@ -1,0 +1,18 @@
+{
+  "widgets": {
+    "myApps": {
+      "label": "Mes applications",
+      "description": "Lanceur des services liés par les étiquettes de conteneur"
+    }
+  },
+  "myAppsWidget": {
+    "title": "Mes applications",
+    "loading": "Chargement des applications...",
+    "empty": "Aucune application liée",
+    "emptyHint": "Ajoutez une étiquette mcharbor.url à un conteneur pour l'afficher ici.",
+    "healthy": "{{up}} sur {{total}} en bonne santé",
+    "viewAll": "Tous les conteneurs",
+    "open": "Ouvrir {{name}} ({{state}})",
+    "openLink": "Ouvrir {{name}}"
+  }
+}

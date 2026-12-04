@@ -130,6 +130,7 @@
     "noLayers": "Nenhuma informação de camada disponível",
     "loadingLayers": "Carregando camadas...",
     "webhooks": "Webhooks",
+    "git": "Git",
     "editMode": "Editar",
     "descriptionPlaceholder": "Descrição da pilha...",
     "tabs": {

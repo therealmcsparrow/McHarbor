@@ -61,7 +61,7 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 	items, total, err := h.service.List(r.Context(), page, perPage)
 	if err != nil {
 		h.app.Logger.Error("alerts: list error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrAlertListFailed, err)
+		response.InternalErrorCause(w, r, ErrAlertListFailed, err)
 		return
 	}
 
@@ -85,7 +85,7 @@ func (h *Handler) HandleEvents(w http.ResponseWriter, r *http.Request) {
 	items, total, err := h.service.Events(r.Context(), filter, page, perPage)
 	if err != nil {
 		h.app.Logger.Error("alerts: event list error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrAlertEventListFailed, err)
+		response.InternalErrorCause(w, r, ErrAlertEventListFailed, err)
 		return
 	}
 
@@ -106,11 +106,11 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if strings.TrimSpace(input.Name) == "" {
-		response.BadRequestCode(w, r, i18n.ErrAlertNameRequired)
+		response.BadRequestCode(w, r, ErrAlertNameRequired)
 		return
 	}
 	if strings.TrimSpace(input.ConditionKey) == "" || strings.TrimSpace(input.SourceType) == "" {
-		response.BadRequestCode(w, r, i18n.ErrAlertTypeRequired)
+		response.BadRequestCode(w, r, ErrAlertTypeRequired)
 		return
 	}
 	if input.Severity != "" && !validAlertSeverities[input.Severity] {
@@ -125,7 +125,7 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("alerts: create error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrAlertCreateFailed, err)
+		response.InternalErrorCause(w, r, ErrAlertCreateFailed, err)
 		return
 	}
 
@@ -165,11 +165,11 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("alerts: update error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrAlertUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrAlertUpdateFailed, err)
 		return
 	}
 	if alert == nil {
-		response.NotFoundCode(w, r, i18n.ErrAlertNotFound)
+		response.NotFoundCode(w, r, ErrAlertNotFound)
 		return
 	}
 
@@ -201,12 +201,12 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 	deleted, err := h.service.Delete(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("alerts: delete error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrAlertRemoveFailed, err)
+		response.InternalErrorCause(w, r, ErrAlertRemoveFailed, err)
 		return
 	}
 
 	if !deleted {
-		response.NotFoundCode(w, r, i18n.ErrAlertNotFound)
+		response.NotFoundCode(w, r, ErrAlertNotFound)
 		return
 	}
 
@@ -237,17 +237,17 @@ func (h *Handler) HandleTest(w http.ResponseWriter, r *http.Request) {
 	alert, err := h.service.ByID(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("alerts: test lookup error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrAlertTestFailed, err)
+		response.InternalErrorCause(w, r, ErrAlertTestFailed, err)
 		return
 	}
 	if alert == nil {
-		response.NotFoundCode(w, r, i18n.ErrAlertNotFound)
+		response.NotFoundCode(w, r, ErrAlertNotFound)
 		return
 	}
 
 	decl, ok := registry.condition(alert.SourceType, alert.ConditionKey)
 	if !ok {
-		response.BadRequestCode(w, r, i18n.ErrAlertConditionUnknown)
+		response.BadRequestCode(w, r, ErrAlertConditionUnknown)
 		return
 	}
 
@@ -288,11 +288,11 @@ func (h *Handler) HandleTest(w http.ResponseWriter, r *http.Request) {
 func alertErrorCode(err error) (i18n.MsgCode, bool) {
 	switch {
 	case errors.Is(err, errAlertDestinationRequired):
-		return i18n.ErrAlertDestinationRequired, true
+		return ErrAlertDestinationRequired, true
 	case errors.Is(err, errAlertConditionUnknown):
-		return i18n.ErrAlertConditionUnknown, true
+		return ErrAlertConditionUnknown, true
 	case errors.Is(err, errConditionInvalid):
-		return i18n.ErrAlertConditionInvalid, true
+		return ErrAlertConditionInvalid, true
 	default:
 		return "", false
 	}

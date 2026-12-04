@@ -53,7 +53,7 @@ export function PrerequisiteInstallForm({
           onClick={onInstall}
         >
           {installing ? (
-            <Spinner className="mr-1.5 h-4 w-4" />
+            <Spinner decorative className="mr-1.5 h-4 w-4" />
           ) : (
             <IconDownload className="mr-1.5 h-4 w-4" aria-hidden="true" />
           )}

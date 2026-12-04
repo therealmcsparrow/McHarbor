@@ -62,7 +62,7 @@ export function DatabaseSettingsPanel() {
 
   if (config.isLoading) return <TableSkeleton rows={4} columns={3} />;
   if (config.isError || !config.data) {
-    return <ErrorState title={t('errorTitle')} error={config.error} onRetry={() => config.refetch()} />;
+    return <ErrorState title={t('errorTitle')} error={config.error} onRetry={() => void config.refetch()} />;
   }
 
   return (

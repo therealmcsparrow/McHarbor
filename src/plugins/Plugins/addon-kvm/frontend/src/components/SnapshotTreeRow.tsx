@@ -137,6 +137,8 @@ function DeleteButton({
       aria-label={t('actions.delete')}
       className="size-6"
       permission={VM_PERM.DELETE}
+      // With two or more children the merge would take a sibling's history with it,
+      // so DeleteSnapshot in backend/service.go refuses with ErrSnapshotBranched.
       disabled={!vm.hostAvailable || branched}
       onClick={() => onDelete(snapshot)}
     >

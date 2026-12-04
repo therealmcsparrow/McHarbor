@@ -79,7 +79,7 @@ export function AuditAITrailPanel() {
           title={t('ai.actionsTitle')}
           description={t('ai.actionsDescription')}
         />
-        {actions.isLoading && <Spinner size="sm" />}
+        {actions.isLoading && <Spinner decorative size="sm" />}
         {actions.isError && (
           <Alert variant="destructive" title={t('ai.loadFailed')} description={actions.error.message} />
         )}

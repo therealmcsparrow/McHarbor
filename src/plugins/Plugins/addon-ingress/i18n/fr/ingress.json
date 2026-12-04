@@ -1,0 +1,97 @@
+{
+  "links": {
+    "group": "Noms d'hôte ingress"
+  },
+  "nav": {
+    "title": "Ingress"
+  },
+  "page": {
+    "title": "Ingress et TLS",
+    "description": "{{count}} routes publiées via le reverse proxy de cet hôte."
+  },
+  "controller": {
+    "title": "Contrôleur d'ingress",
+    "errorTitle": "Erreur du contrôleur",
+    "summary": "Image {{image}} sur le réseau {{network}}",
+    "intro": "Installez un proxy Caddy géré pour publier des conteneurs sous leur propre nom d'hôte avec HTTPS automatique.",
+    "reload": "Recharger",
+    "uninstall": "Désinstaller",
+    "install": "Installer le contrôleur",
+    "installTitle": "Installer le contrôleur d'ingress",
+    "installDescription": "Démarre un conteneur Caddy qui publie les ports 80 et 443 sur cet hôte. L'installation est refusée si un autre conteneur utilise déjà l'un de ces ports.",
+    "email": "E-mail ACME",
+    "emailHelp": "Let's Encrypt utilise cette adresse pour les avis d'expiration et de compte. Facultatif.",
+    "uninstallTitle": "Désinstaller le contrôleur d'ingress ?",
+    "uninstallDescription": "Le conteneur Caddy est supprimé et plus aucune route n'est servie. Les routes restent enregistrées et sont réappliquées à la réinstallation du contrôleur.",
+    "purge": "Supprimer aussi le stockage des certificats (les certificats sont émis à nouveau à la réinstallation)",
+    "state": {
+      "notInstalled": "Non installé",
+      "running": "En cours d'exécution",
+      "stopped": "Arrêté"
+    }
+  },
+  "tls": {
+    "none": "Aucun certificat",
+    "valid": "Valide",
+    "expires": "Expire le {{date}} ({{days}} jours)"
+  },
+  "columns": {
+    "address": "Adresse",
+    "target": "Cible",
+    "options": "Options",
+    "tls": "Certificat"
+  },
+  "route": {
+    "errorTitle": "Erreur de route",
+    "editTitle": "Modifier la route",
+    "createTitle": "Ajouter une route",
+    "description": "Publiez un conteneur sous un nom d'hôte. Le proxy valide la configuration avant de recharger et conserve la précédente si elle est refusée.",
+    "host": "Nom d'hôte",
+    "hostHelp": "Nom DNS en minuscules, par exemple app.example.com. Son enregistrement DNS doit pointer vers cet hôte.",
+    "target": "Conteneur cible",
+    "port": "Port",
+    "path": "Préfixe de chemin (facultatif)",
+    "strip": "Retirer le préfixe avant la transmission",
+    "redirect": "Rediriger HTTP vers HTTPS",
+    "authUser": "Utilisateur Basic-Auth",
+    "password": "Mot de passe Basic-Auth",
+    "passwordKept": "Laissez vide pour conserver le mot de passe actuel",
+    "clearAuth": "Supprimer Basic-Auth",
+    "allowIps": "Adresses IP autorisées (facultatif)",
+    "allowIpsHelp": "Une adresse ou plage CIDR par ligne. Les autres clients reçoivent 403."
+  },
+  "options": {
+    "redirect": "Redirection HTTPS",
+    "auth": "Basic-Auth",
+    "allow": "Liste d'IP autorisées"
+  },
+  "actions": {
+    "edit": "Modifier",
+    "delete": "Supprimer"
+  },
+  "routes": {
+    "searchPlaceholder": "Rechercher des noms d'hôte et des cibles",
+    "add": "Ajouter une route",
+    "empty": "Aucune route pour le moment. Ajoutez une route pour publier un conteneur.",
+    "emptyNoController": "Installez le contrôleur d'ingress pour commencer à publier des routes."
+  },
+  "deleteRoute": {
+    "title": "Supprimer {{address}} ?",
+    "description": "Le nom d'hôte {{address}} n'est plus servi. Son certificat reste dans le stockage."
+  },
+  "toast": {
+    "installed": "Contrôleur d'ingress installé",
+    "installFailed": "Échec de l'installation du contrôleur d'ingress",
+    "uninstalled": "Contrôleur d'ingress supprimé",
+    "reloaded": "Configuration du proxy rechargée",
+    "reloadFailed": "Échec du rechargement du proxy",
+    "routeSaved": "Route enregistrée",
+    "routeSaveFailed": "Échec de l'enregistrement de la route",
+    "routeDeleted": "Route supprimée"
+  },
+  "reporting": {
+    "platform": {
+      "label": "Ingress"
+    }
+  }
+}

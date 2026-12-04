@@ -50,6 +50,8 @@ export function useVolumesPageConfig(
         header: t('columns.usage'),
         meta: { sortValue: (v: VolumeInfo) => v.RefCount },
         cell: ({ row }) => {
+          // RefCount is McHarbor's count from volumes.Service.List, stopped containers included.
+          // It reads 0 for every volume when that container listing fails, so "unused" can be wrong.
           const count = row.original.RefCount;
           return count > 0 ? (
             <Tooltip>

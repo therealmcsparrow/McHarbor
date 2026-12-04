@@ -10,7 +10,7 @@ import (
 	"time"
 
 	corelicense "github.com/therealmcsparrow/mcharbor/core/license"
-	"github.com/therealmcsparrow/mcharbor/core/licenseclient"
+	"github.com/therealmcsparrow/mcharbor/modules/license/licenseclient"
 )
 
 // maxBackoffSteps caps the exponential backoff at 2^6 = 64 minutes. Past

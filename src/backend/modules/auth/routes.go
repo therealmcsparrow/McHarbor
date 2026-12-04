@@ -17,10 +17,10 @@ func Mount(app *router.AppDeps) {
 	mountRoutes(app, NewHandler(app))
 }
 
-// MountWithMFA registers the module with the second-factor verifier
-// injected (see bridges.go). Used by main.go.
-func MountWithMFA(app *router.AppDeps, verifier MFAVerifier) {
-	mountRoutes(app, NewHandlerWithMFA(app, verifier))
+// MountWithMFA registers the module with the second-factor verifier and the
+// enrolment policy injected (see bridges.go). Used by main.go.
+func MountWithMFA(app *router.AppDeps, verifier MFAVerifier, enrollment MFAEnrollment) {
+	mountRoutes(app, NewHandlerWithMFA(app, verifier, enrollment))
 }
 
 func mountRoutes(app *router.AppDeps, h *Handler) {
@@ -59,7 +59,7 @@ func mountRoutes(app *router.AppDeps, h *Handler) {
 		// is always *additional* to whatever permission the action it unlocks
 		// already requires.
 		r.With(middleware.RateLimit(sudoAttemptsPerMinute, h.sudoAttemptKey), rbac.RequireSelfService(app.RBACService)).Post("/auth/sudo", h.HandleSudo, apispec.Request(SudoRequest{}))
-		r.Get("/auth/me/permissions", h.HandleMyPermissions)
+		r.Get("/auth/me/permissions", h.HandleMyPermissions, apispec.Response(MyPermissionsView{}))
 		// The catalog feeds the role editor; permissions.view is the
 		// dedicated key, roles.view keeps existing role authors working.
 		r.With(rbac.RequireAnyPermission(app.RBACService, rbac.PermRolesView, rbac.PermPermissionsView)).Get("/auth/permissions/catalog", h.HandlePermissionCatalog)

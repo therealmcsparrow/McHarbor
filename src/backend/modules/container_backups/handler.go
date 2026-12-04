@@ -99,12 +99,12 @@ func (h *Handler) HandleRunAdhoc(w http.ResponseWriter, r *http.Request) {
 	run, err := h.service.StartAdhoc(r.Context(), envID, id, input)
 	if err != nil {
 		if errors.Is(err, ErrBackupDestinationRequired) {
-			response.BadRequestCode(w, r, i18n.ErrContainerBackupDestinationRequired)
+			response.BadRequestCode(w, r, ErrContainerBackupDestinationRequired)
 			return
 		}
 		if errors.Is(err, ErrBackupEncryptionKeyNotConfigured) {
 			h.app.Logger.Warn("manual container backup rejected: encryption key missing", "env", envID, "container", id)
-			response.BadRequestCode(w, r, i18n.ErrContainerBackupKeyMissing)
+			response.BadRequestCode(w, r, ErrContainerBackupKeyMissing)
 			return
 		}
 		h.app.Logger.Error("manual container backup failed", "env", envID, "container", id, "error", err)
@@ -159,7 +159,7 @@ func (h *Handler) HandleCreatePlan(w http.ResponseWriter, r *http.Request) {
 	plan, err := h.service.CreatePlan(r.Context(), envID, input)
 	if err != nil {
 		if errors.Is(err, ErrBackupDestinationRequired) {
-			response.BadRequestCode(w, r, i18n.ErrContainerBackupDestinationRequired)
+			response.BadRequestCode(w, r, ErrContainerBackupDestinationRequired)
 			return
 		}
 		h.app.Logger.Error("create container backup plan failed", "env", envID, "container", input.ContainerID, "error", err)
@@ -207,7 +207,7 @@ func (h *Handler) HandleUpdatePlan(w http.ResponseWriter, r *http.Request) {
 	plan, err := h.service.UpdatePlan(r.Context(), id, input)
 	if err != nil {
 		if errors.Is(err, ErrBackupDestinationRequired) {
-			response.BadRequestCode(w, r, i18n.ErrContainerBackupDestinationRequired)
+			response.BadRequestCode(w, r, ErrContainerBackupDestinationRequired)
 			return
 		}
 		h.app.Logger.Error("update container backup plan failed", "plan", id, "error", err)
@@ -292,7 +292,7 @@ func (h *Handler) HandleRunPlan(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		if errors.Is(err, ErrBackupEncryptionKeyNotConfigured) {
 			h.app.Logger.Warn("scheduled container backup rejected: encryption key missing", "plan", id)
-			response.BadRequestCode(w, r, i18n.ErrContainerBackupKeyMissing)
+			response.BadRequestCode(w, r, ErrContainerBackupKeyMissing)
 			return
 		}
 		h.app.Logger.Error("run container backup plan failed", "plan", id, "error", err)
@@ -402,7 +402,7 @@ func (h *Handler) HandleDownloadRun(w http.ResponseWriter, r *http.Request) {
 	}
 
 	file := download.File
-	defer closeLogged(file, "backup archive")
+	defer download.Close()
 
 	stat, err := file.Stat()
 	if err != nil || stat.IsDir() {
@@ -512,7 +512,7 @@ func (h *Handler) HandleCancelRun(w http.ResponseWriter, r *http.Request) {
 	run, err := h.service.CancelRun(r.Context(), runID)
 	if err != nil {
 		if errors.Is(err, ErrBackupRunNotCancellable) {
-			response.BadRequestCode(w, r, i18n.ErrContainerBackupRunNotCancellable)
+			response.BadRequestCode(w, r, ErrContainerBackupRunNotCancellable)
 			return
 		}
 		h.app.Logger.Error("cancel container backup run failed", "run", runID, "error", err)
@@ -554,10 +554,13 @@ func (h *Handler) HandleRestoreOptions(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		switch {
 		case errors.Is(err, ErrBackupRestoreSecretRequired):
-			response.BadRequestCode(w, r, i18n.ErrContainerBackupRestoreKeyRequired)
+			response.BadRequestCode(w, r, ErrContainerBackupRestoreKeyRequired)
+			return
+		case isArchiveIntegrityError(err):
+			response.BadRequestCause(w, r, archiveIntegrityCode(err), err)
 			return
 		case errors.Is(err, ErrBackupRestoreKeyInvalid):
-			response.BadRequestCode(w, r, i18n.ErrContainerBackupRestoreKeyInvalid)
+			response.BadRequestCode(w, r, ErrContainerBackupRestoreKeyInvalid)
 			return
 		case errors.Is(err, ErrBackupRunNotDownloadable):
 			response.BadRequestCode(w, r, i18n.ErrContainerActionFailed)
@@ -598,17 +601,20 @@ func (h *Handler) HandleRestoreFilesystemEntries(w http.ResponseWriter, r *http.
 	if err != nil {
 		switch {
 		case errors.Is(err, ErrBackupRestoreSecretRequired):
-			response.BadRequestCode(w, r, i18n.ErrContainerBackupRestoreKeyRequired)
+			response.BadRequestCode(w, r, ErrContainerBackupRestoreKeyRequired)
+			return
+		case isArchiveIntegrityError(err):
+			response.BadRequestCause(w, r, archiveIntegrityCode(err), err)
 			return
 		case errors.Is(err, ErrBackupRestoreKeyInvalid):
-			response.BadRequestCode(w, r, i18n.ErrContainerBackupRestoreKeyInvalid)
+			response.BadRequestCode(w, r, ErrContainerBackupRestoreKeyInvalid)
 			return
 		case errors.Is(err, ErrBackupRunNotDownloadable):
 			response.BadRequestCode(w, r, i18n.ErrContainerActionFailed)
 			return
 		default:
 			h.app.Logger.Error("read container backup filesystem entries failed", "run", runID, "error", err)
-			response.InternalErrorCause(w, r, i18n.ErrContainerBackupRestoreTreeEntriesFailed, err)
+			response.InternalErrorCause(w, r, ErrContainerBackupRestoreTreeEntriesFailed, err)
 			return
 		}
 	}
@@ -646,20 +652,23 @@ func (h *Handler) HandleRestoreMountEntries(w http.ResponseWriter, r *http.Reque
 	if err != nil {
 		switch {
 		case errors.Is(err, ErrBackupRestoreSecretRequired):
-			response.BadRequestCode(w, r, i18n.ErrContainerBackupRestoreKeyRequired)
+			response.BadRequestCode(w, r, ErrContainerBackupRestoreKeyRequired)
+			return
+		case isArchiveIntegrityError(err):
+			response.BadRequestCause(w, r, archiveIntegrityCode(err), err)
 			return
 		case errors.Is(err, ErrBackupRestoreKeyInvalid):
-			response.BadRequestCode(w, r, i18n.ErrContainerBackupRestoreKeyInvalid)
+			response.BadRequestCode(w, r, ErrContainerBackupRestoreKeyInvalid)
 			return
 		case errors.Is(err, ErrBackupRestoreMountMissing):
-			response.NotFoundCode(w, r, i18n.ErrContainerBackupRestoreMountMissing)
+			response.NotFoundCode(w, r, ErrContainerBackupRestoreMountMissing)
 			return
 		case errors.Is(err, ErrBackupRunNotDownloadable):
 			response.BadRequestCode(w, r, i18n.ErrContainerActionFailed)
 			return
 		default:
 			h.app.Logger.Error("read container backup mount entries failed", "run", runID, "mount", input.MountTarget, "error", err)
-			response.InternalErrorCause(w, r, i18n.ErrContainerBackupRestoreTreeEntriesFailed, err)
+			response.InternalErrorCause(w, r, ErrContainerBackupRestoreTreeEntriesFailed, err)
 			return
 		}
 	}
@@ -693,20 +702,23 @@ func (h *Handler) HandleRestoreConfigEntries(w http.ResponseWriter, r *http.Requ
 	if err != nil {
 		switch {
 		case errors.Is(err, ErrBackupRestoreSecretRequired):
-			response.BadRequestCode(w, r, i18n.ErrContainerBackupRestoreKeyRequired)
+			response.BadRequestCode(w, r, ErrContainerBackupRestoreKeyRequired)
+			return
+		case isArchiveIntegrityError(err):
+			response.BadRequestCause(w, r, archiveIntegrityCode(err), err)
 			return
 		case errors.Is(err, ErrBackupRestoreKeyInvalid):
-			response.BadRequestCode(w, r, i18n.ErrContainerBackupRestoreKeyInvalid)
+			response.BadRequestCode(w, r, ErrContainerBackupRestoreKeyInvalid)
 			return
 		case errors.Is(err, ErrBackupRestoreConfigMissing):
-			response.NotFoundCode(w, r, i18n.ErrContainerBackupRestoreConfigMissing)
+			response.NotFoundCode(w, r, ErrContainerBackupRestoreConfigMissing)
 			return
 		case errors.Is(err, ErrBackupRunNotDownloadable):
 			response.BadRequestCode(w, r, i18n.ErrContainerActionFailed)
 			return
 		default:
 			h.app.Logger.Error("read container backup config entries failed", "run", runID, "error", err)
-			response.InternalErrorCause(w, r, i18n.ErrContainerBackupRestoreTreeEntriesFailed, err)
+			response.InternalErrorCause(w, r, ErrContainerBackupRestoreTreeEntriesFailed, err)
 			return
 		}
 	}
@@ -738,16 +750,19 @@ func (h *Handler) HandleRestoreRun(w http.ResponseWriter, r *http.Request) {
 		}
 		switch {
 		case errors.Is(err, ErrBackupRestoreSecretRequired):
-			response.BadRequestCode(w, r, i18n.ErrContainerBackupRestoreKeyRequired)
+			response.BadRequestCode(w, r, ErrContainerBackupRestoreKeyRequired)
+			return
+		case isArchiveIntegrityError(err):
+			response.BadRequestCause(w, r, archiveIntegrityCode(err), err)
 			return
 		case errors.Is(err, ErrBackupRestoreKeyInvalid):
-			response.BadRequestCode(w, r, i18n.ErrContainerBackupRestoreKeyInvalid)
+			response.BadRequestCode(w, r, ErrContainerBackupRestoreKeyInvalid)
 			return
 		case errors.Is(err, ErrBackupRestoreConfigFilesystemConflict):
-			response.BadRequestCode(w, r, i18n.ErrContainerBackupRestoreConfigFsConflict)
+			response.BadRequestCode(w, r, ErrContainerBackupRestoreConfigFsConflict)
 			return
 		case errors.Is(err, ErrBackupRestoreConfigUnsupported):
-			response.BadRequestCode(w, r, i18n.ErrContainerBackupRestoreConfigUnsupported)
+			response.BadRequestCode(w, r, ErrContainerBackupRestoreConfigUnsupported)
 			return
 		case errors.Is(err, ErrBackupRunNotDownloadable), errors.Is(err, ErrBackupRestoreNoRestorableEntries):
 			response.BadRequestCode(w, r, i18n.ErrContainerActionFailed)
@@ -815,16 +830,19 @@ func (h *Handler) HandleRestoreUpload(w http.ResponseWriter, r *http.Request) {
 		}
 		switch {
 		case errors.Is(err, ErrBackupRestoreSecretRequired):
-			response.BadRequestCode(w, r, i18n.ErrContainerBackupRestoreKeyRequired)
+			response.BadRequestCode(w, r, ErrContainerBackupRestoreKeyRequired)
+			return
+		case isArchiveIntegrityError(err):
+			response.BadRequestCause(w, r, archiveIntegrityCode(err), err)
 			return
 		case errors.Is(err, ErrBackupRestoreKeyInvalid):
-			response.BadRequestCode(w, r, i18n.ErrContainerBackupRestoreKeyInvalid)
+			response.BadRequestCode(w, r, ErrContainerBackupRestoreKeyInvalid)
 			return
 		case errors.Is(err, ErrBackupRestoreConfigFilesystemConflict):
-			response.BadRequestCode(w, r, i18n.ErrContainerBackupRestoreConfigFsConflict)
+			response.BadRequestCode(w, r, ErrContainerBackupRestoreConfigFsConflict)
 			return
 		case errors.Is(err, ErrBackupRestoreConfigUnsupported):
-			response.BadRequestCode(w, r, i18n.ErrContainerBackupRestoreConfigUnsupported)
+			response.BadRequestCode(w, r, ErrContainerBackupRestoreConfigUnsupported)
 			return
 		case errors.Is(err, ErrBackupRunNotDownloadable), errors.Is(err, ErrBackupRestoreNoRestorableEntries):
 			response.BadRequestCode(w, r, i18n.ErrContainerActionFailed)
@@ -885,9 +903,12 @@ func (h *Handler) HandleStageUpload(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		switch {
 		case errors.Is(err, ErrBackupRestoreSecretRequired):
-			response.BadRequestCode(w, r, i18n.ErrContainerBackupRestoreKeyRequired)
+			response.BadRequestCode(w, r, ErrContainerBackupRestoreKeyRequired)
+		case isArchiveIntegrityError(err):
+			response.BadRequestCause(w, r, archiveIntegrityCode(err), err)
+			return
 		case errors.Is(err, ErrBackupRestoreKeyInvalid):
-			response.BadRequestCode(w, r, i18n.ErrContainerBackupRestoreKeyInvalid)
+			response.BadRequestCode(w, r, ErrContainerBackupRestoreKeyInvalid)
 		case errors.Is(err, ErrBackupRestoreNoRestorableEntries):
 			response.BadRequestCode(w, r, i18n.ErrContainerActionFailed)
 		default:

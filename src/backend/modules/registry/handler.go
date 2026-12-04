@@ -62,7 +62,7 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 	items, total, err := h.service.List(r.Context(), page, perPage)
 	if err != nil {
 		h.app.Logger.Error("registry: list error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrRegistryListFailed, err)
+		response.InternalErrorCause(w, r, ErrRegistryListFailed, err)
 		return
 	}
 
@@ -78,18 +78,18 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if input.Name == "" {
-		response.BadRequestCode(w, r, i18n.ErrRegistryNameRequired)
+		response.BadRequestCode(w, r, ErrRegistryNameRequired)
 		return
 	}
 	if input.URL == "" {
-		response.BadRequestCode(w, r, i18n.ErrRegistryUrlRequired)
+		response.BadRequestCode(w, r, ErrRegistryUrlRequired)
 		return
 	}
 
 	reg, err := h.service.Create(r.Context(), input)
 	if err != nil {
 		h.app.Logger.Error("registry: create error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrRegistryCreateFailed, err)
+		response.InternalErrorCause(w, r, ErrRegistryCreateFailed, err)
 		return
 	}
 
@@ -103,11 +103,11 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	reg, err := h.service.ByID(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("registry: get error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrRegistryFailed, err)
+		response.InternalErrorCause(w, r, ErrRegistryFailed, err)
 		return
 	}
 	if reg == nil {
-		response.NotFoundCode(w, r, i18n.ErrRegistryNotFound)
+		response.NotFoundCode(w, r, ErrRegistryNotFound)
 		return
 	}
 
@@ -127,11 +127,11 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	reg, err := h.service.Update(r.Context(), id, input)
 	if err != nil {
 		h.app.Logger.Error("registry: update error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrRegistryUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrRegistryUpdateFailed, err)
 		return
 	}
 	if reg == nil {
-		response.NotFoundCode(w, r, i18n.ErrRegistryNotFound)
+		response.NotFoundCode(w, r, ErrRegistryNotFound)
 		return
 	}
 
@@ -145,11 +145,11 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 	deleted, err := h.service.Delete(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("registry: delete error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrRegistryRemoveFailed, err)
+		response.InternalErrorCause(w, r, ErrRegistryRemoveFailed, err)
 		return
 	}
 	if !deleted {
-		response.NotFoundCode(w, r, i18n.ErrRegistryNotFound)
+		response.NotFoundCode(w, r, ErrRegistryNotFound)
 		return
 	}
 
@@ -163,11 +163,11 @@ func (h *Handler) HandleTestConnection(w http.ResponseWriter, r *http.Request) {
 	result, err := h.service.TestConnection(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("registry: test connection error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrRegistryFailed, err)
+		response.InternalErrorCause(w, r, ErrRegistryFailed, err)
 		return
 	}
 	if result == nil {
-		response.NotFoundCode(w, r, i18n.ErrRegistryNotFound)
+		response.NotFoundCode(w, r, ErrRegistryNotFound)
 		return
 	}
 

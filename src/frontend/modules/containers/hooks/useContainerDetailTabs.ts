@@ -87,6 +87,8 @@ export function useContainerDetailTabs(
       tabs.delete('backup-schedules');
       tabs.delete('backups');
     }
+    // A tab named in `?tab=` stays in the strip even when a rule above hid it,
+    // so a deep link to a stopped container's terminal still shows what it opened.
     if (hasExplicitTab) tabs.add(activeTab);
     return detailTabIDs.filter((tab) => tabs.has(tab));
   }, [activeTab, canViewBackups, container?.Config?.Image, container?.Image, hasExplicitTab, isPaused, isRunning]);

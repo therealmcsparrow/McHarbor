@@ -1,0 +1,30 @@
+{
+  "name": "mcharbor-plugin-addon-podman-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "UMD bundle for the McHarbor Podman plugin.",
+  "_versions": "Every range here is the host's own (src/frontend/package.json): the bundle compiles host source reached through @resources against these copies.",
+  "scripts": {
+    "build": "vite build --config vite-plugin.config.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "npm --prefix ../../../../frontend exec -- vitest run --dir ../plugins/Plugins/addon-podman"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "^6.3.0",
+    "@tabler/icons-react": "^3.53.0",
+    "@tanstack/react-query": "^5.108.4",
+    "@tanstack/react-table": "^9.3.1",
+    "vite": "^8.2.2",
+    "typescript": "^7.0.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-i18next": "^17.1.13",
+    "i18next": "^26.7.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0"
+  }
+}

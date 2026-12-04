@@ -71,6 +71,13 @@ type agentPayload struct {
 	ImageID string `json:"imageId,omitempty"`
 	PoolID  string `json:"poolId,omitempty"`
 
+	// OCI asks the agent to pull a registry image into the rootfs instead of using a
+	// cached image or a template; OCIResult is its reply, nil from an older agent.
+	OCI       *agentOCISource `json:"oci,omitempty"`
+	OCIResult *agentOCIResult `json:"ociResult,omitempty"`
+	// DetectedInit is what the agent found at /sbin/init in the rootfs it built.
+	DetectedInit string `json:"detectedInit,omitempty"`
+
 	// Reply-only.
 	States    []agentState   `json:"states,omitempty"`
 	State     *agentState    `json:"state,omitempty"`
@@ -93,6 +100,24 @@ type agentPayload struct {
 
 	// Progress is the detail map of an unsolicited ct_backup_progress frame.
 	Progress map[string]string `json:"progress,omitempty"`
+}
+
+// agentOCISource is the oci slot of a ct_create. Username and Password are resolved
+// from the vault for this one request and are never stored or logged by the plugin.
+type agentOCISource struct {
+	Image    string `json:"image"`
+	Username string `json:"username,omitempty"`
+	Password string `json:"password,omitempty"`
+}
+
+// agentOCIResult is how the agent chose to boot an OCI-built container.
+type agentOCIResult struct {
+	Image      string   `json:"image"`
+	Digest     string   `json:"digest,omitempty"`
+	InitSystem string   `json:"initSystem"`
+	InitArgv   []string `json:"initArgv,omitempty"`
+	Command    []string `json:"command,omitempty"`
+	Warnings   []string `json:"warnings,omitempty"`
 }
 
 type agentSpec struct {

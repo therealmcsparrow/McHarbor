@@ -70,6 +70,8 @@ export function SupportBundleHistory({ list }: { list: BundleList }) {
                       {b.status === 'running' && (
                         <ProgressBar value={b.progress} aria-label={t('bundle.running', { progress: b.progress })} />
                       )}
+                      {/* The support service only ever records `generation_failed` and logs the cause,
+                          so there is no row message to show beyond this translated one. */}
                       <StatusError error={b.status === 'failed' ? t('bundle.failed') : undefined} />
                     </div>
                   </TableCell>

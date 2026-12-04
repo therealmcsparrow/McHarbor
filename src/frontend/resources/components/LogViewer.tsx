@@ -71,6 +71,7 @@ export function LogViewer({
       <div
         ref={ref}
         role="log"
+        // role="log" is implicitly polite; a streaming container log would read every line aloud.
         aria-live="off"
         data-scroll-exempt
         className="h-full overflow-auto p-4 font-mono text-xs leading-5 text-foreground"

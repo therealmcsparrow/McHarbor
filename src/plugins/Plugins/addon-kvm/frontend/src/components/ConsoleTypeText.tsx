@@ -22,6 +22,8 @@ export function ConsoleTypeText({ onSend }: { onSend: (strokes: KeyStroke[]) => 
     const typed = textStrokes(text);
     if (typed.strokes.length > 0) onSend(typed.strokes);
     setSkipped(typed.skipped);
+    // The rest was already sent to the guest; the text stays so the operator
+    // can see which characters had no key on the US layout.
     if (typed.skipped === 0) setText('');
   };
 

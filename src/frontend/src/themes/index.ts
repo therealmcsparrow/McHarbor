@@ -50,6 +50,8 @@ const pluginThemes: ThemeManifestEntry[] = [];
 
 export const DEFAULT_THEME_ID: ThemeId = 'mcharbor-default';
 
+// Replaces the list rather than appending: core/plugins/loader.ts passes every installed
+// plugin's themes on each load, so a removed plugin's theme drops out here.
 export function registerPluginThemes(themes: ThemeManifestEntry[]) {
   pluginThemes.splice(0, pluginThemes.length, ...themes);
 }
@@ -62,6 +64,8 @@ export function getTheme(id: ThemeId | (string & {}) | null | undefined): ThemeM
   return getAllThemes().find((t) => t.id === id) ?? (THEMES[0] as ThemeManifestEntry);
 }
 
+// Each must equal the persist `name` in resources/stores/themeCustomizer.ts and theme.ts.
+// A rename there makes applyInitialTheme first-paint the default theme and dark variant.
 const THEME_STORAGE_KEY = 'mcharbor-theme-customizer-v3';
 const VARIANT_STORAGE_KEY = 'mcharbor-theme';
 const LOADED_THEMES = new Set<string>();
@@ -138,6 +142,7 @@ function readPersisted() {
 export function syncThemeStylesheet(themeId: ThemeId, onReady?: () => void) {
   if (typeof document === 'undefined') return;
   const theme = getTheme(themeId);
+  // Plugin themes are served from /api/plugins/loader/asset (pluginThemeAssetURL) and keep that path.
   const href = theme.cssPath.startsWith('/api/') ? theme.cssPath : `/${theme.cssPath.replace(/^\/+/, '')}`;
   const absolute = new URL(href, document.baseURI).href;
 

@@ -20,6 +20,10 @@ export type GroupedRoleAssignment = {
   assignmentIds: string[];
 };
 
+/**
+ * A role assignment row holds one stack, so a role over eight stacks is eight rows.
+ * They fold into one entry per role and environment, and `assignmentIds` lets one unassign click remove them all.
+ */
 export function groupRoleAssignments<T extends RoleAssignmentScope>(roles: T[]): GroupedRoleAssignment[] {
   const grouped: GroupedRoleAssignment[] = [];
   const stackScoped = new Map<string, GroupedRoleAssignment>();

@@ -15,7 +15,7 @@ with the helpers in `scripts/development/`.
 
 | Tool | Version | Used for |
 |---|---|---|
-| Go | as `src/backend/go.mod` states (1.27.2) | `src/backend`, `src/agent`, `src/cli`, `src/terraform-provider-mcharbor`, plugins |
+| Go | as `src/backend/go.mod` states (1.27.4) | `src/backend`, `src/agent`, `src/cli`, `src/terraform-provider-mcharbor`, plugins |
 | Node | 26 | `src/frontend` |
 | Docker | Docker Desktop (WSL2) or Docker Engine | the agent's Linux build and plugin builds, both of which run in containers |
 | Bash | Git Bash on Windows | `scripts/development/*.sh` |

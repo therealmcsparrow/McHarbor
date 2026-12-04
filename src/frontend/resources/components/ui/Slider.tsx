@@ -42,6 +42,8 @@ const Slider = forwardRef<HTMLInputElement, SliderProps>(
 
     const pct = (at: number) => (span > 0 ? Math.min(100, Math.max(0, ((at - min) / span) * 100)) : 0);
 
+    // The zone bands are painted over the whole track; `.mc-slider-zoned` in app.css
+    // washes out the part past the thumb using --mc-slider-filled.
     const track =
       zones && zones.length > 0 && span > 0
         ? `linear-gradient(to right, ${zones

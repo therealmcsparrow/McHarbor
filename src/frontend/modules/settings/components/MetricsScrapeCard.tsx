@@ -51,7 +51,7 @@ export function MetricsScrapeCard() {
             variant="outline"
             size="icon"
             aria-label={t('retention.metricsScrapeCopy')}
-            onClick={copyEndpoint}
+            onClick={() => void copyEndpoint()}
           >
             <IconCopy className="size-4" aria-hidden="true" />
           </Button>

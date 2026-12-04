@@ -43,6 +43,8 @@ export function BackupLogRetentionCard() {
     setDays(retention.backupLogRetentionDays);
   }
 
+  // DELETE /backup-logs prunes by the stored horizon, not this draft, so the
+  // purge button and its copy use the saved value until Save lands.
   const savedDays = retention?.backupLogRetentionDays ?? 0;
   // 0 days means "keep forever", and there is then nothing a purge would
   // delete — the button says so rather than silently doing nothing.

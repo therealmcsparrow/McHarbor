@@ -115,3 +115,43 @@ func TestAShellBearingContainerIsRefusedWith409(t *testing.T) {
 		t.Fatalf("status %d body %s, want 409 err.container.has_shell", rec.Code, rec.Body.String())
 	}
 }
+
+func TestLeftoversRouteIsGatedOnViewAndServedBeforeTheContainerID(t *testing.T) {
+	h := newHarness(t)
+	sharedMu.Lock()
+	shared = h.svc
+	sharedMu.Unlock()
+	t.Cleanup(func() {
+		sharedMu.Lock()
+		shared = nil
+		sharedMu.Unlock()
+	})
+	app := &router.AppDeps{DB: h.db, RBACService: rbac.NewService(h.db), AuditLog: audit.NewLogger(h.db, "test-secret"), Logger: slog.Default()}
+	mux := chi.NewRouter()
+	reg := apispec.NewRegistry()
+	apispec.NewRouter(mux, reg, "/api", apispec.GroupProtected).Route("/containers", func(r *apispec.Router) {
+		MountFleetRoutes(r, app)
+		r.Route("/{id}", func(r *apispec.Router) {
+			MountContainerRoutes(r, app)
+		})
+	})
+	for _, op := range reg.Operations() {
+		if op.Method == "GET" && op.Path == "/api/containers/debug-shell/leftovers" {
+			if keys := op.PermissionKeys(); len(keys) != 1 || keys[0] != string(rbac.PermContainersView) {
+				t.Fatalf("leftovers gated on %v, want containers.view", keys)
+			}
+		}
+	}
+
+	denied := httptest.NewRecorder()
+	mux.ServeHTTP(denied, as("nobody", httptest.NewRequest(http.MethodGet, "/containers/debug-shell/leftovers", nil)))
+	if denied.Code != http.StatusForbidden {
+		t.Fatalf("status %d, want 403: %s", denied.Code, denied.Body.String())
+	}
+
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, as("system", httptest.NewRequest(http.MethodGet, "/containers/debug-shell/leftovers", nil)))
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"sessions":[]`) {
+		t.Fatalf("leftovers must be served, not read as a container id: %d %s", rec.Code, rec.Body.String())
+	}
+}

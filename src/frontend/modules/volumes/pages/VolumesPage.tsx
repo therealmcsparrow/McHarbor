@@ -31,7 +31,9 @@ export default function VolumesPage() {
   // A volume name can contain characters that are not path-safe, so it is
   // encoded on the way into the URL and decoded by `useParams` on the way out.
   const openVolume = useCallback(
-    (volumeName: string) => navigate(`/volumes/${encodeURIComponent(volumeName)}`),
+    (volumeName: string) => {
+      void navigate(`/volumes/${encodeURIComponent(volumeName)}`);
+    },
     [navigate],
   );
   const [query, setQuery] = useState('');

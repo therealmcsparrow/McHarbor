@@ -52,6 +52,8 @@ export function BackupsPanel({
   const [creating, setCreating] = useState(false);
   const [restoring, setRestoring] = useState<BackupRun | null>(null);
 
+  // Intents arrive from the host's backup list through the `backup-row-actions`
+  // links in plugin.yaml, and wait until the runs or plans they name have loaded.
   const intentKey = intent ? `${intent.kind}:${intent.id}` : '';
   const [handledKey, setHandledKey] = useState('');
   if (intent && handledKey !== intentKey) {
@@ -67,6 +69,8 @@ export function BackupsPanel({
     }
   }
 
+  // App's onIntentHandled is a new function each render and replaces the URL; the
+  // ref keeps it to one call while that navigation has not landed yet.
   const notifiedKey = useRef('');
   useEffect(() => {
     if (!intentKey || handledKey !== intentKey || notifiedKey.current === intentKey) return;

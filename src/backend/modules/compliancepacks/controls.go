@@ -60,6 +60,7 @@ const (
 	EvAuditLog      = "audit_logs"
 	EvScans         = "scans"
 	EvImages        = "images"
+	EvSBOMs         = "image_sboms"
 
 	EvAbsentHostFS       = "absent.hostFilesystem"
 	EvAbsentHostAudit    = "absent.hostAuditd"
@@ -81,6 +82,7 @@ func evidenceCatalog() []EvidenceSource {
 		{EvAuditLog, EvidenceTable, "audit_logs", "Who did what to which object, with the actor recorded"},
 		{EvScans, EvidenceTable, "scans", "Image vulnerability scan results, per image"},
 		{EvImages, EvidenceDockerAPI, "GET /images/json", "Image inventory, including unused images"},
+		{EvSBOMs, EvidenceTable, "image_sboms", "Stored software bills of materials, filed by image digest"},
 
 		{EvAbsentHostFS, EvidenceAbsent, "none",
 			"McHarbor has no view of the Docker host's filesystem: partitions, file ownership and file permissions are outside what it can read"},
@@ -289,6 +291,12 @@ func cisControls() []Control {
 		{ID: "6.2", Group: "operations", Title: "Container sprawl is avoided",
 			Requirement: "Stopped and abandoned containers are removed.",
 			Coverage:    CoverageEvidenced, Scope: ScopeNone, Evidence: []string{EvDockerInspect, EvAuditLog}},
+		// 6.3 is a McHarbor addition, not a CIS benchmark control; it numbers after the
+		// benchmark's section 6 so the registry stays one ordered list.
+		{ID: "6.3", Group: "operations", Title: "An SBOM is stored for every running image",
+			Requirement: "Every running container's image has a stored software bill of materials.",
+			Coverage:    CoverageMechanical, Scope: ScopeContainer, Evidence: []string{EvDockerInspect, EvSBOMs},
+			containerCheck: checkSBOMPresent},
 
 		// --- 7 Swarm ---
 		{ID: "7.1", Group: "swarm", Title: "Swarm mode is not enabled unless it is needed",

@@ -85,7 +85,7 @@ function RunActions({ run, actions }: { run: BackupRunRow; actions: Declared }) 
         label={t('backups.runs.table.restore')}
         permission={actions.permissions.restore}
         disabled={!canRestore}
-        onClick={() => navigate(page(actions.pages.restore))}
+        onClick={() => void navigate(page(actions.pages.restore))}
       >
         <IconRestore className="size-4" aria-hidden="true" />
       </IconAction>
@@ -100,7 +100,7 @@ function RunActions({ run, actions }: { run: BackupRunRow; actions: Declared }) 
       <IconAction
         label={t('backups.runs.table.open')}
         permission={actions.permissions.view}
-        onClick={() => navigate(page(actions.pages.open))}
+        onClick={() => void navigate(page(actions.pages.open))}
       >
         <IconExternalLink className="size-4" aria-hidden="true" />
       </IconAction>
@@ -129,7 +129,7 @@ function PlanActions({ plan, actions }: { plan: BackupPlanRow; actions: Declared
       <IconAction
         label={t('backups.plans.table.edit')}
         permission={actions.permissions.manage}
-        onClick={() => navigate(page(actions.pages.editPlan))}
+        onClick={() => void navigate(page(actions.pages.editPlan))}
       >
         <IconPencil className="size-4" aria-hidden="true" />
       </IconAction>
@@ -144,7 +144,7 @@ function PlanActions({ plan, actions }: { plan: BackupPlanRow; actions: Declared
       <IconAction
         label={t('backups.plans.table.open')}
         permission={actions.permissions.view}
-        onClick={() => navigate(page(actions.pages.open))}
+        onClick={() => void navigate(page(actions.pages.open))}
       >
         <IconExternalLink className="size-4" aria-hidden="true" />
       </IconAction>
@@ -168,6 +168,8 @@ function declared(cap: PluginCapability | undefined): Declared | undefined {
   const { open: openPage, restore, edit_plan: editPlan } = pages;
   const { delete_run: deleteRun, delete_plan: deletePlan } = routes;
   const { view, manage, delete: remove, restore: restoreKey } = perms;
+  // All or nothing: a button whose permission key is missing would render ungated, so a
+  // capability that leaves out any page, route or key gets no row actions at all.
   if (!openPage || !restore || !editPlan || !deleteRun || !deletePlan) return undefined;
   if (!view || !manage || !remove || !restoreKey) return undefined;
   return {

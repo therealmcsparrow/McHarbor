@@ -73,6 +73,7 @@ export function HostServiceActionsCell({ host, unit, busy, onAction, onEdit }: H
   const { t } = useTranslation('environments');
   const running = isHostServiceRunning(unit);
   const enabled = isHostServiceEnabled(unit);
+  // A template unit (`foo@.service`) has no instance to start or stop; only its override can be edited.
   const lifecycleOff = busy || Boolean(unit.template);
   const protectedReason = unit.protected ? t(`hostServices.protected.${unit.protected}`) : undefined;
   const itemName = unit.name;

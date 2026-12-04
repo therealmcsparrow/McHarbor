@@ -252,6 +252,9 @@ func dockerCapacity(snap *Snapshot, base plugin.ReportFacetIdentity) []plugin.Re
 		disk.Kind = "host"
 		disk.ID = s.SubjectID
 		disk.Name = firstNonEmpty(s.SubjectName, s.SubjectID)
+		if s.SubjectKind == "mount" {
+			disk.Kind = "mount"
+		}
 		out = append(out, plugin.ReportCapacityRow{
 			FacetIdentity: disk, Resource: "disk", Unit: "GiB",
 			Capacity: float64(s.TotalBytes) / gib, Used: float64(s.UsedBytes) / gib, HasUsed: true,

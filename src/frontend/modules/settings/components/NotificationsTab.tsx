@@ -1,6 +1,7 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
+import { NotificationItemsCard } from './NotificationItemsCard';
 import { PushDeliveryCard } from './PushDeliveryCard';
 import { ToastDefaultsCard } from './ToastDefaultsCard';
 
@@ -18,6 +19,7 @@ import { ToastDefaultsCard } from './ToastDefaultsCard';
 export function NotificationsTab() {
   return (
     <div className="space-y-6">
+      <NotificationItemsCard />
       <ToastDefaultsCard />
       <PushDeliveryCard />
     </div>

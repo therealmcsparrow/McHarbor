@@ -29,7 +29,9 @@ export type PermissionSource = {
 
 export type ExplainedPermission = {
   key: string;
+  /** What RequirePermission gates see: roles, elevations, break-glass. */
   effective: boolean;
+  /** Also applies the user's grant/deny overrides, which only rbac Authorize reads; the two can disagree. */
   authorizeGrant: boolean;
   sources: PermissionSource[];
 };

@@ -33,6 +33,7 @@ export function retainLiveRecords(records: LogStreamRecord[]) {
   while (start > 0 && records.length - start < MAX_LIVE_RECORDS) {
     const record = records[start - 1];
     if (!record) break;
+    // JS strings hold UTF-16 code units, so two bytes per character estimates the memory the buffer takes.
     const recordBytes = (record.message.length + record.timestamp.length + record.id.length) * 2;
     if (bytes + recordBytes > MAX_LIVE_BYTES) break;
     bytes += recordBytes;

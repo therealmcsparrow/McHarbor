@@ -94,6 +94,9 @@
     "updated": "Policy updated",
     "deleted": "Policy deleted"
   },
+  "refusal": {
+    "grantNotHeld": "You do not hold {{permission}}, so a policy you write cannot grant or guard it."
+  },
   "reference": {
     "title": "Expression reference",
     "intro": "An expression returns true when the policy applies. Click any item to insert it at the cursor.",

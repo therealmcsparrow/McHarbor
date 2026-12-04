@@ -6,31 +6,31 @@ package cluster
 import (
 	"context"
 
-	"github.com/therealmcsparrow/mcharbor/core/clusterinfo"
+	clusterc "github.com/therealmcsparrow/mcharbor/core/contracts/cluster"
 )
 
 // Service is looked up as "cluster" by reporting modules that know only
-// clusterinfo, so it must keep satisfying Provider.
-var _ clusterinfo.Provider = (*Service)(nil)
+// core/contracts/cluster, so it must keep satisfying Provider.
+var _ clusterc.Provider = (*Service)(nil)
 
 // Info returns the read-only readiness and membership view that health,
 // compliance and support report on without importing this module.
-func (s *Service) Info() clusterinfo.Readiness { return infoView{s: s} }
+func (s *Service) Info() clusterc.Readiness { return infoView{s: s} }
 
-// infoView converts this module's types to clusterinfo's at the boundary, so
+// infoView converts this module's types to the cluster contract's at the boundary, so
 // the OpenAPI schemas keep naming Cluster.ReadyCheck and Cluster.Instance.
 type infoView struct{ s *Service }
 
-func (v infoView) Ready(ctx context.Context) (bool, []clusterinfo.ReadyCheck) {
+func (v infoView) Ready(ctx context.Context) (bool, []clusterc.ReadyCheck) {
 	ok, checks := v.s.Ready(ctx)
-	out := make([]clusterinfo.ReadyCheck, len(checks))
+	out := make([]clusterc.ReadyCheck, len(checks))
 	for i, c := range checks {
-		out[i] = clusterinfo.ReadyCheck(c)
+		out[i] = clusterc.ReadyCheck(c)
 	}
 	return ok, out
 }
 
-func (v infoView) Membership() clusterinfo.Membership {
+func (v infoView) Membership() clusterc.Membership {
 	reg := v.s.Registry()
 	if reg == nil {
 		return nil
@@ -38,17 +38,17 @@ func (v infoView) Membership() clusterinfo.Membership {
 	return membershipView{Registry: reg}
 }
 
-// membershipView is a Registry whose List answers in clusterinfo.Instance.
+// membershipView is a Registry whose List answers in clusterc.Instance.
 type membershipView struct{ *Registry }
 
-func (m membershipView) List(ctx context.Context) ([]clusterinfo.Instance, error) {
+func (m membershipView) List(ctx context.Context) ([]clusterc.Instance, error) {
 	nodes, err := m.Registry.List(ctx)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]clusterinfo.Instance, len(nodes))
+	out := make([]clusterc.Instance, len(nodes))
 	for i, n := range nodes {
-		out[i] = clusterinfo.Instance(n)
+		out[i] = clusterc.Instance(n)
 	}
 	return out, nil
 }

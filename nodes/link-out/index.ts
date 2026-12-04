@@ -11,6 +11,8 @@ export const linkOut: NodeDefinition = {
   icon: 'IconArrowBarToLeft',
   configSchema: [
     {
+      // A display label only: workflow_link_messages is keyed by workflow and node id,
+      // so renaming does not break a Link In that already points here.
       key: 'name',
       label: 'Name',
       type: 'text',

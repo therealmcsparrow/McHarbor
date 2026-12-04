@@ -11,7 +11,6 @@ import (
 	"strings"
 
 	coredb "github.com/therealmcsparrow/mcharbor/core/db"
-	"github.com/therealmcsparrow/mcharbor/core/i18n"
 )
 
 // ErrNoReport is returned when a repair is asked for before any run.
@@ -66,7 +65,7 @@ func (c *Checker) Repair(ctx context.Context, ids []string, compact *coredb.Comp
 		switch f.Remedy {
 		case remedyVacuum:
 			if compact == nil {
-				outcome.Code = string(i18n.ErrDatabaseRepairFailed)
+				outcome.Code = string(ErrDatabaseRepairFailed)
 				break
 			}
 			// CheckpointAndVacuum stamps StartedAt only on the call that
@@ -76,7 +75,7 @@ func (c *Checker) Repair(ctx context.Context, ids []string, compact *coredb.Comp
 			// request was a no-op rather than a fresh vacuum.
 			state := compact.CheckpointAndVacuum(ctx)
 			if state.StartedAt.IsZero() {
-				outcome.Code = string(i18n.ErrDatabaseRepairFailed)
+				outcome.Code = string(ErrDatabaseRepairFailed)
 				break
 			}
 			outcome.OK = true
@@ -84,7 +83,7 @@ func (c *Checker) Repair(ctx context.Context, ids []string, compact *coredb.Comp
 			rows, skipped, err := c.deleteOrphans(ctx, driver, f)
 			outcome.Rows, outcome.Skipped = rows, skipped
 			if err != nil {
-				outcome.Code = string(i18n.ErrDatabaseRepairFailed)
+				outcome.Code = string(ErrDatabaseRepairFailed)
 				outcome.Detail = sanitize(err, "")
 				break
 			}
@@ -93,14 +92,14 @@ func (c *Checker) Repair(ctx context.Context, ids []string, compact *coredb.Comp
 			skipped, err := c.createIndex(ctx, driver, f)
 			outcome.Skipped = skipped
 			if err != nil {
-				outcome.Code = string(i18n.ErrDatabaseRepairFailed)
+				outcome.Code = string(ErrDatabaseRepairFailed)
 				outcome.Detail = sanitize(err, "")
 				break
 			}
 			outcome.OK = true
 		case remedyApplyMigrations:
 			if err := coredb.MigrateContext(ctx, c.source, driver); err != nil {
-				outcome.Code = string(i18n.ErrDatabaseRepairFailed)
+				outcome.Code = string(ErrDatabaseRepairFailed)
 				outcome.Detail = sanitize(err, "")
 				break
 			}
@@ -108,7 +107,7 @@ func (c *Checker) Repair(ctx context.Context, ids []string, compact *coredb.Comp
 		default:
 			// Not ErrDatabaseRepairUnknown: the finding is in the report, it
 			// is its remedy this build does not know how to apply.
-			outcome.Code = string(i18n.ErrDatabaseRepairFailed)
+			outcome.Code = string(ErrDatabaseRepairFailed)
 		}
 		out.Rows += outcome.Rows
 		out.Outcomes = append(out.Outcomes, outcome)

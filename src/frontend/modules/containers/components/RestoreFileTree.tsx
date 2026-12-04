@@ -138,7 +138,7 @@ function TreeBranch({
   if (query.isLoading && items.length === 0) {
     return (
       <Box className="flex items-center gap-2 rounded-md border border-border bg-muted/30 p-2 text-xs text-muted-foreground">
-        <Spinner size="sm" />
+        <Spinner decorative size="sm" />
         <BodyText size="sm">{t('backups.restoreChoicesLoading')}</BodyText>
       </Box>
     );

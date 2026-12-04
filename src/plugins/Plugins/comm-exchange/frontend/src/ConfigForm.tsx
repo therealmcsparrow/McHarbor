@@ -59,6 +59,8 @@ export function ConfigForm({ value, onChange, onError, t: hostT, mode }: Props) 
 
   function set(key: string, nextValue: string) {
     const next = { ...value, [key]: nextValue };
+    // exchange_client.go reads the legacy `from` key when from_address is empty, so it goes
+    // as soon as the operator edits the sender.
     if (key === 'from_address') {
       delete next.from;
     }

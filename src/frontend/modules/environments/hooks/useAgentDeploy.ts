@@ -79,6 +79,8 @@ export function useDeployAgent() {
         .post<DeployResult>(`/agents/${envId}/deploy`, data)
         .then(assertSuccess)
         .then((result) => {
+          // HandleDeploy answers 200 with success: false when the SSH run itself fails,
+          // so assertSuccess alone lets a failed deploy through.
           if (!result.success) {
             throw new Error(result.error ?? t('toast.agentDeployFailed'));
           }

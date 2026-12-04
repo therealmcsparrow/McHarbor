@@ -147,6 +147,7 @@ export function timeAgo(dateStr: string | undefined | null): string {
 
   const rtf = new Intl.RelativeTimeFormat(getLocale(), { numeric: 'auto' });
 
+  // A server clock slightly ahead of the browser stamps rows in the future; show those as "now".
   if (diff < 0) return rtf.format(0, 'second');
   if (diff < 60) return rtf.format(0, 'second');
   if (diff < 3600) return rtf.format(-Math.floor(diff / 60), 'minute');

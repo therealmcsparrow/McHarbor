@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { IconArrowsExchange, IconDatabase, IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react';
+import { IconDatabase, IconPencil, IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react';
 import { Badge } from '@resources/components/ui/Badge';
 import { Button } from '@resources/components/ui/Button';
 import { Card } from '@resources/components/ui/Card';
@@ -74,8 +74,10 @@ export function HostPoolsSection({ entry }: HostPoolsSectionProps) {
                   />
                   <HeaderActionButton
                     tooltip={t('hosts.settings.movePool')}
-                    icon={<IconArrowsExchange className="size-4" />}
+                    icon={<IconPencil className="size-4" />}
                     permission={COMPUTE_PERM.MANAGE}
+                    // migrate.go moves a pool by copying files, which a ZFS dataset or LVM group cannot do.
+                    disabled={pool.backend !== 'dir'}
                     onClick={() => setMoving(pool)}
                   />
                   <HeaderActionButton

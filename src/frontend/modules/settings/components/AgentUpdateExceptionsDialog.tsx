@@ -115,7 +115,7 @@ export function AgentUpdateExceptionsDialog({ open: isOpen, onOpenChange, exclud
             {t('about.autoUpdate.exceptions.cancel')}
           </Button>
           <Button permission={PERM.ENVIRONMENTS_MANAGE} onClick={() => onSave(draft)} disabled={saving}>
-            {saving ? <Spinner size="sm" /> : null}
+            {saving ? <Spinner decorative size="sm" /> : null}
             {t('about.autoUpdate.exceptions.save')}
           </Button>
         </DialogFooter>

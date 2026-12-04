@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 )
@@ -150,9 +151,16 @@ func tempPathOwned(path string) bool {
 	return false
 }
 
-// activeTempOwners counts the registered run folders and partial files.
+// activeTempOwners counts the registered run folders only. Held partials and fetch folders are protected by
+// tempPathOwned, but they are not runs, so they must not read as one in the status and loosen the cleanup age guard.
 func activeTempOwners() int {
 	tempOwnersMu.Lock()
 	defer tempOwnersMu.Unlock()
-	return len(tempOwners)
+	n := 0
+	for owned := range tempOwners {
+		if strings.HasPrefix(filepath.Base(owned), runTempPrefix) {
+			n++
+		}
+	}
+	return n
 }

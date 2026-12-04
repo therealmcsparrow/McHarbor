@@ -12,17 +12,14 @@ import (
 	"os"
 	"sync"
 
+	agentreleasec "github.com/therealmcsparrow/mcharbor/core/contracts/agentrelease"
 	"github.com/therealmcsparrow/mcharbor/core/updatechannel"
 )
 
 // ReleaseTarget is the slice of the agent release store the binary and image
-// routes serve from; main wires the agentreleases store in through
+// routes serve from; the agentreleases module installs itself through
 // SetReleaseSource so this module never imports it.
-type ReleaseTarget interface {
-	TargetBinaryPath(ctx context.Context, osName, arch string) (path, version, build string)
-	TargetImage(ctx context.Context, osName, arch string) (path, sha, ref, version string)
-	TargetImageRef(ctx context.Context) string
-}
+type ReleaseTarget = agentreleasec.Target
 
 var (
 	releaseSourceMu sync.RWMutex

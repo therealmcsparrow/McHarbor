@@ -38,6 +38,7 @@ export function DemoSizesControl({ mode, sizes, variant, disabled = false }: Dem
         <Icon className="size-4" aria-hidden />
         {copy.label}
       </Button>
+      {/* A fresh key per open reseeds useDemoConfigForm from the current sizes and drops the last attempt's error. */}
       <DemoSizesDialog key={generation} mode={mode} sizes={sizes} open={isOpen} onOpenChange={setOpen} />
     </>
   );

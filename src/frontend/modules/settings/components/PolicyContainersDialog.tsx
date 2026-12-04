@@ -167,6 +167,8 @@ export function PolicyContainersDialog({ open: isOpen, onOpenChange, value, savi
                   aria-label={entryName}
                 />
                 <div className="min-w-0 flex-1 truncate font-mono text-foreground">{entryName}</div>
+                {/* `*`, `?` and `[` make it a path.Match glob in modules/updates/container_decide.go;
+                    any other entry here matched none of the listed containers. */}
                 <Badge variant="outline">
                   {/[*?[]/.test(entryName) ? t('updates.patternBadge') : t('updates.notFoundBadge')}
                 </Badge>
@@ -188,7 +190,7 @@ export function PolicyContainersDialog({ open: isOpen, onOpenChange, value, savi
             {t('actions.cancel', { ns: 'common' })}
           </Button>
           <Button permission={PERM.UPDATES_MANAGE} onClick={handleSave} disabled={saving || !canSave}>
-            {saving ? <Spinner size="sm" /> : null}
+            {saving ? <Spinner decorative size="sm" /> : null}
             {t('actions.save', { ns: 'common' })}
           </Button>
         </DialogFooter>

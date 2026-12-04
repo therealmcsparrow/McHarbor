@@ -15,12 +15,12 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
-	"github.com/therealmcsparrow/mcharbor/core/gpu"
-	"github.com/therealmcsparrow/mcharbor/core/hardware"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 	"github.com/therealmcsparrow/mcharbor/core/telemetry"
+	"github.com/therealmcsparrow/mcharbor/modules/metrics/gpu"
+	"github.com/therealmcsparrow/mcharbor/modules/metrics/hardware"
 )
 
 // Handler holds dependencies for metrics HTTP handlers.
@@ -33,6 +33,9 @@ type Handler struct {
 	// Host-scoped like `gpu`, and for the same reason: sysfs describes the
 	// machine this process runs on, not the selected environment.
 	hardware *hardware.Reader
+	// scrape is built once; promhttp keeps per-handler state that must not be
+	// recreated on every scrape.
+	scrape http.Handler
 }
 
 // NewHandler creates a new metrics handler.
@@ -44,7 +47,16 @@ func NewHandler(app *router.AppDeps) *Handler {
 		history:  NewHistoryService(app.DB),
 		gpu:      gpu.NewReader(),
 		hardware: hardware.NewReader(),
+		scrape:   telemetry.Handler(nodeIDOf(app)),
 	}
+}
+
+// nodeIDOf is the node id every scraped series is labelled with; none without a config.
+func nodeIDOf(app *router.AppDeps) string {
+	if app == nil || app.Config == nil {
+		return ""
+	}
+	return app.Config.NodeID
 }
 
 // HandleHostPrune runs a Docker prune operation. The request body must set
@@ -72,7 +84,7 @@ func (h *Handler) HandleHostPrune(w http.ResponseWriter, r *http.Request) {
 	result, err := h.service.Prune(r.Context(), envID, req)
 	if err != nil {
 		h.app.Logger.Error("host prune failed", "env", envID, "type", req.Type, "error", err)
-		response.BadRequestCause(w, r, i18n.ErrMetricsFailed, err)
+		response.BadRequestCause(w, r, ErrMetricsFailed, err)
 		return
 	}
 
@@ -94,14 +106,10 @@ func boolStr(v bool) string {
 	return "false"
 }
 
-// scrapeHandler is built once; promhttp keeps per-handler state that must not be
-// recreated on every scrape.
-var scrapeHandler = telemetry.Handler()
-
 // HandleScrape serves McHarbor's own Prometheus exposition. Unlike the rest of
 // this module it describes the control plane, not containers, and reads only memory.
 func (h *Handler) HandleScrape(w http.ResponseWriter, r *http.Request) {
-	scrapeHandler.ServeHTTP(w, r)
+	h.scrape.ServeHTTP(w, r)
 }
 
 // HandleHostInfo returns host system info and disk usage.
@@ -116,7 +124,7 @@ func (h *Handler) HandleHostInfo(w http.ResponseWriter, r *http.Request) {
 	info, err := h.service.HostInfo(r.Context(), envID)
 	if err != nil {
 		h.app.Logger.Error("failed to get host info", "error", err, "env", envID)
-		response.InternalErrorCause(w, r, i18n.ErrMetricsHostInfoFailed, err)
+		response.InternalErrorCause(w, r, ErrMetricsHostInfoFailed, err)
 		return
 	}
 
@@ -140,7 +148,7 @@ func (h *Handler) HandleHostFS(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("host filesystem status failed", "env", envID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrMetricsHostInfoFailed, err)
+		response.InternalErrorCause(w, r, ErrMetricsHostInfoFailed, err)
 		return
 	}
 	response.OK(w, status)
@@ -172,7 +180,7 @@ func (h *Handler) HandleContainerStatsStream(w http.ResponseWriter, r *http.Requ
 
 	containerID := chi.URLParam(r, "id")
 	if containerID == "" {
-		response.BadRequestCode(w, r, i18n.ErrMetricsContainerRequired)
+		response.BadRequestCode(w, r, ErrMetricsContainerRequired)
 		return
 	}
 
@@ -181,16 +189,16 @@ func (h *Handler) HandleContainerStatsStream(w http.ResponseWriter, r *http.Requ
 	// Validate container exists and is running before opening SSE stream.
 	if err := h.service.ValidateContainerRunning(r.Context(), envID, containerID); err != nil {
 		if cerrdefs.IsNotFound(err) {
-			response.NotFoundCode(w, r, i18n.ErrMetricsContainerNotFound)
+			response.NotFoundCode(w, r, ErrMetricsContainerNotFound)
 			return
 		}
-		response.BadRequestCode(w, r, i18n.ErrMetricsContainerNotRunning)
+		response.BadRequestCode(w, r, ErrMetricsContainerNotRunning)
 		return
 	}
 
 	flusher, ok := w.(http.Flusher)
 	if !ok {
-		response.InternalErrorCode(w, r, i18n.ErrMetricsStreamNotSupported)
+		response.InternalErrorCode(w, r, ErrMetricsStreamNotSupported)
 		return
 	}
 

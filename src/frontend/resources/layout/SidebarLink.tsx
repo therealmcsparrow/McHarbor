@@ -5,7 +5,7 @@ import { cssVars } from '@resources/utils/cssVars';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { NavLink } from 'react-router';
-import type { NavItem } from './sidebar-data';
+import type { NavItem } from '@core/contracts/navigation';
 import { SidebarItemBadge, type SidebarItemBadgeData } from './SidebarItemBadge';
 
 type SidebarLinkProps = {

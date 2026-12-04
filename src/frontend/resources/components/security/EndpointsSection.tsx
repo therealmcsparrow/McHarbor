@@ -75,6 +75,8 @@ export function EndpointsSection() {
     create.mutate(input, {
       onSuccess: (resp) => {
         setEditorOpen(false);
+        // HandleCreate wraps the reply as { endpoint, bearerToken } only when it
+        // generated the token. Otherwise the body is the bare endpoint.
         if (resp.bearerToken) {
           setRevealedToken({ name: resp.endpoint.name, token: resp.bearerToken });
         }

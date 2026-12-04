@@ -1,0 +1,126 @@
+{
+  "config": {
+    "name": {
+      "label": "Channel name",
+      "help": "Shown in the channel list and in routing rules."
+    },
+    "instance_url": {
+      "label": "Site URL",
+      "help": "Base URL of the Jira site; https:// only."
+    },
+    "deployment": {
+      "label": "Deployment",
+      "help": "cloud or datacenter.",
+      "cloud": "Cloud",
+      "datacenter": "Data Center"
+    },
+    "mode": {
+      "label": "Mode",
+      "help": "request (service desk) or alerts (JSM Operations, Cloud only).",
+      "request": "Request (service desk)",
+      "alerts": "Alerts (JSM Operations, Cloud only)"
+    },
+    "email": {
+      "label": "Account email (Cloud)",
+      "help": "Cloud only; the email of the account that owns the API token."
+    },
+    "api_token": {
+      "label": "API token or PAT",
+      "labelCloud": "API token",
+      "labelDc": "Personal access token",
+      "help": "Cloud API token of a dedicated agent account, or a Data Center personal access token. Encrypted at rest."
+    },
+    "service_desk_id": {
+      "label": "Service desk ID",
+      "help": "Numeric ID; the setup guide shows how to find it."
+    },
+    "request_type_id": {
+      "label": "Request type ID",
+      "help": "Numeric ID; the setup guide shows how to find it."
+    },
+    "project_key": {
+      "label": "Project key",
+      "help": "Used in the dedup JQL."
+    },
+    "raise_on_behalf_of": {
+      "label": "Raise on behalf of (accountId or username)",
+      "help": "Optional. Requests are raised for this customer instead of the API account."
+    },
+    "resolve_transition": {
+      "label": "Resolve transition name",
+      "help": "Exact name of the agent transition in the project's workflow, for example Resolve or Resolve this issue."
+    },
+    "resolution_name": {
+      "label": "Resolution",
+      "help": "Empty if the transition screen has no Resolution field."
+    },
+    "cancel_resolutions": {
+      "label": "Resolutions that mean cancelled",
+      "help": "Comma-separated. A request closed with one of these shows as cancelled in McHarbor."
+    },
+    "send_priority": {
+      "label": "Send priority",
+      "help": "Priority must be on the request type form."
+    },
+    "cloud_id": {
+      "label": "Cloud ID (alerts mode)",
+      "help": "Auto-detected by Test connection when empty."
+    },
+    "default_assignment_group": {
+      "label": "Responder team ID (alerts mode)",
+      "help": "Optional. Team to notify, from Operations, Teams."
+    },
+    "update_on_repeat": {
+      "label": "Comment on repeat firing",
+      "help": "When an alert fires again while its request is open, add an internal comment."
+    },
+    "reopen_window_minutes": {
+      "label": "Reopen window (minutes)",
+      "help": "Not supported in request mode; treated as 0."
+    },
+    "poll_interval_minutes": {
+      "label": "Poll interval (minutes)",
+      "help": "0 turns polling off; webhooks still apply."
+    },
+    "severity_map": {
+      "label": "Severity map override (JSON)",
+      "help": "Optional JSON that overrides the request priority and the alert priority per severity."
+    },
+    "verify_signature": {
+      "label": "Require signed webhooks",
+      "help": "Reject inbound webhooks that carry neither an HMAC signature nor the secret header."
+    }
+  },
+  "form": {
+    "intro": "McHarbor raises a request or an Operations alert, adds internal comments on repeats and resolves it when the alert recovers.",
+    "secretKeep": "Leave blank to keep the saved value.",
+    "required": "Required.",
+    "httpsOnly": "Only https:// URLs are accepted.",
+    "badJson": "Must be a JSON object.",
+    "alertsCloudOnly": "Alerts mode needs Jira Service Management Cloud."
+  },
+  "guide": {
+    "title": "Connect Jira Service Management",
+    "requestHeading": "Request mode (Cloud and Data Center)",
+    "alertsHeading": "Alerts mode (Cloud only)",
+    "request": {
+      "1": "Create an agent account for McHarbor (a licensed JSM agent) and add it to the service project with the <b>Service Desk Team</b> role.",
+      "2": "Cloud: open id.atlassian.com, then <b>Security, API tokens, Create API token</b>. Data Center: open <b>Profile, Personal Access Tokens, Create token</b>.",
+      "3": "Find the IDs with the two URLs below: the first lists the service desks, the second the request types of one service desk.",
+      "4": "Make sure <b>Priority</b> is on the request type's form (it may be hidden), or turn off <b>Send priority</b>.",
+      "5": "Note the exact name of the resolve transition in the project's workflow, then set <b>Resolve transition name</b> and <b>Resolution</b>.",
+      "6": "In McHarbor, open the channel and choose <b>Inbound webhook, Rotate</b>. Copy the URL and the secret; <warn>they are shown once</warn>.",
+      "7": "Cloud: open <b>Settings, System, WebHooks, Create a WebHook</b>. Set the URL, set the <b>Secret</b>, use the JQL <code>labels = mcharbor</code> and choose the event <b>Issue: updated</b>.",
+      "8": "Data Center, or without admin rights: create a project automation rule with the trigger <b>Issue transitioned</b> and the condition <code>labels contains mcharbor</code>. Its action is <b>Send web request</b>: method POST, the header <code>X-McHarbor-Token</code> set to the secret, and this custom data:",
+      "9": "Click <b>Test connection</b>, then transition a test request and check that the status arrives in McHarbor."
+    },
+    "alerts": {
+      "1": "Use a Cloud site. The outgoing webhook needs a Premium or Enterprise plan.",
+      "2": "Create the API token for a user with Operations access to the responder team.",
+      "3": "Click <b>Test connection</b> once. It reports the Cloud ID; paste it into <b>Cloud ID (alerts mode)</b> and save.",
+      "4": "Optional: enter a responder team ID. It is in the team's URL under <b>Operations, Teams</b>.",
+      "5": "Open <b>Operations, Integrations, Add integration, Webhook</b>. Set the McHarbor inbound URL, add the custom header <code>X-McHarbor-Token</code> with the secret, and select the alert actions <b>Acknowledge</b>, <b>Close</b> and <b>Unacknowledge</b>.",
+      "6": "Fire a test alert, acknowledge it in JSM and check that the status arrives in McHarbor."
+    }
+  }
+}

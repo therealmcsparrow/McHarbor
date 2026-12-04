@@ -12,6 +12,8 @@ export type UploadProgress = {
   phase: 'uploading' | 'checking';
 };
 
+// XHR bypasses the api client, so this repeats its language lookup; without it the
+// server would answer a refused upload in English.
 function acceptLanguage(): string {
   const stored = typeof window !== 'undefined' ? localStorage.getItem('mcharbor-language') : null;
   if (!stored) return 'en';

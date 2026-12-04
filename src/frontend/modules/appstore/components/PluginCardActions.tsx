@@ -37,7 +37,12 @@ export function PluginCardActions({
 
   return (
     <div className="flex items-center justify-between gap-2">
-      <PluginSignatureIcon signed={plugin.installed ? !installedUnsigned : !!plugin.signature} />
+      {/* Once installed, the shield shows what /installed recorded for the copy on disk,
+          not the signature of the catalog release now on offer. */}
+      <PluginSignatureIcon
+        signed={plugin.installed ? !installedUnsigned : !!plugin.signature}
+        sbomState={plugin.sbom_state}
+      />
       <div className="flex shrink-0 items-center justify-end gap-2">
         {onViewDetail && (
           <Button variant="ghost" size="sm" onClick={() => onViewDetail(plugin)} aria-label={t('store.viewDetails')}>

@@ -26,7 +26,8 @@
     "about": "Über",
     "contact": "Kontakt aufnehmen",
     "updates-host": "Host-Betriebssystem",
-    "host-services": "Dienste"
+    "host-services": "Dienste",
+    "config-sync": "Konfiguration als Code"
   },
   "groups": {
     "general": "Allgemein",
@@ -879,7 +880,7 @@
     "imageMatchLabel": "Image-Übereinstimmung",
     "imageMatchHint": "Glob-Muster für Image-Namen (z. B. \"nginx:*\", \"*\")",
     "strategyLabel": "Update-Strategie",
-    "strategyHint": "Wie festgestellt wird, ob ein neueres Image verfügbar ist",
+    "strategyHint": "Latest und Digest übernehmen neue Builds des Container-Tags; Semver wechselt außerdem auf das neueste Tag derselben Hauptversion und Form (1.4-alpine → 1.6-alpine, nie 2.0)",
     "strategyLatest": "Tag „latest“",
     "strategySemver": "Semantische Versionierung",
     "strategyDigest": "Image-Digest",
@@ -899,7 +900,122 @@
     "noContainers": "In dieser Umgebung wurden keine Container gefunden.",
     "noContainersMatch": "Keine Container entsprechen Ihrer Suche.",
     "noneSelected": "Nichts ausgewählt",
-    "selectedCount": "{{count}} ausgewählt"
+    "selectedCount": "{{count}} ausgewählt",
+    "deleteTitle": "Richtlinie {{name}} löschen?",
+    "deleteDescription": "Die Richtlinie und ihr Update-Verlauf werden entfernt. Von ihr aktualisierte Container laufen unverändert weiter.",
+    "runner": {
+      "label": "Richtlinien nach Zeitplan ausführen",
+      "onHint": "Aktivierte Richtlinien suchen nach Zeitplan nach neuen Images und wenden sie an.",
+      "offHint": "Aus: Keine Richtlinie läuft von selbst. „Jetzt ausführen“ funktioniert weiterhin für einzelne Richtlinien.",
+      "detached": "Der Update-Runner ist auf diesem Server nicht aktiv, daher läuft nichts, bis er neu gestartet wird.",
+      "saveFailed": "Der Update-Runner konnte nicht geändert werden"
+    },
+    "webhooks": {
+      "title": "Registry-Webhooks",
+      "description": "Ein Push in die Registry oder ein Image-Pull stellt eine Prüfung für die Container ein, die dieses Image verwenden; der Zeitplan wird zur Rückfallebene. Webhooks folgen dem Runner-Schalter oben.",
+      "add": "Webhook hinzufügen",
+      "nameLabel": "Name",
+      "namePlaceholder": "Produktiv-Registry",
+      "kindLabel": "Registry",
+      "kinds": {
+        "generic": "Allgemein",
+        "dockerhub": "Docker Hub",
+        "github": "GitHub (GHCR)",
+        "harbor": "Harbor"
+      },
+      "hint": {
+        "generic": "Senden Sie die aktuelle Unix-Zeit in X-Mcharbor-Timestamp und signieren Sie \"<timestamp>.<body>\" mit HMAC-SHA256 und dem Geheimnis in X-Mcharbor-Signature, oder senden Sie das Geheimnis in X-Mcharbor-Token. Eine Zustellung ohne Zeitstempel oder älter als 12 Stunden wird abgelehnt. Body: {\"image\": \"repo:tag\"}.",
+        "dockerhub": "Docker Hub kann Anfragen nicht signieren, daher ist das Geheimnis Teil der URL. Behandeln Sie die URL als Geheimnis.",
+        "github": "Fügen Sie diese URL als Webhook für Paketereignisse hinzu und tragen Sie das Geheimnis im Feld Secret ein.",
+        "harbor": "Legen Sie einen Webhook für Push-Ereignisse an und tragen Sie das Geheimnis im Feld Auth header ein."
+      },
+      "create": "Webhook erstellen",
+      "empty": "Keine Registry-Webhooks. Richtlinien laufen nur nach ihrem Zeitplan.",
+      "lastDelivery": "Letzte Zustellung {{when}} ({{status}})",
+      "neverDelivered": "Noch keine Zustellung",
+      "copyUrl": "URL kopieren",
+      "copySecret": "Geheimnis kopieren",
+      "copyUrlFor": "URL von {{name}} kopieren",
+      "rotate": "Erneuern",
+      "rotateFor": "Geheimnis von {{name}} erneuern",
+      "rotateTitle": "Geheimnis von {{name}} erneuern?",
+      "rotateDescription": "Ein neues Geheimnis ersetzt das aktuelle. Mit dem alten Geheimnis signierte Zustellungen werden abgelehnt, bis die Registry aktualisiert ist.",
+      "deleteFor": "{{name}} löschen",
+      "deleteTitle": "Webhook {{name}} löschen?",
+      "deleteDescription": "Die URL funktioniert nicht mehr und die Registry erhält Ablehnungen, bis der Webhook dort entfernt wird.",
+      "created": "Webhook erstellt",
+      "rotated": "Webhook-Geheimnis erneuert",
+      "deleted": "Webhook gelöscht",
+      "createFailed": "Der Webhook konnte nicht erstellt werden",
+      "rotateFailed": "Das Webhook-Geheimnis konnte nicht erneuert werden",
+      "deleteFailed": "Der Webhook konnte nicht gelöscht werden",
+      "revealTitle": "Webhook {{name}}",
+      "warningTitle": "Dies wird nur ein einziges Mal angezeigt",
+      "warningBody": "McHarbor speichert das Geheimnis verschlüsselt und kann es nicht erneut anzeigen. Wenn Sie es verlieren, erneuern Sie das Geheimnis.",
+      "urlLabel": "URL",
+      "secretLabel": "Geheimnis",
+      "scope": {
+        "edit": "Geltungsbereich von {{name}} bearbeiten",
+        "title": "Geltungsbereich von {{name}}",
+        "description": "Begrenzt, was eine Zustellung an diesen Webhook prüfen darf. Eine Liste ohne Auswahl bedeutet keine Einschränkung auf dieser Achse.",
+        "policies": "Richtlinien",
+        "environments": "Umgebungen",
+        "noPolicies": "Es gibt noch keine Update-Richtlinien.",
+        "noEnvironments": "Keine Umgebungen.",
+        "save": "Geltungsbereich speichern",
+        "saved": "Webhook-Geltungsbereich gespeichert",
+        "saveFailed": "Der Webhook-Geltungsbereich konnte nicht gespeichert werden",
+        "summary": "Richtlinien: {{policies}}. Umgebungen: {{environments}}.",
+        "all": "alle",
+        "count": "{{count}} ausgewählt"
+      }
+    },
+    "run": {
+      "now": "Jetzt ausführen",
+      "started": "Richtlinienlauf gestartet",
+      "alreadyRunning": "Diese Richtlinie läuft bereits",
+      "failed": "Der Richtlinienlauf konnte nicht gestartet werden"
+    },
+    "safety": {
+      "minAgeLabel": "Neue Images zurückhalten (Stunden)",
+      "minAgeHint": "Ein Image wird erst angewendet, wenn McHarbor es so lange kennt. Bei 0 sofort.",
+      "gateLabel": "Schwachstellenprüfung",
+      "gateHint": "Scannt das neue Image zuerst mit dem Standardscanner und lehnt es ab, wenn es Schwachstellen dieser Stufe hinzufügt. Ein fehlgeschlagener Scan hält das Update ebenfalls zurück.",
+      "gateOff": "Keine Schwachstellenprüfung",
+      "gateNoNewCritical": "Neue kritische Schwachstellen ablehnen",
+      "gateNoNewHigh": "Neue kritische oder hohe Schwachstellen ablehnen",
+      "edit": "Update-Sicherheit bearbeiten",
+      "dialogTitle": "Update-Sicherheit für {{name}}",
+      "dialogDescription": "Diese Prüfungen laufen, bevor die Richtlinie einen Container ändert.",
+      "ageBadge_one": "{{count}} Stunde zurückgehalten",
+      "ageBadge_other": "{{count}} Stunden zurückgehalten"
+    },
+    "history": {
+      "title": "Laufverlauf",
+      "empty": "Noch keine Updates aufgezeichnet.",
+      "applyAnyway": "Trotzdem anwenden",
+      "confirmTitle": "Das zurückgehaltene Update auf {{container}} anwenden?",
+      "confirmDescription": "Damit wird {{image}} ohne die Prüfungen installiert, die es zurückgehalten haben, und der Container neu erstellt, wenn die Richtlinie Container neu startet.",
+      "applied": "Update angewendet",
+      "applyFailed": "Das Update konnte nicht angewendet werden",
+      "status": {
+        "success": "Angewendet",
+        "failure": "Fehlgeschlagen",
+        "skipped": "Zurückgehalten",
+        "rolled_back": "Zurückgesetzt"
+      },
+      "reason": {
+        "updated": "Auf das neue Image aktualisiert",
+        "pulled": "Neues Image gezogen; der Container wurde nicht neu gestartet",
+        "override": "Von {{actor}} an den Prüfungen vorbei angewendet",
+        "cooldown": "Neues Image bis {{until}} zurückgehalten",
+        "scan_gate": "Von der Schwachstellenprüfung abgelehnt: kritisch {{baseCritical}} → {{candCritical}}, hoch {{baseHigh}} → {{candHigh}}",
+        "scan_failed": "Zurückgehalten, weil der Schwachstellenscan fehlgeschlagen ist",
+        "check_failed": "Die Registry-Prüfung ist fehlgeschlagen",
+        "apply_failed": "Das Anwenden des Updates ist fehlgeschlagen",
+        "moved": "Gewechselt zu {{image}}"
+      }
+    }
   },
   "about": {
     "tagline": "Selbstgehostete Container-Management-Plattform",
@@ -1281,7 +1397,8 @@
     "about": "Version, Abhängigkeiten und Werksreset.",
     "contact": "Wie Sie die McHarbor-Betreuer erreichen.",
     "updates-host": "Paketaktualisierungen für das Betriebssystem, auf dem der Docker-Host läuft.",
-    "host-services": "systemd-Dienste des Rechners, auf dem McHarbor selbst installiert ist."
+    "host-services": "systemd-Dienste des Rechners, auf dem McHarbor selbst installiert ist.",
+    "config-sync": "Einstellungen als YAML-Dateien exportieren und über einen geprüften Plan wieder importieren."
   },
   "theme": {
     "oklch": {
@@ -1391,6 +1508,71 @@
       "roboto-mono": "Roboto Mono",
       "ibm-plex-mono": "IBM Plex Mono",
       "fira-code": "Fira Code"
+    }
+  },
+  "notificationItems": {
+    "title": "Benachrichtigungen in der App",
+    "description": "Legen Sie fest, welche Ereignisse für alle in der Glocke und auf der Benachrichtigungsseite erscheinen. Ein aktiver Eintrag kann änderbar bleiben, sodass jede Person ihn für das eigene Konto ausblenden kann.",
+    "saved": "Benachrichtigungseinträge gespeichert",
+    "saveFailed": "Die Benachrichtigungseinträge konnten nicht gespeichert werden",
+    "profileSaveFailed": "Ihre Auswahl konnte nicht gespeichert werden",
+    "onCount": "{{on}} von {{total}} an",
+    "allOn": "Alle an",
+    "allOff": "Alle aus",
+    "itemLabel": "{{area}} · {{action}}",
+    "on": "An",
+    "onFor": "{{item}}: an",
+    "usersMayChange": "Benutzer dürfen ändern",
+    "usersMayChangeFor": "{{item}}: Benutzer dürfen ändern",
+    "offForEveryone": "Von einem Administrator für alle ausgeschaltet",
+    "lockedNote": "Von Ihrem Administrator festgelegt",
+    "profileTitle": "Benachrichtigungen in Ihrer Glocke",
+    "profileDescription": "Legen Sie fest, welche Ereignisse in Ihrer eigenen Glocke und auf Ihrer Benachrichtigungsseite erscheinen. Das ändert nur, was Sie sehen; ausgeblendete Einträge kehren zurück, sobald Sie sie wieder einschalten.",
+    "areas": {
+      "containers": "Container",
+      "stacks": "Stacks und Deployments",
+      "images": "Images",
+      "volumes_networks": "Volumes und Netzwerke",
+      "environments": "Umgebungen und Agents",
+      "access": "Benutzer und Rollen",
+      "plugins": "Plugins",
+      "backups": "Backups",
+      "alerts": "Alarme und Vorfälle",
+      "autoheal": "Auto-Heal",
+      "security": "Sicherheitsprüfungen",
+      "secrets": "Geheimnisse",
+      "workflows": "Workflows und Automatisierung",
+      "system": "System",
+      "other": "Sonstiges"
+    },
+    "actions": {
+      "created": "Erstellt",
+      "updated": "Aktualisiert",
+      "deleted": "Gelöscht",
+      "removed": "Entfernt",
+      "started": "Gestartet",
+      "stopped": "Gestoppt",
+      "restarted": "Neu gestartet",
+      "pulled": "Gepullt",
+      "imported": "Importiert",
+      "exported": "Exportiert",
+      "role_assigned": "Rolle zugewiesen",
+      "role_unassigned": "Rolle entzogen",
+      "member_added": "Mitglied hinzugefügt",
+      "member_removed": "Mitglied entfernt",
+      "agent_deployed": "Agent bereitgestellt oder aktualisiert",
+      "webhook_changed": "Webhook-Änderungen",
+      "executed": "Ausgeführt oder angewendet",
+      "backup_run": "Backup oder Wiederherstellung",
+      "maintenance": "Wartung",
+      "credentials": "Zugangsdaten und Zugriff",
+      "fired": "Ausgelöst",
+      "resolved": "Behoben",
+      "integrity_failed": "Integritätsprüfung fehlgeschlagen",
+      "clock_drift": "Zeitabweichung",
+      "revealed": "Offengelegt",
+      "message": "Workflow-Nachricht",
+      "other": "Sonstiges"
     }
   },
   "notifications": {
@@ -2041,6 +2223,7 @@
     "needs": "{{key}} ist nötig.",
     "loadFailed": "Die Einstellungen für Vorabversionen konnten nicht geladen werden.",
     "retry": "Erneut versuchen",
+    "viewChanges": "Änderungen anzeigen",
     "confirmAuto": {
       "title": "Vorabversionen automatisch installieren?",
       "confirm": "Einschalten"
@@ -2112,5 +2295,22 @@
     "cannotGoBack": "Danach ist keine ältere Version mehr möglich.",
     "statusLabel": "Update-Status",
     "badge": "Vorabversion"
+  },
+  "mcp": {
+    "title": "MCP-Server",
+    "description": "Externe KI-Agenten wie Claude Code können McHarbor-Werkzeuge mit einem API-Schlüssel nutzen, der ai_assistant.mcp hat. Lesezugriffe laufen sofort; alles, was die Instanz ändert, wartet hier auf Freigabe.",
+    "connectHint": "McHarbor mit einem API-Schlüssel zu Claude Code hinzufügen (Einstellungen → API-Schlüssel):",
+    "copy": "Befehl kopieren",
+    "pendingTitle": "Wartet auf Freigabe",
+    "noPending": "Keine Agentenaktion wartet.",
+    "approve": "Freigeben und ausführen",
+    "deny": "Ablehnen",
+    "confirmTitle": "{{tool}} für den Agenten ausführen?",
+    "confirmDescription": "Der Agent hat McHarbor darum gebeten. Nach Ihrer Freigabe läuft es mit Ihren Berechtigungen.",
+    "approved": "Aktion freigegeben und ausgeführt",
+    "approveFailed": "Die freigegebene Aktion konnte nicht ausgeführt werden",
+    "denied": "Aktion abgelehnt",
+    "denyFailed": "Die Aktion konnte nicht abgelehnt werden",
+    "saveFailed": "Die Einstellung des MCP-Servers konnte nicht geändert werden"
   }
 }

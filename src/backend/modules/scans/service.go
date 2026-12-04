@@ -646,8 +646,9 @@ func (s *Service) AvailableScanners(ctx context.Context) (ScannersResponse, erro
 			// whose CLI vanished, is listed nowhere a scan can be
 			// started from — the Scanners tab is where an operator
 			// goes to find out why.
-			Available: cfg.Installed && cfg.Available,
-			IsDefault: cfg.IsDefault,
+			Available:    cfg.Installed && cfg.Available,
+			IsDefault:    cfg.IsDefault,
+			SupportsSBOM: cfg.Installed && cfg.SupportsSBOM,
 		})
 		if cfg.IsDefault {
 			resp.DefaultScanner = cfg.ScannerType

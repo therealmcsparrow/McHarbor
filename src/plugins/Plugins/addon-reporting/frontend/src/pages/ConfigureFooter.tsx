@@ -56,7 +56,7 @@ export function ConfigureFooter({ type, state, pending, error, onClose }: Props)
             (isAdHoc && aiUnavailable)
           }
         >
-          {pending ? <Spinner className="size-4" /> : null}
+          {pending ? <Spinner className="size-4" decorative /> : null}
           {pending ? t('studio.generating') : schedule ? t('schedule.create') : t('studio.generate')}
         </Button>
       </div>

@@ -20,6 +20,7 @@ import (
 	"github.com/moby/moby/api/types/events"
 	dockerclient "github.com/moby/moby/client"
 
+	coordc "github.com/therealmcsparrow/mcharbor/core/contracts/coordinator"
 	"github.com/therealmcsparrow/mcharbor/core/nodelink"
 	corenotify "github.com/therealmcsparrow/mcharbor/core/notify"
 	"github.com/therealmcsparrow/mcharbor/core/quiesce"
@@ -130,8 +131,9 @@ func (ts *TriggerService) SetStorageObjectRuntime(r StorageObjectOperator) {
 	}
 }
 
-// NewTriggerService creates a new background trigger service.
-func NewTriggerService(app *router.AppDeps, hub *Hub) *TriggerService {
+// NewTriggerService creates a new background trigger service. A nil coord makes
+// this node evaluate every trigger, the single-node behaviour.
+func NewTriggerService(app *router.AppDeps, hub *Hub, coord coordc.Leader) *TriggerService {
 	dispatcher := corenotify.NewDispatcher(app.DB, app.Encryption).SetPluginRuntime(app.PluginAdapters)
 	svc := NewService(app.DB, app.DockerPool, app.Logger, app.Encryption, dispatcher, app.Config.DataDir, app.BackupCrypto)
 	ts := &TriggerService{
@@ -140,12 +142,10 @@ func NewTriggerService(app *router.AppDeps, hub *Hub) *TriggerService {
 		service: svc,
 		logger:  app.Logger.With("component", "workflow-trigger"),
 	}
-	if registered, ok := app.LookupService("coordinator"); ok {
-		if coord, ok := registered.(triggerCoordinator); ok {
-			ts.coordinator = coord
-			ts.nodeID = coord.NodeID()
-			ts.hasCoord = true
-		}
+	if coord != nil {
+		ts.coordinator = coord
+		ts.nodeID = coord.NodeID()
+		ts.hasCoord = true
 	}
 	if app.NodeLink != nil {
 		ts.fires = newFireRelay(app.NodeLink, app.DB)
@@ -508,7 +508,7 @@ func (ts *TriggerService) executeWorkflowWithOutput(ctx context.Context, workflo
 }
 
 // PluginTriggerBinding is one placement of a plugin trigger node on an
-// active workflow. Exposed to internal/bootstrap, which bridges it to
+// active workflow. Exposed to PluginWorkflowBridge, which bridges it to
 // the plugin runtime.
 type PluginTriggerBinding struct {
 	WorkflowID string

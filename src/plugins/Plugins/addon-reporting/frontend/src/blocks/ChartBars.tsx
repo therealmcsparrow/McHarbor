@@ -4,6 +4,7 @@
 import type { Chart } from '../types';
 import { W, axisFill, categories, fmt, maxOf, truncate } from './chart-helpers';
 import { Grid, Legend } from './ChartParts';
+import { keyed } from './keys';
 import { seriesColor } from './tokens';
 
 export function Bars({ chart, height, stacked }: { chart: Chart; height: number; stacked: boolean }) {
@@ -33,12 +34,12 @@ export function Bars({ chart, height, stacked }: { chart: Chart; height: number;
           className="text-foreground"
         />
       ) : null}
-      {cats.map((cat, ci) => {
+      {keyed(cats, (label) => label).map(({ key: catKey, item: cat }, ci) => {
         const cx = x0 + slot * ci + slot / 2;
         let stackTop = y1;
         return (
-          <g key={cat + ci}>
-            {chart.series.map((s, si) => {
+          <g key={catKey}>
+            {keyed(chart.series, (entry) => entry.name ?? '').map(({ key: seriesKey, item: s }, si) => {
               const v = Math.max(s.points[ci]?.value ?? 0, 0);
               const h = max > 0 ? (y1 - y0) * (v / max) : 0;
               const bx = stacked ? cx - groupW / 2 : cx - groupW / 2 + barW * si;
@@ -46,7 +47,7 @@ export function Bars({ chart, height, stacked }: { chart: Chart; height: number;
               if (stacked) stackTop = by;
               return (
                 <rect
-                  key={si}
+                  key={seriesKey}
                   x={bx}
                   y={by}
                   width={Math.max(barW - 1.5, 1)}
@@ -87,11 +88,11 @@ export function HBar({ chart, height }: { chart: Chart; height: number }) {
 
   return (
     <g>
-      {pts.map((p, i) => {
+      {keyed(pts, (point) => point.label).map(({ key: pointKey, item: p }, i) => {
         const cy = rowH * i + rowH / 2;
         const w = max > 0 ? (x1 - x0) * (p.value / max) : 0;
         return (
-          <g key={p.label + i}>
+          <g key={pointKey}>
             <text
               x={labelW}
               y={cy + 3.5}

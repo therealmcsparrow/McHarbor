@@ -317,11 +317,26 @@ func (b *agentBridge) send(ctx context.Context, envID, msgType string, payload [
 	return b.rpc.Call(ctx, envID, msgType, payload, nil)
 }
 
+// PoolRegister tells the agent what pool.ID means, or with removed that it means nothing
+// any more. The agent re-validates the target and persists the entry before answering.
+func (b *agentBridge) PoolRegister(ctx context.Context, envID string, pool PoolRef, removed bool) error {
+	payload := agentPoolPayload{PoolID: pool.ID, Removed: removed}
+	if !removed {
+		payload.Backend, payload.Target = pool.Backend, pool.Target
+	}
+	return b.call(ctx, envID, msgPoolRegister, payload, nil, nil)
+}
+
 // Subscribe routes the frames this plugin observes: leases to onLease, relocation progress
-// into MigrationProgress. The host delivers them from this plugin's own queue, in order.
-func (b *agentBridge) Subscribe(onLease func(GuestEvent)) {
+// into MigrationProgress, and a completed agent handshake to onConnect. The host delivers
+// them from this plugin's own queue, in order.
+func (b *agentBridge) Subscribe(onLease func(GuestEvent), onConnect func(envID string)) {
 	b.rpc.Subscribe(func(envID, msgType string, frame []byte) {
 		switch msgType {
+		case msgAgentConnected:
+			if onConnect != nil {
+				onConnect(envID)
+			}
 		case msgNetLeaseEvent:
 			if event, ok := leaseEvent(envID, frame); ok && onLease != nil {
 				onLease(event)

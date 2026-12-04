@@ -68,7 +68,7 @@ function RebootStatusLine({ reboot }: { reboot: HostReboot }) {
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
       <Badge variant={STATUS_VARIANT[reboot.status]}>
-        {rebootInFlight(reboot.status) ? <Spinner className="mr-1.5 h-3 w-3" /> : null}
+        {rebootInFlight(reboot.status) ? <Spinner decorative className="mr-1.5 h-3 w-3" /> : null}
         {t(`detail.hostReboot.status.${reboot.status}`)}
       </Badge>
       <StatusError error={error} title={t('detail.hostReboot.errorTitle')} />
@@ -127,7 +127,7 @@ export function HostRebootCard({ target, rebootRequired, disabled }: HostRebootC
               disabled={cancel.isPending}
               onClick={() => cancel.mutate()}
             >
-              {cancel.isPending ? <Spinner className="mr-1.5 h-4 w-4" /> : null}
+              {cancel.isPending ? <Spinner decorative className="mr-1.5 h-4 w-4" /> : null}
               {t('detail.hostReboot.cancel')}
             </Button>
           ) : null}

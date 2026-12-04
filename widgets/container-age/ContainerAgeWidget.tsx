@@ -46,7 +46,7 @@ export default function ContainerAgeWidget({ typeId: _typeId }: { colSpan: numbe
       footer={
         <>
           <span>{remaining > 0 ? t('containerAgeWidget.more', { count: remaining }) : null}</span>
-          <WidgetFooterLink label={t('containerAgeWidget.viewAll')} onClick={() => navigate('/containers')} />
+          <WidgetFooterLink label={t('containerAgeWidget.viewAll')} onClick={() => void navigate('/containers')} />
         </>
       }
     >
@@ -60,6 +60,7 @@ export default function ContainerAgeWidget({ typeId: _typeId }: { colSpan: numbe
       ) : (
         <WidgetList listRef={ref}>
           {shown.map((c) => {
+            // Docker reports Created in Unix seconds.
             const ageMs = now - c.Created * 1000;
             const days = Math.floor(ageMs / DAY_MS);
             return (
@@ -86,7 +87,7 @@ export default function ContainerAgeWidget({ typeId: _typeId }: { colSpan: numbe
                       />
                     </>
                   }
-                  onClick={() => navigate(`/containers/${c.Id}`)}
+                  onClick={() => void navigate(`/containers/${c.Id}`)}
                 />
               </li>
             );

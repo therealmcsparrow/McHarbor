@@ -11,6 +11,8 @@ export const sshExec: NodeDefinition = {
   icon: 'IconTerminal2',
   configSchema: [
     {
+      // May be user:password@host:port: a port here beats the Port field, blank User and
+      // Password are taken from it, and the user then falls back to root. Host keys are not verified.
       key: 'host',
       label: 'Host',
       type: 'text',

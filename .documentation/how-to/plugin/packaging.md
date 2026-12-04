@@ -93,6 +93,8 @@ output/
   <slug>.json                        one catalog entry
   files/<slug>-<version>.tar.gz      signed payload
   files/<slug>-<version>.tar.gz.sig  ed25519 signature
+  files/<slug>-<version>.tar.gz.spdx.json      SPDX SBOM, tarball hash bound inside (see Plugin SBOMs)
+  files/<slug>-<version>.tar.gz.spdx.json.sig  ed25519 signature over the SBOM
   icons/<slug>/plugin.svg            brand icon (plus any others the plugin ships)
 ```
 

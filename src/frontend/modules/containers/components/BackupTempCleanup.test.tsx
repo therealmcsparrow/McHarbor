@@ -112,6 +112,14 @@ describe('BackupTempCleanup', () => {
     expect(status).toHaveTextContent('Kept 2 newer than an hour.');
   });
 
+  it('moves focus to the result once the clean-up finishes, so a keyboard user lands on what happened', async () => {
+    const user = userEvent.setup();
+    mount();
+    await user.click(trigger());
+    await user.click(await confirm());
+    await waitFor(() => expect(screen.getByRole('status')).toHaveFocus());
+  });
+
   it('announces that nothing was removed when the server removed nothing', async () => {
     answer(ok({ removedEntries: 0, removedBytes: 0, keptOwned: 0, keptRecent: 4, activeRuns: 0 }));
     const user = userEvent.setup();

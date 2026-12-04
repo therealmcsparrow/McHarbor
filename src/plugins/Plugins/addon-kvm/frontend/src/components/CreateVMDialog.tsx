@@ -127,7 +127,7 @@ export function CreateVMDialog({
               }
               onClick={() => void submit()}
             >
-              {(create.isPending || ensurePool.isPending || cloneVM.isPending) && <Spinner className="mr-2 h-4 w-4" />}
+              {(create.isPending || ensurePool.isPending || cloneVM.isPending) && <Spinner decorative className="mr-2 h-4 w-4" />}
               {t('create.submit')}
             </Button>
           ) : (

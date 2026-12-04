@@ -3,12 +3,13 @@
 
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { IconDeviceDesktop, IconLogout } from '@tabler/icons-react';
+import { IconDeviceDesktop, IconDevices, IconDownload, IconLogout } from '@tabler/icons-react';
 import { useAuth } from '@core/auth/useAuth';
 import { Button } from '@resources/components/ui/Button';
 import { Select } from '@resources/components/ui/Select';
 import { useLayoutModeStore, type LayoutMode } from '@resources/stores/layoutMode';
 import { DeviceList } from '../components/DeviceList';
+import { InstallButton } from '../components/InstallButton';
 import { PushCard } from '../components/PushCard';
 
 export default function DevicePage() {
@@ -24,6 +25,23 @@ export default function DevicePage() {
       </h1>
       <PushCard />
       <DeviceList />
+      <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
+        <h2 className="font-medium">{t('install.guideLink')}</h2>
+        <p className="text-sm text-muted-foreground">{t('install.guideIntro')}</p>
+        <InstallButton />
+        <Button asChild variant="outline" className="min-h-12">
+          <Link to="/oncall/install">
+            <IconDownload className="size-5" aria-hidden="true" />
+            {t('install.guideLink')}
+          </Link>
+        </Button>
+        <Button asChild variant="outline" className="min-h-12">
+          <Link to="/oncall/instances">
+            <IconDevices className="size-5" aria-hidden="true" />
+            {t('install.instancesLink')}
+          </Link>
+        </Button>
+      </div>
       <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
         <h2 className="font-medium">{t('device.layoutTitle')}</h2>
         <Select

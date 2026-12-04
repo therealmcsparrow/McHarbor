@@ -37,6 +37,8 @@ const IDLE: ImportJob = {
   error: '',
 };
 
+// Module state, not component state: an upload outlives ImportVMDialog, and
+// ImportProgressChip on the list page reads this same job to offer reopening it.
 let job: ImportJob = IDLE;
 const listeners = new Set<() => void>();
 
@@ -89,6 +91,8 @@ function uploadRequest(file: File, environmentId: string, onProgress: (percent: 
     const body = new FormData();
     body.append('file', file, file.name);
 
+    // XMLHttpRequest rather than the api client: fetch reports no upload progress,
+    // and ImportUploadStep and ImportProgressChip both draw a bar from it.
     const request = new XMLHttpRequest();
     request.open('POST', `/api/vms/imports?environmentId=${encodeURIComponent(environmentId)}`);
     request.withCredentials = true;

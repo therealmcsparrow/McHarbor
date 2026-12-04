@@ -20,9 +20,9 @@ var ErrRestartNotSupervised = errors.New("mcharbor self-restart needs systemd to
 
 var selfExit atomic.Value // func()
 
-// SetSelfExit registers how this process ends itself for a native restart. main wires it to a
-// graceful shutdown followed by an exit with SelfRestartExitCode.
-func SetSelfExit(fn func()) {
+// setSelfExit registers how this process ends itself for a native restart; Mount sets it
+// from Host.SelfExit.
+func setSelfExit(fn func()) {
 	selfExit.Store(fn)
 }
 

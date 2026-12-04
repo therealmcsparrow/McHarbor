@@ -6,6 +6,7 @@ import { Badge } from '@resources/components/ui/Badge';
 import { Disclosure } from '@resources/components/ui/Disclosure';
 import type { Evidence, EvidenceSection } from '@resources/hooks/useIncidents';
 
+// The two notes pluginEvidence (incidents/plugin_sources.go) writes itself; any other note is the plugin's own text.
 const KNOWN_NOTES = ['plugin_unloaded', 'plugin_unavailable'];
 
 function SectionBody({ section }: { section: EvidenceSection }) {

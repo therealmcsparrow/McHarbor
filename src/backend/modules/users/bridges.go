@@ -12,7 +12,7 @@ import (
 // the keys have to be archived first — the tombstone is the only record that
 // the credentials ever existed. The api_keys module owns that archive, and a
 // module must not import another module, so users declares the one call it
-// needs and main.go injects the bridge from internal/bootstrap.
+// needs and main.go injects the api_keys service, which answers it directly.
 
 // APIKeyArchiver writes tombstones for the keys a user owns, inside the
 // caller's transaction so the archive and the delete stand or fall together.

@@ -12,6 +12,7 @@ import { errorDetailsOf } from '@resources/utils/api-mutation';
 import { useBackupTempAbout, useBackupTempStatus, useSaveBackupTemp } from '../hooks/useBackupTemp';
 import { backupTempRemedy, type BackupTempAbout } from './backupTempRemedy';
 
+// ErrBackupTempNotWritable in modules/container_backups/codes_backuptemp.go; only that refusal earns the systemd remedy.
 const NOT_WRITABLE_CODE = 'err.backup_temp.not_writable';
 
 type Refusal = { summary: string; detail?: string; code?: string };
@@ -63,6 +64,8 @@ export function BackupTempLocationField() {
   const [edit, setEdit] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<{ value: string; error: Refusal } | null>(null);
 
+  // MCHARBOR_BACKUP_TEMP_DIR beats the saved setting and the server refuses a save while it is set,
+  // so the field shows the path in effect, read-only.
   const envOverride = temp?.envOverride === true;
   const baseline = envOverride ? (temp?.path ?? '') : (temp?.settingPath ?? '');
   const value = edit ?? baseline;

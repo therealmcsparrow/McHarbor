@@ -47,7 +47,7 @@ func defaultDiskRules() []defaultRule {
 }
 
 // SeedDefaultRules creates the three default disk rules once, in one transaction
-// with the marker, and attaches every enabled channel at critical severity. It runs
+// with the marker, and attaches the enabled default channel at critical severity. It runs
 // at boot as the system, so a concurrent second boot sees the marker and does nothing.
 func (s *Service) SeedDefaultRules(ctx context.Context) error {
 	return inTx(ctx, s.db, func(tx *sql.Tx) error {
@@ -66,7 +66,7 @@ func (s *Service) SeedDefaultRules(ctx context.Context) error {
 			return nil
 		}
 
-		channels, err := enabledChannelIDs(ctx, tx)
+		channels, err := defaultChannelIDs(ctx, tx)
 		if err != nil {
 			return err
 		}
@@ -100,10 +100,12 @@ func (s *Service) SeedDefaultRules(ctx context.Context) error {
 	})
 }
 
-func enabledChannelIDs(ctx context.Context, tx *sql.Tx) ([]string, error) {
-	rows, err := tx.QueryContext(ctx, "SELECT id FROM communication_channels WHERE enabled = 1 ORDER BY name ASC LIMIT 1000")
+// defaultChannelIDs lists the enabled channels the operator marked default, so a
+// channel added for another purpose is not paged for every disk rule.
+func defaultChannelIDs(ctx context.Context, tx *sql.Tx) ([]string, error) {
+	rows, err := tx.QueryContext(ctx, "SELECT id FROM communication_channels WHERE enabled = 1 AND is_default = 1 ORDER BY name ASC LIMIT 1000")
 	if err != nil {
-		return nil, fmt.Errorf("listing enabled channels: %w", err)
+		return nil, fmt.Errorf("listing default channels: %w", err)
 	}
 	defer func() {
 		if err := rows.Close(); err != nil {

@@ -113,7 +113,8 @@ func (s *Sim) handleHostFamily(ctx context.Context, host *estate.Host, msg *core
 	case coreagent.MsgComputeProbeRequest, coreagent.MsgComputeConfigRequest, coreagent.MsgComputeMigrateRequest:
 		s.deliver(send, s.computeReply(host, msg))
 	case coreagent.MsgPoolDetectRequest, coreagent.MsgPoolCreateRequest, coreagent.MsgPoolStatsRequest,
-		coreagent.MsgPoolRemoveRequest, coreagent.MsgPoolBrowseRequest, coreagent.MsgPoolFileRequest:
+		coreagent.MsgPoolRemoveRequest, coreagent.MsgPoolBrowseRequest, coreagent.MsgPoolFileRequest,
+		coreagent.MsgPoolRegisterRequest:
 		s.deliver(send, s.poolReply(host, msg))
 	case coreagent.MsgNetDetectRequest, coreagent.MsgNetEnsureRequest, coreagent.MsgNetRemoveRequest, coreagent.MsgNetAdoptConfirm:
 		s.deliver(send, s.netReply(host, msg))
@@ -252,6 +253,9 @@ func (s *Sim) poolReply(host *estate.Host, msg *coreagent.WSMessage) *coreagent.
 			hs.pools = kept
 		}
 		reply.Success = true
+	case coreagent.MsgPoolRegisterRequest:
+		// The demo host resolves pools by id already; a registration is acknowledged.
+		reply.Success = true
 	case coreagent.MsgPoolBrowseRequest:
 		p := s.poolByID(hs, req.PoolID, req.Target)
 		if p == nil {
@@ -283,6 +287,8 @@ func poolReplyType(t string) string {
 		return coreagent.MsgPoolBrowseResponse
 	case coreagent.MsgPoolFileRequest:
 		return coreagent.MsgPoolFileResponse
+	case coreagent.MsgPoolRegisterRequest:
+		return coreagent.MsgPoolRegisterResponse
 	}
 	return coreagent.MsgPoolDetectResponse
 }

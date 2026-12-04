@@ -92,7 +92,7 @@ export function MergeEnvironmentsDialog({
 
           {merge.isPending && !plan ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Spinner className="h-4 w-4" />
+              <Spinner decorative className="h-4 w-4" />
               {t('merge.planning')}
             </div>
           ) : plan ? (
@@ -137,7 +137,7 @@ export function MergeEnvironmentsDialog({
             onClick={apply}
             disabled={!sourceId || !plan || merge.isPending}
           >
-            {merge.isPending && <Spinner className="mr-2 h-4 w-4" />}
+            {merge.isPending && <Spinner decorative className="mr-2 h-4 w-4" />}
             {t('merge.submit')}
           </Button>
         </DialogFooter>

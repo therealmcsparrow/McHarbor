@@ -18,7 +18,7 @@ description: >-
   already connected to, so the add-on stores nothing and needs no credentials
   of its own.
 
-mcharbor: ">=2026.11.03"
+mcharbor: ">=2026.12.01"
 go:       ">=1.23"
 
 permissions:
@@ -195,6 +195,14 @@ consumes_permissions: []
 
 contributes:
   capabilities:
+    - kind: maintenance-drain
+      subject_type: swarm_service
+      i18n_ns: swarm
+      label_key: maintenanceDrain.subject
+      routes:
+        plan: "/api/swarm/maintenance-drain"
+        drain: "/api/swarm/maintenance-drain"
+        restore: "/api/swarm/maintenance-drain/restore"
     - kind: runbook-provider
       domain: swarm
       i18n_ns: swarm
@@ -483,6 +491,21 @@ contributes:
       requires_permission: "swarm_nodes.delete"
       audit_required: true
       audit_action: "plugin.swarm.node.removed"
+      audit_entity_type: "swarm_node"
+    - method: GET
+      path: "/api/swarm/maintenance-drain"
+      requires_permission: "swarm_nodes.view"
+    - method: POST
+      path: "/api/swarm/maintenance-drain"
+      requires_permission: "swarm_nodes.manage"
+      audit_required: true
+      audit_action: "plugin.swarm.node.drained"
+      audit_entity_type: "swarm_node"
+    - method: POST
+      path: "/api/swarm/maintenance-drain/restore"
+      requires_permission: "swarm_nodes.manage"
+      audit_required: true
+      audit_action: "plugin.swarm.node.restored"
       audit_entity_type: "swarm_node"
 
     # --- secrets -----------------------------------------------------------

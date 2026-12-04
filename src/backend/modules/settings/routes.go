@@ -5,13 +5,18 @@ package settings
 
 import (
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
+	"github.com/therealmcsparrow/mcharbor/core/contracts/tlsreload"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
 
-// Mount registers settings module routes.
-func Mount(app *router.AppDeps) {
-	h := NewHandler(app)
+// Mount registers settings module routes; tls carries the host's certificate reloader and
+// native, when non-nil, the native install's layout.
+func Mount(app *router.AppDeps, tls *tlsreload.Holder, native *NativeHost) {
+	if native != nil {
+		setNativeHost(native.DataDir, native.Restart)
+	}
+	h := NewHandler(app, tls)
 
 	// The login page renders the custom wordmark before anyone has a session,
 	// so the read side of branding cannot live behind auth. It exposes only

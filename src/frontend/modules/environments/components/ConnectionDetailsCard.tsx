@@ -88,6 +88,7 @@ export function ConnectionDetailsCard({
           <span className="text-muted-foreground">{t('detail.type')}</span>
           <p className="font-medium">{env.connectionType.toUpperCase()}</p>
         </div>
+        {/* redactConnection strips socketPath, host and port for anyone without environments.manage, so a viewer sees '-'. */}
         <div>
           <span className="text-muted-foreground">{t('detail.endpoint')}</span>
           <p className="font-mono text-xs font-medium">

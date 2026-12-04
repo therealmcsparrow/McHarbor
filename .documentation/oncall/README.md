@@ -24,8 +24,8 @@ the same way as the rest of your profile; regenerating the instance push keys ne
 
 | Page | Covers |
 |---|---|
-| [Installing on a phone](./install.md) | The manifest and icons, Android and iOS install, the certificate a phone needs, updates |
-| [Push notifications](./push.md) | Turning them on, what is sent and through whom, the device list, delivery failures, the instance keys |
+| [Installing on a phone](./install.md) | The install page with its QR code and install button, saved instances, the manifest and icons, Android and iOS install, the certificate a phone needs, updates |
+| [Push notifications](./push.md) | Turning them on, what is sent and through whom, the Acknowledge action, the device list, delivery failures, the instance keys |
 | [Offline and stale data](./offline.md) | What is cached, how staleness is shown, what is never cached, sessions that expire in the background |
 | [Runbooks](./runbooks/README.md) | The runbook engine: step kinds, how a step is authorised against you, following one on a phone, what is offline, authoring, auditing |
 
@@ -53,6 +53,8 @@ Every screen has a stable URL, and push notifications open them:
 | `/oncall/containers/<environment id>/<container id>/logs` | Its log tail |
 | `/oncall/approvals` | Pending elevation requests |
 | `/oncall/device` | This device |
+| `/oncall/install` | The install page: QR code, install button, guides |
+| `/oncall/instances` | Saved instances |
 
 An alert whose source is a container links to that container; every other alert links to the
 inbox. A new elevation request links to *Approvals*.

@@ -10,6 +10,7 @@ import { Breadcrumb } from '@resources/layout/Breadcrumb';
 import { Spinner } from '@resources/components/ui/Spinner';
 import { useHeaderSlot } from '@resources/stores/headerSlot';
 import { useWorkflow, useUpdateWorkflow } from '../hooks/useWorkflows';
+import { loadNodeCatalogue } from '../nodes/catalogue';
 import { useCanvasStore } from '../stores/canvasStore';
 import { useHistoryStore } from '../stores/historyStore';
 import { useExecutionStore } from '../stores/executionStore';
@@ -18,9 +19,22 @@ import { SelfHostAuthorizedBadge, WorkflowSaveRefusal } from '../components/Work
 import type { CanvasData } from '../types';
 import { PluginMountBoundary } from '@resources/components/PluginMountBoundary';
 
-const WorkflowCanvas = lazy(() => import('../components/WorkflowCanvas').then((m) => ({ default: m.WorkflowCanvas })));
-const NodePalette = lazy(() => import('../components/NodePalette').then((m) => ({ default: m.NodePalette })));
-const EditorPanel = lazy(() => import('../components/EditorPanel').then((m) => ({ default: m.EditorPanel })));
+// The canvas resolves node definitions synchronously, so each piece that does waits for the catalogue first.
+const WorkflowCanvas = lazy(() =>
+  loadNodeCatalogue()
+    .then(() => import('../components/WorkflowCanvas'))
+    .then((m) => ({ default: m.WorkflowCanvas })),
+);
+const NodePalette = lazy(() =>
+  loadNodeCatalogue()
+    .then(() => import('../components/NodePalette'))
+    .then((m) => ({ default: m.NodePalette })),
+);
+const EditorPanel = lazy(() =>
+  loadNodeCatalogue()
+    .then(() => import('../components/EditorPanel'))
+    .then((m) => ({ default: m.EditorPanel })),
+);
 
 export default function WorkflowEditorPage() {
   const { t } = useTranslation('common');

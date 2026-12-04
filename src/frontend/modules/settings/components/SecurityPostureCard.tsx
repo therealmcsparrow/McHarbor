@@ -10,6 +10,8 @@ import { PERM } from '@core/auth/permissionKeys';
 import { usePermission } from '@core/auth/usePermission';
 import { useSecurityPosture, type PostureFinding } from '../hooks/useSecurityPosture';
 
+// Keyed by the EnvVar of each finding PostureWarnings (core/config/posture.go) emits.
+// A variable missing here still renders, but with the backend's English message.
 const FINDING_KEYS: Record<string, { title: string; fix: string }> = {
   AUTH_DISABLE: { title: 'about.posture.findings.authDisabled.title', fix: 'about.posture.findings.authDisabled.fix' },
   TLS_ENABLED: { title: 'about.posture.findings.tlsLocalCa.title', fix: 'about.posture.findings.tlsLocalCa.fix' },

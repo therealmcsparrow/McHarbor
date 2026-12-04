@@ -59,6 +59,8 @@ export const healthCheck: NodeDefinition = {
       required: false,
       default: 10,
     },
+    // Extra attempts after the first, sent back to back with no pause, so 3 means up to four
+    // requests from the McHarbor host.
     {
       key: 'retries',
       label: 'Retries',

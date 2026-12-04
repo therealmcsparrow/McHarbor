@@ -74,6 +74,8 @@ type ScannerInfo struct {
 	Label     string `json:"label"`
 	Available bool   `json:"available"`
 	IsDefault bool   `json:"isDefault"`
+	// SupportsSBOM tells the image page this instance can generate an SBOM.
+	SupportsSBOM bool `json:"supportsSbom"`
 }
 
 // ScannersResponse wraps scanner info with the default scanner.
@@ -132,6 +134,10 @@ type ScannerAdapterInfo struct {
 	SupportsTest         bool           `json:"supportsTest"`
 	EncryptedCredentials bool           `json:"encryptedCredentials"`
 	Fields               []ScannerField `json:"fields"`
+	// SupportsSBOM and SBOMFormats mirror the adapter's SBOM capability so
+	// the Scanners tab can say which engine generates which document.
+	SupportsSBOM bool     `json:"supportsSbom"`
+	SBOMFormats  []string `json:"sbomFormats"`
 }
 
 // ScannerConfigInfo is one configured scanner instance.
@@ -162,6 +168,10 @@ type ScannerConfigInfo struct {
 	SupportsTest         bool           `json:"supportsTest"`
 	EncryptedCredentials bool           `json:"encryptedCredentials"`
 	Fields               []ScannerField `json:"fields"`
+	// SupportsSBOM and SBOMFormats mirror the adapter's SBOM capability so
+	// the Scanners tab can say which engine generates which document.
+	SupportsSBOM bool     `json:"supportsSbom"`
+	SBOMFormats  []string `json:"sbomFormats"`
 }
 
 // SaveScannerConfigInput is the Scanners tab's form submission. Config

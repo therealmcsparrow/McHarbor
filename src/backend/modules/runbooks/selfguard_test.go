@@ -17,7 +17,7 @@ func selfGuardCase(t *testing.T, key string, protected bool) (*fixture, *Run, St
 	t.Helper()
 	f := newFixture(t, []StepInput{
 		{Kind: StepAction, Title: "Take it down", ActionKey: key, Required: true},
-	}, rbac.PermRunbooksRun, rbac.PermContainersManage)
+	}, PermRunbooksRun, rbac.PermContainersManage)
 	if protected {
 		f.rt.labels = map[string]string{coredocker.ProtectedLabel: "true"}
 	}

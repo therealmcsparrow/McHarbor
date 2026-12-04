@@ -1,0 +1,97 @@
+{
+  "links": {
+    "group": "Ingress-hostnamen"
+  },
+  "nav": {
+    "title": "Ingress"
+  },
+  "page": {
+    "title": "Ingress en TLS",
+    "description": "{{count}} routes gepubliceerd via de reverse proxy van deze host."
+  },
+  "controller": {
+    "title": "Ingress-controller",
+    "errorTitle": "Controllerfout",
+    "summary": "Image {{image}} op netwerk {{network}}",
+    "intro": "Installeer een beheerde Caddy-proxy om containers onder een eigen hostnaam met automatische HTTPS te publiceren.",
+    "reload": "Herladen",
+    "uninstall": "Verwijderen",
+    "install": "Controller installeren",
+    "installTitle": "Ingress-controller installeren",
+    "installDescription": "Start een Caddy-container die poort 80 en 443 op deze host publiceert. De installatie wordt geweigerd als een andere container een van deze poorten al gebruikt.",
+    "email": "ACME-e-mailadres",
+    "emailHelp": "Let's Encrypt gebruikt dit adres voor meldingen over verloop en het account. Optioneel.",
+    "uninstallTitle": "Ingress-controller verwijderen?",
+    "uninstallDescription": "De Caddy-container wordt verwijderd en alle routes worden niet meer bediend. De routes blijven opgeslagen en worden opnieuw toegepast als de controller weer wordt geïnstalleerd.",
+    "purge": "Verwijder ook de certificaatopslag (certificaten worden bij herinstallatie opnieuw uitgegeven)",
+    "state": {
+      "notInstalled": "Niet geïnstalleerd",
+      "running": "Actief",
+      "stopped": "Gestopt"
+    }
+  },
+  "tls": {
+    "none": "Geen certificaat",
+    "valid": "Geldig",
+    "expires": "Verloopt op {{date}} ({{days}} dagen)"
+  },
+  "columns": {
+    "address": "Adres",
+    "target": "Doel",
+    "options": "Opties",
+    "tls": "Certificaat"
+  },
+  "route": {
+    "errorTitle": "Routefout",
+    "editTitle": "Route bewerken",
+    "createTitle": "Route toevoegen",
+    "description": "Publiceer een container onder een hostnaam. De proxy valideert de configuratie voor het herladen en behoudt de vorige als die wordt geweigerd.",
+    "host": "Hostnaam",
+    "hostHelp": "DNS-naam in kleine letters, bijvoorbeeld app.example.com. Het DNS-record moet naar deze host wijzen.",
+    "target": "Doelcontainer",
+    "port": "Poort",
+    "path": "Padvoorvoegsel (optioneel)",
+    "strip": "Voorvoegsel verwijderen vóór het doorsturen",
+    "redirect": "HTTP omleiden naar HTTPS",
+    "authUser": "Basic-auth-gebruiker",
+    "password": "Basic-auth-wachtwoord",
+    "passwordKept": "Leeg laten om het huidige wachtwoord te behouden",
+    "clearAuth": "Basic-auth verwijderen",
+    "allowIps": "Toegestane IP-adressen (optioneel)",
+    "allowIpsHelp": "Eén adres of CIDR-bereik per regel. Andere clients krijgen 403."
+  },
+  "options": {
+    "redirect": "HTTPS-omleiding",
+    "auth": "Basic-auth",
+    "allow": "IP-toegangslijst"
+  },
+  "actions": {
+    "edit": "Bewerken",
+    "delete": "Verwijderen"
+  },
+  "routes": {
+    "searchPlaceholder": "Zoek hostnamen en doelen",
+    "add": "Route toevoegen",
+    "empty": "Nog geen routes. Voeg een route toe om een container te publiceren.",
+    "emptyNoController": "Installeer de ingress-controller om routes te kunnen publiceren."
+  },
+  "deleteRoute": {
+    "title": "{{address}} verwijderen?",
+    "description": "De hostnaam {{address}} wordt niet meer bediend. Het certificaat blijft in de opslag staan."
+  },
+  "toast": {
+    "installed": "Ingress-controller geïnstalleerd",
+    "installFailed": "Installeren van de ingress-controller mislukt",
+    "uninstalled": "Ingress-controller verwijderd",
+    "reloaded": "Proxyconfiguratie herladen",
+    "reloadFailed": "Herladen van de proxy mislukt",
+    "routeSaved": "Route opgeslagen",
+    "routeSaveFailed": "Opslaan van de route mislukt",
+    "routeDeleted": "Route verwijderd"
+  },
+  "reporting": {
+    "platform": {
+      "label": "Ingress"
+    }
+  }
+}

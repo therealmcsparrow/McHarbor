@@ -26,14 +26,29 @@ var errCTDeleteNoSpec = errors.New("compute: ct_delete asked to remove the rootf
 // template when there is one, then writes the libcontainer state. A rootfs this
 // call laid down is removed again if the container cannot be created on it.
 func (rt *computeRuntime) createCT(ctx context.Context, req *CTPayload) error {
+	_, err := rt.createCTReply(ctx, req)
+	return err
+}
+
+// createCTReply is createCT plus the boot plan an OCI create chose, which the
+// handler hands back so the plugin can store the init it must send on every start.
+func (rt *computeRuntime) createCTReply(ctx context.Context, req *CTPayload) (*CTOCIResult, error) {
 	if req.Spec == nil {
-		return fmt.Errorf("compute: ct_create carried no spec")
+		return nil, fmt.Errorf("compute: ct_create carried no spec")
 	}
 	spec := toCTSpec(req.ContainerID, req.Spec)
 
-	populated, err := rt.populateCTRootfs(ctx, req, spec)
+	var ociResult *CTOCIResult
+	var populated bool
+	var err error
+	if req.OCI != nil {
+		ociResult, err = rt.populateOCIRootfs(ctx, req, &spec)
+		populated = err == nil
+	} else {
+		populated, err = rt.populateCTRootfs(ctx, req, spec)
+	}
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if err := rt.cts.Create(ctx, spec); err != nil {
 		if populated {
@@ -43,9 +58,9 @@ func (rt *computeRuntime) createCT(ctx context.Context, req *CTPayload) error {
 			}
 			removeEmptyContainerDir(req.ContainerID, req.Spec.RootfsPath, req.Spec.PoolTarget)
 		}
-		return err
+		return nil, err
 	}
-	return nil
+	return ociResult, nil
 }
 
 // populateCTRootfs builds the rootfs a create names, reporting whether it did.

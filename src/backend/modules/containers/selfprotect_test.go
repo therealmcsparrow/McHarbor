@@ -298,8 +298,8 @@ func newSPFixture(t *testing.T) *spFixture {
 // container keys on each of them as on envA.
 func newSPFixtureWith(t *testing.T, extra map[string]*spDaemon) *spFixture {
 	t.Helper()
-	coredocker.SetSelfContainerIDs([]string{spSelfID[:12]})
-	t.Cleanup(func() { coredocker.SetSelfContainerIDs(nil) })
+	coredocker.OverrideSelfContainerIDs([]string{spSelfID[:12]})
+	t.Cleanup(func() { coredocker.OverrideSelfContainerIDs(nil) })
 
 	database, err := sql.Open("sqlite", "file:"+filepath.Join(t.TempDir(), "sp.db")+"?_pragma=foreign_keys(0)")
 	if err != nil {

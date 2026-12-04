@@ -21,7 +21,6 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/plugincaps"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 	"github.com/therealmcsparrow/mcharbor/core/router"
-	"github.com/therealmcsparrow/mcharbor/core/snapshotdrivers"
 )
 
 // adapterSource is the read-only subset of the plugin runtime that
@@ -46,7 +45,13 @@ type adapterSource interface {
 type Handler struct {
 	app *router.AppDeps
 	svc *Service
+	// builtinSnapshots lists the snapshot drivers the host ships; nil lists only plugin drivers.
+	builtinSnapshots BuiltinSnapshotSpecs
 }
+
+// BuiltinSnapshotSpecs returns the snapshot drivers the host ships itself, keyed by driver.
+// The backup module owns them; main.go passes its lister so this module never imports it.
+type BuiltinSnapshotSpecs func() map[string]plugin.SnapshotAdapterSpec
 
 // NewHandler builds the handler from the shared dependency
 // container. The data directory is read from app.Config.DataDir
@@ -335,8 +340,10 @@ func (h *Handler) handleSnapshotAdapters(w http.ResponseWriter, r *http.Request)
 	// gets that plugin's form and filters; everyone else still sees
 	// ZFS, btrfs and LVM without installing anything.
 	out := map[string]plugin.SnapshotAdapterSpec{}
-	for driver, spec := range snapshotdrivers.Specs() {
-		out[driver] = spec
+	if h.builtinSnapshots != nil {
+		for driver, spec := range h.builtinSnapshots() {
+			out[driver] = spec
+		}
 	}
 	if h.app != nil && h.app.PluginAdapters != nil {
 		if src, ok := h.app.PluginAdapters.(adapterSource); ok {

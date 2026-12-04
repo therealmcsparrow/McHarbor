@@ -58,6 +58,8 @@ type ConsoleSession struct {
 	doneCh   chan struct{}
 	closed   bool
 	errValue string
+	// moved records that the session ended because its agent moved to another node.
+	moved bool
 
 	// write sends a frame back to the agent. It is the transport's WriteJSON
 	// behind a closure so the session does not hold a transport reference and
@@ -73,6 +75,14 @@ func (s *ConsoleSession) Err() string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.errValue
+}
+
+// AgentMoved reports whether the session ended because its agent moved to another node, which
+// is the one ending a viewer can recover from by opening a new console.
+func (s *ConsoleSession) AgentMoved() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.moved
 }
 
 func (s *ConsoleSession) setError(message string) {
@@ -222,6 +232,11 @@ func (t *AgentTransport) StartConsole(
 				reason = "the agent disconnected"
 			}
 			session.setError(reason)
+			if t.AgentMoved() {
+				session.mu.Lock()
+				session.moved = true
+				session.mu.Unlock()
+			}
 			session.close()
 		}
 		t.mu.Lock()

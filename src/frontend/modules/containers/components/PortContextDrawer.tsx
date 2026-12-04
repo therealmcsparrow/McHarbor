@@ -24,6 +24,8 @@ export function PortContextDrawer({ mapping, allowConnectionTest, onClose }: Por
   const { t } = useTranslation('containers');
   const [steps, setSteps] = useState<TestStep[]>(() => initialTestSteps());
   const [summary, setSummary] = useState<string | null>(null);
+  // NetworkTab allows the test only on socket environments, where the Docker host is the
+  // machine serving this page, so a wildcard bind is probed at window.location.hostname.
   const testHost =
     mapping?.hostIp && !['0.0.0.0', '::', ''].includes(mapping.hostIp)
       ? mapping.hostIp
@@ -64,6 +66,8 @@ export function PortContextDrawer({ mapping, allowConnectionTest, onClose }: Por
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 8000);
     try {
+      // The probe comes from the operator's browser. no-cors makes the response opaque, so
+      // success only means something answered HTTP on the port, whatever its status.
       await fetch(testUrl, {
         cache: 'no-store',
         mode: 'no-cors',
@@ -91,8 +95,8 @@ export function PortContextDrawer({ mapping, allowConnectionTest, onClose }: Por
       description={t('networkTab.portDetailsDescription')}
       footer={
         testUrl ? (
-          <Button onClick={runConnectionTest} disabled={testRunning}>
-            {testRunning ? <Spinner size="sm" /> : null}
+          <Button onClick={() => void runConnectionTest()} disabled={testRunning}>
+            {testRunning ? <Spinner decorative size="sm" /> : null}
             {testRunning
               ? t('networkTab.testConnectionRunning')
               : summary

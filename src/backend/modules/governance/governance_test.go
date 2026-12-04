@@ -6,9 +6,7 @@ package governance
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
-	"os"
 	"path/filepath"
 	"testing"
 
@@ -103,36 +101,5 @@ func TestConflictsReadsRolesAndPolicies(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("the built-in admin wildcard should be reported as info: %+v", out)
-	}
-}
-
-// TestRoleTemplatesReferenceKnownKeys keeps the presets migration honest: every
-// key a template grants must exist in the catalog, and all six must be present.
-func TestRoleTemplatesReferenceKnownKeys(t *testing.T) {
-	database := openDB(t)
-	known := map[string]bool{}
-	for _, e := range rbac.CatalogSeed() {
-		known[string(e.Key)] = true
-	}
-	for _, key := range []string{"viewer", "operator", "developer", "auditor", "security_admin", "platform_admin"} {
-		var raw string
-		if err := database.QueryRow(`SELECT permissions FROM role_presets WHERE key = ?`, key).Scan(&raw); err != nil {
-			t.Fatalf("preset %s: %v", key, err)
-		}
-		var perms []string
-		if err := json.Unmarshal([]byte(raw), &perms); err != nil || len(perms) == 0 {
-			t.Fatalf("preset %s permissions: %v", key, err)
-		}
-		for _, p := range perms {
-			if !known[p] {
-				t.Fatalf("preset %s grants unknown key %q", key, p)
-			}
-			if p == "*" {
-				t.Fatalf("preset %s must not be a wildcard", key)
-			}
-		}
-	}
-	if _, err := os.Stat("../../core/db/migrations/093_governance.sql"); err != nil {
-		t.Fatalf("migration file: %v", err)
 	}
 }

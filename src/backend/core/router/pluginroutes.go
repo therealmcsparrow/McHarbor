@@ -4,6 +4,7 @@
 package router
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"slices"
@@ -80,10 +81,35 @@ type PluginRoute struct {
 	// treated as "protected": an unrecognised class must fail closed,
 	// never open.
 	AuthClass string
+	// Permission is the key the plugin's manifest declares for the route, "" when it
+	// declares none. Gates on the protected chain read it through PluginRouteFrom.
+	Permission string
 	// Handler is the plugin's handler, already wrapped by the loader in
 	// its per-route permission and audit middleware. This type adds only
 	// the session/rate-limit chain the auth class implies.
 	Handler http.Handler
+}
+
+// PluginRouteInfo describes the plugin route being served, for a gate that runs ahead of
+// the plugin's own permission middleware and so cannot see the manifest.
+type PluginRouteInfo struct {
+	// Origin is the plugin slug that contributed the route.
+	Origin string
+	// Method is the HTTP method the route answers.
+	Method string
+	// Pattern is the chi pattern relative to /api, with {param} segments.
+	Pattern string
+	// Permission is the key the manifest declares for the route, "" when none.
+	Permission string
+}
+
+type pluginRouteKey struct{}
+
+// PluginRouteFrom returns the plugin route a request is being served by; ok is false for a
+// host route or any request outside the plugin router.
+func PluginRouteFrom(ctx context.Context) (PluginRouteInfo, bool) {
+	info, ok := ctx.Value(pluginRouteKey{}).(PluginRouteInfo)
+	return info, ok
 }
 
 // Auth class names. Exported so the plugin runtime names the same
@@ -228,7 +254,7 @@ func (p *PluginRouter) rebuildLocked() {
 				continue
 			}
 			seen[key] = origin
-			mux.Method(route.Method, route.Pattern, p.wrap(route))
+			mux.Method(route.Method, route.Pattern, p.wrap(origin, route))
 			installed++
 		}
 	}
@@ -240,7 +266,16 @@ func (p *PluginRouter) rebuildLocked() {
 }
 
 // wrap applies the middleware chain the route's auth class implies.
-func (p *PluginRouter) wrap(route PluginRoute) http.Handler {
+func (p *PluginRouter) wrap(origin string, route PluginRoute) http.Handler {
+	info := PluginRouteInfo{Origin: origin, Method: route.Method, Pattern: route.Pattern, Permission: route.Permission}
+	h := p.chained(route)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), pluginRouteKey{}, info)))
+	})
+}
+
+// chained is the route's handler behind the chain its auth class implies.
+func (p *PluginRouter) chained(route PluginRoute) http.Handler {
 	switch route.AuthClass {
 	case PluginAuthPublic:
 		return applyChain(p.chains.public, route.Handler)

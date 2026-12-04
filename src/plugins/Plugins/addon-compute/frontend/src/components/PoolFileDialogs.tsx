@@ -53,6 +53,8 @@ export function PoolFileDialogs({
   const remove = useDeletePoolFile(poolId);
   const save = useSavePoolFile(poolId);
 
+  // An empty draftBody means "not edited yet" and shows the file as loaded. So
+  // clearing the box brings the file back, and an empty file cannot be saved here.
   const editing = dialog.type === 'edit' ? dialog.entry : null;
   const content = usePoolFileContent(poolId, editing?.path ?? '', Boolean(editing));
 

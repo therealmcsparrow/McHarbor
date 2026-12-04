@@ -63,7 +63,12 @@ export function RowActions({
             aria-label={t('actions.console')}
             permission={CT_PERM.CONSOLE}
             disabled={disabled}
-            onClick={() => onOpen(container.id)}
+            onClick={(e) => {
+              // The row itself opens the container, so a button click must not
+              // also reach it.
+              e.stopPropagation();
+              onOpen(container.id);
+            }}
           >
             <IconTerminal2 className="h-4 w-4" aria-hidden="true" />
           </Button>
@@ -73,7 +78,10 @@ export function RowActions({
             aria-label={container.state === 'frozen' ? t('actions.unfreeze') : t('actions.freeze')}
             permission={CT_PERM.MANAGE}
             disabled={disabled}
-            onClick={() => onAction(container.state === 'frozen' ? 'unfreeze' : 'freeze')}
+            onClick={(e) => {
+              e.stopPropagation();
+              onAction(container.state === 'frozen' ? 'unfreeze' : 'freeze');
+            }}
           >
             <IconSnowflake className="h-4 w-4" aria-hidden="true" />
           </Button>
@@ -83,7 +91,10 @@ export function RowActions({
             aria-label={t('actions.shutdown')}
             permission={CT_PERM.MANAGE}
             disabled={disabled}
-            onClick={() => onAction('shutdown')}
+            onClick={(e) => {
+              e.stopPropagation();
+              onAction('shutdown');
+            }}
           >
             <IconPlayerStop className="h-4 w-4" aria-hidden="true" />
           </Button>
@@ -97,7 +108,10 @@ export function RowActions({
           // A template is deliberately not startable: that immutability is what
           // makes it a template.
           disabled={disabled || container.isTemplate}
-          onClick={() => onAction('start')}
+          onClick={(e) => {
+            e.stopPropagation();
+            onAction('start');
+          }}
         >
           <IconPlayerPlay className="h-4 w-4" aria-hidden="true" />
         </Button>

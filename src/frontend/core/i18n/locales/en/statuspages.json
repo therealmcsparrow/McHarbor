@@ -1,0 +1,123 @@
+{
+    "title":  "Status pages",
+    "description":  "Public pages that show chosen services and their uptime to anyone with the link, without a login.",
+    "create":  "New status page",
+    "emptyTitle":  "No status pages yet",
+    "emptyDescription":  "Create a page to show the state of selected services to people outside McHarbor.",
+    "column":  {
+        "title":  "Title",
+        "address":  "Address",
+        "services":  "Services",
+        "state":  "State",
+        "updated":  "Updated",
+        "domain":  "Domain"
+    },
+    "state":  {
+        "published":  "Published",
+        "draft":  "Draft"
+    },
+    "action":  {
+        "open":  "Open public page",
+        "domain":  "Domain",
+        "edit":  "Edit",
+        "delete":  "Delete",
+        "publish":  "Publish",
+        "unpublish":  "Unpublish"
+    },
+    "editor":  {
+        "createTitle":  "New status page",
+        "editTitle":  "Edit status page",
+        "address":  "Address",
+        "addressHelp":  "Served at /status/ followed by this address. Lowercase letters, digits and hyphens.",
+        "pageTitle":  "Page title",
+        "pageDescription":  "Description",
+        "showIncidents":  "Show incidents",
+        "showIncidentsHelp":  "List recent disruptions of these services by component name and time only.",
+        "publishNow":  "Publish immediately",
+        "services":  "Services",
+        "servicesHelp":  "Only the name you type here is shown publicly. Hosts, environments and container names are never shown.",
+        "addService":  "Add service",
+        "noServices":  "No services yet.",
+        "hiddenItems":  "{{n}} more on this page are in environments you cannot view. They stay as they are when you save.",
+        "kind":  "Kind",
+        "environment":  "Environment",
+        "ref":  "Stack or container name",
+        "refHelp":  "The exact compose project or container name in that environment.",
+        "displayName":  "Name shown publicly",
+        "displayNameHelp":  "What visitors see, for example Website or Database.",
+        "removeService":  "Remove service",
+        "preview":  "Public preview",
+        "previewLoading":  "Loading preview"
+    },
+    "hostname":  {
+        "title":  "Custom domain for {{name}}",
+        "description":  "Serve this page on your own hostname through an installed hostname plugin. Point the hostname at this server in DNS first.",
+        "unavailable":  "No installed plugin can publish a hostname. Install and enable one that provides hostnames, then come back.",
+        "field":  "Hostname",
+        "help":  "A full domain name such as status.example.com.",
+        "current":  "Served on",
+        "status":  {
+            "pending":  "Provisioning",
+            "active":  "Active",
+            "failed":  "Failed"
+        },
+        "dns":  {
+            "check":  "Check DNS",
+            "checking":  "Checking DNS",
+            "resolved":  "{{host}} resolves to {{addresses}}. Make sure that is the address of the host running your ingress.",
+            "resolvedHere":  "{{host}} resolves to {{addresses}}, an address of this server.",
+            "unresolved":  "{{host}} does not resolve yet. A certificate cannot be issued until its DNS record points at this server; you can still save.",
+            "private":  "{{host}} resolves only to private addresses ({{addresses}}). Public certificates cannot be issued for it; you can still save.",
+            "unknown":  "DNS could not be checked right now. You can still save."
+        },
+        "unpublishedNote":  "The page is not published, so this hostname answers with not found until you publish it.",
+        "remove":  "Remove domain",
+        "removeTitle":  "Remove the domain {{host}}?",
+        "removeDescription":  "The hostname stops serving this page and is released from the plugin that published it. The page itself stays."
+    },
+    "kind":  {
+        "stack":  "Stack",
+        "container":  "Container"
+    },
+    "delete":  {
+        "title":  "Delete status page {{name}}?",
+        "description":  "The page stops being reachable at once and its configuration is removed. The services and their history are not affected."
+    },
+    "toast":  {
+        "saved":  "Status page saved",
+        "deleted":  "Status page deleted",
+        "published":  "Status page published",
+        "unpublished":  "Status page withdrawn",
+        "hostnameSet":  "Domain saved",
+        "hostnameCleared":  "Domain removed"
+    },
+    "public":  {
+        "headline":  {
+            "operational":  "All systems operational",
+            "degraded":  "Some systems are degraded",
+            "outage":  "Some systems are down",
+            "unknown":  "Status unavailable"
+        },
+        "status":  {
+            "operational":  "Operational",
+            "degraded":  "Degraded",
+            "outage":  "Outage",
+            "unknown":  "No data"
+        },
+        "uptime":  "{{percent}}% uptime",
+        "window":  "Last 30 days",
+        "noData":  "No data",
+        "dayTitle":  "{{date}}: {{state}}",
+        "incidents":  "Recent incidents",
+        "noIncidents":  "No incidents in the last 30 days.",
+        "ongoing":  "Ongoing",
+        "resolved":  "Resolved",
+        "incidentLine":  "Disruption affecting {{component}}",
+        "updated":  "Updated {{time}}",
+        "notFoundTitle":  "Status page not found",
+        "notFoundDescription":  "This page does not exist or is not public.",
+        "errorTitle":  "Status unavailable",
+        "errorDescription":  "The status could not be loaded. Try again in a moment.",
+        "loading":  "Loading status"
+    }
+}

@@ -5,6 +5,8 @@ import type { ReactNode } from 'react';
 import { Navigate } from 'react-router';
 import { useAuth } from './useAuth';
 
+// The profile module mounts this page at 'root', outside the 'app' mount this guard
+// wraps in core/router.tsx. Moving it under 'app' would redirect it to itself forever.
 export const MFA_ENROLLMENT_PATH = '/mfa-enrollment';
 
 export function MFAEnrollmentGuard({ children }: { children: ReactNode }) {

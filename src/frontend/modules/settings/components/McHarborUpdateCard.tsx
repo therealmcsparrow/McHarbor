@@ -59,8 +59,8 @@ export function McHarborUpdateCard() {
           <h3 className="text-sm font-semibold text-foreground">{t('about.checkForUpdates')}</h3>
           <p className="text-sm text-muted-foreground">{t('about.checkForUpdatesDescription')}</p>
         </div>
-        <Button variant="outline" onClick={() => checkUpdate()} disabled={isChecking}>
-          {isChecking ? <Spinner size="sm" /> : <IconRefresh className="size-4" />}
+        <Button variant="outline" onClick={() => void checkUpdate()} disabled={isChecking}>
+          {isChecking ? <Spinner decorative size="sm" /> : <IconRefresh className="size-4" />}
           {t('about.checkNow')}
         </Button>
       </div>
@@ -122,7 +122,7 @@ export function McHarborUpdateCard() {
                   disabled={applySelfUpdate.isPending}
                   data-testid="self-update-button"
                 >
-                  {applySelfUpdate.isPending ? <Spinner size="sm" /> : <IconDownload className="size-4" />}
+                  {applySelfUpdate.isPending ? <Spinner decorative size="sm" /> : <IconDownload className="size-4" />}
                   {t('about.updateNow')}
                 </Button>
               )}

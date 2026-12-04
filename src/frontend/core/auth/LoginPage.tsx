@@ -191,12 +191,12 @@ export default function LoginPage() {
               code={mfaCode}
               onCodeChange={setMfaCode}
               loading={loading}
-              onSubmit={handleMFASubmit}
+              onSubmit={(e) => void handleMFASubmit(e)}
               onBack={resetToPasswordStep}
             />
           ) : (
             <LoginPasswordForm
-              onSubmit={handleSubmit}
+              onSubmit={(e) => void handleSubmit(e)}
               username={username}
               onUsernameChange={setUsername}
               password={password}

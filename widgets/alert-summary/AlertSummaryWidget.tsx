@@ -26,6 +26,7 @@ export default function AlertSummaryWidget({ typeId: _typeId }: { colSpan: numbe
   const navigate = useNavigate();
   const { data: alertsPage, isError } = useAlerts({ refetchInterval: 30_000 });
 
+  // These are alert rules, not fired alerts, and only the first 100 that useAlerts fetches.
   const grouped: Record<string, number> = {};
   let disabledCount = 0;
   for (const rule of alertsPage?.items ?? []) {
@@ -36,7 +37,9 @@ export default function AlertSummaryWidget({ typeId: _typeId }: { colSpan: numbe
     grouped[rule.severity] = (grouped[rule.severity] ?? 0) + 1;
   }
   const total = Object.values(grouped).reduce((sum, count) => sum + count, 0);
-  const goToRules = () => navigate('/settings?tab=alerts');
+  const goToRules = () => {
+    void navigate('/settings?tab=alerts');
+  };
 
   if (isError) {
     return (

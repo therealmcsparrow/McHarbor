@@ -45,6 +45,8 @@ export function ThemeColorPicker({ name: colorName, value, liveValue, onChange, 
   const [isOpen, setOpen] = useState(false);
   const lastEmitted = useRef<string>('');
 
+  // While the popover is open the sliders own the colour; the value coming back through
+  // the customizer store is re-read only when it closes, so it cannot jump the thumbs mid-drag.
   const syncKey = `${activeValue}|${isOpen}`;
   const [syncedKey, setSyncedKey] = useState(syncKey);
   if (syncKey !== syncedKey) {

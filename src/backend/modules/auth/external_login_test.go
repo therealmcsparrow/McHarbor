@@ -106,7 +106,7 @@ func newExternalLoginFixture(t *testing.T, mfaEnabled bool, maxPerIP int) (*Exte
 		Logger:      slog.New(slog.NewTextHandler(io.Discard, nil)),
 	}
 	provisioner := &fakeProvisioner{linked: true}
-	return NewExternalLogin(app, fakeMFA{enabled: mfaEnabled}, provisioner), provisioner, database
+	return NewExternalLogin(app, fakeMFA{enabled: mfaEnabled}, nil, provisioner), provisioner, database
 }
 
 func externalRequest() *http.Request {

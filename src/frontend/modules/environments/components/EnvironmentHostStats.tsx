@@ -44,6 +44,8 @@ export function HostStatGrid({
   t: (key: string, options?: Record<string, unknown>) => string;
 }) {
   const { host } = metrics;
+  // agentLimit is true for an agent environment whose host-stats call failed or is unsupported
+  // (an older agent), so CPU and memory show a dash rather than zeros nobody measured.
   const live = !metrics.agentLimit;
 
   const cpuDescription = useMemo(() => {

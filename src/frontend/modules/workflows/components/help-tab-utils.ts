@@ -54,6 +54,8 @@ export function parseMarkdownSections(markdown?: string): MarkdownSection[] {
       section.paragraphs.push(line);
     }
 
+    // Template headings shared by the nodes/*/README.md files. HelpTabNodeDocumentation renders
+    // its own requirements, behaviour, port and config sections, so only extra sections show.
     const hiddenSections = new Set([
       'backend binding',
       'configuration guide',

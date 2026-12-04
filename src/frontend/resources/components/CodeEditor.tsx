@@ -32,6 +32,7 @@ export function CodeEditor({
   minHeight = '400px',
   className,
 }: CodeEditorProps) {
+  // A view-only caller gets a plain <pre>, so the lazy CodeMirror chunk is never fetched for it.
   if (readOnly && !onChange) {
     return <ReadOnlyCodePreview value={value} className={className} />;
   }

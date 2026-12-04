@@ -73,6 +73,12 @@ type SessionStatus struct {
 	LeftBehind bool      `json:"leftBehind"`
 }
 
+// LeftoverList is what GET /containers/debug-shell/leftovers reports: every open
+// session whose cleanup failed or that is past expiry, across containers.
+type LeftoverList struct {
+	Sessions []Session `json:"sessions"`
+}
+
 // RemoveResult reports how many sessions a DELETE closed.
 type RemoveResult struct {
 	Removed int `json:"removed"`

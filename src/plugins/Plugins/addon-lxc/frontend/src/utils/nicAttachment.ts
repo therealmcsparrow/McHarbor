@@ -19,6 +19,8 @@ export interface NICAttachment {
 
 export function nicAttachment(network: AttachableNetwork): NICAttachment {
   if (network.mode === 'macvlan') {
+    // A macvlan child has no bridge. The backend's hasAttachment checks parentLink
+    // for it instead, so the uplink must travel as parentLink or the NIC is refused.
     return {
       bridge: '',
       vlanTag: network.vlanTag,

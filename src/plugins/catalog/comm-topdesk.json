@@ -1,0 +1,16 @@
+{
+  "slug": "comm-topdesk",
+  "name": "TOPdesk",
+  "author": "McSparrow <support@mcsparrow.eu>",
+  "license": "Apache-2.0",
+  "homepage": "https://www.mcharbor.eu/docs/plugins",
+  "description": "TOPdesk incident channel. Opens, updates and closes TOPdesk incidents for McHarbor alerts and reads their status back through an action sequence or polling.",
+  "category": "Communication channels",
+  "icon": "IconTicket",
+  "versions": [
+    {
+      "version": "2026.12.01",
+      "download_url": "file:///app/ai-plugin-catalog/comm-topdesk-2026.12.01.tar.gz"
+    }
+  ]
+}

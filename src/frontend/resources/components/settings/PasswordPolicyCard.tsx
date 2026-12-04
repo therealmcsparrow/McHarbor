@@ -36,6 +36,8 @@ export function PasswordPolicyCard() {
     setForm(data);
   }
 
+  // The inputs pass allowOutOfRange so a typed 4 reaches the form. Without it
+  // NumberInput drops the keystroke and these messages could never show.
   function handleSubmit(evt: FormEvent<HTMLFormElement>) {
     evt.preventDefault();
     if (form.password_min_length < MIN_LENGTH_BOUND) {

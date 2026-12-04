@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	alertingc "github.com/therealmcsparrow/mcharbor/core/contracts/alerting"
 	"github.com/therealmcsparrow/mcharbor/core/inapp"
 	"github.com/therealmcsparrow/mcharbor/core/plugin/specs/alerting"
 )
@@ -37,13 +38,13 @@ func brokenEngine(t *testing.T, clock *time.Time) (*Engine, *fakeEmitter, *atomi
 		}
 	})
 	em := &fakeEmitter{types: map[string]string{"itsm": "servicenow"}}
-	SetIncidentEmitter(em)
-	t.Cleanup(func() { SetIncidentEmitter(nil) })
+	route := alertingc.NewIncidentRoute()
+	route.Provide(em)
 	var inAppTries atomic.Int32
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	return &Engine{
 		db: db, logger: logger, service: NewService(db),
-		notifier: &notifier{logger: logger, sendInApp: func(inapp.Record) error {
+		notifier: &notifier{logger: logger, incidents: route, sendInApp: func(inapp.Record) error {
 			inAppTries.Add(1)
 			return errors.New("database or disk is full")
 		}},
@@ -159,5 +160,44 @@ func TestAcknowledgementClearsWhenTheStateResolves(t *testing.T) {
 	snap, _ := e.cache.snapshot(rule.ID)
 	if snap[stateKey(rule.ID, "env1", "env1")].Acknowledged {
 		t.Fatal("a resolved state kept its acknowledgement and would silence the next episode")
+	}
+}
+
+// dropOnEvaluate drops the rule's cached state while the engine is mid-tick, as a delete does.
+type dropOnEvaluate struct {
+	stubClient
+	e *Engine
+}
+
+func (c dropOnEvaluate) Evaluate(ctx context.Context, req alerting.EvaluateRequest) ([]alerting.AlertObservation, error) {
+	c.e.cache.drop("r1")
+	return c.stubClient.Evaluate(ctx, req)
+}
+
+func TestRuleDeletedMidTickIsNotPutBackInTheCache(t *testing.T) {
+	now := time.Date(2026, 10, 22, 12, 0, 0, 0, time.UTC)
+	e, _, _ := brokenEngine(t, &now)
+	client := dropOnEvaluate{stubClient: stubClient{obs: alerting.AlertObservation{SubjectID: "env1", SubjectName: "Prod", Value: 98}}, e: e}
+	e.evaluateRule(context.Background(), diskRule(0), hostFSPercentDecl(), client, []environmentRef{{ID: "env1", Name: "Prod"}})
+	if _, warm := e.cache.snapshot("r1"); warm {
+		t.Fatal("a rule dropped mid-tick was put back into the state cache")
+	}
+}
+
+func TestPutIfCurrentRefusesAfterDropAndDropAll(t *testing.T) {
+	c := newStateCache()
+	st := alertState{Key: "r1:e:e", AlertID: "r1"}
+	if g := c.generation("r1"); !c.putIfCurrent("r1", st, g) {
+		t.Fatal("a put with the current generation was refused")
+	}
+	g := c.generation("r1")
+	c.drop("r1")
+	if c.putIfCurrent("r1", st, g) {
+		t.Fatal("a put after drop was accepted")
+	}
+	g = c.generation("r1")
+	c.dropAll()
+	if c.putIfCurrent("r1", st, g) {
+		t.Fatal("a put after dropAll was accepted")
 	}
 }

@@ -51,6 +51,7 @@ export function ReconcilerSettingsDialog({ onOpenChange }: { onOpenChange: (open
         {settings.data ? (
           <div className="space-y-6">
             <Debounce settings={settings.data} />
+            {/* EnforcementSettings seeds its draft once; the key remounts it when the saved values change. */}
             <EnforcementSettings
               key={`${settings.data.enforceEnabled}|${settings.data.maxActionsPerPass}|${settings.data.cooldownSeconds}|${settings.data.failureThreshold}`}
               settings={settings.data}

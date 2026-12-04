@@ -2,7 +2,7 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { IconPuzzle } from '@tabler/icons-react';
-import type { IconType } from './sidebar-data';
+import type { IconType } from '@core/contracts/navigation';
 import {
   IconActivity,
   IconAdjustments,

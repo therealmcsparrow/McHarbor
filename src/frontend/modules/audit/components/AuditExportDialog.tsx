@@ -126,8 +126,8 @@ export function AuditExportDialog({
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={exporting}>
             {t('actions.cancel')}
           </Button>
-          <Button permission={PERM.AUDIT_EXPORT} onClick={exportAudit} disabled={exporting}>
-            {exporting ? <Spinner size="sm" /> : <IconDownload className="size-4" />}
+          <Button permission={PERM.AUDIT_EXPORT} onClick={() => void exportAudit()} disabled={exporting}>
+            {exporting ? <Spinner decorative size="sm" /> : <IconDownload className="size-4" />}
             {t('audit.exportButton')}
           </Button>
         </DialogFooter>

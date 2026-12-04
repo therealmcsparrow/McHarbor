@@ -23,7 +23,7 @@ export type CapacityRefusal =
 
 export type CapacitySubject = {
   environmentId: string;
-  subjectKind: 'rootfs' | 'storage_location';
+  subjectKind: 'rootfs' | 'storage_location' | 'mount';
   subjectId: string;
   subjectName: string;
   usedBytes: number;

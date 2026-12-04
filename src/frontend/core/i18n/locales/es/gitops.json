@@ -107,5 +107,65 @@
     "revealShow": "Mostrar secreto",
     "revealHide": "Ocultar secreto",
     "revealCopy": "Copiar secreto"
+  },
+  "writeback": {
+    "title": "Origen Git",
+    "description": "Vincula esta pila a un repositorio para que los cambios guardados de Compose y del entorno se confirmen de vuelta en Git.",
+    "notLinked": "Esta pila no está vinculada a un repositorio Git.",
+    "repo": "Repositorio",
+    "repoPlaceholder": "Selecciona un repositorio",
+    "branch": "Rama",
+    "composePath": "Ruta del archivo Compose",
+    "envPath": "Ruta del archivo de entorno",
+    "envPathHint": "Opcional. Las variables que parecen credenciales nunca se escriben en Git.",
+    "mode": "Escritura en Git",
+    "modes": {
+      "off": "Desactivada",
+      "branch": "Confirmar en la rama",
+      "pull_request": "Abrir una pull request"
+    },
+    "modeHint": "El modo pull request envía una rama nueva llamada mcharbor/<pila>-<hora> y abre una pull request hacia la rama indicada arriba.",
+    "save": "Guardar origen Git",
+    "unlink": "Desvincular",
+    "unlinkTitle": "¿Desvincular esta pila de Git?",
+    "unlinkDescription": "McHarbor deja de confirmar cambios de esta pila. Nada cambia en el repositorio.",
+    "mergePullRequest": "Fusionar pull request",
+    "mergeTitle": "¿Fusionar este pull request?",
+    "mergeDescription": "McHarbor pide al host de Git que fusione el pull request abierto en la rama de la pila. Esto modifica el repositorio remoto y no se puede deshacer desde aquí.",
+    "mergeDone": "Pull request fusionado",
+    "mergeFailed": "No se pudo fusionar el pull request",
+    "recordedCommit": "Commit registrado",
+    "lastWriteback": "Última escritura",
+    "pullRequest": "Pull request",
+    "pushNow": "Confirmar los archivos actuales",
+    "commitMessage": "Mensaje del commit",
+    "commitMessagePlaceholder": "Actualizar {{stack}} desde McHarbor",
+    "commitHint": {
+      "branch": "Al guardar también se confirma este cambio en {{branch}}.",
+      "pull_request": "Al guardar también se abre una pull request hacia {{branch}}."
+    },
+    "toast": {
+      "saved": "Origen Git guardado",
+      "unlinked": "Pila desvinculada de Git",
+      "committed": "{{commit}} confirmado en {{branch}}",
+      "pullRequest": "Pull request abierta desde {{branch}}",
+      "unchanged": "No hay nada que confirmar: Git ya tiene estos archivos",
+      "providerError": "Se envió la rama {{branch}}, pero no se pudo abrir la pull request: {{error}}",
+      "withheld": "No se escribieron en Git porque parecen credenciales: {{keys}}"
+    },
+    "error": {
+      "load": "No se pudo cargar el origen Git",
+      "save": "Falló al guardar el origen Git",
+      "writeback": "Falló la confirmación en Git"
+    },
+    "conflict": {
+      "title": "La rama avanzó en el remoto",
+      "description": "Alguien envió cambios a {{branch}} después del commit registrado {{recorded}} de esta pila. McHarbor nunca fuerza un envío, así que no se confirmó nada.",
+      "remote": "Remoto en {{commit}}",
+      "local": "Tu archivo guardado",
+      "diff": "Diferencias (- remoto, + tuyo)",
+      "hint": "Revisa primero el cambio remoto. Confirmar encima conserva ese commit y añade el tuyo después.",
+      "commitOnTop": "Confirmar encima del remoto"
+    }
   }
 }

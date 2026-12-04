@@ -9,14 +9,17 @@ import (
 	"sync/atomic"
 )
 
-var standby atomic.Bool
+// StandbyState is whether this node is an active/passive standby. The HA controller owns it
+// and flips it on every role change; the Standby gate only reads it. The zero value is active.
+type StandbyState struct {
+	on atomic.Bool
+}
 
-// SetStandby marks this node as an active/passive standby. The HA controller flips it
-// on every role change; everything else only reads it.
-func SetStandby(on bool) { standby.Store(on) }
+// Mark records whether this node is a standby.
+func (s *StandbyState) Mark(on bool) { s.on.Store(on) }
 
-// IsStandby reports whether this node is currently a standby.
-func IsStandby() bool { return standby.Load() }
+// IsStandby reports whether this node is currently a standby; a nil state is active.
+func (s *StandbyState) IsStandby() bool { return s != nil && s.on.Load() }
 
 // standbyExemptPrefixes stay reachable on a standby: signing in, the cluster controls
 // that promote or drain it, and the probes a load balancer reads.
@@ -30,10 +33,10 @@ var standbyExemptPrefixes = []string{
 
 // Standby refuses writes and agent connections on a standby node: a write there would
 // race the active node, and an agent attached there would be unreachable from it.
-func Standby() func(http.Handler) http.Handler {
+func Standby(state *StandbyState) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if !standby.Load() || isStandbyExempt(r.URL.Path) ||
+			if !state.IsStandby() || isStandbyExempt(r.URL.Path) ||
 				(isReadOnlyMethod(r.Method) && !strings.HasPrefix(r.URL.Path, "/api/agent/ws")) {
 				next.ServeHTTP(w, r)
 				return

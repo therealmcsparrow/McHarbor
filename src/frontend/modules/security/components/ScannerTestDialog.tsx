@@ -82,7 +82,7 @@ export function ScannerTestDialog({
               className="flex items-center gap-3 rounded-lg border border-border bg-muted/30 p-4"
               data-testid="scan-test-running"
             >
-              <Spinner size="md" />
+              <Spinner decorative size="md" />
               <span className="text-sm text-foreground">{t('scanning.test.running')}</span>
             </div>
           ) : (

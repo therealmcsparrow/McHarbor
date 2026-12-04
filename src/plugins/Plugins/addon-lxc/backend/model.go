@@ -83,6 +83,17 @@ type Container struct {
 
 	InitSystem string   `json:"initSystem"`
 	InitArgv   []string `json:"initArgv,omitempty"`
+	// DetectedInit is what /sbin/init in the rootfs turned out to be when the
+	// agent built it, kept apart from InitSystem because an Alpine minirootfs is
+	// profiled as openrc and runs busybox init.
+	DetectedInit string `json:"detectedInit,omitempty"`
+	// OCIImage and OCIDigest record where an OCI-created container's rootfs came
+	// from; empty for any other source.
+	OCIImage  string `json:"ociImage,omitempty"`
+	OCIDigest string `json:"ociDigest,omitempty"`
+	// Warnings is filled by a create response only and is never stored: what the
+	// agent could not map from an OCI image faithfully (codes, see ociWarning).
+	Warnings []OCIWarning `json:"warnings,omitempty"`
 
 	Privileged bool `json:"privileged"`
 	Nesting    bool `json:"nesting"`
@@ -299,6 +310,12 @@ type CreateRequest struct {
 	// plugin marked as one.
 	ImageID    string `json:"imageId,omitempty"`
 	TemplateID string `json:"templateId,omitempty"`
+	// OCI pulls a registry image on the host instead; it is the third source and is
+	// exclusive with the other two.
+	OCI *OCISource `json:"oci,omitempty"`
+	// requesterID is the signed-in user the handler sets, so the vault is read as
+	// them. Never decoded from the body.
+	requesterID string
 
 	PoolID      string `json:"poolId"`
 	PoolBackend string `json:"poolBackend"`

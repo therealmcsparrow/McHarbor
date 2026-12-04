@@ -148,7 +148,7 @@ export default function ForcePasswordChangePage({ fullScreen = true }: ForcePass
           </UiText>
         </Box>
       )}
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
         <Box>
           <Label htmlFor="new" className="mb-1">
             {t('forceChange.newPassword')}

@@ -18,7 +18,7 @@ description: >-
   templates. McHarbor drives libcontainer directly and supervises it with
   systemd; there is no LXD, no Incus and no lxc-* toolchain.
 
-mcharbor: ">=2026.11.03"
+mcharbor: ">=2026.12.01"
 go:       ">=1.25"
 
 # Compute Foundation carries the pools, networks, images and capability probe
@@ -47,6 +47,9 @@ permissions:
   # its exit reason cross the boundary — never a console stream, never a rootfs
   # path listing, never the contents of a mount.
   - ai.invoke
+  # The secret vault, read as the user creating a container from an OCI image: the
+  # registry credential is taken by name. The host checks that user's secrets.view.
+  - secrets.read
 
 adds_permissions:
   - key:      "ct.view"
@@ -118,6 +121,15 @@ consumes_permissions:
   # routes, gated on the host's own reboot keys: the reboot's requester holds them.
   - "host_updates.view"
   - "host_updates.reboot"
+  # The create dialog lists vault secret names for an OCI registry credential, and
+  # the host reads a named secret only for a user who holds this key.
+  - "secrets.view"
+  # A registry secret's value is sent to the registry the requester names, so the
+  # plugin also requires this key before it uses one.
+  - "secrets.reveal"
+  # The create dialog lists the host's registry rows, and the host uses a row's stored
+  # login for a pull only for a user who holds this key.
+  - "registry.view"
 
 contributes:
   capabilities:

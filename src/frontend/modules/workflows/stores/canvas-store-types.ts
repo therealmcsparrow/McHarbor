@@ -11,6 +11,7 @@ export type CanvasState = {
   viewport: CanvasViewport;
   selectedNodeIds: Set<string>;
   selectedEdgeIds: Set<string>;
+  // Set by historyStore.init. historyStore imports the canvas store, so the canvas cannot import it back.
   snapshotHook: (() => void) | null;
 };
 

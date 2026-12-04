@@ -497,6 +497,9 @@
       "swarm_node_state": "El rol, la disponibilidad y el estado del nodo de Swarm"
     }
   },
+  "maintenanceDrain": {
+    "subject": "Servicios de Swarm"
+  },
   "estate": {
     "services": "Servicios de Swarm"
   },

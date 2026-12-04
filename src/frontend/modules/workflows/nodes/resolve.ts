@@ -1,9 +1,9 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
-import { NODE_DEFINITION_MAP } from '@resources/nodes/registry';
 import { usePluginLoader, type PluginCapability, type PluginStatus } from '@core/plugins/loader';
 import { CHANNEL_ALIAS_NODE, resolveChannelAlias, resolveNodeAliasAction } from '@core/plugins/capabilities';
+import { builtinNodeDefinition } from './catalogue';
 import { useCustomNodeRegistry } from '../stores/custom-node-registry';
 import type { NodeDefinition } from '../types';
 
@@ -33,11 +33,11 @@ export function findNodeDefinition(
   capabilities: PluginCapability[],
   installed: PluginStatus[],
 ): NodeDefinition | undefined {
-  const builtin = NODE_DEFINITION_MAP[action];
+  const builtin = builtinNodeDefinition(action);
   if (builtin) return builtin;
   const custom = customNodes.find((d) => d.key === action);
   if (custom) return custom;
   const claimed = resolveNodeAliasAction(action, capabilities, installed);
   if (claimed) return customNodes.find((d) => d.key === claimed);
-  return resolveChannelAlias(action, capabilities, installed) ? NODE_DEFINITION_MAP[CHANNEL_ALIAS_NODE] : undefined;
+  return resolveChannelAlias(action, capabilities, installed) ? builtinNodeDefinition(CHANNEL_ALIAS_NODE) : undefined;
 }

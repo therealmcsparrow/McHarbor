@@ -10,7 +10,7 @@ BUILD_STAMP="$(tr -d '[:space:]' < "$ROOT/BUILD")"
 
 usage() {
   cat <<'USAGE'
-build-agent.sh [--cross] [--linux-arm64] [--out DIR]
+build-agent.sh [--cross] [--linux-arm64] [--image REF] [--out DIR]
 
   (default)      linux/amd64 through the Dockerfile's agentexport stage: CGO
                  against musl with seccomp, statically linked — the same bytes
@@ -20,6 +20,11 @@ build-agent.sh [--cross] [--linux-arm64] [--out DIR]
                  emulation. Slow, and it is the only way to get one: every
                  linux build needs CGO, because runc's nsenter is a C
                  constructor with no pure-Go fallback.
+  --image REF    the pushed agent image, pinned by digest
+                 (ghcr.io/<owner>/mcharbor-agent@sha256:<hex>; also
+                 $AGENT_IMAGE_REF). It is written to image.txt and listed in
+                 SHA256SUMS, so the signature covers it and McHarbor pulls
+                 exactly that image instead of the version tag.
 
 Linux is deliberately absent from --cross for that reason — CGO_ENABLED=0 with
 GOOS=linux fails outright on libcontainer/nsenter rather than producing a
@@ -28,7 +33,7 @@ lesser binary.
 Binaries land in agent/ at the repo root, named mcharbor-agent-<os>-<arch> to
 match AgentBinaryPath in src/backend/modules/agent/binary.go.
 
-SHA256SUMS over BUILD and the binaries is written beside them, and signed into
+SHA256SUMS over BUILD, the binaries and image.txt is written beside them, and signed into
 SHA256SUMS.sig when signing/agent-signing.key (or $AGENT_SIGNING_KEY_FILE)
 exists. That directory is then a valid <version>/ folder for an agent release
 mirror; McHarbor itself serves agents/ as a built-in agent without checking it.
@@ -42,15 +47,22 @@ USAGE
 
 CROSS=0
 LINUX_ARM64=0
+IMAGE_REF="${AGENT_IMAGE_REF:-}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --cross) CROSS=1; shift ;;
     --linux-arm64) LINUX_ARM64=1; shift ;;
+    --image) IMAGE_REF="$2"; shift 2 ;;
     --out) OUT="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "unknown option: $1" >&2; usage; exit 2 ;;
   esac
 done
+
+if [ -n "$IMAGE_REF" ] && ! printf '%s' "$IMAGE_REF" | grep -Eq '^[a-z0-9][a-z0-9._/:-]{0,254}@sha256:[0-9a-f]{64}$'; then
+  echo "--image must be a digest-pinned reference (repository@sha256:<64 hex>), got: $IMAGE_REF" >&2
+  exit 2
+fi
 
 mkdir -p "$OUT"
 
@@ -99,9 +111,19 @@ printf '%s
 
 (
   cd "$OUT"
-  rm -f SHA256SUMS SHA256SUMS.sig
-  sha256sum BUILD mcharbor-agent-* > SHA256SUMS
+  rm -f SHA256SUMS SHA256SUMS.sig image.txt
+  if [ -n "$IMAGE_REF" ]; then
+    printf '%s\n' "$IMAGE_REF" > image.txt
+    sha256sum BUILD mcharbor-agent-* image.txt > SHA256SUMS
+  else
+    sha256sum BUILD mcharbor-agent-* > SHA256SUMS
+  fi
 )
+if [ -n "$IMAGE_REF" ]; then
+  echo "Agent image pinned in image.txt: $IMAGE_REF"
+else
+  echo "No --image: the release carries no image.txt, and McHarbor falls back to the version tag."
+fi
 AGENT_SIGNING_KEY_FILE="${AGENT_SIGNING_KEY_FILE:-$ROOT/signing/agent-signing.key}"
 if [ -f "$AGENT_SIGNING_KEY_FILE" ]; then
   echo "Signing SHA256SUMS with $AGENT_SIGNING_KEY_FILE"

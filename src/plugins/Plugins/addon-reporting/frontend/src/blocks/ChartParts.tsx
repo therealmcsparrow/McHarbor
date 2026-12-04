@@ -43,6 +43,8 @@ export function Grid({
 export function Legend({ chart, y }: { chart: Chart; y: number }) {
   const starts: number[] = [];
   let x = 8;
+  // SVG text has no width before it renders, so each entry advances by a
+  // guessed 5.4px per character at fontSize 10.
   for (const s of chart.series) {
     starts.push(x);
     x += 10 + (s.name ?? '').length * 5.4 + 16;

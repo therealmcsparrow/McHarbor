@@ -9,7 +9,12 @@ import type { PermissionsBridge } from '@core/plugins/hostBridge';
 export type CurrentUserPermissions = {
   permissions: string[];
   wildcard: boolean;
+  /** Keys an environment-only role adds beyond `permissions`, by environment id. */
+  environments?: Record<string, string[]>;
 };
+
+/** Passed as an environment id to ask "does the user hold this key anywhere", e.g. before offering a create action whose scope is picked in a dialog. */
+export const ANY_ENVIRONMENT = '*any*';
 
 export type SystemRestartResponse = {
   message: string;
@@ -119,19 +124,37 @@ export function usePermissionsBridgePublisher(enabled = true): void {
  * "should this caller see a permission set at all", which is what
  * `Header.tsx`'s `useCurrentUserPermissions(!!user)` was asking for.
  */
-export function useCurrentUserPermissions(enabled = true): { data: CurrentUserPermissions | undefined } {
+export function useCurrentUserPermissions(enabled = true): {
+  data: CurrentUserPermissions | undefined;
+} {
   const store = source();
   const permissions = useSyncExternalStore(store.subscribe, store.snapshot, store.snapshot);
 
   return { data: enabled ? permissions : undefined };
 }
 
-export function hasPermission(permissions: CurrentUserPermissions | undefined, permission: string): boolean {
+/**
+ * hasPermission reports whether the set holds `permission`. A global grant always counts;
+ * with `environmentId` a grant scoped to that environment counts too, and `ANY_ENVIRONMENT`
+ * accepts a grant on any environment. Without it only global grants count.
+ */
+export function hasPermission(
+  permissions: CurrentUserPermissions | undefined,
+  permission: string,
+  environmentId?: string,
+): boolean {
   if (!permissions) {
     return false;
   }
-  if (permissions.wildcard) {
+  if (permissions.wildcard || permissions.permissions.includes(permission)) {
     return true;
   }
-  return permissions.permissions.includes(permission);
+  const scoped = permissions.environments;
+  if (!environmentId || !scoped) {
+    return false;
+  }
+  if (environmentId === ANY_ENVIRONMENT) {
+    return Object.values(scoped).some((keys) => keys.includes(permission));
+  }
+  return scoped[environmentId]?.includes(permission) ?? false;
 }

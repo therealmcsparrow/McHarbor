@@ -1,5 +1,13 @@
 [
   {
+    "call": "src/frontend/modules/settings/hooks/useMcpServer.ts: POST /mcp/actions/{param}/{param}",
+    "reason": "Runtime action dispatcher: the second segment is the decision (approve or deny), each its own literal openapi route (/mcp/actions/{id}/approve, .../deny); not statically verifiable."
+  },
+  {
+    "call": "src/frontend/resources/hooks/useAIExplain.ts: POST /containers/{param}/{param}",
+    "reason": "Runtime action dispatcher: an AI-explain suggestion runs one container action (start/stop/restart/...) through its own literal openapi route (/containers/{id}/start, ...); not statically verifiable."
+  },
+  {
     "call": "src/frontend/modules/containers/hooks/useContainers.ts: POST /containers/{param}/{param}",
     "reason": "Runtime action dispatcher: the second segment is start/stop/restart/remove/rename/etc, each its own literal openapi route (/containers/{id}/start, .../remove, ...), so the shape check cannot statically verify which one a given call resolves to."
   },

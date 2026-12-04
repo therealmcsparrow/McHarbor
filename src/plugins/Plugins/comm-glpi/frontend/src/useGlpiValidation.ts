@@ -4,6 +4,8 @@
 import { useEffect, useMemo } from 'react';
 import type { Translate } from './fields';
 
+// Same pattern as v2PathPattern in backend/config.go, which refuses anything else so the
+// path cannot point requests at another part of the GLPI instance.
 const V2_PATH = /^v2\.[0-9]{1,2}$/;
 
 const INT_RANGES: Record<string, [number, number]> = {
@@ -50,6 +52,8 @@ export function validateGlpi(
     oauth_username: required('oauth_username', api === 'v2'),
     oauth_password: required('oauth_password', api === 'v2' && !isEdit),
     v2_path: api === 'v2' && v('v2_path') !== '' && !V2_PATH.test(v('v2_path')) ? t('form.v2PathInvalid') : null,
+    // Only the shape is checked here; severityTable in backend/config.go rejects unknown keys
+    // and out-of-range urgency, impact or priority.
     severity_map: v('severity_map') !== '' && !isJsonObject(v('severity_map')) ? t('form.badJson') : null,
   };
   for (const [key, [min, max]] of Object.entries(INT_RANGES)) {

@@ -66,6 +66,8 @@ export function CreateDesiredStateDialog({ open: isOpen, onOpenChange, createSta
   const chooseKind = (key: string) => {
     setKindKey(key);
     const pk = (kinds.data ?? []).find((k) => `${PLUGIN_PREFIX}${k.source}:${k.kind}` === key);
+    // An ownScopes kind's scopes come from the plugin, not McHarbor environments, so the
+    // current environment is no valid preselection for it.
     setSelection({ env: pk && !pk.ownScopes ? currentEnv : '', subjectId: '', spec: {} });
     set({ kind: pk ? pk.kind : key });
   };

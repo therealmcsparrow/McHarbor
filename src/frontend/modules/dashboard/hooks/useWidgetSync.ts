@@ -1,12 +1,13 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
+import { moduleRegistry } from '@core/module/registry';
 import { useWidgetCatalogDefinitions, type WidgetCatalogDefinition } from '@resources/hooks/useWidgetCatalog';
-import { BUILTIN_WIDGET_DEFINITIONS } from '../widgets/catalog';
 import { useWidgetRegistryStore } from '../stores/widget-registry';
 import { useDashboardLayoutStore } from '../stores/dashboard-layout';
-import { getWidgetDefinitionMap } from '../widgets/registry';
+import { widgetCatalogue } from '../widgets/registry';
+import { DOWNLOADED_PREFIX } from '../widgets/downloaded-loader';
 
 /**
  * Fetches widget definitions from the backend API and filters the dashboard
@@ -17,44 +18,25 @@ export function useWidgetSync() {
   const mergeDownloaded = useWidgetRegistryStore((s) => s.mergeDownloaded);
   const pruneUnavailable = useDashboardLayoutStore((s) => s.pruneUnavailable);
   const query = useWidgetCatalogDefinitions();
+  // A plugin bridge contributes widgets as its bundles resolve; each one re-runs the merge below.
+  const contributed = useSyncExternalStore(
+    (onChange) => moduleRegistry.subscribe(onChange),
+    () => moduleRegistry.version(),
+  );
 
   useEffect(() => {
-    if (!query.data) return;
-    const definitionMap = getWidgetDefinitionMap();
+    const catalogue = widgetCatalogue();
+    if (!query.data) {
+      const downloaded = useWidgetRegistryStore
+        .getState()
+        .definitions.filter((d) => String(d.id).startsWith(DOWNLOADED_PREFIX));
+      setDefinitions([...catalogue, ...downloaded]);
+      return;
+    }
 
     const enabledLookup = new Map(query.data.map((definition) => [definition.key, definition.enabled !== false]));
-
-    const enabledBuiltins = BUILTIN_WIDGET_DEFINITIONS.filter(
-      (definition) => enabledLookup.get(definition.id) !== false,
-    );
-
-    const enabledDefinitions = enabledBuiltins.flatMap((definition) => {
-      const runtimeDefinition = definitionMap[definition.id];
-      if (!runtimeDefinition) {
-        return [];
-      }
-
-      return [
-        {
-          ...definition,
-          component: runtimeDefinition.component,
-        },
-      ];
-    });
-
-    // Plugin widgets are registered by PluginWidgetBridge, not by this
-    // catalog; rebuilding from the built-in list alone would drop them and
-    // then prune every placed instance. Their availability override still
-    // comes from the catalog, so a widget disabled in the Store drops out
-    // here too.
-    const pluginDefinitions = useWidgetRegistryStore
-      .getState()
-      .definitions.filter(
-        (definition) =>
-          String(definition.id).startsWith('plugin:') && enabledLookup.get(String(definition.id)) !== false,
-      );
-    const nextDefinitions = [...enabledDefinitions, ...pluginDefinitions];
-    setDefinitions(nextDefinitions);
+    // Built-in and plugin widgets are one list; the catalog's availability override drops a disabled one here.
+    setDefinitions(catalogue.filter((definition) => enabledLookup.get(String(definition.id)) !== false));
 
     // Downloaded widgets come from the same catalog response; the store only
     // registers the ones the server reports verified.
@@ -62,7 +44,7 @@ export function useWidgetSync() {
       query.data.filter((definition) => definition.source === 'downloaded' && definition.enabled !== false),
     );
     pruneUnavailable(new Set(useWidgetRegistryStore.getState().definitions.map((definition) => definition.id)));
-  }, [query.data, pruneUnavailable, setDefinitions, mergeDownloaded]);
+  }, [query.data, contributed, pruneUnavailable, setDefinitions, mergeDownloaded]);
 
   return query;
 }

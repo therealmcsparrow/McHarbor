@@ -44,6 +44,8 @@ export function CheckResultRow({ id, result, action }: CheckResultRowProps) {
           )}
         </div>
         <p className="text-sm text-muted-foreground">
+          {/* reason is a closed per-check code from modules/support (CheckResult), so a new
+              backend reason needs its reason.<id>.<code> key in support.json. */}
           {result ? t(`reason.${id}.${result.reason}`) : t('diagnostics.notRun')}
         </p>
         {details.length > 0 && (

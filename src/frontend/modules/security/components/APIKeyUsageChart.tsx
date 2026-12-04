@@ -95,7 +95,7 @@ export function APIKeyUsageChart({ apiKeyId }: APIKeyUsageChartProps) {
 
       {isLoading ? (
         <div className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
-          <Spinner size="sm" />
+          <Spinner decorative size="sm" />
           {t('apiKeys.usage.loading')}
         </div>
       ) : isError ? (

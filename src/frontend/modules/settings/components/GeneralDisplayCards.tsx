@@ -69,7 +69,7 @@ export function DateTimeFormatCard() {
       description={t('general.userInterfacePreferencesDescription')}
       scope={t('general.scopePersonal')}
       actions={
-        <Button onClick={handleSave} disabled={!dirty || updatePreferences.isPending}>
+        <Button onClick={() => void handleSave()} disabled={!dirty || updatePreferences.isPending}>
           {updatePreferences.isPending ? t('general.saving') : tc('actions.save')}
         </Button>
       }

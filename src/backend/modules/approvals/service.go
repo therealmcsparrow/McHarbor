@@ -8,28 +8,33 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
 	"github.com/rs/xid"
 
 	"github.com/therealmcsparrow/mcharbor/core/db"
+	"github.com/therealmcsparrow/mcharbor/core/permcatalog"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 )
 
 // Sentinel errors the handler maps onto existing i18n codes plus a data.reason.
 var (
-	ErrNotFound              = errors.New("approval not found")
-	ErrInvalidRule           = errors.New("approval rule is invalid")
-	ErrSelfApproval          = errors.New("a requester cannot decide their own request")
-	ErrNotPending            = errors.New("approval is no longer pending")
-	ErrExpired               = errors.New("approval has expired")
-	ErrAlreadyDecided        = errors.New("approver has already decided this request")
-	ErrApproverLacksPerm     = errors.New("approver lacks the rule's approver permission")
-	ErrNotRequester          = errors.New("only the requester may act on this request")
-	ErrNotApproved           = errors.New("approval is not approved")
-	ErrAlreadyExecuted       = errors.New("approval was already executed")
-	ErrEncryptionUnavailable = errors.New("request body cannot be stored without encryption")
+	ErrNotFound    = errors.New("approval not found")
+	ErrInvalidRule = errors.New("approval rule is invalid")
+	// ErrUnknownPluginPermission means a plugin: category names a key no installed plugin or host catalog declares.
+	ErrUnknownPluginPermission = errors.New("approval rule names an unknown plugin permission")
+	ErrSelfApproval            = errors.New("a requester cannot decide their own request")
+	ErrNotPending              = errors.New("approval is no longer pending")
+	ErrExpired                 = errors.New("approval has expired")
+	ErrAlreadyDecided          = errors.New("approver has already decided this request")
+	ErrApproverLacksPerm       = errors.New("approver lacks the rule's approver permission")
+	ErrNotRequester            = errors.New("only the requester may act on this request")
+	ErrNotApproved             = errors.New("approval is not approved")
+	ErrAlreadyExecuted         = errors.New("approval was already executed")
+	ErrEncryptionUnavailable   = errors.New("request body cannot be stored without encryption")
+	ErrPluginSourced           = errors.New("a plugin-proposed request is carried out by its plugin, not replayed")
 )
 
 // Encrypter is the part of the encryption service the stored body needs.
@@ -110,7 +115,7 @@ func validateRule(in *RuleInput) error {
 	}
 	in.ApproverPermission = strings.TrimSpace(in.ApproverPermission)
 	if in.ApproverPermission == "" {
-		in.ApproverPermission = string(rbac.PermApprovalsDecide)
+		in.ApproverPermission = string(PermApprovalsDecide)
 	}
 	known := false
 	for _, e := range rbac.CatalogSeed() {
@@ -129,9 +134,28 @@ func validateRule(in *RuleInput) error {
 	return nil
 }
 
+// checkPluginCategory refuses a plugin: category whose key is not in the permission catalog
+// (host keys plus the keys installed plugins declared), so a rule can never name an action
+// that no route enforces. Host categories pass untouched.
+func (s *Service) checkPluginCategory(ctx context.Context, category string) error {
+	if !strings.HasPrefix(category, PluginCategoryPrefix) {
+		return nil
+	}
+	key := strings.TrimPrefix(category, PluginCategoryPrefix)
+	for _, e := range permcatalog.Load(ctx, s.db, slog.Default()) {
+		if e.Key == key {
+			return nil
+		}
+	}
+	return ErrUnknownPluginPermission
+}
+
 // CreateRule validates and stores a rule; a new rule is enabled unless told otherwise.
 func (s *Service) CreateRule(ctx context.Context, in RuleInput, actorID string) (*Rule, error) {
 	if err := validateRule(&in); err != nil {
+		return nil, err
+	}
+	if err := s.checkPluginCategory(ctx, in.Category); err != nil {
 		return nil, err
 	}
 	enabled := in.Enabled == nil || *in.Enabled
@@ -151,6 +175,9 @@ func (s *Service) CreateRule(ctx context.Context, in RuleInput, actorID string) 
 // they were created under; only new requests see the change.
 func (s *Service) UpdateRule(ctx context.Context, id string, in RuleInput) (*Rule, error) {
 	if err := validateRule(&in); err != nil {
+		return nil, err
+	}
+	if err := s.checkPluginCategory(ctx, in.Category); err != nil {
 		return nil, err
 	}
 	enabled := in.Enabled == nil || *in.Enabled

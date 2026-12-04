@@ -55,6 +55,7 @@ function SwarmServices() {
   const filtered = useMemo(() => {
     return services.filter((s) => {
       if (stackFilter && s.stackName !== stackFilter) return false;
+      // Prefix match so `replicated-job` and `global-job` (mapService in backend/model.go) land under their parent mode.
       if (modeFilter === 'replicated' && !s.mode.startsWith('replicated')) return false;
       if (modeFilter === 'global' && !s.mode.startsWith('global')) return false;
       if (stateFilter === 'converged' && s.runningTasks < s.desiredTasks) return false;

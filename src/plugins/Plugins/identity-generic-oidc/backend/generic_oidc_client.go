@@ -53,7 +53,7 @@ type genericOidcState struct {
 // RegisterAdapters. Returns a fresh, stateless client.
 func NewGenericOidcClient() plugin.IdentityAdapterClient {
 	return &genericOidcClient{
-		httpClient: &http.Client{Timeout: 30 * time.Second},
+		httpClient: &http.Client{Timeout: 30 * time.Second, Transport: guardedTransport},
 		states:     make(map[string]*genericOidcState),
 	}
 }

@@ -53,7 +53,7 @@ export function useSetUpdateChannel() {
   return useMutation({
     mutationFn: async (patch: UpdateChannelPatch) =>
       assertSuccess(await api.put<UpdateChannels>('/updates/channels', patch)),
-    meta: { error: t('channels.saveFailed') },
+    meta: { success: t('channels.saved'), error: t('channels.saveFailed') },
     onSuccess: (settings) => {
       qc.setQueryData(UPDATE_CHANNELS_KEY, settings);
       void qc.invalidateQueries({ queryKey: UPDATE_CHANNELS_KEY });

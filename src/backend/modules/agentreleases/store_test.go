@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -515,5 +516,139 @@ func TestPinnedKeysParse(t *testing.T) {
 	keys, err := PinnedKeys()
 	if err != nil || len(keys) == 0 {
 		t.Fatalf("pinned keys: %v %v", keys, err)
+	}
+}
+
+func TestPullRefusesAnUnpinnedImageFromAnotherRepository(t *testing.T) {
+	pub, priv := newKey(t)
+	rs := newReleaseServer(t)
+	rs.publishMirror("/m", "2026.09.03", buildRelease(t, priv, "2026.09.03"))
+	images := &fakeImages{}
+	s := newTestStore(t.Context(), t, rs, pub, []Source{{Kind: SourceMirror, URL: rs.URL + "/m"}}, storeOpts{images: images})
+	ctx := context.Background()
+
+	settings, err := s.Settings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings.ImageRepository = "registry.example.invalid/someone/agent"
+	if _, err := s.SaveSettings(ctx, settings); err != nil {
+		t.Fatal(err)
+	}
+	rel, err := s.Pull(ctx, "2026.09.03", "", "t")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(images.pulled) != 0 {
+		t.Fatalf("pulled %v from a non-default repository without a signed digest", images.pulled)
+	}
+	if rel.ImageRef != "" || rel.ImageError == "" {
+		t.Fatalf("image ref %q, error %q; want no image and a recorded refusal", rel.ImageRef, rel.ImageError)
+	}
+}
+
+// signedImageRelease returns a signed release whose SHA256SUMS lists image.txt naming ref.
+func signedImageRelease(t *testing.T, priv ed25519.PrivateKey, version, ref string) releaseFiles {
+	t.Helper()
+	files := buildRelease(t, priv, version)
+	files["image.txt"] = []byte(ref + "\n")
+	sum := sha256.Sum256(files["image.txt"])
+	files["SHA256SUMS"] = append(files["SHA256SUMS"], []byte(hex.EncodeToString(sum[:])+"  image.txt\n")...)
+	files["SHA256SUMS.sig"] = []byte(base64.StdEncoding.EncodeToString(ed25519.Sign(priv, files["SHA256SUMS"])))
+	return files
+}
+
+func TestPullRefusesAnImageTxtThatDoesNotMatchTheSignedSums(t *testing.T) {
+	pub, priv := newKey(t)
+	rs := newReleaseServer(t)
+	signed := DefaultImageRepository + "@sha256:" + strings.Repeat("ab", 32)
+	files := signedImageRelease(t, priv, "2026.09.05", signed)
+	files["image.txt"] = []byte(DefaultImageRepository + "@sha256:" + strings.Repeat("cd", 32) + "\n")
+	rs.publishMirror("/m", "2026.09.05", files)
+	images := &fakeImages{}
+	s := newTestStore(t.Context(), t, rs, pub, []Source{{Kind: SourceMirror, URL: rs.URL + "/m"}}, storeOpts{images: images})
+
+	if _, err := s.Pull(context.Background(), "2026.09.05", "", "t"); err == nil || !strings.Contains(err.Error(), ErrChecksumMismatch.Error()) {
+		t.Fatalf("pull with a swapped image.txt: got %v, want ErrChecksumMismatch", err)
+	}
+	if len(images.pulled) != 0 {
+		t.Fatalf("pulled %v for a release whose image.txt failed verification", images.pulled)
+	}
+}
+
+func TestPullRefusesAnImageTxtAddedWithoutResigning(t *testing.T) {
+	pub, priv := newKey(t)
+	rs := newReleaseServer(t)
+	files := buildRelease(t, priv, "2026.09.06")
+	sig := files["SHA256SUMS.sig"]
+	files = signedImageRelease(t, priv, "2026.09.06", DefaultImageRepository+"@sha256:"+strings.Repeat("ef", 32))
+	files["SHA256SUMS.sig"] = sig
+	rs.publishMirror("/m", "2026.09.06", files)
+	images := &fakeImages{}
+	s := newTestStore(t.Context(), t, rs, pub, []Source{{Kind: SourceMirror, URL: rs.URL + "/m"}}, storeOpts{images: images})
+
+	if _, err := s.Pull(context.Background(), "2026.09.06", "", "t"); err == nil || !strings.Contains(err.Error(), ErrSignatureInvalid.Error()) {
+		t.Fatalf("pull with an unsigned image.txt line: got %v, want a signature failure", err)
+	}
+	if len(images.pulled) != 0 {
+		t.Fatalf("pulled %v for a release whose SHA256SUMS signature did not verify", images.pulled)
+	}
+}
+
+// countingHandler counts the records whose message contains match.
+type countingHandler struct {
+	mu    sync.Mutex
+	match string
+	n     int
+}
+
+func (h *countingHandler) Enabled(context.Context, slog.Level) bool { return true }
+func (h *countingHandler) Handle(_ context.Context, r slog.Record) error {
+	if strings.Contains(r.Message, h.match) {
+		h.mu.Lock()
+		h.n++
+		h.mu.Unlock()
+	}
+	return nil
+}
+func (h *countingHandler) WithAttrs([]slog.Attr) slog.Handler { return h }
+func (h *countingHandler) WithGroup(string) slog.Handler      { return h }
+
+func TestPullWithoutImageTxtFallsBackToTheDefaultTagAndLogsOnce(t *testing.T) {
+	pub, priv := newKey(t)
+	rs := newReleaseServer(t)
+	rs.publishMirror("/m", "2026.09.07", buildRelease(t, priv, "2026.09.07"))
+	images := &fakeImages{}
+	s := newTestStore(t.Context(), t, rs, pub, []Source{{Kind: SourceMirror, URL: rs.URL + "/m"}}, storeOpts{images: images})
+	logs := &countingHandler{match: "no signed image.txt"}
+	s.logger = slog.New(logs)
+	ctx := context.Background()
+
+	settings, err := s.Settings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if settings.ImageRepository != DefaultImageRepository {
+		t.Fatalf("repository %q, want the default", settings.ImageRepository)
+	}
+	for range 2 {
+		if _, err := s.saveImages(ctx, t.TempDir(), "2026.09.07", "", settings.ImageRepository, settings.ImagePlatforms); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := DefaultImageRepository + ":2026.09.07 linux/amd64"
+	if len(images.pulled) != 2 || images.pulled[0] != want || images.pulled[1] != want {
+		t.Fatalf("pulled %v, want the default repository's version tag twice", images.pulled)
+	}
+	if logs.n != 1 {
+		t.Fatalf("fallback logged %d times, want once", logs.n)
+	}
+
+	rel, err := s.Pull(ctx, "2026.09.07", "", "t")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rel.ImageRef != LocalImageRef("2026.09.07") || rel.ImageError != "" {
+		t.Fatalf("image ref %q, error %q; an old release must keep its tag-pulled image", rel.ImageRef, rel.ImageError)
 	}
 }

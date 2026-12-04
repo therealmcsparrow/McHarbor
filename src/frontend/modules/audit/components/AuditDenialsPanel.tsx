@@ -103,7 +103,7 @@ export function AuditDenialsPanel({ envName }: AuditDenialsPanelProps) {
           className="w-48"
         />
       </div>
-      {isLoading && <Spinner size="sm" />}
+      {isLoading && <Spinner decorative size="sm" />}
       {isError && <Alert variant="destructive" title={t('denials.loadFailed')} description={error.message} />}
       {data && data.items.length === 0 && (
         <EmptyState icon={<IconLock className="size-8" />} title={t('denials.empty')} variant="compact" />

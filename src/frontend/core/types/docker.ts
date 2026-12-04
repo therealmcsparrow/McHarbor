@@ -39,6 +39,8 @@ export type NetworkInfo = {
   };
   Internal: boolean;
   Attachable: boolean;
+  // The list route sends a count (NetworkSummary in modules/networks/model.go); inspect sends Docker's
+  // endpoint map. Read it through getNetworkContainerCount.
   Containers:
     | number
     | Record<
@@ -138,11 +140,23 @@ export type DiskUsage = {
   total: number;
 };
 
+/** Must stay in sync with HostMountUsage in modules/metrics/model.go. */
+export type HostMountUsage = {
+  path: string;
+  fstype: string;
+  total: number;
+  used: number;
+  percent: number;
+  inodesTotal?: number;
+  inodesUsed?: number;
+};
+
 export type HostFSUsage = {
   path: string;
   total: number;
   used: number;
   percent: number;
+  mounts?: HostMountUsage[];
 };
 
 export type HostFSState = 'ok' | 'stale' | 'unknown' | 'unsupported';
@@ -158,6 +172,7 @@ export type HostFSStatus = {
   lastSeen: string | null;
   reason?: 'agent_offline' | 'agent_too_old' | 'read_failed';
   thresholds: { warning: number; critical: number };
+  mounts?: HostMountUsage[];
 };
 
 export type HostMetrics = {

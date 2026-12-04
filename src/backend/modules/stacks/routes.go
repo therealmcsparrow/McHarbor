@@ -9,17 +9,14 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
 
-// Mount registers stack module routes (all protected).
-func Mount(app *router.AppDeps) {
+// Mount registers stack module routes (all protected) and returns the service,
+// which main passes to GitOps, compose conversion and config-as-code.
+func Mount(app *router.AppDeps) *Service {
 	h := NewHandler(app)
 
 	// Tells the vault how to make a stack run with a rotated value. The
 	// registry is on AppDeps because core/secrets cannot import this package.
 	app.SecretAppliers.Register("stack", secretApplier{service: h.service})
-
-	// GitOps deploys a promotion through DeployOwnedStack / RemoveOwnedStack and
-	// looks the service up by name, because modules never import one another.
-	app.RegisterService("stacks", h.service)
 
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/stacks", func(r *apispec.Router) {
@@ -70,4 +67,5 @@ func Mount(app *router.AppDeps) {
 			})
 		})
 	})
+	return h.service
 }

@@ -67,6 +67,8 @@ export function EnvironmentActivityTab({
       ? 'error'
       : 'idle';
 
+  // The detail page keeps this tab mounted when it moves to another environment, so the last
+  // test result would otherwise show against the wrong one.
   useEffect(() => {
     resetConnectionTest();
   }, [env.id, resetConnectionTest]);
@@ -162,7 +164,7 @@ export function EnvironmentActivityTab({
       </CardContent>
       <CardFooter className="flex items-center gap-3">
         <Button variant="outline" disabled={testEnvironment.isPending} onClick={() => testEnvironment.mutate(env.id)}>
-          {testEnvironment.isPending ? <Spinner size="sm" /> : null}
+          {testEnvironment.isPending ? <Spinner decorative size="sm" /> : null}
           {t('testConnection')}
         </Button>
 

@@ -57,7 +57,8 @@ func scanContainer(rows plugin.Rows) (Container, error) {
 		&autostart, &ct.AutostartOrder, &ct.AutostartDelayS,
 		&isTemplate, &ct.TemplateSourceID,
 		&observedIPs, &ct.UnitName, &ct.InitPID,
-		&lastStarted, &ct.ExitReason, &ct.LastError, &created, &updated); err != nil {
+		&lastStarted, &ct.ExitReason, &ct.LastError, &created, &updated,
+		&ct.OCIImage, &ct.OCIDigest, &ct.DetectedInit); err != nil {
 		return Container{}, err
 	}
 
@@ -456,11 +457,20 @@ func statsFromAgent(stats agentStats) Stats {
 var containerNameRE = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
 
 func validateCreate(req CreateRequest) error {
-	if req.ImageID == "" && req.TemplateID == "" {
-		return errors.New("a container needs an image or a template to start from")
+	sources := 0
+	for _, named := range []bool{req.ImageID != "", req.TemplateID != "", req.OCI != nil} {
+		if named {
+			sources++
+		}
 	}
-	if req.ImageID != "" && req.TemplateID != "" {
-		return errors.New("a container starts from an image or a template, not both")
+	if sources == 0 {
+		return errors.New("a container needs an image, a template or an OCI image to start from")
+	}
+	if sources > 1 {
+		return errors.New("a container starts from an image, a template or an OCI image, not several")
+	}
+	if err := validateOCI(req.OCI); err != nil {
+		return err
 	}
 	return validateDefinition(req)
 }
@@ -469,7 +479,7 @@ func validateCreate(req CreateRequest) error {
 // backup. Naming an image or a template as well is refused rather than ignored:
 // the restore would silently overwrite whatever it unpacked.
 func validateRecreate(req CreateRequest) error {
-	if req.ImageID != "" || req.TemplateID != "" {
+	if req.ImageID != "" || req.TemplateID != "" || req.OCI != nil {
 		return errors.New("a container recreated from a backup takes its rootfs from the backup, not an image or a template")
 	}
 	return validateDefinition(req)

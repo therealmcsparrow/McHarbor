@@ -49,6 +49,8 @@ export function ChannelWebhookPanel({ channel }: { channel: ItsmChannel }) {
           <Button variant="outline" permission={PERM.COMMUNICATIONS_MANAGE} onClick={() => setConfirming(true)}>
             {t(channel.tokenSet ? 'communications.itsm.rotate' : 'communications.itsm.create')}
           </Button>
+          {/* A vendor secret overwrites the host-generated one but keeps the token,
+              so the inbound URL the vendor already holds stays valid. */}
           <div className="space-y-1">
             <Label htmlFor="itsm-vendor-secret">{t('communications.itsm.vendorSecret')}</Label>
             <div className="flex gap-2">

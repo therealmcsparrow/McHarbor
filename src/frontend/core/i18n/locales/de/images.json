@@ -107,11 +107,181 @@
       "overview": "Übersicht",
       "config": "Konfiguration",
       "labels": "Labels",
-      "history": "Verlauf"
+      "history": "Verlauf",
+      "sbom": "SBOM"
     },
     "badges": {
       "tagged": "Getaggt",
       "dangling": "Verwaist"
+    }
+  },
+  "sbom": {
+    "title": "Software-Stückliste",
+    "description": "Jedes Paket in diesem Image, erzeugt von einem installierten Scanner und nach Image-Digest gespeichert. Die umgebungsübergreifende Suche liest sie.",
+    "format": {
+      "cyclonedx": "CycloneDX",
+      "spdx": "SPDX"
+    },
+    "noGenerator": "Kein aktivierter Scanner kann eine SBOM erzeugen. Installieren und aktivieren Sie Trivy oder Grype unter Sicherheit → Scanner.",
+    "formatUnsupported": "Kein aktivierter Scanner kann {{format}} erzeugen.",
+    "generate": "{{format}} erzeugen",
+    "generating": "Wird erzeugt…",
+    "generateFailed": "Das Erzeugen der SBOM ist fehlgeschlagen",
+    "loadFailed": "Die SBOM konnte nicht geladen werden",
+    "storedSummary_one": "{{count}} Paket · {{size}} · {{scanner}} · {{when}}",
+    "storedSummary_other": "{{count}} Pakete · {{size}} · {{scanner}} · {{when}}",
+    "notGenerated": "Noch nicht erzeugt",
+    "download": "Herunterladen",
+    "packagesEmpty": "Erzeugen Sie eine SBOM, um die Pakete dieses Images aufzulisten.",
+    "packagesTitle_one": "{{count}} Paket",
+    "packagesTitle_other": "{{count}} Pakete",
+    "packagesSearch": "Pakete filtern",
+    "column": {
+      "name": "Paket",
+      "version": "Version",
+      "type": "Typ",
+      "purl": "Paket-URL"
+    },
+    "previousPage": "Vorherige Seite",
+    "nextPage": "Nächste Seite",
+    "pageOf": "Seite {{page}} von {{total}}"
+  },
+  "builds": {
+    "title": "Image-Builds",
+    "description": "Container-Images aus einem Git-Repository auf einer Builder-Umgebung bauen und in eine Registry pushen.",
+    "create": "Neuer Build",
+    "emptyTitle": "Noch keine Image-Builds",
+    "emptyDescription": "Markieren Sie eine Umgebung als Builder und legen Sie dann einen Build aus einem Git-Repository an.",
+    "run": "Starten",
+    "edit": "Bearbeiten",
+    "manualOnly": "Nur manuell oder per Webhook",
+    "column": {
+      "name": "Build",
+      "repository": "Ziel",
+      "builder": "Builder",
+      "schedule": "Zeitplan",
+      "lastRun": "Letzter Lauf"
+    },
+    "status": {
+      "never": "Nie gelaufen",
+      "queued": "In Warteschlange",
+      "running": "Läuft",
+      "succeeded": "Erfolgreich",
+      "failed": "Fehlgeschlagen",
+      "cancelled": "Abgebrochen"
+    },
+    "trigger": {
+      "manual": "Manuell",
+      "schedule": "Zeitplan",
+      "webhook": "Webhook"
+    },
+    "editor": {
+      "createTitle": "Neuer Image-Build",
+      "editTitle": "Image-Build bearbeiten",
+      "description": "Zugangsdaten und geheime Build-Argumente sind ${secret:NAME}-Verweise auf den Geheimnistresor und werden nur auf dem Server aufgelöst."
+    },
+    "field": {
+      "name": "Name",
+      "builder": "Builder-Umgebung",
+      "builderHint": "Nur als Builder markierte Umgebungen können Builds ausführen.",
+      "noBuilders": "Noch keine Builder-Umgebung",
+      "repoUrl": "URL des Git-Repositorys",
+      "ref": "Branch, Tag oder Commit",
+      "refHint": "Pushes auf diesen Branch oder Tag lösen den Webhook aus.",
+      "gitUsername": "Git-Benutzername",
+      "gitToken": "Git-Token",
+      "secretHint": "Ein ${secret:NAME}-Verweis auf ein Geheimnis mit der Builder-Umgebung als Geltungsbereich; zum Speichern ist dort secrets.reveal nötig. Bei einem öffentlichen Repository leer lassen.",
+      "contextPath": "Kontextpfad",
+      "dockerfilePath": "Dockerfile-Pfad",
+      "dockerfileHint": "Relativ zum Kontextpfad.",
+      "target": "Build-Stufe",
+      "platform": "Zielplattform",
+      "platformHint": "Optional. Eine Plattform nutzt den klassischen Builder; zwei oder mehr bauen mit docker buildx eine Manifestliste und müssen pushen. Leer baut für die Plattform des Builders.",
+      "platformNative": "Eigene Plattform des Builders",
+      "repository": "Ziel-Repository",
+      "tags": "Tags",
+      "tagsHint": "Ein Tag pro Zeile. Platzhalter: {{placeholders}}",
+      "buildArgs": "Build-Argumente",
+      "buildArgsHint": "Ein KEY=Wert pro Zeile; ein Wert darf ein ${secret:NAME}-Verweis auf ein Geheimnis der Builder-Umgebung sein. Ein Name mit PASSWORD, TOKEN, SECRET, KEY oder CREDENTIAL muss einen Verweis verwenden.",
+      "push": "In die Registry pushen",
+      "noCache": "Ohne Cache bauen",
+      "scheduleEnabled": "Nach Zeitplan ausführen",
+      "redeployStacks": "Stacks neu bereitstellen, die dieses Image verwenden",
+      "redeployStacksHint": "Nach einem erfolgreichen Push werden Stacks, deren Compose-Datei das Ziel-Repository nennt, neu geladen und neu erstellt. Es werden nur Stacks angefasst, die der Ersteller der Definition verwalten darf.",
+      "schedule": "Zeitplan",
+      "scheduleHint": "Geplante Builds laufen nur auf dem Cluster-Leader."
+    },
+    "multiPlatform": {
+      "needsPush": "Ein Build für mehrere Plattformen muss pushen: Nur eine Registry kann ein Multiplattform-Image halten. Schalten Sie Push ein oder behalten Sie eine Plattform.",
+      "unsupported": "Dieser Builder kann nicht für mehrere Plattformen bauen. Er braucht einen Agent ab 2026.12.01 mit dem docker-buildx-Plugin auf seinem Host oder den eigenen Socket von McHarbor.",
+      "connection": "Dieser Builder wird über TCP, TLS oder SSH erreicht und baut eine Plattform. Nutzen Sie für mehrere einen Builder mit lokalem Socket oder Agent."
+    },
+    "history": {
+      "open": "Build-Verlauf",
+      "title": "Verlauf von {{name}}",
+      "empty": "Dieser Build ist noch nicht gelaufen.",
+      "runs": "Build-Läufe",
+      "errorTitle": "Warum der Build fehlschlug",
+      "cancel": "Build abbrechen",
+      "sbom": {
+        "stored": "SBOM für das gepushte Image gespeichert.",
+        "failed": "Es wurde keine SBOM erzeugt.",
+        "errorTitle": "Warum die SBOM nicht erzeugt wurde",
+        "view": "SBOM anzeigen",
+        "spdxFailed": "Es wurde keine SPDX-SBOM erzeugt.",
+        "spdxErrorTitle": "Warum die SPDX-SBOM nicht erzeugt wurde",
+        "download": "{{format}} herunterladen"
+      },
+      "redeploy": {
+        "title": "Stack-Neuverteilungen",
+        "errorTitle": "Warum die Neuverteilung fehlschlug",
+        "status": {
+          "redeployed": "Neu verteilt",
+          "skipped": "Übersprungen",
+          "failed": "Fehlgeschlagen"
+        },
+        "reason": {
+          "not_permitted": "Der Ersteller der Definition darf diesen Stack nicht verwalten.",
+          "permission_check_failed": "Die Berechtigungsprüfung konnte nicht ausgeführt werden.",
+          "creator_unavailable": "Der Ersteller der Definition wurde gelöscht oder deaktiviert."
+        }
+      }
+    },
+    "log": {
+      "empty": "Noch keine Ausgabe."
+    },
+    "builders": {
+      "open": "Builder",
+      "title": "Builder-Umgebungen",
+      "description": "Ein Build führt ein Dockerfile auf der genannten Umgebung aus. Keine Umgebung ist ein Builder, bis Sie sie hier markieren, auch der McHarbor-Host nicht.",
+      "toggle": "{{name}} als Builder verwenden",
+      "prune": "Build-Cache bereinigen",
+      "pruneTitle": "Build-Cache bereinigen?",
+      "pruneDescription": "Ungenutzter Build-Cache auf diesem Builder wird entfernt. Der nächste Build jedes Images startet ohne ihn und dauert länger."
+    },
+    "webhook": {
+      "open": "Webhook",
+      "title": "Webhook für {{name}}",
+      "configured": "Ein Geheimnis ist gesetzt. Ein neues macht das alte ungültig.",
+      "notConfigured": "Es ist kein Geheimnis gesetzt, daher wird jede Zustellung abgelehnt.",
+      "once": "Jetzt kopieren: das Geheimnis wird nur einmal angezeigt.",
+      "url": "Payload-URL",
+      "secret": "Geheimnis",
+      "explain": "Tragen Sie URL und Geheimnis als Push-Webhook in GitHub, Gitea oder GitLab ein. Ein Push auf die Ref des Builds startet einen Build.",
+      "rotate": "Geheimnis erneuern",
+      "generate": "Geheimnis erzeugen"
+    },
+    "delete": {
+      "title": "Build {{name}} löschen?",
+      "description": "Die Definition und ihr gesamter Build-Verlauf werden gelöscht. Bereits gepushte Images bleiben in der Registry."
+    },
+    "toast": {
+      "saved": "Build gespeichert",
+      "deleted": "Build gelöscht",
+      "started": "Build gestartet",
+      "cancelled": "Abbruch angefordert",
+      "builderSaved": "Builder-Einstellung gespeichert",
+      "pruned": "Build-Cache bereinigt"
     }
   }
 }

@@ -67,6 +67,7 @@ export type ComplianceQuery = {
   export?: boolean;
 };
 
+/** Leaving `redact` unset lets the server pick: redacted when `export` is set, plain otherwise. */
 export function complianceParams(query: ComplianceQuery): Record<string, string> {
   const params: Record<string, string> = {};
   if (query.sections && query.sections.length > 0) params.sections = query.sections.join(',');

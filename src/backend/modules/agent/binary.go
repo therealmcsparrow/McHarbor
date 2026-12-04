@@ -54,7 +54,7 @@ var binaryPartPattern = regexp.MustCompile(`^[a-z0-9_]{1,16}$`)
 // target wins because choosing it is an explicit act; the other two are
 // whatever happened to be built last, and both are trusted as built-in.
 //
-//nolint:revive // used by internal/bootstrap outside this partition
+//nolint:revive // used by Binaries, the updates module's view, outside this partition
 func AgentBinaryPath(osName, arch string) string {
 	return binaryPath(context.Background(), osName, arch)
 }

@@ -14,7 +14,7 @@ import (
 // activity feed's event taxonomy and the metrics module's sample tables.
 // Rather than importing those modules (a module must not depend on another
 // module), the agent declares the two narrow contracts it needs here and
-// main.go injects an implementation built in internal/bootstrap.
+// main.go injects the activity and metrics modules' implementations.
 //
 // Both are optional: with no bridge installed the corresponding half of a
 // buffered batch is dropped rather than stored, and the batch is still

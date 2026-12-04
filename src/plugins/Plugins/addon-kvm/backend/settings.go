@@ -40,6 +40,7 @@ var coldSettings = []string{
 	"virtioMem",
 	"hugePages",
 	"numaPolicy",
+	"numaHostNodes",
 	"ioThread",
 	"vsockEnabled",
 }

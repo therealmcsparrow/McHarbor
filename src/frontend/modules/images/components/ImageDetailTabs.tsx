@@ -7,11 +7,11 @@
 // history — often forty rows — sharing a screen with the eight-line summary
 // you actually came for. Four faces, one rail.
 
-import { IconHistory, IconInfoCircle, IconSettings, IconTag } from '@tabler/icons-react';
+import { IconFileCode, IconHistory, IconInfoCircle, IconSettings, IconTag } from '@tabler/icons-react';
 import { Badge } from '@resources/components/ui/Badge';
 import { SubNav, type SubNavItem } from '@resources/components/SubNav';
 
-export const imageTabIDs = ['overview', 'config', 'labels', 'history'] as const;
+export const imageTabIDs = ['overview', 'config', 'labels', 'history', 'sbom'] as const;
 
 export type ImageTabId = (typeof imageTabIDs)[number];
 
@@ -24,6 +24,7 @@ const TAB_ICONS: Record<ImageTabId, SubNavItem<ImageTabId>['icon']> = {
   config: IconSettings,
   labels: IconTag,
   history: IconHistory,
+  sbom: IconFileCode,
 };
 
 type ImageDetailTabsProps = {

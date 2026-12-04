@@ -131,7 +131,9 @@ describe('useAuth store', () => {
     expect(useAuth.getState().isAuthenticated).toBe(true);
 
     server.use(
-      http.post('*/api/auth/login', () => HttpResponse.json({ success: false }, { status: 401 }), { once: true }),
+      http.post('*/api/auth/login', () => HttpResponse.json({ success: false }, { status: 401 }), {
+        once: true,
+      }),
     );
     await expect(useAuth.getState().login('bad', 'bad')).resolves.toEqual({
       success: false,
@@ -190,7 +192,9 @@ describe('useAuth store', () => {
         { once: true },
       ),
     );
-    await expect(useAuth.getState().login('dana', 'secret', 'ldap-corp')).resolves.toEqual({ success: true });
+    await expect(useAuth.getState().login('dana', 'secret', 'ldap-corp')).resolves.toEqual({
+      success: true,
+    });
     expect(sent).toEqual({ providerId: 'ldap-corp', username: 'dana', password: 'secret' });
     expect(useAuth.getState().isAuthenticated).toBe(true);
     expect(useAuth.getState().mfaEnrollmentRequired).toBe(true);

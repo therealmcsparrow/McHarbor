@@ -24,6 +24,7 @@ type FileEditorDialogProps = {
   filePath: string;
 };
 
+// CodeEditor loads only these three grammars, so .conf, .json and shell scripts open as YAML.
 function detectLanguage(path: string): 'yaml' | 'javascript' | 'typescript' {
   const ext = path.split('.').pop()?.toLowerCase() ?? '';
   if (ext === 'js' || ext === 'mjs' || ext === 'cjs') return 'javascript';

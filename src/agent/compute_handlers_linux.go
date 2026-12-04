@@ -84,7 +84,8 @@ func (a *Agent) handleComputeMessage(parent context.Context, msg WSMessage) {
 	case MsgComputeMigrateRequest:
 		rt.handleComputeMigrate(ctx, a, msg)
 
-	case MsgPoolDetectRequest, MsgPoolCreateRequest, MsgPoolStatsRequest, MsgPoolRemoveRequest:
+	case MsgPoolDetectRequest, MsgPoolCreateRequest, MsgPoolStatsRequest, MsgPoolRemoveRequest,
+		MsgPoolRegisterRequest:
 		rt.handlePool(ctx, msg)
 
 	case MsgPoolBrowseRequest:
@@ -284,6 +285,9 @@ func toProtocolCapability(in capability.Report) *ComputeCapability {
 	if links, err := netconf.Bridges(); err == nil {
 		out.Bridges = toProtocolLinks(links)
 	}
+	if all, err := netconf.Links(); err == nil {
+		out.MacvlanParents = netconf.MacvlanParents(all)
+	}
 	return out
 }
 
@@ -379,6 +383,14 @@ func (rt *computeRuntime) handlePool(ctx context.Context, msg WSMessage) {
 			if errors.Is(err, storage.ErrInUse) {
 				reply.ErrorCode = poolInUseCode
 			}
+			break
+		}
+		reply.Success = true
+
+	case MsgPoolRegisterRequest:
+		replyType = MsgPoolRegisterResponse
+		if err := rt.poolRegistry.register(req); err != nil {
+			reply.Error = err.Error()
 			break
 		}
 		reply.Success = true
@@ -1012,6 +1024,13 @@ func (rt *computeRuntime) handleVM(ctx context.Context, msg WSMessage) {
 	// a nil dereference inside whichever operation was asked for.
 	if rt.vms == nil {
 		reply.Error = errNoSupervisor.Error()
+		errlog.Log(rt.send(WSMessage{Type: MsgVMResult, ID: msg.ID, VM: reply}))
+		return
+	}
+	// The pool references are rewritten before any operation reads them, so no
+	// handler below can act on a backend or target the client chose.
+	if err := rt.poolRegistry.applyToVM(req); err != nil {
+		reply.Error, reply.ErrorCode = err.Error(), poolErrorCode(err)
 		errlog.Log(rt.send(WSMessage{Type: MsgVMResult, ID: msg.ID, VM: reply}))
 		return
 	}
@@ -1727,10 +1746,23 @@ func (rt *computeRuntime) handleCT(ctx context.Context, msg WSMessage) {
 	req := msg.CT
 	reply := &CTPayload{Operation: msg.Type, EnvID: req.EnvID, ContainerID: req.ContainerID}
 
+	if err := rt.poolRegistry.applyToCT(req); err != nil {
+		reply.Error, reply.ErrorCode = err.Error(), poolErrorCode(err)
+		resultType := MsgCTResult
+		if msg.Type == MsgCTBackupRun || msg.Type == MsgCTBackupRestore {
+			resultType = MsgCTBackupResult
+		}
+		errlog.Log(rt.send(WSMessage{Type: resultType, ID: msg.ID, CT: reply}))
+		return
+	}
+
 	var err error
 	switch msg.Type {
 	case MsgCTCreate:
-		err = rt.createCT(ctx, req)
+		reply.OCIResult, err = rt.createCTReply(ctx, req)
+		if err == nil && req.Spec != nil {
+			reply.DetectedInit = lxc.DetectInitAt(req.Spec.RootfsPath).Kind
+		}
 
 	case MsgCTStart:
 		if req.Spec == nil {

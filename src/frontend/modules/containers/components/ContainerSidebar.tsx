@@ -41,6 +41,7 @@ export function ContainerSidebar({
   const state = container.State?.Status ?? 'unknown';
   const isRunning = state === 'running';
   const isUnhealthy = container.State?.Health?.Status === 'unhealthy';
+  // Docker refuses to start a paused container (it needs unpause) or a dead one.
   const canStart = state === 'created' || state === 'exited';
   const insights = useContainerInsights(container, stats);
 

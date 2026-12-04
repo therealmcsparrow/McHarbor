@@ -9,8 +9,10 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
 
-// Mount registers network module routes (all protected).
-func Mount(app *router.AppDeps) {
+// Mount registers network module routes (all protected). nativeHost says McHarbor runs
+// directly on its host, where its own interfaces are the host's.
+func Mount(app *router.AppDeps, nativeHost bool) {
+	setNativeHost(nativeHost)
 	h := NewHandler(app)
 
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
@@ -26,9 +28,9 @@ func Mount(app *router.AppDeps) {
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermNetworksView)).Get("/", h.HandleInspect, apispec.Scoped())
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermNetworksView)).Get("/host-link", h.HandleHostLink, apispec.Scoped())
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermNetworksManage)).Post("/host-link/apply", h.HandleHostLinkApply, apispec.Scoped())
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermNetworksDelete)).Delete("/", h.HandleRemove, apispec.Scoped())
+				r.With(rbac.RequirePermission(app.RBACService, PermNetworksDelete)).Delete("/", h.HandleRemove, apispec.Scoped())
 				// Recreate removes and re-creates the network, so it takes the delete key as well as manage.
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermNetworksManage), rbac.RequirePermission(app.RBACService, rbac.PermNetworksDelete)).
+				r.With(rbac.RequirePermission(app.RBACService, rbac.PermNetworksManage), rbac.RequirePermission(app.RBACService, PermNetworksDelete)).
 					Post("/recreate", h.HandleRecreate, apispec.Scoped(), apispec.Request(CreateRequest{}), apispec.Response(RecreateResult{}))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermNetworksManage)).Post("/connect", h.HandleConnect, apispec.Scoped(), apispec.Request(ConnectRequest{}))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermNetworksManage)).Post("/disconnect", h.HandleDisconnect, apispec.Scoped(), apispec.Request(DisconnectRequest{}))

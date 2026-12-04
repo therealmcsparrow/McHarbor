@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { IconChevronRight } from '@tabler/icons-react';
 import { cn } from '@resources/utils/cn';
 import { Button } from '@resources/components/ui/Button';
+import { keyedByOccurrence } from '@resources/utils/listKeys';
 
 export type ContextMenuItem = {
   key: string;
@@ -39,6 +40,7 @@ export function WorkflowContextMenu({ x, y, items, onSelect, onClose }: Workflow
     const onEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
+    // Capture phase: port handles and group headers stop mousedown propagation, and the menu must still close.
     window.addEventListener('mousedown', onMouseDown, true);
     window.addEventListener('keydown', onEscape);
     return () => {
@@ -53,15 +55,15 @@ export function WorkflowContextMenu({ x, y, items, onSelect, onClose }: Workflow
       className="fixed top-(--y) left-(--x) z-100 min-w-[180px] rounded-lg border border-border bg-popover py-1 shadow-xl"
       style={cssVars({ x: `${x}px`, y: `${y}px` })}
     >
-      {items.map((item, i) => {
+      {keyedByOccurrence(items, (entry) => entry.key).map(({ key: rowKey, item }) => {
         if (item.separator) {
-          return <div key={`sep-${i}`} className="my-1 border-t border-border" />;
+          return <div key={rowKey} className="my-1 border-t border-border" />;
         }
 
         if (item.children && item.children.length > 0) {
           return (
             <div
-              key={item.key}
+              key={rowKey}
               className="relative"
               role="presentation"
               onMouseEnter={() => setOpenSub(item.key)}
@@ -79,13 +81,13 @@ export function WorkflowContextMenu({ x, y, items, onSelect, onClose }: Workflow
               </Button>
               {openSub === item.key && (
                 <div className="absolute top-0 left-full z-101 ml-0.5 min-w-[180px] rounded-lg border border-border bg-popover py-1 shadow-xl">
-                  {item.children.map((child, ci) => {
+                  {keyedByOccurrence(item.children, (entry) => entry.key).map(({ key: childKey, item: child }) => {
                     if (child.separator) {
-                      return <div key={`csep-${ci}`} className="my-1 border-t border-border" />;
+                      return <div key={childKey} className="my-1 border-t border-border" />;
                     }
                     return (
                       <Button
-                        key={child.key}
+                        key={childKey}
                         variant="ghost"
                         disabled={child.disabled}
                         onClick={() => {

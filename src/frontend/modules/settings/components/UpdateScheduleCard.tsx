@@ -115,6 +115,8 @@ export function UpdateScheduleCard() {
           <p className="text-xs text-muted-foreground">{t('about.updateSchedule.subtitle')}</p>
         </div>
       </div>
+      {/* Keyed on the saved schedule: SaveSettings normalises it (blank crons become defaults,
+          the window is capped), and the remount reseeds the draft from the refetched values. */}
       <ScheduleForm
         key={`${settings.checkCron}|${settings.installCron}|${settings.installWindowMinutes}`}
         settings={settings}

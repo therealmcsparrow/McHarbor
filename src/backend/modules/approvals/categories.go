@@ -4,11 +4,23 @@
 package approvals
 
 import (
+	"net/http"
+	"regexp"
 	"sort"
 	"strings"
 
+	"github.com/go-chi/chi/v5"
+
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
+	"github.com/therealmcsparrow/mcharbor/core/router"
 )
+
+// PluginCategoryPrefix starts the category of a plugin action: the prefix followed by the
+// permission key the plugin's manifest declares for the route, so a rule holds one action
+// (plugin:kvm.vm.delete) without the host naming any plugin.
+const PluginCategoryPrefix = "plugin:"
+
+var pluginPermKey = regexp.MustCompile(`^[a-z0-9_]+(\.[a-z0-9_]+)+$`)
 
 // Risk category keys a rule can name.
 const (
@@ -34,6 +46,9 @@ type guardedRoute struct {
 	// Pattern is the path below /api with {param} segments.
 	Pattern string
 	Perms   []rbac.Permission
+	// PluginPattern is the plugin route's declared absolute path, set only for a plugin action;
+	// it makes the hold-time check the plugin route gate's own decision.
+	PluginPattern string
 	// StackParam names the path parameter a stack-scoped gate resolves.
 	StackParam string
 	// ResourceParam names the path parameter shown as the affected resource.
@@ -108,8 +123,37 @@ func matchSegments(pattern, segs []string) (map[string]string, bool) {
 	return params, true
 }
 
-// KnownCategory reports whether key names a category the gate can enforce.
+// pluginRoute builds the guarded route for the plugin route r is being served by. A route
+// that declares no permission, or a read, is never held: with no key there is nothing a
+// rule could name, and the gate only ever sees mutating methods.
+func pluginRoute(r *http.Request) (*guardedRoute, map[string]string) {
+	info, ok := router.PluginRouteFrom(r.Context())
+	if !ok || !pluginPermKey.MatchString(info.Permission) {
+		return nil, nil
+	}
+	params := map[string]string{}
+	last := ""
+	if rctx := chi.RouteContext(r.Context()); rctx != nil {
+		for i, k := range rctx.URLParams.Keys {
+			if k == "*" || i >= len(rctx.URLParams.Values) {
+				continue
+			}
+			params[k] = rctx.URLParams.Values[i]
+			last = k
+		}
+	}
+	return &guardedRoute{
+		Category: PluginCategoryPrefix + info.Permission, Method: info.Method, Pattern: info.Pattern,
+		Perms: []rbac.Permission{rbac.Permission(info.Permission)}, ResourceParam: last, PluginPattern: "/api" + info.Pattern,
+	}, params
+}
+
+// KnownCategory reports whether key names a category the gate can enforce: a catalogued
+// host category, or a plugin action named by a well-formed permission key.
 func KnownCategory(key string) bool {
+	if strings.HasPrefix(key, PluginCategoryPrefix) {
+		return pluginPermKey.MatchString(strings.TrimPrefix(key, PluginCategoryPrefix))
+	}
 	for _, g := range guardedRoutes {
 		if g.Category == key {
 			return true

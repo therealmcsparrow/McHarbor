@@ -10,6 +10,8 @@ export const approval: NodeDefinition = {
   description: 'Route a workflow through an explicit approved or rejected gate',
   icon: 'IconHandClick',
   configSchema: [
+    // The run does not wait for a person: executeApproval routes on whatever decision was
+    // saved here, and anything other than approved or rejected leaves through pending.
     {
       key: 'decision',
       label: 'Decision',

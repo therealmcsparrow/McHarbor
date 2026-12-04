@@ -4,6 +4,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+/** `'auto'` follows the viewport through `useResolvedLayout` (on-call below 640px); the other two pin it. */
 export type LayoutMode = 'auto' | 'oncall' | 'desktop';
 
 type LayoutModeState = {

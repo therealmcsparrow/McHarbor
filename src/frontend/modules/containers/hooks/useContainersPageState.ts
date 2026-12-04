@@ -31,6 +31,7 @@ export function useContainersPageDialogState() {
   // Create is a dialog, not a route; the toolbar button opens it in place.
   const [createOpen, setCreateOpen] = useState(false);
   const [bulkRemoveTargets, setBulkRemoveTargets] = useState<ContainerInfo[]>([]);
+  const [composeTargets, setComposeTargets] = useState<ContainerInfo[]>([]);
   return {
     removeTarget,
     setRemoveTarget,
@@ -54,6 +55,8 @@ export function useContainersPageDialogState() {
     setCreateOpen,
     bulkRemoveTargets,
     setBulkRemoveTargets,
+    composeTargets,
+    setComposeTargets,
   };
 }
 

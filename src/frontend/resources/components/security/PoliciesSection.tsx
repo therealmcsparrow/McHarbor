@@ -28,6 +28,7 @@ import {
   useUpdatePolicy,
   useDeletePolicy,
   useTogglePolicy,
+  PolicyGrantRefusal,
   type Policy,
   type PolicyInput,
 } from '@resources/hooks/usePolicies';
@@ -51,13 +52,21 @@ export function PoliciesSection() {
   const [searchMode, setSearchMode] = useState<SearchMode>('contains');
 
   const openCreate = () => {
+    create.reset();
     setEditing(null);
     setEditorOpen(true);
   };
-  const openEdit = useCallback((p: Policy) => {
-    setEditing(p);
-    setEditorOpen(true);
-  }, []);
+  const resetUpdate = update.reset;
+  const openEdit = useCallback(
+    (p: Policy) => {
+      resetUpdate();
+      setEditing(p);
+      setEditorOpen(true);
+    },
+    [resetUpdate],
+  );
+  const submitError = editing ? update.error : create.error;
+  const refusal = submitError instanceof PolicyGrantRefusal ? submitError.message : undefined;
 
   const handleSubmit = (input: PolicyInput) => {
     if (editing) {
@@ -124,6 +133,7 @@ export function PoliciesSection() {
         initial={editing}
         onSubmit={handleSubmit}
         isSubmitting={create.isPending || update.isPending}
+        refusal={refusal}
       />
 
       <DeletePolicyDialog

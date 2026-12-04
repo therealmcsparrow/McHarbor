@@ -16,6 +16,7 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
 	"github.com/therealmcsparrow/mcharbor/core/inapp"
+	"github.com/therealmcsparrow/mcharbor/core/notifyprefs"
 	"github.com/therealmcsparrow/mcharbor/core/plugin"
 )
 
@@ -110,8 +111,13 @@ type channelTarget struct {
 }
 
 // NewDispatcher creates a notification dispatcher over the canonical transport tables.
-func NewDispatcher(db *sql.DB, enc *encryption.Service) *Dispatcher {
-	return &Dispatcher{db: db, enc: enc}
+// runtime, when given, enables plugin-owned channel dispatch (SetPluginRuntime).
+func NewDispatcher(db *sql.DB, enc *encryption.Service, runtime ...any) *Dispatcher {
+	d := &Dispatcher{db: db, enc: enc}
+	if len(runtime) > 0 {
+		d.pluginRuntime = runtime[0]
+	}
+	return d
 }
 
 // SetPluginRuntime enables plugin-owned communication channel dispatch.
@@ -181,6 +187,7 @@ func (d *Dispatcher) SendChannel(ctx context.Context, req ChannelRequest) (*Deli
 			Level:   "info",
 			Title:   title,
 			Message: message,
+			ItemKey: notifyprefs.ItemWorkflowMessage,
 		}); err != nil {
 			return nil, fmt.Errorf("creating in-app notification: %w", err)
 		}

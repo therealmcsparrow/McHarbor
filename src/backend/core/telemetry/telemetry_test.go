@@ -267,7 +267,7 @@ func TestAgentSpanPropagatesTraceparentAcrossTheHop(t *testing.T) {
 func scrape(t *testing.T) string {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/metrics", nil))
+	Handler("").ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/metrics", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("scrape status %d", rec.Code)
 	}
@@ -291,13 +291,13 @@ func TestAgentRPCClassifiesOutcomes(t *testing.T) {
 }
 
 func TestReconcilerLagRisesFromTheStalestCheck(t *testing.T) {
-	t.Cleanup(func() { SetReconcilerOldestCheck(time.Time{}) })
+	t.Cleanup(func() { ObserveReconcilerOldestCheck(time.Time{}) })
 	ReconcilerObserved(ReconcilerStates{InSync: 1, Unknown: 1}, time.Now().Add(-90*time.Second))
 	lag := gaugeValue(t, "mcharbor_reconciler_lag_seconds")
 	if lag < 89 || lag > 120 {
 		t.Fatalf("lag = %v, want about 90s", lag)
 	}
-	SetReconcilerOldestCheck(time.Time{})
+	ObserveReconcilerOldestCheck(time.Time{})
 	if lag := gaugeValue(t, "mcharbor_reconciler_lag_seconds"); lag != 0 {
 		t.Fatalf("a node with nothing to check reports lag %v", lag)
 	}

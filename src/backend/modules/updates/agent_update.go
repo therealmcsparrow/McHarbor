@@ -14,6 +14,7 @@ import (
 	"time"
 
 	coreagent "github.com/therealmcsparrow/mcharbor/core/agent"
+	"github.com/therealmcsparrow/mcharbor/core/nodelink"
 	appversion "github.com/therealmcsparrow/mcharbor/core/version"
 	"github.com/therealmcsparrow/mcharbor/core/versionorder"
 	"github.com/therealmcsparrow/mcharbor/internal/closeutil"
@@ -115,6 +116,12 @@ type AgentUpdater struct {
 
 	mu        sync.Mutex
 	attempted map[string]agentAttempt // envID -> last attempt
+	// shared, when set, is the cluster-wide attempt record every node claims through.
+	shared *attemptStore
+
+	// remoteAgents lists the agent environments other nodes hold, nil outside
+	// active/active; only the operator's sweep, inventory and return read it.
+	remoteAgents func(ctx context.Context) []string
 
 	// runs is the live state of the sweep happening now, keyed by environment.
 	// Kept in memory only: it describes something in flight, and a sweep does
@@ -170,7 +177,7 @@ func (u *AgentUpdater) StartUpdate(parent context.Context, force bool, excludedE
 		excluded[strings.TrimSpace(id)] = struct{}{}
 	}
 
-	agents := u.pool.List()
+	agents := u.fleet(parent)
 	pending := 0
 	u.runMu.Lock()
 	u.runs = make(map[string]AgentRunState, len(agents))
@@ -190,7 +197,7 @@ func (u *AgentUpdater) StartUpdate(parent context.Context, force bool, excludedE
 		// and a cancelled caller must not abandon an agent mid-replacement.
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(parent), agentSweepTimeout)
 		defer cancel()
-		u.UpdateOutdated(ctx, force, excludedEnvIDs)
+		u.updateAgentsIn(ctx, u.fleet(ctx), force, excludedEnvIDs, nil)
 		u.runMu.Lock()
 		u.runActive = false
 		u.runMu.Unlock()
@@ -331,7 +338,7 @@ func (u *AgentUpdater) Inventory(ctx context.Context, db *sql.DB) ([]AgentInvent
 		}
 	}
 
-	agents := u.pool.List()
+	agents := u.fleet(ctx)
 	out := make([]AgentInventoryRow, 0, len(agents))
 	for i := range agents {
 		conn := &agents[i]
@@ -389,13 +396,56 @@ func (u *AgentUpdater) Inventory(ctx context.Context, db *sql.DB) ([]AgentInvent
 // stale `latest` tag cannot cause a restart loop on every tick. Agents in
 // excludedEnvIDs are reported as "excluded" and never contacted.
 func (u *AgentUpdater) UpdateOutdated(ctx context.Context, force bool, excludedEnvIDs []string) AgentUpdateSummary {
-	return u.updateOutdated(ctx, force, excludedEnvIDs, nil)
+	if u.pool == nil {
+		return u.updateAgentsIn(ctx, nil, force, excludedEnvIDs, nil)
+	}
+	return u.updateAgentsIn(ctx, u.fleet(ctx), force, excludedEnvIDs, nil)
+}
+
+// SetRemoteAgents lets the operator's sweep, inventory and return reach agents other nodes
+// hold. The scheduled sweep stays local, because every node runs it for its own agents.
+func (u *AgentUpdater) SetRemoteAgents(list func(ctx context.Context) []string) {
+	u.remoteAgents = list
+}
+
+// fleet is every agent the operator can act on from this node: the ones it holds, then the
+// ones other nodes hold, each reached through the signed node-to-node stream relay.
+func (u *AgentUpdater) fleet(ctx context.Context) []coreagent.AgentConnection {
+	agents := u.pool.List()
+	if u.remoteAgents == nil {
+		return agents
+	}
+	seen := make(map[string]bool, len(agents))
+	for i := range agents {
+		seen[agents[i].EnvID] = true
+	}
+	for _, envID := range u.remoteAgents(ctx) {
+		if seen[envID] {
+			continue
+		}
+		seen[envID] = true
+		conn, ok := u.pool.Resolve(envID)
+		if !ok || conn == nil || conn.Transport == nil {
+			continue
+		}
+		agents = append(agents, conn.Transport.ConnectionInfo())
+	}
+	return agents
 }
 
 // updateOutdated is UpdateOutdated with an optional gate on each agent's target
 // version; an agent whose target the gate refuses is reported as skipped. The
 // automatic sweep passes one so a prerelease needs its auto-install option.
 func (u *AgentUpdater) updateOutdated(ctx context.Context, force bool, excludedEnvIDs []string, allow func(version string) bool) AgentUpdateSummary {
+	if u.pool == nil {
+		return u.updateAgentsIn(ctx, nil, force, excludedEnvIDs, allow)
+	}
+	return u.updateAgentsIn(ctx, u.pool.List(), force, excludedEnvIDs, allow)
+}
+
+// updateAgentsIn is the sweep over a given set of agents: this node's own for the
+// scheduler, the whole fleet for the operator.
+func (u *AgentUpdater) updateAgentsIn(ctx context.Context, agents []coreagent.AgentConnection, force bool, excludedEnvIDs []string, allow func(version string) bool) AgentUpdateSummary {
 	target := u.TargetVersion(ctx)
 	summary := AgentUpdateSummary{TargetVersion: target, Results: []AgentUpdateResult{}}
 	if u.pool == nil {
@@ -406,7 +456,6 @@ func (u *AgentUpdater) updateOutdated(ctx context.Context, force bool, excludedE
 		excluded[strings.TrimSpace(id)] = struct{}{}
 	}
 
-	agents := u.pool.List()
 	results := make([]AgentUpdateResult, len(agents))
 	artifacts := map[string]updateArtifacts{}
 	var wg sync.WaitGroup
@@ -444,7 +493,7 @@ func (u *AgentUpdater) updateOutdated(ctx context.Context, force bool, excludedE
 			results[i] = res
 			continue
 		}
-		if !force && u.recentlyAttempted(conn.EnvID, tv) {
+		if !force && u.recentlyAttempted(ctx, conn.EnvID, tv) {
 			res.Status = "skipped"
 			u.setRun(conn.EnvID, AgentRunState{Status: res.Status})
 			results[i] = res
@@ -468,7 +517,7 @@ func (u *AgentUpdater) updateOutdated(ctx context.Context, force bool, excludedE
 			results[i] = res
 			continue
 		}
-		transport := u.pool.Transport(conn.EnvID)
+		transport := u.pool.ResolveTransport(conn.EnvID)
 		if transport == nil {
 			res.Status = "failed"
 			res.Error = "agent transport unavailable"
@@ -476,7 +525,13 @@ func (u *AgentUpdater) updateOutdated(ctx context.Context, force bool, excludedE
 			results[i] = res
 			continue
 		}
-		u.markAttempt(conn.EnvID, tv)
+		if !u.claimAttempt(ctx, conn.EnvID, tv, force) {
+			// Another node asked this agent first, between the check above and now.
+			res.Status = "skipped"
+			u.setRun(conn.EnvID, AgentRunState{Status: res.Status})
+			results[i] = res
+			continue
+		}
 		label := targetLabel(tv, tb)
 		u.setRun(conn.EnvID, AgentRunState{Status: "updating", Target: label})
 		wg.Add(1)
@@ -537,17 +592,46 @@ func (u *AgentUpdater) updateOutdated(ctx context.Context, force bool, excludedE
 	return summary
 }
 
-func (u *AgentUpdater) recentlyAttempted(envID, version string) bool {
+func (u *AgentUpdater) recentlyAttempted(ctx context.Context, envID, version string) bool {
 	u.mu.Lock()
-	defer u.mu.Unlock()
 	last, ok := u.attempted[envID]
-	return ok && last.version == version && time.Since(last.at) < agentUpdateRetryBackoff
+	shared := u.shared
+	u.mu.Unlock()
+	if ok && last.version == version && time.Since(last.at) < agentUpdateRetryBackoff {
+		return true
+	}
+	if shared == nil {
+		return false
+	}
+	recent, err := shared.recent(ctx, envID, version, time.Now())
+	if err != nil {
+		u.logger.Warn("agent-update: reading the shared attempt record failed", "env", envID, "error", err)
+		return false
+	}
+	return recent
 }
 
-func (u *AgentUpdater) markAttempt(envID, version string) {
+// claimAttempt records the attempt and reports whether this node may send it: always on a
+// single node, and on a cluster only when this node won the shared claim. A database error
+// fails closed: an unknown claim may be another node's, and the next sweep retries.
+func (u *AgentUpdater) claimAttempt(ctx context.Context, envID, version string, force bool) bool {
 	u.mu.Lock()
-	defer u.mu.Unlock()
+	shared := u.shared
+	u.mu.Unlock()
+	if shared != nil {
+		won, err := shared.claim(ctx, envID, version, time.Now(), force)
+		if err != nil {
+			u.logger.Error("agent-update: claiming the shared attempt failed; not sending the update", "env", envID, "error", err)
+			return false
+		}
+		if !won {
+			return false
+		}
+	}
+	u.mu.Lock()
 	u.attempted[envID] = agentAttempt{version: version, at: time.Now()}
+	u.mu.Unlock()
+	return true
 }
 
 // agentOutdated decides whether an agent should be offered an update: the
@@ -663,4 +747,28 @@ func keepProgress(state AgentRunState, sweeping, outdated bool) bool {
 		return false
 	}
 	return state.Status == "started" || state.Status == "failed"
+}
+
+// ownerLister is the slice of the agent lease store remoteAgentEnvIDs reads.
+type ownerLister interface {
+	List(ctx context.Context) ([]nodelink.Owner, error)
+	NodeID() string
+}
+
+// remoteAgentEnvIDs lists the environments whose agent another node holds a live lease on.
+func remoteAgentEnvIDs(ctx context.Context, owners ownerLister, logger *slog.Logger) []string {
+	list, err := owners.List(ctx)
+	if err != nil {
+		if logger != nil {
+			logger.Warn("agent-update: listing agents held by other nodes failed", "error", err)
+		}
+		return nil
+	}
+	out := make([]string, 0, len(list))
+	for _, o := range list {
+		if o.NodeID != owners.NodeID() {
+			out = append(out, o.EnvID)
+		}
+	}
+	return out
 }

@@ -17,6 +17,7 @@ type WidgetConfig = {
   getDescription?: (m: HostMetrics, t: (key: string, params?: Record<string, string>) => string) => string | undefined;
 };
 
+// Keyed by widget type id: components.ts maps all five host-info ids to this one component.
 const CONFIG: Record<string, WidgetConfig> = {
   'cpu-cores': {
     titleKey: 'hostInfoWidget.cpuCores',

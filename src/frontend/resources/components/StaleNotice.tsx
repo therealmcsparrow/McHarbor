@@ -9,6 +9,8 @@ import { IconCloudOff } from '@tabler/icons-react';
 export function StaleNotice({ cachedAt }: { cachedAt: string | null }) {
   const { t } = useTranslation('oncall');
   const online = useOnline();
+  // cachedAt is only set when the service worker (core/pwa/sw.ts) failed the network
+  // fetch and answered from its read cache, whose copies carry X-Mcharbor-Cached-At.
   if (!cachedAt) return null;
   const time = formatDateCustom(cachedAt, { dateStyle: 'short', timeStyle: 'short' });
   return (

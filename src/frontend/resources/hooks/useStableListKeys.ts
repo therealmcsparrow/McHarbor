@@ -9,6 +9,10 @@ type StableKeyEntry = {
   key: string;
 };
 
+/**
+ * Keys for editable rows with no id of their own (mounts, key/value rows, switch cases). A row keeps its key
+ * by fingerprint, else by position, so editing a field does not remount the row's inputs.
+ */
 export function useStableListKeys<T>(items: readonly T[], getFingerprint?: (item: T) => string): string[] {
   const [previousEntries, setEntries] = useState<StableKeyEntry[]>([]);
   const nextEntries: StableKeyEntry[] = [];

@@ -21,7 +21,7 @@ run an automation someone else built without being able to change what it does.
 | [Triggers](./triggers/README.md) | The nine trigger types, webhooks, schedules, links |
 | [Runs and debugging](./runs/README.md) | Reading what happened, and the four debug surfaces |
 | [Self-protection](./self-protection/README.md) | Nodes that act on McHarbor's own containers, stacks or host, and the `host_self.manage` check on save |
-| [Node catalog](./nodes/README.md) | All 90 built-in node types, by category, with ports and fields |
+| [Node catalog](./nodes/README.md) | All 91 built-in node types, by category, with ports and fields |
 | [Developer](../development/workflows/README.md) | Custom nodes, core nodes, plugin nodes |
 | [Reference](./reference/README.md) | API routes and gates, the data model, the event stream, limits |
 | [Troubleshooting](./troubleshooting/README.md) | Symptom, cause, fix |

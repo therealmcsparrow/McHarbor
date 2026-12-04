@@ -17,6 +17,8 @@ import { FilesTabRow } from './FilesTabRow';
 import { useContainerHostSelfGate } from '../../hooks/useHostSelfGate';
 import type { DialogState } from './files-tab-types';
 
+// Without secrets.reveal the backend file browser (secretpath.go) hides /run/secrets and refuses
+// to list it, so its quick-access card would only lead to a refusal.
 const SECRET_MOUNT_PATH = '/run/secrets';
 
 type FilesTabProps = {

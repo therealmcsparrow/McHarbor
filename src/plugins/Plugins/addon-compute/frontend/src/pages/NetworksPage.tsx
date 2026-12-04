@@ -56,6 +56,8 @@ export function NetworksPage({ environments }: { environments: { id: string; nam
     [hostName, t],
   );
 
+  // The card body goes to TablePage as a node, not a function, so its search
+  // never reaches the cards; they are narrowed here with the same fields.
   const cardNetworks = useMemo(() => {
     if (!query.trim()) return networks;
     return networks.filter((network) => matchesSearchFields(query, searchMode, searchFields(network)).matched);

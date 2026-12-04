@@ -71,7 +71,7 @@ export default function APIKeyDetailPage() {
           description={t('apiKeys.detail.notFoundDescription')}
           primaryAction={{
             label: t('apiKeys.detail.backToKeys'),
-            onClick: () => navigate('/security?tab=api-keys'),
+            onClick: () => void navigate('/security?tab=api-keys'),
           }}
         />
       </div>

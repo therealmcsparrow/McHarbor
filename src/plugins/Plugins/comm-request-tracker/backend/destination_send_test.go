@@ -1,0 +1,20 @@
+// Copyright (c) 2026 McSparrow. All rights reserved.
+// McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+package main
+
+import (
+	"context"
+	"net/http"
+	"strings"
+	"testing"
+)
+
+func TestTestRefusesMetadataInstanceURL(t *testing.T) {
+	_, cfg := fakeRT(t, func(http.ResponseWriter, *http.Request) {})
+	cfg["instance_url"] = "https://169.254.169.254/rt"
+	err := NewClient(nil).Test(context.Background(), cfg)
+	if err == nil || !strings.Contains(err.Error(), "not an allowed destination") {
+		t.Fatalf("Test against the metadata address = %v, want a destination refusal", err)
+	}
+}

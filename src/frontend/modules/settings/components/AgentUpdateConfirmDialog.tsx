@@ -6,6 +6,7 @@ import { MutationConfirmDialog } from '@resources/components/ui/MutationConfirmD
 import { PERM } from '@core/auth/permissionKeys';
 import { useUpdateAgents } from '@resources/hooks/useAgentInventory';
 
+/** An empty `envIds` sweeps every updatable agent; HandleUpdateAgents still skips the ones excluded in settings. */
 export type AgentUpdateTarget = { envIds: string[]; name?: string };
 
 type AgentUpdateConfirmDialogProps = {

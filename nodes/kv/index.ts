@@ -67,6 +67,7 @@ export const kv: NodeDefinition = {
       },
     },
     {
+      // 0 writes no expires_at, so the value stays until a Delete or another Set replaces it.
       key: 'ttl',
       label: 'TTL (seconds)',
       type: 'number',

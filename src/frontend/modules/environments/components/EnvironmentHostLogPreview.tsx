@@ -103,7 +103,7 @@ export function EnvironmentHostLogPreview({ env }: EnvironmentHostLogPreviewProp
             <IconRefresh className="size-4" />
             {t('detail.hostLogs.refresh')}
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => navigate(`/environments/${env.id}?tab=logs`)}>
+          <Button variant="ghost" size="sm" onClick={() => void navigate(`/environments/${env.id}?tab=logs`)}>
             {t('detail.hostLogPreview.openFull')}
             <IconChevronRight className="ml-1 size-4" />
           </Button>

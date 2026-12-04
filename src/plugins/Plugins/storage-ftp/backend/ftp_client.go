@@ -278,7 +278,9 @@ func (c *ftpClient) ftpDial(ctx context.Context, cfg map[string]string) (*ftp.Se
 	dialCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	dialOpts := []ftp.DialOption{ftp.DialWithTimeout(timeout)}
+	// DialWithDialer also serves the passive data connections and the TLS dial, and
+	// DialWithTrustPasvIP stays off so a PASV reply cannot steer the data socket to another host.
+	dialOpts := []ftp.DialOption{ftp.DialWithDialer(*guardedDialer(timeout)), ftp.DialWithContext(dialCtx)}
 
 	switch auth {
 	case ftpAuthAnonymous, ftpAuthPassword:

@@ -497,6 +497,9 @@
       "swarm_node_state": "Rolle, Verfügbarkeit und Status des Swarm-Knotens"
     }
   },
+  "maintenanceDrain": {
+    "subject": "Swarm-Dienste"
+  },
   "estate": {
     "services": "Swarm-Services"
   },

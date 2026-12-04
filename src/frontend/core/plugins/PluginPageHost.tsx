@@ -84,11 +84,12 @@ export function PluginPageHost(): ReactElement {
       path: loc.pathname,
       splat,
       search: loc.search.replace(/^\?/, ''),
-      navigate: (to, opts) =>
-        navigate(to.startsWith('/') ? to : `${base}/${to}`.replace(/\/+$/, ''), {
+      navigate: (to, opts) => {
+        void navigate(to.startsWith('/') ? to : `${base}/${to}`.replace(/\/+$/, ''), {
           replace: opts?.replace ?? false,
           preventScrollReset: opts?.preventScrollReset,
-        }),
+        });
+      },
     }),
     [slug, loc.pathname, loc.search, splat, navigate, base],
   );
@@ -202,6 +203,7 @@ function invokeMount(bundle: PluginMount, el: HTMLElement, ctx: PluginNavContext
     console.error(`plugin ${String(el.dataset.pluginSlug ?? '?')} mount threw`, err);
     return () => undefined;
   }
+  // An exported unmount wins: when a bundle has one, the cleanup mount() returned is never called.
   return () => {
     try {
       if (typeof bundle.unmount === 'function') {

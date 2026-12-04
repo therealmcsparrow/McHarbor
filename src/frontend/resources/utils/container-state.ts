@@ -64,3 +64,10 @@ export function containerStatePresentation(
 export function containerHealthPresentation(health: string | null | undefined): ContainerStatePresentation {
   return healthPresentations[health ?? ''] ?? fallbackPresentation;
 }
+
+/** True for a state an operator asks "why?" about: crashed, dead, restart-looping or unhealthy. A clean exit is not a failure. */
+export function isFailingContainerState(state: string, exitCode?: number | null, health?: string | null): boolean {
+  if (health === 'unhealthy') return true;
+  if (state === 'dead' || state === 'restarting') return true;
+  return state === 'exited' && exitCode !== 0;
+}

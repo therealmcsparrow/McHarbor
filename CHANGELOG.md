@@ -2,6 +2,501 @@
 
 All notable changes to McHarbor are documented in this file.
 
+## [2026.12.01] - 2026-12-02
+
+Safe container updates, builds from Git, two-way GitOps, SBOMs, configuration as code, maintenance mode, public
+status pages and Podman environments. Update McHarbor before its plugins: every plugin is rebuilt for this release
+and needs McHarbor 2026.12.01 or newer.
+
+### Breaking changes
+
+- **Generic update webhooks must send a signed timestamp.** A sender of the `generic` kind has to send
+  `X-Mcharbor-Timestamp` (Unix seconds or an RFC 3339 time) and sign `<timestamp>.<body>` with the webhook secret.
+  A delivery without the header is refused, and so is one older than 12 hours or more than 1 hour ahead of the
+  clock. `X-Delivery-Id` and the other sender id headers are ignored: replay protection now keys on a digest of the
+  signed material. Update every generic sender before it posts again; Docker Hub, GitHub and Harbor senders need no
+  change.
+- **A SOCKS proxy no longer carries Git traffic.** Guarded Git fetches over http and https, SSH Git and
+  forge API calls accept only an `http://` or `https://` proxy in `HTTP(S)_PROXY`; a `socks5://` proxy that used to
+  work for Git fetches is now refused. Point those hosts at an HTTP proxy before upgrading.
+
+### Action required
+
+- **Database migrations 136 to 156 run on start.** They are additive (new tables and columns) and need no action.
+  Migrations 157, 158, 159, 161 and 165 (webhook scope, environment-scoped stack Git plans, environment public host,
+  build creator id, approval sources) are owned by their modules and also run on start.
+- **The agent pool registry and per-mount disk stats need an agent built from this release** (2026.12.01, build
+  202612031446 or later). An older agent keeps working: it reports the root filesystem only, and the Compute plugin
+  falls back to the pool target it stored itself.
+- **Bundled plugins that link `core/agent`, `core/i18n`, `core/db` or the reporting spec are rebuilt again** —
+  addon-compute, addon-kvm, addon-lxc, addon-swarm, addon-kubernetes, addon-reporting and addon-ingress among them.
+  A host repairs them from the published catalog on boot.
+- **Update native agents before restoring new container backups on them.** New backups are written in an
+  authenticated archive format (v2). An agent older than this release refuses a v2 archive rather than misreading
+  it; its own backups and every older backup keep restoring.
+- **Every plugin is repaired from the catalog.** The release changes packages every plugin links against, so a plugin
+  built for 2026.11.03 does not load. A host repairs its installed plugins from the published catalog on boot; a host
+  that cannot reach the catalog keeps them offline until it can.
+- **Native agents must be updated by hand.** A native agent self-updates only from a published release, and the LXC
+  OCI unpack runs in the agent: copy the agent built for 2026.12.01 onto each native host that should create system
+  containers from registry images.
+- **Using a vault secret in a system container or virtual machine now needs `secrets.reveal`** as well as
+  `secrets.view`, on the environment the guest is created in. Roles that created guests with a vault credential
+  before are refused with "err.ct.vault_reveal_required" until the key is granted.
+- **Git write-back commits are authored as the McHarbor user.** The author email is always
+  `<username>@users.mcharbor.invalid`; the profile name and email are stated as a claim in the pull request body, never
+  used as the commit identity. The committer is McHarbor.
+- **Git fetches refuse loopback, link-local and metadata addresses**, and private ranges unless the repository's own
+  host is private. A Git host on an address McHarbor now refuses is allowed with
+  `MCHARBOR_GIT_EGRESS_ALLOW`, a comma-separated list of hosts, IPs or CIDRs, set in the McHarbor container's
+  environment.
+- **New permissions to grant where wanted:** `builds.view|manage|delete`, `config_sync.view|manage`,
+  `status_pages.view|manage`, `environments.maintenance`, `ai_assistant.mcp`, and for plugins `compute.balance.view`
+  and `compute.balance.manage`.
+- **Migration 167 (`appstore_plugins/167_plugin_catalog_trust.sql`)** adds the `plugin_catalog_trust` table that
+  remembers the last accepted catalog copy per source. It is additive and runs on start.
+- **Migration 166 (`updates/166_agent_update_attempts.sql`)** adds the `agent_update_attempts` table that lets the
+  nodes of a high-availability cluster agree on which agent was just asked to update. It is additive and runs on start.
+- **The Operator and Platform Admin roles gain `system.view`.** A module migration adds the key to both roles on
+  start (it is idempotent). Custom roles are not changed.
+
+### Added
+
+- **Registry webhooks and pull events for container updates.** Docker Hub, GitHub (GHCR), Harbor and generic
+  webhooks queue an update check for the containers using the pushed image, and a Docker image pull triggers a
+  debounced check on the environment that pulled, so schedules become the fallback. Secrets are stored encrypted and
+  shown once; a replayed delivery is refused for 24 hours. Manage under Settings → Updates → Containers
+  (`updates.manage`) or with `mcharbor container updates webhook list|create|rotate|delete`.
+- **Builds: pushed commit, SBOM and stack redeploy.** A webhook build checks out the pushed commit rather than the
+  ref head; each pushed build records an SBOM on its run (a failure is recorded, the build still succeeds); a
+  definition can opt in to redeploying the managed Compose stacks that use its image, re-checking `stacks.manage`
+  for the definition's creator per stack. `mcharbor build set <id> --redeploy-stacks`.
+- **Configuration as code from Git, and two new kinds.** A folder of a registered Git repository is polled; each new
+  commit is proposed for review or applied as the source's owner, and a commit that widens access or touches ABAC
+  policies always waits for a person (`config_sync.manage`; `mcharbor config git show|set|plan|apply|remove`).
+  ABAC policies and workflows can be exported and imported: a widening policy step must be accepted explicitly
+  (`--accept-widening`) and needs every key it grants, deny policies are never pruned, and workflow credentials are
+  exported only as `${secret:…}` references.
+- **API token and key passphrase for SSH-key repositories.** An SSH-key repository can store a forge API token, so
+  pull-request write-back, **Merge pull request** and preview comments work, and a passphrase for an encrypted key.
+  Both are write-only, encrypted and adopted into the vault (`gitops repo create|update --api-token-file
+  --ssh-passphrase-file`).
+- **Disk alerts per mount.** `host_fs_percent` raises a subject for every real filesystem on a host (a separate
+  Docker data root, `/data`, a ZFS dataset); Environment → Host lists each mount with its use and inodes;
+  `mcharbor capacity mounts` prints the same.
+- **Agent pool registry.** The Compute plugin registers each storage pool with the agent (on change, at start and on
+  every reconnect); guest storage messages use the registered backend and target, never the client's.
+- **SBOM compliance control, retention and workflow node.** The CIS pack gains control 6.3 (an SBOM is stored for
+  every running image); stored SBOMs are pruned after the scan retention period; a **Generate SBOM** workflow node.
+- **Reports.** The ad-hoc studio gains debug-shell leftovers, container update history, pull-request previews and
+  GitOps promotions; runbook runs gain `trigger`; the protection facet adds an update-posture line, the inventory
+  facet per-image SBOM package counts, and the capacity facet a CPU-spread row. PDF and Word exports carry a SHA-256
+  content digest anyone can recompute from the stored report.
+- **System containers from OCI images, follow-ups.** Creating from an image lists what could not be mapped exactly
+  before the container opens; the overview shows the source image, its digest and the init the agent detected (so an
+  Alpine minirootfs reads as busybox rather than openrc); an image that needs a non-root user but ships no `setpriv`
+  starts through `su`.
+- **Launcher links from plugins.** The `service-link-source` capability lets a plugin contribute links; ingress
+  hostnames appear in My apps, the Ctrl+K Apps group and `mcharbor links list`.
+- **CLI.** `mcharbor host service --self`, `mcharbor host reboot status|inventory|schedule|cancel [--self]`,
+  `mcharbor backup stack-git runs`, and `mcharbor support diagnostics` lists debug shells whose cleanup failed
+  (`GET /api/containers/debug-shell/leftovers`, `containers.view`). Terraform gains `mcharbor_gitops_pipeline`.
+- **Interface.** The audit trail keeps its filters in the URL and the Updates page links to it (**View changes**,
+  `audit.view`); stack Git backup plans show their run history; the incident detail header has Narration settings.
+- **SSH-key Git repositories.** A repository can authenticate with an SSH deploy key, and sync, pipelines,
+  promotions, previews, stack configuration backup and write-back all use it. McHarbor connects only when the
+  server's host key matches a key you pinned on the repository (a `known_hosts` line or a `SHA256:` fingerprint);
+  there is no trust on first use. **Fetch host key** in the repository form lists the keys the server offers with
+  their fingerprints for you to compare and trust, and stores nothing until you save. Passphrase-protected keys are
+  refused, and the key is never returned by the API. Without an API token, pull-request write-back pushes the branch
+  but opens no pull request. Needs `git.manage`. `mcharbor gitops repo create|update|fetch-host-key`. Migration 150
+  adds the pinned host keys column.
+- **Choose which in-app notifications people see.** Settings → General → Notifications lists every in-app notification
+  as an item (an area and an action, such as Containers · Started or Alerts · Fired). An administrator turns an item
+  off for everyone, or leaves it on and lets each person hide it for their own account (**Users may change**, only
+  available while the item is on); Profile → Notifications holds those personal choices. Hiding is applied when
+  notifications are read, so the list, the bell count and **Mark all read** skip hidden items and nothing is deleted:
+  turning an item back on shows its history again. Email, chat and other channels are unchanged. Migration 149 adds the
+  item key to each notification and the two preference tables, and older notifications are stamped in the background on
+  first start. CLI: `settings notifications policy list|set` and `settings notifications prefs list|set`.
+- **Config-as-code plan warnings.** A plan now warns, without blocking, about each `${secret:NAME}` reference no vault secret answers at the stack's scope, and a caller with stack permissions on one environment can import the first stack there.
+- **Safe container updates.** Container update policies now run. A policy follows new digests of the container's tag,
+  or, with the semver strategy, moves to the highest tag of the same shape inside the same major version, read from
+  the registry with the credentials McHarbor stores. A minimum image age holds a new image until it has been seen
+  for that long, and a scan gate holds it when the scan finds more than you allow. Each run is written to the
+  policy's history with the reason it acted or waited, and **Apply anyway** overrides a held update. The runner is
+  off until you switch it on under Settings → Updates → Containers; McHarbor itself and the connected agent are never
+  updated by it. Deleting a policy now asks for confirmation. `mcharbor container updates`. Migration 136.
+- **Images from Git.** A new Builds page builds an image from a Git repository on a chosen environment, by hand, on a
+  schedule or from a webhook, keeps each run's log, and can prune the builder cache. Registry credentials and build
+  secrets come from the vault as `${secret:NAME}`, resolved at environment scope only and redacted from the log;
+  saving a definition that references a secret needs `secrets.reveal`, and a literal value for a build argument
+  named like a password or token is refused. Needs `builds.view`, `builds.manage` and `builds.delete`
+  (environment scope). `mcharbor build`. Migration 137.
+- **Two-way GitOps.** A stack linked to a Git repository can commit the Compose and environment edits you save back
+  to it: straight to the branch, or on a `mcharbor/<stack>-<timestamp>` branch with a pull request opened on GitHub,
+  GitLab or Gitea. A remote that moved is refused with the remote and local difference, and McHarbor never
+  force-pushes. A file reached through a symlink or inside `.git` is refused, and so is a Compose that carries a
+  literal credential, rather than pushing it. Every write-back is audited. `mcharbor stack writeback` and
+  `mcharbor stack push`. Migration 138. The pull request can be merged from the stack's Git tab or with
+  `mcharbor stack pr merge`, which needs `gitops.approve`; the Git host decides whether it is mergeable and its
+  refusal is shown. Repositories that use an SSH key are still refused by write-back.
+- **SBOM per image.** Generate a software bill of materials for an image with an installed scanner that supports it
+  (Trivy and Grype), keep it by image digest and format, export it as CycloneDX or SPDX, and search every package
+  across the fleet under Security → SBOM search. Generating needs `scans.manage`, reading `scans.view`.
+  `mcharbor image sbom` and `mcharbor sbom search`. Migration 139.
+- **Configuration as code.** Export update policies, alert rules, stacks, custom roles and environments as YAML,
+  import a file to see a plan (create, change, delete, unmanaged, per-field difference), and apply it. A plan that
+  went stale is refused, each step needs the permission of its own kind, and secrets appear only as
+  `${secret:NAME}`. Settings → System → Configuration as code; needs `config_sync.view` and `config_sync.manage`.
+  `mcharbor config export|plan|apply`. Every apply is recorded (who, when, what was created, changed and deleted, and
+  whether it succeeded, failed or was refused) and listed on the same page, through `GET /api/config-sync/runs` and
+  with `mcharbor config runs`. Migration 148.
+- **Stack configuration backup to Git.** A plan commits every stack's Compose, environment (secrets as
+  `${secret:NAME}`) and metadata to a repository on a schedule, only when something changed. Restore lists the
+  commits, shows the plan and applies it. Under Settings → System → Configuration as code; it reuses the
+  `backups.*` and `restore.*` keys as global grants. `mcharbor backup stack-git`. Migration 143.
+- **Alert rules from the CLI.** `mcharbor alert list|get|set-threshold|enable|disable|delete|test|history` script
+  rule thresholds, mute a rule during maintenance and read what fired. Reads need `alerts.view`, changes and test-fire
+  `alerts.manage`, delete `alerts.delete` and `--confirm <id>`.
+- **Maintenance mode per environment.** An environment in maintenance has its alerts suppressed, auto-heal paused
+  and container update policies held, with a banner on every page that shows it. It can end at a set time, open on a
+  cron schedule, and first drain VMs and Swarm services off the host through plugins that declare a
+  `maintenance-drain`; what moved and what could not is shown and audited. A scheduled window can drain too, as its
+  creator, whose permission is checked again when the window opens. A change ticket opens on an ITSM channel when one
+  is configured, and every period is kept in a history (`GET /api/maintenance/history`,
+  `mcharbor env maintenance history`). The `maintenance-drain` capability takes an optional `restore` route; when
+  maintenance ends the host calls it as the operator who drained, so a Swarm node McHarbor drained goes back to
+  active (a node an operator drained by hand is left alone). New permission `environments.maintenance`
+  (environment scope); `mcharbor env maintenance on|off|show|list|plan`. Migrations 140, 144 and 145.
+- **Public status pages.** Create pages under Status pages that show chosen stacks and containers under names you
+  type, with 30-day uptime strips from the container health history and, optionally, recent disruptions. A published
+  page is reachable without login at `/status/<address>`; the rate-limited JSON route is
+  `GET /api/public/status/{address}`. Hosts, environments, container and image names and incident text never appear,
+  and an unknown and an unpublished page return the same 404. An item in an environment you cannot view cannot be
+  added, and the editor counts the ones it hides from you. Needs `status_pages.view` / `status_pages.manage`
+  (global); publishing is audited. `mcharbor status-page list|publish|unpublish`. A per-page uptime report is not
+  part of this release. Migration 141.
+- **Status page on its own domain.** A page can be served on a hostname such as `status.example.com`, published by an
+  installed plugin that declares the new `hostname-provider` capability (the Ingress and TLS plugin does, with a route
+  to McHarbor's own container and its usual HTTPS). On that hostname McHarbor serves only the page: `/` redirects to
+  `/status/<address>`, and any other path, including the API, answers the public 404; an unpublished page answers 404
+  everywhere. With no provider installed the field is disabled and says why. Set it from **Domain** on the page row or
+  with `mcharbor status-page domain set|clear`; it needs `status_pages.manage` plus the provider's own permission, and
+  is audited at warning severity. Ingress must be installed on the environment McHarbor runs on. Migration 147.
+  **Check DNS** in the dialog resolves the name first and warns, without blocking, when it does not resolve or points
+  at a private address. Ingress marks the routes it creates for a hostname, and releasing a domain removes only
+  those, never a route made by hand.
+- **Ingress and TLS plugin (`addon-ingress`).** A Caddy ingress controller per environment with routes, automatic
+  certificates, port checks and expiry tracking, and the hostname provider for status pages. The `mcharbor ingress` commands list, add and delete routes, list certificates and reload the controller.
+- **Podman environments (compatibility mode).** An environment now has a runtime, detected from the daemon when you
+  test the connection, or set to `podman` when created. A Podman environment resolves its local socket from the
+  rootful and rootless Podman paths, shows a Podman badge, and disables what Podman cannot do: the Swarm section and
+  Builder cache prune say why. `mcharbor env list` and `env get` show the runtime. The `podman` option that the
+  connection-type error message promised but never accepted is removed from the message. Pods and quadlets come with
+  the `addon-podman` plugin (below). Migration 146.
+- **Podman follow-ups.** The create and edit environment dialogs have a Container runtime selector (Auto-detect, Docker,
+  Podman); an agent environment now reports its runtime each time the agent connects, with no Test connection; a stack
+  operation on a Podman environment is refused with an actionable message when `docker compose` is unavailable on the
+  McHarbor host; and the Reporting environment inventory names the engine and whether it is rootless. Verified against
+  Podman 6.2.1.
+- **MCP server.** Outside agents (Claude Code, IDEs) can use McHarbor's AI tool catalogue over the Model Context
+  Protocol at `POST /api/mcp`, with an API key only, never a browser session. It is off until you switch it on under
+  Settings → AI → MCP and needs `ai_assistant.mcp`; every tool still checks its own permission and
+  `tools/list` shows only what the key may call. Read tools run directly; tools that change something are held as
+  actions that a signed-in person approves or denies on the same page. Calls are rate-limited per key and audited.
+  `mcharbor mcp config` prints the client setup and `mcharbor mcp status` reads the switch; switching the endpoint
+  and deciding held actions are done in the browser only, because those routes refuse every API key and the CLI
+  signs in with one.
+- **Explain with AI.** Failed rows and container state badges get an **Explain** action that sends bounded, redacted
+  evidence to the default AI connection and shows a summary with the evidence it cited and gated suggestions.
+  `mcharbor explain container`.
+- **Convert a running container to Compose.** A container's row action previews the Compose file McHarbor would
+  generate from its inspect data, with notes on what it could not carry over, and adopts it as a managed stack.
+  `mcharbor container to-compose`.
+- **Service links.** The `mcharbor.url`, `mcharbor.urls` and `mcharbor.url.<name>` labels (and `homepage.href`) put
+  an Open button on container and stack rows and cards, an Apps group in Ctrl+K, and a My apps dashboard widget.
+  `mcharbor links list`.
+- **Site map widget.** Give an environment a location (latitude, longitude, label) and the Site map dashboard widget
+  shows every environment on a self-hosted world map, coloured by health, with the unplaced ones listed beneath.
+  Migration 142.
+- **Virtual machine load balancing.** The Virtual Machines plugin recommends moves between hosts, applies them after
+  approval or automatically inside a window, honours affinity and anti-affinity rules, names a target storage pool per
+  host, and does not propose a move to a host that lacks a bridge the VM uses. Needs `compute.balance.view` and
+  `compute.balance.manage`; the plugin also declares a `maintenance-drain` for VMs. `mcharbor kvm balance`.
+  A group can map bridge names (for every host or per target host), so a VM can move to a host whose bridge is named
+  differently; macvlan network cards are listed as not checked on the target. Groups are managed from the CLI too:
+  `mcharbor kvm balance group create|update|delete`, with `--pool host=pool` and `--bridge-map host:src=dst`.
+- **System containers from OCI images.** The System Containers plugin creates a container from any registry image:
+  McHarbor pulls it with a registry credential held in the vault, unpacks the layers on the agent with whiteout,
+  traversal, symlink and extended-attribute guards, and maps ENTRYPOINT, CMD, environment, working directory and
+  user to an init. `mcharbor lxc container create --from-oci --registry-secret`.
+- **Reports cover the new areas.** The Reporting plugin gains build runs, SBOM package counts, write-back and
+  configuration-sync runs, maintenance windows, status-page uptime and stack Git backups in its delivery,
+  availability, recovery and drift reports.
+- **Install McHarbor as an app, acknowledge from a notification, and launch saved instances.** An install guide with a
+  QR code and an Install button on Android, an Acknowledge action on alert push notifications
+  (`POST /api/alerts/{id}/acknowledge`, `alerts.manage`; `mcharbor alert ack`) and an Instances page that remembers
+  the McHarbor servers you use.
+- **Disk capacity per mount.** Every real mount is sampled on its own and projected by `capacity_days`; a mount on the
+  same disk as the root filesystem is not counted twice, and a mount unseen for 24 hours drops out. The capacity
+  report gains a "Mounted filesystem" row. Needs an agent from this release for mounts beyond the root.
+- **Update webhooks can be scoped.** Limit a webhook to chosen update policies and environments with the scope button on each webhook row
+  under Settings → Updates → Containers (`PUT /api/updates/webhooks/{webhookId}/scope`, `updates.manage`;
+  `mcharbor container updates webhook create --policy --env-scope` and `webhook scope`). Migration 157.
+- **Stack Git backup plans for one environment.** A plan can be created for a single environment under Settings →
+  System → Configuration as code. It exports only that environment's stacks, its scope cannot be changed afterwards,
+  a role holding the backup and restore keys on that environment manages it, and a scheduled run re-checks the
+  owner. `mcharbor backup stack-git list` shows an ENVIRONMENT column. Migration 158.
+- **Build history shows SBOM and redeploy outcomes.** The history dialog and `mcharbor build history` list the SBOM
+  stored for a run and each stack redeploy with its result; the reporting `int_build_runs` source gains `sbom_id`,
+  `sbom_status` and `redeploys`. A definition now stores its creator's user id (migration 161); when that user is
+  deleted or deactivated, the redeploy is skipped with the outcome `creator_unavailable` instead of running as nobody.
+- **VM balancing: macvlan check, approval and history.** The agent reports which links a macvlan interface can stack
+  on, so a move to a host without that link is no longer proposed (an older agent keeps the "not checked" note). A
+  balancing group can set **Require approval**: applying moves, and each automatic run, waits in Security → Approvals
+  until someone other than the requester decides. This uses the new `approval-source` plugin capability, which the
+  host approvals queue polls (migration 165, Virtual Machines plugin migration 0014). The Reporting plugin gains a
+  `kvm-balance-history` report type. Needs `compute.balance.manage`. Terraform gains `mcharbor_vm_balancing_group`.
+- **Compliance from the CLI.** `mcharbor compliance run --wait` polls the run until it finishes and exits non-zero
+  when it fails; `mcharbor compliance results` prints one row per control with its status and reasons.
+- **High availability follows a moved agent.** When an agent's lease moves to another node, a browser terminal session
+  ends with its own close reason (code 4010) and reopens against the new owner instead of hanging. Agent
+  self-update and **Test transfer** now reach agents held by another node through the signed node-to-node endpoint.
+- **Environment Public host.** An environment has an optional **Public host** (a host name or IP with an optional
+  port, no scheme or path; `environments.manage`). `{{host}}` in service links resolves to it before the browser's
+  host, in the interface and in `mcharbor links list`; the Ingress plugin's links now group under their container.
+  Migration 159.
+- **Signed agent image digest.** The stable release path records the pushed agent image digest in `image.txt` and
+  lists it in the signed `SHA256SUMS`; the host pulls the agent image by that digest. A release without one falls
+  back to the default repository tag and logs a warning once. `build-agent.sh --image` and the `agent_image_digest`
+  input of `catalog.yml` supply it.
+- **Modular core (internal).** Operators notice nothing. For contributors: modules now meet the core through typed
+  contracts in `core/contracts`, hooks replace feature fields and setters, modules own their permissions, error
+  codes and migrations, the frontend `PERM` map is generated from the backend catalog, and each frontend module
+  declares itself with `defineModule`. Core packages that plugins link changed, so every installed plugin is
+  repaired from the catalog on the next host boot (see Action required).
+
+- **Plugin SBOMs, checked by your host.** Every plugin release the catalog builds now carries an SPDX SBOM beside
+  its package: the Go modules inside the plugin and the npm packages behind its interface, with the package's SHA-256
+  written into the document and a signature of its own. The Store shows "Verified by your McHarbor host" on a release
+  whose SBOM this host checked itself, and a warning shield when the check failed. `mcharbor plugin sbom <slug>
+  [--version V] [--verify]` prints the host's verdict and the dependency list, and `--verify` exits 1 unless the
+  host verified it. Releases published before this build have no SBOM until their next build, and an SBOM never
+  blocks an install or an update. Needs `plugins.view`.
+- **A banner when this host refuses the official plugin catalog.** The Plugin Store names each catalog source the
+  host refused (expired signature, older copy offered, unknown signing key, unreadable trust list, missing signature
+  file, index that does not match its signature), shows the server's own explanation, and says which earlier copy
+  it is still using. `mcharbor plugin catalog trust` prints the same state per source. The source address in that
+  state is returned only to a caller who also holds `settings.view`.
+- **Approvals can hold plugin actions.** The approval gate now covers routes a plugin declares, not only host routes.
+  A rule's category can be `plugin:<permission key>`, such as the key a plugin's delete action requires; the rule
+  builder under Security → Approvals lists each installed plugin's actions with the plugin's own description, and the
+  server refuses a key no installed plugin declares (400, reason `unknown_plugin_permission`). Whether the requester
+  may run the action is checked at hold time with the same decision the plugin route's own gate makes.
+  `mcharbor approvals categories` and `mcharbor approvals rules list|create|delete` script the rules (`approvals.view`,
+  `approvals.manage`).
+- **Consoles and log follow survive a moved agent.** When an agent's lease moves to another node, virtual machine
+  (VNC, serial, SPICE) and system container consoles close with code 4010 and reopen on their own, as the
+  terminal does. A container log follow on an agent environment keeps retrying for up to two minutes and resumes from
+  the last line it showed, instead of ending silently.
+- **Builds store an SPDX SBOM beside the CycloneDX one.** After a push, the builder environment runs Syft
+  (`anchore/syft` v1.57.2, pinned by digest) on a saved copy of the image, with no network and no capabilities, and
+  stores the SPDX 2.3 document with the image's other SBOMs. The run records `spdxSbomId` / `spdxSbomError`, the
+  build history offers **Download CycloneDX** and **Download SPDX**, and `mcharbor build history` gains an SPDX
+  column. The first run pulls the Syft image on the builder; an air-gapped builder needs it pre-pulled. A failed SPDX
+  run is recorded and never fails the build. Module migration `builds/170` adds two columns. The Reporting plugin's
+  build-run rows (ad-hoc studio, change delivery, Builds facet) carry `spdx_id` and `spdx_status` (`generated`,
+  `failed` or `none`) beside the CycloneDX columns; the error text is never included. This needs the rebuilt
+  `addon-reporting` plugin.
+- **Freshservice channel.** The new `comm-freshservice` plugin (2026.12.01) opens, notes and resolves Freshservice
+  incident tickets from alerts through API v2 with an agent API key. Tickets are tagged `mcharbor` plus a per-alert
+  token (or a custom ticket field), and a failed duplicate search never creates a ticket. Status comes back through a
+  Workflow Automator Trigger Webhook or polling that backs off when the account-wide rate limit runs low. Needs the
+  `channels.use_comm_freshservice` permission and McHarbor 2026.12.01 or newer; set up under Settings → Integrations →
+  Communications.
+- **OpenText Service Management channel.** The new `comm-opentext-sm` plugin (2026.12.01) opens, comments on and
+  resolves OpenText Service Management (SMAX) incidents from alerts through the Case Exchange REST API as an
+  integration user. A hashed `ExternalId` lookback keeps a retry from creating a second incident, a 200 response with
+  `completion_status` `FAILED` is reported with the vendor's message, and status comes back by polling or an
+  Integration Studio rule with a static secret header (OpenText cannot sign webhooks). A tenant administrator must
+  create the integration user and an External System whose Authorized User it is. Needs the
+  `channels.use_comm_opentext_sm` permission and McHarbor 2026.12.01 or newer; set up under Settings → Integrations →
+  Communications.
+- **Jira Service Management channel.** The new `comm-jira-service-management` plugin (2026.12.01) raises, comments
+  on and resolves Jira Service Management requests from alerts, on Cloud (email and API token) and Data Center
+  (personal access token). A channel runs in `request` mode (service desk request found again by a label and a token in
+  the summary) or, on Cloud only, in `alerts` mode (JSM Operations alerts, deduplicated by alias). Status comes back by
+  polling or a signed admin webhook. Needs the `channels.use_comm_jira_service_management` permission; set up under
+  Settings → Integrations → Communications.
+- **ServiceNow channel.** The new `comm-servicenow` plugin (2026.12.01) opens, notes and resolves ServiceNow incidents
+  through the Table API (`incident` mode), or sends Event Management events (`event` mode, needs an ITOM licence).
+  Authentication is a basic integration user or OAuth client credentials. A hashed `correlation_id` keeps a retry from
+  creating a second incident, and a resolve sends the `close_code` your instance requires. Status comes back through
+  a Business Rule or polling. Needs `channels.use_comm_servicenow`.
+- **TOPdesk channel.** The new `comm-topdesk` plugin (2026.12.01) opens, notes and closes TOPdesk incidents through the
+  operator Incident Management API with an API account and application token. A hashed `externalNumber` keeps a retry
+  from creating a second incident; status is read back after an action-sequence call or by polling. Needs
+  `channels.use_comm_topdesk`.
+- **Multi-platform image builds.** A build definition may now list up to eight target platforms (for example
+  `linux/amd64,linux/arm64`). Two or more build one manifest list with `docker buildx` and must be pushed. The builder
+  must be the McHarbor host with `docker buildx` (the McHarbor image now includes `docker-buildx-plugin`) or a native or
+  container agent built from this release, build 202612041711 or later; otherwise the save is refused and says why.
+  The build editor has a platform selector, `mcharbor build set <id> --platforms linux/amd64,linux/arm64` sets the
+  list, and `mcharbor build list` shows a PLATFORMS column. Logins for the base images in the Dockerfile's `FROM`
+  lines are offered to the builder only when the definition's creator holds `registry.view` globally, with no
+  deny. Single-platform builds are unchanged. In an active/active cluster the agent may fetch the build context from
+  any node: the one-time token lives in the shared database (migration `builds/171_build_context_transfers.sql`) and a
+  node that did not start the run streams the context from the one that did over a signed node-to-node hop. A relay
+  that fails partway fails the run; start it again.
+- **System containers pull private images with a stored registry login.** In the LXC create dialog, **Stored registry
+  login** lists the registries under Settings → Registries; the host resolves the login for the pull and the browser
+  never sees the password. It needs `registry.view`, not `secrets.reveal`, and the registry must serve the image's
+  host. Each use is audited as `registry.credentials.use`. The container page gains **New container from this image**,
+  which opens the create dialog filled in from that container and leaves the original alone. The plugin's CLI create
+  command takes `--registry-id`. The vault-secret route is unchanged.
+- **Podman pods, Kubernetes YAML and Quadlets.** The new `addon-podman` plugin (2026.12.02) lists, inspects, starts,
+  stops, restarts, pauses, kills and removes pods on Podman environments, plays and tears down Kubernetes YAML, and
+  generates YAML from a running pod. New keys: `podman.pods.view`, `podman.pods.manage`, `podman.pods.delete`,
+  `podman.kube.manage`, `podman.kube.delete`, `podman.quadlets.manage`. It reaches Podman over a socket, TCP, or an
+  agent: an agent environment needs an agent at build 202612041917 or later that reports `podman_socket`, so update
+  the native agent by hand. The **Quadlets** tab lists, edits, removes, starts and stops `.container`, `.pod` and
+  `.kube` unit files on an agent host. It needs a native agent on a systemd host and the same agent build, but not
+  the Podman socket. A unit that reaches the host (host paths, privileged mode, host networking, extra commands or
+  dependencies on other units) needs a global `host_self.manage` grant, a unit named after a critical host service
+  (`sshd`, `dbus`, `systemd-*`, `mcharbor*`) is always refused, and every read of a unit is audited at warning
+  because it can hold secrets. Anyone holding `podman.quadlets.manage` on an environment acts as root on that
+  agent host, so grant it like host administration. Playing YAML that mounts a host path, runs privileged or shares
+  the host's namespaces needs a global `host_self.manage` grant (403 `podman.host_access_required`, audited), and
+  generated YAML hides environment values, Secrets and ConfigMaps from a user without `containers.manage`. The
+  plugin has no CLI commands yet.
+
+### Changed
+
+- **Stack operations on an agent environment check for Compose first.** If the agent reports that it has no
+  `docker compose`, the operation is refused with `err.stack.agent_compose_cli_missing` instead of failing partway.
+  An agent too old to report it is not checked. A nightly Podman compatibility workflow (`podman-compat.yml`) now
+  runs the Podman proof tests in CI; it changes nothing for operators.
+- **Git fetches through a proxy resolve once and tunnel to the checked address.** `HTTP(S)_PROXY` still works for Git
+  over http and https: McHarbor resolves the Git host once, refuses a loopback, link-local or metadata address, and
+  sends the proxy a CONNECT to that literal address, so a changing DNS answer cannot redirect it. The proxy's own
+  address is checked too (loopback and private proxies are allowed; metadata and link-local are not, unless listed in
+  `MCHARBOR_GIT_EGRESS_ALLOW`). A SOCKS proxy is refused (see Breaking changes). If a fetch that worked through a
+  proxy now fails with a refused destination, check the proxy's address against that list.
+- **Update webhook ledger.** A replayed delivery is detected by the digest of its signed material, not by a sender
+  header.
+- **Webhook scopes are pruned.** Deleting an update policy removes it from every webhook scope, and an environment
+  that is deleted or merged is dropped from, or rewritten to its target in, each scope. A scope that would be left
+  empty keeps its dead id and matches nothing; it never widens to every policy or environment.
+- **Permission buttons read the environment.** `GET /api/auth/me/permissions` gains an `environments` map (what the
+  caller holds beyond the global grant, per environment), and the Stack Git backup actions are enabled for a role
+  granted on that plan's environment, not only for a global grant. The route gates are unchanged.
+- **Cluster nodes share limits.** A node closes a relay link to a remote agent after 10 minutes idle, holds at most
+  256 such links and serves at most 1,024 relays for other nodes. The route a transfer learned is kept per
+  environment, so a reopened link reuses it. The automatic agent update sweep records its attempts in the shared
+  database, so two nodes do not ask the same agent to update at once; if that record cannot be written the sweep
+  skips the agent.
+- **A status-page change reaches every cluster node at once.** The node that sets or clears a custom hostname, or
+  publishes, withdraws, edits or deletes a page, now tells the other nodes over the signed node-to-node link
+  (`POST /api/internal/node/cluster-event`), and they drop their hostname table and rendered pages straight away
+  instead of serving the old binding for up to 15 seconds. A node that cannot be reached still catches up when its
+  15 seconds run out. Nothing to configure; a single node behaves as before.
+- **Every API response carries `version`.** The response envelope gains `"version": 1`; clients that ignore unknown
+  fields are unaffected. The CLI prints the server's `detail` and the request id on stderr when a command fails.
+
+### Security
+
+- **The policy editor cannot grant what its author does not hold.** Creating, editing, enabling or deleting an ABAC
+  policy now applies the rule a configuration import already applied: the author must hold, globally, every
+  permission the change grants or guards. Otherwise the change is refused with 403
+  `err.rbac.policy_grant_not_held`, naming the missing key, and nothing is written. A policy administrator who relied
+  on the editor to hand out keys they lack now needs those keys, or an administrator who holds them.
+- **An unattended configuration apply treats request attributes as unknown.** With no request behind it, a policy
+  that reads `request.*` (an IP allow-list, for example) now fails closed for the Git source's owner: a deny applies
+  and is audited as `abac.denied` with `request=unknown`, and an allow never grants. A deny that guards
+  `config_sync.manage` turns the commit into *Needs review*; one that guards a step's key leaves that step unapplied.
+- **Build webhooks refuse a replayed delivery** (by delivery id and signed-body hash, 24 h window; 409
+  `err.build.webhook_replay`).
+- **Forge API calls follow the Git egress rules**: pull-request, merge, probe and comment calls refuse loopback and
+  metadata addresses, connect to the address they checked even through a proxy, and refuse cross-host redirects.
+- **Agent release images**: a release without a signed image digest is no longer pulled from a non-default image
+  repository, and the settings audit entry records the repository and platforms.
+- **Compliance counts** no longer count service principals as local, MFA or external users.
+- **Plugin refusals have their own codes** (`err.plugin.requires_newer_host`, `err.plugin.prerelease_not_enabled`,
+  `err.plugin.reconcile_failed`, `err.forbidden_cross_site`).
+- **Builds:** vault secrets in a build need `secrets.reveal`, resolve at environment scope only and are redacted from
+  the log; the list of builds and builders shows only environments where you hold `builds.view`; the in-memory log
+  keeps a bounded tail.
+- **Write-back:** files are written through a rooted directory handle after every path component is checked, so a
+  repository that links a directory to somewhere else cannot make McHarbor write outside its clone; a conflict
+  response masks credentials in the Compose it returns.
+- **Git egress:** loopback, link-local and metadata addresses are refused at dial time, redirects included, for
+  builds, GitOps and write-back.
+- **Git over SSH:** an SSH Git host gets the same egress rules, checked on the address McHarbor then dials, and an SSH
+  URL with an option-like host, user or path (`-…`, `ext::`, `--upload-pack`) is refused. An SSH Git session without
+  an operator-pinned host key is refused everywhere, so a build from an SSH URL no longer falls back to an SSH agent
+  or `~/.ssh/known_hosts`. Updating a repository without resending its credential no longer replaces the stored
+  credential with the masked placeholder.
+- **MCP:** a key cannot approve its own actions, an approval is re-checked against the proposing key and the
+  environment it was scoped to, approval executes once, and a revoked key's held actions are refused.
+- **LXC from OCI:** the plugin needs `secrets.reveal`; the agent sends credentials only to the registry host of the
+  reference, follows only https redirects, allows a fixed set of extended attributes, rewrites file capabilities,
+  refuses sparse files, caps layer members and unpacked size, and creates the container directory with mode 0700.
+- **Status pages:** an item needs view access to its environment, the rate-limit key for IPv6 clients is the /64,
+  responses are `no-store`, and publishing is audited.
+- **Vault in virtual machines:** cloud-init secrets need `secrets.reveal`, and a missing RBAC handle refuses the
+  request.
+- **Backup archives:** new encrypted backups use an authenticated format (v2) that refuses a reordered, missing,
+  repeated or cut-off chunk and an edited header; backups written by earlier builds still restore.
+- **The official plugin catalog can be verified against a signed trust list.** The catalog index is covered by signed
+  metadata (a root that lists the keys, a snapshot of the index and a timestamp that expires after 30 days), and a
+  host refuses an index that is expired, older than one it already accepted, signed by an unlisted key or different
+  from what was signed. It keeps its last accepted copy, installed plugins keep running, and installs and updates
+  from the catalog pause until a fresh copy is published. This is hardened, not a guarantee against every
+  catalog compromise. Verification is active only in a host build that carries a pinned root (`catalog.sh pin`);
+  until the publisher pins one, a host accepts the catalog as before. Local and third-party catalog sources keep
+  the existing package-signature check and are shown as unverified.
+- **Publishing the plugin catalog is checked before it is signed (publishers only).** `pluginsigner -guard-publish`
+  refuses to sign an index whose unchanged entries differ from the last signed copy, or whose rebuilt entries go
+  backwards in version or fail their tarball checksum or release signature. A catalog's trust metadata is also
+  rejected when its index bytes, expiry or version order do not match. This changes nothing for operators.
+- **Release builds need a pinned catalog root.** The Release workflow fails until a root is pinned, unless it is run
+  with `allow_unpinned` (or the repository variable `CATALOG_ALLOW_UNPINNED` is `true`). This is a CI step, not a
+  change to a running McHarbor.
+- **Build signing and provenance.** Agent and plugin signing keys sit in the `agent-signing` and `plugin-signing`
+  GitHub environments, the weekly catalog freshness signature in `catalog-timestamp`, and release artifacts carry
+  build provenance attestations. The release workflow is read-only by default and installs npm packages without
+  running their scripts on pull requests.
+- **The official plugin catalog is now published signed.** The first signed publish carries root 1, an index
+  snapshot and a timestamp that expires after 30 days, and this build pins that root, so the host verifies the catalog
+  as described above. The root signing key is held offline, outside the repository.
+- **A deny wins a tie.** Policies are evaluated by priority, then deny before allow at equal priority, then name.
+  A policy whose resource type or action had stray whitespace could silently stop denying; those fields are now trimmed
+  before they are stored. If an action that used to pass is now refused, look for an allow and a deny at
+  the same priority and raise the allow's priority deliberately.
+- **Unattended runs obey deny policies.** Runbook steps, scheduled GitOps backups, build redeploys and configuration
+  apply now go through the full authorizer as the user who owns them, so a deny policy on that user stops the run.
+  Previously these checks skipped attribute policies.
+- **Build contexts are unpacked inside a rooted directory on the agent.** A build context that links a directory to
+  somewhere else, repeats a name, or lists an entry below a link can no longer write outside its work folder, and the
+  host refuses such an archive before sending it. This ships with the agent build that adds multi-platform builds.
+- **Quadlet writes are guarded before they reach the agent.** The Podman plugin refuses a unit it cannot read, one
+  that reaches the host without `host_self.manage` (including a pod joined with `Pod=`, a `LogOpt` host path and
+  dependencies on units it did not generate), and one that would replace an existing host service; the agent
+  repeats the replacement check against systemd before it writes.
+- **Syft runs constrained.** The SPDX step runs with 2 GiB of memory, 256 processes, a read-only root and a temporary
+  folder, and its errors are redacted. A start-up sweep removes leftovers from a crashed run.
+- **Cluster events are authenticated and bounded.** `POST /api/internal/node/cluster-event` accepts only the signed
+  node-to-node request and refuses replays, edited bodies, other methods and oversized bodies.
+
+### Fixed
+
+- **The compute plugin no longer logs a warning about the image catalog's `index.json`.** `addon-compute` skips the
+  staging index file when it reads a catalog folder.
+- **A VM's `numaHostNodes` no longer locks the Features settings group.** In the `addon-kvm` plugin, a changed NUMA
+  host-node list is now treated as a setting that applies at the next cold start, so the group is editable
+  while the VM is stopped.
+
 ## [2026.11.03] - 2026-11-09
 
 The backup temp folder can now be moved and cleans itself up. Update McHarbor before its plugins: every plugin is

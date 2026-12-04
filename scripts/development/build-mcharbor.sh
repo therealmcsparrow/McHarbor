@@ -5,7 +5,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 OUT="${1:-$ROOT/dist/payload}"
-GO_BASE=golang:1.27.2-bookworm
+GO_BASE=golang:1.27.4-bookworm
 
 rm -rf "$OUT"
 mkdir -p "$OUT"

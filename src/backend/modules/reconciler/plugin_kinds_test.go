@@ -8,7 +8,6 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/therealmcsparrow/mcharbor/core/desiredstatesources"
 	"github.com/therealmcsparrow/mcharbor/core/plugin/specs/desiredstate"
 )
 
@@ -92,8 +91,8 @@ func TestPluginKindsAreValidatedDetectedAndEnforced(t *testing.T) {
 	loop, database, _, _ := newLoopFixture(t)
 	_, act := withResponder(t, loop, database)
 	fake := &fakeKinds{actual: map[string]string{"power": "stopped", "memory_mib": "2048"}}
-	desiredstatesources.Register("t-kvm", fake)
-	t.Cleanup(func() { desiredstatesources.Unregister("t-kvm") })
+	registerKindSource("t-kvm", fake)
+	t.Cleanup(func() { unregisterKindSource("t-kvm") })
 	ctx := context.Background()
 
 	if err := ValidatePluginInput("t-kvm", "t_vm", "vm-1", map[string]string{"cpu": "4"}); err == nil {

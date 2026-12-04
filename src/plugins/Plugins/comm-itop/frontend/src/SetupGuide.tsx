@@ -8,6 +8,8 @@ import { RichText } from './RichText';
 
 const STEPS = ['step1', 'step2', 'step3', 'step4', 'step5', 'step6', 'step7'] as const;
 
+// The keys match webhookPayload's JSON tags in backend/webhook.go; renaming one here stops
+// ParseWebhook from reading the iTop callback.
 export const WEBHOOK_PAYLOAD =
   '{"id":"$this->id$","ref":"$this->ref$","class":"$this->finalclass$","title":"$this->title$","status":"$this->status$","agent":"$this->agent_id_friendlyname$","last_update":"$this->last_update$"}';
 

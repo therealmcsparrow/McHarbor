@@ -104,6 +104,7 @@ export function useNotificationsPageState() {
     }
 
     await deleteMutation.mutateAsync(pendingDelete.id);
+    // Deleting a page's last row would leave `page` past `total_pages` and show an empty grid.
     if (notifications.length === 1 && page > 1) {
       setPage((current) => current - 1);
     }

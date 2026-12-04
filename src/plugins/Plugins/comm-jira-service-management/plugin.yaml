@@ -1,0 +1,45 @@
+# Copyright (c) 2026 McSparrow. All rights reserved.
+# McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+schema: "mcharbor.plugin/v1"
+
+slug:     "comm-jira-service-management"
+name:     "Jira Service Management"
+version:  "2026.12.01"
+author:   "McSparrow"
+email:    "support@mcsparrow.eu"
+license:  "Apache-2.0"
+homepage: "https://www.mcharbor.eu/docs/plugins"
+description: "Jira Service Management channel. Raises requests or JSM Operations alerts from McHarbor alerts, resolves them on recovery, and syncs their status back. Cloud and Data Center."
+
+mcharbor: ">=2026.12.01"
+go:       ">=1.23"
+
+permissions:
+  - notification.adapter.register
+  - encryption.handle.read
+  - audit.emit
+
+adds_permissions:
+  - key:      "channels.use_comm_jira_service_management"
+    scope:    "global"
+    category: "Communications"
+    label:    "Route alerts to Jira Service Management"
+    description: "Required to route alert, workflow or backup events to a Jira Service Management communication channel."
+
+contributes:
+  routes: []
+  widgets: []
+  nodes: []
+  i18n_namespaces:
+    - "comm-jira-service-management"
+  forms:
+    - resource: "channel"
+      kind:     "config_form"
+      key:      "jira_service_management"
+    - resource: "channel"
+      kind:     "setup_guide"
+      key:      "jira_service_management"
+
+signature: ""
+checksum:  ""

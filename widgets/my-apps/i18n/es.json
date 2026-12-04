@@ -1,0 +1,18 @@
+{
+  "widgets": {
+    "myApps": {
+      "label": "Mis apps",
+      "description": "Lanzador de servicios enlazados desde las etiquetas de los contenedores"
+    }
+  },
+  "myAppsWidget": {
+    "title": "Mis apps",
+    "loading": "Cargando apps...",
+    "empty": "No hay apps enlazadas",
+    "emptyHint": "Añada una etiqueta mcharbor.url a un contenedor para verlo aquí.",
+    "healthy": "{{up}} de {{total}} en buen estado",
+    "viewAll": "Todos los contenedores",
+    "open": "Abrir {{name}} ({{state}})",
+    "openLink": "Abrir {{name}}"
+  }
+}

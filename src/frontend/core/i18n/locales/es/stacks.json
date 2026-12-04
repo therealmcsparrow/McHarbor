@@ -130,6 +130,7 @@
     "noLayers": "No hay información de capa disponible",
     "loadingLayers": "Cargando capas...",
     "webhooks": "Ganchos web",
+    "git": "Git",
     "editMode": "Editar",
     "descriptionPlaceholder": "Descripción de la pila...",
     "tabs": {

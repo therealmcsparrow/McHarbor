@@ -43,6 +43,7 @@ export function AboutTab() {
   const showWhatsNew = useWhatsNewStore((state) => state.show);
   const hasHighlights = data ? getReleaseItems(data.version).length > 0 : false;
 
+  // package.json ranges, not the lockfile's installed versions, so the list shows each range's floor.
   const allDeps = { ...packageJson.dependencies, ...packageJson.devDependencies } as Record<string, string>;
 
   return (

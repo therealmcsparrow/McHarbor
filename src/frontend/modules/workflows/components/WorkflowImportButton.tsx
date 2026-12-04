@@ -26,6 +26,7 @@ export function WorkflowImportButton({ importWorkflow }: WorkflowImportButtonPro
         onChange={(changeEvent) => {
           const file = changeEvent.target.files?.[0];
           if (file) importWorkflow.mutate(file);
+          // Without the reset, picking the same file again fires no change event, so a retry would do nothing.
           changeEvent.target.value = '';
         }}
       />

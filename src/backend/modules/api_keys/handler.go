@@ -57,7 +57,7 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 	items, err := h.svc.List(r.Context(), userIDFilter)
 	if err != nil {
 		h.app.Logger.Error("api_keys: list error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrAPIKeyListFailed, err)
+		response.InternalErrorCause(w, r, ErrAPIKeyListFailed, err)
 		return
 	}
 	rotateAfter := queryDays(r, "rotateAfterDays")
@@ -82,12 +82,12 @@ func (h *Handler) HandleRotate(w http.ResponseWriter, r *http.Request) {
 	}
 	result, err := h.svc.Rotate(r.Context(), key)
 	if errors.Is(err, ErrNotRotatable) {
-		response.ErrCodeWithData(w, r, http.StatusConflict, i18n.ErrAPIKeyRevokeFailed, map[string]string{"reason": "not_rotatable"})
+		response.ErrCodeWithData(w, r, http.StatusConflict, ErrAPIKeyRevokeFailed, map[string]string{"reason": "not_rotatable"})
 		return
 	}
 	if err != nil {
 		h.app.Logger.Error("api_keys: rotate error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrAPIKeyCreateFailed, err)
+		response.InternalErrorCause(w, r, ErrAPIKeyCreateFailed, err)
 		return
 	}
 	h.app.AuditLog.Log(r, audit.Entry{
@@ -135,7 +135,7 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 
 	input.Name = strings.TrimSpace(input.Name)
 	if input.Name == "" {
-		response.BadRequestCode(w, r, i18n.ErrAPIKeyNameRequired)
+		response.BadRequestCode(w, r, ErrAPIKeyNameRequired)
 		return
 	}
 	input.RoleIDs = nonNil(input.RoleIDs)
@@ -145,7 +145,7 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 	if err := h.svc.ValidateGrants(r.Context(), user.ID, input.RoleIDs, input.Scopes, input.EnvironmentIDs, true); err != nil {
 		if !h.writeGrantError(w, r, err) {
 			h.app.Logger.Error("api_keys: grant validation error", "error", err)
-			response.InternalErrorCause(w, r, i18n.ErrAPIKeyCreateFailed, err)
+			response.InternalErrorCause(w, r, ErrAPIKeyCreateFailed, err)
 		}
 		return
 	}
@@ -153,7 +153,7 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 	result, err := h.svc.Create(r.Context(), user.ID, &input)
 	if err != nil {
 		h.app.Logger.Error("api_keys: create error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrAPIKeyCreateFailed, err)
+		response.InternalErrorCause(w, r, ErrAPIKeyCreateFailed, err)
 		return
 	}
 
@@ -189,7 +189,7 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	if input.Name != nil {
 		trimmed := strings.TrimSpace(*input.Name)
 		if trimmed == "" {
-			response.BadRequestCode(w, r, i18n.ErrAPIKeyNameRequired)
+			response.BadRequestCode(w, r, ErrAPIKeyNameRequired)
 			return
 		}
 		input.Name = &trimmed
@@ -215,7 +215,7 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	if err := h.svc.ValidateGrants(r.Context(), user.ID, roleIDs, scopes, envIDs, true); err != nil {
 		if !h.writeGrantError(w, r, err) {
 			h.app.Logger.Error("api_keys: grant validation error", "error", err, "id", id)
-			response.InternalErrorCause(w, r, i18n.ErrAPIKeyUpdateFailed, err)
+			response.InternalErrorCause(w, r, ErrAPIKeyUpdateFailed, err)
 		}
 		return
 	}
@@ -223,11 +223,11 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	updated, err := h.svc.Update(r.Context(), id, &input)
 	if err != nil {
 		h.app.Logger.Error("api_keys: update error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrAPIKeyUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrAPIKeyUpdateFailed, err)
 		return
 	}
 	if updated == nil {
-		response.NotFoundCode(w, r, i18n.ErrAPIKeyNotFound)
+		response.NotFoundCode(w, r, ErrAPIKeyNotFound)
 		return
 	}
 
@@ -260,11 +260,11 @@ func (h *Handler) HandleRevoke(w http.ResponseWriter, r *http.Request) {
 	if !key.IsActive {
 		if err := h.svc.Delete(r.Context(), id); err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
-				response.NotFoundCode(w, r, i18n.ErrAPIKeyNotFound)
+				response.NotFoundCode(w, r, ErrAPIKeyNotFound)
 				return
 			}
 			h.app.Logger.Error("api_keys: delete error", "error", err, "id", id)
-			response.InternalErrorCause(w, r, i18n.ErrAPIKeyDeleteFailed, err)
+			response.InternalErrorCause(w, r, ErrAPIKeyDeleteFailed, err)
 			return
 		}
 
@@ -275,17 +275,17 @@ func (h *Handler) HandleRevoke(w http.ResponseWriter, r *http.Request) {
 			EntityName: key.Name,
 		})
 
-		response.OKMsg(w, r, i18n.MsgAPIKeyDeleted)
+		response.OKMsg(w, r, MsgAPIKeyDeleted)
 		return
 	}
 
 	if err := h.svc.Revoke(r.Context(), id); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			response.NotFoundCode(w, r, i18n.ErrAPIKeyNotFound)
+			response.NotFoundCode(w, r, ErrAPIKeyNotFound)
 			return
 		}
 		h.app.Logger.Error("api_keys: revoke error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrAPIKeyRevokeFailed, err)
+		response.InternalErrorCause(w, r, ErrAPIKeyRevokeFailed, err)
 		return
 	}
 
@@ -296,7 +296,7 @@ func (h *Handler) HandleRevoke(w http.ResponseWriter, r *http.Request) {
 		EntityName: key.Name,
 	})
 
-	response.OKMsg(w, r, i18n.MsgAPIKeyRevoked)
+	response.OKMsg(w, r, MsgAPIKeyRevoked)
 }
 
 // loadAccessible fetches the key and enforces the ownership rule: the
@@ -311,7 +311,7 @@ func (h *Handler) loadAccessible(w http.ResponseWriter, r *http.Request, user *a
 		return nil, false
 	}
 	if key == nil {
-		response.NotFoundCode(w, r, i18n.ErrAPIKeyNotFound)
+		response.NotFoundCode(w, r, ErrAPIKeyNotFound)
 		return nil, false
 	}
 	if key.UserID == user.ID {
@@ -324,7 +324,7 @@ func (h *Handler) loadAccessible(w http.ResponseWriter, r *http.Request, user *a
 		return nil, false
 	}
 	if !viewAll {
-		response.ForbiddenCode(w, r, i18n.ErrAPIKeyForbidden)
+		response.ForbiddenCode(w, r, ErrAPIKeyForbidden)
 		return nil, false
 	}
 	return key, true

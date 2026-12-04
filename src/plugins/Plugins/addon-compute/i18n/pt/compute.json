@@ -270,11 +270,11 @@
     "overcommit": "Os convidados neste pool estão provisionados com {{allocated}} para {{capacity}} de espaço real. Isso não é problema enquanto forem thin, mas o pool pausa todos os convidados se realmente encher.",
     "searchPlaceholder": "Pesquisar pools…",
     "move": {
-      "title": "Mover os dados de {{name}}",
-      "body": "O pool mantém os discos dos seus convidados em um diretório. Movê-lo copia os discos para o novo local, redireciona todos os registros que os referenciam e reescreve os caminhos gravados dentro das imagens.",
-      "target": "Novo local",
+      "title": "Editar o local de {{name}}",
+      "body": "Onde o pool mantém os discos dos seus convidados. Ao alterá-lo, todo o conteúdo do pool é copiado para o novo local, todos os registros que referenciam os arquivos são redirecionados e os caminhos gravados dentro das imagens são reescritos.",
+      "target": "Local",
       "current": "Atualmente em {{path}}",
-      "check": "Verificar",
+      "unchanged": "É aqui que o pool está agora. Digite outro caminho para movê-lo.",
       "planning": "Perguntando ao host o que há lá...",
       "footprint": "{{entries}} arquivos, {{size}}.",
       "progress": "{{percent}}% - {{moved}} de {{total}}",
@@ -289,7 +289,7 @@
         "title": "{{count}} convidado(s) serão desligados",
         "body": "Um convidado não pode continuar em execução enquanto seu disco é movido. Eles são desligados de forma limpa antes da movimentação e não são iniciados novamente depois, então inicie-os pela lista de máquinas quando terminar."
       },
-      "action": "Mover dados"
+      "action": "Editar local"
     }
   },
   "networks": {
@@ -584,6 +584,12 @@
         "global": "Padrão do McHarbor",
         "environment": "Definido para este host",
         "agent": "Padrão do agente"
+      },
+      "move": {
+        "title": "Mover os dados existentes?",
+        "body": "Um novo local só se aplica ao que este host gravar a seguir. Mova também o que já está armazenado, para que os convidados e as imagens existentes continuem a funcionar a partir do novo local.",
+        "nothing": "Não há nada guardado no local atual, por isso só a definição muda.",
+        "saveOnly": "Alterar apenas o local"
       }
     },
     "detail": {
@@ -620,7 +626,7 @@
       "defaultNetwork": "Rede padrão",
       "defaultNetworkHint": "Os novos convidados se conectam aqui, a menos que outra rede seja escolhida.",
       "nonePicked": "Não definido",
-      "movePool": "Mover pool",
+      "movePool": "Editar local",
       "noPools": {
         "title": "Nenhum pool de armazenamento ainda",
         "description": "Um pool é onde ficam os discos dos convidados. Este host não pode ter convidados até ter um."

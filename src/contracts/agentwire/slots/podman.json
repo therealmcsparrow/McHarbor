@@ -1,0 +1,26 @@
+{
+  "operation": "Operation",
+  "method": "Method",
+  "path": "Path",
+  "query": "Query",
+  "contentType": "ContentType",
+  "body": "Qm9keQ==",
+  "name": "Name",
+  "content": "Content",
+  "allowShadow": true,
+  "status": 6,
+  "apiVersion": "APIVersion",
+  "units": [
+    {
+      "name": "Name",
+      "service": "Service",
+      "size": 4,
+      "modTime": "ModTime",
+      "activeState": "ActiveState"
+    }
+  ],
+  "rootless": true,
+  "success": true,
+  "errorCode": "ErrorCode",
+  "error": "Error"
+}

@@ -10,7 +10,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/therealmcsparrow/mcharbor/core/incidentsources"
 	"github.com/therealmcsparrow/mcharbor/core/plugin/specs/incidentsource"
 )
 
@@ -42,8 +41,8 @@ type IncidentSource struct {
 // types and signals the host has no translation for.
 func Sources() []IncidentSource {
 	out := []IncidentSource{}
-	for _, slug := range incidentsources.Slugs() {
-		p, ok := incidentsources.Get(slug)
+	for _, slug := range sourceSlugs() {
+		p, ok := sourceFor(slug)
 		if !ok {
 			continue
 		}
@@ -79,11 +78,11 @@ func strengths(p incidentsource.Provider) map[string]int {
 // pluginSignals asks every opted-in plugin at once, each under its own deadline;
 // a failing plugin is reported and skipped rather than failing the whole scan.
 func (d *Detector) pluginSignals(ctx context.Context, since time.Time) []pluginDetection {
-	slugs := incidentsources.Slugs()
+	slugs := sourceSlugs()
 	results := make([][]pluginDetection, len(slugs))
 	var wg sync.WaitGroup
 	for i, slug := range slugs {
-		p, ok := incidentsources.Get(slug)
+		p, ok := sourceFor(slug)
 		if !ok {
 			continue
 		}
@@ -172,7 +171,7 @@ func (d *Detector) applyPlugin(ctx context.Context, det pluginDetection, res *Sc
 }
 
 func (d *Detector) pluginStrength(source, subjectType, signal string) int {
-	p, ok := incidentsources.Get(source)
+	p, ok := sourceFor(source)
 	if !ok {
 		return 0
 	}
@@ -183,7 +182,7 @@ func (d *Detector) pluginStrength(source, subjectType, signal string) int {
 // recovered. An unloaded plugin keeps the incident open: at start-up plugins load
 // after the engine, and resolving then would close incidents that are still real.
 func (d *Detector) pluginSettled(ctx context.Context, in *Incident) (bool, error) {
-	p, ok := incidentsources.Get(in.Source)
+	p, ok := sourceFor(in.Source)
 	if !ok {
 		return false, nil
 	}
@@ -201,7 +200,7 @@ func (d *Detector) pluginSettled(ctx context.Context, in *Incident) (bool, error
 func (a *Assembler) pluginEvidence(ctx context.Context, in *Incident, from, to time.Time, ev *Evidence) {
 	ev.Subject = &SubjectFacts{Type: in.SubjectType, ID: in.SubjectID, Name: in.SubjectName, Source: in.Source}
 	ev.Sections = []EvidenceItem{}
-	p, ok := incidentsources.Get(in.Source)
+	p, ok := sourceFor(in.Source)
 	if !ok {
 		ev.Sections = append(ev.Sections, EvidenceItem{Title: in.Source, Kind: "text", Note: "plugin_unloaded"})
 		return

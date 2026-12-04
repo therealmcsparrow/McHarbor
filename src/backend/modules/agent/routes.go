@@ -11,10 +11,6 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
 
-// AgentWSServiceName is the service name the agent WebSocket handler is
-// registered under, for callers that must serve it off the router.
-const AgentWSServiceName = "agent.ws"
-
 // Mount registers agent module routes without the offline replay bridges;
 // buffered events and metrics from an agent are then acknowledged and
 // dropped. main.go uses MountWithOfflineBridges instead.
@@ -24,17 +20,17 @@ func Mount(app *router.AppDeps) {
 
 // MountWithOfflineBridges registers the module and injects the activity and
 // metrics collaborators the offline replay path delegates to (see bridges.go).
-func MountWithOfflineBridges(app *router.AppDeps, classifier OfflineEventClassifier, ingester OfflineMetricsIngester) {
+// It returns the agent WebSocket handler: demo mode serves it on an in-memory
+// listener for its simulated agents, so they take the real handshake without
+// the network rate limit.
+func MountWithOfflineBridges(app *router.AppDeps, classifier OfflineEventClassifier, ingester OfflineMetricsIngester) http.Handler {
 	h := NewHandler(app)
 	h.service.SetOfflineBridges(classifier, ingester)
 	mountRoutes(app, h)
+	return http.HandlerFunc(h.HandleAgentWS)
 }
 
 func mountRoutes(app *router.AppDeps, h *Handler) {
-	// Demo mode serves this handler on an in-memory listener for its simulated
-	// agents, so they take the real handshake without the network rate limit.
-	app.RegisterService(AgentWSServiceName, http.HandlerFunc(h.HandleAgentWS))
-
 	// Auth routes — no session middleware
 	app.RegisterAuthRoutes(func(r *apispec.Router) {
 		r.Get("/agent/ws", h.HandleAgentWS, apispec.WebSocket(), apispec.Query("token", ""))

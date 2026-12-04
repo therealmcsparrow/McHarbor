@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { AIContextProvider, useAIContext, useAIContexts, type AIContext } from './registry';
+import { AIContextProvider, registerAIContext, useAIContext, useAIContexts, type AIContext } from './registry';
 
 const wrapper = ({ children }: { children: ReactNode }) => <AIContextProvider>{children}</AIContextProvider>;
 
@@ -51,5 +51,16 @@ describe('AI context registry', () => {
     });
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a newer registration when the older one under the same source unregisters', () => {
+    const view = renderHook(() => useAIContexts(), { wrapper });
+    let older: () => void = () => {};
+    act(() => {
+      older = registerAIContext({ ...base, resourceName: 'old' });
+      registerAIContext({ ...base, resourceName: 'new' });
+    });
+    act(() => older());
+    expect(view.result.current.contexts.map((c) => c.resourceName)).toEqual(['new']);
   });
 });

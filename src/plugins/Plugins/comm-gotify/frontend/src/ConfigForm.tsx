@@ -55,6 +55,8 @@ export function ConfigForm({ value, onChange, onError, t: hostT, mode }: Props) 
 
   function set(key: string, nextValue: string) {
     const next = { ...value, [key]: nextValue };
+    // The host's normalizeConfigKey folds serverUrl onto server_url on save, so a stale
+    // legacy value could overwrite the one just typed.
     if (key === 'server_url') {
       delete next.serverUrl;
     }

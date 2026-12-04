@@ -27,7 +27,7 @@ export function FleetCard({ entry }: { entry: FleetEntry }) {
     <li className="rounded-lg border border-border bg-card p-4">
       <div className="flex items-center gap-2">
         <h2 className="min-w-0 flex-1 truncate font-medium">{environment.name}</h2>
-        {entry.isLoading ? <Spinner size="sm" /> : <Badge variant={variant}>{t(`fleet.${health}`)}</Badge>}
+        {entry.isLoading ? <Spinner decorative size="sm" /> : <Badge variant={variant}>{t(`fleet.${health}`)}</Badge>}
         <StatusError error={entry.error} />
       </div>
       {environment.isActive && !entry.error && !entry.isLoading && (

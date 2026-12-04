@@ -124,14 +124,29 @@ type BackupMigrationResult struct {
 }
 
 // BackupDownload describes a validated backup archive ready to stream; File is already open and the
-// caller closes it, so the archive is never reopened by a path that could have been swapped.
+// caller calls Close once streaming ends, so the archive is never reopened by a path that could have been
+// swapped and a fetched copy is not swept while it is being sent.
 type BackupDownload struct {
 	RunID       string
 	File        *os.File
+	release     func()
 	FileName    string
 	ContentType string
 	Size        int64
 	ModTime     string
+}
+
+// Close closes the open archive and then drops the hold on a fetched copy; it is safe to call twice.
+func (d *BackupDownload) Close() {
+	if d == nil {
+		return
+	}
+	if d.File != nil {
+		closeLogged(d.File, "backup archive")
+	}
+	if d.release != nil {
+		d.release()
+	}
 }
 
 // RestoreBackupInput describes a restore request for an encrypted backup run.

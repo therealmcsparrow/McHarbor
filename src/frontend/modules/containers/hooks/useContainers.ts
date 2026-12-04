@@ -27,6 +27,8 @@ export type ContainerActionVariables = {
   action: string;
 };
 
+// useContainerDetailPermissions counts in-flight mutations under this key to lock
+// the detail page's actions while one runs.
 export const CONTAINER_ACTION_MUTATION_KEY = ['containers', 'action'] as const;
 
 export function useContainerAction() {

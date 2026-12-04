@@ -12,6 +12,8 @@ export default defineConfig({
   reporter: [['list']],
   outputDir: './.results/csp',
   use: {
+    // No webServer on purpose: this suite walks a live instance, and
+    // csp-walk.spec.ts skips itself unless MC_CSP_BASE_URL and MC_CSP_API_KEY are set.
     baseURL: process.env.MC_CSP_BASE_URL,
     headless: true,
     ignoreHTTPSErrors: true,

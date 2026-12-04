@@ -149,6 +149,7 @@ export const useCanvasStore = create<CanvasStore>((set, get) => ({
     });
   },
 
+  // updateNodePosition takes no snapshot, so a drag is one undo step: this one, taken on mousedown.
   beginDrag: () => {
     get().snapshotHook?.();
   },

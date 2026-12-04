@@ -99,7 +99,7 @@ export function BackupRunsPanel({
                         run.status === 'success' ? 'success' : run.status === 'failure' ? 'destructive' : 'secondary'
                       }
                     >
-                      {run.status === 'running' && <Spinner size="sm" />}
+                      {run.status === 'running' && <Spinner decorative size="sm" />}
                       {t(`backups.status.${run.status}`)}
                     </Badge>
                     {runHasError(run) && (

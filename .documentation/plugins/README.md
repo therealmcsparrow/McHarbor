@@ -23,6 +23,8 @@ They are still listed below and in the [catalog](./catalog.md).
 | Give a plugin its own `mcharbor` commands | [Plugin CLI commands](./cli-commands/README.md) |
 | Configure one you already have | The family README below, then the plugin's own folder |
 | Check which McHarbor versions a plugin declares it runs on | [Compatibility](./compatibility.md) |
+| Know whether the catalog this host installs from is genuine and current | [Catalog trust](./catalog-trust/README.md) |
+| See what a plugin release is built from | [SBOM](./sbom/README.md) |
 | Let a plugin raise incidents about what it manages | [Incident sources](./incident-sources/README.md) |
 | Let the reconciler watch what a plugin manages | [Desired state for plugins](./desired-state/README.md) |
 
@@ -39,7 +41,7 @@ They are still listed below and in the [catalog](./catalog.md).
 | [Audit log forwarders](./logging/README.md) | 2 | Ships the audit trail to a collector |
 | [Snapshot drivers](./snapshots/README.md) | 2 | Takes a consistent point in time to back up from; see [Backup](../backup/README.md) |
 
-61 plugins in total.
+62 plugins in total.
 
 ## What is in a plugin's folder
 

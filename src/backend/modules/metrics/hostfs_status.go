@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"sync"
 	"time"
+
+	alertingc "github.com/therealmcsparrow/mcharbor/core/contracts/alerting"
 )
 
 // Host filesystem states, levels and defaults.
@@ -58,14 +60,15 @@ type HostFSStatus struct {
 	LastSeen      *time.Time       `json:"lastSeen"`
 	Reason        string           `json:"reason,omitempty"`
 	Thresholds    HostFSThresholds `json:"thresholds"`
+	// Mounts is the per-mount list of the same reading; each mount's level uses
+	// the same thresholds as the root figure.
+	Mounts []HostMountUsage `json:"mounts,omitempty"`
 }
 
 // HostFSThresholdSource lets the alert module tell metrics which percentages
 // its rules use, so the dashboard colour follows an edited rule.
 // A zero return value means "no rule sets this one".
-type HostFSThresholdSource interface {
-	HostFSThresholds(ctx context.Context, envID string) (warning, critical float64)
-}
+type HostFSThresholdSource = alertingc.ThresholdSource
 
 var (
 	thresholdMu     sync.RWMutex
@@ -246,6 +249,7 @@ func finishHostFSStatus(status HostFSStatus, e hostFSEntry) HostFSStatus {
 	seen := e.lastSeen
 	status.LastSeen = &seen
 	status.Path, status.TotalBytes, status.UsedBytes, status.Percent = e.last.Path, e.last.Total, e.last.Used, e.last.Percent
+	status.Mounts = e.last.Mounts
 	if !e.lastOK || hostFSNow().Sub(e.lastSeen) > hostFSStaleAfter {
 		status.State = HostFSStateStale
 		return status

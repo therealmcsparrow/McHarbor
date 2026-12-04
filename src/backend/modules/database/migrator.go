@@ -195,11 +195,11 @@ func (m *Migrator) run(ctx context.Context, target ConnectionInput, restartAfter
 	m.update(func(s *MigrationStatus) { s.Phase = phasePrepare })
 
 	if m.svc.EnvPinned() {
-		m.fail(i18n.ErrDatabaseEnvPinned, "MCHARBOR_DB_DRIVER is set in the environment")
+		m.fail(ErrDatabaseEnvPinned, "MCHARBOR_DB_DRIVER is set in the environment")
 		return
 	}
 	if m.svc.SameAsCurrent(target) {
-		m.fail(i18n.ErrDatabaseSameTarget, "")
+		m.fail(ErrDatabaseSameTarget, "")
 		return
 	}
 
@@ -211,7 +211,7 @@ func (m *Migrator) run(ctx context.Context, target ConnectionInput, restartAfter
 	m.update(func(s *MigrationStatus) { s.Steps = test.Steps })
 	if !test.OK || conn == nil {
 		detail := ""
-		code := i18n.ErrDatabaseConnectFailed
+		code := ErrDatabaseConnectFailed
 		for _, step := range test.Steps {
 			if step.Status == stepFail {
 				detail = step.Detail
@@ -241,7 +241,7 @@ func (m *Migrator) run(ctx context.Context, target ConnectionInput, restartAfter
 	m.update(func(s *MigrationStatus) { s.Phase = phaseSchema })
 	if err := coredb.MigrateContext(ctx, conn, targetDriver); err != nil {
 		m.logger.Error("database: creating schema on migration target", "error", err)
-		m.fail(i18n.ErrDatabaseSchemaFailed, sanitize(err, ""))
+		m.fail(ErrDatabaseSchemaFailed, sanitize(err, ""))
 		return
 	}
 
@@ -287,7 +287,7 @@ func (m *Migrator) run(ctx context.Context, target ConnectionInput, restartAfter
 			return
 		}
 		m.logger.Error("database: copying rows to migration target", "error", err)
-		m.fail(i18n.ErrDatabaseMigrationFailed, sanitize(err, ""))
+		m.fail(ErrDatabaseMigrationFailed, sanitize(err, ""))
 		return
 	}
 
@@ -311,7 +311,7 @@ func (m *Migrator) run(ctx context.Context, target ConnectionInput, restartAfter
 			return
 		}
 		m.logger.Error("database: catching up rows written during the copy", "error", err)
-		m.fail(i18n.ErrDatabaseMigrationFailed, sanitize(err, ""))
+		m.fail(ErrDatabaseMigrationFailed, sanitize(err, ""))
 		return
 	}
 	m.update(func(s *MigrationStatus) {
@@ -325,7 +325,7 @@ func (m *Migrator) run(ctx context.Context, target ConnectionInput, restartAfter
 	m.update(func(s *MigrationStatus) { s.Phase = phasePersist })
 	if err := m.svc.Persist(target); err != nil {
 		m.logger.Error("database: writing the connection secret", "error", err)
-		m.fail(i18n.ErrDatabaseMigrationFailed, sanitize(err, ""))
+		m.fail(ErrDatabaseMigrationFailed, sanitize(err, ""))
 		return
 	}
 

@@ -48,6 +48,8 @@ export function CreateServicePrincipalDialog({ open: isOpen, onOpenChange }: Cre
   }, [isOpen, resetMutation]);
 
   function handleSubmit() {
+    // No password field: the users handler rejects one for kind 'service' and requires a role,
+    // which is why canSubmit waits on roleId.
     createUser.mutate(
       { username, displayName: displayName || undefined, roleId, isActive: true, kind: 'service' },
       { onSuccess: () => onOpenChange(false) },

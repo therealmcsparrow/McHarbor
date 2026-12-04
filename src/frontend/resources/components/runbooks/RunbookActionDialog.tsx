@@ -34,6 +34,7 @@ export function RunbookActionDialog({
       description={t('run.confirmActionDescription', { action: step.actionKey ?? '' })}
       confirmLabel={t('run.runStep')}
       permission={step.requiredPermissions?.length ? step.requiredPermissions : undefined}
+      // There is no separate execute call: HandleRecordStep runs the action before it stores the result.
       mutation={record}
       variables={{ stepId: step.id, state: 'done' as const, finding }}
       onSuccess={onSuccess}

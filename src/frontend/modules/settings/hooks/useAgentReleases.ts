@@ -179,6 +179,7 @@ export function useSaveAgentReleaseSettings() {
   );
 }
 
+/** Sources have no server id. `id` only keys the editor rows, and fromDraft in AgentReleaseSettingsCard drops it before save. */
 export type AgentReleaseSourceRow = AgentReleaseSource & { id: string };
 
 let sourceRowSeq = 0;

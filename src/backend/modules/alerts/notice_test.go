@@ -10,23 +10,35 @@ import (
 	"testing"
 	"time"
 
+	"github.com/therealmcsparrow/mcharbor/core/alertnotice"
+	"github.com/therealmcsparrow/mcharbor/core/hooks"
 	"github.com/therealmcsparrow/mcharbor/core/plugin/specs/alerting"
 )
 
-func TestDispatchHandsEveryFiringToTheAlertNotifier(t *testing.T) {
+// TestDispatchPublishesEveryStateChange checks each dispatch publishes alert.state_changed
+// on the engine's bus (it used to call a notifier set with SetAlertNotifier), and that an
+// engine without a bus publishes nothing and does not fail.
+func TestDispatchPublishesEveryStateChange(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	bus := hooks.NewBus()
 	e := &Engine{
 		logger:   logger,
 		notifier: &notifier{logger: logger},
 		history:  newHistoryStore(openAlertsTestDB(t)),
+		bus:      bus,
 	}
 	var got []AlertNotice
-	e.SetAlertNotifier(func(n AlertNotice) { got = append(got, n) })
+	if _, err := hooks.Subscribe(bus, alertnotice.Event, func(_ context.Context, n AlertNotice) { got = append(got, n) }); err != nil {
+		t.Fatal(err)
+	}
 
 	rule := Alert{ID: "a1", Name: "web down", Severity: "critical", SourceType: SourceContainer}
 	obs := alerting.AlertObservation{SubjectID: "abc123", SubjectName: "web"}
 	e.dispatch(context.Background(), rule, alerting.AlertConditionDecl{}, environmentRef{ID: "env-1", Name: "prod"},
 		obs, alertState{}, EventStateFiring, time.Now())
+	if err := bus.Close(context.Background()); err != nil {
+		t.Fatal(err)
+	}
 
 	if len(got) != 1 {
 		t.Fatalf("the notifier saw %d notices, want 1", len(got))
@@ -39,9 +51,9 @@ func TestDispatchHandsEveryFiringToTheAlertNotifier(t *testing.T) {
 		t.Fatalf("notice title/severity = %q/%q", n.Title, n.Severity)
 	}
 
-	e.SetAlertNotifier(nil)
+	e.bus = nil
 	e.dispatch(context.Background(), rule, alerting.AlertConditionDecl{}, environmentRef{ID: "env-1"}, obs, alertState{}, EventStateResolved, time.Now())
 	if len(got) != 1 {
-		t.Fatal("a cleared notifier was still called")
+		t.Fatal("an engine without a bus delivered a notice")
 	}
 }

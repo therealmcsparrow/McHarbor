@@ -28,6 +28,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"sort"
 	"strings"
 )
 
@@ -222,4 +223,24 @@ func IsManaged(name string) bool {
 		strings.HasPrefix(name, "mcht") ||
 		strings.HasPrefix(name, "mchv") ||
 		strings.HasPrefix(name, "mchd")
+}
+
+// MacvlanParents names the up links a macvlan interface can stack on: the physical, bond and
+// VLAN links, never a bridge, a tap or another macvlan, and never a link McHarbor itself built.
+// The result is never nil, so a caller can tell an empty answer from a probe that did not run.
+func MacvlanParents(links []Link) []string {
+	out := []string{}
+	for _, link := range links {
+		switch link.Kind {
+		case "physical", "bond", "vlan":
+		default:
+			continue
+		}
+		if !link.Up || link.Managed || link.Name == "" {
+			continue
+		}
+		out = append(out, link.Name)
+	}
+	sort.Strings(out)
+	return out
 }

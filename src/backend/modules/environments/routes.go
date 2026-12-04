@@ -5,18 +5,16 @@ package environments
 
 import (
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
+	"github.com/therealmcsparrow/mcharbor/core/hooks"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
 
-// Mount registers environment module routes (all protected).
-func Mount(app *router.AppDeps) {
-	h := NewHandler(app)
-
-	// Published so the GitOps preview path can create and destroy its own
-	// ephemeral environments without importing this package. It is the first
-	// programmatic caller of Create; every other one is the HTTP route.
-	app.RegisterService("environments", h.service)
+// Mount registers environment module routes (all protected) and returns the
+// service, which main passes to the GitOps preview path so it can create and
+// destroy its own ephemeral environments without importing this package.
+func Mount(app *router.AppDeps, bus *hooks.Bus) *Service {
+	h := &Handler{app: app, service: NewService(app.DB, app.DockerPool, app.AgentPool, app.Encryption, WithBus(bus))}
 
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/environments", func(r *apispec.Router) {
@@ -30,6 +28,7 @@ func Mount(app *router.AppDeps) {
 				r.Use(rbac.PinEnvToPath("id"))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermEnvironmentsView)).Get("/", h.HandleGet, apispec.Response(Environment{}))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermEnvironmentsManage)).Put("/", h.HandleUpdate, apispec.Request(UpdateRequest{}), apispec.Response(Environment{}))
+				r.With(rbac.RequirePermission(app.RBACService, rbac.PermEnvironmentsManage)).Put("/location", h.HandleSetLocation, apispec.Request(LocationRequest{}), apispec.Response(Location{}))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermEnvironmentsManage)).Delete("/", h.HandleDelete)
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermEnvironmentsManage)).Post("/test", h.HandleTestConnection)
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermEnvironmentsView)).Get("/topology", h.HandleTopology)
@@ -41,4 +40,5 @@ func Mount(app *router.AppDeps) {
 			})
 		})
 	})
+	return h.service
 }

@@ -158,7 +158,7 @@ export function HostUpdateScheduleCard({
             disabled={disabled || save.isPending || (enabled && days.length === 0)}
             onClick={() => save.mutate({ enabled, time, days, withNewPackages, skipUnavailable, removeUnused })}
           >
-            {save.isPending ? <Spinner className="mr-1.5 h-4 w-4" /> : null}
+            {save.isPending ? <Spinner decorative className="mr-1.5 h-4 w-4" /> : null}
             {t('actions.save', { ns: 'common' })}
           </Button>
         </div>

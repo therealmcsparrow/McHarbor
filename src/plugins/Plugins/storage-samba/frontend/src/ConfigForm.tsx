@@ -118,6 +118,8 @@ const FIELDS: Field[] = [
 export function ConfigForm({ ctx }: ConfigFormProps) {
   const { t } = useTranslation('storage-samba');
 
+  // Showing basic without writing it to cfg is safe: sambaAuthMethod in
+  // backend/samba_client.go also reads an empty auth_method as basic.
   const authMethod = ctx.cfg['auth_method'] || 'basic';
 
   const onChange = (key: string, value: string) => {

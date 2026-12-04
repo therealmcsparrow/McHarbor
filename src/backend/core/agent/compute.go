@@ -77,11 +77,12 @@ func (t *AgentTransport) ComputeSupported() bool {
 }
 
 // dispatchComputeEvent hands an unsolicited guest frame to the plugin frame observer, which
-// the agent-rpc bridge installs once at wiring time and fans out to the plugins that declared
+// the agent-rpc bridge attaches to the pool's observer once at wiring time and fans out to the plugins that declared
 // the type. A frame nobody observes is dropped: events are additive, and an installation with
 // no compute plugin has nothing to hand them to.
 func (t *AgentTransport) dispatchComputeEvent(msg *WSMessage) {
-	notifyPluginObserver(t.conn.EnvID, msg)
+	t.observer.notify(t.conn.EnvID, msg)
+	t.fanOutUnsolicited(msg)
 }
 
 // computeRPC is the one round trip every call below shares.
@@ -271,6 +272,8 @@ func replyErr(msgType string, reply *WSMessage) error {
 		if !reply.ComputeImage.Success {
 			return fmt.Errorf("agent failed to fetch image: %s", strings.TrimSpace(reply.ComputeImage.Error))
 		}
+	case MsgPodmanRequest, MsgQuadletRequest:
+		return podmanReplyErr(msgType, reply.Podman)
 	case MsgImageListRequest:
 		if reply.ComputeImage == nil {
 			return errors.New("agent returned no image inventory")

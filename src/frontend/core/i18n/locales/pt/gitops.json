@@ -107,5 +107,65 @@
     "revealShow": "Mostrar segredo",
     "revealHide": "Ocultar segredo",
     "revealCopy": "Copiar segredo"
+  },
+  "writeback": {
+    "title": "Origem Git",
+    "description": "Vincule esta stack a um repositório para que as alterações salvas do Compose e do ambiente sejam registradas de volta no Git.",
+    "notLinked": "Esta stack não está vinculada a um repositório Git.",
+    "repo": "Repositório",
+    "repoPlaceholder": "Selecione um repositório",
+    "branch": "Branch",
+    "composePath": "Caminho do arquivo Compose",
+    "envPath": "Caminho do arquivo de ambiente",
+    "envPathHint": "Opcional. Variáveis que parecem credenciais nunca são gravadas no Git.",
+    "mode": "Gravação no Git",
+    "modes": {
+      "off": "Desativada",
+      "branch": "Registrar no branch",
+      "pull_request": "Abrir um pull request"
+    },
+    "modeHint": "O modo pull request envia um novo branch chamado mcharbor/<stack>-<hora> e abre um pull request para o branch acima.",
+    "save": "Salvar origem Git",
+    "unlink": "Desvincular",
+    "unlinkTitle": "Desvincular esta stack do Git?",
+    "unlinkDescription": "O McHarbor deixa de registrar alterações desta stack. Nada muda no repositório.",
+    "mergePullRequest": "Fazer merge do pull request",
+    "mergeTitle": "Fazer merge deste pull request?",
+    "mergeDescription": "O McHarbor pede ao host Git que faça merge do pull request aberto no branch da stack. Isto altera o repositório remoto e não pode ser desfeito a partir daqui.",
+    "mergeDone": "Merge do pull request concluído",
+    "mergeFailed": "Falha ao fazer merge do pull request",
+    "recordedCommit": "Commit registrado",
+    "lastWriteback": "Última gravação",
+    "pullRequest": "Pull request",
+    "pushNow": "Registrar os arquivos atuais",
+    "commitMessage": "Mensagem do commit",
+    "commitMessagePlaceholder": "Atualizar {{stack}} pelo McHarbor",
+    "commitHint": {
+      "branch": "Salvar também registra esta alteração em {{branch}}.",
+      "pull_request": "Salvar também abre um pull request para {{branch}}."
+    },
+    "toast": {
+      "saved": "Origem Git salva",
+      "unlinked": "Stack desvinculada do Git",
+      "committed": "{{commit}} registrado em {{branch}}",
+      "pullRequest": "Pull request aberto a partir de {{branch}}",
+      "unchanged": "Nada para registrar: o Git já tem estes arquivos",
+      "providerError": "O branch {{branch}} foi enviado, mas não foi possível abrir o pull request: {{error}}",
+      "withheld": "Deixadas fora do Git porque parecem credenciais: {{keys}}"
+    },
+    "error": {
+      "load": "Não foi possível carregar a origem Git",
+      "save": "Falha ao salvar a origem Git",
+      "writeback": "Falha ao registrar no Git"
+    },
+    "conflict": {
+      "title": "O branch avançou no remoto",
+      "description": "Alguém enviou para {{branch}} depois do commit registrado {{recorded}} desta stack. O McHarbor nunca força um envio, então nada foi registrado.",
+      "remote": "Remoto em {{commit}}",
+      "local": "Seu arquivo salvo",
+      "diff": "Diferenças (- remoto, + seu)",
+      "hint": "Revise primeiro a alteração remota. Registrar por cima mantém esse commit e adiciona o seu depois.",
+      "commitOnTop": "Registrar por cima do remoto"
+    }
   }
 }

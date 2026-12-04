@@ -9,6 +9,8 @@ import { ACTIVE_CHECK_PHASES, type DatabaseCheckStatus, type RepairResponse } fr
 export function useCheckStatus(enabled: boolean) {
   return useQuery({
     queryKey: ['database', 'check'],
+    // GET /database/check answers 404 until a check has run in this process (Checker.Status
+    // is held in memory), so a failed envelope means "never run" here, not an error.
     queryFn: () => api.get<DatabaseCheckStatus>('/database/check').then((r) => (r.success ? (r.data ?? null) : null)),
     enabled,
     retry: false,
@@ -25,6 +27,8 @@ export function useStartCheck() {
   return useMutation({
     mutationFn: () => api.post<DatabaseCheckStatus>('/database/check', {}).then(assertSuccess),
     onMutate: () => {
+      // A null status reads as running in DatabaseCheckDialog, so it cannot be dismissed
+      // before the POST answers, and the previous run's findings drop out of the table.
       queryClient.setQueryData(['database', 'check'], null);
     },
     onSuccess: (currentStatus) => {

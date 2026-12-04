@@ -1788,5 +1788,52 @@
         "saveFailed": "No se pudo guardar la ubicación temporal",
         "cleanupFailed": "No se pudieron limpiar los temporales"
     }
+  },
+  "composeConvert": {
+    "batchAction": "Convertir a Compose",
+    "title": "Convertir a Compose",
+    "description_one": "Genera un archivo de Compose para {{count}} contenedor. No cambia nada hasta que lo adoptes como stack.",
+    "description_other": "Genera un archivo de Compose para {{count}} contenedores. No cambia nada hasta que los adoptes como stack.",
+    "loading": "Generando el archivo de Compose...",
+    "yamlLabel": "Archivo de Compose",
+    "variables": "Guardados como variables del stack en lugar de en el archivo: {{names}}",
+    "notesTitle": "Qué revisar",
+    "notesNone": "Todo quedó expresado en el archivo.",
+    "stackName": "Nombre del stack",
+    "stackNameHint": "Minúsculas, dígitos, - y _",
+    "saveOnly": "Guardar solo el stack",
+    "severity": {
+      "info": "Información",
+      "warning": "Advertencia"
+    },
+    "adopt": {
+      "open": "Adoptar como stack",
+      "title": "Adoptar como stack",
+      "description_one": "Esto crea el stack {{name}} y recrea el contenedor bajo él. El original se renombra y se detiene primero, y se restaura si el stack no arranca. Los volúmenes nunca se eliminan.",
+      "description_other": "Esto crea el stack {{name}} y recrea {{count}} contenedores bajo él. Los originales se renombran y se detienen primero, y se restauran si el stack no arranca. Los volúmenes nunca se eliminan.",
+      "confirm": "Adoptar como stack"
+    },
+    "toast": {
+      "failed": "No se pudieron adoptar los contenedores",
+      "adopted": "Stack {{name}} creado y contenedores recreados bajo él",
+      "adoptedLeftovers": "Stack {{name}} creado, pero no se pudieron eliminar {{count}} contenedores sustituidos: {{names}}",
+      "saved": "Stack {{name}} guardado sin tocar los contenedores"
+    },
+    "notes": {
+      "anonymous_volume": "{{service}}: el volumen anónimo en {{detail}} conserva su nombre generado y se declara como volumen existente, así que sus datos se mudan con el contenedor.",
+      "external_volumes": "Los volúmenes con nombre se declaran como volúmenes existentes, así que eliminar el stack nunca borra sus datos: {{detail}}.",
+      "external_networks": "Las redes se declaran como redes existentes, así que eliminar el stack nunca las borra: {{detail}}.",
+      "default_bridge": "{{service}}: sigue en la red bridge predeterminada, donde los contenedores se alcanzan por dirección IP y no por nombre. Colócalo en una red de proyecto para resolver por nombre.",
+      "default_bridge_dropped": "{{service}}: también estaba conectado a la red bridge predeterminada, a la que Compose no puede unirse junto a otras redes. Esa conexión se descarta.",
+      "auto_remove": "{{service}}: el ajuste de eliminación automática no se puede expresar en Compose y se descarta.",
+      "links_dropped": "{{service}}: los enlaces heredados a contenedores ajenos a este proyecto se descartan ({{detail}}). Usa una red compartida y sus alias.",
+      "publish_all_ports": "{{service}}: publicar todos los puertos no se puede expresar en Compose, así que no se conservan los puertos del host asignados al azar.",
+      "unsupported_resources": "{{service}}: estos ajustes de recursos no se pueden expresar en Compose y se descartan: {{detail}}.",
+      "unsupported_mount": "{{service}}: se descarta un montaje de un tipo no admitido ({{detail}}).",
+      "secret_mount": "{{service}}: el montaje gestionado de archivos secretos no se copia, porque el stack lo proporciona de nuevo.",
+      "already_compose": "{{service}}: ya pertenece al proyecto de Compose {{detail}}, por lo que no se puede adoptar.",
+      "env_variables": "{{service}}: los valores de entorno que parecen credenciales se mantienen fuera del archivo y se guardan como variables del stack.",
+      "network_mode_ports": "{{service}}: los puertos publicados se ignoran en el modo de red {{detail}} y no se copian."
+    }
   }
 }

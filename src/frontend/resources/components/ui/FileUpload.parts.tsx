@@ -8,6 +8,8 @@ import { Button } from './Button';
 export type FileState = {
   file: File;
   id: string;
+  // FileUpload sends nothing itself: `complete` means validateUpload passed and the
+  // file went to onChange. Nothing sets `uploading` today.
   status: 'uploading' | 'complete' | 'error';
   error?: string;
 };

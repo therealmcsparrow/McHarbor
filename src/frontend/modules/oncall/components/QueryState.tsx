@@ -37,7 +37,7 @@ export function QueryState({
   if (isLoading) {
     return (
       <output className="flex justify-center py-10" aria-label={t('state.loading')}>
-        <Spinner size="lg" />
+        <Spinner decorative size="lg" />
       </output>
     );
   }

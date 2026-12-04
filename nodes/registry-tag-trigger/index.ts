@@ -41,6 +41,7 @@ export const registryTagTrigger: NodeDefinition = {
       showWhen: { registry_mode: 'configured' },
     },
     {
+      // trigger.go floors this at 60 seconds, whatever is typed here.
       key: 'interval',
       label: 'Interval (seconds)',
       type: 'number',

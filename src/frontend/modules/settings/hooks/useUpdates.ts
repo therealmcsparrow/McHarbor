@@ -33,6 +33,7 @@ export function useCheckUpdate() {
       return res.data;
     },
     staleTime: 5 * 60_000,
+    // Never runs on mount: McHarborUpdateCard calls refetch() from its Check button.
     enabled: false,
   });
 }

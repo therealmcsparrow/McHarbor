@@ -25,7 +25,7 @@ import (
 
 // connect runs the real server-side handshake, AgentTransport and ReadLoop
 // against a fake agent carrying the simulator, the way demo mode wires them.
-func connect(t *testing.T, hostKey string) (*coreagent.AgentTransport, *Sim, *estate.Host) {
+func connect(t *testing.T, hostKey string, obs *coreagent.FrameObserver) (*coreagent.AgentTransport, *Sim, *estate.Host) {
 	t.Helper()
 	ready := make(chan *coreagent.AgentTransport, 1)
 	up := websocket.Upgrader{}
@@ -43,7 +43,7 @@ func connect(t *testing.T, hostKey string) (*coreagent.AgentTransport, *Sim, *es
 		if err := conn.WriteJSON(coreagent.WSMessage{Type: coreagent.MsgAuthResult, AuthResult: &coreagent.AuthResultPayload{Success: true, EnvID: "env-demo"}}); err != nil {
 			return
 		}
-		tr := coreagent.NewAgentTransport(&coreagent.AgentConnection{EnvID: "env-demo", Version: auth.Auth.AgentVersion, Build: auth.Auth.AgentBuild, Capabilities: auth.Auth.Capabilities, Conn: conn}, nil, logger)
+		tr := coreagent.NewAgentTransport(&coreagent.AgentConnection{EnvID: "env-demo", Version: auth.Auth.AgentVersion, Build: auth.Auth.AgentBuild, Capabilities: auth.Auth.Capabilities, Conn: conn}, nil, logger, coreagent.WithFrameObserver(obs))
 		ready <- tr
 		if err := tr.ReadLoopContext(r.Context()); err != nil {
 			t.Log(err)
@@ -112,10 +112,10 @@ func (s *eventSink) kinds() []string {
 
 func TestComputeThroughTheRealAgentTransport(t *testing.T) {
 	sink := &eventSink{}
-	coreagent.SetPluginFrameObserver(sink.observe)
-	t.Cleanup(func() { coreagent.SetPluginFrameObserver(nil) })
+	obs := coreagent.NewFrameObserver()
+	obs.Attach(sink.observe)
 
-	tr, sim, _ := connect(t, "prod-eu-1")
+	tr, sim, _ := connect(t, "prod-eu-1", obs)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 
@@ -253,7 +253,7 @@ func readConsole(t *testing.T, s *coreagent.ConsoleSession, until func([]byte) b
 }
 
 func TestConsolesThroughTheRealAgentTransport(t *testing.T) {
-	tr, sim, _ := connect(t, "homelab")
+	tr, sim, _ := connect(t, "homelab", nil)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 

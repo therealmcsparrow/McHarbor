@@ -571,9 +571,9 @@ func buildHostKeyCallback(cfg map[string]string) (ssh.HostKeyCallback, error) {
 // callers must close BOTH (use sftpClose) or leak a goroutine
 // and an SSH session.
 //
-// ctx is honored only as a wall-clock cap: net.Dial doesn't
-// take a context, so we run it inside a select against a
-// timeout. Once TCP is open, SSH.NewClientConn respects the
+// The TCP dial goes through guardedDialer, so cloud metadata and
+// link-local targets are refused after DNS resolution, and ctx
+// cancels it. Once TCP is open, SSH.NewClientConn respects the
 // deadline via ClientConfig.Timeout.
 func sftpDial(ctx context.Context, cfg map[string]string) (*sftp.Client, *ssh.Client, error) {
 	auth, err := sftpAuthMethod(cfg)
@@ -592,25 +592,9 @@ func sftpDial(ctx context.Context, cfg map[string]string) (*sftp.Client, *ssh.Cl
 	addr := net.JoinHostPort(cfg["server"], strconv.Itoa(sftpPort(cfg)))
 	timeout := sftpConnectTimeout(cfg)
 
-	// Wall-clock-bounded TCP dial.
-	type dialResult struct {
-		conn net.Conn
-		err  error
-	}
-	ch := make(chan dialResult, 1)
-	go func() {
-		c, e := net.DialTimeout("tcp", addr, timeout)
-		ch <- dialResult{c, e}
-	}()
-	var rawConn net.Conn
-	select {
-	case <-ctx.Done():
-		return nil, nil, fmt.Errorf("sftp dial: context canceled: %w", ctx.Err())
-	case r := <-ch:
-		if r.err != nil {
-			return nil, nil, fmt.Errorf("sftp dial %s: %w", addr, r.err)
-		}
-		rawConn = r.conn
+	rawConn, err := guardedDialer(timeout).DialContext(ctx, "tcp", addr)
+	if err != nil {
+		return nil, nil, fmt.Errorf("sftp dial %s: %w", addr, err)
 	}
 
 	sshConfig := &ssh.ClientConfig{

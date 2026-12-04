@@ -50,7 +50,7 @@ export type PluginCapability = {
   picker?: PluginPickerList;
   sources?: PluginSearchSource[];
   actions?: PluginSearchAction[];
-  /** A backup-row-actions or estate-source label: `labelKey` in the plugin's namespace `labelNs`. */
+  /** A backup-row-actions, estate-source or service-link-source label: `labelKey` in the plugin's namespace `labelNs`. */
   labelKey?: string;
   labelNs?: string;
   /** Estate-source card presentation, present only together with `labelKey`. */

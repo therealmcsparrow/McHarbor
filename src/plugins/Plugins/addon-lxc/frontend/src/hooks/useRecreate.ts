@@ -54,6 +54,8 @@ export function useOrphanedBackups(environmentId?: string, enabled = true) {
 export function useBackupManifest(runId: string) {
   return useQuery({
     queryKey: ['containers', 'backup-manifest', runId],
+    // A failure means fetchManifest already tried every destination holding the
+    // manifest, decrypting each, so a retry repeats that work for the same answer.
     retry: false,
     staleTime: 60_000,
     queryFn: async () => assertSuccess(await api.get<RecreateDraft>(`/system-containers/backups/${runId}/manifest`)),

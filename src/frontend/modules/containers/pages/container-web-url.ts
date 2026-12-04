@@ -34,5 +34,7 @@ export function getInspectWebUrl(ports: ContainerInspect['NetworkSettings']['Por
     bestPort.containerPort === 443 || bestPort.containerPort === 8443 || bestPort.containerPort === 9443
       ? 'https'
       : 'http';
+  // The binding is a port on the Docker host, so this assumes the browser reaches that host by
+  // the same name it used for McHarbor. For a remote environment that is usually a different machine.
   return `${scheme}://${window.location.hostname}:${bestPort.hostPort}`;
 }

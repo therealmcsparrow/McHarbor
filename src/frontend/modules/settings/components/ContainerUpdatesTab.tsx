@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconPlus } from '@tabler/icons-react';
 import { Button } from '@resources/components/ui/Button';
+import { MutationConfirmDialog } from '@resources/components/ui/MutationConfirmDialog';
 import { PERM } from '@core/auth/permissionKeys';
 import {
   useUpdatePolicies,
@@ -16,9 +17,14 @@ import {
   useUpdateUpdatePolicy,
   useDeleteUpdatePolicy,
   type CreatePolicyInput,
+  type UpdatePolicy,
 } from '../hooks/useUpdates';
+import { useRunUpdatePolicy } from '../hooks/useContainerUpdateRunner';
 import { UpdatePolicyCard } from './UpdatePolicyCard';
 import { CreateUpdatePolicyForm } from './CreateUpdatePolicyForm';
+import { ContainerUpdateRunnerSwitch } from './ContainerUpdateRunnerSwitch';
+import { ContainerUpdateWebhooks } from './ContainerUpdateWebhooks';
+import type { PolicySafety } from './PolicySafetyFields';
 
 export function ContainerUpdatesTab() {
   const { t } = useTranslation('settings');
@@ -26,7 +32,9 @@ export function ContainerUpdatesTab() {
   const createPolicy = useCreateUpdatePolicy();
   const updatePolicy = useUpdateUpdatePolicy();
   const deletePolicy = useDeleteUpdatePolicy();
+  const runPolicy = useRunUpdatePolicy();
   const [showDialog, setShowDialog] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<UpdatePolicy | null>(null);
 
   const handleCreate = (input: CreatePolicyInput) =>
     createPolicy.mutateAsync(input).then((res) => {
@@ -42,8 +50,10 @@ export function ContainerUpdatesTab() {
     updatePolicy.mutate({ id, containerMatch });
   };
 
+  const handleSaveSafety = (id: string, value: PolicySafety) => updatePolicy.mutateAsync({ id, ...value });
+
   const handleDelete = (id: string) => {
-    deletePolicy.mutate(id);
+    setPendingDelete(policies.find((p) => p.id === id) ?? null);
   };
 
   return (
@@ -59,6 +69,10 @@ export function ContainerUpdatesTab() {
         </Button>
       </div>
 
+      <ContainerUpdateRunnerSwitch />
+
+      <ContainerUpdateWebhooks />
+
       {policies.length === 0 && !showDialog && (
         <p className="py-8 text-center text-sm text-muted-foreground">{t('updates.noPolicies')}</p>
       )}
@@ -72,6 +86,9 @@ export function ContainerUpdatesTab() {
             onToggle={handleToggle}
             onDelete={handleDelete}
             onSaveContainers={handleSaveContainers}
+            onSaveSafety={handleSaveSafety}
+            onRun={(id) => runPolicy.mutate(id)}
+            running={runPolicy.isPending && runPolicy.variables === policy.id}
           />
         ))}
       </div>
@@ -83,6 +100,18 @@ export function ContainerUpdatesTab() {
           onCancel={() => setShowDialog(false)}
         />
       )}
+      <MutationConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setPendingDelete(null);
+        }}
+        title={t('updates.deleteTitle', { name: pendingDelete?.name ?? '' })}
+        description={t('updates.deleteDescription')}
+        confirmLabel={t('actions.delete', { ns: 'common' })}
+        permission={PERM.UPDATES_MANAGE}
+        mutation={deletePolicy}
+        variables={pendingDelete?.id ?? ''}
+      />
     </div>
   );
 }

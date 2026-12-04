@@ -85,8 +85,16 @@ func (b *agentBridge) Available(ctx context.Context, envID string) (bool, string
 
 // probedCapability is the part of a capability report this plugin reads.
 type probedCapability struct {
-	CanRunVMs    bool
-	QEMUBinaries []probedQEMU
+	CanRunVMs       bool
+	QEMUBinaries    []probedQEMU
+	HostCPUs        int
+	HostMemoryBytes int64
+	// Bridges names the host's bridge links; it is empty on a host with none.
+	Bridges []string
+	// MacvlanParents names the host's links a macvlan interface can stack on; MacvlanKnown is false
+	// when the agent predates the probe field, so an empty list is only trusted when it is true.
+	MacvlanParents []string
+	MacvlanKnown   bool
 }
 
 type probedQEMU struct {
@@ -112,9 +120,18 @@ func (b *agentBridge) Probe(ctx context.Context, envID string) (probedCapability
 
 // convertCapability keeps the two facts guest creation reads from the agent's report.
 func convertCapability(in *agentCapability) probedCapability {
-	out := probedCapability{CanRunVMs: in.CanRunVMs}
+	out := probedCapability{CanRunVMs: in.CanRunVMs, HostCPUs: in.HostCPUs, HostMemoryBytes: in.HostMemoryBytes}
 	for _, binary := range in.QEMUBinaries {
 		out.QEMUBinaries = append(out.QEMUBinaries, probedQEMU(binary))
+	}
+	for _, link := range in.Bridges {
+		if link.Kind == "bridge" && link.Name != "" {
+			out.Bridges = append(out.Bridges, link.Name)
+		}
+	}
+	if in.MacvlanParents != nil {
+		out.MacvlanKnown = true
+		out.MacvlanParents = append(out.MacvlanParents, *in.MacvlanParents...)
 	}
 	return out
 }

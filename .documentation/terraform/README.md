@@ -60,7 +60,8 @@ people who may hold them.
 ## Status
 
 Phases 1 to 3: the Tier 1 and Tier 2 resources (environments, stacks, roles, role assignments,
-API keys, secrets, schedules, update policies, alert rules, storage locations, backup plans), the
+API keys, secrets, schedules, update policies, alert rules, storage locations, backup plans, VM
+balancing groups), the
 Tier 3 resources (workflows as a JSON file reference, plugins pinned to a catalog version), import
 for each, and eight data sources, among them containers, images, the app catalog and the plugin
 catalog. Not yet built: the desired-state resource, and publication to the Terraform registry.

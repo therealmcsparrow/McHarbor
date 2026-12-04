@@ -3,6 +3,8 @@
 
 import { createContext, useContext, type ReactNode } from 'react';
 
+// SecurityPage provides this around its tab panel; a headerless TablePage inside it
+// portals its toolbar actions here instead of drawing them in its own toolbar.
 const PageActionsSlotContext = createContext<HTMLElement | null>(null);
 
 export function PageActionsSlotProvider({ element, children }: { element: HTMLElement | null; children: ReactNode }) {

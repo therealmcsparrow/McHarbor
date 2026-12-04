@@ -360,12 +360,7 @@ func TestReceiverRefusesPlaintextUnlessOptedIn(t *testing.T) {
 		t.Fatalf("a call over TLS must be served, got %d", got)
 	}
 
-	resolver, err := httpx.NewClientAddressResolver([]string{"192.0.2.10"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	httpx.SetDefaultResolver(resolver)
-	t.Cleanup(func() { httpx.SetDefaultResolver(nil) })
+	t.Setenv(httpx.EnvTrustedProxies, "192.0.2.10")
 	proxied := leaderProbe(t)
 	proxied.RemoteAddr = "192.0.2.10:4000"
 	proxied.Header.Set("X-Forwarded-Proto", "https")

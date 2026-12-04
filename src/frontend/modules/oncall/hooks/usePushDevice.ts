@@ -37,6 +37,7 @@ export function detectPushSupport(): PushSupport {
   const standalone =
     (typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches) ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  // iOS Safari offers Web Push only to a site added to the home screen, never to a browser tab.
   if (ios && !standalone) return 'ios-install';
   if (!window.isSecureContext) return 'insecure';
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window))
@@ -48,6 +49,7 @@ function readDeviceId(): string | null {
   try {
     return localStorage.getItem(DEVICE_KEY);
   } catch {
+    // Blocked storage throws on access; read it as "this browser registered no device".
     return null;
   }
 }
@@ -91,6 +93,7 @@ export function useEnablePush() {
   return useMutation({
     mutationFn: async (label: string) => {
       const permission = await Notification.requestPermission();
+      // PushCard matches this exact message to show its own blocked-permission hint.
       if (permission !== 'granted') throw new Error('permission-denied');
       const key = await api.get<{ publicKey: string }>('/push/vapid-public-key').then(assertSuccess);
       const registration = await waitForServiceWorker();
@@ -106,6 +109,7 @@ export function useEnablePush() {
         userAgent: navigator.userAgent,
       });
       if (!saved.success) {
+        // PushCard shows "enabled" from the browser subscription alone, so one the server refused must go.
         await subscription.unsubscribe();
         return assertSuccess(saved);
       }
@@ -140,6 +144,7 @@ export function useDisablePush() {
       const id = readDeviceId();
       if (id) {
         const res = await api.del(`/push/subscriptions/${encodeURIComponent(id)}`);
+        // The server drops the row itself on a 404/410 from the push service or a VAPID regenerate.
         if (!res.success && res.code !== 'err.not_found') assertSuccess(res);
       }
       writeDeviceId(null);

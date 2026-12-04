@@ -270,11 +270,11 @@
     "overcommit": "Gäste in diesem Pool sind mit {{allocated}} bereitgestellt bei {{capacity}} tatsächlichem Speicherplatz. Das ist unproblematisch, solange sie dünn bleiben, aber der Pool pausiert alle Gäste, wenn er tatsächlich voll läuft.",
     "searchPlaceholder": "Pools suchen…",
     "move": {
-      "title": "Daten von {{name}} verschieben",
-      "body": "Der Pool speichert die Datenträger seiner Gäste in einem Verzeichnis. Beim Verschieben werden sie an den neuen Speicherort kopiert, jede Zeile mit Verweis darauf wird neu gesetzt und die in den Images gespeicherten Pfade werden umgeschrieben.",
-      "target": "Neuer Speicherort",
+      "title": "Speicherort von {{name}} ändern",
+      "body": "Wo der Pool die Datenträger seiner Gäste speichert. Wenn Sie ihn ändern, wird alles im Pool an den neuen Speicherort kopiert, jede Zeile mit Verweis auf die Dateien neu gesetzt, und die in den Images gespeicherten Pfade werden umgeschrieben.",
+      "target": "Speicherort",
       "current": "Derzeit unter {{path}}",
-      "check": "Prüfen",
+      "unchanged": "Hier liegt der Pool derzeit. Geben Sie einen anderen Pfad ein, um ihn zu verschieben.",
       "planning": "Host wird nach dem Inhalt gefragt...",
       "footprint": "{{entries}} Dateien, {{size}}.",
       "progress": "{{percent}}% - {{moved}} von {{total}}",
@@ -289,7 +289,7 @@
         "title": "{{count}} Gast/Gäste werden heruntergefahren",
         "body": "Ein Gast kann nicht weiterlaufen, während sein Datenträger verschoben wird. Sie werden vor dem Verschieben sauber heruntergefahren und danach nicht wieder gestartet. Starten Sie sie nach Abschluss über die Maschinenliste."
       },
-      "action": "Daten verschieben"
+      "action": "Speicherort ändern"
     }
   },
   "networks": {
@@ -584,6 +584,12 @@
         "global": "McHarbor-Standard",
         "environment": "Für diesen Host festgelegt",
         "agent": "Agent-Standard"
+      },
+      "move": {
+        "title": "Vorhandene Daten verschieben?",
+        "body": "Ein neuer Speicherort gilt nur für das, was dieser Host als Nächstes schreibt. Verschieben Sie auch die vorhandenen Daten, damit bestehende Gäste und Images vom neuen Ort aus weiter funktionieren.",
+        "nothing": "Am aktuellen Speicherort liegt nichts, daher ändert sich nur die Einstellung.",
+        "saveOnly": "Nur den Speicherort ändern"
       }
     },
     "detail": {
@@ -620,7 +626,7 @@
       "defaultNetwork": "Standardnetzwerk",
       "defaultNetworkHint": "Neue Gäste werden hier angebunden, sofern kein anderes Netzwerk gewählt wird.",
       "nonePicked": "Nicht festgelegt",
-      "movePool": "Pool verschieben",
+      "movePool": "Speicherort ändern",
       "noPools": {
         "title": "Noch kein Speicherpool",
         "description": "Ein Pool ist der Ort, an dem Gastdatenträger liegen. Dieser Host kann keine Gäste tragen, bis er einen hat."

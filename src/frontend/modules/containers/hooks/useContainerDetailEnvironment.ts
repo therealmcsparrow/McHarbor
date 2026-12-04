@@ -15,6 +15,8 @@ export function useContainerDetailEnvironment() {
   const environments = useEnvironmentStore((state) => state.environments);
   const setCurrentEnvironmentId = useEnvironmentStore((state) => state.setCurrentId);
   const requestedEnvironmentId = searchParams.get('env');
+  // Until the environment list loads the `?env=` value is trusted; once it has, an
+  // unknown id is stripped from the URL by the effect below.
   const requestedEnvironmentIsValid = requestedEnvironmentId
     ? environments.length === 0 || environments.some((environment) => environment.id === requestedEnvironmentId)
     : false;

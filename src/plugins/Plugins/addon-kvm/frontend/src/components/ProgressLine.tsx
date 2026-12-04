@@ -27,7 +27,7 @@ export function ProgressLine({ title, step, percent }: { title: string; step: st
 
   return (
     <div className="flex min-w-0 items-center gap-2 rounded-lg border border-dashed border-primary/60 bg-primary/5 px-3 py-1.5">
-      <Spinner className="size-3.5 shrink-0" />
+      <Spinner decorative className="size-3.5 shrink-0" />
       <span className="truncate text-sm font-medium text-foreground">{title}</span>
       <span className="shrink-0 text-[11px] text-muted-foreground">{step}</span>
       <span className="ml-auto shrink-0 text-[11px] text-muted-foreground tabular-nums">

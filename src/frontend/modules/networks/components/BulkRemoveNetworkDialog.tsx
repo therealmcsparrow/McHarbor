@@ -134,7 +134,7 @@ export function BulkRemoveNetworkDialog({ networks, open: isOpen, onOpenChange }
           <Button
             permission={PERM.NETWORKS_DELETE}
             variant="destructive"
-            onClick={handleRemove}
+            onClick={() => void handleRemove()}
             disabled={removeMutation.isPending || removable.length === 0 || (allInUse && !confirmed)}
           >
             {removeMutation.isPending ? t('bulkRemoveDialog.removing') : t('actions.remove', { ns: 'common' })}

@@ -40,6 +40,7 @@ export function ImageEnvList({ imageId, env }: ImageEnvListProps) {
       {(hasRedacted || revealed) && (
         <div className="mb-2 flex items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">{t('detail.envWithheld')}</p>
+          {/* manage, not view: the inspect route serves ?reveal=true only to images.manage and audit-logs it. */}
           <Button
             variant="ghost"
             size="sm"

@@ -65,9 +65,7 @@ func TestLoggerUsesCatalogSeverityBeforeHeuristic(t *testing.T) {
 		t.Fatalf("create test schema: %v", err)
 	}
 
-	SetNodeID("node-a")
-	t.Cleanup(func() { SetNodeID("") })
-	logger := NewLogger(db, "test-secret")
+	logger := NewLogger(db, "test-secret", WithNodeID("node-a"))
 	logger.Log(nil, Entry{Action: "delete", EntityType: "test"})
 
 	var severity string
@@ -104,9 +102,7 @@ func TestExecutingNodeIsRecorded(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	SetNodeID("node-b")
-	t.Cleanup(func() { SetNodeID("") })
-	logger := NewLogger(db, "test-secret")
+	logger := NewLogger(db, "test-secret", WithNodeID("node-b"))
 
 	req := httptest.NewRequest(http.MethodPost, "/api/containers/abc/stop", nil)
 	req = req.WithContext(WithExecutor(req.Context()))

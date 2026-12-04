@@ -65,7 +65,14 @@ to a guest you can log into, follow
   beside the password swaps the field for a secret picker, and **SSH keys from the vault** adds
   keys from `ssh_key` secrets (one key per line) to any typed ones. Both list the secrets visible
   in the machine's environment and need `secrets.view` there, besides `vm.manage`; without it
-  they are disabled and name the key. The value is read on the server, as the creating user, and
+  they are disabled and name the key. They also need `secrets.reveal` in that environment,
+  because the value is written into the guest's cloud-init where the machine's owner can read it.
+  A create by a user who holds `secrets.view` but not `secrets.reveal` is refused with a 403,
+  `err.vm.vault_reveal_required` ("Copying a vault secret into a guest lets its owner read the
+  value, so it needs the secrets.reveal permission in this environment. Ask an administrator for
+  it, or type the value instead."), before anything is created; a check that cannot run is
+  treated as a refusal. Without `secrets.view` the refusal is `err.vm.vault_denied`, and an
+  unknown name is `err.vm.vault_secret_not_found`. The value is read on the server, as the creating user, and
   **copied once**: cloud-init applies it on the first boot only, so rotating the secret later
   does not change the machine. The secret's usage list shows the machine as **Copied once**, and
   deleting the machine removes it from that list. A typed password and a password secret
@@ -205,9 +212,12 @@ canvas, and it does not fire.
 | `vm.console` | env | Open a virtual machine console, including SPICE and its `.vv` file |
 | `vm.migrate` | env | Move a virtual machine to another host, cold or live; needed on both hosts |
 | `vm.privileged` | env | Attach host devices to virtual machines |
+| `compute.balance.view` | env | See balancing groups, rules, recommended moves and their history |
+| `compute.balance.manage` | env | Manage balancing groups and rules, approve moves, drain a host for maintenance |
 
 It also consumes `compute.view` from another plugin, a key it
-relies on but does not own.
+relies on but does not own, and the host keys `secrets.view` and `secrets.reveal`, which a
+vault secret used in the create dialog needs.
 
 ## In this section
 
@@ -220,6 +230,7 @@ relies on but does not own.
 | [Display profiles](./display-profiles/README.md) | The SPICE options a machine starts with: three built-in presets, custom profiles, and the per-machine choice |
 | [Clone](./clone/README.md) | Full and linked copies of a stopped machine, what the copy gets, and the linked-copy rules |
 | [Migration](./migration/README.md) | Cold and live moves between hosts, what a machine must not have, what must be reachable, and `vm.migrate` |
+| [Balancing](./balancing/README.md) | Balancing groups, placement rules, per-host target pools, the bridge check, automatic windows, the maintenance drain, and `compute.balance.view` / `compute.balance.manage` |
 | [QEMU features](./qemu-features.md) | Resizable memory, processor hotplug, hugepages, NUMA, shared directories, I/O limits and disk checks, and why each is offered only where the host can do it |
 | [Troubleshooting](./troubleshooting.md) | Symptoms, causes and fixes |
 | [Developer](../development/add-ons/virtual-machines.md) | The adapter it registers, its Go layout, and how to build, sign and fork it |

@@ -141,6 +141,7 @@ export function OverviewTab({ container, stats, onNavigate }: OverviewTabProps) 
             {container.State?.StartedAt ? formatDate(container.State.StartedAt) : '-'}
           </InfoRow>
           <InfoRow label={t('overview.finishedAt')}>
+            {/* Docker reports Go's zero time for a container that has never exited. */}
             {container.State?.FinishedAt && container.State.FinishedAt !== '0001-01-01T00:00:00Z'
               ? formatDate(container.State.FinishedAt)
               : '-'}

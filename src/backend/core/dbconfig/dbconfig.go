@@ -20,7 +20,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/therealmcsparrow/mcharbor/core/demo"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -233,28 +232,34 @@ func Remove(dataDir string) error {
 	return nil
 }
 
+// BootOverride pins the database before any other source is read; ok reports that it
+// did. It is a parameter rather than an import because core/demo sits above this layer.
+type BootOverride func(dataDir string) (cfg db.Config, ok bool, err error)
+
 // Resolve decides which database this process should open, and says where
 // the answer came from.
 //
 // Precedence, highest first:
 //
-//  0. A demo.json marker in the data directory, which pins demo.db.
+//  0. A demo.json marker in the data directory, which pins demo.db (override).
 //  1. MCHARBOR_DB_DRIVER explicitly present in the environment. Checked with
 //     os.LookupEnv rather than the parsed Config, because the struct tag
 //     carries envDefault:"sqlite" and would make "unset" indistinguishable
 //     from a deliberate "=sqlite".
 //  2. The encrypted database.json written through the UI.
 //  3. The built-in SQLite file at DATABASE_PATH.
-func Resolve(cfg *config.Config, enc *encryption.Service) (db.Config, Source, error) {
-	marker, err := demo.Load(cfg.DataDir)
-	if err != nil {
-		return db.Config{}, SourceDemo, err
-	}
-	if marker != nil {
-		if err := demo.PrepareDatabase(cfg.DataDir); err != nil {
+//
+// override is step 0: the boot marker check the caller passes (main passes the demo one),
+// so this package never imports core/demo; nil skips it.
+func Resolve(cfg *config.Config, enc *encryption.Service, override BootOverride) (db.Config, Source, error) {
+	if override != nil {
+		pinned, ok, err := override(cfg.DataDir)
+		if err != nil {
 			return db.Config{}, SourceDemo, err
 		}
-		return db.Config{Driver: db.DriverSQLite, Path: demo.DatabasePath(cfg.DataDir)}, SourceDemo, nil
+		if ok {
+			return pinned, SourceDemo, nil
+		}
 	}
 
 	if raw, pinned := os.LookupEnv("MCHARBOR_DB_DRIVER"); pinned {

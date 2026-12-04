@@ -145,6 +145,8 @@ output/
   <slug>.json                        catalog entry
   files/<slug>-<version>.tar.gz      signed payload
   files/<slug>-<version>.tar.gz.sig  ed25519 signature
+  files/<slug>-<version>.tar.gz.spdx.json      SPDX SBOM, tarball hash bound inside
+  files/<slug>-<version>.tar.gz.spdx.json.sig  ed25519 signature over the SBOM
   icons/<slug>/plugin.svg            brand icon (plus any others the plugin ships)
 ```
 
@@ -214,7 +216,7 @@ Exits 1 when the folder is missing or holds no usable entries.
 | **A POSIX shell** | `bash`, `sh`, `dash`, or busybox `ash` all work | — |
 
 No local Go toolchain is required. The `.so` is built inside
-`golang:1.27.2-bookworm` by `docker/Dockerfile.plugin-packager`, which is the
+`golang:1.27.4-bookworm` by `docker/Dockerfile.plugin-packager`, which is the
 whole point: the plugin and the host binary must share a Go module context or
 `plugin.Open()` rejects the `.so` with *"plugin was built with a different
 version of package .../core/plugin"*.

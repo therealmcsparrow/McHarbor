@@ -46,6 +46,7 @@ export const metricTrigger: NodeDefinition = {
       ],
     },
     {
+      // checkMetricTriggers in trigger.go floors this at 10 seconds.
       key: 'interval',
       label: 'Interval (seconds)',
       type: 'number',

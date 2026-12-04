@@ -15,13 +15,13 @@ func Mount(app *router.AppDeps) {
 
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/webhooks", func(r *apispec.Router) {
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermWebhooksView)).Get("/", h.HandleList, apispec.Paginated())
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermWebhooksManage)).Post("/", h.HandleCreate, apispec.Request(CreateWebhookInput{}))
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermWebhooksView)).Get("/{id}", h.HandleGet)
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermWebhooksManage)).Put("/{id}", h.HandleUpdate, apispec.Request(UpdateWebhookInput{}))
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermWebhooksDelete)).Delete("/{id}", h.HandleDelete)
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermWebhooksManage)).Post("/{id}/test", h.HandleTest)
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermWebhooksView)).Get("/{id}/deliveries", h.HandleListDeliveries, apispec.Paginated())
+			r.With(rbac.RequirePermission(app.RBACService, PermWebhooksView)).Get("/", h.HandleList, apispec.Paginated())
+			r.With(rbac.RequirePermission(app.RBACService, PermWebhooksManage)).Post("/", h.HandleCreate, apispec.Request(CreateWebhookInput{}))
+			r.With(rbac.RequirePermission(app.RBACService, PermWebhooksView)).Get("/{id}", h.HandleGet)
+			r.With(rbac.RequirePermission(app.RBACService, PermWebhooksManage)).Put("/{id}", h.HandleUpdate, apispec.Request(UpdateWebhookInput{}))
+			r.With(rbac.RequirePermission(app.RBACService, PermWebhooksDelete)).Delete("/{id}", h.HandleDelete)
+			r.With(rbac.RequirePermission(app.RBACService, PermWebhooksManage)).Post("/{id}/test", h.HandleTest)
+			r.With(rbac.RequirePermission(app.RBACService, PermWebhooksView)).Get("/{id}/deliveries", h.HandleListDeliveries, apispec.Paginated())
 		})
 	})
 }

@@ -78,7 +78,7 @@ export default function VolumeDetailPage() {
           title={t('detail.notFound')}
           primaryAction={{
             label: t('detail.backToVolumes'),
-            onClick: () => navigate('/volumes'),
+            onClick: () => void navigate('/volumes'),
           }}
         />
       </div>
@@ -117,7 +117,7 @@ export default function VolumeDetailPage() {
             volume={volume}
             mounts={mounts}
             t={t}
-            onContainerOpen={(containerID) => navigate(`/containers/${containerID}`)}
+            onContainerOpen={(containerID) => void navigate(`/containers/${containerID}`)}
           />
         </div>
       </PageBody>
@@ -125,7 +125,7 @@ export default function VolumeDetailPage() {
       <RemoveVolumeDialog
         volumeName={removeOpen ? volume.Name : null}
         onOpenChange={(next) => !next && setRemoveOpen(false)}
-        onSuccess={() => navigate('/volumes')}
+        onSuccess={() => void navigate('/volumes')}
       />
     </div>
   );

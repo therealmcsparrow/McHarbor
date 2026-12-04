@@ -169,7 +169,11 @@ type Snapshot struct {
 	// families.go.
 	Resilience resilienceData
 	Runbooks   runbooksData
-	Governance governanceData
+
+	// Integrations is the slice the build, SBOM, write-back, config-sync,
+	// maintenance, status-page and stack-backup sources fill.
+	Integrations integrationsData
+	Governance   governanceData
 
 	Sources []SourceStatus
 }
@@ -207,6 +211,9 @@ type envRow struct {
 	Timezone      string  `json:"timezone"`
 	AutoUpdate    bool    `json:"autoUpdateEnabled"`
 	CreatedAt     string  `json:"createdAt"`
+
+	Runtime         string `json:"runtime"`
+	RuntimeRootless bool   `json:"runtimeRootless"`
 }
 
 type dockerInfo struct {
@@ -423,6 +430,7 @@ type runbookRunRow struct {
 	SubjectName string             `json:"subjectName"`
 	IncidentID  string             `json:"incidentId"`
 	StartedBy   string             `json:"startedByName"`
+	Trigger     string             `json:"trigger"`
 	StartedAt   string             `json:"startedAt"`
 	FinishedAt  string             `json:"finishedAt"`
 	Outcome     string             `json:"outcome"`
@@ -965,8 +973,7 @@ func collectJobs(ctx context.Context, api *hostAPI, snap *Snapshot, period Perio
 			api.get(ctx, "self_update", "Platform update state", "/api/updates/state", nil, &snap.SelfUpdate)
 		},
 		srcGitops: func() {
-			api.getList(ctx, srcGitops, "GitOps pipelines", "/api/gitops/pipelines", nil, &snap.Pipelines)
-			api.getList(ctx, "promotions", "Promotions", "/api/gitops/promotions", nil, &snap.Promotions)
+			collectGitops(ctx, api, snap, period)
 		},
 		srcVersions: func() {
 			api.get(ctx, srcVersions, "Component versions", "/api/versions", nil, &snap.Versions)
@@ -991,6 +998,9 @@ func collectJobs(ctx context.Context, api *hostAPI, snap *Snapshot, period Perio
 		for key, job := range fam.jobs(ctx, api, snap, period) {
 			jobs[key] = job
 		}
+	}
+	for key, job := range integrationJobs(ctx, api, snap, period) {
+		jobs[key] = job
 	}
 	return jobs
 }

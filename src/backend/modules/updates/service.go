@@ -7,6 +7,7 @@ package updates
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
@@ -27,6 +28,14 @@ func NewService(db *sql.DB) *Service {
 	return &Service{db: db}
 }
 
+// policyColumns is the SELECT list scanPolicy reads, in its order.
+const policyColumns = `id, name, container_match, image_match, schedule, strategy, auto_restart,
+	enabled, last_run_at, last_run_status, created_at, updated_at, min_image_age_hours, scan_gate`
+
+// historyColumns is the SELECT list scanHistory reads, in its order.
+const historyColumns = `id, policy_id, container, old_image, new_image, status, message, executed_at,
+	environment_id, reason, detail`
+
 // List returns a paginated list of update policies and the total count.
 func (s *Service) List(ctx context.Context, page, perPage int) ([]Policy, int64, error) {
 	var total int64
@@ -36,9 +45,7 @@ func (s *Service) List(ctx context.Context, page, perPage int) ([]Policy, int64,
 
 	offset := (page - 1) * perPage
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, name, container_match, image_match, schedule, strategy, auto_restart,
-		        enabled, last_run_at, last_run_status, created_at, updated_at
-		 FROM update_policies ORDER BY name ASC LIMIT ? OFFSET ?`,
+		`SELECT `+policyColumns+` FROM update_policies ORDER BY name ASC LIMIT ? OFFSET ?`,
 		perPage, offset,
 	)
 	if err != nil {
@@ -46,7 +53,7 @@ func (s *Service) List(ctx context.Context, page, perPage int) ([]Policy, int64,
 	}
 	defer func() { closeutil.Report(rows.Close(), "rows") }()
 
-	var items []Policy
+	items := []Policy{}
 	for rows.Next() {
 		p, err := scanPolicy(rows)
 		if err != nil {
@@ -57,56 +64,57 @@ func (s *Service) List(ctx context.Context, page, perPage int) ([]Policy, int64,
 	if err := rows.Err(); err != nil {
 		return nil, 0, fmt.Errorf("iterating policy rows: %w", err)
 	}
-
-	if items == nil {
-		items = []Policy{}
-	}
-
 	return items, total, nil
 }
 
 // ByID returns a single update policy by ID, or nil if not found.
 func (s *Service) ByID(ctx context.Context, id string) (*Policy, error) {
-	var p Policy
-	var containerMatch, imageMatch, schedule, strategy, lastRunAt, lastRunStatus sql.NullString
-	var autoRestart, enabled sql.NullBool
-
-	err := s.db.QueryRowContext(ctx,
-		`SELECT id, name, container_match, image_match, schedule, strategy, auto_restart,
-		        enabled, last_run_at, last_run_status, created_at, updated_at
-		 FROM update_policies WHERE id = ?`, id,
-	).Scan(&p.ID, &p.Name, &containerMatch, &imageMatch, &schedule,
-		&strategy, &autoRestart, &enabled, &lastRunAt, &lastRunStatus,
-		&p.CreatedAt, &p.UpdatedAt)
-
-	if err == sql.ErrNoRows {
-		return nil, nil
-	}
+	rows, err := s.db.QueryContext(ctx, `SELECT `+policyColumns+` FROM update_policies WHERE id = ? LIMIT 1`, id)
 	if err != nil {
 		return nil, fmt.Errorf("getting update policy %s: %w", id, err)
 	}
-
-	applyPolicyNullables(&p, containerMatch, imageMatch, schedule, strategy, autoRestart, enabled, lastRunAt, lastRunStatus)
-
+	defer func() { closeutil.Report(rows.Close(), "rows") }()
+	if !rows.Next() {
+		if err := rows.Err(); err != nil {
+			return nil, fmt.Errorf("getting update policy %s: %w", id, err)
+		}
+		return nil, nil
+	}
+	p, err := scanPolicy(rows)
+	if err != nil {
+		return nil, fmt.Errorf("scanning update policy %s: %w", id, err)
+	}
 	return &p, nil
 }
 
-// Create inserts a new update policy.
+// Create inserts a new update policy; the input's gates must already be valid.
 func (s *Service) Create(ctx context.Context, input CreatePolicyInput) (*Policy, error) {
 	if input.Strategy == "" {
-		input.Strategy = "latest"
+		input.Strategy = StrategyLatest
+	}
+	if input.Schedule == "" {
+		input.Schedule = defaultPolicySchedule
+	}
+	if input.ContainerMatch == "" {
+		input.ContainerMatch = "*"
+	}
+	if input.ImageMatch == "" {
+		input.ImageMatch = "*"
+	}
+	gates, err := normalizeGates(PolicyGates{MinImageAgeHours: input.MinImageAgeHours, ScanGate: input.ScanGate})
+	if err != nil {
+		return nil, err
 	}
 
 	id := xid.New().String()
 	now := time.Now().UTC().Format(time.RFC3339)
-
-	_, err := s.db.ExecContext(ctx,
+	if _, err := s.db.ExecContext(ctx,
 		`INSERT INTO update_policies (id, name, container_match, image_match, schedule, strategy,
-		 auto_restart, enabled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+		 auto_restart, enabled, min_image_age_hours, scan_gate, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
 		id, input.Name, input.ContainerMatch, input.ImageMatch, input.Schedule,
-		input.Strategy, input.AutoRestart, now, now,
-	)
-	if err != nil {
+		input.Strategy, input.AutoRestart, gates.MinImageAgeHours, gates.ScanGate, now, now,
+	); err != nil {
 		return nil, fmt.Errorf("inserting update policy: %w", err)
 	}
 
@@ -114,69 +122,84 @@ func (s *Service) Create(ctx context.Context, input CreatePolicyInput) (*Policy,
 		ID: id, Name: input.Name, ContainerMatch: input.ContainerMatch,
 		ImageMatch: input.ImageMatch, Schedule: input.Schedule, Strategy: input.Strategy,
 		AutoRestart: input.AutoRestart, Enabled: true, CreatedAt: now, UpdatedAt: now,
+		MinImageAgeHours: gates.MinImageAgeHours, ScanGate: gates.ScanGate,
 	}, nil
 }
 
 // Update applies partial updates to an existing policy. Returns the updated
 // policy or nil if the ID was not found.
 func (s *Service) Update(ctx context.Context, id string, input UpdatePolicyInput) (*Policy, error) {
-	// Verify existence
-	var existsID string
-	if err := s.db.QueryRowContext(ctx, "SELECT id FROM update_policies WHERE id = ?", id).Scan(&existsID); err == sql.ErrNoRows {
-		return nil, nil
-	} else if err != nil {
-		return nil, fmt.Errorf("checking update policy existence: %w", err)
+	current, err := s.ByID(ctx, id)
+	if err != nil || current == nil {
+		return nil, err
+	}
+	next := *current
+	if input.Name != nil {
+		next.Name = *input.Name
+	}
+	if input.ContainerMatch != nil {
+		next.ContainerMatch = *input.ContainerMatch
+	}
+	if input.ImageMatch != nil {
+		next.ImageMatch = *input.ImageMatch
+	}
+	if input.Schedule != nil {
+		next.Schedule = *input.Schedule
+	}
+	if input.Strategy != nil {
+		next.Strategy = *input.Strategy
+	}
+	if input.AutoRestart != nil {
+		next.AutoRestart = *input.AutoRestart
+	}
+	if input.Enabled != nil {
+		next.Enabled = *input.Enabled
+	}
+	if input.MinImageAgeHours != nil {
+		next.MinImageAgeHours = *input.MinImageAgeHours
+	}
+	if input.ScanGate != nil {
+		next.ScanGate = *input.ScanGate
+	}
+	gates, err := normalizeGates(PolicyGates{MinImageAgeHours: next.MinImageAgeHours, ScanGate: next.ScanGate})
+	if err != nil {
+		return nil, err
 	}
 
 	now := time.Now().UTC().Format(time.RFC3339)
-
-	if input.Name != nil {
-		if _, err := s.db.ExecContext(ctx, "UPDATE update_policies SET name = ?, updated_at = ? WHERE id = ?", *input.Name, now, id); err != nil {
-			return nil, fmt.Errorf("updating policy name: %w", err)
-		}
+	if _, err := s.db.ExecContext(ctx,
+		`UPDATE update_policies SET name = ?, container_match = ?, image_match = ?, schedule = ?, strategy = ?,
+		 auto_restart = ?, enabled = ?, min_image_age_hours = ?, scan_gate = ?, updated_at = ? WHERE id = ?`,
+		next.Name, next.ContainerMatch, next.ImageMatch, next.Schedule, next.Strategy,
+		next.AutoRestart, next.Enabled, gates.MinImageAgeHours, gates.ScanGate, now, id,
+	); err != nil {
+		return nil, fmt.Errorf("updating update policy %s: %w", id, err)
 	}
-	if input.ContainerMatch != nil {
-		if _, err := s.db.ExecContext(ctx, "UPDATE update_policies SET container_match = ?, updated_at = ? WHERE id = ?", *input.ContainerMatch, now, id); err != nil {
-			return nil, fmt.Errorf("updating policy container match: %w", err)
-		}
-	}
-	if input.ImageMatch != nil {
-		if _, err := s.db.ExecContext(ctx, "UPDATE update_policies SET image_match = ?, updated_at = ? WHERE id = ?", *input.ImageMatch, now, id); err != nil {
-			return nil, fmt.Errorf("updating policy image match: %w", err)
-		}
-	}
-	if input.Schedule != nil {
-		if _, err := s.db.ExecContext(ctx, "UPDATE update_policies SET schedule = ?, updated_at = ? WHERE id = ?", *input.Schedule, now, id); err != nil {
-			return nil, fmt.Errorf("updating policy schedule: %w", err)
-		}
-	}
-	if input.Strategy != nil {
-		if _, err := s.db.ExecContext(ctx, "UPDATE update_policies SET strategy = ?, updated_at = ? WHERE id = ?", *input.Strategy, now, id); err != nil {
-			return nil, fmt.Errorf("updating policy strategy: %w", err)
-		}
-	}
-	if input.AutoRestart != nil {
-		if _, err := s.db.ExecContext(ctx, "UPDATE update_policies SET auto_restart = ?, updated_at = ? WHERE id = ?", *input.AutoRestart, now, id); err != nil {
-			return nil, fmt.Errorf("updating policy auto restart: %w", err)
-		}
-	}
-	if input.Enabled != nil {
-		if _, err := s.db.ExecContext(ctx, "UPDATE update_policies SET enabled = ?, updated_at = ? WHERE id = ?", *input.Enabled, now, id); err != nil {
-			return nil, fmt.Errorf("updating policy enabled: %w", err)
-		}
-	}
-
 	return s.ByID(ctx, id)
 }
 
-// Delete removes an update policy by ID. Returns true if a row was deleted.
+// Delete removes an update policy by ID and drops it from every update webhook scope in
+// the same transaction. Returns true if a row was deleted.
 func (s *Service) Delete(ctx context.Context, id string) (bool, error) {
-	result, err := s.db.ExecContext(ctx, "DELETE FROM update_policies WHERE id = ?", id)
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return false, fmt.Errorf("deleting update policy %s: %w", id, err)
 	}
-
-	return db.RowsAffected(result) > 0, nil
+	defer func() { _ = tx.Rollback() }() //nolint:errcheck // a rollback after commit reports ErrTxDone, which is the success path
+	result, err := tx.ExecContext(ctx, "DELETE FROM update_policies WHERE id = ?", id)
+	if err != nil {
+		return false, fmt.Errorf("deleting update policy %s: %w", id, err)
+	}
+	deleted := db.RowsAffected(result) > 0
+	if deleted {
+		if err := rewriteWebhookScope(ctx, tx, scopePolicies, id, "", time.Now().UTC()); err != nil {
+			return false, err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return false, fmt.Errorf("deleting update policy %s: %w", id, err)
+	}
+	return deleted, nil
 }
 
 // History returns a paginated list of update execution records for a policy.
@@ -188,8 +211,8 @@ func (s *Service) History(ctx context.Context, policyID string, page, perPage in
 
 	offset := (page - 1) * perPage
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, policy_id, container, old_image, new_image, status, message, executed_at
-		 FROM update_history WHERE policy_id = ? ORDER BY executed_at DESC LIMIT ? OFFSET ?`,
+		`SELECT `+historyColumns+` FROM update_history WHERE policy_id = ?
+		 ORDER BY executed_at DESC, id DESC LIMIT ? OFFSET ?`,
 		policyID, perPage, offset,
 	)
 	if err != nil {
@@ -197,7 +220,7 @@ func (s *Service) History(ctx context.Context, policyID string, page, perPage in
 	}
 	defer func() { closeutil.Report(rows.Close(), "rows") }()
 
-	var items []UpdateHistory
+	items := []UpdateHistory{}
 	for rows.Next() {
 		uh, err := scanHistory(rows)
 		if err != nil {
@@ -208,50 +231,21 @@ func (s *Service) History(ctx context.Context, policyID string, page, perPage in
 	if err := rows.Err(); err != nil {
 		return nil, 0, fmt.Errorf("iterating history rows: %w", err)
 	}
-
-	if items == nil {
-		items = []UpdateHistory{}
-	}
-
 	return items, total, nil
 }
 
-// scanPolicy scans a Policy from a sql.Rows iterator.
+// scanPolicy scans a Policy in policyColumns order.
 func scanPolicy(rows *sql.Rows) (Policy, error) {
 	var p Policy
-	var containerMatch, imageMatch, schedule, strategy, lastRunAt, lastRunStatus sql.NullString
+	var containerMatch, imageMatch, schedule, strategy, lastRunAt, lastRunStatus, scanGate sql.NullString
 	var autoRestart, enabled sql.NullBool
+	var minAge sql.NullInt64
 
 	if err := rows.Scan(&p.ID, &p.Name, &containerMatch, &imageMatch, &schedule,
 		&strategy, &autoRestart, &enabled, &lastRunAt, &lastRunStatus,
-		&p.CreatedAt, &p.UpdatedAt); err != nil {
+		&p.CreatedAt, &p.UpdatedAt, &minAge, &scanGate); err != nil {
 		return Policy{}, err
 	}
-
-	applyPolicyNullables(&p, containerMatch, imageMatch, schedule, strategy, autoRestart, enabled, lastRunAt, lastRunStatus)
-
-	return p, nil
-}
-
-// scanHistory scans an UpdateHistory from a sql.Rows iterator.
-func scanHistory(rows *sql.Rows) (UpdateHistory, error) {
-	var uh UpdateHistory
-	var oldImage, newImage, message sql.NullString
-
-	if err := rows.Scan(&uh.ID, &uh.PolicyID, &uh.Container, &oldImage, &newImage,
-		&uh.Status, &message, &uh.ExecutedAt); err != nil {
-		return UpdateHistory{}, err
-	}
-
-	uh.OldImage = oldImage.String
-	uh.NewImage = newImage.String
-	uh.Message = message.String
-
-	return uh, nil
-}
-
-// applyPolicyNullables maps nullable SQL fields onto the Policy struct.
-func applyPolicyNullables(p *Policy, containerMatch, imageMatch, schedule, strategy sql.NullString, autoRestart, enabled sql.NullBool, lastRunAt, lastRunStatus sql.NullString) {
 	p.ContainerMatch = containerMatch.String
 	p.ImageMatch = imageMatch.String
 	p.Schedule = schedule.String
@@ -260,6 +254,42 @@ func applyPolicyNullables(p *Policy, containerMatch, imageMatch, schedule, strat
 	p.Enabled = enabled.Bool
 	p.LastRunAt = lastRunAt.String
 	p.LastRunStatus = lastRunStatus.String
+	p.MinImageAgeHours = int(minAge.Int64)
+	p.ScanGate = scanGate.String
+	if p.ScanGate == "" {
+		p.ScanGate = ScanGateOff
+	}
+	return p, nil
+}
+
+// scanHistory scans an UpdateHistory in historyColumns order. Rows the runner
+// wrote before the detail column existed carry their detail as JSON in message.
+func scanHistory(rows *sql.Rows) (UpdateHistory, error) {
+	var uh UpdateHistory
+	var oldImage, newImage, message, envID, reason, detail sql.NullString
+
+	if err := rows.Scan(&uh.ID, &uh.PolicyID, &uh.Container, &oldImage, &newImage,
+		&uh.Status, &message, &uh.ExecutedAt, &envID, &reason, &detail); err != nil {
+		return UpdateHistory{}, err
+	}
+	uh.OldImage = oldImage.String
+	uh.NewImage = newImage.String
+	uh.Message = message.String
+	if d := parseHistoryDetail(detail.String); d != nil {
+		uh.Detail = d
+	} else if d := parseHistoryDetail(message.String); d != nil {
+		uh.Detail = d
+		uh.Message = d.Error
+	}
+	if uh.Detail != nil {
+		if uh.Detail.EnvironmentID == "" {
+			uh.Detail.EnvironmentID = envID.String
+		}
+		if uh.Detail.Reason == "" {
+			uh.Detail.Reason = reason.String
+		}
+	}
+	return uh, nil
 }
 
 // policyExistsQuery backs rbac.PinEnvToResource on /updates/{id}. An update
@@ -271,3 +301,6 @@ const policyExistsQuery = `SELECT '' FROM update_policies WHERE id = ?`
 func (s *Service) PolicyEnvironment(ctx context.Context, id string) (string, bool, error) {
 	return rbac.EnvOfRow(ctx, s.db, policyExistsQuery, id)
 }
+
+// errNoRows reports a missing row whatever the driver wraps it in.
+func errNoRows(err error) bool { return errors.Is(err, sql.ErrNoRows) }

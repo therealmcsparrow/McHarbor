@@ -170,11 +170,13 @@ export function RecreateForm({
           {t('actions.cancel')}
         </Button>
         <Button
+          // The route declares ct.restore, but allowRecreate in backup_handler.go also
+          // demands ct.manage, so the tooltip names ct.manage first when it is missing.
           permission={manageGate.denied ? CT_PERM.MANAGE : CT_PERM.RESTORE}
           disabled={!form.name.trim() || !pool || recreate.isPending}
           onClick={submit}
         >
-          {recreate.isPending && <Spinner className="mr-2 h-4 w-4" />}
+          {recreate.isPending && <Spinner decorative className="mr-2 h-4 w-4" />}
           {t('recreate.dialog.submit')}
         </Button>
       </DialogFooter>

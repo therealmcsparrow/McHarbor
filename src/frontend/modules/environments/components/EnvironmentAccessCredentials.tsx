@@ -99,7 +99,7 @@ export function EnvironmentAccessCredentials({
 
         <div className="flex justify-end">
           <Button permission={PERM.ENVIRONMENTS_MANAGE} disabled={saving || !canSave} onClick={onSave}>
-            {saving ? <Spinner className="mr-1.5 h-4 w-4" /> : null}
+            {saving ? <Spinner decorative className="mr-1.5 h-4 w-4" /> : null}
             {t('actions.save', { ns: 'common' })}
           </Button>
         </div>

@@ -14,6 +14,8 @@ type RecreateResult = {
 
 const RECREATE_CONFIRM_ATTEMPTS = 30;
 
+// No assertSuccess here: a failed inspect while Docker is still swapping containers
+// means try again. useContainerEdit follows the new id only when this returns true.
 async function confirmReplacement(id: string, envId: string | null): Promise<boolean> {
   for (let attempt = 0; attempt < RECREATE_CONFIRM_ATTEMPTS; attempt++) {
     const response = await api.get<ContainerInspect>(

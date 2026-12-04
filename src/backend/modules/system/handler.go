@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/therealmcsparrow/mcharbor/core/module"
 	"io"
 	"net/http"
 	"strconv"
@@ -41,6 +42,7 @@ type Handler struct {
 	hostUpdates *HostUpdateService
 	reboots     *RebootService
 	upgrader    websocket.Upgrader
+	modules     func() ([]module.Info, []string, error)
 }
 
 // NewHandler creates a new system handler.
@@ -64,6 +66,21 @@ func NewHandler(app *router.AppDeps) *Handler {
 			},
 		},
 	}
+}
+
+// maxShellFrame bounds one inbound host-terminal frame. The browser sends keystrokes, pastes and
+// resize events as small JSON messages, so a megabyte holds any real paste and a larger frame is
+// refused rather than buffered whole.
+const maxShellFrame = 1 << 20
+
+// upgradeShell upgrades the request and caps every frame the browser may send at maxShellFrame.
+func (h *Handler) upgradeShell(w http.ResponseWriter, r *http.Request) (*websocket.Conn, error) {
+	conn, err := h.upgrader.Upgrade(w, r, nil)
+	if err != nil {
+		return nil, fmt.Errorf("upgrading the host terminal websocket: %w", err)
+	}
+	conn.SetReadLimit(maxShellFrame)
+	return conn, nil
 }
 
 type wsMessage struct {
@@ -105,7 +122,7 @@ func (h *Handler) HandleOSLogs(w http.ResponseWriter, r *http.Request) {
 		// The one failure the operator can fix themselves, so it is named
 		// rather than flattened into "failed" like an unreachable host.
 		if errors.Is(err, ErrLogSourceNeedsNewerAgent) {
-			response.ConflictCode(w, r, i18n.ErrLogsAgentOutdated)
+			response.ConflictCode(w, r, ErrLogsAgentOutdated)
 			return
 		}
 		response.InternalErrorCause(w, r, i18n.ErrLogsFailed, err)
@@ -144,10 +161,10 @@ func (h *Handler) HandleRestart(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, ErrRestartNotLocal):
 			response.BadRequestCode(w, r, i18n.ErrSystemRestartNotLocal)
 		case errors.Is(err, ErrRestartPending):
-			response.ConflictCode(w, r, i18n.ErrSystemRestartNotScheduled)
+			response.ConflictCode(w, r, ErrSystemRestartNotScheduled)
 		default:
 			h.app.Logger.Error("system: self-restart inspect failed", "error", err)
-			response.InternalErrorCause(w, r, i18n.ErrSystemRestartInspectFailed, err)
+			response.InternalErrorCause(w, r, ErrSystemRestartInspectFailed, err)
 		}
 		return
 	}
@@ -165,8 +182,8 @@ func (h *Handler) HandleRestart(w http.ResponseWriter, r *http.Request) {
 		Code    string        `json:"code"`
 		Result  RestartResult `json:"result"`
 	}{
-		Message: i18n.T(i18n.FromContext(r.Context()), i18n.MsgSystemRestartScheduled),
-		Code:    string(i18n.MsgSystemRestartScheduled),
+		Message: i18n.T(i18n.FromContext(r.Context()), MsgSystemRestartScheduled),
+		Code:    string(MsgSystemRestartScheduled),
 		Result:  result,
 	})
 }
@@ -195,12 +212,12 @@ func (h *Handler) HandleReset(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		switch {
 		case errors.Is(err, ErrResetConfirmMismatch):
-			response.BadRequestCode(w, r, i18n.ErrSystemResetConfirmMismatch)
+			response.BadRequestCode(w, r, ErrSystemResetConfirmMismatch)
 		case errors.Is(err, ErrResetNotLocal):
-			response.BadRequestCode(w, r, i18n.ErrSystemResetNotLocal)
+			response.BadRequestCode(w, r, ErrSystemResetNotLocal)
 		default:
 			h.app.Logger.Error("system: factory reset failed", "error", err)
-			response.BadRequestCause(w, r, i18n.ErrSystemResetFailed, err)
+			response.BadRequestCause(w, r, ErrSystemResetFailed, err)
 		}
 		return
 	}
@@ -218,8 +235,8 @@ func (h *Handler) HandleReset(w http.ResponseWriter, r *http.Request) {
 		Code    string      `json:"code"`
 		Result  ResetResult `json:"result"`
 	}{
-		Message: i18n.T(i18n.FromContext(r.Context()), i18n.MsgSystemResetScheduled),
-		Code:    string(i18n.MsgSystemResetScheduled),
+		Message: i18n.T(i18n.FromContext(r.Context()), MsgSystemResetScheduled),
+		Code:    string(MsgSystemResetScheduled),
 		Result:  result,
 	})
 }
@@ -261,7 +278,7 @@ func (h *Handler) HandleOSTerminalWS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	conn, err := h.upgrader.Upgrade(w, r, nil)
+	conn, err := h.upgradeShell(w, r)
 	if err != nil {
 		h.app.Logger.Error("system: terminal websocket upgrade failed", "error", err)
 		h.auditShellSession(r, "shell.session.failed", "host", envID, "host terminal", envID, "reason=websocket_upgrade")
@@ -462,7 +479,7 @@ func (h *Handler) handleAgentHostTerminalWS(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	conn, err := h.upgrader.Upgrade(w, r, nil)
+	conn, err := h.upgradeShell(w, r)
 	if err != nil {
 		h.app.Logger.Error("system: agent terminal ws upgrade failed", "error", err)
 		h.auditShellSession(r, "shell.session.failed", "host", envID, "host terminal", envID, "reason=websocket_upgrade")
@@ -506,14 +523,20 @@ func (h *Handler) handleAgentHostTerminalWS(w http.ResponseWriter, r *http.Reque
 			// page would sit on a shell that already ended. A transport that stopped
 			// under the session names why, which for a relayed shell is the node link.
 			reason := "host terminal ended"
+			code := websocket.CloseNormalClosure
 			if closed := t.CloseReason(); closed != "" {
 				reason = closed
 				writeWSError(conn, closed)
+				// The shell died with the agent's old socket; this code makes the page
+				// open a new one, which reaches the node the agent moved to.
+				if t.AgentMoved() {
+					code = coreagent.BrowserCloseAgentMoved
+				}
 			}
 			if len(reason) > 120 {
 				reason = reason[:120]
 			}
-			frame := websocket.FormatCloseMessage(websocket.CloseNormalClosure, reason)
+			frame := websocket.FormatCloseMessage(code, reason)
 			if err := conn.WriteControl(websocket.CloseMessage, frame, time.Now().Add(time.Second)); err != nil && !errors.Is(err, websocket.ErrCloseSent) {
 				h.app.Logger.Debug("system: agent terminal close frame not sent", "error", err)
 			}

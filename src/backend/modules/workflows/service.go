@@ -84,8 +84,8 @@ type CustomNodeExecutor interface {
 
 // PluginNodeExecutor runs canvas nodes whose action is
 // `plugin:<slug>:<key>` — nodes an installed plugin registered through
-// its NodeRegistry. Implemented by internal/bootstrap over the plugin
-// runtime so this package never imports it.
+// its NodeRegistry. Implemented by NewPluginNodeRuntime over the plugin
+// runtime, which this package reaches only through core/plugin.
 type PluginNodeExecutor interface {
 	IsPluginNode(actionKey string) bool
 	ExecutePluginNode(ctx context.Context, actionKey string, in PluginNodeInput) (port string, msg map[string]interface{}, err error)
@@ -126,6 +126,7 @@ type Service struct {
 	emailChannels func() []string
 	notifier      *corenotify.Dispatcher
 	imageScanner  ImageScanner
+	sbomGenerator SBOMGenerator
 	// Runtime adapters for cross-module integration. Injected from
 	// main.go via the Set*Runtime methods below so this package does
 	// not import its sibling modules.
@@ -1002,6 +1003,9 @@ func (s *Service) ExecuteNode(ctx context.Context, node *CanvasNode, msg Msg, fl
 
 	case "image-vulnerability-scan":
 		return s.executeImageVulnerabilityScan(ctx, node, msg, nodeEnvID)
+
+	case "generate-sbom":
+		return s.executeGenerateSBOM(ctx, node, msg, nodeEnvID)
 
 	case "host-exec":
 		return s.executeHostExec(ctx, node, msg, nodeEnvID)

@@ -19,6 +19,7 @@ export function PlanSteps({ steps, results = [] }: PlanStepsProps) {
   return (
     <ol className="space-y-2">
       {steps.map((step, i) => {
+        // Apply (modules/reconciler/apply.go) writes one result per step, in step order.
         const result = results[i];
         return (
           <li

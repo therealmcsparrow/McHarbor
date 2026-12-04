@@ -5,6 +5,7 @@ package customnodes
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -34,7 +35,7 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 	nodes, err := h.svc.List()
 	if err != nil {
 		h.app.Logger.Error("custom-nodes: list failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrCustomNodeListFailed, err)
+		response.InternalErrorCause(w, r, ErrCustomNodeListFailed, err)
 		return
 	}
 
@@ -49,14 +50,14 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	key := chi.URLParam(r, "key")
 	if key == "" {
-		response.BadRequestCode(w, r, i18n.ErrCustomNodeKeyRequired)
+		response.BadRequestCode(w, r, ErrCustomNodeKeyRequired)
 		return
 	}
 
 	node, err := h.svc.Get(key)
 	if err != nil {
 		if strings.Contains(err.Error(), "not found") {
-			response.NotFoundCode(w, r, i18n.ErrCustomNodeNotFound)
+			response.NotFoundCode(w, r, ErrCustomNodeNotFound)
 			return
 		}
 		h.app.Logger.Error("custom-nodes: get failed", "error", err, "key", key)
@@ -76,17 +77,21 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if input.Definition.Key == "" {
-		response.BadRequestCode(w, r, i18n.ErrCustomNodeKeyRequired)
+		response.BadRequestCode(w, r, ErrCustomNodeKeyRequired)
+		return
+	}
+	if CheckScriptSize(input.Code) != nil {
+		response.BadRequestCode(w, r, i18n.ErrCustomNodeScriptTooLarge)
 		return
 	}
 
 	if err := h.svc.Create(input); err != nil {
 		h.app.Logger.Error("custom-nodes: create failed", "key", input.Definition.Key, "error", err)
 		if strings.Contains(err.Error(), "already exists") {
-			response.ConflictCode(w, r, i18n.ErrCustomNodeKeyExists)
+			response.ConflictCode(w, r, ErrCustomNodeKeyExists)
 			return
 		}
-		response.BadRequestCode(w, r, i18n.ErrCustomNodeCreateFailed)
+		response.BadRequestCode(w, r, ErrCustomNodeCreateFailed)
 		return
 	}
 
@@ -97,14 +102,14 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		EntityName: input.Definition.Label,
 	})
 
-	response.OKMsg(w, r, i18n.MsgCustomNodeCreated)
+	response.OKMsg(w, r, MsgCustomNodeCreated)
 }
 
 // HandleUpdate updates an existing custom node.
 func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	key := chi.URLParam(r, "key")
 	if key == "" {
-		response.BadRequestCode(w, r, i18n.ErrCustomNodeKeyRequired)
+		response.BadRequestCode(w, r, ErrCustomNodeKeyRequired)
 		return
 	}
 
@@ -114,13 +119,18 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if CheckScriptSize(input.Code) != nil {
+		response.BadRequestCode(w, r, i18n.ErrCustomNodeScriptTooLarge)
+		return
+	}
+
 	if err := h.svc.Update(key, input); err != nil {
 		h.app.Logger.Error("custom-nodes: update failed", "key", key, "error", err)
 		if strings.Contains(err.Error(), "not found") {
-			response.NotFoundCode(w, r, i18n.ErrCustomNodeNotFound)
+			response.NotFoundCode(w, r, ErrCustomNodeNotFound)
 			return
 		}
-		response.BadRequestCode(w, r, i18n.ErrCustomNodeUpdateFailed)
+		response.BadRequestCode(w, r, ErrCustomNodeUpdateFailed)
 		return
 	}
 
@@ -131,24 +141,24 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		EntityName: input.Definition.Label,
 	})
 
-	response.OKMsg(w, r, i18n.MsgCustomNodeUpdated)
+	response.OKMsg(w, r, MsgCustomNodeUpdated)
 }
 
 // HandleDelete deletes a custom node.
 func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 	key := chi.URLParam(r, "key")
 	if key == "" {
-		response.BadRequestCode(w, r, i18n.ErrCustomNodeKeyRequired)
+		response.BadRequestCode(w, r, ErrCustomNodeKeyRequired)
 		return
 	}
 
 	if err := h.svc.Delete(key); err != nil {
 		h.app.Logger.Error("custom-nodes: delete failed", "key", key, "error", err)
 		if strings.Contains(err.Error(), "not found") {
-			response.NotFoundCode(w, r, i18n.ErrCustomNodeNotFound)
+			response.NotFoundCode(w, r, ErrCustomNodeNotFound)
 			return
 		}
-		response.InternalErrorCode(w, r, i18n.ErrCustomNodeDeleteFailed)
+		response.InternalErrorCode(w, r, ErrCustomNodeDeleteFailed)
 		return
 	}
 
@@ -158,7 +168,7 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 		EntityID:   key,
 	})
 
-	response.OKMsg(w, r, i18n.MsgCustomNodeDeleted)
+	response.OKMsg(w, r, MsgCustomNodeDeleted)
 }
 
 // HandleTest runs a script in a sandboxed VM for testing without saving.
@@ -170,7 +180,11 @@ func (h *Handler) HandleTest(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if input.Code == "" {
-		response.BadRequestCode(w, r, i18n.ErrCustomNodeCodeRequired)
+		response.BadRequestCode(w, r, ErrCustomNodeCodeRequired)
+		return
+	}
+	if CheckScriptSize(input.Code) != nil {
+		response.BadRequestCode(w, r, i18n.ErrCustomNodeScriptTooLarge)
 		return
 	}
 
@@ -193,6 +207,9 @@ func (h *Handler) HandleTest(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		h.app.Logger.Warn("custom-nodes: test failed", "error", err)
 		out.Error = i18n.T(i18n.FromContext(ctx), i18n.ErrInternalServer)
+		if errors.Is(err, ErrResultTooLarge) {
+			out.Error = i18n.T(i18n.FromContext(ctx), i18n.ErrCustomNodeResultTooLarge)
+		}
 		if result != nil {
 			out.Port = result.Port
 			out.Msg = result.Msg

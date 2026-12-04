@@ -82,6 +82,18 @@ type declaredRoute struct {
 // yaml.v3 for Compose parsing, but the compute, kvm and lxc plugins do not, and
 // a check that reads differently per plugin is a check whose disagreements are
 // nobody's fault. The routes block's shape is fixed, so the scan is exact.
+// nextEntryIsMethod reports whether the first line that is not blank or a comment opens a route.
+func nextEntryIsMethod(lines []string) bool {
+	for _, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+			continue
+		}
+		return strings.HasPrefix(trimmed, "- method:")
+	}
+	return false
+}
+
 func manifestRoutes(t *testing.T) []declaredRoute {
 	t.Helper()
 	raw, err := os.ReadFile("../plugin.yaml")
@@ -92,7 +104,8 @@ func manifestRoutes(t *testing.T) []declaredRoute {
 
 	start, indent := -1, 0
 	for i, line := range lines {
-		if strings.TrimSpace(line) == "routes:" {
+		// A capability's own routes: map precedes the route list, so only the block of "- method:" entries counts.
+		if strings.TrimSpace(line) == "routes:" && nextEntryIsMethod(lines[i+1:]) {
 			start, indent = i, len(line)-len(strings.TrimLeft(line, " "))
 			break
 		}

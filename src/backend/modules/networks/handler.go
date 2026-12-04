@@ -45,7 +45,7 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 	networks, err := h.svc.List(r.Context(), envID)
 	if err != nil {
 		h.app.Logger.Error("list networks failed", "env", envID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrNetworkListFailed, err)
+		response.InternalErrorCause(w, r, ErrNetworkListFailed, err)
 		return
 	}
 
@@ -69,7 +69,7 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if req.Name == "" {
-		response.BadRequestCode(w, r, i18n.ErrNetworkNameRequired)
+		response.BadRequestCode(w, r, ErrNetworkNameRequired)
 		return
 	}
 
@@ -80,11 +80,11 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 			response.ErrCodeWithData(w, r, http.StatusBadRequest, i18n.ErrInvalidBody, map[string]string{"reason": reason})
 			return
 		}
-		if h.writeHostLinkError(w, r, i18n.ErrNetworkCreateFailed, "create network", envID, err) {
+		if h.writeHostLinkError(w, r, ErrNetworkCreateFailed, "create network", envID, err) {
 			return
 		}
 		h.app.Logger.Error("create network failed", "env", envID, "name", req.Name, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrNetworkCreateFailed, err)
+		response.InternalErrorCause(w, r, ErrNetworkCreateFailed, err)
 		return
 	}
 
@@ -112,11 +112,11 @@ func (h *Handler) HandleInspect(w http.ResponseWriter, r *http.Request) {
 	net, err := h.svc.Inspect(r.Context(), envID, id)
 	if err != nil {
 		if cerrdefs.IsNotFound(err) {
-			response.NotFoundCode(w, r, i18n.ErrNetworkNotFound)
+			response.NotFoundCode(w, r, ErrNetworkNotFound)
 			return
 		}
 		h.app.Logger.Error("inspect network failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrNetworkInspectFailed, err)
+		response.InternalErrorCause(w, r, ErrNetworkInspectFailed, err)
 		return
 	}
 
@@ -141,7 +141,7 @@ func (h *Handler) HandleHostInterfaces(w http.ResponseWriter, r *http.Request) {
 	result, err := h.svc.HostInterfaces(r.Context(), envID)
 	if err != nil {
 		h.app.Logger.Error("list host interfaces failed", "env", envID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrNetworkListFailed, err)
+		response.InternalErrorCause(w, r, ErrNetworkListFailed, err)
 		return
 	}
 
@@ -162,18 +162,18 @@ func (h *Handler) HandleRemove(w http.ResponseWriter, r *http.Request) {
 	if err := h.svc.Remove(r.Context(), envID, id); err != nil {
 		if errors.Is(err, ErrBuiltIn) {
 			h.app.Logger.Warn("refused to remove built-in network", "env", envID, "id", id, "error", err)
-			response.BadRequestCause(w, r, i18n.ErrNetworkBuiltIn, err)
+			response.BadRequestCause(w, r, ErrNetworkBuiltIn, err)
 			return
 		}
 		if cerrdefs.IsNotFound(err) {
-			response.NotFoundCode(w, r, i18n.ErrNetworkNotFound)
+			response.NotFoundCode(w, r, ErrNetworkNotFound)
 			return
 		}
-		if h.writeHostLinkError(w, r, i18n.ErrNetworkRemoveFailed, "remove network", envID, err) {
+		if h.writeHostLinkError(w, r, ErrNetworkRemoveFailed, "remove network", envID, err) {
 			return
 		}
 		h.app.Logger.Error("remove network failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrNetworkRemoveFailed, err)
+		response.InternalErrorCause(w, r, ErrNetworkRemoveFailed, err)
 		return
 	}
 
@@ -205,7 +205,7 @@ func (h *Handler) HandleConnect(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if req.Container == "" {
-		response.BadRequestCode(w, r, i18n.ErrNetworkContainerReq)
+		response.BadRequestCode(w, r, ErrNetworkContainerReq)
 		return
 	}
 
@@ -214,7 +214,7 @@ func (h *Handler) HandleConnect(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("connect to network failed", "env", envID, "network", id, "container", req.Container, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrNetworkConnectFailed, err)
+		response.InternalErrorCause(w, r, ErrNetworkConnectFailed, err)
 		return
 	}
 
@@ -226,7 +226,7 @@ func (h *Handler) HandleConnect(w http.ResponseWriter, r *http.Request) {
 		EnvironmentID: envID,
 	})
 
-	response.OKMsg(w, r, i18n.MsgNetworkConnected)
+	response.OKMsg(w, r, MsgNetworkConnected)
 }
 
 // HandleDisconnect disconnects a container from a network.
@@ -247,7 +247,7 @@ func (h *Handler) HandleDisconnect(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if req.Container == "" {
-		response.BadRequestCode(w, r, i18n.ErrNetworkContainerReq)
+		response.BadRequestCode(w, r, ErrNetworkContainerReq)
 		return
 	}
 
@@ -256,7 +256,7 @@ func (h *Handler) HandleDisconnect(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("disconnect from network failed", "env", envID, "network", id, "container", req.Container, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrNetworkDisconnectFailed, err)
+		response.InternalErrorCause(w, r, ErrNetworkDisconnectFailed, err)
 		return
 	}
 
@@ -268,5 +268,5 @@ func (h *Handler) HandleDisconnect(w http.ResponseWriter, r *http.Request) {
 		EnvironmentID: envID,
 	})
 
-	response.OKMsg(w, r, i18n.MsgNetworkDisconnected)
+	response.OKMsg(w, r, MsgNetworkDisconnected)
 }

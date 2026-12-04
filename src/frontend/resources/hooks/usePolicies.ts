@@ -2,9 +2,10 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { api } from '@core/api/client';
-import { assertSuccess } from '@resources/utils/api-mutation';
+import { api, envelopeStatus, type ApiResponse } from '@core/api/client';
+import { ApiError, assertSuccess } from '@resources/utils/api-mutation';
 
 // Policy mirrors the ABACPolicy struct exposed by
 // core/rbac/policy.go. Keep these fields in sync if you add new
@@ -73,6 +74,29 @@ export type PolicyTestResult = {
 
 const base = '/rbac/policies';
 
+/** The editor refused a change whose author lacks a key it grants or guards; see ReasonGrantNotHeld in modules/rbac/grant.go. */
+export class PolicyGrantRefusal extends ApiError {
+  constructor(
+    readonly permission: string,
+    message: string,
+    res: ApiResponse<unknown>,
+  ) {
+    const httpStatus = envelopeStatus(res);
+    super(message, httpStatus, { summary: message, code: res.code, requestId: res.requestId, status: httpStatus });
+  }
+}
+
+/** assertSuccess, except a grant refusal names the missing key in the editor's own words. */
+export function policyRefusalOf<T>(res: ApiResponse<T>, t: TFunction<'abac'>): T {
+  if (!res.success) {
+    const data = res.data as { reason?: unknown; permission?: unknown } | undefined;
+    if (data?.reason === 'grant_not_held' && typeof data.permission === 'string') {
+      throw new PolicyGrantRefusal(data.permission, t('refusal.grantNotHeld', { permission: data.permission }), res);
+    }
+  }
+  return assertSuccess(res);
+}
+
 export function usePolicies() {
   return useQuery({
     queryKey: ['abac-policies'],
@@ -84,7 +108,7 @@ export function useCreatePolicy() {
   const qc = useQueryClient();
   const { t } = useTranslation('abac');
   return useMutation({
-    mutationFn: (input: PolicyInput) => api.post<Policy>(base, input).then(assertSuccess),
+    mutationFn: (input: PolicyInput) => api.post<Policy>(base, input).then((r) => policyRefusalOf(r, t)),
     meta: { success: () => t('toast.created') },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['abac-policies'] }),
   });
@@ -95,7 +119,7 @@ export function useUpdatePolicy() {
   const { t } = useTranslation('abac');
   return useMutation({
     mutationFn: ({ id, ...input }: PolicyInput & { id: string }) =>
-      api.put<Policy>(`${base}/${id}`, input).then(assertSuccess),
+      api.put<Policy>(`${base}/${id}`, input).then((r) => policyRefusalOf(r, t)),
     meta: { success: () => t('toast.updated') },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['abac-policies'] }),
   });
@@ -105,7 +129,7 @@ export function useDeletePolicy() {
   const qc = useQueryClient();
   const { t } = useTranslation('abac');
   return useMutation({
-    mutationFn: (id: string) => api.del(`${base}/${id}`).then(assertSuccess),
+    mutationFn: (id: string) => api.del(`${base}/${id}`).then((r) => policyRefusalOf(r, t)),
     meta: { success: () => t('toast.deleted') },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['abac-policies'] }),
   });
@@ -113,9 +137,10 @@ export function useDeletePolicy() {
 
 export function useTogglePolicy() {
   const qc = useQueryClient();
+  const { t } = useTranslation('abac');
   return useMutation({
     mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
-      api.post(`${base}/${id}/enable`, { enabled }).then(assertSuccess),
+      api.post(`${base}/${id}/enable`, { enabled }).then((r) => policyRefusalOf(r, t)),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['abac-policies'] }),
   });
 }

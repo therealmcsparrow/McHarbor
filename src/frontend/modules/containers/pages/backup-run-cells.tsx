@@ -71,7 +71,7 @@ export function RunStatusCell({
   return (
     <div className="flex items-center gap-1">
       <Badge variant={statusBadgeVariant(run.status)}>
-        {run.status === 'running' && <Spinner size="sm" className="mr-1.5" />}
+        {run.status === 'running' && <Spinner decorative size="sm" className="mr-1.5" />}
         {t(`backups.status.${run.status}`)}
       </Badge>
       {!!run.warning?.trim() && (

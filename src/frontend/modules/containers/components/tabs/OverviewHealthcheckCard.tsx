@@ -11,6 +11,8 @@ export function OverviewHealthcheckCard({ container }: { container: ContainerIns
   const { t } = useTranslation('containers');
   const health = container.State?.Health;
   const healthcheck = container.Config?.Healthcheck;
+  // Docker's Test is [form, ...args]: NONE switches off a check inherited from the image, and
+  // CMD / CMD-SHELL is dropped from the display. Durations arrive in nanoseconds.
   return (
     <div className="mc-glass rounded-lg p-6">
       <h3 className="mb-4 text-sm font-semibold tracking-wider text-muted-foreground uppercase">

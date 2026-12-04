@@ -6,7 +6,8 @@ import { MemoryRouter } from 'react-router';
 import { act } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { WIDGET_REGISTRY } from '@/modules/dashboard/widgets/registry';
+import '@core/router/modules';
+import { widgetCatalogue } from '@/modules/dashboard/widgets/registry';
 import type { WidgetTypeId } from '@/modules/dashboard/widgets/catalog';
 import { WidgetErrorBoundary } from '@/modules/dashboard/components/WidgetErrorBoundary';
 import { EstateSummary } from '@/modules/dashboard/components/EstateSummary';
@@ -53,7 +54,7 @@ function Dashboard({ types }: { types: WidgetTypeId[] }) {
     <MemoryRouter>
       <EstateSummary />
       {types.map((typeId) => {
-        const Widget = WIDGET_REGISTRY[typeId]?.component;
+        const Widget = widgetCatalogue().find((d) => d.id === typeId)?.component;
         if (!Widget) return null;
         return (
           <WidgetErrorBoundary key={typeId} title={typeId}>
@@ -84,7 +85,7 @@ describe.runIf(measure)('dashboard request load', () => {
 
   it.each([
     ['default layout (15 widgets)', DEFAULT_LAYOUT],
-    ['every widget type', Object.keys(WIDGET_REGISTRY) as WidgetTypeId[]],
+    ['every widget type', widgetCatalogue().map((d) => d.id) as WidgetTypeId[]],
   ])(
     '%s',
     async (label, types) => {

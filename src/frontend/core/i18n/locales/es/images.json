@@ -107,11 +107,181 @@
       "overview": "Resumen",
       "config": "Configuración",
       "labels": "Etiquetas",
-      "history": "Historial"
+      "history": "Historial",
+      "sbom": "SBOM"
     },
     "badges": {
       "tagged": "Etiquetada",
       "dangling": "Huérfana"
+    }
+  },
+  "sbom": {
+    "title": "Lista de materiales de software",
+    "description": "Todos los paquetes de esta imagen, generados por un escáner instalado y guardados por digest de imagen. La búsqueda en toda la flota la usa.",
+    "format": {
+      "cyclonedx": "CycloneDX",
+      "spdx": "SPDX"
+    },
+    "noGenerator": "Ningún escáner habilitado puede generar un SBOM. Instala y habilita Trivy o Grype en Seguridad → Escáneres.",
+    "formatUnsupported": "Ningún escáner habilitado puede generar {{format}}.",
+    "generate": "Generar {{format}}",
+    "generating": "Generando…",
+    "generateFailed": "No se pudo generar el SBOM",
+    "loadFailed": "No se pudo cargar el SBOM",
+    "storedSummary_one": "{{count}} paquete · {{size}} · {{scanner}} · {{when}}",
+    "storedSummary_other": "{{count}} paquetes · {{size}} · {{scanner}} · {{when}}",
+    "notGenerated": "Aún no generado",
+    "download": "Descargar",
+    "packagesEmpty": "Genera un SBOM para ver los paquetes de esta imagen.",
+    "packagesTitle_one": "{{count}} paquete",
+    "packagesTitle_other": "{{count}} paquetes",
+    "packagesSearch": "Filtrar paquetes",
+    "column": {
+      "name": "Paquete",
+      "version": "Versión",
+      "type": "Tipo",
+      "purl": "URL del paquete"
+    },
+    "previousPage": "Página anterior",
+    "nextPage": "Página siguiente",
+    "pageOf": "Página {{page}} de {{total}}"
+  },
+  "builds": {
+    "title": "Compilaciones de imágenes",
+    "description": "Compile imágenes de contenedor desde un repositorio Git en un entorno compilador y envíelas a un registro.",
+    "create": "Nueva compilación",
+    "emptyTitle": "Aún no hay compilaciones de imágenes",
+    "emptyDescription": "Marque un entorno como compilador y cree después una compilación desde un repositorio Git.",
+    "run": "Ejecutar",
+    "edit": "Editar",
+    "manualOnly": "Solo manual o por webhook",
+    "column": {
+      "name": "Compilación",
+      "repository": "Destino",
+      "builder": "Compilador",
+      "schedule": "Programación",
+      "lastRun": "Última ejecución"
+    },
+    "status": {
+      "never": "Nunca ejecutada",
+      "queued": "En cola",
+      "running": "En curso",
+      "succeeded": "Correcta",
+      "failed": "Fallida",
+      "cancelled": "Cancelada"
+    },
+    "trigger": {
+      "manual": "Manual",
+      "schedule": "Programación",
+      "webhook": "Webhook"
+    },
+    "editor": {
+      "createTitle": "Nueva compilación de imagen",
+      "editTitle": "Editar compilación de imagen",
+      "description": "Las credenciales y los argumentos secretos son referencias ${secret:NAME} al almacén de secretos y solo se resuelven en el servidor."
+    },
+    "field": {
+      "name": "Nombre",
+      "builder": "Entorno compilador",
+      "builderHint": "Solo los entornos marcados como compiladores pueden ejecutar compilaciones.",
+      "noBuilders": "Aún no hay entorno compilador",
+      "repoUrl": "URL del repositorio Git",
+      "ref": "Rama, etiqueta o commit",
+      "refHint": "Los envíos a esta rama o etiqueta activan el webhook.",
+      "gitUsername": "Usuario de Git",
+      "gitToken": "Token de Git",
+      "secretHint": "Una referencia ${secret:NAME} a un secreto con ámbito en el entorno compilador; guardarla requiere secrets.reveal en él. Déjela vacía para un repositorio público.",
+      "contextPath": "Ruta del contexto",
+      "dockerfilePath": "Ruta del Dockerfile",
+      "dockerfileHint": "Relativa a la ruta del contexto.",
+      "target": "Etapa de compilación",
+      "platform": "Plataforma de destino",
+      "platformHint": "Opcional. Una plataforma usa el compilador clásico; dos o más crean una lista de manifiestos con docker buildx y deben publicarse. Vacío compila para la plataforma del propio compilador.",
+      "platformNative": "Plataforma propia del compilador",
+      "repository": "Repositorio de destino",
+      "tags": "Etiquetas",
+      "tagsHint": "Una etiqueta por línea. Marcadores: {{placeholders}}",
+      "buildArgs": "Argumentos de compilación",
+      "buildArgsHint": "Un KEY=valor por línea; un valor puede ser una referencia ${secret:NAME} a un secreto del entorno compilador. Un nombre que contenga PASSWORD, TOKEN, SECRET, KEY o CREDENTIAL debe usar una referencia.",
+      "push": "Enviar al registro",
+      "noCache": "Compilar sin caché",
+      "scheduleEnabled": "Ejecutar según una programación",
+      "redeployStacks": "Volver a desplegar las stacks que usan esta imagen",
+      "redeployStacksHint": "Tras un push correcto, las stacks cuyo archivo compose menciona el repositorio de destino se descargan y se recrean. Solo se tocan las stacks que el creador de la definición puede gestionar.",
+      "schedule": "Programación",
+      "scheduleHint": "Las compilaciones programadas solo se ejecutan en el líder del clúster."
+    },
+    "multiPlatform": {
+      "needsPush": "Una compilación para varias plataformas debe publicarse: solo un registro puede guardar una imagen multiplataforma. Active Publicar o deje una sola plataforma.",
+      "unsupported": "Este compilador no puede compilar para varias plataformas. Necesita un agente 2026.12.01 o posterior con el plugin docker buildx en su host, o el socket propio de McHarbor.",
+      "connection": "A este compilador se llega por TCP, TLS o SSH y compila una sola plataforma. Use un compilador con socket local o agente para varias."
+    },
+    "history": {
+      "open": "Historial de compilaciones",
+      "title": "Historial de {{name}}",
+      "empty": "Esta compilación aún no se ha ejecutado.",
+      "runs": "Ejecuciones de compilación",
+      "errorTitle": "Por qué falló la compilación",
+      "cancel": "Cancelar compilación",
+      "sbom": {
+        "stored": "SBOM guardado para la imagen publicada.",
+        "failed": "No se generó ningún SBOM.",
+        "errorTitle": "Por qué no se generó el SBOM",
+        "view": "Ver SBOM",
+        "spdxFailed": "No se generó ningún SBOM SPDX.",
+        "spdxErrorTitle": "Por qué no se generó el SBOM SPDX",
+        "download": "Descargar {{format}}"
+      },
+      "redeploy": {
+        "title": "Redespliegues de stacks",
+        "errorTitle": "Por qué falló el redespliegue",
+        "status": {
+          "redeployed": "Redesplegado",
+          "skipped": "Omitido",
+          "failed": "Fallido"
+        },
+        "reason": {
+          "not_permitted": "El creador de la definición no puede gestionar este stack.",
+          "permission_check_failed": "No se pudo ejecutar la comprobación de permisos.",
+          "creator_unavailable": "El creador de la definición fue eliminado o desactivado."
+        }
+      }
+    },
+    "log": {
+      "empty": "Aún no hay salida."
+    },
+    "builders": {
+      "open": "Compiladores",
+      "title": "Entornos compiladores",
+      "description": "Una compilación ejecuta un Dockerfile en el entorno indicado. Ningún entorno es compilador hasta que lo marque aquí, tampoco el host de McHarbor.",
+      "toggle": "Usar {{name}} como compilador",
+      "prune": "Limpiar caché de compilación",
+      "pruneTitle": "¿Limpiar la caché de compilación?",
+      "pruneDescription": "Se elimina la caché de compilación sin usar de este compilador. La próxima compilación de cada imagen empieza sin ella y tarda más."
+    },
+    "webhook": {
+      "open": "Webhook",
+      "title": "Webhook de {{name}}",
+      "configured": "Hay un secreto configurado. Generar uno nuevo invalida el anterior.",
+      "notConfigured": "No hay secreto configurado, así que se rechaza toda entrega.",
+      "once": "Cópielos ahora: el secreto solo se muestra una vez.",
+      "url": "URL de carga",
+      "secret": "Secreto",
+      "explain": "Añada la URL y el secreto como webhook de push en GitHub, Gitea o GitLab. Un push a la referencia de la compilación inicia una compilación.",
+      "rotate": "Rotar secreto",
+      "generate": "Generar secreto"
+    },
+    "delete": {
+      "title": "¿Eliminar la compilación {{name}}?",
+      "description": "Se eliminan la definición y todo su historial. Las imágenes ya enviadas permanecen en el registro."
+    },
+    "toast": {
+      "saved": "Compilación guardada",
+      "deleted": "Compilación eliminada",
+      "started": "Compilación iniciada",
+      "cancelled": "Cancelación solicitada",
+      "builderSaved": "Ajuste de compilador guardado",
+      "pruned": "Caché de compilación limpiada"
     }
   }
 }

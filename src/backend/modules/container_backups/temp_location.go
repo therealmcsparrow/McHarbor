@@ -79,11 +79,11 @@ func tempErrCode(err error) i18n.MsgCode {
 	case errors.Is(err, errTempTraversal):
 		return i18n.ErrPathTraversal
 	case errors.Is(err, errTempSensitive):
-		return i18n.ErrBackupTempPathSensitive
+		return ErrBackupTempPathSensitive
 	case errors.Is(err, errTempWorldWritable):
-		return i18n.ErrBackupTempWorldWritable
+		return ErrBackupTempWorldWritable
 	case errors.Is(err, errTempNotWritable):
-		return i18n.ErrBackupTempNotWritable
+		return ErrBackupTempNotWritable
 	}
 	return ""
 }
@@ -136,6 +136,9 @@ func resolveTempRoot(ctx context.Context, db *sql.DB, dataDir string, getenv fun
 	}
 	if saved != "" {
 		clean, err := checkTempRootPath(saved, dataDir)
+		if err == nil {
+			err = rejectWorldWritable(clean)
+		}
 		if err == nil {
 			return clean, tempSourceSetting, ""
 		}
@@ -213,15 +216,25 @@ func validateTempRoot(raw, dataDir string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if runtime.GOOS != "windows" {
-		if info, err := os.Stat(clean); err == nil && info.IsDir() && info.Mode().Perm()&0o002 != 0 {
-			return "", errTempWorldWritable
-		}
+	if err := rejectWorldWritable(clean); err != nil {
+		return "", err
 	}
 	if err := probeTempRoot(clean); err != nil {
 		return "", fmt.Errorf("%w: %w", errTempNotWritable, err)
 	}
 	return clean, nil
+}
+
+// rejectWorldWritable refuses an existing root any local user can write, because another user could plant
+// folders in it; a saved root is rechecked with it on every resolve, since the mode can change after the save.
+func rejectWorldWritable(clean string) error {
+	if runtime.GOOS == "windows" {
+		return nil
+	}
+	if info, err := os.Stat(clean); err == nil && info.IsDir() && info.Mode().Perm()&0o002 != 0 {
+		return errTempWorldWritable
+	}
+	return nil
 }
 
 func hasDotDotSegment(raw string) bool {
@@ -282,8 +295,26 @@ func tempPathSensitive(p, dataDir string) bool {
 		if pathWithin(p, d) || pathWithin(p, LocalBackupDir(d)) {
 			return true
 		}
+		if backupDirLinkTarget(LocalBackupDir(d), p) {
+			return true
+		}
 	}
 	return false
+}
+
+// backupDirLinkTarget reports whether the local backup directory is a symlink and p sits at, above or
+// under where it points: a lexical check sees only the link's name, so its target would otherwise be
+// accepted as a temp root and the sweep would delete live server copies.
+func backupDirLinkTarget(backupDir, p string) bool {
+	info, err := os.Lstat(backupDir)
+	if err != nil || info.Mode()&os.ModeSymlink == 0 {
+		return false
+	}
+	target, err := filepath.EvalSymlinks(backupDir)
+	if err != nil {
+		return true
+	}
+	return pathWithin(p, target) || pathWithin(target, p)
 }
 
 // probeTempRoot creates dir if needed and proves McHarbor can create, write and delete a file there. The probe file

@@ -13,6 +13,8 @@ export function DemoModeHeaderIcon() {
   const currentStatus = useDemoStatus();
   const dismissedFor = useDemoBannerStore((s) => s.dismissedFor);
   const show = useDemoBannerStore((s) => s.show);
+  // Only shown once the banner was dismissed for this demo visit; a new enteredAt
+  // no longer matches dismissedFor, so the banner comes back and the icon hides.
   if (!currentStatus.data?.active || dismissedFor !== demoVisitKey(currentStatus.data.enteredAt)) return null;
 
   return (

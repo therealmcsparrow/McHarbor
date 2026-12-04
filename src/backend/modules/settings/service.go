@@ -18,6 +18,7 @@ import (
 
 	"github.com/moby/moby/client"
 	"github.com/therealmcsparrow/mcharbor/core/certgen"
+	"github.com/therealmcsparrow/mcharbor/core/contracts/tlsreload"
 	coredocker "github.com/therealmcsparrow/mcharbor/core/docker"
 	"github.com/therealmcsparrow/mcharbor/core/tlsconfig"
 
@@ -49,7 +50,10 @@ type Service struct {
 	// constructs once and shares between the listeners (main,
 	// transfer helper) and the settings UI (Phase 7 default-HTTPS).
 	// Nil in tests that don't construct a real host.
-	reloader *tlsconfig.Reloader
+	reloader certReloader
+	// tls is the holder main.go publishes the reloader into after every Mount;
+	// read at regeneration time, because at construction it is still empty.
+	tls *tlsreload.Holder
 	// tlsHosts / tlsIPs are the SAN entries fed into the
 	// self-signed cert generator. Captured at construction so
 	// regeneration uses the same SAN list as the first-boot cert.
@@ -62,6 +66,11 @@ type Service struct {
 	tlsMinVersion uint16
 }
 
+// certReloader is the part of the host's certificate reloader regeneration uses.
+type certReloader interface {
+	Reload() (string, error)
+}
+
 // NewService creates a new settings service.
 //
 // `reloader` may be nil (e.g. unit tests). `hosts`/`ips` are the
@@ -69,7 +78,7 @@ type Service struct {
 // self-signed cert — they match what was used at first boot.
 // `minVersion` is the TLS floor (e.g. tls.VersionTLS12) and is
 // surfaced verbatim in the TLS status payload.
-func NewService(db *sql.DB, enc *encryption.Service, dataDir string, reloader *tlsconfig.Reloader, hosts []string, ips []string, minVersion uint16) *Service {
+func NewService(db *sql.DB, enc *encryption.Service, dataDir string, reloader certReloader, hosts []string, ips []string, minVersion uint16) *Service {
 	svc := &Service{
 		db:            db,
 		encryption:    enc,
@@ -226,7 +235,7 @@ func (s *Service) List(ctx context.Context, category string) ([]Setting, error) 
 		if err := rows.Scan(&st.ID, &st.Key, &st.Value, &cat, &st.UpdatedAt); err != nil {
 			return nil, fmt.Errorf("scanning setting row: %w", err)
 		}
-		if _, blocked := sensitiveKeys[st.Key]; blocked {
+		if isSensitiveKey(st.Key) {
 			continue
 		}
 		st.Category = cat.String
@@ -924,8 +933,8 @@ func (s *Service) RegenerateSelfSigned(ctx context.Context) (string, error) {
 
 	// Trigger a watcher poll immediately so the operator doesn't wait
 	// up to 30s for the next tick.
-	if s.reloader != nil {
-		fp, relErr := s.reloader.Reload()
+	if reloader := s.activeReloader(); reloader != nil {
+		fp, relErr := reloader.Reload()
 		if relErr != nil {
 			return "", fmt.Errorf("reloading tls config after regen: %w", relErr)
 		}
@@ -937,6 +946,18 @@ func (s *Service) RegenerateSelfSigned(ctx context.Context) (string, error) {
 	// from disk so the UI can at least show "new cert" without the
 	// in-memory swap.
 	return tlsconfig.Fingerprint(filepath.Join(tlsDir, "cert.pem"))
+}
+
+// activeReloader returns the reloader given at construction, else the one main.go has
+// published in the holder by now, else nil (plain HTTP, or a test without a host).
+func (s *Service) activeReloader() certReloader {
+	if s.reloader != nil {
+		return s.reloader
+	}
+	if r := s.tls.Current(); r != nil {
+		return r
+	}
+	return nil
 }
 
 // CACertificate returns the local root certificate as PEM. Only the

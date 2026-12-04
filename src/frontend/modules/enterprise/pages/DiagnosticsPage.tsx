@@ -71,7 +71,7 @@ function DiagnosticsView({ report, refreshing, onRunAll }: DiagnosticsViewProps)
             {t('diagnostics.copyJson')}
           </Button>
           <Button onClick={onRunAll} disabled={refreshing} permission={PERM.SUPPORT_VIEW}>
-            {refreshing ? <Spinner size="sm" /> : <IconRefresh className="size-4" />}
+            {refreshing ? <Spinner decorative size="sm" /> : <IconRefresh className="size-4" />}
             {t('diagnostics.runAll')}
           </Button>
         </div>
@@ -97,7 +97,7 @@ function DiagnosticsView({ report, refreshing, onRunAll }: DiagnosticsViewProps)
                   onClick={() => runCheck.mutate(c.id)}
                 >
                   {runCheck.isPending && runCheck.variables === c.id ? (
-                    <Spinner size="sm" />
+                    <Spinner decorative size="sm" />
                   ) : (
                     <IconPlayerPlay className="size-4" />
                   )}

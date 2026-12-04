@@ -52,6 +52,8 @@ export default function SecurityPage() {
   // Only honour a plugin tab the installed plugins still declare.
   const pluginTab = isPluginTabId(urlTab) && pluginTabs.some((tab) => tab.id === urlTab) ? urlTab : null;
   const showBuiltIn = pluginTab === null;
+  // A plugin tab is not a SecurityTabId. While one is open, the hero and the group rail
+  // keep the last built-in tab instead of falling back to a default.
   const [lastBuiltInTab, setLastBuiltInTab] = useState<SecurityTabId>('https');
   if (!isPluginTabId(urlTab) && urlTab !== lastBuiltInTab) setLastBuiltInTab(urlTab);
   const activeTab: SecurityTabId = isPluginTabId(urlTab) ? lastBuiltInTab : urlTab;

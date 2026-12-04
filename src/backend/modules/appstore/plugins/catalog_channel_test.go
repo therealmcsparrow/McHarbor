@@ -66,8 +66,37 @@ func (c catalogRun) write(t *testing.T) (string, error) {
 		"--url", "https://example.invalid/files/demo-"+c.version+".tar.gz",
 		"--manifest", manifest,
 		"--min-mcharbor", c.floor,
-		"--signature", "sig-"+c.version,
+		"--signature", testSignature,
 		"--build", "202611070400")
+}
+
+// testSignature is a well-formed ed25519 signature shape (64 bytes, base64) that starts
+// with "/", the shape Git Bash path conversion once rewrote on its way to the writer.
+var testSignature = "/" + strings.Repeat("A", 85) + "=="
+
+// TestCatalogEntryRefusesAMangledSignature: a signature a shell rewrote into a path, or one
+// that is not 64 bytes, must stop the catalog build instead of reaching a host that then
+// refuses the plugin as unsigned.
+func TestCatalogEntryRefusesAMangledSignature(t *testing.T) {
+	dir := t.TempDir()
+	manifest := filepath.Join(dir, "plugin.yaml")
+	if err := os.WriteFile(manifest, []byte("name: \"Demo\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, sig := range []string{"P:/Programs/Git" + testSignature, "c2hvcnQ="} {
+		out, err := runCatalogEntry(t, "write",
+			"--src", filepath.Join(dir, "src.json"), "--out", filepath.Join(dir, "demo.json"),
+			"--slug", "demo", "--version", "2026.12.01",
+			"--url", "https://example.invalid/files/demo-2026.12.01.tar.gz",
+			"--manifest", manifest, "--min-mcharbor", "2026.12.01",
+			"--signature="+sig, "--build", "202612020000")
+		if err == nil {
+			t.Errorf("signature %q was accepted: %s", sig, out)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, "demo.json")); err == nil {
+		t.Fatal("a refused signature still wrote the entry")
+	}
 }
 
 // writtenEntry is the entry file as the v2 contract names it: stable rows under

@@ -18,7 +18,6 @@ import (
 	"github.com/moby/moby/client"
 
 	"github.com/therealmcsparrow/mcharbor/core/agent"
-	"github.com/therealmcsparrow/mcharbor/core/nodelink"
 	"github.com/therealmcsparrow/mcharbor/core/versionorder"
 )
 
@@ -37,27 +36,61 @@ type ClientPool struct {
 	clients   map[string]*client.Client
 	db        *sql.DB
 	agentPool *agent.AgentPool
-	nodeLink  *nodelink.Link
+	nodeLink  NodeRelay
 	logger    *slog.Logger
+}
+
+// NodeRelay is the node-to-node link as this pool uses it; core/nodelink implements it
+// through an adapter the composition root builds, so this package does not import it.
+type NodeRelay interface {
+	// Transport routes one environment's Docker API calls, locally or to the node holding its agent.
+	Transport(envID string) http.RoundTripper
+	// RemoteNode names the node holding envID's agent; ok is false when no other node does.
+	RemoteNode(ctx context.Context, envID string) (nodeID string, ok bool)
+}
+
+// PoolOption configures a ClientPool at construction.
+type PoolOption func(*ClientPool)
+
+// WithNodeRelay routes an agent another node holds through relay; a nil relay keeps the
+// pool local, as a pool built without the option is.
+func WithNodeRelay(relay NodeRelay) PoolOption {
+	return func(p *ClientPool) { p.nodeLink = relay }
 }
 
 // SetNodeLink gives the pool the node-to-node link, so an agent held by another node is
 // reachable from here. Injected rather than taken in NewClientPool because the link
 // needs the database and the agent pool, which this pool is built alongside.
-func (p *ClientPool) SetNodeLink(link *nodelink.Link) {
+func (p *ClientPool) SetNodeLink(link NodeRelay) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.nodeLink = link
 }
 
-// NewClientPool creates a new Docker client pool.
-func NewClientPool(db *sql.DB, agentPool *agent.AgentPool, logger *slog.Logger) *ClientPool {
-	return &ClientPool{
+// FrameObserver is the observer of the agent pool this pool fronts, so the agent-rpc bridge
+// can attach through the one pool it is given; nil when there is no agent pool.
+func (p *ClientPool) FrameObserver() *agent.FrameObserver {
+	if p.agentPool == nil {
+		return nil
+	}
+	return p.agentPool.FrameObserver()
+}
+
+// NewClientPool creates a new Docker client pool; WithNodeRelay makes an agent another
+// node holds reachable from it.
+func NewClientPool(db *sql.DB, agentPool *agent.AgentPool, logger *slog.Logger, opts ...PoolOption) *ClientPool {
+	p := &ClientPool{
 		clients:   make(map[string]*client.Client),
 		db:        db,
 		agentPool: agentPool,
 		logger:    logger,
 	}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(p)
+		}
+	}
+	return p
 }
 
 // Get returns a Docker client for the given environment ID; an empty ID returns the default/local client.
@@ -441,12 +474,12 @@ func (p *ClientPool) tryAgentClient(ctx context.Context, envID string) (*client.
 			roundTripper = p.nodeLink.Transport(envID)
 		}
 	case p.nodeLink != nil:
-		owner, remote := p.nodeLink.RemoteOwner(ctx, envID)
+		owner, remote := p.nodeLink.RemoteNode(ctx, envID)
 		if !remote {
 			p.logger.Warn("tryAgentClient: agent not in pool", "env", envID, "poolConnected", p.agentPool.IsConnected(envID))
 			return nil, fmt.Errorf("agent not connected for env %s", envID)
 		}
-		p.logger.Info("docker client routed to the node holding the agent", "env", envID, "node", owner.NodeID)
+		p.logger.Info("docker client routed to the node holding the agent", "env", envID, "node", owner)
 		roundTripper = p.nodeLink.Transport(envID)
 	default:
 		p.logger.Warn("tryAgentClient: agent not in pool", "env", envID, "poolConnected", p.agentPool.IsConnected(envID))

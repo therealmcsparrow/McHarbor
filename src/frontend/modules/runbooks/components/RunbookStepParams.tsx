@@ -40,6 +40,7 @@ function ParamField({ spec, targets, label, value, values, envId, onValue }: Par
         value={value}
         onChange={onValue}
         envId={envId}
+        // Service.Targets (targets.go) hands this to the provider's list query, for kinds listed per cluster.
         cluster={values.cluster ?? ''}
         ariaLabel={label}
         emptyLabel={

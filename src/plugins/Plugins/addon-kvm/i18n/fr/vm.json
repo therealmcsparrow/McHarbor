@@ -4,6 +4,7 @@
   "nav": {
     "machines": "Machines virtuelles",
     "templates": "Modèles",
+    "balancing": "Équilibrage",
     "section": {
       "compute": "Calcul"
     }
@@ -674,6 +675,10 @@
     "snapshotSchedules": {
       "label": "Planifications d'instantanés des machines virtuelles",
       "description": "Les exécutions dues de chaque planification d'instantanés comparées aux instantanés pris, avec les exécutions manquées et échouées et l'état de la rétention."
+    },
+    "balanceHistory": {
+      "label": "Historique de l'équilibrage des machines virtuelles",
+      "description": "Déplacements par période selon le groupe et le déclencheur, déplacements en échec et score de déséquilibre avant et après."
     }
   },
   "alerts": {
@@ -914,6 +919,7 @@
       "share_path_refused": "Ce chemin ne se trouve pas dans un répertoire dont l'hôte autorise le partage. Un administrateur définit les racines autorisées par hôte.",
       "vault_unavailable": "Ce McHarbor ne donne pas au plugin Machines virtuelles l’accès au coffre de secrets. Mettez le plugin à jour, ou saisissez le mot de passe et les clés vous-même.",
       "vault_denied": "Vous avez besoin de secrets.view dans cet environnement pour utiliser ici un secret du coffre.",
+      "vault_reveal_required": "Copier un secret du coffre dans un invité permet à son propriétaire de lire la valeur : la permission secrets.reveal est donc requise dans cet environnement. Demandez-la à un administrateur ou saisissez la valeur.",
       "vault_secret_not_found": "Aucun secret portant ce nom n’est visible dans cet environnement.",
       "password_and_secret": "Saisissez un mot de passe ou choisissez un secret pour lui, pas les deux.",
       "unauthorized": "Vous n'êtes pas connecté.",
@@ -978,6 +984,10 @@
       "migrate_forbidden": "Vous avez besoin de l'autorisation de déplacer des machines sur les deux hôtes.",
       "migrate_address": "Cette adresse cible ne peut pas être utilisée pour un déplacement à chaud.",
       "migration_none": "Cette machine n'est pas en cours de déplacement.",
+      "balance_invalid": "Les paramètres d'équilibrage ne sont pas valides.",
+      "balance_recommend_only": "Ce groupe se limite à recommander des déplacements. Changez son mode pour les appliquer.",
+      "balance_busy": "Ce groupe applique déjà des déplacements.",
+      "balance_forbidden": "Vous avez besoin de l'autorisation de voir ou déplacer des machines sur chaque hôte de ce groupe.",
       "spice_unavailable": "L'hôte de cette machine ne peut pas fournir de console SPICE. Son QEMU n'a pas la prise en charge de SPICE, ou son agent est trop ancien."
     }
   },
@@ -1035,6 +1045,12 @@
     },
     "vm.privileged": {
       "label": "Attacher des périphériques de l'hôte aux machines virtuelles"
+    },
+    "compute.balance.view": {
+      "label": "Voir l'équilibrage des machines virtuelles"
+    },
+    "compute.balance.manage": {
+      "label": "Gérer l'équilibrage des machines virtuelles"
     },
     "vm.import": {
       "label": "Importer des machines virtuelles depuis d'autres hyperviseurs"
@@ -1448,6 +1464,184 @@
       "title": "Profil d'affichage",
       "description": "Les paramètres SPICE avec lesquels cette machine démarre. Les profils se gèrent dans l'onglet Profils d'affichage.",
       "label": "Profil"
+    }
+  },
+  "maintenanceDrain": {
+    "subject": "Machines virtuelles"
+  },
+  "balancing": {
+    "title": "Équilibrage",
+    "description": "Gardez les hôtes uniformément chargés. McHarbor compare les hôtes d'un groupe, recommande des migrations à chaud et, si vous l'autorisez, les effectue.",
+    "newGroup": "Nouveau groupe",
+    "editGroup": "Modifier le groupe",
+    "deleteGroup": "Supprimer le groupe",
+    "emptyTitle": "Aucun groupe d'équilibrage pour l'instant",
+    "emptyBody": "Un groupe est un ensemble d'hôtes équilibrés ensemble. Créez-en un pour voir où les machines devraient être déplacées.",
+    "back": "Tous les groupes",
+    "hostCount_one": "{{count}} hôte",
+    "hostCount_other": "{{count}} hôtes",
+    "nextRun": "Prochaine exécution",
+    "never": "Jamais",
+    "tabs": {
+      "plan": "Recommandations",
+      "rules": "Règles de placement",
+      "history": "Historique"
+    },
+    "mode": {
+      "label": "Mode",
+      "recommend": "Recommander seulement",
+      "approval": "Appliquer après approbation",
+      "automatic": "Automatique",
+      "recommendHelp": "Montre ce qui serait déplacé. Rien n'est migré.",
+      "approvalHelp": "Vous approuvez chaque recommandation avant sa migration.",
+      "automaticHelp": "Migre les machines seul à l'ouverture de la fenêtre."
+    },
+    "form": {
+      "createTitle": "Nouveau groupe d'équilibrage",
+      "editTitle": "Modifier le groupe d'équilibrage",
+      "body": "Choisissez les hôtes à équilibrer et comment McHarbor peut agir sur ses recommandations. Déplacer des machines exige vm.migrate sur chaque hôte du groupe.",
+      "name": "Nom",
+      "hosts": "Hôtes",
+      "hostsPlaceholder": "Choisissez au moins deux hôtes",
+      "hostsHelp": "Un hôte sans machine peut en recevoir dès qu'il a un pool de stockage, choisi ci-dessous ou déduit de ses disques.",
+      "poolsTitle": "Pools de stockage cibles",
+      "poolsHelp": "Là où atterrissent les disques d'une machine déplacée. Le pool nommé pour l'hôte l'emporte, puis celui que ses machines utilisent déjà, puis celui par défaut.",
+      "poolDefault": "Pool par défaut",
+      "poolHost": "Pool sur {{name}}",
+      "poolId": "ID du pool",
+      "poolBackend": "Backend",
+      "poolTarget": "Chemin, dataset ou groupe de volumes",
+      "bridgesTitle": "Correspondance des bridges",
+      "bridgesHelp": "À utiliser quand un hôte nomme le même réseau avec un autre bridge. La machine est déplacée vers le bridge associé, qui doit exister sur l’hôte cible. Une correspondance propre à un hôte l’emporte sur celle de tous les hôtes.",
+      "bridgeSource": "Bridge sur l’hôte source",
+      "bridgeTarget": "Bridge sur l’hôte cible",
+      "bridgeAdd": "Ajouter une correspondance",
+      "bridgeRemove": "Supprimer la correspondance",
+      "bridgeAllHosts": "Tous les hôtes",
+      "bridgeHost": "Bridges lors du déplacement vers {{name}}",
+      "window": "Fenêtre automatique",
+      "windowHelp": "Le groupe est évalué et les déplacements appliqués à chaque déclenchement de ce planning.",
+      "threshold": "Seuil de déséquilibre",
+      "maxMoves": "Déplacements par exécution",
+      "cpuWeight": "Poids du processeur (%)",
+      "tuningHelp": "Aucun déplacement n'est proposé sous le seuil. La charge d'un hôte combine, selon le poids du processeur, l'usage CPU récent et, pour le reste, la mémoire.",
+      "requireApproval": "Exiger une approbation",
+      "requireApprovalHelp": "L'application des déplacements, et chaque exécution automatique, attend comme demande dans Sécurité, Approbations jusqu'à ce que quelqu'un d'autre que le demandeur l'approuve.",
+      "enabled": "Activé"
+    },
+    "delete": {
+      "title": "Supprimer {{name}} ?",
+      "body": "Le groupe et ses règles de placement sont supprimés. L'historique des déplacements est conservé."
+    },
+    "plan": {
+      "score": "Déséquilibre",
+      "scoreHelp": "La dispersion de la charge des hôtes en points de pourcentage. 0 signifie parfaitement uniforme.",
+      "refresh": "Recalculer",
+      "apply_one": "Appliquer {{count}} déplacement",
+      "apply_other": "Appliquer {{count}} déplacements",
+      "recommendOnly": "Ce groupe se limite aux recommandations. Changez son mode pour appliquer des déplacements.",
+      "started_one": "{{count}} déplacement démarré.",
+      "started_other": "{{count}} déplacements démarrés.",
+      "queued_one": "{{count}} déplacement attend une approbation.",
+      "queued_other": "{{count}} déplacements attendent une approbation.",
+      "stale_one": "{{count}} déplacement ne correspondait plus au plan et a été ignoré.",
+      "stale_other": "{{count}} déplacements ne correspondaient plus au plan et ont été ignorés.",
+      "balanced": "Les hôtes sont équilibrés. Aucun déplacement n'est recommandé.",
+      "movesHeading": "Déplacements recommandés",
+      "unverified": "Non vérifié sur la cible : parent macvlan {{links}}",
+      "live": "à chaud",
+      "cold": "arrêtée",
+      "why": {
+        "balance": "Répartir la charge",
+        "anti_affinity": "Séparer des machines qui ne doivent pas partager un hôte",
+        "maintenance": "Vider l'hôte pour maintenance"
+      },
+      "hostsHeading": "Hôtes",
+      "hostColumns": {
+        "host": "Hôte",
+        "cpu": "Processeur",
+        "memory": "Mémoire",
+        "load": "Charge"
+      },
+      "hostLeftOut": "Exclu : {{reason}}",
+      "hostNoTarget": "Ne peut pas recevoir de machines : {{reason}}",
+      "noHistory": "Pas d'historique processeur récent pour {{names}} ; elles comptent comme inactives.",
+      "violations": "Règles de placement enfreintes actuellement",
+      "violation": {
+        "affinity": "Ces machines sont sur des hôtes différents :",
+        "anti_affinity": "Ces machines partagent un hôte :"
+      },
+      "skipped": "Machines laissées en place",
+      "confirmTitle_one": "Déplacer {{count}} machine ?",
+      "confirmTitle_other": "Déplacer {{count}} machines ?",
+      "confirmBody": "Chaque machine en cours d'exécution est migrée à chaud vers sa cible, une par une, en arrière-plan. Les machines arrêtées sont déplacées hors ligne. Suivez l'avancement dans l'onglet Historique.",
+      "confirm": "Démarrer les déplacements",
+      "applyFailed": "Impossible d'appliquer les déplacements"
+    },
+    "reasons": {
+      "host_unavailable": "son agent est hors ligne",
+      "migrate_unsupported": "la migration à chaud n'est pas prise en charge",
+      "capacity_unknown": "sa taille est inconnue",
+      "no_pool": "aucun pool de stockage n'y est encore connu",
+      "no_room": "aucun hôte n'a la place tout en respectant ses règles",
+      "network_missing": "aucun autre hôte n'a le bridge qu'elle utilise : {{bridges}}",
+      "rule_conflict": "ses règles de placement se contredisent",
+      "affinity_split": "son groupe d'affinité est réparti sur plusieurs hôtes",
+      "not_movable": "elle ne peut pas être migrée",
+      "state": "elle n'est ni en cours d'exécution ni arrêtée",
+      "recently_moved": "elle a été déplacée dans la dernière heure",
+      "snapshots": "elle a des instantanés",
+      "devices": "elle a des périphériques hôte transmis",
+      "tpm": "elle a un TPM virtuel",
+      "media": "un média d'installation est encore attaché",
+      "shares": "elle a des dossiers hôte partagés",
+      "unknown": "elle n'a pas pu être vérifiée"
+    },
+    "rules": {
+      "body": "L'affinité garde des machines sur un même hôte. L'anti-affinité les garde sur des hôtes différents. Le planificateur n'enfreint jamais une règle.",
+      "add": "Ajouter une règle",
+      "empty": "Aucune règle de placement dans ce groupe.",
+      "edit": "Modifier la règle",
+      "delete": "Supprimer la règle",
+      "deleteTitle": "Supprimer {{name}} ?",
+      "deleteBody": "Les machines restent où elles sont ; le planificateur cesse d'appliquer cette règle.",
+      "createTitle": "Nouvelle règle de placement",
+      "editTitle": "Modifier la règle de placement",
+      "name": "Nom",
+      "kind": "Type",
+      "kinds": {
+        "affinity": "Affinité",
+        "anti_affinity": "Anti-affinité"
+      },
+      "kindHelp": {
+        "affinity": "Les machines se déplacent toujours ensemble et restent sur un hôte.",
+        "anti_affinity": "Deux de ces machines ne peuvent jamais tourner sur le même hôte."
+      },
+      "machines": "Machines",
+      "machinesPlaceholder": "Choisissez au moins deux machines",
+      "count_one": "{{count}} machine",
+      "count_other": "{{count}} machines"
+    },
+    "history": {
+      "empty": "Ce groupe n'a encore déplacé aucune machine.",
+      "columns": {
+        "machine": "Machine",
+        "route": "De → vers",
+        "by": "Démarré par",
+        "status": "Statut",
+        "when": "Quand"
+      },
+      "trigger": {
+        "manual": "Un opérateur",
+        "automatic": "Fenêtre automatique",
+        "maintenance": "Vidage de maintenance"
+      },
+      "status": {
+        "queued": "En file",
+        "running": "En cours",
+        "completed": "Terminé",
+        "failed": "Échoué"
+      }
     }
   }
 }

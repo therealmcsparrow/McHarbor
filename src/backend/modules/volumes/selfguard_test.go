@@ -52,8 +52,8 @@ func (d *vgDaemon) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // TestBindOptionVolumeOnTheSelfEnvironmentNeedsHostSelf is C2(b): POST /volumes with local
 // driver options type=none,o=bind,device=/ is a bind of the host root on McHarbor's environment.
 func TestBindOptionVolumeOnTheSelfEnvironmentNeedsHostSelf(t *testing.T) {
-	docker.SetSelfContainerIDs([]string{vgSelfID[:12]})
-	t.Cleanup(func() { docker.SetSelfContainerIDs(nil) })
+	docker.OverrideSelfContainerIDs([]string{vgSelfID[:12]})
+	t.Cleanup(func() { docker.OverrideSelfContainerIDs(nil) })
 	d := &vgDaemon{}
 	srv := httptest.NewServer(d)
 	t.Cleanup(srv.Close)

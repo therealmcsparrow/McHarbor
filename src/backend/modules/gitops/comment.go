@@ -51,20 +51,32 @@ func (s *Service) recordCommentError(ctx context.Context, preview *PRPreview, me
 
 // forgeCredential reads a repository's clone URL and its decrypted token. GitOps
 // owns pipelines, not repositories, so it reads the row rather than importing
-// the git module.
+// the git module. An ssh_key repository answers with its separate API token.
 func (s *Service) forgeCredential(ctx context.Context, repoID string) (repoURL, token string, err error) {
 	if err := forgeReachable(); err != nil {
 		return "", "", err
 	}
-	var authType, credRef sql.NullString
+	var authType, credRef, apiToken sql.NullString
 	err = s.db.QueryRowContext(ctx,
-		`SELECT url, auth_type, credential_ref FROM git_repos WHERE id = ?`, repoID,
-	).Scan(&repoURL, &authType, &credRef)
+		`SELECT url, auth_type, credential_ref, api_token FROM git_repos WHERE id = ?`, repoID,
+	).Scan(&repoURL, &authType, &credRef, &apiToken)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", "", fmt.Errorf("gitops: repository %s not found", repoID)
 	}
 	if err != nil {
 		return "", "", fmt.Errorf("gitops: reading repository %s: %w", repoID, err)
+	}
+	if authType.String == "ssh_key" {
+		// The stored credential is a private key; it must never travel as an API token,
+		// so only the separate token stored beside it is used.
+		token, err = s.decryptOptional(apiToken.String)
+		if err != nil {
+			return "", "", fmt.Errorf("gitops: decrypting the API token for %s: %w", repoID, err)
+		}
+		if token == "" {
+			return "", "", errors.New("gitops: the SSH-key repository has no API token, so no comment can be posted")
+		}
+		return repoURL, token, nil
 	}
 	token = credRef.String
 	if s.enc != nil && token != "" {
@@ -128,4 +140,17 @@ func (s *Service) postForgeComment(ctx context.Context, repoID, prNumber, messag
 		return fmt.Errorf("gitops: the forge refused the comment with status %d", resp.StatusCode)
 	}
 	return nil
+}
+
+// decryptOptional decrypts a stored secret column; an empty column, or a service built
+// without encryption, passes the value through.
+func (s *Service) decryptOptional(value string) (string, error) {
+	if s.enc == nil || value == "" {
+		return value, nil
+	}
+	plain, err := s.enc.Decrypt(value)
+	if err != nil {
+		return "", fmt.Errorf("decrypting: %w", err)
+	}
+	return plain, nil
 }

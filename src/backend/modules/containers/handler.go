@@ -152,7 +152,7 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 	containers, err := h.svc.List(r.Context(), envID, all)
 	if err != nil {
 		h.app.Logger.Error("list containers failed", "env", envID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerListFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerListFailed, err)
 		return
 	}
 
@@ -172,7 +172,7 @@ func (h *Handler) HandleBulkStats(w http.ResponseWriter, r *http.Request) {
 	metrics, err := h.svc.BulkStats(r.Context(), envID)
 	if err != nil {
 		h.app.Logger.Error("bulk stats failed", "env", envID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerStatsFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerStatsFailed, err)
 		return
 	}
 
@@ -193,7 +193,7 @@ func (h *Handler) HandlePrune(w http.ResponseWriter, r *http.Request) {
 	report, err := h.svc.Prune(r.Context(), envID)
 	if err != nil {
 		h.app.Logger.Error("prune containers failed", "env", envID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerPruneFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerPruneFailed, err)
 		return
 	}
 
@@ -226,7 +226,7 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.Image == "" {
-		response.BadRequestCode(w, r, i18n.ErrContainerImageRequired)
+		response.BadRequestCode(w, r, ErrContainerImageRequired)
 		return
 	}
 
@@ -238,7 +238,7 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("create container failed", "env", envID, "image", req.Image, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerCreateFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerCreateFailed, err)
 		return
 	}
 
@@ -299,7 +299,7 @@ func (h *Handler) HandleRemove(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if isSelfTarget(id) {
-		response.BadRequestCode(w, r, i18n.ErrContainerSelfRemove)
+		response.BadRequestCode(w, r, ErrContainerSelfRemove)
 		return
 	}
 
@@ -316,7 +316,7 @@ func (h *Handler) HandleRemove(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("remove container failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerRemoveFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerRemoveFailed, err)
 		return
 	}
 
@@ -339,7 +339,7 @@ func (h *Handler) HandleRemoveExtended(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if isSelfTarget(id) {
-		response.BadRequestCode(w, r, i18n.ErrContainerSelfRemove)
+		response.BadRequestCode(w, r, ErrContainerSelfRemove)
 		return
 	}
 
@@ -386,7 +386,7 @@ func (h *Handler) HandleRemoveExtended(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("remove container failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerRemoveFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerRemoveFailed, err)
 		return
 	}
 
@@ -491,7 +491,7 @@ func (h *Handler) HandleMove(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 
 	if isSelfTarget(id) {
-		response.BadRequestCode(w, r, i18n.ErrContainerSelfRemove)
+		response.BadRequestCode(w, r, ErrContainerSelfRemove)
 		return
 	}
 
@@ -544,7 +544,7 @@ func (h *Handler) HandleMoveStream(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 
 	if isSelfTarget(id) {
-		response.BadRequestCode(w, r, i18n.ErrContainerSelfRemove)
+		response.BadRequestCode(w, r, ErrContainerSelfRemove)
 		return
 	}
 
@@ -649,12 +649,12 @@ func (h *Handler) HandleStart(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("start container failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerStartFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerStartFailed, err)
 		return
 	}
 
 	h.logContainerAudit(r, envID, "start", id, "")
-	response.OKMsg(w, r, i18n.MsgContainerStarted)
+	response.OKMsg(w, r, MsgContainerStarted)
 }
 
 // HandleStop stops a container.
@@ -672,7 +672,7 @@ func (h *Handler) HandleStop(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if isSelfTarget(id) {
-		response.BadRequestCode(w, r, i18n.ErrContainerSelfStop)
+		response.BadRequestCode(w, r, ErrContainerSelfStop)
 		return
 	}
 
@@ -690,12 +690,12 @@ func (h *Handler) HandleStop(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("stop container failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerStopFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerStopFailed, err)
 		return
 	}
 
 	h.logContainerAudit(r, envID, "stop", id, "")
-	response.OKMsg(w, r, i18n.MsgContainerStopped)
+	response.OKMsg(w, r, MsgContainerStopped)
 }
 
 // HandleRestart restarts a container.
@@ -713,7 +713,7 @@ func (h *Handler) HandleRestart(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if isSelfTarget(id) {
-		response.BadRequestCode(w, r, i18n.ErrContainerSelfRestart)
+		response.BadRequestCode(w, r, ErrContainerSelfRestart)
 		return
 	}
 
@@ -726,12 +726,12 @@ func (h *Handler) HandleRestart(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("restart container failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerRestartFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerRestartFailed, err)
 		return
 	}
 
 	h.logContainerAudit(r, envID, "restart", id, "")
-	response.OKMsg(w, r, i18n.MsgContainerRestarted)
+	response.OKMsg(w, r, MsgContainerRestarted)
 }
 
 // HandlePause pauses a container.
@@ -749,7 +749,7 @@ func (h *Handler) HandlePause(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if isSelfTarget(id) {
-		response.BadRequestCode(w, r, i18n.ErrContainerSelfPause)
+		response.BadRequestCode(w, r, ErrContainerSelfPause)
 		return
 	}
 
@@ -762,12 +762,12 @@ func (h *Handler) HandlePause(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("pause container failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerPauseFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerPauseFailed, err)
 		return
 	}
 
 	h.logContainerAudit(r, envID, "pause", id, "")
-	response.OKMsg(w, r, i18n.MsgContainerPaused)
+	response.OKMsg(w, r, MsgContainerPaused)
 }
 
 // HandleUnpause unpauses a container.
@@ -793,12 +793,12 @@ func (h *Handler) HandleUnpause(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("unpause container failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerUnpauseFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerUnpauseFailed, err)
 		return
 	}
 
 	h.logContainerAudit(r, envID, "unpause", id, "")
-	response.OKMsg(w, r, i18n.MsgContainerUnpaused)
+	response.OKMsg(w, r, MsgContainerUnpaused)
 }
 
 // HandleKill sends a signal to a container.
@@ -817,7 +817,7 @@ func (h *Handler) HandleKill(w http.ResponseWriter, r *http.Request) {
 	signal := r.URL.Query().Get("signal")
 
 	if isSelfTarget(id) {
-		response.BadRequestCode(w, r, i18n.ErrContainerSelfKill)
+		response.BadRequestCode(w, r, ErrContainerSelfKill)
 		return
 	}
 
@@ -830,12 +830,12 @@ func (h *Handler) HandleKill(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("kill container failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerKillFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerKillFailed, err)
 		return
 	}
 
 	h.logContainerAudit(r, envID, "kill", id, "signal="+signal)
-	response.OKMsg(w, r, i18n.MsgContainerKilled)
+	response.OKMsg(w, r, MsgContainerKilled)
 }
 
 // HandleUpdate updates container runtime resources.
@@ -869,7 +869,7 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("update container failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerUpdateFailed, err)
 		return
 	}
 
@@ -925,11 +925,11 @@ func (h *Handler) HandleRename(w http.ResponseWriter, r *http.Request) {
 
 	name := normalizeContainerRenameName(req.Name)
 	if name == "" {
-		response.BadRequestCode(w, r, i18n.ErrContainerNameRequired)
+		response.BadRequestCode(w, r, ErrContainerNameRequired)
 		return
 	}
 	if !isValidContainerRenameName(name) {
-		response.BadRequestCode(w, r, i18n.ErrContainerNameInvalid)
+		response.BadRequestCode(w, r, ErrContainerNameInvalid)
 		return
 	}
 
@@ -942,12 +942,12 @@ func (h *Handler) HandleRename(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("rename container failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerRenameFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerRenameFailed, err)
 		return
 	}
 
 	h.logContainerAudit(r, envID, "rename", id, "name="+name)
-	response.OKMsg(w, r, i18n.MsgContainerRenamed)
+	response.OKMsg(w, r, MsgContainerRenamed)
 }
 
 // HandleRecreate stops, renames, recreates, starts, and removes the old container.
@@ -989,7 +989,7 @@ func (h *Handler) HandleRecreate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("recreate container failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerRecreateFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerRecreateFailed, err)
 		return
 	}
 
@@ -1031,7 +1031,7 @@ func (h *Handler) HandleNetworkConnect(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.logContainerAudit(r, envID, "network_connect", id, "")
-	response.OKMsg(w, r, i18n.MsgContainerActionCompleted)
+	response.OKMsg(w, r, MsgContainerActionCompleted)
 }
 
 // HandleNetworkDisconnect disconnects a container from a network.
@@ -1068,7 +1068,7 @@ func (h *Handler) HandleNetworkDisconnect(w http.ResponseWriter, r *http.Request
 	}
 
 	h.logContainerAudit(r, envID, "network_disconnect", id, "")
-	response.OKMsg(w, r, i18n.MsgContainerActionCompleted)
+	response.OKMsg(w, r, MsgContainerActionCompleted)
 }
 
 // HandleLogs returns container logs.
@@ -1105,7 +1105,7 @@ func (h *Handler) HandleLogs(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("container logs failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerLogsFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerLogsFailed, err)
 		return
 	}
 
@@ -1132,7 +1132,7 @@ func (h *Handler) HandleStats(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("container stats failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerStatsFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerStatsFailed, err)
 		return
 	}
 	defer func() {
@@ -1175,7 +1175,7 @@ func (h *Handler) HandleStats(w http.ResponseWriter, r *http.Request) {
 	// Single snapshot: read the entire response body and return as JSON
 	data, err := io.ReadAll(body)
 	if err != nil {
-		response.InternalErrorCause(w, r, i18n.ErrContainerStatsFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerStatsFailed, err)
 		return
 	}
 
@@ -1204,7 +1204,7 @@ func (h *Handler) HandleTop(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("container top failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerTopFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerTopFailed, err)
 		return
 	}
 
@@ -1246,7 +1246,7 @@ func (h *Handler) HandleListFiles(w http.ResponseWriter, r *http.Request) {
 	if isSecretPath(dirPath) {
 		if !canReveal {
 			h.logSecretFileAudit(r, envID, id, "secret_file_list_denied", dirPath)
-			response.ForbiddenCode(w, r, i18n.ErrSecretPathForbidden)
+			response.ForbiddenCode(w, r, ErrSecretPathForbidden)
 			return
 		}
 		h.logSecretFileAudit(r, envID, id, "secret_file_list", dirPath)
@@ -1259,7 +1259,7 @@ func (h *Handler) HandleListFiles(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("list files failed", "env", envID, "id", id, "path", dirPath, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerFilesFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerFilesFailed, err)
 		return
 	}
 
@@ -1289,7 +1289,7 @@ func (h *Handler) HandleDetectServices(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("detect services failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerServicesFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerServicesFailed, err)
 		return
 	}
 
@@ -1314,7 +1314,7 @@ func (h *Handler) HandleDetectShells(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("detect shells failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerShellsFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerShellsFailed, err)
 		return
 	}
 
@@ -1340,7 +1340,7 @@ func (h *Handler) HandleDiff(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("container diff failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerDiffFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerDiffFailed, err)
 		return
 	}
 
@@ -1365,7 +1365,7 @@ func (h *Handler) HandleExec(w http.ResponseWriter, r *http.Request) {
 
 	var req ExecRequest
 	if err := response.DecodeBody(r, &req); err != nil {
-		response.BadRequestCause(w, r, i18n.ErrContainerExecBadRequest, err)
+		response.BadRequestCause(w, r, ErrContainerExecBadRequest, err)
 		return
 	}
 
@@ -1376,7 +1376,7 @@ func (h *Handler) HandleExec(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("container exec failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerExecFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerExecFailed, err)
 		return
 	}
 
@@ -1414,7 +1414,7 @@ func (h *Handler) HandleExecHistory(w http.ResponseWriter, r *http.Request) {
 	entries, err := h.svc.listExecHistory(r.Context(), envID, id, user.ID, onlyUser, limit)
 	if err != nil {
 		h.app.Logger.Error("container exec history failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerExecHistoryFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerExecHistoryFailed, err)
 		return
 	}
 
@@ -1473,7 +1473,7 @@ func (h *Handler) HandleHealthHistory(w http.ResponseWriter, r *http.Request) {
 	history, err := h.svc.healthHistory(r.Context(), envID, id, limit)
 	if err != nil {
 		h.app.Logger.Error("container health history failed", "env", envID, "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerHealthFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerHealthFailed, err)
 		return
 	}
 
@@ -1540,7 +1540,7 @@ func (h *Handler) HandleHealthSummary(w http.ResponseWriter, r *http.Request) {
 	summary, err := h.svc.healthSummary(r.Context(), envID, from, to, limit)
 	if err != nil {
 		h.app.Logger.Error("container health summary failed", "env", envID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerHealthFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerHealthFailed, err)
 		return
 	}
 
@@ -1550,7 +1550,7 @@ func (h *Handler) HandleHealthSummary(w http.ResponseWriter, r *http.Request) {
 // validateFilePath checks a file path for traversal attacks and absolute requirement.
 func validateFilePath(w http.ResponseWriter, r *http.Request, filePath string) bool {
 	if filePath == "" {
-		response.BadRequestCode(w, r, i18n.ErrContainerFileNameRequired)
+		response.BadRequestCode(w, r, ErrContainerFileNameRequired)
 		return false
 	}
 	if strings.Contains(filePath, "..") {
@@ -1594,11 +1594,11 @@ func (h *Handler) HandleGetFile(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if strings.Contains(err.Error(), "exceeds maximum size") {
-			response.BadRequestCode(w, r, i18n.ErrContainerFileTooLarge)
+			response.BadRequestCode(w, r, ErrContainerFileTooLarge)
 			return
 		}
 		h.app.Logger.Error("get file content failed", "env", envID, "id", id, "path", filePath, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerFileReadFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerFileReadFailed, err)
 		return
 	}
 
@@ -1652,7 +1652,7 @@ func (h *Handler) HandleSaveFile(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxSize)
 	content, err := io.ReadAll(r.Body)
 	if err != nil {
-		response.BadRequestCause(w, r, i18n.ErrContainerFileTooLarge, err)
+		response.BadRequestCause(w, r, ErrContainerFileTooLarge, err)
 		return
 	}
 
@@ -1661,7 +1661,7 @@ func (h *Handler) HandleSaveFile(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("save file failed", "env", envID, "id", id, "path", filePath, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerFileWriteFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerFileWriteFailed, err)
 		return
 	}
 
@@ -1700,7 +1700,7 @@ func (h *Handler) HandleUploadFile(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			h.app.Logger.Warn("parse upload multipart form failed", "env", envID, "id", id, "dest", destDir, "content_length", r.ContentLength, "error", err)
 		}
-		response.BadRequestCode(w, r, i18n.ErrContainerFileNameRequired)
+		response.BadRequestCode(w, r, ErrContainerFileNameRequired)
 		return
 	}
 	defer closeFiles()
@@ -1710,7 +1710,7 @@ func (h *Handler) HandleUploadFile(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("upload file failed", "env", envID, "id", id, "dest", destDir, "count", len(files), "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerFileUploadFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerFileUploadFailed, err)
 		return
 	}
 
@@ -1876,7 +1876,7 @@ func (h *Handler) HandleCreateDir(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("create directory failed", "env", envID, "id", id, "path", dirPath, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerFileMkdirFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerFileMkdirFailed, err)
 		return
 	}
 
@@ -1911,7 +1911,7 @@ func (h *Handler) HandleRenameFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.NewName == "" || strings.Contains(req.NewName, "/") || strings.Contains(req.NewName, "..") {
-		response.BadRequestCode(w, r, i18n.ErrContainerFileNameRequired)
+		response.BadRequestCode(w, r, ErrContainerFileNameRequired)
 		return
 	}
 
@@ -1930,7 +1930,7 @@ func (h *Handler) HandleRenameFile(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("rename file failed", "env", envID, "id", id, "old", req.Path, "new", newPath, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerFileRenameFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerFileRenameFailed, err)
 		return
 	}
 
@@ -1965,7 +1965,7 @@ func (h *Handler) HandleChmod(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !chmodModeRegex.MatchString(req.Mode) {
-		response.BadRequestCode(w, r, i18n.ErrContainerFileModeInvalid)
+		response.BadRequestCode(w, r, ErrContainerFileModeInvalid)
 		return
 	}
 
@@ -1978,7 +1978,7 @@ func (h *Handler) HandleChmod(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("chmod failed", "env", envID, "id", id, "path", req.Path, "mode", req.Mode, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerFileChmodFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerFileChmodFailed, err)
 		return
 	}
 
@@ -2015,7 +2015,7 @@ func (h *Handler) HandleDeleteFile(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("delete file failed", "env", envID, "id", id, "path", filePath, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerFileDeleteFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerFileDeleteFailed, err)
 		return
 	}
 
@@ -2047,7 +2047,7 @@ func (h *Handler) HandleCheckImageUpdates(w http.ResponseWriter, r *http.Request
 	results, err := h.svc.CheckImageUpdates(r.Context(), envID, req.ContainerIDs)
 	if err != nil {
 		h.app.Logger.Error("check image updates failed", "env", envID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrContainerUpdateCheckFailed, err)
+		response.InternalErrorCause(w, r, ErrContainerUpdateCheckFailed, err)
 		return
 	}
 

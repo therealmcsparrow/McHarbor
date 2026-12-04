@@ -18,8 +18,6 @@ import (
 	coredb "github.com/therealmcsparrow/mcharbor/core/db"
 )
 
-type chainKeyCtx struct{}
-
 // TestChainWithKeyedRowsVerifiesAndSealsTheKey guards both halves of API key
 // attribution: rows with and without a key verify together, and rewriting which
 // key made a change breaks the chain like any other edit.
@@ -36,18 +34,11 @@ func TestChainWithKeyedRowsVerifiesAndSealsTheKey(t *testing.T) {
 	if err := coredb.Migrate(database, coredb.DriverSQLite); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
-	coreAudit.SetAPIKeyResolver(func(ctx context.Context) (string, string) {
-		if ctx.Value(chainKeyCtx{}) != nil {
-			return "key-1", "ci-deploy"
-		}
-		return "", ""
-	})
-	t.Cleanup(func() { coreAudit.SetAPIKeyResolver(nil) })
 
 	logger := coreAudit.NewLogger(database, "secret")
 	session := httptest.NewRequest("POST", "/api/volumes", nil)
 	keyed := httptest.NewRequest("POST", "/api/volumes", nil)
-	keyed = keyed.WithContext(context.WithValue(keyed.Context(), chainKeyCtx{}, true))
+	keyed = keyed.WithContext(coreAudit.WithAPIKeyRef(keyed.Context(), "key-1", "ci-deploy"))
 	logger.Log(session, coreAudit.Entry{Action: "create", EntityType: "volume", EntityName: "a"})
 	logger.Log(keyed, coreAudit.Entry{Action: "create", EntityType: "volume", EntityName: "b"})
 	logger.Log(session, coreAudit.Entry{Action: "delete", EntityType: "volume", EntityName: "a"})

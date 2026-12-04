@@ -48,6 +48,14 @@
   "badges": {
     "default": "Standaard"
   },
+  "runtime": {
+    "docker": "Docker",
+    "podman": "Podman",
+    "rootless": "Rootless",
+    "swarmUnsupported": "Swarm is niet beschikbaar op Podman-omgevingen.",
+    "buildPruneUnsupported": "Podman heeft geen buildcache om op te ruimen.",
+    "unsupported": "Niet beschikbaar op Podman"
+  },
   "platform": {
     "docker": "Docker"
   },
@@ -98,7 +106,18 @@
       "setDefault": "Standaardomgeving",
       "setDefaultHint": "Nieuwe sessies openen op deze omgeving.",
       "active": "Actief",
-      "activeHint": "Inactieve omgevingen blijven bewaard maar worden niet bevraagd."
+      "activeHint": "Inactieve omgevingen blijven bewaard maar worden niet bevraagd.",
+      "location": "Locatie op de kaart",
+      "locationHint": "Optioneel. Plaatst deze omgeving op de locatiekaart van het dashboard. Laat beide coördinaten leeg om de locatie te verwijderen.",
+      "locationLabel": "Plaatsnaam",
+      "locationLabelPlaceholder": "Amsterdam",
+      "latitude": "Breedtegraad",
+      "longitude": "Lengtegraad",
+      "locationInvalid": "De breedtegraad moet tussen -90 en 90 liggen, de lengtegraad tussen -180 en 180, en beide moeten samen worden ingevuld.",
+      "publicHost": "Publieke host",
+      "publicHostHint": "Optioneel. Het adres waarmee je browser of CLI de diensten van deze omgeving bereikt; het vervangt {{host}} in servicelinks van deze omgeving. Hostnaam of IP met optioneel een poort, zonder schema of pad.",
+      "publicHostPlaceholder": "nas.lan",
+      "publicHostInvalid": "Voer een hostnaam of IP-adres in met optioneel een poort, zonder schema of pad."
   },
   "create": {
     "title": "Omgeving toevoegen",
@@ -133,6 +152,9 @@
     "sshPassword": "SSH-wachtwoord",
     "sshKeyPlaceholder": "-----BEGIN OPENSSH PRIVATE KEY-----",
     "socketPathPlaceholder": "/var/run/docker.sock",
+    "runtime": "Containerruntime",
+    "runtimeAuto": "Automatisch detecteren",
+    "runtimeHint": "Automatisch detecteren leest de runtime uit de daemon bij Verbinding testen; kies Podman voor een Podman-socket die je vóór de eerste test al wilt benoemen.",
     "sshPasswordWarning": "Wachtwoordauthenticatie is minder veilig dan sleutelgebaseerde authenticatie. Overweeg een SSH-sleutel te gebruiken.",
     "deployAs": "Implementeren als",
     "deployAsDocker": "Docker-container",
@@ -922,6 +944,101 @@
     "title": "Een andere omgeving bereikt dezelfde machine ({{hostname}})",
     "thisHost": "dezelfde Docker-daemon",
     "body": "Zowel deze omgeving als {{others}} melden dezelfde Docker-daemon. Twee omgevingen op één host verdubbelen de pollingkosten en tellen hem dubbel in rapportages."
+  },
+  "maintenance": {
+    "title": "Onderhoudsmodus",
+    "description": "Tijdens onderhoud worden de meldingen van deze omgeving onderdrukt, herstart auto-heal geen containers meer en slaan updatebeleid deze omgeving over.",
+    "status": {
+      "on": "In onderhoud",
+      "off": "Niet in onderhoud"
+    },
+    "noReason": "Geen reden opgegeven",
+    "startedBy": "Gestart door {{user}} op {{when}}.",
+    "fromWindow": "Gestart door een gepland venster.",
+    "banner": {
+      "chip": "{{name}} in onderhoud",
+      "title": "{{name}} is in onderhoud",
+      "paused": "Meldingen, auto-heal en updatebeleid staan gepauzeerd.",
+      "until": "Eindigt {{when}}."
+    },
+    "enter": {
+      "title": "{{name}} in onderhoud zetten",
+      "description": "Meldingen voor deze omgeving worden onderdrukt, auto-heal is gepauzeerd en updatebeleid wacht tot je het onderhoud beëindigt.",
+      "confirm": "Onderhoud starten"
+    },
+    "exit": {
+      "title": "Onderhoud van {{name}} beëindigen",
+      "description": "Meldingen, auto-heal en updatebeleid worden voor deze omgeving hervat.",
+      "confirm": "Onderhoud beëindigen"
+    },
+    "drain": {
+      "title": "{{name}} opnieuw leegmaken",
+      "description": "Vraagt elke geïnstalleerde plugin die dat kan om haar workloads van deze host weg te verplaatsen. Workloads die niet kunnen verhuizen worden daarna getoond.",
+      "confirm": "Leegmaken starten",
+      "run": "Opnieuw leegmaken"
+    },
+    "field": {
+      "reason": "Reden",
+      "reasonPlaceholder": "Kernelupdate, schijf vervangen",
+      "until": "Eindigt om (optioneel)",
+      "untilHint": "Laat leeg om in onderhoud te blijven tot je het zelf beëindigt.",
+      "untilInvalid": "De eindtijd moet in de toekomst liggen.",
+      "drain": "Eerst leegmaken",
+      "drainHint": "Verplaats VM's en services van deze host voordat het onderhoud begint."
+    },
+    "plan": {
+      "loading": "Controleren wat kan verhuizen",
+      "failed": "Het voorbeeld van het leegmaken is mislukt.",
+      "nothing": "Geen geïnstalleerde plugin biedt leegmaken aan.",
+      "empty": "Niets te verplaatsen.",
+      "movable": "Wordt verplaatst",
+      "stays": "Blijft staan"
+    },
+    "report": {
+      "title": "Resultaat van het leegmaken",
+      "none": "Geen plugin deed mee aan het leegmaken.",
+      "moved_one": "{{count}} verplaatst",
+      "moved_other": "{{count}} verplaatst",
+      "failed_one": "{{count}} kon niet verhuizen",
+      "failed_other": "{{count}} konden niet verhuizen",
+      "to": "naar {{target}}"
+    },
+    "restore": {
+      "title": "Resultaat van het herstellen",
+      "restored_one": "{{count}} hersteld",
+      "restored_other": "{{count}} hersteld",
+      "failed_one": "{{count}} kon niet worden hersteld",
+      "failed_other": "{{count}} konden niet worden hersteld"
+    },
+    "windows": {
+      "title": "Geplande vensters",
+      "add": "Venster toevoegen",
+      "empty": "Geen geplande vensters.",
+      "createTitle": "Een onderhoudsvenster toevoegen",
+      "createDescription": "Het venster start onderhoud voor deze omgeving volgens zijn planning en beëindigt het zelf na zijn lengte.",
+      "save": "Venster opslaan",
+      "name": "Naam",
+      "cron": "Planning",
+      "cronHint": "Wanneer het venster opent.",
+      "length": "Lengte (minuten)",
+      "delete": "Venster verwijderen",
+      "deleteTitle": "Venster {{name}} verwijderen",
+      "deleteDescription": "Het venster start geen onderhoud meer. Onderhoud dat al loopt wordt niet beëindigd.",
+      "deleteLabel": "Venster {{name}} verwijderen",
+      "disabled": "Uitgeschakeld",
+      "drain": "Eerst legen voor het onderhoud",
+      "drainHint": "Wanneer het venster opent, worden eerst VM's en services van deze host verplaatst, namens u. Heeft u dan de onderhoudsmachtiging niet meer, dan start het onderhoud zonder legen.",
+      "drains": "Eerst legen",
+      "lasts": "duurt {{minutes}} min",
+      "next": "Volgende: {{when}}"
+    },
+    "toast": {
+      "entered": "Omgeving staat in onderhoud",
+      "exited": "Onderhoud beëindigd",
+      "drained": "Leegmaken voltooid",
+      "windowCreated": "Venster opgeslagen",
+      "windowDeleted": "Venster verwijderd"
+    }
   },
   "hostServices": {
     "title": "Services",

@@ -45,7 +45,7 @@ export function UserGroupsTab({ userId }: UserGroupsTabProps) {
       </CardHeader>
       <CardContent>
         {isLoading ? (
-          <Spinner />
+          <Spinner decorative />
         ) : userGroups.length === 0 ? (
           <EmptyState variant="compact" icon={<IconUsersGroup className="size-5" />} title={t('users.noGroups')} />
         ) : (

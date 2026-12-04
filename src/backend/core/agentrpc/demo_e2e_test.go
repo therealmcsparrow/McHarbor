@@ -25,7 +25,12 @@ import (
 )
 
 // demoPool serves the one demo agent connection.
-type demoPool struct{ conn *coreagent.AgentConnection }
+type demoPool struct {
+	conn *coreagent.AgentConnection
+	obs  *coreagent.FrameObserver
+}
+
+func (p demoPool) FrameObserver() *coreagent.FrameObserver { return p.obs }
 
 func (p demoPool) IsAgentEnv(envID string) bool { return envID == "env-demo" }
 
@@ -35,7 +40,7 @@ func (p demoPool) AgentConnection(envID string) (*coreagent.AgentConnection, boo
 
 // connectDemoAgent runs the real handshake, transport and read loop against a demo agent
 // carrying the compute simulator, the way demo mode wires them.
-func connectDemoAgent(t *testing.T) *coreagent.AgentConnection {
+func connectDemoAgent(t *testing.T, obs *coreagent.FrameObserver) *coreagent.AgentConnection {
 	t.Helper()
 	ready := make(chan *coreagent.AgentConnection, 1)
 	up := websocket.Upgrader{}
@@ -56,7 +61,7 @@ func connectDemoAgent(t *testing.T) *coreagent.AgentConnection {
 		}
 		conn := &coreagent.AgentConnection{EnvID: "env-demo", Version: auth.Auth.AgentVersion,
 			Build: auth.Auth.AgentBuild, Capabilities: auth.Auth.Capabilities, Conn: ws}
-		conn.Transport = coreagent.NewAgentTransport(conn, nil, logger)
+		conn.Transport = coreagent.NewAgentTransport(conn, nil, logger, coreagent.WithFrameObserver(obs))
 		ready <- conn
 		if err := conn.Transport.ReadLoopContext(r.Context()); err != nil {
 			t.Log(err)
@@ -96,11 +101,11 @@ func connectDemoAgent(t *testing.T) *coreagent.AgentConnection {
 // through the real transport to the compute simulator, is refused what it did not declare,
 // and receives the guest events it declared to observe.
 func TestBridgeAgainstTheDemoAgent(t *testing.T) {
-	conn := connectDemoAgent(t)
+	obs := coreagent.NewFrameObserver()
+	conn := connectDemoAgent(t, obs)
 	// The constructor main.go wires the process's bridge with, so a bridge that is built
 	// without becoming the transport's observer shows up as missing events here.
-	b := NewInstalled(demoPool{conn: conn}, quietBridge(nil).logger)
-	t.Cleanup(func() { coreagent.SetPluginFrameObserver(nil) })
+	b := NewInstalled(demoPool{conn: conn, obs: obs}, quietBridge(nil).logger)
 
 	view := b.ForPlugin("addon-kvm",
 		[]string{coreagent.MsgVMQuery, coreagent.MsgVMPause, coreagent.MsgVMResume, coreagent.MsgCTQuery},

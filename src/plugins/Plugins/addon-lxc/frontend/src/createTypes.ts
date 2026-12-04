@@ -11,6 +11,11 @@ export interface CreateContainerInput {
   /** Exactly one of these. */
   imageId?: string;
   templateId?: string;
+  /**
+   * Pull a registry image on the host. The credential is a vault secret name or a host
+   * registry row id, never a value, and never both.
+   */
+  oci?: { image: string; registrySecret?: string; registryId?: string };
 
   poolId: string;
   poolBackend: string;

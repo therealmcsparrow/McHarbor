@@ -15,6 +15,7 @@ export default function SupportBundlePage() {
   const { t } = useTranslation('support');
   const canView = usePermission(PERM.SUPPORT_VIEW);
   const bundles = useSupportBundles(canView);
+  // StartBundle refuses a second bundle while one runs (409 bundle_running), so the form waits.
   const busy = bundles.data?.items.some((b) => b.status === 'running') ?? false;
 
   return (

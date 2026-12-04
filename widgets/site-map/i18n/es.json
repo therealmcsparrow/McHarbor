@@ -1,0 +1,21 @@
+{
+    "widgets": {
+        "siteMap": {
+            "label": "Mapa de sitios",
+            "description": "Entornos situados en un mapamundi, coloreados según el estado de conexión"
+        }
+    },
+    "siteMapWidget": {
+        "loading": "Cargando el mapa de sitios…",
+        "unavailable": "Mapa de sitios no disponible",
+        "mapLabel": "Mapamundi con {{count}} entornos situados",
+        "legend": "Estado del entorno",
+        "unplaced": "Sin ubicación definida",
+        "empty": "Aún no hay entornos.",
+        "status": {
+            "online": "En línea",
+            "offline": "Sin conexión",
+            "inactive": "Inactivo"
+        }
+    }
+}

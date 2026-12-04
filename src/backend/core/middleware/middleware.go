@@ -328,26 +328,3 @@ func SecurityHeaders(hstsMaxAge int) func(http.Handler) http.Handler {
 		})
 	}
 }
-
-// MaxJSONBodySize caps JSON request bodies to prevent oversized payload abuse.
-func MaxJSONBodySize(maxBytes int64) func(http.Handler) http.Handler {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			switch r.Method {
-			case http.MethodPost, http.MethodPut, http.MethodPatch:
-			default:
-				next.ServeHTTP(w, r)
-				return
-			}
-
-			contentType := strings.ToLower(strings.TrimSpace(r.Header.Get("Content-Type")))
-			if contentType == "" || (!strings.HasPrefix(contentType, "application/json") && !strings.Contains(contentType, "+json")) {
-				next.ServeHTTP(w, r)
-				return
-			}
-
-			r.Body = http.MaxBytesReader(w, r.Body, maxBytes)
-			next.ServeHTTP(w, r)
-		})
-	}
-}

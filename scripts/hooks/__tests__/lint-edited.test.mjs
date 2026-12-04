@@ -168,6 +168,16 @@ test('plugins/host-knows-slug: fires on a plugin slug literal in src/frontend/mo
   assert.ok(names(findings).includes('plugins/host-knows-slug'));
 });
 
+test('plugins/host-knows-slug: does not fire on a built-in id that only looks like a slug', () => {
+  const text = "const ids = ['storage-breakdown', 'snapshot-status'];\n";
+  const findings = checkTs({
+    path: join(REPO, 'src', 'frontend', 'modules', 'dashboard', 'widgets', 'components.ts'),
+    text,
+    changedLines: 'all',
+  });
+  assert.ok(!names(findings).includes('plugins/host-knows-slug'));
+});
+
 test('plugins/host-knows-slug: does not fire on a plugin naming its own slug', () => {
   const text = "const slug = 'addon-kvm';\n";
   const findings = checkTs({

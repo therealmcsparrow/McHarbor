@@ -90,7 +90,7 @@ export default function ActivityFeedWidget({ typeId: _typeId }: { colSpan: numbe
       footer={
         <>
           <span>{remaining > 0 ? t('activityFeedWidget.more', { count: remaining }) : null}</span>
-          <WidgetFooterLink label={t('activityFeedWidget.viewAll')} onClick={() => navigate('/activity')} />
+          <WidgetFooterLink label={t('activityFeedWidget.viewAll')} onClick={() => void navigate('/activity')} />
         </>
       }
     >

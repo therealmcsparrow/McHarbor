@@ -45,7 +45,7 @@ export function MFASettingsPanel({ className }: Props) {
 
       {statusValue.isLoading ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Spinner size="sm" /> {t('mfa.loading')}
+          <Spinner decorative size="sm" /> {t('mfa.loading')}
         </div>
       ) : statusValue.data?.enabled ? (
         <div className="space-y-3">
@@ -80,7 +80,7 @@ export function MFASettingsPanel({ className }: Props) {
                   <div className="text-xs text-muted-foreground">{t('mfa.disabledHelp')}</div>
                 </div>
                 <Button onClick={handleBegin} disabled={begin.isPending}>
-                  {begin.isPending ? <Spinner size="sm" /> : t('mfa.enable')}
+                  {begin.isPending ? <Spinner decorative size="sm" /> : t('mfa.enable')}
                 </Button>
               </div>
               {begin.isError && (

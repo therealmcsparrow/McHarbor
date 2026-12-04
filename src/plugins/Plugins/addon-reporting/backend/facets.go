@@ -43,7 +43,10 @@ type facetPlatform struct {
 	Provider string
 	OK       bool
 	Note     string
-	Result   plugin.ReportFacetResult
+	// Supplemental marks a platform this plugin answers from host features
+	// (builds, status pages); it is listed but never enters a headline KPI.
+	Supplemental bool
+	Result       plugin.ReportFacetResult
 }
 
 // facetData is everything collected for one facet.
@@ -186,7 +189,7 @@ func withFacetSources(sources, facets []string) []string {
 		}
 	}
 	for _, f := range facets {
-		for _, s := range facetDockerSources[f] {
+		for _, s := range append(append([]string(nil), facetDockerSources[f]...), facetIntegrationSources(f)...) {
 			if !seen[s] {
 				seen[s] = true
 				out = append(out, s)
@@ -227,6 +230,9 @@ func collectFacets(ctx context.Context, snap *Snapshot, facets []string, req plu
 			defer wg.Done()
 			data := &facetData{Facet: facet}
 			data.Platforms = append(data.Platforms, dockerFacet(snap, facet, req))
+			if !narrowed {
+				data.Platforms = append(data.Platforms, integrationFacets(snap, facet)...)
+			}
 
 			var contribs []plugin.ReportFacetContribution
 			switch {

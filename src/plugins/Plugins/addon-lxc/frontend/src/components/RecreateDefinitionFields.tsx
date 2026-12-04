@@ -37,6 +37,8 @@ export function RecreateInterfaces({
           ? {
               ...nic,
               networkId: network.id,
+              // nicAttachment returns no macvlan fields for a bridged network, so a
+              // NIC moved off macvlan would otherwise keep its old attachKind.
               attachKind: undefined,
               parentLink: undefined,
               linkMode: undefined,

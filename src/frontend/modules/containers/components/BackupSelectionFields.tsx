@@ -90,6 +90,7 @@ export function BackupSelectionFields({
     const storageLocationIds = Array.from(selected);
     onChange({
       storageLocationIds,
+      // The plan row's storage_location_id column still holds the first destination.
       storageLocationId: storageLocationIds[0] ?? '',
     });
   }

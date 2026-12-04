@@ -7,6 +7,7 @@ export type ItopErrors = Record<string, string | null>;
 
 type IntRule = { key: string; min: number; max: number; required: boolean };
 
+// The ID ceiling is the 1 << 30 that parseConfig in backend/config.go enforces.
 const INT_RULES: IntRule[] = [
   { key: 'team_id', min: 1, max: 1073741824, required: true },
   { key: 'agent_id', min: 1, max: 1073741824, required: true },

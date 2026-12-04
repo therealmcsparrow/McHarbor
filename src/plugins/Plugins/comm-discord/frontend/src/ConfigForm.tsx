@@ -43,6 +43,8 @@ export function ConfigForm({ value, onChange, onError, t: hostT, mode }: Props) 
   const isEdit = mode === 'edit';
 
   const t = (key: string) => hostT?.(key) ?? key;
+  // t is rebuilt on every render, so the validation effect reads it and onError through a ref
+  // and reruns only when value or mode changes.
   const latest = useRef({ onError, t });
   useEffect(() => {
     latest.current = { onError, t };
@@ -59,6 +61,8 @@ export function ConfigForm({ value, onChange, onError, t: hostT, mode }: Props) 
 
   function set(key: string, nextValue: string) {
     const next = { ...value, [key]: nextValue };
+    // The host's normalizeConfigKey folds webhookUrl onto webhook_url on save, so a stale
+    // legacy value could overwrite the one just typed.
     if (key === 'webhook_url') {
       delete next.webhookUrl;
     }

@@ -82,6 +82,18 @@ describe('Capacity forecast surface', () => {
     expect(await screen.findByText(/needs 7 days, has 3/i)).toBeInTheDocument();
     expect(screen.queryByText(/reaches 90% on/i)).not.toBeInTheDocument();
   });
+
+  it('labels a mounted filesystem with its path, not as the host root', async () => {
+    serveCapacity({
+      ...dated,
+      subjects: [{ ...climbing, subjectKind: 'mount', subjectId: '/mnt/media', subjectName: '/mnt/media' }],
+    });
+    renderWithProviders(<CapacityOverview envId="e1" />);
+
+    expect(await screen.findByText('/mnt/media')).toBeInTheDocument();
+    expect(screen.getByText('Mounted filesystem')).toBeInTheDocument();
+    expect(screen.queryByText('Host filesystem')).not.toBeInTheDocument();
+  });
 });
 
 describe('Idle resources', () => {

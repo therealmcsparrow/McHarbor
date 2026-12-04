@@ -1,0 +1,247 @@
+{
+    "export": {
+        "title":  "Exportieren",
+        "description":  "Die Konfiguration als YAML-Dokumente herunterladen, eines pro Ressource. Geheimnisse sind nie enthalten: Ein geheimes Feld enthält einen ${secret:NAME}-Verweis auf den Tresor.",
+        "kinds":  "Ressourcenarten",
+        "format":  "Dateiformat",
+        "formatYaml":  "Eine YAML-Datei",
+        "formatZip":  "Zip mit einer Datei pro Ressource",
+        "download":  "Exportieren",
+        "noKinds":  "Mindestens eine Art zum Exportieren auswählen.",
+        "failed":  "Export fehlgeschlagen"
+    },
+    "import": {
+        "title":  "Importieren",
+        "description":  "Eine YAML-Datei oder einen Zip-Export hochladen, um zu sehen, was sich ändern würde. Nichts wird angewendet, bevor der Plan geprüft und bestätigt ist.",
+        "file":  "Konfigurationsdatei",
+        "prune":  "Ressourcen löschen, die in den Dateien fehlen",
+        "pruneHint":  "Ohne diese Option werden sie als nicht verwaltet aufgeführt und nicht angetastet.",
+        "plan":  "Import planen",
+        "apply":  "Plan anwenden",
+        "planFailed":  "Die Planung des Imports ist fehlgeschlagen",
+        "invalidBlocks":  "Vor dem Anwenden die ungültigen Dokumente korrigieren.",
+        "nothingAllowed":  "Für keinen Schritt dieses Plans liegt die nötige Berechtigung vor."
+    },
+    "kinds": {
+        "UpdatePolicy":  "Update-Richtlinien",
+        "AlertRule":  "Alarmregeln",
+        "Stack":  "Compose-Stacks",
+        "Role":  "Eigene Rollen",
+        "Environment":  "Umgebungen (Verbindung geschwärzt)",
+        "Workflow":  "Workflows (Geheimnisse als Verweise)",
+        "AbacPolicy":  "ABAC-Richtlinien"
+    },
+    "plan": {
+        "summary":  "{{create}} anzulegen, {{change}} zu ändern, {{delete}} zu löschen, {{unmanaged}} nicht verwaltet, {{invalid}} ungültig",
+        "empty":  "Nichts zu ändern: McHarbor entspricht diesen Dateien bereits.",
+        "skippedKind":  "{{kind}} wurde nicht verglichen: erfordert die Berechtigung {{permission}}",
+        "secretMissing":  "{{kind}} {{name}}: {{field}} verweist auf das Secret {{secret}}, das in diesem Geltungsbereich noch nicht sichtbar ist. Das Deployment schlägt fehl, bis es existiert.",
+        "denied":  "Wird beim Anwenden übersprungen: erfordert die Berechtigung {{permission}}",
+        "widens":  "Erweitert Zugriff",
+        "alsoRequires":  "Erfordert außerdem: {{permissions}}",
+        "wideningSummary":  "{{widening}} Schritte erweitern den Zugriff. Wer sie anwendet, vergibt Berechtigungen, die heute niemand hat.",
+        "fields":  "Felder: {{fields}}",
+        "columns": {
+            "action":  "Aktion",
+            "kind":  "Art",
+            "name":  "Bezeichnung",
+            "detail":  "Einzelheiten"
+        },
+        "action": {
+            "create":  "Anlegen",
+            "change":  "Ändern",
+            "delete":  "Löschen",
+            "unmanaged":  "Nicht verwaltet",
+            "invalid":  "Ungültig",
+            "readonly":  "Nur Export"
+        },
+        "reason": {
+            "secret_literal":  "Ein geheimes Feld enthält einen Klartextwert; einen ${secret:NAME}-Verweis verwenden",
+            "masked_value":  "Ein maskierter Wert kann nur einen vorhandenen Wert behalten; ein neuer Stack braucht Verweise",
+            "unknown_environment":  "Es gibt nicht genau eine Umgebung mit diesem Namen",
+            "unknown_channel":  "Es gibt nicht genau einen Kommunikationskanal mit diesem Namen",
+            "invalid_spec":  "Das Dokument ist für diese Art nicht gültig",
+            "builtin_role":  "Integrierte Rollen können nicht importiert werden",
+            "ambiguous_name":  "Mehrere vorhandene Ressourcen tragen diesen Namen",
+            "duplicate_document":  "Die Dateien definieren diese Ressource mehrfach",
+            "unknown_kind":  "Diese Art kann nicht importiert werden",
+            "api_version":  "Nur apiVersion mcharbor.io/v1 wird gelesen",
+            "missing_name":  "metadata.name fehlt oder ist zu lang",
+            "export_only":  "Diese Art wird nur zur Referenz exportiert und nie importiert",
+            "immutable_field":  "Dieses Feld kann sich bei einer vorhandenen Ressource nicht ändern",
+            "unresolved_secret":  "Verweist auf ein Geheimnis, das der Tresor nicht enthält; lege es zuerst an",
+            "protected":  "Gehört einem Plugin und kann nicht importiert werden",
+            "deny_preserved":  "Verbotsrichtlinien werden nie durch einen Import gelöscht; entferne sie im Richtlinieneditor"
+        }
+    },
+    "apply": {
+        "title":  "Konfiguration anwenden",
+        "description":  "{{create}} anzulegen, {{change}} zu ändern, {{delete}} zu löschen. Schritte ohne passende Berechtigung werden übersprungen.",
+        "deleteWarning":  "Dieser Plan löscht {{delete}} Ressourcen. Löschen lässt sich nicht rückgängig machen.",
+        "wideningWarning":  "{{widening}} Schritte erweitern den Zugriff. Mit der Bestätigung akzeptierst du sie.",
+        "confirm":  "Anwenden",
+        "failed":  "Das Anwenden der Konfiguration ist fehlgeschlagen",
+        "result":  "{{applied}} angewendet, {{skipped}} übersprungen, {{failed}} fehlgeschlagen"
+    },
+    "runs": {
+        "title":  "Verlauf angewendeter Konfigurationen",
+        "description":  "Jeder auf diesem Server angewendete Konfigurationsimport, neueste zuerst: wer ihn ausgeführt hat, was sich geändert hat und ob er erfolgreich war.",
+        "empty":  "Es wurde noch keine Konfiguration angewendet.",
+        "prune":  "Bereinigen",
+        "changesValue":  "{{created}} erstellt, {{changed}} geändert, {{deleted}} gelöscht",
+        "more":  "Mehr anzeigen ({{shown}} von {{total}})",
+        "columns": {
+            "when":  "Zeitpunkt",
+            "user":  "Benutzer",
+            "status":  "Status",
+            "changes":  "Änderungen",
+            "skipped":  "Übersprungen",
+            "failed":  "Fehlgeschlagen"
+        },
+        "status": {
+            "success":  "Angewendet",
+            "failed":  "Fehlgeschlagen",
+            "refused":  "Abgelehnt",
+            "error":  "Fehler"
+        }
+    },
+    "git": {
+        "title":  "Git-Quelle",
+        "description":  "Liest die Konfiguration aus einem Ordner eines Git-Repositorys. Jeder neue Commit wird geplant; im Vorschlagsmodus wartet er auf Prüfung, im Anwendungsmodus wird er als Eigentümer der Quelle angewendet.",
+        "repo":  "Repository",
+        "repoPlaceholder":  "Repository wählen",
+        "branch":  "Branch",
+        "branchHint":  "Leer lassen, um den Branch des Repositorys zu verwenden.",
+        "path":  "Ordner",
+        "pathHint":  "Ordner im Repository mit den YAML-Dateien.",
+        "mode":  "Bei einem neuen Commit",
+        "modeHint": {
+            "propose":  "Planen und warten, bis jemand ihn prüft und anwendet.",
+            "apply":  "Automatisch anwenden, außer er ist ungültig, erweitert Zugriff oder du verlierst die Berechtigung."
+        },
+        "modes": {
+            "propose":  "Zur Prüfung vorschlagen",
+            "apply":  "Automatisch anwenden"
+        },
+        "interval":  "Prüfen alle (Minuten)",
+        "intervalHint":  "Zwischen 5 und 1440 Minuten.",
+        "enabled":  "Repository beobachten",
+        "ownerNote":  "Durch das Speichern wirst du Eigentümer: Eine automatische Anwendung hat nie mehr Berechtigungen als du.",
+        "save":  "Quelle speichern",
+        "remove":  "Quelle entfernen",
+        "removeTitle":  "Git-Quelle entfernen",
+        "removeDescription":  "McHarbor liest dieses Repository nicht mehr. Bereits Angewendetes wird nicht rückgängig gemacht.",
+        "saveFailed":  "Das Speichern der Git-Quelle ist fehlgeschlagen",
+        "removeFailed":  "Das Entfernen der Git-Quelle ist fehlgeschlagen",
+        "planFailed":  "Das Planen des Git-Commits ist fehlgeschlagen",
+        "status":  "Letzte Prüfung",
+        "statuses": {
+            "unchanged":  "Keine Änderungen",
+            "proposed":  "Vorgeschlagen",
+            "applied":  "Angewendet",
+            "needs_review":  "Prüfung nötig",
+            "refused":  "Abgelehnt",
+            "failed":  "Fehlgeschlagen"
+        },
+        "neverChecked":  "Noch nicht geprüft",
+        "lastChecked":  "Geprüft am",
+        "applied":  "Angewendeter Commit",
+        "owner":  "Eigentümer",
+        "pending":  "Commit {{commit}} wartet auf Prüfung: {{create}} anzulegen, {{change}} zu ändern, {{delete}} zu löschen.",
+        "planHead":  "Neuesten Commit planen",
+        "reviewProposal":  "Vorschlag prüfen",
+        "plannedCommit":  "Geplant aus Commit {{commit}}",
+        "applyTitle":  "Commit {{commit}} anwenden"
+    },
+    "stackGit": {
+        "title":  "Sicherung der Stack-Konfiguration in Git",
+        "description":  "Committet Compose-Datei, Variablen und Einstellungen jedes Stacks planmäßig in ein Git-Repository. Ein Commit entsteht nur, wenn sich etwas geändert hat.",
+        "add":  "Backup-Plan hinzufügen",
+        "empty":  "Noch keine Backup-Pläne.",
+        "nextRun":  "Nächster Lauf {{when}}",
+        "manualOnly":  "Nur manuell",
+        "never":  "Nie ausgeführt",
+        "run":  "Jetzt sichern",
+        "restoreAction":  "Aus einem Commit wiederherstellen",
+        "edit":  "Plan bearbeiten",
+        "deleteAction":  "Plan löschen",
+        "secretsNote":  "Geheimnisse werden als ${secret:NAME}-Verweis geschrieben, nie als Wert.",
+        "runsAction":  "Ausführungsverlauf",
+        "runs": {
+            "title":  "Ausführungsverlauf von {{name}}",
+            "description":  "Die 50 letzten Ausführungen dieses Plans, die neueste zuerst.",
+            "empty":  "Dieser Plan wurde noch nicht ausgeführt.",
+            "columns": {
+                "started":  "Gestartet",
+                "trigger":  "Auslöser",
+                "status":  "Ergebnis",
+                "commit":  "Commit",
+                "stacks":  "Stacks"
+            },
+            "trigger": {
+                "manual":  "Manuell",
+                "scheduled":  "Geplant"
+            }
+        },
+        "columns": {
+            "name":  "Plan",
+            "schedule":  "Zeitplan",
+            "lastRun":  "Letzter Lauf",
+            "actions":  "Aktionen"
+        },
+        "status": {
+            "success":  "Committet",
+            "unchanged":  "Unverändert",
+            "failed":  "Fehlgeschlagen"
+        },
+        "toast": {
+            "runCommitted":  "Sicherung als {{commit}} committet",
+            "runUnchanged":  "Nichts geändert, es wurde kein Commit erstellt",
+            "runFailed":  "Die Stack-Sicherung ist fehlgeschlagen",
+            "saveFailed":  "Der Backup-Plan konnte nicht gespeichert werden",
+            "deleteFailed":  "Der Backup-Plan konnte nicht gelöscht werden"
+        },
+        "form": {
+            "createTitle":  "Backup-Plan hinzufügen",
+            "editTitle":  "Backup-Plan bearbeiten",
+            "description":  "Wähle Repository und Ordner, in die die Stack-Konfiguration committet wird. Die Zugangsdaten stammen aus dem Tresoreintrag des Repositorys.",
+            "name":  "Name",
+            "repo":  "Repository",
+            "repoPlaceholder":  "Repository wählen",
+            "environment":  "Umgebung",
+            "environmentAll":  "Alle Umgebungen",
+            "environmentHint":  "Ein auf eine Umgebung beschränkter Plan sichert nur deren Stacks und verlangt die Backup- und Wiederherstellungsrechte für diese Umgebung statt globaler Rechte. Er lässt sich nach dem Anlegen des Plans nicht mehr ändern.",
+            "branch":  "Branch",
+            "folder":  "Ordner",
+            "folderHint":  "Optionaler Ordner im Repository; Stacks werden nach <Ordner>/stacks geschrieben.",
+            "schedule":  "Zeitplan",
+            "scheduleHint":  "Leer lassen, um nur auf Abruf auszuführen.",
+            "enabled":  "Nach Zeitplan ausführen",
+            "save":  "Speichern"
+        },
+        "delete": {
+            "title":  "Backup-Plan löschen",
+            "description":  "Dadurch werden {{name}} und der Laufverlauf entfernt. Commits, die bereits im Repository liegen, bleiben erhalten.",
+            "confirm":  "Löschen"
+        },
+        "restore": {
+            "title":  "{{name}} wiederherstellen",
+            "description":  "Wähle einen Backup-Commit und prüfe, was die Wiederherstellung anlegen, ändern und löschen würde. Nichts ändert sich, bis du bestätigst.",
+            "noCommits":  "Auf diesem Branch wurden noch keine Backup-Commits gefunden.",
+            "commit":  "Backup-Commit",
+            "commitPlaceholder":  "Commit wählen",
+            "prune":  "Stacks löschen, die im Backup fehlen",
+            "pruneHint":  "Ohne diese Option bleiben Stacks, die nicht im Backup enthalten sind, unberührt.",
+            "preview":  "Plan ansehen",
+            "apply":  "Wiederherstellen",
+            "invalidBlocks":  "Behebe die ungültigen Dokumente vor der Wiederherstellung.",
+            "nothingToRestore":  "Dieser Commit entspricht den aktuellen Stacks, es gibt nichts wiederherzustellen.",
+            "confirmTitle":  "Stack-Konfiguration wiederherstellen",
+            "confirmDescription":  "{{create}} Stacks werden angelegt, {{change}} geändert und {{delete}} gelöscht, um diesem Commit zu entsprechen.",
+            "confirm":  "Wiederherstellen",
+            "deleteWarning":  "Dieser Plan löscht {{delete}} Stacks. Ein Löschen kann nicht rückgängig gemacht werden.",
+            "planFailed":  "Die Wiederherstellungsplanung ist fehlgeschlagen",
+            "applyFailed":  "Die Wiederherstellung der Stack-Konfiguration ist fehlgeschlagen"
+        }
+    }
+}

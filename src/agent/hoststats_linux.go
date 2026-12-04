@@ -47,6 +47,7 @@ func readHostStats() (HostStatsPayload, bool) {
 		out.FSUsed = fsUsed
 	}
 	out.IO = readHostIO("/proc", "/sys")
+	out.Mounts = readHostMounts()
 	out.Supported = true
 	return out, true
 }

@@ -24,6 +24,8 @@ export async function fetchInstalledNetworks(selectedEnvId: string): Promise<Ins
     const networks = assertSuccess(await api.get<NetworkInfo[]>('/networks', params));
     return networks.map((item) => ({ name: item.Name, driver: item.Driver }));
   } catch (error) {
+    // /networks needs networks.view and /containers only containers.view, so an operator without
+    // the first still gets the networks their containers already sit on, with no driver shown.
     const containers = assertSuccess(await api.get<ContainerInfo[]>('/containers', { ...params, all: 'true' }));
     const names = new Set<string>();
     containers.forEach((container) => {

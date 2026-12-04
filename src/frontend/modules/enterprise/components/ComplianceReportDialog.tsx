@@ -50,6 +50,8 @@ export function ComplianceReportDialog({ open: isOpen, onOpenChange, sections }:
 
   const download = useMutation({
     mutationFn: async () => {
+      // export=1 makes the compliance handler audit the download, and redaction happens server-side,
+      // so every format is built from the already-redacted report.
       const report = await fetchComplianceReport({ sections: selected, redact, export: true });
       if (format === 'json') {
         const json = new Blob([`${JSON.stringify(report, null, 2)}\n`], { type: 'application/json' });
@@ -63,6 +65,7 @@ export function ComplianceReportDialog({ open: isOpen, onOpenChange, sections }:
     onSuccess: () => onOpenChange(false),
   });
 
+  // Re-deriving from COMPLIANCE_SECTIONS keeps the request in canonical order, whatever order boxes are ticked.
   const toggle = (id: string, on: boolean) =>
     setSelected((cur) =>
       on ? COMPLIANCE_SECTIONS.filter((s) => s === id || cur.includes(s)) : cur.filter((s) => s !== id),
@@ -153,7 +156,11 @@ export function ComplianceReportDialog({ open: isOpen, onOpenChange, sections }:
             onClick={() => download.mutate()}
             disabled={download.isPending || selected.length === 0}
           >
-            {download.isPending ? <Spinner size="sm" /> : <IconDownload className="size-4" aria-hidden="true" />}
+            {download.isPending ? (
+              <Spinner decorative size="sm" />
+            ) : (
+              <IconDownload className="size-4" aria-hidden="true" />
+            )}
             {t('report.download')}
           </Button>
         </DialogFooter>

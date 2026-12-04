@@ -5,6 +5,7 @@ package containers
 
 import (
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
+	"github.com/therealmcsparrow/mcharbor/core/middleware"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 	"github.com/therealmcsparrow/mcharbor/modules/debugshell"
@@ -30,6 +31,8 @@ func Mount(app *router.AppDeps) {
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermContainersView)).Post("/check-updates", h.HandleCheckImageUpdates, apispec.Scoped(), apispec.Request(CheckImageUpdatesRequest{}))
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermContainersManage)).Post("/prune", h.HandlePrune, apispec.Scoped())
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermContainersManage)).Post("/", h.HandleCreate, apispec.Scoped(), apispec.Request(CreateRequest{}))
+
+			debugshell.MountFleetRoutes(r, app)
 
 			r.Route("/{id}", func(r *apispec.Router) {
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermContainersView)).Get("/", h.HandleInspect, apispec.Scoped(),
@@ -64,9 +67,9 @@ func Mount(app *router.AppDeps) {
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermContainersView)).Get("/health/history", h.HandleHealthHistory, apispec.Scoped(), apispec.Query("limit", ""))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermContainersView)).Get("/files", h.HandleListFiles, apispec.Scoped(), apispec.Query("path", ""))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermContainersView)).Get("/files/content", h.HandleGetFile, apispec.Scoped(), apispec.Query("download", ""), apispec.Query("path", ""))
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermContainersManage)).Put("/files/content", h.HandleSaveFile, apispec.Scoped(), apispec.Query("path", ""))
+				r.With(rbac.RequirePermission(app.RBACService, rbac.PermContainersManage), middleware.LiftBodyCap).Put("/files/content", h.HandleSaveFile, apispec.Scoped(), apispec.Query("path", ""))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermContainersManage)).Delete("/files/content", h.HandleDeleteFile, apispec.Scoped(), apispec.Query("path", ""), apispec.Query("recursive", ""))
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermContainersManage)).Post("/files/upload", h.HandleUploadFile, apispec.Scoped(), apispec.Query("path", ""))
+				r.With(rbac.RequirePermission(app.RBACService, rbac.PermContainersManage), middleware.LiftBodyCap).Post("/files/upload", h.HandleUploadFile, apispec.Scoped(), apispec.Query("path", ""))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermContainersManage)).Post("/files/directory", h.HandleCreateDir, apispec.Scoped(), apispec.Query("path", ""))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermContainersManage)).Post("/files/rename", h.HandleRenameFile, apispec.Scoped())
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermContainersManage)).Post("/files/chmod", h.HandleChmod, apispec.Scoped())

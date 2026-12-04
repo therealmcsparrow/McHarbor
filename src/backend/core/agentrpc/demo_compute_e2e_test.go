@@ -20,7 +20,7 @@ import (
 // link detection, the image list, a fetch that streams progress, one the caller abandons,
 // and a relocation plan, all through the real transport to the compute simulator.
 func TestComputeFoundationRoutesAgainstTheDemoAgent(t *testing.T) {
-	conn := connectDemoAgent(t)
+	conn := connectDemoAgent(t, nil)
 	b := quietBridge(demoPool{conn: conn})
 	view := b.ForPlugin("addon-compute", []string{
 		coreagent.MsgComputeProbeRequest, coreagent.MsgComputeMigrateRequest,

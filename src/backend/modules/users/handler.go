@@ -13,8 +13,8 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
+	pushc "github.com/therealmcsparrow/mcharbor/core/contracts/push"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
-	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
@@ -143,6 +143,8 @@ type SetUserOverridesInput struct {
 type Handler struct {
 	app     *router.AppDeps
 	service *Service
+	// push announces a break-glass activation to account managers; nil sends nothing.
+	push pushc.Notifier
 }
 
 // NewHandler creates a new users handler.
@@ -226,12 +228,12 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if errors.Is(err, ErrNoDefaultRole) {
-		response.BadRequestCode(w, r, i18n.ErrUserCreateNoDefault)
+		response.BadRequestCode(w, r, ErrUserCreateNoDefault)
 		return
 	}
 	if err != nil {
 		h.app.Logger.Error("users: create error", "error", err, "username", input.Username)
-		response.InternalErrorCause(w, r, i18n.ErrUserCreateFailed, err)
+		response.InternalErrorCause(w, r, ErrUserCreateFailed, err)
 		return
 	}
 
@@ -324,7 +326,7 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 	// Prevent deleting yourself
 	currentUser := auth.UserFromContext(r.Context())
 	if currentUser != nil && currentUser.ID == id {
-		response.BadRequestCode(w, r, i18n.ErrUserSelfDelete)
+		response.BadRequestCode(w, r, ErrUserSelfDelete)
 		return
 	}
 
@@ -377,7 +379,7 @@ func (h *Handler) HandleChangePassword(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if input.NewPassword == "" {
-		response.BadRequestCode(w, r, i18n.ErrUserPasswordRequired)
+		response.BadRequestCode(w, r, ErrUserPasswordRequired)
 		return
 	}
 
@@ -393,14 +395,14 @@ func (h *Handler) HandleChangePassword(w http.ResponseWriter, r *http.Request) {
 	}
 	isSelf := currentUser.ID == id
 	if !isSelf && currentUser.ID != "system" {
-		allowed, permErr := h.app.RBACService.HasPermission(r.Context(), currentUser.ID, "", rbac.PermAccountPasswordReset)
+		allowed, permErr := h.app.RBACService.HasPermission(r.Context(), currentUser.ID, "", PermAccountPasswordReset)
 		if permErr != nil {
 			h.app.Logger.Error("users: password permission check error", "error", permErr, "id", id)
 			response.InternalErrorCause(w, r, i18n.ErrInternalServer, permErr)
 			return
 		}
 		if !allowed {
-			rbac.RecordDenied(r, currentUser, rbac.PermAccountPasswordReset, "")
+			h.app.RBACService.RecordDenied(r, currentUser, PermAccountPasswordReset, "")
 			response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
 			return
 		}
@@ -421,12 +423,12 @@ func (h *Handler) HandleChangePassword(w http.ResponseWriter, r *http.Request) {
 	// Only require current password if changing your own (not for admin changing another user)
 	if isSelf {
 		if input.CurrentPassword == "" {
-			response.BadRequestCode(w, r, i18n.ErrUserPasswordRequired)
+			response.BadRequestCode(w, r, ErrUserPasswordRequired)
 			return
 		}
 		valid, verifyErr := auth.VerifyPassword(input.CurrentPassword, passwordHash)
 		if verifyErr != nil || !valid {
-			response.BadRequestCode(w, r, i18n.ErrUserPasswordIncorrect)
+			response.BadRequestCode(w, r, ErrUserPasswordIncorrect)
 			return
 		}
 	}
@@ -438,7 +440,7 @@ func (h *Handler) HandleChangePassword(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if errors.Is(err, ErrUserIdentityProviderLocked) {
-			response.ConflictCode(w, r, i18n.ErrUserIdentityProviderLocked)
+			response.ConflictCode(w, r, ErrCodeUserIdentityProviderLocked)
 			return
 		}
 		h.app.Logger.Error("users: change password error", "error", err, "id", id)
@@ -460,7 +462,7 @@ func (h *Handler) HandleChangePassword(w http.ResponseWriter, r *http.Request) {
 	}
 	h.app.AuditLog.Log(r, entry)
 
-	response.OKMsg(w, r, i18n.MsgUserPasswordUpdated)
+	response.OKMsg(w, r, MsgUserPasswordUpdated)
 }
 
 // HandleListGroups returns group memberships for a user.
@@ -470,7 +472,7 @@ func (h *Handler) HandleListGroups(w http.ResponseWriter, r *http.Request) {
 	items, err := h.service.ListGroups(r.Context(), userID)
 	if err != nil {
 		h.app.Logger.Error("users: list groups error", "error", err, "userId", userID)
-		response.InternalErrorCause(w, r, i18n.ErrUserGroupListFailed, err)
+		response.InternalErrorCause(w, r, ErrUserGroupListFailed, err)
 		return
 	}
 
@@ -484,7 +486,7 @@ func (h *Handler) HandleListRoles(w http.ResponseWriter, r *http.Request) {
 	items, err := h.service.ListRoles(r.Context(), userID)
 	if err != nil {
 		h.app.Logger.Error("users: list roles error", "error", err, "userId", userID)
-		response.InternalErrorCause(w, r, i18n.ErrUserRoleListFailed, err)
+		response.InternalErrorCause(w, r, ErrUserRoleListFailed, err)
 		return
 	}
 
@@ -515,13 +517,13 @@ func (h *Handler) HandleAssignRole(w http.ResponseWriter, r *http.Request) {
 	before, err := h.service.ListRoles(r.Context(), userID)
 	if err != nil {
 		h.app.Logger.Error("users: list roles before assign error", "error", err, "userId", userID)
-		response.InternalErrorCause(w, r, i18n.ErrUserRoleListFailed, err)
+		response.InternalErrorCause(w, r, ErrUserRoleListFailed, err)
 		return
 	}
 
 	if err := h.service.AssignRole(r.Context(), userID, input); err != nil {
 		h.app.Logger.Error("users: assign role error", "error", err, "userId", userID)
-		response.InternalErrorCause(w, r, i18n.ErrUserRoleAssignFailed, err)
+		response.InternalErrorCause(w, r, ErrUserRoleAssignFailed, err)
 		return
 	}
 
@@ -554,7 +556,7 @@ func (h *Handler) HandleAssignRole(w http.ResponseWriter, r *http.Request) {
 	}
 	h.app.AuditLog.Log(r, entry)
 
-	response.OKMsg(w, r, i18n.MsgUserRoleAssigned)
+	response.OKMsg(w, r, MsgUserRoleAssigned)
 }
 
 // HandleUnassignRole removes a role assignment from a user.
@@ -565,7 +567,7 @@ func (h *Handler) HandleUnassignRole(w http.ResponseWriter, r *http.Request) {
 	before, err := h.service.ListRoles(r.Context(), userID)
 	if err != nil {
 		h.app.Logger.Error("users: list roles before unassign error", "error", err, "userId", userID)
-		response.InternalErrorCause(w, r, i18n.ErrUserRoleListFailed, err)
+		response.InternalErrorCause(w, r, ErrUserRoleListFailed, err)
 		return
 	}
 
@@ -576,7 +578,7 @@ func (h *Handler) HandleUnassignRole(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		h.app.Logger.Error("users: unassign role error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrUserRoleUnassignFailed, err)
+		response.InternalErrorCause(w, r, ErrUserRoleUnassignFailed, err)
 		return
 	}
 
@@ -599,7 +601,7 @@ func (h *Handler) HandleUnassignRole(w http.ResponseWriter, r *http.Request) {
 	}
 	h.app.AuditLog.Log(r, entry)
 
-	response.OKMsg(w, r, i18n.MsgUserRoleUnassigned)
+	response.OKMsg(w, r, MsgUserRoleUnassigned)
 }
 
 // HandleListOverrides returns the user's per-permission grant/deny
@@ -608,14 +610,14 @@ func (h *Handler) HandleListOverrides(w http.ResponseWriter, r *http.Request) {
 	userID := chi.URLParam(r, "id")
 
 	if _, err := h.service.ByID(r.Context(), userID); err != nil {
-		response.InternalErrorCause(w, r, i18n.ErrUserListFailed, err)
+		response.InternalErrorCause(w, r, ErrUserListFailed, err)
 		return
 	}
 
 	overrides, err := h.service.ListOverrides(r.Context(), userID)
 	if err != nil {
 		h.app.Logger.Error("users: list overrides error", "error", err, "userId", userID)
-		response.InternalErrorCause(w, r, i18n.ErrUserListFailed, err)
+		response.InternalErrorCause(w, r, ErrUserListFailed, err)
 		return
 	}
 
@@ -652,7 +654,7 @@ func (h *Handler) HandleSetOverrides(w http.ResponseWriter, r *http.Request) {
 	added, removed, err := h.service.SetOverrides(r.Context(), userID, currentUser.ID, input)
 	if err != nil {
 		h.app.Logger.Error("users: set overrides error", "error", err, "userId", userID)
-		response.InternalErrorCause(w, r, i18n.ErrUserListFailed, err)
+		response.InternalErrorCause(w, r, ErrUserListFailed, err)
 		return
 	}
 

@@ -5,6 +5,8 @@
 // sink sees it, so a sink such as push can render it without importing alerts.
 package alertnotice
 
+import "github.com/therealmcsparrow/mcharbor/core/hooks"
+
 // Notice is one alert state change as a notification sink sees it, after the
 // rule's own destinations have been delivered to.
 type Notice struct {
@@ -19,6 +21,10 @@ type Notice struct {
 	SubjectID     string
 	SubjectName   string
 }
+
+// Event is the alert.state_changed domain event: every alert firing or resolving, after the
+// rule's own destinations were delivered to. The alert engine publishes it.
+var Event = hooks.NewEvent[Notice]("alert.state_changed")
 
 // SourceContainer is the Notice.SourceType of alerts whose subject is a
 // container; it must equal the alerts module's built-in container source type.

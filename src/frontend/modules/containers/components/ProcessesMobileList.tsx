@@ -17,6 +17,7 @@ export function ProcessesMobileList({ processes, onSelect }: ProcessesMobileList
   return (
     <div className="space-y-3 md:hidden">
       {processes.Processes.map((process) => (
+        // docker top rows are bare string arrays with no id, so the whole row is the key.
         <div key={process.join('\u0000')} className="rounded-md border border-border bg-muted/30 p-3">
           <div className="flex items-start justify-between gap-3">
             <dl className="min-w-0 space-y-2">

@@ -3,7 +3,7 @@
 Every plugin that ships with McHarbor, by family. Each one has a folder carrying four
 pages: what it is, its configuration, its troubleshooting table, and its developer notes.
 
-61 plugins across 8 families.
+62 plugins across 8 families.
 
 ## Add-ons
 
@@ -13,6 +13,7 @@ Own a capability end to end: routes, pages, tables, widgets, nodes. Each has a s
 |---|---|---|---|
 | [Compute Foundation](../compute-foundation/README.md) | `addon-compute` | 1.0.0 | The shared foundation for running virtual machines and system containers on your own hosts: node capability probing, storage pools, guest networks and the image catalog. |
 | [Docker Swarm](../docker-swarm/README.md) | `addon-swarm` | 1.0.0 | Manage Docker Swarm from McHarbor: services, tasks, nodes, secrets, configs, swarm stacks and overlay networks, with cluster init, join, leave, join-token and unlock-key lifecycle, service scaling, rolling restarts and rollback. |
+| [Ingress and TLS](../ingress/README.md) | `addon-ingress` | 2026.12.01 | Publish containers under their own hostname with a managed Caddy proxy, automatic HTTPS certificates, basic-auth, IP allow-lists and certificate expiry; also the hostname provider status pages use for a custom domain. |
 | [Kubernetes](../kubernetes/README.md) | `addon-kubernetes` | 1.0.0 | Manage Kubernetes clusters from McHarbor: pods, deployments and other workloads, services and networking, storage, config, namespaces, nodes and events, with pod logs, deployment scaling and rolling restarts. |
 | [Reporting](../reporting/README.md) | `addon-reporting` | 1.0.0 | Generate board-presentable reports on environments, workloads, incidents, security, capacity, delivery and recovery. |
 | [System Containers](../system-containers/README.md) | `addon-lxc` | 1.0.0 | Run full-system LXC containers on your own hosts: a whole distribution with its own init, users and services, in a fraction of a VM's memory and starting in about a second. |
@@ -61,8 +62,10 @@ Deliver a notification ([family overview](./communication/README.md))
 | [Telegram](./communication/telegram/README.md) | `comm-telegram` | 1.0.0 | Telegram Bot API notification channel. |
 | [WhatsApp](./communication/whatsapp/README.md) | `comm-whatsapp` | 1.0.0 | WhatsApp notification channel. |
 | [Alertmanager webhook](./communication/alertmanager-webhook/README.md) | `comm-alertmanager-webhook` | 2026.09.01 | Any receiver that ingests Alertmanager webhook v4: Grafana IRM, Squadcast, Zenduty, Keep. |
+| [Freshservice](./communication/freshservice/README.md) | `comm-freshservice` | 2026.12.01 | Freshservice incident tickets through API v2. |
 | [GLPI](./communication/glpi/README.md) | `comm-glpi` | 2026.09.01 | GLPI 9.5, 10 and 11 tickets through the legacy or the high-level API. |
 | [iTop](./communication/itop/README.md) | `comm-itop` | 2026.09.01 | Combodo iTop incidents or user requests, following the iTop lifecycle. |
+| [OpenText Service Management](./communication/opentext-service-management/README.md) | `comm-opentext-sm` | 2026.12.01 | OpenText Service Management (SMAX) incidents through the Case Exchange API. |
 | [OTRS / Znuny / OTOBO](./communication/otrs/README.md) | `comm-otrs` | 2026.09.01 | Tickets through a GenericInterface REST web service the plugin ships. |
 | [PagerDuty](./communication/pagerduty/README.md) | `comm-pagerduty` | 2026.09.01 | Incidents through Events API v2. |
 | [Request Tracker](./communication/request-tracker/README.md) | `comm-request-tracker` | 2026.09.01 | RT 5 and 6 tickets through REST2. |

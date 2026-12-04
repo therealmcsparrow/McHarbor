@@ -97,6 +97,10 @@ export function useNetworkEditHandlers(
   };
 }
 
+/**
+ * NetworkTab skips the `/networks` query on agent environments, so the join picker is built
+ * from network names already seen on containers. Only `Name` is real; the other fields are filler.
+ */
 export function useKnownAgentNetworks(
   isAgentEnvironment: boolean,
   connectedNetworkNames: Set<string>,

@@ -197,3 +197,39 @@ func assertNoGuardLeak(t *testing.T, body string, fx guardFixtures) {
 		}
 	}
 }
+
+// TestKubeconfigGuardHTTP_PutDropsTheTrustedClient guards the handler, not the pool: an
+// update must make the next request re-probe the API address, because a cached,
+// already-verified client was built from the old connection details.
+func TestKubeconfigGuardHTTP_PutDropsTheTrustedClient(t *testing.T) {
+	f := realKubeAPI(t)
+	pool, id := probePool(t, f)
+	if _, err := pool.Get(context.Background(), id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Get(context.Background(), id); err != nil {
+		t.Fatal(err)
+	}
+	if n := f.count("/version"); n != 1 {
+		t.Fatalf("setup: %d probes, want 1 (the trust should be cached)", n)
+	}
+	p := &KubernetesPlugin{store: pool.store, pool: pool, svc: NewService(pool, nil)}
+	r := chi.NewRouter()
+	r.Use(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			ctx := context.WithValue(req.Context(), auth.UserContextKey, &auth.User{ID: "u"})
+			next.ServeHTTP(w, req.WithContext(response.WithDetail(ctx)))
+		})
+	})
+	r.Put("/clusters/{id}", p.handleUpdateCluster)
+	rec, env := guardCall(t, r, http.MethodPut, "/clusters/"+id, map[string]any{"name": "renamed"})
+	if rec.Code != http.StatusOK || !env.Success {
+		t.Fatalf("PUT = %d %+v", rec.Code, env)
+	}
+	if _, err := pool.Get(context.Background(), id); err != nil {
+		t.Fatal(err)
+	}
+	if n := f.count("/version"); n != 2 {
+		t.Errorf("PUT kept the trust: %d probes, want 2", n)
+	}
+}

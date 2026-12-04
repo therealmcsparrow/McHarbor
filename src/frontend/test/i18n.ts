@@ -4,13 +4,13 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
-const bundles = import.meta.glob<Record<string, unknown>>('../core/i18n/locales/en/*.json', {
+const localeBundles = import.meta.glob<Record<string, unknown>>('../core/i18n/locales/en/*.json', {
   import: 'default',
   eager: true,
 });
 
 const resources: Record<string, Record<string, unknown>> = {};
-for (const [path, bundle] of Object.entries(bundles)) {
+for (const [path, bundle] of Object.entries(localeBundles)) {
   const ns = path
     .split('/')
     .pop()

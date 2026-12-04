@@ -18,9 +18,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/therealmcsparrow/mcharbor/core/fleetfixture"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 	"github.com/therealmcsparrow/mcharbor/internal/closeutil"
+	"github.com/therealmcsparrow/mcharbor/internal/testfixtures/fleetfixture"
 	"github.com/therealmcsparrow/mcharbor/modules/events"
 )
 

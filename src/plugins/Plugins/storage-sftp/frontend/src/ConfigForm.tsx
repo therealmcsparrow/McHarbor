@@ -36,6 +36,7 @@ export type ConfigFormProps = {
 
 export function ConfigForm({ config, onChange, errors }: ConfigFormProps): React.ReactElement {
   const { t } = useTranslation('storage-sftp');
+  // sftpAuthMethod in backend/sftp_client.go falls back to password for an unset field too.
   const auth = (config.auth_method as AuthMethod) || 'password';
 
   function update(key: string, value: string): void {

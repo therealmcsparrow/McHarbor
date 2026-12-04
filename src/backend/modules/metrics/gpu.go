@@ -6,7 +6,7 @@ package metrics
 import (
 	"context"
 
-	"github.com/therealmcsparrow/mcharbor/core/gpu"
+	"github.com/therealmcsparrow/mcharbor/modules/metrics/gpu"
 )
 
 // gpuUtilizationSample returns the mean utilisation across all visible

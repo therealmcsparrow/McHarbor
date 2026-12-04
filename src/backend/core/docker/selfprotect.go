@@ -7,6 +7,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"os"
 	"path"
 	"regexp"
 	"strings"
@@ -19,7 +20,7 @@ import (
 	"github.com/moby/moby/api/types/mount"
 	"github.com/moby/moby/client"
 
-	"github.com/therealmcsparrow/mcharbor/core/demo"
+	"github.com/therealmcsparrow/mcharbor/core/demo" // layer exception: demo mode is a process-wide boot fact every pool must honour, including pools a plugin builds; a constructor option would fail open for a pool built without it
 )
 
 const (
@@ -108,13 +109,38 @@ func hasAppImageEnv(env []string) bool {
 var (
 	selfIDsOverride atomic.Pointer[[]string]
 	// selfIDsOnce caches the process's own container ids: they are read from files that
-	// do not change for the life of the process, and a list call asks once per row.
-	selfIDsOnce = sync.OnceValue(currentContainerIDCandidates)
+	// do not change for the life of the process, and a list call asks once per row. A
+	// process that runs directly on its host has none: there the detection reads hex ids out
+	// of /proc/self/mountinfo, which on a host lists every running container's mounts, so
+	// each of them would be locked as "McHarbor's own".
+	selfIDsOnce = sync.OnceValue(func() []string {
+		if !runningInContainer() {
+			return []string{}
+		}
+		return currentContainerIDCandidates()
+	})
 )
 
-// SetSelfContainerIDs replaces the ids this process believes its own container has, for
-// fixtures that run outside a container; nil restores the detected ones.
-func SetSelfContainerIDs(ids []string) {
+// runningInContainer is the same test modules/system's RunningNatively negates: Podman's
+// /run/.containerenv, Docker's /.dockerenv, or a container runtime in PID 1's cgroup.
+func runningInContainer() bool {
+	for _, marker := range []string{"/run/.containerenv", "/.dockerenv"} {
+		if _, err := os.Stat(marker); err == nil {
+			return true
+		}
+	}
+	data, err := os.ReadFile("/proc/1/cgroup")
+	if err != nil {
+		return false
+	}
+	body := string(data)
+	return strings.Contains(body, "docker") || strings.Contains(body, "containerd") || strings.Contains(body, "kubepods")
+}
+
+// OverrideSelfContainerIDs pins the ids this process believes its own container has, for
+// fixtures that run outside a container; nil restores the detected ones. Production never
+// calls it: the ids come from where the process runs.
+func OverrideSelfContainerIDs(ids []string) {
 	if ids == nil {
 		selfIDsOverride.Store(nil)
 	} else {

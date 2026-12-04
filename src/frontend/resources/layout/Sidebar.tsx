@@ -4,19 +4,12 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
-import { IconBrandDocker, IconBell, IconShieldLock, IconSettings } from '@tabler/icons-react';
 import { cn } from '@resources/utils/cn';
 import { useSidebarStore } from '@resources/stores/sidebar';
 import { useVisibleNavItems } from '@resources/hooks/useVisibleNavItems';
 import { usePluginMenu } from '@core/plugins/loader';
-import {
-  buildSections,
-  dashboardSection,
-  deliverSection,
-  pluginMenuToSections,
-  type NavItem,
-  type NavSection,
-} from '@resources/layout/sidebar-data';
+import type { NavItem, NavSection } from '@core/contracts/navigation';
+import { hostNav, navTree } from '@resources/layout/sidebar-data';
 import { resolveActiveNavPath } from './nav-active';
 import { SidebarSection } from './SidebarSection';
 import { SidebarBottomDock } from './SidebarBottomDock';
@@ -54,23 +47,11 @@ export function Sidebar() {
             : 'border-transparent text-sidebar-foreground hover:bg-accent',
         );
 
-  // Build the full section list once per (mode, plugin menu snapshot).
-  // Dashboard stays label-less so its header is skipped by the renderer.
+  // The host sections come from module declarations, fixed once the composition root has run;
+  // the plugin sections land between them on every plugin menu snapshot.
+  const host = useMemo(() => hostNav(), []);
   const pluginMenu = usePluginMenu() ?? EMPTY_PLUGIN_MENU;
-  const sections: NavSection[] = useMemo(() => {
-    return [
-      dashboardSection,
-      ...buildSections('docker'),
-      // Plugins that claim a section id get their own named section;
-      // everything else lands in the generic "Plugins" section.
-      ...pluginMenuToSections(pluginMenu),
-      // Deliver closes the sidebar. It is appended here rather than
-      // returned by `buildSections` because "last" has to mean last:
-      // inside that list it would sit above every plugin-owned section,
-      // and installing a plugin would silently move it up the list.
-      deliverSection,
-    ];
-  }, [pluginMenu]);
+  const sections: NavSection[] = useMemo(() => navTree(host, pluginMenu), [host, pluginMenu]);
 
   // Pre-compute per-section visible items. We need to satisfy rules of
   // hooks, so we run `useVisibleNavItems` once on the flat list and
@@ -101,12 +82,7 @@ export function Sidebar() {
   // appearance preferences already live. `/security` (access & roles)
   // resolves to this dock rather than to the Govern section, so it still
   // appears exactly once in the nav; Govern keeps the scans page.
-  const bottomItems: NavItem[] = useVisibleNavItems([
-    { to: '/docker', labelKey: 'nav.docker', icon: IconBrandDocker },
-    { to: '/notifications', labelKey: 'nav.notifications', icon: IconBell },
-    { to: '/security', labelKey: 'nav.security', icon: IconShieldLock },
-    { to: '/settings', labelKey: 'nav.settings', icon: IconSettings },
-  ]);
+  const bottomItems: NavItem[] = useVisibleNavItems(host.dock);
 
   const visibleItems = useMemo(
     () => [...sectionsWithVisible.flatMap((section) => section.items), ...bottomItems],

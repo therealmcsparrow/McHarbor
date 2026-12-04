@@ -23,10 +23,22 @@ import (
 const stepTimeout = 30 * time.Second
 
 // Authorizer is the permission check a step is put through. It is the rbac
-// service in production; the narrow interface is what lets the identity test
-// deny one key without standing up a role graph.
+// service's full authorizer in production (overrides and ABAC policies count, not
+// only roles); the narrow interface lets the identity test deny one key alone.
 type Authorizer interface {
-	HasPermission(ctx context.Context, userID, envID string, perm rbac.Permission) (bool, error)
+	AuthorizeContext(ctx context.Context, req rbac.AuthzRequest) (bool, error)
+}
+
+// allowed asks the authorizer for userID. With a request its facts are attached; without one
+// (an unattended run) the question is Unattended, so a policy reading request.* fails closed.
+func (s *Service) allowed(ctx context.Context, r *http.Request, userID, envID string, perm rbac.Permission) (bool, error) {
+	req := rbac.AuthzRequest{UserID: userID, Permission: perm, EnvironmentID: envID}
+	if r != nil {
+		req.Request = rbac.RequestFromHTTP(r)
+	} else {
+		req.Unattended = true
+	}
+	return s.Authz.AuthorizeContext(ctx, req)
 }
 
 // Operator is the person a step executes as, resolved from the request by the
@@ -208,7 +220,7 @@ func (s *Service) RecordStep(ctx context.Context, r *http.Request, runID, stepID
 	// The gate. Before any runtime is even resolved, so a denial provably
 	// cannot have touched Docker.
 	for _, perm := range entry.Required {
-		allowed, err := s.Authz.HasPermission(ctx, op.UserID, run.EnvironmentID, perm)
+		allowed, err := s.allowed(ctx, r, op.UserID, run.EnvironmentID, perm)
 		if err != nil {
 			return nil, fmt.Errorf("checking %s for a runbook step: %w", perm, err)
 		}

@@ -63,6 +63,8 @@ export function PluginInstallProgress({ progress, logs }: PluginInstallProgressP
         <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{percent}%</span>
       </div>
 
+      {/* phase is the installer's stage name, passed through by SSEWriter.progress in
+          modules/appstore/plugins/stream.go, so each stage needs an install.phases key. */}
       {progress?.phase && (
         <div className="text-xs tracking-wide text-muted-foreground uppercase">
           {t(`install.phases.${progress.phase}`, { ns: 'plugins' })}

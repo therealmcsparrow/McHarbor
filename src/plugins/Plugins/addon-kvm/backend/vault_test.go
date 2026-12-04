@@ -46,7 +46,14 @@ func (v *fakeHostVault) Release(_ context.Context, resourceID string) error {
 func vaultService(handle any) *Service {
 	s := &Service{logger: quietLogger{}}
 	s.setVault(handle)
+	s.setReveal(fakeRBAC{grants: map[string]bool{"envA|" + permSecretsReveal: true}})
 	return s
+}
+
+type failingRBAC struct{}
+
+func (failingRBAC) HasPermission(string, string, string) (bool, error) {
+	return false, errors.New("rbac unavailable")
 }
 
 var vaultGuest = VM{ID: "vm1", EnvironmentID: "envA", Name: "mcawesome-dev"}
@@ -98,6 +105,46 @@ func TestCreateMapsTheVaultsRefusals(t *testing.T) {
 	}
 	if err := vaultService(&fakeHostVault{}).resolveCloudInitSecrets(context.Background(), "ops", vaultGuest, ci()); !errors.Is(err, ErrVaultSecretNotFound) {
 		t.Fatalf("missing: %v", err)
+	}
+}
+
+// TestCreateNeedsRevealNotJustView: a user who may see secrets must not have their values copied
+// into a guest's cloud-init, and the vault is not even asked.
+func TestCreateNeedsRevealNotJustView(t *testing.T) {
+	ci := func() *CloudInitRequest {
+		return &CloudInitRequest{PasswordSecret: "VM_PASSWORD", SSHKeySecrets: []string{"KEYS"}}
+	}
+	host := &fakeHostVault{values: map[string]string{"VM_PASSWORD": "s3cret", "KEYS": "ssh-rsa k"}}
+
+	viewOnly := vaultService(host)
+	viewOnly.setReveal(fakeRBAC{grants: map[string]bool{"envA|secrets.view": true}})
+	req := ci()
+	if err := viewOnly.resolveCloudInitSecrets(context.Background(), "ops", vaultGuest, req); !errors.Is(err, ErrVaultRevealRequired) {
+		t.Fatalf("view without reveal: %v, want ErrVaultRevealRequired", err)
+	}
+	if len(host.asked) != 0 || req.Password != "" || len(req.SSHKeys) != 0 {
+		t.Fatalf("a value left the vault without secrets.reveal: asked %v, %+v", host.asked, req)
+	}
+
+	otherEnv := vaultService(host)
+	otherEnv.setReveal(fakeRBAC{grants: map[string]bool{"envB|" + permSecretsReveal: true}})
+	if err := otherEnv.resolveCloudInitSecrets(context.Background(), "ops", vaultGuest, ci()); !errors.Is(err, ErrVaultRevealRequired) {
+		t.Fatalf("reveal held on another environment: %v", err)
+	}
+
+	broken := vaultService(host)
+	broken.setReveal(failingRBAC{})
+	if err := broken.resolveCloudInitSecrets(context.Background(), "ops", vaultGuest, ci()); !errors.Is(err, ErrVaultRevealRequired) {
+		t.Fatalf("an unanswered check: %v", err)
+	}
+
+	noHandle := &Service{logger: quietLogger{}}
+	noHandle.setVault(host)
+	if err := noHandle.resolveCloudInitSecrets(context.Background(), "ops", vaultGuest, ci()); !errors.Is(err, ErrVaultUnavailable) {
+		t.Fatalf("no rbac handle: %v, want a refusal", err)
+	}
+	if len(host.asked) != 0 {
+		t.Fatalf("the vault was asked despite the refusals: %v", host.asked)
 	}
 }
 

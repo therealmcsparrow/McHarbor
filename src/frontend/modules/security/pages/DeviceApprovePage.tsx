@@ -16,6 +16,8 @@ export default function DeviceApprovePage() {
   const [params] = useSearchParams();
   const [code, setCode] = useState(() => normalizeUserCode(params.get('code') ?? ''));
   const [decision, setDecision] = useState<boolean | null>(null);
+  // The backend Lookup only finds a pending code, so a refetch after the decision
+  // would come back not found.
   const request = useDeviceRequest(code, decision === null);
 
   return (
@@ -41,7 +43,7 @@ export default function DeviceApprovePage() {
           </div>
           {isCompleteUserCode(code) &&
             (request.isLoading ? (
-              <Spinner size="md" />
+              <Spinner decorative size="md" />
             ) : request.error ? (
               <p className="text-sm text-destructive">{t('device.notFound')}</p>
             ) : request.data ? (

@@ -63,6 +63,8 @@ export function useImportForm(environments: { id: string; name: string }[], onIm
   const step = found ? 'review' : uploaded ? 'inspect' : 'upload';
   const hostName = environments.find((env) => env.id === envId)?.name ?? envId;
 
+  // ConvertImport in the backend's imports.go creates the guest on the host that
+  // holds the uploaded file, so the picker follows the upload.
   const uploadedEnvId = uploaded?.environmentId;
   const [seenEnvId, setSeenEnvId] = useState<string | undefined>(undefined);
   if (seenEnvId !== uploadedEnvId) {

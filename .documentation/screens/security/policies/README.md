@@ -21,14 +21,28 @@ Each policy has an **effect** (allow or deny), a **priority**, a **resource type
 **permissions** it governs, and a JavaScript **expression** that must return `true` to match.
 
 When a request reaches a gated route, McHarbor works out which resource the route is about and
-evaluates the enabled policies bound to that resource type and permission, lowest priority
-number first. The first policy that matches decides: a deny refuses the request, an allow lets
-it through. When no policy matches, the role grant decides as it always did.
+evaluates the enabled policies bound to that resource type and permission in a fixed order:
+lowest priority number first, then deny before allow at the same priority, then by name. The
+first policy that matches decides: a deny refuses the request, an allow lets it through. When no
+policy matches, the role grant decides as it always did. Because a deny sorts ahead of an allow
+at equal priority, a deny can never be shadowed by an allow that happens to share its number.
 
 A deny policy therefore narrows a role, and an allow policy can grant a permission on a
 specific resource that the role does not carry.
 
 An expression that errors or runs over its 50 ms budget does not match.
+
+### Unattended runs
+
+Some actions run with no request behind them: runbook automation, scheduled GitOps backups,
+build redeploys of a stack, and config apply from a Git source. They are decided as the
+user or service principal they run as, and they obey the same policies with two consequences:
+
+- A **deny** policy applies as usual, so a deny that would refuse the user in the UI also
+  stops the unattended run.
+- A policy whose expression reads `request` (client address, API key, time of the request)
+  cannot be evaluated, because there is no request. It **fails closed**: a deny policy applies
+  without evaluation, and an allow policy is skipped, so it never grants.
 
 ## Resource types
 
@@ -60,6 +74,18 @@ Plugin authors declare types through the `core/plugin/specs/abac` contract:
 The **Permissions** field works like the one in the role editor: the full catalog grouped by
 category, searchable, with **Include** per permission and **Include all** / **Clear** per
 category. Plugin permissions are listed under their plugin.
+
+## You cannot grant what you do not hold
+
+Saving, enabling or deleting a policy follows the same rule as an
+[ABAC policy import](../../../config-as-code/abac-policies.md#widening): you must hold, globally,
+every permission the change grants or guards. That covers creating or editing an `allow` (enabled
+or not), any rule change to a `deny`, enabling or disabling either, and deleting an enabled
+`deny`. Creating a `deny`, deleting an `allow` and editing only the description need nothing
+extra. Otherwise the server answers 403 `err.rbac.policy_grant_not_held` with the first missing
+key in `data.permission`, nothing is written, and the editor stays open with *You do not hold
+&lt;key&gt;, so a policy you write cannot grant or guard it.* The refusal is audited as a permission
+denial for that key.
 
 ## Expression reference
 

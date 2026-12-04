@@ -73,6 +73,8 @@ export function useRestoreStatus() {
     queryKey: ['instance-backups', 'restore-status'],
     queryFn: () => api.get<RestoreStatus | null>('/instance-backups/restore/status').then((r) => r.data ?? null),
     refetchInterval: (query) => (ACTIVE.includes(query.state.data?.state as RestoreState) ? 2_000 : false),
+    // A restore restarts the server, and restarts it again when reinstalling plugins changed a
+    // binary (restore.go). Requests fail meanwhile, so polling must keep going through that.
     retry: true,
   });
 }

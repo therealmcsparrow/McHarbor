@@ -13,7 +13,7 @@ import (
 	"strings"
 
 	"github.com/therealmcsparrow/mcharbor/core/plugin"
-	"github.com/therealmcsparrow/mcharbor/core/snapshotdrivers"
+	"github.com/therealmcsparrow/mcharbor/modules/container_backups/snapshotdrivers"
 )
 
 // snapshotHold is what a backup run carries between taking a snapshot

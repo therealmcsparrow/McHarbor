@@ -21,6 +21,8 @@ export function TimeTravelContext({ container, timestamp }: TimeTravelContextPro
   const at = new Date(timestamp);
   const enabled = !Number.isNaN(at.getTime());
   const before = useAuditLogs('', 'container', { from: null, to: enabled ? at : null }, container.Id, enabled);
+  // The audit service filters with `>=` and `<=`, so `after` starts 1 ms later
+  // to keep an entry stamped exactly at `timestamp` out of the later-changes count.
   const after = useAuditLogs(
     '',
     'container',

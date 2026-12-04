@@ -97,12 +97,11 @@ func mysqlHABackend(envVar string) haBackend {
 
 func haPair(t *testing.T, backend haBackend, dsn string, log *auditLog) (*haNode, *haNode, *sql.DB) {
 	t.Helper()
-	db.SetConnectorWrapper(func(c driver.Connector, driverName db.Driver) driver.Connector {
+	wrap := func(c driver.Connector, driverName db.Driver) driver.Connector {
 		return telemetry.WrapDBConnectorWithDialect(c, string(driverName), backend.dialect)
-	})
-	t.Cleanup(func() { db.SetConnectorWrapper(nil) })
+	}
 	mk := func(id string) *haNode {
-		database, err := db.Open(db.Config{Driver: backend.driver, DSN: backend.dsn(dsn)})
+		database, err := db.Open(db.Config{Driver: backend.driver, DSN: backend.dsn(dsn), Wrap: wrap})
 		if err != nil {
 			t.Fatal(err)
 		}

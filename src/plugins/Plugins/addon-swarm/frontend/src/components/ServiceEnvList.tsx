@@ -17,6 +17,8 @@ function envValue(entry: string): string {
 
 export function ServiceEnvList({ serviceId, env }: { serviceId: string; env: string[] | null | undefined }) {
   const { t } = useTranslation('swarm');
+  // The detail response masks secret-looking values. Revealing reads
+  // `/swarm/services/{id}/env`, which needs swarm_services.manage and writes a warning audit row.
   const [revealed, setRevealed] = useState(false);
   const revealQuery = useSwarmServiceEnv(serviceId, revealed);
   const hasMasked = (env ?? []).some((entry) => isRedactedValue(envValue(entry)));

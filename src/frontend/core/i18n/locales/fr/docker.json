@@ -72,6 +72,7 @@
     "logPlugins": "Enregistrer",
     "swarmActive": "Actif",
     "swarmInactive": "Inactif",
+    "swarmUnsupported": "Swarm n'est pas disponible sur les environnements Podman.",
     "swarmNodeId": "ID du nœud",
     "swarmManagers": "Gestionnaires",
     "swarmNodes": "Nœuds",

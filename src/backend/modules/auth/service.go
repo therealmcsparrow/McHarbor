@@ -10,6 +10,7 @@ import (
 	"log/slog"
 
 	"github.com/therealmcsparrow/mcharbor/core/permcatalog"
+	"github.com/therealmcsparrow/mcharbor/internal/closeutil"
 )
 
 // Service handles auth-adjacent persistence concerns for the auth module.
@@ -67,4 +68,32 @@ func (s *Service) EnabledOIDCProviders(ctx context.Context) ([]OIDCProvider, err
 	}
 
 	return providers, rows.Err()
+}
+
+// maxPermissionEnvironments bounds how many environment grants one session summary expands.
+const maxPermissionEnvironments = 200
+
+// EnvironmentGrantIDs lists the environments userID holds a role on, directly or through a
+// group, so the session summary can show what each one adds beyond the global grants.
+func (s *Service) EnvironmentGrantIDs(ctx context.Context, userID string) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT environment_id FROM user_roles WHERE user_id = ? AND environment_id IS NOT NULL AND stack_name IS NULL
+		 UNION
+		 SELECT gr.environment_id FROM group_roles gr INNER JOIN group_members gm ON gm.group_id = gr.group_id
+		 WHERE gm.user_id = ? AND gr.environment_id IS NOT NULL AND gr.stack_name IS NULL
+		 ORDER BY 1 LIMIT ?`,
+		userID, userID, maxPermissionEnvironments)
+	if err != nil {
+		return nil, fmt.Errorf("listing environment grants: %w", err)
+	}
+	defer func() { closeutil.Report(rows.Close(), "rows") }()
+	ids := []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("scanning environment grant: %w", err)
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
 }

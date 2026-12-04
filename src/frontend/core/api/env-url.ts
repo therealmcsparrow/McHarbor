@@ -7,6 +7,8 @@ import { useEnvironmentStore } from '@resources/stores/environment';
  * Builds an API URL with the current environment ID appended as query param.
  */
 export function envUrl(path: string, params?: Record<string, string>): string {
+  // A snapshot, not a subscription: a query building its URL here needs currentId
+  // in its queryKey, or switching environment keeps serving the old cache.
   const envId = useEnvironmentStore.getState().currentId;
   const searchParams = new URLSearchParams(params);
   if (envId) {

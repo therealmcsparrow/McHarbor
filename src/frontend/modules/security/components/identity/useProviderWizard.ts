@@ -56,6 +56,8 @@ export function useProviderWizard() {
 
   const submit = () => {
     if (!providerType) return;
+    // WizardConfigureStep keeps the display name in the record the plugin form edits.
+    // The provider stores it in its own column, so it must not go to the plugin as config.
     const { name: itemName, ...pluginConfig } = config;
     create.mutate(
       {

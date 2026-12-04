@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/therealmcsparrow/mcharbor/core/backupcrypto"
 	core "github.com/therealmcsparrow/mcharbor/core/instancebackup"
 )
 
@@ -36,5 +37,12 @@ func TestArtifactReasonNamesEachRefusal(t *testing.T) {
 	both := &core.ArtifactError{Err: fmt.Errorf("%w: %w", core.ErrDamaged, core.ErrWrongKey)}
 	if got := artifactReason(both); got != "wrong_key" {
 		t.Errorf("a wrong key must outrank damage: got %q", got)
+	}
+	// The envelope's own refusals surface mid-stream through gzip, not as core sentinels.
+	if got := artifactReason(wrap(backupcrypto.ErrArchiveTruncated)); got != "incomplete" {
+		t.Errorf("truncated envelope: got %q, want incomplete", got)
+	}
+	if got := artifactReason(wrap(backupcrypto.ErrArchiveTampered)); got != "damaged" {
+		t.Errorf("tampered envelope: got %q, want damaged", got)
 	}
 }

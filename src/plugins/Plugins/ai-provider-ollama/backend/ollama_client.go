@@ -89,7 +89,8 @@ type ollamaChatResponse struct {
 
 func newOllamaClient() *ollamaClient {
 	return &ollamaClient{httpClient: &http.Client{
-		Timeout: ollamaRequestTimeout,
+		Transport: guardedTransport,
+		Timeout:   ollamaRequestTimeout,
 		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
@@ -322,6 +323,9 @@ func (c *ollamaClient) do(ctx context.Context, config map[string]string, method,
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return nil, ctxErr
+		}
+		if errors.Is(err, errDestinationRefused) {
+			return nil, errDestinationRefused
 		}
 		return nil, errors.New("ollama request failed")
 	}

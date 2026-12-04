@@ -32,7 +32,22 @@
       ],
       "baselines": {
         "src/backend/core/agent/protocol.go": {
-          "src/agent/protocol.go": 0.9282
+          "src/agent/protocol.go": 0.9314
+        }
+      }
+    },
+    {
+      "family": "agent-host-mounts",
+      "decision": "D-4",
+      "permanent": true,
+      "reason": "The mountinfo parser and the pseudo/network filesystem filter decide which mounts a host reports, on the agent (remote hosts) and in modules/metrics (the local environment). Separate Go modules, so a copy each; a filesystem type added to one list and not the other makes the same disk alert on one kind of environment and not the other.",
+      "patterns": [
+        "src/agent/hostmounts.go",
+        "src/backend/modules/metrics/hostmounts.go"
+      ],
+      "baselines": {
+        "src/backend/modules/metrics/hostmounts.go": {
+          "src/agent/hostmounts.go": 0.978
         }
       }
     },
@@ -63,11 +78,11 @@
       "reason": "Machine fingerprinting has to produce the same id in the agent and in the host's license client, which are separate modules.",
       "patterns": [
         "src/agent/machine.go",
-        "src/backend/core/licenseclient/machine.go"
+        "src/backend/modules/license/licenseclient/machine.go"
       ],
       "baselines": {
         "src/agent/machine.go": {
-          "src/backend/core/licenseclient/machine.go": 0.9574
+          "src/backend/modules/license/licenseclient/machine.go": 0.9574
         }
       }
     },
@@ -109,6 +124,21 @@
           "src/plugins/Plugins/ai-provider-fireworks/backend/fireworks_client.go": 0.9757,
           "src/plugins/Plugins/ai-provider-groq/backend/groq_client.go": 0.9757,
           "src/plugins/Plugins/ai-provider-together/backend/together_client.go": 0.9757
+        },
+        "src/plugins/Plugins/ai-provider-llamacpp/backend/llamacpp_client.go": {
+          "src/plugins/Plugins/ai-provider-gemini/backend/gemini_client.go": 0.5382,
+          "src/plugins/Plugins/ai-provider-mistral/backend/mistral_client.go": 0.5907,
+          "src/plugins/Plugins/ai-provider-perplexity/backend/perplexity_client.go": 0.6072,
+          "src/plugins/Plugins/ai-provider-openrouter/backend/openrouter_client.go": 0.8843,
+          "src/plugins/Plugins/ai-provider-xai/backend/xai_client.go": 0.8843,
+          "src/plugins/Plugins/ai-provider-cohere/backend/cohere_client.go": 0.904,
+          "src/plugins/Plugins/ai-provider-deepseek/backend/deepseek_client.go": 0.904,
+          "src/plugins/Plugins/ai-provider-fireworks/backend/fireworks_client.go": 0.904,
+          "src/plugins/Plugins/ai-provider-groq/backend/groq_client.go": 0.904,
+          "src/plugins/Plugins/ai-provider-together/backend/together_client.go": 0.904,
+          "src/plugins/Plugins/ai-provider-lmstudio/backend/lmstudio_client.go": 1,
+          "src/plugins/Plugins/ai-provider-localai/backend/localai_client.go": 1,
+          "src/plugins/Plugins/ai-provider-vllm/backend/vllm_client.go": 1
         }
       }
     },
@@ -255,6 +285,14 @@
         },
         "src/plugins/Plugins/comm-request-tracker/backend/main.go": {
           "src/plugins/Plugins/comm-alertmanager-webhook/backend/main.go": 0.7813
+        },
+        "src/plugins/Plugins/comm-glpi/backend/main.go": {
+          "src/plugins/Plugins/comm-topdesk/backend/main.go": 0.507,
+          "src/plugins/Plugins/comm-freshservice/backend/main.go": 0.5143,
+          "src/plugins/Plugins/comm-servicenow/backend/main.go": 0.5571,
+          "src/plugins/Plugins/comm-pagerduty/backend/main.go": 0.8387,
+          "src/plugins/Plugins/comm-itop/backend/main.go": 1,
+          "src/plugins/Plugins/comm-zammad/backend/main.go": 1
         }
       }
     },
@@ -332,9 +370,51 @@
         },
         "src/plugins/Plugins/addon-lxc/frontend/vite-plugin.config.ts": {
           "src/plugins/Plugins/addon-compute/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/addon-ingress/frontend/vite-plugin.config.ts": 1,
           "src/plugins/Plugins/addon-kubernetes/frontend/vite-plugin.config.ts": 1,
           "src/plugins/Plugins/addon-reporting/frontend/vite-plugin.config.ts": 1,
           "src/plugins/Plugins/addon-swarm/frontend/vite-plugin.config.ts": 1
+        },
+        "src/plugins/Plugins/storage-truenas/frontend/vite-plugin.config.ts": {
+          "src/plugins/Plugins/comm-opentext-sm/frontend/vite-plugin.config.ts": 0.6308,
+          "src/plugins/Plugins/storage-onedrive-business/frontend/vite-plugin.config.ts": 0.8305,
+          "src/plugins/Plugins/storage-sharepoint-online/frontend/vite-plugin.config.ts": 0.8305,
+          "src/plugins/Plugins/storage-google-drive/frontend/vite-plugin.config.ts": 0.8305,
+          "src/plugins/Plugins/comm-jira-service-management/frontend/vite-plugin.config.ts": 0.8305,
+          "src/plugins/Plugins/comm-teams/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/comm-ntfy/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/comm-telegram/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/comm-whatsapp/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/storage-opencloud/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/storage-owncloud/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/storage-nextcloud/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/comm-freshservice/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/comm-topdesk/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/snapshot-synology/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/snapshot-truenas/frontend/vite-plugin.config.ts": 1
+        },
+        "src/plugins/Plugins/storage-opencloud/frontend/vite-plugin.config.ts": {
+          "src/plugins/Plugins/comm-opentext-sm/frontend/vite-plugin.config.ts": 0.6308,
+          "src/plugins/Plugins/addon-podman/frontend/vite-plugin.config.ts": 0.7667,
+          "src/plugins/Plugins/storage-onedrive-business/frontend/vite-plugin.config.ts": 0.8305,
+          "src/plugins/Plugins/storage-sharepoint-online/frontend/vite-plugin.config.ts": 0.8305,
+          "src/plugins/Plugins/storage-google-drive/frontend/vite-plugin.config.ts": 0.8305,
+          "src/plugins/Plugins/comm-jira-service-management/frontend/vite-plugin.config.ts": 0.8305,
+          "src/plugins/Plugins/comm-teams/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/comm-ntfy/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/comm-telegram/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/comm-whatsapp/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/storage-owncloud/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/storage-truenas/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/storage-nextcloud/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/comm-freshservice/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/comm-servicenow/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/comm-topdesk/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/snapshot-synology/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/snapshot-truenas/frontend/vite-plugin.config.ts": 1
+        },
+        "src/plugins/Plugins/storage-owncloud/frontend/vite-plugin.config.ts": {
+          "src/plugins/Plugins/addon-podman/frontend/vite-plugin.config.ts": 0.7385
         }
       }
     },
@@ -397,6 +477,9 @@
           "src/plugins/Plugins/addon-compute/frontend/src/index.tsx": 0.5612,
           "src/plugins/Plugins/addon-kubernetes/frontend/src/index.tsx": 0.6129,
           "src/plugins/Plugins/addon-lxc/frontend/src/index.tsx": 0.6444
+        },
+        "src/plugins/Plugins/comm-opentext-sm/frontend/src/index.tsx": {
+          "src/plugins/Plugins/comm-jira-service-management/frontend/src/index.tsx": 0.596
         }
       }
     },
@@ -422,15 +505,17 @@
           "src/plugins/Plugins/comm-gmail/frontend/src/ConfigForm.tsx": 0.6286
         },
         "src/plugins/Plugins/storage-owncloud/frontend/src/ConfigForm.tsx": {
-          ".tmp/s1/src/plugins/Plugins/storage-truenas/frontend/src/ConfigForm.tsx": 0.4444,
-          ".tmp/s2/src/plugins/Plugins/storage-truenas/frontend/src/ConfigForm.tsx": 0.6346,
           "src/plugins/Plugins/storage-truenas/frontend/src/ConfigForm.tsx": 0.6346,
-          ".tmp/s1/src/plugins/Plugins/storage-owncloud/frontend/src/ConfigForm.tsx": 0.7117,
-          "src/plugins/Plugins/storage-opencloud/frontend/src/ConfigForm.tsx": 1,
-          ".tmp/s2/src/plugins/Plugins/storage-owncloud/frontend/src/ConfigForm.tsx": 1
+          "src/plugins/Plugins/storage-opencloud/frontend/src/ConfigForm.tsx": 1
         },
         "src/plugins/Plugins/storage-google-drive/frontend/src/ConfigForm.tsx": {
           "src/plugins/Plugins/storage-dropbox/frontend/src/ConfigForm.tsx": 0.567
+        },
+        "src/plugins/Plugins/comm-discord/frontend/src/ConfigForm.tsx": {
+          "src/plugins/Plugins/comm-slack/frontend/src/ConfigForm.tsx": 1
+        },
+        "src/plugins/Plugins/comm-freshservice/frontend/src/ConfigForm.tsx": {
+          "src/plugins/Plugins/comm-servicenow/frontend/src/ConfigForm.tsx": 0.6475
         }
       }
     },
@@ -511,12 +596,8 @@
           "src/plugins/Plugins/addon-compute/frontend/src/hooks/useComputeView.ts": 1
         },
         "src/plugins/Plugins/addon-compute/frontend/src/format.ts": {
-          ".tmp/s1/src/plugins/Plugins/addon-kvm/frontend/src/format.ts": 0.6515,
-          ".tmp/s2/src/plugins/Plugins/addon-kvm/frontend/src/format.ts": 0.6825,
           "src/plugins/Plugins/addon-kvm/frontend/src/format.ts": 0.6825,
-          "src/plugins/Plugins/addon-lxc/frontend/src/format.ts": 0.8571,
-          ".tmp/s1/src/plugins/Plugins/addon-compute/frontend/src/format.ts": 1,
-          ".tmp/s2/src/plugins/Plugins/addon-compute/frontend/src/format.ts": 1
+          "src/plugins/Plugins/addon-lxc/frontend/src/format.ts": 0.8571
         }
       }
     },
@@ -524,21 +605,91 @@
       "family": "plugin-dial-destination-guard",
       "decision": "D-1",
       "permanent": false,
-      "reason": "comm-smtp, identity-ldap, logging-syslog and storage-samba each carry the same net.Dialer Control guard (metadata, link-local, unspecified, multicast and broadcast refused; loopback, RFC1918 and ULA allowed; embedded IPv4 unwrapped). Plugins share no code, so a fix to one guard is owed to the other three; addon-compute, addon-kubernetes and comm-alertmanager-webhook hold the loopback-refusing variant of the same logic.",
+      "reason": "comm-smtp, identity-ldap, logging-syslog and storage-samba, and since 2026-12-03 the storage, snapshot, scanner-clair, logging-siem, identity-generic-oidc/saml and self-hosted ai-provider plugins and the HTTP comm-* plugins (glpi, gotify, itop, ntfy, otrs, request-tracker, signal, teams, whatsapp, zammad) listed below, each carry the same net.Dialer Control guard (metadata, link-local, unspecified, multicast and broadcast refused; loopback, RFC1918 and ULA allowed; embedded IPv4 unwrapped). Plugins share no code, so a fix to one guard is owed to every sibling (the http variants add newGuardedTransport, storage-nfs adds pinNFSServer because the kernel dials); addon-compute, addon-kubernetes and comm-alertmanager-webhook hold the loopback-refusing variant of the same logic.",
       "patterns": [
         "src/plugins/Plugins/comm-smtp/backend/destination_guard.go",
         "src/plugins/Plugins/identity-ldap/backend/destination_guard.go",
         "src/plugins/Plugins/logging-syslog/backend/destination_guard.go",
-        "src/plugins/Plugins/storage-samba/backend/destination_guard.go"
+        "src/plugins/Plugins/storage-samba/backend/destination_guard.go",
+        "src/plugins/Plugins/storage-sftp/backend/destination_guard.go",
+        "src/plugins/Plugins/storage-ftp/backend/destination_guard.go",
+        "src/plugins/Plugins/storage-nfs/backend/destination_guard.go",
+        "src/plugins/Plugins/storage-nextcloud/backend/destination_guard.go",
+        "src/plugins/Plugins/storage-owncloud/backend/destination_guard.go",
+        "src/plugins/Plugins/storage-opencloud/backend/destination_guard.go",
+        "src/plugins/Plugins/storage-truenas/backend/destination_guard.go",
+        "src/plugins/Plugins/snapshot-synology/backend/destination_guard.go",
+        "src/plugins/Plugins/snapshot-truenas/backend/destination_guard.go",
+        "src/plugins/Plugins/scanner-clair/backend/destination_guard.go",
+        "src/plugins/Plugins/logging-siem/backend/destination_guard.go",
+        "src/plugins/Plugins/identity-generic-oidc/backend/destination_guard.go",
+        "src/plugins/Plugins/identity-saml/backend/destination_guard.go",
+        "src/plugins/Plugins/ai-provider-ollama/backend/destination_guard.go",
+        "src/plugins/Plugins/ai-provider-llamacpp/backend/destination_guard.go",
+        "src/plugins/Plugins/ai-provider-lmstudio/backend/destination_guard.go",
+        "src/plugins/Plugins/ai-provider-localai/backend/destination_guard.go",
+        "src/plugins/Plugins/ai-provider-vllm/backend/destination_guard.go",
+        "src/plugins/Plugins/comm-glpi/backend/destination_guard.go",
+        "src/plugins/Plugins/comm-gotify/backend/destination_guard.go",
+        "src/plugins/Plugins/comm-itop/backend/destination_guard.go",
+        "src/plugins/Plugins/comm-ntfy/backend/destination_guard.go",
+        "src/plugins/Plugins/comm-otrs/backend/destination_guard.go",
+        "src/plugins/Plugins/comm-request-tracker/backend/destination_guard.go",
+        "src/plugins/Plugins/comm-signal/backend/destination_guard.go",
+        "src/plugins/Plugins/comm-teams/backend/destination_guard.go",
+        "src/plugins/Plugins/comm-whatsapp/backend/destination_guard.go",
+        "src/plugins/Plugins/comm-zammad/backend/destination_guard.go",
+        "src/plugins/Plugins/comm-jira-service-management/backend/destination_guard.go",
+        "src/plugins/Plugins/comm-freshservice/backend/destination_guard.go",
+        "src/plugins/Plugins/comm-topdesk/backend/destination_guard.go",
+        "src/plugins/Plugins/comm-opentext-sm/backend/destination_guard.go",
+        "src/plugins/Plugins/comm-servicenow/backend/destination_guard.go"
       ],
       "baselines": {
         "src/plugins/Plugins/logging-syslog/backend/destination_guard.go": {
           "src/plugins/Plugins/comm-smtp/backend/destination_guard.go": 0.8936,
           "src/plugins/Plugins/identity-ldap/backend/destination_guard.go": 0.8936,
           "src/plugins/Plugins/storage-samba/backend/destination_guard.go": 0.8936
+        },
+        "src/plugins/Plugins/comm-gotify/backend/destination_guard.go": {
+          "src/plugins/Plugins/comm-smtp/backend/destination_guard.go": 0.7547,
+          "src/plugins/Plugins/logging-syslog/backend/destination_guard.go": 0.7547,
+          "src/plugins/Plugins/storage-ftp/backend/destination_guard.go": 0.7547,
+          "src/plugins/Plugins/storage-samba/backend/destination_guard.go": 0.7547,
+          "src/plugins/Plugins/storage-sftp/backend/destination_guard.go": 0.7547,
+          "src/plugins/Plugins/ai-provider-llamacpp/backend/destination_guard.go": 0.7589,
+          "src/plugins/Plugins/ai-provider-lmstudio/backend/destination_guard.go": 0.7589,
+          "src/plugins/Plugins/ai-provider-localai/backend/destination_guard.go": 0.7589,
+          "src/plugins/Plugins/ai-provider-ollama/backend/destination_guard.go": 0.7589,
+          "src/plugins/Plugins/ai-provider-vllm/backend/destination_guard.go": 0.7589,
+          "src/plugins/Plugins/identity-generic-oidc/backend/destination_guard.go": 0.7589,
+          "src/plugins/Plugins/identity-saml/backend/destination_guard.go": 0.7589,
+          "src/plugins/Plugins/logging-siem/backend/destination_guard.go": 0.7589,
+          "src/plugins/Plugins/scanner-clair/backend/destination_guard.go": 0.7589,
+          "src/plugins/Plugins/storage-nextcloud/backend/destination_guard.go": 0.7589,
+          "src/plugins/Plugins/storage-opencloud/backend/destination_guard.go": 0.7589,
+          "src/plugins/Plugins/storage-owncloud/backend/destination_guard.go": 0.7589,
+          "src/plugins/Plugins/storage-truenas/backend/destination_guard.go": 0.7589,
+          "src/plugins/Plugins/snapshot-synology/backend/destination_guard.go": 0.7658,
+          "src/plugins/Plugins/snapshot-truenas/backend/destination_guard.go": 0.7658,
+          "src/plugins/Plugins/identity-ldap/backend/destination_guard.go": 0.8416,
+          "src/plugins/Plugins/comm-glpi/backend/destination_guard.go": 0.8922,
+          "src/plugins/Plugins/comm-itop/backend/destination_guard.go": 0.8922,
+          "src/plugins/Plugins/comm-jira-service-management/backend/destination_guard.go": 0.8922,
+          "src/plugins/Plugins/comm-otrs/backend/destination_guard.go": 0.8922,
+          "src/plugins/Plugins/comm-request-tracker/backend/destination_guard.go": 0.8922,
+          "src/plugins/Plugins/comm-signal/backend/destination_guard.go": 0.8922,
+          "src/plugins/Plugins/comm-teams/backend/destination_guard.go": 0.8922,
+          "src/plugins/Plugins/comm-zammad/backend/destination_guard.go": 0.8922,
+          "src/plugins/Plugins/comm-whatsapp/backend/destination_guard.go": 0.902,
+          "src/plugins/Plugins/comm-ntfy/backend/destination_guard.go": 1
+        },
+        "src/plugins/Plugins/comm-opentext-sm/backend/destination_guard.go": {
+          "src/plugins/Plugins/comm-freshservice/backend/destination_guard.go": 0.8889,
+          "src/plugins/Plugins/comm-servicenow/backend/destination_guard.go": 0.8889
         }
       }
     }
   ],
-  "baselineUpdated": "2026-10-16"
+  "baselineUpdated": "2026-12-04"
 }

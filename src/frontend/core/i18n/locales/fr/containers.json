@@ -1788,5 +1788,52 @@
         "saveFailed": "Impossible d'enregistrer l'emplacement temporaire",
         "cleanupFailed": "Impossible de nettoyer les fichiers temporaires"
     }
+  },
+  "composeConvert": {
+    "batchAction": "Convertir en Compose",
+    "title": "Convertir en Compose",
+    "description_one": "Génère un fichier Compose pour {{count}} conteneur. Rien ne change tant que vous ne l'adoptez pas comme pile.",
+    "description_other": "Génère un fichier Compose pour {{count}} conteneurs. Rien ne change tant que vous ne les adoptez pas comme pile.",
+    "loading": "Génération du fichier Compose...",
+    "yamlLabel": "Fichier Compose",
+    "variables": "Stockées comme variables de la pile plutôt que dans le fichier : {{names}}",
+    "notesTitle": "À vérifier",
+    "notesNone": "Tout a été exprimé dans le fichier.",
+    "stackName": "Nom de la pile",
+    "stackNameHint": "Minuscules, chiffres, - et _",
+    "saveOnly": "Enregistrer seulement la pile",
+    "severity": {
+      "info": "Information",
+      "warning": "Avertissement"
+    },
+    "adopt": {
+      "open": "Adopter comme pile",
+      "title": "Adopter comme pile",
+      "description_one": "Ceci crée la pile {{name}} et recrée le conteneur sous elle. L'original est d'abord renommé et arrêté, puis remis en place si la pile ne démarre pas. Les volumes ne sont jamais supprimés.",
+      "description_other": "Ceci crée la pile {{name}} et recrée {{count}} conteneurs sous elle. Les originaux sont d'abord renommés et arrêtés, puis remis en place si la pile ne démarre pas. Les volumes ne sont jamais supprimés.",
+      "confirm": "Adopter comme pile"
+    },
+    "toast": {
+      "failed": "Les conteneurs n'ont pas pu être adoptés",
+      "adopted": "Pile {{name}} créée et conteneurs recréés sous elle",
+      "adoptedLeftovers": "Pile {{name}} créée, mais {{count}} conteneurs remplacés n'ont pas pu être supprimés : {{names}}",
+      "saved": "Pile {{name}} enregistrée sans toucher aux conteneurs"
+    },
+    "notes": {
+      "anonymous_volume": "{{service}} : le volume anonyme sur {{detail}} garde son nom généré et est déclaré comme volume existant, ses données suivent donc le conteneur.",
+      "external_volumes": "Les volumes nommés sont déclarés comme volumes existants, la suppression de la pile n'efface donc jamais leurs données : {{detail}}.",
+      "external_networks": "Les réseaux sont déclarés comme réseaux existants, la suppression de la pile ne les supprime donc jamais : {{detail}}.",
+      "default_bridge": "{{service}} : reste sur le réseau bridge par défaut, où les conteneurs se joignent par adresse IP et non par nom. Placez-le sur un réseau de projet pour obtenir la résolution de noms.",
+      "default_bridge_dropped": "{{service}} : était aussi relié au réseau bridge par défaut, que Compose ne peut pas rejoindre à côté d'autres réseaux. Ce rattachement est abandonné.",
+      "auto_remove": "{{service}} : le réglage de suppression automatique ne peut pas être exprimé dans Compose et est abandonné.",
+      "links_dropped": "{{service}} : les liens hérités vers des conteneurs extérieurs à ce projet sont abandonnés ({{detail}}). Utilisez plutôt un réseau partagé et ses alias.",
+      "publish_all_ports": "{{service}} : la publication de tous les ports ne peut pas être exprimée dans Compose, les ports hôte attribués au hasard ne sont donc pas conservés.",
+      "unsupported_resources": "{{service}} : ces réglages de ressources ne peuvent pas être exprimés dans Compose et sont abandonnés : {{detail}}.",
+      "unsupported_mount": "{{service}} : un montage d'un type non pris en charge est abandonné ({{detail}}).",
+      "secret_mount": "{{service}} : le montage géré des fichiers secrets n'est pas copié, car la pile le fournit de nouveau.",
+      "already_compose": "{{service}} : appartient déjà au projet Compose {{detail}} et ne peut donc pas être adopté.",
+      "env_variables": "{{service}} : les valeurs d'environnement qui ressemblent à des identifiants restent hors du fichier et sont stockées comme variables de la pile.",
+      "network_mode_ports": "{{service}} : les ports publiés sont ignorés en mode réseau {{detail}} et ne sont pas copiés."
+    }
   }
 }

@@ -41,6 +41,9 @@ type AuthzRequest struct {
 	// key. The key's own permission set is checked first; the owner
 	// path below then runs unchanged, which yields the intersection.
 	APIKey *APIKeyPrincipal
+	// Unattended marks a decision with no HTTP request behind it, such as a scheduled
+	// config apply: request.* is then unknown rather than empty, and policies reading it fail closed.
+	Unattended bool
 }
 
 // Authorize returns the authorization decision for the request. It
@@ -129,8 +132,9 @@ func (s *Service) authorize(ctx context.Context, req AuthzRequest, record bool) 
 		// Env is left nil so authorizeWithAttributes looks it up; a pre-seeded
 		// Env{ID} would skip that lookup and hide env.name from every policy.
 		attrs := &Attributes{
-			Resource: req.ResourceAttributes,
-			Request:  req.Request,
+			Resource:       req.ResourceAttributes,
+			Request:        req.Request,
+			requestUnknown: req.requestUnknown(),
 		}
 		return s.authorizeWithAttributes(ctx, req, attrs, record)
 	}
@@ -243,7 +247,7 @@ func RequirePermissionV2(svc *Service, perm Permission) func(http.Handler) http.
 				return
 			}
 			if !allowed {
-				RecordDenied(r, user, perm, envID)
+				svc.RecordDenied(r, user, perm, envID)
 				response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
 				return
 			}
@@ -295,7 +299,7 @@ func RequireOwnerOrPermission(svc *Service, perm Permission, resolve OwnerUserID
 				return
 			}
 			if !allowed {
-				RecordDenied(r, user, perm, envID)
+				svc.RecordDenied(r, user, perm, envID)
 				response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
 				return
 			}
@@ -353,7 +357,7 @@ func RequireAccountPermission(svc *Service, userIDParam string) func(http.Handle
 						return
 					}
 					if !hasPermission(keyPerms, PermAccountSelfManage) {
-						RecordDenied(r, user, PermAccountSelfManage, "")
+						svc.RecordDenied(r, user, PermAccountSelfManage, "")
 						response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
 						return
 					}
@@ -372,7 +376,7 @@ func RequireAccountPermission(svc *Service, userIDParam string) func(http.Handle
 				return
 			}
 			if !allowed {
-				RecordDenied(r, user, PermAccountManage, "")
+				svc.RecordDenied(r, user, PermAccountManage, "")
 				response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
 				return
 			}
@@ -403,7 +407,7 @@ func RequireSelfService(svc *Service) func(http.Handler) http.Handler {
 					return
 				}
 				if !hasPermission(keyPerms, PermAccountSelfManage) {
-					RecordDenied(r, user, PermAccountSelfManage, "")
+					svc.RecordDenied(r, user, PermAccountSelfManage, "")
 					response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
 					return
 				}

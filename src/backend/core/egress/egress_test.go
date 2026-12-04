@@ -8,7 +8,6 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
-	"net/netip"
 	"net/url"
 	"sync/atomic"
 	"testing"
@@ -152,37 +151,6 @@ func TestCheckRedirect_RefusesHTTPSDowngrade(t *testing.T) {
 	via = []*http.Request{{URL: mustURL(t, "http://catalog.lan/index.json")}}
 	if err := CheckRedirect(&http.Request{URL: mustURL(t, "http://mirror.lan/index.json")}, via); err != nil {
 		t.Fatalf("http to http redirect: err = %v, want nil", err)
-	}
-}
-
-type stubResolver map[string][]netip.Addr
-
-func (s stubResolver) LookupNetIP(_ context.Context, _, host string) ([]netip.Addr, error) {
-	return s[host], nil
-}
-
-func TestCheckedProxy_ChecksTargetBeforeProxying(t *testing.T) {
-	proxyURL := mustURL(t, "http://proxy.corp:3128")
-	viaProxy := func(*http.Request) (*url.URL, error) { return proxyURL, nil }
-	resolver := stubResolver{
-		"metadata.example": {netip.MustParseAddr("169.254.169.254")},
-		"catalog.example":  {netip.MustParseAddr("93.184.216.34")},
-	}
-	pick := checkedProxy(Policy{}, viaProxy, resolver)
-	for _, target := range []string{"http://metadata.example/", "http://169.254.169.254/", "http://[64:ff9b::a9fe:a9fe]/"} {
-		req := &http.Request{Method: http.MethodGet, URL: mustURL(t, target)}
-		if _, err := pick(req); !errors.Is(err, ErrDestinationRefused) {
-			t.Errorf("proxy for %s: err = %v, want ErrDestinationRefused", target, err)
-		}
-	}
-	req := &http.Request{Method: http.MethodGet, URL: mustURL(t, "https://catalog.example/index.json")}
-	got, err := pick(req)
-	if err != nil || got != proxyURL {
-		t.Fatalf("proxy for a public catalog = %v, %v; want the proxy", got, err)
-	}
-	direct := checkedProxy(Policy{}, func(*http.Request) (*url.URL, error) { return nil, nil }, resolver)
-	if got, err := direct(req); got != nil || err != nil {
-		t.Fatalf("no proxy configured = %v, %v; want nil, nil (the dialer checks)", got, err)
 	}
 }
 

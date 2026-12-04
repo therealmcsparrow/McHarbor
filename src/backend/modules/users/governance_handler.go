@@ -263,20 +263,11 @@ func (h *Handler) HandleBreakGlassUndesignate(w http.ResponseWriter, r *http.Req
 	response.NoContent(w)
 }
 
-type pushNotifier interface {
-	Notify(n pushmsg.Notification, aud pushmsg.Audience)
-}
-
 func (h *Handler) notifyBreakGlass(username string, sess *BreakGlassSession) {
-	svc, ok := h.app.LookupService("push")
-	if !ok {
+	if h.push == nil {
 		return
 	}
-	notifier, ok := svc.(pushNotifier)
-	if !ok {
-		return
-	}
-	notifier.Notify(pushmsg.Notification{
+	h.push.Notify(pushmsg.Notification{
 		Title:    "Break-glass access activated",
 		Body:     fmt.Sprintf("%s opened emergency access until %s: %s", username, sess.ExpiresAt, sess.Reason),
 		Severity: "critical",

@@ -218,3 +218,32 @@ func TestSupportBundleCreateFollowsToATerminalState(t *testing.T) {
 		t.Fatalf("--no-follow must not poll, polled %d times", polls)
 	}
 }
+
+func TestSupportDiagnosticsReportsLeftoverDebugShells(t *testing.T) {
+	report := map[string]any{"generatedAt": "2026-12-03T01:00:00Z", "version": "2026.11.03", "build": "1", "checks": []any{map[string]any{"id": "db", "status": "pass", "reason": "reachable"}}}
+	f := groupServer(t, map[string]func(http.ResponseWriter, string){
+		"GET /api/support/diagnostics": func(w http.ResponseWriter, _ string) { ok(w, report) },
+		"GET /api/containers/debug-shell/leftovers": func(w http.ResponseWriter, _ string) {
+			ok(w, map[string]any{"sessions": []any{map[string]any{"sessionId": "s1", "environmentId": "e1", "containerName": "api", "expiresAt": "2026-12-03T00:30:00Z", "lastError": "exec rm failed"}}})
+		},
+	})
+	code, _, stderr := run(t, f, goodKey, "support", "diagnostics")
+	if code != ExitOK || !strings.Contains(stderr, "debug shell left in container api") || !strings.Contains(stderr, "exec rm failed") {
+		t.Fatalf("a left-behind debug shell must be reported: exit %d, %q", code, stderr)
+	}
+	code, out, _ := run(t, f, goodKey, "support", "diagnostics", "-o", "json")
+	if code != ExitOK || !strings.Contains(out, `"debugShellLeftovers"`) || !strings.Contains(out, `"s1"`) {
+		t.Fatalf("json output must carry the leftovers: exit %d, %q", code, out)
+	}
+}
+
+func TestSupportDiagnosticsSurvivesAnUnreadableLeftoversList(t *testing.T) {
+	report := map[string]any{"checks": []any{map[string]any{"id": "db", "status": "pass", "reason": "reachable"}}}
+	f := groupServer(t, map[string]func(http.ResponseWriter, string){
+		"GET /api/support/diagnostics": func(w http.ResponseWriter, _ string) { ok(w, report) },
+	})
+	code, out, stderr := run(t, f, goodKey, "support", "diagnostics")
+	if code != ExitOK || !strings.Contains(out, "db") || !strings.Contains(stderr, "could not read leftover debug shells") {
+		t.Fatalf("a refused leftovers read must warn, not fail: exit %d, %q %q", code, out, stderr)
+	}
+}

@@ -94,7 +94,12 @@ export function BackupTempCleanup({ temp }: { temp: BackupTempStatus | undefined
           {nothing && <TooltipContent>{t('backupTemp.cleanup.none')}</TooltipContent>}
         </Tooltip>
       </div>
-      <output ref={outputRef} aria-live="polite" tabIndex={-1} className="block text-sm outline-none">
+      <output
+        ref={outputRef}
+        aria-live="polite"
+        tabIndex={-1}
+        className="block rounded-sm text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+      >
         {result ? resultText(result, (key, o) => t(key, o)) : null}
       </output>
       <ConfirmDialog

@@ -39,7 +39,7 @@ func newSIEMClient() *siemClient {
 		// Per-request deadlines come from the config's timeout_seconds
 		// via context, so the client itself carries no global timeout;
 		// one shared client keeps connection reuse across cycles.
-		http: &http.Client{},
+		http: &http.Client{Transport: guardedTransport},
 	}
 }
 

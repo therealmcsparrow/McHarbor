@@ -58,6 +58,13 @@ func facetSourceCatalog() []sourceDescriptor {
 				Columns: cols,
 			})
 		}
+		for _, ip := range facetIntegrationPlatforms()[f] {
+			out = append(out, sourceDescriptor{
+				Key:     facetSourceKey(f, ip.Platform),
+				Desc:    ip.Label + " " + facetNoun(f) + ": " + facetQuestion[f],
+				Columns: cols,
+			})
+		}
 	}
 	return out
 }

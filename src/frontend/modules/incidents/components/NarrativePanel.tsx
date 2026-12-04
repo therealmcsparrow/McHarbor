@@ -25,6 +25,7 @@ export function NarrativePanel({ incident }: { incident: Incident }) {
   const narrate = useNarrate();
   const n = incident.narrative;
   const meta = incident.narrativeMeta;
+  // A proactive pass or another user may hold the ClaimNarration lock; the stored status shows that too.
   const pending = narrate.isPending || incident.narrativeStatus === 'pending';
 
   return (

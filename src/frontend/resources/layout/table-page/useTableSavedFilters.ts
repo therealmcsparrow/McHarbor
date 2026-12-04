@@ -53,6 +53,8 @@ export function useTableSavedFilters(
   const restore = useEffectEvent((state: Record<string, unknown>) => config?.onRestore(state));
   const [restoreState, setRestoreState] = useState<Record<string, unknown> | null>(null);
 
+  // The default filter applies once per table, and never over state the page already
+  // carries (pristine === false), such as a search the user typed before the load.
   if (query.isSuccess && config && defaultAppliedFor !== tableId) {
     setDefaultAppliedFor(tableId);
     const initial = config.pristine === false ? undefined : query.data.filters.find((entry) => entry.isDefault);
@@ -62,6 +64,8 @@ export function useTableSavedFilters(
     }
   }
 
+  // Under TablePage, onRestore sets state on the page that renders it, which React
+  // warns about during this render, so the restore waits for the effect.
   useEffect(() => {
     if (restoreState) restore(restoreState);
   }, [restoreState]);

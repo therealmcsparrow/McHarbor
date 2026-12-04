@@ -39,7 +39,7 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 	items, err := h.svc.List(r.Context())
 	if err != nil {
 		h.app.Logger.Error("groups: list error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrGroupListFailed, err)
+		response.InternalErrorCause(w, r, ErrGroupListFailed, err)
 		return
 	}
 
@@ -57,7 +57,7 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if group == nil {
-		response.NotFoundCode(w, r, i18n.ErrGroupNotFound)
+		response.NotFoundCode(w, r, ErrGroupNotFound)
 		return
 	}
 
@@ -73,7 +73,7 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if input.Name == "" {
-		response.BadRequestCode(w, r, i18n.ErrGroupNameRequired)
+		response.BadRequestCode(w, r, ErrGroupNameRequired)
 		return
 	}
 
@@ -84,14 +84,14 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if exists {
-		response.ConflictCode(w, r, i18n.ErrGroupNameTaken)
+		response.ConflictCode(w, r, ErrGroupNameTaken)
 		return
 	}
 
 	group, err := h.svc.Create(r.Context(), &input)
 	if err != nil {
 		h.app.Logger.Error("groups: create error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrGroupCreateFailed, err)
+		response.InternalErrorCause(w, r, ErrGroupCreateFailed, err)
 		return
 	}
 
@@ -122,7 +122,7 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if isSys {
-		response.ForbiddenCode(w, r, i18n.ErrGroupSystemLocked)
+		response.ForbiddenCode(w, r, ErrGroupSystemLocked)
 		return
 	}
 
@@ -133,7 +133,7 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if input.Name != nil && *input.Name == "" {
-		response.BadRequestCode(w, r, i18n.ErrGroupNameRequired)
+		response.BadRequestCode(w, r, ErrGroupNameRequired)
 		return
 	}
 
@@ -145,7 +145,7 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if exists {
-			response.ConflictCode(w, r, i18n.ErrGroupNameTaken)
+			response.ConflictCode(w, r, ErrGroupNameTaken)
 			return
 		}
 	}
@@ -157,18 +157,18 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if existing == nil {
-		response.NotFoundCode(w, r, i18n.ErrGroupNotFound)
+		response.NotFoundCode(w, r, ErrGroupNotFound)
 		return
 	}
 
 	group, err := h.svc.Update(r.Context(), id, &input)
 	if err != nil {
 		h.app.Logger.Error("groups: update error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrGroupUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrGroupUpdateFailed, err)
 		return
 	}
 	if group == nil {
-		response.NotFoundCode(w, r, i18n.ErrGroupNotFound)
+		response.NotFoundCode(w, r, ErrGroupNotFound)
 		return
 	}
 
@@ -199,7 +199,7 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if isSys {
-		response.ForbiddenCode(w, r, i18n.ErrGroupSystemLocked)
+		response.ForbiddenCode(w, r, ErrGroupSystemLocked)
 		return
 	}
 
@@ -210,13 +210,13 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if existing == nil {
-		response.NotFoundCode(w, r, i18n.ErrGroupNotFound)
+		response.NotFoundCode(w, r, ErrGroupNotFound)
 		return
 	}
 
 	if err := h.svc.Delete(r.Context(), id); err != nil {
 		h.app.Logger.Error("groups: delete error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrGroupRemoveFailed, err)
+		response.InternalErrorCause(w, r, ErrGroupRemoveFailed, err)
 		return
 	}
 
@@ -271,7 +271,7 @@ func (h *Handler) HandleAddMember(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if exists {
-		response.ConflictCode(w, r, i18n.ErrGroupMemberExists)
+		response.ConflictCode(w, r, ErrGroupMemberExists)
 		return
 	}
 
@@ -291,7 +291,7 @@ func (h *Handler) HandleAddMember(w http.ResponseWriter, r *http.Request) {
 		Details:    "user " + input.UserID + " added",
 	})
 
-	response.OKMsg(w, r, i18n.MsgGroupMemberAdded)
+	response.OKMsg(w, r, MsgGroupMemberAdded)
 }
 
 // HandleRemoveMember removes a user from a group.
@@ -315,7 +315,7 @@ func (h *Handler) HandleRemoveMember(w http.ResponseWriter, r *http.Request) {
 		Details:    "user " + userID + " removed",
 	})
 
-	response.OKMsg(w, r, i18n.MsgGroupMemberRemoved)
+	response.OKMsg(w, r, MsgGroupMemberRemoved)
 }
 
 // HandleAssignRole assigns a role to a group.
@@ -346,7 +346,7 @@ func (h *Handler) HandleAssignRole(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if before == nil {
-		response.NotFoundCode(w, r, i18n.ErrGroupNotFound)
+		response.NotFoundCode(w, r, ErrGroupNotFound)
 		return
 	}
 
@@ -377,7 +377,7 @@ func (h *Handler) HandleAssignRole(w http.ResponseWriter, r *http.Request) {
 	}
 	h.app.AuditLog.Log(r, entry)
 
-	response.OKMsg(w, r, i18n.MsgGroupRoleAssigned)
+	response.OKMsg(w, r, MsgGroupRoleAssigned)
 }
 
 // HandleUnassignRole unassigns a role from a group.
@@ -391,7 +391,7 @@ func (h *Handler) HandleUnassignRole(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if before == nil {
-		response.NotFoundCode(w, r, i18n.ErrGroupNotFound)
+		response.NotFoundCode(w, r, ErrGroupNotFound)
 		return
 	}
 
@@ -422,7 +422,7 @@ func (h *Handler) HandleUnassignRole(w http.ResponseWriter, r *http.Request) {
 	}
 	h.app.AuditLog.Log(r, entry)
 
-	response.OKMsg(w, r, i18n.MsgGroupRoleUnassigned)
+	response.OKMsg(w, r, MsgGroupRoleUnassigned)
 }
 
 func normalizeOptionalString(value *string) *string {

@@ -25,6 +25,13 @@ entry you cannot use is hidden, because a dead-end page is not informative.
   regex search reads the most recent 1000 matching notifications.
 - An unread count on the bell in the top bar, with a short preview and **View all notifications**.
 
+## What you see is filtered
+
+An administrator can turn an item off for everyone, and can let each person hide an item for
+their own account on [Profile](../profile/README.md) → Notifications. Hidden items drop out of
+the list, the bell count and the filter chips, and come back when turned on again. See
+[In-app notification items](../../settings/general/notifications/items/README.md).
+
 ## Where these come from
 
 | Type | Produced by |

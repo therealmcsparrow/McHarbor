@@ -51,6 +51,7 @@ function wholeNumber(raw: string): number | undefined {
   return Number(trimmed);
 }
 
+/** Mirrors Config.Validate in core/demo/config.go, swarm cross-field rule included, so the form flags what the server would refuse. */
 export function checkDemoConfig(draft: DemoConfigDraft, limits: DemoLimits): DemoConfigCheck {
   const problems: DemoConfigProblems = {};
   const values: Partial<DemoConfig> = {};

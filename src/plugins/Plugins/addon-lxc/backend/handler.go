@@ -311,6 +311,24 @@ func (h *Handler) respondErr(w http.ResponseWriter, r *http.Request, operation s
 		failDetailErr(w, r, http.StatusConflict, codeImageNotCached, hostErrorDetail(err), err)
 	case errors.Is(err, ErrStatsUnavailable):
 		failErr(w, r, http.StatusConflict, codeStatsNone, err)
+	case errors.Is(err, ErrAgentTooOldOCI):
+		failDetailErr(w, r, http.StatusConflict, codeOCIAgentTooOld, hostErrorDetail(err), err)
+	case errors.Is(err, ErrVaultUnavailable):
+		failErr(w, r, http.StatusConflict, codeVaultUnavailable, err)
+	case errors.Is(err, ErrVaultDenied):
+		failErr(w, r, http.StatusForbidden, codeVaultDenied, err)
+	case errors.Is(err, ErrVaultRevealRequired):
+		failErr(w, r, http.StatusForbidden, codeVaultRevealRequired, err)
+	case errors.Is(err, ErrVaultSecretNotFound):
+		failErr(w, r, http.StatusNotFound, codeVaultNotFound, err)
+	case errors.Is(err, ErrRegistryUnavailable):
+		failErr(w, r, http.StatusConflict, codeRegistryUnavailable, err)
+	case errors.Is(err, ErrRegistryDenied):
+		failErr(w, r, http.StatusForbidden, codeRegistryDenied, err)
+	case errors.Is(err, ErrRegistryNotFound):
+		failErr(w, r, http.StatusNotFound, codeRegistryNotFound, err)
+	case errors.Is(err, ErrRegistryHostMismatch):
+		failErr(w, r, http.StatusBadRequest, codeRegistryHostMismatch, err)
 	default:
 		h.logger.Error("system container operation failed", "operation", operation, "error", err)
 		failErr(w, r, http.StatusBadGateway, codeCommandFailed, err)
@@ -401,6 +419,7 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		failErr(w, r, http.StatusBadRequest, codeBadRequest, err)
 		return
 	}
+	req.requesterID = userID
 	if err := validateCreate(req); err != nil {
 		h.logger.Debug("rejected a container create", "error", err)
 		failErr(w, r, http.StatusBadRequest, requestCode(err), err)
@@ -431,7 +450,7 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.emit("plugin.lxc.ct.created", map[string]any{
+	fields := map[string]any{
 		"environmentId": ct.EnvironmentID,
 		"entityType":    "container",
 		"entityId":      ct.ID,
@@ -440,7 +459,14 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		// and because a privileged container should never be a quiet event.
 		"privileged": ct.Privileged,
 		"userId":     userID,
-	})
+	}
+	if req.OCI != nil {
+		// The image and the secret's name, never its value: a pulled image is the
+		// code the container will run, so the trail has to say where it came from.
+		fields["ociImage"] = req.OCI.Image
+		fields["registrySecret"] = req.OCI.RegistrySecret
+	}
+	h.emit("plugin.lxc.ct.created", fields)
 	created(w, ct, msgCreated)
 }
 

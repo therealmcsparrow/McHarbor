@@ -12,6 +12,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/go-chi/chi/v5"
 
@@ -38,6 +39,10 @@ const triggerFireEvents = 600
 // leader probe, then the fire), so the budget is twice the events it has to carry.
 const triggerFireRate = 2 * triggerFireEvents
 
+// clusterEventRate is the per-minute budget, per verified node, of cluster events: shared
+// hook events such as a status-page invalidation, one request per event per peer.
+const clusterEventRate = 1200
+
 // unauthenticatedRate is the per-minute count, per source address (an IPv6 source counted by
 // its /64), of requests to any node-to-node route that fail verification or name a node that
 // is not live, past which they are answered 429 instead of 401 or 403. It protects nothing:
@@ -55,23 +60,33 @@ func agentHopRate() int {
 }
 
 // admission is the node link's budget: one bucket per source address for requests that fail
-// verification, and one per verified node and hop for the rest.
+// verification, and one per verified node and hop for the rest. A stream hop's bucket is made
+// at the rate its module registered; a hop that is neither built in nor registered is refused.
 type admission struct {
-	clientKey func(*http.Request) string
-	unauth    *middleware.Limiter
-	perNode   map[string]*middleware.Limiter
+	clientKey  func(*http.Request) string
+	unauth     *middleware.Limiter
+	perNode    map[string]*middleware.Limiter
+	streamRate func(hop string) (int, bool)
+
+	mu      sync.Mutex
+	streams map[string]*middleware.Limiter
 }
 
-func newAdmission(clientKey func(*http.Request) string) *admission {
+// newAdmission builds the budgets; streamRate reports a registered stream hop's rate and may be
+// nil, which leaves every stream hop refused.
+func newAdmission(clientKey func(*http.Request) string, streamRate func(hop string) (int, bool)) *admission {
 	rate := agentHopRate()
 	return &admission{
-		clientKey: clientKey,
-		unauth:    middleware.NewLimiter(unauthenticatedRate),
+		clientKey:  clientKey,
+		streamRate: streamRate,
+		streams:    map[string]*middleware.Limiter{},
+		unauth:     middleware.NewLimiter(unauthenticatedRate),
 		perNode: map[string]*middleware.Limiter{
 			corenodelink.HopAgentRPC:        middleware.NewLimiter(rate),
 			corenodelink.HopAgentStream:     middleware.NewLimiter(rate),
 			corenodelink.HopStats:           middleware.NewLimiter(rate),
 			corenodelink.HopWorkflowTrigger: middleware.NewLimiter(triggerFireRate),
+			corenodelink.HopClusterEvent:    middleware.NewLimiter(clusterEventRate),
 		},
 	}
 }
@@ -81,13 +96,36 @@ func (a *admission) Unauthenticated(r *http.Request, _ string) bool {
 	return a.unauth.Allow(sourceKey(r, a.clientKey))
 }
 
-// Authenticated charges a verified request to the node that signed it, per hop.
+// Authenticated charges a verified request to the node that signed it, per hop; a hop with no
+// budget is refused, so a route that forgot to declare one is closed rather than unmetered.
 func (a *admission) Authenticated(_ *http.Request, hop, nodeID string) bool {
-	limiter, ok := a.perNode[hop]
-	if !ok {
-		return true
+	if limiter, ok := a.perNode[hop]; ok {
+		return limiter.Allow(nodeID)
+	}
+	limiter := a.streamLimiter(hop)
+	if limiter == nil {
+		return false
 	}
 	return limiter.Allow(nodeID)
+}
+
+// streamLimiter is the bucket of a registered stream hop, made once at its registered rate.
+func (a *admission) streamLimiter(hop string) *middleware.Limiter {
+	if a.streamRate == nil {
+		return nil
+	}
+	rate, ok := a.streamRate(hop)
+	if !ok || rate <= 0 {
+		return nil
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	limiter, ok := a.streams[hop]
+	if !ok {
+		limiter = middleware.NewLimiter(rate)
+		a.streams[hop] = limiter
+	}
+	return limiter
 }
 
 // sourceKey is the address a request is attributed to: the resolved client address behind a
@@ -114,7 +152,8 @@ func sourceKey(r *http.Request, clientKey func(*http.Request) string) string {
 	return ip.Mask(net.CIDRMask(64, 128)).String() + "/64"
 }
 
-// Mount registers the internal agent-RPC, agent-stream, stats and workflow-trigger fire endpoints.
+// Mount registers the internal agent-RPC, agent-stream, stats, workflow-trigger fire,
+// cluster-event and module stream-hop endpoints.
 //
 // It is mounted public — no session, no API key — because its caller is a node, not a
 // user, and it authenticates as one: every request carries an HMAC-SHA256 signature over
@@ -131,9 +170,9 @@ func sourceKey(r *http.Request, clientKey func(*http.Request) string) string {
 // in the protected group deliberately: a session or API key would be the wrong credential
 // and would invite an operator to call it by hand.
 func Mount(app *router.AppDeps) {
-	app.NodeLink.SetAdmission(newAdmission(app.ClientKey))
+	app.NodeLink.SetAdmission(newAdmission(app.ClientKey, app.NodeLink.StreamHopRate))
 	app.RegisterPublicRoutes(func(r *apispec.Router) {
-		r.Post("/internal/node/agent-rpc/{envId}", func(w http.ResponseWriter, r *http.Request) {
+		r.With(middleware.LiftBodyCap).Post("/internal/node/agent-rpc/{envId}", func(w http.ResponseWriter, r *http.Request) {
 			app.NodeLink.ServeAgentRPC(w, r, chi.URLParam(r, "envId"))
 		}, apispec.Exempt("node-to-node: authenticated by an HMAC node signature over the shared secret, not by a user session"),
 			apispec.Binary())
@@ -154,5 +193,16 @@ func Mount(app *router.AppDeps) {
 		r.Post("/internal/node/workflow-trigger/fire", func(w http.ResponseWriter, r *http.Request) {
 			app.NodeLink.ServeTriggerFire(w, r)
 		}, apispec.Exempt("node-to-node: authenticated by an HMAC node signature over the shared secret, not by a user session"))
+		// A hook event another node shared over the cluster bridge (a status-page cache
+		// invalidation, for one); delivered here as the same typed event.
+		r.Post("/internal/node/cluster-event", func(w http.ResponseWriter, r *http.Request) {
+			app.NodeLink.ServeClusterEvent(w, r)
+		}, apispec.Exempt("node-to-node: authenticated by an HMAC node signature over the shared secret, not by a user session"))
+		// A stream a module registered as a hop (RegisterStreamHop), read once by the node
+		// that signed for it; an unregistered hop is a 404 to a verified node.
+		r.Get("/internal/node/stream/{hop}/{key}", func(w http.ResponseWriter, r *http.Request) {
+			app.NodeLink.ServeStream(w, r, chi.URLParam(r, "hop"), chi.URLParam(r, "key"))
+		}, apispec.Exempt("node-to-node: authenticated by an HMAC node signature over the shared secret, not by a user session"),
+			apispec.Binary())
 	})
 }

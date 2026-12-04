@@ -1157,6 +1157,7 @@
       "decisionApprove": "Goedgekeurd door {{name}} op {{date}}",
       "decisionDeny": "Geweigerd door {{name}} op {{date}}",
       "resultFailed": "De goedgekeurde actie is uitgevoerd en de server antwoordde {{status}} ({{code}}).",
+      "pluginProposal": "Voorgesteld door de plugin {{plugin}}.",
       "approved": "Verzoek goedgekeurd",
       "denied": "Verzoek geweigerd",
       "executed": "Goedgekeurde actie uitgevoerd",
@@ -1172,6 +1173,8 @@
       "dialogDescription": "Een regel geldt voor elke route van zijn categorie. Een omgevingsspecifieke regel gaat voor op een regel voor alle omgevingen.",
       "category": "Risicocategorie",
       "matches": "Houdt deze routes vast:",
+      "pluginCategory": "{{plugin}}: {{action}}",
+      "pluginCategoryUnknown": "Plug-in-actie {{key}}",
       "environment": "Omgeving",
       "allEnvironments": "Alle omgevingen",
       "requiredApprovers": "Vereiste goedkeurders",
@@ -1340,6 +1343,24 @@
       "rotationDueHint_one": "{{count}} dag geleden aangemaakt",
       "rotationDueHint_other": "{{count}} dagen geleden aangemaakt",
       "expiringSoon": "Verloopt binnenkort"
+    }
+  },
+  "sbomSearch": {
+    "title": "SBOM-zoeken",
+    "description": "Vind in welke omgevingen en containers een pakket draait, over elke SBOM die McHarbor heeft opgeslagen. Maak SBOM's via het SBOM-tabblad van een image.",
+    "packagePlaceholder": "Pakketnaam",
+    "belowPlaceholder": "Lager dan versie (optioneel)",
+    "unreachable": "Containers konden niet worden opgevraagd in: {{names}}. Images daar kunnen het pakket gebruiken zonder dat het hier verschijnt.",
+    "notRunning": "Draait niet",
+    "emptyPrompt": "Zoek een pakket",
+    "emptyPromptHint": "Typ een pakketnaam, zoals log4j-core of openssl, en eventueel een versie om alles wat ouder is te vinden.",
+    "emptyNoMatch": "Geen opgeslagen SBOM bevat een passend pakket",
+    "column": {
+      "package": "Pakket",
+      "version": "Versie",
+      "type": "Soort",
+      "image": "Image",
+      "runningIn": "Draait in"
     }
   }
 }

@@ -45,7 +45,7 @@ func (h *Handler) serveHostRebootState(w http.ResponseWriter, r *http.Request, t
 	}
 	if err != nil {
 		h.app.Logger.Error("system: host reboot state failed", "target", target.rowID(), "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrHostUpdateStateFailed, err)
+		response.InternalErrorCause(w, r, ErrHostUpdateStateFailed, err)
 		return
 	}
 	response.OK(w, state)
@@ -73,7 +73,7 @@ func (h *Handler) serveHostRebootInventory(w http.ResponseWriter, r *http.Reques
 	}
 	if err != nil {
 		h.app.Logger.Error("system: host reboot inventory failed", "target", target.rowID(), "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrHostOSInfoFailed, err)
+		response.InternalErrorCause(w, r, ErrHostOSInfoFailed, err)
 		return
 	}
 	response.OK(w, inventory)

@@ -28,6 +28,8 @@ export function useTableViewQuery(tableId: string) {
   return useQuery({
     queryKey: tableViewKey(tableId),
     queryFn: () => api.get<TableViewData>(base(tableId)).then(assertSuccess),
+    // A view is per user and changes only through the mutations below, which write or
+    // invalidate this key; the 10 s default in main.tsx would refetch for nothing.
     staleTime: Number.POSITIVE_INFINITY,
     retry: 1,
   });

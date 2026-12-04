@@ -13,7 +13,6 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/plugin"
 	"github.com/therealmcsparrow/mcharbor/core/plugincaps"
-	"github.com/therealmcsparrow/mcharbor/core/router"
 )
 
 const capsTestSlug = "addon-capstest"
@@ -22,7 +21,7 @@ const capsTestSlug = "addon-capstest"
 // panics on the nil embedded interface, which would be a test bug worth seeing.
 type noopRouterDeps struct{ RouterDeps }
 
-func (noopRouterDeps) SetPluginRoutes(string, []router.PluginRoute) {}
+func (noopRouterDeps) SetPluginRoutes(string, []Route) {}
 
 func writeCapsManifest(t *testing.T, dir, domain string) {
 	t.Helper()

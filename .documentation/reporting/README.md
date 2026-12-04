@@ -49,6 +49,7 @@ Generates board-presentable reports on environments, workloads, incidents, secur
 |---|---|
 | [Report catalog](./reports/README.md) | Every report type, its levels and period, what it reads and which permission it needs |
 | [Cross-platform facets](./facets/README.md) | The six facets every platform answers, which shared reports print them, what a missing platform looks like, and the twelve removed report types |
+| [Integration sources](./integrations/README.md) | Build runs, SBOMs, Git write-back, configuration-as-code applies, maintenance windows, status-page uptime and stack Git backups: which report each feeds, and how the generating user's own permissions are re-checked |
 | [Configuration](./configuration.md) | Prerequisites, every field, and the setup order |
 | [Troubleshooting](./troubleshooting.md) | Symptoms, causes and fixes |
 | [Developer](../development/add-ons/reporting.md) | The adapter it registers, its Go layout, and how to build, sign and fork it |

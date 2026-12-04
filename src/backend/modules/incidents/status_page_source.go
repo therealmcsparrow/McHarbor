@@ -1,0 +1,53 @@
+// Copyright (c) 2026 McSparrow. All rights reserved.
+// McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+package incidents
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"time"
+
+	spc "github.com/therealmcsparrow/mcharbor/core/contracts/statuspage"
+)
+
+// statusPageIncidents answers a public status page from the incident store.
+type statusPageIncidents struct{ store *Store }
+
+// NewStatusPageSource returns the incidents a status page shows for its targets.
+func NewStatusPageSource(db *sql.DB) spc.IncidentSource {
+	return statusPageIncidents{store: NewStore(db)}
+}
+
+// Incidents lists the incidents of each target's environment and keeps those that
+// name the target's container or stack. Plugin incidents never match.
+func (s statusPageIncidents) Incidents(ctx context.Context, targets []spc.Target, since time.Time) ([]spc.TargetIncident, error) {
+	byEnv := map[string][]Incident{}
+	var out []spc.TargetIncident
+	for _, t := range targets {
+		list, ok := byEnv[t.EnvironmentID]
+		if !ok {
+			var err error
+			list, _, err = s.store.List(ctx, t.EnvironmentID, "", 1, 500)
+			if err != nil {
+				return nil, fmt.Errorf("listing incidents: %w", err)
+			}
+			byEnv[t.EnvironmentID] = list
+		}
+		for _, in := range list {
+			if in.Source != "" || in.LastSignalAt < since.UTC().Format(time.RFC3339) {
+				continue
+			}
+			matches := (t.Kind == spc.KindContainer && in.SubjectName == t.Ref) || (t.Kind == spc.KindStack && in.StackName == t.Ref)
+			if !matches {
+				continue
+			}
+			out = append(out, spc.TargetIncident{
+				Index: t.Index, Resolved: in.Status == StatusResolved,
+				StartedAt: in.FirstSignalAt, ResolvedAt: in.ResolvedAt,
+			})
+		}
+	}
+	return out, nil
+}

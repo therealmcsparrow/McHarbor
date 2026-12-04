@@ -17,6 +17,8 @@ import { createSnapshotLogRecords, downloadLogLines } from '@resources/component
 import { useLogFilter } from '@resources/components/logs/useLogFilter';
 import type { GuestLog, VM } from '../types';
 
+// swtpm runs in its own systemd unit, so its output never appears under `vm`;
+// the agent's handleVMLog maps `tpm` to that unit's journal.
 type LogSource = 'vm' | 'tpm';
 
 const TAILS = [200, 500, 1000, 2000];
@@ -81,7 +83,7 @@ export function VMLogsTab({ vm }: { vm: VM }) {
         </div>
         <Button size="sm" variant="outline" disabled={isFetching} onClick={() => void refetch()}>
           {isFetching ? (
-            <Spinner className="mr-1.5 h-4 w-4" />
+            <Spinner decorative className="mr-1.5 h-4 w-4" />
           ) : (
             <IconRefresh className="mr-1.5 h-4 w-4" aria-hidden="true" />
           )}
@@ -122,7 +124,7 @@ export function VMLogsTab({ vm }: { vm: VM }) {
 
       {isPending ? (
         <div className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
-          <Spinner className="h-4 w-4" />
+          <Spinner decorative className="h-4 w-4" />
           {t('logs.loading')}
         </div>
       ) : (

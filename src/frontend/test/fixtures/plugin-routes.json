@@ -235,6 +235,24 @@
   },
   {
     "slug": "addon-compute",
+    "method": "POST",
+    "path": "/api/compute/locations/{envId}/move/plan",
+    "public": false
+  },
+  {
+    "slug": "addon-compute",
+    "method": "POST",
+    "path": "/api/compute/locations/{envId}/move",
+    "public": false
+  },
+  {
+    "slug": "addon-compute",
+    "method": "GET",
+    "path": "/api/compute/locations/{envId}/move",
+    "public": false
+  },
+  {
+    "slug": "addon-compute",
     "method": "GET",
     "path": "/api/compute/overview",
     "public": false
@@ -261,6 +279,84 @@
     "slug": "addon-compute",
     "method": "POST",
     "path": "/api/compute/pools/{poolId}/repair",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "GET",
+    "path": "/api/ingress/controller",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "POST",
+    "path": "/api/ingress/controller",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "DELETE",
+    "path": "/api/ingress/controller",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "POST",
+    "path": "/api/ingress/controller/reload",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "GET",
+    "path": "/api/ingress/routes",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "POST",
+    "path": "/api/ingress/routes",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "PUT",
+    "path": "/api/ingress/routes/{id}",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "DELETE",
+    "path": "/api/ingress/routes/{id}",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "GET",
+    "path": "/api/ingress/certificates",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "GET",
+    "path": "/api/ingress/links",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "POST",
+    "path": "/api/ingress/hostnames",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "GET",
+    "path": "/api/ingress/hostnames",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "DELETE",
+    "path": "/api/ingress/hostnames",
     "public": false
   },
   {
@@ -339,6 +435,102 @@
     "slug": "addon-kubernetes",
     "method": "DELETE",
     "path": "/api/kubernetes/deployments/{namespace}/{name}",
+    "public": false
+  },
+  {
+    "slug": "addon-kvm",
+    "method": "GET",
+    "path": "/api/vm-balancing/groups",
+    "public": false
+  },
+  {
+    "slug": "addon-kvm",
+    "method": "POST",
+    "path": "/api/vm-balancing/groups",
+    "public": false
+  },
+  {
+    "slug": "addon-kvm",
+    "method": "GET",
+    "path": "/api/vm-balancing/groups/{id}",
+    "public": false
+  },
+  {
+    "slug": "addon-kvm",
+    "method": "PUT",
+    "path": "/api/vm-balancing/groups/{id}",
+    "public": false
+  },
+  {
+    "slug": "addon-kvm",
+    "method": "DELETE",
+    "path": "/api/vm-balancing/groups/{id}",
+    "public": false
+  },
+  {
+    "slug": "addon-kvm",
+    "method": "GET",
+    "path": "/api/vm-balancing/groups/{id}/plan",
+    "public": false
+  },
+  {
+    "slug": "addon-kvm",
+    "method": "POST",
+    "path": "/api/vm-balancing/groups/{id}/apply",
+    "public": false
+  },
+  {
+    "slug": "addon-kvm",
+    "method": "GET",
+    "path": "/api/vm-balancing/groups/{id}/rules",
+    "public": false
+  },
+  {
+    "slug": "addon-kvm",
+    "method": "POST",
+    "path": "/api/vm-balancing/groups/{id}/rules",
+    "public": false
+  },
+  {
+    "slug": "addon-kvm",
+    "method": "PUT",
+    "path": "/api/vm-balancing/groups/{id}/rules/{ruleId}",
+    "public": false
+  },
+  {
+    "slug": "addon-kvm",
+    "method": "DELETE",
+    "path": "/api/vm-balancing/groups/{id}/rules/{ruleId}",
+    "public": false
+  },
+  {
+    "slug": "addon-kvm",
+    "method": "GET",
+    "path": "/api/vm-balancing/moves",
+    "public": false
+  },
+  {
+    "slug": "addon-kvm",
+    "method": "GET",
+    "path": "/api/vm-balancing/maintenance-drain",
+    "public": false
+  },
+  {
+    "slug": "addon-kvm",
+    "method": "POST",
+    "path": "/api/vm-balancing/maintenance-drain",
+    "public": false
+  },
+  {
+    "slug": "addon-kvm",
+    "method": "GET",
+    "path": "/api/vm-balancing/approvals/pending",
+    "public": false
+  },
+  {
+    "slug": "addon-kvm",
+    "method": "POST",
+    "path": "/api/vm-balancing/approvals/decided",
     "public": false
   },
   {
@@ -1122,6 +1314,84 @@
     "public": true
   },
   {
+    "slug": "addon-podman",
+    "method": "GET",
+    "path": "/api/podman/status",
+    "public": false
+  },
+  {
+    "slug": "addon-podman",
+    "method": "GET",
+    "path": "/api/podman/pods",
+    "public": false
+  },
+  {
+    "slug": "addon-podman",
+    "method": "GET",
+    "path": "/api/podman/pods/{id}",
+    "public": false
+  },
+  {
+    "slug": "addon-podman",
+    "method": "POST",
+    "path": "/api/podman/pods/{id}/{action}",
+    "public": false
+  },
+  {
+    "slug": "addon-podman",
+    "method": "DELETE",
+    "path": "/api/podman/pods/{id}",
+    "public": false
+  },
+  {
+    "slug": "addon-podman",
+    "method": "GET",
+    "path": "/api/podman/kube/generate/{name}",
+    "public": false
+  },
+  {
+    "slug": "addon-podman",
+    "method": "POST",
+    "path": "/api/podman/kube/play",
+    "public": false
+  },
+  {
+    "slug": "addon-podman",
+    "method": "POST",
+    "path": "/api/podman/kube/down",
+    "public": false
+  },
+  {
+    "slug": "addon-podman",
+    "method": "GET",
+    "path": "/api/podman/quadlets",
+    "public": false
+  },
+  {
+    "slug": "addon-podman",
+    "method": "GET",
+    "path": "/api/podman/quadlets/{name}",
+    "public": false
+  },
+  {
+    "slug": "addon-podman",
+    "method": "PUT",
+    "path": "/api/podman/quadlets/{name}",
+    "public": false
+  },
+  {
+    "slug": "addon-podman",
+    "method": "DELETE",
+    "path": "/api/podman/quadlets/{name}",
+    "public": false
+  },
+  {
+    "slug": "addon-podman",
+    "method": "POST",
+    "path": "/api/podman/quadlets/{name}/{action}",
+    "public": false
+  },
+  {
     "slug": "addon-reporting",
     "method": "GET",
     "path": "/api/reporting/catalog",
@@ -1437,6 +1707,24 @@
     "slug": "addon-swarm",
     "method": "DELETE",
     "path": "/api/swarm/nodes/{id}",
+    "public": false
+  },
+  {
+    "slug": "addon-swarm",
+    "method": "GET",
+    "path": "/api/swarm/maintenance-drain",
+    "public": false
+  },
+  {
+    "slug": "addon-swarm",
+    "method": "POST",
+    "path": "/api/swarm/maintenance-drain",
+    "public": false
+  },
+  {
+    "slug": "addon-swarm",
+    "method": "POST",
+    "path": "/api/swarm/maintenance-drain/restore",
     "public": false
   },
   {

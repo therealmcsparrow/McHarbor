@@ -178,9 +178,9 @@ func newClusterWith(t *testing.T, hook func(fa *fakeAgent, msg agent.WSMessage) 
 		t.Fatalf("dial fake agent: %v", err)
 	}
 	conn := &agent.AgentConnection{EnvID: "env-1", Hostname: "host-1", Version: "2026.09.01", Build: "209901010000", Conn: ws}
-	transport := agent.NewAgentTransport(conn, nil, quiet())
-	conn.Transport = transport
 	pool := agent.NewAgentPool(quiet())
+	transport := agent.NewAgentTransport(conn, nil, quiet(), agent.WithFrameObserver(pool.FrameObserver()))
+	conn.Transport = transport
 	pool.Register("env-1", conn)
 	go func() { ignoreErr(transport.ReadLoop()) }()
 
@@ -204,7 +204,7 @@ func newClusterWith(t *testing.T, hook func(fa *fakeAgent, msg agent.WSMessage) 
 	t.Cleanup(c.ownerAt.Close)
 
 	c.owner = New(NewOwners(database, "node-a", c.ownerAt.URL), NewSigner("shared-secret"), pool, quiet())
-	c.serving = New(NewOwners(database, "node-b", "http://node-b:8705"), NewSigner("shared-secret"), noAgents{}, quiet())
+	c.serving = New(NewOwners(database, "node-b", "http://node-b:8705"), NewSigner("shared-secret"), observingNoAgents{obs: pool.FrameObserver()}, quiet())
 	c.serving.SetRequireTLS(false) // an httptest peer is plain http; production requires TLS
 	c.owner.SetRequireTLS(false)   // and the owner accepts the httptest peer's plaintext calls
 	c.owner.SetPeers(testPeers)

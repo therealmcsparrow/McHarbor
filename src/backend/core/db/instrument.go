@@ -8,33 +8,20 @@ import (
 	"database/sql"
 	"database/sql/driver"
 	"fmt"
-	"sync/atomic"
 )
 
 // ConnectorWrapper decorates the connector a backend is opened through, so
 // instrumentation can observe every statement without this package importing it.
 type ConnectorWrapper func(c driver.Connector, backend Driver) driver.Connector
 
-var connectorWrapper atomic.Pointer[ConnectorWrapper]
-
-// SetConnectorWrapper installs fn for every database opened afterwards. It lives
-// here as a stdlib-only seam because this package is linked into plugins, and a
-// dependency added to it would change their ABI on every edit to that dependency.
-func SetConnectorWrapper(fn ConnectorWrapper) {
-	if fn == nil {
-		connectorWrapper.Store(nil)
-		return
-	}
-	connectorWrapper.Store(&fn)
-}
-
-// openDriver is sql.Open with the installed ConnectorWrapper applied.
-func openDriver(driverName, dsn string, backend Driver) (*sql.DB, error) {
+// openDriver is sql.Open with wrap (Config.Wrap) applied. The wrapper is a stdlib-only seam
+// because this package is linked into plugins, and a dependency added to it would change
+// their ABI on every edit to that dependency.
+func openDriver(driverName, dsn string, backend Driver, wrap ConnectorWrapper) (*sql.DB, error) {
 	plain, err := sql.Open(driverName, dsn)
 	if err != nil {
 		return nil, err
 	}
-	wrap := connectorWrapper.Load()
 	if wrap == nil {
 		return plain, nil
 	}
@@ -52,7 +39,7 @@ func openDriver(driverName, dsn string, backend Driver) (*sql.DB, error) {
 	} else {
 		connector = dsnConnector{drv: drv, dsn: dsn}
 	}
-	return sql.OpenDB((*wrap)(connector, backend)), nil
+	return sql.OpenDB(wrap(connector, backend)), nil
 }
 
 type dsnConnector struct {

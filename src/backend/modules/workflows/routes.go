@@ -11,13 +11,15 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
 
-// Mount registers workflows module routes using the default runtime trigger service.
+// Mount registers workflows module routes using the default runtime trigger service,
+// with no coordinator, so this node evaluates every trigger.
 func Mount(app *router.AppDeps) {
-	MountWithTriggerService(app, NewTriggerService(app, NewHub()))
+	MountWithTriggerService(app, NewTriggerService(app, NewHub(), nil), Runtimes{})
 }
 
 // MountWithTriggerService registers workflows routes with an explicit trigger service.
-func MountWithTriggerService(app *router.AppDeps, ts *TriggerService) {
+// rt carries the node runtimes other modules provide.
+func MountWithTriggerService(app *router.AppDeps, ts *TriggerService, rt Runtimes) {
 	hub := NewHub()
 	h := NewHandler(app, hub)
 	ts.hub = hub
@@ -30,6 +32,7 @@ func MountWithTriggerService(app *router.AppDeps, ts *TriggerService) {
 	}
 	h.service.SetLinkOutCallback(linkOutCb)
 	ts.service.SetLinkOutCallback(linkOutCb)
+	ts.attach(rt)
 
 	app.RegisterAuthRoutes(func(r *apispec.Router) {
 		r.HandleFunc("/workflows/webhooks/*", h.HandleIncomingWebhook)
@@ -37,8 +40,8 @@ func MountWithTriggerService(app *router.AppDeps, ts *TriggerService) {
 
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/workflow-nodes", func(r *apispec.Router) {
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermStoreNodesView)).Get("/", h.HandleListNodeAvailability)
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermStoreNodesManage)).Put("/{key}", h.HandleUpdateNodeAvailability, apispec.Request(UpdateNodeAvailabilityInput{}))
+			r.With(rbac.RequirePermission(app.RBACService, PermStoreNodesView)).Get("/", h.HandleListNodeAvailability)
+			r.With(rbac.RequirePermission(app.RBACService, PermStoreNodesManage)).Put("/{key}", h.HandleUpdateNodeAvailability, apispec.Request(UpdateNodeAvailabilityInput{}))
 		})
 
 		r.Route("/workflows", func(r *apispec.Router) {
@@ -52,7 +55,7 @@ func MountWithTriggerService(app *router.AppDeps, ts *TriggerService) {
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermWorkflowsManage)).Put("/", h.HandleUpdate, apispec.Request(UpdateInput{}), apispec.Response(Workflow{}))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermWorkflowsDelete)).Delete("/", h.HandleDelete)
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermWorkflowsView)).Get("/export", h.HandleExport)
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermWorkflowsRun)).Post("/execute", h.HandleExecute, apispec.SSE(), apispec.Request(ExecuteInput{}))
+				r.With(rbac.RequirePermission(app.RBACService, PermWorkflowsRun)).Post("/execute", h.HandleExecute, apispec.SSE(), apispec.Request(ExecuteInput{}))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermWorkflowsView)).Get("/live", h.HandleLiveEvents, apispec.SSE())
 			})
 		})

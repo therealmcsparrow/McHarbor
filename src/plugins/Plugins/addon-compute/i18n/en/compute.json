@@ -270,11 +270,11 @@
     "overcommit": "Guests on this pool are provisioned {{allocated}} against {{capacity}} of real space. That is fine while they stay thin, but the pool pauses every guest if it actually fills.",
     "searchPlaceholder": "Search pools…",
     "move": {
-      "title": "Move {{name}}'s data",
-      "body": "The pool keeps its guests' disks in one directory. Moving it copies them to the new location, repoints every row that names them, and rewrites the paths written inside the images.",
-      "target": "New location",
+      "title": "Edit the location of {{name}}",
+      "body": "Where the pool keeps its guests' disks. When you change it, everything in the pool is copied to the new location, every row that names the files is repointed, and the paths written inside the images are rewritten.",
+      "target": "Location",
       "current": "Now at {{path}}",
-      "check": "Check",
+      "unchanged": "This is where the pool is now. Enter another path to move it.",
       "planning": "Asking the host what is there...",
       "footprint": "{{entries}} files, {{size}}.",
       "progress": "{{percent}}% - {{moved}} of {{total}}",
@@ -289,7 +289,7 @@
         "title": "{{count}} guest(s) will be shut down",
         "body": "A guest cannot keep running while its disk moves. They are shut down cleanly before the move and are not started again afterwards, so start them from the machine list when it finishes."
       },
-      "action": "Move data"
+      "action": "Edit location"
     }
   },
   "networks": {
@@ -584,6 +584,12 @@
         "global": "McHarbor default",
         "environment": "Set for this host",
         "agent": "Agent default"
+      },
+      "move": {
+        "title": "Move the existing data?",
+        "body": "A new location only applies to what this host writes next. Move what is already stored there as well, so existing guests and images keep working from the new place.",
+        "nothing": "Nothing is stored at the current location, so only the setting changes.",
+        "saveOnly": "Only change the location"
       }
     },
     "detail": {
@@ -620,7 +626,7 @@
       "defaultNetwork": "Default network",
       "defaultNetworkHint": "New guests attach here unless another network is chosen.",
       "nonePicked": "Not set",
-      "movePool": "Move pool",
+      "movePool": "Edit location",
       "noPools": {
         "title": "No storage pool yet",
         "description": "A pool is where guest disks live. This host can carry no guests until it has one."

@@ -32,7 +32,7 @@ export function InspectTab({ containerId }: InspectTabProps) {
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold tracking-wider text-muted-foreground uppercase">{t('inspect.title')}</h3>
-        <Button variant="ghost" size="sm" onClick={copy} disabled={!json} aria-label={t('inspect.copy')}>
+        <Button variant="ghost" size="sm" onClick={() => void copy()} disabled={!json} aria-label={t('inspect.copy')}>
           {copied ? <IconCheck className="h-4 w-4 text-success" /> : <IconCopy className="h-4 w-4" />}
           {copied ? t('inspect.copied') : t('inspect.copy')}
         </Button>

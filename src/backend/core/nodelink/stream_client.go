@@ -26,10 +26,26 @@ const (
 	streamRedialBackoff = 15 * time.Second
 )
 
+// Stream link bounds: one link per agent per node is the shape, and these keep the number of
+// links from growing with every agent ever touched.
+var (
+	// streamIdleAfter is how long a link may carry no request or session before it is closed;
+	// the next session dials again, which costs one handshake.
+	streamIdleAfter = 10 * time.Minute
+	// streamReapEvery is how often idle links are looked for.
+	streamReapEvery = time.Minute
+	// maxRemoteLinks caps the links this node holds to agents other nodes hold. Past it an
+	// idle link is evicted, and when every link is busy the new one is refused.
+	maxRemoteLinks = 256
+)
+
 // remoteAgent is one virtual agent connection, relayed through the node that holds it.
 type remoteAgent struct {
 	conn  *agent.AgentConnection
 	owner string
+	// lastUsed is when a caller last took the link or the reaper last saw it busy; guarded
+	// by the link's streamMu.
+	lastUsed time.Time
 }
 
 // RemoteAgent returns a connection to envID's agent relayed through the node that holds
@@ -55,6 +71,7 @@ func (l *Link) remoteAgent(ctx context.Context, envID string) (*agent.AgentConne
 			case <-ra.conn.Transport.Done():
 				delete(l.remotes, envID)
 			default:
+				ra.lastUsed = time.Now()
 				l.streamMu.Unlock()
 				return ra.conn, true
 			}
@@ -72,9 +89,19 @@ func (l *Link) remoteAgent(ctx context.Context, envID string) (*agent.AgentConne
 				return nil, false
 			}
 		}
+		evicted, room := l.makeRoomLocked()
+		if !room {
+			l.streamMu.Unlock()
+			l.logger.Warn("nodelink: every agent stream link is busy; refusing another",
+				"env", envID, "limit", maxRemoteLinks)
+			return nil, false
+		}
 		wait := make(chan struct{})
 		l.dialing[envID] = wait
 		l.streamMu.Unlock()
+		if evicted != nil {
+			l.closeRemote(evicted, "this node evicted an idle link to make room for another agent")
+		}
 
 		dialCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), streamDialTimeout)
 		ra, err := l.dialAgentStream(dialCtx, envID)
@@ -94,8 +121,10 @@ func (l *Link) remoteAgent(ctx context.Context, envID string) (*agent.AgentConne
 			return nil, false
 		}
 		delete(l.failedAt, envID)
+		ra.lastUsed = time.Now()
 		l.remotes[envID] = ra
 		l.streamMu.Unlock()
+		l.startReaper()
 		return ra.conn, true
 	}
 }
@@ -170,9 +199,9 @@ func (l *Link) dialAgentStream(ctx context.Context, envID string) (*remoteAgent,
 		EnvID: envID, Hostname: info.Hostname, OS: info.OS, Arch: info.Arch,
 		Version: info.Version, Build: info.Build, RemoteIP: info.RemoteIP, DockerVer: info.DockerVer,
 		TLSMode: info.TLSMode, ServerURL: info.ServerURL, TransferURL: info.TransferURL,
-		TransferCandidates: info.TransferCandidates, Conn: ws,
+		TransferCandidates: info.TransferCandidates, Conn: ws, Routes: l.transferRoutes(),
 	}
-	transport := agent.NewAgentTransport(conn, l.owners.database, l.logger)
+	transport := agent.NewAgentTransport(conn, l.owners.database, l.logger, agent.WithFrameObserver(l.frameObserver()))
 	transport.SetDisconnectReason(fmt.Sprintf("the link to node %s, which holds this agent, dropped", owner.NodeID))
 	conn.Transport = transport
 	ra := &remoteAgent{conn: conn, owner: owner.NodeID}
@@ -182,11 +211,84 @@ func (l *Link) dialAgentStream(ctx context.Context, envID string) (*remoteAgent,
 		l.forgetRemote(envID, ra)
 		l.logger.Info("nodelink: agent stream closed", "env", envID, "node", owner.NodeID,
 			"reason", transport.CloseReason(), "error", err)
+		if transport.AgentMoved() {
+			l.retarget(ctx, envID, owner.NodeID)
+		}
 	}()
 	go keepStreamAlive(ws, transport)
 	l.logger.Info("nodelink: agent sessions for this environment are relayed through its node",
 		"env", envID, "node", owner.NodeID)
 	return ra, nil
+}
+
+// retargetWindow bounds how long this node follows a moved agent: an agent reconnects within
+// its one-minute backoff ceiling, and one that has not by then is offline, not moving.
+var retargetWindow = 2 * time.Minute
+
+// retargetPoll is how often the lease is read while following a moved agent.
+var retargetPoll = 2 * time.Second
+
+// retarget follows an agent that left the node relaying it: once the lease names a holder
+// again, it dials that node, so the session the page reopens finds a link already up.
+func (l *Link) retarget(ctx context.Context, envID, fromNode string) {
+	l.streamMu.Lock()
+	if l.retargeting == nil {
+		l.retargeting = map[string]bool{}
+	}
+	if l.retargeting[envID] {
+		l.streamMu.Unlock()
+		return
+	}
+	l.retargeting[envID] = true
+	// A move is not a failed dial: the page's reopen must not wait out a backoff.
+	delete(l.failedAt, envID)
+	closing := l.closing
+	l.streamMu.Unlock()
+
+	l.retargetWG.Add(1)
+	// goroutine lifecycle: ends when the new holder is dialled, at retargetWindow, or at CloseStreams.
+	go func() {
+		defer l.retargetWG.Done()
+		defer func() {
+			l.streamMu.Lock()
+			delete(l.retargeting, envID)
+			l.streamMu.Unlock()
+		}()
+		// The dial's own deadline has passed by now; the window bounds the follow instead.
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), retargetWindow)
+		defer cancel()
+		ticker := time.NewTicker(retargetPoll)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				l.logger.Warn("nodelink: a moved agent did not reconnect to any node in time",
+					"env", envID, "from", fromNode, "window", retargetWindow)
+				return
+			case <-closing:
+				return
+			case <-ticker.C:
+			}
+			if l.local != nil && l.local.Transport(envID) != nil {
+				l.logger.Info("nodelink: a moved agent reconnected to this node", "env", envID, "from", fromNode)
+				return
+			}
+			owner, ok := l.RemoteOwner(ctx, envID)
+			if !ok {
+				continue
+			}
+			if _, ok := l.remoteAgent(ctx, envID); ok {
+				l.logger.Info("nodelink: following a moved agent to its new node",
+					"env", envID, "from", fromNode, "to", owner.NodeID)
+				return
+			}
+			// A stale lease still naming the old node answers 409; keep polling without
+			// leaving a backoff behind for the operator's own reopen.
+			l.streamMu.Lock()
+			delete(l.failedAt, envID)
+			l.streamMu.Unlock()
+		}
+	}()
 }
 
 // keepStreamAlive pings the owning node so its read deadline, and this side's through the
@@ -205,6 +307,82 @@ func keepStreamAlive(ws *websocket.Conn, transport *agent.AgentTransport) {
 			}
 		}
 	}
+}
+
+// makeRoomLocked reports whether one more link fits under maxRemoteLinks, evicting the idle
+// link used longest ago when it would not; the caller closes the evicted link after unlocking.
+func (l *Link) makeRoomLocked() (*remoteAgent, bool) {
+	if len(l.remotes)+len(l.dialing) < maxRemoteLinks {
+		return nil, true
+	}
+	var oldestEnv string
+	var oldest *remoteAgent
+	for envID, ra := range l.remotes {
+		if ra.conn.Transport.InFlight() > 0 {
+			continue
+		}
+		if oldest == nil || ra.lastUsed.Before(oldest.lastUsed) {
+			oldestEnv, oldest = envID, ra
+		}
+	}
+	if oldest == nil {
+		return nil, false
+	}
+	delete(l.remotes, oldestEnv)
+	return oldest, true
+}
+
+// reapIdle closes every link that has carried nothing since streamIdleAfter before now, and
+// reports how many it closed. A link with a request or session in flight counts as used.
+func (l *Link) reapIdle(now time.Time) int {
+	l.streamMu.Lock()
+	var idle []*remoteAgent
+	for envID, ra := range l.remotes {
+		if ra.conn.Transport.InFlight() > 0 {
+			ra.lastUsed = now
+			continue
+		}
+		if now.Sub(ra.lastUsed) >= streamIdleAfter {
+			delete(l.remotes, envID)
+			idle = append(idle, ra)
+		}
+	}
+	l.streamMu.Unlock()
+	for _, ra := range idle {
+		l.closeRemote(ra, "the link carried no session for "+streamIdleAfter.String())
+	}
+	return len(idle)
+}
+
+// startReaper runs reapIdle every streamReapEvery from the first link on, until CloseStreams.
+func (l *Link) startReaper() {
+	l.reaperOnce.Do(func() {
+		closing := l.closing
+		// goroutine lifecycle: ends when CloseStreams closes l.closing.
+		go func() {
+			ticker := time.NewTicker(streamReapEvery)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-closing:
+					return
+				case now := <-ticker.C:
+					l.reapIdle(now)
+				}
+			}
+		}()
+	})
+}
+
+// closeRemote ends one link with a normal close, which the owner reads as the asking node
+// letting go: it frees whatever the link still held on the agent and the agent stays put.
+func (l *Link) closeRemote(ra *remoteAgent, reason string) {
+	frame := websocket.FormatCloseMessage(websocket.CloseNormalClosure, truncateReason(reason))
+	if err := ra.conn.Conn.WriteControl(websocket.CloseMessage, frame, time.Now().Add(time.Second)); err != nil {
+		l.logger.Debug("nodelink: close frame to the agent stream not sent", "env", ra.conn.EnvID, "error", err)
+	}
+	closeQuietly(ra.conn.Conn)
+	l.logger.Info("nodelink: agent stream link closed", "env", ra.conn.EnvID, "node", ra.owner, "reason", reason)
 }
 
 // forgetRemote drops a virtual connection that has ended, unless a newer one replaced it.
@@ -243,6 +421,11 @@ func (l *Link) CloseStreams() {
 	if l == nil {
 		return
 	}
+	l.closingOnce.Do(func() {
+		if l.closing != nil {
+			close(l.closing)
+		}
+	})
 	l.streamMu.Lock()
 	remotes := make([]*remoteAgent, 0, len(l.remotes))
 	for _, ra := range l.remotes {

@@ -25,7 +25,7 @@ import {
 import { NODE_DEFINITIONS, isNodeDefinitionAvailable } from '@resources/nodes/registry';
 import { useNodeAvailability } from '@resources/hooks/useNodeAvailability';
 import { usePluginLoader } from '@core/plugins/loader';
-import { resolvePluginIcon } from '../components/plugin-icons';
+import { resolvePluginIcon } from '@resources/components/pluginCatalogIcons';
 import type { CategoryCount } from '../types';
 
 const ICON_MAP: Record<string, ComponentType<{ className?: string }>> = {

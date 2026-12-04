@@ -1788,5 +1788,52 @@
         "saveFailed": "Não foi possível salvar o local temporário",
         "cleanupFailed": "Não foi possível limpar os temporários"
     }
+  },
+  "composeConvert": {
+    "batchAction": "Converter para Compose",
+    "title": "Converter para Compose",
+    "description_one": "Gera um ficheiro Compose para {{count}} contentor. Nada muda até o adotar como stack.",
+    "description_other": "Gera um ficheiro Compose para {{count}} contentores. Nada muda até os adotar como stack.",
+    "loading": "A gerar o ficheiro Compose...",
+    "yamlLabel": "Ficheiro Compose",
+    "variables": "Guardadas como variáveis da stack em vez de no ficheiro: {{names}}",
+    "notesTitle": "O que rever",
+    "notesNone": "Tudo foi expresso no ficheiro.",
+    "stackName": "Nome da stack",
+    "stackNameHint": "Minúsculas, dígitos, - e _",
+    "saveOnly": "Guardar só a stack",
+    "severity": {
+      "info": "Informação",
+      "warning": "Aviso"
+    },
+    "adopt": {
+      "open": "Adotar como stack",
+      "title": "Adotar como stack",
+      "description_one": "Isto cria a stack {{name}} e recria o contentor sob ela. O original é primeiro renomeado e parado, e reposto se a stack não arrancar. Os volumes nunca são removidos.",
+      "description_other": "Isto cria a stack {{name}} e recria {{count}} contentores sob ela. Os originais são primeiro renomeados e parados, e repostos se a stack não arrancar. Os volumes nunca são removidos.",
+      "confirm": "Adotar como stack"
+    },
+    "toast": {
+      "failed": "Não foi possível adotar os contentores",
+      "adopted": "Stack {{name}} criada e contentores recriados sob ela",
+      "adoptedLeftovers": "Stack {{name}} criada, mas {{count}} contentores substituídos não puderam ser removidos: {{names}}",
+      "saved": "Stack {{name}} guardada sem tocar nos contentores"
+    },
+    "notes": {
+      "anonymous_volume": "{{service}}: o volume anónimo em {{detail}} mantém o nome gerado e é declarado como volume existente, pelo que os dados acompanham o contentor.",
+      "external_volumes": "Os volumes com nome são declarados como volumes existentes, pelo que remover a stack nunca apaga os seus dados: {{detail}}.",
+      "external_networks": "As redes são declaradas como redes existentes, pelo que remover a stack nunca as apaga: {{detail}}.",
+      "default_bridge": "{{service}}: continua na rede bridge predefinida, onde os contentores se alcançam por endereço IP e não por nome. Coloque-o numa rede de projeto para obter resolução de nomes.",
+      "default_bridge_dropped": "{{service}}: estava também ligado à rede bridge predefinida, à qual o Compose não se pode juntar ao lado de outras redes. Essa ligação é descartada.",
+      "auto_remove": "{{service}}: a definição de remoção automática não pode ser expressa no Compose e é descartada.",
+      "links_dropped": "{{service}}: as ligações legadas a contentores fora deste projeto são descartadas ({{detail}}). Use antes uma rede partilhada e os seus aliases.",
+      "publish_all_ports": "{{service}}: publicar todas as portas não pode ser expresso no Compose, pelo que as portas do anfitrião atribuídas ao acaso não são mantidas.",
+      "unsupported_resources": "{{service}}: estas definições de recursos não podem ser expressas no Compose e são descartadas: {{detail}}.",
+      "unsupported_mount": "{{service}}: um mount de um tipo não suportado é descartado ({{detail}}).",
+      "secret_mount": "{{service}}: o mount gerido de ficheiros secretos não é copiado, porque a stack o fornece de novo.",
+      "already_compose": "{{service}}: já pertence ao projeto Compose {{detail}}, pelo que não pode ser adotado.",
+      "env_variables": "{{service}}: os valores de ambiente que parecem credenciais ficam fora do ficheiro e são guardados como variáveis da stack.",
+      "network_mode_ports": "{{service}}: as portas publicadas são ignoradas no modo de rede {{detail}} e não são copiadas."
+    }
   }
 }

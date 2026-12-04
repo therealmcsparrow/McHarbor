@@ -312,6 +312,14 @@ func (u *AgentUpdater) connection(envID string) (agentRef, bool) {
 			return agentRef{EnvID: c.EnvID, OS: c.OS, Arch: c.Arch, Version: c.Version, Build: c.Build, ServerURL: c.ServerURL}, true
 		}
 	}
+	// An agent another node holds is returned through the stream relay; the role and
+	// audit checks already ran on this node, which is the one the operator called.
+	if u.remoteAgents != nil {
+		if conn, ok := u.pool.Resolve(envID); ok && conn != nil && conn.Transport != nil {
+			c := conn.Transport.ConnectionInfo()
+			return agentRef{EnvID: c.EnvID, OS: c.OS, Arch: c.Arch, Version: c.Version, Build: c.Build, ServerURL: c.ServerURL}, true
+		}
+	}
 	return agentRef{}, false
 }
 
@@ -374,7 +382,7 @@ func (u *AgentUpdater) sendMove(ctx context.Context, envID string, p coreagent.A
 	if u.pool == nil {
 		return nil, errReturnNotConnected
 	}
-	transport := u.pool.Transport(envID)
+	transport := u.pool.ResolveTransport(envID)
 	if transport == nil {
 		return nil, errReturnNotConnected
 	}
@@ -465,7 +473,7 @@ func (u *AgentUpdater) finishReturn(ctx context.Context, pins agentPins, envID, 
 		}
 		return
 	}
-	u.markAttempt(envID, version)
+	u.markAttempt(ctx, envID, version)
 	u.setRun(envID, AgentRunState{Status: "started", Mode: reply.Mode, Target: label})
 }
 
@@ -485,7 +493,7 @@ func (h *Handler) HandleAgentReturn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if h.selfUpdate == nil || h.selfUpdate.agentUpdate == nil {
-		response.InternalErrorCode(w, r, i18n.ErrAgentUpdateFailed)
+		response.InternalErrorCode(w, r, ErrAgentUpdateFailed)
 		return
 	}
 	res, err := h.selfUpdate.agentUpdate.Return(r.Context(), h.app.DB, envID)
@@ -500,10 +508,10 @@ func (h *Handler) HandleAgentReturn(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, errReturnNoStable):
 		response.ConflictCause(w, r, i18n.ErrAgentNoStableRelease, err)
 	case errors.Is(err, errReturnUnsupported), errors.Is(err, errReturnNotPrerelease), errors.Is(err, errReturnUnknownKind):
-		response.ConflictCause(w, r, i18n.ErrAgentUpdateFailed, err)
+		response.ConflictCause(w, r, ErrAgentUpdateFailed, err)
 	default:
 		h.app.Logger.Error("agent return failed", "env", envID, "pinned", res.Pinned, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrAgentUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrAgentUpdateFailed, err)
 	}
 }
 
@@ -547,7 +555,7 @@ func (h *Handler) HandleAgentPinRemove(w http.ResponseWriter, r *http.Request) {
 	old, was, err := agentPins{db: h.app.DB}.Remove(r.Context(), envID)
 	if err != nil {
 		h.app.Logger.Error("agent pin removal failed", "env", envID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrAgentUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrAgentUpdateFailed, err)
 		return
 	}
 	if !was {

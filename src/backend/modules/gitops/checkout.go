@@ -26,6 +26,8 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/object"
 	gogitclient "github.com/go-git/go-git/v5/plumbing/transport"
 	githttp "github.com/go-git/go-git/v5/plumbing/transport/http"
+
+	"github.com/therealmcsparrow/mcharbor/core/egress"
 )
 
 // Checkout bounds. The fetch runs on the McHarbor server for every promotion,
@@ -90,6 +92,13 @@ func cleanComposePath(p string) (string, error) {
 	cleaned := path.Clean(slashed)
 	if cleaned == "." || cleaned == "" {
 		return "", fmt.Errorf("compose path %q names no file", p)
+	}
+	// Git never stores a .git entry in a tree, so only a writeback could reach one, and
+	// writing there would rewrite the clone's own config or hooks.
+	for _, part := range strings.Split(cleaned, "/") {
+		if strings.EqualFold(part, ".git") {
+			return "", fmt.Errorf("compose path %q must not name the .git directory", p)
+		}
 	}
 	return cleaned, nil
 }
@@ -191,6 +200,10 @@ func fetchComposeAt(ctx context.Context, dir, repoURL string, auth gogitclient.A
 		branch = "main"
 	}
 
+	ctx, err := egress.WithGitPolicy(ctx, repoURL)
+	if err != nil {
+		return "", err
+	}
 	fetchCtx, cancel := context.WithTimeout(ctx, limits.timeout)
 	defer cancel()
 

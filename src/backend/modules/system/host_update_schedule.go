@@ -101,8 +101,8 @@ func (s *HostUpdateService) StartScheduler(ctx context.Context) {
 // multi-node install does not run the same package upgrade twice.
 var hostUpdateLeader atomic.Pointer[func(context.Context) bool]
 
-// SetHostUpdateLeader installs the leader check for the host-update scheduler.
-func SetHostUpdateLeader(fn func(context.Context) bool) {
+// setHostUpdateLeader installs the leader check for the host-update scheduler; Mount sets it.
+func setHostUpdateLeader(fn func(context.Context) bool) {
 	if fn == nil {
 		hostUpdateLeader.Store(nil)
 		return

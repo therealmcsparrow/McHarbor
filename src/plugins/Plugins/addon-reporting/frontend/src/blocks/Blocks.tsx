@@ -4,6 +4,7 @@
 import { useTranslation } from 'react-i18next';
 import { cn } from '@resources/utils/cn';
 import type { Finding, KPI, Pair, Scorecard, Status } from '../types';
+import { keyed } from './keys';
 import {
   bandStatus,
   severityStatus,
@@ -26,11 +27,11 @@ export function KpiRow({ items }: { items: KPI[] }) {
   if (items.length === 0) return null;
   return (
     <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {items.map((k, i) => {
+      {keyed(items, (entry) => entry.label).map(({ key: kpiKey, item: k }) => {
         const statusValue: Status = k.status ?? '';
         return (
           <div
-            key={`${k.label}-${i}`}
+            key={kpiKey}
             className={cn('relative overflow-hidden rounded-xl border p-4', statusSurface[statusValue])}
           >
             {statusValue ? (
@@ -80,8 +81,8 @@ export function KeyValues({ title, pairs }: { title?: string; pairs: Pair[] }) {
     <div className="mb-6">
       {title ? <h5 className="mb-2 text-sm font-semibold text-primary">{title}</h5> : null}
       <dl className="divide-y divide-border overflow-hidden rounded-lg border border-border">
-        {pairs.map((p, i) => (
-          <div key={`${p.k}-${i}`} className={cn('grid gap-1 px-3 py-2 sm:grid-cols-3', i % 2 === 1 && 'bg-muted/25')}>
+        {keyed(pairs, (pair) => pair.k).map(({ key: pairKey, item: p }, i) => (
+          <div key={pairKey} className={cn('grid gap-1 px-3 py-2 sm:grid-cols-3', i % 2 === 1 && 'bg-muted/25')}>
             <dt className="text-xs font-semibold text-muted-foreground">{p.k}</dt>
             <dd className={cn('text-sm text-foreground sm:col-span-2', p.mono && 'font-mono text-xs')}>{p.v || '—'}</dd>
           </div>

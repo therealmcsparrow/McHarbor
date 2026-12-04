@@ -2,6 +2,7 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { useTranslation } from 'react-i18next';
+import { keyedByOccurrence } from '@resources/utils/listKeys';
 import { ErrorState } from '@resources/components/ui/ErrorState';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -117,10 +118,10 @@ export function ServicesTab({ containerId, isRunning }: ServicesTabProps) {
               </tr>
             </thead>
             <tbody>
-              {services.map((svc, i) => {
+              {keyedByOccurrence(services, (entry) => entry.Name).map(({ key, item: svc }) => {
                 const Icon = statusIcon(svc.Status);
                 return (
-                  <tr key={`${svc.Name}-${i}`} className="border-t border-border">
+                  <tr key={key} className="border-t border-border">
                     <td className="px-4 py-2 font-mono text-xs text-foreground">{svc.Name}</td>
                     <td className="px-4 py-2">
                       <div className="flex items-center gap-2">

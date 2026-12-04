@@ -75,6 +75,8 @@ export function useContainerChangeHighlights({
       if (changedIds.length > 0) {
         setHighlights((current) => {
           const nextMap = new Map(current);
+          // A counter rather than a flag: a row that changes again mid-flash gets a new
+          // version, and the effect below restarts its timer instead of letting the old one clear it.
           for (const id of changedIds) nextMap.set(id, (current.get(id) ?? 0) + 1);
           return nextMap;
         });

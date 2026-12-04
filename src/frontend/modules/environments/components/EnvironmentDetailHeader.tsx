@@ -31,6 +31,7 @@ import type { StatusTone } from '@resources/theme/status-palette';
 import { truncateId } from '@resources/utils/format';
 import { PERM } from '@core/auth/permissionKeys';
 import type { EnvironmentInfo } from '../hooks/useEnvironments';
+import { runtimeLabelKey } from '../runtime';
 
 const CONNECTION_ICONS: Record<string, typeof IconServer> = {
   socket: IconServer,
@@ -46,6 +47,8 @@ const STATUS_TONES: Record<string, StatusTone> = {
   error: 'danger',
 };
 
+// Without environments.manage the backend's redactConnection strips socketPath, host
+// and port, so a viewer gets no endpoint chip on a socket or TCP environment.
 function endpointFor(env: EnvironmentInfo): string | null {
   if (env.connectionType === 'agent') return env.agentHostname ?? null;
   if (env.socketPath) return env.socketPath;
@@ -114,6 +117,16 @@ export function EnvironmentDetailHeader({
           <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
             {connectionLabel}
           </Badge>
+          {env.runtime && env.runtime !== 'docker' && (
+            <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
+              {t(runtimeLabelKey(env.runtime))}
+            </Badge>
+          )}
+          {env.runtimeRootless && (
+            <Badge variant="outline" className="px-1.5 py-0 text-[10px]">
+              {t('runtime.rootless')}
+            </Badge>
+          )}
           {endpoint && (
             <span className="truncate rounded-md bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
               {endpoint}
@@ -160,7 +173,7 @@ export function EnvironmentDetailHeader({
       )}
       {saveLabel && onSave ? (
         <Button permission={PERM.ENVIRONMENTS_MANAGE} size="sm" onClick={onSave} disabled={saveDisabled}>
-          {savePending ? <Spinner size="sm" /> : null}
+          {savePending ? <Spinner decorative size="sm" /> : null}
           {saveLabel}
         </Button>
       ) : null}

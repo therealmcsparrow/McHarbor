@@ -30,18 +30,13 @@ type Handler struct {
 // chat reports ErrProviderPluginNotLoaded until one is injected. main.go
 // uses NewHandlerWithProviders.
 func NewHandler(app *router.AppDeps) *Handler {
-	return NewHandlerWithProviders(app, nil)
+	return NewHandlerWithProviders(app, nil, nil)
 }
 
 // NewHandlerWithProviders creates the handler with the AI-provider
-// connection resolver injected (see providers_bridge.go).
-func NewHandlerWithProviders(app *router.AppDeps, providers ProviderResolver) *Handler {
-	var env EnvProvider
-	if app.AIEnv != nil {
-		if ep, ok := app.AIEnv.(EnvProvider); ok {
-			env = ep
-		}
-	}
+// connection resolver (see providers_bridge.go) and the environment provider
+// the tools read; a nil env leaves the assistant without environment context.
+func NewHandlerWithProviders(app *router.AppDeps, providers ProviderResolver, env EnvProvider) *Handler {
 	svc := NewService(app.DB, env, providers, app.PluginAdapters)
 	svc.SetRBAC(app.RBACService)
 	svc.SetLogger(app.Logger)
@@ -82,7 +77,7 @@ func (h *Handler) HandleChat(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if errors.Is(err, ErrProviderRateLimited) {
-			response.ErrCode(w, r, http.StatusTooManyRequests, i18n.ErrAIRateLimited)
+			response.ErrCode(w, r, http.StatusTooManyRequests, ErrAIRateLimited)
 			return
 		}
 		response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)

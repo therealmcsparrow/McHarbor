@@ -85,6 +85,8 @@ export function NetworkTabConfigSection({
       }))
       .sort((a, b) => a.label.localeCompare(b.label)),
   ];
+  // A `container:<id>` mode, or a network missing from availableNetworks, has no option above;
+  // the current value is appended so the Select can still show it.
   const shouldAddCurrentNetworkMode =
     !!selectedNetworkMode && !networkModeOptions.some((option) => option.value === selectedNetworkMode);
 

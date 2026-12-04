@@ -45,7 +45,7 @@ func NewPolicyService(db *sql.DB) *PolicyService {
 // ErrPolicyNotFound is returned when a requested policy id does not exist.
 var ErrPolicyNotFound = errors.New("rbac policy not found")
 
-// List returns all policies, sorted by priority then name.
+// List returns all policies in evaluation order: priority, then deny before allow, then name.
 //
 // Each returned policy has its Permissions slice populated so the JSON
 // shape matches Get(). The caller controls access via the
@@ -55,7 +55,7 @@ func (s *PolicyService) List(ctx context.Context) ([]ABACPolicy, error) {
 		SELECT id, name, description, effect, resource_type, expression,
 		       priority, enabled, COALESCE(created_by, ''), created_at, updated_at
 		  FROM rbac_policies
-		 ORDER BY priority ASC, name ASC
+		 ORDER BY priority ASC, CASE effect WHEN 'deny' THEN 0 ELSE 1 END, name ASC
 		 LIMIT 1000`)
 	if err != nil {
 		return nil, fmt.Errorf("listing rbac policies: %w", err)
@@ -178,6 +178,7 @@ type CreateInput struct {
 
 // Create validates and inserts a new policy.
 func (s *PolicyService) Create(ctx context.Context, in CreateInput) (*ABACPolicy, error) {
+	in = normalizePolicyInput(in)
 	if err := validatePolicyInput(in); err != nil {
 		return nil, err
 	}
@@ -239,13 +240,15 @@ type UpdateInput struct {
 
 // Update modifies an existing policy and rewrites its permission rows.
 func (s *PolicyService) Update(ctx context.Context, id string, in UpdateInput) (*ABACPolicy, error) {
-	if err := validatePolicyInput(CreateInput{
+	norm := normalizePolicyInput(CreateInput{
 		Name: in.Name, Description: in.Description, Effect: in.Effect,
 		ResourceType: in.ResourceType, Expression: in.Expression,
 		Priority: in.Priority, Permissions: in.Permissions,
-	}); err != nil {
+	})
+	if err := validatePolicyInput(norm); err != nil {
 		return nil, err
 	}
+	in.Name, in.Effect, in.ResourceType, in.Permissions = norm.Name, norm.Effect, norm.ResourceType, norm.Permissions
 
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -416,6 +419,17 @@ func bindPermissions(ctx context.Context, tx *sql.Tx, policyID string, perms []s
 	return nil
 }
 
+// normalizePolicyInput trims the fields the evaluator compares, so what is stored is exactly
+// what AssessPolicyChange judged: a resource type of " " would otherwise pass the grant rule
+// as "" and then match no request at all, switching a deny off without the keys it guards.
+func normalizePolicyInput(in CreateInput) CreateInput {
+	in.Name = strings.TrimSpace(in.Name)
+	in.Effect = strings.TrimSpace(in.Effect)
+	in.ResourceType = strings.TrimSpace(in.ResourceType)
+	in.Permissions = sortedPolicyKeys(in.Permissions)
+	return in
+}
+
 // validatePolicyInput enforces the minimum shape required to insert or
 // update a policy. It does NOT evaluate the expression — that happens
 // on the admin "Test" button so admins get fast feedback.
@@ -441,8 +455,10 @@ func validatePolicyInput(in CreateInput) error {
 	return nil
 }
 
-// LoadActiveForPermission returns all enabled policies that bind to
-// the given permission key. The slice is ordered by priority ascending.
+// LoadActiveForPermission returns all enabled policies that bind to the given permission key,
+// ordered by priority, then deny before allow, then name. The evaluator takes the first match
+// and a rename is not a change the grant rule gates, so a name must never decide which of a
+// conflicting allow and deny wins; List and conflicts.go use the same order.
 // Used by the ABAC evaluator to decide which policies to evaluate.
 func (s *PolicyService) LoadActiveForPermission(ctx context.Context, perm string) ([]ABACPolicy, error) {
 	rows, err := s.db.QueryContext(ctx, `
@@ -451,7 +467,7 @@ func (s *PolicyService) LoadActiveForPermission(ctx context.Context, perm string
 		  FROM rbac_policies p
 		  INNER JOIN rbac_policy_bindings b ON b.policy_id = p.id
 		 WHERE p.enabled = 1 AND b.permission_key = ?
-		 ORDER BY p.priority ASC, p.name ASC`,
+		 ORDER BY p.priority ASC, CASE p.effect WHEN 'deny' THEN 0 ELSE 1 END, p.name ASC`,
 		perm)
 	if err != nil {
 		return nil, fmt.Errorf("loading active policies: %w", err)

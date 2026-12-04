@@ -13,6 +13,11 @@ export function ContainerOverviewTab({ container }: { container: Container }) {
     <>
       <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Fact label={t('detail.overview.init')} value={container.initSystem} />
+        {container.detectedInit && container.detectedInit !== container.initSystem && (
+          <Fact label={t('detail.overview.detectedInit')} value={container.detectedInit} />
+        )}
+        {container.ociImage && <Fact label={t('detail.overview.ociImage')} value={container.ociImage} mono />}
+        {container.ociDigest && <Fact label={t('detail.overview.ociDigest')} value={container.ociDigest} mono />}
         <Fact
           label={t('detail.overview.os')}
           value={

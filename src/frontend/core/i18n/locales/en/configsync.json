@@ -1,0 +1,247 @@
+{
+    "export": {
+        "title":  "Export",
+        "description":  "Download the configuration as YAML documents, one per resource. Secrets are never included: a secret field holds a ${secret:NAME} reference to the vault.",
+        "kinds":  "Resource kinds",
+        "format":  "Format",
+        "formatYaml":  "One YAML file",
+        "formatZip":  "Zip with one file per resource",
+        "download":  "Export",
+        "noKinds":  "Choose at least one kind to export.",
+        "failed":  "Export failed"
+    },
+    "import": {
+        "title":  "Import",
+        "description":  "Upload a YAML file or a zip export to see what would change. Nothing is applied until you review the plan and confirm.",
+        "file":  "Configuration file",
+        "prune":  "Delete resources the files do not mention",
+        "pruneHint":  "Without this, they are listed as unmanaged and left alone.",
+        "plan":  "Plan import",
+        "apply":  "Apply plan",
+        "planFailed":  "Planning the import failed",
+        "invalidBlocks":  "Fix the invalid documents before applying.",
+        "nothingAllowed":  "You hold the permission for none of the steps in this plan."
+    },
+    "kinds": {
+        "UpdatePolicy":  "Update policies",
+        "AlertRule":  "Alert rules",
+        "Stack":  "Stacks",
+        "Role":  "Custom roles",
+        "Environment":  "Environments (connection redacted)",
+        "Workflow":  "Workflows (secrets as references)",
+        "AbacPolicy":  "ABAC policies"
+    },
+    "plan": {
+        "summary":  "{{create}} to create, {{change}} to change, {{delete}} to delete, {{unmanaged}} unmanaged, {{invalid}} invalid",
+        "empty":  "Nothing to change: McHarbor already matches these files.",
+        "skippedKind":  "{{kind}} was not compared: requires the {{permission}} permission",
+        "secretMissing":  "{{kind}} {{name}}: {{field}} references the secret {{secret}}, which is not visible at its scope yet. Deploy fails until it exists.",
+        "denied":  "Skipped on apply: requires the {{permission}} permission",
+        "widens":  "Widens access",
+        "alsoRequires":  "Also requires: {{permissions}}",
+        "wideningSummary":  "{{widening}} steps widen access. Applying them grants permissions someone does not hold today.",
+        "fields":  "Fields: {{fields}}",
+        "columns": {
+            "action":  "Action",
+            "kind":  "Kind",
+            "name":  "Name",
+            "detail":  "Details"
+        },
+        "action": {
+            "create":  "Create",
+            "change":  "Change",
+            "delete":  "Delete",
+            "unmanaged":  "Unmanaged",
+            "invalid":  "Invalid",
+            "readonly":  "Export only"
+        },
+        "reason": {
+            "secret_literal":  "A secret field holds a literal value; use a ${secret:NAME} reference",
+            "masked_value":  "A masked value can only keep an existing value; a new stack needs references",
+            "unknown_environment":  "No single environment has this name",
+            "unknown_channel":  "No single communication channel has this name",
+            "invalid_spec":  "The document is not valid for this kind",
+            "builtin_role":  "Built-in roles cannot be imported",
+            "ambiguous_name":  "Several existing resources share this name",
+            "duplicate_document":  "The files define this resource more than once",
+            "unknown_kind":  "This kind cannot be imported",
+            "api_version":  "Only apiVersion mcharbor.io/v1 is read",
+            "missing_name":  "metadata.name is missing or too long",
+            "export_only":  "This kind is exported for reference and never imported",
+            "immutable_field":  "This field cannot change on an existing resource",
+            "unresolved_secret":  "References a secret the vault does not hold; create it first",
+            "protected":  "Owned by a plugin and cannot be imported",
+            "deny_preserved":  "Deny policies are never deleted by an import; remove it in the policy editor"
+        }
+    },
+    "apply": {
+        "title":  "Apply configuration",
+        "description":  "{{create}} to create, {{change}} to change, {{delete}} to delete. Steps you lack the permission for are skipped.",
+        "deleteWarning":  "This plan deletes {{delete}} resources. A delete cannot be undone.",
+        "wideningWarning":  "{{widening}} steps widen access. Confirming accepts them.",
+        "confirm":  "Apply",
+        "failed":  "Applying the configuration failed",
+        "result":  "{{applied}} applied, {{skipped}} skipped, {{failed}} failed"
+    },
+    "runs": {
+        "title":  "Configuration apply history",
+        "description":  "Every configuration import applied on this server, newest first: who ran it, what it changed and whether it succeeded.",
+        "empty":  "No configuration has been applied yet.",
+        "prune":  "Prune",
+        "changesValue":  "{{created}} created, {{changed}} changed, {{deleted}} deleted",
+        "more":  "Show more ({{shown}} of {{total}})",
+        "columns": {
+            "when":  "When",
+            "user":  "User",
+            "status":  "Status",
+            "changes":  "Changes",
+            "skipped":  "Skipped",
+            "failed":  "Failed"
+        },
+        "status": {
+            "success":  "Applied",
+            "failed":  "Failed",
+            "refused":  "Refused",
+            "error":  "Error"
+        }
+    },
+    "git": {
+        "title":  "Git source",
+        "description":  "Read configuration from a folder of a Git repository. Each new commit is planned; in propose mode it waits for review, in apply mode it is applied as the source owner.",
+        "repo":  "Repository",
+        "repoPlaceholder":  "Choose a repository",
+        "branch":  "Branch",
+        "branchHint":  "Leave empty to use the repository's own branch.",
+        "path":  "Folder",
+        "pathHint":  "Folder inside the repository that holds the YAML files.",
+        "mode":  "When a new commit arrives",
+        "modeHint": {
+            "propose":  "Plan it and wait for someone to review and apply it.",
+            "apply":  "Apply it automatically, unless it is invalid, widens access, or you lose the permission."
+        },
+        "modes": {
+            "propose":  "Propose for review",
+            "apply":  "Apply automatically"
+        },
+        "interval":  "Check every (minutes)",
+        "intervalHint":  "Between 5 and 1440 minutes.",
+        "enabled":  "Watch the repository",
+        "ownerNote":  "Saving makes you the owner: an automatic apply never holds more permissions than you do.",
+        "save":  "Save source",
+        "remove":  "Remove source",
+        "removeTitle":  "Remove the Git source",
+        "removeDescription":  "McHarbor stops reading this repository. Nothing that was already applied is undone.",
+        "saveFailed":  "Saving the Git source failed",
+        "removeFailed":  "Removing the Git source failed",
+        "planFailed":  "Planning the Git commit failed",
+        "status":  "Last check",
+        "statuses": {
+            "unchanged":  "No changes",
+            "proposed":  "Proposed",
+            "applied":  "Applied",
+            "needs_review":  "Needs review",
+            "refused":  "Refused",
+            "failed":  "Failed"
+        },
+        "neverChecked":  "Not checked yet",
+        "lastChecked":  "Checked at",
+        "applied":  "Applied commit",
+        "owner":  "Owner",
+        "pending":  "Commit {{commit}} is waiting for review: {{create}} to create, {{change}} to change, {{delete}} to delete.",
+        "planHead":  "Plan latest commit",
+        "reviewProposal":  "Review proposal",
+        "plannedCommit":  "Planned from commit {{commit}}",
+        "applyTitle":  "Apply commit {{commit}}"
+    },
+    "stackGit": {
+        "title":  "Stack configuration backup to Git",
+        "description":  "Commit every stack's Compose file, variables and settings to a Git repository on a schedule. A commit is made only when something changed.",
+        "add":  "Add backup plan",
+        "empty":  "No backup plans yet.",
+        "nextRun":  "Next run {{when}}",
+        "manualOnly":  "Manual only",
+        "never":  "Never run",
+        "run":  "Back up now",
+        "restoreAction":  "Restore from a commit",
+        "edit":  "Edit plan",
+        "deleteAction":  "Delete plan",
+        "secretsNote":  "Secrets are written as ${secret:NAME} references, never as values.",
+        "runsAction":  "Run history",
+        "runs": {
+            "title":  "Run history of {{name}}",
+            "description":  "The 50 most recent runs of this plan, newest first.",
+            "empty":  "This plan has not run yet.",
+            "columns": {
+                "started":  "Started",
+                "trigger":  "Trigger",
+                "status":  "Result",
+                "commit":  "Commit",
+                "stacks":  "Stacks"
+            },
+            "trigger": {
+                "manual":  "Manual",
+                "scheduled":  "Scheduled"
+            }
+        },
+        "columns": {
+            "name":  "Plan",
+            "schedule":  "Schedule",
+            "lastRun":  "Last run",
+            "actions":  "Actions"
+        },
+        "status": {
+            "success":  "Committed",
+            "unchanged":  "Unchanged",
+            "failed":  "Failed"
+        },
+        "toast": {
+            "runCommitted":  "Backup committed as {{commit}}",
+            "runUnchanged":  "Nothing changed, no commit was made",
+            "runFailed":  "The stack backup failed",
+            "saveFailed":  "Saving the backup plan failed",
+            "deleteFailed":  "Deleting the backup plan failed"
+        },
+        "form": {
+            "createTitle":  "Add backup plan",
+            "editTitle":  "Edit backup plan",
+            "description":  "Choose the repository and folder the stack configuration is committed to. Credentials come from the repository's vault entry.",
+            "name":  "Name",
+            "repo":  "Repository",
+            "repoPlaceholder":  "Choose a repository",
+            "environment":  "Environment",
+            "environmentAll":  "All environments",
+            "environmentHint":  "A plan limited to one environment backs up only its stacks and takes the backup and restore permissions on that environment instead of global ones. It cannot be changed after the plan is created.",
+            "branch":  "Branch",
+            "folder":  "Folder",
+            "folderHint":  "Optional folder inside the repository; stacks are written to <folder>/stacks.",
+            "schedule":  "Schedule",
+            "scheduleHint":  "Leave empty to run only on demand.",
+            "enabled":  "Run on schedule",
+            "save":  "Save"
+        },
+        "delete": {
+            "title":  "Delete backup plan",
+            "description":  "This removes {{name}} and its run history. Commits already in the repository stay.",
+            "confirm":  "Delete"
+        },
+        "restore": {
+            "title":  "Restore {{name}}",
+            "description":  "Pick a backup commit and preview what restoring it would create, change and delete. Nothing changes until you confirm.",
+            "noCommits":  "No backup commits were found on this branch yet.",
+            "commit":  "Backup commit",
+            "commitPlaceholder":  "Choose a commit",
+            "prune":  "Delete stacks missing from the backup",
+            "pruneHint":  "Without this, stacks the backup does not contain are left alone.",
+            "preview":  "Preview plan",
+            "apply":  "Restore",
+            "invalidBlocks":  "Fix the invalid documents before restoring.",
+            "nothingToRestore":  "This commit matches the current stacks, so there is nothing to restore.",
+            "confirmTitle":  "Restore stack configuration",
+            "confirmDescription":  "{{create}} stacks will be created, {{change}} changed and {{delete}} deleted to match this commit.",
+            "confirm":  "Restore",
+            "deleteWarning":  "This plan deletes {{delete}} stacks. A delete cannot be undone.",
+            "planFailed":  "Planning the restore failed",
+            "applyFailed":  "Restoring the stack configuration failed"
+        }
+    }
+}

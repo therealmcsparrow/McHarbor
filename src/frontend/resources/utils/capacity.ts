@@ -1,6 +1,8 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
+// The same two lines as AmberPercent / RedPercent in backend core/forecast; the
+// Go test core/capacity/thresholds_contract_test.go fails if either side moves alone.
 export const CAPACITY_AMBER_PERCENT = 75;
 export const CAPACITY_RED_PERCENT = 90;
 

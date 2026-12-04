@@ -24,6 +24,8 @@ type APIKeyTokenDialogProps = {
   keyResult: CreateAPIKeyResult;
 };
 
+// The api_keys row stores only a hash and a display prefix, so this dialog is the one
+// place the plain key exists. Both create and rotate (RotateAPIKeyDialog) end here.
 export function APIKeyTokenDialog({ open: isOpen, onOpenChange, keyResult }: APIKeyTokenDialogProps) {
   const { t } = useTranslation('security');
   const { flashing: copied, flash: flashCopied } = useFlash();
@@ -49,7 +51,7 @@ export function APIKeyTokenDialog({ open: isOpen, onOpenChange, keyResult }: API
         <div className="space-y-3 py-2">
           <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/50 p-3">
             <code className="flex-1 font-mono text-sm break-all">{keyResult.key}</code>
-            <Button variant="outline" size="sm" onClick={handleCopy} aria-label={t('apiKeys.copyKey')}>
+            <Button variant="outline" size="sm" onClick={() => void handleCopy()} aria-label={t('apiKeys.copyKey')}>
               <IconCopy className="size-4" />
             </Button>
           </div>

@@ -21,9 +21,15 @@ An automatic option does nothing on its own. A McHarbor prerelease installs auto
 
 The five switches are stored as `mcharborPrereleases`, `agentPrereleases`, `pluginPrereleases`, `mcharborAutoPrereleases` and `agentAutoPrereleases`. They are read with `GET /api/updates/channels` and saved with `PUT /api/updates/channels`, which takes a partial body: a field you leave out keeps its stored value, so a stale client cannot overwrite a switch it never showed. Unknown fields, and bodies over 4 KiB, are refused with 400. A save that changes nothing writes no audit row; otherwise the `update_channels_change` row lists only the fields that changed, old and new.
 
+## Policy
+
+- **Prereleases are opt-in.** Nothing installs a prerelease until an admin turns a switch on: one of the McHarbor or agent switches above, **Offer plugin prereleases**, or a plugin's own override. A host that cannot read the setting offers stable builds only.
+- **A prerelease has no lifetime limit.** McHarbor sets no end date and removes nothing on a date. A host can stay on a prerelease until a newer stable version is installed.
+- **The policy is not enforced in code.** No setting or check expires a prerelease. A prerelease is a test build with no promise of security updates beyond the next prerelease or stable release.
+
 ## Per-plugin override
 
-The details dialog of a plugin has **Offer prereleases for this plugin**. The override is on, off, or cleared (inherit): cleared follows **Offer plugin prereleases**, and on shows that plugin's prereleases even when the Plugin Store switch is off. It is saved with `PUT /api/appstore/plugins/{slug}/channel` and body `{ "prereleases": true | false | null }`, where `null` clears it. The audit entity is the plugin slug, with the old and new override.
+The details dialog of a plugin has **Offer prereleases for this plugin**. The override is on, off, or cleared (inherit): cleared follows **Offer plugin prereleases**, and on shows that plugin's prereleases even when the Plugin Store switch is off. An override can only add a plugin: off does not hide prereleases while **Offer plugin prereleases** is on. Installing a prerelease build of a plugin whose setting is off is refused until you turn its override on. It is saved with `PUT /api/appstore/plugins/{slug}/channel` and body `{ "prereleases": true | false | null }`, where `null` clears it. The audit entity is the plugin slug, with the old and new override.
 
 In the plugin catalog, stable releases are listed under `versions[]` and prereleases under a separate `prerelease_versions[]` key that hosts without channels never read. Each row carries its own floor (`mcharbor:`). See [Plugin packaging](../../../how-to/plugin/packaging.md).
 

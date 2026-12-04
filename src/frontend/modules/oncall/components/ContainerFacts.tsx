@@ -7,6 +7,7 @@ import type { ContainerInspect } from '@core/types/docker';
 import { Badge } from '@resources/components/ui/Badge';
 import { StatusError } from '@resources/components/ui/StatusError';
 
+// Docker reports Go's zero time, 0001-01-01T00:00:00Z, for a container that never started or finished.
 function isSet(value: string | undefined): value is string {
   return typeof value === 'string' && value !== '' && !value.startsWith('0001-01-01');
 }

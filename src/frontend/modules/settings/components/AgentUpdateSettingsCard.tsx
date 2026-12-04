@@ -145,11 +145,13 @@ export function AgentUpdateSettingsCard() {
               onClick={() => updateAgents.mutate()}
               disabled={updateAgents.isPending}
             >
-              {updateAgents.isPending ? <Spinner size="sm" /> : <IconRefresh className="size-4" />}
+              {updateAgents.isPending ? <Spinner decorative size="sm" /> : <IconRefresh className="size-4" />}
               {t('about.autoUpdate.updateAgentsNow')}
             </Button>
           </div>
         </div>
+        {/* A return pin also lives in agentExcludedEnvIds. Pinned ids are kept out of the dialog's draft and
+            added back on save, so unticking cannot lift a pin; only Release does. */}
         <AgentUpdateExceptionsDialog
           open={exceptionsOpen}
           onOpenChange={setExceptionsOpen}

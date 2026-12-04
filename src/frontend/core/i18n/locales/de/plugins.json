@@ -206,6 +206,24 @@
     "signedTooltip": "Gegen einen vertrauenswürdigen Signaturschlüssel geprüft.",
     "unsignedTooltip": "Keine verifizierte Signatur eines vertrauenswürdigen Schlüssels. Installation auf eigene Gefahr."
   },
+  "verified": {
+    "hostTooltip": "Von Ihrem McHarbor-Host verifiziert",
+    "sbomNote": "Das Tarball ist signiert. Seine SBOM hat eine eigene Signatur, die im Index aufgeführt ist.",
+    "checking": "Wird geprüft",
+    "invalid": "Ihr McHarbor-Host konnte die SBOM dieses Releases nicht verifizieren.",
+    "sbomLink": "SBOM (SPDX)"
+  },
+  "trust": {
+    "title": {
+      "expired": "Der Katalog wurde abgelehnt: Seine Signatur ist abgelaufen",
+      "replayed": "Der Katalog wurde abgelehnt: Es wurde eine ältere Kopie angeboten",
+      "untrusted_key": "Der Katalog wurde abgelehnt: unbekannter Signaturschlüssel",
+      "trust_unreadable": "Der Katalog wurde abgelehnt: Vertrauensliste nicht lesbar",
+      "metadata_missing": "Der Katalog wurde abgelehnt: Signaturdatei fehlt",
+      "index_mismatch": "Der Katalog wurde abgelehnt: Er passt nicht zu seiner Signatur"
+    },
+    "usingCopy": "Verwendet wird die am {{date}} akzeptierte Kopie"
+  },
   "repair": {
     "needed": "Reparatur nötig",
     "explanation": "Dieses Plugin wurde auf diesem McHarbor nicht geladen. Reparieren lädt es erneut aus dem Katalog.",
@@ -229,6 +247,7 @@
   },
   "channels": {
     "saveFailed": "Die Einstellung für Vorabversionen konnte nicht gespeichert werden",
+    "saved": "Einstellung für Vorabversionen gespeichert",
     "needs": "Erfordert {{permission}}.",
     "unavailable": "Einstellung nicht verfügbar. Erfordert {{permission}}.",
     "loadFailed": "Die Einstellung für Vorabversionen konnte nicht geladen werden.",

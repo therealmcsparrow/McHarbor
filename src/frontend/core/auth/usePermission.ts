@@ -4,9 +4,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@core/api/client';
 import { PERM } from './permissionKeys';
-import { hasPermission, useCurrentUserPermissions } from './useCurrentUserPermissions';
+import { ANY_ENVIRONMENT, hasPermission, useCurrentUserPermissions } from './useCurrentUserPermissions';
 
-export { hasPermission, useCurrentUserPermissions };
+export { ANY_ENVIRONMENT, hasPermission, useCurrentUserPermissions };
 
 export type PermissionCatalogEntry = {
   key: string;

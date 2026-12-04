@@ -6,6 +6,7 @@ import { useRouteError, type RouteObject } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Spinner } from '@resources/components/ui/Spinner';
 import { Button } from '@resources/components/ui/Button';
+import type { RouteHandle } from '@core/contracts/routes';
 
 export function ErrorPage() {
   const { t } = useTranslation('common');
@@ -34,10 +35,6 @@ export function SuspenseWrapper({ children }: { children: ReactNode }) {
     </Suspense>
   );
 }
-
-// `handle.scroll` declares each route's scroll behaviour, read by AppLayout
-// through `useMatches()`; see `resources/layout/PageShell.tsx` for the contract.
-export type RouteHandle = { scroll: 'data' | 'page'; padded?: boolean; sidebar?: boolean; onPhone?: boolean };
 
 export function pageRoute(path: string, Page: ComponentType, handle?: RouteHandle): RouteObject {
   const route: RouteObject = {

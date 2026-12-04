@@ -109,6 +109,7 @@ interface RunRowActionsProps {
 export function RunRowActions({ run, deletePending, onRestore, onDelete }: RunRowActionsProps) {
   const { t } = useTranslation('vm');
   const [confirming, setConfirming] = useState(false);
+  // Restores are listed in the same history, but only a backup is a restore point.
   const canRestore = run.status === 'success' && run.operation === 'backup';
 
   return (

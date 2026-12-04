@@ -1,0 +1,15 @@
+{
+  "label": "Generar SBOM",
+  "description": "Genera y almacena una lista de materiales de software para una imagen de contenedor",
+  "config": {
+    "environment": "Entorno",
+    "image": "Imagen",
+    "format": "Formato"
+  },
+  "options": {
+    "format": {
+      "cyclonedx": "CycloneDX",
+      "spdx": "SPDX"
+    }
+  }
+}

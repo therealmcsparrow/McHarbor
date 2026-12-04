@@ -61,6 +61,9 @@ container's data, off the host, in one file.
 | [Fields](./screen/fields.md) | Every column, filter and plan field, including retention and the consistency selector |
 | [Troubleshooting](./screen/troubleshooting.md) | Symptom, cause and fix, including a Live-mode restore that comes back corrupt |
 
+Stack configuration (not container data) is backed up to Git by a separate feature: see
+[Stack configuration backup to Git](../gitops/stack-git-backup/README.md).
+
 ## Where archives go
 
 The host owns the destination rows, the encryption, the scheduling and the retention

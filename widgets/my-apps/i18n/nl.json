@@ -1,0 +1,18 @@
+{
+  "widgets": {
+    "myApps": {
+      "label": "Mijn apps",
+      "description": "Startpagina voor services die via containerlabels zijn gekoppeld"
+    }
+  },
+  "myAppsWidget": {
+    "title": "Mijn apps",
+    "loading": "Apps laden...",
+    "empty": "Geen gekoppelde apps",
+    "emptyHint": "Voeg een mcharbor.url-label toe aan een container om die hier te zien.",
+    "healthy": "{{up}} van {{total}} gezond",
+    "viewAll": "Alle containers",
+    "open": "{{name}} openen ({{state}})",
+    "openLink": "{{name}} openen"
+  }
+}

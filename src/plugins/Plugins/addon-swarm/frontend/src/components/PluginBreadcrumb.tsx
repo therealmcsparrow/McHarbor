@@ -37,6 +37,8 @@ type Props = {
   className?: string;
 };
 
+// Not the host's `HeaderBreadcrumb`: with no router context in this bundle its `Breadcrumb`
+// falls back to a bare `<a href>`, which reloads the page. `PluginLink` navigates in place.
 export function PluginBreadcrumb({ crumbs, siblings, currentId, className }: Props) {
   const { t } = useTranslation('common');
   const [isOpen, setOpen] = useState(false);
@@ -46,14 +48,15 @@ export function PluginBreadcrumb({ crumbs, siblings, currentId, className }: Pro
   if (!slot) return null;
   const leaf = crumbs[crumbs.length - 1]!;
   const ancestors = crumbs.slice(0, -1);
+  const ancestorLevels = ancestors.map((crumb, level) => ({ id: `level-${level}`, crumb }));
   // One sibling is the page you are already on, so a switcher would offer a
   // single choice that changes nothing.
   const hasSwitcher = Boolean(siblings && siblings.length > 1);
 
   return createPortal(
     <nav aria-label={t('breadcrumb.label')} className={cn('flex min-w-0 items-center gap-1 text-sm', className)}>
-      {ancestors.map((crumb, depth) => (
-        <span key={depth} className="flex shrink-0 items-center gap-1">
+      {ancestorLevels.map(({ id, crumb }) => (
+        <span key={id} className="flex shrink-0 items-center gap-1">
           {crumb.to ? (
             <PluginLink
               to={crumb.to}

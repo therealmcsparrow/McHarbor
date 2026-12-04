@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
+	coordc "github.com/therealmcsparrow/mcharbor/core/contracts/coordinator"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
@@ -21,31 +22,29 @@ import (
 //
 // We deliberately split them between RegisterProtectedRoutes and
 // RegisterPublicRoutes — the SCIM v2 routes MUST be reachable from
-// external systems, while the admin UI requires a logged-in user.
-func Mount(app *router.AppDeps) {
+// external systems, while the admin UI requires a logged-in user. A nil coord
+// polls on every node, the single-node behaviour.
+func Mount(app *router.AppDeps, coord coordc.Leader) {
 	h := NewHandler(app)
 	svc := NewService(app.DB, app.Encryption)
 	poller := NewPoller(svc, app.Logger)
-	if registered, ok := app.LookupService("coordinator"); ok {
-		if coord, ok := registered.(pollerCoordinator); ok {
-			poller = NewPollerWithCoordinator(svc, app.Logger, coord, coord.NodeID())
-		}
+	if coord != nil {
+		poller = NewPollerWithCoordinator(svc, app.Logger, coord, coord.NodeID())
 	}
 	go poller.Start(app.ContextOrBackground())
-	app.RegisterService("scim_poller", poller)
 
 	// --- Admin CRUD ------------------------------------------------
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/scim/endpoints", func(r *apispec.Router) {
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermScimView)).Get("/", h.HandleList)
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermScimView)).Get("/{id}", h.HandleGet)
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermScimManage)).Post("/", h.HandleCreate, apispec.Request(EndpointInput{}))
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermScimManage)).Put("/{id}", h.HandleUpdate, apispec.Request(EndpointInput{}))
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermScimManage)).Delete("/{id}", h.HandleDelete)
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermScimManage)).Post("/{id}/sync-now", h.HandleSyncNow)
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermScimManage)).Post("/{id}/dry-run", h.HandleDryRun, apispec.Response(DryRunResult{}))
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermScimManage)).Post("/{id}/rotate-token", h.HandleRotateToken, apispec.Response(RotatedToken{}))
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermScimView)).Get("/{id}/history", h.HandleHistory, apispec.Query("limit", ""), apispec.Response([]SyncLogEntry{}))
+			r.With(rbac.RequirePermission(app.RBACService, PermScimView)).Get("/", h.HandleList)
+			r.With(rbac.RequirePermission(app.RBACService, PermScimView)).Get("/{id}", h.HandleGet)
+			r.With(rbac.RequirePermission(app.RBACService, PermScimManage)).Post("/", h.HandleCreate, apispec.Request(EndpointInput{}))
+			r.With(rbac.RequirePermission(app.RBACService, PermScimManage)).Put("/{id}", h.HandleUpdate, apispec.Request(EndpointInput{}))
+			r.With(rbac.RequirePermission(app.RBACService, PermScimManage)).Delete("/{id}", h.HandleDelete)
+			r.With(rbac.RequirePermission(app.RBACService, PermScimManage)).Post("/{id}/sync-now", h.HandleSyncNow)
+			r.With(rbac.RequirePermission(app.RBACService, PermScimManage)).Post("/{id}/dry-run", h.HandleDryRun, apispec.Response(DryRunResult{}))
+			r.With(rbac.RequirePermission(app.RBACService, PermScimManage)).Post("/{id}/rotate-token", h.HandleRotateToken, apispec.Response(RotatedToken{}))
+			r.With(rbac.RequirePermission(app.RBACService, PermScimView)).Get("/{id}/history", h.HandleHistory, apispec.Query("limit", ""), apispec.Response([]SyncLogEntry{}))
 		})
 	})
 

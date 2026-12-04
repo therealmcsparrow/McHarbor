@@ -61,7 +61,7 @@ func (h *Handler) HandleStream(w http.ResponseWriter, r *http.Request) {
 	sub, leave, err := h.broker.Subscribe(envID, q.Get("type")) //nolint:contextcheck // the shared upstream stream outlives any one request and runs on the broker lifetime context
 	if err != nil {
 		h.app.Logger.Error("events: docker client error", "error", err, "env", envID)
-		response.InternalErrorCause(w, r, i18n.ErrEventsFailed, err)
+		response.InternalErrorCause(w, r, ErrEventsFailed, err)
 		return
 	}
 	defer leave()

@@ -1,6 +1,6 @@
 # Node Catalog
 
-90 built-in node types, in five categories. Plugins and custom nodes add more.
+91 built-in node types, in five categories. Plugins and custom nodes add more.
 
 | Category | Nodes | What they are for |
 |---|---|---|

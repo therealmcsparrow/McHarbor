@@ -124,7 +124,7 @@ func (c *opencloudClient) propfind(ctx context.Context, cfg map[string]string, t
 	req.Header.Set("Content-Type", "application/xml")
 	req.Header.Set("Depth", strconv.Itoa(depth))
 
-	cli := &http.Client{Timeout: opencloudAPIRequestTimeout}
+	cli := &http.Client{Timeout: opencloudAPIRequestTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return fmt.Errorf("opencloud: PROPFIND request: %w", err)
@@ -285,7 +285,7 @@ func (c *opencloudClient) doPut(ctx context.Context, cfg map[string]string, targ
 	if contentRange != "" {
 		req.Header.Set("Content-Range", contentRange)
 	}
-	cli := &http.Client{Timeout: opencloudAPIRequestTimeout}
+	cli := &http.Client{Timeout: opencloudAPIRequestTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return fmt.Errorf("opencloud: PUT request: %w", err)
@@ -370,7 +370,7 @@ func (c *opencloudClient) uploadChunk(ctx context.Context, cfg map[string]string
 	req.Header.Set("Authorization", "Basic "+basicAuthHeader(opencloudAuthHeader(cfg)))
 	req.Header.Set("Content-Type", "application/octet-stream")
 
-	cli := &http.Client{Timeout: opencloudAPIRequestTimeout}
+	cli := &http.Client{Timeout: opencloudAPIRequestTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return fmt.Errorf("opencloud: PUT chunk %d-%d: %w", start, end, err)
@@ -399,7 +399,7 @@ func (c *opencloudClient) Download(ctx context.Context, cfg map[string]string, k
 	}
 	req.Header.Set("Authorization", "Basic "+basicAuthHeader(opencloudAuthHeader(cfg)))
 
-	cli := &http.Client{Timeout: opencloudAPIRequestTimeout}
+	cli := &http.Client{Timeout: opencloudAPIRequestTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("opencloud: GET request: %w", err)
@@ -432,7 +432,7 @@ func (c *opencloudClient) Delete(ctx context.Context, cfg map[string]string, key
 	}
 	req.Header.Set("Authorization", "Basic "+basicAuthHeader(opencloudAuthHeader(cfg)))
 
-	cli := &http.Client{Timeout: opencloudAPIRequestTimeout}
+	cli := &http.Client{Timeout: opencloudAPIRequestTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return fmt.Errorf("opencloud: DELETE request: %w", err)
@@ -475,7 +475,7 @@ func (c *opencloudClient) List(ctx context.Context, cfg map[string]string, prefi
 	req.Header.Set("Content-Type", "application/xml")
 	req.Header.Set("Depth", "1")
 
-	cli := &http.Client{Timeout: opencloudAPIRequestTimeout}
+	cli := &http.Client{Timeout: opencloudAPIRequestTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("opencloud: PROPFIND list: %w", err)
@@ -638,7 +638,7 @@ func (c *opencloudClient) ConsentCallback(ctx context.Context, _ string, _ strin
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Accept", "application/json")
 
-	cli := &http.Client{Timeout: opencloudTokenTimeout}
+	cli := &http.Client{Timeout: opencloudTokenTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("opencloud: token request: %w", err)

@@ -63,6 +63,8 @@ export function MetadataImportPanel({ schema, onPrefill }: Props) {
   const [xml, setXml] = useState('');
   const importer = useMetadataImport();
   const result = importer.data;
+  // ImportMetadata only prefills metadata_url, and only for a URL import, so pasted
+  // XML always lands in the copy-by-hand branch. Keys the adapter's schema lacks are dropped.
   const prefill = result ? applicablePrefill(result.prefill, schema) : {};
   const prefillCount = Object.keys(prefill).length;
 

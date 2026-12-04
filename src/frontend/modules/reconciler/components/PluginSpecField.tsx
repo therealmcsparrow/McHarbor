@@ -22,6 +22,8 @@ export function PluginSpecField({ kind, field, env, value, onChange }: Props) {
   const dynamic = usePluginFieldOptions(kind, field, env);
   const id = `spec-${field.key}`;
   const label = field.unit ? `${field.label} (${field.unit})` : field.label;
+  // An empty value is "not managed": pinned() in modules/reconciler/plugin_kinds.go drops it
+  // before the plugin checks drift, so that field is never compared.
   const notManaged = { value: '', label: t('plugin.notManaged') };
 
   let control;

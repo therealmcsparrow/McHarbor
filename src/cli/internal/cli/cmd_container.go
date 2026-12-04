@@ -134,6 +134,8 @@ func addContainerCommands(root *cobra.Command, g *globals) {
 
 	c.AddCommand(logsCommand(g))
 	c.AddCommand(execCommand(g))
+	c.AddCommand(containerUpdatesCommand(g))
+	c.AddCommand(toComposeCommand(g))
 	root.AddCommand(c)
 }
 

@@ -516,6 +516,7 @@ func openWorkflowTestDB(t *testing.T) *sql.DB {
 			action TEXT,
 			entity_type TEXT,
 			entity_id TEXT,
+			item_key TEXT NOT NULL DEFAULT '',
 			created_at TEXT NOT NULL,
 			updated_at TEXT NOT NULL
 		)`,

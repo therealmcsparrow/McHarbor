@@ -68,7 +68,7 @@ export function AgentPrerequisitesPanel({
           onClick={onProbe}
         >
           {probing ? (
-            <Spinner className="mr-1.5 h-4 w-4" />
+            <Spinner decorative className="mr-1.5 h-4 w-4" />
           ) : (
             <IconSearch className="mr-1.5 h-4 w-4" aria-hidden="true" />
           )}

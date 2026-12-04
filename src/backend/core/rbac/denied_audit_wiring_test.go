@@ -32,15 +32,14 @@ func TestDeniedAuditRecordsOncePerWindow(t *testing.T) {
 	if err := db.Migrate(database, db.DriverSQLite); err != nil {
 		t.Fatal(err)
 	}
-	SetDeniedAuditHook(DefaultDeniedAuditHook(audit.NewLogger(database, "s")), nil)
-	t.Cleanup(func() { SetDeniedAuditHook(nil, nil) })
+	svc := NewService(database, WithDeniedHooks(DefaultDeniedAuditHook(audit.NewLogger(database, "s")), nil))
 	deniedAuditThrottle = &auditThrottle{seen: map[string]time.Time{}, window: time.Minute}
 
 	user := &auth.User{ID: "u1", Username: "op"}
 	for i := 0; i < 3; i++ {
-		RecordDenied(httptest.NewRequest("GET", "/api/audit", nil), user, PermAuditView, "")
+		svc.RecordDenied(httptest.NewRequest("GET", "/api/audit", nil), user, PermAuditView, "")
 	}
-	RecordDenied(httptest.NewRequest("GET", "/api/roles", nil), user, PermAuditView, "")
+	svc.RecordDenied(httptest.NewRequest("GET", "/api/roles", nil), user, PermAuditView, "")
 
 	var n int
 	if err := database.QueryRow(`SELECT COUNT(*) FROM audit_logs WHERE action = 'permission.denied' AND entity_id = 'u1'`).Scan(&n); err != nil {

@@ -69,6 +69,8 @@ export function AgentLogCard({ envId }: AgentLogCardProps) {
   const total = data?.total ?? 0;
   const totalPages = data?.total_pages ?? 0;
 
+  // The server pages newest first (ORDER BY logged_at DESC), so this only flips the page on screen:
+  // page 1 is still the most recent entries.
   const rows = useMemo(() => {
     const items = data?.items ?? [];
     return newestFirst ? items : [...items].reverse();

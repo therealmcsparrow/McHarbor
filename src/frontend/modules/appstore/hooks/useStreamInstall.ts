@@ -47,6 +47,8 @@ export function useStreamInstall() {
   const startInstall = useCallback(
     (payload: InstallPayload) => {
       setInstalling(true);
+      // Placeholder until the first event: InstallWithProgress in modules/appstore/service.go
+      // sends its own total, 5 steps or 7 when scan-on-install is on.
       setProgress({ step: 0, total: 5, message: t('appStore.startingInstall'), status: 'progress' });
       setLogs([createLogEntry(t('appStore.startingInstall'))]);
 

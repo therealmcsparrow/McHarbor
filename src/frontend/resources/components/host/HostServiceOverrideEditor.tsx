@@ -39,6 +39,8 @@ export function OverrideEditor({ host, unit, override, onClose, onRevert }: Over
       {
         onSuccess: (data) => {
           setResult(data);
+          // systemd-analyze findings never block the save: the file is already written, and
+          // the dialog stays open only so the operator reads them.
           if (!data.verifyOutput) onClose();
         },
       },

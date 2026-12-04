@@ -1,6 +1,6 @@
 module github.com/therealmcsparrow/mcharbor-addons/plugins/addon-kubernetes
 
-go 1.27.2
+go 1.27.4
 
 // client-go and its API/apimachinery companions used to sit in the host's
 // go.mod for the sake of this one feature. They live here now, which is the

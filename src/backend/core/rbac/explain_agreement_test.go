@@ -113,11 +113,10 @@ func loadAgreementSet(t *testing.T, database *sql.DB, name string, set []agreeme
 	}
 }
 
-func countABACDenies(t *testing.T) *int {
+func countABACDenies(t *testing.T, svc *Service) *int {
 	t.Helper()
 	n := new(int)
-	SetABACDeniedHook(func(AuthzRequest, string, *Attributes) { *n++ })
-	t.Cleanup(func() { SetABACDeniedHook(nil) })
+	WithABACDeniedHook(func(AuthzRequest, string, *Attributes) { *n++ })(svc)
 	return n
 }
 
@@ -126,7 +125,7 @@ func countABACDenies(t *testing.T) *int {
 // the live gate applies, reports the same decisions, and writes no audit of its own.
 func TestExplainAndAuthorizeAgreeOnPolicyMatrix(t *testing.T) {
 	database, svc, policyService := openAgreementDB(t)
-	denies := countABACDenies(t)
+	denies := countABACDenies(t, svc)
 	ctx := context.Background()
 	perm := Permission("containers.manage")
 	resources := [][2]string{{"", ""}, {"t_res", "r1"}, {"t_other", "o1"}}

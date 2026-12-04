@@ -156,6 +156,7 @@ export function useIncidentForAlert(eventId: string | undefined, enabled: boolea
     queryFn: () =>
       api
         .get<Incident>(`/incidents/by-alert/${encodeURIComponent(eventId ?? '')}`)
+        // HandleByAlert answers 404 when the alert never opened an incident, so a failed reply reads as none.
         .then((r) => (r.success ? (r.data ?? null) : null)),
     staleTime: 30_000,
   });

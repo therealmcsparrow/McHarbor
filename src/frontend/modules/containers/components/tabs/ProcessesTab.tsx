@@ -48,7 +48,7 @@ export function ProcessesTab({ containerId, isRunning }: ProcessesTabProps) {
         loading={services.isLoading}
         fetching={services.isFetching}
         error={services.error}
-        onRefresh={() => services.refetch()}
+        onRefresh={() => void services.refetch()}
         onSelect={(service) =>
           setSelectedContext({
             kind: 'service',
@@ -63,7 +63,7 @@ export function ProcessesTab({ containerId, isRunning }: ProcessesTabProps) {
           {t('processes.title')}
         </h3>
         {processesQuery.isError ? (
-          <ErrorState variant="inline" error={processesQuery.error} onRetry={() => processesQuery.refetch()} />
+          <ErrorState variant="inline" error={processesQuery.error} onRetry={() => void processesQuery.refetch()} />
         ) : processesQuery.isLoading ? (
           <div className="flex h-32 items-center justify-center">
             <Spinner size="md" />

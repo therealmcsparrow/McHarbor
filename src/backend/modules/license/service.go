@@ -20,7 +20,7 @@ import (
 	coredb "github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
 	corelicense "github.com/therealmcsparrow/mcharbor/core/license"
-	"github.com/therealmcsparrow/mcharbor/core/licenseclient"
+	"github.com/therealmcsparrow/mcharbor/modules/license/licenseclient"
 )
 
 // ErrNoLicense is returned when an operation needs an activated licence

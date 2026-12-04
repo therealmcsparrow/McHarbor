@@ -157,6 +157,8 @@ export function useRestoreBackup(vmId: string) {
       assertSuccess(
         await api.post<BackupRun>(`/vms/backups/${runId}/restore`, {
           diskIds,
+          // StartRestore refuses without it; BackupRestoreDialog only calls this once the
+          // operator has ticked that the current disks will be replaced.
           confirm: true,
         }),
       ),

@@ -4,6 +4,7 @@
 |---|---|---|
 | A report section is missing | The plugin that contributes it is not installed | Sections come from other plugins; install the Kubernetes or Swarm add-on and the section appears. |
 | Scheduled reports are generated but never arrive | No delivery channel is configured | Configure a communication channel and select it on the schedule. |
+| An integration section (Image builds, Software bill of materials, Git write-back, Maintenance windows and the others) is missing from a report | The generating user lacks that feature's view key, or the feature is not on this installation | The Methodology annex names the source and says "not permitted for this user" or "not available on this installation". See [Integration sources](./integrations/README.md). |
 | Exports are slow on a large estate | PDF and DOCX rendering is done in-process | Schedule them outside working hours rather than generating on demand. |
 
 A feature plugin has no connection to test. What to check after installing is that its

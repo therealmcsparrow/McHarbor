@@ -206,6 +206,24 @@
     "signedTooltip": "Geverifieerd tegen een vertrouwde ondertekeningssleutel.",
     "unsignedTooltip": "Geen geverifieerde handtekening van een vertrouwde sleutel. Installeren op eigen risico."
   },
+  "verified": {
+    "hostTooltip": "Geverifieerd door je McHarbor-host",
+    "sbomNote": "Het tarball is ondertekend. De SBOM heeft een aparte handtekening, vermeld in de index.",
+    "checking": "Controleren",
+    "invalid": "Je McHarbor-host kon de SBOM van deze release niet verifiëren.",
+    "sbomLink": "SBOM (SPDX)"
+  },
+  "trust": {
+    "title": {
+      "expired": "De catalogus is geweigerd: de handtekening is verlopen",
+      "replayed": "De catalogus is geweigerd: er werd een oudere kopie aangeboden",
+      "untrusted_key": "De catalogus is geweigerd: onbekende ondertekeningssleutel",
+      "trust_unreadable": "De catalogus is geweigerd: vertrouwenslijst onleesbaar",
+      "metadata_missing": "De catalogus is geweigerd: handtekeningbestand ontbreekt",
+      "index_mismatch": "De catalogus is geweigerd: hij komt niet overeen met zijn handtekening"
+    },
+    "usingCopy": "Kopie in gebruik die is geaccepteerd op {{date}}"
+  },
   "repair": {
     "needed": "Herstel nodig",
     "explanation": "Deze plug-in is niet geladen op deze McHarbor. Herstellen haalt de kopie opnieuw op uit de catalogus.",
@@ -229,6 +247,7 @@
   },
   "channels": {
     "saveFailed": "De instelling voor voorlopige versies kon niet worden opgeslagen",
+    "saved": "Instelling voor voorlopige versies opgeslagen",
     "needs": "Vereist {{permission}}.",
     "unavailable": "Instelling niet beschikbaar. Vereist {{permission}}.",
     "loadFailed": "De instelling voor voorlopige versies kon niet worden geladen.",

@@ -62,6 +62,7 @@ export type AIAction = {
   error?: string;
 };
 
+/** Keeps the envelope's i18n code, which useAIAssistantChat reads to tell `err.ai.rate_limited` from an unreachable backend. */
 export class AIChatError extends Error {
   readonly code?: string;
 

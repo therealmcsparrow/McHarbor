@@ -31,12 +31,15 @@ send:
   - {type: net_detect_request, slot: net, budget: quick, operation: detect}
   - {type: net_ensure_request, slot: net, budget: long, floor: guest_networking}
   - {type: net_remove_request, slot: net, budget: quick}
+  - {type: podman_request, slot: podman, budget: long, floor: podman, operation: api}
   - {type: pool_browse_request, slot: pool, budget: quick, operation: browse}
   - {type: pool_create_request, slot: pool, budget: long, operation: create}
   - {type: pool_detect_request, slot: pool, budget: quick, operation: detect}
   - {type: pool_file_request, slot: pool, budget: quick}
+  - {type: pool_register_request, slot: pool, budget: quick, floor: pool_registry, operation: register}
   - {type: pool_remove_request, slot: pool, budget: long, operation: remove}
   - {type: pool_stats_request, slot: pool, budget: quick, operation: stats}
+  - {type: quadlet_request, slot: podman, budget: quick, floor: quadlet}
   - {type: vm_backup_restore, slot: vm, budget: transfer}
   - {type: vm_backup_run, slot: vm, budget: transfer}
   - {type: vm_cancel, slot: vm, budget: quick}
@@ -76,6 +79,7 @@ send:
   - {type: vm_stop, slot: vm, budget: quick}
   - {type: vm_throttle_set, slot: vm, budget: quick}
 observe:
+  - {type: agent_connected, slot: compute}
   - {type: compute_migrate_progress, slot: compute}
   - {type: ct_backup_progress, slot: ct}
   - {type: net_lease_event, slot: net}

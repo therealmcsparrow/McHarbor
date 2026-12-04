@@ -15,12 +15,12 @@ func Mount(app *router.AppDeps) {
 
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/schedules", func(r *apispec.Router) {
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermSchedulesView)).Get("/", h.HandleList, apispec.Paginated())
+			r.With(rbac.RequirePermission(app.RBACService, PermSchedulesView)).Get("/", h.HandleList, apispec.Paginated())
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermSchedulesManage)).Post("/", h.HandleCreate, apispec.Request(CreateScheduleInput{}), apispec.Response(Schedule{}))
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermSchedulesView)).Get("/{id}", h.HandleGet, apispec.Response(Schedule{}))
+			r.With(rbac.RequirePermission(app.RBACService, PermSchedulesView)).Get("/{id}", h.HandleGet, apispec.Response(Schedule{}))
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermSchedulesManage)).Put("/{id}", h.HandleUpdate, apispec.Request(UpdateScheduleInput{}), apispec.Response(Schedule{}))
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermSchedulesDelete)).Delete("/{id}", h.HandleDelete)
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermSchedulesView)).Get("/{id}/executions", h.HandleListExecutions, apispec.Paginated())
+			r.With(rbac.RequirePermission(app.RBACService, PermSchedulesDelete)).Delete("/{id}", h.HandleDelete)
+			r.With(rbac.RequirePermission(app.RBACService, PermSchedulesView)).Get("/{id}/executions", h.HandleListExecutions, apispec.Paginated())
 		})
 	})
 }

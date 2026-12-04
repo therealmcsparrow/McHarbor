@@ -8,6 +8,8 @@ import { compareVersions } from '@resources/utils/versionOrder';
 
 export const isNewerVersion = (a: string, b: string): boolean => compareVersions(a, b) > 0;
 
+// A rebuild at the same version counts as an update. Builds are fixed-width
+// yyyyMMddHHmm stamps, so string order is time order; an install with no build predates stamps.
 export const isNewerArtifact = (
   catalogVersion: string,
   catalogBuild: string | undefined,

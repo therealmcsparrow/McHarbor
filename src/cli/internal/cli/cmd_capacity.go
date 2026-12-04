@@ -88,6 +88,33 @@ func capacityCommand(g *globals) *cobra.Command {
 	}
 	idle.Flags().IntVar(&days, "days", 14, "how long a container must have been idle (1-365)")
 
-	root.AddCommand(list, idle)
+	mounts := &cobra.Command{
+		Use: "mounts", Short: "Usage of every real filesystem mounted on a host", Args: cobra.NoArgs,
+		Long: "One row per mounted filesystem, from the same reading the host disk alerts use.\n\n" +
+			"Pseudo filesystems (tmpfs, overlay, squashfs) and network mounts are not listed, and a\n" +
+			"bind mount of a disk already shown is listed once. An agent that predates per-mount\n" +
+			"stats lists nothing here; the root figure stays in `mcharbor capacity list`.\n\n" +
+			"Requires the host.view permission.",
+		Example: "  mcharbor capacity mounts --env prod\n  mcharbor capacity mounts --env prod -o json",
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return g.runList(cmd, "capacityMounts", func(ctx context.Context, a *API) (*http.Response, error) {
+				q := url.Values{}
+				if env := a.env(); env != nil {
+					q.Set("env", *env)
+				}
+				return a.rawGet(ctx, "/api/metrics/host/fs", q, map[string]string{"Accept": jsonContent})
+			}, []Column{
+				{Header: "MOUNT", Path: "path"},
+				{Header: "TYPE", Path: "fstype"},
+				{Header: "USED %", Path: "percent"},
+				{Header: "USED", Path: "used", Format: bytesHuman},
+				{Header: "TOTAL", Path: "total", Format: bytesHuman},
+				{Header: "INODES USED", Path: "inodesUsed"},
+				{Header: "INODES", Path: "inodesTotal"},
+			})
+		},
+	}
+
+	root.AddCommand(list, idle, mounts)
 	return root
 }

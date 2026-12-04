@@ -15,7 +15,6 @@ import (
 	"unicode/utf8"
 
 	coreagent "github.com/therealmcsparrow/mcharbor/core/agent"
-	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/selfhost"
 )
 
@@ -217,7 +216,7 @@ func (l *selfLink) HostService(ctx context.Context, req coreagent.HostServicePay
 	result, err := l.run(ctx, "chroot /host sh -c '"+script+"'", true, timeout)
 	if err != nil {
 		if reason, ok := l.unreachable(err); ok {
-			return nil, &Refusal{Status: http.StatusConflict, Code: i18n.ErrHostServicesUnsupported, Detail: reason, unreachable: true}
+			return nil, &Refusal{Status: http.StatusConflict, Code: ErrHostServicesUnsupported, Detail: reason, unreachable: true}
 		}
 		return nil, fmt.Errorf("running on McHarbor's own host: %w", err)
 	}

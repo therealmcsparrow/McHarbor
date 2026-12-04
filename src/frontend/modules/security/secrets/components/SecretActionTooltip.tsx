@@ -11,6 +11,8 @@ type SecretActionTooltipProps = {
 };
 
 export function SecretActionTooltip({ label, allowed, children }: SecretActionTooltipProps) {
+  // When denied, the Button's permission gate shows its own tooltip naming the key.
+  // A second one here would cover it.
   if (!allowed) return <>{children}</>;
 
   return (

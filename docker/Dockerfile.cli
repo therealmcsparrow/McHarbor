@@ -1,7 +1,7 @@
 # Copyright (c) 2026 McSparrow. All rights reserved.
 # McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
-FROM golang:1.27.2-bookworm AS build
+FROM golang:1.27.4-bookworm AS build
 COPY src/cli /src/cli
 COPY VERSION BUILD /src/
 RUN --mount=type=cache,target=/go/pkg/mod \

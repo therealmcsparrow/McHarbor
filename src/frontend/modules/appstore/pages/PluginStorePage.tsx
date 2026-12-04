@@ -11,6 +11,7 @@ import { Spinner } from '@resources/components/ui/Spinner';
 import { Switch } from '@resources/components/ui/Switch';
 import { usePermission } from '@core/auth/usePermission';
 import { useSetUpdateChannel, useUpdateChannels } from '@resources/hooks/useUpdateChannels';
+import { CatalogTrustBanner } from '../components/CatalogTrustBanner';
 import { CategorySidebar } from '../components/CategorySidebar';
 import { PluginCategoryGrid } from '../components/PluginCategoryGrid';
 import { PluginDetailDialog } from '../components/PluginDetailDialog';
@@ -56,7 +57,7 @@ function PrereleaseSwitch() {
           }}
         />
         <span>{t('channels.store.label')}</span>
-        {busy && <Spinner size="sm" />}
+        {busy && <Spinner decorative size="sm" />}
       </label>
       <p id={`${base}-hint`} className="text-xs text-muted-foreground">
         {t('channels.store.hint')}
@@ -132,6 +133,7 @@ export default function PluginStorePage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-hidden">
+      <CatalogTrustBanner />
       <div className="flex shrink-0 flex-col items-stretch gap-3 sm:flex-row sm:items-center">
         <div className="relative max-w-md min-w-0 flex-1">
           <IconSearch className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />

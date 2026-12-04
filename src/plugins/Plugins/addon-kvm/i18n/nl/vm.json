@@ -4,6 +4,7 @@
   "nav": {
     "machines": "Virtuele machines",
     "templates": "Templates",
+    "balancing": "Balanceren",
     "section": {
       "compute": "Compute"
     }
@@ -674,6 +675,10 @@
     "snapshotSchedules": {
       "label": "Snapshotschema's van virtuele machines",
       "description": "De verschuldigde runs van elk snapshotschema tegenover de snapshots die het maakte, met gemiste en mislukte runs en of de retentie standhoudt."
+    },
+    "balanceHistory": {
+      "label": "Balanceringsgeschiedenis van virtuele machines",
+      "description": "Verplaatsingen per periode per groep en trigger, mislukte verplaatsingen en de onbalansscore ervoor en erna."
     }
   },
   "alerts": {
@@ -914,6 +919,7 @@
       "share_path_refused": "Dat pad valt niet binnen een map die deze host mag delen. Een beheerder stelt de toegestane roots per host in.",
       "vault_unavailable": "Deze McHarbor geeft de plugin Virtuele machines geen toegang tot de secret-kluis. Werk de plugin bij, of typ het wachtwoord en de sleutels zelf.",
       "vault_denied": "Je hebt secrets.view in deze omgeving nodig om hier een secret uit de kluis te gebruiken.",
+      "vault_reveal_required": "Een kluisgeheim in een gast kopiëren laat de eigenaar de waarde lezen, dus je hebt in deze omgeving de rechten secrets.reveal nodig. Vraag een beheerder erom, of typ de waarde zelf in.",
       "vault_secret_not_found": "In deze omgeving is geen secret met die naam zichtbaar.",
       "password_and_secret": "Typ een wachtwoord of kies er een secret voor, niet allebei.",
       "unauthorized": "Je bent niet aangemeld.",
@@ -978,6 +984,10 @@
       "migrate_forbidden": "Je hebt toestemming nodig om machines op beide hosts te verplaatsen.",
       "migrate_address": "Dat doeladres kan niet worden gebruikt voor een live verplaatsing.",
       "migration_none": "Deze machine wordt niet verplaatst.",
+      "balance_invalid": "De balanceerinstellingen zijn ongeldig.",
+      "balance_recommend_only": "Deze groep adviseert alleen verplaatsingen. Wijzig de modus om ze toe te passen.",
+      "balance_busy": "Deze groep past al verplaatsingen toe.",
+      "balance_forbidden": "Je hebt toestemming nodig om machines op elke host van deze groep te bekijken of te verplaatsen.",
       "spice_unavailable": "De host van deze machine kan geen SPICE-console aanbieden. Zijn QEMU heeft geen SPICE-ondersteuning of zijn agent is te oud."
     }
   },
@@ -1035,6 +1045,12 @@
     },
     "vm.privileged": {
       "label": "Hostapparaten aan virtuele machines koppelen"
+    },
+    "compute.balance.view": {
+      "label": "Balanceren van virtuele machines bekijken"
+    },
+    "compute.balance.manage": {
+      "label": "Balanceren van virtuele machines beheren"
     },
     "vm.import": {
       "label": "Virtuele machines van andere hypervisors importeren"
@@ -1448,6 +1464,184 @@
       "title": "Weergaveprofiel",
       "description": "De SPICE-instellingen waarmee deze machine start. Profielen worden beheerd op het tabblad Weergaveprofielen.",
       "label": "Profiel"
+    }
+  },
+  "maintenanceDrain": {
+    "subject": "Virtuele machines"
+  },
+  "balancing": {
+    "title": "Balanceren",
+    "description": "Houd hosts gelijkmatig belast. McHarbor vergelijkt de hosts in een groep, adviseert live migraties en voert ze, als je dat toestaat, zelf uit.",
+    "newGroup": "Nieuwe groep",
+    "editGroup": "Groep bewerken",
+    "deleteGroup": "Groep verwijderen",
+    "emptyTitle": "Nog geen balanceergroepen",
+    "emptyBody": "Een groep is een set hosts die samen wordt gebalanceerd. Maak er een aan om te zien waar machines heen moeten.",
+    "back": "Alle groepen",
+    "hostCount_one": "{{count}} host",
+    "hostCount_other": "{{count}} hosts",
+    "nextRun": "Volgende run",
+    "never": "Nooit",
+    "tabs": {
+      "plan": "Aanbevelingen",
+      "rules": "Plaatsingsregels",
+      "history": "Geschiedenis"
+    },
+    "mode": {
+      "label": "Modus",
+      "recommend": "Alleen adviseren",
+      "approval": "Toepassen na goedkeuring",
+      "automatic": "Automatisch",
+      "recommendHelp": "Toont wat er zou verhuizen. Er wordt niets gemigreerd.",
+      "approvalHelp": "Je keurt elke aanbeveling goed voordat die wordt gemigreerd.",
+      "automaticHelp": "Migreert machines zelf zodra het venster opent."
+    },
+    "form": {
+      "createTitle": "Nieuwe balanceergroep",
+      "editTitle": "Balanceergroep bewerken",
+      "body": "Kies de hosts om te balanceren en hoe McHarbor met zijn aanbevelingen mag omgaan. Machines verplaatsen vereist vm.migrate op elke host in de groep.",
+      "name": "Naam",
+      "hosts": "Hosts",
+      "hostsPlaceholder": "Kies minstens twee hosts",
+      "hostsHelp": "Een host zonder machines kan er ontvangen zodra hij een opslagpool heeft, hieronder gekozen of afgeleid van zijn schijven.",
+      "poolsTitle": "Doelopslagpools",
+      "poolsHelp": "Waar de schijven van een verplaatste machine terechtkomen. Een voor de host genoemde pool gaat voor, daarna de pool die de machines al gebruiken, daarna de standaard.",
+      "poolDefault": "Standaardpool",
+      "poolHost": "Pool op {{name}}",
+      "poolId": "Pool-ID",
+      "poolBackend": "Backend",
+      "poolTarget": "Pad, dataset of volumegroep",
+      "bridgesTitle": "Bridge-koppeling",
+      "bridgesHelp": "Gebruik dit als een host hetzelfde netwerk onder een andere bridgenaam kent. Een machine wordt verplaatst naar de gekoppelde bridge, die op de doelhost moet bestaan. Een koppeling voor één host gaat voor op die voor alle hosts.",
+      "bridgeSource": "Bridge op de bronhost",
+      "bridgeTarget": "Bridge op de doelhost",
+      "bridgeAdd": "Koppeling toevoegen",
+      "bridgeRemove": "Koppeling verwijderen",
+      "bridgeAllHosts": "Alle hosts",
+      "bridgeHost": "Bridges bij verplaatsen naar {{name}}",
+      "window": "Automatisch venster",
+      "windowHelp": "De groep wordt geëvalueerd en verplaatsingen worden toegepast telkens wanneer dit schema afgaat.",
+      "threshold": "Onbalansdrempel",
+      "maxMoves": "Verplaatsingen per run",
+      "cpuWeight": "Gewicht processor (%)",
+      "tuningHelp": "Onder de drempel worden geen verplaatsingen voorgesteld. De hostbelasting bestaat voor het gewicht-percentage uit recent processorgebruik en voor de rest uit geheugen.",
+      "requireApproval": "Goedkeuring vereisen",
+      "requireApprovalHelp": "Het toepassen van verplaatsingen, en elke automatische run, wacht als verzoek onder Beveiliging, Goedkeuringen tot iemand anders dan de aanvrager het goedkeurt.",
+      "enabled": "Ingeschakeld"
+    },
+    "delete": {
+      "title": "{{name}} verwijderen?",
+      "body": "De groep en zijn plaatsingsregels worden verwijderd. De geschiedenis van verplaatsingen blijft bewaard."
+    },
+    "plan": {
+      "score": "Onbalans",
+      "scoreHelp": "De spreiding van de hostbelasting in procentpunten. 0 is perfect gelijk.",
+      "refresh": "Opnieuw berekenen",
+      "apply_one": "{{count}} verplaatsing toepassen",
+      "apply_other": "{{count}} verplaatsingen toepassen",
+      "recommendOnly": "Deze groep adviseert alleen. Wijzig de modus om verplaatsingen toe te passen.",
+      "started_one": "{{count}} verplaatsing gestart.",
+      "started_other": "{{count}} verplaatsingen gestart.",
+      "queued_one": "{{count}} verplaatsing wacht op goedkeuring.",
+      "queued_other": "{{count}} verplaatsingen wachten op goedkeuring.",
+      "stale_one": "{{count}} verplaatsing kwam niet meer overeen met het plan en is overgeslagen.",
+      "stale_other": "{{count}} verplaatsingen kwamen niet meer overeen met het plan en zijn overgeslagen.",
+      "balanced": "De hosts zijn in balans. Er worden geen verplaatsingen aanbevolen.",
+      "movesHeading": "Aanbevolen verplaatsingen",
+      "unverified": "Niet gecontroleerd op het doel: macvlan-parent {{links}}",
+      "live": "live",
+      "cold": "gestopt",
+      "why": {
+        "balance": "Belasting gelijktrekken",
+        "anti_affinity": "Machines scheiden die geen host mogen delen",
+        "maintenance": "Host leegmaken voor onderhoud"
+      },
+      "hostsHeading": "Hosts",
+      "hostColumns": {
+        "host": "Host",
+        "cpu": "Processor",
+        "memory": "Geheugen",
+        "load": "Belasting"
+      },
+      "hostLeftOut": "Buiten beschouwing gelaten: {{reason}}",
+      "hostNoTarget": "Kan geen machines ontvangen: {{reason}}",
+      "noHistory": "Geen recente processorgeschiedenis voor {{names}}; ze tellen als inactief.",
+      "violations": "Nu geschonden plaatsingsregels",
+      "violation": {
+        "affinity": "Deze machines staan op verschillende hosts:",
+        "anti_affinity": "Deze machines delen een host:"
+      },
+      "skipped": "Machines die blijven staan",
+      "confirmTitle_one": "{{count}} machine verplaatsen?",
+      "confirmTitle_other": "{{count}} machines verplaatsen?",
+      "confirmBody": "Elke draaiende machine wordt live gemigreerd naar zijn doel, één voor één, op de achtergrond. Gestopte machines worden offline verplaatst. Volg de voortgang op het tabblad Geschiedenis.",
+      "confirm": "Verplaatsingen starten",
+      "applyFailed": "Verplaatsingen toepassen mislukt"
+    },
+    "reasons": {
+      "host_unavailable": "de agent is offline",
+      "migrate_unsupported": "live migreren is niet mogelijk",
+      "capacity_unknown": "de omvang is onbekend",
+      "no_pool": "er is daar nog geen opslagpool bekend",
+      "no_room": "geen host heeft ruimte die ook aan de regels voldoet",
+      "network_missing": "geen andere host heeft de bridge die hij gebruikt: {{bridges}}",
+      "rule_conflict": "de plaatsingsregels spreken elkaar tegen",
+      "affinity_split": "de affiniteitsgroep is over hosts verdeeld",
+      "not_movable": "migreren is niet mogelijk",
+      "state": "hij draait niet en is ook niet gestopt",
+      "recently_moved": "hij is het afgelopen uur verplaatst",
+      "snapshots": "er zijn snapshots",
+      "devices": "er zijn doorgegeven hostapparaten",
+      "tpm": "er is een virtuele TPM",
+      "media": "installatiemedia is nog gekoppeld",
+      "shares": "er zijn gedeelde hostmappen",
+      "unknown": "het kon niet worden gecontroleerd"
+    },
+    "rules": {
+      "body": "Affiniteit houdt machines op één host. Anti-affiniteit houdt ze op verschillende hosts. De planner schendt nooit een regel.",
+      "add": "Regel toevoegen",
+      "empty": "Geen plaatsingsregels in deze groep.",
+      "edit": "Regel bewerken",
+      "delete": "Regel verwijderen",
+      "deleteTitle": "{{name}} verwijderen?",
+      "deleteBody": "De machines blijven waar ze zijn; de planner past deze regel niet meer toe.",
+      "createTitle": "Nieuwe plaatsingsregel",
+      "editTitle": "Plaatsingsregel bewerken",
+      "name": "Naam",
+      "kind": "Soort",
+      "kinds": {
+        "affinity": "Affiniteit",
+        "anti_affinity": "Anti-affiniteit"
+      },
+      "kindHelp": {
+        "affinity": "De machines verhuizen altijd samen en blijven op één host.",
+        "anti_affinity": "Geen twee van de machines mogen op dezelfde host draaien."
+      },
+      "machines": "Machines",
+      "machinesPlaceholder": "Kies minstens twee machines",
+      "count_one": "{{count}} machine",
+      "count_other": "{{count}} machines"
+    },
+    "history": {
+      "empty": "Deze groep heeft nog geen machine verplaatst.",
+      "columns": {
+        "machine": "Machine",
+        "route": "Van → naar",
+        "by": "Gestart door",
+        "status": "Status",
+        "when": "Wanneer"
+      },
+      "trigger": {
+        "manual": "Een beheerder",
+        "automatic": "Automatisch venster",
+        "maintenance": "Onderhoudsdrain"
+      },
+      "status": {
+        "queued": "In wachtrij",
+        "running": "Bezig",
+        "completed": "Voltooid",
+        "failed": "Mislukt"
+      }
     }
   }
 }

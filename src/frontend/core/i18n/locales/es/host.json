@@ -14,7 +14,8 @@
     "denied": "Necesita el permiso {{permission}} para ver la previsión de capacidad.",
     "kind": {
       "rootfs": "Sistema de archivos del host",
-      "storageLocation": "Destino de almacenamiento"
+      "storageLocation": "Destino de almacenamiento",
+      "mount": "Sistema de archivos montado"
     },
     "refusal": {
       "no_fit": "Aún no hay suficiente historial: una proyección necesita al menos dos muestras.",
@@ -67,6 +68,12 @@
       "normal": "dentro de los límites",
       "warning": "sobre el umbral de advertencia",
       "critical": "sobre el umbral crítico"
+    },
+    "mounts": {
+      "title": "Sistemas de archivos montados",
+      "label": "Uso por punto de montaje",
+      "inodes": "{{used}} de {{total}} inodos en uso",
+      "empty": "Este host no informa de otros sistemas de archivos. Un agente anterior a esta versión solo informa del sistema de archivos raíz."
     }
   }
 }

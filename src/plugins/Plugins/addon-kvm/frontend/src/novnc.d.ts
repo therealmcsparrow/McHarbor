@@ -25,7 +25,7 @@ declare module '@novnc/novnc/lib/rfb.js' {
   }
 
   export default class RFB extends EventTarget {
-    constructor(target: HTMLElement, url: string, options?: RFBOptions);
+    constructor(target: HTMLElement, urlOrChannel: string | WebSocket, options?: RFBOptions);
 
     /** Scale the framebuffer to the container rather than clipping it. */
     scaleViewport: boolean;

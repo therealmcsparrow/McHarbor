@@ -97,7 +97,7 @@ export function AgentInventoryCard() {
               onClick={() => setTarget({ envIds: [] })}
             >
               {busy ? (
-                <Spinner className="mr-1.5 h-4 w-4" />
+                <Spinner decorative className="mr-1.5 h-4 w-4" />
               ) : (
                 <IconCloudUpload className="mr-1.5 h-4 w-4" aria-hidden="true" />
               )}

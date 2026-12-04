@@ -7,6 +7,7 @@ import { getEffectiveInputPorts, getEffectiveOutputPorts, getNodeHeightForPorts,
 import type { useNodeDefinition } from '../nodes';
 import { ct } from '../canvas-theme';
 
+// The w-56 card width in WorkflowNode. WorkflowEdge and GroupLayer keep their own copy of 224.
 export const NODE_WIDTH = 224;
 
 const BLOCKED_PORT_CLASS = 'border-dashed border-danger/40 bg-danger/10';
@@ -26,6 +27,7 @@ export function useNodePorts(
   const isRedPort = (port: string) => {
     if (port === 'error') return true;
     if (node.action !== 'condition') return false;
+    // The last port is the fall-through branch, whose key changes to 'else' once extra_conditions add ports.
     return port === outputPorts[outputPorts.length - 1];
   };
 
@@ -33,6 +35,8 @@ export function useNodePorts(
 
   const getPortLabel = (portKey: string, fallback: string) => node.portLabels?.[portKey] || fallback;
 
+  // blockedPorts keys carry the in:/out: prefix because the engine matches them verbatim
+  // (canSendToEdge / canDeliverFromEdge in backend/modules/workflows/ports.go).
   const inputPortClass = (port: string) => {
     if (node.blockedPorts?.includes(`in:${port}`)) return BLOCKED_PORT_CLASS;
     if (hoveredPort === `in:${port}`) return HOVERED_PORT_CLASS;

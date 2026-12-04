@@ -3,6 +3,7 @@
 
 import { Badge } from '@resources/components/ui/Badge';
 import { InfoRow } from '@resources/components/ui/InfoRow';
+import { keyedByOccurrence } from '@resources/utils/listKeys';
 import type { ContainerInspect } from '@core/types/docker';
 import type { EditFormData } from '../../types/edit-form';
 import { EditInput, ToggleField } from './EditFieldControls';
@@ -135,8 +136,8 @@ export function GpuSection({
           )}
         </div>
       ) : (
-        gpuRequests.map((request, index) => (
-          <div key={`dr-${request.Driver}-${index}`} className="space-y-1">
+        keyedByOccurrence(gpuRequests, (request) => `dr-${request.Driver}`).map(({ key, item: request }) => (
+          <div key={key} className="space-y-1">
             <InfoRow label={t('overview.gpuDriver')}>{request.Driver || '-'}</InfoRow>
             <InfoRow label={t('overview.gpuCount')}>
               {request.Count === -1 ? t('common:labels.all') : String(request.Count)}

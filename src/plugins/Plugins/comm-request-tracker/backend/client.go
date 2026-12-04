@@ -36,7 +36,7 @@ type Client struct {
 // NewClient copies hc (nil means a fresh client) and refuses redirects on the copy, because a
 // redirect is a misconfigured instance_url and following it could carry the token elsewhere.
 func NewClient(hc *http.Client) *Client {
-	cp := http.Client{Timeout: 35 * time.Second}
+	cp := http.Client{Timeout: 35 * time.Second, Transport: guardedTransport()}
 	if hc != nil {
 		cp = *hc
 		if cp.Timeout == 0 {

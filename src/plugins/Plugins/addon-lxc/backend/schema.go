@@ -33,6 +33,14 @@ func (s *Service) EnsureSchema(ctx context.Context) error {
 			return fmt.Errorf("adding the NIC %s column: %w", wanted.what, err)
 		}
 	}
+	containerColumns := []string{"oci_image TEXT", "oci_digest TEXT", "detected_init TEXT"}
+	for _, definition := range containerColumns {
+		if _, err := s.db.Exec(ctx,
+			`ALTER TABLE plugin_addon_lxc_containers ADD COLUMN `+definition); err != nil &&
+			!strings.Contains(strings.ToLower(err.Error()), "duplicate column") {
+			return fmt.Errorf("adding the container column %s: %w", definition, err)
+		}
+	}
 	return s.ensureBackupSchema(ctx)
 }
 

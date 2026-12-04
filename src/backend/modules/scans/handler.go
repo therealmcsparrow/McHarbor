@@ -38,6 +38,8 @@ type Handler struct {
 	// the admin surface that replaced the three hard-coded scanner
 	// toggles once the engines became plugins.
 	configs *ConfigService
+	// sbom backs the /scans/sbom subtree: per-image SBOMs and fleet search.
+	sbom *SBOMService
 }
 
 // HandleList returns a paginated list of scans, optionally filtered by
@@ -61,7 +63,7 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 	items, total, err := h.service.List(r.Context(), envID, page, perPage, status, search)
 	if err != nil {
 		h.app.Logger.Error("scans: list error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrScanListFailed, err)
+		response.InternalErrorCause(w, r, ErrScanListFailed, err)
 		return
 	}
 
@@ -77,7 +79,7 @@ func (h *Handler) HandleStartScan(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if input.ImageRef == "" {
-		response.BadRequestCode(w, r, i18n.ErrScanImageRequired)
+		response.BadRequestCode(w, r, ErrScanImageRequired)
 		return
 	}
 	// An empty scanner is no longer defaulted to "trivy" here. The
@@ -97,13 +99,13 @@ func (h *Handler) HandleStartScan(w http.ResponseWriter, r *http.Request) {
 			// Nothing to scan with. A 400 naming the real cause sends
 			// the operator to the Scanners tab; a 500 would send them
 			// to the logs for a problem that is not a fault.
-			response.BadRequestCode(w, r, i18n.ErrNoScannerConfigured)
+			response.BadRequestCode(w, r, ErrCodeNoScannerConfigured)
 		case errors.Is(err, ErrScannerUnavailable):
-			response.BadRequestCode(w, r, i18n.ErrScannerNotAvailable)
+			response.BadRequestCode(w, r, ErrScannerNotAvailable)
 		case errors.Is(err, ErrScannerAdapterUnknown), errors.Is(err, ErrScannerNotConfigured):
-			response.NotFoundCode(w, r, i18n.ErrScannerNotConfigured)
+			response.NotFoundCode(w, r, ErrCodeScannerNotConfigured)
 		default:
-			response.InternalErrorCode(w, r, i18n.ErrScanCreateFailed)
+			response.InternalErrorCode(w, r, ErrScanCreateFailed)
 		}
 		return
 	}
@@ -126,11 +128,11 @@ func (h *Handler) HandleGetScan(w http.ResponseWriter, r *http.Request) {
 	scan, err := h.service.ByID(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("scans: get error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrScanFailed, err)
+		response.InternalErrorCause(w, r, ErrScanFailed, err)
 		return
 	}
 	if scan == nil {
-		response.NotFoundCode(w, r, i18n.ErrScanNotFound)
+		response.NotFoundCode(w, r, ErrScanNotFound)
 		return
 	}
 
@@ -145,7 +147,7 @@ func (h *Handler) HandleGetVulnerabilities(w http.ResponseWriter, r *http.Reques
 	items, total, err := h.service.ListVulnerabilities(r.Context(), scanID, page, perPage)
 	if err != nil {
 		h.app.Logger.Error("scans: vuln list error", "error", err, "scanId", scanID)
-		response.InternalErrorCause(w, r, i18n.ErrScanFailed, err)
+		response.InternalErrorCause(w, r, ErrScanFailed, err)
 		return
 	}
 
@@ -159,7 +161,7 @@ func (h *Handler) HandleSummary(w http.ResponseWriter, r *http.Request) {
 	summary, err := h.service.Summary(r.Context(), envID)
 	if err != nil {
 		h.app.Logger.Error("scans: summary error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrScanSummaryFailed, err)
+		response.InternalErrorCause(w, r, ErrScanSummaryFailed, err)
 		return
 	}
 
@@ -178,7 +180,7 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 
 	if err := h.service.Delete(r.Context(), id); err != nil {
 		h.app.Logger.Error("scans: delete error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrScanDeleteFailed, err)
+		response.InternalErrorCause(w, r, ErrScanDeleteFailed, err)
 		return
 	}
 
@@ -189,7 +191,7 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 		EntityName: imageRef,
 	})
 
-	response.OKMsg(w, r, i18n.MsgScanDeleted)
+	response.OKMsg(w, r, MsgScanDeleted)
 }
 
 // HandlePurge deletes every scan (and its vulnerabilities) older
@@ -237,7 +239,7 @@ func (h *Handler) HandleAvailableScanners(w http.ResponseWriter, r *http.Request
 	resp, err := h.service.AvailableScanners(r.Context())
 	if err != nil {
 		h.app.Logger.Error("scans: listing available scanners failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrScannerListFailed, err)
+		response.InternalErrorCause(w, r, ErrScannerListFailed, err)
 		return
 	}
 	response.OK(w, resp)
@@ -247,7 +249,7 @@ func (h *Handler) HandleAvailableScanners(w http.ResponseWriter, r *http.Request
 func (h *Handler) HandleScanByImage(w http.ResponseWriter, r *http.Request) {
 	imageRef := r.URL.Query().Get("image")
 	if imageRef == "" {
-		response.BadRequestCode(w, r, i18n.ErrScanImageRequired)
+		response.BadRequestCode(w, r, ErrScanImageRequired)
 		return
 	}
 
@@ -257,7 +259,7 @@ func (h *Handler) HandleScanByImage(w http.ResponseWriter, r *http.Request) {
 	items, total, err := h.service.ListByImage(r.Context(), imageRef, envID, page, perPage)
 	if err != nil {
 		h.app.Logger.Error("scans: list by image error", "error", err, "image", imageRef)
-		response.InternalErrorCause(w, r, i18n.ErrScanListFailed, err)
+		response.InternalErrorCause(w, r, ErrScanListFailed, err)
 		return
 	}
 

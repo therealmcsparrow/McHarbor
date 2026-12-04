@@ -8,6 +8,8 @@ import type { ContainerMetric } from '@core/types/docker';
 
 const MAX_HISTORY = 60;
 const RECONNECT_DELAY = 3000;
+// Past this the stream stays closed until the container, the environment or the
+// metrics-collection setting changes and the effect reruns.
 const MAX_RECONNECT_ATTEMPTS = 10;
 
 export type UseContainerStatsResult = {

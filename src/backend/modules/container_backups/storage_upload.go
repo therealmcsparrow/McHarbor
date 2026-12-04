@@ -770,7 +770,7 @@ func (s *Service) uploadBackupToStorageForDestination(ctx context.Context, runID
 	if adapter, _, ok := s.resolveStorageAdapter(location.LocationType); ok {
 		if uploadCli, ok := adapter.(pluginStorageUploadClient); ok {
 			cfg := s.buildLocationConfigForUpload(&location)
-			stored, err := s.uploadViaStorageAdapter(ctx, uploadCli, cfg, archivePath, remotePath)
+			stored, err := s.uploadViaStorageAdapter(ctx, uploadCli, cfg, runID, archivePath, remotePath)
 			if err != nil {
 				return "", err
 			}
@@ -790,13 +790,14 @@ func (s *Service) uploadBackupToStorageForDestination(ctx context.Context, runID
 
 // uploadBackupToLocalWithDestination copies the archive to a local path and
 // updates the per-destination byte counter in lockstep with the run-level
-// progress message.
+// progress message. The archive is reopened through openValidatedArchive, never os.Open, because
+// a fetched copy sits in a temp root where a link planted after validation would be followed.
 func (s *Service) uploadBackupToLocalWithDestination(ctx context.Context, runID, destinationID string, location backupStorageDestination, archivePath, targetPath string, size int64) (string, error) {
 	targetPath, err := cleanLocalBackupPath(targetPath)
 	if err != nil {
 		return "", err
 	}
-	source, err := os.Open(archivePath)
+	source, err := s.openValidatedArchive(ctx, runID, archivePath)
 	if err != nil {
 		return "", fmt.Errorf("opening backup archive for local copy: %w", err)
 	}

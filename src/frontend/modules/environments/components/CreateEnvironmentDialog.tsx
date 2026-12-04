@@ -72,6 +72,8 @@ export function CreateEnvironmentDialog({
               onHostChange={f.setHost}
               port={f.port}
               onPortChange={f.setPort}
+              runtime={f.runtime}
+              onRuntimeChange={f.setRuntime}
               deployMethod={f.deployMethod}
               onDeployMethodChange={f.setDeployMethod}
               sshHost={f.sshHost}

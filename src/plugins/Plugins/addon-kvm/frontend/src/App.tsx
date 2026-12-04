@@ -8,6 +8,7 @@ import { useVMs } from './hooks/useVMs';
 import { useHostEnvironmentNames } from './hooks/useHostEnvironments';
 import { VMListPage } from './pages/VMListPage';
 import { VMDetailPage } from './pages/VMDetailPage';
+import { BalancingPage } from './pages/BalancingPage';
 import { CreateVMDialog } from './components/CreateVMDialog';
 import type { BackupIntent } from './components/BackupsPanel';
 import { VM_PERM } from './permissions';
@@ -57,7 +58,8 @@ export function App({ initial, subscribe }: AppProps) {
   // `/templates` is a list; anything else non-empty is a guest id.
   const [head = '', tab, intentKind, intentId] = route.split('/');
   const templates = head === 'templates';
-  const detailId = head && !templates ? head : '';
+  const balancing = head === 'balancing';
+  const detailId = head && !templates && !balancing ? head : '';
   const initialTab = tab === 'backups' ? 'backups' : undefined;
   const backupIntent: BackupIntent | undefined =
     initialTab && (intentKind === 'restore' || intentKind === 'plan') && intentId
@@ -76,7 +78,9 @@ export function App({ initial, subscribe }: AppProps) {
     <div className="flex h-full min-h-0 flex-col">
       <h1 className="sr-only">{t('title')}</h1>
 
-      {detailId ? (
+      {balancing ? (
+        <BalancingPage />
+      ) : detailId ? (
         <VMDetailPage
           id={detailId}
           onBack={() => navigate('')}

@@ -45,7 +45,7 @@ export function AgentDirectTransferTestDialog({
         <DialogBody>
           {pending ? (
             <div className="flex min-h-40 flex-col items-center justify-center gap-3 text-sm text-muted-foreground">
-              <Spinner />
+              <Spinner decorative />
               <span>{t('agent.directTransferTest.testing')}</span>
             </div>
           ) : requestError ? (

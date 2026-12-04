@@ -23,6 +23,7 @@ type ExecHistoryEntry = {
   createdAt?: string;
 };
 
+// ExecTab invalidates this key after a run, since the backend's RunExec records each completed run in container_exec_history.
 export function execHistoryQueryKey(envId: string | null | undefined, containerId: string) {
   return ['container-exec-history', envId, containerId];
 }
@@ -47,7 +48,7 @@ export function ExecHistoryPanel({ containerId }: { containerId: string }) {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => execHistory.refetch()}
+          onClick={() => void execHistory.refetch()}
           disabled={execHistory.isFetching}
           aria-label={t('exec.refreshHistory')}
         >

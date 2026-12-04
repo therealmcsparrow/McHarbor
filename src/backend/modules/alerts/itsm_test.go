@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	alertingc "github.com/therealmcsparrow/mcharbor/core/contracts/alerting"
 	coredb "github.com/therealmcsparrow/mcharbor/core/db"
 	corenotify "github.com/therealmcsparrow/mcharbor/core/notify"
 	"github.com/therealmcsparrow/mcharbor/core/plugin/specs/incident"
@@ -40,8 +41,8 @@ func (f *fakeEmitter) Emit(_ context.Context, _ string, ev incident.Event) error
 // and a test send never opens a ticket.
 func TestDeliverRoutesIncidentChannels(t *testing.T) {
 	em := &fakeEmitter{types: map[string]string{"itsm": "servicenow", "chat": "slack"}}
-	SetIncidentEmitter(em)
-	t.Cleanup(func() { SetIncidentEmitter(nil) })
+	route := alertingc.NewIncidentRoute()
+	route.Provide(em)
 	database, err := sql.Open("sqlite", "file:"+filepath.Join(t.TempDir(), "d.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -54,7 +55,7 @@ func TestDeliverRoutesIncidentChannels(t *testing.T) {
 	if err := coredb.Migrate(database, coredb.DriverSQLite); err != nil {
 		t.Fatal(err)
 	}
-	n := &notifier{dispatcher: corenotify.NewDispatcher(database, nil), logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	n := &notifier{dispatcher: corenotify.NewDispatcher(database, nil), logger: slog.New(slog.NewTextHandler(io.Discard, nil)), incidents: route}
 	rule := Alert{ID: "a1", Name: "CPU", Severity: "critical", Destinations: []AlertDestination{{ChannelID: "itsm"}, {ChannelID: "chat"}}}
 	got := n.deliver(context.Background(), rule, deliveryInput{
 		Title: "t", Message: "m", State: EventStateFiring, StateKey: "a1:e1:c1",

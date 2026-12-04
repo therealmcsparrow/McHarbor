@@ -128,7 +128,7 @@ export function CreatePoolDialog({ environments, defaultEnvironmentId, onClose, 
 
             {isLoading ? (
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Spinner className="h-4 w-4" />
+                <Spinner decorative className="h-4 w-4" />
                 {t('actions.refresh')}
               </div>
             ) : (
@@ -199,7 +199,7 @@ export function CreatePoolDialog({ environments, defaultEnvironmentId, onClose, 
             {t('actions.cancel')}
           </Button>
           <Button permission={COMPUTE_PERM.MANAGE} onClick={submit} disabled={!canSubmit || create.isPending}>
-            {create.isPending && <Spinner className="mr-2 h-4 w-4" />}
+            {create.isPending && <Spinner decorative className="mr-2 h-4 w-4" />}
             {t('pools.create.submit')}
           </Button>
         </DialogFooter>

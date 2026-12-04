@@ -251,7 +251,7 @@ func TestScopedCommandsSendTheEnvironmentAndTheKeyNeverPrints(t *testing.T) {
 func TestPaginatedListsAreUnwrapped(t *testing.T) {
 	f := newFakeServer(t)
 	code, out, _ := run(t, f, goodKey, "-o", "tsv", "env", "list")
-	if code != ExitOK || strings.TrimSpace(out) != "e1\tprod\t\t\t\t\t3" {
+	if code != ExitOK || strings.TrimSpace(out) != "e1\tprod\t\t\t\t\t\t3" {
 		t.Fatalf("tsv = %q", out)
 	}
 }

@@ -33,8 +33,8 @@ const termSelfID = "9a9a9a9a9a9a000000000000000000000000000000000000000000000000
 // container for system.manage, and in a renamed one for anybody holding terminal.access.
 // It now needs host_self.manage, and the refusal is audited.
 func TestShellInMcHarborsContainerNeedsHostSelf(t *testing.T) {
-	coredocker.SetSelfContainerIDs([]string{termSelfID[:12]})
-	t.Cleanup(func() { coredocker.SetSelfContainerIDs(nil) })
+	coredocker.OverrideSelfContainerIDs([]string{termSelfID[:12]})
+	t.Cleanup(func() { coredocker.OverrideSelfContainerIDs(nil) })
 
 	database, err := sql.Open("sqlite", "file:"+filepath.Join(t.TempDir(), "term.db")+"?_pragma=foreign_keys(0)")
 	if err != nil {

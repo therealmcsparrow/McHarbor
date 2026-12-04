@@ -31,6 +31,7 @@ export function AgentReleaseSourcesField({ sources, onChange }: AgentReleaseSour
     onChange(sources.map((s, i) => (i === index ? { ...s, ...patch } : s)));
   }
 
+  // Order is priority: the agentreleases store asks sources top to bottom and takes the first that answers.
   function moveUp(index: number) {
     if (index < 1) return;
     onChange([
@@ -89,6 +90,7 @@ export function AgentReleaseSourcesField({ sources, onChange }: AgentReleaseSour
           </li>
         ))}
       </ol>
+      {/* NormalizeSources refuses an empty list or more than eight, hence the last-row and add limits. */}
       <Button
         variant="outline"
         size="sm"

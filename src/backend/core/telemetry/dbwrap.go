@@ -21,7 +21,7 @@ var (
 )
 
 // WrapDBConnector times every statement run through c. It is installed with
-// db.SetConnectorWrapper; statements are never used as labels, only the backend
+// db.Config.Wrap; statements are never used as labels, only the backend
 // name and whether the statement was an exec or a query.
 func WrapDBConnector(c driver.Connector, backend string) driver.Connector {
 	return &obsConnector{inner: c, backend: labelOrUnknown(backend)}

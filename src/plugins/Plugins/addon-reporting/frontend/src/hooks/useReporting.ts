@@ -231,6 +231,8 @@ export function useSaveSettings() {
     mutationFn: (body: Settings) => api.saveSettings(body),
     onSuccess: (saved) => {
       qc.setQueryData(keys.settings, saved);
+      // handleCatalog also returns the settings, minus the marks, for the
+      // studio's default period, so the cached catalog is stale after a save.
       void qc.invalidateQueries({ queryKey: keys.catalog });
     },
   });

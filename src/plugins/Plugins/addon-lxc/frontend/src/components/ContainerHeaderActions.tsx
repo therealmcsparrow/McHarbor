@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import {
   IconArrowLeft,
   IconCopy,
+  IconPackageImport,
   IconPlayerPlay,
   IconPlayerStop,
   IconSnowflake,
@@ -25,6 +26,7 @@ interface ContainerHeaderActionsProps {
   onBack: () => void;
   onClone: () => void;
   onDelete: () => void;
+  onNewFromImage: () => void;
 }
 
 export function ContainerHeaderActions({
@@ -36,6 +38,7 @@ export function ContainerHeaderActions({
   onBack,
   onClone,
   onDelete,
+  onNewFromImage,
 }: ContainerHeaderActionsProps) {
   const { t } = useTranslation('ct');
 
@@ -95,6 +98,7 @@ export function ContainerHeaderActions({
         <Button
           size="sm"
           permission={CT_PERM.MANAGE}
+          // boot() in backend/service.go refuses a template with ErrTemplateRunning.
           disabled={disabled || container.isTemplate}
           onClick={() => lifecycle.mutate({ id: container.id, action: 'start' })}
         >
@@ -107,6 +111,20 @@ export function ContainerHeaderActions({
         <IconCopy className="mr-1.5 h-4 w-4" aria-hidden="true" />
         {t('actions.clone')}
       </Button>
+
+      {/* Only a create: the source container is never stopped, pulled over or replaced. */}
+      {container.ociImage && (
+        <Button
+          variant="outline"
+          size="sm"
+          permission={CT_PERM.MANAGE}
+          title={t('actions.newFromImageHint')}
+          onClick={onNewFromImage}
+        >
+          <IconPackageImport className="mr-1.5 h-4 w-4" aria-hidden="true" />
+          {t('actions.newFromImage')}
+        </Button>
+      )}
 
       <Button
         variant="ghost"

@@ -40,6 +40,9 @@ export function useCreateEnvironmentSubmit(f: CreateEnvironmentFields, opts: Opt
     } else if (f.connType !== 'agent') {
       data.host = f.host;
       data.port = parseInt(f.port) || 2375;
+    }
+    if (f.connType !== 'agent') {
+      data.runtime = f.runtime;
     } else if (f.importAgentToken && trimmedExistingToken) {
       data.agentToken = trimmedExistingToken;
     }
@@ -49,6 +52,8 @@ export function useCreateEnvironmentSubmit(f: CreateEnvironmentFields, opts: Opt
         f.resetForm();
         if (!resp || typeof resp !== 'object') return;
         const envId = (resp as { environment?: { id: string } }).environment?.id;
+        // The create handler never echoes an imported token, so an import skips the
+        // token dialog, the SSH deploy and the install script together.
         if ('agentToken' in resp && resp.agentToken) {
           const agentToken = resp.agentToken as string;
           if (f.deployMethod === 'ssh' && envId) {

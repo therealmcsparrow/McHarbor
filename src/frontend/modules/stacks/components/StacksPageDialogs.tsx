@@ -49,6 +49,7 @@ export function StacksPageDialogs({ stacks, dialogs, batch }: StacksPageDialogsP
 
   async function pruneUnusedServices() {
     const pruneTargets = stacks.filter((stack) => stack.type === 'managed' && !isProtectedStack(stack));
+    // allSettled so one failed prune does not reject the batch; the MutationCache in main.tsx toasts each failure.
     await Promise.allSettled(pruneTargets.map((stack) => pruneStack.mutateAsync(stack.name)));
   }
 

@@ -101,6 +101,8 @@ export function LoginPasswordForm({
             )}
           </PlainButton>
         </div>
+        {/* A directory account resets through its IdP; HandleForgotPassword answers
+            for one with the neutral message and sends nothing. */}
         {!directoryId && (
           <div className="mt-1.5 flex justify-end">
             <PlainButton

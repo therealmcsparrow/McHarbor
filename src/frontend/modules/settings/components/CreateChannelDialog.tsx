@@ -67,6 +67,8 @@ export function CreateChannelDialog({ open: isOpen, onOpenChange }: CreateChanne
     const channelType = communicationType as ChannelType;
     const base = { channelType };
 
+    // The plugin's config form owns the name field, but name is a column on the host's
+    // channel row, so it is split out of config before the create request.
     const { name: channelName, ...config } = pluginConfig;
 
     createChannel.mutate({ ...base, name: channelName ?? '', config }, { onSuccess: () => handleOpenChange(false) });

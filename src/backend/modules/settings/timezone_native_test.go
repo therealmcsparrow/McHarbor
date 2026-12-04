@@ -10,7 +10,7 @@ import (
 )
 
 func TestTimezoneChangeIsRefusedOnANativeInstall(t *testing.T) {
-	SetNativeHost(t.TempDir(), func(context.Context) error { return nil })
+	setNativeHost(t.TempDir(), func(context.Context) error { return nil })
 	t.Cleanup(func() { nativeHost.set = false })
 
 	// No database: the refusal must come before anything is saved or recreated.

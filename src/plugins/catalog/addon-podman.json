@@ -1,0 +1,16 @@
+{
+  "slug": "addon-podman",
+  "name": "Podman",
+  "author": "McSparrow <support@mcsparrow.eu>",
+  "license": "Apache-2.0",
+  "homepage": "https://www.mcharbor.eu/docs/plugins",
+  "description": "Podman pods and Kubernetes YAML on Podman environments: list, inspect, start, stop, restart, pause, kill and remove pods, play and tear down Kubernetes YAML, and generate YAML from a running pod, through the environment's libpod API directly or through its agent. On an agent host it also lists, writes, removes, starts and stops quadlet units. It stores nothing and needs no credentials of its own.",
+  "category": "Orchestration",
+  "icon": "IconBoxMultiple",
+  "versions": [
+    {
+      "version": "2026.12.02",
+      "download_url": "file:///app/ai-plugin-catalog/addon-podman-2026.12.02.tar.gz"
+    }
+  ]
+}

@@ -11,6 +11,8 @@ export const jsonPath: NodeDefinition = {
   icon: 'IconRoute',
   configSchema: [
     {
+      // executeJSONPath roots `$.` at msg.payload, so `$.payload` reads payload.payload.
+      // When the path misses, the Property value is copied to the output instead.
       key: 'expression',
       label: 'Expression',
       type: 'text',

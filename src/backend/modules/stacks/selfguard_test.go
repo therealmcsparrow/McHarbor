@@ -73,8 +73,8 @@ func (d *sgDaemon) stopped() int {
 
 func sgService(t *testing.T) (*Service, *sgDaemon) {
 	t.Helper()
-	docker.SetSelfContainerIDs([]string{sgSelfID[:12]})
-	t.Cleanup(func() { docker.SetSelfContainerIDs(nil) })
+	docker.OverrideSelfContainerIDs([]string{sgSelfID[:12]})
+	t.Cleanup(func() { docker.OverrideSelfContainerIDs(nil) })
 	svc := newListTestService(t)
 	if _, err := svc.db.Exec("INSERT INTO environments (id, name) VALUES ('envBBB', 'Other')"); err != nil {
 		t.Fatal(err)

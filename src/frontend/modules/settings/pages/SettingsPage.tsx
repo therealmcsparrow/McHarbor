@@ -18,6 +18,7 @@ import { NotificationsTab } from '../components/NotificationsTab';
 import { AgentTab } from '../components/AgentTab';
 import { DatabaseSettingsPanel } from '../database/components/DatabaseSettingsPanel';
 import { InstanceBackupPanel } from '../instance-backup/components/InstanceBackupPanel';
+import { ConfigSyncTab } from '../components/ConfigSyncTab';
 import { DemoModePanel } from '../demo/components/DemoModePanel';
 import { WebhooksTab } from '../components/WebhooksTab';
 import { SchedulesTab } from '../components/SchedulesTab';
@@ -153,6 +154,7 @@ export default function SettingsPage() {
         {showBuiltIn && activeTab === 'host-services' && <HostServicesTab />}
         {showBuiltIn && activeTab === 'database' && <DatabaseSettingsPanel />}
         {showBuiltIn && activeTab === 'instance-backup' && <InstanceBackupPanel />}
+        {showBuiltIn && activeTab === 'config-sync' && <ConfigSyncTab />}
         {showBuiltIn && activeTab === 'demo' && <DemoModePanel />}
         {showBuiltIn && activeTab === 'agent' && <AgentTab />}
         {showBuiltIn && activeTab === 'license' && <LicenseTab />}

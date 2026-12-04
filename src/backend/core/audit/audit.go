@@ -16,7 +16,6 @@ import (
 	"net/http"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/rs/xid"
@@ -46,37 +45,35 @@ type Logger struct {
 	db         *sql.DB
 	hmacSecret string
 	mu         sync.Mutex
+	// nodeID names the cluster node that writes this logger's rows; empty writes NULL.
+	nodeID string
 }
 
-// APIKeyResolver names the API key a request authenticated with, or returns
-// empty strings for a session request.
-type APIKeyResolver func(ctx context.Context) (id, name string)
+// apiKeyRefKey carries the API key a request authenticated with, so a row can name it.
+type apiKeyRefKey struct{}
 
-var apiKeyResolver atomic.Pointer[APIKeyResolver]
+type apiKeyRef struct{ id, name string }
 
-var nodeID atomic.Pointer[string]
-
-// SetNodeID records which McHarbor node writes this process's audit rows, so a
-// cluster's shared audit log says where each action was served.
-func SetNodeID(id string) {
-	nodeID.Store(&id)
+// WithAPIKeyRef records on ctx the API key the request authenticated with. core/rbac,
+// which resolves the key and imports this package, calls it when it attaches the principal.
+func WithAPIKeyRef(ctx context.Context, id, name string) context.Context {
+	return context.WithValue(ctx, apiKeyRefKey{}, apiKeyRef{id: id, name: name})
 }
 
-func currentNodeID() *string {
-	if p := nodeID.Load(); p != nil && *p != "" {
-		return p
+// LoggerOption configures a Logger at construction.
+type LoggerOption func(*Logger)
+
+// WithNodeID records which McHarbor node writes the logger's rows, so a cluster's shared
+// audit log says where each action was served.
+func WithNodeID(id string) LoggerOption {
+	return func(l *Logger) { l.nodeID = id }
+}
+
+func (l *Logger) nodeIDColumn() *string {
+	if l.nodeID == "" {
+		return nil
 	}
-	return nil
-}
-
-// SetAPIKeyResolver installs how the logger learns which API key made a
-// request. It is injected because core/rbac, which knows, imports this package.
-func SetAPIKeyResolver(fn APIKeyResolver) {
-	if fn == nil {
-		apiKeyResolver.Store(nil)
-		return
-	}
-	apiKeyResolver.Store(&fn)
+	return &l.nodeID
 }
 
 // requestRef is what a row inherits from the request that caused it: the API key it
@@ -92,17 +89,19 @@ func requestRefOf(r *http.Request) requestRef {
 		return requestRef{}
 	}
 	ref := requestRef{execNode: executorOf(r)}
-	fn := apiKeyResolver.Load()
-	if fn == nil {
-		return ref
+	if key, ok := r.Context().Value(apiKeyRefKey{}).(apiKeyRef); ok {
+		ref.id, ref.name = key.id, key.name
 	}
-	ref.id, ref.name = (*fn)(r.Context())
 	return ref
 }
 
-// NewLogger creates a new audit logger.
-func NewLogger(db *sql.DB, hmacSecret string) *Logger {
-	return &Logger{db: db, hmacSecret: hmacSecret}
+// NewLogger creates a new audit logger; opts set what every row it writes carries.
+func NewLogger(db *sql.DB, hmacSecret string, opts ...LoggerOption) *Logger {
+	l := &Logger{db: db, hmacSecret: hmacSecret}
+	for _, opt := range opts {
+		opt(l)
+	}
+	return l
 }
 
 // Log writes an audit entry, extracting user and IP from the request.
@@ -480,7 +479,7 @@ func (l *Logger) insertOnce(ctx context.Context, hashChain bool, id string, user
 		row.EntityType, row.EntityID, row.EntityName,
 		row.Details, row.StateBefore, row.StateAfter, row.ChangedKeys,
 		row.IPAddress, row.EnvironmentID, scope.name,
-		now, now, now, nullIfEmpty(prevHash), rowHash, row.APIKeyID, nullIfEmpty(key.name), currentNodeID(),
+		now, now, now, nullIfEmpty(prevHash), rowHash, row.APIKeyID, nullIfEmpty(key.name), l.nodeIDColumn(),
 		// Outside ComputeRowHash on purpose: the hash chain covers what happened, and
 		// adding a column to it would invalidate every row already written.
 		key.execNode)

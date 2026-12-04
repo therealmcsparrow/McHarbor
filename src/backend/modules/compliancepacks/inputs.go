@@ -21,6 +21,10 @@ type Inputs struct {
 	Containers       []Container
 	InspectFailures  int
 	ContainersCapped bool
+
+	// SBOMKnown is false when no coverage source is wired or it failed, which makes
+	// the SBOM control unknown rather than a pass over images nobody looked up.
+	SBOMKnown bool
 }
 
 // Daemon is the daemon-level measurement, from Docker's GET /info plus the default
@@ -77,6 +81,12 @@ type Container struct {
 	SecurityOpt      []string
 	PIDsLimit        int64
 	DockerSocketBind bool
+
+	// Running, ImageID and SBOMCovered feed the SBOM control: ImageID is the content
+	// digest containers report, which is the key stored SBOMs are filed under.
+	Running     bool
+	ImageID     string
+	SBOMCovered bool
 }
 
 // hasSecurityOption reports whether Docker's daemon security-options list carries

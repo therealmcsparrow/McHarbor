@@ -162,7 +162,10 @@
         ]
       }
     ],
-    "probedAt": "2026-09-30T12:00:00Z"
+    "probedAt": "2026-09-30T12:00:00Z",
+    "macvlanParents": [
+      "MacvlanParents"
+    ]
   },
   "install": {
     "item": "Item",

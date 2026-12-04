@@ -53,6 +53,8 @@ export function ExtraConditions({ node }: ExtraConditionsProps) {
     ]);
   };
 
+  // Each extra is the condition_<index> port; removing one renumbers the rest
+  // while existing edges keep their old sourcePort.
   const removeCondition = (idx: number) => {
     setExtras(extras.filter((_, i) => i !== idx));
   };

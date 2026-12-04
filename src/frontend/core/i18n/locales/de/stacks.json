@@ -130,6 +130,7 @@
     "noLayers": "Keine Schichtinformationen verfügbar",
     "loadingLayers": "Schichten werden geladen...",
     "webhooks": "Webhooks",
+    "git": "Git",
     "editMode": "Bearbeiten",
     "descriptionPlaceholder": "Stack-Beschreibung...",
     "tabs": {

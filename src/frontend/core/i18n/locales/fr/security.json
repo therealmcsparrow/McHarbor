@@ -1157,6 +1157,7 @@
       "decisionApprove": "Approuvée par {{name}} le {{date}}",
       "decisionDeny": "Refusée par {{name}} le {{date}}",
       "resultFailed": "L'action approuvée a été exécutée et le serveur a répondu {{status}} ({{code}}).",
+      "pluginProposal": "Proposé par le plugin {{plugin}}.",
       "approved": "Demande approuvée",
       "denied": "Demande refusée",
       "executed": "Action approuvée exécutée",
@@ -1172,6 +1173,8 @@
       "dialogDescription": "Une règle s'applique à chaque route de sa catégorie. Une règle propre à un environnement prévaut sur une règle valable pour tous les environnements.",
       "category": "Catégorie de risque",
       "matches": "Retient ces routes :",
+      "pluginCategory": "{{plugin}} : {{action}}",
+      "pluginCategoryUnknown": "Action du plugin {{key}}",
       "environment": "Environnement",
       "allEnvironments": "Tous les environnements",
       "requiredApprovers": "Approbateurs requis",
@@ -1340,6 +1343,24 @@
       "rotationDueHint_one": "Créée il y a {{count}} jour",
       "rotationDueHint_other": "Créée il y a {{count}} jours",
       "expiringSoon": "Expire bientôt"
+    }
+  },
+  "sbomSearch": {
+    "title": "Recherche SBOM",
+    "description": "Trouvez dans quels environnements et conteneurs un paquet s'exécute, parmi tous les SBOM enregistrés par McHarbor. Générez des SBOM depuis l'onglet SBOM d'une image.",
+    "packagePlaceholder": "Nom du paquet",
+    "belowPlaceholder": "Version inférieure à (facultatif)",
+    "unreachable": "Impossible de lister les conteneurs dans : {{names}}. Les images qui s'y trouvent peuvent utiliser le paquet sans apparaître ici.",
+    "notRunning": "Ne s'exécute pas",
+    "emptyPrompt": "Rechercher un paquet",
+    "emptyPromptHint": "Saisissez un nom de paquet, comme log4j-core ou openssl, et éventuellement une version pour trouver tout ce qui est plus ancien.",
+    "emptyNoMatch": "Aucun SBOM enregistré ne contient de paquet correspondant",
+    "column": {
+      "package": "Paquet",
+      "version": "Version",
+      "type": "Type",
+      "image": "Image",
+      "runningIn": "S'exécute dans"
     }
   }
 }

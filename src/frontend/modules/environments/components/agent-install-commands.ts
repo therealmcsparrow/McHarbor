@@ -21,6 +21,8 @@ export function buildAgentInstallCommands({
 }: AgentInstallInput) {
   const agentImage = AgentDockerImage;
   const availablePin = installScript?.caFingerprint || caFingerprint || '';
+  // The pin replaces the "skip verification" choice rather than adding to it: the agent then verifies
+  // one exact fingerprint, and MCHARBOR_PIN takes precedence over MCHARBOR_INSECURE anyway.
   const pin = insecureTls ? availablePin : '';
   const insecureFlag = !insecureTls || pin ? 'false' : 'true';
   const pinEnvLine = pin

@@ -96,7 +96,7 @@ export function TakeOverDialog({
 
         {preview.isPending ? (
           <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
-            <Spinner size="sm" />
+            <Spinner decorative size="sm" />
             {t('takeOver.generating')}
           </div>
         ) : (
@@ -107,6 +107,8 @@ export function TakeOverDialog({
                 type="text"
                 value={itemName}
                 onChange={(evt) => setName(evt.target.value)}
+                // An existing compose project keeps its name: restoreAdoptCompose in
+                // modules/stacks looks the running stack up by it to refill withheld env values.
                 disabled={!!stackName}
               />
             </div>

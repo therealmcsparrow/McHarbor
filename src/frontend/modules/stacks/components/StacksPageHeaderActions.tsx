@@ -99,18 +99,18 @@ function ActionButtons({
   return (
     <>
       <Button variant="outline" onClick={onCheckUpdates} disabled={checkUpdatesPending || batchRunning}>
-        {checkUpdatesPending ? <Spinner size="sm" /> : <IconRefresh className="h-4 w-4" />}
+        {checkUpdatesPending ? <Spinner decorative size="sm" /> : <IconRefresh className="h-4 w-4" />}
         {t('updates.searchForUpdates')}
       </Button>
       {updatesAvailable > 0 && (
         <Button variant="outline" onClick={onUpdateAll} disabled={batchRunning}>
-          {batchRunning ? <Spinner size="sm" /> : <IconArrowUp className="h-4 w-4" />}
+          {batchRunning ? <Spinner decorative size="sm" /> : <IconArrowUp className="h-4 w-4" />}
           {t('updates.updateAll', { count: updatesAvailable })}
         </Button>
       )}
       {reinstallCount > 0 && (
         <Button variant="outline" onClick={onReinstallAll} disabled={batchRunning}>
-          {batchRunning ? <Spinner size="sm" /> : <IconRotate className="h-4 w-4" />}
+          {batchRunning ? <Spinner decorative size="sm" /> : <IconRotate className="h-4 w-4" />}
           {t('updates.reinstallAll', { count: reinstallCount })}
         </Button>
       )}
@@ -123,7 +123,7 @@ function ActionButtons({
         onClick={onPruneUnused}
         disabled={batchRunning || pruneRunning}
       >
-        {pruneRunning ? <Spinner size="sm" /> : <IconFilterOff className="h-4 w-4" />}
+        {pruneRunning ? <Spinner decorative size="sm" /> : <IconFilterOff className="h-4 w-4" />}
         {t('prune.button')}
       </Button>
     </>

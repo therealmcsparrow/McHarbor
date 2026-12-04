@@ -48,6 +48,8 @@ export function EnvironmentsPageDialogs({
         open={createOpen}
         onOpenChange={setCreateOpen}
         onAgentToken={(token) => setAgentTokenData((prev) => ({ ...prev, token }))}
+        // useCreateEnvironmentSubmit hands over the token before the install-token
+        // request resolves, so the script merges into the dialog that is already open.
         onInstallScript={(data) => setAgentTokenData((prev) => (prev ? { ...prev, installScript: data } : null))}
       />
 

@@ -153,6 +153,8 @@ export function useUpdateAuditRetention() {
   });
 }
 
+// A mutation although the route is a GET: HandleVerify walks the whole chain and writes an
+// audit row per call, so it runs only on the operator's click, never on mount or window focus.
 export function useVerifyAuditChain() {
   return useMutation({
     mutationFn: async () => assertSuccess(await api.get<AuditVerifyResult>('/audit/verify')),

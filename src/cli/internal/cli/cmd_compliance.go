@@ -85,53 +85,9 @@ func complianceCommand(g *globals) *cobra.Command {
 		},
 	})
 
-	compliance.AddCommand(&cobra.Command{
-		Use: "results <run-id>", Args: cobra.ExactArgs(1),
-		Short: "The control verdicts one run recorded",
-		Long: "One row per control, including the controls McHarbor cannot check — those carry\n" +
-			"the reason code notCoveredByMcHarbor rather than being left out.",
-		Example: "  mcharbor compliance results d1tvq4mj8k9s -o json",
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return g.runGet(cmd, "compliancepacksRunDetail", func(ctx context.Context, a *API) (*http.Response, error) {
-				return a.rawGet(ctx, "/api/compliance/packs/runs/"+url.PathEscape(args[0]), nil,
-					map[string]string{"Accept": jsonContent})
-			}, []Column{
-				{Header: "RUN", Path: "run.id"},
-				{Header: "FRAMEWORK", Path: "run.framework"},
-				{Header: "STARTED", Path: "run.startedAt"},
-				{Header: "STATE", Path: "run.status"},
-				{Header: "FAIL", Path: "run.summary.fail"},
-				{Header: "ATTENTION", Path: "run.summary.warn"},
-				{Header: "NOT ASSESSED", Path: "run.summary.unknown"},
-				{Header: "ERROR", Path: "run.lastError"},
-			})
-		},
-	})
+	compliance.AddCommand(complianceResultsCommand(g))
 
-	compliance.AddCommand(&cobra.Command{
-		Use: "run <framework>", Args: cobra.ExactArgs(1),
-		Short: "Start a check run against a live host",
-		Long: "Reads the Docker daemon and every container on the environment and records a new\n" +
-			"run. It changes nothing on the host, so it is Reversible rather than Disruptive —\n" +
-			"but it is many API calls against a live daemon, so it prompts on nothing and is\n" +
-			"safe in a cron entry.\n\n" +
-			"The command returns as soon as the run is recorded; the sweep continues server-side.\n" +
-			"Read the verdicts with `mcharbor compliance results <run-id>`.\n\n" +
-			"Requires the compliance.manage permission.",
-		Example: "  mcharbor compliance run cis-docker-benchmark\n" +
-			"  mcharbor compliance run cis-docker-benchmark --env prod -o json",
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return g.runAction(cmd, "compliancepacksStartRun", Reversible, "start a check run for", args[0],
-				func(ctx context.Context, a *API) (*http.Response, error) {
-					q := url.Values{}
-					if env := a.env(); env != nil {
-						q.Set("env", *env)
-					}
-					return a.rawRequest(ctx, http.MethodPost,
-						"/api/compliance/packs/"+url.PathEscape(args[0])+"/run", q, nil)
-				})
-		},
-	})
+	compliance.AddCommand(complianceRunCommand(g))
 
 	compliance.AddCommand(complianceAttestCommand(g), complianceAttestationsCommand(g))
 

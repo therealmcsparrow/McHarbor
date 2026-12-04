@@ -111,3 +111,53 @@ func TestHostServiceRefusesBadInputBeforeSendingAnything(t *testing.T) {
 		}
 	}
 }
+
+func TestHostServiceSelfUsesTheSelfRoutesWithoutAnEnvQuery(t *testing.T) {
+	f := groupServer(t, map[string]func(http.ResponseWriter, string){
+		"GET /api/host-services/self": func(w http.ResponseWriter, _ string) {
+			ok(w, map[string]any{"availability": map[string]any{"supported": true}, "units": []map[string]any{{"name": "docker.service", "activeState": "active"}}})
+		},
+		"POST /api/host-services/self/docker.service/restart": func(w http.ResponseWriter, _ string) {
+			ok(w, map[string]any{"unit": "docker.service", "action": "restart", "warning": "mcharbor_restart"})
+		},
+		"GET /api/host-services/self/docker.service/override": func(w http.ResponseWriter, _ string) {
+			ok(w, map[string]any{"unit": "docker.service", "effective": "[Service]\n", "exists": false})
+		},
+		"DELETE /api/host-services/self/docker.service/override": func(w http.ResponseWriter, _ string) { ok(w, nil) },
+		"POST /api/host-services/self/daemon-reload":             func(w http.ResponseWriter, _ string) { ok(w, nil) },
+	})
+	for _, c := range []struct {
+		args   []string
+		method string
+		path   string
+	}{
+		{[]string{"host", "service", "list", "--self"}, "GET", "/api/host-services/self"},
+		{[]string{"host", "service", "restart", "docker.service", "--self", "--yes"}, "POST", "/api/host-services/self/docker.service/restart"},
+		{[]string{"host", "service", "cat", "docker.service", "--self"}, "GET", "/api/host-services/self/docker.service/override"},
+		{[]string{"host", "service", "revert", "docker.service", "--self", "--confirm", "docker.service"}, "DELETE", "/api/host-services/self/docker.service/override"},
+		{[]string{"host", "service", "daemon-reload", "--self", "--yes"}, "POST", "/api/host-services/self/daemon-reload"},
+	} {
+		if code, _, stderr := run(t, f, goodKey, c.args...); code != ExitOK {
+			t.Fatalf("%v: exit %d: %s", c.args, code, stderr)
+		}
+		r := lastRequest(t, f)
+		if r.Method != c.method || r.URL.Path != c.path || r.URL.RawQuery != "" {
+			t.Fatalf("%v sent %s %s", c.args, r.Method, r.URL.String())
+		}
+	}
+}
+
+func TestHostServiceSelfAndEnvAreMutuallyExclusive(t *testing.T) {
+	f := hostServiceServer(t)
+	for _, args := range [][]string{
+		{"host", "service", "list", "--self", "--env", "e1"},
+		{"host", "service", "restart", "nginx.service", "--self", "--env", "e1", "--yes"},
+	} {
+		if code, _, _ := run(t, f, goodKey, args...); code != ExitUsage {
+			t.Errorf("%v: exit %d, want usage error", args, code)
+		}
+	}
+	if n := len(f.seen()); n != 0 {
+		t.Fatalf("a conflicting command reached the server (%d requests)", n)
+	}
+}

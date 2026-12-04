@@ -25,6 +25,8 @@ export function McHarborRestartDialog() {
   const failed = phase === 'error';
   const errorDescription = t('restartProgress.phases.error.description');
 
+  // Only a failed restart can be dismissed. Until then the store polls /api/health and reloads the
+  // page once a new instance answers.
   return (
     <Dialog open={isOpen} onOpenChange={(nextOpen) => !nextOpen && failed && reset()}>
       <DialogContent

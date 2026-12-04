@@ -21,6 +21,7 @@ async function fetchTargets(kind: TargetKind, envId: string, cluster: string): P
     const rows =
       assertSuccess(await api.get<ContainerInfo[]>('/containers', { all: 'true', ...envParams(envId) })) ?? [];
     return rows.map((row) => {
+      // By name, not id: Store.Resolve matches a container attachment on the name, which survives a recreate.
       const itemName = (row.Names[0] ?? row.Id).replace(/^[/]/, '');
       return { value: itemName, label: itemName, description: row.Image };
     });

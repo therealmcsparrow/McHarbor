@@ -168,7 +168,7 @@ func Mount(app *router.AppDeps) {
 		r.Route("/backup-logs", func(r *apispec.Router) {
 			// Both were previously ungated. The feed carries environment ids
 			// and container names, and HandleRecord is a mutating write.
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermBackupLogView)).Get("/", h.HandleList, apispec.Query("action", ""), apispec.Query("envId", ""), apispec.Query("from", ""), apispec.Query("perPage", ""), apispec.Query("planId", ""), apispec.Query("runId", ""), apispec.Query("search", ""), apispec.Query("severity", ""), apispec.Query("until", ""))
+			r.With(rbac.RequirePermission(app.RBACService, PermBackupLogView)).Get("/", h.HandleList, apispec.Query("action", ""), apispec.Query("envId", ""), apispec.Query("from", ""), apispec.Query("perPage", ""), apispec.Query("planId", ""), apispec.Query("runId", ""), apispec.Query("search", ""), apispec.Query("severity", ""), apispec.Query("until", ""))
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermBackupsManage)).Post("/", h.HandleRecord, apispec.Request(RecordRequest{}))
 			r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSettingsManage)).Delete("/", h.HandlePurge, apispec.Query("vacuum", ""))
 		})

@@ -115,6 +115,8 @@ export const volumeManage: NodeDefinition = {
       },
     },
     {
+      // Backup and restore run tar inside a throwaway container from this image,
+      // so a custom image must ship sh and tar.
       key: 'helper_image',
       label: 'Helper Image',
       type: 'image-select',

@@ -3,6 +3,7 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useApprovalCategoryLabel } from '../../hooks/useApprovalCategoryLabel';
 import { MutationConfirmDialog } from '@resources/components/ui/MutationConfirmDialog';
 import { Textarea } from '@resources/components/ui/Textarea';
 import { PERM } from '@core/auth/permissionKeys';
@@ -16,11 +17,12 @@ type ApprovalDecisionDialogProps = {
 
 export function ApprovalDecisionDialog({ request, approve, onOpenChange }: ApprovalDecisionDialogProps) {
   const { t } = useTranslation('security');
+  const categoryLabel = useApprovalCategoryLabel();
   const decide = useDecideApproval();
   const [note, setNote] = useState('');
 
   const values = {
-    category: request ? t(`governance.categories.${request.category}`) : '',
+    category: request ? categoryLabel(request.category) : '',
     resource: request?.resourceName || request?.path || '',
     requester: request?.requesterName ?? '',
   };

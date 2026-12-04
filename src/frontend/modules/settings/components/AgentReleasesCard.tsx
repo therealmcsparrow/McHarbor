@@ -121,7 +121,7 @@ export function AgentReleasesCard() {
                 onClick={() => check.mutate()}
               >
                 {check.isPending ? (
-                  <Spinner className="mr-1.5 h-4 w-4" />
+                  <Spinner decorative className="mr-1.5 h-4 w-4" />
                 ) : (
                   <IconRefresh className="mr-1.5 h-4 w-4" aria-hidden="true" />
                 )}
@@ -135,7 +135,7 @@ export function AgentReleasesCard() {
                   onClick={() => pull.mutate({ version: latest, build: latestBuild || undefined })}
                 >
                   {pull.isPending ? (
-                    <Spinner className="mr-1.5 h-4 w-4" />
+                    <Spinner decorative className="mr-1.5 h-4 w-4" />
                   ) : (
                     <IconCloudDownload className="mr-1.5 h-4 w-4" aria-hidden="true" />
                   )}

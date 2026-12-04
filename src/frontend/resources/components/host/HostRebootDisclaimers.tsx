@@ -88,7 +88,7 @@ export function HostRebootDisclaimers({ inventory, loading, self: isSelf }: Host
         <p className="text-sm font-medium text-foreground">{t('detail.hostReboot.dialog.disclaimersTitle')}</p>
         {loading ? (
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Spinner className="size-3" />
+            <Spinner decorative className="size-3" />
             {t('detail.hostReboot.dialog.detecting')}
           </span>
         ) : null}

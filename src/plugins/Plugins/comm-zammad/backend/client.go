@@ -29,6 +29,7 @@ func NewClient(hc *http.Client) *Client {
 	if hc == nil {
 		hc = &http.Client{
 			Timeout:       35 * time.Second,
+			Transport:     guardedTransport(),
 			CheckRedirect: func(*http.Request, []*http.Request) error { return errRedirect },
 		}
 	}

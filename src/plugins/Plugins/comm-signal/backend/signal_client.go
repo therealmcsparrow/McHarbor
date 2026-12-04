@@ -43,7 +43,8 @@ type signalClient struct {
 func NewSignalClient() plugin.NotificationAdapterClient {
 	return &signalClient{
 		httpClient: &http.Client{
-			Timeout: 30 * time.Second,
+			Timeout:   30 * time.Second,
+			Transport: guardedTransport(),
 		},
 	}
 }

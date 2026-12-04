@@ -35,6 +35,8 @@ export function ConfigForm({ value, onChange, onError, t }: Props) {
 
   const set = (key: string, v: string) => {
     const next = { ...value, [key]: v };
+    // The host's setConfigValue (modules/communications/service.go) deletes a key sent empty,
+    // so an emptied secret is left out of the update and the stored value survives.
     if (v === '' && (SECRET_KEYS as readonly string[]).includes(key)) delete next[key];
     onChange(next);
   };

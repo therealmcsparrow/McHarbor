@@ -61,7 +61,7 @@ export default function ContainerListWidget({ typeId: _typeId }: { colSpan: numb
       footer={
         <>
           <span>{remaining > 0 ? t('containerListWidget.more', { count: remaining }) : null}</span>
-          <WidgetFooterLink label={t('containerListWidget.viewAllArrow')} onClick={() => navigate('/containers')} />
+          <WidgetFooterLink label={t('containerListWidget.viewAllArrow')} onClick={() => void navigate('/containers')} />
         </>
       }
     >
@@ -87,7 +87,7 @@ export default function ContainerListWidget({ typeId: _typeId }: { colSpan: numb
                     className="px-1.5 py-0.5 text-[10px]"
                   />
                 }
-                onClick={() => navigate(`/containers/${c.Id}`)}
+                onClick={() => void navigate(`/containers/${c.Id}`)}
               />
             </li>
           ))}

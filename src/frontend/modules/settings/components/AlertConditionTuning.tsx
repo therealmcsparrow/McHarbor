@@ -85,6 +85,7 @@ export function AlertConditionTuning({
       {showWindow ? (
         <div className="space-y-2">
           <Label>{t('alerts.windowLabel')}</Label>
+          {/* modules/alerts/condition.go refuses a count_in_window rule with no window, so 0 is not offered. */}
           <Select
             value={String(condition.windowSeconds ?? 900)}
             onChange={(value) => updateCondition({ windowSeconds: Number(value) })}

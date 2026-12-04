@@ -15,7 +15,7 @@ import { useDockerEvents } from '@resources/hooks/useDockerEvents';
 import { useDockerDiskUsageNotifications } from '@resources/hooks/useDockerDiskUsageNotifications';
 import { useGlobalShortcuts } from '@resources/hooks/useShortcuts';
 import { Spinner } from '@resources/components/ui/Spinner';
-import { ShellSlot } from './shellSlots';
+import { Slot } from '@core/module/Slot';
 import { ShortcutsCheatsheet } from '@resources/components/ShortcutsCheatsheet';
 import { WhatsNewOverlay } from '@resources/components/WhatsNewOverlay';
 import { SecretInsertProvider } from '@resources/components/secrets/SecretInsertProvider';
@@ -128,9 +128,9 @@ export function AppLayout() {
         <Sidebar />
         <div className="flex flex-1 flex-col overflow-hidden">
           <Header />
-          <ShellSlot name="afterHeader" />
+          <Slot name="app.afterHeader" />
           <div id="pagehead-slot" className="shrink-0" />
-          <ShellSlot name="banners" />
+          <Slot name="app.banner" />
           {/* `main` is a frame and never scrolls; PageShell owns the one
             scroller on the screen. Padding lives on the shell so that on a
             flat canvas it scrolls with the content, as it did before. */}

@@ -5,7 +5,7 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "addon-compute"
 name:     "Compute Foundation"
-version:  "2026.11.01"
+version:  "2026.12.01"
 author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"
@@ -17,7 +17,7 @@ description: >-
   (addon-kvm) or System Containers (addon-lxc) and this is installed with them,
   and removed again when the last one goes.
 
-mcharbor: ">=2026.11.03"
+mcharbor: ">=2026.12.01"
 go:       ">=1.25"
 
 # This plugin is a dependency rather than a destination.
@@ -117,6 +117,7 @@ contributes:
         - pool_remove_request
         - pool_browse_request
         - pool_file_request
+        - pool_register_request
         - net_detect_request
         - net_ensure_request
         - net_remove_request
@@ -128,6 +129,7 @@ contributes:
       observe:
         - net_lease_event
         - compute_migrate_progress
+        - agent_connected
     - kind: runbook-provider
       domain: compute
       i18n_ns: compute
@@ -457,6 +459,21 @@ contributes:
       audit_required: true
       audit_action: "plugin.compute.locations.applied"
       audit_entity_type: "compute_locations"
+    # Moving a host's data together with its locations. The plan is a dry run
+    # and still takes manage: it reads the host's filesystem layout.
+    - method: POST
+      path: "/api/compute/locations/{envId}/move/plan"
+      requires_permission: "compute.manage"
+      audit_required: false
+    - method: POST
+      path: "/api/compute/locations/{envId}/move"
+      requires_permission: "compute.manage"
+      audit_required: true
+      audit_action: "plugin.compute.locations.moved"
+      audit_entity_type: "compute_locations"
+    - method: GET
+      path: "/api/compute/locations/{envId}/move"
+      requires_permission: "compute.view"
 
     # The overview aggregates capability, pools, networks and guest counts for
     # every compute-enabled environment in one call, so the landing page is one

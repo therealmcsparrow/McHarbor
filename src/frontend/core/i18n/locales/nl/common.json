@@ -1,4 +1,7 @@
 {
+    "agentSession":  {
+                         "movedReopening":  "De agent is naar een andere node verhuisd. Daar wordt een nieuwe sessie geopend…"
+                     },
     "errorState":  {
                        "title":  "Er is iets misgegaan",
                        "description":  "De gevraagde gegevens konden niet worden geladen.",
@@ -28,6 +31,8 @@
                 "environments":  "Omgevingen",
                 "git":  "Git",
                 "gitops":  "GitOps",
+                "builds":  "Image-builds",
+                "statusPages":  "Statuspagina's",
                 "reconciler":  "Reconciler",
                 "incidents":  "Incidenten",
                 "runbooks":  "Runbooks",
@@ -52,6 +57,7 @@
                 "collapseSidebar":  "Zijbalk inklappen",
                 "expandSidebar":  "Zijbalk uitklappen",
                 "securityScans":  "Beveiligingsscans",
+                "sbomSearch":  "SBOM-zoeken",
                 "badges":  {
                                "containersRunning":  "{{count}} containers draaien",
                                "containersDown":  "{{count}} containers gestopt of gepauzeerd",
@@ -198,7 +204,8 @@
                    "allEnvironments":  "Alle omgevingen",
                    "search":  "Zoeken...",
                    "administrator":  "Beheerder",
-                   "userMenu":  "Gebruikersmenu openen"
+                   "userMenu":  "Gebruikersmenu openen",
+                   "installApp":  "App installeren"
                },
     "sidebar":  {
                     "environments":  "Omgevingen",
@@ -372,10 +379,15 @@
                          "volumes":  "Volumes ({{count}})",
                          "networks":  "Netwerken ({{count}})",
                          "stacks":  "Stacks ({{count}})",
+                         "apps":  "Apps ({{count}})",
                          "pluginGroup":  "{{label}} ({{count}})",
                          "sourcesUnavailable_one":  "{{count}} zoekbron is niet beschikbaar, dus de resultaten ervan ontbreken.",
                          "sourcesUnavailable_other":  "{{count}} zoekbronnen zijn niet beschikbaar, dus de resultaten ervan ontbreken."
                      },
+    "serviceLinks":  {
+                        "openNamed":  "{{name}} openen",
+                        "openMenu":  "Gekoppelde services openen ({{count}})"
+                    },
     "filters":  {
                     "modeContains":  "Bevat",
                     "modeExact":  "Exact",
@@ -714,7 +726,34 @@
                 "removeDescription":  "Hiermee wordt deze repositoryconfiguratie verwijderd.",
                 "mutationSynced":  "Repository gesynchroniseerd",
                 "mutationAdded":  "Repository toegevoegd",
-                "mutationRemoved":  "Repository verwijderd"
+                "mutationRemoved":  "Repository verwijderd",
+                "auth":  {
+                    "label":  "Authenticatie",
+                    "none":  "Geen (openbare repository)",
+                    "token":  "Toegangstoken",
+                    "basic":  "Gebruikersnaam en wachtwoord",
+                    "sshKey":  "SSH-sleutel",
+                    "tokenLabel":  "Toegangstoken",
+                    "basicLabel":  "Gebruikersnaam en wachtwoord (gebruiker:wachtwoord)"
+                },
+                "ssh":  {
+                    "keyLabel":  "Privésleutel",
+                    "keyHint":  "Een deploysleutel, versleuteld opgeslagen en nooit meer getoond. Een sleutel met een wachtwoordzin heeft hieronder zijn wachtwoordzin nodig.",
+                    "passphraseLabel":  "Wachtwoordzin van de sleutel (optioneel)",
+                    "passphraseHint":  "Alleen voor een sleutel met een wachtwoordzin. Versleuteld opgeslagen en nooit meer getoond.",
+                    "apiTokenLabel":  "API-token (optioneel)",
+                    "apiTokenHint":  "Een API-token van de Git-host om pull requests te openen en samen te voegen en previewreacties te plaatsen. De SSH-sleutel wordt nooit als token verstuurd.",
+                    "hostKeysLabel":  "Vastgezette hostsleutels",
+                    "hostKeysHint":  "Eén known_hosts-regel of SHA256-vingerafdruk per regel. McHarbor maakt alleen verbinding als de hostsleutel van de server met een ervan overeenkomt.",
+                    "fetch":  "Hostsleutel ophalen",
+                    "fetching":  "Ophalen...",
+                    "fetchFailed":  "Het ophalen van de hostsleutel is mislukt",
+                    "confirmTitle":  "Hostsleutel bevestigen",
+                    "confirmDescription":  "Vergelijk elke vingerafdruk met die van je Git-host voordat je hem vertrouwt. Er wordt niets opgeslagen tot je de repository toevoegt.",
+                    "trust":  "Deze sleutel vertrouwen",
+                    "trusted":  "Vastgezet",
+                    "noKeys":  "De server bood geen hostsleutel aan."
+                }
             },
     "reconciler":  {
                        "title":  "Reconciler",
@@ -1479,6 +1518,144 @@
                      "description":  "Een korte rondleiding langs de nieuwste wijzigingen.",
                      "dismiss":  "Sluiten",
                      "gotIt":  "Begrepen",
+                     "2026_12_01":  {
+                                        "approvalsPlugin":  {
+                                                           "title":  "Goedkeuring voor plug-inacties",
+                                                           "description":  "Houd een destructieve plug-inactie vast voor een tweede persoon: kies de actie als categorie van een regel onder Beveiliging → Goedkeuringen."
+                                                       },
+                                        "consoleReopen":  {
+                                                           "title":  "Consoles volgen een verplaatste agent",
+                                                           "description":  "Met hoge beschikbaarheid aan verbinden VNC-, seriële en SPICE-consoles en het volgen van agentlogs zichzelf opnieuw wanneer een agent naar een andere node verhuist."
+                                                       },
+                                        "itsmVendors":  {
+                                                           "title":  "Vijf extra ticketsystemen voor meldingen",
+                                                           "description":  "Freshservice, Jira Service Management, OpenText Service Management, ServiceNow en TOPdesk openen, bijwerken en sluiten tickets vanuit meldingen: stel er een in onder Settings → Integrations → Communications."
+                                                       },
+                                        "multiPlatformBuilds":  {
+                                                           "title":  "Image-builds voor meerdere platforms",
+                                                           "description":  "Geef in een builddefinitie onder Deliver → Image builds maximaal acht platforms op en push één manifestlijst. De builder heeft docker buildx nodig."
+                                                       },
+                                        "podmanPods":  {
+                                                           "title":  "Podman-pods, Kubernetes-YAML en Quadlets",
+                                                           "description":  "Beheer pods, speel Kubernetes-YAML af en bewerk Quadlets op een Podman-omgeving die via socket, TCP of een agent is verbonden, vanaf de Podman-pagina in de zijbalk."
+                                                       },
+                                        "upgradeSteps":  {
+                                                           "title":  "Bijwerken vanaf 2026.11.03",
+                                                           "description":  "Werk McHarbor bij vóór de plugins: elke plugin herstelt zichzelf bij het opstarten vanuit de catalogus, native agents werkt u handmatig bij onder Instellingen → Updates → Agents, en een vault-geheim gebruiken in een gast vereist nu secrets.reveal."
+                                                       },
+                                        "safeUpdates":  {
+                                                           "title":  "Veilige containerupdates",
+                                                           "description":  "Nu kunt u updatebeleid inschakelen onder Instellingen → Updates → Containers, een minimale imageleeftijd en een scanpoort instellen, semver-tags volgen en elke run in de geschiedenis nalopen."
+                                                       },
+                                        "builds":  {
+                                                           "title":  "Images bouwen vanuit Git",
+                                                           "description":  "Nu kunt u op de nieuwe pagina Builds een image bouwen vanuit een Git-repository, handmatig, volgens schema of via een webhook, met vault-geheimen en een bewaard logboek."
+                                                       },
+                                        "gitopsWriteback":  {
+                                                           "title":  "Tweerichtings-GitOps",
+                                                           "description":  "Nu kunt u de opgeslagen Compose- en omgevingswijzigingen van een stack terugschrijven naar de repository, direct of als pull request, vanaf het Git-tabblad van de stack."
+                                                       },
+                                        "sbom":  {
+                                                           "title":  "SBOM per image",
+                                                           "description":  "Nu kunt u op het tabblad SBOM van een image een software bill of materials genereren en alle pakketten in de vloot doorzoeken onder Beveiliging → SBOM-zoekopdracht."
+                                                       },
+                                        "pluginSbom":  {
+                                                           "title":  "Plugin-SBOM en catalogusvertrouwen",
+                                                           "description":  "In de Plugin Store toont een release die je host heeft geverifieerd het schild Geverifieerd door je McHarbor-host, en een banner noemt elke catalogusbron die de host heeft geweigerd en waarom."
+                                        },
+                                        "configAsCode":  {
+                                                           "title":  "Configuratie als code",
+                                                           "description":  "Nu kunt u beleid, regels, stacks en rollen als YAML exporteren, een plan bekijken en toepassen onder Instellingen → Systeem → Configuratie als code."
+                                                       },
+                                        "stackGitBackup":  {
+                                                           "title":  "Stack-back-up naar Git",
+                                                           "description":  "Nu kunt u de configuratie van elke stack volgens schema naar een Git-repository committen en herstellen vanaf een commit onder Instellingen → Systeem → Configuratie als code."
+                                                       },
+                                        "maintenance":  {
+                                                           "title":  "Onderhoudsmodus",
+                                                           "description":  "Nu kunt u een omgeving vanaf de eigen pagina in onderhoud zetten: meldingen worden onderdrukt, auto-heal pauzeert en updatebeleid wordt vastgehouden, met optioneel leegmaken en een schema."
+                                                       },
+                                        "statusPages":  {
+                                                           "title":  "Openbare statuspagina\u0027s",
+                                                           "description":  "Nu kunt u onder Statuspagina\u0027s een alleen-lezen statuspagina van gekozen stacks en containers publiceren, bereikbaar zonder inloggen."
+                                                       },
+                                        "statusDomain":  {
+                                                           "title":  "Statuspagina op uw domein",
+                                                           "description":  "Nu kunt u een statuspagina op een eigen hostnaam aanbieden met Domein op de paginarij, zodra de plugin Ingress en TLS is geïnstalleerd."
+                                                       },
+                                        "podman":  {
+                                                           "title":  "Podman-omgevingen",
+                                                           "description":  "Nu kunt u onder Omgevingen een Podman-host koppelen; McHarbor herkent de runtime en schakelt uit wat Podman niet kan."
+                                                       },
+                                        "mcp":  {
+                                                           "title":  "MCP-server",
+                                                           "description":  "Nu kunt u Claude Code of een IDE de tools van McHarbor laten gebruiken met een API-sleutel: schakel dit in onder Instellingen → AI → MCP en keur vastgehouden wijzigingen daar goed."
+                                                       },
+                                        "aiExplain":  {
+                                                           "title":  "Uitleg met AI",
+                                                           "description":  "Nu kunt u op een mislukte rij of een containerstatusbadge op Uitleggen drukken voor een samenvatting met het bewijs dat is gebruikt."
+                                                       },
+                                        "notificationItems":  {
+                                                           "title":  "Kies welke meldingen mensen zien",
+                                                           "description":  "Onder Instellingen → Algemeen → Meldingen zet je elk meldingsonderdeel in de app voor iedereen aan of uit en bepaal je of mensen het zelf mogen verbergen op hun Profiel."
+                                                       },
+                                        "composeConvert":  {
+                                                           "title":  "Container naar Compose",
+                                                           "description":  "Nu kunt u een draaiende container na een voorbeeldweergave omzetten in een beheerde Compose-stack via de rijacties op de pagina Containers."
+                                                       },
+                                        "serviceLinks":  {
+                                                           "title":  "Servicelinks",
+                                                           "description":  "Nu kunt u mcharbor.url-labels toevoegen zodat een knop Openen verschijnt op container- en stackrijen, in Ctrl+K en in de dashboardwidget Mijn apps."
+                                                       },
+                                        "siteMap":  {
+                                                           "title":  "Sitekaart-widget",
+                                                           "description":  "Nu kunt u een omgeving bij het bewerken een locatie geven en alle omgevingen zien in de dashboardwidget Sitekaart."
+                                                       },
+                                        "vmBalancing":  {
+                                                           "title":  "VM-balancering",
+                                                           "description":  "Nu kunt u aanbevelingen, goedkeuringen of automatische verplaatsingen van VM\u0027s binnen een venster krijgen op de pagina Balancering van de plugin Virtuele machines."
+                                                       },
+                                        "lxcOci":  {
+                                                           "title":  "Systeemcontainers vanuit OCI-images",
+                                                           "description":  "Nu kunt u in het aanmaakvenster van Systeemcontainers een systeemcontainer maken van elk registry-image, met een vault-inloggegeven voor privéregistries."
+                                                       },
+                                        "ingress":  {
+                                                           "title":  "Plugin Ingress en TLS",
+                                                           "description":  "Nu kunt u de plugin Ingress en TLS installeren via Store → Plugins om per omgeving een Caddy-controller met routes en automatische certificaten te draaien."
+                                                       },
+                                        "pwa":  {
+                                                           "title":  "Installeren en bevestigen vanaf een telefoon",
+                                                           "description":  "Nu kunt u McHarbor installeren via de installatiegids met een QR-code, een melding bevestigen vanuit de notificatie en wisselen tussen opgeslagen instanties."
+                                                       },
+                                        "updateWebhooks":  {
+                                                           "title":  "Updatecontroles bij een push",
+                                                           "description":  "Registry-webhooks en image-pulls plaatsen nu een updatecontrole in de wachtrij voor de containers die dat image gebruiken. Stel ze in onder Instellingen → Updates → Containers."
+                                                       },
+                                        "configGit":  {
+                                                           "title":  "Configuratie als code vanuit Git",
+                                                           "description":  "Configuratie als code kan de bundel nu uit een Git-repository lezen en exporteert ABAC-beleid en workflows. Een wijziging die toegang verruimt, wacht op u. Stel het in onder Instellingen → Systeem → Configuratie als code."
+                                                       },
+                                        "diskMounts":  {
+                                                           "title":  "Schijfwaarschuwingen per koppelpunt",
+                                                           "description":  "Elk echt bestandssysteem op een host geeft nu een eigen schijfwaarschuwing, en Omgeving → Host toont elk koppelpunt."
+                                                       },
+                                        "webhookSigning":  {
+                                                           "title":  "Getekende tijdstempels op generieke updatewebhooks",
+                                                           "description":  "Een generieke afzender moet nu X-Mcharbor-Timestamp meesturen en de tijdstempel samen met de body ondertekenen; pas hem aan voordat hij post naar Instellingen → Updates → Containers."
+                                                       },
+                                        "publicHost":  {
+                                                           "title":  "Openbare host per omgeving",
+                                                           "description":  "Stel een Openbare host in via het bewerkvenster van een omgeving, dan gebruiken de servicelinks die in plaats van het adres waarmee je browser verbindt."
+                                                       },
+                                        "stackGitScope":  {
+                                                           "title":  "Stack-Git-back-up per omgeving",
+                                                           "description":  "Beperk een Git-back-upplan voor stacks tot één omgeving onder Instellingen → Systeem → Configuratie als code, zodat een rol op die omgeving het kan beheren."
+                                                       },
+                                        "vmApproval":  {
+                                                           "title":  "Goedkeuring voor VM-balanceringsverplaatsingen",
+                                                           "description":  "Zet Goedkeuring vereist aan in een VM-balanceringsgroep, dan wachten de verplaatsingen in Beveiliging → Goedkeuringen tot iemand anders dan de aanvrager beslist."
+                                                       }
+                                    },
                      "2026_11_03":  {
                                         "backupTemp":  {
                                                            "title":  "Tijdelijke back-upmap en opschonen",
@@ -1783,6 +1960,41 @@
                         "title":  "Foutdetails",
                         "view":  "De fout bekijken",
                         "description":  "Wat de server meldde toen dit mislukte."
+                    },
+    "explain":  {
+                    "button":  "Leg deze fout uit",
+                    "title":  "Leg deze fout uit",
+                    "description":  "De AI-assistent leest geredigeerd bewijs van beperkte omvang over dit object. Er wordt niets uitgevoerd totdat u een voorgestelde actie bevestigt.",
+                    "loading":  "Bewijs wordt gelezen...",
+                    "summary":  "Waarschijnlijke oorzaak",
+                    "evidence":  "Gebruikt bewijs",
+                    "cited":  "Gebruikt in het antwoord",
+                    "suggestions":  "Voorgestelde oplossingen",
+                    "noSuggestions":  "Er is geen oplossing voorgesteld.",
+                    "failed":  "Deze fout kon niet worden uitgelegd",
+                    "actionDone":  "Actie voltooid",
+                    "actionFailed":  "De voorgestelde actie is mislukt",
+                    "action":  {
+                                   "restart":  "Container herstarten",
+                                   "start":  "Container starten",
+                                   "stop":  "Container stoppen"
+                               },
+                    "confirm":  {
+                                    "title":  "Deze voorgestelde actie uitvoeren?",
+                                    "description":  "{{action}}: {{name}}. Dit gebruikt de gewone containeractie en wordt gelogd."
+                                },
+                    "evidenceLabel":  {
+                                          "error":  "Getoonde fout",
+                                          "state":  "Containerstatus",
+                                          "logs":  "Recente logs",
+                                          "events":  "Levenscyclusgebeurtenissen",
+                                          "image_changes":  "Imagewijzigingen",
+                                          "audit":  "Recente wijzigingen",
+                                          "alerts":  "Waarschuwingen",
+                                          "deploys":  "Uitrol",
+                                          "drift":  "Configuratieafwijking",
+                                          "incident":  "Open incident"
+                                      }
                     },
     "errorDetails":  {
                          "view":  "Meer info",

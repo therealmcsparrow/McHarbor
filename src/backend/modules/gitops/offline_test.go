@@ -13,6 +13,7 @@ import (
 	"time"
 
 	coredemo "github.com/therealmcsparrow/mcharbor/core/demo"
+	"github.com/therealmcsparrow/mcharbor/core/egress"
 )
 
 // enterDemo puts the process in demo mode for one test and takes it out again.
@@ -56,6 +57,7 @@ type forgeFixture struct {
 
 func newForgeFixture(t *testing.T) forgeFixture {
 	t.Helper()
+	t.Setenv(egress.GitAllowEnv, "127.0.0.0/8")
 	database := newTestDB(t)
 	var hits atomic.Int64
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

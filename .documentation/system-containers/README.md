@@ -60,6 +60,9 @@ A container starts from an **image** or a **template**, never both.
   written through a symlink, a hard link to something outside the tree, or an owner outside
   the container's 65,536-id range. Device nodes in an image are skipped; the runtime provides
   `/dev`. Any failure removes the partial rootfs and the container directory it created.
+- **From an OCI image**: the host pulls an image from a container registry and its entrypoint
+  becomes the container's init, with an optional vault secret as the registry credential. See
+  [OCI images](./oci-images/README.md).
 - **Deleting** a container stops it, removes its host-side network interfaces by name, and
   removes its rootfs and the now-empty `containers/<id>` directory. The agent refuses to remove
   anything that is not strictly inside the container's pool, never the pool root and never
@@ -78,7 +81,9 @@ do not exist.
 The agent reads what `/sbin/init` actually is from the rootfs rather than trusting the
 declared init system: **systemd** when it leads to systemd, **openrc** when busybox init runs
 an installed `/sbin/openrc` (or `/sbin/init` is `openrc-init`), **busybox** when it is busybox
-with no openrc (the alpine minirootfs, which the image catalog lists as openrc).
+with no openrc (the alpine minirootfs, which the image catalog lists as openrc). A create reports what it
+found, and the overview shows it as **Detected init** when it differs from the init system the container is
+profiled with (an alpine minirootfs is profiled openrc and detected busybox).
 
 For a busybox-init rootfs, a create **from an image** prepares the console once:
 
@@ -131,13 +136,15 @@ ship; that is harmless. Needs an agent built after `202609271856`.
 | `ct.privileged` | env | Run privileged containers and mount host paths |
 
 It also consumes `compute.view` from another plugin, a key it
-relies on but does not own.
+relies on but does not own, and the host keys `secrets.view` and `secrets.reveal`, which a registry
+credential from the vault needs.
 
 ## In this section
 
 | Page | What it covers |
 |---|---|
 | [Configuration](./configuration.md) | Prerequisites, every field, and the setup order |
+| [OCI images](./oci-images/README.md) | Creating from a registry image, registry credentials from the vault, how the entrypoint becomes the init, the layer and network guards, and each refusal |
 | [Backups](./backups/README.md) | What an artifact contains, where it goes, the two permission keys, the quiesce rules, retention and restoring |
 | [Snapshots and clones](./snapshots-and-clones/README.md) | Rootfs-copy snapshots, revert, and why a clone is a full copy |
 | [Troubleshooting](./troubleshooting.md) | Symptoms, causes and fixes |

@@ -22,6 +22,16 @@ import (
 
 var errRawLogStreamLimit = fmt.Errorf("raw log stream exceeds %d bytes", maxRawStreamBytes)
 
+var (
+	// agentPollInterval is how often an agent environment's logs are re-read: the agent path
+	// has no follow, so following is polling from the last record's timestamp.
+	agentPollInterval = 2 * time.Second
+	// agentReopenWindow is how long failing polls are retried before the stream ends. An
+	// agent moving between nodes is unreachable for up to its one-minute reconnect backoff,
+	// and the stream should carry on through that rather than end.
+	agentReopenWindow = 2 * time.Minute
+)
+
 // Service owns the container log streams and enforces the per-environment and per-user concurrency limits.
 type Service struct {
 	pool        *coreDocker.ClientPool
@@ -183,6 +193,8 @@ func (s *logStream) Close() {
 
 func (s *logStream) run(ctx context.Context, emit func(logRecord) error) (string, error) {
 	resume := s.query.Cursor
+	// failingSince is when the agent polls started failing, zero while they succeed.
+	var failingSince time.Time
 	for {
 		s.mu.Lock()
 		reader := s.reader
@@ -199,30 +211,59 @@ func (s *logStream) run(ctx context.Context, emit func(logRecord) error) (string
 			}
 			return "byte_limit", nil
 		}
-		if err != nil && ctx.Err() == nil {
-			return "failed", fmt.Errorf("reading container logs: %w", err)
+		if lastCursor.Timestamp != "" {
+			resume = lastCursor
 		}
 		if ctx.Err() != nil {
 			return "cancelled", ctx.Err()
 		}
-		if !s.agent || !s.query.Follow {
+		if err != nil && !s.followsAgent() {
+			return "failed", fmt.Errorf("reading container logs: %w", err)
+		}
+		if !s.followsAgent() {
 			return "eof", nil
 		}
-		if lastCursor.Timestamp != "" {
-			resume = lastCursor
+		if err != nil && s.reopenWindowPassed(&failingSince) {
+			return "failed", fmt.Errorf("reading container logs: %w", err)
 		}
 
-		timer := time.NewTimer(2 * time.Second)
-		select {
-		case <-ctx.Done():
-			timer.Stop()
-			return "cancelled", ctx.Err()
-		case <-timer.C:
+		for {
+			timer := time.NewTimer(agentPollInterval)
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				return "cancelled", ctx.Err()
+			case <-timer.C:
+			}
+			err := s.openReader(ctx, resume, false)
+			if err == nil {
+				break
+			}
+			if ctx.Err() != nil {
+				return "cancelled", ctx.Err()
+			}
+			if s.reopenWindowPassed(&failingSince) {
+				return "failed", err
+			}
 		}
-		if err := s.openReader(ctx, resume, false); err != nil {
-			return "failed", err
+		if err == nil {
+			failingSince = time.Time{}
 		}
 	}
+}
+
+// followsAgent reports whether this stream follows by polling an agent, the one mode that
+// retries a failed read instead of ending.
+func (s *logStream) followsAgent() bool { return s.agent && s.query.Follow }
+
+// reopenWindowPassed starts the failure clock on the first failure and reports whether the
+// agent has been unreachable for longer than agentReopenWindow.
+func (s *logStream) reopenWindowPassed(failingSince *time.Time) bool {
+	if failingSince.IsZero() {
+		*failingSince = time.Now()
+		return false
+	}
+	return time.Since(*failingSince) > agentReopenWindow
 }
 
 type cursorTracker struct {

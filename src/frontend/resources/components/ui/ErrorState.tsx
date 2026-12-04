@@ -7,6 +7,7 @@ import { IconAlertCircle, IconCheck, IconCopy } from '@tabler/icons-react';
 import { cn } from '@resources/utils/cn';
 import { Button } from './Button';
 import { Box, Flex } from './Layout';
+import { Spinner } from './Spinner';
 import { Caption, Heading, Text as UiText } from './Typography';
 
 type ErrorStateAction = {
@@ -23,6 +24,8 @@ export type ErrorStateProps = {
   error?: unknown;
   variant?: ErrorStateVariant;
   onRetry?: () => void;
+  /** Disables the retry button while the retried request is in flight, so a second click cannot stack a request. */
+  retrying?: boolean;
   errorId?: string;
   primaryAction?: ErrorStateAction;
   secondaryAction?: ErrorStateAction;
@@ -56,6 +59,8 @@ function resolveErrorMessage(error: unknown, fallback: string): string {
 
 function resolveErrorId(error: unknown, errorId?: string): string | undefined {
   if (errorId) return errorId;
+  // ApiError (api-mutation.ts) carries the envelope's requestId as errorId, the same ID
+  // the backend log line and the X-Request-Id header carry.
   if (typeof error !== 'object' || error === null) return undefined;
   const candidate = Reflect.get(error, 'errorId');
   return typeof candidate === 'string' && candidate ? candidate : undefined;
@@ -77,6 +82,7 @@ export function ErrorState({
   error,
   variant = 'banner',
   onRetry,
+  retrying = false,
   errorId,
   primaryAction,
   secondaryAction,
@@ -104,12 +110,19 @@ export function ErrorState({
   const actions = (
     <Flex wrap align="center" justify="center" gap={2} className={variant === 'banner' ? 'ml-auto' : 'mt-4'}>
       {onRetry && (
-        <Button type="button" size={variant === 'inline' ? 'sm' : 'default'} onClick={onRetry}>
+        <Button
+          type="button"
+          size={variant === 'inline' ? 'sm' : 'default'}
+          onClick={onRetry}
+          disabled={retrying}
+          aria-busy={retrying}
+        >
+          {retrying && <Spinner decorative size="sm" />}
           {t('errorState.retry')}
         </Button>
       )}
       {resolvedErrorId && variant !== 'inline' && (
-        <Button type="button" variant="outline" size="sm" onClick={handleCopyErrorId}>
+        <Button type="button" variant="outline" size="sm" onClick={() => void handleCopyErrorId()}>
           {copied ? <IconCheck className="size-3.5" /> : <IconCopy className="size-3.5" />}
           {copied ? t('errorState.copied') : t('errorState.copyErrorId')}
         </Button>

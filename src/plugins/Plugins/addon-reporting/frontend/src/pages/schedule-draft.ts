@@ -115,6 +115,8 @@ export function draftCron(draft: ScheduleDraft): string {
     case 'weekly':
       return `0 ${hour} * * ${clamp(draft.weekday, 0, 6)}`;
     case 'monthly':
+      // Capped at 28 because cron skips any month without that day: a
+      // schedule on the 31st would never run in February.
       return `0 ${hour} ${clamp(draft.dayOfMonth, 1, 28)} * *`;
     case 'custom':
       return draft.customCron.trim();

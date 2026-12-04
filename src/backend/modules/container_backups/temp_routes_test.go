@@ -245,16 +245,16 @@ func TestTempPutRefusals(t *testing.T) {
 		{"invalid body", `{"path":`, i18n.ErrInvalidBody},
 		{"relative", putBody("relative" + sep + "dir"), i18n.ErrAbsolutePathReq},
 		{"traversal", putBody(base + sep + "a" + sep + ".." + sep + "b"), i18n.ErrPathTraversal},
-		{"ancestor of the data dir", putBody(filepath.Dir(h.dataDir)), i18n.ErrBackupTempPathSensitive},
-		{"data dir", putBody(h.dataDir), i18n.ErrBackupTempPathSensitive},
-		{"not writable", putBody(filepath.Join(blocker, "sub")), i18n.ErrBackupTempNotWritable},
+		{"ancestor of the data dir", putBody(filepath.Dir(h.dataDir)), ErrBackupTempPathSensitive},
+		{"data dir", putBody(h.dataDir), ErrBackupTempPathSensitive},
+		{"not writable", putBody(filepath.Join(blocker, "sub")), ErrBackupTempNotWritable},
 	}
 	if os.PathSeparator == '/' {
 		cases = append(cases, struct {
 			name string
 			body string
 			code i18n.MsgCode
-		}{"child of /etc", putBody("/etc/mcharbor-tmp"), i18n.ErrBackupTempPathSensitive})
+		}{"child of /etc", putBody("/etc/mcharbor-tmp"), ErrBackupTempPathSensitive})
 		open := filepath.Join(base, "open")
 		if err := os.Mkdir(open, 0o755); err != nil {
 			t.Fatal(err)
@@ -266,7 +266,7 @@ func TestTempPutRefusals(t *testing.T) {
 			name string
 			body string
 			code i18n.MsgCode
-		}{"world-writable", putBody(open), i18n.ErrBackupTempWorldWritable})
+		}{"world-writable", putBody(open), ErrBackupTempWorldWritable})
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -274,7 +274,7 @@ func TestTempPutRefusals(t *testing.T) {
 			if rec.Code != http.StatusBadRequest || env.Code != string(c.code) {
 				t.Fatalf("status %d code %q, want 400 %q: %s", rec.Code, env.Code, c.code, rec.Body.String())
 			}
-			if c.code == i18n.ErrBackupTempNotWritable && strings.TrimSpace(env.Detail) == "" {
+			if c.code == ErrBackupTempNotWritable && strings.TrimSpace(env.Detail) == "" {
 				t.Error("a probe failure must carry the redacted OS error as detail")
 			}
 			if _, saved := h.savedSetting(); saved {
@@ -288,8 +288,8 @@ func TestTempPutIsConflictWhileTheEnvVarIsSet(t *testing.T) {
 	h := newTempHarness(t)
 	*h.envValue = filepath.Join(t.TempDir(), "fromenv")
 	rec, env := h.do("globalmgr", http.MethodPut, "/api/container-backups/temp", putBody(filepath.Join(t.TempDir(), "other")))
-	if rec.Code != http.StatusConflict || env.Code != string(i18n.ErrBackupTempEnvOverride) {
-		t.Fatalf("status %d code %q, want 409 %q", rec.Code, env.Code, i18n.ErrBackupTempEnvOverride)
+	if rec.Code != http.StatusConflict || env.Code != string(ErrBackupTempEnvOverride) {
+		t.Fatalf("status %d code %q, want 409 %q", rec.Code, env.Code, ErrBackupTempEnvOverride)
 	}
 	if _, saved := h.savedSetting(); saved {
 		t.Fatal("a conflicting PUT saved a location")

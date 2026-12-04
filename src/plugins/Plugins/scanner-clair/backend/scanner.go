@@ -199,9 +199,11 @@ func (c *clairClient) httpClient(config map[string]string) *http.Client {
 		// off must never be shared with an instance that did not ask
 		// for it, which is why the client is built here rather than
 		// cached on the struct.
-		client.Transport = &http.Transport{
-			TLSClientConfig: &tls.Config{InsecureSkipVerify: true}, //nolint:gosec // operator opt-in, documented on the field
-		}
+		tr := newGuardedTransport()
+		tr.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec // operator opt-in, documented on the field
+		client.Transport = tr
+	} else {
+		client.Transport = guardedTransport
 	}
 	return client
 }

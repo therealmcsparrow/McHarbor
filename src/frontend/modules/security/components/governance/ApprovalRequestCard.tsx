@@ -2,6 +2,7 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { useTranslation } from 'react-i18next';
+import { useApprovalCategoryLabel } from '../../hooks/useApprovalCategoryLabel';
 import { Badge } from '@resources/components/ui/Badge';
 import { Button } from '@resources/components/ui/Button';
 import { StatusError } from '@resources/components/ui/StatusError';
@@ -38,6 +39,7 @@ export function ApprovalRequestCard({
   onCancel,
 }: ApprovalRequestCardProps) {
   const { t } = useTranslation('security');
+  const categoryLabel = useApprovalCategoryLabel();
   const mine = request.requesterId === currentUserId;
   const isOpen = request.status === 'pending' || request.status === 'approved';
   const failed = request.status === 'executed' && (request.resultStatus ?? 0) >= 400;
@@ -48,7 +50,9 @@ export function ApprovalRequestCard({
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-semibold text-foreground">
-              {t(`governance.categories.${request.category}`)}
+              {request.sourcePlugin
+                ? t('governance.approvals.pluginProposal', { plugin: request.sourcePlugin })
+                : categoryLabel(request.category)}
             </span>
             <Badge variant={STATUS_VARIANT[request.status]}>{t(`governance.status.${request.status}`)}</Badge>
             <StatusError
@@ -70,9 +74,11 @@ export function ApprovalRequestCard({
               required: request.requiredApprovers,
             })}
           </TypographyText>
-          <TypographyText size="xs" tone="muted" className="font-mono break-all">
-            {request.method} {request.path}
-          </TypographyText>
+          {!request.sourcePlugin && (
+            <TypographyText size="xs" tone="muted" className="font-mono break-all">
+              {request.method} {request.path}
+            </TypographyText>
+          )}
           <TypographyText size="xs" tone="muted">
             {isOpen
               ? t('governance.approvals.expires', { date: formatDate(request.expiresAt) })
@@ -95,7 +101,9 @@ export function ApprovalRequestCard({
               </Button>
             </>
           )}
-          {mine && request.status === 'approved' && (
+          {/* A plugin proposal is handed back to its plugin when the decide call approves it;
+              the execute route refuses it with ErrPluginSourced, so there is nothing to replay. */}
+          {mine && request.status === 'approved' && !request.sourcePlugin && (
             <Button size="sm" onClick={() => onExecute(request)}>
               {t('governance.approvals.execute')}
             </Button>

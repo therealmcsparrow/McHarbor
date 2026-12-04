@@ -5,6 +5,7 @@ package alerts
 
 import (
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
+	alertingc "github.com/therealmcsparrow/mcharbor/core/contracts/alerting"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
@@ -15,8 +16,10 @@ import (
 // The runtime does not exist yet at this point — pluginruntime.Boot
 // runs later — so a closure is stored and read on first use, the same
 // ordering the communications bridge works around.
-func Mount(app *router.AppDeps) {
+// incidents is the late-bound ITSM route a test send reads; nil routes none.
+func Mount(app *router.AppDeps, incidents *alertingc.IncidentRoute) {
 	h := NewHandler(app)
+	h.notifier.incidents = incidents
 
 	provider := func() any { return app.PluginAdapters }
 	registry.setPluginSourceProvider(provider)
@@ -39,6 +42,7 @@ func Mount(app *router.AppDeps) {
 			// Test-fire sends real messages to real channels, so it
 			// takes the manage key rather than the view key.
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermAlertsManage)).Post("/{id}/test", h.HandleTest)
+			r.With(rbac.RequirePermission(app.RBACService, rbac.PermAlertsManage)).Post("/{id}/acknowledge", h.HandleAcknowledge, apispec.Request(AcknowledgeInput{}))
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermAlertsDelete)).Delete("/{id}", h.HandleDelete)
 		})
 	})

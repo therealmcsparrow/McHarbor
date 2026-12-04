@@ -23,8 +23,8 @@ func Mount(app *router.AppDeps, self selfhost.Runner) {
 // MountRoutes declares the routes on r; split from Mount so tests serve the
 // real table with the real RBAC middleware in front.
 func MountRoutes(r *apispec.Router, app *router.AppDeps, h *Handler) {
-	view := rbac.RequirePermission(app.RBACService, rbac.PermHostServicesView)
-	manage := rbac.RequirePermission(app.RBACService, rbac.PermHostServicesManage)
+	view := rbac.RequirePermission(app.RBACService, PermHostServicesView)
+	manage := rbac.RequirePermission(app.RBACService, PermHostServicesManage)
 	r.Route("/host-services", func(r *apispec.Router) {
 		r.With(view).Get("/", h.HandleList,
 			apispec.Scoped(),

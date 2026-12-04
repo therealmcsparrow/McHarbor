@@ -8,10 +8,12 @@ import {
   IconAlertTriangle,
   IconShieldCheck,
   IconHeartbeat,
+  IconWorld,
   IconUrgent,
   IconGitCompare,
   IconArchive,
   IconArrowUpCircle,
+  IconApps,
 } from '@tabler/icons-react';
 import type { WidgetDefinitionMeta, WidgetTypeId } from '@resources/widgets/catalog-types';
 
@@ -122,5 +124,23 @@ export const OPERATIONS_WIDGET_META: Partial<Record<WidgetTypeId, WidgetDefiniti
     icon: IconArchive,
     defaultSize: { w: 6, h: 3 },
     minSize: { w: 3, h: 2 },
+  },
+  'my-apps': {
+    id: 'my-apps',
+    labelKey: 'widgets.myApps.label',
+    descriptionKey: 'widgets.myApps.description',
+    category: 'operations',
+    icon: IconApps,
+    defaultSize: { w: 6, h: 3 },
+    minSize: { w: 3, h: 2 },
+  },
+  'site-map': {
+    id: 'site-map',
+    labelKey: 'widgets.siteMap.label',
+    descriptionKey: 'widgets.siteMap.description',
+    category: 'monitoring',
+    icon: IconWorld,
+    defaultSize: { w: 8, h: 4 },
+    minSize: { w: 4, h: 3 },
   },
 };

@@ -1,6 +1,6 @@
 module github.com/therealmcsparrow/mcharbor-addons/plugins/storage-samba
 
-go 1.27.2
+go 1.27.4
 
 require (
 	github.com/hirochachacha/go-smb2 v1.1.0

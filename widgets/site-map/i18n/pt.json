@@ -1,0 +1,21 @@
+{
+    "widgets": {
+        "siteMap": {
+            "label": "Mapa de locais",
+            "description": "Ambientes colocados num mapa-múndi, coloridos pelo estado da ligação"
+        }
+    },
+    "siteMapWidget": {
+        "loading": "A carregar o mapa de locais…",
+        "unavailable": "Mapa de locais indisponível",
+        "mapLabel": "Mapa-múndi com {{count}} ambientes colocados",
+        "legend": "Estado do ambiente",
+        "unplaced": "Sem localização definida",
+        "empty": "Ainda não há ambientes.",
+        "status": {
+            "online": "Online",
+            "offline": "Offline",
+            "inactive": "Inativo"
+        }
+    }
+}

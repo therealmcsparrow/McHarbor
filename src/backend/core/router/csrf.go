@@ -32,7 +32,7 @@ func crossSiteGuard(allowedOrigins []string) func(http.Handler) http.Handler {
 				next.ServeHTTP(w, r)
 				return
 			}
-			response.ForbiddenCode(w, r, i18n.ErrForbidden)
+			response.ForbiddenCode(w, r, i18n.ErrForbiddenCrossSite)
 		})
 	}
 }

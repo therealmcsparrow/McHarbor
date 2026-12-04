@@ -152,6 +152,14 @@ func SupportsCTBackup(version, build string) bool {
 	return build >= CTBackupMinBuild
 }
 
+// PoolRegistryMinVersion is the oldest agent that keeps the pool registry and answers
+// pool_register_request; an older one drops the type, so the host refuses first.
+const PoolRegistryMinVersion = "2026.12.01"
+
+// PoolRegistryMinBuild is the build stamp within PoolRegistryMinVersion that first
+// carried the registry, because dev agents of that version predate it.
+const PoolRegistryMinBuild = "202612031446"
+
 // CTRootfsMinVersion is the oldest agent that builds a container's rootfs from
 // an image or template on ct_create and removes it on ct_delete. An older agent
 // accepts both and does neither — the create fails on a missing rootfs and the
@@ -269,3 +277,23 @@ func SupportsHostLinks(version, build string) bool {
 	}
 	return build >= HostLinksMinBuild
 }
+
+// BuildxMinVersion is the oldest agent that answers buildx_run. An older agent has no
+// dispatch branch for it and drops the frame, so the host refuses before staging anything.
+const BuildxMinVersion = "2026.12.01"
+
+// BuildxMinBuild is the build stamp within BuildxMinVersion that first carried the buildx
+// handler; dev agents of that version predate it.
+const BuildxMinBuild = "202612041711"
+
+// CapsReportMinVersion is the oldest agent that probes compose_cli, buildx and
+// podman_socket at handshake, so only from here is a missing entry "absent", not "unknown".
+const CapsReportMinVersion = "2026.12.01"
+
+// CapsReportMinBuild is the build within CapsReportMinVersion that carried the probes. It
+// ships in the same delivery as the buildx handler, so it is that stamp.
+const CapsReportMinBuild = BuildxMinBuild
+
+// PodmanAgentMinBuild is the build stamp within CapsReportMinVersion that first carried the
+// podman_request and quadlet_request handlers; an older agent drops both and the call hangs.
+const PodmanAgentMinBuild = "202612041917"

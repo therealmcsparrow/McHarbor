@@ -108,7 +108,7 @@ export function CloneContainerDialog({ container, onClose }: { container: Contai
                 clone.mutate({ id: container.id, name: cloneName.trim(), start, linked: linked && canShare })
               }
             >
-              {clone.isPending && <Spinner className="mr-2 h-4 w-4" />}
+              {clone.isPending && <Spinner decorative className="mr-2 h-4 w-4" />}
               {t('actions.clone')}
             </Button>
           )}

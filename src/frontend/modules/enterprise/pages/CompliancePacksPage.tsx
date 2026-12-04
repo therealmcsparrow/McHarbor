@@ -25,6 +25,8 @@ import type { ComplianceStatus } from '../hooks/useCompliance';
 import { useCompliancePackRun, useCompliancePacks } from '../hooks/useCompliancePacks';
 import { STATUS_VARIANT } from '../components/ComplianceSectionCard';
 
+// Unknown ranks above pass: Evaluate (compliancepacks/evaluate.go) uses it for a mechanical check
+// whose evidence was unreachable, while controls McHarbor cannot see at all come back as info.
 const SUMMARY_ORDER: ComplianceStatus[] = ['fail', 'warn', 'unknown', 'pass', 'info'];
 
 export default function CompliancePacksPage() {
@@ -58,7 +60,7 @@ export default function CompliancePacksPage() {
           <Skeleton className="h-64" />
         </Stack>
       ) : packs.isError ? (
-        <ErrorState title={t('title')} error={packs.error} onRetry={() => packs.refetch()} />
+        <ErrorState title={t('title')} error={packs.error} onRetry={() => void packs.refetch()} />
       ) : pack ? (
         <>
           <Flex align="center" justify="between" gap={3} wrap>

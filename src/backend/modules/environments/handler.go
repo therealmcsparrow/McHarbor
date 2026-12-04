@@ -13,6 +13,7 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
+	"github.com/therealmcsparrow/mcharbor/core/docker"
 	"github.com/therealmcsparrow/mcharbor/core/httpx"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
@@ -124,20 +125,27 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if req.Name == "" {
-		response.BadRequestCode(w, r, i18n.ErrEnvNameRequired)
+		response.BadRequestCode(w, r, ErrEnvNameRequired)
 		return
 	}
 
 	validTypes := map[string]bool{"socket": true, "tcp": true, "tls": true, "ssh": true, "agent": true}
 	if req.ConnectionType != "" && !validTypes[req.ConnectionType] {
-		response.BadRequestCode(w, r, i18n.ErrEnvInvalidConnType)
+		response.BadRequestCode(w, r, ErrEnvInvalidConnType)
 		return
+	}
+
+	if req.Runtime != nil {
+		if _, ok := docker.NormalizeRuntime(*req.Runtime); !ok {
+			response.BadRequestCode(w, r, ErrEnvInvalidRuntime)
+			return
+		}
 	}
 
 	env, agentToken, err := h.service.Create(r.Context(), req)
 	if err != nil {
 		if errors.Is(err, ErrInvalidAgentToken) {
-			response.BadRequestCode(w, r, i18n.ErrEnvInvalidAgentToken)
+			response.BadRequestCode(w, r, ErrEnvInvalidAgentToken)
 			return
 		}
 		h.app.Logger.Error("failed to create environment", "error", err)
@@ -190,18 +198,30 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	if req.ConnectionType != nil {
 		validTypes := map[string]bool{"socket": true, "tcp": true, "tls": true, "ssh": true, "agent": true}
 		if !validTypes[*req.ConnectionType] {
-			response.BadRequestCode(w, r, i18n.ErrEnvInvalidConnType)
+			response.BadRequestCode(w, r, ErrEnvInvalidConnType)
+			return
+		}
+	}
+	if req.Runtime != nil {
+		if _, ok := docker.NormalizeRuntime(*req.Runtime); !ok {
+			response.BadRequestCode(w, r, ErrEnvInvalidRuntime)
+			return
+		}
+	}
+	if req.PublicHost != nil {
+		if _, err := ValidatePublicHost(*req.PublicHost); err != nil {
+			response.BadRequestCode(w, r, ErrEnvInvalidPublicHost)
 			return
 		}
 	}
 	if req.Timezone != nil {
 		trimmed := strings.TrimSpace(*req.Timezone)
 		if trimmed == "" {
-			response.BadRequestCode(w, r, i18n.ErrEnvInvalidTimezone)
+			response.BadRequestCode(w, r, ErrEnvInvalidTimezone)
 			return
 		}
 		if _, err := time.LoadLocation(trimmed); err != nil {
-			response.BadRequestCause(w, r, i18n.ErrEnvInvalidTimezone, err)
+			response.BadRequestCause(w, r, ErrEnvInvalidTimezone, err)
 			return
 		}
 		*req.Timezone = trimmed
@@ -219,7 +239,7 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		case *req.LogRetentionDays < 0:
 			*req.LogRetentionDays = 0
 		case *req.LogRetentionDays > 3650:
-			response.BadRequestCode(w, r, i18n.ErrEnvInvalidLogRetention)
+			response.BadRequestCode(w, r, ErrEnvInvalidLogRetention)
 			return
 		}
 	}
@@ -228,7 +248,7 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		case *req.ContainerPruneStoppedDays < 1:
 			*req.ContainerPruneStoppedDays = 1
 		case *req.ContainerPruneStoppedDays > 3650:
-			response.BadRequestCode(w, r, i18n.ErrEnvInvalidContainerPrune)
+			response.BadRequestCode(w, r, ErrEnvInvalidContainerPrune)
 			return
 		}
 	}
@@ -237,26 +257,26 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		case *req.MetricRetentionHours < 0:
 			*req.MetricRetentionHours = 0
 		case *req.MetricRetentionHours > 8760:
-			response.BadRequestCode(w, r, i18n.ErrEnvInvalidMetricRetention)
+			response.BadRequestCode(w, r, ErrEnvInvalidMetricRetention)
 			return
 		}
 	}
 	if req.AutoUpdateWindowStart != nil {
 		if !isValidClockTime(*req.AutoUpdateWindowStart) {
-			response.BadRequestCode(w, r, i18n.ErrEnvInvalidAutoUpdate)
+			response.BadRequestCode(w, r, ErrEnvInvalidAutoUpdate)
 			return
 		}
 	}
 	if req.AutoUpdateWindowEnd != nil {
 		if !isValidClockTime(*req.AutoUpdateWindowEnd) {
-			response.BadRequestCode(w, r, i18n.ErrEnvInvalidAutoUpdate)
+			response.BadRequestCode(w, r, ErrEnvInvalidAutoUpdate)
 			return
 		}
 	}
 	if req.AutoUpdateDays != nil {
 		normalized, ok := normalizeAutoUpdateDays(*req.AutoUpdateDays)
 		if !ok {
-			response.BadRequestCode(w, r, i18n.ErrEnvInvalidAutoUpdateDays)
+			response.BadRequestCode(w, r, ErrEnvInvalidAutoUpdateDays)
 			return
 		}
 		*req.AutoUpdateDays = normalized
@@ -453,21 +473,21 @@ func (h *Handler) HandleMigrateConnection(w http.ResponseWriter, r *http.Request
 	})
 	switch {
 	case errors.Is(err, ErrSameConnectionType):
-		response.ConflictCode(w, r, i18n.ErrEnvSameConnType)
+		response.ConflictCode(w, r, ErrEnvSameConnType)
 		return
 	case errors.Is(err, ErrUnknownTargetType):
-		response.BadRequestCode(w, r, i18n.ErrEnvInvalidConnType)
+		response.BadRequestCode(w, r, ErrEnvInvalidConnType)
 		return
 	case errors.Is(err, ErrMissingSocketPath), errors.Is(err, ErrMissingTCPHost),
 		errors.Is(err, ErrMissingSSHHost):
-		response.BadRequestCode(w, r, i18n.ErrEnvConnRequired)
+		response.BadRequestCode(w, r, ErrEnvConnRequired)
 		return
 	case errors.Is(err, ErrInvalidAgentToken):
-		response.BadRequestCode(w, r, i18n.ErrEnvInvalidAgentToken)
+		response.BadRequestCode(w, r, ErrEnvInvalidAgentToken)
 		return
 	case err != nil:
 		h.app.Logger.Error("failed to migrate environment connection", "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrEnvUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrEnvUpdateFailed, err)
 		return
 	case result == nil:
 		response.NotFoundCode(w, r, i18n.ErrEnvNotFound)
@@ -510,11 +530,11 @@ func (h *Handler) HandleCancelMigration(w http.ResponseWriter, r *http.Request) 
 	env, err := h.service.CancelPendingMigration(r.Context(), id)
 	switch {
 	case errors.Is(err, ErrNoPendingMigration):
-		response.ConflictCode(w, r, i18n.ErrEnvNoPendingMigration)
+		response.ConflictCode(w, r, ErrEnvNoPendingMigration)
 		return
 	case err != nil:
 		h.app.Logger.Error("failed to cancel environment migration", "id", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrEnvUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrEnvUpdateFailed, err)
 		return
 	case env == nil:
 		response.NotFoundCode(w, r, i18n.ErrEnvNotFound)
@@ -564,18 +584,18 @@ func (h *Handler) HandleMergeEnvironments(w http.ResponseWriter, r *http.Request
 	result, err := h.service.MergeEnvironments(r.Context(), req.SourceID, targetID, dryRun)
 	switch {
 	case errors.Is(err, ErrMergeIntoSelf):
-		response.BadRequestCode(w, r, i18n.ErrEnvMergeIntoSelf)
+		response.BadRequestCode(w, r, ErrEnvMergeIntoSelf)
 		return
 	case errors.Is(err, ErrMergeSourceGone), errors.Is(err, ErrMergeTargetGone):
 		response.NotFoundCode(w, r, i18n.ErrEnvNotFound)
 		return
 	case errors.Is(err, ErrMergeUnsupportedDriver):
-		response.ConflictCode(w, r, i18n.ErrEnvMergeFailed)
+		response.ConflictCode(w, r, ErrEnvMergeFailed)
 		return
 	case err != nil:
 		h.app.Logger.Error("failed to merge environments",
 			"source", req.SourceID, "target", targetID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrEnvMergeFailed, err)
+		response.InternalErrorCause(w, r, ErrEnvMergeFailed, err)
 		return
 	}
 

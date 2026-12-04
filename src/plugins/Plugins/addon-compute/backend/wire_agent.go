@@ -28,6 +28,7 @@ const (
 	msgPoolRemove     = "pool_remove_request"
 	msgPoolBrowse     = "pool_browse_request"
 	msgPoolFile       = "pool_file_request"
+	msgPoolRegister   = "pool_register_request"
 	msgNetDetect      = "net_detect_request"
 	msgImageFetch     = "compute_image_fetch"
 	msgImageProgress  = "compute_image_progress"
@@ -39,6 +40,7 @@ const (
 const (
 	msgNetLeaseEvent          = "net_lease_event"
 	msgComputeMigrateProgress = "compute_migrate_progress"
+	msgAgentConnected         = "agent_connected"
 )
 
 // agentComputePayload is the compute slot: the probe, the locations and a relocation.
@@ -159,6 +161,7 @@ type agentPoolPayload struct {
 	Backend   string `json:"backend,omitempty"`
 	Target    string `json:"target,omitempty"`
 	Force     bool   `json:"force,omitempty"`
+	Removed   bool   `json:"removed,omitempty"`
 	Path      string `json:"path,omitempty"`
 	NewName   string `json:"newName,omitempty"`
 	Mode      string `json:"mode,omitempty"`

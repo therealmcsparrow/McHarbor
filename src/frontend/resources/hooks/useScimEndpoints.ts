@@ -185,6 +185,8 @@ export function useEndpointHistory(id: string, limit = 50) {
     enabled: !!id,
   });
 }
+// Every run pulls the remote directory and writes a preview row to the sync history (HandleDryRun),
+// which is why nothing here retries, refetches on focus or keeps the plan.
 export function useDryRun(id: string, enabled: boolean) {
   return useQuery({
     queryKey: ['scim-dry-run', id],

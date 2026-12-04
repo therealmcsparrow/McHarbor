@@ -23,7 +23,7 @@ import (
 func postureMux(t *testing.T) (*chi.Mux, *router.AppDeps) {
 	t.Helper()
 	app := &router.AppDeps{Config: &config.Config{}, Logger: slog.Default()}
-	Mount(app)
+	Mount(app, nil, nil)
 	mux := chi.NewRouter()
 	mux.Route("/api", func(r chi.Router) { app.MountProtectedRoutes(r) })
 	return mux, app

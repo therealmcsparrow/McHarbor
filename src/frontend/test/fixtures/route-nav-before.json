@@ -1,0 +1,1353 @@
+{
+  "routes": [
+    {
+      "errorElement": true,
+      "element": {
+        "page": "lazy(core/auth/RootPage#default)"
+      },
+      "path": "/"
+    },
+    {
+      "errorElement": true,
+      "element": {
+        "component": "MFAEnrollmentGuard",
+        "children": {
+          "component": "OnCallLayout"
+        }
+      },
+      "path": "/oncall",
+      "children": [
+        {
+          "errorElement": false,
+          "element": {
+            "redirect": "/oncall/alerts",
+            "replace": true
+          },
+          "index": true
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/oncall/pages/AlertsPage#default)"
+          },
+          "path": "alerts"
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/oncall/pages/FleetPage#default)"
+          },
+          "path": "fleet"
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/oncall/pages/ContainerPage#default)"
+          },
+          "path": "containers/:envId/:containerId"
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/oncall/pages/LogsPage#default)"
+          },
+          "path": "containers/:envId/:containerId/logs"
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/oncall/pages/RunbookPage#default)"
+          },
+          "path": "runbooks/:runbookId"
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/oncall/pages/ApprovalsPage#default)"
+          },
+          "path": "approvals"
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/oncall/pages/DevicePage#default)"
+          },
+          "path": "device"
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/oncall/pages/InstallPage#default)"
+          },
+          "path": "install"
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/oncall/pages/InstancesPage#default)"
+          },
+          "path": "instances"
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "redirect": "/oncall/alerts",
+            "replace": true
+          },
+          "path": "*"
+        }
+      ]
+    },
+    {
+      "errorElement": true,
+      "element": {
+        "page": "lazy(modules/statuspages/pages/PublicStatusPage#default)"
+      },
+      "path": "/status/:slug"
+    },
+    {
+      "errorElement": true,
+      "element": {
+        "page": "lazy(modules/profile/pages/MFAEnrollmentRequiredPage#default)"
+      },
+      "path": "/mfa-enrollment"
+    },
+    {
+      "errorElement": true,
+      "element": {
+        "component": "AuthLayout"
+      },
+      "children": [
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(core/auth/LoginPage#default)"
+          },
+          "path": "/login",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/settings/database/pages/DatabaseSetupPage#default)"
+          },
+          "path": "/setup/database",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(core/auth/SetupPage#default)"
+          },
+          "path": "/setup",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(core/auth/ForcePasswordChangePage#default)"
+          },
+          "path": "/force-password-change",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(core/auth/PasswordResetRequestPage#default)"
+          },
+          "path": "/reset-password",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(core/auth/PasswordResetConsumePage#default)"
+          },
+          "path": "/reset-password/:token",
+          "handle": {
+            "scroll": "data"
+          }
+        }
+      ]
+    },
+    {
+      "errorElement": true,
+      "element": {
+        "component": "MFAEnrollmentGuard",
+        "children": {
+          "component": "AppLayout"
+        }
+      },
+      "children": [
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/dashboard/pages/DashboardPage#default)"
+          },
+          "path": "dashboard",
+          "handle": {
+            "scroll": "data",
+            "padded": false
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/containers/pages/ContainersPage#default)"
+          },
+          "path": "containers",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/containers/pages/ContainerDetailPage#default)"
+          },
+          "path": "containers/:id",
+          "handle": {
+            "scroll": "data",
+            "padded": false,
+            "sidebar": true
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/containers/pages/ContainerEditPage#default)"
+          },
+          "path": "containers/:id/edit",
+          "handle": {
+            "scroll": "page",
+            "padded": false
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/images/pages/ImagesPage#default)"
+          },
+          "path": "images",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/images/pages/ImageDetailPage#default)"
+          },
+          "path": "images/:id",
+          "handle": {
+            "scroll": "page",
+            "padded": false
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/volumes/pages/VolumesPage#default)"
+          },
+          "path": "volumes",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "redirect": "/security?tab=secrets",
+            "replace": true
+          },
+          "path": "secrets"
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/volumes/pages/VolumeDetailPage#default)"
+          },
+          "path": "volumes/:name",
+          "handle": {
+            "scroll": "page",
+            "padded": false
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/networks/pages/NetworksPage#default)"
+          },
+          "path": "networks",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/networks/pages/NetworkDetailPage#default)"
+          },
+          "path": "networks/:id",
+          "handle": {
+            "scroll": "page",
+            "padded": false
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/stacks/pages/StacksPage#default)"
+          },
+          "path": "stacks",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/stacks/pages/StackDetailPage#default)"
+          },
+          "path": "stacks/:name",
+          "handle": {
+            "scroll": "data",
+            "padded": false
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/terminal/pages/TerminalPage#default)"
+          },
+          "path": "terminal",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/containers/pages/BackupsPage#default)"
+          },
+          "path": "backups",
+          "handle": {
+            "scroll": "page"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/logs/pages/LogsPage#default)"
+          },
+          "path": "logs",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/environments/pages/EnvironmentsPage#default)"
+          },
+          "path": "environments",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/environments/pages/EnvironmentDetailPage#default)"
+          },
+          "path": "environments/:id",
+          "handle": {
+            "scroll": "page",
+            "padded": false
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/git/pages/GitPage#default)"
+          },
+          "path": "git",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/gitops/pages/GitOpsPage#GitOpsPage)"
+          },
+          "path": "gitops",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/builds/pages/BuildsPage#default)"
+          },
+          "path": "builds",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/reconciler/pages/ReconcilerPage#default)"
+          },
+          "path": "reconciler",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/reconciler/pages/DriftReportPage#default)"
+          },
+          "path": "reconciler/report",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/reconciler/pages/ProposalsPage#default)"
+          },
+          "path": "reconciler/proposals",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/reconciler/pages/SourcesPage#default)"
+          },
+          "path": "reconciler/sources",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/incidents/pages/IncidentsPage#default)"
+          },
+          "path": "incidents",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/runbooks/pages/RunbooksPage#default)"
+          },
+          "path": "runbooks",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/statuspages/pages/StatusPagesPage#default)"
+          },
+          "path": "status-pages",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/runbooks/pages/RunbookEditRedirect#default)"
+          },
+          "path": "runbooks/:id",
+          "handle": {
+            "scroll": "page"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/incidents/pages/FindingsPage#default)"
+          },
+          "path": "incidents/findings",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/incidents/pages/IncidentDetailPage#default)"
+          },
+          "path": "incidents/:id"
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/activity/pages/ActivityPage#default)"
+          },
+          "path": "activity",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/lifecycle/pages/LifecycleLogPage#default)"
+          },
+          "path": "lifecycle",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/audit/pages/AuditPage#default)"
+          },
+          "path": "audit",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/enterprise/pages/EnterpriseOverviewPage#default)"
+          },
+          "path": "enterprise",
+          "handle": {
+            "scroll": "page"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/enterprise/pages/HighAvailabilityPage#default)"
+          },
+          "path": "enterprise/ha",
+          "handle": {
+            "scroll": "page"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/enterprise/pages/SupportBundlePage#default)"
+          },
+          "path": "enterprise/support-bundle",
+          "handle": {
+            "scroll": "page"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/enterprise/pages/DiagnosticsPage#default)"
+          },
+          "path": "enterprise/diagnostics",
+          "handle": {
+            "scroll": "page"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/enterprise/pages/StateInventoryPage#default)"
+          },
+          "path": "enterprise/state-inventory",
+          "handle": {
+            "scroll": "page"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/enterprise/pages/CompliancePage#default)"
+          },
+          "path": "enterprise/compliance",
+          "handle": {
+            "scroll": "page"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/enterprise/pages/CompliancePacksPage#default)"
+          },
+          "path": "enterprise/compliance/packs",
+          "handle": {
+            "scroll": "page"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/enterprise/pages/EnvReferencePage#default)"
+          },
+          "path": "enterprise/environment-variables",
+          "handle": {
+            "scroll": "page"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/appstore/pages/StorePage#default)"
+          },
+          "path": "store",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/docker/pages/DockerPage#default)"
+          },
+          "path": "docker",
+          "handle": {
+            "scroll": "page"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/workflows/pages/WorkflowsPage#default)"
+          },
+          "path": "workflows",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/workflows/pages/CustomNodesPage#default)"
+          },
+          "path": "workflows/custom-nodes",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/workflows/pages/WorkflowEditorPage#default)"
+          },
+          "path": "workflows/:id",
+          "handle": {
+            "scroll": "data",
+            "padded": false
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/workflows/pages/WorkflowRunsPage#default)"
+          },
+          "path": "workflows/:id/runs",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(core/plugins/PluginPageHost#PluginPageHost)"
+          },
+          "path": "plugins/:slug/*",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/security/pages/SecurityPage#default)"
+          },
+          "path": "security",
+          "handle": {
+            "scroll": "page"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/security/pages/UserDetailPage#default)"
+          },
+          "path": "security/users/:id",
+          "handle": {
+            "scroll": "page"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/security/pages/GroupDetailPage#default)"
+          },
+          "path": "security/groups/:id",
+          "handle": {
+            "scroll": "page"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/security/pages/APIKeyDetailPage#default)"
+          },
+          "path": "security/api-keys/:id",
+          "handle": {
+            "scroll": "page"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/security/pages/ScanHistoryPage#default)"
+          },
+          "path": "security/scans",
+          "handle": {
+            "scroll": "page"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/security/pages/SBOMSearchPage#default)"
+          },
+          "path": "security/sbom",
+          "handle": {
+            "scroll": "page"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/abac/pages/PoliciesPage#default)"
+          },
+          "path": "security/policies",
+          "handle": {
+            "scroll": "page"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/settings/pages/SettingsPage#default)"
+          },
+          "path": "settings",
+          "handle": {
+            "scroll": "page"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/notifications/pages/NotificationsPage#default)"
+          },
+          "path": "notifications",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/profile/pages/ProfilePage#default)"
+          },
+          "path": "profile",
+          "handle": {
+            "scroll": "page"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/security/pages/DeviceApprovePage#default)"
+          },
+          "path": "device",
+          "handle": {
+            "scroll": "page",
+            "onPhone": true
+          }
+        }
+      ]
+    }
+  ],
+  "matches": {
+    "/": "/={\"page\":\"lazy(core/auth/RootPage#default)\"}",
+    "/activity": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > activity={\"page\":\"lazy(modules/activity/pages/ActivityPage#default)\"}",
+    "/audit": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > audit={\"page\":\"lazy(modules/audit/pages/AuditPage#default)\"}",
+    "/backups": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > backups={\"page\":\"lazy(modules/containers/pages/BackupsPage#default)\"}",
+    "/builds": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > builds={\"page\":\"lazy(modules/builds/pages/BuildsPage#default)\"}",
+    "/containers": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > containers={\"page\":\"lazy(modules/containers/pages/ContainersPage#default)\"}",
+    "/containers/a/b/c": "",
+    "/containers/p-id": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > containers/:id={\"page\":\"lazy(modules/containers/pages/ContainerDetailPage#default)\"}",
+    "/containers/p-id/edit": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > containers/:id/edit={\"page\":\"lazy(modules/containers/pages/ContainerEditPage#default)\"}",
+    "/dashboard": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > dashboard={\"page\":\"lazy(modules/dashboard/pages/DashboardPage#default)\"}",
+    "/device": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > device={\"page\":\"lazy(modules/security/pages/DeviceApprovePage#default)\"}",
+    "/docker": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > docker={\"page\":\"lazy(modules/docker/pages/DockerPage#default)\"}",
+    "/enterprise": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > enterprise={\"page\":\"lazy(modules/enterprise/pages/EnterpriseOverviewPage#default)\"}",
+    "/enterprise/compliance": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > enterprise/compliance={\"page\":\"lazy(modules/enterprise/pages/CompliancePage#default)\"}",
+    "/enterprise/compliance/packs": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > enterprise/compliance/packs={\"page\":\"lazy(modules/enterprise/pages/CompliancePacksPage#default)\"}",
+    "/enterprise/diagnostics": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > enterprise/diagnostics={\"page\":\"lazy(modules/enterprise/pages/DiagnosticsPage#default)\"}",
+    "/enterprise/environment-variables": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > enterprise/environment-variables={\"page\":\"lazy(modules/enterprise/pages/EnvReferencePage#default)\"}",
+    "/enterprise/ha": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > enterprise/ha={\"page\":\"lazy(modules/enterprise/pages/HighAvailabilityPage#default)\"}",
+    "/enterprise/state-inventory": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > enterprise/state-inventory={\"page\":\"lazy(modules/enterprise/pages/StateInventoryPage#default)\"}",
+    "/enterprise/support-bundle": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > enterprise/support-bundle={\"page\":\"lazy(modules/enterprise/pages/SupportBundlePage#default)\"}",
+    "/environments": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > environments={\"page\":\"lazy(modules/environments/pages/EnvironmentsPage#default)\"}",
+    "/environments/p-id": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > environments/:id={\"page\":\"lazy(modules/environments/pages/EnvironmentDetailPage#default)\"}",
+    "/force-password-change": "(layout)={\"component\":\"AuthLayout\"} > /force-password-change={\"page\":\"lazy(core/auth/ForcePasswordChangePage#default)\"}",
+    "/git": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > git={\"page\":\"lazy(modules/git/pages/GitPage#default)\"}",
+    "/gitops": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > gitops={\"page\":\"lazy(modules/gitops/pages/GitOpsPage#GitOpsPage)\"}",
+    "/images": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > images={\"page\":\"lazy(modules/images/pages/ImagesPage#default)\"}",
+    "/images/p-id": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > images/:id={\"page\":\"lazy(modules/images/pages/ImageDetailPage#default)\"}",
+    "/incidents": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > incidents={\"page\":\"lazy(modules/incidents/pages/IncidentsPage#default)\"}",
+    "/incidents/findings": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > incidents/findings={\"page\":\"lazy(modules/incidents/pages/FindingsPage#default)\"}",
+    "/incidents/p-id": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > incidents/:id={\"page\":\"lazy(modules/incidents/pages/IncidentDetailPage#default)\"}",
+    "/lifecycle": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > lifecycle={\"page\":\"lazy(modules/lifecycle/pages/LifecycleLogPage#default)\"}",
+    "/login": "(layout)={\"component\":\"AuthLayout\"} > /login={\"page\":\"lazy(core/auth/LoginPage#default)\"}",
+    "/logs": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > logs={\"page\":\"lazy(modules/logs/pages/LogsPage#default)\"}",
+    "/mfa-enrollment": "/mfa-enrollment={\"page\":\"lazy(modules/profile/pages/MFAEnrollmentRequiredPage#default)\"}",
+    "/networks": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > networks={\"page\":\"lazy(modules/networks/pages/NetworksPage#default)\"}",
+    "/networks/p-id": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > networks/:id={\"page\":\"lazy(modules/networks/pages/NetworkDetailPage#default)\"}",
+    "/notifications": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > notifications={\"page\":\"lazy(modules/notifications/pages/NotificationsPage#default)\"}",
+    "/nowhere": "",
+    "/oncall": "/oncall={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"OnCallLayout\"}} > (index)={\"redirect\":\"/oncall/alerts\",\"replace\":true}",
+    "/oncall/alerts": "/oncall={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"OnCallLayout\"}} > alerts={\"page\":\"lazy(modules/oncall/pages/AlertsPage#default)\"}",
+    "/oncall/approvals": "/oncall={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"OnCallLayout\"}} > approvals={\"page\":\"lazy(modules/oncall/pages/ApprovalsPage#default)\"}",
+    "/oncall/containers/p-envId/p-containerId": "/oncall={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"OnCallLayout\"}} > containers/:envId/:containerId={\"page\":\"lazy(modules/oncall/pages/ContainerPage#default)\"}",
+    "/oncall/containers/p-envId/p-containerId/logs": "/oncall={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"OnCallLayout\"}} > containers/:envId/:containerId/logs={\"page\":\"lazy(modules/oncall/pages/LogsPage#default)\"}",
+    "/oncall/deep/rest": "/oncall={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"OnCallLayout\"}} > *={\"redirect\":\"/oncall/alerts\",\"replace\":true}",
+    "/oncall/device": "/oncall={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"OnCallLayout\"}} > device={\"page\":\"lazy(modules/oncall/pages/DevicePage#default)\"}",
+    "/oncall/fleet": "/oncall={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"OnCallLayout\"}} > fleet={\"page\":\"lazy(modules/oncall/pages/FleetPage#default)\"}",
+    "/oncall/install": "/oncall={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"OnCallLayout\"}} > install={\"page\":\"lazy(modules/oncall/pages/InstallPage#default)\"}",
+    "/oncall/instances": "/oncall={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"OnCallLayout\"}} > instances={\"page\":\"lazy(modules/oncall/pages/InstancesPage#default)\"}",
+    "/oncall/runbooks/p-runbookId": "/oncall={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"OnCallLayout\"}} > runbooks/:runbookId={\"page\":\"lazy(modules/oncall/pages/RunbookPage#default)\"}",
+    "/oncall/unknown/deep": "/oncall={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"OnCallLayout\"}} > *={\"redirect\":\"/oncall/alerts\",\"replace\":true}",
+    "/plugins/p-slug/deep/rest": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > plugins/:slug/*={\"page\":\"lazy(core/plugins/PluginPageHost#PluginPageHost)\"}",
+    "/plugins/x": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > plugins/:slug/*={\"page\":\"lazy(core/plugins/PluginPageHost#PluginPageHost)\"}",
+    "/profile": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > profile={\"page\":\"lazy(modules/profile/pages/ProfilePage#default)\"}",
+    "/reconciler": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > reconciler={\"page\":\"lazy(modules/reconciler/pages/ReconcilerPage#default)\"}",
+    "/reconciler/proposals": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > reconciler/proposals={\"page\":\"lazy(modules/reconciler/pages/ProposalsPage#default)\"}",
+    "/reconciler/report": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > reconciler/report={\"page\":\"lazy(modules/reconciler/pages/DriftReportPage#default)\"}",
+    "/reconciler/sources": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > reconciler/sources={\"page\":\"lazy(modules/reconciler/pages/SourcesPage#default)\"}",
+    "/reset-password": "(layout)={\"component\":\"AuthLayout\"} > /reset-password={\"page\":\"lazy(core/auth/PasswordResetRequestPage#default)\"}",
+    "/reset-password/p-token": "(layout)={\"component\":\"AuthLayout\"} > /reset-password/:token={\"page\":\"lazy(core/auth/PasswordResetConsumePage#default)\"}",
+    "/runbooks": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > runbooks={\"page\":\"lazy(modules/runbooks/pages/RunbooksPage#default)\"}",
+    "/runbooks/p-id": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > runbooks/:id={\"page\":\"lazy(modules/runbooks/pages/RunbookEditRedirect#default)\"}",
+    "/secrets": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > secrets={\"redirect\":\"/security?tab=secrets\",\"replace\":true}",
+    "/security": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security={\"page\":\"lazy(modules/security/pages/SecurityPage#default)\"}",
+    "/security/api-keys/p-id": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/api-keys/:id={\"page\":\"lazy(modules/security/pages/APIKeyDetailPage#default)\"}",
+    "/security/groups/p-id": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/groups/:id={\"page\":\"lazy(modules/security/pages/GroupDetailPage#default)\"}",
+    "/security/policies": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/policies={\"page\":\"lazy(modules/abac/pages/PoliciesPage#default)\"}",
+    "/security/sbom": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/sbom={\"page\":\"lazy(modules/security/pages/SBOMSearchPage#default)\"}",
+    "/security/scans": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/scans={\"page\":\"lazy(modules/security/pages/ScanHistoryPage#default)\"}",
+    "/security/users": "",
+    "/security/users/p-id": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/users/:id={\"page\":\"lazy(modules/security/pages/UserDetailPage#default)\"}",
+    "/settings": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > settings={\"page\":\"lazy(modules/settings/pages/SettingsPage#default)\"}",
+    "/setup": "(layout)={\"component\":\"AuthLayout\"} > /setup={\"page\":\"lazy(core/auth/SetupPage#default)\"}",
+    "/setup/database": "(layout)={\"component\":\"AuthLayout\"} > /setup/database={\"page\":\"lazy(modules/settings/database/pages/DatabaseSetupPage#default)\"}",
+    "/stacks": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > stacks={\"page\":\"lazy(modules/stacks/pages/StacksPage#default)\"}",
+    "/stacks/p-name": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > stacks/:name={\"page\":\"lazy(modules/stacks/pages/StackDetailPage#default)\"}",
+    "/status-pages": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > status-pages={\"page\":\"lazy(modules/statuspages/pages/StatusPagesPage#default)\"}",
+    "/status/p-slug": "/status/:slug={\"page\":\"lazy(modules/statuspages/pages/PublicStatusPage#default)\"}",
+    "/store": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > store={\"page\":\"lazy(modules/appstore/pages/StorePage#default)\"}",
+    "/terminal": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > terminal={\"page\":\"lazy(modules/terminal/pages/TerminalPage#default)\"}",
+    "/volumes": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > volumes={\"page\":\"lazy(modules/volumes/pages/VolumesPage#default)\"}",
+    "/volumes/p-name": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > volumes/:name={\"page\":\"lazy(modules/volumes/pages/VolumeDetailPage#default)\"}",
+    "/workflows": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > workflows={\"page\":\"lazy(modules/workflows/pages/WorkflowsPage#default)\"}",
+    "/workflows/custom-nodes": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > workflows/custom-nodes={\"page\":\"lazy(modules/workflows/pages/CustomNodesPage#default)\"}",
+    "/workflows/p-id": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > workflows/:id={\"page\":\"lazy(modules/workflows/pages/WorkflowEditorPage#default)\"}",
+    "/workflows/p-id/runs": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > workflows/:id/runs={\"page\":\"lazy(modules/workflows/pages/WorkflowRunsPage#default)\"}"
+  },
+  "nav": {
+    "beforePlugins": [
+      {
+        "id": "dashboard",
+        "labelKey": null,
+        "icon": null,
+        "items": [
+          {
+            "to": "/dashboard",
+            "labelKey": "nav.dashboard",
+            "icon": "LayoutDashboard",
+            "permission": "dashboard.view",
+            "matchPaths": null
+          }
+        ]
+      },
+      {
+        "id": "docker",
+        "labelKey": "nav.section.docker",
+        "icon": "BrandDocker",
+        "items": [
+          {
+            "to": "/containers",
+            "labelKey": "nav.containers",
+            "icon": "Box",
+            "permission": "containers.view",
+            "matchPaths": null
+          },
+          {
+            "to": "/stacks",
+            "labelKey": "nav.stacks",
+            "icon": "Stack2",
+            "permission": "stacks.view",
+            "matchPaths": null
+          },
+          {
+            "to": "/images",
+            "labelKey": "nav.images",
+            "icon": "Photo",
+            "permission": "images.view",
+            "matchPaths": null
+          },
+          {
+            "to": "/volumes",
+            "labelKey": "nav.volumes",
+            "icon": "DeviceFloppy",
+            "permission": "volumes.view",
+            "matchPaths": null
+          },
+          {
+            "to": "/networks",
+            "labelKey": "nav.networks",
+            "icon": "Network",
+            "permission": "networks.view",
+            "matchPaths": null
+          }
+        ]
+      },
+      {
+        "id": "operate",
+        "labelKey": "nav.section.operate",
+        "icon": "Tool",
+        "items": [
+          {
+            "to": "/logs",
+            "labelKey": "nav.logs",
+            "icon": "FileText",
+            "permission": "logs.view",
+            "matchPaths": null
+          },
+          {
+            "to": "/terminal",
+            "labelKey": "nav.terminal",
+            "icon": "Terminal",
+            "permission": "terminal.access",
+            "matchPaths": null
+          },
+          {
+            "to": "/activity",
+            "labelKey": "nav.activity",
+            "icon": "Activity",
+            "permission": "activity.view",
+            "matchPaths": null
+          },
+          {
+            "to": "/lifecycle",
+            "labelKey": "nav.logging",
+            "icon": "History",
+            "permission": "events.view",
+            "matchPaths": null
+          },
+          {
+            "to": "/backups",
+            "labelKey": "nav.backups",
+            "icon": "Archive",
+            "permission": "backups.view",
+            "matchPaths": null
+          },
+          {
+            "to": "/reconciler",
+            "labelKey": "nav.reconciler",
+            "icon": "Refresh",
+            "permission": "reconciler.view",
+            "matchPaths": null
+          },
+          {
+            "to": "/incidents",
+            "labelKey": "nav.incidents",
+            "icon": "Flame",
+            "permission": "incidents.view",
+            "matchPaths": null
+          },
+          {
+            "to": "/runbooks",
+            "labelKey": "nav.runbooks",
+            "icon": "Book2",
+            "permission": "runbooks.view",
+            "matchPaths": null
+          },
+          {
+            "to": "/status-pages",
+            "labelKey": "nav.statusPages",
+            "icon": "ActivityHeartbeat",
+            "permission": "status_pages.view",
+            "matchPaths": null
+          },
+          {
+            "to": "/workflows",
+            "labelKey": "nav.workflows",
+            "icon": "GitMerge",
+            "permission": "workflows.view",
+            "matchPaths": null
+          }
+        ]
+      },
+      {
+        "id": "govern",
+        "labelKey": "nav.section.govern",
+        "icon": "Gavel",
+        "items": [
+          {
+            "to": "/audit",
+            "labelKey": "nav.audit",
+            "icon": "ClipboardList",
+            "permission": "audit.view",
+            "matchPaths": null
+          },
+          {
+            "to": "/security/scans",
+            "labelKey": "nav.securityScans",
+            "icon": "Shield",
+            "permission": "scans.view",
+            "matchPaths": null
+          },
+          {
+            "to": "/security/sbom",
+            "labelKey": "nav.sbomSearch",
+            "icon": "Package",
+            "permission": "scans.view",
+            "matchPaths": null
+          }
+        ]
+      },
+      {
+        "id": "enterprise",
+        "labelKey": "nav.section.enterprise",
+        "icon": "BuildingSkyscraper",
+        "items": [
+          {
+            "to": "/enterprise",
+            "labelKey": "nav.enterpriseOverview",
+            "icon": "BuildingSkyscraper",
+            "permission": "settings.view",
+            "matchPaths": null
+          },
+          {
+            "to": "/enterprise/ha",
+            "labelKey": "nav.highAvailability",
+            "icon": "Server2",
+            "permission": "cluster.view",
+            "matchPaths": null
+          },
+          {
+            "to": "/enterprise/compliance",
+            "labelKey": "nav.compliance",
+            "icon": "ClipboardCheck",
+            "permission": "compliance.view",
+            "matchPaths": null
+          },
+          {
+            "to": "/enterprise/compliance/packs",
+            "labelKey": "nav.compliancePacks",
+            "icon": "ClipboardCheck",
+            "permission": "compliance.view",
+            "matchPaths": null
+          },
+          {
+            "to": "/enterprise/environment-variables",
+            "labelKey": "nav.environmentVariables",
+            "icon": "Variable",
+            "permission": "settings.view",
+            "matchPaths": null
+          }
+        ]
+      }
+    ],
+    "afterPlugins": [
+      {
+        "id": "deliver",
+        "labelKey": "nav.section.deliver",
+        "icon": "TruckDelivery",
+        "items": [
+          {
+            "to": "/environments",
+            "labelKey": "nav.environments",
+            "icon": "World",
+            "permission": "environments.view",
+            "matchPaths": null
+          },
+          {
+            "to": "/git",
+            "labelKey": "nav.git",
+            "icon": "GitBranch",
+            "permission": "git.view",
+            "matchPaths": null
+          },
+          {
+            "to": "/gitops",
+            "labelKey": "nav.gitops",
+            "icon": "Rocket",
+            "permission": "gitops.view",
+            "matchPaths": null
+          },
+          {
+            "to": "/builds",
+            "labelKey": "nav.builds",
+            "icon": "Hammer",
+            "permission": "builds.view",
+            "matchPaths": null
+          },
+          {
+            "to": "/store",
+            "labelKey": "nav.store",
+            "icon": "Apps",
+            "permission": "store_apps.view",
+            "matchPaths": null
+          }
+        ]
+      }
+    ],
+    "dock": [
+      {
+        "to": "/docker",
+        "labelKey": "nav.docker",
+        "icon": "BrandDocker",
+        "permission": null,
+        "matchPaths": null
+      },
+      {
+        "to": "/notifications",
+        "labelKey": "nav.notifications",
+        "icon": "Bell",
+        "permission": null,
+        "matchPaths": null
+      },
+      {
+        "to": "/security",
+        "labelKey": "nav.security",
+        "icon": "ShieldLock",
+        "permission": null,
+        "matchPaths": null
+      },
+      {
+        "to": "/settings",
+        "labelKey": "nav.settings",
+        "icon": "Settings",
+        "permission": null,
+        "matchPaths": null
+      }
+    ],
+    "palette": [
+      {
+        "to": "/dashboard",
+        "labelKey": "nav.dashboard",
+        "icon": "LayoutDashboard",
+        "permission": null,
+        "matchPaths": null
+      },
+      {
+        "to": "/containers",
+        "labelKey": "nav.containers",
+        "icon": "Box",
+        "permission": null,
+        "matchPaths": null
+      },
+      {
+        "to": "/images",
+        "labelKey": "nav.images",
+        "icon": "Photo",
+        "permission": null,
+        "matchPaths": null
+      },
+      {
+        "to": "/volumes",
+        "labelKey": "nav.volumes",
+        "icon": "DeviceFloppy",
+        "permission": null,
+        "matchPaths": null
+      },
+      {
+        "to": "/networks",
+        "labelKey": "nav.networks",
+        "icon": "Network",
+        "permission": null,
+        "matchPaths": null
+      },
+      {
+        "to": "/stacks",
+        "labelKey": "nav.stacks",
+        "icon": "Stack2",
+        "permission": null,
+        "matchPaths": null
+      },
+      {
+        "to": "/terminal",
+        "labelKey": "nav.terminal",
+        "icon": "Terminal",
+        "permission": null,
+        "matchPaths": null
+      },
+      {
+        "to": "/logs",
+        "labelKey": "nav.logs",
+        "icon": "FileText",
+        "permission": null,
+        "matchPaths": null
+      },
+      {
+        "to": "/lifecycle",
+        "labelKey": "nav.logging",
+        "icon": "FileText",
+        "permission": null,
+        "matchPaths": null
+      },
+      {
+        "to": "/activity",
+        "labelKey": "nav.activity",
+        "icon": "Activity",
+        "permission": null,
+        "matchPaths": null
+      },
+      {
+        "to": "/backups",
+        "labelKey": "nav.backups",
+        "icon": "Archive",
+        "permission": null,
+        "matchPaths": null
+      },
+      {
+        "to": "/reconciler",
+        "labelKey": "nav.reconciler",
+        "icon": "Refresh",
+        "permission": null,
+        "matchPaths": null
+      },
+      {
+        "to": "/workflows",
+        "labelKey": "nav.workflows",
+        "icon": "GitMerge",
+        "permission": null,
+        "matchPaths": null
+      },
+      {
+        "to": "/environments",
+        "labelKey": "nav.environments",
+        "icon": "World",
+        "permission": null,
+        "matchPaths": null
+      },
+      {
+        "to": "/git",
+        "labelKey": "nav.git",
+        "icon": "GitBranch",
+        "permission": null,
+        "matchPaths": null
+      },
+      {
+        "to": "/gitops",
+        "labelKey": "nav.gitops",
+        "icon": "Rocket",
+        "permission": null,
+        "matchPaths": null
+      },
+      {
+        "to": "/builds",
+        "labelKey": "nav.builds",
+        "icon": "Hammer",
+        "permission": "builds.view",
+        "matchPaths": null
+      },
+      {
+        "to": "/store",
+        "labelKey": "nav.store",
+        "icon": "Command",
+        "permission": null,
+        "matchPaths": null
+      },
+      {
+        "to": "/audit",
+        "labelKey": "nav.audit",
+        "icon": "ClipboardList",
+        "permission": null,
+        "matchPaths": null
+      },
+      {
+        "to": "/security/scans",
+        "labelKey": "nav.securityScans",
+        "icon": "Shield",
+        "permission": "scans.view",
+        "matchPaths": null
+      },
+      {
+        "to": "/enterprise",
+        "labelKey": "nav.enterprise",
+        "icon": "BuildingSkyscraper",
+        "permission": "settings.view",
+        "matchPaths": null
+      },
+      {
+        "to": "/docker",
+        "labelKey": "nav.docker",
+        "icon": "BrandDocker",
+        "permission": null,
+        "matchPaths": null
+      },
+      {
+        "to": "/notifications",
+        "labelKey": "nav.notifications",
+        "icon": "Bell",
+        "permission": null,
+        "matchPaths": null
+      },
+      {
+        "to": "/security",
+        "labelKey": "nav.security",
+        "icon": "Shield",
+        "permission": null,
+        "matchPaths": null
+      },
+      {
+        "to": "/settings",
+        "labelKey": "nav.settings",
+        "icon": "Settings",
+        "permission": null,
+        "matchPaths": null
+      },
+      {
+        "to": "/settings?tab=about",
+        "labelKey": "about.menuItem",
+        "icon": "InfoCircle",
+        "permission": null,
+        "matchPaths": null
+      }
+    ]
+  }
+}

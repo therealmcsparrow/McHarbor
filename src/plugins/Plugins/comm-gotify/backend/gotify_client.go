@@ -105,7 +105,7 @@ func postGotify(ctx context.Context, cfg gotifyConfig, payload map[string]any) e
 	}
 	req.Header.Set("Content-Type", "application/json")
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := guardedClient.Do(req)
 	if err != nil {
 		return fmt.Errorf("comm-gotify: sending request: %w", err)
 	}

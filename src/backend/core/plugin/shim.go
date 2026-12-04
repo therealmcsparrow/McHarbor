@@ -126,6 +126,10 @@ type TabRegistry = contract.TabRegistry
 // TabProvider re-exports contract.TabProvider so plugin code depends on this package alone.
 type TabProvider = contract.TabProvider
 
+// HookSubscriber re-exports contract.HookSubscriber, the optional interface a plugin implements to
+// receive host events its manifest declares.
+type HookSubscriber = contract.HookSubscriber
+
 // CLIProvider re-exports contract.CLIProvider; the whole CLI contract is aliased here so a
 // plugin keeps writing `plugin.CLICommand` rather than importing the contract package.
 type CLIProvider = contract.CLIProvider
@@ -638,6 +642,18 @@ type ScannerTestStep = scanner.TestStep
 
 // RicherScannerTester re-exports scanner.RicherScannerTester so plugin code depends on this package alone.
 type RicherScannerTester = scanner.RicherScannerTester
+
+// SBOMGenerator re-exports scanner.SBOMGenerator so plugin code depends on this package alone.
+type SBOMGenerator = scanner.SBOMGenerator
+
+// SBOMFormatCycloneDX re-exports scanner.SBOMFormatCycloneDX so plugin code depends on this package alone.
+const SBOMFormatCycloneDX = scanner.SBOMFormatCycloneDX
+
+// SBOMFormatSPDX re-exports scanner.SBOMFormatSPDX so plugin code depends on this package alone.
+const SBOMFormatSPDX = scanner.SBOMFormatSPDX
+
+// MaxSBOMBytes re-exports scanner.MaxSBOMBytes so plugin code depends on this package alone.
+const MaxSBOMBytes = scanner.MaxSBOMBytes
 
 // --- Alerting family (specs/alerting) ---------------------------
 //

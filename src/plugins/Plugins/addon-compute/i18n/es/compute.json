@@ -270,11 +270,11 @@
     "overcommit": "Los invitados de este pool están aprovisionados con {{allocated}} frente a {{capacity}} de espacio real. Es aceptable mientras sigan siendo thin, pero el pool pausa todos los invitados si realmente se llena.",
     "searchPlaceholder": "Buscar pools…",
     "move": {
-      "title": "Mover los datos de {{name}}",
-      "body": "El pool guarda los discos de sus invitados en un solo directorio. Al moverlo, se copian a la nueva ubicación, se redirigen todas las filas que los nombran y se reescriben las rutas escritas dentro de las imágenes.",
-      "target": "Nueva ubicación",
+      "title": "Editar la ubicación de {{name}}",
+      "body": "Dónde guarda el pool los discos de sus invitados. Si la cambia, todo el contenido del pool se copia a la nueva ubicación, se redirigen todas las filas que nombran los archivos y se reescriben las rutas escritas dentro de las imágenes.",
+      "target": "Ubicación",
       "current": "Ahora en {{path}}",
-      "check": "Comprobar",
+      "unchanged": "Aquí está el pool ahora. Introduzca otra ruta para moverlo.",
       "planning": "Preguntando al host qué hay allí...",
       "footprint": "{{entries}} archivos, {{size}}.",
       "progress": "{{percent}}% - {{moved}} de {{total}}",
@@ -289,7 +289,7 @@
         "title": "Se apagarán {{count}} invitado(s)",
         "body": "Un invitado no puede seguir ejecutándose mientras se mueve su disco. Se apagan de forma ordenada antes del movimiento y no se vuelven a iniciar después, así que inícielos desde la lista de máquinas cuando termine."
       },
-      "action": "Mover datos"
+      "action": "Editar ubicación"
     }
   },
   "networks": {
@@ -584,6 +584,12 @@
         "global": "Predeterminado de McHarbor",
         "environment": "Definido para este host",
         "agent": "Predeterminado del agente"
+      },
+      "move": {
+        "title": "¿Mover los datos existentes?",
+        "body": "Una nueva ubicación solo se aplica a lo que este host escriba a partir de ahora. Mueva también lo que ya está guardado para que los invitados y las imágenes existentes sigan funcionando desde el nuevo lugar.",
+        "nothing": "No hay nada guardado en la ubicación actual, así que solo cambia la configuración.",
+        "saveOnly": "Cambiar solo la ubicación"
       }
     },
     "detail": {
@@ -620,7 +626,7 @@
       "defaultNetwork": "Red predeterminada",
       "defaultNetworkHint": "Los nuevos invitados se conectan aquí a menos que se elija otra red.",
       "nonePicked": "Sin definir",
-      "movePool": "Mover pool",
+      "movePool": "Editar ubicación",
       "noPools": {
         "title": "Todavía no hay pool de almacenamiento",
         "description": "Un pool es donde residen los discos de los invitados. Este host no puede alojar invitados hasta que tenga uno."

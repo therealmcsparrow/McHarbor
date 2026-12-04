@@ -169,9 +169,7 @@ func TestDialectHooks(t *testing.T) {
 // TestNodeLabelOnEveryScrapedSeries guards the node identity label: once set, every
 // series in the exposition carries node_id with the one constant value.
 func TestNodeLabelOnEveryScrapedSeries(t *testing.T) {
-	SetNodeID("node-7")
-	t.Cleanup(func() { SetNodeID("") })
-	families, err := NodeGatherer(Registry).Gather()
+	families, err := NodeGatherer(Registry, "node-7").Gather()
 	if err != nil {
 		t.Fatal(err)
 	}

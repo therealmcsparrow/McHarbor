@@ -61,6 +61,7 @@ export function InboxRow({ item }: { item: InboxItem }) {
           </Button>
         </>
       )}
+      {/* mergeInbox prefixed the id so alerts and notices cannot collide; these take the bare event id. */}
       {item.kind === 'alert' && item.sourceType === 'container' && (
         <NarrativeSnippet alertEventId={item.id.replace(/^alert-/, '')} />
       )}

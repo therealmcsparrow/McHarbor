@@ -45,6 +45,18 @@ const (
 	MsgComposeResult = "compose_result" // Agent->Server: compose command result
 	MsgComposeCancel = "compose_cancel" // Server->Agent: cancel compose command
 
+	// Multi-platform image builds (docker buildx)
+	MsgBuildxRun    = "buildx_run"    // Server->Agent: build and push from a context fetched from McHarbor
+	MsgBuildxOutput = "buildx_output" // Agent->Server: a chunk of plain build progress, 0..n per run
+	MsgBuildxResult = "buildx_result" // Agent->Server: the run's outcome, exactly once
+	MsgBuildxCancel = "buildx_cancel" // Server->Agent: cancel the build under the request id
+
+	// Podman on the agent host: an allow-listed libpod API call, and quadlet unit files
+	MsgPodmanRequest   = "podman_request"   // Server->Agent: one allow-listed libpod API call
+	MsgPodmanResponse  = "podman_response"  // Agent->Server: libpod's status, content type and body
+	MsgQuadletRequest  = "quadlet_request"  // Server->Agent: list/read/write/remove/reload/start/stop a quadlet unit
+	MsgQuadletResponse = "quadlet_response" // Agent->Server: the quadlet operation's result
+
 	// Direct agent-to-agent transfers
 	MsgTransferPrepare  = "transfer_prepare"  // Server->Target agent: prepare upload receiver
 	MsgTransferReady    = "transfer_ready"    // Target agent->Server: receiver status
@@ -184,6 +196,16 @@ const (
 	MsgPoolStatsResponse  = "pool_stats_response"  // Agent->Server: used/free/allocated
 	MsgPoolRemoveRequest  = "pool_remove_request"  // Server->Agent: detach a pool
 	MsgPoolRemoveResponse = "pool_remove_response" // Agent->Server: removal result
+
+	// Pool registry. The pool's owner tells the agent which backend and target a
+	// pool id means; every guest storage message then names only the id, and the
+	// agent refuses an id it was never told about with errorCode pool_unknown.
+	MsgPoolRegisterRequest  = "pool_register_request"  // Server->Agent: record or drop one pool
+	MsgPoolRegisterResponse = "pool_register_response" // Agent->Server: registration result
+
+	// MsgAgentConnected is raised by the host on every completed handshake and never
+	// crosses the wire; it lets a plugin that keeps agent-side state re-send it.
+	MsgAgentConnected = "agent_connected" // Agent->Server: host-raised on connect, never sent by the agent
 
 	// Pool file access. A pool is a directory tree on the host, and the
 	// operator who can create guests on it is the operator who needs to see
@@ -551,6 +573,8 @@ type WSMessage struct {
 	ComputeImage    *ComputeImagePayload       `json:"computeImage,omitempty"`
 	VM              *VMPayload                 `json:"vm,omitempty"`
 	CT              *CTPayload                 `json:"ct,omitempty"`
+	Buildx          *BuildxPayload             `json:"buildx,omitempty"`
+	Podman          *PodmanPayload             `json:"podman,omitempty"`
 }
 
 // ComposePayload carries an agent-side docker compose command.
@@ -563,6 +587,115 @@ type ComposePayload struct {
 	Output      string            `json:"output,omitempty"`
 	Error       string            `json:"error,omitempty"`
 }
+
+// BuildxPayload carries one multi-platform build: the request fields travel in
+// buildx_run, Output in buildx_output, and the outcome fields in buildx_result.
+type BuildxPayload struct {
+	// ContextURL is a server-relative path; the agent refuses an absolute URL so the
+	// one-shot ContextToken can never be sent to another host.
+	ContextURL    string            `json:"contextUrl,omitempty"`
+	ContextSHA256 string            `json:"contextSha256,omitempty"`
+	ContextToken  string            `json:"contextToken,omitempty"`
+	Dockerfile    string            `json:"dockerfile,omitempty"`
+	Target        string            `json:"target,omitempty"`
+	Platforms     []string          `json:"platforms,omitempty"`
+	Tags          []string          `json:"tags,omitempty"`
+	Labels        map[string]string `json:"labels,omitempty"`
+	// BuildArgs values reach docker through the process environment only; argv
+	// carries just --build-arg NAME, so a value never shows in a process listing.
+	BuildArgs       map[string]string     `json:"buildArgs,omitempty"`
+	Auths           map[string]BuildxAuth `json:"auths,omitempty"`
+	NoCache         bool                  `json:"noCache,omitempty"`
+	Push            bool                  `json:"push,omitempty"`
+	DeadlineSeconds int                   `json:"deadlineSeconds,omitempty"`
+	// Response fields
+	Output    string `json:"output,omitempty"`
+	Success   bool   `json:"success,omitempty"`
+	Digest    string `json:"digest,omitempty"`
+	ErrorCode string `json:"errorCode,omitempty"`
+	Error     string `json:"error,omitempty"`
+}
+
+// BuildxAuth is one registry login for a buildx run, keyed by registry host.
+type BuildxAuth struct {
+	Username string `json:"username,omitempty"`
+	Password string `json:"password,omitempty"`
+}
+
+// BuildxPayload.ErrorCode values. The host maps each one to an i18n code and never
+// parses Error, so a new failure mode needs a new code here, not new wording.
+const (
+	BuildxErrMissing             = "buildx_missing"
+	BuildxErrBuilderFailed       = "builder_failed"
+	BuildxErrPlatformUnsupported = "platform_unsupported"
+	BuildxErrContextRejected     = "context_rejected"
+	BuildxErrPushFailed          = "push_failed"
+	BuildxErrCancelled           = "cancelled"
+)
+
+// PodmanPayload carries one podman_request or quadlet_request and its answer. A
+// podman_request names a libpod path below the version prefix, never a URL, and the
+// agent prepends the prefix itself; both sides hold it to the same allow-list.
+type PodmanPayload struct {
+	Operation   string `json:"operation,omitempty"`
+	Method      string `json:"method,omitempty"`
+	Path        string `json:"path,omitempty"`
+	Query       string `json:"query,omitempty"`
+	ContentType string `json:"contentType,omitempty"`
+	Body        []byte `json:"body,omitempty"`
+	// Name is a quadlet unit file name; Content its text, sent on write, read back on read.
+	Name    string `json:"name,omitempty"`
+	Content string `json:"content,omitempty"`
+	// AllowShadow lets a write replace a host unit the quadlet's service name already
+	// names; the host sets it only for a caller holding host_self.manage.
+	AllowShadow bool `json:"allowShadow,omitempty"`
+	// Response fields
+	Status     int           `json:"status,omitempty"`
+	APIVersion string        `json:"apiVersion,omitempty"`
+	Units      []QuadletUnit `json:"units,omitempty"`
+	Rootless   bool          `json:"rootless,omitempty"`
+	Success    bool          `json:"success,omitempty"`
+	ErrorCode  string        `json:"errorCode,omitempty"`
+	Error      string        `json:"error,omitempty"`
+}
+
+// QuadletUnit is one quadlet unit file and the state of the service systemd generates from it.
+type QuadletUnit struct {
+	Name        string `json:"name"`
+	Service     string `json:"service"`
+	Size        int64  `json:"size"`
+	ModTime     string `json:"modTime,omitempty"`
+	ActiveState string `json:"activeState,omitempty"`
+}
+
+// PodmanPayload.ErrorCode values. The host maps each to an i18n code and never parses Error.
+const (
+	PodmanErrSocketMissing = "podman_socket_missing"
+	PodmanErrNotAllowed    = "not_allowed"
+	PodmanErrUnreachable   = "unreachable"
+	QuadletErrUnsupported  = "unsupported"
+	QuadletErrInvalid      = "invalid"
+	QuadletErrNotFound     = "not_found"
+	QuadletErrFailed       = "failed"
+	QuadletErrShadowsUnit  = "shadows_host_unit"
+)
+
+// PodmanMaxRequestBody bounds a podman_request body: a kube play document, which the
+// plugin already caps at 1 MiB. QuadletMaxContent bounds one unit file.
+const (
+	PodmanMaxRequestBody = 1 << 20
+	QuadletMaxContent    = 64 << 10
+)
+
+// AuthPayload.Capabilities entries probed at every handshake. CapabilityReport is
+// always sent by an agent that probes, so an empty probe result is still a report
+// and a nil list stays "unknown" (an older agent, or a relayed connection).
+const (
+	CapabilityReport       = "caps_report"
+	CapabilityComposeCLI   = "compose_cli"
+	CapabilityBuildx       = "buildx"
+	CapabilityPodmanSocket = "podman_socket"
+)
 
 // TransferPayload carries direct agent-to-agent transfer control metadata.
 type TransferPayload struct {
@@ -682,6 +815,22 @@ type HostStatsPayload struct {
 	// IO is nil from an agent that predates host I/O counters, and when the host
 	// exposes neither a physical NIC nor a physical disk to read.
 	IO *HostIOCounters `json:"io,omitempty"`
+	// Mounts is every real filesystem the host has mounted, one per device. Nil
+	// from an agent that predates per-mount stats, which keeps FSTotal/FSUsed only.
+	Mounts []HostMount `json:"mounts,omitempty"`
+}
+
+// HostMount is one mounted filesystem's usage. Used is total minus what an
+// unprivileged writer may still use, so reserved blocks count as used, and the
+// inode fields are zero on a filesystem that does not report inodes (btrfs, ZFS).
+type HostMount struct {
+	Path        string `json:"path"`
+	FSType      string `json:"fstype"`
+	Device      string `json:"device,omitempty"`
+	Total       int64  `json:"total"`
+	Used        int64  `json:"used"`
+	InodesTotal int64  `json:"inodesTotal,omitempty"`
+	InodesUsed  int64  `json:"inodesUsed,omitempty"`
 }
 
 // HostIOCounters are the host's cumulative network and disk byte counters, summed
@@ -1220,6 +1369,10 @@ type ComputeCapability struct {
 	SubgidRanges   []ComputeIDRange        `json:"subgidRanges,omitempty"`
 	StorageDrivers []SnapshotDriverOut     `json:"storageDrivers,omitempty"`
 	ProbedAt       string                  `json:"probedAt,omitempty"` // RFC3339
+
+	// MacvlanParents lists the up links a macvlan guest interface can stack on. It is null on an agent
+	// that predates the field, which a planner reads as "not verifiable", and a list (possibly empty) otherwise.
+	MacvlanParents []string `json:"macvlanParents"`
 }
 
 // ComputeCapabilityItem is one line of the dependency-floor checklist.
@@ -1331,6 +1484,9 @@ type ComputePoolPayload struct {
 	// Force removes a pool the agent still finds volumes on. The backend
 	// refuses this by default and gates the override behind compute.delete.
 	Force bool `json:"force,omitempty"`
+	// Removed makes a pool_register_request drop PoolID from the registry
+	// instead of recording Backend and Target for it.
+	Removed bool `json:"removed,omitempty"`
 
 	// Path is always relative to the pool's Target, with `/` separators and no
 	// leading slash; the empty string is the pool root. The agent resolves it
@@ -2443,14 +2599,25 @@ type CTPayload struct {
 	ImageID string `json:"imageId,omitempty"`
 	PoolID  string `json:"poolId,omitempty"`
 
+	// OCI makes ct_create pull a registry image and unpack its layers into the
+	// spec's RootfsPath instead of using a cached image or a template.
+	OCI *CTOCISource `json:"oci,omitempty"`
+
 	// Reply-only fields.
-	States    []CTState   `json:"states,omitempty"`
-	State     *CTState    `json:"state,omitempty"`
-	Stats     *CTStats    `json:"stats,omitempty"`
-	Processes []CTProcess `json:"processes,omitempty"`
-	Applied   *CTLimits   `json:"applied,omitempty"`
-	Percent   int         `json:"percent,omitempty"`
-	SizeBytes int64       `json:"sizeBytes,omitempty"`
+	// DetectedInit answers ct_create with what /sbin/init in the built rootfs
+	// actually is (systemd, openrc, busybox, sysvinit), "" when there is none.
+	DetectedInit string `json:"detectedInit,omitempty"`
+
+	// OCIResult answers an OCI ct_create with how the container boots; an agent
+	// that predates OCI creates leaves it nil, which is how the plugin notices.
+	OCIResult *CTOCIResult `json:"ociResult,omitempty"`
+	States    []CTState    `json:"states,omitempty"`
+	State     *CTState     `json:"state,omitempty"`
+	Stats     *CTStats     `json:"stats,omitempty"`
+	Processes []CTProcess  `json:"processes,omitempty"`
+	Applied   *CTLimits    `json:"applied,omitempty"`
+	Percent   int          `json:"percent,omitempty"`
+	SizeBytes int64        `json:"sizeBytes,omitempty"`
 	// BackupResult answers ct_backup_run. Kind is what was actually taken,
 	// never what was asked for — only the agent can see whether the previous
 	// run's incremental listing survived.
@@ -2465,6 +2632,25 @@ type CTPayload struct {
 	Success   bool              `json:"success,omitempty"`
 	Error     string            `json:"error,omitempty"`
 	ErrorCode string            `json:"errorCode,omitempty"`
+}
+
+// CTOCISource names a registry image for ct_create. The credential travels only on
+// this message; the agent neither logs nor stores it.
+type CTOCISource struct {
+	Image    string `json:"image"`
+	Username string `json:"username,omitempty"`
+	Password string `json:"password,omitempty"`
+}
+
+// CTOCIResult is how an OCI-created container boots: the init the agent chose for
+// the image's entrypoint, which the plugin stores and sends back on every start.
+type CTOCIResult struct {
+	Image      string   `json:"image"`
+	Digest     string   `json:"digest,omitempty"`
+	InitSystem string   `json:"initSystem"`
+	InitArgv   []string `json:"initArgv,omitempty"`
+	Command    []string `json:"command,omitempty"`
+	Warnings   []string `json:"warnings,omitempty"`
 }
 
 // CTBackupSpec is one container backup as the agent receives it.

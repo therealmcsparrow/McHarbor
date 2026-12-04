@@ -221,18 +221,18 @@ const placeholderUserID = "__legacy_owner__"
 
 func (s *Service) gatherUsers(ctx context.Context, in *Inputs) {
 	if err := s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM users WHERE is_active = 1 AND auth_provider = 'local' AND id <> ?`, placeholderUserID).Scan(&in.LocalUsers); err != nil {
+		`SELECT COUNT(*) FROM users WHERE is_active = 1 AND auth_provider = 'local' AND principal_kind <> 'service' AND id <> ?`, placeholderUserID).Scan(&in.LocalUsers); err != nil {
 		s.warn("users", err)
 		return
 	}
 	if err := s.db.QueryRowContext(ctx,
 		`SELECT COUNT(*) FROM users u JOIN user_mfa m ON m.user_id = u.id
-		 WHERE u.is_active = 1 AND u.auth_provider = 'local' AND m.enabled = 1 AND u.id <> ?`, placeholderUserID).Scan(&in.LocalUsersMFA); err != nil {
+		 WHERE u.is_active = 1 AND u.auth_provider = 'local' AND u.principal_kind <> 'service' AND m.enabled = 1 AND u.id <> ?`, placeholderUserID).Scan(&in.LocalUsersMFA); err != nil {
 		s.warn("user_mfa", err)
 		return
 	}
 	if err := s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM users WHERE is_active = 1 AND auth_provider <> 'local'`).Scan(&in.ExternalUsers); err != nil {
+		`SELECT COUNT(*) FROM users WHERE is_active = 1 AND auth_provider <> 'local' AND auth_provider <> 'service' AND principal_kind <> 'service'`).Scan(&in.ExternalUsers); err != nil {
 		s.warn("users", err)
 		return
 	}

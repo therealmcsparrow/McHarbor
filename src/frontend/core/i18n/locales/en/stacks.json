@@ -130,6 +130,7 @@
     "noLayers": "No layer information available",
     "loadingLayers": "Loading layers...",
     "webhooks": "Webhooks",
+    "git": "Git",
     "editMode": "Edit",
     "descriptionPlaceholder": "Stack description...",
     "tabs": {

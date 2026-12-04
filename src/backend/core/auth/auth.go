@@ -124,8 +124,21 @@ type Service struct {
 // is set. Without this default, Go would zero-initialise
 // authEnabled to false and the middleware would treat every request
 // as the system user, making logout impossible.
-func NewService(db *sql.DB) *Service {
-	return &Service{db: db, authEnabled: true}
+func NewService(db *sql.DB, opts ...ServiceOption) *Service {
+	s := &Service{db: db, authEnabled: true}
+	for _, opt := range opts {
+		opt(s)
+	}
+	return s
+}
+
+// ServiceOption configures a Service at construction.
+type ServiceOption func(*Service)
+
+// WithAuthEnabled fixes whether authentication is enforced; false (AUTH_DISABLE) makes the
+// middleware treat every request as the system user.
+func WithAuthEnabled(enabled bool) ServiceOption {
+	return func(s *Service) { s.SetAuthEnabled(enabled) }
 }
 
 // DefaultLanguage returns the application-wide default language

@@ -44,6 +44,8 @@ const STATUS_RANK: Record<string, number> = { error: 0, failed: 0, partial: 1, d
 function useStacks() {
   const envId = useEnvironmentStore((s) => s.currentId);
   return useQuery({
+    // Not under ['stacks'], so the invalidation after a stack or container
+    // operation skips it; the 15s poll is what brings it up to date.
     queryKey: ['stacks-widget', envId],
     queryFn: () =>
       api
@@ -79,7 +81,7 @@ export default function StackStatusWidget({ typeId: _typeId }: { colSpan: number
       footer={
         <>
           <span>{remaining > 0 ? t('stackStatusWidget.more', { count: remaining }) : null}</span>
-          <WidgetFooterLink label={t('stackStatusWidget.viewAll')} onClick={() => navigate('/stacks')} />
+          <WidgetFooterLink label={t('stackStatusWidget.viewAll')} onClick={() => void navigate('/stacks')} />
         </>
       }
     >
@@ -105,7 +107,7 @@ export default function StackStatusWidget({ typeId: _typeId }: { colSpan: number
                 trailing={
                   <StatusBadge status={stack.status} map={STACK_STATUS} className="px-1.5 py-0.5 text-[10px]" />
                 }
-                onClick={() => navigate(`/stacks/${encodeURIComponent(stack.name)}`)}
+                onClick={() => void navigate(`/stacks/${encodeURIComponent(stack.name)}`)}
               />
             </li>
           ))}

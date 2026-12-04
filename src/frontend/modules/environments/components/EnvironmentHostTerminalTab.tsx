@@ -143,7 +143,7 @@ export function EnvironmentHostTerminalTab({ envId }: EnvironmentHostTerminalTab
               </Button>
             ) : (
               <Button permission={PERM.TERMINAL_ACCESS} onClick={() => void connect()} disabled={connecting}>
-                {connecting ? <Spinner size="sm" /> : <IconPlugConnected className="size-4" />}
+                {connecting ? <Spinner decorative size="sm" /> : <IconPlugConnected className="size-4" />}
                 {t('detail.hostTerminal.connect')}
               </Button>
             )}

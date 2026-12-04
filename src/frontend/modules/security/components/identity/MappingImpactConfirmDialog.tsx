@@ -43,6 +43,8 @@ export function MappingImpactConfirmDialog({
   const { t } = useTranslation('access');
   const preview = useMappingPreview();
   const { mutate, reset } = preview;
+  // EditProviderDialog builds `config` fresh on every render, so the effect keys
+  // on its JSON. Keying on the object would post a new preview each render.
   const configKey = JSON.stringify(config);
 
   useEffect(() => {

@@ -6,14 +6,11 @@ export {
   CATEGORY_TAG_COLORS,
   CATEGORY_GLOW_CLASS,
   FALLBACK_GLOW_CLASS,
-  NODE_DEFINITIONS,
-  NODE_DEFINITION_MAP,
   NODE_REQUIREMENT_MAP,
-  getAllNodeDefinitions,
-  getAllNodeDefinitionMap,
   getNodeDocumentation,
   getNodeRequirement,
   isNodeDefinitionAvailable,
 } from '@resources/nodes/registry';
+export { allNodeDefinitions, builtinNodeDefinition, loadNodeCatalogue } from './catalogue';
 export { resolveNodeDefinition } from './resolve';
 export { useNodeDefinition } from '../hooks/useNodeDefinition';

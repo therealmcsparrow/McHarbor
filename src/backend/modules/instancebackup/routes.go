@@ -6,6 +6,7 @@ package instancebackup
 import (
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
 	core "github.com/therealmcsparrow/mcharbor/core/instancebackup"
+	"github.com/therealmcsparrow/mcharbor/core/middleware"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
@@ -15,9 +16,9 @@ import (
 // restoring takes its own key, and restoring audit history an approved elevation.
 func Mount(app *router.AppDeps, svc *Service, uploader Uploader) {
 	h := NewHandler(app, svc, uploader)
-	view := rbac.RequirePermission(app.RBACService, rbac.PermInstanceBackupView)
-	manage := rbac.RequirePermission(app.RBACService, rbac.PermInstanceBackupManage)
-	restore := rbac.RequirePermission(app.RBACService, rbac.PermInstanceBackupRestore)
+	view := rbac.RequirePermission(app.RBACService, PermInstanceBackupView)
+	manage := rbac.RequirePermission(app.RBACService, PermInstanceBackupManage)
+	restore := rbac.RequirePermission(app.RBACService, PermInstanceBackupRestore)
 
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/instance-backups", func(r *apispec.Router) {
@@ -29,7 +30,7 @@ func Mount(app *router.AppDeps, svc *Service, uploader Uploader) {
 			r.With(manage).Put("/schedules/{id}", h.HandleUpdateSchedule, apispec.Request(ScheduleInput{}), apispec.Response(Schedule{}))
 			r.With(manage).Delete("/schedules/{id}", h.HandleDeleteSchedule)
 			r.With(manage).Post("/schedules/{id}/run", h.HandleRunSchedule, apispec.Response(Schedule{}))
-			r.With(restore).Put("/uploads", h.HandleUpload, apispec.Response(UploadResult{}))
+			r.With(restore, middleware.LiftBodyCap).Put("/uploads", h.HandleUpload, apispec.Response(UploadResult{}))
 			r.With(restore).Post("/restore/plan", h.HandlePlan, apispec.Request(RestoreInput{}), apispec.Response(core.Plan{}))
 			r.With(restore).Post("/restore", h.HandleRestore, apispec.Request(RestoreInput{}), apispec.Response(RestoreStatus{}))
 			r.With(view).Get("/restore/status", h.HandleRestoreStatus, apispec.Response(RestoreStatus{}))

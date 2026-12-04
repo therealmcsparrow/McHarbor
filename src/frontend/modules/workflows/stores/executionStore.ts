@@ -7,6 +7,8 @@ import type { ExecutionActions, ExecutionState } from './execution-store-types';
 import { createSSEParser, handleSSEEvent, readExecutionError } from './execution-sse';
 
 let animationTimers: Record<string, ReturnType<typeof setTimeout>> = {};
+// The /live subscription sits apart from `eventSource`, so stopping a manual run
+// leaves background-run updates flowing; only resetExecution closes both.
 let liveEventSource: EventSource | null = null;
 
 export const useExecutionStore = create<ExecutionState & ExecutionActions>((set, get) => ({

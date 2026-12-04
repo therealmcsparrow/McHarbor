@@ -65,7 +65,7 @@ export function IdentityTab() {
         description={t('identity.noPluginsInstalledDescription')}
         primaryAction={{
           label: t('identity.openAppStore'),
-          onClick: () => navigate('/store?tab=plugins'),
+          onClick: () => void navigate('/store?tab=plugins'),
         }}
       />
     );

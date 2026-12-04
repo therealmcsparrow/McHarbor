@@ -66,6 +66,10 @@ type AgentConnection struct {
 	Transport    *AgentTransport
 	mu           sync.Mutex
 
+	// Routes is the pool's route cache shared by every connection to this agent,
+	// so a learned route survives the connection; nil keeps the per-connection
+	// map below, which dies with the connection.
+	Routes *TransferRoutes
 	// transferRoutes caches the winning candidate per source environment. It
 	// is keyed by source because reachability is a property of the pair, not
 	// of this agent alone.
@@ -154,7 +158,32 @@ type AgentPool struct {
 	// remote resolves an agent another node holds to a virtual connection
 	// relayed through that node; nil outside active/active.
 	remote atomic.Pointer[RemoteResolver]
+
+	// observer receives the unsolicited plugin-observable frames of every transport built
+	// with FrameObserver, and the agent_connected notice NotifyConnected sends.
+	observer *FrameObserver
+
+	// routes is the transfer-route cache every connection this pool serves shares.
+	routes *TransferRoutes
 }
+
+// TransferRoutes is the route cache to give a connection this pool serves, including one
+// relayed from another node, so a reopened link reuses what the last one learned.
+func (p *AgentPool) TransferRoutes() *TransferRoutes { return p.routes }
+
+// FrameObserver is the observer to hand each transport this pool serves at construction, and
+// the one the plugin bridge attaches its receiver to.
+func (p *AgentPool) FrameObserver() *FrameObserver { return p.observer }
+
+// NewTransport builds the transport for a connection this pool will serve, wired to the pool's
+// own frame observer so no caller can forget it.
+func (p *AgentPool) NewTransport(conn *AgentConnection, db *sql.DB, logger *slog.Logger) *AgentTransport {
+	return NewAgentTransport(conn, db, logger, WithFrameObserver(p.observer))
+}
+
+// NotifyConnected tells the plugins that observe agent_connected that envID's agent just
+// completed its handshake.
+func (p *AgentPool) NotifyConnected(envID string) { p.observer.Connected(envID) }
 
 // RemoteResolver returns a connection to an agent held by another node, or false when no
 // node holds it or the node holding it cannot be reached.
@@ -197,8 +226,10 @@ func (p *AgentPool) ResolveTransport(envID string) *AgentTransport {
 // NewAgentPool creates a new agent pool.
 func NewAgentPool(logger *slog.Logger) *AgentPool {
 	return &AgentPool{
-		conns:  make(map[string]*AgentConnection),
-		logger: logger,
+		conns:    make(map[string]*AgentConnection),
+		logger:   logger,
+		observer: NewFrameObserver(),
+		routes:   NewTransferRoutes(),
 	}
 }
 
@@ -228,6 +259,9 @@ func (p *AgentPool) Register(envID string, conn *AgentConnection) bool {
 		p.logger.Info("replacing existing agent connection", "env", envID, "hostname", conn.Hostname, "agentVersion", conn.Version, "previousVersion", existing.Version)
 		p.closeConn(existing.Conn, envID)
 		telemetry.AgentDisconnected(envID)
+	}
+	if conn.Routes == nil {
+		conn.Routes = p.routes
 	}
 	p.conns[envID] = conn
 	telemetry.AgentConnected(envID)

@@ -2,9 +2,11 @@
 # McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 addon-compute
+addon-ingress
 addon-kubernetes
 addon-kvm
 addon-lxc
+addon-podman
 addon-reporting
 addon-swarm
 ai-provider-anthropic
@@ -43,6 +45,9 @@ comm-otrs
 comm-pagerduty
 comm-request-tracker
 comm-zammad
+comm-freshservice
+comm-topdesk
+comm-opentext-sm
 identity-entra-id
 identity-generic-oidc
 identity-google
@@ -69,3 +74,5 @@ storage-samba
 storage-sftp
 storage-sharepoint-online
 storage-truenas
+comm-jira-service-management
+comm-servicenow

@@ -35,6 +35,8 @@ export function CommunicationChannelSelect({
 
   const { data: channels } = useQuery({
     queryKey: ['communication-channels-select', channelType ?? 'all', incidentOnly],
+    // /itsm/channels lists only channel types whose plugin can open tickets, and its rows carry
+    // no enabled or isDefault flag, so disabled channels show there and no default entry is offered.
     queryFn: () =>
       incidentOnly
         ? api.get<CommunicationChannel[]>('/itsm/channels').then((r) => r.data ?? [])

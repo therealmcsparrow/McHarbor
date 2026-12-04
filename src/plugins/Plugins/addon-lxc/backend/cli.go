@@ -218,6 +218,9 @@ func lxcContainerCommands() []plugin.CLICommand {
 				cliBodyString("description", "description", "free-text description"),
 				cliBodyString("image-id", "imageId", "a rootfs image from the compute catalog"),
 				cliBodyString("template-id", "templateId", "another container marked as a template"),
+				cliBodyString("from-oci", "oci.image", "a registry image to pull and run, such as ghcr.io/owner/app:1.2"),
+				cliBodyString("registry-secret", "oci.registrySecret", "vault secret holding username:password for a private registry"),
+				cliBodyString("registry-id", "oci.registryId", "a registry from Settings > Registries whose login pulls the image; needs registry.view"),
 				cliBodyString("pool-id", "poolId", "storage pool for the rootfs"),
 				cliBodyString("pool-backend", "poolBackend", "that pool's backend"),
 				cliBodyString("pool-target", "poolTarget", "that pool's target path"),
@@ -236,7 +239,8 @@ func lxcContainerCommands() []plugin.CLICommand {
 			Long: "The root password is deliberately not a flag: it would land in the " +
 				"shell history of every host it was typed on. Pass it in a --data file, " +
 				"which the CLI reads once and never echoes.",
-			Example: "mcharbor lxc container create --data ct.json --name web-01",
+			Example: "mcharbor lxc container create --data ct.json --name web-01\n" +
+				"mcharbor lxc container create --name app --environment-id ENV --pool-id POOL --from-oci ghcr.io/owner/app:1.2",
 		},
 		{
 			Path: []string{"container", "update"}, Kind: plugin.CLIAction,

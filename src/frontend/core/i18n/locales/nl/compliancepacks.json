@@ -159,6 +159,8 @@
     "containersSeccompUnconfined": "Containers draaien met seccomp uitgeschakeld.",
     "containersMayGainPrivileges": "Containers kunnen extra privileges verkrijgen.",
     "containersWithoutPIDsLimit": "Containers hebben geen PID-limiet, dus een forkbom kan de host uitputten.",
-    "containersMountDockerSocket": "Containers mounten de Docker-socket, wat gelijk staat aan root op de host."
+    "containersMountDockerSocket": "Containers mounten de Docker-socket, wat gelijk staat aan root op de host.",
+    "sbomUnavailable": "Er is geen SBOM-bron beschikbaar, dus deze controle heeft geen oordeel.",
+    "containersWithoutSBOM": "Draaiende containers gebruiken images zonder opgeslagen SBOM."
   }
 }

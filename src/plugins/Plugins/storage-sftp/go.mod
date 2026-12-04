@@ -1,6 +1,6 @@
 module github.com/therealmcsparrow/mcharbor-addons/plugins/storage-sftp
 
-go 1.27.2
+go 1.27.4
 
 require (
 	github.com/pkg/sftp v1.13.11

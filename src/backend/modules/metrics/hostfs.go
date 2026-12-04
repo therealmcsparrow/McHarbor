@@ -123,6 +123,14 @@ func (p poolBackend) agentStats(ctx context.Context, envID string) (coreagent.Ho
 
 func (poolBackend) localRoot() (int64, int64, bool) { return readRootFSUsage() }
 
+// localMountReader is the optional half of the seam that lists the local mounts; a
+// backend without it reports root only.
+type localMountReader interface {
+	localMounts() []HostMountUsage
+}
+
+func (poolBackend) localMounts() []HostMountUsage { return readLocalMounts() }
+
 // HostFS reports the root filesystem of the host behind envID without any
 // Docker call, so a wedged daemon on a full disk cannot hide the disk. An agent
 // environment is read through its agent and never from McHarbor's own disk.
@@ -155,7 +163,11 @@ func (s *Service) readHostFS(ctx context.Context, envID string) (HostFSUsage, er
 		if !ok || total <= 0 {
 			return HostFSUsage{}, ErrHostFSReadFailed
 		}
-		return newHostFSUsage(total, used), nil
+		usage := newHostFSUsage(total, used)
+		if lm, ok := b.(localMountReader); ok {
+			usage.Mounts = lm.localMounts()
+		}
+		return usage, nil
 	default:
 		return HostFSUsage{}, ErrHostFSUnsupported
 	}
@@ -170,7 +182,26 @@ func usageFromAgentStats(stats coreagent.HostStatsPayload) (HostFSUsage, error) 
 	if stats.FSTotal <= 0 {
 		return HostFSUsage{}, ErrHostFSReadFailed
 	}
-	return newHostFSUsage(stats.FSTotal, stats.FSUsed), nil
+	usage := newHostFSUsage(stats.FSTotal, stats.FSUsed)
+	usage.Mounts = mountsFromAgent(stats.Mounts)
+	return usage, nil
+}
+
+// mountsFromAgent converts the agent's per-mount list, dropping a mount with no size
+// because 0 of 0 would read as an empty disk.
+func mountsFromAgent(in []coreagent.HostMount) []HostMountUsage {
+	var out []HostMountUsage
+	for _, m := range in {
+		if m.Total <= 0 || m.Used < 0 {
+			continue
+		}
+		out = append(out, HostMountUsage{
+			Path: m.Path, FSType: m.FSType, Total: m.Total, Used: m.Used,
+			Percent:     float64(m.Used) / float64(m.Total) * 100,
+			InodesTotal: m.InodesTotal, InodesUsed: m.InodesUsed,
+		})
+	}
+	return out
 }
 
 func newHostFSUsage(total, used int64) HostFSUsage {

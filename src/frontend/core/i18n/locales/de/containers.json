@@ -1788,5 +1788,52 @@
         "saveFailed": "Der temporäre Backup-Speicherort konnte nicht gespeichert werden",
         "cleanupFailed": "Der Backup-Temp-Ordner konnte nicht bereinigt werden"
     }
+  },
+  "composeConvert": {
+    "batchAction": "In Compose umwandeln",
+    "title": "In Compose umwandeln",
+    "description_one": "Erzeugt eine Compose-Datei für {{count}} Container. Es ändert sich nichts, bis Sie ihn als Stack übernehmen.",
+    "description_other": "Erzeugt eine Compose-Datei für {{count}} Container. Es ändert sich nichts, bis Sie sie als Stack übernehmen.",
+    "loading": "Compose-Datei wird erzeugt...",
+    "yamlLabel": "Compose-Datei",
+    "variables": "Als Stack-Variablen statt in der Datei gespeichert: {{names}}",
+    "notesTitle": "Zu prüfen",
+    "notesNone": "Alles wurde in der Datei abgebildet.",
+    "stackName": "Stack-Name",
+    "stackNameHint": "Kleinbuchstaben, Ziffern, - und _",
+    "saveOnly": "Nur Stack speichern",
+    "severity": {
+      "info": "Information",
+      "warning": "Warnung"
+    },
+    "adopt": {
+      "open": "Als Stack übernehmen",
+      "title": "Als Stack übernehmen",
+      "description_one": "Dies legt den Stack {{name}} an und erstellt den Container darunter neu. Das Original wird zuerst umbenannt und gestoppt und zurückgesetzt, falls der Stack nicht startet. Volumes werden nie entfernt.",
+      "description_other": "Dies legt den Stack {{name}} an und erstellt {{count}} Container darunter neu. Die Originale werden zuerst umbenannt und gestoppt und zurückgesetzt, falls der Stack nicht startet. Volumes werden nie entfernt.",
+      "confirm": "Als Stack übernehmen"
+    },
+    "toast": {
+      "failed": "Die Container konnten nicht übernommen werden",
+      "adopted": "Stack {{name}} angelegt und die Container darunter neu erstellt",
+      "adoptedLeftovers": "Stack {{name}} angelegt, aber {{count}} ersetzte Container konnten nicht entfernt werden: {{names}}",
+      "saved": "Stack {{name}} gespeichert, ohne die Container anzutasten"
+    },
+    "notes": {
+      "anonymous_volume": "{{service}}: Das anonyme Volume unter {{detail}} behält seinen erzeugten Namen und wird als vorhandenes Volume deklariert, sodass seine Daten mit dem Container umziehen.",
+      "external_volumes": "Benannte Volumes werden als vorhandene Volumes deklariert, sodass das Entfernen des Stacks ihre Daten nie löscht: {{detail}}.",
+      "external_networks": "Netzwerke werden als vorhandene Netzwerke deklariert, sodass das Entfernen des Stacks sie nie löscht: {{detail}}.",
+      "default_bridge": "{{service}}: Bleibt im Standard-Bridge-Netzwerk, in dem Container einander über die IP-Adresse und nicht über den Namen erreichen. Legen Sie ihn in ein Projektnetzwerk, um Namensauflösung zu erhalten.",
+      "default_bridge_dropped": "{{service}}: War zusätzlich mit dem Standard-Bridge-Netzwerk verbunden, dem Compose neben anderen Netzwerken nicht beitreten kann. Diese Verbindung entfällt.",
+      "auto_remove": "{{service}}: Die Einstellung zum automatischen Entfernen lässt sich in Compose nicht ausdrücken und entfällt.",
+      "links_dropped": "{{service}}: Veraltete Links zu Containern außerhalb dieses Projekts entfallen ({{detail}}). Verwenden Sie stattdessen ein gemeinsames Netzwerk und dessen Aliase.",
+      "publish_all_ports": "{{service}}: Alle Ports veröffentlichen lässt sich in Compose nicht ausdrücken, daher bleiben die zufällig vergebenen Host-Ports nicht erhalten.",
+      "unsupported_resources": "{{service}}: Diese Ressourceneinstellungen lassen sich in Compose nicht ausdrücken und entfallen: {{detail}}.",
+      "unsupported_mount": "{{service}}: Ein Mount eines nicht unterstützten Typs entfällt ({{detail}}).",
+      "secret_mount": "{{service}}: Der verwaltete Mount mit Geheimnisdateien wird nicht kopiert, weil der Stack ihn selbst wieder bereitstellt.",
+      "already_compose": "{{service}}: Gehört bereits zum Compose-Projekt {{detail}} und kann daher nicht übernommen werden.",
+      "env_variables": "{{service}}: Umgebungswerte, die wie Zugangsdaten aussehen, bleiben aus der Datei und werden als Stack-Variablen gespeichert.",
+      "network_mode_ports": "{{service}}: Veröffentlichte Ports werden im Netzwerkmodus {{detail}} ignoriert und nicht kopiert."
+    }
   }
 }

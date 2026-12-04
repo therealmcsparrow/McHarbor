@@ -15,7 +15,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
-	"github.com/therealmcsparrow/mcharbor/core/clusterinfo"
+	clusterc "github.com/therealmcsparrow/mcharbor/core/contracts/cluster"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 	appversion "github.com/therealmcsparrow/mcharbor/core/version"
@@ -57,17 +57,22 @@ type aboutResponse struct {
 	SelfUpdate bool `json:"selfUpdate"`
 }
 
-// nativeHost is set once at start-up from main.go; health may not import modules/system.
-var nativeHost bool
+// Host is how McHarbor runs, which only the composition root knows: health may not
+// import modules/system.
+type Host struct {
+	// Native is true when McHarbor runs directly on its host rather than in a container.
+	Native bool
+	// SelfUpdate is true when a native install can upgrade itself in place.
+	SelfUpdate bool
+}
 
-// SetNativeHost records whether McHarbor runs directly on its host rather than in a container.
-func SetNativeHost(native bool) { nativeHost = native }
+// nativeHost and nativeSelfUpdate are set once, by Mount.
+var (
+	nativeHost       bool
+	nativeSelfUpdate bool
+)
 
-// nativeSelfUpdate is set once at start-up from main.go.
-var nativeSelfUpdate bool
-
-// SetNativeSelfUpdate records whether a native install can upgrade itself in place.
-func SetNativeSelfUpdate(ok bool) { nativeSelfUpdate = ok }
+func setNativeHost(native bool) { nativeHost = native }
 
 type dependencyInfo struct {
 	Name    string `json:"name"`
@@ -85,26 +90,30 @@ type healthResponse struct {
 // probeResponse is what /livez and /readyz return: a verdict per check and nothing
 // else, because the probes are public.
 type probeResponse struct {
-	Status string                   `json:"status"`
-	NodeID string                   `json:"nodeId,omitempty"`
-	Checks []clusterinfo.ReadyCheck `json:"checks,omitempty"`
+	Status string                `json:"status"`
+	NodeID string                `json:"nodeId,omitempty"`
+	Checks []clusterc.ReadyCheck `json:"checks,omitempty"`
 }
 
 // readiness is the slice of the cluster service the probes use.
-type readiness = clusterinfo.Readiness
+type readiness = clusterc.Readiness
 
-// Mount registers public health and runtime metadata routes.
-func Mount(app *router.AppDeps) {
+// Mount registers public health and runtime metadata routes. cluster may be nil (a
+// build without clustering): the probes then name no node and readyz answers 503.
+// host says how McHarbor runs, for /about.
+func Mount(app *router.AppDeps, cluster clusterc.Provider, host Host) {
+	setNativeHost(host.Native)
+	nativeSelfUpdate = host.SelfUpdate
 	instanceID := uuid.NewString()
 	app.RegisterPublicRoutes(func(r *apispec.Router) {
 		r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
-			handleHealthFor(w, r, instanceID, nodeID(app), nodeRole(app))
+			handleHealthFor(w, r, instanceID, nodeID(cluster), nodeRole(cluster))
 		})
 		r.Get("/livez", func(w http.ResponseWriter, r *http.Request) {
-			response.OK(w, probeResponse{Status: "alive", NodeID: nodeID(app)})
+			response.OK(w, probeResponse{Status: "alive", NodeID: nodeID(cluster)})
 		})
 		r.Get("/readyz", func(w http.ResponseWriter, r *http.Request) {
-			handleReady(w, r, lookupReadiness(app))
+			handleReady(w, r, lookupReadiness(cluster))
 		})
 		r.Get("/about", handleAbout)
 	})
@@ -118,27 +127,22 @@ func handleHealthFor(w http.ResponseWriter, _ *http.Request, instanceID, node, r
 	response.OK(w, healthResponse{Status: "ok", InstanceID: instanceID, NodeID: node, Role: role})
 }
 
-func nodeRole(app *router.AppDeps) string {
-	if rd := lookupReadiness(app); rd != nil && rd.Membership() != nil {
+func nodeRole(cluster clusterc.Provider) string {
+	if rd := lookupReadiness(cluster); rd != nil && rd.Membership() != nil {
 		return rd.Membership().Role()
 	}
 	return ""
 }
 
-func lookupReadiness(app *router.AppDeps) readiness {
-	svc, ok := app.LookupService("cluster")
-	if !ok {
+func lookupReadiness(cluster clusterc.Provider) readiness {
+	if cluster == nil {
 		return nil
 	}
-	p, ok := svc.(clusterinfo.Provider)
-	if !ok {
-		return nil
-	}
-	return p.Info()
+	return cluster.Info()
 }
 
-func nodeID(app *router.AppDeps) string {
-	if rd := lookupReadiness(app); rd != nil && rd.Membership() != nil {
+func nodeID(cluster clusterc.Provider) string {
+	if rd := lookupReadiness(cluster); rd != nil && rd.Membership() != nil {
 		return rd.Membership().NodeID()
 	}
 	return ""

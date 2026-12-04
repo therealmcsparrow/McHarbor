@@ -142,6 +142,8 @@ func (s *ConfigService) Adapters(ctx context.Context) []ScannerAdapterInfo {
 			SupportsTest:         spec.Capabilities.SupportsTest,
 			EncryptedCredentials: spec.Capabilities.EncryptedCredentials,
 			Fields:               buildScannerFields(spec, scannerRow{config: map[string]string{}}),
+			SupportsSBOM:         spec.Capabilities.SupportsSBOM,
+			SBOMFormats:          sbomFormats(spec),
 		}
 		if _, client, ok := s.spec(spec.ScannerType); ok && client != nil {
 			// Defaults only — an adapter tile is asked "could you run
@@ -189,6 +191,7 @@ func (s *ConfigService) buildInfo(ctx context.Context, row scannerRow) ScannerCo
 		Enabled:     row.enabled,
 		IsDefault:   row.isDefault,
 		Fields:      []ScannerField{},
+		SBOMFormats: []string{},
 	}
 	spec, client, ok := s.spec(row.scannerType)
 	if !ok {
@@ -207,6 +210,8 @@ func (s *ConfigService) buildInfo(ctx context.Context, row scannerRow) ScannerCo
 	info.SupportsTest = spec.Capabilities.SupportsTest
 	info.EncryptedCredentials = spec.Capabilities.EncryptedCredentials
 	info.Fields = buildScannerFields(spec, row)
+	info.SupportsSBOM = spec.Capabilities.SupportsSBOM
+	info.SBOMFormats = sbomFormats(spec)
 
 	if cfg, err := s.resolvedConfig(spec, row); err == nil && client != nil {
 		info.Available = client.Available(ctx, cfg)

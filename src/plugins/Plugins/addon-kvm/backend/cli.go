@@ -111,13 +111,14 @@ func cliVMColumns() []plugin.CLIColumn {
 // kvmCLICommands is the whole command table, in the order §6.1 of the contract
 // spec lists it. Kept as one function so the count is countable.
 func kvmCLICommands() []plugin.CLICommand {
-	out := make([]plugin.CLICommand, 0, 82)
+	out := make([]plugin.CLICommand, 0, 90)
 	out = append(out, kvmGuestCommands()...)
 	out = append(out, kvmHardwareCommands()...)
 	out = append(out, kvmSnapshotCommands()...)
 	out = append(out, kvmBackupCommands()...)
 	out = append(out, kvmHostCommands()...)
 	out = append(out, kvmRebootDrainCommands()...)
+	out = append(out, kvmBalanceCommands()...)
 	out = append(out, kvmDisplayProfileCommands()...)
 	return out
 }

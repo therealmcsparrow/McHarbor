@@ -59,11 +59,12 @@ func ReconcilerObserved(states ReconcilerStates, oldestCheck time.Time) {
 	reconcilerStates.WithLabelValues("drifted").Set(float64(states.Drifted))
 	reconcilerStates.WithLabelValues("pending").Set(float64(states.Pending))
 	reconcilerStates.WithLabelValues("unknown").Set(float64(states.Unknown))
-	SetReconcilerOldestCheck(oldestCheck)
+	ObserveReconcilerOldestCheck(oldestCheck)
 }
 
-// SetReconcilerOldestCheck sets the timestamp reconciler_lag_seconds is measured from.
-func SetReconcilerOldestCheck(t time.Time) {
+// ObserveReconcilerOldestCheck records the timestamp reconciler_lag_seconds is measured
+// from; zero reports no lag rather than a stale one.
+func ObserveReconcilerOldestCheck(t time.Time) {
 	if t.IsZero() {
 		reconcilerOldestCheck.Store(0)
 		return

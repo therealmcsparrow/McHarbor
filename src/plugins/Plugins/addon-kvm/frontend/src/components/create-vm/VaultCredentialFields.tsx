@@ -7,9 +7,8 @@ import { Label } from '@resources/components/ui/Label';
 import { MultiSelect } from '@resources/components/ui/MultiSelect';
 import { Select } from '@resources/components/ui/Select';
 import { Switch } from '@resources/components/ui/Switch';
-import { usePermissionGate } from '@resources/hooks/usePermissionGate';
 import { useVaultSecrets, type VaultSecret } from '../../hooks/useVaultSecrets';
-import { SECRETS_PERM } from '../../permissions';
+import { useSecretsGate } from '../../hooks/useSecretsGate';
 import type { CreateVMForm } from '../../hooks/useCreateVMForm';
 
 /** The slice of the wizard's form the vault fields read and write. */
@@ -37,7 +36,7 @@ const asOptions = (secrets: VaultSecret[]) =>
 /** The cloud-init password: typed, or taken by name from the vault. */
 export function PasswordField({ form }: { form: VaultCredentialForm }) {
   const { t } = useTranslation('vm');
-  const gate = usePermissionGate(SECRETS_PERM.VIEW);
+  const gate = useSecretsGate();
   const {
     environmentId,
     password,
@@ -91,7 +90,7 @@ export function PasswordField({ form }: { form: VaultCredentialForm }) {
 /** SSH public keys taken by name from the vault, beside the typed ones. */
 export function VaultKeysField({ form }: { form: VaultCredentialForm }) {
   const { t } = useTranslation('vm');
-  const gate = usePermissionGate(SECRETS_PERM.VIEW);
+  const gate = useSecretsGate();
   const { environmentId, sshKeySecrets, setSshKeySecrets } = form;
   const { data: secrets = [] } = useVaultSecrets(environmentId, gate.allowed);
 

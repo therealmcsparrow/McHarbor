@@ -1,6 +1,7 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
+import { NotificationPreferencesCard } from '../NotificationPreferencesCard';
 import { NotificationsCard } from '@resources/components/settings/NotificationsCard';
 
 /**
@@ -20,6 +21,7 @@ import { NotificationsCard } from '@resources/components/settings/NotificationsC
 export function NotificationsTab() {
   return (
     <div className="space-y-6">
+      <NotificationPreferencesCard />
       <NotificationsCard className="mc-glass" />
     </div>
   );

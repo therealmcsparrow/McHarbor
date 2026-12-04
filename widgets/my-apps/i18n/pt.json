@@ -1,0 +1,18 @@
+{
+  "widgets": {
+    "myApps": {
+      "label": "Minhas apps",
+      "description": "Lançador de serviços ligados por rótulos de contêiner"
+    }
+  },
+  "myAppsWidget": {
+    "title": "Minhas apps",
+    "loading": "A carregar apps...",
+    "empty": "Nenhuma app ligada",
+    "emptyHint": "Adicione um rótulo mcharbor.url a um contêiner para o ver aqui.",
+    "healthy": "{{up}} de {{total}} saudáveis",
+    "viewAll": "Todos os contêineres",
+    "open": "Abrir {{name}} ({{state}})",
+    "openLink": "Abrir {{name}}"
+  }
+}

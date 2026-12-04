@@ -27,7 +27,7 @@ import (
 func (h *Handler) HandleImpact(w http.ResponseWriter, r *http.Request) {
 	impact, err := h.service.Impact(r.Context(), h.app.SecretAppliers, chi.URLParam(r, "id"))
 	if err != nil {
-		h.respondServiceError(w, r, "impact", err, i18n.ErrSecretImpactFailed)
+		h.respondServiceError(w, r, "impact", err, ErrSecretImpactFailed)
 		return
 	}
 	response.OK(w, impact)
@@ -62,13 +62,13 @@ func (h *Handler) HandleApply(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	sec, err := h.service.ByID(r.Context(), id)
 	if err != nil {
-		h.respondServiceError(w, r, "apply", err, i18n.ErrSecretApplyFailed)
+		h.respondServiceError(w, r, "apply", err, ErrSecretApplyFailed)
 		return
 	}
 
 	results, err := h.service.Apply(r.Context(), h.app.SecretAppliers, id, req.Resources)
 	if err != nil {
-		h.respondServiceError(w, r, "apply", err, i18n.ErrSecretApplyFailed)
+		h.respondServiceError(w, r, "apply", err, ErrSecretApplyFailed)
 		return
 	}
 
@@ -108,13 +108,13 @@ func (h *Handler) HandlePruneReferences(w http.ResponseWriter, r *http.Request) 
 	id := chi.URLParam(r, "id")
 	sec, err := h.service.ByID(r.Context(), id)
 	if err != nil {
-		h.respondServiceError(w, r, "prune references", err, i18n.ErrSecretPruneFailed)
+		h.respondServiceError(w, r, "prune references", err, ErrSecretPruneFailed)
 		return
 	}
 
 	pruned, err := h.service.PruneReferences(r.Context(), h.app.SecretAppliers, id, req.Resources)
 	if err != nil {
-		h.respondServiceError(w, r, "prune references", err, i18n.ErrSecretPruneFailed)
+		h.respondServiceError(w, r, "prune references", err, ErrSecretPruneFailed)
 		return
 	}
 

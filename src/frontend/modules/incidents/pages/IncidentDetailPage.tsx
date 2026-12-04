@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { IconRefresh } from '@tabler/icons-react';
+import { IconRefresh, IconSettings } from '@tabler/icons-react';
 import { Alert } from '@resources/components/ui/Alert';
 import { Badge } from '@resources/components/ui/Badge';
 import { Button } from '@resources/components/ui/Button';
@@ -16,6 +16,7 @@ import { PERM } from '@core/auth/permissionKeys';
 import { formatDate } from '@resources/utils/format';
 import { useIncident, useRefreshEvidence, useResolveIncident } from '@resources/hooks/useIncidents';
 import { useIncidentLabels } from '../hooks/useIncidentLabels';
+import { NarrationSettingsDialog } from '../components/NarrationSettingsDialog';
 import { NarrativePanel } from '../components/NarrativePanel';
 import { EvidenceView } from '../components/EvidenceView';
 import { TimelinePanel } from '../components/TimelinePanel';
@@ -28,9 +29,10 @@ export default function IncidentDetailPage() {
   const refresh = useRefreshEvidence();
   const resolve = useResolveIncident();
   const [confirming, setConfirming] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const data = incident.data;
 
-  if (incident.isLoading) return <Spinner />;
+  if (incident.isLoading) return <Spinner decorative />;
   if (!data) return <Alert variant="destructive">{t('notFound')}</Alert>;
 
   return (
@@ -55,6 +57,14 @@ export default function IncidentDetailPage() {
             >
               <IconRefresh className="size-4" /> {t('detail.refresh')}
             </Button>
+            <Button
+              variant="outline"
+              permission={PERM.INCIDENTS_VIEW}
+              disabled={!data.envId}
+              onClick={() => setSettingsOpen(true)}
+            >
+              <IconSettings className="size-4" /> {t('settings.open')}
+            </Button>
             {data.status === 'open' && (
               <Button permission={PERM.INCIDENTS_MANAGE} onClick={() => setConfirming(true)}>
                 {t('detail.resolve')}
@@ -72,6 +82,7 @@ export default function IncidentDetailPage() {
           <Alert variant="info">{t('evidence.pending')}</Alert>
         )}
       </PageBody>
+      {settingsOpen && <NarrationSettingsDialog envId={data.envId} onOpenChange={setSettingsOpen} />}
       <ConfirmDialog
         open={confirming}
         onOpenChange={(isOpen) => {

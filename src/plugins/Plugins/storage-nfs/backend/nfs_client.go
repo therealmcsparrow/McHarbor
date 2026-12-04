@@ -306,8 +306,16 @@ func (c *nfsClient) nfsEnsureMounted(ctx context.Context, cfg map[string]string)
 		return "", fmt.Errorf("nfs: mkdir mount point %s: %w", mountPoint, err)
 	}
 
-	source := strings.TrimSpace(cfg["server"]) + ":" + strings.TrimSpace(cfg["export"])
-	options := nfsBuildMountOptions(cfg)
+	// The kernel resolves and dials on its own, so the check runs here and the mount is given
+	// the address that passed it, never the name: a name looked up again by the kernel could
+	// rebind to the metadata service after this check (TOCTOU).
+	pinCtx, cancelPin := context.WithTimeout(ctx, nfsDialTimeout)
+	pinned, err := pinNFSServer(pinCtx, cfg["server"])
+	cancelPin()
+	if err != nil {
+		return "", err
+	}
+	source, options := nfsPinnedMount(pinned, strings.TrimSpace(cfg["export"]), nfsBuildMountOptions(cfg))
 
 	// Bind the mount call to a deadline. The kernel's mount
 	// helper waits up to timeo*retrans for the MOUNT reply;

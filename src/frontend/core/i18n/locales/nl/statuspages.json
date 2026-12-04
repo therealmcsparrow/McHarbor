@@ -1,0 +1,123 @@
+{
+    "title":  "Statuspagina's",
+    "description":  "Openbare pagina's die gekozen diensten en hun beschikbaarheid tonen aan iedereen met de link, zonder inloggen.",
+    "create":  "Nieuwe statuspagina",
+    "emptyTitle":  "Nog geen statuspagina's",
+    "emptyDescription":  "Maak een pagina om de status van geselecteerde diensten te tonen aan mensen buiten McHarbor.",
+    "column":  {
+        "title":  "Titel",
+        "address":  "Adres",
+        "services":  "Diensten",
+        "state":  "Status",
+        "updated":  "Bijgewerkt",
+        "domain":  "Domein"
+    },
+    "state":  {
+        "published":  "Gepubliceerd",
+        "draft":  "Concept"
+    },
+    "action":  {
+        "open":  "Openbare pagina openen",
+        "domain":  "Domein",
+        "edit":  "Bewerken",
+        "delete":  "Verwijderen",
+        "publish":  "Publiceren",
+        "unpublish":  "Publicatie intrekken"
+    },
+    "editor":  {
+        "createTitle":  "Nieuwe statuspagina",
+        "editTitle":  "Statuspagina bewerken",
+        "address":  "Adres",
+        "addressHelp":  "Bereikbaar op /status/ gevolgd door dit adres. Kleine letters, cijfers en koppeltekens.",
+        "pageTitle":  "Paginatitel",
+        "pageDescription":  "Beschrijving",
+        "showIncidents":  "Incidenten tonen",
+        "showIncidentsHelp":  "Toon recente verstoringen van deze diensten, alleen met componentnaam en tijd.",
+        "publishNow":  "Direct publiceren",
+        "services":  "Diensten",
+        "servicesHelp":  "Alleen de naam die je hier typt is openbaar zichtbaar. Hosts, omgevingen en containernamen worden nooit getoond.",
+        "addService":  "Dienst toevoegen",
+        "noServices":  "Nog geen diensten.",
+        "hiddenItems":  "{{n}} andere op deze pagina staan in omgevingen die je niet kunt bekijken. Ze blijven ongewijzigd als je opslaat.",
+        "kind":  "Soort",
+        "environment":  "Omgeving",
+        "ref":  "Naam van stack of container",
+        "refHelp":  "De exacte compose-projectnaam of containernaam in die omgeving.",
+        "displayName":  "Openbaar getoonde naam",
+        "displayNameHelp":  "Wat bezoekers zien, bijvoorbeeld Website of Database.",
+        "removeService":  "Dienst verwijderen",
+        "preview":  "Openbaar voorbeeld",
+        "previewLoading":  "Voorbeeld laden"
+    },
+    "hostname":  {
+        "title":  "Eigen domein voor {{name}}",
+        "description":  "Toon deze pagina op je eigen hostnaam via een geïnstalleerde hostnaam-plugin. Laat de hostnaam eerst in DNS naar deze server wijzen.",
+        "unavailable":  "Geen geïnstalleerde plugin kan een hostnaam publiceren. Installeer en activeer er een die hostnamen levert en kom dan terug.",
+        "field":  "Hostnaam",
+        "help":  "Een volledige domeinnaam zoals status.example.com.",
+        "current":  "Bereikbaar op",
+        "status":  {
+            "pending":  "Wordt ingericht",
+            "active":  "Actief",
+            "failed":  "Mislukt"
+        },
+        "dns":  {
+            "check":  "DNS controleren",
+            "checking":  "DNS wordt gecontroleerd",
+            "resolved":  "{{host}} verwijst naar {{addresses}}. Controleer dat dit het adres is van de host waarop je ingress draait.",
+            "resolvedHere":  "{{host}} verwijst naar {{addresses}}, een adres van deze server.",
+            "unresolved":  "{{host}} wordt nog niet omgezet. Er kan geen certificaat worden uitgegeven zolang het DNS-record niet naar deze server wijst; opslaan kan wel.",
+            "private":  "{{host}} verwijst alleen naar privéadressen ({{addresses}}). Hiervoor kunnen geen publieke certificaten worden uitgegeven; opslaan kan wel.",
+            "unknown":  "DNS kon nu niet worden gecontroleerd. Opslaan kan wel."
+        },
+        "unpublishedNote":  "De pagina is niet gepubliceerd, dus deze hostnaam geeft niet gevonden totdat je de pagina publiceert.",
+        "remove":  "Domein verwijderen",
+        "removeTitle":  "Domein {{host}} verwijderen?",
+        "removeDescription":  "De hostnaam toont deze pagina niet meer en wordt vrijgegeven bij de plugin die hem publiceerde. De pagina zelf blijft bestaan."
+    },
+    "kind":  {
+        "stack":  "Stack",
+        "container":  "Container"
+    },
+    "delete":  {
+        "title":  "Statuspagina {{name}} verwijderen?",
+        "description":  "De pagina is direct niet meer bereikbaar en de configuratie wordt verwijderd. De diensten en hun geschiedenis blijven ongewijzigd."
+    },
+    "toast":  {
+        "saved":  "Statuspagina opgeslagen",
+        "deleted":  "Statuspagina verwijderd",
+        "published":  "Statuspagina gepubliceerd",
+        "unpublished":  "Statuspagina ingetrokken",
+        "hostnameSet":  "Domein opgeslagen",
+        "hostnameCleared":  "Domein verwijderd"
+    },
+    "public":  {
+        "headline":  {
+            "operational":  "Alle systemen werken",
+            "degraded":  "Sommige systemen zijn verminderd beschikbaar",
+            "outage":  "Sommige systemen zijn onbereikbaar",
+            "unknown":  "Status niet beschikbaar"
+        },
+        "status":  {
+            "operational":  "Operationeel",
+            "degraded":  "Verminderd",
+            "outage":  "Storing",
+            "unknown":  "Geen gegevens"
+        },
+        "uptime":  "{{percent}}% beschikbaar",
+        "window":  "Laatste 30 dagen",
+        "noData":  "Geen gegevens",
+        "dayTitle":  "{{date}}: {{state}}",
+        "incidents":  "Recente incidenten",
+        "noIncidents":  "Geen incidenten in de afgelopen 30 dagen.",
+        "ongoing":  "Lopend",
+        "resolved":  "Opgelost",
+        "incidentLine":  "Verstoring bij {{component}}",
+        "updated":  "Bijgewerkt {{time}}",
+        "notFoundTitle":  "Statuspagina niet gevonden",
+        "notFoundDescription":  "Deze pagina bestaat niet of is niet openbaar.",
+        "errorTitle":  "Status niet beschikbaar",
+        "errorDescription":  "De status kon niet worden geladen. Probeer het zo opnieuw.",
+        "loading":  "Status laden"
+    }
+}

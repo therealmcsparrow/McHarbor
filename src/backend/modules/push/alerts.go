@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/therealmcsparrow/mcharbor/core/alertnotice"
+	"github.com/therealmcsparrow/mcharbor/core/pushmsg"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 )
 
@@ -36,7 +37,15 @@ func AlertNotification(a alertnotice.Notice) Notification {
 	if name == "" {
 		name = "Alert"
 	}
+	var ack *pushmsg.Ack
+	if a.State != alertnotice.StateResolved && a.AlertID != "" && a.EnvironmentID != "" && a.SubjectID != "" {
+		ack = &pushmsg.Ack{
+			Path: "/api/alerts/" + url.PathEscape(a.AlertID) + "/acknowledge",
+			Body: map[string]string{"environmentId": a.EnvironmentID, "subjectId": a.SubjectID},
+		}
+	}
 	return Notification{
+		Ack:      ack,
 		Title:    a.Title,
 		Body:     body,
 		Severity: a.Severity,

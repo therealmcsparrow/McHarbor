@@ -53,7 +53,7 @@ func RequirePermission(svc *Service, perm Permission) func(http.Handler) http.Ha
 				return
 			}
 			if !allowed {
-				RecordDenied(r, user, perm, envID)
+				svc.RecordDenied(r, user, perm, envID)
 				response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
 				return
 			}
@@ -245,7 +245,7 @@ func RequireAnyPermission(svc *Service, perms ...Permission) func(http.Handler) 
 			}
 
 			if len(perms) > 0 {
-				RecordDenied(r, user, perms[0], envID)
+				svc.RecordDenied(r, user, perms[0], envID)
 			}
 			response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
 		})

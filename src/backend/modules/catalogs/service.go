@@ -43,8 +43,14 @@ type Service struct {
 }
 
 // NewService returns a Service that reads and writes catalog sources through db.
-func NewService(db *sql.DB) *Service {
-	return &Service{db: db}
+// pluginRoot and themeRoot are optional: NewService(db, pluginRoot, themeRoot) points the
+// local catalog probes at this install's layout (SetCatalogRoots).
+func NewService(db *sql.DB, roots ...string) *Service {
+	s := &Service{db: db}
+	if len(roots) == 2 {
+		s.SetCatalogRoots(roots[0], roots[1])
+	}
+	return s
 }
 
 // SetCatalogRoots points the plugin and theme catalog probes at this install's

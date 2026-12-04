@@ -46,6 +46,8 @@ export const webhookTrigger: NodeDefinition = {
       required: false,
     },
     {
+      // Callers send it as X-Webhook-Secret, X-Workflow-Secret or a Bearer token.
+      // Left empty, the endpoint under /api/workflows/webhooks takes unauthenticated calls.
       key: 'secret',
       label: 'Secret',
       type: 'text',

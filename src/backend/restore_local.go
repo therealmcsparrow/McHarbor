@@ -91,7 +91,7 @@ func runRestoreLocal(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		sayln(stderr, "restore-local: loading the encryption key:", err)
 		return 1
 	}
-	dbCfg, _, err := dbconfig.Resolve(cfg, enc)
+	dbCfg, _, err := dbconfig.Resolve(cfg, enc, demoBootDatabase)
 	if err != nil {
 		sayln(stderr, "restore-local: resolving the database:", err)
 		return 1
@@ -290,7 +290,7 @@ func refuseWhileRunning(ctx context.Context, cfg *config.Config, database *sql.D
 	// Only asks whether something answers on loopback; the certificate is the
 	// instance's own and trusting it proves nothing either way.
 	client := &http.Client{Timeout: 3 * time.Second, Transport: &http.Transport{
-		TLSClientConfig: &tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS12}, // #nosec G402 -- loopback liveness probe only
+		TLSClientConfig: &tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS12}, //nolint:gosec // G402: loopback liveness probe only; the certificate is the instance's own
 	}}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fmt.Sprintf("%s://127.0.0.1:%d/api/health", scheme, cfg.Port), nil)
 	if err != nil {

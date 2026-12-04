@@ -38,7 +38,7 @@ func newSensitiveKeyFixture(t *testing.T) (*sql.DB, *Handler, *chi.Mux) {
 		Config:   &config.Config{DataDir: t.TempDir()},
 		Logger:   slog.New(slog.NewTextHandler(io.Discard, nil)),
 		AuditLog: audit.NewLogger(database, "test-secret"),
-	})
+	}, nil)
 	r := chi.NewRouter()
 	r.Put("/settings/{key}", h.HandleSetByKey)
 	r.Put("/settings", h.HandleBulkUpdate)
@@ -122,5 +122,32 @@ func TestSettingsAuditDiffRedactsSensitiveValues(t *testing.T) {
 	}
 	if !strings.Contains(all.String(), "dark") {
 		t.Errorf("an ordinary setting lost its value in the diff: %s", all.String())
+	}
+}
+
+// TestReadsFoldSensitiveKeys: MySQL, MariaDB and MSSQL match settings.key case-insensitively, so
+// a mixed-case read must be refused like the lowercase one, on get-by-key and on the list.
+func TestReadsFoldSensitiveKeys(t *testing.T) {
+	database, h, r := newSensitiveKeyFixture(t)
+	r.Get("/settings/{key}", h.HandleGetByKey)
+	// SQLite compares case-sensitively, so the row is stored in the spelling a folding
+	// backend would have matched.
+	if _, err := database.Exec(`INSERT INTO settings (id, key, value, category, updated_at) VALUES ('s1', 'TLS_KEY', 'PRIVATE-KEY-BYTES', 'tls', '2026-12-03T00:00:00Z')`); err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"TLS_KEY", "Tls_Key", "tls_key%20"} {
+		rec := send(r, http.MethodGet, "/settings/"+key, "")
+		if rec.Code != http.StatusNotFound || strings.Contains(rec.Body.String(), "PRIVATE-KEY-BYTES") {
+			t.Errorf("GET /settings/%s = %d %s, want 404 without the secret", key, rec.Code, rec.Body.String())
+		}
+	}
+	list, err := h.service.List(t.Context(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range list {
+		if s.Value == "PRIVATE-KEY-BYTES" {
+			t.Fatalf("the list returned the mixed-case secret row %q", s.Key)
+		}
 	}
 }

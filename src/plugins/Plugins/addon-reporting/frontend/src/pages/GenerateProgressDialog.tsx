@@ -89,7 +89,7 @@ export function GenerateProgressDialog({ jobId, onDone, onClose }: Props) {
                 <ProgressBar value={percent} size="sm" />
                 <div className="flex items-center justify-between gap-3 text-xs">
                   <span className="flex items-center gap-2 text-foreground">
-                    <Spinner className="size-3.5" />
+                    <Spinner className="size-3.5" decorative />
                     {t(`progress.stage.${stage}`)}
                   </span>
                   {job.data && job.data.sources_total > 0 ? (

@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"os"
 	"regexp"
 	"strings"
 	"time"
@@ -19,9 +20,11 @@ import (
 	"github.com/rs/xid"
 
 	coreagent "github.com/therealmcsparrow/mcharbor/core/agent"
+	envc "github.com/therealmcsparrow/mcharbor/core/contracts/environments"
 	"github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/core/docker"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
+	"github.com/therealmcsparrow/mcharbor/core/hooks"
 )
 
 // agentTokenFormatRE matches the plaintext shape the agent binary
@@ -43,11 +46,27 @@ type Service struct {
 	dockerPool *docker.ClientPool
 	agentPool  *coreagent.AgentPool
 	enc        *encryption.Service
+	// bus carries environment.deleted and environment.merged; nil publishes nothing,
+	// which is right for the read-side instances other modules build.
+	bus *hooks.Bus
+}
+
+// ServiceOption configures a Service at construction.
+type ServiceOption func(*Service)
+
+// WithBus makes the service publish its domain events on b. Only the instance that
+// serves deletes and merges (the one Mount builds) needs it.
+func WithBus(b *hooks.Bus) ServiceOption {
+	return func(s *Service) { s.bus = b }
 }
 
 // NewService creates a new environment service.
-func NewService(db *sql.DB, dockerPool *docker.ClientPool, agentPool *coreagent.AgentPool, enc *encryption.Service) *Service {
-	return &Service{db: db, dockerPool: dockerPool, agentPool: agentPool, enc: enc}
+func NewService(db *sql.DB, dockerPool *docker.ClientPool, agentPool *coreagent.AgentPool, enc *encryption.Service, opts ...ServiceOption) *Service {
+	s := &Service{db: db, dockerPool: dockerPool, agentPool: agentPool, enc: enc}
+	for _, opt := range opts {
+		opt(s)
+	}
+	return s
 }
 
 // ListContext returns all environments from the database.
@@ -90,7 +109,27 @@ func (s *Service) ListContext(ctx context.Context) ([]Environment, error) {
 	if envs == nil {
 		envs = []Environment{}
 	}
-	return envs, rows.Err()
+	if err := rows.Err(); err != nil {
+		return envs, err
+	}
+	locs, err := s.locationsByEnv(ctx)
+	if err != nil {
+		return nil, err
+	}
+	publicHosts, err := s.publicHostsByEnv(ctx)
+	if err != nil {
+		return nil, err
+	}
+	runtimes, err := s.runtimesByEnv(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for i := range envs {
+		envs[i].Location = locs[envs[i].ID]
+		envs[i].PublicHost = publicHosts[envs[i].ID]
+		applyRuntime(&envs[i], runtimes[envs[i].ID])
+	}
+	return envs, nil
 }
 
 // ByID returns a single environment by ID.
@@ -122,6 +161,17 @@ func (s *Service) ByID(ctx context.Context, id string) (*Environment, error) {
 	}
 	s.applyLiveAgentMetadata(env)
 	s.redactSecrets(env)
+	if env.Location, err = s.locationFor(ctx, id); err != nil {
+		return nil, err
+	}
+	if env.PublicHost, err = s.publicHostFor(ctx, id); err != nil {
+		return nil, err
+	}
+	rc, err := s.runtimeFor(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	applyRuntime(env, rc)
 	return env, nil
 }
 
@@ -250,6 +300,13 @@ func (s *Service) Create(ctx context.Context, req CreateRequest) (*Environment, 
 		now, now)
 	if err != nil {
 		return nil, "", fmt.Errorf("inserting environment: %w", err)
+	}
+	if req.Runtime != nil {
+		if hint, _ := docker.NormalizeRuntime(*req.Runtime); hint != "" {
+			if err := s.setRuntimeHint(ctx, id, hint); err != nil {
+				return nil, "", err
+			}
+		}
 	}
 
 	env, err := s.ByID(ctx, id)
@@ -508,6 +565,20 @@ func (s *Service) Update(ctx context.Context, id string, req UpdateRequest) (*En
 	if err != nil {
 		return nil, fmt.Errorf("updating environment: %w", err)
 	}
+	if req.Runtime != nil {
+		if err := s.applyRuntimeChoice(ctx, id, *req.Runtime); err != nil {
+			return nil, err
+		}
+	}
+	if req.PublicHost != nil {
+		normalised, err := ValidatePublicHost(*req.PublicHost)
+		if err != nil {
+			return nil, err
+		}
+		if err := s.setPublicHost(ctx, id, normalised); err != nil {
+			return nil, err
+		}
+	}
 
 	// Invalidate cached clients for this environment. Both pools cache by
 	// environment ID and neither notices a credential change on its own, so an
@@ -541,6 +612,7 @@ func (s *Service) Delete(ctx context.Context, id string) error {
 
 	// Remove cached clients
 	s.dockerPool.Remove(id)
+	hooks.Publish(s.bus, envc.DeletedEvent, envc.Deleted{ID: id})
 
 	return nil
 }
@@ -682,6 +754,18 @@ func (s *Service) testDockerConnection(ctx context.Context, id string, now strin
 			"API version only: "+ping.APIVersion+"; /info unavailable", started)
 	}
 
+	// Runtime identity: /version names Podman in Components, and /info gives rootless. A failure
+	// here is a warning, because the daemon already answered ping.
+	started = time.Now()
+	probe, probeErr := docker.ProbeRuntime(ctx, cli)
+	if probeErr != nil {
+		slog.Warn("environments: runtime probe failed", "error", probeErr, "id", id)
+		appendStep(&result.Steps, "runtime", "warn", "runtime could not be identified", started)
+	} else {
+		s.recordProbe(ctx, id, probe)
+		appendStep(&result.Steps, "runtime", "pass", "runtime: "+probe.Runtime, started)
+	}
+
 	// Step 5: persist the resolved version so the rest of the app
 	// (overview metrics, etc.) reads it without re-pinging.
 	started = time.Now()
@@ -707,6 +791,12 @@ func (s *Service) DetectSocket() []DetectedSocket {
 
 	if p := docker.DetectDockerSocket(); p != "" {
 		sockets = append(sockets, DetectedSocket{Path: p, Runtime: "docker"})
+	}
+
+	for _, p := range docker.PodmanSocketCandidates() {
+		if _, err := os.Stat(p); err == nil {
+			sockets = append(sockets, DetectedSocket{Path: p, Runtime: docker.RuntimePodman})
+		}
 	}
 
 	if sockets == nil {

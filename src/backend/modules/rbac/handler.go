@@ -56,7 +56,7 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	policy, err := h.service.Get(r.Context(), id)
 	if errors.Is(err, rbac.ErrPolicyNotFound) {
-		response.NotFoundCode(w, r, i18n.ErrRBACPolicyNotFound)
+		response.NotFoundCode(w, r, ErrRBACPolicyNotFound)
 		return
 	}
 	if err != nil {
@@ -93,6 +93,10 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 	var input PolicyInput
 	if err := response.DecodeBody(r, &input); err != nil {
 		response.BadRequestCause(w, r, i18n.ErrInvalidBody, err)
+		return
+	}
+	input.Permissions = dedup(input.Permissions)
+	if h.refuseUnheldGrant(w, r, rbac.PolicyChangeCreate, nil, ruleOfInput(input)) {
 		return
 	}
 
@@ -144,12 +148,17 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 
 	existing, err := h.service.Get(r.Context(), id)
 	if errors.Is(err, rbac.ErrPolicyNotFound) {
-		response.NotFoundCode(w, r, i18n.ErrRBACPolicyNotFound)
+		response.NotFoundCode(w, r, ErrRBACPolicyNotFound)
 		return
 	}
 	if err != nil {
 		h.app.Logger.Error("rbac: get policy before update", "error", err)
 		response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
+		return
+	}
+	input.Permissions = dedup(input.Permissions)
+	before := rbac.RuleOf(*existing)
+	if h.refuseUnheldGrant(w, r, rbac.PolicyChangeUpdate, &before, ruleOfInput(input)) {
 		return
 	}
 
@@ -194,7 +203,7 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	existing, err := h.service.Get(r.Context(), id)
 	if errors.Is(err, rbac.ErrPolicyNotFound) {
-		response.NotFoundCode(w, r, i18n.ErrRBACPolicyNotFound)
+		response.NotFoundCode(w, r, ErrRBACPolicyNotFound)
 		return
 	}
 	if err != nil {
@@ -202,9 +211,13 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 		response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
 		return
 	}
+	before := rbac.RuleOf(*existing)
+	if h.refuseUnheldGrant(w, r, rbac.PolicyChangeDelete, &before, nil) {
+		return
+	}
 	if err := h.service.Delete(r.Context(), id, user.ID); err != nil {
 		if errors.Is(err, rbac.ErrPolicyNotFound) {
-			response.NotFoundCode(w, r, i18n.ErrRBACPolicyNotFound)
+			response.NotFoundCode(w, r, ErrRBACPolicyNotFound)
 			return
 		}
 		h.app.Logger.Error("rbac: delete policy", "error", err)
@@ -224,7 +237,7 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 		h.app.Logger.Error("rbac: audit diff error", "error", diffErr, "id", id)
 	}
 	h.app.AuditLog.LogWithUser(r, user.ID, user.Username, entry)
-	response.OKMsg(w, r, i18n.MsgRBACPolicyRemoved)
+	response.OKMsg(w, r, MsgRBACPolicyRemoved)
 }
 
 // ToggleEnableRequest switches a policy on or off.
@@ -246,10 +259,26 @@ func (h *Handler) HandleToggleEnable(w http.ResponseWriter, r *http.Request) {
 		response.BadRequestCause(w, r, i18n.ErrInvalidBody, err)
 		return
 	}
+	existing, err := h.service.Get(r.Context(), id)
+	if errors.Is(err, rbac.ErrPolicyNotFound) {
+		response.NotFoundCode(w, r, ErrRBACPolicyNotFound)
+		return
+	}
+	if err != nil {
+		h.app.Logger.Error("rbac: get policy before toggle", "error", err)
+		response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
+		return
+	}
+	before := rbac.RuleOf(*existing)
+	after := before
+	after.Enabled = input.Enabled
+	if h.refuseUnheldGrant(w, r, rbac.PolicyChangeUpdate, &before, &after) {
+		return
+	}
 
 	if err := h.service.SetEnabled(r.Context(), id, input.Enabled, user.ID); err != nil {
 		if errors.Is(err, rbac.ErrPolicyNotFound) {
-			response.NotFoundCode(w, r, i18n.ErrRBACPolicyNotFound)
+			response.NotFoundCode(w, r, ErrRBACPolicyNotFound)
 			return
 		}
 		h.app.Logger.Error("rbac: toggle policy", "error", err)
@@ -345,7 +374,7 @@ func (h *Handler) HandleTest(w http.ResponseWriter, r *http.Request) {
 
 	policy, err := h.service.Get(r.Context(), id)
 	if errors.Is(err, rbac.ErrPolicyNotFound) {
-		response.NotFoundCode(w, r, i18n.ErrRBACPolicyNotFound)
+		response.NotFoundCode(w, r, ErrRBACPolicyNotFound)
 		return
 	}
 	if err != nil {
@@ -368,17 +397,17 @@ func (h *Handler) HandleTest(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) respondPolicyError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, rbac.ErrPolicyNotFound):
-		response.NotFoundCode(w, r, i18n.ErrRBACPolicyNotFound)
+		response.NotFoundCode(w, r, ErrRBACPolicyNotFound)
 	case errors.Is(err, rbac.ErrABACInvalidExpression):
-		response.BadRequestCode(w, r, i18n.ErrRBACPolicyInvalid)
+		response.BadRequestCode(w, r, ErrRBACPolicyInvalid)
 	case errors.Is(err, rbac.ErrABACExecutionTimeout):
-		response.BadRequestCode(w, r, i18n.ErrRBACPolicyTimeout)
+		response.BadRequestCode(w, r, ErrRBACPolicyTimeout)
 	default:
 		// Validation errors from the service layer bubble up as
 		// "policy name is required" etc. Surface them as 400.
 		msg := err.Error()
 		if strings.HasPrefix(msg, "policy ") {
-			response.BadRequestCode(w, r, i18n.ErrRBACPolicyInvalid)
+			response.BadRequestCode(w, r, ErrRBACPolicyInvalid)
 			return
 		}
 		h.app.Logger.Error("rbac: policy service", "error", err)

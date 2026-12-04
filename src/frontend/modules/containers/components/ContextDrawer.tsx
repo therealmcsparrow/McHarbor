@@ -45,6 +45,8 @@ export function ContextDrawer({
           if (target?.isConnected) {
             target.focus();
           } else {
+            // The opener can be gone by close time, and Radix would leave focus on
+            // <body>. The detail tab panel has tabIndex 0, so it can take focus.
             document.getElementById('container-detail-panel')?.focus();
           }
           restoreFocusRef.current = null;

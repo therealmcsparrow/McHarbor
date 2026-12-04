@@ -13,6 +13,8 @@ export function clampThreshold(value: number): number {
   return Math.min(100, Math.max(1, Math.round(value)));
 }
 
+// Floors at 1, but the retention tab writes logRetentionDays '0' for "keep forever"
+// and the backend accepts 0, so this turns that choice into one day on save.
 export function clampDayCount(value: number): number {
   if (!Number.isFinite(value)) {
     return 7;

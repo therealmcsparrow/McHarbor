@@ -1,0 +1,108 @@
+{
+  "config": {
+    "name": {
+      "label": "Kanaalnaam",
+      "placeholder": "TOPdesk-meldingen"
+    },
+    "instance_url": {
+      "label": "TOPdesk-URL",
+      "help": "Het adres waarop je TOPdesk opent, alleen https, zonder /tas."
+    },
+    "login_name": {
+      "label": "Inlognaam API-account",
+      "help": "Inlognaam van het API-account waar het applicatietoken bij hoort."
+    },
+    "application_token": {
+      "label": "Applicatietoken",
+      "help": "Wordt één keer getoond in TOPdesk bij het aanmaken. Versleuteld opgeslagen."
+    },
+    "caller_email": {
+      "label": "E-mailadres melder",
+      "help": "Een persoonskaart met het vinkje Melder. Laat leeg om de naam van de melder als niet-geregistreerde melder te gebruiken."
+    },
+    "caller_name": {
+      "label": "Naam melder",
+      "help": "Wordt gebruikt als er geen e-mailadres van de melder is ingesteld."
+    },
+    "default_assignment_group": {
+      "label": "Operatorgroep-ID",
+      "help": "UUID van de operatorgroep die nieuwe meldingen ontvangt."
+    },
+    "entry_type": {
+      "label": "Binnenkomst"
+    },
+    "call_type": {
+      "label": "Soort melding"
+    },
+    "category": {
+      "label": "Categorie"
+    },
+    "subcategory": {
+      "label": "Subcategorie"
+    },
+    "closure_code": {
+      "label": "Afsluitcode",
+      "help": "Naam van de afsluitcode die wordt gezet als McHarbor een melding afsluit na herstel."
+    },
+    "resolved_status": {
+      "label": "Verwerkingsstatus bij oplossen"
+    },
+    "reopen_status": {
+      "label": "Verwerkingsstatus bij heropenen"
+    },
+    "ack_status": {
+      "label": "Verwerkingsstatus die 'in behandeling' betekent",
+      "help": "Optioneel. Zodra een melding deze verwerkingsstatus krijgt, beschouwt McHarbor het alarm als in behandeling genomen."
+    },
+    "action_invisible_for_caller": {
+      "label": "McHarbor-acties verbergen voor de melder"
+    },
+    "update_on_repeat": {
+      "label": "Actie toevoegen als het alarm opnieuw afgaat"
+    },
+    "reopen_window_minutes": {
+      "label": "Heropenvenster (minuten)",
+      "help": "0 tot 1440. Binnen dit venster heropent een terugkerend alarm de afgesloten melding in plaats van een nieuwe aan te maken. Bij 0 wordt altijd een nieuwe melding aangemaakt."
+    },
+    "poll_interval_minutes": {
+      "label": "Pollinterval (minuten)",
+      "help": "0 tot 60. Hoe vaak McHarbor open meldingen uitleest als er geen actiereeks is ingericht. 0 betekent alleen actiereeks."
+    },
+    "severity_map": {
+      "label": "Ernstkoppeling (JSON)",
+      "help": "Namen van impact, urgentie en prioriteit per ernstniveau, precies zoals TOPdesk ze toont. Lege namen worden niet meegestuurd, dan gebruikt TOPdesk de eigen standaardwaarden."
+    }
+  },
+  "form": {
+    "sections": {
+      "connection": "Verbinding met TOPdesk",
+      "incident": "Meldingsvelden",
+      "lifecycle": "Levenscyclus"
+    },
+    "secretKeep": "Laat leeg om de opgeslagen waarde te behouden.",
+    "required": "Verplicht",
+    "httpsOnly": "Moet beginnen met https://",
+    "badEmail": "Voer een geldig e-mailadres in",
+    "badUuid": "Moet een UUID zijn, bijvoorbeeld 6a1e2d3c-0000-4000-8000-0123456789ab",
+    "badRange": "Voer een geheel getal in van {{min}} tot {{max}}",
+    "badSeverityMap": "Moet een JSON-object zijn met critical, warning of info, elk met namen voor impact, urgentie (urgency) en prioriteit (priority)"
+  },
+  "guide": {
+    "title": "TOPdesk koppelen",
+    "step1": "Open in TOPdesk Ondersteunende bestanden > Autorisatiegroepen en maak een groep voor McHarbor met REST API Lezen, Applicatietokens gebruiken Schrijven, en Lezen, Aanmaken en Wijzigen op meldingen eerste en tweede lijn.",
+    "step2": "Open Ondersteunende bestanden > Nieuw > API-account. Vul een naam, een vestiging en de inlognaam mcharbor-api in, vink Heeft toegang aan en sla op.",
+    "step3": "Koppel bij het API-account de autorisatiegroep uit stap 1. Beperken je meldingsfilters op operatorgroep of categorie, neem dan de operatorgroep op die de McHarbor-meldingen ontvangt.",
+    "step4": "Klik bij Applicatietokens op Toevoegen, geef het de naam McHarbor, stel een vervaldatum in, maak het aan en kopieer het token. TOPdesk toont het maar één keer.",
+    "step5": "Vul op deze pagina de TOPdesk-URL, de inlognaam en het token in, daarna de operatorgroep-ID en de namen van de afsluitcode en verwerkingsstatussen precies zoals TOPdesk ze toont.",
+    "step6": "Sla het kanaal op en klik op Verbinding testen. Dit controleert de leesrechten en of elke ingevulde naam bestaat; er wordt geen melding aangemaakt.",
+    "step7": "Wil je statuswijzigingen ontvangen zonder te pollen, open dan het opgeslagen kanaal, vernieuw het geheim van de inkomende webhook en kopieer de URL en het geheim. Ze worden maar één keer getoond.",
+    "step8": "Open in TOPdesk Actiemanagement > Automatische acties > Actiereeksen en maak een actiereeks met één HTTP-stap: methode POST, de inkomende URL, de header X-McHarbor-Secret met het geheim en de header Content-Type application/json.",
+    "step9": "Gebruik de onderstaande body voor de HTTP-stap. McHarbor leest de melding terug via de API, dus de body heeft alleen het meldingsnummer nodig.",
+    "step10": "Maak een gebeurtenistrigger op meldingen voor het moment dat een kaart wordt gewijzigd, beperkt tot meldingen waarvan het externe nummer met mch- begint, en laat die de actiereeks uitvoeren.",
+    "step11": "Sluit een testmelding af in TOPdesk en controleer de rij op het tabblad Incidenten. Zonder actiereeks leest McHarbor de status in plaats daarvan elk pollinterval uit.",
+    "bodyTitle": "Body van de HTTP-stap",
+    "copy": "Body kopiëren",
+    "copied": "Gekopieerd naar het klembord.",
+    "manualCopy": "Kopieer handmatig met Ctrl+C."
+  }
+}

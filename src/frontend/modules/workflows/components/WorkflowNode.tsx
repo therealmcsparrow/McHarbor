@@ -154,6 +154,7 @@ export function WorkflowNode({
           )}
           style={cssVars({ y: `${nodeHeight / 2 - 14}px` })}
           title={runLabel}
+          // Keeps onNodeMouseDown from selecting the node and starting a drag under the click.
           onMouseDown={(e) => e.stopPropagation()}
           onClick={(e) => {
             e.stopPropagation();

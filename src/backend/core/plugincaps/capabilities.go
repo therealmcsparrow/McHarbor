@@ -54,12 +54,28 @@ const (
 	// KindRebootDrain names the plugin's own two routes a host reboot drains its guests
 	// through: one listing the running guests of a subject type, one stopping one gracefully.
 	KindRebootDrain Kind = "reboot-drain"
+	// KindMaintenanceDrain names the plugin's own two routes that preview and run moving its
+	// guests or services off an environment before maintenance, one subject type per plugin.
+	KindMaintenanceDrain Kind = "maintenance-drain"
 	// KindSearchSource names the plugin's own list routes the Ctrl+K palette searches while it
 	// is open, with the fields each item is labelled by and the plugin page it opens.
 	KindSearchSource Kind = "search-source"
 	// KindSearchAction adds navigation-only entries to the palette's Actions group, each
 	// gated on a key the plugin owns or consumes and pointing at one of its own pages.
 	KindSearchAction Kind = "search-action"
+	// KindHostnameProvider names the plugin's own three routes through which the host asks for a
+	// public hostname that proxies to McHarbor itself, reads its state and releases it.
+	KindHostnameProvider Kind = "hostname-provider"
+	// KindServiceLinkSource names a plugin's own gated GET route returning named URLs (a hostname
+	// that fronts a container, say) which the host merges into the launcher surfaces beside the
+	// links containers declare through labels.
+	KindServiceLinkSource Kind = "service-link-source"
+	// KindApprovalSource names the plugin's own two routes through which it puts proposed actions
+	// into the host's approvals queue and is told whether each was approved, denied or expired.
+	KindApprovalSource Kind = "approval-source"
+	// KindHookSubscriber lists the host bus events the plugin's SubscribeHooks may subscribe to;
+	// the loader refuses a subscription to an event the manifest does not name.
+	KindHookSubscriber Kind = "hook-subscriber"
 )
 
 // Kinds lists every known kind, for validation messages and documentation.
@@ -67,7 +83,8 @@ func Kinds() []Kind {
 	return []Kind{KindRunbookProvider, KindBackupRowActions, KindEstateSource,
 		KindLifecycleSubject, KindDocumentExport, KindLoginEndpoint, KindPickerSource,
 		KindWorkflowNodeAlias, KindEmailChannel, KindConsoleSubject, KindAgentRPC, KindRebootDrain,
-		KindSearchSource, KindSearchAction}
+		KindSearchSource, KindSearchAction, KindMaintenanceDrain, KindHostnameProvider, KindServiceLinkSource,
+		KindApprovalSource, KindHookSubscriber}
 }
 
 // Capability is one declared fact. Only the fields its Kind uses are set; Validate
@@ -97,6 +114,7 @@ type Capability struct {
 	Consoles         []string          `yaml:"consoles,omitempty" json:"consoles,omitempty"`
 	Send             []string          `yaml:"send,omitempty" json:"send,omitempty"`
 	Observe          []string          `yaml:"observe,omitempty" json:"observe,omitempty"`
+	Events           []string          `yaml:"events,omitempty" json:"events,omitempty"`
 
 	// LabelKey titles a backup-row-actions or estate-source entry in the host's UI; LabelNS is the
 	// capability's i18n_ns copied out by Parse, because I18nNS itself never reaches the JSON.
@@ -182,7 +200,7 @@ func Parse(slug string, manifestYAML []byte) ([]Capability, error) {
 			caps[i].Picker = resolvePicker(&doc, caps[i].Target)
 		}
 		resolveSearch(&doc, &caps[i])
-		if caps[i].Kind == KindBackupRowActions || caps[i].Kind == KindEstateSource {
+		if caps[i].Kind == KindBackupRowActions || caps[i].Kind == KindEstateSource || caps[i].Kind == KindMaintenanceDrain || caps[i].Kind == KindServiceLinkSource {
 			caps[i].LabelNS = caps[i].I18nNS
 		}
 		id := string(caps[i].Kind) + "/" + caps[i].discriminator()
@@ -213,8 +231,10 @@ func (c Capability) discriminator() string {
 		return c.Alias
 	case KindEmailChannel:
 		return c.ChannelType
-	case KindConsoleSubject, KindRebootDrain:
+	case KindConsoleSubject, KindRebootDrain, KindMaintenanceDrain, KindApprovalSource:
 		return c.SubjectType
+	case KindServiceLinkSource:
+		return c.Path
 	default:
 		return ""
 	}
@@ -254,6 +274,7 @@ func (c Capability) fieldSet() []string {
 	add("consoles", len(c.Consoles) > 0)
 	add("send", len(c.Send) > 0)
 	add("observe", len(c.Observe) > 0)
+	add("events", len(c.Events) > 0)
 	add("sources", len(c.Sources) > 0)
 	add("actions", len(c.Actions) > 0)
 	add("label_key", c.LabelKey != "")
@@ -278,8 +299,13 @@ var kindFields = map[Kind][]string{
 	KindConsoleSubject:    {"subject_type", "consoles", "permission"},
 	KindAgentRPC:          {"send"},
 	KindRebootDrain:       {"subject_type", "routes"},
+	KindMaintenanceDrain:  {"subject_type", "routes", "label_key"},
+	KindApprovalSource:    {"subject_type", "routes"},
+	KindHostnameProvider:  {"routes"},
+	KindServiceLinkSource: {"path", "label_key", "i18n_ns"},
 	KindSearchSource:      {"i18n_ns", "sources"},
 	KindSearchAction:      {"i18n_ns", "actions"},
+	KindHookSubscriber:    {"events"},
 }
 
 // kindOptional names the fields a kind may carry without being required to.
@@ -288,6 +314,7 @@ var kindOptional = map[Kind][]string{
 	KindBackupRowActions:  {"label_key", "i18n_ns"},
 	KindEstateSource:      {"environment_field", "label_key", "i18n_ns", "icon", "env_scoped", "running_field", "running_values", "link"},
 	KindWorkflowNodeAlias: {"node", "channel_type"},
+	KindMaintenanceDrain:  {"i18n_ns"},
 	KindAgentRPC:          {"observe"},
 }
 
@@ -360,10 +387,20 @@ func validate(doc *manifestDoc, c Capability) error {
 		return validateAgentRPC(c)
 	case KindRebootDrain:
 		return validateRebootDrain(doc, c)
+	case KindMaintenanceDrain:
+		return validateMaintenanceDrain(doc, c)
+	case KindApprovalSource:
+		return validateApprovalSource(doc, c)
+	case KindHostnameProvider:
+		return validateHostnameProvider(doc, c)
+	case KindServiceLinkSource:
+		return validateServiceLinkSource(doc, c)
 	case KindSearchSource:
 		return validateSearchSource(doc, c)
 	case KindSearchAction:
 		return validateSearchAction(doc, c)
+	case KindHookSubscriber:
+		return validateHookSubscriber(c)
 	}
 	return nil
 }

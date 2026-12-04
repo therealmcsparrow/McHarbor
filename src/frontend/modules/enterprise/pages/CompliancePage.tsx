@@ -40,7 +40,7 @@ export default function CompliancePage() {
             <Button
               variant="outline"
               permission={PERM.COMPLIANCE_VIEW}
-              onClick={() => posture.refetch()}
+              onClick={() => void posture.refetch()}
               disabled={posture.isFetching}
             >
               <IconRefresh className="size-4" aria-hidden="true" />
@@ -62,7 +62,7 @@ export default function CompliancePage() {
           ))}
         </Grid>
       ) : posture.isError ? (
-        <ErrorState title={t('title')} error={posture.error} onRetry={() => posture.refetch()} />
+        <ErrorState title={t('title')} error={posture.error} onRetry={() => void posture.refetch()} />
       ) : posture.data ? (
         <>
           <Flex align="center" gap={2} wrap>

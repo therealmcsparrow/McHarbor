@@ -9,7 +9,7 @@ shared reports print one table with a **Platform** column instead of five docume
 
 | Facet | Question | Columns beyond the shared identity |
 |---|---|---|
-| `inventory` | What runs, where, on what? | State, image (or OS or template), CPU cores, memory, disk, created |
+| `inventory` | What runs, where, on what? | State, image (or OS or template), CPU cores, memory, disk, created, packages (0 when not measured), detail |
 | `capacity` | What is allocated against what exists, per host, pool or node? | Resource, allocated, used, capacity, unit |
 | `protection` | Is it recoverable, and how recently? | Protected, method (snapshot, backup, replica, none), last good copy, off-host, RPO target, note |
 | `health` | Is it up, degraded or down, and does it flap? | Status, restarts, flaps, since, detail |
@@ -68,6 +68,11 @@ rows; the breakdown above it is always complete), and each platform's own passag
 | `security-compliance` | exposure, public scope only |
 | `cost-allocation` | cost |
 | `ad-hoc` | Every installed (facet, platform) pair is offered to the planner as a source |
+
+The Reporting plugin also answers a few facets for host features, as supplemental platforms that are listed but
+never counted in a headline figure: `builds`, `status-pages` and `maintenance` (health), `git-backup` and
+`update-posture` (protection: container updates applied, held back and failed per environment), and `sbom`
+(inventory: each image's package count and SBOM format). See [integration sources](../integrations/README.md).
 
 Docker rows are not printed twice: where a report already lists containers in its own sections,
 the Across platforms table leaves the Docker rows out and keeps the other platforms.

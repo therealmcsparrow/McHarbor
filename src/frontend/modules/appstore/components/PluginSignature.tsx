@@ -2,12 +2,12 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { useTranslation } from 'react-i18next';
-import { IconShieldCheck, IconShieldOff } from '@tabler/icons-react';
+import { IconShieldCheck, IconShieldExclamation, IconShieldOff } from '@tabler/icons-react';
 import { Alert } from '@resources/components/ui/Alert';
 import { Checkbox } from '@resources/components/ui/Checkbox';
 import { Label } from '@resources/components/ui/Label';
 import { cn } from '@resources/utils/cn';
-import type { PluginVersion } from '../types/plugins';
+import type { PluginVersion, SbomState } from '../types/plugins';
 
 /**
  * A plugin release is "unsigned" when the catalog carries no ed25519
@@ -58,12 +58,32 @@ export function parseAuthor(author: string): { name: string; email: string } {
  * An icon whose meaning lives only in its colour is not a state anyone
  * can act on.
  */
-export function PluginSignatureIcon({ signed, className }: { signed: boolean; className?: string }) {
+export function PluginSignatureIcon({
+  signed,
+  sbomState,
+  className,
+}: {
+  signed: boolean;
+  sbomState?: SbomState;
+  className?: string;
+}) {
   const { t } = useTranslation('plugins');
-  const label = signed ? t('signature.signedTooltip') : t('signature.unsignedTooltip');
-  const Icon = signed ? IconShieldCheck : IconShieldOff;
+  const checking = signed && sbomState === 'pending';
+  const verified = signed && sbomState === 'verified';
+  const invalid = signed && sbomState === 'invalid';
+  let label = signed ? t('signature.signedTooltip') : t('signature.unsignedTooltip');
+  if (checking) label = t('verified.checking');
+  if (verified) label = `${t('verified.hostTooltip')}. ${t('verified.sbomNote')}`;
+  if (invalid) label = t('verified.invalid');
+  const Icon = !signed ? IconShieldOff : invalid ? IconShieldExclamation : IconShieldCheck;
+  // The check is quiet: the muted shield turns green in place, and a reduced-motion user gets the final state with no fade.
+  const tone = !signed || invalid ? 'text-warning' : checking ? 'text-muted-foreground' : 'text-success';
   return (
-    <span title={label} className={cn('inline-flex items-center', signed ? 'text-success' : 'text-warning', className)}>
+    <span
+      title={label}
+      data-sbom-state={signed ? (sbomState ?? 'absent') : 'unsigned'}
+      className={cn('inline-flex items-center transition-colors duration-200 motion-reduce:transition-none', tone, className)}
+    >
       <Icon className="size-4" aria-hidden="true" />
       <span className="sr-only">{label}</span>
     </span>

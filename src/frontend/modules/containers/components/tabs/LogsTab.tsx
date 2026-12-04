@@ -68,8 +68,10 @@ export function LogsTab({ container, isRunning, active }: LogsTabProps) {
     );
   }
 
+  // A live-stream failure keeps the lines already received and shows on the connection badge;
+  // only a failed snapshot replaces the view.
   if (!live && stream.isError) {
-    return <ErrorState variant="card" error={stream.error} onRetry={() => stream.refetch()} />;
+    return <ErrorState variant="card" error={stream.error} onRetry={() => void stream.refetch()} />;
   }
 
   const connectionLabel =

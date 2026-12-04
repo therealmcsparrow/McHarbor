@@ -125,7 +125,7 @@ export function MFAEnrollmentSteps({ otpauthUri, secret, recoveryCodes, onCancel
             className="w-32 font-mono"
           />
           <Button onClick={handleConfirm} disabled={verifyCode.length !== 6 || confirmAction.isPending}>
-            {confirmAction.isPending ? <Spinner size="sm" /> : t('mfa.confirm')}
+            {confirmAction.isPending ? <Spinner decorative size="sm" /> : t('mfa.confirm')}
           </Button>
           <Button variant="ghost" size="sm" onClick={onCancel}>
             <IconX className="size-3.5" /> {t('mfa.cancel')}

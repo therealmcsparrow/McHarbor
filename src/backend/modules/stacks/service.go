@@ -1792,6 +1792,10 @@ func (s *Service) runDockerCompose(ctx context.Context, args []string, projectPa
 	secrets := secretEnvValues(envVars, resolved)
 	envVars = resolved
 
+	if code := s.composePreflightRefusal(ctx, envID); code != "" {
+		return &ComposeResult{Success: false, Error: i18n.T(i18n.FromContext(ctx), code)}
+	}
+
 	if envID != "" && s.dockerPool.IsAgentEnvContext(ctx, envID) {
 		return s.runAgentDockerCompose(ctx, args, projectPath, envVars, envID, secrets)
 	}

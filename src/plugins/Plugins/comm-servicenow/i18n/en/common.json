@@ -1,0 +1,105 @@
+{
+  "config": {
+    "name": {
+      "label": "Channel name",
+      "placeholder": "ServiceNow production"
+    },
+    "instance_url": {
+      "label": "Instance URL",
+      "help": "Base URL of the instance, https:// only, no path."
+    },
+    "mode": {
+      "label": "Mode",
+      "help": "Incident uses the Table API on every ITSM licence. Event uses Event Management and needs an ITOM licence."
+    },
+    "auth_type": {
+      "label": "Authentication",
+      "help": "Basic uses an integration user. OAuth uses client credentials, which developer instances do not support."
+    },
+    "username": {
+      "label": "Integration user",
+      "help": "A dedicated user with Web service access only."
+    },
+    "password": {
+      "label": "Password"
+    },
+    "client_id": {
+      "label": "OAuth client ID"
+    },
+    "client_secret": {
+      "label": "OAuth client secret"
+    },
+    "caller_id": {
+      "label": "Caller (sys_id or user_name)",
+      "help": "The caller of every incident; required on most tenants."
+    },
+    "default_assignment_group": {
+      "label": "Assignment group sys_id"
+    },
+    "category": {
+      "label": "Category"
+    },
+    "close_code": {
+      "label": "Resolution code",
+      "help": "Must match an active Resolution code choice on the instance."
+    },
+    "event_source": {
+      "label": "Event source"
+    },
+    "update_on_repeat": {
+      "label": "Add a work note on repeat firing",
+      "help": "When an alert fires again while its incident is open, add a work note; the caller is not emailed."
+    },
+    "reopen_window_minutes": {
+      "label": "Reopen window (minutes)",
+      "help": "When the alert fires again within this many minutes of the incident being resolved, that incident is reopened instead of a new one being created. 0 always creates a new incident."
+    },
+    "poll_interval_minutes": {
+      "label": "Poll interval (minutes)",
+      "help": "How often McHarbor reads the state of open incidents when no Business Rule is set up. 0 means webhook only."
+    },
+    "severity_map": {
+      "label": "Severity map override (JSON)",
+      "help": "Optional JSON mapping critical, warning and info to impact and urgency (1-3), or to severity (1-5) in event mode."
+    },
+    "verify_signature": {
+      "label": "Require HMAC-signed webhooks",
+      "help": "Reject webhooks without a valid HMAC signature. Turn off only when the sync uses Flow Designer, which cannot sign."
+    }
+  },
+  "form": {
+    "title": "ServiceNow incidents",
+    "intro": "McHarbor opens a ServiceNow incident per alert, adds work notes on repeats and resolves it when the alert recovers. In event mode it sends Event Management events instead.",
+    "modeIncident": "Incident (Table API)",
+    "modeEvent": "Event (Event Management)",
+    "authBasic": "Basic (integration user)",
+    "authOAuth": "OAuth (client credentials)",
+    "secretKeep": "Leave blank to keep the stored value.",
+    "required": "Required",
+    "httpsOnly": "Must start with https://",
+    "hostOnly": "Use only the host, for example https://acme.service-now.com",
+    "badNumber": "Must be a whole number from 0 to {{max}}",
+    "badJson": "Must be a valid JSON object",
+    "badSeverityMap": "Use critical, warning or info with impact and urgency 1-3 and severity 1-5",
+    "badCloseCode": "Must not contain the ^ character"
+  },
+  "guide": {
+    "title": "Connect ServiceNow",
+    "step1": "Create the user <b>mcharbor.integration</b>: tick <b>Web service access only</b>, set <b>Time zone</b> to <b>GMT</b>, and give it the role <code>itil</code> (incident mode) or <code>evt_mgmt_integration</code> (event mode).",
+    "step2": "Basic authentication: set a password on that user and enter both in this channel.",
+    "step3": "OAuth: in <b>System Properties</b> add <code>glide.oauth.inbound.client.credential.grant_type.enabled</code> set to true. Then open <b>System OAuth, Application Registry, New, Create an OAuth API endpoint for external clients</b> and set <b>OAuth Application User</b> to the integration user. <warn>Developer instances do not support this.</warn>",
+    "step4": "If a custom ACL blocks it, grant the user write access to <code>incident.correlation_id</code> and <code>incident.correlation_display</code>. <b>Test connection</b> checks the field length and the resolution code.",
+    "step5": "Pick the assignment group, copy its sys_id, and confirm the Resolution code value under <b>System Definition, Choice Lists</b>.",
+    "step6": "Save the channel and open it again. Under the inbound webhook section, rotate the secret and copy the URL and the secret; <warn>they are shown once</warn>.",
+    "step7": "Under <b>System Properties</b> add <code>x_mcharbor.webhook_url</code> (string) and <code>x_mcharbor.webhook_secret</code> (type <b>password2</b>) with those two values.",
+    "step8": "Under <b>System Definition, Business Rules, New</b> set the table to <b>Incident</b>, When to <b>after</b>, tick <b>Update</b> and <b>Advanced</b>, and set the condition to <code>current.state.changes() && current.correlation_display == 'McHarbor'</code>.",
+    "step9": "Paste the script below into the rule.",
+    "step10": "Flow Designer alternative: a trigger on <b>Incident updated</b> followed by a REST step to the URL, with <b>Require HMAC-signed webhooks</b> turned off. <warn>This is weaker: the URL token is then the only check.</warn>",
+    "step11": "Click <b>Test connection</b>, fire a test alert, resolve the incident in ServiceNow and watch the Incidents tab.",
+    "step12": "Event mode: create an <b>Alert Management Rule</b> that raises incidents from alerts whose source is <code>McHarbor</code>, if you want incidents rather than alerts.",
+    "scriptTitle": "Business Rule script",
+    "copy": "Copy the script",
+    "copied": "Copied to the clipboard.",
+    "manualCopy": "Copy it manually with Ctrl+C."
+  }
+}

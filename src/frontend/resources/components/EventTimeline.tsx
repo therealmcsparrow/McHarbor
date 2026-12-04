@@ -21,6 +21,9 @@ import { Skeleton } from './ui/Skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/Tooltip';
 import { severityStyle } from '@resources/utils/severity';
 import { cn } from '@resources/utils/cn';
+import { placeholderKeys } from '@resources/utils/listKeys';
+
+const TIMELINE_SKELETON_IDS = placeholderKeys('timeline-skeleton', 6);
 
 export type TimelineTone = 'info' | 'success' | 'warning' | 'error' | 'muted';
 
@@ -137,8 +140,8 @@ export function EventTimeline({ entries, loading, empty, detailsLabel }: EventTi
   if (loading && entries.length === 0) {
     return (
       <div className="min-h-0 flex-1 space-y-3 overflow-auto" data-scroll-exempt>
-        {Array.from({ length: 6 }).map((_, index) => (
-          <div key={`timeline-skeleton-${index}`} className="flex gap-3">
+        {TIMELINE_SKELETON_IDS.map((id) => (
+          <div key={id} className="flex gap-3">
             <Skeleton className="mt-3 h-3 w-20 shrink-0" />
             <Skeleton className="mt-2 size-8 shrink-0" rounded="full" />
             <Skeleton className="h-16 flex-1" rounded="lg" />

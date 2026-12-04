@@ -60,6 +60,7 @@ function newKey(): string {
 
 export function useRunbookDraft(loaded: Runbook | undefined, envId: string) {
   const [draft, setDraft] = useState<RunbookInput>(() => (loaded ? inputFromRunbook(loaded) : blankInput(envId)));
+  // Steps carry no id and their titles repeat, so the row keys live beside them and move with every swap.
   const [keys, setKeys] = useState<string[]>(() => draft.steps.map(newKey));
   const [baseline] = useState(() => JSON.stringify(draft));
 

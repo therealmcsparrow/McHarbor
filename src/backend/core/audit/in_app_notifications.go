@@ -61,7 +61,9 @@ func notificationRecord(username *string, entry Entry) (inapp.Record, bool) {
 // the bell entry is suppressed.
 func notificationEntitySuppressed(entityType string) bool {
 	switch strings.TrimSpace(strings.ToLower(entityType)) {
-	case "in_app_notification", "in_app_notifications":
+	case "in_app_notification", "in_app_notifications", "notifications", "notification_policy", "profile":
+		// The last three are the notification settings themselves: changing
+		// what the bell shows must not post to the bell for everyone.
 		return true
 	default:
 		return false

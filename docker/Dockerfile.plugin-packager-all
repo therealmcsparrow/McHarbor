@@ -29,7 +29,7 @@
 #     --output type=tar,dest=/tmp/packager.tar \
 #     -f docker/Dockerfile.plugin-packager-all .
 
-FROM golang:1.27.2-alpine AS backend
+FROM golang:1.27.4-alpine AS backend
 RUN apk add --no-cache git gcc musl-dev
 
 # Backend source lives at /sdk/src/backend — same path as the main

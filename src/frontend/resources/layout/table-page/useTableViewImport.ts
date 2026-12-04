@@ -12,6 +12,8 @@ import { TABLE_DENSITIES, type TableDensity } from './types';
 
 type LegacyPreferences = { hiddenColumns?: unknown; density?: unknown; autoRefreshMs?: unknown; pageSize?: unknown };
 
+// Matches the 80-rune name check in table_views/validate.go; a longer legacy
+// label would be skipped by the server import.
 const MAX_PRESET_NAME_LENGTH = 80;
 
 function readLegacy(key: string): LegacyPreferences | null {
@@ -63,6 +65,8 @@ function runImport(
   const prefsKey = `mcharbor-table-${tableId}`;
   const presetsKey = `mcharbor-${tableId}-filters`;
 
+  // Server state wins: a stored layout, a shipped default from default_layouts.json
+  // or any saved filter drops the localStorage keys without importing them.
   if (data.layout || data.filters.length > 0) {
     removeKeys(includeLayout ? [prefsKey, presetsKey] : [presetsKey]);
     return;

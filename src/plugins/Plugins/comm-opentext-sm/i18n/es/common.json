@@ -1,0 +1,93 @@
+{
+  "config": {
+    "name": {
+      "label": "Nombre del canal"
+    },
+    "instance_url": {
+      "label": "URL de la instancia",
+      "help": "URL base del host del tenant, solo https, sin /saw ni /rest."
+    },
+    "tenant_id": {
+      "label": "ID del tenant",
+      "help": "TENANTID numérico que aparece en la barra de direcciones del navegador tras iniciar sesión."
+    },
+    "username": {
+      "label": "Usuario de integración",
+      "help": "Login del usuario de integración. Debe ser el Authorized User del sistema externo indicado abajo."
+    },
+    "password": {
+      "label": "Contraseña",
+      "help": "Contraseña del usuario de integración. Se almacena cifrada y no se vuelve a mostrar."
+    },
+    "external_system": {
+      "label": "Nombre del sistema externo",
+      "help": "Nombre del registro External System creado en Integration Management."
+    },
+    "service_id": {
+      "label": "ID del servicio",
+      "help": "ID numérico del servicio real para el que se registran los incidentes nuevos."
+    },
+    "default_assignment_group": {
+      "label": "ID del grupo de service desk",
+      "help": "ID numérico opcional del grupo que se establece como ServiceDeskGroup en los incidentes nuevos."
+    },
+    "completion_code": {
+      "label": "Código de finalización",
+      "help": "Valor de CompletionCode que McHarbor usa al resolver un incidente. Cópielo desde Studio."
+    },
+    "resolve_phase": {
+      "label": "Fase de resolución",
+      "help": "Con Review, un agente confirma la solución. Con Close, el incidente se cierra de inmediato."
+    },
+    "update_on_repeat": {
+      "label": "Comentar en repeticiones",
+      "help": "Si la alerta se dispara de nuevo mientras su incidente sigue abierto, se añade un comentario."
+    },
+    "poll_interval_minutes": {
+      "label": "Intervalo de sondeo (minutos)",
+      "help": "Con qué frecuencia McHarbor lee el estado de los incidentes abiertos cuando no hay webhook. 0 significa solo webhook, máximo 60."
+    },
+    "dedup_lookback_hours": {
+      "label": "Retrospectiva de deduplicación (horas)",
+      "help": "Hasta dónde mira McHarbor atrás en busca de un incidente que quizá ya abrió, de 1 a 168 horas."
+    },
+    "severity_map": {
+      "label": "Mapa de gravedad (JSON)",
+      "help": "JSON opcional que sustituye ImpactScope y Urgency para critical, warning e info."
+    }
+  },
+  "form": {
+    "title": "Incidentes de OpenText Service Management",
+    "intro": "McHarbor abre un incidente mediante la API Case Exchange como el usuario de integración indicado abajo, comenta las repeticiones y lo pasa a la fase de resolución cuando la alerta se recupera.",
+    "phaseReview": "Review (un agente confirma)",
+    "phaseClose": "Close (cerrar de inmediato)",
+    "secretKeep": "Déjelo en blanco para conservar el valor guardado.",
+    "required": "Obligatorio",
+    "httpsOnly": "Debe empezar por https://",
+    "bareHost": "Use solo el host, sin ruta, credenciales ni consulta",
+    "digitsOnly": "Solo dígitos",
+    "badPhase": "Use Review o Close",
+    "badLookback": "Use un número entero de 1 a 168",
+    "badJson": "Debe ser un objeto JSON válido",
+    "badSeverityMap": "Use critical, warning o info con un ImpactScope y un Urgency válidos"
+  },
+  "guide": {
+    "title": "Conectar OpenText Service Management",
+    "intro": "Un administrador del tenant realiza estos pasos una sola vez. Los nombres de menú siguen la interfaz 24.x y pueden diferir en su versión.",
+    "step1": "Cree una persona para McHarbor con un login. Use una cuenta dedicada con la que nadie inicie sesión de forma interactiva.",
+    "step2": "Asigne a esa persona el rol Integration user y un rol que pueda crear y actualizar incidentes para el servicio que va a usar.",
+    "step3": "En Integration Management, cree un External System llamado McHarbor y establezca su Authorized User como la persona del paso 1.",
+    "step4": "Abra el servicio real al que pertenecen los incidentes nuevos y copie su ID numérico de la barra de direcciones en ID del servicio.",
+    "step5": "Abra Studio, Incident, Completion code y copie el valor que McHarbor debe usar al resolver un incidente.",
+    "step6": "Introduzca aquí la URL de la instancia, el ID del tenant, el usuario, la contraseña y el nombre del sistema externo, guarde y pulse Probar conexión. La prueba no lee datos de incidentes, pero demuestra el login y la vinculación con el Authorized User.",
+    "step7": "Para actualizaciones de estado inmediatas, guarde el canal y ábralo de nuevo. En la sección del webhook entrante, renueve el secreto y copie la URL y el secreto; se muestra una sola vez.",
+    "step8": "En Integration Studio, cree un endpoint REST que apunte a esa URL y después una regla en Incident update que ejecute Execute Rest con el método POST y la carga útil siguiente.",
+    "step9": "Añada una cabecera X-McHarbor-Secret cuyo valor sea el secreto del paso 7 y limite la regla a los incidentes cuyo External System sea McHarbor.",
+    "step10": "Sin webhook, McHarbor sondea cada incidente vinculado según el intervalo de sondeo. Deje el sondeo activo hasta que el webhook funcione.",
+    "payloadLabel": "Carga útil para la acción Execute Rest",
+    "copy": "Copiar la carga útil",
+    "copied": "Copiado al portapapeles.",
+    "manualCopy": "Cópiela manualmente con Ctrl+C.",
+    "securityNote": "OpenText no puede firmar los cuerpos del webhook. La cabecera secreta se compara en tiempo constante; renuévela cuando un administrador se marche."
+  }
+}

@@ -44,6 +44,8 @@ export function resolutionFromChoice(choice: string): Resolution | null {
   return preset ? { ...preset } : null;
 }
 
+// 0x0 is QEMU's own default and the one pair validateDisplayResolution lets
+// past the bounds; a single zero side is refused there too.
 export function isValidResolution(width: number, height: number): boolean {
   if (width === 0 && height === 0) return true;
   const { minWidth, minHeight, maxWidth, maxHeight } = BOOT_RESOLUTION_LIMITS;

@@ -52,7 +52,7 @@ export function RestoreOptionsPanel({ run, state }: RestoreOptionsPanelProps) {
       )}
       {state.restoreOptionsEnabled && state.restoreOptionsLoading && (
         <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
-          <Spinner size="sm" />
+          <Spinner decorative size="sm" />
           {t('backups.restoreChoicesLoading')}
         </div>
       )}

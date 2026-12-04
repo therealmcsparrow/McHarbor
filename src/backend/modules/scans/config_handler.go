@@ -42,7 +42,7 @@ func (h *Handler) HandleScannerConfigs(w http.ResponseWriter, r *http.Request) {
 	items, err := h.configs.Configs(r.Context())
 	if err != nil {
 		h.app.Logger.Error("scans: listing scanner configs failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrScannerListFailed, err)
+		response.InternalErrorCause(w, r, ErrScannerListFailed, err)
 		return
 	}
 	response.OK(w, items)
@@ -69,17 +69,17 @@ func (req saveScannerRequest) input() SaveScannerConfigInput {
 func (h *Handler) writeScannerSaveError(w http.ResponseWriter, r *http.Request, err error) bool {
 	switch {
 	case errors.Is(err, ErrScannerAdapterUnknown):
-		response.NotFoundCode(w, r, i18n.ErrScannerAdapterUnknown)
+		response.NotFoundCode(w, r, ErrCodeScannerAdapterUnknown)
 	case errors.Is(err, ErrScannerNotConfigured):
-		response.NotFoundCode(w, r, i18n.ErrScannerNotConfigured)
+		response.NotFoundCode(w, r, ErrCodeScannerNotConfigured)
 	case errors.Is(err, ErrScannerNameRequired):
-		response.BadRequestCode(w, r, i18n.ErrScannerNameRequired)
+		response.BadRequestCode(w, r, ErrCodeScannerNameRequired)
 	case errors.Is(err, ErrScannerFieldRequired):
 		// The operator left a field the adapter declared required
 		// empty. Their form to fix, not a server fault — and the
 		// response names no field value, only the shape of the
 		// mistake.
-		response.BadRequestCode(w, r, i18n.ErrScannerFieldRequired)
+		response.BadRequestCode(w, r, ErrCodeScannerFieldRequired)
 	default:
 		return false
 	}
@@ -100,7 +100,7 @@ func (h *Handler) HandleCreateScannerConfig(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	if strings.TrimSpace(req.ScannerType) == "" {
-		response.BadRequestCode(w, r, i18n.ErrScannerAdapterUnknown)
+		response.BadRequestCode(w, r, ErrCodeScannerAdapterUnknown)
 		return
 	}
 
@@ -111,7 +111,7 @@ func (h *Handler) HandleCreateScannerConfig(w http.ResponseWriter, r *http.Reque
 	if err != nil {
 		h.app.Logger.Error("scans: creating scanner config failed",
 			"scanner", req.ScannerType, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrScannerCreateFailed, err)
+		response.InternalErrorCause(w, r, ErrScannerCreateFailed, err)
 		return
 	}
 
@@ -136,7 +136,7 @@ func (h *Handler) HandleSaveScannerConfig(w http.ResponseWriter, r *http.Request
 	}
 	id := strings.TrimSpace(chi.URLParam(r, "id"))
 	if id == "" {
-		response.BadRequestCode(w, r, i18n.ErrScannerNotConfigured)
+		response.BadRequestCode(w, r, ErrCodeScannerNotConfigured)
 		return
 	}
 
@@ -152,7 +152,7 @@ func (h *Handler) HandleSaveScannerConfig(w http.ResponseWriter, r *http.Request
 	}
 	if err != nil {
 		h.app.Logger.Error("scans: saving scanner config failed", "scanner", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrScannerSaveFailed, err)
+		response.InternalErrorCause(w, r, ErrScannerSaveFailed, err)
 		return
 	}
 
@@ -164,7 +164,7 @@ func (h *Handler) HandleSaveScannerConfig(w http.ResponseWriter, r *http.Request
 		EntityName: strings.TrimSpace(req.Name),
 	})
 
-	response.OKMsg(w, r, i18n.MsgScannerSaved)
+	response.OKMsg(w, r, MsgScannerSaved)
 }
 
 // HandleDeleteScannerConfig removes one scanner instance.
@@ -181,7 +181,7 @@ func (h *Handler) HandleDeleteScannerConfig(w http.ResponseWriter, r *http.Reque
 	}
 	id := strings.TrimSpace(chi.URLParam(r, "id"))
 	if id == "" {
-		response.BadRequestCode(w, r, i18n.ErrScannerNotConfigured)
+		response.BadRequestCode(w, r, ErrCodeScannerNotConfigured)
 		return
 	}
 
@@ -190,24 +190,24 @@ func (h *Handler) HandleDeleteScannerConfig(w http.ResponseWriter, r *http.Reque
 	// which is exactly when it gets read.
 	info, err := h.configs.Config(r.Context(), id)
 	if errors.Is(err, ErrScannerNotConfigured) {
-		response.NotFoundCode(w, r, i18n.ErrScannerNotConfigured)
+		response.NotFoundCode(w, r, ErrCodeScannerNotConfigured)
 		return
 	}
 	if err != nil {
 		h.app.Logger.Error("scans: reading scanner config before delete failed",
 			"scanner", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrScannerDeleteFailed, err)
+		response.InternalErrorCause(w, r, ErrScannerDeleteFailed, err)
 		return
 	}
 
 	err = h.configs.Delete(r.Context(), id)
 	if errors.Is(err, ErrScannerNotConfigured) {
-		response.NotFoundCode(w, r, i18n.ErrScannerNotConfigured)
+		response.NotFoundCode(w, r, ErrCodeScannerNotConfigured)
 		return
 	}
 	if err != nil {
 		h.app.Logger.Error("scans: deleting scanner config failed", "scanner", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrScannerDeleteFailed, err)
+		response.InternalErrorCause(w, r, ErrScannerDeleteFailed, err)
 		return
 	}
 
@@ -220,7 +220,7 @@ func (h *Handler) HandleDeleteScannerConfig(w http.ResponseWriter, r *http.Reque
 		Details:    info.ScannerType,
 	})
 
-	response.OKMsg(w, r, i18n.MsgScannerDeleted)
+	response.OKMsg(w, r, MsgScannerDeleted)
 }
 
 // HandleTestScannerConfig runs the scanner's self-test and returns a
@@ -243,18 +243,18 @@ func (h *Handler) HandleTestScannerConfig(w http.ResponseWriter, r *http.Request
 	}
 	id := strings.TrimSpace(chi.URLParam(r, "id"))
 	if id == "" {
-		response.BadRequestCode(w, r, i18n.ErrScannerNotConfigured)
+		response.BadRequestCode(w, r, ErrCodeScannerNotConfigured)
 		return
 	}
 
 	result, err := h.configs.TestScanner(r.Context(), id)
 	if errors.Is(err, ErrScannerNotConfigured) {
-		response.NotFoundCode(w, r, i18n.ErrScannerNotConfigured)
+		response.NotFoundCode(w, r, ErrCodeScannerNotConfigured)
 		return
 	}
 	if err != nil {
 		h.app.Logger.Error("scans: scanner test could not run", "scanner", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrScannerTestFailed, err)
+		response.InternalErrorCause(w, r, ErrScannerTestFailed, err)
 		return
 	}
 

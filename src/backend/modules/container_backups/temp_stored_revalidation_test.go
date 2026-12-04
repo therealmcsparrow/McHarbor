@@ -5,6 +5,7 @@ package container_backups
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -75,5 +76,24 @@ func TestSafeRetiredRootsFiltersAndCleans(t *testing.T) {
 	got := safeRetiredRoots([]string{good + string(filepath.Separator), "rel", filepath.Dir(data)}, data)
 	if len(got) != 1 || got[0] != good {
 		t.Fatalf("safeRetiredRoots = %v, want only %q", got, good)
+	}
+}
+
+// TestResolveTempRootRejectsAStoredRootThatBecameWorldWritable: a root that was fine when saved is not trusted
+// once its mode opens up to every local user.
+func TestResolveTempRootRejectsAStoredRootThatBecameWorldWritable(t *testing.T) {
+	skipOnWindows(t, "mode bits are POSIX only")
+	f := newSwFixture(t)
+	open := filepath.Join(f.root, "open")
+	if err := os.Mkdir(open, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	f.setSaved(open)
+	if err := os.Chmod(open, 0o777); err != nil {
+		t.Fatal(err)
+	}
+	root, source, _ := resolveTempRoot(context.Background(), f.db, f.dataDir, noEnv)
+	if root != defaultTempRoot(f.dataDir) || source != tempSourceDefault {
+		t.Fatalf("resolveTempRoot = %q (%s), want the default", root, source)
 	}
 }

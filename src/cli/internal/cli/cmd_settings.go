@@ -17,7 +17,9 @@ import (
 // addSettingsCommands registers the settings subtree. It lives in its own file
 // so two people adding command groups in the same week do not collide in root.go.
 func addSettingsCommands(root *cobra.Command, g *globals) {
-	root.AddCommand(settingsCommand(g))
+	settings := settingsCommand(g)
+	settings.AddCommand(notificationItemCommand(g))
+	root.AddCommand(settings)
 }
 
 var settingColumns = []Column{

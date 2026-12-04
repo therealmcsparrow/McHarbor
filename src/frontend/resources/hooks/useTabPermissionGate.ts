@@ -5,6 +5,10 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { hasPermission, useCurrentUserPermissions } from '@core/auth/useCurrentUserPermissions';
 
+/**
+ * Returns the translated denial reason for a tab, or undefined when it may be opened.
+ * SecurityTabs and SettingsTabs use the string as the disabled tab's tooltip.
+ */
 export function useTabPermissionGate<TabId extends string>(
   required: Partial<Record<TabId, string>>,
 ): (tab: TabId) => string | undefined {

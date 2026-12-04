@@ -103,7 +103,7 @@ export default function WorkflowRunsPage() {
               <Button
                 variant="outline"
                 size="icon"
-                onClick={() => navigate('/workflows')}
+                onClick={() => void navigate('/workflows')}
                 aria-label={t('workflows.backToWorkflows')}
                 className="size-8"
               >
@@ -123,7 +123,7 @@ export default function WorkflowRunsPage() {
       description={t('workflows.runsCount', { count: runs.length })}
       actions={
         id ? (
-          <Button variant="outline" onClick={() => navigate(`/workflows/${id}`)}>
+          <Button variant="outline" onClick={() => void navigate(`/workflows/${id}`)}>
             {t('workflows.openEditor')}
           </Button>
         ) : undefined

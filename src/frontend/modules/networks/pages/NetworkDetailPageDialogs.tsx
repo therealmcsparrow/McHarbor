@@ -41,7 +41,7 @@ export function NetworkDetailPageDialogs({ network, id, state, t, onRemoved }: N
       onConnectDialogChange={(next) => !next && state.setConnectDialogOpen(false)}
       onSelectedContainerChange={state.setSelectedContainer}
       onRemoved={onRemoved}
-      onConfirmRecreate={state.confirmSave}
+      onConfirmRecreate={() => void state.confirmSave()}
       onConfirmDisconnect={() => {
         if (state.disconnectTarget) {
           state.disconnectNetwork.mutate({ networkId: id, container: state.disconnectTarget });

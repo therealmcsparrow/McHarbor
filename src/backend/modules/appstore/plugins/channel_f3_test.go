@@ -158,6 +158,9 @@ func TestReconcileRouteHonoursTheChannel(t *testing.T) {
 		t.Fatalf("a prerelease installed with the setting off: %d %s downloads=%d installed=%q",
 			w.Code, w.Body.String(), f.downloads.Load(), f.installedAt())
 	}
+	if !strings.Contains(w.Body.String(), "err.plugin.prerelease_not_enabled") {
+		t.Fatalf("the reconcile refusal must carry its own code: %s", w.Body.String())
+	}
 
 	f.setOverride(true)
 	if w := f.postReconcile(f3Pre); w.Code != http.StatusOK || f.installedAt() != f3Pre {
@@ -191,6 +194,9 @@ func TestInstallStreamRefusesASuffixedManifestOnAStableHost(t *testing.T) {
 	out := f.postInstallStream(f3Pre)
 	if !strings.Contains(out, `"status":"error"`) || strings.Contains(out, `"status":"done"`) {
 		t.Fatalf("a prerelease sideloaded with the setting off: %s", out)
+	}
+	if !strings.Contains(out, "err.plugin.prerelease_not_enabled") {
+		t.Fatalf("the sideload refusal must carry its own code, not the generic install failure: %s", out)
 	}
 	if v, err := f.svc.LookupVersion(f.ctx, upgradeSlug); err != nil || v != "" {
 		t.Fatalf("a refused sideload left a row at %q (%v)", v, err)

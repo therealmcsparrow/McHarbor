@@ -33,7 +33,7 @@ func (h *Handler) HandleRecreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.Name == "" {
-		response.BadRequestCode(w, r, i18n.ErrNetworkNameRequired)
+		response.BadRequestCode(w, r, ErrNetworkNameRequired)
 		return
 	}
 
@@ -69,20 +69,20 @@ func (h *Handler) writeRecreateError(w http.ResponseWriter, r *http.Request, env
 	if h.writeSelfRefusal(w, r, envID, id, "", "recreate", err) {
 		return
 	}
-	if h.writeHostLinkError(w, r, i18n.ErrNetworkCreateFailed, "recreate network", envID, err) {
+	if h.writeHostLinkError(w, r, ErrNetworkCreateFailed, "recreate network", envID, err) {
 		return
 	}
 	switch {
 	case errors.Is(err, ErrBuiltIn):
-		response.BadRequestCause(w, r, i18n.ErrNetworkBuiltIn, err)
+		response.BadRequestCause(w, r, ErrNetworkBuiltIn, err)
 	case errors.Is(err, ErrRecreateRestored):
 		h.app.Logger.Warn("recreate network: refused, original restored", "env", envID, "network", id, "error", err)
-		response.ErrCodeCauseWithData(w, r, http.StatusConflict, i18n.ErrNetworkCreateFailed, err, map[string]string{"reason": "recreate_restored"})
+		response.ErrCodeCauseWithData(w, r, http.StatusConflict, ErrNetworkCreateFailed, err, map[string]string{"reason": "recreate_restored"})
 	case errors.Is(err, ErrRecreateLost):
 		h.app.Logger.Error("recreate network: original lost", "env", envID, "network", id, "error", err)
-		response.ErrCodeCauseWithData(w, r, http.StatusInternalServerError, i18n.ErrNetworkCreateFailed, err, map[string]string{"reason": "recreate_lost"})
+		response.ErrCodeCauseWithData(w, r, http.StatusInternalServerError, ErrNetworkCreateFailed, err, map[string]string{"reason": "recreate_lost"})
 	default:
 		h.app.Logger.Error("recreate network failed", "env", envID, "network", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrNetworkCreateFailed, err)
+		response.InternalErrorCause(w, r, ErrNetworkCreateFailed, err)
 	}
 }

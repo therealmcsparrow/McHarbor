@@ -15,6 +15,8 @@ type SettingRow = {
 
 export const MFA_REQUIREMENT_KEY = 'security.mfa_required';
 
+// The values ParseMFARequirement in core/rbac/mfa_policy.go accepts. 'admins' means
+// every holder of settings.manage, not a role called admin.
 export const MFA_REQUIREMENTS = ['off', 'admins', 'all'] as const;
 
 export type MFARequirement = (typeof MFA_REQUIREMENTS)[number];

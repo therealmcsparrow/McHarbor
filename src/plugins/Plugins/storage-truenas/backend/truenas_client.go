@@ -115,7 +115,7 @@ func (c *truenasClient) propfind(ctx context.Context, cfg map[string]string, tar
 	req.Header.Set("Content-Type", "application/xml")
 	req.Header.Set("Depth", strconv.Itoa(depth))
 
-	cli := &http.Client{Timeout: truenasAPIRequestTimeout}
+	cli := &http.Client{Timeout: truenasAPIRequestTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return fmt.Errorf("truenas: PROPFIND request: %w", err)
@@ -274,7 +274,7 @@ func (c *truenasClient) doPut(ctx context.Context, cfg map[string]string, target
 	if contentRange != "" {
 		req.Header.Set("Content-Range", contentRange)
 	}
-	cli := &http.Client{Timeout: truenasAPIRequestTimeout}
+	cli := &http.Client{Timeout: truenasAPIRequestTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return fmt.Errorf("truenas: PUT request: %w", err)
@@ -357,7 +357,7 @@ func (c *truenasClient) uploadChunk(ctx context.Context, cfg map[string]string, 
 	req.Header.Set("Authorization", "Basic "+basicAuthHeader(truenasAuthHeader(cfg)))
 	req.Header.Set("Content-Type", "application/octet-stream")
 
-	cli := &http.Client{Timeout: truenasAPIRequestTimeout}
+	cli := &http.Client{Timeout: truenasAPIRequestTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return fmt.Errorf("truenas: PUT chunk %d-%d: %w", start, end, err)
@@ -386,7 +386,7 @@ func (c *truenasClient) Download(ctx context.Context, cfg map[string]string, key
 	}
 	req.Header.Set("Authorization", "Basic "+basicAuthHeader(truenasAuthHeader(cfg)))
 
-	cli := &http.Client{Timeout: truenasAPIRequestTimeout}
+	cli := &http.Client{Timeout: truenasAPIRequestTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("truenas: GET request: %w", err)
@@ -419,7 +419,7 @@ func (c *truenasClient) Delete(ctx context.Context, cfg map[string]string, key s
 	}
 	req.Header.Set("Authorization", "Basic "+basicAuthHeader(truenasAuthHeader(cfg)))
 
-	cli := &http.Client{Timeout: truenasAPIRequestTimeout}
+	cli := &http.Client{Timeout: truenasAPIRequestTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return fmt.Errorf("truenas: DELETE request: %w", err)
@@ -462,7 +462,7 @@ func (c *truenasClient) List(ctx context.Context, cfg map[string]string, prefix 
 	req.Header.Set("Content-Type", "application/xml")
 	req.Header.Set("Depth", "1")
 
-	cli := &http.Client{Timeout: truenasAPIRequestTimeout}
+	cli := &http.Client{Timeout: truenasAPIRequestTimeout, Transport: guardedTransport}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("truenas: PROPFIND list: %w", err)

@@ -31,6 +31,10 @@ type Config struct {
 	// drivers. Postgres expects a libpq URL; MySQL / MariaDB
 	// expects a go-sql-driver/mysql DSN.
 	DSN string
+	// Wrap decorates the connector the backend is opened through, so instrumentation and
+	// SQL dialect rewriting see every statement without this package importing them.
+	// Nil opens the plain driver.
+	Wrap ConnectorWrapper
 }
 
 // Open initializes the database connection for the configured
@@ -59,22 +63,22 @@ func OpenContext(ctx context.Context, cfg Config) (*sql.DB, error) {
 		if cfg.Path == "" {
 			return nil, fmt.Errorf("sqlite driver requires a non-empty path")
 		}
-		database, err = openSQLiteContext(ctx, cfg.Path)
+		database, err = openSQLiteContext(ctx, cfg.Path, cfg.Wrap)
 	case DriverPostgres:
 		if cfg.DSN == "" {
 			return nil, fmt.Errorf("postgres driver requires MCHARBOR_DB_DSN")
 		}
-		database, err = openPostgresContext(ctx, cfg.DSN)
+		database, err = openPostgresContext(ctx, cfg.DSN, cfg.Wrap)
 	case DriverMySQL:
 		if cfg.DSN == "" {
 			return nil, fmt.Errorf("mysql driver requires MCHARBOR_DB_DSN")
 		}
-		database, err = openMySQLContext(ctx, cfg.DSN)
+		database, err = openMySQLContext(ctx, cfg.DSN, cfg.Wrap)
 	case DriverMSSQL:
 		if cfg.DSN == "" {
 			return nil, fmt.Errorf("mssql driver requires MCHARBOR_DB_DSN")
 		}
-		database, err = openMSSQLContext(ctx, cfg.DSN)
+		database, err = openMSSQLContext(ctx, cfg.DSN, cfg.Wrap)
 	default:
 		return nil, fmt.Errorf("unknown database driver %q (expected 'sqlite', 'postgres', 'mysql', or 'mssql')", cfg.Driver)
 	}

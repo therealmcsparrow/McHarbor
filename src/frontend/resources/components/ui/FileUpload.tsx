@@ -70,6 +70,7 @@ export function FileUpload({
       if (disabled) return;
       const fileList = Array.from(evt.target.files || []);
       processFiles(fileList);
+      // Cleared so choosing the same file again still fires change.
       evt.target.value = '';
     },
     [disabled, processFiles],

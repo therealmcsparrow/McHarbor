@@ -17,8 +17,8 @@ var pluginAgentRPCSend = []string{
 	"ct_delete", "ct_freeze", "ct_processes", "ct_query", "ct_restart", "ct_shutdown",
 	"ct_snapshot_create", "ct_snapshot_delete", "ct_snapshot_revert", "ct_start", "ct_stop",
 	"ct_unfreeze", "ct_update_limits", "host_device_list", "net_detect_request", "net_ensure_request",
-	"net_remove_request", "pool_browse_request", "pool_create_request", "pool_detect_request",
-	"pool_file_request", "pool_remove_request", "pool_stats_request", "vm_backup_restore", "vm_backup_run", "vm_cancel", "vm_clone_request",
+	"net_remove_request", "podman_request", "pool_browse_request", "pool_create_request", "pool_detect_request",
+	"pool_file_request", "pool_register_request", "pool_remove_request", "pool_stats_request", "quadlet_request", "vm_backup_restore", "vm_backup_run", "vm_cancel", "vm_clone_request",
 	"vm_cpu_set", "vm_define", "vm_delete", "vm_disk_create", "vm_disk_delete", "vm_disk_hotplug", "vm_disk_list",
 	"vm_disk_resize", "vm_guest_agent_disc", "vm_guest_query", "vm_image_inspect",
 	"vm_import_convert", "vm_import_discard", "vm_import_inspect", "vm_import_stage", "vm_log",
@@ -30,7 +30,7 @@ var pluginAgentRPCSend = []string{
 // pluginAgentRPCObserve mirrors the host's observe table, the unsolicited agent frames a
 // plugin may subscribe to.
 var pluginAgentRPCObserve = []string{
-	"compute_migrate_progress", "ct_backup_progress", "net_lease_event", "vm_event",
+	"agent_connected", "compute_migrate_progress", "ct_backup_progress", "net_lease_event", "vm_event",
 	"vm_import_progress",
 }
 

@@ -46,12 +46,49 @@ import (
 
 func main() {
 	dir := flag.String("dir", "", "directory holding the catalog JSON files and their tarballs")
-	keyPath := flag.String("key", "", "ed25519 private key: 32-byte seed or 64-byte expanded key")
+	var keyPaths stringList
+	flag.Var(&keyPaths, "key", "ed25519 private key: 32-byte seed or 64-byte expanded key (repeat for -root-sign)")
 	trustPath := flag.String("trust", "", "ed25519 public key: verify each signature after writing it")
 	keygen := flag.String("keygen", "", "write a new key pair to <prefix>.key (32-byte seed) and <prefix>.pub (PEM) and exit")
 	filePath := flag.String("file", "", "sign this one file (e.g. an agent release SHA256SUMS) into <file>.sig instead of a catalog directory")
 	widgetPath := flag.String("widget", "", "sign widget catalog entries (one <key>.json or a widgets/ directory) over the widget manifest")
+	snapshotDir := flag.String("snapshot", "", "sign <dir>/snapshot.json over <dir>/index.json with the release key")
+	timestampDir := flag.String("timestamp", "", "sign <dir>/timestamp.json over <dir>/snapshot.json with the timestamp key")
+	verifyDir := flag.String("verify-metadata", "", "verify <dir>'s root chain, snapshot, timestamp and index the way a host does")
+	checkPinDir := flag.String("check-pin", "", "release gate: check the host build's trust/ directory (root.json and floor)")
+	rootInitOut := flag.String("root-init", "", "write an unsigned root payload to this file")
+	rootSignPayload := flag.String("root-sign", "", "sign this root payload with every -key into -out")
+	out := flag.String("out", "", "output file for -root-sign (root/<n>.json)")
+	rootVersion := flag.Int64("version", 0, "root version for -root-init")
+	catalogURL := flag.String("catalog", "https://raw.githubusercontent.com/therealmcsparrow/McHarbor-Catalog/main/Plugins", "catalog URL for -root-init")
+	var rootPubs, releasePubs, timestampPubs stringList
+	flag.Var(&rootPubs, "root-pub", "root role public key (PEM), repeatable, for -root-init")
+	flag.Var(&releasePubs, "release-pub", "release role public key (PEM), repeatable, for -root-init")
+	flag.Var(&timestampPubs, "timestamp-pub", "timestamp role public key (PEM), repeatable, for -root-init")
+	trustedRoot := flag.String("trusted-root", "", "trust anchor: a pinned root envelope (trust/root.json) to start the root chain from")
+	rootPubkey := flag.String("root-pubkey", "", "trust anchor before any pin: the offline root public key root/1.json must be signed with")
+	guardDir := flag.String("guard-publish", "", "before re-signing <dir>/snapshot.json: verify the seeded metadata and refuse changed rows not in -rebuilt")
+	signedIndex := flag.String("signed-index", "", "for -guard-publish: the seeded index.json saved before the index was regenerated")
+	floor := flag.Int64("floor", 0, "for -guard-publish: the pinned index floor a published snapshot may not be below")
+	var rebuilt stringList
+	flag.Var(&rebuilt, "rebuilt", "for -guard-publish: slugs this run built (repeatable, or space-separated)")
+	firstSigned := flag.Bool("first-signed-publish", false, "for -guard-publish: allow signing when no snapshot.json was ever published")
+	allowUnpinned := flag.Bool("allow-unpinned", false, "for -check-pin: accept a trust/ directory with no root.json")
 	flag.Parse()
+	keyPath := keyPaths.first()
+
+	if done, err := runMetadata(metadataFlags{
+		snapshot: *snapshotDir, timestamp: *timestampDir, verify: *verifyDir, checkPin: *checkPinDir, rootInit: *rootInitOut,
+		rootSign: *rootSignPayload, out: *out, version: *rootVersion, catalog: *catalogURL,
+		keys: keyPaths, rootPubs: rootPubs, releasePubs: releasePubs, timestampPubs: timestampPubs,
+		guard: *guardDir, signedIndex: *signedIndex, floor: *floor, rebuilt: rebuilt, firstSigned: *firstSigned,
+		allowUnpinned: *allowUnpinned, anchor: anchorFlags{trustedRoot: *trustedRoot, rootPubkey: *rootPubkey},
+	}); done {
+		if err != nil {
+			log.Fatalf("pluginsigner: %v", err)
+		}
+		return
+	}
 
 	if *keygen != "" {
 		if err := generateKeyPair(*keygen); err != nil {
@@ -61,26 +98,26 @@ func main() {
 		return
 	}
 	if *filePath != "" {
-		if err := signOneFile(*filePath, *keyPath, *trustPath); err != nil {
+		if err := signOneFile(*filePath, keyPath, *trustPath); err != nil {
 			log.Fatalf("pluginsigner: %v", err)
 		}
 		return
 	}
 	if *widgetPath != "" {
-		if err := signWidgets(*widgetPath, *keyPath, *trustPath); err != nil {
+		if err := signWidgets(*widgetPath, keyPath, *trustPath); err != nil {
 			log.Fatalf("pluginsigner: %v", err)
 		}
 		return
 	}
 
-	if *dir == "" || *keyPath == "" {
+	if *dir == "" || keyPath == "" {
 		log.Fatal("pluginsigner: both -dir and -key are required")
 	}
 
-	key, err := loadKey(*keyPath)
+	key, err := loadKey(keyPath)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			fmt.Printf("pluginsigner: no signing key at %s — leaving plugins unsigned\n", *keyPath)
+			fmt.Printf("pluginsigner: no signing key at %s — leaving plugins unsigned\n", keyPath)
 			return
 		}
 		log.Fatalf("pluginsigner: %v", err)
@@ -110,7 +147,7 @@ func loadKey(path string) (ed25519.PrivateKey, error) {
 	if err != nil {
 		return nil, err
 	}
-	raw = trimKeyBytes(raw)
+	raw = keyMaterial(raw)
 	switch len(raw) {
 	case ed25519.SeedSize:
 		return ed25519.NewKeyFromSeed(raw), nil
@@ -120,6 +157,21 @@ func loadKey(path string) (ed25519.PrivateKey, error) {
 		return nil, fmt.Errorf("key %s is %d bytes, want %d (seed) or %d (expanded)",
 			path, len(raw), ed25519.SeedSize, ed25519.PrivateKeySize)
 	}
+}
+
+// keyMaterial strips an editor's trailing newline from a key file but never a byte of a 32- or
+// 64-byte key: a random seed ends in 0x0a or 0x20 often enough that trimming it broke real keys.
+func keyMaterial(raw []byte) []byte {
+	isKey := func(b []byte) bool { return len(b) == ed25519.SeedSize || len(b) == ed25519.PrivateKeySize }
+	if isKey(raw) {
+		return raw
+	}
+	for _, eol := range []string{"\r\n", "\n"} {
+		if s := strings.TrimSuffix(string(raw), eol); isKey([]byte(s)) {
+			return []byte(s)
+		}
+	}
+	return trimKeyBytes(raw)
 }
 
 // trimKeyBytes strips trailing whitespace a text editor may have added

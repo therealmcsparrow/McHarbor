@@ -35,10 +35,10 @@ func Mount(app *router.AppDeps) *Service {
 	svc.Store.Requires = svc.requiredFor
 	h := NewHandler(app, svc)
 
-	view := rbac.RequirePermission(app.RBACService, rbac.PermRunbooksView)
-	manage := rbac.RequirePermission(app.RBACService, rbac.PermRunbooksManage)
-	run := rbac.RequirePermission(app.RBACService, rbac.PermRunbooksRun)
-	automate := rbac.RequirePermission(app.RBACService, rbac.PermRunbooksAutomate)
+	view := rbac.RequirePermission(app.RBACService, PermRunbooksView)
+	manage := rbac.RequirePermission(app.RBACService, PermRunbooksManage)
+	run := rbac.RequirePermission(app.RBACService, PermRunbooksRun)
+	automate := rbac.RequirePermission(app.RBACService, PermRunbooksAutomate)
 
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/runbooks", func(r *apispec.Router) {

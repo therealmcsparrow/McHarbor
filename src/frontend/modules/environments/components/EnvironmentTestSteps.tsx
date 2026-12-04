@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { IconAlertCircle, IconAlertTriangle, IconCheck, IconHelp } from '@tabler/icons-react';
 import { Badge } from '@resources/components/ui/Badge';
 import { cn } from '@resources/utils/cn';
+import { keyedByOccurrence } from '@resources/utils/listKeys';
 import type { EnvironmentTestResult, EnvironmentTestStep } from '../hooks/useEnvironments';
 
 const STATUS_ICON: Record<EnvironmentTestStep['status'], typeof IconCheck> = {
@@ -46,13 +47,13 @@ export function EnvironmentTestSteps({ steps }: { steps: EnvironmentTestResult['
 
   return (
     <ul className="space-y-2" data-testid="env-test-steps">
-      {steps.map((step, index) => {
+      {keyedByOccurrence(steps, (entry) => entry.name).map(({ key, item: step }) => {
         const StepIcon = STATUS_ICON[step.status];
         const labelKey = STEP_LABEL_KEYS[step.name];
         const label = labelKey ? t(labelKey) : step.name;
         return (
           <li
-            key={`${step.name}-${index}`}
+            key={key}
             className={cn('rounded-lg border p-3 text-sm', STATUS_BG[step.status])}
             data-testid={`env-test-step-${step.name}`}
           >

@@ -128,7 +128,7 @@ func testCloud(ctx context.Context, cfg map[string]string) error {
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := guardedClient.Do(req)
 	if err != nil {
 		return fmt.Errorf("comm-whatsapp: cloud probe request: %w", err)
 	}
@@ -163,7 +163,7 @@ func testGateway(ctx context.Context, cfg map[string]string) error {
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+token)
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := guardedClient.Do(req)
 	if err != nil {
 		return fmt.Errorf("comm-whatsapp: gateway probe request: %w", err)
 	}
@@ -197,7 +197,7 @@ func testBot(ctx context.Context, cfg map[string]string) error {
 	req.Header.Set("D360-API-KEY", key)
 	req.Header.Set("Authorization", "Bearer "+key)
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := guardedClient.Do(req)
 	if err != nil {
 		return fmt.Errorf("comm-whatsapp: bot probe request: %w", err)
 	}
@@ -239,7 +239,7 @@ func testSaaS(ctx context.Context, cfg map[string]string) error {
 	req.Header.Set("Content-Type", "application/json")
 	applySaaSAuth(req, key)
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := guardedClient.Do(req)
 	if err != nil {
 		return fmt.Errorf("comm-whatsapp: saas probe request: %w", err)
 	}
@@ -484,7 +484,7 @@ func postJSON(ctx context.Context, url string, headers map[string]string, body a
 // 256 bytes of the response body so the operator can see the
 // upstream's error description.
 func doWhatsappRequest(req *http.Request, op string) error {
-	cli := &http.Client{Timeout: whatsappHTTPTimeout}
+	cli := &http.Client{Timeout: whatsappHTTPTimeout, Transport: guardedTransport()}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return fmt.Errorf("comm-whatsapp: %s request: %w", op, err)
@@ -569,7 +569,7 @@ func uploadCloudMedia(ctx context.Context, phoneID, token string, f plugin.Notif
 	req.Header.Set("Content-Type", mw.FormDataContentType())
 	req.Header.Set("Authorization", "Bearer "+token)
 
-	resp, err := (&http.Client{Timeout: whatsappHTTPTimeout}).Do(req)
+	resp, err := (&http.Client{Timeout: whatsappHTTPTimeout, Transport: guardedTransport()}).Do(req)
 	if err != nil {
 		return "", fmt.Errorf("comm-whatsapp: media upload request: %w", err)
 	}

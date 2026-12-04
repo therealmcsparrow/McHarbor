@@ -70,6 +70,7 @@ func writeRefusalWithDetail(w http.ResponseWriter, r *http.Request, refusal *Ref
 	w.WriteHeader(refusal.Status)
 	body := response.APIResponse{
 		Success: false,
+		Version: response.EnvelopeVersion,
 		Error:   i18n.T(i18n.FromContext(r.Context()), refusal.Code) + ": " + refusal.Detail,
 		Code:    string(refusal.Code),
 		Data:    ErrorDetail{Detail: refusal.Detail},
@@ -166,7 +167,7 @@ func (h *Handler) HandleSelfList(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) serveList(w http.ResponseWriter, r *http.Request, target Target) {
 	list, err := h.svc.List(r.Context(), target)
 	if err != nil {
-		h.fail(w, r, target, "list", err, i18n.ErrHostServicesListFailed)
+		h.fail(w, r, target, "list", err, ErrHostServicesListFailed)
 		return
 	}
 	response.OK(w, list)
@@ -186,17 +187,17 @@ func (h *Handler) HandleSelfAction(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) serveAction(w http.ResponseWriter, r *http.Request, target Target) {
 	unit, action := chi.URLParam(r, "unit"), chi.URLParam(r, "action")
 	if ValidateUnit(unit) != nil {
-		response.BadRequestCode(w, r, i18n.ErrHostServicesInvalidUnit)
+		response.BadRequestCode(w, r, ErrHostServicesInvalidUnit)
 		return
 	}
 	if !ValidAction(action) {
-		response.BadRequestCode(w, r, i18n.ErrHostServicesInvalidAction)
+		response.BadRequestCode(w, r, ErrHostServicesInvalidAction)
 		return
 	}
 	result, err := h.svc.Action(r.Context(), target, unit, action)
 	h.audit(r, target, "host_service_"+action, unit, fmt.Sprintf("systemctl %s %s: %s", action, unit, outcome(err)))
 	if err != nil {
-		h.fail(w, r, target, action, err, i18n.ErrHostServicesActionFailed)
+		h.fail(w, r, target, action, err, ErrHostServicesActionFailed)
 		return
 	}
 	response.OK(w, result)
@@ -216,12 +217,12 @@ func (h *Handler) HandleSelfGetOverride(w http.ResponseWriter, r *http.Request) 
 func (h *Handler) serveGetOverride(w http.ResponseWriter, r *http.Request, target Target) {
 	unit := chi.URLParam(r, "unit")
 	if ValidateUnit(unit) != nil {
-		response.BadRequestCode(w, r, i18n.ErrHostServicesInvalidUnit)
+		response.BadRequestCode(w, r, ErrHostServicesInvalidUnit)
 		return
 	}
 	override, err := h.svc.Override(r.Context(), target, unit)
 	if err != nil {
-		h.fail(w, r, target, "override_get", err, i18n.ErrHostServicesOverrideFailed)
+		h.fail(w, r, target, "override_get", err, ErrHostServicesOverrideFailed)
 		return
 	}
 	response.OK(w, override)
@@ -241,7 +242,7 @@ func (h *Handler) HandleSelfPutOverride(w http.ResponseWriter, r *http.Request) 
 func (h *Handler) servePutOverride(w http.ResponseWriter, r *http.Request, target Target) {
 	unit := chi.URLParam(r, "unit")
 	if ValidateUnit(unit) != nil {
-		response.BadRequestCode(w, r, i18n.ErrHostServicesInvalidUnit)
+		response.BadRequestCode(w, r, ErrHostServicesInvalidUnit)
 		return
 	}
 	var req OverrideRequest
@@ -254,7 +255,7 @@ func (h *Handler) servePutOverride(w http.ResponseWriter, r *http.Request, targe
 		"override for %s: sha256=%s bytes=%d reload=%t verify=%t: %s",
 		unit, ContentHash(req.Content), len(req.Content), req.Reload, req.Verify, outcome(err)))
 	if err != nil {
-		h.fail(w, r, target, "override_put", err, i18n.ErrHostServicesOverrideFailed)
+		h.fail(w, r, target, "override_put", err, ErrHostServicesOverrideFailed)
 		return
 	}
 	response.OK(w, result)
@@ -275,16 +276,16 @@ func (h *Handler) HandleSelfDeleteOverride(w http.ResponseWriter, r *http.Reques
 func (h *Handler) serveDeleteOverride(w http.ResponseWriter, r *http.Request, target Target) {
 	unit := chi.URLParam(r, "unit")
 	if ValidateUnit(unit) != nil {
-		response.BadRequestCode(w, r, i18n.ErrHostServicesInvalidUnit)
+		response.BadRequestCode(w, r, ErrHostServicesInvalidUnit)
 		return
 	}
 	err := h.svc.RevertOverride(r.Context(), target, unit)
 	h.audit(r, target, "host_service_override_reverted", unit, fmt.Sprintf("override for %s removed and daemon reloaded: %s", unit, outcome(err)))
 	if err != nil {
-		h.fail(w, r, target, "override_delete", err, i18n.ErrHostServicesOverrideFailed)
+		h.fail(w, r, target, "override_delete", err, ErrHostServicesOverrideFailed)
 		return
 	}
-	response.OKMsg(w, r, i18n.MsgHostServicesOverrideRemoved)
+	response.OKMsg(w, r, MsgHostServicesOverrideRemoved)
 }
 
 // HandleDaemonReload runs systemctl daemon-reload on the host.
@@ -301,8 +302,8 @@ func (h *Handler) serveDaemonReload(w http.ResponseWriter, r *http.Request, targ
 	err := h.svc.DaemonReload(r.Context(), target)
 	h.audit(r, target, "host_service_daemon_reload", "", "systemctl daemon-reload: "+outcome(err))
 	if err != nil {
-		h.fail(w, r, target, "daemon_reload", err, i18n.ErrHostServicesReloadFailed)
+		h.fail(w, r, target, "daemon_reload", err, ErrHostServicesReloadFailed)
 		return
 	}
-	response.OKMsg(w, r, i18n.MsgHostServicesReloaded)
+	response.OKMsg(w, r, MsgHostServicesReloaded)
 }

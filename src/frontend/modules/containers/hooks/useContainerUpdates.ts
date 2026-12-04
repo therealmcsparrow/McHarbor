@@ -106,6 +106,8 @@ export function useContainerOperationActions() {
         recreated = { Id: recoveredContainerId };
       }
     } catch (error) {
+      // Recreating McHarbor's own container stops the backend that is answering,
+      // so a failed POST is expected there and the new container is found by polling.
       if (!isSelfUpdateTarget(target)) {
         throw error;
       }
@@ -168,6 +170,8 @@ export function useContainerOperationActions() {
       });
     }
 
+    // Nothing fetches ['stack-updates']; useCheckStackUpdates writes it directly.
+    // An invalidate would keep the stale map, so it is dropped until the next check.
     queryClient.removeQueries({ queryKey: ['stack-updates', envId] });
 
     await Promise.all([
@@ -186,6 +190,7 @@ export function useContainerOperationActions() {
   };
 }
 
+/** No queryFn backs this key: it is undefined until useCheckContainerUpdates has run in this session. */
 export function useContainerUpdateResults() {
   const envId = useEnvironmentStore((s) => s.currentId);
   return useReactiveQueryData<Map<string, ImageUpdateResult>>(['container-updates', envId]);

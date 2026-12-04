@@ -3,7 +3,7 @@
 Action nodes do something to the world: containers, images, networks, volumes, stacks,
 backups, storage and hosts.
 
-31 node types.
+32 node types.
 
 Almost every action node carries an `error` output alongside `output`. Wiring it is what
 turns a failure into a branch instead of a failed run, and an unwired `error` port still
@@ -25,6 +25,7 @@ reaches an enclosing **Try Catch** guard if there is one.
 | **Container Stats** | `container-stats` | in `input` · out `output`, `error` | Read one-shot runtime metrics for a container |
 | **Docker Prune** | `docker-prune` | in `input` · out `output`, `error` | Remove unused Docker resources from an environment |
 | **Environment Info** | `environment-info` | in `input` · out `output`, `error` | Read Docker daemon, host or reachability information for an environment |
+| **Generate SBOM** | `generate-sbom` | in `input` · out `output`, `error` | Generate and store a software bill of materials for a container image |
 | **Health Check** | `health-check` | in `input` · out `healthy`, `unhealthy` | Check an HTTP endpoint and branch on health |
 | **Host Exec** | `host-exec` | in `input` · out `output`, `error` | Run a host command through a temporary container |
 | **HTTP Request** | `http-request` | in `input` · out `output`, `error` | Send an HTTP request and store the response on the message |
@@ -267,6 +268,24 @@ Pull, push, tag or remove a Docker image
   - Target Image (`target`): text; shown when `{"action":"tag"}`
   - Force (`force`): toggle, default `false`; shown when `{"action":"remove"}`
   - Prune Children (`prune_children`): toggle, default `true`; shown when `{"action":"remove"}`
+
+### Generate SBOM (`generate-sbom`)
+
+Generate and store a software bill of materials for a container image
+
+- **Ports**: in: `input`; out: `output`, `error`
+- **Fields**
+  - Environment (`environment`): environment-select, required
+  - Image (`image`): image-select, required
+  - Format (`format`): select, default `cyclonedx`, one of `cyclonedx`, `spdx`
+
+The node does what **Generate** on an image's SBOM tab does (see [SBOM](../../../sbom/README.md)):
+it resolves the image on the environment, asks the first enabled scanner that supports the format, and
+stores the document by image digest, replacing the earlier one of that format. `output` carries
+`msg.payload.id`, `imageDigest`, `image`, `format`, `scanner` and `packageCount`. With no capable scanner,
+or when generation fails, the `error` output carries `msg.payload.error`; the cause stays in the server log.
+Like the vulnerability scan node, it runs under the workflow's own permissions (`workflows.run`), not a
+per-node key.
 
 ### Image Vulnerability Scan (`image-vulnerability-scan`)
 

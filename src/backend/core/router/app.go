@@ -19,6 +19,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/auth"
 	"github.com/therealmcsparrow/mcharbor/core/backupcrypto"
 	"github.com/therealmcsparrow/mcharbor/core/config"
+	pluginsc "github.com/therealmcsparrow/mcharbor/core/contracts/plugins"
 	"github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/core/docker"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
@@ -50,12 +51,10 @@ type AppDeps struct {
 	// generated from the router that runs rather than maintained beside it.
 	Spec *apispec.Registry
 
-	// PluginAdapters is the plugin runtime held as `any` so this
-	// core package doesn't have to import the plugin runtime module.
-	PluginAdapters any
-
-	// AIEnv is the AI environment provider supplied by the bootstrap layer.
-	AIEnv any
+	// PluginAdapters is the booted plugin runtime, typed by its contract so this
+	// package stays below core/pluginruntime; consumers assert their own adapter
+	// interfaces on it. Nil until main.go boots the runtime, or when it is disabled.
+	PluginAdapters pluginsc.Runtime
 
 	// SecretAppliers knows which module can re-materialise which resource
 	// type when a secret is rotated. Modules register into it at mount time
@@ -94,14 +93,6 @@ type AppDeps struct {
 	// core/router/pluginroutes.go.
 	PluginRoutes *PluginRouter
 
-	// ApprovalGate holds destructive requests that an approval rule covers. Set by
-	// the approvals module at mount time; nil leaves the protected chain unchanged.
-	ApprovalGate func(http.Handler) http.Handler
-
-	// MFAEnrollmentOwed reports whether a user's session is held at MFA enrolment by the
-	// security.mfa_required policy. Set by the mfa module at mount time; nil gates nothing.
-	MFAEnrollmentOwed func(ctx context.Context, user *auth.User) (bool, error)
-
 	// Root is the finished router, kept so an approved request can be replayed
 	// through exactly the chain a live request takes. Nil until router.New returns.
 	Root http.Handler
@@ -110,14 +101,9 @@ type AppDeps struct {
 	mountPublic    []func(*apispec.Router)
 	mountAuth      []func(*apispec.Router)
 	mountProtected []func(*apispec.Router)
-
-	// services is a tiny in-process service-locator for stateful
-	// module singletons that need to be reachable from HTTP
-	// handlers but don't fit the simple per-module Mount() pattern
-	// (typically because they need a reference to a long-lived
-	// connection such as the advisory-lock coordinator). Modules
-	// register with RegisterService() and read with LookupService().
-	services map[string]any
+	edge           []func(http.Handler) http.Handler
+	// protectedGates are the module gates UseProtected adds at the chain's phases.
+	protectedGates []ProtectedGate
 
 	// bgCtx is the long-lived application context handed to
 	// background workers (the self-update checker, the backup
@@ -161,6 +147,12 @@ func (a *AppDeps) RegisterPublicRoutes(mount func(*apispec.Router)) {
 	a.mountPublic = append(a.mountPublic, mount)
 }
 
+// RegisterEdgeMiddleware adds a middleware that runs before routing, for a module that must
+// answer by Host header (a status page on its own hostname) rather than by path.
+func (a *AppDeps) RegisterEdgeMiddleware(mw func(http.Handler) http.Handler) {
+	a.edge = append(a.edge, mw)
+}
+
 // RegisterAuthRoutes registers a module's auth routes (no auth middleware).
 func (a *AppDeps) RegisterAuthRoutes(mount func(*apispec.Router)) {
 	a.mountAuth = append(a.mountAuth, mount)
@@ -202,31 +194,6 @@ func (a *AppDeps) MountProtectedRoutes(r chi.Router) {
 	for _, mount := range a.mountProtected {
 		mount(rt)
 	}
-}
-
-// RegisterService publishes a singleton service under `name` so
-// HTTP handlers can look it up with LookupService(). The intended
-// use is for stateful cross-cutting concerns (advisory-lock
-// coordinator, cluster status, metrics scraper) that need a
-// long-lived reference passed in from main(). Lookup is by
-// interface{}; callers must type-assert the returned value.
-func (a *AppDeps) RegisterService(name string, svc any) {
-	if a.services == nil {
-		a.services = make(map[string]any)
-	}
-	a.services[name] = svc
-}
-
-// LookupService returns a previously-registered service by name, or
-// nil if no such service was registered. The boolean reports
-// whether the lookup succeeded so callers can distinguish a
-// missing service from one registered as a typed nil.
-func (a *AppDeps) LookupService(name string) (any, bool) {
-	if a.services == nil {
-		return nil, false
-	}
-	svc, ok := a.services[name]
-	return svc, ok
 }
 
 // ContextOrBackground returns a context usable for background

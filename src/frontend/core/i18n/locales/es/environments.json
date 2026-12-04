@@ -48,6 +48,14 @@
   "badges": {
     "default": "Por defecto"
   },
+  "runtime": {
+    "docker": "Docker",
+    "podman": "Podman",
+    "rootless": "Sin root",
+    "swarmUnsupported": "Swarm no está disponible en entornos Podman.",
+    "buildPruneUnsupported": "Podman no tiene caché de compilación que limpiar.",
+    "unsupported": "No disponible en Podman"
+  },
   "platform": {
     "docker": "Docker"
   },
@@ -98,7 +106,18 @@
       "setDefault": "Entorno predeterminado",
       "setDefaultHint": "Las sesiones nuevas se abren en este entorno.",
       "active": "Activo",
-      "activeHint": "Los entornos inactivos se conservan pero no se sondean."
+      "activeHint": "Los entornos inactivos se conservan pero no se sondean.",
+      "location": "Ubicación en el mapa",
+      "locationHint": "Opcional. Sitúa este entorno en el mapa de sitios del panel. Deja ambas coordenadas vacías para quitarlo.",
+      "locationLabel": "Nombre del lugar",
+      "locationLabelPlaceholder": "Ámsterdam",
+      "latitude": "Latitud",
+      "longitude": "Longitud",
+      "locationInvalid": "La latitud debe estar entre -90 y 90, la longitud entre -180 y 180, y ambas deben rellenarse juntas.",
+      "publicHost": "Host público",
+      "publicHostHint": "Opcional. La dirección con la que tu navegador o la CLI llegan a los servicios de este entorno; sustituye a {{host}} en los enlaces de servicio de este entorno. Nombre de host o IP con un puerto opcional, sin esquema ni ruta.",
+      "publicHostPlaceholder": "nas.lan",
+      "publicHostInvalid": "Introduce un nombre de host o una dirección IP con un puerto opcional, sin esquema ni ruta."
   },
   "create": {
     "title": "Agregar entorno",
@@ -133,6 +152,9 @@
     "sshPassword": "Contraseña SSH",
     "sshKeyPlaceholder": "-----BEGIN OPENSSH PRIVATE KEY-----",
     "socketPathPlaceholder": "/var/run/docker.sock",
+    "runtime": "Entorno de ejecución de contenedores",
+    "runtimeAuto": "Detección automática",
+    "runtimeHint": "La detección automática lee el entorno de ejecución del daemon al probar la conexión; elija Podman para un socket de Podman que quiera etiquetar antes de la primera prueba.",
     "sshPasswordWarning": "La autenticación con contraseña es menos segura que la autenticación basada en claves. Considere usar una clave SSH en su lugar.",
     "deployAs": "Implementar como",
     "deployAsDocker": "Contenedor Docker",
@@ -922,6 +944,101 @@
     "title": "Otro entorno llega a esta misma máquina ({{hostname}})",
     "thisHost": "mismo demonio de Docker",
     "body": "Tanto este entorno como {{others}} informan del mismo demonio de Docker. Dos entornos en un mismo host duplican su coste de sondeo y lo cuentan dos veces en los informes."
+  },
+  "maintenance": {
+    "title": "Modo de mantenimiento",
+    "description": "Durante el mantenimiento se suprimen las alertas de este entorno, la autorreparación deja de reiniciar contenedores y las políticas de actualización lo omiten.",
+    "status": {
+      "on": "En mantenimiento",
+      "off": "No está en mantenimiento"
+    },
+    "noReason": "Sin motivo indicado",
+    "startedBy": "Iniciado por {{user}} el {{when}}.",
+    "fromWindow": "Iniciado por una ventana programada.",
+    "banner": {
+      "chip": "{{name}} en mantenimiento",
+      "title": "{{name}} está en mantenimiento",
+      "paused": "Las alertas, la autorreparación y las políticas de actualización están en pausa.",
+      "until": "Termina {{when}}."
+    },
+    "enter": {
+      "title": "Poner {{name}} en mantenimiento",
+      "description": "Las alertas de este entorno se suprimen, la autorreparación se pausa y las políticas de actualización quedan retenidas hasta que termines el mantenimiento.",
+      "confirm": "Iniciar mantenimiento"
+    },
+    "exit": {
+      "title": "Terminar el mantenimiento de {{name}}",
+      "description": "Las alertas, la autorreparación y las políticas de actualización se reanudan para este entorno.",
+      "confirm": "Terminar mantenimiento"
+    },
+    "drain": {
+      "title": "Vaciar {{name}} de nuevo",
+      "description": "Pide a cada plugin instalado que pueda hacerlo que mueva sus cargas de trabajo fuera de este host. Después se listan las que no se pudieron mover.",
+      "confirm": "Ejecutar vaciado",
+      "run": "Vaciar de nuevo"
+    },
+    "field": {
+      "reason": "Motivo",
+      "reasonPlaceholder": "Actualización del kernel, cambio de disco",
+      "until": "Termina a las (opcional)",
+      "untilHint": "Déjalo vacío para seguir en mantenimiento hasta que lo termines.",
+      "untilInvalid": "La hora de finalización debe estar en el futuro.",
+      "drain": "Vaciar primero",
+      "drainHint": "Mueve las VM y los servicios fuera de este host antes de que empiece el mantenimiento."
+    },
+    "plan": {
+      "loading": "Comprobando qué se puede mover",
+      "failed": "Falló la vista previa del vaciado.",
+      "nothing": "Ningún plugin instalado ofrece vaciado.",
+      "empty": "Nada que mover.",
+      "movable": "Se moverá",
+      "stays": "Se queda"
+    },
+    "report": {
+      "title": "Resultado del vaciado",
+      "none": "Ningún plugin participó en el vaciado.",
+      "moved_one": "{{count}} movido",
+      "moved_other": "{{count}} movidos",
+      "failed_one": "{{count}} no se pudo mover",
+      "failed_other": "{{count}} no se pudieron mover",
+      "to": "a {{target}}"
+    },
+    "restore": {
+      "title": "Resultado de la restauración",
+      "restored_one": "{{count}} restaurado",
+      "restored_other": "{{count}} restaurados",
+      "failed_one": "{{count}} no se pudo restaurar",
+      "failed_other": "{{count}} no se pudieron restaurar"
+    },
+    "windows": {
+      "title": "Ventanas programadas",
+      "add": "Añadir ventana",
+      "empty": "No hay ventanas programadas.",
+      "createTitle": "Añadir una ventana de mantenimiento",
+      "createDescription": "La ventana inicia el mantenimiento de este entorno según su programación y lo termina por sí sola tras su duración.",
+      "save": "Guardar ventana",
+      "name": "Nombre",
+      "cron": "Programación",
+      "cronHint": "Cuándo se abre la ventana.",
+      "length": "Duración (minutos)",
+      "delete": "Eliminar ventana",
+      "deleteTitle": "Eliminar la ventana {{name}}",
+      "deleteDescription": "La ventana dejará de iniciar mantenimiento. El mantenimiento que ya está en curso no se termina.",
+      "deleteLabel": "Eliminar la ventana {{name}}",
+      "disabled": "Desactivada",
+      "drain": "Vaciar antes del mantenimiento",
+      "drainHint": "Cuando se abra la ventana, se moverán primero las VM y los servicios fuera de este host, en su nombre. Si entonces ya no tiene el permiso de mantenimiento, el mantenimiento empieza sin vaciar.",
+      "drains": "Vacía primero",
+      "lasts": "dura {{minutes}} min",
+      "next": "Próxima: {{when}}"
+    },
+    "toast": {
+      "entered": "El entorno está en mantenimiento",
+      "exited": "Mantenimiento terminado",
+      "drained": "Vaciado terminado",
+      "windowCreated": "Ventana guardada",
+      "windowDeleted": "Ventana eliminada"
+    }
   },
   "hostServices": {
     "title": "Servicios",

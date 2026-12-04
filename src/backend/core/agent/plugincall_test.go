@@ -245,14 +245,14 @@ func TestCallHandsOverOnlyDeclaredProgress(t *testing.T) {
 func TestObservableFramesReachThePluginObserver(t *testing.T) {
 	var mu sync.Mutex
 	var seen []string
-	SetPluginFrameObserver(func(envID, msgType string, frame []byte) {
+	obs := NewFrameObserver()
+	obs.Attach(func(envID, msgType string, frame []byte) {
 		mu.Lock()
 		seen = append(seen, envID+"|"+msgType+"|"+string(frame))
 		mu.Unlock()
 	})
-	t.Cleanup(func() { SetPluginFrameObserver(nil) })
 
-	tr := &AgentTransport{conn: &AgentConnection{EnvID: "env-9"}}
+	tr := &AgentTransport{conn: &AgentConnection{EnvID: "env-9"}, observer: obs}
 	tr.dispatchComputeEvent(&WSMessage{Type: MsgVMEvent, VM: &VMPayload{Event: &VMEvent{VMID: "vm-1", Kind: "shutdown"}}})
 	tr.dispatchComputeEvent(&WSMessage{Type: MsgNetLeaseEvent, Net: &ComputeNetPayload{Lease: &ComputeLease{IP: "10.0.0.2"}}})
 	tr.dispatchComputeEvent(&WSMessage{Type: MsgVMState, VM: &VMPayload{VMID: "vm-1"}})

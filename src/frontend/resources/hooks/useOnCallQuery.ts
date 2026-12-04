@@ -31,6 +31,8 @@ export function useOnCallQuery<T>(
     queryFn: () => fetchOnCall<T>(path, params),
     enabled: options.enabled ?? true,
     refetchInterval: options.refetchInterval,
+    // The default 'online' mode would pause offline, but the fetch must still go out so sw.ts
+    // can answer from its read cache, whose copy carries the cached-at header.
     networkMode: 'always',
   });
 }

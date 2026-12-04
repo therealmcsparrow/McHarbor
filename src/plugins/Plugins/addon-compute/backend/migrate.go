@@ -232,6 +232,8 @@ func (s *Service) runPoolMove(poolID string, plan PoolMovePlan) {
 		fail(fmt.Errorf("recording the pool's new target: %w", err))
 		return
 	}
+	pool.Target = plan.To
+	s.registerPool(ctx, pool, false)
 
 	now := time.Now().UTC()
 	failures := make([]string, 0, len(result.Failures))

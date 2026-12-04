@@ -23,7 +23,6 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/demo/swarmsim"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 	"github.com/therealmcsparrow/mcharbor/core/version"
-	modagent "github.com/therealmcsparrow/mcharbor/modules/agent"
 )
 
 // minAgentBuild is the build the simulated agents report at least, so every
@@ -51,10 +50,15 @@ func (rt *Runtime) Counts() *Counts {
 	return &c
 }
 
+// ErrNoAgentHandler is Start's boot error when main did not pass the agent
+// WebSocket handler, which every simulated agent connects through.
+var ErrNoAgentHandler = errors.New("demo: the agent websocket handler is not wired")
+
 // Start seeds demo.db for the simulated estate and starts its agents and the
 // fake Kubernetes API. It runs after the plugin runtime has booted, because
-// the compute plugins add columns at Init that the seed writes.
-func Start(ctx context.Context, app *router.AppDeps, logger *slog.Logger) (*Runtime, error) {
+// the compute plugins add columns at Init that the seed writes. agentWS is the
+// agent module's WebSocket handler; demo mode cannot start without it.
+func Start(ctx context.Context, app *router.AppDeps, logger *slog.Logger, agentWS http.Handler) (*Runtime, error) {
 	m := coredemo.Current()
 	if m == nil {
 		return nil, nil
@@ -130,7 +134,7 @@ func Start(ctx context.Context, app *router.AppDeps, logger *slog.Logger) (*Runt
 	if err := rt.startKube(ctx, app, m, logger); err != nil {
 		logger.Warn("demo: kubernetes plugin not seeded", "error", err)
 	}
-	if err := rt.startAgents(ctx, app, m, logger); err != nil {
+	if err := rt.startAgents(ctx, app, agentWS, m, logger); err != nil {
 		return nil, err
 	}
 	if err := seedHistoryFor(ctx, app.DB, rt.estate, historyEnvIDs, now, cfg.HistoryDays, instanceSecret(app)); err != nil {
@@ -194,11 +198,9 @@ func (rt *Runtime) startKube(ctx context.Context, app *router.AppDeps, m *corede
 	return nil
 }
 
-func (rt *Runtime) startAgents(ctx context.Context, app *router.AppDeps, m *coredemo.Marker, logger *slog.Logger) error {
-	svc, ok := app.LookupService(modagent.AgentWSServiceName)
-	handler, isHandler := svc.(http.Handler)
-	if !ok || !isHandler {
-		return errors.New("the agent websocket handler is not registered")
+func (rt *Runtime) startAgents(ctx context.Context, app *router.AppDeps, handler http.Handler, m *coredemo.Marker, logger *slog.Logger) error {
+	if handler == nil {
+		return ErrNoAgentHandler
 	}
 	pl := newPipeListener()
 	srv := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second}

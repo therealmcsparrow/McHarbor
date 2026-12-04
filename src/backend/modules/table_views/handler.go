@@ -37,7 +37,7 @@ func (h *Handler) scope(w http.ResponseWriter, r *http.Request) (string, string,
 	}
 	tableID := chi.URLParam(r, "tableId")
 	if !ValidTableID(tableID) {
-		response.BadRequestCode(w, r, i18n.ErrTableViewInvalid)
+		response.BadRequestCode(w, r, ErrTableViewInvalid)
 		return "", "", false
 	}
 	return user.ID, tableID, true
@@ -46,16 +46,16 @@ func (h *Handler) scope(w http.ResponseWriter, r *http.Request) (string, string,
 func (h *Handler) fail(w http.ResponseWriter, r *http.Request, op string, err error) {
 	switch {
 	case errors.Is(err, ErrNotFound):
-		response.NotFoundCode(w, r, i18n.ErrTableViewNotFound)
+		response.NotFoundCode(w, r, ErrTableViewNotFound)
 	case errors.Is(err, ErrInvalid):
-		response.BadRequestCode(w, r, i18n.ErrTableViewInvalid)
+		response.BadRequestCode(w, r, ErrTableViewInvalid)
 	case errors.Is(err, ErrLimit):
-		response.ConflictCode(w, r, i18n.ErrTableViewLimit)
+		response.ConflictCode(w, r, ErrTableViewLimit)
 	case errors.Is(err, ErrNameTaken):
-		response.ConflictCode(w, r, i18n.ErrTableViewNameTaken)
+		response.ConflictCode(w, r, ErrTableViewNameTaken)
 	default:
 		h.app.Logger.Error("table_views: "+op, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrTableViewFailed, err)
+		response.InternalErrorCause(w, r, ErrTableViewFailed, err)
 	}
 }
 

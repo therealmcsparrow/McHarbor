@@ -43,7 +43,12 @@ export function APIKeysTab() {
   const [rotating, setRotating] = useState<APIKey | null>(null);
   const canSee = useAnyPermission([PERM.API_KEYS_VIEW, PERM.API_KEYS_MANAGE]);
 
-  const onView = useCallback((key: APIKey) => navigate(`/security/api-keys/${key.id}`), [navigate]);
+  const onView = useCallback(
+    (key: APIKey) => {
+      void navigate(`/security/api-keys/${key.id}`);
+    },
+    [navigate],
+  );
   const onEdit = useCallback((key: APIKey) => {
     setEditing(key);
     setFormOpen(true);

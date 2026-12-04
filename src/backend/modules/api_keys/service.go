@@ -234,7 +234,7 @@ func (s *Service) CanViewAll(ctx context.Context, userID string) (bool, error) {
 	if userID == "system" {
 		return true, nil
 	}
-	return s.rbac.HasPermission(ctx, userID, "", rbac.PermAPIKeysView)
+	return s.rbac.HasPermission(ctx, userID, "", PermAPIKeysView)
 }
 
 // GrantOptions lists what the caller may put on a key.

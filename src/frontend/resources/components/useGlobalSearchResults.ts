@@ -7,9 +7,11 @@ import { IconActivity, IconBox, IconClipboardList, IconFileText } from '@tabler/
 import { useVisibleNavItems } from '@resources/hooks/useVisibleNavItems';
 import { createSearchMatcher, type SearchMode } from '@resources/utils/search-filter';
 import { useRegisteredCommands } from '@resources/hooks/useCommandRegistry';
-import { NAV_COMMANDS, containerName, imageLabel } from './globalSearchModel';
+import { navCommands, containerName, imageLabel, withSourcedApps } from './globalSearchModel';
 import type { GlobalSearchData } from './useGlobalSearchData';
 import { usePluginSearchActions } from './useGlobalSearchPluginData';
+import { useServiceHostResolver } from '@resources/hooks/useServiceHost';
+import { parseServiceLinks } from '@resources/utils/service-links';
 
 export function useGlobalSearchResults(query: string, mode: SearchMode, data: GlobalSearchData) {
   const { t } = useTranslation('common');
@@ -19,7 +21,8 @@ export function useGlobalSearchResults(query: string, mode: SearchMode, data: Gl
     () => [...hostCommands, ...pluginActions].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0)),
     [hostCommands, pluginActions],
   );
-  const visibleNavCommands = useVisibleNavItems(NAV_COMMANDS);
+  const commands = useMemo(() => navCommands(), []);
+  const visibleNavCommands = useVisibleNavItems(commands);
   const { containers, images, volumes, networks, stacks, pluginGroups } = data;
 
   const matcher = useMemo(() => createSearchMatcher(query, mode), [mode, query]);
@@ -65,9 +68,31 @@ export function useGlobalSearchResults(query: string, mode: SearchMode, data: Gl
       ].filter((group) => group.commands.length > 0),
     [filteredRegisteredCommands, t],
   );
+  // Each haystack opens with its kind word, so a query such as "volume redis" narrows to
+  // volumes: createSearchMatcher tests the whole query as one substring.
   const filteredContainers = useMemo(
     () => containers.filter((c) => matcher.matches(`container ${containerName(c)} ${c.Image} ${c.State} ${c.envName}`)),
     [containers, matcher],
+  );
+  const sourcedLinks = data.sourcedLinks;
+  const hostFor = useServiceHostResolver();
+  const apps = useMemo(() => {
+    const fromLabels = containers.flatMap((c) =>
+      parseServiceLinks(c.Labels, { host: hostFor(c.envId) }).map((link) => ({
+        envId: c.envId,
+        envName: c.envName,
+        containerId: c.Id,
+        containerName: containerName(c),
+        state: c.State,
+        label: link.name,
+        url: link.url,
+      })),
+    );
+    return withSourcedApps(fromLabels, containers, sourcedLinks);
+  }, [containers, sourcedLinks, hostFor]);
+  const filteredApps = useMemo(
+    () => apps.filter((app) => matcher.matches(`app ${app.label} ${app.containerName} ${app.url} ${app.envName}`)),
+    [apps, matcher],
   );
   const filteredImages = useMemo(
     () => images.filter((img) => matcher.matches(`image ${imageLabel(img)} ${img.envName}`)),
@@ -116,6 +141,7 @@ export function useGlobalSearchResults(query: string, mode: SearchMode, data: Gl
     filteredNavCommands.length === 0 &&
     filteredRegisteredCommands.length === 0 &&
     filteredContainers.length === 0 &&
+    filteredApps.length === 0 &&
     filteredImages.length === 0 &&
     filteredVolumes.length === 0 &&
     filteredNetworks.length === 0 &&
@@ -129,6 +155,7 @@ export function useGlobalSearchResults(query: string, mode: SearchMode, data: Gl
     searchLinks,
     filteredNavCommands,
     filteredContainers,
+    filteredApps,
     filteredImages,
     filteredVolumes,
     filteredNetworks,

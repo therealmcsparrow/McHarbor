@@ -12,7 +12,9 @@ Adapter plugins fill a slot the host defines; these define their own.
 |---|---|---|---|
 | [Compute Foundation](../compute-foundation/README.md) | `addon-compute` | 20 | The shared foundation for running virtual machines and system containers on your own hosts: node capability probing, storage pools, guest networks and the image catalog. |
 | [Docker Swarm](../docker-swarm/README.md) | `addon-swarm` | 45 | Manage Docker Swarm from McHarbor: services, tasks, nodes, secrets, configs, swarm stacks and overlay networks, with cluster init, join, leave, join-token and unlock-key lifecycle, service scaling, rolling restarts and rollback. |
+| [Ingress and TLS](../ingress/README.md) | `addon-ingress` | 12 | Publish containers under their own hostname with a managed Caddy proxy, automatic HTTPS certificates, basic-auth, IP allow-lists and certificate expiry. Also the hostname provider status pages use for a custom domain. |
 | [Kubernetes](../kubernetes/README.md) | `addon-kubernetes` | 13 | Manage Kubernetes clusters from McHarbor: pods, deployments and other workloads, services and networking, storage, config, namespaces, nodes and events, with pod logs, deployment scaling and rolling restarts. |
+| [Podman](../podman/pods/README.md) | `addon-podman` | 8 | Podman pods and Kubernetes YAML on Podman environments: list, inspect, start, stop, restart, pause, kill and remove pods, play and tear down Kubernetes YAML, and generate YAML from a running pod. |
 | [Reporting](../reporting/README.md) | `addon-reporting` | 22 | Generate board-presentable reports on environments, workloads, incidents, security, capacity, delivery and recovery. |
 | [System Containers](../system-containers/README.md) | `addon-lxc` | 27 | Run full-system LXC containers on your own hosts: a whole distribution with its own init, users and services, in a fraction of a VM's memory and starting in about a second. |
 | [Virtual Machines](../virtual-machines/README.md) | `addon-kvm` | 28 | Run KVM virtual machines on your own hosts. Create from a cloud image and reach a login prompt in the browser in under two minutes, or install from an ISO. |
@@ -51,4 +53,4 @@ add-ons all do, which is why a report grows sections as you install add-ons.
 
 - [Plugin catalog](./catalog.md): every shipped plugin in one table
 - [Plugins](./README.md): the section index
-- [Documentation index](../README.md): where the six add-on sections are listed
+- [Documentation index](../README.md): where the add-on sections are listed

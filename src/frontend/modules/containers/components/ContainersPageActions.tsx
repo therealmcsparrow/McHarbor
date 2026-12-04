@@ -80,12 +80,12 @@ function renderToolbar(props: ToolbarProps) {
         onClick={onCheckUpdates}
         disabled={checkingUpdates || batchRunning || uploadActive}
       >
-        {checkingUpdates ? <Spinner size="sm" /> : <IconRefresh className="h-4 w-4" />}
+        {checkingUpdates ? <Spinner decorative size="sm" /> : <IconRefresh className="h-4 w-4" />}
         {t('updates.searchForUpdates')}
       </Button>
       {totalContainers > 0 && (
         <Button variant="outline" size="sm" onClick={onRecreateAll} disabled={batchRunning || uploadActive}>
-          {batchRunning ? <Spinner size="sm" /> : <IconBlocks className="h-4 w-4" />}
+          {batchRunning ? <Spinner decorative size="sm" /> : <IconBlocks className="h-4 w-4" />}
           {t('updates.recreateAll', { count: totalContainers })}
         </Button>
       )}
@@ -95,7 +95,7 @@ function renderToolbar(props: ToolbarProps) {
       </Button>
       {updatesAvailable > 0 && (
         <Button variant="outline" size="sm" onClick={onUpdateAll} disabled={batchRunning || uploadActive}>
-          {batchRunning ? <Spinner size="sm" /> : <IconArrowUp className="h-4 w-4" />}
+          {batchRunning ? <Spinner decorative size="sm" /> : <IconArrowUp className="h-4 w-4" />}
           {t('updates.updateAll', { count: updatesAvailable })}
         </Button>
       )}

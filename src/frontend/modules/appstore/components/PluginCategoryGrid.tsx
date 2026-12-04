@@ -92,6 +92,8 @@ export function PluginCategoryGrid({
     () => new Set((installed.data ?? []).filter((p) => !p.enabled).map((p) => p.slug)),
     [installed.data],
   );
+  // A rebuild at the same version carries a newer build stamp, and isNewerArtifact
+  // offers it as an update, so the installed build is needed beside the version.
   const installedBuilds = useMemo(() => {
     const map: Record<string, string | undefined> = {};
     for (const row of installed.data ?? []) map[row.slug] = row.build;

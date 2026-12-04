@@ -25,6 +25,8 @@ internal, signed hops to the node that does:
 | `GET /api/internal/node/agent-stream/{envId}` (WebSocket) | Every agent session and agent message: the container terminal (`exec`), the host terminal, the guest console (VM, LXC), the host log stream, agent-side Compose and prune, host OS info and updates, host stats, container move and backup transfers, snapshots and every compute command |
 | `GET /api/internal/node/stats/{envId}` | The owning node's live container stats, which the agent pushes to that node only |
 | `POST /api/internal/node/workflow-trigger/fire` | A plugin workflow trigger fired on a node that does not lead the workflow trigger, and the body-less leader probe sent before it; see [Plugin workflow triggers](#plugin-workflow-triggers) |
+| `GET /api/internal/node/stream/{hop}/{key}` | A stream a module registered as a hop, read once by the node that signed for it. Today one hop uses it, `build-context`: a multi-platform build context staged on the node that started the run, fetched by the node the agent reached instead; see [Multi-platform build contexts](#multi-platform-build-contexts). A hop no module registered answers `404` to a verified node |
+| `POST /api/internal/node/cluster-event` | A change every node must apply at once, broadcast by the node that made it: today the status-page cache invalidation (a page, its publication or its custom hostname changed). The sending node posts to every live peer; nothing is relayed onwards |
 
 Nothing has to be pinned at the load balancer. A terminal, console or log stream opened on
 any node works; it runs through the node holding the agent.
@@ -58,7 +60,7 @@ the CA file. Certificate verification is on by default.
 | `MCHARBOR_NODE_LINK_CA_FILE` | a path to a PEM file | Verify peer certificates on both hops against this CA only, instead of the system trust store. Wins over `MCHARBOR_NODE_LINK_SKIP_VERIFY`. A file that cannot be read or holds no certificate makes every node-to-node call from this node fail, and the `nodeLinkTransport` gate fails |
 | `MCHARBOR_NODE_LINK_SKIP_VERIFY` | `1` | Accept any TLS certificate a peer presents. Anyone who can intercept the path can then stand in for a node and forge streamed bodies, agent replies and relayed sessions; the `nodeLinkTransport` gate warns. Use `MCHARBOR_NODE_LINK_CA_FILE` instead |
 | `MCHARBOR_NODE_LINK_ALLOW_HTTP` | `1` | Let node-to-node calls go to a peer that does not advertise `https://`, and accept node-to-node calls that arrive without TLS. Without it such a peer is refused, such a call is answered `403`, and the `nodeLinkTransport` gate fails |
-| `MCHARBOR_NODE_LINK_RATE_LIMIT` | a positive integer, default `3000` | Requests per minute, per verified peer node, that each agent hop (`agent-rpc`, `agent-stream`, `stats`) accepts. The fire route has a fixed `1200` (600 events, each a probe plus a fire). Requests that fail verification have their own fixed budget of `120` a minute per source address |
+| `MCHARBOR_NODE_LINK_RATE_LIMIT` | a positive integer, default `3000` | Requests per minute, per verified peer node, that each agent hop (`agent-rpc`, `agent-stream`, `stats`) accepts. The fire route has a fixed `1200` (600 events, each a probe plus a fire), and each stream hop the budget its module registered (`build-context`: `120`). Requests that fail verification have their own fixed budget of `120` a minute per source address |
 
 Every node must carry the same `MCHARBOR_HA_MODE`, `MCHARBOR_SECRET`, `ENCRYPTION_KEY` and
 `MCHARBOR_PLUGIN_STORE`, and its own `MCHARBOR_NODE_ID` and `MCHARBOR_ADVERTISE_URL`.
@@ -210,19 +212,58 @@ be queued closes the link instead of being lost.
 | The shell, console or log stream on the agent | The session ends on B as it would locally |
 | The browser on B | B sends the end frame through A, so the process on the agent is freed |
 | Node B, or the link | A sends the agent the end frame for every session B left open |
-| The agent leaving node A (a reconnect elsewhere, a restart) | A closes the link with the reason; every session on B ends at once with *the agent for … left node A …; reopen to reach it where it reconnected* |
-| Node A shutting down | The link closes with that reason, and the sessions on B end naming it |
+| The agent leaving node A (a reconnect elsewhere, a restart) | A closes the link with close code 4001 and the reason; every session on B ends at once with *the agent for … left node A …; reopen to reach it where it reconnected*, and B starts following the agent (below) |
+| Node A shutting down | The link closes with that reason, and the sessions on B end naming it. This is not a move, so B follows nothing |
 
-A session never follows an agent that moved: reopening it reaches the agent on its new node.
+### When the agent moves
 
-### What stays with the node holding the agent
+B tells a move (close code 4001) apart from a link that broke. It drops the link, reads the
+lease every two seconds for up to two minutes, and as soon as another node holds the agent
+it opens the link to that node, so the next session finds it already up. What each session
+does depends on where its state lives:
 
-Messages the agent sends unasked carry no request to route them by, so they are handled
-where the agent is connected: guest events and DHCP leases, container-backup progress
-(the backup's result is relayed; its progress bar updates only on that node), offline
-replay after a reconnect, and the stats push, which is why the other nodes read that
-node's stats snapshot instead. The agent self-update and the *Test transfer* diagnostic on
-the agent page also act only on agents connected to the node serving the request.
+| Session | What happens on a move |
+|---|---|
+| Container terminal, host terminal | The shell died with the agent's old socket, so nothing can be re-attached. The page's socket closes with code 4010, the terminal prints *The agent moved to another node. Opening a new session there…* and opens a new shell, which reaches the new node. It tries up to five times, three seconds apart |
+| Host logs | Read once and re-read on the new node within ten seconds, without the page noticing |
+| Guest console (VNC, serial, SPICE) of virtual machines and system containers | The page's socket closes with code 4010 and the console reopens on the new node on its own. It gives up after a bounded number of tries, and not after you stopped it |
+| Container log follow on an agent environment | Retries for up to two minutes and resumes from the last line shown. After that the stream ends |
+| Transfers and backups | End with the reason; the job they belong to reports it |
+
+### Limits on relay links
+
+Node B closes a link to a remote agent after ten minutes without a session, and holds at most 256 of them; past that
+it closes the link not used for the longest time that has nothing in flight, and refuses a new link when every link is busy. Node A serves at most 1,024 relays for other
+nodes and answers 503 past that. A second link from the same node for the same agent replaces the first. The route a
+transfer between two agents learned is kept per environment, so a link that reopens reuses it.
+
+The automatic agent update sweep writes each attempt to the shared database (`agent_update_attempts`, migration 166), so
+two nodes do not ask the same agent to update at once. If the attempt cannot be recorded, the sweep skips that agent.
+
+### Messages the agent sends unasked
+
+These carry no request to route them by. VM import progress and compute migration
+progress are kept only in memory by the node running the import or migration, so A
+mirrors them to every node with a link to that agent. Each link queues at most 64 of
+them and drops the oldest when the queue is full. The *pushQueued* and *pushDropped*
+counters on each relay in the routing diagnostics show this, and the agent's socket is
+never held up by it.
+
+Guest events, DHCP leases, container-backup progress and offline replay after a reconnect
+are written to the shared database by A, and every node reads them from there. Mirroring
+them would record each one twice, so they stay on A. The stats push also stays on A, which
+is why the other nodes read A's stats snapshot instead.
+
+### Agent self-update and *Test transfer*
+
+Both reach agents held by any node. **Update agents** under Settings → Updates → Agents,
+the agent table and **Return to stable** list and update every agent with a live lease. An
+agent another node holds is reached over the session relay above: the same signed
+node-to-node socket, which refuses any request carrying an `Origin` header. The permission
+check and the audit entry stay on the node the operator called. The automatic agent sweep
+is the exception: every node updates only its own agents, so together they cover each one
+once. The *Test transfer* diagnostic on the agent page also works when either agent is
+held by another node.
 
 
 ## Plugin workflow triggers
@@ -301,9 +342,26 @@ both.
 Requires `cluster.manage`. `GET /api/cluster/agent-routing` shows the same leases and the
 last verdict, and needs only `cluster.view`.
 
+## Multi-platform build contexts
+
+A multi-platform [build](../../../builds/README.md#multi-platform-builds) on an agent environment hands the agent a
+one-time download token for a `context.tar` that stays in the data directory of the node that started the run. The
+token is recorded in the shared database (`build_context_transfers`, its SHA-256 only), bound to that node and valid
+for ten minutes, and it can be spent once on any node: the agent's fetch reaches whichever node the load balancer
+picks. When that is not the issuing node, it fetches the bytes from the issuing node over
+`GET /api/internal/node/stream/build-context/{transferId}`, signed like the other hops, and streams them to the agent.
+The spending node is recorded with the token. The issuing node serves a transfer only to that node, verified by its
+signature, and only once; a token spent on the issuing node itself is never relayed. The asking node checks the bytes
+against the length and SHA-256 the issuing node signed. If the issuing node cannot be reached, or sends no reply head
+within 15 seconds, the agent gets `503` with `err.build.context_node_down` and the run fails with `context_rejected`.
+
+The token is spent before the relay starts, so a relay is not retried: if it fails partway, because the issuing node
+goes down, the connection drops or the bytes do not match the signed digest, the agent's download fails and so does
+the run. Start the build again; it mints a new token.
+
 ## What is still per node
 
-Two things, deliberately.
+Two things, both deliberate.
 
 **Rate limits.** The auth rate limiter counts in memory on each node. A shared counter
 would cost a database round trip on every request to buy a limit nobody asked to be exact.

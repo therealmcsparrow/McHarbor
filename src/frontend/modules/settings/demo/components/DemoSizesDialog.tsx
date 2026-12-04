@@ -19,6 +19,8 @@ type DemoSizesDialogProps = {
 };
 
 export function DemoSizesDialog({ mode, sizes, open: isOpen, onOpenChange, onSuccess }: DemoSizesDialogProps) {
+  // Resizing a running demo is POST /demo/reset with the new config: Service.Reset stages
+  // a fresh demo.db for it, installed at the next boot.
   const mutation = useDemoAction(mode === 'enter' ? 'enter' : 'reset');
   const copy = useDemoSizesCopy(mode);
   const form = useDemoConfigForm(sizes, mutation.reset);

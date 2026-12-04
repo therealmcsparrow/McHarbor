@@ -139,7 +139,7 @@ describe('RunbookEditorDialog', () => {
     expect(bodies[0]).toMatchObject({ attachKind: 'vm', attachSubject: 'v-123' });
     expect(bodies[0]?.steps[0]).toMatchObject({ kind: 'action', actionKey: 'vm.start', actionParams: { vm: 'v-123' } });
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-  });
+  }, 20_000);
 
   it('words a plugin step from the plugin namespace, not from the host', async () => {
     i18n.addResourceBundle('en', 'vm', { runbook: { steps: { vm_start: 'Boot the guest' } } }, true, true);

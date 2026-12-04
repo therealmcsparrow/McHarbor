@@ -148,6 +148,7 @@ export function useImagesPageConfig({ onExport, onRemove, onBatchRemove }: UseIm
         variant: 'destructive',
         confirm: true,
         onClick: (rows) => {
+          // Protected rows are never sent: HandleRemove answers them with 403 ErrProtectedTarget.
           onBatchRemove((rows as ImageInfo[]).filter((row) => !isProtectedImage(row)));
         },
       },

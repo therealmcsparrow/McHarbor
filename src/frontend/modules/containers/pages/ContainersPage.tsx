@@ -131,7 +131,7 @@ export default function ContainersPage() {
         getRowClassName={(row) =>
           highlightedIDs.has(row.Id) ? 'bg-warning/10 shadow-[inset_4px_0_0_var(--status-warning)]' : undefined
         }
-        onRowClick={(row) => navigate(`/containers/${row.Id}`)}
+        onRowClick={(row) => void navigate(`/containers/${row.Id}`)}
         body={
           viewMode === 'table' ? undefined : (
             <ContainersCardBody

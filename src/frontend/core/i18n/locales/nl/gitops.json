@@ -107,5 +107,65 @@
     "revealShow": "Geheim tonen",
     "revealHide": "Geheim verbergen",
     "revealCopy": "Geheim kopiëren"
+  },
+  "writeback": {
+    "title": "Git-bron",
+    "description": "Koppel deze stack aan een repository zodat opgeslagen Compose- en omgevingswijzigingen terug in Git worden vastgelegd.",
+    "notLinked": "Deze stack is niet gekoppeld aan een Git-repository.",
+    "repo": "Repository",
+    "repoPlaceholder": "Kies een repository",
+    "branch": "Branch",
+    "composePath": "Pad naar het Compose-bestand",
+    "envPath": "Pad naar het omgevingsbestand",
+    "envPathHint": "Optioneel. Variabelen die op inloggegevens lijken, worden nooit naar Git geschreven.",
+    "mode": "Terugschrijven",
+    "modes": {
+      "off": "Uit",
+      "branch": "Vastleggen op de branch",
+      "pull_request": "Een pull request openen"
+    },
+    "modeHint": "In pull-requestmodus wordt een nieuwe branch mcharbor/<stack>-<tijd> gepusht en een pull request naar de branch hierboven geopend.",
+    "save": "Git-bron opslaan",
+    "unlink": "Ontkoppelen",
+    "unlinkTitle": "Deze stack loskoppelen van Git?",
+    "unlinkDescription": "McHarbor legt wijzigingen voor deze stack niet meer vast. In de repository verandert niets.",
+    "mergePullRequest": "Pull request samenvoegen",
+    "mergeTitle": "Deze pull request samenvoegen?",
+    "mergeDescription": "McHarbor vraagt de Git-host de openstaande pull request samen te voegen in de branch van de stack. Dit wijzigt de externe repository en kan vanaf hier niet ongedaan worden gemaakt.",
+    "mergeDone": "Pull request samengevoegd",
+    "mergeFailed": "Het samenvoegen van de pull request is mislukt",
+    "recordedCommit": "Vastgelegde commit",
+    "lastWriteback": "Laatst teruggeschreven",
+    "pullRequest": "Pull request",
+    "pushNow": "Huidige bestanden vastleggen",
+    "commitMessage": "Commitbericht",
+    "commitMessagePlaceholder": "{{stack}} bijwerken vanuit McHarbor",
+    "commitHint": {
+      "branch": "Opslaan legt deze wijziging ook vast op {{branch}}.",
+      "pull_request": "Opslaan opent ook een pull request naar {{branch}}."
+    },
+    "toast": {
+      "saved": "Git-bron opgeslagen",
+      "unlinked": "Stack losgekoppeld van Git",
+      "committed": "{{commit}} vastgelegd op {{branch}}",
+      "pullRequest": "Pull request geopend vanaf {{branch}}",
+      "unchanged": "Niets vast te leggen: Git heeft deze bestanden al",
+      "providerError": "De branch {{branch}} is gepusht, maar het pull request kon niet worden geopend: {{error}}",
+      "withheld": "Buiten Git gehouden omdat ze op inloggegevens lijken: {{keys}}"
+    },
+    "error": {
+      "load": "De Git-bron kon niet worden geladen",
+      "save": "Het opslaan van de Git-bron is mislukt",
+      "writeback": "Vastleggen in Git is mislukt"
+    },
+    "conflict": {
+      "title": "De branch is op de remote verder gegaan",
+      "description": "Iemand heeft naar {{branch}} gepusht na de vastgelegde commit {{recorded}} van deze stack. McHarbor forceert nooit een push, dus er is niets vastgelegd.",
+      "remote": "Remote op {{commit}}",
+      "local": "Jouw opgeslagen bestand",
+      "diff": "Verschil (- remote, + jouw versie)",
+      "hint": "Bekijk eerst de wijziging op de remote. Bovenop vastleggen behoudt die commit en voegt de jouwe erna toe.",
+      "commitOnTop": "Bovenop de remote vastleggen"
+    }
   }
 }

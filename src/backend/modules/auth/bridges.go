@@ -6,41 +6,42 @@ package auth
 
 import (
 	"context"
-	"errors"
+
+	coreauth "github.com/therealmcsparrow/mcharbor/core/auth"
+	mfac "github.com/therealmcsparrow/mcharbor/core/contracts/mfa"
 )
 
 // A login that lands on an MFA-enrolled account has to raise a challenge and
 // verify the code before a session is issued. The mfa module owns enrolment,
 // challenges and verification; a module must not import another module, so
-// auth declares the narrow contract here and main.go injects the bridge
-// built in internal/bootstrap.
+// the contract lives in core/contracts/mfa and main.go passes the mfa module's
+// verifier in.
 //
-// The bridge translates the mfa module's sentinel errors into the ones below
+// That verifier translates the mfa module's sentinel errors into the ones below
 // so errors.Is keeps working on this side of the boundary.
 
 // MFAVerifier is the second-factor half of the login flow.
-type MFAVerifier interface {
-	// IsEnabled reports whether the account has a confirmed second factor.
-	IsEnabled(ctx context.Context, userID string) (bool, error)
-	// CreateChallenge opens a pending challenge and returns its id.
-	CreateChallenge(ctx context.Context, userID string) (string, error)
-	// PeekChallenge returns the challenge's user id without consuming it.
-	PeekChallenge(ctx context.Context, challengeID string) (string, error)
-	// VerifyForLogin checks a submitted code against the user's factor.
-	VerifyForLogin(ctx context.Context, userID, code string) error
-	// ConsumeChallenge burns the challenge so a code cannot be replayed.
-	ConsumeChallenge(ctx context.Context, challengeID string) (string, error)
-}
+type MFAVerifier = mfac.Verifier
 
-// Sentinels the login handler distinguishes. The bridge maps the mfa
+// MFAEnrollment is the security.mfa_required check the login and session reads raise
+// the enrolment flag from; the mfa module provides it.
+type MFAEnrollment = mfac.EnrollmentPolicy
+
+// noEnrollment is the fallback when no policy is injected: nobody owes enrolment, which
+// matches a deployment without the MFA module mounted.
+type noEnrollment struct{}
+
+func (noEnrollment) EnrollmentOwed(context.Context, *coreauth.User) (bool, error) { return false, nil }
+
+// Sentinels the login handler distinguishes. The verifier maps the mfa
 // module's equivalents onto these.
 var (
 	// ErrMFAChallengeInvalid — unknown, expired or already-consumed challenge.
-	ErrMFAChallengeInvalid = errors.New("mfa challenge invalid")
+	ErrMFAChallengeInvalid = mfac.ErrChallengeInvalid
 	// ErrMFAInvalidCode — the submitted code did not verify.
-	ErrMFAInvalidCode = errors.New("mfa code invalid")
+	ErrMFAInvalidCode = mfac.ErrInvalidCode
 	// ErrMFANotEnrolled — the account has no confirmed second factor.
-	ErrMFANotEnrolled = errors.New("mfa not enrolled")
+	ErrMFANotEnrolled = mfac.ErrNotEnrolled
 )
 
 // noMFA is the fallback when no bridge is injected. It reports every account

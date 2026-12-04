@@ -2,7 +2,7 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { useEffect, useRef } from 'react';
-import { IconInfoCircle, IconLogout, IconRefresh, IconUserCircle } from '@tabler/icons-react';
+import { IconDeviceMobile, IconInfoCircle, IconLogout, IconRefresh, IconUserCircle } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { Button } from '@resources/components/ui/Button';
@@ -88,6 +88,18 @@ export function HeaderUserMenu({
           >
             <IconInfoCircle className="size-4 text-muted-foreground" />
             <span>{t('about.menuItem')}</span>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              onMenuOpenChange(false);
+              void navigate('/oncall/install');
+            }}
+            className={MENU_ITEM_CLASS}
+          >
+            <IconDeviceMobile className="size-4 text-muted-foreground" />
+            <span>{t('header.installApp')}</span>
           </Button>
           {canRestartMcHarbor && (
             <Button

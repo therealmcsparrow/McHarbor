@@ -18,6 +18,7 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/db"
+	"github.com/therealmcsparrow/mcharbor/core/egress"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 )
@@ -257,9 +258,12 @@ type Service struct {
 	bg            sync.WaitGroup
 	stackLocks    sync.Map
 
-	// The forge PR-state probe's HTTP client, replaceable so a test can point
-	// every forge at one local server.
+	// The forge REST client (PR probe, PR open, merge, comments), guarded by the
+	// Git egress policy; replaceable so a test can point every forge at one local server.
 	forgeClient *http.Client
+
+	// Writeback of stack edits to Git: wired by AttachWriteback from main.go.
+	wb writebackState
 }
 
 // NewService constructs a gitops service. The encryption service is needed
@@ -273,7 +277,7 @@ func NewService(database *sql.DB, enc *encryption.Service) *Service {
 		fetchSlots:  make(chan struct{}, maxConcurrentFetches),
 		bgCtx:       bgCtx,
 		bgCancel:    bgCancel,
-		forgeClient: &http.Client{Timeout: probeTimeout},
+		forgeClient: egress.NewGitAPIClient(probeTimeout),
 	}
 }
 

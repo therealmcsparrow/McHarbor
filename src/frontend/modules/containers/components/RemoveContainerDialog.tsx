@@ -67,6 +67,8 @@ export function RemoveContainerDialog({
 
   if (!container) return null;
 
+  // The orphan list above is for display only: the /remove handler finds the orphaned
+  // networks again itself, and a failed image, stack or network cleanup there does not fail the call.
   const handleRemove = () => {
     removeMutation.mutate(
       {

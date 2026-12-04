@@ -30,6 +30,8 @@ export function AttachMediaDialog({ vm, onClose }: { vm: VM; onClose: () => void
 
   const disc = discs?.find((entry) => entry.id === imageId);
 
+  // The agent attaches the copy cached on this host, which is why useComputeImages
+  // only lists discs whose cache is ready. imageId is kept for display only.
   const submit = () => {
     if (!disc?.cache?.localPath) return;
     attach.mutate(

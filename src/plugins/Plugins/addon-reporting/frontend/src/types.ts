@@ -140,6 +140,7 @@ export type Chart = {
   max?: number;
   target?: number;
   target_label?: string;
+  /** `target` is omitempty in Go, so a zero target arrives absent; this flag says whether a target line is drawn. */
   has_target?: boolean;
   show_legend?: boolean;
   show_values?: boolean;
@@ -196,6 +197,7 @@ export type StoredReport = {
   generated_by: string;
   size_bytes: number;
   created_at: string;
+  /** Set by the single-report read only; the library list selects no `document` column. */
   document?: ReportDocument;
 };
 

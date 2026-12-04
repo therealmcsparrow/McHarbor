@@ -26,6 +26,9 @@ export type ErrorDetails = {
   at: string;
 };
 
+/** Error-envelope versions this reader accepts; a higher one is still read for the known fields. Must equal `accepts` in src/contracts/errorenvelope/envelope.yaml. */
+export const ACCEPTED_ENVELOPE_VERSIONS: readonly number[] = [1];
+
 export const APPROVAL_REQUIRED = 'approval_required';
 
 export type ApprovalHold = {

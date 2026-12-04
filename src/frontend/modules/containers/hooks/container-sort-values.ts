@@ -23,6 +23,7 @@ export function uptimeSeconds(statusText: string): number | null {
   const text = up[1].trim().toLowerCase();
   if (text.startsWith('less than')) return 0;
   const first = text.split(' ')[0] ?? '';
+  // Docker writes "About an hour" and "About a minute" rather than a number.
   const amount = /^\d+$/.test(first) ? Number(first) : 1;
   const unit = Object.keys(UNIT_SECONDS).find((u) => text.includes(u));
   if (!unit || !Number.isFinite(amount)) return null;

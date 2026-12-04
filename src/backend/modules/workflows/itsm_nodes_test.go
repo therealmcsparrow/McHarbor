@@ -38,8 +38,8 @@ func (f *fakeITSM) Emit(_ context.Context, channelID string, ev incident.Event) 
 func withFakeITSM(t *testing.T) *fakeITSM {
 	t.Helper()
 	f := &fakeITSM{}
-	SetITSMEmitter(f)
-	t.Cleanup(func() { SetITSMEmitter(nil) })
+	setITSMEmitter(f)
+	t.Cleanup(func() { setITSMEmitter(nil) })
 	return f
 }
 

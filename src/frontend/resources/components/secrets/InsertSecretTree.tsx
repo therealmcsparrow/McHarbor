@@ -20,6 +20,7 @@ type InsertSecretTreeProps = {
 
 export function InsertSecretTree({ nodes, collapsed, onToggle, onSelect, forceExpanded }: InsertSecretTreeProps) {
   const { t } = useTranslation('secrets');
+  // While a search is active every branch opens, or a match under a collapsed group would look like no match.
   const isOpen = (key: string) => forceExpanded || !collapsed.includes(key);
 
   return (

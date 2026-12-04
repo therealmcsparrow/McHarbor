@@ -157,7 +157,8 @@ func MigrateContext(ctx context.Context, db *sql.DB, driver Driver) error {
 		}
 		slog.Info("migration applied", "name", name, "driver", driver)
 	}
-	return nil
+	// Module-owned schema runs after the core set, so a module table may reference a core one.
+	return ModuleMigrations.Apply(ctx, db, driver)
 }
 
 // migrationLookupSQL returns the correct lookup query for the
@@ -473,8 +474,8 @@ func applyMigrationNoTx(ctx context.Context, db *sql.DB, driver Driver, name, sq
 	return nil
 }
 
-// MigrationNames returns every embedded migration file name, sorted. The
-// health check compares it against the schema_migrations ledger.
+// MigrationNames returns every embedded migration file name, core and module
+// ("<module>/<file>"), sorted. The health check compares it against the ledger.
 func MigrationNames() ([]string, error) {
 	entries, err := migrationsFS.ReadDir("migrations")
 	if err != nil {
@@ -487,12 +488,20 @@ func MigrationNames() ([]string, error) {
 		}
 		names = append(names, e.Name())
 	}
+	mods, err := ModuleMigrations.Names()
+	if err != nil {
+		return nil, err
+	}
+	names = append(names, mods...)
 	sort.Strings(names)
 	return names, nil
 }
 
-// MigrationSQL returns one embedded migration's contents.
+// MigrationSQL returns one embedded migration's contents, core or module.
 func MigrationSQL(name string) (string, error) {
+	if text, ok, err := ModuleMigrations.sql(name); ok || err != nil {
+		return text, err
+	}
 	content, err := migrationsFS.ReadFile("migrations/" + name)
 	if err != nil {
 		return "", fmt.Errorf("reading embedded migration %s: %w", name, err)

@@ -114,6 +114,8 @@ export function usePluginStoreCategories({
 
   const activeCategory = visibleCategories.find((cat) => cat.key === (category || 'all')) ?? ALL_CATEGORY;
 
+  // The Updates tab disappears once nothing is pending (after Update all, say). Clear the
+  // selection so the sidebar highlights All rather than a tab that is no longer listed.
   useEffect(() => {
     if (category === 'updates' && !hasUpdates) setCategory('');
   }, [category, hasUpdates, setCategory]);

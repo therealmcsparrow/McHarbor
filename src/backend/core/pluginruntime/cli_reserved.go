@@ -15,15 +15,15 @@ import "sort"
 // module walks the real tree, names and aliases alike, and is what keeps this
 // list from drifting as core commands are added.
 var reservedCLINames = map[string]bool{
-	"agent": true, "ai": true, "api-key": true, "api-keys": true, "app": true,
-	"apps": true, "audit": true, "backup": true, "backups": true, "capacity": true, "catalog": true,
-	"catalogs": true, "cluster": true, "compliance": true, "completion": true, "container": true, "containers": true,
+	"agent": true, "ai": true, "alert": true, "alerts": true, "api-key": true, "api-keys": true, "app": true,
+	"apps": true, "approvals": true, "audit": true, "backup": true, "backups": true, "build": true, "builds": true, "capacity": true, "catalog": true,
+	"catalogs": true, "cluster": true, "compliance": true, "completion": true, "config": true, "container": true, "containers": true,
 	"context": true, "ctr": true, "docs": true, "doctor": true, "elevation": true,
-	"elevations": true, "env": true, "environment": true, "gitops": true, "group": true,
+	"elevations": true, "env": true, "environment": true, "explain": true, "gitops": true, "group": true,
 	"groups": true, "help": true, "host": true, "identity": true, "image": true, "images": true,
-	"login": true, "logout": true, "network": true, "networks": true, "plugin": true,
+	"link": true, "links": true, "login": true, "logout": true, "mcp": true, "module": true, "network": true, "networks": true, "plugin": true,
 	"plugins": true, "policies": true, "policy": true, "runbooks": true, "runbook": true, "restore": true, "role": true,
-	"roles": true, "scim": true, "settings": true, "stack": true, "stacks": true, "status": true,
+	"roles": true, "sbom": true, "scim": true, "settings": true, "stack": true, "stacks": true, "status": true, "status-page": true, "status-pages": true,
 	"support": true, "tui": true, "ui": true, "user": true, "users": true,
 	"version": true, "volume": true, "volumes": true, "whoami": true, "widgets": true,
 }

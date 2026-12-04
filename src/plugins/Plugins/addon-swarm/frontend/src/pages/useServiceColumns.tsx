@@ -60,6 +60,7 @@ export function useServiceColumns({ restart, rollback, onScale, onRemove }: Hand
         accessorKey: 'image',
         header: t('columns.image'),
         meta: { flex: true },
+        // The spec image usually carries a pinned `@sha256:` digest; the tag before it is what an operator recognises.
         cell: ({ row }) => (
           <span className="truncate font-mono text-xs text-muted-foreground">{row.original.image.split('@')[0]}</span>
         ),

@@ -52,6 +52,8 @@ export function WebhooksTab({ stackName }: WebhooksTabProps) {
         input: {
           url: formUrl,
           secret: formSecret || undefined,
+          // StackWebhook.Events is a plain string column the backend stores verbatim, so the
+          // list travels JSON-encoded and WebhooksTable parses it back.
           events: JSON.stringify(formEvents),
         },
       },

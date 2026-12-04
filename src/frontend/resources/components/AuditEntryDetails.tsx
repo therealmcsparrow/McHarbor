@@ -27,6 +27,7 @@ export type AuditEntry = {
   updatedAt: string;
 };
 
+/** Mirrors `audit.Severities` in core/audit/retention.go; `common:audit.severity.*` has a key for each. */
 export type AuditSeverity = 'info' | 'success' | 'warning' | 'error';
 
 export function DetailRow({ label, value }: { label: string; value: string | null | undefined }) {

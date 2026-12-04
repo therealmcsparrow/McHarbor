@@ -20,6 +20,7 @@ export function readableStartOnWeekday(weekday: number, hour: number, minute: nu
 }
 
 export function readableStartOnMonthDay(day: number, hour: number, minute: number, now = new Date()) {
+  // A month without that day (the 31st in April) is skipped, the same way cron skips it.
   for (let offset = 0; offset < 12; offset += 1) {
     const date = new Date(now.getFullYear(), now.getMonth() + offset, day, hour, minute);
     if (date.getDate() === day) return date;
@@ -28,6 +29,7 @@ export function readableStartOnMonthDay(day: number, hour: number, minute: numbe
 }
 
 export function readableStartOnDate(month: number, day: number, hour: number, minute: number, now = new Date()) {
+  // The eight-year window is for 29 February, which the next three years may not have.
   for (let offset = 0; offset < 8; offset += 1) {
     const date = new Date(now.getFullYear() + offset, month - 1, day, hour, minute);
     if (date.getMonth() === month - 1 && date.getDate() === day) return date;
@@ -50,6 +52,8 @@ export function cronFromReadableSchedule(interval: number, unit: ScheduleUnit, s
     case 'day':
       return every === 1 ? `${minute} ${hour} * * *` : `${minute} ${hour} */${Math.min(every, 31)} * *`;
     case 'week':
+      // Cron has no "every N weeks". N > 1 becomes every 7N days of the month, which
+      // drops the start weekday and restarts on the 1st of each month.
       return every === 1 ? `${minute} ${hour} * * ${weekday}` : `${minute} ${hour} */${Math.min(every * 7, 31)} * *`;
     case 'month':
       return every === 1 ? `${minute} ${hour} ${day} * *` : `${minute} ${hour} ${day} */${Math.min(every, 12)} *`;

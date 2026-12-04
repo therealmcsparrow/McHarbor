@@ -45,7 +45,7 @@ export function UserRolesTab({ userId }: UserRolesTabProps) {
       </CardHeader>
       <CardContent>
         {isLoading ? (
-          <Spinner />
+          <Spinner decorative />
         ) : groupedRoles.length === 0 ? (
           <EmptyState variant="compact" icon={<IconShieldCheck className="size-5" />} title={t('users.noRoles')} />
         ) : (

@@ -28,9 +28,15 @@ var nativeHost struct {
 	restart func(context.Context) error
 }
 
-// SetNativeHost tells the settings module McHarbor runs directly on its host: backup keys then
-// live under dataDir and are put into service with restart instead of a container recreate.
-func SetNativeHost(dataDir string, restart func(context.Context) error) {
+// NativeHost is a native install's layout: backup keys live under DataDir and are put into
+// service with Restart instead of a container recreate.
+type NativeHost struct {
+	DataDir string
+	Restart func(context.Context) error
+}
+
+// setNativeHost records the native layout; Mount sets it when given one.
+func setNativeHost(dataDir string, restart func(context.Context) error) {
 	nativeHost.mu.Lock()
 	defer nativeHost.mu.Unlock()
 	nativeHost.set, nativeHost.dataDir, nativeHost.restart = true, dataDir, restart

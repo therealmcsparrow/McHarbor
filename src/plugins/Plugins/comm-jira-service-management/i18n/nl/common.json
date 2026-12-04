@@ -1,0 +1,126 @@
+{
+  "config": {
+    "name": {
+      "label": "Kanaalnaam",
+      "help": "Getoond in de kanalenlijst en in routeringsregels."
+    },
+    "instance_url": {
+      "label": "Site-URL",
+      "help": "Basis-URL van de Jira-site; alleen https://."
+    },
+    "deployment": {
+      "label": "Implementatie",
+      "help": "cloud of datacenter.",
+      "cloud": "Cloud",
+      "datacenter": "Data Center"
+    },
+    "mode": {
+      "label": "Modus",
+      "help": "request (servicedesk) of alerts (JSM Operations, alleen Cloud).",
+      "request": "Aanvraag (servicedesk)",
+      "alerts": "Alerts (JSM Operations, alleen Cloud)"
+    },
+    "email": {
+      "label": "Account-e-mailadres (Cloud)",
+      "help": "Alleen Cloud; het e-mailadres van het account dat de API-token bezit."
+    },
+    "api_token": {
+      "label": "API-token of PAT",
+      "labelCloud": "API-token",
+      "labelDc": "Persoonlijk toegangstoken",
+      "help": "Cloud-API-token van een speciaal agentaccount, of een persoonlijk toegangstoken van Data Center. Versleuteld opgeslagen."
+    },
+    "service_desk_id": {
+      "label": "Servicedesk-ID",
+      "help": "Numeriek ID; de installatiehandleiding laat zien hoe u het vindt."
+    },
+    "request_type_id": {
+      "label": "ID van aanvraagtype",
+      "help": "Numeriek ID; de installatiehandleiding laat zien hoe u het vindt."
+    },
+    "project_key": {
+      "label": "Projectsleutel",
+      "help": "Gebruikt in de JQL voor ontdubbeling."
+    },
+    "raise_on_behalf_of": {
+      "label": "Aanmaken namens (accountId of gebruikersnaam)",
+      "help": "Optioneel. Aanvragen worden voor deze klant aangemaakt in plaats van voor het API-account."
+    },
+    "resolve_transition": {
+      "label": "Naam van de oplostransitie",
+      "help": "Exacte naam van de agenttransitie in de workflow van het project, bijvoorbeeld Resolve of Resolve this issue."
+    },
+    "resolution_name": {
+      "label": "Resolutie",
+      "help": "Leeg laten als het transitiescherm geen veld Resolutie heeft."
+    },
+    "cancel_resolutions": {
+      "label": "Resoluties die geannuleerd betekenen",
+      "help": "Kommagescheiden. Een aanvraag die met een van deze is gesloten, verschijnt in McHarbor als geannuleerd."
+    },
+    "send_priority": {
+      "label": "Prioriteit meesturen",
+      "help": "Prioriteit moet op het formulier van het aanvraagtype staan."
+    },
+    "cloud_id": {
+      "label": "Cloud-ID (alertmodus)",
+      "help": "Wordt bij een leeg veld gedetecteerd door Verbinding testen."
+    },
+    "default_assignment_group": {
+      "label": "Team-ID voor responders (alertmodus)",
+      "help": "Optioneel. Te notificeren team, uit Operations, Teams."
+    },
+    "update_on_repeat": {
+      "label": "Opmerking plaatsen bij herhaalde melding",
+      "help": "Als een alert opnieuw afgaat terwijl de aanvraag open is, wordt een interne opmerking toegevoegd."
+    },
+    "reopen_window_minutes": {
+      "label": "Heropenvenster (minuten)",
+      "help": "Niet ondersteund in aanvraagmodus; wordt als 0 behandeld."
+    },
+    "poll_interval_minutes": {
+      "label": "Pollinginterval (minuten)",
+      "help": "0 schakelt polling uit; webhooks blijven werken."
+    },
+    "severity_map": {
+      "label": "Overschrijving van prioriteitstabel (JSON)",
+      "help": "Optionele JSON die de aanvraagprioriteit en de alertprioriteit per ernst overschrijft."
+    },
+    "verify_signature": {
+      "label": "Ondertekende webhooks vereisen",
+      "help": "Weiger inkomende webhooks zonder HMAC-handtekening of geheime header."
+    }
+  },
+  "form": {
+    "intro": "McHarbor maakt een aanvraag of Operations-alert aan, voegt interne opmerkingen toe bij herhalingen en lost die op zodra de alert herstelt.",
+    "secretKeep": "Laat leeg om de opgeslagen waarde te behouden.",
+    "required": "Verplicht.",
+    "httpsOnly": "Alleen https://-URL's worden geaccepteerd.",
+    "badJson": "Moet een JSON-object zijn.",
+    "alertsCloudOnly": "Alertmodus vereist Jira Service Management Cloud."
+  },
+  "guide": {
+    "title": "Jira Service Management koppelen",
+    "requestHeading": "Aanvraagmodus (Cloud en Data Center)",
+    "alertsHeading": "Alertmodus (alleen Cloud)",
+    "request": {
+      "1": "Maak een agentaccount voor McHarbor (een gelicentieerde JSM-agent) en voeg het toe aan het serviceproject met de rol <b>Service Desk Team</b>.",
+      "2": "Cloud: open id.atlassian.com en kies <b>Security, API tokens, Create API token</b>. Data Center: open <b>Profile, Personal Access Tokens, Create token</b>.",
+      "3": "Zoek de ID's op met de twee URL's hieronder: de eerste toont de servicedesks, de tweede de aanvraagtypen van één servicedesk.",
+      "4": "Zorg dat <b>Priority</b> op het formulier van het aanvraagtype staat (het mag verborgen zijn), of schakel <b>Prioriteit meesturen</b> uit.",
+      "5": "Noteer de exacte naam van de oplostransitie in de workflow van het project en vul <b>Naam van de oplostransitie</b> en <b>Resolutie</b> in.",
+      "6": "Open het kanaal in McHarbor en kies <b>Inbound webhook, Rotate</b>. Kopieer de URL en het geheim; <warn>ze worden één keer getoond</warn>.",
+      "7": "Cloud: open <b>Settings, System, WebHooks, Create a WebHook</b>. Vul de URL in, stel het <b>Secret</b> in, gebruik de JQL <code>labels = mcharbor</code> en kies de gebeurtenis <b>Issue: updated</b>.",
+      "8": "Data Center, of zonder beheerdersrechten: maak een projectautomatiseringsregel met de trigger <b>Issue transitioned</b> en de voorwaarde <code>labels contains mcharbor</code>. De actie is <b>Send web request</b>: methode POST, de header <code>X-McHarbor-Token</code> met het geheim als waarde, en deze aangepaste data:",
+      "9": "Klik op <b>Verbinding testen</b>, zet daarna een testaanvraag in een andere status en controleer of de status in McHarbor aankomt."
+    },
+    "alerts": {
+      "1": "Gebruik een Cloud-site. De uitgaande webhook vereist een Premium- of Enterprise-abonnement.",
+      "2": "Maak het API-token aan voor een gebruiker met Operations-toegang tot het responderteam.",
+      "3": "Klik één keer op <b>Verbinding testen</b>. Daarbij wordt de Cloud-ID getoond; plak die in <b>Cloud-ID (alertmodus)</b> en sla op.",
+      "4": "Optioneel: vul een team-ID voor responders in. Dit staat in de URL van het team onder <b>Operations, Teams</b>.",
+      "5": "Open <b>Operations, Integrations, Add integration, Webhook</b>. Vul de inkomende URL van McHarbor in, voeg de aangepaste header <code>X-McHarbor-Token</code> met het geheim toe en selecteer de alertacties <b>Acknowledge</b>, <b>Close</b> en <b>Unacknowledge</b>.",
+      "6": "Laat een testalert afgaan, bevestig die in JSM en controleer of de status in McHarbor aankomt."
+    }
+  }
+}

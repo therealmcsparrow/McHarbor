@@ -57,6 +57,17 @@ func LegacyCatalog() []LegacyColumn {
 			ValueColumn: "credential_ref", SecretIDColumn: "credential_secret_id",
 			NamePrefix: "GIT", Module: "git", Kind: KindToken,
 		},
+		// The forge API token and key passphrase beside an SSH deploy key (migration 153).
+		{ //nolint:gosec // column name, not a credential
+			Table: "git_repos", IDColumn: "id", LabelColumn: "name",
+			ValueColumn: "api_token", SecretIDColumn: "api_token_secret_id",
+			NamePrefix: "GIT_API", Module: "git", Kind: KindToken,
+		},
+		{ //nolint:gosec // column name, not a credential
+			Table: "git_repos", IDColumn: "id", LabelColumn: "name",
+			ValueColumn: "ssh_passphrase", SecretIDColumn: "ssh_passphrase_secret_id",
+			NamePrefix: "GIT_PASS", Module: "git", Kind: KindPassword,
+		},
 
 		// 5b.4 — workflow node credential values. The whole `variables` blob is
 		// one encrypted JSON document, so it adopts as one `json` secret.

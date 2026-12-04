@@ -22,12 +22,12 @@ func Mount(app *router.AppDeps, service *Service) {
 
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/license", func(r *apispec.Router) {
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermLicenseView)).Get("/", h.HandleGet)
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermLicenseView)).Get("/usage", h.HandleUsage, apispec.Paginated())
+			r.With(rbac.RequirePermission(app.RBACService, PermLicenseView)).Get("/", h.HandleGet)
+			r.With(rbac.RequirePermission(app.RBACService, PermLicenseView)).Get("/usage", h.HandleUsage, apispec.Paginated())
 
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermLicenseManage)).Post("/activate", h.HandleActivate, apispec.Request(ActivateInput{}))
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermLicenseManage)).Post("/deactivate", h.HandleDeactivate)
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermLicenseManage)).Post("/refresh", h.HandleRefresh)
+			r.With(rbac.RequirePermission(app.RBACService, PermLicenseManage)).Post("/activate", h.HandleActivate, apispec.Request(ActivateInput{}))
+			r.With(rbac.RequirePermission(app.RBACService, PermLicenseManage)).Post("/deactivate", h.HandleDeactivate)
+			r.With(rbac.RequirePermission(app.RBACService, PermLicenseManage)).Post("/refresh", h.HandleRefresh)
 
 			// no permission: the licence banner is shown to every user, so
 			// reading its state and dismissing it cannot be gated. Neither

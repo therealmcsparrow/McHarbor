@@ -33,9 +33,9 @@ func MountWith(app *router.AppDeps, responder *Responder, remotes RemoteAccessor
 		app.Logger.Info("reconciler: desired states encrypted at rest", "rows", n)
 	}
 	cancelBackfill()
-	view := rbac.RequirePermission(app.RBACService, rbac.PermReconcilerView)
-	manage := rbac.RequirePermission(app.RBACService, rbac.PermReconcilerManage)
-	enforce := rbac.RequirePermission(app.RBACService, rbac.PermReconcilerEnforce)
+	view := rbac.RequirePermission(app.RBACService, PermReconcilerView)
+	manage := rbac.RequirePermission(app.RBACService, PermReconcilerManage)
+	enforce := rbac.RequirePermission(app.RBACService, PermReconcilerEnforce)
 
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/reconciler", func(r *apispec.Router) {

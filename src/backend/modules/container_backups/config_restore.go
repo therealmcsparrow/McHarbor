@@ -20,7 +20,7 @@ import (
 // module owns the implementation (stop / rename / create / rollback,
 // including the agent-environment and self-container special cases); this
 // module only needs the one call, so it declares the contract and main.go
-// injects the bridge from internal/bootstrap.
+// injects containers.NewRecreator.
 type ContainerRecreator interface {
 	// Recreate returns the replacement's ID: a restore that also writes the
 	// filesystem layer has to write it into the new container, not the old.

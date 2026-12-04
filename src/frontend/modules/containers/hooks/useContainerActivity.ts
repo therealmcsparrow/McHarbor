@@ -129,6 +129,8 @@ export function useContainerActivity(
   return {
     items,
     isLoading,
+    // In the merged feed one failing source must not hide the others, so the
+    // error surfaces only when no source has loaded at all.
     error: source === 'all' ? (!isLoading && !hasAvailableSource ? sourceError : null) : sourceError,
     refetch: () => {
       const requests: Array<Promise<unknown>> = [];

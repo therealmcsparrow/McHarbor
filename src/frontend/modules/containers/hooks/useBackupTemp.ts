@@ -111,7 +111,8 @@ export function useSaveBackupTemp() {
   const queryClient = useQueryClient();
   const { t } = useTranslation('containers');
   return useMutation({
-    mutationFn: (path: string) => api.put<unknown>('/container-backups/temp', { path }).then(assertSuccess).then(parseStatus),
+    mutationFn: (path: string) =>
+      api.put<unknown>('/container-backups/temp', { path }).then(assertSuccess).then(parseStatus),
     meta: { error: t('backupTemp.toast.saveFailed'), success: t('backupTemp.toast.saved') },
     onSuccess: (saved) => {
       queryClient.setQueryData(STATUS_KEY, saved);

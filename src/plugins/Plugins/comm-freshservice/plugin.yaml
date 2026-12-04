@@ -1,0 +1,45 @@
+# Copyright (c) 2026 McSparrow. All rights reserved.
+# McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+schema: "mcharbor.plugin/v1"
+
+slug:     "comm-freshservice"
+name:     "Freshservice"
+version:  "2026.12.01"
+author:   "McSparrow"
+email:    "support@mcsparrow.eu"
+license:  "Apache-2.0"
+homepage: "https://www.mcharbor.eu/docs/plugins"
+description: "Freshservice channel. Opens, notes and resolves incident tickets through API v2 and syncs their status back through Workflow Automator webhooks or polling."
+
+mcharbor: ">=2026.12.01"
+go:       ">=1.23"
+
+permissions:
+  - notification.adapter.register
+  - encryption.handle.read
+  - audit.emit
+
+adds_permissions:
+  - key:      "channels.use_comm_freshservice"
+    scope:    "global"
+    category: "Communications"
+    label:    "Route alerts to Freshservice"
+    description: "Required to route alert, workflow or backup events to a Freshservice communication channel."
+
+contributes:
+  routes: []
+  widgets: []
+  nodes: []
+  i18n_namespaces:
+    - "comm-freshservice"
+  forms:
+    - resource: "channel"
+      kind:     "config_form"
+      key:      "freshservice"
+    - resource: "channel"
+      kind:     "setup_guide"
+      key:      "freshservice"
+
+signature: ""
+checksum:  ""

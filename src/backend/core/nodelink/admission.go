@@ -18,6 +18,7 @@ const (
 	HopAgentStream     = "agent-stream"
 	HopStats           = "stats"
 	HopWorkflowTrigger = "workflow-trigger"
+	HopClusterEvent    = "cluster-event"
 )
 
 // peerRefreshEvery bounds how often a signing node missing from the cached peer list forces

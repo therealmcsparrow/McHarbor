@@ -6,6 +6,7 @@ import type { ComplianceFact, ComplianceReport, ComplianceSection, ComplianceSta
 
 export type ComplianceT = TFunction<'compliance'>;
 
+// Must match RedactedValue in modules/compliance/model.go, or a redacted fact gets formatted by its kind.
 const REDACTED = '[redacted]';
 
 export function formatFactValue(fact: ComplianceFact, t: ComplianceT, formatDate: (iso: string) => string): string {
@@ -18,6 +19,8 @@ export function formatFactValue(fact: ComplianceFact, t: ComplianceT, formatDate
       return t('values.percent', { value: fact.value });
     case 'days': {
       const n = Number(fact.value);
+      // Zero retention or max age is the "no limit" setting. daysRemaining is the TLS certificate
+      // countdown from evalTLS, where zero means it expires today.
       if (n === 0 && fact.key !== 'daysRemaining') return t('values.noLimit');
       return t('values.days', { count: n });
     }

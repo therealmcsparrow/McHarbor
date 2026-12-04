@@ -20,6 +20,8 @@ export const FIELDS: FieldDef[] = [
   { key: 'webservice', kind: 'text', required: true, placeholder: true, defaultValue: 'McHarborConnectorREST' },
   { key: 'user_login', kind: 'text', required: true, placeholder: true },
   { key: 'password', kind: 'secret', required: true },
+  // parseConfig in backend/client.go reads this as the OTRS queue. The key name is the one
+  // glpi, itop, zammad and request-tracker use too.
   { key: 'default_assignment_group', kind: 'text', required: true, placeholder: true },
   { key: 'customer_user', kind: 'text', required: true, placeholder: true },
   { key: 'dedup_field', kind: 'text', required: true, placeholder: true, defaultValue: 'McHarborDedupKey' },
@@ -80,6 +82,7 @@ export function validateField(f: FieldDef, raw: string, isEdit: boolean, t: Tran
       return t('validation.range', { min: f.min, max: f.max });
     }
   }
+  // The name is spliced into a `DynamicField_<name>` ticket search, so the backend refuses anything but letters and digits.
   if (f.key === 'dedup_field' && !/^[A-Za-z0-9]+$/.test(v)) return t('validation.dedupField');
   if (f.key === 'severity_map' && !isJsonObject(v)) return t('validation.json');
   return null;

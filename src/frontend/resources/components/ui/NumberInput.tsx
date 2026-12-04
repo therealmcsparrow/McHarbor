@@ -102,6 +102,8 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     const current = normalize(value);
     const [draft, setDraft] = useState(() => format(current));
     const [seen, setSeen] = useState(current);
+    // Text like "1.50" parses to the parent's 1.5, so it stays as typed; the draft is
+    // replaced only when the parent's value changes to a number the draft does not say.
     if (!Object.is(seen, current)) {
       setSeen(current);
       if (parseDraft(draft) !== current) setDraft(format(current));
@@ -125,6 +127,8 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
     const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
       const raw = e.target.value;
+      // A type="number" input reports "" for unparsable text such as "1e", which must not
+      // read as a cleared field and emit null.
       if (raw === '' && e.target.validity?.badInput) return;
       setDraft(raw);
       if (raw.trim() === '') {

@@ -5,6 +5,7 @@ package mfa
 
 import (
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
+	"github.com/therealmcsparrow/mcharbor/core/middleware"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
@@ -19,7 +20,15 @@ import (
 // runs before a session exists.
 func Mount(app *router.AppDeps) {
 	h := NewHandler(app)
-	app.MFAEnrollmentOwed = h.enforcer.EnrollmentOwed
+	// The session gate holds a session that owes enrolment on every protected route,
+	// plugin routes included, right after the session is resolved.
+	if err := app.UseProtected(router.ProtectedGate{
+		Name:       "mfa-enrollment",
+		Phase:      router.PhaseAfterSession,
+		Middleware: middleware.MFAEnrollmentGate(h.enforcer.EnrollmentOwed),
+	}); err != nil {
+		panic(err) // panic-ok: boot-time wiring; a security gate that cannot register must stop the boot
+	}
 
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/auth/mfa", func(r *apispec.Router) {

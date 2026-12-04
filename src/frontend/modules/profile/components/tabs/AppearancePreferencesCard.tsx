@@ -99,7 +99,7 @@ export function AppearancePreferencesCard({ className }: AppearancePreferencesCa
       scope={t('general.scopePersonal')}
       className={className}
       actions={
-        <Button onClick={handleSave} disabled={updatePreferences.isPending || !resolved.allowUserOverride}>
+        <Button onClick={() => void handleSave()} disabled={updatePreferences.isPending || !resolved.allowUserOverride}>
           {updatePreferences.isPending ? t('general.saving') : tc('actions.save')}
         </Button>
       }

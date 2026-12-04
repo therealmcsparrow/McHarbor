@@ -83,7 +83,7 @@ export default function WorkflowsPage() {
             <Button
               permission={PERM.CUSTOM_NODES_VIEW}
               variant="outline"
-              onClick={() => navigate('/workflows/custom-nodes')}
+              onClick={() => void navigate('/workflows/custom-nodes')}
             >
               <IconBolt className="size-4" /> {t('customNodes.title')}
             </Button>
@@ -155,10 +155,10 @@ export default function WorkflowsPage() {
                 </div>
 
                 <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                  <Button size="sm" onClick={() => navigate(`/workflows/${wf.id}`)}>
+                  <Button size="sm" onClick={() => void navigate(`/workflows/${wf.id}`)}>
                     <IconEdit className="size-3.5" /> {t('actions.edit')}
                   </Button>
-                  <Button size="sm" variant="outline" onClick={() => navigate(`/workflows/${wf.id}/runs`)}>
+                  <Button size="sm" variant="outline" onClick={() => void navigate(`/workflows/${wf.id}/runs`)}>
                     <IconHistory className="size-3.5" /> {t('workflows.runs')}
                   </Button>
                   <Button

@@ -1,0 +1,68 @@
+// Copyright (c) 2026 McSparrow. All rights reserved.
+// McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+import { screen } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { describe, expect, it } from 'vitest';
+import { renderWithProviders } from '../../../test/render';
+import { server } from '../../../test/server';
+import PublicStatusPage from './PublicStatusPage';
+
+function mount(slug: string) {
+  return renderWithProviders(
+    <MemoryRouter initialEntries={[`/status/${slug}`]}>
+      <Routes>
+        <Route path="/status/:slug" element={<PublicStatusPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+const day = (date: string) => ({ date, state: 'operational', uptimePercent: 100 });
+
+describe('PublicStatusPage', () => {
+  it('renders the operator-typed names without a session or the app shell', async () => {
+    const requested: string[] = [];
+    server.use(
+      http.get('*/api/public/status/main', ({ request }) => {
+        requested.push(new URL(request.url).pathname);
+        return HttpResponse.json({
+          success: true,
+          data: {
+            title: 'Acme status',
+            description: '',
+            state: 'degraded',
+            components: [
+              { name: 'Website', state: 'operational', uptimePercent: 99.9, days: [day('2026-12-01')] },
+              { name: 'Database', state: 'degraded', uptimePercent: null, days: [] },
+            ],
+            incidents: [{ component: 'Database', resolved: false, startedAt: '2026-12-01T10:00:00Z' }],
+            generatedAt: '2026-12-02T10:00:00Z',
+          },
+        });
+      }),
+      http.all('*/api/*', ({ request }) => {
+        requested.push(new URL(request.url).pathname);
+        return HttpResponse.json({ success: false }, { status: 500 });
+      }),
+    );
+    mount('main');
+    expect(await screen.findByText('Acme status')).toBeInTheDocument();
+    expect(screen.getByText('Website')).toBeInTheDocument();
+    expect(screen.getByText('Some systems are degraded')).toBeInTheDocument();
+    expect(screen.getByText('Disruption affecting Database')).toBeInTheDocument();
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(requested.filter((p) => p !== '/api/public/status/main')).toEqual([]);
+  });
+
+  it('shows one not-found message for a page that is unknown or unpublished', async () => {
+    server.use(
+      http.get('*/api/public/status/gone', () =>
+        HttpResponse.json({ success: false, error: 'not found', code: 'err.status_page.not_found' }, { status: 404 }),
+      ),
+    );
+    mount('gone');
+    expect(await screen.findByText('Status page not found')).toBeInTheDocument();
+  });
+});

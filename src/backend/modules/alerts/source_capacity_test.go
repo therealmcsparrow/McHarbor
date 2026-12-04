@@ -175,3 +175,31 @@ func TestCapacityConditionIsDeclared(t *testing.T) {
 		t.Fatalf("poll interval = %v, want it held off the fast path", found.PollInterval)
 	}
 }
+
+// A mount subject is projected like any other: its id is "mount:<path>" and the
+// path is its readable name, so one rule watches every disk of an environment.
+func TestCapacityConditionCoversMountSubjects(t *testing.T) {
+	db := openCapacityAlertDB(t)
+	const total int64 = 1_000_000
+	now := time.Now().UTC()
+	for i := 0; i < 10; i++ {
+		pct := 70 + float64(i)
+		r := capacity.Reading{
+			EnvironmentID: "env1", SubjectKind: capacity.KindMount, SubjectID: "/mnt/media", SubjectName: "/mnt/media",
+			UsedBytes: int64(pct / 100 * float64(total)), TotalBytes: total,
+		}
+		if err := capacity.Write(context.Background(), db, r, now.AddDate(0, 0, -(9-i))); err != nil {
+			t.Fatalf("seeding: %v", err)
+		}
+	}
+	obs, err := newHostSource(EngineDeps{DB: db}).Evaluate(context.Background(), capacityRequest())
+	if err != nil {
+		t.Fatalf("evaluate: %v", err)
+	}
+	if len(obs) != 1 || obs[0].SubjectID != "mount:/mnt/media" || obs[0].SubjectName != "/mnt/media" {
+		t.Fatalf("want one mount observation, got %+v", obs)
+	}
+	if obs[0].Context["subject_kind"] != capacity.KindMount || obs[0].Value <= 0 {
+		t.Fatalf("context/value wrong: %+v", obs[0])
+	}
+}

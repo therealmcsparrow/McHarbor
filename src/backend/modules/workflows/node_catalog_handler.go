@@ -25,7 +25,7 @@ func (h *Handler) HandleListNodeAvailability(w http.ResponseWriter, r *http.Requ
 	state, err := h.nodeCatalog.List()
 	if err != nil {
 		h.app.Logger.Error("workflows: list node availability failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrWorkflowNodeListFailed, err)
+		response.InternalErrorCause(w, r, ErrWorkflowNodeListFailed, err)
 		return
 	}
 
@@ -45,7 +45,7 @@ func (h *Handler) HandleUpdateNodeAvailability(w http.ResponseWriter, r *http.Re
 
 	key := chi.URLParam(r, "key")
 	if key == "" {
-		response.BadRequestCode(w, r, i18n.ErrWorkflowNodeKeyRequired)
+		response.BadRequestCode(w, r, ErrWorkflowNodeKeyRequired)
 		return
 	}
 
@@ -58,14 +58,14 @@ func (h *Handler) HandleUpdateNodeAvailability(w http.ResponseWriter, r *http.Re
 	if err := h.nodeCatalog.SetEnabled(key, *input.Enabled); err != nil {
 		h.app.Logger.Error("workflows: update node availability failed", "key", key, "error", err)
 		if strings.Contains(err.Error(), "node key is required") {
-			response.BadRequestCode(w, r, i18n.ErrWorkflowNodeKeyRequired)
+			response.BadRequestCode(w, r, ErrWorkflowNodeKeyRequired)
 			return
 		}
 		if strings.Contains(err.Error(), "invalid node key") {
 			response.BadRequestCode(w, r, i18n.ErrInvalidBody)
 			return
 		}
-		response.InternalErrorCode(w, r, i18n.ErrWorkflowNodeUpdateFailed)
+		response.InternalErrorCode(w, r, ErrWorkflowNodeUpdateFailed)
 		return
 	}
 

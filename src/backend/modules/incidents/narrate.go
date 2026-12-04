@@ -15,28 +15,21 @@ import (
 	"time"
 
 	coreAudit "github.com/therealmcsparrow/mcharbor/core/audit"
+
+	aimodelc "github.com/therealmcsparrow/mcharbor/core/contracts/aimodel"
 )
 
 // ModelInfo names the model that would receive an environment's evidence, so
 // the opt-in can state exactly where it goes.
-type ModelInfo struct {
-	Provider   string `json:"provider"`
-	Connection string `json:"connection"`
-	Model      string `json:"model"`
-	BaseURL    string `json:"baseUrl,omitempty"`
-	Local      bool   `json:"local"`
-}
+type ModelInfo = aimodelc.ModelInfo
 
 // Model is the narrator's only way out of the process. It has no tools: it
 // receives text and returns text, so nothing it says can act.
-type Model interface {
-	Info(ctx context.Context) (ModelInfo, error)
-	Complete(ctx context.Context, system, prompt string, maxTokens int) (string, error)
-}
+type Model = aimodelc.Narrator
 
 // Refusals a narration can end in, before or instead of calling a model.
 var (
-	ErrNoModel     = errors.New("incidents: no AI model is configured and enabled")
+	ErrNoModel     = aimodelc.ErrNoModel
 	ErrNotOptedIn  = errors.New("incidents: this environment has not opted in to narration")
 	ErrInProgress  = errors.New("incidents: a narration is already running")
 	ErrCapReached  = errors.New("incidents: the hourly narration cap for this environment is reached")

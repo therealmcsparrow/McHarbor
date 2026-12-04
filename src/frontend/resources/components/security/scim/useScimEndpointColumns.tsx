@@ -51,6 +51,7 @@ function RowActions({ endpoint, actions }: { endpoint: Endpoint; actions: Endpoi
       >
         <IconRefresh className="size-4" />
       </Button>
+      {/* No gate: GET /history needs scim.view, the same key as the list this row is in. */}
       <Button
         variant="ghost"
         size="icon-sm"
@@ -59,6 +60,7 @@ function RowActions({ endpoint, actions }: { endpoint: Endpoint; actions: Endpoi
       >
         <IconHistory className="size-4" />
       </Button>
+      {/* RotateToken refuses any endpoint that is not bearer-auth. */}
       {endpoint.authType === 'bearer' && (
         <Button
           permission={PERM.SCIM_MANAGE}

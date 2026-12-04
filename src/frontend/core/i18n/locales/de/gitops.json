@@ -107,5 +107,65 @@
     "revealShow": "Geheimnis anzeigen",
     "revealHide": "Geheimnis verbergen",
     "revealCopy": "Geheimnis kopieren"
+  },
+  "writeback": {
+    "title": "Git-Quelle",
+    "description": "Verknüpfe diesen Stack mit einem Repository, damit gespeicherte Compose- und Umgebungsänderungen zurück nach Git committet werden.",
+    "notLinked": "Dieser Stack ist mit keinem Git-Repository verknüpft.",
+    "repo": "Repository",
+    "repoPlaceholder": "Repository auswählen",
+    "branch": "Branch",
+    "composePath": "Pfad der Compose-Datei",
+    "envPath": "Pfad der Umgebungsdatei",
+    "envPathHint": "Optional. Variablen, die wie Zugangsdaten aussehen, werden nie nach Git geschrieben.",
+    "mode": "Zurückschreiben",
+    "modes": {
+      "off": "Aus",
+      "branch": "Auf den Branch committen",
+      "pull_request": "Einen Pull-Request öffnen"
+    },
+    "modeHint": "Im Pull-Request-Modus wird ein neuer Branch mcharbor/<stack>-<zeit> gepusht und ein Pull-Request in den Branch oben geöffnet.",
+    "save": "Git-Quelle speichern",
+    "unlink": "Trennen",
+    "unlinkTitle": "Diesen Stack von Git trennen?",
+    "unlinkDescription": "McHarbor committet keine Änderungen dieses Stacks mehr. Im Repository ändert sich nichts.",
+    "mergePullRequest": "Pull Request mergen",
+    "mergeTitle": "Diesen Pull Request mergen?",
+    "mergeDescription": "McHarbor bittet den Git-Host, den offenen Pull Request in den Branch des Stacks zu mergen. Das ändert das entfernte Repository und lässt sich von hier aus nicht rückgängig machen.",
+    "mergeDone": "Pull Request gemergt",
+    "mergeFailed": "Das Mergen des Pull Requests ist fehlgeschlagen",
+    "recordedCommit": "Erfasster Commit",
+    "lastWriteback": "Zuletzt zurückgeschrieben",
+    "pullRequest": "Pull-Request",
+    "pushNow": "Aktuelle Dateien committen",
+    "commitMessage": "Commit-Nachricht",
+    "commitMessagePlaceholder": "{{stack}} aus McHarbor aktualisieren",
+    "commitHint": {
+      "branch": "Beim Speichern wird diese Änderung auch auf {{branch}} committet.",
+      "pull_request": "Beim Speichern wird auch ein Pull-Request in {{branch}} geöffnet."
+    },
+    "toast": {
+      "saved": "Git-Quelle gespeichert",
+      "unlinked": "Stack von Git getrennt",
+      "committed": "{{commit}} auf {{branch}} committet",
+      "pullRequest": "Pull-Request von {{branch}} geöffnet",
+      "unchanged": "Nichts zu committen: Git enthält diese Dateien bereits",
+      "providerError": "Der Branch {{branch}} wurde gepusht, aber der Pull-Request konnte nicht geöffnet werden: {{error}}",
+      "withheld": "Nicht nach Git geschrieben, weil sie wie Zugangsdaten aussehen: {{keys}}"
+    },
+    "error": {
+      "load": "Die Git-Quelle konnte nicht geladen werden",
+      "save": "Das Speichern der Git-Quelle ist fehlgeschlagen",
+      "writeback": "Das Committen nach Git ist fehlgeschlagen"
+    },
+    "conflict": {
+      "title": "Der Branch hat sich auf dem Remote bewegt",
+      "description": "Jemand hat nach dem erfassten Commit {{recorded}} dieses Stacks nach {{branch}} gepusht. McHarbor erzwingt nie einen Push, daher wurde nichts committet.",
+      "remote": "Remote bei {{commit}}",
+      "local": "Deine gespeicherte Datei",
+      "diff": "Unterschied (- Remote, + deine Version)",
+      "hint": "Prüfe zuerst die Änderung auf dem Remote. Darauf committen behält diesen Commit und fügt deinen danach an.",
+      "commitOnTop": "Auf den Remote-Stand committen"
+    }
   }
 }

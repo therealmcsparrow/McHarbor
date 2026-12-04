@@ -14,7 +14,7 @@ import (
 )
 
 // DeniedAuditHook is invoked whenever a permission check denies a
-// request. It is set at startup (see SetDeniedAuditHook) and called
+// request. It is set at construction (see WithDeniedHooks) and called
 // from the various RequirePermission* middlewares. The hook is
 // best-effort — failures inside it MUST NOT affect the HTTP
 // response (which is already a 403 by the time the hook runs).
@@ -26,31 +26,36 @@ type DeniedAuditHook func(r *http.Request, user *auth.User, perm Permission, env
 // in the current window so callers can decide what to do.
 type DeniedAlertHook func(r *http.Request, user *auth.User, perm Permission, recentCount int)
 
-var (
-	deniedAuditMu   sync.RWMutex
-	deniedAuditHook DeniedAuditHook
-	deniedAlertHook DeniedAlertHook
-)
+// ServiceOption configures a Service at construction.
+type ServiceOption func(*Service)
 
-// SetDeniedAuditHook installs the hooks. Pass nil to disable.
-func SetDeniedAuditHook(auditHook DeniedAuditHook, alertHook DeniedAlertHook) {
-	deniedAuditMu.Lock()
-	defer deniedAuditMu.Unlock()
-	deniedAuditHook = auditHook
-	deniedAlertHook = alertHook
+// WithDeniedHooks installs the hooks a denial runs: auditHook writes the row, alertHook
+// fires on repeated denials. Either may be nil.
+func WithDeniedHooks(auditHook DeniedAuditHook, alertHook DeniedAlertHook) ServiceOption {
+	return func(s *Service) {
+		s.deniedAudit = auditHook
+		s.deniedAlert = alertHook
+	}
+}
+
+// WithABACDeniedHook installs the hook an ABAC deny runs; nil disables it.
+func WithABACDeniedHook(h ABACDeniedHook) ServiceOption {
+	return func(s *Service) { s.abacDenied = h }
 }
 
 // RecordDenied is called from the various Require* middleware paths
 // after a 403 has been decided. Centralising the call here means
-// the policy (rate limit, logging) lives in one place.
+// the policy (rate limit, logging) lives in one place. A nil Service
+// still counts the denial and runs no hook.
 //
 // `envID` may be empty for global-scope permissions.
-func RecordDenied(r *http.Request, user *auth.User, perm Permission, envID string) {
+func (s *Service) RecordDenied(r *http.Request, user *auth.User, perm Permission, envID string) {
 	observeDenied(perm)
-	deniedAuditMu.RLock()
-	auditHook := deniedAuditHook
-	alertHook := deniedAlertHook
-	deniedAuditMu.RUnlock()
+	if s == nil {
+		return
+	}
+	auditHook := s.deniedAudit
+	alertHook := s.deniedAlert
 
 	if auditHook != nil {
 		// Recover from any panic — this runs after the response is
@@ -191,29 +196,13 @@ func usernameOrEmpty(u *auth.User) string {
 // Best-effort like the role-based hook — panics are recovered.
 type ABACDeniedHook func(req AuthzRequest, policyID string, attrs *Attributes)
 
-// var so package-level set/get can race-friendly read.
-var (
-	abacMu     sync.RWMutex
-	abacDenied ABACDeniedHook
-)
-
-// SetABACDeniedHook installs the ABAC deny hook. Pass nil to disable.
-func SetABACDeniedHook(h ABACDeniedHook) {
-	abacMu.Lock()
-	defer abacMu.Unlock()
-	abacDenied = h
-}
-
-// RecordABACDenied records an ABAC deny. Callers from the ABAC
+// recordABACDenied records an ABAC deny. Callers from the ABAC
 // evaluator pass the resolved attributes and the matched policy id.
-func RecordABACDenied(attrs *Attributes, req AuthzRequest, policyID string) {
-	abacMu.RLock()
-	hook := abacDenied
-	abacMu.RUnlock()
-
-	if hook == nil {
+func (s *Service) recordABACDenied(attrs *Attributes, req AuthzRequest, policyID string) {
+	if s == nil || s.abacDenied == nil {
 		return
 	}
+	hook := s.abacDenied
 	func() {
 		defer func() {
 			if rec := recover(); rec != nil {
@@ -245,6 +234,9 @@ func DefaultABACDeniedHook(auditLog *audit.Logger) ABACDeniedHook {
 			}
 			if attrs.User != nil {
 				details += " user_id=" + attrs.User.ID
+			}
+			if attrs.requestUnknown {
+				details += " request=unknown"
 			}
 		}
 		auditLog.Log(nil, audit.Entry{

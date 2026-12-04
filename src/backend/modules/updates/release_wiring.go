@@ -6,6 +6,7 @@ package updates
 import (
 	"context"
 
+	coordc "github.com/therealmcsparrow/mcharbor/core/contracts/coordinator"
 	"github.com/therealmcsparrow/mcharbor/core/notify"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 	"github.com/therealmcsparrow/mcharbor/modules/agentreleases"
@@ -30,13 +31,8 @@ func releaseNotifier(dispatcher *notify.Dispatcher, app *router.AppDeps) agentre
 
 // releaseLeader limits the scheduled release check to the HA leader, the same
 // election the self-update checker uses, so two nodes never pull one release.
-func releaseLeader(app *router.AppDeps) agentreleases.LeaderFunc {
-	registered, ok := app.LookupService("coordinator")
-	if !ok {
-		return nil
-	}
-	coord, ok := registered.(checkerCoordinator)
-	if !ok {
+func releaseLeader(coord coordc.Leader) agentreleases.LeaderFunc {
+	if coord == nil {
 		return nil
 	}
 	return func(ctx context.Context) bool { return coord.LeaderOf(ctx, "agent-release-checker") }

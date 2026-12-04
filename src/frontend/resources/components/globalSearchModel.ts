@@ -1,76 +1,17 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
-import {
-  IconLayoutDashboard,
-  IconBox,
-  IconPhoto,
-  IconDeviceFloppy,
-  IconNetwork,
-  IconStack2,
-  IconTerminal,
-  IconArchive,
-  IconFileText,
-  IconWorld,
-  IconGitBranch,
-  IconGitMerge,
-  IconRocket,
-  IconActivity,
-  IconClipboardList,
-  IconSettings,
-  IconRefresh,
-  IconInfoCircle,
-  IconCommand,
-  IconBell,
-  IconShield,
-  IconBrandDocker,
-} from '@tabler/icons-react';
 import type { ContainerInfo, ContainerState, ImageInfo } from '@core/types/docker';
-import { ENTERPRISE_NAV_ENABLED, enterpriseNavItem, type NavItem } from '@resources/layout/sidebar-data';
+import type { SourcedLink } from '@resources/hooks/serviceLinkSources';
+import type { NavItem } from '@core/contracts/navigation';
+import { moduleRegistry, type ModuleRegistry } from '@core/module/registry';
 
 // ── Navigation commands ─────────────────────────────────────────────
 
-export const NAV_COMMANDS: NavItem[] = [
-  { labelKey: 'nav.dashboard', to: '/dashboard', icon: IconLayoutDashboard },
-  { labelKey: 'nav.containers', to: '/containers', icon: IconBox },
-  { labelKey: 'nav.images', to: '/images', icon: IconPhoto },
-  { labelKey: 'nav.volumes', to: '/volumes', icon: IconDeviceFloppy },
-  { labelKey: 'nav.networks', to: '/networks', icon: IconNetwork },
-  { labelKey: 'nav.stacks', to: '/stacks', icon: IconStack2 },
-  { labelKey: 'nav.terminal', to: '/terminal', icon: IconTerminal },
-  { labelKey: 'nav.logs', to: '/logs', icon: IconFileText },
-  { labelKey: 'nav.logging', to: '/lifecycle', icon: IconFileText },
-  { labelKey: 'nav.activity', to: '/activity', icon: IconActivity },
-  { labelKey: 'nav.backups', to: '/backups', icon: IconArchive },
-  { labelKey: 'nav.reconciler', to: '/reconciler', icon: IconRefresh },
-  { labelKey: 'nav.workflows', to: '/workflows', icon: IconGitMerge },
-  { labelKey: 'nav.environments', to: '/environments', icon: IconWorld },
-  { labelKey: 'nav.git', to: '/git', icon: IconGitBranch },
-  { labelKey: 'nav.gitops', to: '/gitops', icon: IconRocket },
-  { labelKey: 'nav.store', to: '/store', icon: IconCommand },
-  { labelKey: 'nav.audit', to: '/audit', icon: IconClipboardList },
-  {
-    labelKey: 'nav.securityScans',
-    to: '/security/scans',
-    icon: IconShield,
-    permission: 'scans.view',
-  },
-  // Withheld with the sidebar item it mirrors — a palette that still
-  // offers a destination the nav has withdrawn is the same leak, just
-  // one keystroke further away. See ENTERPRISE_NAV_ENABLED.
-  ...(ENTERPRISE_NAV_ENABLED ? [enterpriseNavItem] : []),
-  // The cluster is a sidebar section now, so each of its groups is its own
-  // destination here too — searching "storage" should reach the cluster one.
-  { labelKey: 'nav.docker', to: '/docker', icon: IconBrandDocker },
-  { labelKey: 'nav.notifications', to: '/notifications', icon: IconBell },
-  { labelKey: 'nav.security', to: '/security', icon: IconShield },
-  { labelKey: 'nav.settings', to: '/settings', icon: IconSettings },
-  {
-    labelKey: 'about.menuItem',
-    to: '/settings?tab=about',
-    icon: IconInfoCircle,
-  },
-];
+/** navCommands is read at render time: the registry is filled by the composition root at boot. */
+export function navCommands(registry: ModuleRegistry = moduleRegistry): NavItem[] {
+  return registry.commands();
+}
 
 // ── State dot colors ────────────────────────────────────────────────
 
@@ -120,4 +61,46 @@ export function imageLabel(img: ImageInfo): string {
   const firstTag = img.RepoTags?.[0];
   if (firstTag && firstTag !== '<none>:<none>') return firstTag;
   return img.Id.replace('sha256:', '').slice(0, 12);
+}
+
+/** One launcher row of the palette's Apps group. */
+export type SearchApp = {
+  envId: string;
+  envName: string;
+  containerId: string;
+  containerName: string;
+  state?: ContainerState;
+  label: string;
+  url: string;
+};
+
+/**
+ * Appends the links plugins report to the label-derived apps. A row that names a container
+ * borrows its environment and state; one that does not is listed without an environment tag.
+ * A URL a label already advertises is never listed twice.
+ */
+export function withSourcedApps(
+  apps: SearchApp[],
+  containers: (ContainerInfo & { envId: string; envName: string })[],
+  rows: SourcedLink[],
+): SearchApp[] {
+  const known = new Set(apps.map((a) => a.url));
+  const extra: SearchApp[] = [];
+  for (const row of rows) {
+    if (known.has(row.url)) continue;
+    known.add(row.url);
+    const c = row.containerId
+      ? containers.find((x) => x.Id === row.containerId && (!row.environmentId || x.envId === row.environmentId))
+      : undefined;
+    extra.push({
+      envId: c?.envId ?? row.environmentId ?? '',
+      envName: c?.envName ?? '',
+      containerId: row.containerId ?? '',
+      containerName: c ? containerName(c) : '',
+      state: c?.State,
+      label: row.name,
+      url: row.url,
+    });
+  }
+  return [...apps, ...extra];
 }

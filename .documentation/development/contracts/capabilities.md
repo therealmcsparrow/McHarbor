@@ -43,6 +43,10 @@ Each entry has a `kind` and the fields that kind uses. Any other field is refuse
 | `console-subject` | `subject_type`, `consoles`, `permission` | `subject_type` | The host console gateway (`modules/compute_console`). Names a guest kind, the console kinds the agent may open for it (`vnc`, `spice`, `serial`, `tty`, `exec`) and the gate key, which must be in the plugin's `adds_permissions`. See [Console subjects](#console-subjects). |
 | `agent-rpc` | `send`, optional `observe` | — | The agent bridge (`core/agentrpc`). Narrows the host's ceiling to the message types the plugin may send and the unsolicited frames it may observe. See [Agent RPC](./agent-rpc/README.md). |
 | `reboot-drain` | `subject_type`, `routes` {`running`, `stop`} | `subject_type` | The host reboot (`modules/system`). Two plugin routes that list and stop running guests. See [Reboot drain](./reboot-drain/README.md). |
+| `approval-source` | `subject_type`, `routes` {`pending`, `decided`} | `subject_type` | The approvals queue (`modules/approvals`). Two plugin routes through which the plugin's own proposed actions appear in the queue and it is told each verdict. See [Approval source](#approval-source). |
+| `hostname-provider` | `routes` {`request`, `status`, `release`} | none | Status pages (`modules/statuspages`). Three plugin routes that publish a public hostname proxied to McHarbor, report its provisioning state and give it back. See [Hostname provider](#hostname-provider). |
+| `service-link-source` | `path`, `label_key`, `i18n_ns` | `path` | The launcher surfaces (`useLinkedContainers`, the Ctrl+K Apps group, the My apps widget, `mcharbor links list`). One plugin `GET` route, called with `?env=`, that returns `[{name, url, containerId?, environmentId?}]`. See [Service link source](#service-link-source). |
+| `hook-subscriber` | `events` | — (one per plugin) | The host event bus (`core/pluginhooks`). Lists the bus events the plugin's `SubscribeHooks` may subscribe to; each arrives as JSON. See [Hook subscriber](#hook-subscriber). |
 | `search-source` | `i18n_ns`, `sources` | — (one per plugin) | The Ctrl+K palette (`GlobalSearch`). Lists the palette searches while open, one group per source. See [Search palette](./search/README.md). |
 | `search-action` | `i18n_ns`, `actions` | — (one per plugin) | The Ctrl+K palette's Actions group. Navigation-only entries into the plugin's own pages, each gated on a key the plugin owns or consumes. See [Search palette](./search/README.md). |
 
@@ -346,8 +350,12 @@ reboot calls).
   whose `GET` route declares a `requires_permission` the plugin owns.
 - A `console-subject` lists known console kinds once each and a `permission` in `adds_permissions`.
 - An `agent-rpc` lists `send` types inside the host ceiling and `observe` types the host can observe, each once.
+- A `hostname-provider` names a `POST` `request`, a `GET` `status` and a `DELETE` `release` route the plugin declares, with no placeholders, not public, each with a `requires_permission` the plugin adds or consumes.
+- A `service-link-source` names a `GET` `path` the plugin declares, without placeholders, not public, with a `requires_permission` the plugin adds or consumes, plus `label_key` and `i18n_ns` together.
+- An `approval-source` names a `GET` `pending` route gated on `approvals.view` and a `POST` `decided` route gated on `approvals.decide`, no placeholders, not public, both keys listed under the plugin's `consumes_permissions`.
 - A `reboot-drain` names a `GET` `running` route and a `POST` `stop` route the plugin declares, with no placeholders, not public, each with a `requires_permission` the plugin adds or consumes.
 - A `search-source` names `GET` routes the plugin declares, without placeholders, each with a `requires_permission` the plugin adds or consumes; so does a source's optional `fan_out` list, which is exclusive with `env_scoped`. A `search-action` names a `permission` the plugin adds or consumes. Both link only into `/plugins/<own slug>` and use icons from `src/contracts/plugincaps/search_icons.yaml` (see [Search palette](./search/README.md)).
+- A `hook-subscriber` lists `events` from the closed set in [Hook subscriber](#hook-subscriber), each once, and carries no other field.
 - A `workflow-node-alias` names a bare `alias` and exactly one of a `node` listed under
   `contributes.nodes` or a `channel_type`.
 - A `channel_type` (`email-channel`, channel-type alias) matches `^[a-z][a-z0-9_]{0,62}$` and is
@@ -436,3 +444,95 @@ the plugin node). The channel kinds are covered by `core/plugincaps/channel_test
 plugin's channel; `send-email` uses only declared email channels),
 `modules/communications/email_capability_test.go` and, in the browser,
 `modules/workflows/components/EmailChannelSelect.test.tsx`.
+
+## Hostname provider
+
+The host calls the three routes in-process as the operator editing a status page, so the plugin's
+own permission middleware judges each call. The environment is passed as `?env=`; it is the local
+environment McHarbor's own container runs on.
+
+| Route | Request | Answer (`data`) |
+|---|---|---|
+| `request` (`POST`) | `{"hostname": "status.example.com", "upstream": {"target": "<McHarbor container name>", "port": 8705}}` | `{"hostname", "status", "detail"}` |
+| `status` (`GET`) | `?hostname=` | `{"hostname", "status", "detail"}` |
+| `release` (`DELETE`) | `?hostname=` | any object; releasing a hostname that is not held succeeds |
+
+`status` is `pending`, `active` or `failed`; `detail` is shown to the operator verbatim after
+redaction. A `request` for a hostname the plugin already serves to a different upstream must be
+refused, never overwritten.
+
+## Service link source
+
+A `service-link-source` lets a plugin put named URLs beside the ones containers declare through `mcharbor.url` labels, without the host naming the plugin.
+
+```yaml
+capabilities:
+  - kind: service-link-source
+    path: "/api/ingress/links"
+    label_key: "links.group"
+    i18n_ns: "ingress"
+```
+
+The route is a `GET` the plugin declares with a `requires_permission` it owns. The host calls it as the signed-in operator with `?env=<environment id>` and expects `{ success, data: [{ name, url, containerId?, environmentId? }] }`. A row whose URL is not plain http or https (or carries credentials) is dropped; at most 200 rows are read.
+
+- `useLinkedContainers` (and with it the My apps widget): a row naming a container of the current environment joins that container's entry; any other row becomes one entry per source, titled with `label_key` in `i18n_ns` and shown without a state dot. A URL a label already advertises is not listed twice, and a row for another environment is skipped.
+- Ctrl+K Apps group: the same rows for every environment the palette searches, fetched only while it is open.
+- `mcharbor links list`: reads `GET /api/plugins/loader/capabilities`, calls each declared route with the current environment, and adds the rows to the table. A route the caller may not read is reported as a warning on stderr and skipped.
+
+A route the operator may not read, or a plugin that is down, simply contributes nothing. Validation lives in `core/plugincaps/service_link_source.go` and is mirrored in `plugin dev validate`; both run the shared cases in `src/contracts/plugincaps/cases.yaml`.
+
+## Approval source
+
+An `approval-source` lets a plugin put an action it proposes into the host approvals queue (Security, Approvals), without the host naming the plugin and without a new plugin ABI field.
+
+```yaml
+consumes_permissions: ["approvals.view", "approvals.decide"]
+contributes:
+  capabilities:
+    - kind: approval-source
+      subject_type: vm_balance
+      routes:
+        pending: "/api/vm-balancing/approvals/pending"
+        decided: "/api/vm-balancing/approvals/decided"
+```
+
+The host pulls; a plugin cannot call the host. When someone holding `approvals.view` reads the queue (at most once per 15 seconds), the host calls the `pending` route as that person and expects `{ success, data: { items: [{ key, title, summary, requesterId?, requesterName?, environmentId?, requiredApprovers?, expiresInMinutes? }] } }`. Each new `key` becomes a pending request with category `plugin.<subject_type>`, `summary` (a JSON object, redacted like a held body) shown to approvers, 1 approver and 24 hours unless the item says otherwise (1 to 5 approvers, 5 minutes to 7 days). A `requesterId` is kept as the requester, so that person cannot approve their own proposal; without one the requester is `plugin:<slug>`. A key already filed is never filed twice, whatever its status.
+
+When a request is approved, denied, expired or withdrawn, the host calls the `decided` route as the approver with `{ key, requestId, decision }` (`approved`, `denied`, `expired` or `cancelled`) and expects a success envelope. It is delivered when the approver decides, and retried on later queue reads by a reader holding `approvals.decide`, up to ten failed attempts; a refusal for lack of permission is not an attempt. A delivered approval is recorded as executed. The route must treat a repeated verdict as a no-op. The host never replays a plugin-sourced request itself, and the requester has no Run button.
+
+Because the calls are made as the reader or approver, each plugin route is gated on the host key that person already holds. Proposals therefore surface when an approver has the queue open (the on-call page refreshes every 30 seconds) and the host's push notification to approvers goes out when one is first filed. Validation lives in `core/plugincaps/approval_source.go` and is mirrored in `plugin dev validate`; both run the shared cases in `src/contracts/plugincaps/cases.yaml`. The KVM plugin uses it for balancing groups with `requireApproval`.
+
+
+## Hook subscriber
+
+A `hook-subscriber` lets a plugin react to events on the host bus without the host naming the plugin and without a new field on `HostContext`.
+
+```yaml
+contributes:
+  capabilities:
+    - kind: hook-subscriber
+      events: [environment.deleted, container.state_changed]
+```
+
+The plugin also implements `SubscribeHooks`, an optional interface the loader asserts after `Init` (`contract.HookSubscriber`; existing plugins gain no method):
+
+```go
+SubscribeHooks(subscribe func(event string, handler func(payload []byte)) error) error
+```
+
+`subscribe` refuses an event the manifest does not list (`pluginhooks.ErrNotDeclared`) and an event subscribed twice. Implementing the interface grants nothing; the manifest does. A refused subscription is logged and the plugin keeps loading.
+
+Events, each delivered as a JSON object of builtin values (keys are only ever added):
+
+| Event | Keys |
+|---|---|
+| `environment.deleted` | `id` |
+| `environment.merged` | `sourceId`, `targetId` |
+| `container.state_changed` | `environmentId`, `containerId`, `name`, `action` |
+| `image.pulled` | `environmentId`, `ref`, `action` |
+| `alert.state_changed` | `alertId`, `name`, `title`, `message`, `severity`, `state`, `sourceType`, `environmentId`, `subjectId`, `subjectName` |
+| `itsm.status_changed` | `channelId`, `state`, `payload` |
+
+Delivery never blocks the bus. Each plugin has its own queue of 256 events and one worker. When a handler cannot keep up, further events for that plugin are dropped and counted, and a log line names the plugin. A panic in a handler is recovered and counted. The plugin is unsubscribed when it unloads, is disabled or is uninstalled, and a reload replaces its subscriptions. Events are not replayed after a restart.
+
+The event list is `plugincaps.HookEvents`; `pluginhooks.Events()` must equal it (a test holds them together), and `mcharbor plugin dev validate` carries the same list, checked by the shared cases in `src/contracts/plugincaps/cases.yaml`.

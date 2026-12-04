@@ -30,6 +30,7 @@ export type DriftedWatch = {
   firstSeenAt: string;
 };
 
+/** /reconciler/report returns one row per drifted field; the widget lists one row per desired state. */
 export function groupByWatch(rows: DriftReportRow[]): DriftedWatch[] {
   const byId = new Map<string, DriftedWatch>();
   for (const row of rows) {
@@ -54,6 +55,7 @@ export default function DriftStatusWidget({ typeId: _typeId }: { colSpan: number
   const { t: tr } = useTranslation('reconciler');
   const navigate = useNavigate();
   const allowed = usePermission(PERM.RECONCILER_VIEW);
+  // '' asks for every drift class. Without reconciler.view the query never runs and the lock state shows.
   const report = useDriftReport('', allowed);
   const { ref, capacity } = useFittedRows(ROW_HEIGHT);
   const watches = useMemo(() => (allowed ? groupByWatch(report.data ?? []) : []), [allowed, report.data]);
@@ -70,7 +72,7 @@ export default function DriftStatusWidget({ typeId: _typeId }: { colSpan: number
             {remaining > 0 ? <span>{t('driftStatusWidget.more', { count: remaining })}</span> : <span />}
             <WidgetFooterLink
               label={t('driftStatusWidget.viewReport')}
-              onClick={() => navigate('/reconciler/report')}
+              onClick={() => void navigate('/reconciler/report')}
             />
           </>
         ) : undefined
@@ -107,7 +109,7 @@ export default function DriftStatusWidget({ typeId: _typeId }: { colSpan: number
                   classes: watch.classes.map((c) => tr(`class.${c}`)).join(', '),
                   since: watch.firstSeenAt ? timeAgo(watch.firstSeenAt) : '—',
                 })}
-                onClick={() => navigate('/reconciler/report')}
+                onClick={() => void navigate('/reconciler/report')}
               />
             </li>
           ))}

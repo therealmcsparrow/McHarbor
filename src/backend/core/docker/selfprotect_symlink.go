@@ -20,7 +20,7 @@ import (
 	"github.com/moby/moby/api/types/mount"
 	"github.com/moby/moby/client"
 
-	"github.com/therealmcsparrow/mcharbor/core/demo"
+	"github.com/therealmcsparrow/mcharbor/core/demo" // layer exception: demo mode is a process-wide boot fact every pool must honour, including pools a plugin builds; a constructor option would fail open for a pool built without it
 )
 
 // HostAccessBindSymlink is a host bind source that is, or passes through, a symlink on the

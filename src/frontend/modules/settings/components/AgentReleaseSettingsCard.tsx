@@ -162,6 +162,7 @@ export function AgentReleaseSettingsCard() {
           <p className="text-xs text-muted-foreground">{t('agentReleases.settings.subtitle')}</p>
         </div>
       </div>
+      {/* Keyed on the saved settings, so a save or a change from another session reseeds the draft. */}
       <ReleaseSettingsForm
         key={JSON.stringify(data.settings)}
         settings={data.settings}

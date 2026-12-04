@@ -89,6 +89,10 @@ nothing about them changed; nothing is installed on your behalf while it is hidd
 An environment is **editable** after creation: its name, its connection type and every
 connection field, from the detail page, gated on `environments.manage`.
 
+The edit dialog also takes an optional **site map location** (latitude, longitude, place name) that places the
+environment on the dashboard's [Site map widget](../dashboard/README.md#site-map-widget); the fields are listed in
+[Fields](./fields.md).
+
 ## One host, one environment
 
 A socket environment and an agent environment pointing at the same machine are two

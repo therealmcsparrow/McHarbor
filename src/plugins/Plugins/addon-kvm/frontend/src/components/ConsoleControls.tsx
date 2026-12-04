@@ -61,7 +61,7 @@ export function ConsoleConnectButtons({
       )}
       <Button size="sm" permission={VM_PERM.CONSOLE} onClick={onConnect} disabled={state === 'connecting'}>
         {state === 'connecting' ? (
-          <Spinner className="mr-2 h-4 w-4" />
+          <Spinner decorative className="mr-2 h-4 w-4" />
         ) : state === 'connected' ? (
           <IconRefresh className="mr-2 h-4 w-4" aria-hidden="true" />
         ) : (

@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { IconAlertCircleFilled, IconCheck, IconCopy } from '@tabler/icons-react';
 import { Button } from './Button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './Dialog';
+import { ExplainButton } from '@resources/components/ExplainButton';
+import type { ExplainTarget } from '@resources/hooks/useAIExplain';
 import { copyToClipboard } from '@resources/utils/clipboard';
 import { useFlash } from '@resources/hooks/useFlash';
 import { cn } from '@resources/utils/cn';
@@ -15,9 +17,11 @@ export type StatusErrorProps = {
   title?: string;
   description?: string;
   className?: string;
+  /** When set, an Explain action appears beside the icon; it is hidden if no AI provider is configured. */
+  explain?: Omit<ExplainTarget, 'error'>;
 };
 
-export function StatusError({ error, title, description, className }: StatusErrorProps) {
+export function StatusError({ error, title, description, className, explain }: StatusErrorProps) {
   const { t } = useTranslation('common');
   const [isOpen, setOpen] = useState(false);
   const { flashing: copied, flash: flashCopied } = useFlash();
@@ -43,6 +47,7 @@ export function StatusError({ error, title, description, className }: StatusErro
       >
         <IconAlertCircleFilled className="size-4" aria-hidden="true" />
       </Button>
+      {explain && <ExplainButton target={{ ...explain, error: message }} />}
 
       <Dialog open={isOpen} onOpenChange={setOpen}>
         <DialogContent className="max-w-2xl">

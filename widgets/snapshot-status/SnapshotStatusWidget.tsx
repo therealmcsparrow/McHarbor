@@ -77,7 +77,7 @@ export default function SnapshotStatusWidget({ typeId: _typeId }: { colSpan: num
       footer={
         <>
           <span>{remaining > 0 ? t('snapshotStatusWidget.more', { count: remaining }) : null}</span>
-          <WidgetFooterLink label={t('snapshotStatusWidget.viewAll')} onClick={() => navigate('/backups')} />
+          <WidgetFooterLink label={t('snapshotStatusWidget.viewAll')} onClick={() => void navigate('/backups')} />
         </>
       }
     >
@@ -103,7 +103,7 @@ export default function SnapshotStatusWidget({ typeId: _typeId }: { colSpan: num
                 title={row.name}
                 subtitle={row.overdue ? t('snapshotStatusWidget.overdue') : t('snapshotStatusWidget.current')}
                 trailing={<span className={row.overdue ? 'text-warning tabular-nums' : 'tabular-nums'}>{row.age}</span>}
-                onClick={() => navigate(`/containers/${row.containerId}?tab=backups`)}
+                onClick={() => void navigate(`/containers/${row.containerId}?tab=backups`)}
               />
             </li>
           ))}

@@ -25,6 +25,9 @@ import { DegradedStateBanner } from '@resources/components/DegradedStateBanner';
 import { useContainers } from '@resources/hooks/useContainers';
 import { createSearchMatcher, type SearchMode } from '@resources/utils/search-filter';
 import { useContainerLogs } from '../hooks/useContainerLogs';
+import { placeholderKeys } from '@resources/utils/listKeys';
+
+const LOG_SKELETON_IDS = placeholderKeys('log-skeleton', 14);
 
 const searchModes = ['contains', 'exact', 'regex'] as const;
 
@@ -159,8 +162,8 @@ export default function LogsPage() {
         </div>
       ) : isLoading ? (
         <div className="min-h-0 flex-1 space-y-2 overflow-hidden rounded-lg border border-border bg-background p-4">
-          {Array.from({ length: 14 }).map((_, index) => (
-            <Skeleton key={`log-skeleton-${index}`} className={index % 4 === 0 ? 'h-3 w-2/3' : 'h-3 w-full'} />
+          {LOG_SKELETON_IDS.map((id, index) => (
+            <Skeleton key={id} className={index % 4 === 0 ? 'h-3 w-2/3' : 'h-3 w-full'} />
           ))}
         </div>
       ) : (

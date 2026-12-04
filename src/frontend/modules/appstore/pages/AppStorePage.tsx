@@ -117,7 +117,7 @@ export default function AppsTab() {
                     onClick={() => void fetchNextPage()}
                     disabled={isFetchingNextPage}
                   >
-                    {isFetchingNextPage ? <Spinner size="sm" /> : null}
+                    {isFetchingNextPage ? <Spinner decorative size="sm" /> : null}
                     {t('appStore.loadMore')}
                   </Button>
                 )}

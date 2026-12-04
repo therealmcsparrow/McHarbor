@@ -130,6 +130,7 @@
     "noLayers": "Geen laginformatie beschikbaar",
     "loadingLayers": "Lagen laden...",
     "webhooks": "Webhooks",
+    "git": "Git",
     "editMode": "Bewerken",
     "descriptionPlaceholder": "Stack-beschrijving...",
     "tabs": {

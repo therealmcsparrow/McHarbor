@@ -28,6 +28,8 @@ type Props = {
   initial: Policy | null;
   onSubmit: (input: PolicyInput) => void;
   isSubmitting: boolean;
+  /** The server's grant refusal, shown in the dialog so the author sees which key they lack. */
+  refusal?: string;
 };
 
 const BLANK: PolicyInput = {
@@ -41,12 +43,14 @@ const BLANK: PolicyInput = {
   permissions: [],
 };
 
+// A policy stores a plain key list. PermissionEditor runs in selectOnly mode
+// here, so 'grant' in its override map just means "included".
 const toSelection = (keys: string[]): PermissionSelection => ({
   wildcard: false,
   overrides: Object.fromEntries(keys.map((k) => [k, 'grant' as const])),
 });
 
-export function PolicyEditorDialog({ open: isOpen, onOpenChange, initial, onSubmit, isSubmitting }: Props) {
+export function PolicyEditorDialog({ open: isOpen, onOpenChange, initial, onSubmit, isSubmitting, refusal }: Props) {
   const { t } = useTranslation('abac');
   const reference = usePolicyReference(isOpen);
   const [form, setForm] = useState<PolicyInput>(BLANK);
@@ -135,6 +139,14 @@ export function PolicyEditorDialog({ open: isOpen, onOpenChange, initial, onSubm
               />
             </div>
           </div>
+          {refusal && (
+            <p
+              role="alert"
+              className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-sm text-destructive"
+            >
+              {refusal}
+            </p>
+          )}
         </DialogBody>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>

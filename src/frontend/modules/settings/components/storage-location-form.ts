@@ -49,6 +49,8 @@ export function formFromLocation(source?: StorageLocation | null): StorageLocati
   };
 }
 
+// The storage_locations Update skips any typed field it is not sent, so dropping blanks
+// keeps the stored host or bucket, and clearing one in the form does not erase it.
 export function cleanInput(input: StorageLocationInput): StorageLocationInput {
   const { config, ...rest } = input;
   const kept: Record<string, unknown> = Object.fromEntries(

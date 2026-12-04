@@ -199,6 +199,7 @@ func addBackupCommands(root *cobra.Command, g *globals) {
 	restore.Flags().BoolVar(&restoreNoFollow, "no-follow", false, "print the run id and return immediately")
 	bk.AddCommand(restore)
 	addBackupTempCommands(bk, g)
+	addStackGitBackupCommands(bk, g)
 	root.AddCommand(bk)
 }
 

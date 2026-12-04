@@ -27,6 +27,7 @@ type member struct {
 	link     string
 	uid, gid int
 	mode     int64
+	xattrs   map[string]string
 }
 
 func writeArchive(t *testing.T, dir string, compress bool, members []member) string {
@@ -47,6 +48,12 @@ func writeArchive(t *testing.T, dir string, compress bool, members []member) str
 		}
 		if m.kind != tar.TypeReg {
 			header.Size = 0
+		}
+		for name, value := range m.xattrs {
+			if header.PAXRecords == nil {
+				header.PAXRecords = map[string]string{}
+			}
+			header.PAXRecords[xattrPrefix+name] = value
 		}
 		if err := writer.WriteHeader(header); err != nil {
 			t.Fatal(err)
@@ -177,9 +184,10 @@ func TestUnpackRootfsRefusesUnsafeArchives(t *testing.T) {
 		"parent traversal": {{name: "../escape", kind: tar.TypeReg, body: "x"}},
 		"absolute member":  {{name: "/escape", kind: tar.TypeReg, body: "x"}},
 		"escaping symlink": {{name: "etc/shadow", kind: tar.TypeSymlink, link: "../../../../escape"}},
-		"write through symlink": {
-			{name: "etc", kind: tar.TypeSymlink, link: outside},
-			{name: "etc/passwd", kind: tar.TypeReg, body: "root::0:0"},
+		"symlink chain above the root": {
+			{name: "a/t", kind: tar.TypeSymlink, link: "/"},
+			{name: "a/s", kind: tar.TypeSymlink, link: "t/../.."},
+			{name: "a/s/pwn", kind: tar.TypeReg, body: "x"},
 		},
 		"hard link outside": {{name: "x", kind: tar.TypeLink, link: "../../etc/passwd"}},
 		"uid out of range":  {{name: "x", kind: tar.TypeReg, body: "x", uid: 70000}},
@@ -208,6 +216,73 @@ func TestUnpackRootfsRefusesUnsafeArchives(t *testing.T) {
 				t.Fatal("the archive wrote beside the rootfs")
 			}
 		})
+	}
+}
+
+func TestUnpackRootfsAppliesOnlySafeXattrs(t *testing.T) {
+	requireRoot(t)
+	dir := t.TempDir()
+	capV2 := capBlob(vfsCapRevision2, true, nil)
+	archive := writeArchive(t, dir, false, []member{
+		{name: "bin/", kind: tar.TypeDir},
+		{name: "bin/ping", kind: tar.TypeReg, body: "p", mode: 0o755, xattrs: map[string]string{
+			"user.keep":               "yes",
+			"trusted.mcharbor":        "planted",
+			"security.capability":     string(capV2),
+			"system.posix_acl_access": "x",
+		}},
+	})
+	target := filepath.Join(dir, "containers", "ct1", "rootfs")
+	if err := UnpackRootfs(context.Background(), archive, target, shift); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(target, "bin", "ping")
+	if got, present, err := lgetxattr(file, "user.keep"); err != nil || !present || string(got) != "yes" {
+		t.Skipf("this filesystem keeps no user xattrs here (%v), so the rest cannot be observed", err)
+	}
+	if _, present, _ := lgetxattr(file, "trusted.mcharbor"); present {
+		t.Error("a trusted.* attribute from an archive reached the host")
+	}
+	if _, present, _ := lgetxattr(file, "system.posix_acl_access"); present {
+		t.Error("an ACL carrying raw uids reached the host")
+	}
+	got, present, err := lgetxattr(file, capXattrName)
+	if err != nil || !present {
+		t.Skipf("file capabilities cannot be stored on this filesystem: %v", err)
+	}
+	want, _ := rewriteFileCap(capV2, 0, uint32(shift.UIDStart))
+	if !bytes.Equal(got, want) {
+		t.Errorf("the capability is not bound to the container's root: % x, want % x", got, want)
+	}
+}
+
+func TestUnpackRootfsKeepsTheContainerDirectoryPrivate(t *testing.T) {
+	requireRoot(t)
+	dir := t.TempDir()
+	archive := writeArchive(t, dir, false, []member{{name: "etc/", kind: tar.TypeDir}})
+	target := filepath.Join(dir, "containers", "ct1", "rootfs")
+	if err := UnpackRootfs(context.Background(), archive, target, shift); err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Stat(filepath.Dir(target))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if perm := info.Mode().Perm(); perm != 0o700 {
+		t.Fatalf("the container directory is %o, want 700", perm)
+	}
+}
+
+func TestUnpackRootfsRefusesSparseMembers(t *testing.T) {
+	requireRoot(t)
+	dir := t.TempDir()
+	archive := filepath.Join(dir, "sparse.tar")
+	if err := os.WriteFile(archive, sparseArchive(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	target := filepath.Join(dir, "containers", "ct1", "rootfs")
+	if err := UnpackRootfs(context.Background(), archive, target, shift); !errors.Is(err, ErrUnsafeArchive) {
+		t.Fatalf("UnpackRootfs = %v, want ErrUnsafeArchive", err)
 	}
 }
 

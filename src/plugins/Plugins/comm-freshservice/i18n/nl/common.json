@@ -1,0 +1,98 @@
+{
+  "config": {
+    "name": {
+      "label": "Kanaalnaam"
+    },
+    "instance_url": {
+      "label": "Helpdesk-URL",
+      "help": "Basis-URL van het Freshservice-account; alleen https://."
+    },
+    "api_key": {
+      "label": "API-sleutel",
+      "help": "API-sleutel van een speciale agent die tickets kan aanmaken en bewerken. Versleuteld opgeslagen."
+    },
+    "requester_email": {
+      "label": "E-mailadres aanvrager",
+      "help": "Aanvrager voor wie tickets worden aangemaakt; Freshservice maakt deze aan als hij onbekend is."
+    },
+    "default_assignment_group": {
+      "label": "Groeps-ID",
+      "help": "Optioneel numeriek id van de groep waar nieuwe tickets naartoe gaan."
+    },
+    "category": {
+      "label": "Categorie"
+    },
+    "source_id": {
+      "label": "Bron-ID",
+      "help": "2 is Portal; gebruik het id van je eigen bron Monitoring als je die hebt."
+    },
+    "correlation_mode": {
+      "label": "Correlatie",
+      "help": "Hoe McHarbor het ticket van een melding vindt: via een tag of een eigen ticketveld."
+    },
+    "correlation_field": {
+      "label": "Naam van het eigen veld",
+      "help": "Naam van een tekstveld van één regel in het ticket; kleine letters, cijfers en underscores."
+    },
+    "resolve_fields": {
+      "label": "Extra velden bij oplossen (JSON)",
+      "help": "Wordt samengevoegd met het oplosverzoek voor velden die je account bij het oplossen verplicht stelt. status, tags en id zijn niet toegestaan."
+    },
+    "ack_status_ids": {
+      "label": "Eigen status-ID’s die bevestigd betekenen",
+      "help": "Door komma’s gescheiden id’s; een ticket in een van deze statussen telt nog als actief."
+    },
+    "cancel_status_ids": {
+      "label": "Eigen status-ID’s die geannuleerd betekenen",
+      "help": "Door komma’s gescheiden id’s van statussen die betekenen dat het ticket is geannuleerd."
+    },
+    "update_on_repeat": {
+      "label": "Privénotitie toevoegen bij herhaalde melding",
+      "help": "Voegt een privénotitie toe als een melding opnieuw afgaat terwijl het ticket actief is; de aanvrager krijgt geen e-mail."
+    },
+    "reopen_window_minutes": {
+      "label": "Heropenvenster (minuten)",
+      "help": "Als de melding binnen dit aantal minuten na het oplossen opnieuw afgaat, wordt dat ticket heropend in plaats van een nieuw aan te maken. 0 maakt altijd een nieuw ticket aan."
+    },
+    "poll_interval_minutes": {
+      "label": "Pollinginterval (minuten)",
+      "help": "Hoe vaak McHarbor de status van open tickets leest als er geen webhook is ingesteld. 0 betekent alleen webhook. De limiet wordt gedeeld met elke integratie op het account."
+    },
+    "severity_map": {
+      "label": "Ernstoverschrijving (JSON)",
+      "help": "Optionele JSON die critical, warning en info koppelt aan prioriteit (1-4), urgentie (1-3) en impact (1-3)."
+    }
+  },
+  "form": {
+    "title": "Freshservice-tickets",
+    "intro": "McHarbor opent een Freshservice-incident met de tag mcharbor, voegt privénotities toe bij herhalingen en lost het op zodra de melding herstelt.",
+    "correlationTag": "Tag",
+    "correlationCustomField": "Eigen ticketveld",
+    "secretKeep": "Laat leeg om de opgeslagen waarde te behouden.",
+    "required": "Verplicht",
+    "httpsOnly": "Moet beginnen met https://",
+    "badEmail": "Moet een geldig e-mailadres zijn",
+    "badFieldName": "Gebruik kleine letters, cijfers en underscores, beginnend met een letter",
+    "badNumber": "Moet een geheel getal zijn",
+    "badJson": "Moet een geldig JSON-object zijn",
+    "reservedResolveKey": "status, tags en id worden door McHarbor ingesteld en zijn hier niet toegestaan",
+    "badIdList": "Gebruik door komma’s gescheiden getallen, bijvoorbeeld 6,7"
+  },
+  "guide": {
+    "title": "Freshservice koppelen",
+    "step1": "Maak een agent <b>McHarbor Integration</b> aan met een rol die tickets in de doelgroep kan aanmaken, bewerken en oplossen.",
+    "step2": "Meld je aan als die agent, open <b>Profielinstellingen</b> en kopieer <b>Je API-sleutel</b>.",
+    "step3": "Noteer het groeps-id: open <b>Beheer, Groepen</b>, kies de groep en lees het id uit de URL.",
+    "step4": "Open <b>Beheer, Veldbeheer, Ticketvelden</b>. Noteer elk veld dat is gemarkeerd als <b>Verplicht bij oplossen</b> en geef het een waarde in <b>Extra velden bij oplossen</b>. <b>Verbinding testen</b> toont de velden die het vindt.",
+    "step5": "Optioneel: maak onder <b>Beheer, Bronnen</b> een bron met de naam <b>Monitoring</b> en vul het id ervan in als bron-id.",
+    "step6": "Meldt <b>Verbinding testen</b> dat het tagfilter niet beschikbaar is, voeg dan een tekstveld van één regel <code>mcharbor_key</code> aan het ticket toe en zet Correlatie op <b>Eigen ticketveld</b>.",
+    "step7": "Sla het kanaal op en open het opnieuw. Vernieuw bij het onderdeel voor inkomende webhooks het geheim en kopieer de URL en het geheim; <warn>ze worden eenmaal getoond</warn>.",
+    "step8": "Open in Freshservice <b>Beheer, Workflow Automator, Nieuwe workflow, Ticket</b>. Stel de gebeurtenis in op <b>Ticket is bijgewerkt</b> met gewijzigde status of agent, en de voorwaarde op <b>Tags bevatten mcharbor</b>.",
+    "step9": "Voeg de actie <b>Webhook activeren</b> toe: POST, de McHarbor-URL, JSON-codering, authenticatie met de gebruikersnaam <code>mcharbor</code> en het geheim als wachtwoord, en de onderstaande geavanceerde inhoud. Activeer de workflow.",
+    "step10": "Klik op <b>Verbinding testen</b>, laat een testmelding afgaan, zet het ticket op <b>In afwachting</b> en controleer het tabblad Incidenten. Freshservice probeert een mislukte webhook 4 keer in ongeveer 34 minuten opnieuw en staat 1.000 webhookaanroepen per uur toe.",
+    "automatorBody": "Geavanceerde inhoud",
+    "copy": "Geavanceerde inhoud kopiëren",
+    "copied": "Gekopieerd naar het klembord.",
+    "manualCopy": "Kopieer het handmatig met Ctrl+C."
+  }
+}

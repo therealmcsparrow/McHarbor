@@ -162,6 +162,8 @@ export function useScanHistoryColumns({ deleting, onDelete }: UseScanHistoryColu
       textColumn<Scan>(
         'environment',
         t('columns.environment'),
+        // The backend joins environmentName only in its List/ListByImage queries,
+        // so a scan from anywhere else falls back to the environment list.
         (r) => r.environmentName ?? envNameById.get(r.environmentId),
         { group },
       ),

@@ -382,6 +382,34 @@ A plugin's own settings are edited on the plugin's settings screen and are not m
 Import: `terraform import mcharbor_plugin.ntfy comm-ntfy`. `purge_on_destroy` is not stored by
 McHarbor and imports as `false`.
 
+## `mcharbor_vm_balancing_group`
+
+A [VM balancing group](../virtual-machines/balancing/README.md): the hosts balanced together and how
+a run behaves. It needs the KVM plugin installed. Pools, bridge maps and rules are not managed here
+and are kept as stored when the group is updated.
+
+| Attribute | Kind | Notes |
+|---|---|---|
+| `name` | required | |
+| `environment_ids` | required | The hosts (environment ids) balanced together; two or more |
+| `mode` | optional, default `recommend` | `recommend`, `approval` or `automatic` |
+| `window_cron` | optional, default `""` | Cron expression of the automatic window; required for `automatic` |
+| `enabled` | optional, default `true` | |
+| `imbalance_threshold` | optional, default `10` | Imbalance score below which nothing moves (1 to 100) |
+| `max_moves` | optional, default `3` | Most guests one run moves (1 to 50) |
+| `cpu_weight_percent` | optional, default `50` | Share of the load score that comes from processor use (0 to 100) |
+| `require_approval` | optional, default `false` | Holds every apply and automatic run in the approvals queue until someone else approves it |
+| `id` | computed | |
+
+| Operation | Route | Permission |
+|---|---|---|
+| Create | `POST /api/vm-balancing/groups` | `compute.balance.manage` |
+| Read | `GET /api/vm-balancing/groups/{id}` | `compute.balance.view` |
+| Update | `PUT /api/vm-balancing/groups/{id}` | `compute.balance.manage` |
+| Delete | `DELETE /api/vm-balancing/groups/{id}` | `compute.balance.manage` |
+
+Import: `terraform import mcharbor_vm_balancing_group.dc <group_id>`.
+
 ## Data sources
 
 | Data source | Route | Permission | Returns |

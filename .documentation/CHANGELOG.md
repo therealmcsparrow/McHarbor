@@ -10,6 +10,351 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-04 18:53 — McHarbor 2026.12.01 — Prerelease policy and SPDX report columns
+
+### Added
+- `settings/updates/prerelease-channels/README.md` — a *Policy* section: prereleases are opt-in, have no lifetime limit, and the policy is not enforced in code.
+
+### Changed
+- `settings/updates/prerelease-channels/README.md` — a plugin override can only add a plugin, and installing a prerelease plugin build with its setting off is refused.
+- `reporting/integrations/README.md` — the build-run source lists `spdx_id` and `spdx_status` (written by the reporting track; named here so the entry is complete).
+
+## 2026-12-04 18:52 — McHarbor 2026.12.01 — Quadlet unit-name shadowing and pod join
+
+### Changed
+- `podman/quadlets/README.md` — new "Shadowing a host unit" section (agent-side check, `podman.quadlet_shadows_host_unit`), the critical-name list (`podman.quadlet_reserved_name`), the `Pod=` guard on the joined pod (`podman.quadlet_pod_unusable`), three troubleshooting rows; both risks leave "Accepted risk".
+
+## 2026-12-04 18:40 — McHarbor 2026.12.01 — Build-context relay over the generic stream hop
+
+### Changed
+- `settings/system/high-availability/active-active.md` — the hop row is now `GET /api/internal/node/stream/{hop}/{key}` (module-registered stream hops, `build-context` the one user); the rate-limit row names the stream hop budget (`120` for `build-context`); *Multi-platform build contexts* says the relay goes only to the node the token was spent on, has a 15-second reply-head deadline, and that a relay failing partway fails the run.
+- `builds/README.md` — the active/active bullet says a relay failing partway fails the run.
+
+## 2026-12-04 18:37 — McHarbor 2026.12.01 — Podman on agent environments, and quadlets
+
+### Added
+- `podman/quadlets/README.md` — the Quadlets tab: keys (`podman.pods.view`, `podman.quadlets.manage`, `host_self.manage`), agent requirements (build floor only, no Podman socket needed, a native agent on a systemd host), everything the host-access guard refuses, the accepted risk of root agent messages with no user identity, routes and audit actions (the read is audited at warning).
+
+### Changed
+- `podman/pods/README.md` — agent environments are supported (`podman_socket` and the build floor, the four agent refusal codes); an *Accepted risk on an agent environment* section; version 2026.12.02; agent rows in the troubleshooting table; quadlets no longer listed as missing.
+- `podman/README.md` — links the quadlets page instead of saying quadlets are not supported.
+
+## 2026-12-04 18:10 — McHarbor 2026.12.01 — Multi-platform build contexts across an active/active cluster
+
+### Added
+- `settings/system/high-availability/active-active.md` — *Multi-platform build contexts* section and the `GET /api/internal/node/build-context/{transferId}` hop row.
+
+### Changed
+- `settings/system/high-availability/active-active.md` — "What is still per node" no longer lists build contexts.
+- `builds/README.md` — the active/active line describes the shared token and the relay hop instead of the per-node limit.
+
+## 2026-12-04 16:51 — McHarbor 2026.12.01 — Multi-platform builds and stored registry logins for system containers
+
+Time is the previous entry plus one minute: no clock was available when this was written.
+
+### Added
+- `builds/README.md` — *Multi-platform builds*: up to eight platforms, push required, builder requirements (host buildx, agent 2026.12.01 build 202612041711 or later), the context transfer route, base-image logins tied to the creator's `registry.view`, reserved build-argument names, and the active/active limit.
+- `system-containers/oci-images/README.md` — *Stored registry logins*: `oci.registryId`, `registry.view` instead of `secrets.reveal`, the `err.ct.oci_registry_*` refusals, the `registry.credentials.use` audit row, and **New container from this image**.
+
+### Changed
+- `builds/README.md`, `builds/troubleshooting.md` — the platform field and its refusal text, and the CLI row (`build set --platforms`, PLATFORMS column).
+- `cli/README.md` — the image builds row names `--platforms`.
+- `settings/system/high-availability/active-active.md` — "What is still per node" lists multi-platform build contexts.
+- Not edited: `plugins/communication/*` pages for Jira Service Management, ServiceNow and TOPdesk, and `podman/README.md` (written by the plugin tracks).
+
+## 2026-12-04 16:50 — McHarbor 2026.12.01 — Policy evaluation order and unattended runs
+
+### Changed
+- `screens/security/policies/README.md` — the evaluation order (priority, then deny before allow at equal priority, then name) and a new Unattended runs section: runbook automation, scheduled GitOps backups, build redeploys and config apply obey deny policies and fail closed on policies that read `request`.
+
+## 2026-12-04 16:30 — McHarbor 2026.12.01 — OpenText Service Management channel plugin
+
+### Added
+- `plugins/communication/opentext-service-management/README.md` — the `comm-opentext-sm` plugin: Case Exchange REST with an integration user, session-token login and single re-login, `ExternalId` lookback dedup, the severity and status tables, the Integration Studio webhook with its static secret header, and a what-goes-wrong table.
+
+### Changed
+- `plugins/communication/README.md`, `plugins/catalog.md`, `plugins/compatibility.md` — list OpenText Service Management.
+
+## 2026-12-04 15:50 — McHarbor 2026.12.01 — Freshservice channel plugin
+
+### Added
+- `plugins/communication/freshservice/README.md`, `configuration.md`, `troubleshooting.md` — the `comm-freshservice` plugin: API v2 with API-key Basic auth, tag or custom-field correlation, the Workflow Automator webhook recipe, the shared rate-limit behaviour and `channels.use_comm_freshservice`.
+
+### Changed
+- `plugins/communication/README.md`, `plugins/catalog.md`, `plugins/compatibility.md` — list Freshservice.
+
+## 2026-12-04 14:13 — McHarbor 2026.12.01 — SPDX per build; policy editor grant rule; unattended request attributes
+
+### Added
+- `screens/security/policies/README.md` — *You cannot grant what you do not hold*: the editor refuses a save, enable or delete with 403 `err.rbac.policy_grant_not_held` naming the missing key.
+
+### Changed
+- `builds/README.md` — each push also stores an SPDX 2.3 SBOM made by the digest-pinned Syft image on the builder (offline, no capabilities, no mounts); `spdxSbomId` / `spdxSbomError`, the history's download links and the CLI's SPDX column.
+- `config-as-code/git-source.md` — an automatic apply treats request attributes as unknown: a deny that reads `request` applies, an allow that reads it never grants.
+- `config-as-code/abac-policies.md` — the widening rule now names the policy editor as applying it too.
+
+## 2026-12-04 14:09 — McHarbor 2026.12.01 — Status-page changes reach every cluster node
+
+### Changed
+- `status-pages/README.md` — the hostname table and rendered pages are now dropped on every node of an active/active cluster at once, over `POST /api/internal/node/cluster-event`; a node that misses it catches up after its own 15 seconds.
+- `settings/system/high-availability/active-active.md` — the hop table lists `POST /api/internal/node/cluster-event`.
+
+## 2026-12-04 12:31 — McHarbor 2026.12.01 — Wave 3: plugin approvals, agent moves, environment-aware gates
+
+Time is the previous entry plus one minute: no clock was available when this was written.
+
+### Changed
+- `screens/security/governance/approvals.md` — new "Plugin actions" section: `plugin:<permission key>` categories, how the rule builder labels them, the `unknown_plugin_permission` refusal and the `mcharbor approvals` commands.
+- `settings/system/high-availability/active-active.md` — guest consoles (VNC, serial, SPICE) and agent log follow now recover from a move; new "Limits on relay links" section (10-minute idle close, 256 links held, 1,024 relays served, shared agent update attempts, migration 166).
+- `gitops/stack-git-backup/README.md` — the plan actions follow the plan's environment, read from the `environments` map of `GET /api/auth/me/permissions`.
+- `cli/README.md` — already lists `approvals categories` and `approvals rules`; not edited here.
+
+## 2026-12-04 12:30 — McHarbor 2026.12.01 — Catalog trust: checks before signing
+
+### Changed
+- `plugins/catalog-trust/README.md` — publisher tasks: the publish guard that runs before the index is signed (trust anchor, seeded snapshot, unbuilt entries, rebuilt rows), `--rebuilt`, `--root-pubkey`, `--first-signed-publish`, the first pin, the Release workflow's `allow_unpinned`, and the refresh after Prod and Prerelease runs.
+
+## 2026-12-04 10:08 — McHarbor 2026.12.01 — Plugin SBOMs and catalog trust
+
+### Added
+- `plugins/sbom/README.md` — the SPDX SBOM published beside each plugin release: the files and index fields, how the package hash is bound inside it, how the build writes and signs it, the five `sbom_state` values the Store shows, and `mcharbor plugin sbom`.
+- `plugins/catalog-trust/README.md` — how a host verifies the catalog index against signed root, snapshot and timestamp metadata: the keys, the checks, the six refusal reasons and their messages, the rollout table, and the publisher commands.
+
+### Changed
+- `cli/README.md` — the Plugins and apps row adds `plugin sbom <slug> [--version V] [--verify]` and `plugin catalog trust`.
+- `plugins/README.md` — index entries for the two new pages.
+- `how-to/plugin/packaging.md` — the output folder listing names the SBOM and its signature.
+
+## 2026-12-03 22:44 — McHarbor 2026.12.01 — Host modules: how one is built, and the scaffolder
+
+### Added
+- `development/modules/README.md` — building a host module: `mcharbor module dev new`, the backend files, registration and boot order, contracts and the event bus, module-owned permissions, codes and migrations, the frontend `module.ts`, and the checks.
+
+### Changed
+- `development/README.md` — index entry for the module page.
+- `cli/README.md` — the Modules row adds `module dev new <name>` (local, no permission key) and the host-supplied keys that `module list` prints (`--supplied`).
+
+## 2026-12-03 22:30 — McHarbor 2026.12.01 — Plugin hook subscription
+
+### Added
+- `development/contracts/capabilities.md` — the `hook-subscriber` kind: the `SubscribeHooks` interface, the six bus events and their JSON keys, and the delivery bounds.
+
+## 2026-12-03 21:45 — McHarbor 2026.12.01 — Open-work wave A: webhook contract, scoped plans, mounts, Git proxy, build outcomes
+
+### Added
+- `settings/updates/containers/README.md` — **Scoping a webhook** (policies and environments, `PUT /api/updates/webhooks/{webhookId}/scope`, `container_update.webhook_scope`) and the delivery freshness window.
+- `gitops/stack-git-backup/README.md` — **Plans for one environment**: gating on that environment, immutable scope, the owner re-check on scheduled runs.
+- `observability/capacity/README.md` — the `mount` subject, the same-disk rule and the 24-hour stale rule.
+- `terraform/resources.md` — `mcharbor_vm_balancing_group`.
+
+### Changed
+- `settings/updates/containers/README.md`, `reference.md` — **breaking for `generic` senders:** `X-Mcharbor-Timestamp` is required and signed as `<timestamp>.<body>`; `X-Delivery-Id` is ignored; a delivery older than 12 hours is refused with 400.
+- `builds/README.md` — Git fetch through a proxy (resolve once, tunnel to the checked IP, proxy address checked), the `creator_unavailable` redeploy outcome and the history dialog.
+- `reporting/integrations/README.md` — `int_build_runs` gains `sbom_id`, `sbom_status` and `redeploys`.
+- `agents/releases/README.md` — `build-agent.sh --image` / `AGENT_IMAGE_REF`, the `agent_image_digest` input of `catalog.yml`, and the fallback warning.
+
+## 2026-12-03 17:52 — McHarbor 2026.12.01 — Environment public host for service links
+
+### Added
+- `screens/environments/fields.md` — the Public host field of the edit dialog: format, error, route and permission.
+
+### Changed
+- `service-links/README.md` — `{{host}}` resolves to the environment's Public host before the browser host; the CLI reads it too.
+- `cli/README.md` — `links list` falls back to the environment's Public host when `--host` is not given.
+
+## 2026-12-03 16:40 — McHarbor 2026.12.01 — Open-work roadmap: builds, GitOps, config as code, updates, SBOM, CLI
+
+### Added
+- `config-as-code/git-source.md` — reading the bundle from a Git repository folder, propose/apply modes, the owner, pinned commits, what always waits for review.
+- `config-as-code/abac-policies.md` — the ABAC policy kind: widening acceptance, keys the importer must hold, deny policies never pruned, plugin policies.
+- `config-as-code/workflows.md` — the workflow kind and `${secret:…}` references.
+
+### Changed
+- `builds/README.md` — webhook replay refusal, the pushed commit, SBOM per run, redeploying stacks that use the image (`stacks.manage` re-check).
+- `gitops/ssh-keys/README.md`, `gitops/writeback/README.md` — API token and key passphrase for SSH-key repositories; forge calls follow the Git egress rules; pipeline-owned stacks are not auto-linked.
+- `gitops/stack-git-backup/README.md` — run history; plans span every environment.
+- `config-as-code/README.md` — the Git source and the two new kinds.
+- `settings/updates/containers/README.md`, `reference.md` — registry webhooks, pull-triggered checks, replay window, `inbound webhook:` exemption.
+- `compliance/cis-docker-benchmark/README.md` — control 6.3 (SBOM stored for every running image); 39 controls, 32 mechanical.
+- `sbom/README.md` — retention, the compliance control and the Generate SBOM node.
+- `workflows/README.md`, `workflows/nodes/README.md`, `workflows/nodes/actions/README.md` — the `generate-sbom` node.
+- `incidents/behaviour.md` — the capacity detector reads the metrics retention window, not 14 days.
+- `development/contracts/capabilities.md`, `ingress/README.md` — the `service-link-source` capability and ingress launcher links.
+- `cli/README.md` — `host service --self`, `host reboot`, `support diagnostics` leftovers, `build set --redeploy-stacks`, `container updates webhook`, `config git`, `gitops repo` token/passphrase flags, `backup stack-git runs`, `links list` plugin sources.
+
+## 2026-12-03 16:24 — McHarbor 2026.12.01 — LXC OCI source, detected init and CPU imbalance row
+
+### Changed
+- `system-containers/oci-images/README.md` — the `su` fallback for a non-root image user, the create warnings panel, and the new Source image and Image digest facts.
+- `system-containers/README.md` — the Detected init fact on the overview.
+- `virtual-machines/balancing/README.md` — the Capacity facet now carries `imbalance_cpu` beside `imbalance`; Terraform and a dedicated report type are stated as not built.
+
+## 2026-12-03 16:05 — McHarbor 2026.12.01 — Per-mount disk stats and the agent pool registry
+
+### Added
+- `settings/monitoring/alerts/reference.md` — the **One subject per mount** section: which mounts `host_fs_percent` reports, the mount subject's context fields, and what "used" means per filesystem type.
+- `agents/protocol/README.md` — `mounts[]` on `host_stats_response`, and **The pool registry** section: `pool_register_request`, the persisted registry, `pool_unknown` and the agent floor.
+
+### Changed
+- `development/contracts/agent-rpc/README.md` — the ceiling counts (74 sendable, 6 observable), the host-raised `agent_connected` frame, and guest replies returned beside the error.
+- `cli/README.md` — the Capacity row lists `capacity mounts`.
+
+## 2026-12-03 15:30 — McHarbor 2026.12.01 — Reporting operations sources and export integrity
+
+### Added
+- `reporting/configuration.md` — the **Export integrity marker** section: the SHA-256 content digest in PDF and Word exports and how to verify it.
+- `reporting/integrations/README.md` — the **Operations sources** section: `int_debug_leftovers`, `int_update_history`, `int_previews`, `int_promotions`, the `trigger` field of `runbook_runs`, and the update-posture and SBOM facet rows.
+
+### Changed
+- `reporting/facets/README.md` — inventory rows carry packages and detail; the host-feature platforms (`update-posture`, `sbom`) are listed.
+- `compliance/evidence-integrity/README.md` — notes that report exports carry a keyless content digest.
+
+## 2026-12-03 10:01 — McHarbor 2026.12.01 — SSH-key Git repositories
+
+### Added
+- `gitops/ssh-keys/README.md` — deploy-key authentication, pinned host keys and their accepted format, Fetch host key (`POST /api/git/fetch-host-key`, `git.manage`), the SSH network rules, the `err.git.ssh_*` refusals, write-back limits, CLI.
+
+### Changed
+- `gitops/README.md` — links the new page.
+- `gitops/writeback/README.md` — SSH-key repositories now push over SSH; what pull-request mode does without a token.
+- `cli/README.md` — Commands table row for `gitops repo list|create|update|fetch-host-key`, with permission keys.
+
+## 2026-12-03 09:43 — McHarbor 2026.12.01 — Backup archive format v2
+
+### Changed
+- `settings/integrations/storage/README.md` — new *Archive format* section: the v2 envelope, what v1 and v2 each detect, agent compatibility, and the `err.backup_archive.tampered` / `err.backup_archive.truncated` refusals.
+
+## 2026-12-03 09:05 — McHarbor 2026.12.01 — In-app notification items
+
+### Added
+- `settings/general/notifications/items/README.md` — the per-item policy (On, Users may change), how a user's choice combines with it, and that hiding is applied on read.
+
+### Changed
+- `settings/general/notifications/README.md` — links the new page in the folder table.
+- `screens/notifications/README.md` — says the list is filtered by the policy and the account's own choices.
+- `screens/profile/README.md` — the Notifications tab holds per-item switches for your own bell.
+- `cli/README.md` — Commands table row for `settings notifications policy|prefs`, with permission keys.
+
+## 2026-12-03 07:40 — McHarbor 2026.12.01 — Ingress CLI commands
+
+### Changed
+- `ingress/README.md` — the Command line section lists `ingress route list|add|rm`, `cert list` and `controller status|reload` with their permission keys.
+
+## 2026-12-03 06:20 — McHarbor 2026.12.01 — Config-as-code plan warnings and env-scoped callers
+
+### Changed
+- `config-as-code/README.md` — kind visibility is decided per environment by RBAC, and the plan warns about secret references no vault secret answers.
+
+## 2026-12-03 06:05 — McHarbor 2026.12.01 — Alert rule CLI commands
+
+### Changed
+- `cli/README.md` — Commands table rows for `alert list|get|set-threshold|enable|disable|delete|test|history`, with their permission keys.
+
+## 2026-12-03 05:40 — McHarbor 2026.12.01 — Merge the write-back pull request
+
+### Changed
+- `gitops/writeback/README.md` — the merge route, its refusal codes and audit action, the Git tab button, `mcharbor stack pr merge`, and a note that SSH-key repositories stay refused.
+- `cli/README.md` — `stack pr merge` in the Stack Git writeback row.
+
+## 2026-12-02 23:15 — McHarbor 2026.12.01 — Podman follow-ups
+
+### Changed
+- `podman/README.md` — runtime selector in the dialogs, agent runtime detection on connect, explicit `auto` on update, the compose preflight and its code, the report inventory, and the Podman 6.2.1 verification.
+
+## 2026-12-02 23:05 — McHarbor 2026.12.01 — MCP approvals are browser-only
+
+### Changed
+- `mcp-server/README.md` — the session-only routes refuse every API key, `login --device` keys included; the CLI
+  section now lists only `mcp config` and `mcp status`, and says `on`, `off`, `actions`, `approve` and `deny` exit 4
+  with a pointer to Settings → AI → MCP server.
+- `cli/README.md` — the MCP endpoint row matches: `status` and `config` only, the hidden subcommands explained.
+
+## 2026-12-02 23:00 — McHarbor 2026.12.01 — Status page domain follow-ups
+
+### Changed
+- `status-pages/README.md` — the **Check DNS** action and `GET /api/status-pages/hostname-check`, and the 15-second hostname table delay across cluster nodes.
+- `ingress/README.md` — the `managedBy` ownership marker: a hostname release removes only routes the hostname provider created.
+- `plugins/catalog.md`, `plugins/README.md` — Ingress and TLS added to the add-on table, plugin count 62.
+- `plugins/addons.md`, `README.md` — the add-on sections are no longer counted as six.
+
+## 2026-12-02 23:02 — McHarbor 2026.12.01 — documentation fact-check
+
+### Changed
+- `builds/README.md` — the Dockerfile path is relative to the context path, and a missing file's message is named.
+- `incidents/explain/README.md` — evidence labels match the panel (Container state, Recent changes, Open incident).
+- `gitops/writeback/README.md` — the withheld-credentials and pushed-but-no-pull-request messages are toasts, not tab text; GitHub detection also covers subdomains of github.com.
+- `gitops/stack-git-backup/README.md` — the missing-repository refusal (`err.gitops.writeback.repo_not_found`) joins the error table.
+- `system-containers/oci-images/README.md` — the `err.ct.vault_secret_not_found` message is quoted as shipped, and the `err.ct.vault_denied` message is added.
+- `reporting/integrations/README.md` — configuration-as-code runs are read from `GET /api/config-sync/runs` under `config_sync.view`, not from the audit trail under `audit.view`; applied is created plus changed plus deleted; the field list gains `created`, `changed`, `deleted`.
+- `config-as-code/README.md` — `GET /api/config-sync/runs` added to the routes table.
+- `status-pages/README.md` — the "uptime report is not built" note is replaced by the Status page uptime section of the Availability report.
+
+## 2026-12-02 22:11 — McHarbor 2026.12.01 — Full documentation set for the release
+
+### Added
+- `builds/README.md`, `builds/troubleshooting.md` — image builds from Git.
+- `sbom/README.md` — SBOM per image and fleet search.
+- `config-as-code/README.md` — export, plan and apply of the instance configuration.
+- `mcp-server/README.md` — the MCP endpoint, held actions and approvals.
+- `incidents/explain/README.md` — Explain with AI.
+- `screens/containers/convert-to-compose/README.md` — converting a running container to Compose.
+- `service-links/README.md` — service link labels, Open buttons, Apps group, My apps widget.
+- `ingress/README.md` — the Ingress and TLS plugin and its hostname provider.
+- `gitops/writeback/README.md` — two-way GitOps write-back.
+- `gitops/stack-git-backup/README.md` — stack configuration backup to Git, including its network policy
+  (the backup and restore clones use the Git egress guard).
+- `virtual-machines/balancing/README.md` — VM load balancing.
+- `system-containers/oci-images/README.md` — system containers from OCI images.
+- `reporting/integrations/README.md` — the report sources added for the new areas.
+
+### Changed
+- `README.md` — index entries for Builds, SBOM, Configuration as code, MCP server, Service links, Ingress and TLS.
+- `settings/updates/containers/README.md`, `reference.md` — the update runner, gates, history; strategy table corrected.
+- `maintenance/README.md` — history, window drain, restore, errors, CLI.
+- `status-pages/README.md` — environment access, publish audit, caching and rate limit, routes and errors.
+- `podman/README.md` — socket search order, detection, capability notes; connection-test description corrected.
+- `gitops/README.md`, `backup/README.md`, `settings/README.md`, `settings/system/README.md`, `settings/integrations/ai/README.md`, `incidents/README.md`, `screens/containers/README.md`, `virtual-machines/README.md`, `system-containers/README.md`, `plugins/addons.md`, `reporting/README.md`, `reporting/reports/README.md`, `reporting/troubleshooting.md` — links and short additions for the pages above.
+- `screens/dashboard/README.md`, `screens/environments/README.md`, `screens/environments/fields.md`, `api/endpoints/environments.md`, `api/endpoints/monitoring.md` — Site map and My apps widgets, environment location, acknowledge route.
+- `oncall/README.md`, `oncall/install.md`, `oncall/push.md` — install guide, saved instances, Acknowledge action.
+
+## 2026-12-02 22:10 — McHarbor 2026.12.01 — Status page custom domain
+
+### Added
+- `status-pages/README.md` — Custom domain section: the dialog, what a custom hostname serves, routes and permissions.
+- `development/contracts/capabilities.md` — the `hostname-provider` kind and its three routes.
+
+### Changed
+- `status-pages/README.md` — permission table, CLI line, and the not-built list.
+- `cli/README.md` — `status-page domain set` and `domain clear`.
+
+## 2026-12-02 21:50 — McHarbor 2026.12.01 — Podman compatibility
+
+### Added
+- `podman/README.md` — Podman environments: sockets, runtime detection, disabled features, compose caveats.
+
+### Changed
+- `cli/README.md` — `env list/get` show the runtime.
+
+## 2026-12-02 20:30 — McHarbor 2026.12.01 — Maintenance drain restore
+
+### Changed
+- `maintenance/README.md` — the `maintenance-drain` capability takes an optional `restore` route called when maintenance ends; the Swarm node is set back to active only when McHarbor drained it.
+
+## 2026-12-02 20:15 — McHarbor 2026.12.01 — Status pages
+
+### Added
+- `status-pages/README.md` — public status pages: fields, what visitors see, the public route and its limits, permissions.
+- `cli/README.md` — `status-page list|publish|unpublish` row.
+- `README.md` — index entry for Status pages.
+
+## 2026-12-02 20:30 — McHarbor 2026.12.01 — Maintenance mode per environment
+
+### Added
+- `maintenance/README.md` — what maintenance mode pauses, timed and scheduled windows, the drain and the `maintenance-drain` plugin capability, the ITSM change ticket, `environments.maintenance`, routes and audit actions.
+
+### Changed
+- `cli/README.md` — the Maintenance mode row for `env maintenance on|off|show|list|plan`.
+
 ## 2026-11-27 10:31 — McHarbor 2026.11.03 — Plugin packaging keeps the host's module graph
 
 ### Changed

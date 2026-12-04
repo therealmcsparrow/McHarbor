@@ -22,9 +22,10 @@ const (
 
 // NewStatsHub returns the process-wide live stats hub. Its pull path is the
 // bounded AllContainerStats sweep; agents that can push feed it directly.
-func NewStatsHub(db *sql.DB, pool *docker.ClientPool) *statshub.Hub {
+// remote, when non-nil, makes every pull ask the node holding the agent first.
+func NewStatsHub(db *sql.DB, pool *docker.ClientPool, remote statshub.Remote) *statshub.Hub {
 	svc := NewService(pool)
-	return statshub.New(statshub.Options{
+	hub := statshub.New(statshub.Options{
 		Pull: func(ctx context.Context, envID string) ([]statshub.Sample, error) {
 			metrics, err := svc.AllContainerStats(ctx, envID)
 			if err != nil {
@@ -40,6 +41,10 @@ func NewStatsHub(db *sql.DB, pool *docker.ClientPool) *statshub.Hub {
 		},
 		BaseInterval: func() time.Duration { return statshub.ReadPushInterval(db) },
 	})
+	if remote != nil {
+		hub.SetRemote(remote)
+	}
+	return hub
 }
 
 // LiveContainerStats returns envID's current per-container stats through hub,

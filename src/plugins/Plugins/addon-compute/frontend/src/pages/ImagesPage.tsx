@@ -149,6 +149,7 @@ export function ImagesPage({ uploadRequested = false, onUploadRequestDone }: Ima
           items: KINDS.map((id) => ({
             id,
             label: t(`images.kind.${id}`),
+            // Counted within the chosen OS, so each tab shows what clicking it gives.
             count: id === 'all' ? byDistro.length : byDistro.filter((image) => image.kind === id).length,
           })),
           value: kind,

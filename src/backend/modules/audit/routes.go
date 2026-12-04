@@ -25,10 +25,15 @@ func Mount(app *router.AppDeps) {
 // configure, test, history) and the plugin owns the adapter that does
 // the work. Putting the CRUD in each plugin instead would give an
 // operator two differently-shaped forms for the same job.
-func MountWithRuntime(app *router.AppDeps, runtime any) {
+// forwarders are LoggingService instances built before the runtime (the forwarding
+// worker's), which get the same runtime here.
+func MountWithRuntime(app *router.AppDeps, runtime any, forwarders ...*LoggingService) {
 	h := NewHandler(app)
 	if runtime != nil {
 		h.SetPluginRuntime(runtime)
+		for _, f := range forwarders {
+			f.SetPluginRuntime(runtime)
+		}
 	}
 
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
@@ -37,8 +42,8 @@ func MountWithRuntime(app *router.AppDeps, runtime any) {
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermAuditView)).Get("/actions", h.HandleActions, apispec.Query("module", ""))
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermAuditView)).Get("/plugins/summary", h.HandlePluginSummary)
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermAuditView)).Get("/coverage", h.HandleCoverage)
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermAuditExport)).Get("/coverage/export", h.HandleCoverageExport)
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermAuditExport)).Get("/export", h.HandleExport, apispec.Query("format", ""), apispec.Scoped(), apispec.Query("action", "repeatable"), apispec.Query("entity_type", ""), apispec.Query("entity_id", ""), apispec.Query("search", ""), apispec.Query("search_mode", ""), apispec.Query("from", "RFC 3339"), apispec.Query("to", "RFC 3339"), apispec.Query("actor", "username or user id"), apispec.Query("severity", "repeatable: info, success, warning, error"), apispec.Query("fields", "comma-separated column selection"))
+			r.With(rbac.RequirePermission(app.RBACService, PermAuditExport)).Get("/coverage/export", h.HandleCoverageExport)
+			r.With(rbac.RequirePermission(app.RBACService, PermAuditExport)).Get("/export", h.HandleExport, apispec.Query("format", ""), apispec.Scoped(), apispec.Query("action", "repeatable"), apispec.Query("entity_type", ""), apispec.Query("entity_id", ""), apispec.Query("search", ""), apispec.Query("search_mode", ""), apispec.Query("from", "RFC 3339"), apispec.Query("to", "RFC 3339"), apispec.Query("actor", "username or user id"), apispec.Query("severity", "repeatable: info, success, warning, error"), apispec.Query("fields", "comma-separated column selection"))
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermAuditView)).Get("/verify", h.HandleVerify, apispec.Response(VerifyResult{}))
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermAuditView)).Get("/denials", h.HandleDenials, apispec.Paginated(), apispec.Query("actor", "username or user id"), apispec.Query("permission", "permission key"), apispec.Query("environment", "environment id, exact"), apispec.Query("from", "RFC 3339"), apispec.Query("to", "RFC 3339"), apispec.Response([]DenialRow{}))
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermAuditView)).Get("/ai-actions", h.HandleAIActions, apispec.Paginated(), apispec.Query("actor", "username or user id"), apispec.Query("from", "RFC 3339"), apispec.Query("to", "RFC 3339"), apispec.Response([]AITrailGroup{}))

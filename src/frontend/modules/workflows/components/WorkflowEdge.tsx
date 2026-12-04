@@ -7,6 +7,7 @@ import { resolveNodeDefinition } from '../nodes';
 import { EdgeLabel } from './EdgeLabel';
 import { SnifferIcon, SnifferName } from './SnifferOverlay';
 
+// Must match NODE_WIDTH in useNodePorts.ts, or edges stop short of the output ports.
 const NODE_WIDTH = 224;
 
 type WorkflowEdgeProps = {

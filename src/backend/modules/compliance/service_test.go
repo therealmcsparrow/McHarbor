@@ -118,6 +118,7 @@ func TestServiceMeasuresTheDatabase(t *testing.T) {
 			u.id, "user-"+u.id, u.provider, u.active)
 		mustExec(t, db, `INSERT INTO user_mfa (user_id, enabled) VALUES (?, ?)`, u.id, u.mfa)
 	}
+	mustExec(t, db, `INSERT INTO users (id, username, password_hash, auth_provider, principal_kind, is_active) VALUES ('sp1', 'svc-local', 'x', 'local', 'service', 1), ('sp2', 'svc-ext', 'x', 'service', 'service', 1)`)
 	mustExec(t, db, `INSERT INTO appstore_plugins (id, slug, name, version, signed) VALUES ('p1','a','A','1.0.0',1), ('p2','b','B','1.0.0',0)`)
 	mustExec(t, db, `INSERT INTO instance_backup_exports (id, status, completed_at, created_at) VALUES ('e1','completed',?,?)`,
 		now.Add(-2*time.Hour).Format(time.RFC3339), now.Add(-2*time.Hour).Format(time.RFC3339))

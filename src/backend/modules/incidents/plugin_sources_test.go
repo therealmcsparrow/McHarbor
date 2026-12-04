@@ -8,7 +8,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/therealmcsparrow/mcharbor/core/incidentsources"
 	"github.com/therealmcsparrow/mcharbor/core/plugin/specs/incidentsource"
 )
 
@@ -49,8 +48,8 @@ func TestPluginIncidentsFollowTheirSource(t *testing.T) {
 	d := &Detector{DB: database, Store: store, Now: func() time.Time { return now }}
 	src := &fakeSource{signals: []incidentsource.Signal{{EnvironmentID: "", SubjectType: "virtual_machine", SubjectID: "vm-1",
 		SubjectName: "db-vm", Signal: "vm_paused_error", At: now}}}
-	incidentsources.Register("t-kvm", src)
-	t.Cleanup(func() { incidentsources.Unregister("t-kvm") })
+	registerSource("t-kvm", src)
+	t.Cleanup(func() { unregisterSource("t-kvm") })
 	ctx := context.Background()
 
 	res, err := d.Scan(ctx)
@@ -88,7 +87,7 @@ func TestPluginIncidentsFollowTheirSource(t *testing.T) {
 	if ok, err := d.Settled(ctx, got); err != nil || !ok {
 		t.Fatal("the plugin says it recovered")
 	}
-	incidentsources.Unregister("t-kvm")
+	unregisterSource("t-kvm")
 	if ok, err := d.Settled(ctx, got); err != nil || ok {
 		t.Fatal("an unloaded plugin must not resolve its incidents")
 	}
@@ -98,8 +97,8 @@ func TestPluginIncidentsFollowTheirSource(t *testing.T) {
 // sections pass through the same redaction as container logs.
 func TestPluginEvidenceIsRedacted(t *testing.T) {
 	database := openDB(t)
-	incidentsources.Register("t-kvm", &fakeSource{})
-	t.Cleanup(func() { incidentsources.Unregister("t-kvm") })
+	registerSource("t-kvm", &fakeSource{})
+	t.Cleanup(func() { unregisterSource("t-kvm") })
 	asm := &Assembler{DB: database, Now: func() time.Time { return time.Date(2026, 9, 27, 10, 5, 0, 0, time.UTC) }}
 	ev, err := asm.Assemble(context.Background(), &Incident{Source: "t-kvm", SubjectType: "virtual_machine", SubjectID: "vm-1",
 		SubjectName: "db-vm", FirstSignalAt: "2026-09-27T10:00:00Z"})

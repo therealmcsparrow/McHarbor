@@ -39,6 +39,7 @@ export function useEnvironmentOptionalColumns() {
       textColumn<EnvironmentListItem>(
         'ssh',
         t('columns.ssh'),
+        // redactConnection drops the SSH fields without environments.manage, so this cell stays empty.
         (r) => (r.sshHost ? `${r.sshUser ?? ''}@${r.sshHost}:${r.sshPort ?? 22}` : null),
         { group: t('columns.groupConnection') },
       ),

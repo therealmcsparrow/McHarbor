@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/therealmcsparrow/mcharbor/core/gpu"
-	"github.com/therealmcsparrow/mcharbor/core/hardware"
 	"github.com/therealmcsparrow/mcharbor/core/response"
+	"github.com/therealmcsparrow/mcharbor/modules/metrics/gpu"
+	"github.com/therealmcsparrow/mcharbor/modules/metrics/hardware"
 )
 
 // HardwareResponse is the body of GET /metrics/hardware.

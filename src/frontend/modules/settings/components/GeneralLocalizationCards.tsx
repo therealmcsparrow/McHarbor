@@ -161,7 +161,7 @@ export function TimezoneCard() {
         description={t('general.timezoneConfirmDescription', { timezone })}
         confirmLabel={t('general.saveTimezoneAndRestart')}
         loading={saveTimezone.isPending}
-        onConfirm={handleSave}
+        onConfirm={() => void handleSave()}
       />
     </SettingsGroup>
   );

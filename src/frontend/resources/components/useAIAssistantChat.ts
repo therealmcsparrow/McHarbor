@@ -123,6 +123,8 @@ export function useAIAssistantChat({
       connectionId,
     );
     if (response) setConversationId(response.conversationId);
+    // AIAssistantDialog passes the action-queue refetch. useAIActions only polls while an
+    // action is pending, so a tool action this reply proposed would otherwise go unseen.
     await afterSend();
     setMessages((prev) => {
       const next = [...prev];

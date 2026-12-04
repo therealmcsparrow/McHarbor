@@ -40,7 +40,7 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 	items, total, err := h.service.List(r.Context(), page, perPage)
 	if err != nil {
 		h.app.Logger.Error("webhooks: list error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrWebhookListFailed, err)
+		response.InternalErrorCause(w, r, ErrWebhookListFailed, err)
 		return
 	}
 
@@ -54,11 +54,11 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	wh, err := h.service.ByID(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("webhooks: get error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrWebhookListFailed, err)
+		response.InternalErrorCause(w, r, ErrWebhookListFailed, err)
 		return
 	}
 	if wh == nil {
-		response.NotFoundCode(w, r, i18n.ErrWebhookNotFound)
+		response.NotFoundCode(w, r, ErrWebhookNotFound)
 		return
 	}
 
@@ -74,18 +74,18 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if input.Name == "" {
-		response.BadRequestCode(w, r, i18n.ErrWebhookNameRequired)
+		response.BadRequestCode(w, r, ErrWebhookNameRequired)
 		return
 	}
 	if input.URL == "" {
-		response.BadRequestCode(w, r, i18n.ErrWebhookUrlRequired)
+		response.BadRequestCode(w, r, ErrWebhookUrlRequired)
 		return
 	}
 
 	wh, err := h.service.Create(r.Context(), input)
 	if err != nil {
 		h.app.Logger.Error("webhooks: create error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrWebhookCreateFailed, err)
+		response.InternalErrorCause(w, r, ErrWebhookCreateFailed, err)
 		return
 	}
 
@@ -105,11 +105,11 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	wh, err := h.service.Update(r.Context(), id, input)
 	if err != nil {
 		h.app.Logger.Error("webhooks: update error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrWebhookUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrWebhookUpdateFailed, err)
 		return
 	}
 	if wh == nil {
-		response.NotFoundCode(w, r, i18n.ErrWebhookNotFound)
+		response.NotFoundCode(w, r, ErrWebhookNotFound)
 		return
 	}
 
@@ -122,7 +122,7 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 
 	if err := h.service.Delete(r.Context(), id); err != nil {
 		h.app.Logger.Error("webhooks: delete error", "error", err, "id", id)
-		response.NotFoundCause(w, r, i18n.ErrWebhookNotFound, err)
+		response.NotFoundCause(w, r, ErrWebhookNotFound, err)
 		return
 	}
 
@@ -136,11 +136,11 @@ func (h *Handler) HandleTest(w http.ResponseWriter, r *http.Request) {
 	wh, err := h.service.ByID(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("webhooks: test lookup error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrWebhookListFailed, err)
+		response.InternalErrorCause(w, r, ErrWebhookListFailed, err)
 		return
 	}
 	if wh == nil {
-		response.NotFoundCode(w, r, i18n.ErrWebhookNotFound)
+		response.NotFoundCode(w, r, ErrWebhookNotFound)
 		return
 	}
 
@@ -209,7 +209,7 @@ func (h *Handler) HandleListDeliveries(w http.ResponseWriter, r *http.Request) {
 	items, total, err := h.service.ListDeliveries(r.Context(), id, page, perPage)
 	if err != nil {
 		h.app.Logger.Error("webhooks: list deliveries error", "error", err, "webhookId", id)
-		response.InternalErrorCause(w, r, i18n.ErrWebhookListFailed, err)
+		response.InternalErrorCause(w, r, ErrWebhookListFailed, err)
 		return
 	}
 

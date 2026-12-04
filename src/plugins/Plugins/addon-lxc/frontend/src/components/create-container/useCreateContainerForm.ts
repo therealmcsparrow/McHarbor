@@ -1,16 +1,22 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useHostEnvironment } from '../../hooks/useHostEnvironment';
 import { useCreateContainer } from '../../hooks/useContainers';
 import { useComputeNetworks } from '../../hooks/useComputeNetworks';
 import { nicAttachment } from '../../utils/nicAttachment';
-import type { AddressMode, CreateContainerInput, InitSystem } from '../../types';
+import type { AddressMode, Container, CreateContainerInput, InitSystem } from '../../types';
+import type { CreatePrefill } from './prefill';
 
 export const STEPS = ['source', 'profile', 'resources', 'network', 'setup', 'summary'] as const;
 export type Step = (typeof STEPS)[number];
 
+/** Where the rootfs comes from: an image already in the host's cache, or an OCI image pulled from a registry. */
+export type SourceKind = 'image' | 'oci';
+
+// cpuMax is cgroup v2's `cpu.max` as written: quota then period in microseconds,
+// so '200000 100000' is two CPUs.
 const PRESETS: Record<string, { memoryMb: number; cpuMax: string }> = {
   small: { memoryMb: 512, cpuMax: '100000 100000' },
   medium: { memoryMb: 2048, cpuMax: '200000 100000' },
@@ -20,26 +26,56 @@ const PRESETS: Record<string, { memoryMb: number; cpuMax: string }> = {
 export type CreateContainerForm = ReturnType<typeof useCreateContainerForm>;
 
 /** Holds every field of the create wizard so the step components stay presentational. */
-export function useCreateContainerForm(environments: { id: string; name: string }[], onCreated: (id: string) => void) {
+export function useCreateContainerForm(
+  environments: { id: string; name: string }[],
+  onCreated: (id: string) => void,
+  prefill?: CreatePrefill,
+) {
   const create = useCreateContainer();
+  // A create that succeeded with warnings holds the dialog open: they exist only in this response.
+  const [warned, setWarned] = useState<Container | null>(null);
 
   const [step, setStep] = useState<Step>('source');
   // The host's topbar selection, not whatever sorted first — creating a guest
   // on a host the user had not chosen is the bug this fixes.
   const hostEnvironmentId = useHostEnvironment();
-  const [environmentId, setEnvironmentId] = useState(hostEnvironmentId || environments[0]?.id || '');
+  const [environmentId, setEnvironmentId] = useState(
+    prefill?.environmentId || hostEnvironmentId || environments[0]?.id || '',
+  );
   const [ctName, setCtName] = useState('');
   const [imageId, setImageId] = useState('');
-  const [poolId, setPoolId] = useState('');
-  const [poolBackend, setPoolBackend] = useState('');
-  const [poolTarget, setPoolTarget] = useState('');
-  const [initSystem, setInitSystem] = useState<InitSystem>('systemd');
+  const [sourceKind, setSourceKind] = useState<SourceKind>(prefill ? 'oci' : 'image');
+  const [ociImage, setOciImage] = useState(prefill?.ociImage ?? '');
+  // A vault secret and a stored registry login are exclusive: choosing one clears the other.
+  const [registrySecret, setRegistrySecretValue] = useState('');
+  const [registryId, setRegistryIdValue] = useState(prefill?.registryId ?? '');
+  // The registry list can arrive after the dialog opens, which moves prefill.registryId from empty to
+  // the single match. That late match applies only while the operator has not picked a login themselves.
+  const registryTouched = useRef(false);
+  const prefillRegistryId = prefill?.registryId ?? '';
+  useEffect(() => {
+    if (prefillRegistryId && !registryTouched.current) setRegistryIdValue(prefillRegistryId);
+  }, [prefillRegistryId]);
+  const setRegistrySecret = (secretName: string) => {
+    registryTouched.current = true;
+    setRegistrySecretValue(secretName);
+    if (secretName) setRegistryIdValue('');
+  };
+  const setRegistryId = (id: string) => {
+    registryTouched.current = true;
+    setRegistryIdValue(id);
+    if (id) setRegistrySecretValue('');
+  };
+  const [poolId, setPoolId] = useState(prefill?.poolId ?? '');
+  const [poolBackend, setPoolBackend] = useState(prefill?.poolBackend ?? '');
+  const [poolTarget, setPoolTarget] = useState(prefill?.poolTarget ?? '');
+  const [initSystem, setInitSystem] = useState<InitSystem>(prefill?.initSystem ?? 'systemd');
   const [privileged, setPrivileged] = useState(false);
   const [nesting, setNesting] = useState(false);
-  const [preset, setPreset] = useState('medium');
-  const [memoryMb, setMemoryMb] = useState(2048);
-  const [cpuMax, setCpuMax] = useState('200000 100000');
-  const [pidsMax, setPidsMax] = useState(4096);
+  const [preset, setPreset] = useState(prefill ? 'custom' : 'medium');
+  const [memoryMb, setMemoryMb] = useState(prefill?.memoryMb ?? 2048);
+  const [cpuMax, setCpuMax] = useState(prefill?.cpuMax ?? '200000 100000');
+  const [pidsMax, setPidsMax] = useState(prefill?.pidsMax ?? 4096);
   const [networkId, setNetworkId] = useState('');
   const [addressMode, setAddressMode] = useState<AddressMode>('dhcp');
   const [staticIp, setStaticIp] = useState('');
@@ -77,7 +113,11 @@ export function useCreateContainerForm(environments: { id: string; name: string 
     const body: CreateContainerInput = {
       environmentId,
       name: ctName,
-      imageId: imageId || undefined,
+      imageId: sourceKind === 'image' ? imageId || undefined : undefined,
+      oci:
+        sourceKind === 'oci'
+          ? { image: ociImage.trim(), registrySecret: registrySecret || undefined, registryId: registryId || undefined }
+          : undefined,
       poolId,
       poolBackend,
       poolTarget,
@@ -112,11 +152,18 @@ export function useCreateContainerForm(environments: { id: string; name: string 
       startAfterCreate,
     };
 
-    create.mutate(body, { onSuccess: (created) => created && onCreated(created.id) });
+    create.mutate(body, {
+      onSuccess: (created) => {
+        if (!created) return;
+        if (created.warnings?.length) setWarned(created);
+        else onCreated(created.id);
+      },
+    });
   };
 
   return {
     create,
+    warned,
     step,
     setStep,
     index,
@@ -128,6 +175,15 @@ export function useCreateContainerForm(environments: { id: string; name: string 
     setCtName,
     imageId,
     setImageId,
+    sourceKind,
+    setSourceKind,
+    ociImage,
+    setOciImage,
+    registrySecret,
+    setRegistrySecret,
+    registryId,
+    setRegistryId,
+    sourceReady: sourceKind === 'oci' ? ociImage.trim() !== '' : imageId !== '',
     poolId,
     setPoolId,
     poolBackend,

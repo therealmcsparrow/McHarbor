@@ -17,6 +17,9 @@ import {
 import type { ContainerInfo } from '@core/types/docker';
 import { CardFooter } from '@resources/components/ui/Card';
 import { ActionButton } from '@resources/components/ui/ActionButton';
+import { ServiceLinkButton } from '@resources/components/ServiceLinkButton';
+import { containerServiceLinks } from '@resources/hooks/useServiceLinks';
+import { useCurrentServiceHost } from '@resources/hooks/useServiceHost';
 import { PERM } from '@core/auth/permissionKeys';
 import { useHostSelfGate } from '../hooks/useHostSelfGate';
 
@@ -46,6 +49,7 @@ export function ContainerCardActions({
   onRemove,
 }: ContainerCardActionsProps) {
   const { t } = useTranslation('containers');
+  const serviceHost = useCurrentServiceHost();
   const gate = useHostSelfGate(c);
   const isRunning = c.State === 'running';
   const isPaused = c.State === 'paused';
@@ -129,6 +133,7 @@ export function ContainerCardActions({
           icon={<IconExternalLink className="h-3.5 w-3.5" />}
         />
       )}
+      <ServiceLinkButton links={containerServiceLinks(c, serviceHost)} />
       <div className="flex-1" />
       <ActionButton
         label={t('actions.remove')}

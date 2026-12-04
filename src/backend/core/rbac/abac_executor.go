@@ -75,6 +75,10 @@ type Attributes struct {
 	// than a missing row: Env then carries only the id, and evalPolicies refuses to
 	// let a policy that reads more than env.id grant anything.
 	envUnresolved bool
+
+	// requestUnknown is set for an unattended decision: there is no request, so a policy
+	// reading request.* may deny but never grant (evalPolicies).
+	requestUnknown bool
 }
 
 // RequestAttributes describes the HTTP call being authorized, so a policy can tell

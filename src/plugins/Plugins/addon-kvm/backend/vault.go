@@ -24,6 +24,13 @@ const (
 	codeVaultDenied       = "err.vm.vault_denied"
 	codeVaultNotFound     = "err.vm.vault_secret_not_found"
 	codePasswordAndSecret = "err.vm.password_and_secret"
+	// codeVaultRevealRequired is the 403 a create gets from a user holding secrets.view but not
+	// secrets.reveal.
+	codeVaultRevealRequired = "err.vm.vault_reveal_required"
+
+	// permSecretsReveal is the host key a requester must hold to have a vault value copied into a
+	// guest; the plugin declares it under consumes_permissions.
+	permSecretsReveal = "secrets.reveal"
 )
 
 // Sentinel errors the handler maps onto the vault codes above.
@@ -35,7 +42,41 @@ var (
 	ErrVaultDenied = errors.New("the user may not read secrets in this environment")
 	// ErrVaultSecretNotFound is a name no secret visible in the environment has.
 	ErrVaultSecretNotFound = errors.New("no secret by that name is visible in this environment")
+	// ErrVaultRevealRequired is a secret value taken by someone without secrets.reveal: the value
+	// is written into the guest's cloud-init, where its owner can read it, and the host's own
+	// Resolve only checks secrets.view.
+	ErrVaultRevealRequired = errors.New("using a vault secret needs the secrets.reveal permission in this environment")
 )
+
+// revealChecker is the slice of the host's RBAC handle the secret gate needs.
+type revealChecker interface {
+	HasPermission(userID, envID, perm string) (bool, error)
+}
+
+// setReveal wires the RBAC handle that proves a requester may reveal secrets. It is left nil
+// when the host gave none, and a secret is then refused.
+func (s *Service) setReveal(checker revealChecker) {
+	s.reveal = checker
+}
+
+// requireReveal refuses a vault value unless the requester holds secrets.reveal in the
+// environment. A check that cannot run is a refusal: a value must never leave the vault on the
+// strength of an unanswered question.
+func (s *Service) requireReveal(userID, environmentID string) error {
+	if s.reveal == nil {
+		s.logger.Error("kvm: no rbac handle to check secrets.reveal for a vault secret")
+		return ErrVaultUnavailable
+	}
+	allowed, err := s.reveal.HasPermission(userID, environmentID, permSecretsReveal)
+	if err != nil {
+		s.logger.Error("kvm: checking secrets.reveal", "error", err)
+		return ErrVaultRevealRequired
+	}
+	if !allowed {
+		return ErrVaultRevealRequired
+	}
+	return nil
+}
 
 // newVault narrows the host handle to vaultView, nil when the host gave none.
 func newVault(handle any) vaultView {
@@ -69,6 +110,9 @@ func (s *Service) resolveCloudInitSecrets(ctx context.Context, userID string, vm
 	}
 	if s.vault == nil {
 		return ErrVaultUnavailable
+	}
+	if err := s.requireReveal(userID, vm.EnvironmentID); err != nil {
+		return err
 	}
 
 	if passwordSecret != "" {

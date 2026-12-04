@@ -81,7 +81,11 @@ export function CreateContainerNewNetworkForm({ draft, driverOptions }: CreateCo
       )}
       <Flex justify="end" gap={2}>
         <Button size="sm" onClick={draft.submit} disabled={!draft.newName.trim() || createNetwork.isPending}>
-          {createNetwork.isPending ? <Spinner size="sm" className="mr-2" /> : <IconPlus className="mr-1 size-3.5" />}
+          {createNetwork.isPending ? (
+            <Spinner decorative size="sm" className="mr-2" />
+          ) : (
+            <IconPlus className="mr-1 size-3.5" />
+          )}
           {createNetwork.isPending ? t('create.creating', { ns: 'networks' }) : t('create.form.networkSubmit')}
         </Button>
       </Flex>

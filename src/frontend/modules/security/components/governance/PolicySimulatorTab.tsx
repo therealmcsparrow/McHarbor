@@ -37,6 +37,8 @@ export function PolicySimulatorTab() {
   const set = (patch: Partial<SimulateInput>) => setInput((i) => ({ ...i, ...patch }));
   const ready = input.userId !== '' && (mode === 'permission' ? input.permission !== '' : input.path.trim() !== '');
 
+  // The governance service picks route mode whenever `path` is non-empty, so the hidden
+  // mode's fields are blanked rather than sent along from an earlier run.
   const run = () =>
     simulate.mutate(mode === 'permission' ? { ...input, method: '', path: '' } : { ...input, permission: '' });
 

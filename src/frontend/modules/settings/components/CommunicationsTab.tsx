@@ -71,7 +71,7 @@ export function CommunicationsTab() {
               ? { label: t('communications.addChannel'), onClick: () => setCreateOpen(true) }
               : {
                   label: t('communications.openAppStore'),
-                  onClick: () => navigate('/store?tab=plugins'),
+                  onClick: () => void navigate('/store?tab=plugins'),
                 }
           }
         />

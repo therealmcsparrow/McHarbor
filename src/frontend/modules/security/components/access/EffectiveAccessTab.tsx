@@ -132,7 +132,7 @@ export function EffectiveAccessTab() {
       </div>
 
       {userId === '' && <p className="py-6 text-center text-sm text-muted-foreground">{t('effective.empty')}</p>}
-      {effective.isLoading && <Spinner />}
+      {effective.isLoading && <Spinner decorative />}
       {effective.isError && <Alert variant="destructive">{effective.error.message}</Alert>}
       {data && (
         <div className="space-y-3">

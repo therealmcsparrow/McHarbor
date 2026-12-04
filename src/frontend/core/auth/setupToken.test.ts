@@ -40,7 +40,10 @@ describe('first-run setup token', () => {
     );
 
     writeSetupToken('stale');
-    expect(await useAuth.getState().setup('admin', 'Str0ng-passw0rd!')).toEqual({ success: false, error: INVALID });
+    expect(await useAuth.getState().setup('admin', 'Str0ng-passw0rd!')).toEqual({
+      success: false,
+      error: INVALID,
+    });
 
     writeSetupToken('boot-token');
     expect(await useAuth.getState().setup('admin', 'Str0ng-passw0rd!')).toEqual({ success: true });

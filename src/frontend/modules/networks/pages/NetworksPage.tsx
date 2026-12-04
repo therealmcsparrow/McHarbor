@@ -157,7 +157,7 @@ export default function NetworksPage() {
         selectable
         batchActions={batchActions}
         getRowId={(row) => row.Id}
-        onRowClick={(row) => navigate(`/networks/${row.Id}`)}
+        onRowClick={(row) => void navigate(`/networks/${row.Id}`)}
         isRowDisabled={(row) => isBuiltInNetwork(row)}
         getRowClassName={(row) => (isBuiltInNetwork(row) ? 'opacity-70' : undefined)}
         body={
@@ -166,7 +166,7 @@ export default function NetworksPage() {
               <NetworkCardGrid
                 networks={cardNetworks}
                 isLoading={isLoading}
-                onClick={(network) => navigate(`/networks/${network.Id}`)}
+                onClick={(network) => void navigate(`/networks/${network.Id}`)}
                 onRemove={(id) => {
                   const target = networks.find((n) => n.Id === id);
                   if (target && isBuiltInNetwork(target)) return;

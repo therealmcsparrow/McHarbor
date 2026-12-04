@@ -29,7 +29,7 @@
 #   - First run takes ~3-5 min for cold Go module download; subsequent
 #     builds reuse the BuildKit cache and complete in ~30-60s.
 
-FROM golang:1.27.2-bookworm AS builder
+FROM golang:1.27.4-bookworm AS builder
 
 ARG PLUGIN_SLUG
 ARG PLUGIN_VERSION

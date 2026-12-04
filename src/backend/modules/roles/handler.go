@@ -37,7 +37,7 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 	items, err := h.svc.List(r.Context())
 	if err != nil {
 		h.app.Logger.Error("roles: list error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrRoleListFailed, err)
+		response.InternalErrorCause(w, r, ErrRoleListFailed, err)
 		return
 	}
 
@@ -71,7 +71,7 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if input.Name == "" {
-		response.BadRequestCode(w, r, i18n.ErrRoleNameRequired)
+		response.BadRequestCode(w, r, ErrRoleNameRequired)
 		return
 	}
 
@@ -82,7 +82,7 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if exists {
-		response.ConflictCode(w, r, i18n.ErrRoleNameTaken)
+		response.ConflictCode(w, r, ErrRoleNameTaken)
 		return
 	}
 
@@ -93,7 +93,7 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 	role, err := h.svc.Create(r.Context(), &input)
 	if err != nil {
 		h.app.Logger.Error("roles: create error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrRoleCreateFailed, err)
+		response.InternalErrorCause(w, r, ErrRoleCreateFailed, err)
 		return
 	}
 
@@ -126,7 +126,7 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if isSystem {
-		response.ForbiddenCode(w, r, i18n.ErrRoleSystemLocked)
+		response.ForbiddenCode(w, r, ErrRoleSystemLocked)
 		return
 	}
 
@@ -137,7 +137,7 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if input.Name != nil && *input.Name == "" {
-		response.BadRequestCode(w, r, i18n.ErrRoleNameRequired)
+		response.BadRequestCode(w, r, ErrRoleNameRequired)
 		return
 	}
 
@@ -149,7 +149,7 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if exists {
-			response.ConflictCode(w, r, i18n.ErrRoleNameTaken)
+			response.ConflictCode(w, r, ErrRoleNameTaken)
 			return
 		}
 	}
@@ -168,7 +168,7 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	role, err := h.svc.Update(r.Context(), id, &input)
 	if err != nil {
 		h.app.Logger.Error("roles: update error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrRoleUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrRoleUpdateFailed, err)
 		return
 	}
 	if role == nil {
@@ -205,7 +205,7 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if isSystem {
-		response.ForbiddenCode(w, r, i18n.ErrRoleSystemLocked)
+		response.ForbiddenCode(w, r, ErrRoleSystemLocked)
 		return
 	}
 
@@ -222,7 +222,7 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 
 	if err := h.svc.Delete(r.Context(), id); err != nil {
 		h.app.Logger.Error("roles: delete error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrRoleRemoveFailed, err)
+		response.InternalErrorCause(w, r, ErrRoleRemoveFailed, err)
 		return
 	}
 

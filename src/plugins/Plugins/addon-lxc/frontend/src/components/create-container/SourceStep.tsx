@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Input } from '@resources/components/ui/Input';
 import { Label } from '@resources/components/ui/Label';
 import { Select } from '@resources/components/ui/Select';
+import { OciSourceFields } from './OciSourceFields';
 import type { CreateContainerForm } from './useCreateContainerForm';
 
 /** An example hostname shown as the name field placeholder; not translatable copy. */
@@ -20,6 +21,8 @@ export function SourceStep({ form }: { form: CreateContainerForm }) {
     setCtName,
     imageId,
     setImageId,
+    sourceKind,
+    setSourceKind,
     poolId,
     setPoolId,
     poolBackend,
@@ -54,10 +57,26 @@ export function SourceStep({ form }: { form: CreateContainerForm }) {
         />
       </div>
       <div>
-        <Label htmlFor="ct-image">{t('create.source.image')}</Label>
-        <Input id="ct-image" value={imageId} onChange={(ev) => setImageId(ev.target.value)} />
-        <p className="mt-1 text-xs text-muted-foreground">{t('create.source.imageHint')}</p>
+        <Label>{t('create.source.kind')}</Label>
+        <Select
+          value={sourceKind}
+          ariaLabel={t('create.source.kind')}
+          options={[
+            { value: 'image', label: t('create.source.kindImage') },
+            { value: 'oci', label: t('create.source.kindOci') },
+          ]}
+          onChange={(next) => setSourceKind(next === 'oci' ? 'oci' : 'image')}
+        />
       </div>
+      {sourceKind === 'oci' ? (
+        <OciSourceFields form={form} />
+      ) : (
+        <div>
+          <Label htmlFor="ct-image">{t('create.source.image')}</Label>
+          <Input id="ct-image" value={imageId} onChange={(ev) => setImageId(ev.target.value)} />
+          <p className="mt-1 text-xs text-muted-foreground">{t('create.source.imageHint')}</p>
+        </div>
+      )}
       <div className="grid gap-3 sm:grid-cols-3">
         <div>
           <Label htmlFor="ct-pool">{t('list.columns.pool')}</Label>

@@ -1,0 +1,98 @@
+{
+  "config": {
+    "name": {
+      "label": "Nom du canal"
+    },
+    "instance_url": {
+      "label": "URL du helpdesk",
+      "help": "URL de base du compte Freshservice ; https:// uniquement."
+    },
+    "api_key": {
+      "label": "Clé API",
+      "help": "Clé API d’un agent dédié pouvant créer et modifier des tickets. Chiffrée au repos."
+    },
+    "requester_email": {
+      "label": "E-mail du demandeur",
+      "help": "Demandeur pour lequel les tickets sont créés ; Freshservice le crée s’il est inconnu."
+    },
+    "default_assignment_group": {
+      "label": "ID du groupe",
+      "help": "Identifiant numérique facultatif du groupe qui reçoit les nouveaux tickets."
+    },
+    "category": {
+      "label": "Catégorie"
+    },
+    "source_id": {
+      "label": "ID de source",
+      "help": "2 correspond à Portal ; utilisez l’identifiant de votre source Monitoring personnalisée le cas échéant."
+    },
+    "correlation_mode": {
+      "label": "Corrélation",
+      "help": "Comment McHarbor retrouve le ticket d’une alerte : par une étiquette ou par un champ de ticket personnalisé."
+    },
+    "correlation_field": {
+      "label": "Nom du champ personnalisé",
+      "help": "Nom d’un champ de ticket texte sur une ligne ; minuscules, chiffres et tirets bas."
+    },
+    "resolve_fields": {
+      "label": "Champs supplémentaires à la résolution (JSON)",
+      "help": "Fusionné dans la requête de résolution pour les champs que votre compte exige à la résolution. status, tags et id sont interdits."
+    },
+    "ack_status_ids": {
+      "label": "ID de statuts personnalisés signifiant pris en compte",
+      "help": "Identifiants séparés par des virgules ; un ticket dans l’un de ces statuts reste considéré comme actif."
+    },
+    "cancel_status_ids": {
+      "label": "ID de statuts personnalisés signifiant annulé",
+      "help": "Identifiants séparés par des virgules des statuts signifiant que le ticket a été annulé."
+    },
+    "update_on_repeat": {
+      "label": "Ajouter une note privée lors d’un nouveau déclenchement",
+      "help": "Ajoute une note privée lorsqu’une alerte se redéclenche alors que son ticket est actif ; le demandeur ne reçoit pas d’e-mail."
+    },
+    "reopen_window_minutes": {
+      "label": "Fenêtre de réouverture (minutes)",
+      "help": "Si l’alerte se redéclenche dans ce nombre de minutes après la résolution, ce ticket est rouvert au lieu d’en créer un nouveau. 0 crée toujours un nouveau ticket."
+    },
+    "poll_interval_minutes": {
+      "label": "Intervalle d’interrogation (minutes)",
+      "help": "Fréquence à laquelle McHarbor lit l’état des tickets ouverts lorsqu’aucun webhook n’est configuré. 0 signifie webhook uniquement. La limite est partagée avec toutes les intégrations du compte."
+    },
+    "severity_map": {
+      "label": "Correspondance des gravités (JSON)",
+      "help": "JSON facultatif associant critical, warning et info à la priorité (1-4), l’urgence (1-3) et l’impact (1-3)."
+    }
+  },
+  "form": {
+    "title": "Tickets Freshservice",
+    "intro": "McHarbor ouvre un incident Freshservice étiqueté mcharbor, ajoute des notes privées en cas de répétition et le résout lorsque l’alerte est rétablie.",
+    "correlationTag": "Étiquette",
+    "correlationCustomField": "Champ de ticket personnalisé",
+    "secretKeep": "Laissez vide pour conserver la valeur enregistrée.",
+    "required": "Obligatoire",
+    "httpsOnly": "Doit commencer par https://",
+    "badEmail": "Doit être une adresse e-mail valide",
+    "badFieldName": "Utilisez des minuscules, chiffres et tirets bas, en commençant par une lettre",
+    "badNumber": "Doit être un nombre entier",
+    "badJson": "Doit être un objet JSON valide",
+    "reservedResolveKey": "status, tags et id sont définis par McHarbor et ne peuvent pas être utilisés ici",
+    "badIdList": "Utilisez des nombres séparés par des virgules, par exemple 6,7"
+  },
+  "guide": {
+    "title": "Connecter Freshservice",
+    "step1": "Créez un agent <b>McHarbor Integration</b> avec un rôle autorisé à créer, modifier et résoudre des tickets dans le groupe cible.",
+    "step2": "Connectez-vous avec cet agent, ouvrez <b>Paramètres du profil</b> et copiez <b>Votre clé API</b>.",
+    "step3": "Notez l’identifiant du groupe : ouvrez <b>Admin, Groupes</b>, sélectionnez le groupe et lisez l’identifiant dans l’URL.",
+    "step4": "Ouvrez <b>Admin, Gestionnaire de champs, Champs de ticket</b>. Notez chaque champ marqué <b>Requis à la résolution</b> et renseignez une valeur dans <b>Champs supplémentaires à la résolution</b>. <b>Tester la connexion</b> liste les champs détectés.",
+    "step5": "Facultatif : sous <b>Admin, Sources</b>, créez une source nommée <b>Monitoring</b> et saisissez son identifiant comme ID de source.",
+    "step6": "Si <b>Tester la connexion</b> indique que le filtre d’étiquettes est indisponible, ajoutez un champ de ticket texte sur une ligne <code>mcharbor_key</code> et réglez Corrélation sur <b>Champ de ticket personnalisé</b>.",
+    "step7": "Enregistrez le canal et rouvrez-le. Dans la section du webhook entrant, renouvelez le secret et copiez l’URL et le secret ; <warn>ils ne sont affichés qu’une fois</warn>.",
+    "step8": "Dans Freshservice, ouvrez <b>Admin, Workflow Automator, Nouveau workflow, Ticket</b>. Réglez l’événement sur <b>Le ticket est mis à jour</b> avec changement de statut ou d’agent, et la condition sur <b>Les étiquettes contiennent mcharbor</b>.",
+    "step9": "Ajoutez l’action <b>Déclencher un webhook</b> : POST, l’URL de McHarbor, encodage JSON, authentification avec l’utilisateur <code>mcharbor</code> et le secret comme mot de passe, et le contenu avancé ci-dessous. Activez le workflow.",
+    "step10": "Cliquez sur <b>Tester la connexion</b>, déclenchez une alerte de test, passez le ticket en <b>En attente</b> et vérifiez l’onglet Incidents. Freshservice réessaie un webhook en échec 4 fois en environ 34 minutes et autorise 1 000 appels de webhook par heure.",
+    "automatorBody": "Contenu avancé",
+    "copy": "Copier le contenu avancé",
+    "copied": "Copié dans le presse-papiers.",
+    "manualCopy": "Copiez-le manuellement avec Ctrl+C."
+  }
+}

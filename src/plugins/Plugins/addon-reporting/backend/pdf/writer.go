@@ -41,6 +41,9 @@ type Doc struct {
 
 	Title, Author, Subject, Creator string
 	Keywords                        string
+	// Integrity is written to the Info dictionary as McHarborContentSHA256 so
+	// a recipient can compare it with a digest recomputed from the report.
+	Integrity string
 
 	pages  []*Page
 	fonts  []*Font
@@ -250,10 +253,14 @@ func (d *Doc) Bytes() ([]byte, error) {
 
 	// --- document information
 	now := time.Now()
-	info := fmt.Sprintf("<< /Title %s /Author %s /Subject %s /Creator %s /Producer %s /Keywords %s /CreationDate %s /ModDate %s >>",
+	info := fmt.Sprintf("<< /Title %s /Author %s /Subject %s /Creator %s /Producer %s /Keywords %s /CreationDate %s /ModDate %s",
 		pdfString(d.Title), pdfString(d.Author), pdfString(d.Subject),
 		pdfString(d.Creator), pdfString("McHarbor Reporting"), pdfString(d.Keywords),
 		pdfDate(now), pdfDate(now))
+	if d.Integrity != "" {
+		info += " /McHarborContentSHA256 " + pdfString(d.Integrity)
+	}
+	info += " >>"
 	o.put(infoNum, []byte(info))
 
 	d.writeOutline(o, outlineNums, pageNums)

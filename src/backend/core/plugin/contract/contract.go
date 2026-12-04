@@ -82,6 +82,19 @@ type TabProvider interface {
 	RegisterTabs(TabRegistry) error
 }
 
+// HookSubscriber is implemented by plugins that react to host events, and is asserted by the
+// loader after Init the way TabProvider is, so no existing plugin gains a method. A plugin
+// that implements it still receives nothing until its manifest lists the event under
+// contributes.capabilities (kind hook-subscriber).
+//
+// Everything crossing it is a builtin type: subscribe takes an event name such as
+// "image.pulled" and a handler that gets the event as JSON, and refuses an event the manifest
+// does not name. Handlers run on a per-plugin worker, may be dropped when the plugin falls
+// behind, and are never called after the plugin unloads.
+type HookSubscriber interface {
+	SubscribeHooks(subscribe func(event string, handler func(payload []byte)) error) error
+}
+
 // WidgetRegistry lets plugins register dashboard widgets (§2 / §11).
 type WidgetRegistry interface {
 	Add(key string, descriptor types.WidgetDescriptor) error

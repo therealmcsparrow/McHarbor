@@ -67,6 +67,7 @@ export function DataGridRow<T extends RowData>({
       onClick={() => onRowClick?.(row.original)}
       onKeyDown={(evt) => {
         if (!onRowClick) return;
+        // Enter or Space on a button or checkbox inside a cell belongs to that control, not the row.
         if (evt.target !== evt.currentTarget) return;
         if (evt.key === 'Enter' || evt.key === ' ') {
           evt.preventDefault();

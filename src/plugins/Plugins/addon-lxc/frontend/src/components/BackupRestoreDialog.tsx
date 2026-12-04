@@ -36,6 +36,8 @@ export function BackupRestoreDialog({
   const restore = useRestoreBackup(container.id);
   const [typedName, setTypedName] = useState('');
 
+  // Both checks repeat the backend's: backup_restore.go refuses a running or frozen
+  // target, and compares confirmName against the target's name before any byte moves.
   const stopped = container.state !== 'running' && container.state !== 'frozen';
   const confirmed = typedName.trim() === container.name;
   const canRestore = stopped && confirmed && !restore.isPending;
@@ -116,7 +118,7 @@ export function BackupRestoreDialog({
               )
             }
           >
-            {restore.isPending && <Spinner className="mr-2 h-4 w-4" />}
+            {restore.isPending && <Spinner decorative className="mr-2 h-4 w-4" />}
             {t('backups.restoreDialog.submit')}
           </Button>
         </DialogFooter>

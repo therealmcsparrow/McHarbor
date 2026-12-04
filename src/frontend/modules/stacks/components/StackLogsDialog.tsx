@@ -3,6 +3,7 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { keyedByOccurrence } from '@resources/utils/listKeys';
 import { IconFileText, IconSearch } from '@tabler/icons-react';
 import { Button } from '@resources/components/ui/Button';
 import { Input } from '@resources/components/ui/Input';
@@ -88,11 +89,13 @@ export function StackLogsDialog({ stack, onClose }: StackLogsDialogProps) {
 
               <div className="overflow-hidden rounded-lg border border-border bg-background">
                 <pre className="max-h-[500px] min-h-[300px] overflow-auto p-4 font-mono text-xs leading-5 text-muted-foreground">
-                  {filteredLines.map((line, i) => (
-                    <div key={`${selectedService}-${i}`} className="hover:bg-foreground/5">
-                      {line}
-                    </div>
-                  ))}
+                  {keyedByOccurrence(filteredLines, (line) => `${selectedService}-${line}`).map(
+                    ({ key, item: line }) => (
+                      <div key={key} className="hover:bg-foreground/5">
+                        {line}
+                      </div>
+                    ),
+                  )}
                   {filteredLines.length === 0 && (
                     <span className="text-muted-foreground">
                       {filter ? t('logs.noMatchingLines') : t('logs.noLogsAvailable')}

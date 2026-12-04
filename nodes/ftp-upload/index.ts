@@ -35,6 +35,7 @@ export const ftpUpload: NodeDefinition = {
       secret: true,
       required: false,
     },
+    // Ignored when the host already carries a scheme (`sftp://nas`); buildTransferURL keeps it.
     {
       key: 'protocol',
       label: 'Protocol',
@@ -85,6 +86,8 @@ export const ftpUpload: NodeDefinition = {
         source_mode: 'payload',
       },
     },
+    // A relative path reads from `<data dir>/files/`, where the File node writes; unlike the
+    // File node, an absolute path is used as is (resolveWorkflowPath).
     {
       key: 'local_path',
       label: 'Local Path',

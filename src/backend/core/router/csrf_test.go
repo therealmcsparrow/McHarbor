@@ -6,6 +6,7 @@ package router
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -71,5 +72,18 @@ func TestCrossSiteGuard(t *testing.T) {
 				t.Fatalf("status = %d, want %d", rec.Code, tt.want)
 			}
 		})
+	}
+}
+
+func TestCrossSiteRefusalCarriesItsOwnCode(t *testing.T) {
+	h := crossSiteGuard(nil)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	req := httptest.NewRequest("POST", "/api/x", nil)
+	req.Header.Set("Sec-Fetch-Site", "cross-site")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != 403 || !strings.Contains(rec.Body.String(), "err.forbidden_cross_site") {
+		t.Fatalf("got %d %s, want 403 with err.forbidden_cross_site", rec.Code, rec.Body.String())
 	}
 }

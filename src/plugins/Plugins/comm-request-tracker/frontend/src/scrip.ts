@@ -3,6 +3,8 @@
 
 export const SCRIP_PREPARE = 'return 1;';
 
+// VerifyWebhook in backend/webhook.go checks an HMAC over "<timestamp>.<body>", so the signed string must keep
+// that shape. The custom-field name is fixed here; a channel with a non-default dedup_cf_name must edit the scrip.
 export const SCRIP_COMMIT = `my $t = $self->TicketObj;
 my ($cf) = @{ $t->CustomFieldValues('McHarbor Dedup Key')->ItemsArrayRef };
 return 1 unless $cf;

@@ -10,6 +10,7 @@ import { Spinner } from '@resources/components/ui/Spinner';
 import type { HostLink, HostLinkValues, NetworkMode } from '../types';
 import { HostLinkFields } from './HostLinkFields';
 
+// The same four validateLinkMode accepts in backend/service.go; anything else is refused there.
 const MACVLAN_MODES = ['bridge', 'vepa', 'private', 'passthru'] as const;
 
 interface DirectNetworkFieldsProps {

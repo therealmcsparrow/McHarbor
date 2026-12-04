@@ -18,7 +18,7 @@ import (
 //  1. a Permission const in permissions.go
 //  2. an entry in CatalogSeed() with a category, description and scope
 //  3. membership in AllPermissions
-//  4. a key in PERM in src/frontend/core/auth/permissionKeys.ts
+//  4. a key in PERM in src/frontend/core/auth/permissionKeys.gen.ts (generated)
 //  5. a RequirePermission on the route that uses it
 //
 // A const with no CatalogSeed entry has no scope, is invisible in the role
@@ -78,12 +78,12 @@ func allPermissionSet() map[string]bool {
 	return out
 }
 
-// frontendPermKeys parses the PERM object in the hand-maintained frontend
-// mirror. It is deliberately a text scan: importing TypeScript is not possible
-// here, and the file's shape is stable and simple.
+// frontendPermKeys parses the PERM object in the generated frontend file
+// (permissionKeys.gen.ts, D2). It is deliberately a text scan: importing
+// TypeScript is not possible here, and the file's shape is stable and simple.
 func frontendPermKeys(t *testing.T) map[string]bool {
 	t.Helper()
-	path := filepath.Join("..", "..", "..", "frontend", "core", "auth", "permissionKeys.ts")
+	path := filepath.Join("..", "..", "..", "frontend", "core", "auth", "permissionKeys.gen.ts")
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("cannot read the frontend permission mirror at %s: %v", path, err)
@@ -95,7 +95,7 @@ func frontendPermKeys(t *testing.T) map[string]bool {
 		out[m[1]] = true
 	}
 	if len(out) == 0 {
-		t.Fatal("parsed zero keys from permissionKeys.ts; the parser is broken, not the mirror")
+		t.Fatal("parsed zero keys from permissionKeys.gen.ts; the parser is broken, not the mirror")
 	}
 	return out
 }
@@ -208,6 +208,10 @@ func TestFrontendMirrorMatchesBackendCatalog(t *testing.T) {
 	for _, e := range CatalogSeed() {
 		backend[string(e.Key)] = true
 	}
+	// Module keys are registered by packages this test cannot link; read them from source.
+	for key := range moduleDeclaredKeys(t) {
+		backend[key] = true
+	}
 
 	var missingInFrontend, extraInFrontend []string
 	for key := range backend {
@@ -230,12 +234,12 @@ func TestFrontendMirrorMatchesBackendCatalog(t *testing.T) {
 	sort.Strings(extraInFrontend)
 
 	if len(missingInFrontend) > 0 {
-		t.Errorf("%d backend permission(s) have no PERM entry in permissionKeys.ts, so no button "+
+		t.Errorf("%d backend permission(s) have no PERM entry in permissionKeys.gen.ts (run node scripts/rbac/gen-permission-keys.mjs), so no button "+
 			"can be gated on them without a bare string literal:\n  %s",
 			len(missingInFrontend), strings.Join(missingInFrontend, "\n  "))
 	}
 	if len(extraInFrontend) > 0 {
-		t.Errorf("%d PERM entr(ies) in permissionKeys.ts name a permission the backend does not "+
+		t.Errorf("%d PERM entr(ies) in permissionKeys.gen.ts name a permission the backend does not "+
 			"define, so any gate using them denies everyone forever:\n  %s",
 			len(extraInFrontend), strings.Join(extraInFrontend, "\n  "))
 	}

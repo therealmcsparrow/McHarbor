@@ -94,6 +94,9 @@
     "updated": "Beleid bijgewerkt",
     "deleted": "Beleid verwijderd"
   },
+  "refusal": {
+    "grantNotHeld": "Je hebt {{permission}} zelf niet, dus een beleid dat je schrijft kan het niet toekennen of bewaken."
+  },
   "reference": {
     "title": "Expressiereferentie",
     "intro": "Een expressie geeft true terug wanneer het beleid van toepassing is. Klik op een item om het bij de cursor in te voegen.",

@@ -8,7 +8,6 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 )
 
@@ -44,7 +43,7 @@ func BearerAuth(svc *Service) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			bearer := ExtractBearerToken(r)
 			if bearer == "" {
-				response.UnauthorizedCode(w, r, i18n.ErrSCIMTokenInvalid)
+				response.UnauthorizedCode(w, r, ErrSCIMTokenInvalid)
 				return
 			}
 			ep, err := svc.LookupByBearerToken(r.Context(), bearer)
@@ -53,7 +52,7 @@ func BearerAuth(svc *Service) func(http.Handler) http.Handler {
 				// for the audit log; to the client we always return
 				// 401 so we don't leak whether the token was
 				// recognised.
-				response.UnauthorizedCode(w, r, i18n.ErrSCIMTokenInvalid)
+				response.UnauthorizedCode(w, r, ErrSCIMTokenInvalid)
 				return
 			}
 			ctx := context.WithValue(r.Context(), ctxEndpointKey, ep)

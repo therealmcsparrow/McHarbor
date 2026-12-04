@@ -35,7 +35,7 @@ Write-SanityHeader $report
 # ---- Shared setup: four inventories ----
 $permGo = Join-Path $Root 'src\backend\core\rbac\permissions.go'
 $catalogGo = Join-Path $Root 'src\backend\core\rbac\catalog.go'
-$permTsFile = Join-Path $Root 'src\frontend\core\auth\permissionKeys.ts'
+$permTsFile = Join-Path $Root 'src\frontend\core\auth\permissionKeys.gen.ts'
 $constMap = @{}      # PermX -> "x.y"
 $allPerms = @()      # PermX in AllPermissions
 $seedMap = @{}       # PermX -> @{cat; act; scope}
@@ -49,6 +49,9 @@ if (Test-Path -LiteralPath $permGo) {
 foreach ($seamGo in @(Get-ChildItem -LiteralPath (Split-Path -Parent $permGo) -Filter 'permissions_*.go' -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike '*_test.go' })) {
   foreach ($m in [regex]::Matches((Get-SanityText $seamGo.FullName), '(?m)^\s*(?:const\s+)?(Perm\w+)\s+Permission\s+=\s+"([^"]+)"')) { $constMap[$m.Groups[1].Value] = $m.Groups[2].Value }
 }
+foreach ($modGo in @(Get-ChildItem -LiteralPath (Join-Path $Root 'src\backend\modules') -Recurse -Filter 'permissions*.go' -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike '*_test.go' })) {
+  foreach ($m in [regex]::Matches((Get-SanityText $modGo.FullName), '(?m)^\s*(?:const\s+)?(Perm\w+)\s+rbac\.Permission\s+=\s+"([^"]+)"')) { $constMap[$m.Groups[1].Value] = $m.Groups[2].Value }
+}
 if (Test-Path -LiteralPath $catalogGo) {
   foreach ($m in [regex]::Matches((Get-SanityText $catalogGo), '\{(Perm\w+),\s*"([^"]+)",\s*"([^"]+)",\s*"[^"]*",\s*"([^"]+)"\}')) { $seedMap[$m.Groups[1].Value] = @{ cat = $m.Groups[2].Value; act = $m.Groups[3].Value; scope = $m.Groups[4].Value } }
 }
@@ -61,7 +64,7 @@ Add-SanityNote -Report $report -Text "Inventory: $inventory"
 $setupBroken = @()
 if ($constMap.Count -eq 0) { $setupBroken += 'const inventory is 0 - permissions.go regex did not match' }
 if ($seedMap.Count -eq 0) { $setupBroken += 'CatalogSeed inventory is 0 - catalog.go regex did not match' }
-if ($permTs.Count -eq 0) { $setupBroken += 'PERM inventory is 0 - permissionKeys.ts regex did not match' }
+if ($permTs.Count -eq 0) { $setupBroken += 'PERM inventory is 0 - permissionKeys.gen.ts regex did not match' }
 Add-SanityCheck -Report $report -Id 0 -Title "Setup inventories ($inventory)" -Hits $setupBroken -Mode strict -Severity high -Remediation 'Fix the setup regex before trusting any result below.' `
   -Note 'AllPermissions() became a function (allPermissionsBase plus RegisterPermissions() entries), so it can no longer be parsed as a literal slice; that inventory is informational only and no longer gates setup-broken. Layers 1, 3, 4 and 5 below delegate to the Go contract tests instead of re-deriving it.'
 if ($setupBroken.Count -gt 0) { Set-SanitySetupBroken -Report $report -Reason ("setup inventory broken: {0}" -f ($setupBroken -join '; ')) }
@@ -328,7 +331,7 @@ function Test-SanityFeCallsRoute([string]$text, [string]$path, [string]$verb) {
   return [bool]($text -match ("['`"``](/api)?" + $rx + $tail))
 }
 $uiKeys = New-Object 'System.Collections.Generic.HashSet[string]'
-foreach ($f in @(Get-SanityFiles -Root $Root -Paths @('src/frontend', 'widgets', 'nodes') -Include @('*.ts', '*.tsx') -ExcludeMatch @('permissionKeys\.ts$'))) {
+foreach ($f in @(Get-SanityFiles -Root $Root -Paths @('src/frontend', 'widgets', 'nodes') -Include @('*.ts', '*.tsx') -ExcludeMatch @('permissionKeys(\.gen)?\.ts$'))) {
   foreach ($m in [regex]::Matches((Get-SanityText $f.Full), 'PERM\.([A-Z0-9_]+)')) { $uiKeys.Add($m.Groups[1].Value) | Out-Null }
 }
 # Two very different situations were being reported as one. A key gating a
@@ -370,7 +373,7 @@ if (Test-SanitySetupBroken $report) {
 }
 
 # 9. Bare permission string literals in the UI
-$c9 = @(Find-Pattern -Root $Root -Paths $feWidgetNodeScope -Include @('*.ts', '*.tsx') -ExcludeMatch @('permissionKeys\.ts$', '\.test\.tsx?$') -Pattern "permission=\{?'[a-z_]+\.[a-z_.]+'|usePermission\('[a-z_]+\.[a-z_.]+'|usePermissionGate\('[a-z_]+\.[a-z_.]+'|permission:\s*'[a-z_]+\.[a-z_.]+'")
+$c9 = @(Find-Pattern -Root $Root -Paths $feWidgetNodeScope -Include @('*.ts', '*.tsx') -ExcludeMatch @('permissionKeys(\.gen)?\.ts$', '\.test\.tsx?$') -Pattern "permission=\{?'[a-z_]+\.[a-z_.]+'|usePermission\('[a-z_]+\.[a-z_.]+'|usePermissionGate\('[a-z_]+\.[a-z_.]+'|permission:\s*'[a-z_]+\.[a-z_.]+'")
 Add-SanityCheck -Report $report -Id 9 -Title 'Bare permission string literals in the UI' -Hits $c9 -Mode strict -Severity low -Remediation 'Replace with the PERM constant so renames are caught at compile time.' -Command "rg -n `"permission=\{?'[a-z_]+\.[a-z_.]+'|usePermission\('...`" src/frontend"
 
 # 10. Middleware variant inconsistent per key

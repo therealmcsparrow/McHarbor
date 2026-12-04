@@ -6,18 +6,12 @@ package httpx
 import "testing"
 
 func TestIsTrustedProxy(t *testing.T) {
-	t.Cleanup(func() { SetDefaultResolver(nil) })
-
-	SetDefaultResolver(nil)
+	t.Setenv(EnvTrustedProxies, "")
 	if IsTrustedProxy("10.0.0.1") {
 		t.Fatal("no resolver must trust nothing")
 	}
 
-	resolver, err := NewClientAddressResolver([]string{"10.0.0.0/8", "2001:db8::/32"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	SetDefaultResolver(resolver)
+	t.Setenv(EnvTrustedProxies, "10.0.0.0/8, 2001:db8::/32")
 
 	cases := map[string]bool{
 		"10.1.2.3":        true,

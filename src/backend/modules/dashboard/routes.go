@@ -16,8 +16,8 @@ func Mount(app *router.AppDeps) {
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/dashboard", func(r *apispec.Router) {
 			// dashboard.view is granted to every seeded role by migration 098.
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermDashboardView)).Get("/stats", h.HandleStats, apispec.Scoped())
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermDashboardView)).Get("/summary", h.HandleSummary)
+			r.With(rbac.RequirePermission(app.RBACService, PermDashboardView)).Get("/stats", h.HandleStats, apispec.Scoped())
+			r.With(rbac.RequirePermission(app.RBACService, PermDashboardView)).Get("/summary", h.HandleSummary)
 		})
 	})
 }

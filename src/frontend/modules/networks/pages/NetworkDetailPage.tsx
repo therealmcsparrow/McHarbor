@@ -90,7 +90,7 @@ export default function NetworkDetailPage() {
           title={t('detail.notFound')}
           primaryAction={{
             label: t('detail.backToNetworks'),
-            onClick: () => navigate('/networks'),
+            onClick: () => void navigate('/networks'),
           }}
         />
       </div>
@@ -159,12 +159,18 @@ export default function NetworkDetailPage() {
               state.setConnectDialogOpen(true);
             }}
             onDisconnect={state.setDisconnectTarget}
-            onContainerOpen={(containerID) => navigate(`/containers/${containerID}`)}
+            onContainerOpen={(containerID) => void navigate(`/containers/${containerID}`)}
           />
         </div>
       </PageBody>
 
-      <NetworkDetailPageDialogs network={network} id={id} state={state} t={t} onRemoved={() => navigate('/networks')} />
+      <NetworkDetailPageDialogs
+        network={network}
+        id={id}
+        state={state}
+        t={t}
+        onRemoved={() => void navigate('/networks')}
+      />
     </div>
   );
 }

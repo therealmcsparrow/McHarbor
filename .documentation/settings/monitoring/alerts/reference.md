@@ -66,6 +66,40 @@ Routes, both behind `alerts.view`: `GET /api/alerts/template-reference?source=&c
 | **Docker disk usage** (`docker_disk`) | When the Docker driver reports no capacity, the percentage uses the host filesystem's total. The `{{ctx.capacity_source}}` placeholder says which: `driver` or `host_fs`. |
 | **Days until full** (`capacity_days`) | A filesystem already at its red line reports 0, labelled "past the red line". Below the line, a subject with too little history reports nothing. |
 
+### One subject per mount
+
+**Host filesystem usage** also reports every other real filesystem the host has mounted, each
+as its own subject keyed by its mount path (`/var/lib/docker`, `/data`). The seeded rules
+therefore cover a separate Docker data root or data disk without a rule of their own, and a full
+`/data` fires while `/` is fine. The environment itself stays the subject for the root
+filesystem, so existing incidents keep their identity. A mount observation carries
+`{{ctx.subject_kind}}` = `mount`, `{{ctx.path}}`, `{{ctx.fstype}}`, `{{ctx.used_bytes}}` and
+`{{ctx.total_bytes}}`.
+
+Which mounts are listed:
+
+- **Skipped:** kernel and memory filesystems (`proc`, `sysfs`, `tmpfs`, `devtmpfs`, cgroups and
+  the like), `overlay` (a container's own root), `squashfs` (snaps), optical media
+  (`iso9660`, `udf`), and network filesystems (`nfs`, `nfs4`, `cifs`, `smb3`, `9p`, `ceph`,
+  `glusterfs`, `sshfs`): a statfs on an unreachable server blocks for the mount's own timeout.
+- **Once per device:** a bind mount of a disk already listed is dropped; the shortest path wins.
+- **At most 32 mounts** per host, shortest paths first.
+
+What "used" means, per filesystem type. Used is always *total minus what an unprivileged writer
+can still use*, so reserved blocks count as used:
+
+| Type | Meaning |
+|---|---|
+| ext4 | Includes the root-reserved blocks (5% by default), so a disk reads full before `df` shows 100%. |
+| xfs | Close to `df`; inode figures are reported. |
+| btrfs | Allocated chunks, not file data; free space is an estimate across all subvolumes. No inode figures. |
+| ZFS | Each dataset reports the pool's free space as its own, so every dataset on one pool rises together. No inode figures. |
+| LVM | Measured on the filesystem inside the logical volume; free extents in the volume group are not counted. |
+
+An agent older than 2026.12.01 reports the root filesystem only. For the local environment,
+McHarbor reads the mounts its own container can see: its data directory and the Docker data
+root when they are bind-mounted, not the whole host.
+
 The environment card's disk bar uses the lowest enabled **Host filesystem usage** rule that covers
 the environment for its warning and critical colours. With none, the colours are 85% and 95%.
 

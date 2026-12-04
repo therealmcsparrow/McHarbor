@@ -78,6 +78,7 @@ export function BackupsPanel({ container }: { container: Container }) {
                     size="sm"
                     permission={CT_PERM.BACKUP}
                     disabled={Boolean(blocker) || runBackup.isPending}
+                    // ListBackupPlans returns plans oldest first, so this runs the container's first plan.
                     onClick={() => runBackup.mutate({ planId: planList[0]?.id })}
                   >
                     {t('backups.runNow')}

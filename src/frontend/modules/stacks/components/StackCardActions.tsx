@@ -17,6 +17,7 @@ import {
 import type { StackInfo } from '@resources/hooks/useStacks';
 import { CardFooter } from '@resources/components/ui/Card';
 import { ActionButton } from '@resources/components/ui/ActionButton';
+import { StackServiceLinks } from '@resources/components/ServiceLinkButton';
 import { PERM } from '@core/auth/permissionKeys';
 import { useHostSelfKey } from '@resources/hooks/useHostSelfKey';
 
@@ -49,7 +50,7 @@ export function StackCardActions({
     <CardFooter className="gap-1 px-3 py-2" onClick={(e) => e.stopPropagation()}>
       <ActionButton
         label={t('actions.view')}
-        onClick={() => navigate(`/stacks/${s.name}`)}
+        onClick={() => void navigate(`/stacks/${s.name}`)}
         icon={<IconEye className="h-3.5 w-3.5 text-foreground" />}
       />
       {s.type === 'managed' && (
@@ -110,6 +111,7 @@ export function StackCardActions({
         disabled={locked}
         icon={<IconArrowDown className="h-3.5 w-3.5 text-chart-2" />}
       />
+      <StackServiceLinks stackName={s.name} />
       <div className="flex-1" />
       <ActionButton
         label={t('actions.remove')}

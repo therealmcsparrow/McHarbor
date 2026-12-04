@@ -28,7 +28,7 @@ func Mount(app *router.AppDeps) {
 
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/api-keys", func(r *apispec.Router) {
-			read := rbac.RequireAnyPermission(app.RBACService, rbac.PermAPIKeysView, rbac.PermAPIKeysManage)
+			read := rbac.RequireAnyPermission(app.RBACService, PermAPIKeysView, rbac.PermAPIKeysManage)
 			manage := rbac.RequirePermission(app.RBACService, rbac.PermAPIKeysManage)
 			settings := rbac.RequireGlobalPermission(app.RBACService, rbac.PermSettingsManage)
 

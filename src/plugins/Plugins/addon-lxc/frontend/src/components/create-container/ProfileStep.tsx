@@ -63,6 +63,8 @@ export function ProfileStep({ form }: { form: CreateContainerForm }) {
         )}
       </div>
 
+      {/* Nesting also needs ct.privileged: the create handler in backend/handler.go
+          calls allowPrivileged when either switch is on. */}
       <div className="flex items-start justify-between gap-3">
         <div>
           <Label htmlFor="ct-nesting" className="text-sm font-normal">

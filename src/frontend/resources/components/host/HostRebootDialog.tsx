@@ -52,6 +52,8 @@ export function HostRebootDialog({ target, open: isOpen, blocked = false, onOpen
   const scheduledAt = whenAt ? new Date(whenAt) : null;
   const validTime = scheduledAt !== null && !Number.isNaN(scheduledAt.getTime());
   const inv = inventory.data;
+  // Mirrors RebootService.run: a Kubernetes node, or a Swarm worker running tasks, is refused
+  // unless drainedExternally is set, so Confirm stays disabled until the box is ticked.
   const needsDrain = Boolean(inv?.kubernetes?.length) || (inv?.swarm === 'worker' && inv.swarmTasks > 0);
 
   const variables: HostRebootRequest = {

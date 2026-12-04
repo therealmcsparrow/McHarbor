@@ -27,6 +27,8 @@ export function EditStackDialog({ stack, onClose, onSave, saving }: EditStackDia
   const { t } = useTranslation('stacks');
   const { t: tc } = useTranslation('common');
   const cancelLabel = tc('actions.cancel');
+  // The compose arrives with credential-looking values masked. Saving the masks back is safe:
+  // Service.Update runs restoreMaskedCompose (compose_redact.go), which puts the stored values back.
   const { data: content, isLoading } = useStackCompose(stack?.name ?? null);
   const [editContent, setEditContent] = useState(content ?? '');
   const [appliedContent, setAppliedContent] = useState(content);

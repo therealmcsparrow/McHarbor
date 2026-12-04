@@ -33,6 +33,15 @@ type Service struct {
 	// storage is the host's storage bridge, used for backup destinations. nil on
 	// a host with none configured, which the backup path refuses by name.
 	storage plugin.StorageHandle
+	// vault is the host's secret vault, read as the requesting user to take an OCI
+	// registry credential by name. nil when the host gave this plugin none.
+	vault vaultView
+	// reveal answers whether a requester holds secrets.reveal, which the vault view's
+	// own secrets.view check does not cover. nil refuses every registry secret.
+	reveal revealChecker
+	// registry resolves a host registry row's login for an OCI pull, as the requesting
+	// user. nil on a host whose secrets view predates it.
+	registry registryResolver
 
 	// backupMu guards the two in-flight transfer maps below. A run's upload
 	// target and a restore's download grants live only for the length of the
@@ -138,6 +147,9 @@ func (s *Service) call(
 
 	raw, err := s.rpc.Call(ctx, envID, messageType, body, nil)
 	if err != nil {
+		if refusal := poolUnknownRefusal(raw); refusal != nil {
+			return nil, refusal
+		}
 		if agentRPCCode(err) == rpcAgentOutdated || strings.Contains(err.Error(), agentFloorMarker) {
 			return nil, fmt.Errorf("%w: %s", floorError(messageType), err.Error())
 		}
@@ -179,7 +191,8 @@ const containerColumns = `
 	is_template, COALESCE(template_source_id, ''),
 	COALESCE(observed_ips, ''), COALESCE(unit_name, ''), COALESCE(init_pid, 0),
 	COALESCE(last_started_at, ''), COALESCE(exit_reason, ''),
-	COALESCE(last_error, ''), created_at, updated_at`
+	COALESCE(last_error, ''), created_at, updated_at,
+	COALESCE(oci_image, ''), COALESCE(oci_digest, ''), COALESCE(detected_init, '')`
 
 // List returns the containers in an environment, or in all of them.
 func (s *Service) List(ctx context.Context, envID string, templates bool) ([]Container, error) {
@@ -479,11 +492,13 @@ func (s *Service) Create(ctx context.Context, req CreateRequest) (Container, err
 	if err != nil {
 		return Container{}, err
 	}
-	if err := s.materialize(ctx, ct, req.ImageID); err != nil {
-		if errors.Is(err, ErrAgentTooOldRootfs) {
+	warnings, err := s.materializeSource(ctx, ct, req)
+	if err != nil {
+		if refusedBeforeHost(err) {
 			// The host refused before the agent saw anything, so there is nothing
 			// on disk to inspect and a crashed row would only be clutter.
 			s.discardDefinition(ctx, ct.ID)
+			s.releaseVault(ctx, ct.ID)
 			return Container{}, err
 		}
 		return Container{}, s.failCreate(ctx, ct.ID, err)
@@ -502,7 +517,9 @@ func (s *Service) Create(ctx context.Context, req CreateRequest) (Container, err
 		}
 	}
 
-	return s.Get(ctx, ct.ID)
+	built, err := s.Get(ctx, ct.ID)
+	built.Warnings = warnings
+	return built, err
 }
 
 // createOrigin carries what a create learns from somewhere other than its body:
@@ -709,6 +726,7 @@ func (s *Service) materialize(ctx context.Context, ct Container, imageID string)
 	if !reply.Success {
 		return agentError(reply)
 	}
+	s.storeDetectedInit(ctx, ct.ID, reply.DetectedInit)
 	return nil
 }
 
@@ -1182,6 +1200,7 @@ func (s *Service) Delete(ctx context.Context, id string, req DeleteRequest) erro
 	if execErr != nil {
 		return fmt.Errorf("deleting container: %w", execErr)
 	}
+	s.releaseVault(ctx, id)
 	return nil
 }
 

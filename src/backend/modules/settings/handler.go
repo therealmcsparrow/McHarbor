@@ -22,12 +22,12 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
+	"github.com/therealmcsparrow/mcharbor/core/contracts/tlsreload"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 	coreSettings "github.com/therealmcsparrow/mcharbor/core/settings"
-	"github.com/therealmcsparrow/mcharbor/core/tlsconfig"
 	"github.com/therealmcsparrow/mcharbor/core/updatechannel"
 )
 
@@ -113,16 +113,16 @@ func validateSettingValue(key, value string) (i18n.MsgCode, bool) {
 		// go back in and fix it. 0 is the explicit "disabled" value.
 		seconds, err := strconv.Atoi(strings.TrimSpace(value))
 		if err != nil || seconds < 0 {
-			return i18n.ErrSettingsIdleTimeoutInvalid, false
+			return ErrSettingsIdleTimeoutInvalid, false
 		}
 		if seconds > 0 && (seconds < auth.MinIdleTimeoutSeconds || seconds > auth.MaxIdleTimeoutSeconds) {
-			return i18n.ErrSettingsIdleTimeoutInvalid, false
+			return ErrSettingsIdleTimeoutInvalid, false
 		}
 	case rbac.SettingMFARequired:
 		// A typo here would read as "off" at runtime, so a policy the operator
 		// believes is on would silently not be.
 		if _, ok := rbac.ParseMFARequirement(value); !ok {
-			return i18n.ErrSettingsMFARequirementInvalid, false
+			return ErrSettingsMFARequirementInvalid, false
 		}
 	}
 	return "", true
@@ -336,32 +336,20 @@ type Handler struct {
 	service *Service
 }
 
-// NewHandler creates a new settings handler.
-func NewHandler(app *router.AppDeps) *Handler {
-	// Pull the cert reloader out of the AppDeps service registry.
-	// main.go registers it under the canonical name "tls_reloader"
-	// before this constructor runs. The lookup tolerates a missing
-	// reloader (e.g. unit tests, dev builds) by passing nil to the
-	// service, which then falls back to "read settings only" mode.
-	var reloader *tlsconfig.Reloader
-	if svc, ok := app.LookupService("tls_reloader"); ok {
-		if r, isReloader := svc.(*tlsconfig.Reloader); isReloader {
-			reloader = r
-		}
-	}
-
-	return &Handler{
-		app: app,
-		service: NewService(
-			app.DB,
-			app.Encryption,
-			app.Config.DataDir,
-			reloader,
-			app.Config.TLSSANHosts,
-			app.Config.TLSSANIPs,
-			uint16(app.Config.TLSMinVersion),
-		),
-	}
+// NewHandler creates a new settings handler. tls is kept, not read: main.go fills it
+// only after every Mount, so regeneration asks it for the reloader at click time.
+func NewHandler(app *router.AppDeps, tls *tlsreload.Holder) *Handler {
+	svc := NewService(
+		app.DB,
+		app.Encryption,
+		app.Config.DataDir,
+		nil,
+		app.Config.TLSSANHosts,
+		app.Config.TLSSANIPs,
+		uint16(app.Config.TLSMinVersion),
+	)
+	svc.tls = tls
+	return &Handler{app: app, service: svc}
 }
 
 // HandleGetTimezone returns the configured McHarbor process timezone.
@@ -441,7 +429,7 @@ func (h *Handler) HandleBulkUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if len(input.Settings) == 0 {
-		response.BadRequestCode(w, r, i18n.ErrSettingsNoSettings)
+		response.BadRequestCode(w, r, ErrSettingsNoSettings)
 		return
 	}
 
@@ -487,7 +475,7 @@ func (h *Handler) HandleBulkUpdate(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) HandleGetByKey(w http.ResponseWriter, r *http.Request) {
 	key := chi.URLParam(r, "key")
 
-	if _, blocked := sensitiveKeys[key]; blocked {
+	if isSensitiveKey(key) {
 		response.NotFoundCode(w, r, i18n.ErrNotFound)
 		return
 	}
@@ -570,7 +558,7 @@ func (h *Handler) HandleUpdateAgentSettings(w http.ResponseWriter, r *http.Reque
 	err := h.service.UpdateAgentSettings(r.Context(), input)
 	if err != nil {
 		h.app.Logger.Error("settings: agent update error", "error", err)
-		response.BadRequestCause(w, r, i18n.ErrAgentSettingsInvalid, err)
+		response.BadRequestCause(w, r, ErrAgentSettingsInvalid, err)
 		return
 	}
 
@@ -581,7 +569,7 @@ func (h *Handler) HandleUpdateAgentSettings(w http.ResponseWriter, r *http.Reque
 		Details:    "agent settings updated",
 	}, before, after)
 
-	response.OKMsg(w, r, i18n.MsgAgentSettingsUpdated)
+	response.OKMsg(w, r, MsgAgentSettingsUpdated)
 }
 
 // HandleGetScannerSettings returns the current scanner settings.
@@ -602,7 +590,7 @@ func (h *Handler) HandleUpdateScannerSettings(w http.ResponseWriter, r *http.Req
 	err := h.service.UpdateScannerSettings(r.Context(), input)
 	if err != nil {
 		h.app.Logger.Error("settings: scanner update error", "error", err)
-		response.BadRequestCause(w, r, i18n.ErrScannerSettingsInvalid, err)
+		response.BadRequestCause(w, r, ErrScannerSettingsInvalid, err)
 		return
 	}
 
@@ -613,7 +601,7 @@ func (h *Handler) HandleUpdateScannerSettings(w http.ResponseWriter, r *http.Req
 		Details:    "scanner settings updated",
 	}, before, after)
 
-	response.OKMsg(w, r, i18n.MsgScannerSettingsUpdated)
+	response.OKMsg(w, r, MsgScannerSettingsUpdated)
 }
 
 // HandleGetRetentionSettings returns the current retention settings.
@@ -634,7 +622,7 @@ func (h *Handler) HandleUpdateRetentionSettings(w http.ResponseWriter, r *http.R
 	err := h.service.UpdateRetentionSettings(r.Context(), input)
 	if err != nil {
 		h.app.Logger.Error("settings: retention update error", "error", err)
-		response.BadRequestCause(w, r, i18n.ErrRetentionSettingsInvalid, err)
+		response.BadRequestCause(w, r, ErrRetentionSettingsInvalid, err)
 		return
 	}
 
@@ -652,7 +640,7 @@ func (h *Handler) HandleUpdateRetentionSettings(w http.ResponseWriter, r *http.R
 		),
 	}, before, after)
 
-	response.OKMsg(w, r, i18n.MsgRetentionSettingsUpdated)
+	response.OKMsg(w, r, MsgRetentionSettingsUpdated)
 }
 
 // HandleGetTLS returns the current TLS configuration status.
@@ -675,9 +663,9 @@ func (h *Handler) HandleUpdateTLS(w http.ResponseWriter, r *http.Request) {
 		var validationErr *ErrValidation
 		if errors.As(err, &validationErr) {
 			if validationErr.Message == "cert and key must be provided together" {
-				response.BadRequestCode(w, r, i18n.ErrSettingsTLSPairReq)
+				response.BadRequestCode(w, r, ErrSettingsTLSPairReq)
 			} else {
-				response.BadRequestCode(w, r, i18n.ErrSettingsTLSInvalid)
+				response.BadRequestCode(w, r, ErrSettingsTLSInvalid)
 			}
 			return
 		}
@@ -716,14 +704,14 @@ func (h *Handler) HandleRegenerateTLS(w http.ResponseWriter, r *http.Request) {
 	// POST still needs the check.
 	status := h.service.TLSStatus(r.Context())
 	if status.CertSource == "user-uploaded" {
-		response.BadRequestCode(w, r, i18n.ErrSettingsTLSRegenUserCert)
+		response.BadRequestCode(w, r, ErrSettingsTLSRegenUserCert)
 		return
 	}
 
 	fingerprint, err := h.service.RegenerateSelfSigned(r.Context())
 	if err != nil {
 		h.app.Logger.Error("settings: tls regenerate failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrSettingsTLSRegenerate, err)
+		response.InternalErrorCause(w, r, ErrSettingsTLSRegenerate, err)
 		return
 	}
 
@@ -903,7 +891,7 @@ func (h *Handler) HandleDownloadCA(w http.ResponseWriter, r *http.Request) {
 	pemBytes, err := h.service.CACertificate()
 	if err != nil {
 		h.app.Logger.Error("settings: ca certificate read failed", "error", err)
-		response.NotFoundCause(w, r, i18n.ErrSettingsTLSNoCA, err)
+		response.NotFoundCause(w, r, ErrSettingsTLSNoCA, err)
 		return
 	}
 
@@ -936,7 +924,7 @@ func (h *Handler) HandleUpdateToastSettings(w http.ResponseWriter, r *http.Reque
 	before := h.service.ToastSettings(r.Context())
 	if err := h.service.UpdateToastSettings(r.Context(), input); err != nil {
 		h.app.Logger.Error("settings: toast update error", "error", err)
-		response.BadRequestCause(w, r, i18n.ErrToastSettingsInvalid, err)
+		response.BadRequestCause(w, r, ErrToastSettingsInvalid, err)
 		return
 	}
 
@@ -950,7 +938,7 @@ func (h *Handler) HandleUpdateToastSettings(w http.ResponseWriter, r *http.Reque
 		),
 	}, before, after)
 
-	response.OKMsg(w, r, i18n.MsgToastSettingsUpdated)
+	response.OKMsg(w, r, MsgToastSettingsUpdated)
 }
 
 // HandleResetUserToastOverrides clears every account's toast overrides so the
@@ -1004,7 +992,7 @@ func (h *Handler) HandleUpdateAppearanceSettings(w http.ResponseWriter, r *http.
 	before := h.service.AppearanceSettings(r.Context())
 	if err := h.service.UpdateAppearanceSettings(r.Context(), input); err != nil {
 		h.app.Logger.Error("settings: appearance update error", "error", err)
-		response.BadRequestCause(w, r, i18n.ErrAppearanceSettingsInvalid, err)
+		response.BadRequestCause(w, r, ErrAppearanceSettingsInvalid, err)
 		return
 	}
 	after := h.service.AppearanceSettings(r.Context())
@@ -1018,7 +1006,7 @@ func (h *Handler) HandleUpdateAppearanceSettings(w http.ResponseWriter, r *http.
 		),
 	}, before, after)
 
-	response.OKMsg(w, r, i18n.MsgAppearanceSettingsUpdated)
+	response.OKMsg(w, r, MsgAppearanceSettingsUpdated)
 }
 
 // ─── Branding ─────────────────────────────────────────────────────────
@@ -1059,7 +1047,7 @@ func (h *Handler) HandleUpdateBranding(w http.ResponseWriter, r *http.Request) {
 	before := h.service.BrandingSettings(r.Context())
 	if err := h.service.UpdateBrandingSettings(r.Context(), input); err != nil {
 		h.app.Logger.Error("settings: branding update error", "error", err)
-		response.BadRequestCause(w, r, i18n.ErrBrandingInvalid, err)
+		response.BadRequestCause(w, r, ErrBrandingInvalid, err)
 		return
 	}
 	after := h.service.BrandingSettings(r.Context())
@@ -1077,7 +1065,7 @@ func (h *Handler) HandleUpdateBranding(w http.ResponseWriter, r *http.Request) {
 		),
 	}, brandingAuditView(before), brandingAuditView(after))
 
-	response.OKMsg(w, r, i18n.MsgBrandingUpdated)
+	response.OKMsg(w, r, MsgBrandingUpdated)
 }
 
 // brandingMarkState renders one mark for the audit detail line.

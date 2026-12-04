@@ -41,7 +41,7 @@ func (h *Handler) HandleListPipelines(w http.ResponseWriter, r *http.Request) {
 	pipelines, err := h.service.ListPipelinesCtx(r.Context())
 	if err != nil {
 		h.app.Logger.Error("gitops: list pipelines error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrGitOpsListFailed, err)
+		response.InternalErrorCause(w, r, ErrGitOpsListFailed, err)
 		return
 	}
 	response.OK(w, pipelines)
@@ -57,11 +57,11 @@ func (h *Handler) HandleGetPipeline(w http.ResponseWriter, r *http.Request) {
 	pipeline, err := h.service.PipelineByIDCtx(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("gitops: get pipeline error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrGitOpsListFailed, err)
+		response.InternalErrorCause(w, r, ErrGitOpsListFailed, err)
 		return
 	}
 	if pipeline == nil {
-		response.NotFoundCode(w, r, i18n.ErrGitOpsPipelineNotFound)
+		response.NotFoundCode(w, r, ErrGitOpsPipelineNotFound)
 		return
 	}
 	response.OK(w, pipeline)
@@ -83,17 +83,17 @@ func (h *Handler) HandleCreatePipeline(w http.ResponseWriter, r *http.Request) {
 		h.app.Logger.Error("gitops: create pipeline error", "error", err)
 		switch err.Error() {
 		case "pipeline name is required":
-			response.BadRequestCode(w, r, i18n.ErrGitOpsNameRequired)
+			response.BadRequestCode(w, r, ErrGitOpsNameRequired)
 			return
 		case "repo does not exist":
-			response.BadRequestCode(w, r, i18n.ErrGitOpsRepoMissing)
+			response.BadRequestCode(w, r, ErrGitOpsRepoMissing)
 			return
 		case "at least one stage is required", "stage 0: name is required",
 			"stage 0: duplicate index 0", "stage 0: target environment is required":
 			response.BadRequestCode(w, r, i18n.ErrInvalidBody)
 			return
 		}
-		response.InternalErrorCode(w, r, i18n.ErrGitOpsCreateFailed)
+		response.InternalErrorCode(w, r, ErrGitOpsCreateFailed)
 		return
 	}
 	response.Created(w, pipeline)
@@ -114,11 +114,11 @@ func (h *Handler) HandleUpdatePipeline(w http.ResponseWriter, r *http.Request) {
 	pipeline, err := h.service.UpdatePipeline(r.Context(), auth.RequireAuth(r).ID, id, in)
 	if err != nil {
 		h.app.Logger.Error("gitops: update pipeline error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrGitOpsUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrGitOpsUpdateFailed, err)
 		return
 	}
 	if pipeline == nil {
-		response.NotFoundCode(w, r, i18n.ErrGitOpsPipelineNotFound)
+		response.NotFoundCode(w, r, ErrGitOpsPipelineNotFound)
 		return
 	}
 	response.OK(w, pipeline)
@@ -134,10 +134,10 @@ func (h *Handler) HandleDeletePipeline(w http.ResponseWriter, r *http.Request) {
 	if err := h.service.DeletePipeline(r.Context(), id); err != nil {
 		h.app.Logger.Error("gitops: delete pipeline error", "error", err, "id", id)
 		if err.Error() == "sql: no rows in result set" {
-			response.NotFoundCode(w, r, i18n.ErrGitOpsPipelineNotFound)
+			response.NotFoundCode(w, r, ErrGitOpsPipelineNotFound)
 			return
 		}
-		response.InternalErrorCode(w, r, i18n.ErrGitOpsRemoveFailed)
+		response.InternalErrorCode(w, r, ErrGitOpsRemoveFailed)
 		return
 	}
 	response.NoContent(w)
@@ -165,14 +165,14 @@ func (h *Handler) HandlePromoteStage(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		h.app.Logger.Error("gitops: promote stage error", "error", err, "id", id)
 		if errors.Is(err, ErrPipelineNotFound) {
-			response.NotFoundCode(w, r, i18n.ErrGitOpsPipelineNotFound)
+			response.NotFoundCode(w, r, ErrGitOpsPipelineNotFound)
 			return
 		}
 		if errors.Is(err, ErrStageNotFound) {
-			response.NotFoundCode(w, r, i18n.ErrGitOpsStageNotFound)
+			response.NotFoundCode(w, r, ErrGitOpsStageNotFound)
 			return
 		}
-		response.InternalErrorCause(w, r, i18n.ErrGitOpsPromoteFailed, err)
+		response.InternalErrorCause(w, r, ErrGitOpsPromoteFailed, err)
 		return
 	}
 	if h.app.AuditLog != nil {
@@ -201,7 +201,7 @@ func (h *Handler) HandleListPromotions(w http.ResponseWriter, r *http.Request) {
 	promotions, total, err := h.service.ListPromotions(r.Context(), id, page, perPage)
 	if err != nil {
 		h.app.Logger.Error("gitops: list promotions error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrGitOpsListFailed, err)
+		response.InternalErrorCause(w, r, ErrGitOpsListFailed, err)
 		return
 	}
 	response.Paginated(w, promotions, total, page, perPage)
@@ -220,7 +220,7 @@ func (h *Handler) HandleListApprovals(w http.ResponseWriter, r *http.Request) {
 	approvals, err := h.service.ListApprovals(r.Context(), status)
 	if err != nil {
 		h.app.Logger.Error("gitops: list approvals error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrGitOpsListFailed, err)
+		response.InternalErrorCause(w, r, ErrGitOpsListFailed, err)
 		return
 	}
 	response.OK(w, approvals)
@@ -260,13 +260,13 @@ func (h *Handler) resolveApproval(w http.ResponseWriter, r *http.Request, action
 	if err != nil {
 		h.app.Logger.Error("gitops: approval error", "error", err, "id", id, "action", action)
 		if err.Error() == "approval not found or already resolved" {
-			response.NotFoundCode(w, r, i18n.ErrGitOpsApprovalNotFound)
+			response.NotFoundCode(w, r, ErrGitOpsApprovalNotFound)
 			return
 		}
 		if action == "approved" {
-			response.InternalErrorCode(w, r, i18n.ErrGitOpsApproveFailed)
+			response.InternalErrorCode(w, r, ErrGitOpsApproveFailed)
 		} else {
-			response.InternalErrorCode(w, r, i18n.ErrGitOpsRejectFailed)
+			response.InternalErrorCode(w, r, ErrGitOpsRejectFailed)
 		}
 		return
 	}
@@ -283,7 +283,7 @@ func (h *Handler) HandleListPRPreviews(w http.ResponseWriter, r *http.Request) {
 	previews, err := h.service.ListPRPreviews(r.Context(), pipelineID)
 	if err != nil {
 		h.app.Logger.Error("gitops: list pr previews error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrGitOpsListFailed, err)
+		response.InternalErrorCause(w, r, ErrGitOpsListFailed, err)
 		return
 	}
 	response.OK(w, previews)
@@ -318,7 +318,7 @@ func (h *Handler) HandlePullRequestWebhook(w http.ResponseWriter, r *http.Reques
 		}
 	}
 	if repoID == "" {
-		response.BadRequestCode(w, r, i18n.ErrGitOpsRepoMissing)
+		response.BadRequestCode(w, r, ErrGitOpsRepoMissing)
 		return
 	}
 
@@ -334,17 +334,17 @@ func (h *Handler) HandlePullRequestWebhook(w http.ResponseWriter, r *http.Reques
 	if err != nil {
 		if errors.Is(err, ErrWebhookSecretMissing) || errors.Is(err, ErrWebhookSignatureInvalid) {
 			h.app.Logger.Warn("gitops: pr webhook refused", "repo", repoID, "error", err)
-			response.UnauthorizedCode(w, r, i18n.ErrGitOpsWebhookSignatureBad)
+			response.UnauthorizedCode(w, r, ErrGitOpsWebhookSignatureBad)
 			return
 		}
 		h.app.Logger.Error("gitops: pr webhook error", "error", err, "repo", repoID)
-		response.BadRequestCause(w, r, i18n.ErrGitOpsWebhookFailed, err)
+		response.BadRequestCause(w, r, ErrGitOpsWebhookFailed, err)
 		return
 	}
 	// An action the lifecycle does not care about is a success, not a failure: a
 	// 400 here shows in the forge as a broken delivery for every label change.
 	if preview == nil {
-		response.OKMsg(w, r, i18n.MsgGitOpsWebhookIgnored)
+		response.OKMsg(w, r, MsgGitOpsWebhookIgnored)
 		return
 	}
 	response.OK(w, preview)
@@ -372,22 +372,22 @@ func (h *Handler) HandleDestroyPreview(w http.ResponseWriter, r *http.Request) {
 	preview, err := h.service.PreviewByID(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("gitops: reading preview failed", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrGitOpsListFailed, err)
+		response.InternalErrorCause(w, r, ErrGitOpsListFailed, err)
 		return
 	}
 	if preview == nil {
-		response.NotFoundCode(w, r, i18n.ErrGitOpsPreviewNotFound)
+		response.NotFoundCode(w, r, ErrGitOpsPreviewNotFound)
 		return
 	}
 	if err := h.service.TeardownPreview(r.Context(), id, "manual", user.ID, ""); err != nil {
 		h.app.Logger.Error("gitops: destroying preview failed", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrGitOpsPreviewDestroyFailed, err)
+		response.InternalErrorCause(w, r, ErrGitOpsPreviewDestroyFailed, err)
 		return
 	}
 	updated, err := h.service.PreviewByID(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("gitops: re-reading preview failed", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrGitOpsListFailed, err)
+		response.InternalErrorCause(w, r, ErrGitOpsListFailed, err)
 		return
 	}
 	response.OK(w, updated)
@@ -405,7 +405,7 @@ func (h *Handler) HandleWebhookSecretStatus(w http.ResponseWriter, r *http.Reque
 	configured, err := h.service.WebhookSecretConfigured(r.Context(), repoID)
 	if err != nil {
 		h.app.Logger.Error("gitops: reading webhook secret status failed", "error", err, "repo", repoID)
-		response.InternalErrorCause(w, r, i18n.ErrGitOpsListFailed, err)
+		response.InternalErrorCause(w, r, ErrGitOpsListFailed, err)
 		return
 	}
 	response.OK(w, WebhookSecretStatus{RepoID: repoID, Configured: configured})
@@ -424,7 +424,7 @@ func (h *Handler) HandleGenerateWebhookSecret(w http.ResponseWriter, r *http.Req
 	secret, err := h.service.GenerateWebhookSecret(r.Context(), repoID)
 	if err != nil {
 		h.app.Logger.Error("gitops: generating webhook secret failed", "error", err, "repo", repoID)
-		response.BadRequestCause(w, r, i18n.ErrGitOpsRepoMissing, err)
+		response.BadRequestCause(w, r, ErrGitOpsRepoMissing, err)
 		return
 	}
 	if h.app.AuditLog != nil {
@@ -452,7 +452,7 @@ func (h *Handler) HandleClearWebhookSecret(w http.ResponseWriter, r *http.Reques
 	repoID := chi.URLParam(r, "repoId")
 	if err := h.service.ClearWebhookSecret(r.Context(), repoID); err != nil {
 		h.app.Logger.Error("gitops: clearing webhook secret failed", "error", err, "repo", repoID)
-		response.InternalErrorCause(w, r, i18n.ErrGitOpsUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrGitOpsUpdateFailed, err)
 		return
 	}
 	if h.app.AuditLog != nil {

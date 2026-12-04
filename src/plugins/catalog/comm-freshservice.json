@@ -1,0 +1,16 @@
+{
+  "slug": "comm-freshservice",
+  "name": "Freshservice",
+  "author": "McSparrow <support@mcsparrow.eu>",
+  "license": "Apache-2.0",
+  "homepage": "https://www.mcharbor.eu/docs/plugins",
+  "description": "Freshservice channel. Opens, notes and resolves incident tickets through API v2 and syncs their status back through Workflow Automator webhooks or polling.",
+  "category": "Communication channels",
+  "icon": "IconTicket",
+  "versions": [
+    {
+      "version": "2026.12.01",
+      "download_url": "file:///app/ai-plugin-catalog/comm-freshservice-2026.12.01.tar.gz"
+    }
+  ]
+}

@@ -85,6 +85,7 @@ function EditorBody({ runbookId, loaded, onDirtyChange, onCancel, onSaved }: Edi
 export function RunbookEditorDialog({ open: isOpen, runbookId, onClose }: RunbookEditorDialogProps) {
   const { t } = useTranslation('runbooks');
   const existing = useRunbook(isOpen && runbookId ? runbookId : undefined);
+  // useRunbookDraft seeds the draft and its dirty baseline once, at mount, so EditorBody waits for the runbook.
   const waiting = runbookId !== null && !existing.data;
   const [dirty, setDirty] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
@@ -111,7 +112,7 @@ export function RunbookEditorDialog({ open: isOpen, runbookId, onClose }: Runboo
                 </p>
               ) : (
                 <output className="flex justify-center py-10" aria-label={t('editor.loading')}>
-                  <Spinner size="lg" />
+                  <Spinner decorative size="lg" />
                 </output>
               )}
             </DialogBody>

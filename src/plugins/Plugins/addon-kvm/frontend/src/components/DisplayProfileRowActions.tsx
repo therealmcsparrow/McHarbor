@@ -68,6 +68,8 @@ export function DisplayProfileRowActions({
     if (sending.current) return;
     sending.current = true;
     remove.mutate(
+      // reassign moves the guests to Fast LAN before the delete. Without it the
+      // server refuses while any guest still uses the profile.
       { id: profile.id, reassign: inUse },
       {
         onSuccess: () => setConfirming(false),

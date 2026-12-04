@@ -55,7 +55,7 @@ func (h *Handler) HandleGetConfig(w http.ResponseWriter, r *http.Request) {
 	cfg, err := h.svc.Current(r.Context())
 	if err != nil {
 		h.app.Logger.Error("database: reading the active configuration", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrDatabaseConnectFailed, err)
+		response.InternalErrorCause(w, r, ErrDatabaseConnectFailed, err)
 		return
 	}
 	cfg.RestartSupported = h.migrator.restarter != nil
@@ -100,7 +100,7 @@ func (h *Handler) HandleStartMigration(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if h.svc.EnvPinned() {
-		response.ConflictCode(w, r, i18n.ErrDatabaseEnvPinned)
+		response.ConflictCode(w, r, ErrDatabaseEnvPinned)
 		return
 	}
 
@@ -110,22 +110,22 @@ func (h *Handler) HandleStartMigration(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, err := BuildDSN(req.Target); err != nil {
-		response.BadRequestCause(w, r, i18n.ErrDatabaseConfigInvalid, err)
+		response.BadRequestCause(w, r, ErrDatabaseConfigInvalid, err)
 		return
 	}
 	if h.svc.SameAsCurrent(req.Target) {
-		response.BadRequestCode(w, r, i18n.ErrDatabaseSameTarget)
+		response.BadRequestCode(w, r, ErrDatabaseSameTarget)
 		return
 	}
 
 	status, err := h.migrator.Start(r.Context(), req)
 	if err != nil {
 		if errors.Is(err, ErrMigrationRunning) {
-			response.ConflictCode(w, r, i18n.ErrDatabaseMigrationRunning)
+			response.ConflictCode(w, r, ErrDatabaseMigrationRunning)
 			return
 		}
 		h.app.Logger.Error("database: starting the migration", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrDatabaseMigrationFailed, err)
+		response.InternalErrorCause(w, r, ErrDatabaseMigrationFailed, err)
 		return
 	}
 
@@ -152,7 +152,7 @@ func (h *Handler) HandleMigrationStatus(w http.ResponseWriter, r *http.Request) 
 
 	status := h.migrator.Status()
 	if status == nil {
-		response.NotFoundCode(w, r, i18n.ErrDatabaseMigrationNotFound)
+		response.NotFoundCode(w, r, ErrDatabaseMigrationNotFound)
 		return
 	}
 	response.OK(w, status)
@@ -167,7 +167,7 @@ func (h *Handler) HandleCancelMigration(w http.ResponseWriter, r *http.Request) 
 	}
 
 	if !h.migrator.Cancel() {
-		response.NotFoundCode(w, r, i18n.ErrDatabaseMigrationNotFound)
+		response.NotFoundCode(w, r, ErrDatabaseMigrationNotFound)
 		return
 	}
 
@@ -178,7 +178,7 @@ func (h *Handler) HandleCancelMigration(w http.ResponseWriter, r *http.Request) 
 		Details:    "database migration cancelled by an administrator",
 	})
 
-	response.OKMsg(w, r, i18n.MsgDatabaseMigrationStarted)
+	response.OKMsg(w, r, MsgDatabaseMigrationStarted)
 }
 
 // HandleCleanupStatus reports whether an old SQLite file is sitting on disk
@@ -205,14 +205,14 @@ func (h *Handler) HandleCleanup(w http.ResponseWriter, r *http.Request) {
 
 	status := h.svc.Cleanup()
 	if !status.Available {
-		response.ConflictCode(w, r, i18n.ErrDatabaseCleanupUnavailable)
+		response.ConflictCode(w, r, ErrDatabaseCleanupUnavailable)
 		return
 	}
 
 	result, err := h.svc.RemovePreviousSQLite()
 	if err != nil {
 		h.app.Logger.Error("database: removing the previous SQLite database", "error", err, "path", status.Path)
-		response.InternalErrorCause(w, r, i18n.ErrDatabaseCleanupFailed, err)
+		response.InternalErrorCause(w, r, ErrDatabaseCleanupFailed, err)
 		return
 	}
 
@@ -240,11 +240,11 @@ func (h *Handler) HandleStartCheck(w http.ResponseWriter, r *http.Request) {
 	status, err := h.checker.Start(r.Context())
 	if err != nil {
 		if errors.Is(err, ErrCheckRunning) {
-			response.ConflictCode(w, r, i18n.ErrDatabaseCheckRunning)
+			response.ConflictCode(w, r, ErrDatabaseCheckRunning)
 			return
 		}
 		h.app.Logger.Error("database: starting the health check", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrDatabaseCheckFailed, err)
+		response.InternalErrorCause(w, r, ErrDatabaseCheckFailed, err)
 		return
 	}
 
@@ -270,7 +270,7 @@ func (h *Handler) HandleCheckStatus(w http.ResponseWriter, r *http.Request) {
 
 	status := h.checker.Status()
 	if status == nil {
-		response.NotFoundCode(w, r, i18n.ErrDatabaseCheckNotFound)
+		response.NotFoundCode(w, r, ErrDatabaseCheckNotFound)
 		return
 	}
 	response.OK(w, status)
@@ -284,7 +284,7 @@ func (h *Handler) HandleCancelCheck(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if !h.checker.Cancel() {
-		response.NotFoundCode(w, r, i18n.ErrDatabaseCheckNotFound)
+		response.NotFoundCode(w, r, ErrDatabaseCheckNotFound)
 		return
 	}
 
@@ -295,7 +295,7 @@ func (h *Handler) HandleCancelCheck(w http.ResponseWriter, r *http.Request) {
 		Details:    "database health check cancelled",
 	})
 
-	response.OKMsg(w, r, i18n.MsgDatabaseCheckCancelled)
+	response.OKMsg(w, r, MsgDatabaseCheckCancelled)
 }
 
 // HandleRepair applies the remedies the operator selected.
@@ -318,11 +318,11 @@ func (h *Handler) HandleRepair(w http.ResponseWriter, r *http.Request) {
 	result, err := h.checker.Repair(r.Context(), req.FindingIDs, h.app.Compact)
 	if err != nil {
 		if errors.Is(err, ErrCheckRunning) {
-			response.ConflictCode(w, r, i18n.ErrDatabaseCheckRunning)
+			response.ConflictCode(w, r, ErrDatabaseCheckRunning)
 			return
 		}
 		h.app.Logger.Error("database: applying repairs", "error", err)
-		response.BadRequestCause(w, r, i18n.ErrDatabaseRepairUnknown, err)
+		response.BadRequestCause(w, r, ErrDatabaseRepairUnknown, err)
 		return
 	}
 
@@ -404,7 +404,7 @@ func (h *Handler) HandleSetupApply(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if h.svc.EnvPinned() {
-		response.ConflictCode(w, r, i18n.ErrDatabaseEnvPinned)
+		response.ConflictCode(w, r, ErrDatabaseEnvPinned)
 		return
 	}
 
@@ -423,7 +423,7 @@ func (h *Handler) HandleSetupApply(w http.ResponseWriter, r *http.Request) {
 		result, conn := h.svc.Test(r.Context(), in)
 		h.closeProbe(conn)
 		if !result.OK {
-			response.BadRequestCodeWithData(w, r, i18n.ErrDatabaseConnectFailed, result)
+			response.BadRequestCodeWithData(w, r, ErrDatabaseConnectFailed, result)
 			return
 		}
 	}
@@ -432,12 +432,12 @@ func (h *Handler) HandleSetupApply(w http.ResponseWriter, r *http.Request) {
 	// account created meanwhile must not be followed by a restart into an empty
 	// database where setup is open again.
 	if h.app.AuthService.HasAnyUserContext(r.Context()) {
-		response.ConflictCode(w, r, i18n.ErrDatabaseSetupCompleted)
+		response.ConflictCode(w, r, ErrDatabaseSetupCompleted)
 		return
 	}
 	if err := h.svc.Persist(in); err != nil {
 		h.app.Logger.Error("database: writing the first-run connection secret", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrDatabaseConfigInvalid, err)
+		response.InternalErrorCause(w, r, ErrDatabaseConfigInvalid, err)
 		return
 	}
 
@@ -476,7 +476,7 @@ func (h *Handler) HandleSetupApply(w http.ResponseWriter, r *http.Request) {
 // answer only while no account exists.
 func (h *Handler) firstRunOpen(w http.ResponseWriter, r *http.Request) bool {
 	if h.app.AuthService.HasAnyUserContext(r.Context()) {
-		response.ConflictCode(w, r, i18n.ErrDatabaseSetupCompleted)
+		response.ConflictCode(w, r, ErrDatabaseSetupCompleted)
 		return false
 	}
 	if !h.app.FirstRun.Valid(r) {
@@ -496,7 +496,7 @@ func (h *Handler) sqlitePathConfined(w http.ResponseWriter, r *http.Request, in 
 	if pathWithin(h.app.Config.DataDir, in.Path) {
 		return true
 	}
-	response.BadRequestCodeWithData(w, r, i18n.ErrDatabaseConfigInvalid, map[string]string{"reason": "path_outside_data_dir"})
+	response.BadRequestCodeWithData(w, r, ErrDatabaseConfigInvalid, map[string]string{"reason": "path_outside_data_dir"})
 	return false
 }
 

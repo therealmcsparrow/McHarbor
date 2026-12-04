@@ -8,6 +8,8 @@ import { assertSuccess } from '@resources/utils/api-mutation';
 /** Must match `firstrun.Header` in src/backend/core/firstrun/firstrun.go. */
 export const SETUP_TOKEN_HEADER = 'X-McHarbor-Setup-Token';
 
+// sessionStorage, so the token typed on /setup/database is still filled in on /setup
+// and is gone once the tab closes.
 const STORAGE_KEY = 'mcharbor-setup-token';
 
 export function readSetupToken(): string {

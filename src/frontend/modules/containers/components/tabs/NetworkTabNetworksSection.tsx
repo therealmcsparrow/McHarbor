@@ -33,6 +33,8 @@ type NetworkTabNetworksSectionProps = {
   t: TFunction<'containers'>;
 };
 
+// Prefills the address the daemon assigned. Applying it unchanged sends it as a static IPAM
+// address, so even an alias-only edit pins the container to its current IP.
 function draftFromNetwork(network: ContainerNetworkEntry[1]): NetworkEndpointSettingsDraft {
   return {
     aliases: (network?.Aliases ?? []).join(', '),
@@ -87,6 +89,8 @@ export function NetworkTabNetworksSection({
     setEditDraft(draftFromNetwork(network));
   };
 
+  // Docker cannot edit a live endpoint, so `reconnect` makes NetworkConnect disconnect and connect
+  // again, restoring the old settings if the daemon refuses the new ones.
   const handleApplyEdit = (networkName: string) => {
     connectMutation.mutate(payloadFromDraft(networkName, editDraft, true), {
       onSuccess: () => setEditingNetwork(null),

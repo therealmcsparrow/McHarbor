@@ -21,6 +21,8 @@ const useSidebarSlot = create<SidebarSlotStore>((set) => ({
   setFilled: (filled) => set({ filled }),
 }));
 
+// Narrower than this, PageSidebar renders nothing, so PageSidebarContent has no element
+// to portal into and whatever a page puts there is not shown at all.
 const WIDE_SCREEN = '(min-width: 2000px)';
 
 function matchesWideScreen(): boolean {

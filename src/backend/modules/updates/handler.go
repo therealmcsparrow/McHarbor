@@ -35,6 +35,10 @@ type Policy struct {
 	LastRunStatus  string `json:"lastRunStatus"`
 	CreatedAt      string `json:"createdAt"`
 	UpdatedAt      string `json:"updatedAt"`
+	// MinImageAgeHours holds back a new image until McHarbor has known it this long.
+	MinImageAgeHours int `json:"minImageAgeHours"`
+	// ScanGate refuses an image whose scan adds vulnerabilities at that level.
+	ScanGate string `json:"scanGate"`
 }
 
 // UpdateHistory represents a single update execution record.
@@ -44,30 +48,36 @@ type UpdateHistory struct {
 	Container  string `json:"container"`
 	OldImage   string `json:"oldImage"`
 	NewImage   string `json:"newImage"`
-	Status     string `json:"status"` // success, failed, skipped
+	Status     string `json:"status"` // success, failure, skipped, rolled_back
 	Message    string `json:"message"`
 	ExecutedAt string `json:"executedAt"`
+	// Detail is the runner's structured record; nil on rows written before it.
+	Detail *HistoryDetail `json:"detail,omitempty"`
 }
 
 // CreatePolicyInput is the request body for creating a policy.
 type CreatePolicyInput struct {
-	Name           string `json:"name"`
-	ContainerMatch string `json:"containerMatch"`
-	ImageMatch     string `json:"imageMatch"`
-	Schedule       string `json:"schedule"`
-	Strategy       string `json:"strategy"`
-	AutoRestart    bool   `json:"autoRestart"`
+	Name             string `json:"name"`
+	ContainerMatch   string `json:"containerMatch"`
+	ImageMatch       string `json:"imageMatch"`
+	Schedule         string `json:"schedule"`
+	Strategy         string `json:"strategy"`
+	AutoRestart      bool   `json:"autoRestart"`
+	MinImageAgeHours int    `json:"minImageAgeHours"`
+	ScanGate         string `json:"scanGate"`
 }
 
 // UpdatePolicyInput is the request body for updating a policy.
 type UpdatePolicyInput struct {
-	Name           *string `json:"name"`
-	ContainerMatch *string `json:"containerMatch"`
-	ImageMatch     *string `json:"imageMatch"`
-	Schedule       *string `json:"schedule"`
-	Strategy       *string `json:"strategy"`
-	AutoRestart    *bool   `json:"autoRestart"`
-	Enabled        *bool   `json:"enabled"`
+	Name             *string `json:"name"`
+	ContainerMatch   *string `json:"containerMatch"`
+	ImageMatch       *string `json:"imageMatch"`
+	Schedule         *string `json:"schedule"`
+	Strategy         *string `json:"strategy"`
+	AutoRestart      *bool   `json:"autoRestart"`
+	Enabled          *bool   `json:"enabled"`
+	MinImageAgeHours *int    `json:"minImageAgeHours"`
+	ScanGate         *string `json:"scanGate"`
 }
 
 // Handler holds dependencies for update HTTP handlers.
@@ -75,12 +85,14 @@ type Handler struct {
 	app        *router.AppDeps
 	service    *Service
 	selfUpdate *SelfUpdateChecker
+	runner     *ContainerRunner
+	webhooks   *WebhookService
 }
 
 // NewHandler creates a new updates handler.
 func NewHandler(app *router.AppDeps) *Handler {
 	svc := NewService(app.DB)
-	return &Handler{app: app, service: svc, selfUpdate: nil}
+	return &Handler{app: app, service: svc, selfUpdate: nil, webhooks: NewWebhookService(app.DB, app.Encryption)}
 }
 
 // SetSelfUpdateChecker injects the background self-update
@@ -97,7 +109,7 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 	items, total, err := h.service.List(r.Context(), page, perPage)
 	if err != nil {
 		h.app.Logger.Error("updates: list error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrUpdateListFailed, err)
+		response.InternalErrorCause(w, r, ErrUpdateListFailed, err)
 		return
 	}
 
@@ -113,14 +125,18 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if input.Name == "" {
-		response.BadRequestCode(w, r, i18n.ErrUpdateNameRequired)
+		response.BadRequestCode(w, r, ErrUpdateNameRequired)
+		return
+	}
+	if code, ok := validatePolicyFields(&input.Schedule, &input.Strategy, &input.MinImageAgeHours, &input.ScanGate); !ok {
+		response.BadRequestCode(w, r, code)
 		return
 	}
 
 	policy, err := h.service.Create(r.Context(), input)
 	if err != nil {
 		h.app.Logger.Error("updates: create error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrUpdateCreateFailed, err)
+		response.InternalErrorCause(w, r, ErrUpdateCreateFailed, err)
 		return
 	}
 
@@ -134,11 +150,11 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	policy, err := h.service.ByID(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("updates: get error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrUpdateListFailed, err)
+		response.InternalErrorCause(w, r, ErrUpdateListFailed, err)
 		return
 	}
 	if policy == nil {
-		response.NotFoundCode(w, r, i18n.ErrUpdateNotFound)
+		response.NotFoundCode(w, r, ErrUpdateNotFound)
 		return
 	}
 
@@ -154,15 +170,19 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		response.BadRequestCause(w, r, i18n.ErrInvalidBody, err)
 		return
 	}
+	if code, ok := validatePolicyFields(input.Schedule, input.Strategy, input.MinImageAgeHours, input.ScanGate); !ok {
+		response.BadRequestCode(w, r, code)
+		return
+	}
 
 	policy, err := h.service.Update(r.Context(), id, input)
 	if err != nil {
 		h.app.Logger.Error("updates: update error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrUpdateCreateFailed, err)
+		response.InternalErrorCause(w, r, ErrUpdateCreateFailed, err)
 		return
 	}
 	if policy == nil {
-		response.NotFoundCode(w, r, i18n.ErrUpdateNotFound)
+		response.NotFoundCode(w, r, ErrUpdateNotFound)
 		return
 	}
 
@@ -176,11 +196,11 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 	deleted, err := h.service.Delete(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("updates: delete error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrUpdateRemoveFailed, err)
+		response.InternalErrorCause(w, r, ErrUpdateRemoveFailed, err)
 		return
 	}
 	if !deleted {
-		response.NotFoundCode(w, r, i18n.ErrUpdateNotFound)
+		response.NotFoundCode(w, r, ErrUpdateNotFound)
 		return
 	}
 
@@ -244,7 +264,7 @@ func (h *Handler) HandleState(w http.ResponseWriter, r *http.Request) {
 	settings, err := h.selfUpdate.Settings(r.Context())
 	if err != nil {
 		h.app.Logger.Error("self-update: load settings for state", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrUpdateListFailed, err)
+		response.InternalErrorCause(w, r, ErrUpdateListFailed, err)
 		return
 	}
 	state := h.selfUpdate.State()
@@ -285,7 +305,7 @@ func (h *Handler) HandleGetSettings(w http.ResponseWriter, r *http.Request) {
 	settings, err := h.selfUpdate.Settings(r.Context())
 	if err != nil {
 		h.app.Logger.Error("self-update: load settings", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrUpdateListFailed, err)
+		response.InternalErrorCause(w, r, ErrUpdateListFailed, err)
 		return
 	}
 	response.OK(w, settings)
@@ -311,7 +331,7 @@ func (h *Handler) HandleSaveSettings(w http.ResponseWriter, r *http.Request) {
 	current, err := h.selfUpdate.Settings(r.Context())
 	if err != nil {
 		h.app.Logger.Error("self-update: load settings before save", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrUpdateListFailed, err)
+		response.InternalErrorCause(w, r, ErrUpdateListFailed, err)
 		return
 	}
 	if in.AutoInstall && !current.AutoInstall && !h.userHasGlobal(r, user.ID, rbac.PermSystemManage) {
@@ -329,7 +349,7 @@ func (h *Handler) HandleSaveSettings(w http.ResponseWriter, r *http.Request) {
 	saved, err := h.selfUpdate.SaveSettings(r.Context(), in)
 	if err != nil {
 		h.app.Logger.Error("self-update: save settings", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrUpdateListFailed, err)
+		response.InternalErrorCause(w, r, ErrUpdateListFailed, err)
 		return
 	}
 	// Restart the ticker so the new interval takes effect
@@ -371,21 +391,21 @@ func (h *Handler) HandleAgentInventory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if h.selfUpdate == nil || h.selfUpdate.agentUpdate == nil {
-		response.InternalErrorCode(w, r, i18n.ErrAgentUpdateFailed)
+		response.InternalErrorCode(w, r, ErrAgentUpdateFailed)
 		return
 	}
 
 	rows, target, err := h.selfUpdate.agentUpdate.Inventory(r.Context(), h.app.DB)
 	if err != nil {
 		h.app.Logger.Error("self-update: agent inventory", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrAgentUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrAgentUpdateFailed, err)
 		return
 	}
 
 	settings, err := h.selfUpdate.Settings(r.Context())
 	if err != nil {
 		h.app.Logger.Error("self-update: settings for agent inventory", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrAgentUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrAgentUpdateFailed, err)
 		return
 	}
 
@@ -416,13 +436,13 @@ func (h *Handler) HandleUpdateAgents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if h.selfUpdate == nil || h.selfUpdate.agentUpdate == nil {
-		response.InternalErrorCode(w, r, i18n.ErrAgentUpdateFailed)
+		response.InternalErrorCode(w, r, ErrAgentUpdateFailed)
 		return
 	}
 	settings, err := h.selfUpdate.Settings(r.Context())
 	if err != nil {
 		h.app.Logger.Error("self-update: load settings before agent sweep", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrAgentUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrAgentUpdateFailed, err)
 		return
 	}
 	// An optional selection. Rather than a second code path, the chosen agents
@@ -470,8 +490,8 @@ func (h *Handler) HandleUpdateAgents(w http.ResponseWriter, r *http.Request) {
 		Queued  int    `json:"queued"`
 		Target  string `json:"targetVersion"`
 	}{
-		Message: i18n.T(i18n.FromContext(r.Context()), i18n.MsgAgentUpdateTriggered),
-		Code:    string(i18n.MsgAgentUpdateTriggered),
+		Message: i18n.T(i18n.FromContext(r.Context()), MsgAgentUpdateTriggered),
+		Code:    string(MsgAgentUpdateTriggered),
 		Queued:  queued,
 		Target:  target,
 	})
@@ -492,7 +512,7 @@ func (h *Handler) HandleDismiss(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := h.selfUpdate.Dismiss(r.Context(), req.Version); err != nil {
 		h.app.Logger.Error("self-update: dismiss", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrUpdateListFailed, err)
+		response.InternalErrorCause(w, r, ErrUpdateListFailed, err)
 		return
 	}
 	response.OK(w, map[string]any{"ok": true})
@@ -506,7 +526,7 @@ func (h *Handler) HandleHistory(w http.ResponseWriter, r *http.Request) {
 	items, total, err := h.service.History(r.Context(), policyID, page, perPage)
 	if err != nil {
 		h.app.Logger.Error("updates: history list error", "error", err, "policyId", policyID)
-		response.InternalErrorCause(w, r, i18n.ErrUpdateListFailed, err)
+		response.InternalErrorCause(w, r, ErrUpdateListFailed, err)
 		return
 	}
 
@@ -520,4 +540,24 @@ func (h *Handler) policyEnvironment(r *http.Request) (string, bool, error) {
 		h.app.Logger.Error("updates: resolving the policy", "error", err)
 	}
 	return envID, found, err
+}
+
+// validatePolicyFields checks the fields a create or update may carry; a nil
+// pointer is a field the request left alone.
+func validatePolicyFields(schedule, strategy *string, minAge *int, scanGate *string) (i18n.MsgCode, bool) {
+	if schedule != nil && !validCron(*schedule) {
+		return ErrUpdateInvalidSchedule, false
+	}
+	if strategy != nil && !validStrategy(*strategy) {
+		return ErrUpdateStrategyUnsupported, false
+	}
+	if minAge != nil && (*minAge < 0 || *minAge > MaxImageAgeHours) {
+		return ErrUpdateInvalidImageAge, false
+	}
+	if scanGate != nil {
+		if _, err := normalizeGates(PolicyGates{ScanGate: *scanGate}); err != nil {
+			return ErrUpdateInvalidScanGate, false
+		}
+	}
+	return "", true
 }

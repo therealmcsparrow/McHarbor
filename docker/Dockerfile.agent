@@ -17,7 +17,7 @@
 # musl hosts. A dynamically linked agent that runs on Debian and fails on Alpine
 # is a support problem, and the agent self-updates onto hosts nobody inspected
 # first.
-FROM golang:1.27.2-alpine AS builder
+FROM golang:1.27.4-alpine AS builder
 
 # musl-dev supplies the C toolchain nsenter needs; libseccomp-dev supplies the
 # library behind the seccomp build tag below.
@@ -51,7 +51,7 @@ RUN ! ldd /mcharbor-agent 2>/dev/null | grep -q "=>" || \
     (echo "ERROR: agent binary is dynamically linked" && exit 1)
 
 FROM alpine:3.22
-RUN apk add --no-cache tini ca-certificates docker-cli docker-cli-compose iptables
+RUN apk add --no-cache tini ca-certificates docker-cli docker-cli-compose docker-cli-buildx iptables
 COPY --from=builder /mcharbor-agent /usr/local/bin/mcharbor-agent
 RUN ln -s mcharbor-agent /usr/local/bin/mcharbor
 ENV GODEBUG=cpu.avx512f=off,cpu.avx512vl=off

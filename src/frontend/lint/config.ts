@@ -1,5 +1,6 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
+import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import type { UserConfig } from 'vite-plus';
 
@@ -49,13 +50,31 @@ const commonRestrictedSyntax = [
   },
 ];
 
+/**
+ * pluginSlugs lists the real plugin slugs: the directory names under src/plugins/Plugins, the same
+ * set the coupling ratchet's hostPluginSlugLiterals reads. Built-in ids that merely look like a
+ * slug (the `storage-breakdown` and `snapshot-status` dashboard widgets) are not in it, so they
+ * need no allowlist.
+ */
+export function pluginSlugs(pluginsDir = path.resolve(frontendDir, '../plugins/Plugins')): string[] {
+  const slugs = readdirSync(pluginsDir, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && /^[a-z0-9-]+$/.test(e.name))
+    .map((e) => e.name);
+  if (slugs.length === 0) throw new Error(`no plugin slugs found under ${pluginsDir}; the host slug lint would match nothing`);
+  return slugs;
+}
+
+/** pluginSlugPattern matches a string that is exactly one real plugin slug. */
+export function pluginSlugPattern(slugs: string[] = pluginSlugs()): RegExp {
+  return new RegExp(`^(?:${slugs.join('|')})$`);
+}
+
 // core/modules/resources only: the plugin-slug literal is a host-authored string, so a plugin
 // naming its own slug in its own frontend is not a violation of this rule.
 const hostRestrictedSyntax = [
   ...commonRestrictedSyntax,
   {
-    selector:
-      'Literal[value=/^(?!storage-breakdown$|snapshot-status$)(addon|ai-provider|comm|identity|logging|scanner|snapshot|storage)-(?![a-z0-9-]*-select$)[a-z0-9-]+$/]',
+    selector: `Literal[value=/${pluginSlugPattern().source}/]`,
     message: 'Host code must not name a plugin slug (host-plugin-boundary.md)',
   },
 ];
@@ -99,6 +118,9 @@ export const lint: LintConfig = {
   rules: {
     'react/rules-of-hooks': 'error',
     'react/exhaustive-deps': 'error',
+    'react/no-danger': 'error',
+    'react/no-array-index-key': 'error',
+    'typescript/no-misused-promises': 'error',
     'no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
     'no-control-regex': 'off',
   },

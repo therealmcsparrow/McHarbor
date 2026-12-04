@@ -16,6 +16,7 @@ import { ComposeTab } from './tabs/ComposeTab';
 import { EnvironmentTab } from './tabs/EnvironmentTab';
 import { LayersTab } from './tabs/LayersTab';
 import { WebhooksTab } from './tabs/WebhooksTab';
+import { GitSourceTab } from './tabs/GitSourceTab';
 
 type StackDetailTabContentProps = {
   activeTab: string;
@@ -61,6 +62,7 @@ export function StackDetailTabContent({
         <EnvironmentTab stackName={stack.name} editing={editing && !locked} readOnly={locked} />
       )}
       {activeTab === 'webhooks' && isManaged && <WebhooksTab stackName={stack.name} />}
+      {activeTab === 'git' && isManaged && <GitSourceTab stackName={stack.name} />}
     </>
   );
 }

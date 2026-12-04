@@ -61,6 +61,8 @@ export function useUploadImage() {
       form.append('fileName', file.name);
       form.append('file', file);
 
+      // XMLHttpRequest rather than the api client: fetch has no upload progress
+      // event, and UploadImageDialog's bar is driven by onProgress.
       return new Promise<ComputeImage>((resolve, reject) => {
         const request = new XMLHttpRequest();
         request.open('POST', '/api/compute/images/upload');
@@ -155,6 +157,10 @@ export function useFetchImage() {
   });
 }
 
+/**
+ * Toasts only when a download it watched in flight lands. A cache that was already
+ * ready or failed when the page opened stays quiet, so a reload does not replay old toasts.
+ */
 export function useImageFetchWatcher(images: ComputeImage[] | undefined) {
   const { t } = useTranslation('compute');
   const seen = useRef(new Map<string, string>());

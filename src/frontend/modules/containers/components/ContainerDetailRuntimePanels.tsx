@@ -36,6 +36,8 @@ export function ContainerDetailRuntimePanels({
 }: ContainerDetailRuntimePanelsProps) {
   return (
     <>
+      {/* Logs and Terminal stay mounted so the live-log toggle and shell picks survive a
+          tab switch. `active` is what stops the log stream and drops the terminal socket. */}
       <div className={activeTab !== 'logs' ? 'hidden' : 'flex min-h-0 flex-1 flex-col'}>
         <LogsTab container={container} isRunning={isRunning} active={builtIn === 'logs'} />
       </div>

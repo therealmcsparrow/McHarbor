@@ -94,6 +94,9 @@
     "updated": "Política actualizada",
     "deleted": "Política eliminada"
   },
+  "refusal": {
+    "grantNotHeld": "No tienes {{permission}}, así que una política que escribas no puede concederlo ni protegerlo."
+  },
   "reference": {
     "title": "Referencia de expresiones",
     "intro": "Una expresión devuelve true cuando la política se aplica. Haga clic en cualquier elemento para insertarlo en el cursor.",

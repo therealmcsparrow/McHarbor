@@ -88,6 +88,8 @@ type Props = {
 };
 
 const LIVE_HOST = 'login.live.com';
+// The intro names what the consent screen will ask for, so this list must match
+// personalConsentScopes in backend/onedrive_personal_client.go.
 const SCOPES = ['Files.ReadWrite', 'User.Read', 'offline_access'];
 
 export function ConfigForm({ value, onChange, t: hostT }: Props) {

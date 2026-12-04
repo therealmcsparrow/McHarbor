@@ -15,13 +15,15 @@ func Mount(app *router.AppDeps) {
 
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/git", func(r *apispec.Router) {
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermGitView)).Get("/", h.HandleListRepos, apispec.Paginated())
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermGitManage)).Post("/", h.HandleCreateRepo, apispec.Request(CreateRepoInput{}))
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermGitView)).Get("/{id}", h.HandleGetRepo)
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermGitManage)).Put("/{id}", h.HandleUpdateRepo, apispec.Request(UpdateRepoInput{}))
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermGitManage)).Delete("/{id}", h.HandleDeleteRepo)
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermGitManage)).Post("/{id}/sync", h.HandleSync)
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermGitView)).Get("/{id}/deployments", h.HandleListDeployments, apispec.Paginated())
+			r.With(rbac.RequirePermission(app.RBACService, PermGitView)).Get("/", h.HandleListRepos, apispec.Paginated())
+			r.With(rbac.RequirePermission(app.RBACService, PermGitManage)).Post("/", h.HandleCreateRepo, apispec.Request(CreateRepoInput{}))
+			r.With(rbac.RequirePermission(app.RBACService, PermGitManage)).Post("/fetch-host-key", h.HandleFetchHostKey,
+				apispec.Request(FetchHostKeyInput{}), apispec.Response(FetchHostKeyResult{}))
+			r.With(rbac.RequirePermission(app.RBACService, PermGitView)).Get("/{id}", h.HandleGetRepo)
+			r.With(rbac.RequirePermission(app.RBACService, PermGitManage)).Put("/{id}", h.HandleUpdateRepo, apispec.Request(UpdateRepoInput{}))
+			r.With(rbac.RequirePermission(app.RBACService, PermGitManage)).Delete("/{id}", h.HandleDeleteRepo)
+			r.With(rbac.RequirePermission(app.RBACService, PermGitManage)).Post("/{id}/sync", h.HandleSync)
+			r.With(rbac.RequirePermission(app.RBACService, PermGitView)).Get("/{id}/deployments", h.HandleListDeployments, apispec.Paginated())
 		})
 	})
 }

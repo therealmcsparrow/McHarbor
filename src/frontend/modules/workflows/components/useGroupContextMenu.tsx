@@ -110,6 +110,7 @@ export function useGroupContextMenu() {
 
   const onCanvasContextMenuSelect = useCallback(
     (key: string) => {
+      // The 10px offset is half of JUNCTION_SIZE, so the dot lands centred on the click.
       if (key === 'place-junction' && canvasContextMenu) {
         useCanvasStore.getState().addNode({
           type: 'action',

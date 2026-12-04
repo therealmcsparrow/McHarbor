@@ -95,20 +95,18 @@ func TestMigrationCopiesOffMSSQL(t *testing.T) {
 	assertCatchUpFitsSQLServer(t, src, target)
 	assertIdentityColumnsCopy(t, target)
 
-	coredb.SetConnectorWrapper(func(c driver.Connector, backend coredb.Driver) driver.Connector {
-		return telemetry.WrapDBConnectorWithDialect(c, string(backend), telemetry.Dialect{
-			Rewrite: sqldialect.MSSQL, Args: sqldialect.MSSQLArgs, Value: sqldialect.MSSQLValue})
-	})
-	source, err := coredb.Open(coredb.Config{Driver: coredb.DriverMSSQL, DSN: sqldialect.MSSQLDSN(dsn)})
+	source, err := coredb.Open(coredb.Config{Driver: coredb.DriverMSSQL, DSN: sqldialect.MSSQLDSN(dsn),
+		Wrap: func(c driver.Connector, backend coredb.Driver) driver.Connector {
+			return telemetry.WrapDBConnectorWithDialect(c, string(backend), telemetry.Dialect{
+				Rewrite: sqldialect.MSSQL, Args: sqldialect.MSSQLArgs, Value: sqldialect.MSSQLValue})
+		}})
 	if err != nil {
-		coredb.SetConnectorWrapper(nil)
 		t.Fatalf("booting on SQL Server: %v", err)
 	}
 	defer func() {
 		if err := coredb.Close(); err != nil {
 			t.Errorf("closing the SQL Server source: %v", err)
 		}
-		coredb.SetConnectorWrapper(nil)
 	}()
 
 	version, err := coredb.ServerVersion(ctx, source, coredb.DriverMSSQL)

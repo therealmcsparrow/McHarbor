@@ -265,8 +265,8 @@ func TestPluginPermissionsFixtureIsCurrent(t *testing.T) {
 
 // TestMigrationGrantsAreCatalogued fails when, after every migration has run,
 // a role or role preset holds a permission key that exists nowhere: not in
-// CatalogSeed(), not registered through the RegisterPermissions seam, and not
-// declared by any in-tree plugin. Such a key denies every role that was
+// CatalogSeed(), not registered through the RegisterPermissions seam, not
+// declared by a module's permissions.go, and not declared by any in-tree plugin. Such a key denies every role that was
 // meant to hold it, silently, because the role editor has never heard of it.
 // Reading the final migrated state (rather than every string any migration
 // ever wrote) means a key a later migration retires is correctly not flagged.
@@ -280,6 +280,9 @@ func TestMigrationGrantsAreCatalogued(t *testing.T) {
 		known[string(e.Key)] = true
 	}
 	for key := range pluginDeclaredKeys(t) {
+		known[key] = true
+	}
+	for key := range moduleDeclaredKeys(t) {
 		known[key] = true
 	}
 

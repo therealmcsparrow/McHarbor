@@ -15,7 +15,7 @@
 // rather than a full reload), and calls `update` when the tile is resized in
 // edit mode.
 
-import { useEffect, useRef, useState, type ComponentType } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ErrorState } from '@resources/components/ui/ErrorState';
@@ -60,8 +60,14 @@ export function createPluginWidgetComponent(
     const { t } = useTranslation('common');
     const ref = useRef<HTMLDivElement>(null);
     const [failure, setFailure] = useState<Error | null>(null);
-    const latest = useRef<PluginWidgetContext>({ slug, key, typeId, colSpan, navigate });
-    latest.current = { slug, key, typeId, colSpan, navigate };
+    const go = useCallback(
+      (to: string, opts?: { replace?: boolean }) => {
+        void navigate(to, opts);
+      },
+      [navigate],
+    );
+    const latest = useRef<PluginWidgetContext>({ slug, key, typeId, colSpan, navigate: go });
+    latest.current = { slug, key, typeId, colSpan, navigate: go };
 
     useEffect(() => {
       const el = ref.current;

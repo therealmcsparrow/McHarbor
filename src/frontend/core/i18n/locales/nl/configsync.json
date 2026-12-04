@@ -1,0 +1,247 @@
+{
+    "export": {
+        "title":  "Exporteren",
+        "description":  "Download de configuratie als YAML-documenten, één per resource. Geheimen worden nooit meegenomen: een geheim veld bevat een ${secret:NAME}-verwijzing naar de kluis.",
+        "kinds":  "Soorten resources",
+        "format":  "Formaat",
+        "formatYaml":  "Eén YAML-bestand",
+        "formatZip":  "Zip met één bestand per resource",
+        "download":  "Exporteren",
+        "noKinds":  "Kies minstens één soort om te exporteren.",
+        "failed":  "Exporteren mislukt"
+    },
+    "import": {
+        "title":  "Importeren",
+        "description":  "Upload een YAML-bestand of een zip-export om te zien wat er zou veranderen. Er wordt niets toegepast totdat je het plan hebt gecontroleerd en bevestigd.",
+        "file":  "Configuratiebestand",
+        "prune":  "Resources verwijderen die niet in de bestanden staan",
+        "pruneHint":  "Zonder deze optie worden ze als onbeheerd getoond en met rust gelaten.",
+        "plan":  "Import plannen",
+        "apply":  "Plan toepassen",
+        "planFailed":  "Het plannen van de import is mislukt",
+        "invalidBlocks":  "Herstel de ongeldige documenten voordat je toepast.",
+        "nothingAllowed":  "Je hebt voor geen enkele stap in dit plan de benodigde machtiging."
+    },
+    "kinds": {
+        "UpdatePolicy":  "Updatebeleid",
+        "AlertRule":  "Waarschuwingsregels",
+        "Stack":  "Compose-stacks",
+        "Role":  "Eigen rollen",
+        "Environment":  "Omgevingen (verbinding verborgen)",
+        "Workflow":  "Workflows (geheimen als verwijzingen)",
+        "AbacPolicy":  "ABAC-beleidsregels"
+    },
+    "plan": {
+        "summary":  "{{create}} aan te maken, {{change}} te wijzigen, {{delete}} te verwijderen, {{unmanaged}} onbeheerd, {{invalid}} ongeldig",
+        "empty":  "Niets te wijzigen: McHarbor komt al overeen met deze bestanden.",
+        "skippedKind":  "{{kind}} is niet vergeleken: vereist de machtiging {{permission}}",
+        "secretMissing":  "{{kind}} {{name}}: {{field}} verwijst naar het geheim {{secret}}, dat nog niet zichtbaar is binnen dit bereik. Uitrollen mislukt totdat het bestaat.",
+        "denied":  "Wordt overgeslagen bij toepassen: vereist de machtiging {{permission}}",
+        "widens":  "Verruimt toegang",
+        "alsoRequires":  "Vereist ook: {{permissions}}",
+        "wideningSummary":  "{{widening}} stappen verruimen toegang. Toepassen geeft machtigingen die iemand nu niet heeft.",
+        "fields":  "Velden: {{fields}}",
+        "columns": {
+            "action":  "Actie",
+            "kind":  "Soort",
+            "name":  "Naam",
+            "detail":  "Bijzonderheden"
+        },
+        "action": {
+            "create":  "Aanmaken",
+            "change":  "Wijzigen",
+            "delete":  "Verwijderen",
+            "unmanaged":  "Onbeheerd",
+            "invalid":  "Ongeldig",
+            "readonly":  "Alleen export"
+        },
+        "reason": {
+            "secret_literal":  "Een geheim veld bevat een letterlijke waarde; gebruik een ${secret:NAME}-verwijzing",
+            "masked_value":  "Een gemaskeerde waarde kan alleen een bestaande waarde behouden; een nieuwe stack heeft verwijzingen nodig",
+            "unknown_environment":  "Er is niet precies één omgeving met deze naam",
+            "unknown_channel":  "Er is niet precies één communicatiekanaal met deze naam",
+            "invalid_spec":  "Het document is niet geldig voor deze soort",
+            "builtin_role":  "Ingebouwde rollen kunnen niet worden geïmporteerd",
+            "ambiguous_name":  "Meerdere bestaande resources hebben deze naam",
+            "duplicate_document":  "De bestanden definiëren deze resource meer dan eens",
+            "unknown_kind":  "Deze soort kan niet worden geïmporteerd",
+            "api_version":  "Alleen apiVersion mcharbor.io/v1 wordt gelezen",
+            "missing_name":  "metadata.name ontbreekt of is te lang",
+            "export_only":  "Deze soort wordt ter referentie geëxporteerd en nooit geïmporteerd",
+            "immutable_field":  "Dit veld kan bij een bestaande resource niet veranderen",
+            "unresolved_secret":  "Verwijst naar een geheim dat niet in de kluis staat; maak het eerst aan",
+            "protected":  "Eigendom van een plug-in en kan niet worden geïmporteerd",
+            "deny_preserved":  "Weigerregels worden nooit door een import verwijderd; verwijder ze in de beleidseditor"
+        }
+    },
+    "apply": {
+        "title":  "Configuratie toepassen",
+        "description":  "{{create}} aan te maken, {{change}} te wijzigen, {{delete}} te verwijderen. Stappen waarvoor je de machtiging mist, worden overgeslagen.",
+        "deleteWarning":  "Dit plan verwijdert {{delete}} resources. Verwijderen kan niet ongedaan worden gemaakt.",
+        "wideningWarning":  "{{widening}} stappen verruimen toegang. Bevestigen aanvaardt ze.",
+        "confirm":  "Toepassen",
+        "failed":  "Het toepassen van de configuratie is mislukt",
+        "result":  "{{applied}} toegepast, {{skipped}} overgeslagen, {{failed}} mislukt"
+    },
+    "runs": {
+        "title":  "Geschiedenis van toegepaste configuratie",
+        "description":  "Elke configuratie-import die op deze server is toegepast, nieuwste eerst: wie hem uitvoerde, wat er veranderde en of het gelukt is.",
+        "empty":  "Er is nog geen configuratie toegepast.",
+        "prune":  "Opschonen",
+        "changesValue":  "{{created}} aangemaakt, {{changed}} gewijzigd, {{deleted}} verwijderd",
+        "more":  "Meer tonen ({{shown}} van {{total}})",
+        "columns": {
+            "when":  "Wanneer",
+            "user":  "Gebruiker",
+            "status":  "Status",
+            "changes":  "Wijzigingen",
+            "skipped":  "Overgeslagen",
+            "failed":  "Mislukt"
+        },
+        "status": {
+            "success":  "Toegepast",
+            "failed":  "Mislukt",
+            "refused":  "Geweigerd",
+            "error":  "Fout"
+        }
+    },
+    "git": {
+        "title":  "Git-bron",
+        "description":  "Lees configuratie uit een map van een Git-repository. Elke nieuwe commit wordt gepland; in voorstelmodus wacht hij op controle, in toepasmodus wordt hij toegepast als de eigenaar van de bron.",
+        "repo":  "Repository",
+        "repoPlaceholder":  "Kies een repository",
+        "branch":  "Branch",
+        "branchHint":  "Laat leeg om de eigen branch van de repository te gebruiken.",
+        "path":  "Map",
+        "pathHint":  "Map in de repository met de YAML-bestanden.",
+        "mode":  "Bij een nieuwe commit",
+        "modeHint": {
+            "propose":  "Plan hem en wacht tot iemand hem controleert en toepast.",
+            "apply":  "Pas hem automatisch toe, tenzij hij ongeldig is, toegang verruimt of je de machtiging verliest."
+        },
+        "modes": {
+            "propose":  "Voorstellen ter controle",
+            "apply":  "Automatisch toepassen"
+        },
+        "interval":  "Controleer elke (minuten)",
+        "intervalHint":  "Tussen 5 en 1440 minuten.",
+        "enabled":  "Repository volgen",
+        "ownerNote":  "Door op te slaan word je eigenaar: een automatische toepassing heeft nooit meer machtigingen dan jij.",
+        "save":  "Bron opslaan",
+        "remove":  "Bron verwijderen",
+        "removeTitle":  "Git-bron verwijderen",
+        "removeDescription":  "McHarbor leest deze repository niet meer. Wat al is toegepast, wordt niet teruggedraaid.",
+        "saveFailed":  "Het opslaan van de Git-bron is mislukt",
+        "removeFailed":  "Het verwijderen van de Git-bron is mislukt",
+        "planFailed":  "Het plannen van de Git-commit is mislukt",
+        "status":  "Laatste controle",
+        "statuses": {
+            "unchanged":  "Geen wijzigingen",
+            "proposed":  "Voorgesteld",
+            "applied":  "Toegepast",
+            "needs_review":  "Controle nodig",
+            "refused":  "Geweigerd",
+            "failed":  "Mislukt"
+        },
+        "neverChecked":  "Nog niet gecontroleerd",
+        "lastChecked":  "Gecontroleerd op",
+        "applied":  "Toegepaste commit",
+        "owner":  "Eigenaar",
+        "pending":  "Commit {{commit}} wacht op controle: {{create}} aan te maken, {{change}} te wijzigen, {{delete}} te verwijderen.",
+        "planHead":  "Laatste commit plannen",
+        "reviewProposal":  "Voorstel bekijken",
+        "plannedCommit":  "Gepland vanuit commit {{commit}}",
+        "applyTitle":  "Commit {{commit}} toepassen"
+    },
+    "stackGit": {
+        "title":  "Back-up van stackconfiguratie naar Git",
+        "description":  "Leg het Compose-bestand, de variabelen en de instellingen van elke stack volgens schema vast in een Git-repository. Er wordt alleen een commit gemaakt als er iets is gewijzigd.",
+        "add":  "Back-upplan toevoegen",
+        "empty":  "Nog geen back-upplannen.",
+        "nextRun":  "Volgende run {{when}}",
+        "manualOnly":  "Alleen handmatig",
+        "never":  "Nooit uitgevoerd",
+        "run":  "Nu back-uppen",
+        "restoreAction":  "Herstellen vanaf een commit",
+        "edit":  "Plan bewerken",
+        "deleteAction":  "Plan verwijderen",
+        "secretsNote":  "Geheimen worden als ${secret:NAME}-verwijzing opgeslagen, nooit als waarde.",
+        "runsAction":  "Uitvoeringsgeschiedenis",
+        "runs": {
+            "title":  "Uitvoeringsgeschiedenis van {{name}}",
+            "description":  "De 50 meest recente uitvoeringen van dit plan, nieuwste eerst.",
+            "empty":  "Dit plan is nog niet uitgevoerd.",
+            "columns": {
+                "started":  "Gestart",
+                "trigger":  "Aanleiding",
+                "status":  "Resultaat",
+                "commit":  "Commit",
+                "stacks":  "Stacks"
+            },
+            "trigger": {
+                "manual":  "Handmatig",
+                "scheduled":  "Gepland"
+            }
+        },
+        "columns": {
+            "name":  "Plan",
+            "schedule":  "Schema",
+            "lastRun":  "Laatste run",
+            "actions":  "Acties"
+        },
+        "status": {
+            "success":  "Vastgelegd",
+            "unchanged":  "Ongewijzigd",
+            "failed":  "Mislukt"
+        },
+        "toast": {
+            "runCommitted":  "Back-up vastgelegd als {{commit}}",
+            "runUnchanged":  "Niets gewijzigd, er is geen commit gemaakt",
+            "runFailed":  "De stack-back-up is mislukt",
+            "saveFailed":  "Het back-upplan opslaan is mislukt",
+            "deleteFailed":  "Het back-upplan verwijderen is mislukt"
+        },
+        "form": {
+            "createTitle":  "Back-upplan toevoegen",
+            "editTitle":  "Back-upplan bewerken",
+            "description":  "Kies de repository en map waarin de stackconfiguratie wordt vastgelegd. De inloggegevens komen uit de kluisvermelding van de repository.",
+            "name":  "Naam",
+            "repo":  "Repository",
+            "repoPlaceholder":  "Kies een repository",
+            "environment":  "Omgeving",
+            "environmentAll":  "Alle omgevingen",
+            "environmentHint":  "Een plan dat tot één omgeving is beperkt, maakt alleen een back-up van de stacks daarvan en vraagt de back-up- en herstelrechten op die omgeving in plaats van globale rechten. Het kan na het aanmaken van het plan niet meer worden gewijzigd.",
+            "branch":  "Branch",
+            "folder":  "Map",
+            "folderHint":  "Optionele map in de repository; stacks worden in <map>/stacks geschreven.",
+            "schedule":  "Schema",
+            "scheduleHint":  "Laat leeg om alleen op verzoek uit te voeren.",
+            "enabled":  "Volgens schema uitvoeren",
+            "save":  "Opslaan"
+        },
+        "delete": {
+            "title":  "Back-upplan verwijderen",
+            "description":  "Hiermee worden {{name}} en de runhistorie verwijderd. Commits die al in de repository staan blijven bestaan.",
+            "confirm":  "Verwijderen"
+        },
+        "restore": {
+            "title":  "{{name}} herstellen",
+            "description":  "Kies een back-upcommit en bekijk wat herstellen zou aanmaken, wijzigen en verwijderen. Er verandert niets totdat je bevestigt.",
+            "noCommits":  "Er zijn nog geen back-upcommits gevonden op deze branch.",
+            "commit":  "Back-upcommit",
+            "commitPlaceholder":  "Kies een commit",
+            "prune":  "Stacks verwijderen die in de back-up ontbreken",
+            "pruneHint":  "Zonder dit blijven stacks die niet in de back-up staan ongemoeid.",
+            "preview":  "Plan bekijken",
+            "apply":  "Herstellen",
+            "invalidBlocks":  "Los de ongeldige documenten op voordat je herstelt.",
+            "nothingToRestore":  "Deze commit komt overeen met de huidige stacks, er valt niets te herstellen.",
+            "confirmTitle":  "Stackconfiguratie herstellen",
+            "confirmDescription":  "{{create}} stacks worden aangemaakt, {{change}} gewijzigd en {{delete}} verwijderd om met deze commit overeen te komen.",
+            "confirm":  "Herstellen",
+            "deleteWarning":  "Dit plan verwijdert {{delete}} stacks. Een verwijdering kan niet ongedaan worden gemaakt.",
+            "planFailed":  "Het herstelplan maken is mislukt",
+            "applyFailed":  "Het herstellen van de stackconfiguratie is mislukt"
+        }
+    }
+}

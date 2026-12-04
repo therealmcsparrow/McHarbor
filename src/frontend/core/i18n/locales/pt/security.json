@@ -1157,6 +1157,7 @@
       "decisionApprove": "Aprovado por {{name}} em {{date}}",
       "decisionDeny": "Negado por {{name}} em {{date}}",
       "resultFailed": "A ação aprovada foi executada e o servidor respondeu {{status}} ({{code}}).",
+      "pluginProposal": "Proposto pelo plugin {{plugin}}.",
       "approved": "Solicitação aprovada",
       "denied": "Solicitação negada",
       "executed": "Ação aprovada executada",
@@ -1172,6 +1173,8 @@
       "dialogDescription": "Uma regra se aplica a toda rota de sua categoria. Uma regra específica de um ambiente prevalece sobre uma regra de todos os ambientes.",
       "category": "Categoria de risco",
       "matches": "Retém estas rotas:",
+      "pluginCategory": "{{plugin}}: {{action}}",
+      "pluginCategoryUnknown": "Ação do plugin {{key}}",
       "environment": "Ambiente",
       "allEnvironments": "Todos os ambientes",
       "requiredApprovers": "Aprovadores necessários",
@@ -1340,6 +1343,24 @@
       "rotationDueHint_one": "Criada há {{count}} dia",
       "rotationDueHint_other": "Criada há {{count}} dias",
       "expiringSoon": "Expira em breve"
+    }
+  },
+  "sbomSearch": {
+    "title": "Pesquisa em SBOM",
+    "description": "Descubra em que ambientes e contêineres um pacote é executado, em todos os SBOM que o McHarbor guardou. Gere SBOM no separador SBOM de uma imagem.",
+    "packagePlaceholder": "Nome do pacote",
+    "belowPlaceholder": "Versão inferior a (opcional)",
+    "unreachable": "Não foi possível listar os contêineres em: {{names}}. As imagens aí podem usar o pacote sem aparecerem aqui.",
+    "notRunning": "Não está em execução",
+    "emptyPrompt": "Pesquise um pacote",
+    "emptyPromptHint": "Escreva um nome de pacote, como log4j-core ou openssl, e opcionalmente uma versão para encontrar tudo o que é mais antigo.",
+    "emptyNoMatch": "Nenhum SBOM guardado contém um pacote correspondente",
+    "column": {
+      "package": "Pacote",
+      "version": "Versão",
+      "type": "Tipo",
+      "image": "Imagem",
+      "runningIn": "Em execução em"
     }
   }
 }

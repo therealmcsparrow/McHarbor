@@ -71,6 +71,7 @@ func addStackCommands(root *cobra.Command, g *globals) {
 	composeCmd.Flags().BoolVar(&revealCompose, "reveal", false, "show credential-looking environment values in the clear (needs stacks.manage; audit-logged)")
 	st.AddCommand(composeCmd)
 	addStackEnvCommands(st, g)
+	addStackWritebackCommands(st, g)
 
 	actions := []struct {
 		use, short, op, action string

@@ -93,6 +93,8 @@ export function useBackupLogColumns(): ColumnDef<BackupLog, unknown>[] {
       },
       {
         id: 'plan',
+        // A provider row (a VM backup) carries its plan id in refPlanId: planId is a foreign key
+        // into the container backup tables (modules/backup_log/provider_bridge.go).
         accessorFn: (log) => log.planName || log.planId?.slice(0, 12) || log.refPlanId?.slice(0, 12) || DASH,
         header: t('backups.logs.table.plan'),
       },

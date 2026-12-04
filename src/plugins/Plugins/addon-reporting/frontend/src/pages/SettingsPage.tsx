@@ -41,6 +41,8 @@ export function SettingsPage() {
   const save = useSaveSettings();
   const [draft, setDraft] = useState<Settings | null>(null);
 
+  // Seeded once from the first load and never re-synced, so a later refetch
+  // of the settings query cannot overwrite a field the operator is editing.
   if (settings.data && draft === null) setDraft(settings.data);
 
   if (settings.isLoading || draft === null) return <CardSkeleton lines={6} />;

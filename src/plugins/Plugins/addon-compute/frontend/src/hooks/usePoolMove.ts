@@ -42,6 +42,8 @@ export function usePoolMovePlan(poolId: string, target: string) {
   return useQuery({
     queryKey: KEYS.plan(poolId, target),
     enabled: Boolean(poolId && target),
+    // PlanPoolMove asks the agent for entries, bytes and running guests as they are
+    // now; a cached plan would have the operator confirm stale numbers.
     staleTime: 0,
     queryFn: async () =>
       assertSuccess(

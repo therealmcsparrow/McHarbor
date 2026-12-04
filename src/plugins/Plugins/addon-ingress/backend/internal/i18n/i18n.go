@@ -1,0 +1,121 @@
+// Copyright (c) 2026 McSparrow. All rights reserved.
+// McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+// Package i18n is the ingress plugin's own backend message catalog.
+package i18n
+
+import (
+	"net/http"
+	"strings"
+)
+
+// MsgCode is a stable, translatable message identifier.
+type MsgCode string
+
+// Lang is a supported UI language.
+type Lang string
+
+// Languages the host ships.
+const (
+	EN Lang = "en"
+	NL Lang = "nl"
+	DE Lang = "de"
+	ES Lang = "es"
+	FR Lang = "fr"
+	PT Lang = "pt"
+)
+
+// Message codes this plugin emits.
+const (
+	ErrUnauthorized      MsgCode = "ingress.unauthorized"
+	ErrInvalidBody       MsgCode = "ingress.invalid_body"
+	ErrNoEnvironment     MsgCode = "ingress.environment_required"
+	ErrInvalidHost       MsgCode = "ingress.invalid_host"
+	ErrInvalidPath       MsgCode = "ingress.invalid_path"
+	ErrInvalidTarget     MsgCode = "ingress.invalid_target"
+	ErrInvalidPort       MsgCode = "ingress.invalid_port"
+	ErrInvalidAuthUser   MsgCode = "ingress.invalid_auth_user"
+	ErrWeakPassword      MsgCode = "ingress.weak_password"
+	ErrInvalidIP         MsgCode = "ingress.invalid_ip"
+	ErrInvalidEmail      MsgCode = "ingress.invalid_email"
+	ErrRouteNotFound     MsgCode = "ingress.route_not_found"
+	ErrRouteExists       MsgCode = "ingress.route_exists"
+	ErrNotInstalled      MsgCode = "ingress.not_installed"
+	ErrAlreadyInstalled  MsgCode = "ingress.already_installed"
+	ErrPortInUse         MsgCode = "ingress.port_in_use"
+	ErrInstallFailed     MsgCode = "ingress.install_failed"
+	ErrUninstallFailed   MsgCode = "ingress.uninstall_failed"
+	ErrApplyFailed       MsgCode = "ingress.apply_failed"
+	ErrConfigRejected    MsgCode = "ingress.config_rejected"
+	ErrDockerUnavailable MsgCode = "ingress.docker_unavailable"
+	ErrListFailed        MsgCode = "ingress.list_failed"
+	ErrSaveFailed        MsgCode = "ingress.save_failed"
+	ErrDeleteFailed      MsgCode = "ingress.delete_failed"
+	MsgInstalled         MsgCode = "ingress.installed"
+	MsgUninstalled       MsgCode = "ingress.uninstalled"
+)
+
+var en = map[MsgCode]string{
+	ErrUnauthorized:      "Authentication is required.",
+	ErrInvalidBody:       "The request body could not be read.",
+	ErrNoEnvironment:     "Select an environment first.",
+	ErrInvalidHost:       "The hostname must be a lower-case DNS name such as app.example.com.",
+	ErrInvalidPath:       "The path prefix must start with / and use only letters, digits and . _ ~ - /.",
+	ErrInvalidTarget:     "The target must be a container name.",
+	ErrInvalidPort:       "The port must be between 1 and 65535.",
+	ErrInvalidAuthUser:   "The basic-auth user may use letters, digits and . _ - only.",
+	ErrWeakPassword:      "The basic-auth password must be at least 8 characters.",
+	ErrInvalidIP:         "An allow-list entry is not a valid IP address or CIDR range.",
+	ErrInvalidEmail:      "The ACME email address is not valid.",
+	ErrRouteNotFound:     "The route does not exist.",
+	ErrRouteExists:       "A route for this hostname and path already exists.",
+	ErrNotInstalled:      "The ingress controller is not installed on this environment.",
+	ErrAlreadyInstalled:  "The ingress controller is already installed on this environment.",
+	ErrPortInUse:         "Port 80 or 443 is already published by another container on this environment.",
+	ErrInstallFailed:     "Installing the ingress controller failed.",
+	ErrUninstallFailed:   "Removing the ingress controller failed.",
+	ErrApplyFailed:       "The route was saved but the proxy could not be reloaded.",
+	ErrConfigRejected:    "The proxy rejected the generated configuration; the previous configuration is still running.",
+	ErrDockerUnavailable: "The Docker environment could not be reached.",
+	ErrListFailed:        "Reading ingress data failed.",
+	ErrSaveFailed:        "Saving the route failed.",
+	ErrDeleteFailed:      "Deleting the route failed.",
+	MsgInstalled:         "The ingress controller is installed.",
+	MsgUninstalled:       "The ingress controller was removed.",
+}
+
+// T returns the message for code in lang, falling back to English.
+func T(lang Lang, code MsgCode) string {
+	if s, ok := translations[lang][code]; ok {
+		return s
+	}
+	if s, ok := en[code]; ok {
+		return s
+	}
+	return string(code)
+}
+
+// FromRequest reads the caller's preferred language from Accept-Language.
+func FromRequest(r *http.Request) Lang {
+	if r == nil {
+		return EN
+	}
+	for _, part := range strings.Split(r.Header.Get("Accept-Language"), ",") {
+		tag := strings.ToLower(strings.TrimSpace(strings.SplitN(part, ";", 2)[0]))
+		switch Lang(strings.SplitN(tag, "-", 2)[0]) {
+		case NL:
+			return NL
+		case DE:
+			return DE
+		case ES:
+			return ES
+		case FR:
+			return FR
+		case PT:
+			return PT
+		case EN:
+			return EN
+		}
+	}
+	return EN
+}

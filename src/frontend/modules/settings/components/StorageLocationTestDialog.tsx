@@ -16,6 +16,7 @@ import {
 } from '@resources/components/ui/Dialog';
 import { Spinner } from '@resources/components/ui/Spinner';
 import { cn } from '@resources/utils/cn';
+import { keyedByOccurrence } from '@resources/utils/listKeys';
 import type { StorageLocationTestResult, StorageLocationTestStep } from '@resources/hooks/useStorageLocations';
 
 type StorageLocationTestDialogProps = {
@@ -92,7 +93,7 @@ export function StorageLocationTestDialog({
               className="flex items-center gap-3 rounded-lg border border-border bg-muted/30 p-4"
               data-testid="location-test-running"
             >
-              <Spinner size="md" />
+              <Spinner decorative size="md" />
               <span className="text-sm text-foreground">{t('storage.test.running')}</span>
             </div>
           ) : (
@@ -113,11 +114,11 @@ export function StorageLocationTestDialog({
               </div>
               {result && result.steps.length > 0 ? (
                 <ul className="space-y-2" data-testid="location-test-steps">
-                  {result.steps.map((step, index) => {
+                  {keyedByOccurrence(result.steps, (entry) => entry.name).map(({ key, item: step }) => {
                     const StepIcon = STATUS_ICON[step.status];
                     return (
                       <li
-                        key={`${step.name}-${index}`}
+                        key={key}
                         className={cn('rounded-lg border p-3 text-sm', STATUS_BG[step.status])}
                         data-testid={`storage-test-step-${step.name}`}
                       >

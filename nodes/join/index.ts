@@ -11,6 +11,8 @@ export const join: NodeDefinition = {
   icon: 'IconArrowMerge',
   configSchema: [
     {
+      // executeJoinRuntime counts arriving messages, not distinct branches, and emits
+      // nothing until the count is reached, so two messages down one branch also release it.
       key: 'input_count',
       label: 'Input Count',
       type: 'number',

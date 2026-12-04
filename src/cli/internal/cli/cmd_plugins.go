@@ -148,6 +148,7 @@ func optional(v any) string {
 }
 
 func addPluginMutations(pl *cobra.Command, g *globals) {
+	addPluginCatalogTrust(pl, g)
 	var version string
 	var allowUnsigned bool
 	install := &cobra.Command{

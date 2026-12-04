@@ -316,7 +316,7 @@ func (s *Service) ListCatalog(ctx context.Context) ([]PluginEntry, error) {
 			out[i].PrereleaseOverride = &v
 		}
 	}
-	return out, nil
+	return s.sboms().annotate(ctx, out), nil
 }
 
 // catalogSourceExact resolves the artifact of exactly one version, ignoring the
@@ -414,7 +414,7 @@ func (h *Handler) handleSetChannel(w http.ResponseWriter, r *http.Request) {
 	}
 	slug := chi.URLParam(r, "slug")
 	if !slugPattern.MatchString(slug) {
-		response.BadRequestCode(w, r, i18n.ErrPluginSlugRequired)
+		response.BadRequestCode(w, r, ErrPluginSlugRequired)
 		return
 	}
 	var req channelBody

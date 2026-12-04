@@ -15,6 +15,8 @@ export function useGlobalDiskThresholdPercent() {
   return useQuery({
     queryKey: ['settings', 'disk_usage_default_threshold_percent'],
     queryFn: async () => {
+      // Reading the setting needs a global settings.view grant. Without it, or with the
+      // key unset, the form shows the built-in 80% as the inherited default.
       try {
         const response = await api.get<SettingResponse>('/settings/disk_usage_default_threshold_percent');
         const value = response.data?.value;

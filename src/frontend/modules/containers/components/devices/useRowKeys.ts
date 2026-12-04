@@ -19,6 +19,8 @@ export function useRowKeys(count: number, prefix: string) {
     setState({ keys, counter });
   }
 
+  // A shrinking count alone drops the last key, so removing a middle row without
+  // forget(index) hands its key to the row below and React reuses the wrong inputs.
   const forget = useCallback((index: number) => {
     setState((current) => ({ ...current, keys: current.keys.filter((_, i) => i !== index) }));
   }, []);

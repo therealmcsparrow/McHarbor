@@ -428,6 +428,7 @@ func catalog() []ReportType {
 	// facet's Docker rows are projected from.
 	for i := range types {
 		types[i].Facets = facetsForType(types[i].Key)
+		types[i].Sources = withIntegrationSources(types[i].Key, types[i].Sources)
 		types[i].Sources = withFacetSources(types[i].Sources, types[i].Facets)
 	}
 	// Derived rather than declared, so a source added to an entry cannot
@@ -471,6 +472,9 @@ var envScopedSources = map[string]bool{
 func environmentScoped(sources []string) bool {
 	for _, s := range sources {
 		if envScopedSources[s] {
+			return true
+		}
+		if integrationEnvScoped[s] {
 			return true
 		}
 		for _, fam := range reportFamilies() {

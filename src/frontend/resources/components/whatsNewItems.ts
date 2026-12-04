@@ -7,7 +7,151 @@ export type WhatsNewItem = {
   descriptionKey: string;
 };
 
+/**
+ * Matched against the exact version GET /about reports. A version with no branch returns [],
+ * which WhatsNewOverlay records as seen without opening, so a release needs its own branch here.
+ */
 export function getReleaseItems(version: string): WhatsNewItem[] {
+  if (version === '2026.12.01') {
+    return [
+      {
+        titleKey: 'whatsNew.2026_12_01.upgradeSteps.title',
+        descriptionKey: 'whatsNew.2026_12_01.upgradeSteps.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.safeUpdates.title',
+        descriptionKey: 'whatsNew.2026_12_01.safeUpdates.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.builds.title',
+        descriptionKey: 'whatsNew.2026_12_01.builds.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.gitopsWriteback.title',
+        descriptionKey: 'whatsNew.2026_12_01.gitopsWriteback.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.sbom.title',
+        descriptionKey: 'whatsNew.2026_12_01.sbom.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.pluginSbom.title',
+        descriptionKey: 'whatsNew.2026_12_01.pluginSbom.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.configAsCode.title',
+        descriptionKey: 'whatsNew.2026_12_01.configAsCode.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.stackGitBackup.title',
+        descriptionKey: 'whatsNew.2026_12_01.stackGitBackup.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.maintenance.title',
+        descriptionKey: 'whatsNew.2026_12_01.maintenance.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.statusPages.title',
+        descriptionKey: 'whatsNew.2026_12_01.statusPages.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.statusDomain.title',
+        descriptionKey: 'whatsNew.2026_12_01.statusDomain.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.podman.title',
+        descriptionKey: 'whatsNew.2026_12_01.podman.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.mcp.title',
+        descriptionKey: 'whatsNew.2026_12_01.mcp.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.notificationItems.title',
+        descriptionKey: 'whatsNew.2026_12_01.notificationItems.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.aiExplain.title',
+        descriptionKey: 'whatsNew.2026_12_01.aiExplain.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.composeConvert.title',
+        descriptionKey: 'whatsNew.2026_12_01.composeConvert.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.serviceLinks.title',
+        descriptionKey: 'whatsNew.2026_12_01.serviceLinks.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.siteMap.title',
+        descriptionKey: 'whatsNew.2026_12_01.siteMap.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.vmBalancing.title',
+        descriptionKey: 'whatsNew.2026_12_01.vmBalancing.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.lxcOci.title',
+        descriptionKey: 'whatsNew.2026_12_01.lxcOci.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.ingress.title',
+        descriptionKey: 'whatsNew.2026_12_01.ingress.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.pwa.title',
+        descriptionKey: 'whatsNew.2026_12_01.pwa.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.updateWebhooks.title',
+        descriptionKey: 'whatsNew.2026_12_01.updateWebhooks.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.configGit.title',
+        descriptionKey: 'whatsNew.2026_12_01.configGit.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.diskMounts.title',
+        descriptionKey: 'whatsNew.2026_12_01.diskMounts.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.webhookSigning.title',
+        descriptionKey: 'whatsNew.2026_12_01.webhookSigning.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.publicHost.title',
+        descriptionKey: 'whatsNew.2026_12_01.publicHost.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.stackGitScope.title',
+        descriptionKey: 'whatsNew.2026_12_01.stackGitScope.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.vmApproval.title',
+        descriptionKey: 'whatsNew.2026_12_01.vmApproval.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.approvalsPlugin.title',
+        descriptionKey: 'whatsNew.2026_12_01.approvalsPlugin.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.consoleReopen.title',
+        descriptionKey: 'whatsNew.2026_12_01.consoleReopen.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.itsmVendors.title',
+        descriptionKey: 'whatsNew.2026_12_01.itsmVendors.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.multiPlatformBuilds.title',
+        descriptionKey: 'whatsNew.2026_12_01.multiPlatformBuilds.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_01.podmanPods.title',
+        descriptionKey: 'whatsNew.2026_12_01.podmanPods.description',
+      },
+    ];
+  }
   if (version === '2026.11.03') {
     return [
       {

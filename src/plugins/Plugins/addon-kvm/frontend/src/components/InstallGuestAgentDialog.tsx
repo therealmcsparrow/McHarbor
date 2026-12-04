@@ -52,6 +52,8 @@ export function InstallGuestAgentDialog({ vm, onClose }: { vm: VM; onClose: () =
   const [family, setFamily] = useState<Family>(() => familyOf(vm));
   const [pickedImageId, setImageId] = useState('');
 
+  // A Windows guest installs the agent from the virtio-win disc's guest tools,
+  // so no other disc is offered for it.
   const candidates = (discs ?? []).filter((entry) => (family === 'windows' ? /virtio/i.test(entry.displayName) : true));
 
   const imageId = candidates.some((entry) => entry.id === pickedImageId) ? pickedImageId : (candidates[0]?.id ?? '');
@@ -131,7 +133,7 @@ export function InstallGuestAgentDialog({ vm, onClose }: { vm: VM; onClose: () =
                   }
                 >
                   {attach.isPending ? (
-                    <Spinner className="mr-2 h-4 w-4" />
+                    <Spinner decorative className="mr-2 h-4 w-4" />
                   ) : (
                     <IconDisc className="mr-1.5 h-4 w-4" aria-hidden="true" />
                   )}

@@ -26,7 +26,7 @@ func (h *Handler) HandleGetTemp(w http.ResponseWriter, r *http.Request) {
 	st, err := h.service.TempStatus(r.Context())
 	if err != nil {
 		h.app.Logger.Error("backup temp status failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrBackupTempStatusFailed, err)
+		response.InternalErrorCause(w, r, ErrBackupTempStatusFailed, err)
 		return
 	}
 	response.OK(w, st)
@@ -53,7 +53,7 @@ func (h *Handler) HandleSaveTemp(w http.ResponseWriter, r *http.Request) {
 	st, err := h.service.TempStatus(r.Context())
 	if err != nil {
 		h.app.Logger.Error("backup temp status after save failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrBackupTempStatusFailed, err)
+		response.InternalErrorCause(w, r, ErrBackupTempStatusFailed, err)
 		return
 	}
 	response.OK(w, st)
@@ -69,7 +69,7 @@ func (h *Handler) HandleCleanupTemp(w http.ResponseWriter, r *http.Request) {
 	res, err := h.service.CleanupTemp(r.Context())
 	if err != nil {
 		h.app.Logger.Error("backup temp cleanup failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrBackupTempCleanupFailed, err)
+		response.InternalErrorCause(w, r, ErrBackupTempCleanupFailed, err)
 		return
 	}
 	h.app.AuditLog.Log(r, audit.Entry{
@@ -81,7 +81,7 @@ func (h *Handler) HandleCleanupTemp(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) respondTempSaveError(w http.ResponseWriter, r *http.Request, err error) {
 	if errors.Is(err, errTempEnvOverride) {
-		response.ConflictCode(w, r, i18n.ErrBackupTempEnvOverride)
+		response.ConflictCode(w, r, ErrBackupTempEnvOverride)
 		return
 	}
 	code := tempErrCode(err)
@@ -92,6 +92,6 @@ func (h *Handler) respondTempSaveError(w http.ResponseWriter, r *http.Request, e
 		response.BadRequestCode(w, r, code)
 	default:
 		h.app.Logger.Error("saving backup temp folder failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrBackupTempSaveFailed, err)
+		response.InternalErrorCause(w, r, ErrBackupTempSaveFailed, err)
 	}
 }

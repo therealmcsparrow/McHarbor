@@ -79,7 +79,9 @@ export function CatalogsTab() {
   }
 
   if (catalogs.isError) {
-    return <ErrorState title={t('catalogs.errorTitle')} error={catalogs.error} onRetry={() => catalogs.refetch()} />;
+    return (
+      <ErrorState title={t('catalogs.errorTitle')} error={catalogs.error} onRetry={() => void catalogs.refetch()} />
+    );
   }
 
   const totalCount = kinds.reduce((sum, kind) => sum + grouped[kind].length, 0);
@@ -159,7 +161,7 @@ export function CatalogsTab() {
         confirmLabel={t('common.delete')}
         variant="destructive"
         loading={deleteCatalog.isPending}
-        onConfirm={handleConfirmDelete}
+        onConfirm={() => void handleConfirmDelete()}
       />
     </div>
   );

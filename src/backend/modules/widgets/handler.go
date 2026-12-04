@@ -33,7 +33,7 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 	defs, err := h.svc.List()
 	if err != nil {
 		h.app.Logger.Error("failed to list widget definitions", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrWidgetListFailed, err)
+		response.InternalErrorCause(w, r, ErrWidgetListFailed, err)
 		return
 	}
 
@@ -53,7 +53,7 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 
 	key := chi.URLParam(r, "key")
 	if key == "" {
-		response.BadRequestCode(w, r, i18n.ErrWidgetKeyRequired)
+		response.BadRequestCode(w, r, ErrWidgetKeyRequired)
 		return
 	}
 
@@ -66,10 +66,10 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	if err := h.svc.SetEnabled(key, *input.Enabled); err != nil {
 		h.app.Logger.Error("failed to update widget", "key", key, "error", err)
 		if strings.Contains(err.Error(), "not found") {
-			response.NotFoundCode(w, r, i18n.ErrWidgetNotFound)
+			response.NotFoundCode(w, r, ErrWidgetNotFound)
 			return
 		}
-		response.InternalErrorCode(w, r, i18n.ErrWidgetUpdateFailed)
+		response.InternalErrorCode(w, r, ErrWidgetUpdateFailed)
 		return
 	}
 
@@ -90,19 +90,19 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 func writeWidgetError(w http.ResponseWriter, r *http.Request, err error, fallback i18n.MsgCode) {
 	switch {
 	case errors.Is(err, ErrSignatureInvalid):
-		response.BadRequestCode(w, r, i18n.ErrWidgetSignatureInvalid)
+		response.BadRequestCode(w, r, ErrWidgetSignatureInvalid)
 	case errors.Is(err, ErrChecksumMismatch):
-		response.BadRequestCode(w, r, i18n.ErrWidgetChecksumMismatch)
+		response.BadRequestCode(w, r, ErrWidgetChecksumMismatch)
 	case errors.Is(err, ErrCatalogEntryNotFound):
-		response.NotFoundCode(w, r, i18n.ErrWidgetCatalogEntryNotFound)
+		response.NotFoundCode(w, r, ErrWidgetCatalogEntryNotFound)
 	case errors.Is(err, ErrNotFound):
-		response.NotFoundCode(w, r, i18n.ErrWidgetNotFound)
+		response.NotFoundCode(w, r, ErrWidgetNotFound)
 	case errors.Is(err, ErrDowngrade):
-		response.ConflictCode(w, r, i18n.ErrWidgetDowngrade)
+		response.ConflictCode(w, r, ErrWidgetDowngrade)
 	case errors.Is(err, ErrKeyTaken):
-		response.ConflictCode(w, r, i18n.ErrWidgetKeyExists)
+		response.ConflictCode(w, r, ErrWidgetKeyExists)
 	case errors.Is(err, ErrNotDownloaded):
-		response.ConflictCode(w, r, i18n.ErrWidgetBuiltinDelete)
+		response.ConflictCode(w, r, ErrWidgetBuiltinDelete)
 	default:
 		response.InternalErrorCode(w, r, fallback)
 	}
@@ -122,13 +122,13 @@ func (h *Handler) HandleInstall(w http.ResponseWriter, r *http.Request) {
 	}
 	key := chi.URLParam(r, "key")
 	if key == "" {
-		response.BadRequestCode(w, r, i18n.ErrWidgetKeyRequired)
+		response.BadRequestCode(w, r, ErrWidgetKeyRequired)
 		return
 	}
 	def, err := h.svc.Install(key, InstallOptions{})
 	if err != nil {
 		h.app.Logger.Error("failed to install catalog widget", "key", key, "error", err)
-		writeWidgetError(w, r, err, i18n.ErrWidgetInstallFailed)
+		writeWidgetError(w, r, err, ErrWidgetInstallFailed)
 		return
 	}
 	h.app.AuditLog.Log(r, audit.Entry{
@@ -151,7 +151,7 @@ func (h *Handler) HandleRemove(w http.ResponseWriter, r *http.Request) {
 	key := chi.URLParam(r, "key")
 	if err := h.svc.Remove(key); err != nil {
 		h.app.Logger.Error("failed to remove downloaded widget", "key", key, "error", err)
-		writeWidgetError(w, r, err, i18n.ErrWidgetUninstallFailed)
+		writeWidgetError(w, r, err, ErrWidgetUninstallFailed)
 		return
 	}
 	h.app.AuditLog.Log(r, audit.Entry{
@@ -159,7 +159,7 @@ func (h *Handler) HandleRemove(w http.ResponseWriter, r *http.Request) {
 		EntityType: "widget",
 		EntityID:   key,
 	})
-	response.OKMsg(w, r, i18n.MsgWidgetUninstalled)
+	response.OKMsg(w, r, MsgWidgetUninstalled)
 }
 
 // HandleBundle serves a downloaded widget's bundle from McHarbor's own origin,
@@ -169,7 +169,7 @@ func (h *Handler) HandleBundle(w http.ResponseWriter, r *http.Request) {
 	payload, err := h.svc.Bundle(key)
 	if err != nil {
 		h.app.Logger.Error("refusing downloaded widget bundle", "key", key, "error", err)
-		writeWidgetError(w, r, err, i18n.ErrWidgetListFailed)
+		writeWidgetError(w, r, err, ErrWidgetListFailed)
 		return
 	}
 	w.Header().Set("Content-Type", "application/javascript; charset=utf-8")

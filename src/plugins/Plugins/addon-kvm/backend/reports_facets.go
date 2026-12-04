@@ -328,6 +328,7 @@ func (c facetCollector) capacity(ctx context.Context, req plugin.ReportFacetRequ
 		hostIDs = append(hostIDs, id)
 	}
 	sort.Strings(hostIDs)
+	c.imbalance(ctx, guests, hostIDs, out)
 	for _, id := range hostIDs {
 		ident := plugin.ReportFacetIdentity{
 			Platform: kvmPlatform, Kind: "host", ID: id, Name: id, EnvironmentID: id, Host: id,
@@ -575,4 +576,69 @@ func hoursBetween(from, to time.Time) float64 {
 		return 0
 	}
 	return to.Sub(from).Hours()
+}
+
+// hostSizer is the optional part of the facet source that knows how big a host is.
+type hostSizer interface {
+	hostCapacity(ctx context.Context, envID string) (int, int64, error)
+}
+
+// guestCPUSource is the optional part of the facet source that knows each guest's recent
+// processor use, in host threads, from the metrics history balancing already reads.
+type guestCPUSource interface {
+	recentCPU(ctx context.Context, envIDs []string) (map[string]float64, error)
+}
+
+// imbalance adds a row scoring how unevenly running guests' memory is spread over the hosts, in
+// percentage points of standard deviation, and a second one for processor use when the metrics
+// history can be read. It needs every host's size, so it is left out, with a note, when fewer
+// than two hosts can be sized.
+func (c facetCollector) imbalance(ctx context.Context, guests []VM, hostIDs []string, out *plugin.ReportFacetResult) {
+	sizer, ok := c.src.(hostSizer)
+	if !ok || len(hostIDs) < 2 {
+		return
+	}
+	hosts := make([]balHost, 0, len(hostIDs))
+	sized := make([]string, 0, len(hostIDs))
+	for _, id := range hostIDs {
+		threads, memMB, err := sizer.hostCapacity(ctx, id)
+		if err != nil {
+			out.Notes = append(out.Notes, "The imbalance score leaves out hosts whose size could not be read.")
+			continue
+		}
+		hosts = append(hosts, balHost{ID: id, CPUThreads: threads, MemoryMB: memMB, Eligible: true})
+		sized = append(sized, id)
+	}
+	if len(hosts) < 2 {
+		return
+	}
+	placed := make([]balGuest, 0, len(guests))
+	for _, vm := range guests {
+		placed = append(placed, balGuest{ID: vm.ID, HostID: vm.EnvironmentID, MemoryMB: vm.MemoryMB, Running: vm.Running()})
+	}
+	identity := plugin.ReportFacetIdentity{Platform: kvmPlatform, Kind: "cluster", ID: "hosts", Name: "hosts"}
+	score := newBalState(balConfig{CPUWeight: 0}, hosts, placed, nil).score()
+	out.Notes = append(out.Notes, "The imbalance score is the spread of running guests' memory across hosts; 0 is perfectly even.")
+	out.Capacity = append(out.Capacity, plugin.ReportCapacityRow{
+		FacetIdentity: identity, Resource: "imbalance", Allocated: score, Unit: "points",
+	})
+
+	cpuSource, ok := c.src.(guestCPUSource)
+	if !ok {
+		return
+	}
+	usage, err := cpuSource.recentCPU(ctx, sized)
+	if err != nil {
+		c.warn("vm reports: reading processor history for the imbalance row", "error", err)
+		out.Notes = append(out.Notes, "The processor imbalance score is left out because the metrics history could not be read.")
+		return
+	}
+	for index := range placed {
+		placed[index].CPUUsage = usage[placed[index].ID]
+	}
+	cpuScore := newBalState(balConfig{CPUWeight: 1}, hosts, placed, nil).score()
+	out.Notes = append(out.Notes, "The processor imbalance score is the spread of running guests' recent processor use across hosts, from the metrics history; guests with no history count as idle, and 0 is perfectly even.")
+	out.Capacity = append(out.Capacity, plugin.ReportCapacityRow{
+		FacetIdentity: identity, Resource: "imbalance_cpu", Allocated: cpuScore, Unit: "points",
+	})
 }

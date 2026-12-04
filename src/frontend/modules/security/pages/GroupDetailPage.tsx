@@ -86,7 +86,7 @@ export default function GroupDetailPage() {
           description={t('groups.detail.notFoundDescription')}
           primaryAction={{
             label: t('groups.detail.backToGroups'),
-            onClick: () => navigate('/security?tab=groups'),
+            onClick: () => void navigate('/security?tab=groups'),
           }}
         />
       </div>

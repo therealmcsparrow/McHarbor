@@ -1,0 +1,840 @@
+{
+  "_schema": "Hand-maintained companion to generate-inventory.mjs. Manifests give language dependencies; this file gives what a manifest cannot: host packages, host binaries, kernel features and external services each item needs at runtime. Keys are plugin slugs, node keys and widget folder names. Edit this when an item gains or loses a host dependency, then re-run the generator. See .references/dependencies/UPDATING.md.",
+  "plugins": {
+    "addon-compute": {
+      "host": [
+        "Native McHarbor agent on the target host (the containerised agent cannot run guests)",
+        "cgroup v2 unified hierarchy",
+        "User namespaces enabled (`kernel.unprivileged_userns_clone=1` where applicable)",
+        "/etc/subuid and /etc/subgid ranges for the agent's user (`uidmap` on Debian, `shadow-utils` on RHEL)",
+        "systemd + D-Bus for the systemd-run supervisor mode",
+        "libseccomp (the agent must be built with the `seccomp` build tag)"
+      ],
+      "binaries": [
+        "systemd-run",
+        "systemctl",
+        "journalctl",
+        "runuser",
+        "su"
+      ],
+      "services": [],
+      "notes": "Storage drivers reach for `zfs`, `btrfs`, `lvs`/`pvs`/`lvcreate` only when the matching pool type is used. Host networking uses `iptables` for NAT pools."
+    },
+    "addon-kvm": {
+      "host": [
+        "/dev/kvm present and writable by the agent's user (kvm group)",
+        "VT-x / AMD-V enabled in firmware",
+        "QEMU — `qemu-system-x86` (deb) / `qemu-kvm` (rhel) / `qemu-x86` (suse) / `qemu-full` (arch) / `qemu-system-x86_64` (alpine)",
+        "qemu-img — `qemu-utils` (deb) / `qemu-img` (rhel, arch, alpine) / `qemu-tools` (suse)",
+        "OVMF/EDK2 UEFI firmware — `ovmf` (deb, alpine) / `edk2-ovmf` (rhel, arch) / `qemu-ovmf-x86_64` (suse); required for Secure Boot",
+        "swtpm + swtpm-tools — optional, required for the Windows 11 vTPM",
+        "IOMMU (intel_iommu=on / amd_iommu=on) for PCI passthrough only",
+        "QEMU built with SPICE — optional, required for the SPICE console and the remote-viewer (.vv) file; Debian/Ubuntu, SUSE, Arch and Alpine builds carry it, RHEL 9+ `qemu-kvm` does not. The agent probe reports it as the `spice` feature"
+      ],
+      "binaries": [
+        "qemu-system-x86_64",
+        "qemu-img",
+        "swtpm"
+      ],
+      "services": [],
+      "notes": "`scripts/compute/install-host-dependencies.sh --vm` installs the package set; `src/agent/compute/capability/probe_linux.go` is what reports it back to the UI. Frontend pulls @novnc/novnc for the VNC console, @xterm/xterm for the serial console, and @spice-project/spice-html5 (LGPL-3.0-or-later, lazy-evaluated) for the SPICE console."
+    },
+    "addon-lxc": {
+      "host": [
+        "cgroup v2 unified hierarchy",
+        "User namespaces + /etc/subuid and /etc/subgid ranges (`uidmap` / `shadow-utils` / `shadow` / `shadow-uidmap`)",
+        "idmapped mounts (kernel 5.12+) for unprivileged bind mounts",
+        "libseccomp for the syscall filter"
+      ],
+      "binaries": [
+        "GNU tar (`tar`) — container backups. --listed-incremental is what makes an incremental chain possible, and --xattrs/--acls are what make a restored rootfs actually work; bsdtar and busybox tar understand neither and are refused by name"
+      ],
+      "services": [],
+      "notes": "`scripts/compute/install-host-dependencies.sh --ct` installs the package set. Containers run through the agent's bundled runc/libcontainer, so no `lxc` userspace package is needed."
+    },
+    "addon-kubernetes": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "A reachable Kubernetes API server (kubeconfig, bearer token, or in-cluster config)"
+      ],
+      "notes": "client-go 0.37.0 pins the tested API surface; upgrading it is a Kubernetes-version decision, not a routine bump."
+    },
+    "addon-swarm": {
+      "host": [
+        "Docker Engine in Swarm mode on the target environment"
+      ],
+      "binaries": [],
+      "services": [],
+      "notes": ""
+    },
+    "addon-ingress": {
+      "host": [
+        "Host ports 80 and 443 free on the target environment (install is refused when another container publishes either)",
+        "Outbound HTTPS to the ACME directory (Let's Encrypt) and inbound 80/443 from the internet for HTTP-01"
+      ],
+      "binaries": [
+        "Docker image `caddy:2` (official), pulled on first install and run as the managed container `mcharbor-ingress`; the plugin execs `caddy validate` and `caddy reload` inside it"
+      ],
+      "services": [
+        "Let's Encrypt ACME (HTTP-01)"
+      ],
+      "notes": "Certificates persist in the named volume `mcharbor-ingress-data`, which uninstall keeps unless the operator asks to purge it."
+    },
+    "addon-podman": {
+      "host": [
+        "Podman 4.0 or later serving its REST API (`podman system service`, or the `podman.socket` systemd unit), reached by the environment as a unix socket or a plain TCP endpoint; the plugin calls `/v4.0.0/libpod/...` and treats a 404 on `/libpod/_ping` as \"not Podman\""
+      ],
+      "binaries": [],
+      "services": [],
+      "notes": "No outbound endpoint of its own: kube play pulls images through the Podman engine. Environments connected through a remote agent are refused until the host gives plugins an HTTP transport to the agent (see .references/todo/2026-12-04-1545-addon-podman-cli.md)."
+    },
+    "addon-reporting": {
+      "host": [],
+      "binaries": [],
+      "services": [],
+      "notes": ""
+    },
+    "scanner-trivy": {
+      "host": [
+        "The `trivy` binary — installed into the McHarbor image by `docker/Dockerfile` from the upstream install script; when none is on PATH (a native install) the plugin downloads pinned v0.75.0 into its own install folder"
+      ],
+      "binaries": [
+        "trivy"
+      ],
+      "services": [
+        "Trivy's vulnerability database endpoints (or a mirrored DB for air-gapped installs)", "github.com/aquasecurity/trivy/releases (the pinned binary, only when none is on PATH)"
+      ],
+      "notes": "The Dockerfile binary is not version-pinned and tracks the upstream installer's latest; the plugin's own download is pinned to v0.75.0 with a SHA-256 per platform in backend/binary.go."
+    },
+    "scanner-grype": {
+      "host": [
+        "The `grype` binary — installed into the McHarbor image by `docker/Dockerfile` from the upstream install script; when none is on PATH (a native install) the plugin downloads pinned v0.120.0 into its own install folder"
+      ],
+      "binaries": [
+        "grype"
+      ],
+      "services": [
+        "Anchore's Grype DB endpoints", "github.com/anchore/grype/releases (the pinned binary, only when none is on PATH)"
+      ],
+      "notes": "The Dockerfile binary is not version-pinned and tracks the upstream installer's latest; the plugin's own download is pinned to v0.120.0 with a SHA-256 per platform in backend/binary.go."
+    },
+    "scanner-clair": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "A reachable Clair v4 server (HTTP API); McHarbor ships no Clair binary"
+      ],
+      "notes": ""
+    },
+    "snapshot-zfs": {
+      "host": [
+        "ZFS userland on the host"
+      ],
+      "binaries": [
+        "zfs"
+      ],
+      "services": [],
+      "notes": ""
+    },
+    "snapshot-synology": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "Synology DSM API on the NAS"
+      ],
+      "notes": ""
+    },
+    "snapshot-truenas": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "TrueNAS middleware API"
+      ],
+      "notes": ""
+    },
+    "identity-ldap": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "An LDAP or Active Directory server (LDAPS recommended)"
+      ],
+      "notes": ""
+    },
+    "identity-saml": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "A SAML 2.0 identity provider"
+      ],
+      "notes": ""
+    },
+    "identity-entra-id": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "Microsoft Entra ID tenant + app registration"
+      ],
+      "notes": ""
+    },
+    "identity-google": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "Google Cloud OAuth client"
+      ],
+      "notes": ""
+    },
+    "identity-generic-oidc": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "Any OIDC-compliant provider"
+      ],
+      "notes": ""
+    },
+    "logging-syslog": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "A syslog collector (RFC 5424 over UDP/TCP/TLS)"
+      ],
+      "notes": ""
+    },
+    "logging-siem": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "A SIEM HTTP collector endpoint"
+      ],
+      "notes": ""
+    },
+    "comm-discord": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "Discord webhook or bot token"
+      ],
+      "notes": ""
+    },
+    "comm-slack": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "Slack incoming webhook or bot token"
+      ],
+      "notes": ""
+    },
+    "comm-teams": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "Microsoft Teams webhook / Graph app"
+      ],
+      "notes": ""
+    },
+    "comm-telegram": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "Telegram bot token"
+      ],
+      "notes": ""
+    },
+    "comm-whatsapp": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "WhatsApp Business Cloud API credentials"
+      ],
+      "notes": ""
+    },
+    "comm-signal": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "A signal-cli / signal-api REST endpoint you run yourself"
+      ],
+      "notes": ""
+    },
+    "comm-gotify": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "A Gotify server"
+      ],
+      "notes": ""
+    },
+    "comm-ntfy": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "An ntfy server (ntfy.sh or self-hosted)"
+      ],
+      "notes": ""
+    },
+    "comm-smtp": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "An SMTP relay"
+      ],
+      "notes": ""
+    },
+    "comm-gmail": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "Google OAuth client with Gmail send scope"
+      ],
+      "notes": ""
+    },
+    "comm-exchange": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "Exchange Online / Microsoft Graph app registration"
+      ],
+      "notes": ""
+    },
+    "comm-servicenow": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "ServiceNow instance API (https://<instance>.service-now.com/api/now/table, /api/global/em/jsonv2 for event mode, /oauth_token.do for OAuth client credentials; Basic or OAuth, rate limits are set by the instance admin)"
+      ],
+      "notes": "Status sync arrives from an after-update Business Rule that the admin creates by hand (HMAC-signed); polling is the fallback. Event mode needs an ITOM licence."
+    },
+    "comm-freshservice": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "Freshservice account API (https://<domain>.freshservice.com/api/v2, API-key Basic auth; the rate limit is shared with every integration on the account)"
+      ],
+      "notes": "Status sync arrives from a Workflow Automator Trigger Webhook action that the admin sets up by hand; polling is the fallback."
+    },
+    "comm-topdesk": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "TOPdesk Incident Management API (https://<tenant>.topdesk.net/tas/api, Basic auth with an API account and application token; on-premises releases need API 3.4.0 or newer for FIQL)"
+      ],
+      "notes": "Status sync arrives from a TOPdesk action sequence (Action Management) that the admin sets up by hand; polling is the fallback."
+    },
+    "comm-opentext-sm": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "OpenText Service Management Case Exchange REST (https://<host>/rest/<tenantId>/ces) and the session login (https://<host>/auth/authentication-endpoint/authenticate/token); SaaS or customer-managed"
+      ],
+      "notes": "Status sync arrives from an Integration Studio REST rule the admin sets up by hand (static X-McHarbor-Secret header, no signature); polling is the fallback."
+    },
+    "comm-jira-service-management": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "Jira Service Management Cloud or Data Center REST (https://<site>/rest/servicedeskapi and /rest/api/2, Basic email:API token on Cloud, Bearer PAT on Data Center)",
+        "JSM Operations Alerts API (https://api.atlassian.com/jsm/ops/api/<cloudId>/v1/alerts, Cloud only)"
+      ],
+      "notes": "Status sync arrives from a Jira admin webhook (HMAC), Automation or the Ops Webhook integration the admin sets up by hand; polling is the fallback."
+    },
+    "storage-s3": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "S3 or S3-compatible endpoint"
+      ],
+      "notes": ""
+    },
+    "storage-box": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "Box API app"
+      ],
+      "notes": ""
+    },
+    "storage-dropbox": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "Dropbox API app"
+      ],
+      "notes": ""
+    },
+    "storage-ftp": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "An FTP/FTPS server"
+      ],
+      "notes": ""
+    },
+    "storage-sftp": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "An SSH/SFTP server"
+      ],
+      "notes": ""
+    },
+    "storage-samba": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "An SMB2/3 share"
+      ],
+      "notes": "Pure-Go SMB client (go-smb2) — no `cifs-utils` or kernel mount needed."
+    },
+    "storage-nfs": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "An NFS export"
+      ],
+      "notes": ""
+    },
+    "storage-google-drive": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "Google Drive API OAuth client"
+      ],
+      "notes": ""
+    },
+    "storage-onedrive-personal": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "Microsoft account OAuth app"
+      ],
+      "notes": ""
+    },
+    "storage-onedrive-business": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "Entra ID app with Files.ReadWrite scope"
+      ],
+      "notes": ""
+    },
+    "storage-sharepoint-online": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "SharePoint Online site + Graph app"
+      ],
+      "notes": ""
+    },
+    "storage-nextcloud": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "A Nextcloud server (WebDAV)"
+      ],
+      "notes": ""
+    },
+    "storage-owncloud": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "An ownCloud server (WebDAV)"
+      ],
+      "notes": ""
+    },
+    "storage-opencloud": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "An OpenCloud server (WebDAV)"
+      ],
+      "notes": ""
+    },
+    "storage-truenas": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "TrueNAS middleware API"
+      ],
+      "notes": ""
+    }
+  },
+  "pluginFamilies": {
+    "ai-provider-": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "The provider's HTTPS API endpoint and an API key"
+      ],
+      "notes": "No Go dependency beyond the host SDK — each provider is a net/http client over the host's AI abstraction. Self-hosted providers (ollama, llamacpp, lmstudio, localai, vllm) need that runtime reachable from the McHarbor container instead of a vendor endpoint."
+    }
+  },
+  "nodes": {
+    "ssh-exec": {
+      "libs": [
+        "golang.org/x/crypto/ssh"
+      ],
+      "host": [],
+      "services": [
+        "A reachable SSH server"
+      ]
+    },
+    "host-exec": {
+      "libs": [],
+      "host": [
+        "Native McHarbor agent on the target host"
+      ],
+      "services": []
+    },
+    "sql-query": {
+      "libs": [
+        "modernc.org/sqlite",
+        "github.com/go-sql-driver/mysql",
+        "github.com/jackc/pgx/v5"
+      ],
+      "host": [],
+      "services": [],
+      "note": "Runs read-only against McHarbor's own database through whichever driver the install is configured for; the allow-list in sql_query.go bounds it to workflow tables."
+    },
+    "node-script": {
+      "libs": [
+        "github.com/dop251/goja"
+      ],
+      "host": [],
+      "services": [],
+      "note": "ECMAScript sandbox — no Node.js runtime on the host."
+    },
+    "ftp-upload": {
+      "libs": [],
+      "host": [],
+      "services": [
+        "An FTP server"
+      ],
+      "note": "Uses the storage-ftp plugin's transport when a storage location is selected."
+    },
+    "graphql-request": {
+      "libs": [],
+      "host": [],
+      "services": [
+        "A GraphQL endpoint"
+      ]
+    },
+    "http-request": {
+      "libs": [],
+      "host": [],
+      "services": []
+    },
+    "http-response": {
+      "libs": [],
+      "host": [],
+      "services": []
+    },
+    "send-webhook": {
+      "libs": [],
+      "host": [],
+      "services": []
+    },
+    "dns-lookup": {
+      "libs": [],
+      "host": [],
+      "services": [
+        "A resolver reachable from the container"
+      ]
+    },
+    "ping": {
+      "libs": [],
+      "host": [],
+      "services": []
+    },
+    "send-email": {
+      "libs": [],
+      "host": [],
+      "services": [
+        "An installed and configured comm-* email plugin"
+      ]
+    },
+    "send-communication": {
+      "libs": [],
+      "host": [],
+      "services": [
+        "An installed and configured comm-* plugin"
+      ]
+    },
+    "send-notification": {
+      "libs": [],
+      "host": [],
+      "services": []
+    },
+    "image-vulnerability-scan": {
+      "libs": [],
+      "host": [
+        "`trivy` or `grype` in the McHarbor image"
+      ],
+      "services": [
+        "Scanner vulnerability database endpoints"
+      ]
+    },
+    "image-build": {
+      "libs": [
+        "github.com/moby/moby/client"
+      ],
+      "host": [
+        "Docker Engine with BuildKit"
+      ],
+      "services": []
+    },
+    "image-manage": {
+      "libs": [
+        "github.com/moby/moby/client"
+      ],
+      "host": [
+        "Docker Engine"
+      ],
+      "services": []
+    },
+    "container-create": {
+      "libs": [
+        "github.com/moby/moby/client"
+      ],
+      "host": [
+        "Docker Engine"
+      ],
+      "services": []
+    },
+    "container-action": {
+      "libs": [
+        "github.com/moby/moby/client"
+      ],
+      "host": [
+        "Docker Engine"
+      ],
+      "services": []
+    },
+    "container-exec": {
+      "libs": [
+        "github.com/moby/moby/client"
+      ],
+      "host": [
+        "Docker Engine"
+      ],
+      "services": []
+    },
+    "container-logs": {
+      "libs": [
+        "github.com/moby/moby/client"
+      ],
+      "host": [
+        "Docker Engine"
+      ],
+      "services": []
+    },
+    "container-stats": {
+      "libs": [
+        "github.com/moby/moby/client"
+      ],
+      "host": [
+        "Docker Engine"
+      ],
+      "services": []
+    },
+    "container-trigger": {
+      "libs": [
+        "github.com/moby/moby/client"
+      ],
+      "host": [
+        "Docker Engine"
+      ],
+      "services": []
+    },
+    "docker-event-trigger": {
+      "libs": [
+        "github.com/moby/moby/client"
+      ],
+      "host": [
+        "Docker Engine"
+      ],
+      "services": []
+    },
+    "docker-prune": {
+      "libs": [
+        "github.com/moby/moby/client"
+      ],
+      "host": [
+        "Docker Engine"
+      ],
+      "services": []
+    },
+    "network-manage": {
+      "libs": [
+        "github.com/moby/moby/client"
+      ],
+      "host": [
+        "Docker Engine"
+      ],
+      "services": []
+    },
+    "stack-manage": {
+      "libs": [
+        "github.com/moby/moby/client",
+        "gopkg.in/yaml.v3"
+      ],
+      "host": [
+        "Docker Engine + Compose plugin"
+      ],
+      "services": []
+    },
+    "stack-backup": {
+      "libs": [
+        "github.com/moby/moby/client"
+      ],
+      "host": [
+        "Docker Engine"
+      ],
+      "services": [
+        "A configured storage-* plugin for the destination"
+      ]
+    },
+    "container-backup-run": {
+      "libs": [
+        "github.com/moby/moby/client"
+      ],
+      "host": [
+        "Docker Engine"
+      ],
+      "services": [
+        "A configured storage-* plugin"
+      ]
+    },
+    "container-backup-plan-run": {
+      "libs": [],
+      "host": [],
+      "services": [
+        "A configured storage-* plugin"
+      ]
+    },
+    "container-backup-restore": {
+      "libs": [
+        "github.com/moby/moby/client"
+      ],
+      "host": [
+        "Docker Engine"
+      ],
+      "services": [
+        "A configured storage-* plugin"
+      ]
+    },
+    "container-backup-download": {
+      "libs": [],
+      "host": [],
+      "services": [
+        "A configured storage-* plugin"
+      ]
+    },
+    "container-backup-manage": {
+      "libs": [],
+      "host": [],
+      "services": [
+        "A configured storage-* plugin"
+      ]
+    },
+    "storage-object": {
+      "libs": [],
+      "host": [],
+      "services": [
+        "A configured storage-* plugin"
+      ]
+    },
+    "storage-location-get": {
+      "libs": [],
+      "host": [],
+      "services": [
+        "A configured storage-* plugin"
+      ]
+    },
+    "storage-location-list": {
+      "libs": [],
+      "host": [],
+      "services": [
+        "A configured storage-* plugin"
+      ]
+    },
+    "storage-location-test": {
+      "libs": [],
+      "host": [],
+      "services": [
+        "A configured storage-* plugin"
+      ]
+    },
+    "registry-search": {
+      "libs": [],
+      "host": [],
+      "services": [
+        "A container registry API"
+      ]
+    },
+    "registry-tag-trigger": {
+      "libs": [],
+      "host": [],
+      "services": [
+        "A container registry API"
+      ]
+    },
+    "schedule-trigger": {
+      "libs": [],
+      "host": [],
+      "services": [],
+      "note": "Cron parsing is McHarbor's own scheduler; TZ comes from the container's `TZ`."
+    },
+    "file": {
+      "libs": [],
+      "host": [
+        "A writable path inside the McHarbor container or a mounted volume"
+      ],
+      "services": []
+    },
+    "file-watch-trigger": {
+      "libs": [],
+      "host": [
+        "A watchable path inside the McHarbor container or a mounted volume"
+      ],
+      "services": []
+    },
+    "health-check": {
+      "libs": [],
+      "host": [],
+      "services": []
+    },
+    "metric-record": {
+      "libs": [],
+      "host": [],
+      "services": []
+    },
+    "metric-trigger": {
+      "libs": [],
+      "host": [],
+      "services": []
+    },
+    "environment-info": {
+      "libs": [],
+      "host": [],
+      "services": []
+    },
+    "approval": {
+      "libs": [],
+      "host": [],
+      "services": []
+    }
+  },
+  "widgetNotes": {
+    "metric-chart": "Renders through the shared @resources chart components (StatsAreaChartImpl / MeasuredResponsiveContainer), which are the only recharts consumers in the bundle.",
+    "resource-donut": "Custom SVG — no charting library.",
+    "workload-heatmap": "Custom CSS grid — no charting library.",
+    "top-consumers": "Depends on the background metrics collector, which skips agent environments.",
+    "resource-summary": "Depends on the background metrics collector, which skips agent environments.",
+    "fleet-health": "Aggregates across environments; agent environments contribute only what the agent reports.",
+    "vulnerability-summary": "Needs an installed scanner-* plugin to have data.",
+    "snapshot-status": "Needs an installed snapshot-* plugin to have data.",
+    "update-queue": "Needs the update policy scheduler enabled.",
+    "workflow-runs": "Needs the workflow engine."
+  }
+}

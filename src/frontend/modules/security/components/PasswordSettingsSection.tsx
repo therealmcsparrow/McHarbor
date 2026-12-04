@@ -29,6 +29,8 @@ type SettingRow = {
 };
 
 const TTL_KEY = 'security.password_reset_ttl_minutes';
+// Same bounds as minResetTTL/maxResetTTL in modules/users/password_reset_email.go. A stored
+// value outside them is ignored there and the link keeps the one-hour default.
 const DEFAULT_TTL_MINUTES = 60;
 const MIN_TTL_MINUTES = 5;
 const MAX_TTL_MINUTES = 60 * 24 * 7; // 7 days

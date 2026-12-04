@@ -46,7 +46,7 @@ func (h *Handler) HandleStatus(w http.ResponseWriter, r *http.Request) {
 	status, err := h.svc.Status(r.Context(), user.ID)
 	if err != nil {
 		h.app.Logger.Error("mfa status failed", "userId", user.ID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrMFAStatusFailed, err)
+		response.InternalErrorCause(w, r, ErrMFAStatusFailed, err)
 		return
 	}
 
@@ -66,11 +66,11 @@ func (h *Handler) HandleBeginEnrollment(w http.ResponseWriter, r *http.Request) 
 	enrollment, err := h.svc.BeginEnrollment(r.Context(), user.ID, user.Username, issuer)
 	if err != nil {
 		if errors.Is(err, ErrAlreadyEnabled) {
-			response.ConflictCode(w, r, i18n.ErrMFAAlreadyEnabled)
+			response.ConflictCode(w, r, ErrMFAAlreadyEnabled)
 			return
 		}
 		h.app.Logger.Error("mfa enrollment start failed", "userId", user.ID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrMFAEnrollFailed, err)
+		response.InternalErrorCause(w, r, ErrMFAEnrollFailed, err)
 		return
 	}
 
@@ -108,12 +108,12 @@ func (h *Handler) HandleConfirmEnrollment(w http.ResponseWriter, r *http.Request
 		case errors.Is(err, ErrInvalidCode):
 			response.BadRequestCode(w, r, i18n.ErrMFAInvalidCode)
 		case errors.Is(err, ErrNotEnrolled):
-			response.BadRequestCode(w, r, i18n.ErrMFANotEnrolled)
+			response.BadRequestCode(w, r, ErrMFANotEnrolled)
 		case errors.Is(err, ErrAlreadyEnabled):
-			response.ConflictCode(w, r, i18n.ErrMFAAlreadyEnabled)
+			response.ConflictCode(w, r, ErrMFAAlreadyEnabled)
 		default:
 			h.app.Logger.Error("mfa enrollment confirm failed", "userId", user.ID, "error", err)
-			response.InternalErrorCause(w, r, i18n.ErrMFAEnrollFailed, err)
+			response.InternalErrorCause(w, r, ErrMFAEnrollFailed, err)
 		}
 		return
 	}
@@ -143,7 +143,7 @@ func (h *Handler) HandleDisable(w http.ResponseWriter, r *http.Request) {
 	required, err := h.enforcer.Required(r.Context(), user)
 	if err != nil {
 		h.app.Logger.Error("mfa policy lookup failed", "userId", user.ID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrMFADisableFailed, err)
+		response.InternalErrorCause(w, r, ErrMFADisableFailed, err)
 		return
 	}
 	if required {
@@ -153,11 +153,11 @@ func (h *Handler) HandleDisable(w http.ResponseWriter, r *http.Request) {
 
 	if err := h.svc.Disable(r.Context(), user.ID); err != nil {
 		if errors.Is(err, ErrNotEnrolled) {
-			response.BadRequestCode(w, r, i18n.ErrMFANotEnrolled)
+			response.BadRequestCode(w, r, ErrMFANotEnrolled)
 			return
 		}
 		h.app.Logger.Error("mfa disable failed", "userId", user.ID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrMFADisableFailed, err)
+		response.InternalErrorCause(w, r, ErrMFADisableFailed, err)
 		return
 	}
 

@@ -212,6 +212,26 @@
   },
   "imageId": "ImageID",
   "poolId": "PoolID",
+  "oci": {
+    "image": "Image",
+    "username": "Username",
+    "password": "Password"
+  },
+  "detectedInit": "DetectedInit",
+  "ociResult": {
+    "image": "Image",
+    "digest": "Digest",
+    "initSystem": "InitSystem",
+    "initArgv": [
+      "InitArgv"
+    ],
+    "command": [
+      "Command"
+    ],
+    "warnings": [
+      "Warnings"
+    ]
+  },
   "states": [
     {
       "containerId": "ContainerID",

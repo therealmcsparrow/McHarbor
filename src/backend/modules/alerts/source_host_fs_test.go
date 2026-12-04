@@ -130,3 +130,27 @@ func TestDockerDiskPercentUsesHostFSTotalOnOverlay2(t *testing.T) {
 		t.Fatalf("unexpected observation %+v", obs[0])
 	}
 }
+
+func TestHostFSPercentReportsOneSubjectPerMount(t *testing.T) {
+	src := newHostSource(EngineDeps{HostFS: fakeHostFS{usage: HostFSUsage{Path: "/", Total: 200, Used: 20, Mounts: []HostFSMount{
+		{Path: "/", FSType: "ext4", Total: 200, Used: 20},
+		{Path: "/var/lib/docker", FSType: "xfs", Total: 1000, Used: 950},
+		{Path: "/data", FSType: "ext4", Total: 400, Used: 100},
+		{Path: "/empty", FSType: "ext4", Total: 0, Used: 0},
+	}}}})
+	obs, err := src.Evaluate(context.Background(), hostFSRequest(conditionHostFSPercent))
+	if err != nil || len(obs) != 3 {
+		t.Fatalf("want the environment subject plus two mounts, got %+v err=%v", obs, err)
+	}
+	if obs[0].SubjectID != "env1" || obs[0].Value != 10 {
+		t.Fatalf("root stays the environment subject: %+v", obs[0])
+	}
+	docker := obs[1]
+	if docker.SubjectID != "/var/lib/docker" || docker.Value != 95 || docker.Context["subject_kind"] != "mount" ||
+		docker.SubjectName != "Production /var/lib/docker" {
+		t.Fatalf("docker data mount observation %+v", docker)
+	}
+	if obs[2].SubjectID != "/data" || obs[2].Value != 25 {
+		t.Fatalf("data mount observation %+v", obs[2])
+	}
+}

@@ -3,12 +3,21 @@
 
 import { renderHook } from '@testing-library/react';
 import { act } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { createModuleRegistry } from '@core/module/registry';
 import { clearPluginCapabilities, givePluginCapabilities } from '../../../test/plugin-capabilities';
 import { useCustomNodeRegistry } from '../stores/custom-node-registry';
 import { useNodeDefinition } from '../hooks/useNodeDefinition';
 import type { NodeDefinition } from '../types';
+import workflowsModule from '../module';
+import { loadNodeCatalogue } from './catalogue';
 import { resolveNodeDefinition } from './resolve';
+
+beforeAll(async () => {
+  const registry = createModuleRegistry();
+  registry.add(workflowsModule);
+  await loadNodeCatalogue(registry);
+});
 
 const pluginNode: NodeDefinition = {
   key: 'plugin:thing-plugin:thing-trigger',

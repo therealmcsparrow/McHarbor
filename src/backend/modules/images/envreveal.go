@@ -56,7 +56,7 @@ func (h *Handler) mayRevealEnv(w http.ResponseWriter, r *http.Request, envID str
 		return false
 	}
 	if !allowed {
-		rbac.RecordDenied(r, auth.UserFromContext(r.Context()), permImageEnvReveal, envID)
+		h.app.RBACService.RecordDenied(r, auth.UserFromContext(r.Context()), permImageEnvReveal, envID)
 		response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
 		return false
 	}

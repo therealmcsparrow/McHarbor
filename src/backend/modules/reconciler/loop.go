@@ -61,8 +61,8 @@ type Loop struct {
 
 // NewLoop returns a loop over pool's environments. coord may be nil on a single
 // node; interval <= 0 yields a loop whose Start does nothing.
-func NewLoop(service *Service, pool *docker.ClientPool, compose ComposeSource, auditLog *coreAudit.Logger, logger *slog.Logger, coord reconcileCoordinator, interval time.Duration) *Loop {
-	return &Loop{
+func NewLoop(service *Service, pool *docker.ClientPool, compose ComposeSource, auditLog *coreAudit.Logger, logger *slog.Logger, coord reconcileCoordinator, interval time.Duration, opts ...LoopOption) *Loop {
+	l := &Loop{
 		service:  service,
 		detector: NewDetector(compose),
 		inspectorFor: func(envID string) (dockerReader, error) {
@@ -77,7 +77,20 @@ func NewLoop(service *Service, pool *docker.ClientPool, compose ComposeSource, a
 		streaks:  map[string]int{},
 		done:     make(chan struct{}),
 	}
+	for _, opt := range opts {
+		opt(l)
+	}
+	return l
 }
+
+// LoopOption configures a Loop at construction.
+type LoopOption func(*Loop)
+
+// WithResponder is SetResponder at construction.
+func WithResponder(r *Responder) LoopOption { return func(l *Loop) { l.SetResponder(r) } }
+
+// WithSources is SetSources at construction.
+func WithSources(s *SourceSyncer) LoopOption { return func(l *Loop) { l.SetSources(s) } }
 
 // Start runs passes until Stop or ctx ends. The first pass waits a short while
 // so boot-time agent reconnects do not all read as unknown.
@@ -143,7 +156,7 @@ type checkResult struct {
 func (l *Loop) pass(ctx context.Context) {
 	started := l.now()
 	if l.coord != nil && !l.coord.LeaderOf(ctx, "reconciler") {
-		telemetry.SetReconcilerOldestCheck(time.Time{})
+		telemetry.ObserveReconcilerOldestCheck(time.Time{})
 		return
 	}
 

@@ -135,8 +135,8 @@ type wsgFixture struct {
 // ops holds no host_self.manage; root holds it globally.
 func newWSGFixture(t *testing.T) *wsgFixture {
 	t.Helper()
-	coredocker.SetSelfContainerIDs([]string{wsgSelfID[:12]})
-	t.Cleanup(func() { coredocker.SetSelfContainerIDs(nil) })
+	coredocker.OverrideSelfContainerIDs([]string{wsgSelfID[:12]})
+	t.Cleanup(func() { coredocker.OverrideSelfContainerIDs(nil) })
 
 	database, err := sql.Open("sqlite", "file:"+filepath.Join(t.TempDir(), "wsg.db")+"?_pragma=foreign_keys(0)")
 	if err != nil {

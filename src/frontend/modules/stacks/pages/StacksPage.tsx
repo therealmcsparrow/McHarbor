@@ -68,8 +68,8 @@ export default function StacksPage() {
     tc,
     onAction: handleAction,
     onDelete: handleDelete,
-    onUpdateSelected: (rows) => runStackOperation('update', getManagedTargets(rows)),
-    onReinstallSelected: (rows) => runStackOperation('reinstall', getManagedTargets(rows)),
+    onUpdateSelected: (rows) => void runStackOperation('update', getManagedTargets(rows)),
+    onReinstallSelected: (rows) => void runStackOperation('reinstall', getManagedTargets(rows)),
   });
 
   // The card view shares the table's query, modes and fields.
@@ -121,7 +121,7 @@ export default function StacksPage() {
               reinstallCount={reinstallTargets.length}
               pruneRunning={pruneStack.isPending}
               onCheckUpdates={() => checkUpdates.mutate(undefined)}
-              onUpdateAll={() => runStackOperation('update', updateAvailableTargets)}
+              onUpdateAll={() => void runStackOperation('update', updateAvailableTargets)}
               onReinstallAll={() => dialogs.setReinstallAllConfirmOpen(true)}
               onPruneUnused={() => dialogs.setPruneConfirmOpen(true)}
             />

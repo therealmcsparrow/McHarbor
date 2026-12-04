@@ -133,8 +133,8 @@ export function CreateContainerDialog({ open: isOpen, onOpenChange, onCreated }:
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isBusy}>
             {t('actions.cancel', { ns: 'common' })}
           </Button>
-          <Button onClick={handleCreate} disabled={!canApply}>
-            {isBusy ? <Spinner size="sm" className="mr-2" /> : <IconDeviceFloppy className="mr-2 size-4" />}
+          <Button onClick={() => void handleCreate()} disabled={!canApply}>
+            {isBusy ? <Spinner decorative size="sm" className="mr-2" /> : <IconDeviceFloppy className="mr-2 size-4" />}
             {isBusy ? t('actions.saving', { ns: 'common' }) : t('create.title')}
           </Button>
         </DialogFooter>

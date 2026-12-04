@@ -11,6 +11,8 @@ export const sqlQuery: NodeDefinition = {
   icon: 'IconSql',
   configSchema: [
     {
+      // sql_query.go allows one SELECT/WITH over the workflow tables only (workflows,
+      // workflow_runs, workflow_kv, workflow_link_messages, workflow_metrics), 200 rows, 5s.
       key: 'query',
       label: 'Query',
       type: 'textarea',

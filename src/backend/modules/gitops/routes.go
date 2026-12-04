@@ -7,44 +7,35 @@ import (
 	"time"
 
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
+	coordc "github.com/therealmcsparrow/mcharbor/core/contracts/coordinator"
+	envc "github.com/therealmcsparrow/mcharbor/core/contracts/environments"
+	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
 	coredemo "github.com/therealmcsparrow/mcharbor/core/demo"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
 
-// Mount registers GitOps routes on the protected router.
-func Mount(app *router.AppDeps) {
+// Mount registers GitOps routes on the protected router and returns the service,
+// which main hands to AttachWriteback and AttachConfigBackup. A nil envs or stacks
+// leaves previews or promotions unavailable; a nil coord polls on every node.
+func Mount(app *router.AppDeps, coord coordc.Leader, envs envc.EphemeralProvisioner, stacks stacksc.OwnedDeployer) *Service {
 	h := NewHandler(app)
-
-	// Register the service so handlers in other modules can look it up.
-	app.RegisterService("gitops", h.service)
 
 	// Wired after construction rather than passed to NewService: the preview
 	// path must honour environments.manage against a real principal, attribute a
 	// teardown it performs on its own, and reach the environments service
-	// without importing it. The environments lookup is deferred to call time so
-	// module mount order cannot decide whether previews work.
+	// without importing it.
 	h.service.SetRBAC(app.RBACService)
 	h.service.SetAudit(app.AuditLog)
 	h.service.SetEnvironmentResolver(func() (EnvironmentProvisioner, bool) {
-		svc, ok := app.LookupService("environments")
-		if !ok {
-			return nil, false
-		}
-		prov, ok := svc.(EnvironmentProvisioner)
-		return prov, ok
+		return envs, envs != nil
 	})
 
 	// A promotion deploys through the stacks module's owned-stack seam, fetched
 	// into DATA_DIR and run on a background runner parented on the application
 	// context, so shutdown cancels a deploy rather than orphaning it.
 	h.service.SetStackResolver(func() (StackDeployer, bool) {
-		svc, ok := app.LookupService("stacks")
-		if !ok {
-			return nil, false
-		}
-		deployer, ok := svc.(StackDeployer)
-		return deployer, ok
+		return stacks, stacks != nil
 	})
 	if app.Config != nil {
 		h.service.SetDataDir(app.Config.DataDir)
@@ -53,12 +44,10 @@ func Mount(app *router.AppDeps) {
 	h.service.PurgeStaleCheckouts()
 
 	// Launch the scheduler as a background process. In HA mode, the
-	// registered coordinator elects one node to poll each tick.
+	// coordinator elects one node to poll each tick.
 	scheduler := NewScheduler(h.service, 60*time.Second)
-	if svc, ok := app.LookupService("coordinator"); ok {
-		if coord, ok := svc.(schedulerCoordinator); ok {
-			scheduler = NewSchedulerWithCoordinator(h.service, 60*time.Second, coord, coord.NodeID())
-		}
+	if coord != nil {
+		scheduler = NewSchedulerWithCoordinator(h.service, 60*time.Second, coord, coord.NodeID())
 	}
 	// Demo mode never starts the poller: its pipelines point at forges that do
 	// not exist, and its seeded previews must not be reaped under the viewer.
@@ -70,33 +59,63 @@ func Mount(app *router.AppDeps) {
 	// Protected routes — operators manage pipelines, approve promotions.
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/gitops", func(r *apispec.Router) {
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermGitopsView)).Get("/pipelines", h.HandleListPipelines)
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermGitopsManage)).Post("/pipelines", h.HandleCreatePipeline, apispec.Request(CreatePipelineInput{}))
+			r.With(rbac.RequirePermission(app.RBACService, PermGitopsView)).Get("/pipelines", h.HandleListPipelines)
+			r.With(rbac.RequirePermission(app.RBACService, PermGitopsManage)).Post("/pipelines", h.HandleCreatePipeline, apispec.Request(CreatePipelineInput{}))
 			r.Route("/pipelines/{id}", func(r *apispec.Router) {
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermGitopsView)).Get("/", h.HandleGetPipeline)
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermGitopsManage)).Put("/", h.HandleUpdatePipeline, apispec.Request(UpdatePipelineInput{}))
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermGitopsDelete)).Delete("/", h.HandleDeletePipeline)
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermGitopsManage)).Post("/promote", h.HandlePromoteStage, apispec.Request(PromoteInput{}), apispec.Response(Promotion{}))
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermGitopsView)).Get("/promotions", h.HandleListPromotions, apispec.Paginated())
+				r.With(rbac.RequirePermission(app.RBACService, PermGitopsView)).Get("/", h.HandleGetPipeline)
+				r.With(rbac.RequirePermission(app.RBACService, PermGitopsManage)).Put("/", h.HandleUpdatePipeline, apispec.Request(UpdatePipelineInput{}))
+				r.With(rbac.RequirePermission(app.RBACService, PermGitopsDelete)).Delete("/", h.HandleDeletePipeline)
+				r.With(rbac.RequirePermission(app.RBACService, PermGitopsManage)).Post("/promote", h.HandlePromoteStage, apispec.Request(PromoteInput{}), apispec.Response(Promotion{}))
+				r.With(rbac.RequirePermission(app.RBACService, PermGitopsView)).Get("/promotions", h.HandleListPromotions, apispec.Paginated())
 			})
 
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermGitopsView)).Get("/approvals", h.HandleListApprovals, apispec.Response([]Approval{}), apispec.Query("status", ""))
+			r.With(rbac.RequirePermission(app.RBACService, PermGitopsView)).Get("/approvals", h.HandleListApprovals, apispec.Response([]Approval{}), apispec.Query("status", ""))
 			r.Route("/approvals/{id}", func(r *apispec.Router) {
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermGitopsApprove)).Post("/approve", h.HandleApprove, apispec.Request(ApprovalInput{}), apispec.Response(Approval{}))
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermGitopsApprove)).Post("/reject", h.HandleReject, apispec.Request(ApprovalInput{}), apispec.Response(Approval{}))
+				r.With(rbac.RequirePermission(app.RBACService, PermGitopsApprove)).Post("/approve", h.HandleApprove, apispec.Request(ApprovalInput{}), apispec.Response(Approval{}))
+				r.With(rbac.RequirePermission(app.RBACService, PermGitopsApprove)).Post("/reject", h.HandleReject, apispec.Request(ApprovalInput{}), apispec.Response(Approval{}))
 			})
 
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermGitopsView)).Get("/previews", h.HandleListPRPreviews, apispec.Query("pipelineId", ""))
+			r.With(rbac.RequirePermission(app.RBACService, PermGitopsView)).Get("/previews", h.HandleListPRPreviews, apispec.Query("pipelineId", ""))
 			// Destroying a preview deletes an environment, so it is a delete
 			// rather than a manage.
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermGitopsDelete)).Delete("/previews/{id}", h.HandleDestroyPreview, apispec.Response(PRPreview{}))
+			r.With(rbac.RequirePermission(app.RBACService, PermGitopsDelete)).Delete("/previews/{id}", h.HandleDestroyPreview, apispec.Response(PRPreview{}))
+
+			// Two-way GitOps: a stack's Git source and committing its saved edits
+			// back. Writeback pushes to a shared repository, so it is a manage.
+			r.Route("/stacks/{name}", func(r *apispec.Router) {
+				r.With(rbac.RequirePermission(app.RBACService, PermGitopsView)).Get("/source", h.HandleGetStackSource, apispec.Response(StackSource{}))
+				r.With(rbac.RequirePermission(app.RBACService, PermGitopsManage)).Put("/source", h.HandleSetStackSource, apispec.Request(StackSourceInput{}), apispec.Response(StackSource{}))
+				r.With(rbac.RequirePermission(app.RBACService, PermGitopsManage)).Delete("/source", h.HandleDeleteStackSource)
+				r.With(rbac.RequirePermission(app.RBACService, PermGitopsManage)).Post("/writeback", h.HandleStackWriteback, apispec.Request(WritebackInput{}), apispec.Response(WritebackResult{}))
+				// Merging changes the shared remote, so it takes the approval key.
+				r.With(rbac.RequirePermission(app.RBACService, PermGitopsApprove)).Post("/pull-request/merge", h.HandleMergeStackPullRequest, apispec.Response(MergeResult{}))
+			})
+
+			// Stack configuration backup to Git. An unscoped plan covers every environment's stacks,
+			// so it takes the backup and restore keys as global grants; a plan scoped to one
+			// environment takes the same keys on that environment. The create handler checks the
+			// plan's own scope because the gate here only sees ?env=.
+			r.Route("/stack-backups", func(r *apispec.Router) {
+				r.With(rbac.RequirePermission(app.RBACService, rbac.PermBackupsView)).Get("/", h.HandleListBackupPlans, apispec.Scoped(), apispec.Response([]BackupPlan{}))
+				r.With(rbac.RequirePermission(app.RBACService, rbac.PermBackupsManage)).Post("/", h.HandleCreateBackupPlan, apispec.Scoped(), apispec.Request(BackupPlanInput{}), apispec.Response(BackupPlan{}))
+				r.Route("/{planId}", func(r *apispec.Router) {
+					r.Use(rbac.PinEnvToResource(h.planEnvironment))
+					r.With(rbac.RequirePermission(app.RBACService, rbac.PermBackupsManage)).Put("/", h.HandleUpdateBackupPlan, apispec.Request(BackupPlanInput{}), apispec.Response(BackupPlan{}))
+					r.With(rbac.RequirePermission(app.RBACService, rbac.PermBackupsDelete)).Delete("/", h.HandleDeleteBackupPlan)
+					r.With(rbac.RequirePermission(app.RBACService, rbac.PermBackupsManage)).Post("/run", h.HandleRunBackupPlan, apispec.Response(BackupRun{}))
+					r.With(rbac.RequirePermission(app.RBACService, rbac.PermBackupsView)).Get("/runs", h.HandleListBackupRuns, apispec.Response([]BackupRun{}))
+					r.With(rbac.RequirePermission(app.RBACService, rbac.PermRestoreView)).Get("/commits", h.HandleListBackupCommits, apispec.Response([]BackupCommit{}))
+					r.With(rbac.RequirePermission(app.RBACService, rbac.PermRestoreView)).Post("/restore/plan", h.HandleBackupRestorePlan, apispec.Request(BackupRestorePlanInput{}), apispec.Response(BackupRestorePreview{}))
+					r.With(rbac.RequirePermission(app.RBACService, rbac.PermRestoreRun)).Post("/restore/apply", h.HandleBackupRestoreApply, apispec.Request(BackupRestoreInput{}))
+				})
+			})
 
 			// The webhook secret is what authenticates every inbound delivery, so
 			// reading whether one exists is a view and minting one is a manage.
 			r.Route("/repos/{repoId}/webhook-secret", func(r *apispec.Router) {
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermGitopsView)).Get("/", h.HandleWebhookSecretStatus, apispec.Response(WebhookSecretStatus{}))
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermGitopsManage)).Post("/", h.HandleGenerateWebhookSecret, apispec.Response(WebhookSecretGenerated{}))
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermGitopsManage)).Delete("/", h.HandleClearWebhookSecret)
+				r.With(rbac.RequirePermission(app.RBACService, PermGitopsView)).Get("/", h.HandleWebhookSecretStatus, apispec.Response(WebhookSecretStatus{}))
+				r.With(rbac.RequirePermission(app.RBACService, PermGitopsManage)).Post("/", h.HandleGenerateWebhookSecret, apispec.Response(WebhookSecretGenerated{}))
+				r.With(rbac.RequirePermission(app.RBACService, PermGitopsManage)).Delete("/", h.HandleClearWebhookSecret)
 			})
 		})
 	})
@@ -112,4 +131,5 @@ func Mount(app *router.AppDeps) {
 				apispec.Request(PullRequestInput{}))
 		})
 	})
+	return h.service
 }

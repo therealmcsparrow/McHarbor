@@ -4,7 +4,7 @@
 import { PlainButton } from '@resources/components/ui/PlainButton';
 import { IconChevronDown } from '@tabler/icons-react';
 import { cn } from '@resources/utils/cn';
-import type { NavSection } from './sidebar-data';
+import type { NavSection } from '@core/contracts/navigation';
 import { SidebarLink } from './SidebarLink';
 import { SidebarSectionMenu } from './SidebarSectionMenu';
 import type { SidebarItemBadgeData } from './SidebarItemBadge';

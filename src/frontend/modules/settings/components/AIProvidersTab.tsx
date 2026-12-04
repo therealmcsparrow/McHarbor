@@ -18,6 +18,7 @@ import { AIProviderConnectionCard } from './AIProviderConnectionCard';
 import { CreateAIProviderConnectionDialog } from './CreateAIProviderConnectionDialog';
 import { EditAIProviderConnectionDialog } from './EditAIProviderConnectionDialog';
 import { TestAIProviderConnectionDialog } from './TestAIProviderConnectionDialog';
+import { McpServerCard } from './McpServerCard';
 import { PERM } from '@core/auth/permissionKeys';
 
 /** Lists the AI provider connections stored in `ai_provider_connections`.
@@ -129,6 +130,8 @@ export function AIProvidersTab() {
           }
         />
       )}
+
+      <McpServerCard />
 
       <CreateAIProviderConnectionDialog open={createOpen} onOpenChange={setCreateOpen} />
 

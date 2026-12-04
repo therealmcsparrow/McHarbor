@@ -53,6 +53,8 @@ export function SnapshotConfigDialog({ open: isOpen, config, presetDriver, onOpe
   } = useSnapshotConfigForm({ open: isOpen, config, presetDriver, onSave });
 
   const schemaFields = selectedAdapter?.ConfigSchema ?? [];
+  // The API never returns a secret value, only its key in secretsSet. A blank secret
+  // field on save keeps the stored one (sealSnapshotConfig in container_backups).
   const storedSecrets = new Set(config?.secretsSet ?? []);
 
   return (
@@ -150,7 +152,7 @@ export function SnapshotConfigDialog({ open: isOpen, config, presetDriver, onOpe
               {t('snapshots.configs.cancel')}
             </Button>
             <Button type="submit" disabled={saving || !form.name.trim() || !form.driver.trim()}>
-              {saving ? <Spinner className="size-4" /> : null}
+              {saving ? <Spinner decorative className="size-4" /> : null}
               {t('snapshots.configs.save')}
             </Button>
           </DialogFooter>

@@ -5,6 +5,9 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { pruneHookState } from './lib/prune.mjs';
+import { burnDownLine, readIndex } from '../sanity/modularity/coupling-ratchet.mjs';
+
+export { burnDownLine };
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '..', '..');
@@ -77,10 +80,21 @@ function main() {
   } catch {
     return;
   }
+  const root = process.env.MCHARBOR_GATE_ROOT || REPO;
   try {
-    startSession(payload, { root: process.env.MCHARBOR_GATE_ROOT || REPO });
+    startSession(payload, { root });
   } catch {
     // A SessionStart hook must never stop the session from starting.
+  }
+  if (payload.agent_id) return;
+  try {
+    // SessionStart stdout reaches the model's context: one line, read from the last
+    // ratchet run, never recomputed here.
+    const line = burnDownLine(readIndex(root));
+    if (line) process.stdout.write(`${line}
+`);
+  } catch {
+    // A missing or unreadable index only means no burn-down line this session.
   }
 }
 

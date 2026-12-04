@@ -138,3 +138,32 @@ func TestProjectionsSkipPointsWithNoCeiling(t *testing.T) {
 		t.Fatalf("refusal = %q, want %q", out[0].Refusal, forecast.RefusalNoFit)
 	}
 }
+
+// A mount that stopped being reported must leave the projections, or its last
+// trend keeps alerting about a filesystem that is gone; a root filesystem is kept.
+func TestProjectionsDropAStaleMountButKeepAStaleRoot(t *testing.T) {
+	db := openCapacityTestDB(t)
+	ctx := context.Background()
+	old := now.Add(-3 * 24 * time.Hour)
+	mount := Reading{EnvironmentID: "env1", SubjectKind: KindMount, SubjectID: "/mnt/gone", SubjectName: "/mnt/gone", UsedBytes: 10, TotalBytes: 100}
+	fresh := Reading{EnvironmentID: "env1", SubjectKind: KindMount, SubjectID: "/mnt/live", SubjectName: "/mnt/live", UsedBytes: 10, TotalBytes: 100}
+	for _, r := range []Reading{mount, rootFS(10, 100)} {
+		if err := Write(ctx, db, r, old); err != nil {
+			t.Fatalf("seeding: %v", err)
+		}
+	}
+	if err := Write(ctx, db, fresh, now); err != nil {
+		t.Fatalf("seeding: %v", err)
+	}
+	out, err := Projections(ctx, db, "env1", 30, now)
+	if err != nil {
+		t.Fatalf("projections: %v", err)
+	}
+	got := map[string]bool{}
+	for _, f := range out {
+		got[f.SubjectKind+":"+f.SubjectID] = true
+	}
+	if got["mount:/mnt/gone"] || !got["mount:/mnt/live"] || !got["rootfs:env1"] {
+		t.Fatalf("unexpected subjects: %v", got)
+	}
+}

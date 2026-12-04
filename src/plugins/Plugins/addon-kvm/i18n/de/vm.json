@@ -4,6 +4,7 @@
   "nav": {
     "machines": "Virtuelle Maschinen",
     "templates": "Vorlagen",
+    "balancing": "Lastverteilung",
     "section": {
       "compute": "Compute"
     }
@@ -674,6 +675,10 @@
     "snapshotSchedules": {
       "label": "Snapshot-Zeitpläne virtueller Maschinen",
       "description": "Die fälligen Läufe jedes Snapshot-Zeitplans im Vergleich zu den erstellten Snapshots, mit verpassten und fehlgeschlagenen Läufen und der Frage, ob die Aufbewahrung greift."
+    },
+    "balanceHistory": {
+      "label": "Balancing-Verlauf virtueller Maschinen",
+      "description": "Verschiebungen pro Zeitraum nach Gruppe und Auslöser, fehlgeschlagene Verschiebungen sowie der Ungleichgewichts-Score davor und danach."
     }
   },
   "alerts": {
@@ -914,6 +919,7 @@
       "share_path_refused": "Dieser Pfad liegt nicht in einem Verzeichnis, dessen Freigabe dieser Host erlaubt. Ein Administrator legt die erlaubten Stammverzeichnisse pro Host fest.",
       "vault_unavailable": "Diese McHarbor-Instanz gibt dem Plugin Virtuelle Maschinen keinen Zugriff auf den Secret-Tresor. Aktualisieren Sie das Plugin oder geben Sie Passwort und Schlüssel selbst ein.",
       "vault_denied": "Sie benötigen secrets.view in dieser Umgebung, um hier ein Secret aus dem Tresor zu verwenden.",
+      "vault_reveal_required": "Ein Tresor-Secret in einen Gast zu kopieren lässt dessen Eigentümer den Wert lesen und erfordert daher die Berechtigung secrets.reveal in dieser Umgebung. Bitten Sie einen Administrator darum oder geben Sie den Wert selbst ein.",
       "vault_secret_not_found": "In dieser Umgebung ist kein Secret mit diesem Namen sichtbar.",
       "password_and_secret": "Geben Sie ein Passwort ein oder wählen Sie ein Secret dafür, nicht beides.",
       "unauthorized": "Sie sind nicht angemeldet.",
@@ -978,6 +984,10 @@
       "migrate_forbidden": "Sie benötigen die Berechtigung, Maschinen auf beiden Hosts zu verschieben.",
       "migrate_address": "Diese Zieladresse kann für eine Live-Verschiebung nicht verwendet werden.",
       "migration_none": "Diese Maschine wird nicht verschoben.",
+      "balance_invalid": "Die Lastverteilungs-Einstellungen sind ungültig.",
+      "balance_recommend_only": "Diese Gruppe empfiehlt Verschiebungen nur. Ändern Sie den Modus, um sie anzuwenden.",
+      "balance_busy": "Diese Gruppe wendet bereits Verschiebungen an.",
+      "balance_forbidden": "Sie benötigen die Berechtigung, Maschinen auf jedem Host dieser Gruppe anzuzeigen oder zu verschieben.",
       "spice_unavailable": "Der Host dieser Maschine kann keine SPICE-Konsole bereitstellen. Sein QEMU unterstützt kein SPICE oder sein Agent ist zu alt."
     }
   },
@@ -1035,6 +1045,12 @@
     },
     "vm.privileged": {
       "label": "Host-Geräte an virtuelle Maschinen anbinden"
+    },
+    "compute.balance.view": {
+      "label": "Lastverteilung virtueller Maschinen anzeigen"
+    },
+    "compute.balance.manage": {
+      "label": "Lastverteilung virtueller Maschinen verwalten"
     },
     "vm.import": {
       "label": "Virtuelle Maschinen von anderen Hypervisoren importieren"
@@ -1448,6 +1464,184 @@
       "title": "Anzeigeprofil",
       "description": "Die SPICE-Einstellungen, mit denen diese Maschine startet. Profile werden auf dem Tab Anzeigeprofile verwaltet.",
       "label": "Profil"
+    }
+  },
+  "maintenanceDrain": {
+    "subject": "Virtuelle Maschinen"
+  },
+  "balancing": {
+    "title": "Lastverteilung",
+    "description": "Hosts gleichmäßig auslasten. McHarbor vergleicht die Hosts einer Gruppe, empfiehlt Live-Migrationen und führt sie auf Wunsch selbst aus.",
+    "newGroup": "Neue Gruppe",
+    "editGroup": "Gruppe bearbeiten",
+    "deleteGroup": "Gruppe löschen",
+    "emptyTitle": "Noch keine Lastverteilungsgruppen",
+    "emptyBody": "Eine Gruppe ist eine Menge von Hosts, die gemeinsam ausgeglichen werden. Legen Sie eine an, um zu sehen, wohin Maschinen verschoben werden sollten.",
+    "back": "Alle Gruppen",
+    "hostCount_one": "{{count}} Host",
+    "hostCount_other": "{{count}} Hosts",
+    "nextRun": "Nächster Lauf",
+    "never": "Nie",
+    "tabs": {
+      "plan": "Empfehlungen",
+      "rules": "Platzierungsregeln",
+      "history": "Verlauf"
+    },
+    "mode": {
+      "label": "Modus",
+      "recommend": "Nur empfehlen",
+      "approval": "Mit Freigabe anwenden",
+      "automatic": "Automatisch",
+      "recommendHelp": "Zeigt, was verschoben würde. Es wird nichts migriert.",
+      "approvalHelp": "Sie geben jede Empfehlung frei, bevor sie migriert wird.",
+      "automaticHelp": "Migriert Maschinen selbstständig, sobald das Zeitfenster beginnt."
+    },
+    "form": {
+      "createTitle": "Neue Lastverteilungsgruppe",
+      "editTitle": "Lastverteilungsgruppe bearbeiten",
+      "body": "Wählen Sie die auszugleichenden Hosts und wie McHarbor mit seinen Empfehlungen verfahren darf. Das Verschieben von Maschinen erfordert vm.migrate auf jedem Host der Gruppe.",
+      "name": "Name",
+      "hosts": "Hosts",
+      "hostsPlaceholder": "Mindestens zwei Hosts wählen",
+      "hostsHelp": "Ein Host ohne Maschinen kann welche aufnehmen, sobald er einen Speicherpool hat, unten gewählt oder aus seinen Datenträgern abgeleitet.",
+      "poolsTitle": "Ziel-Speicherpools",
+      "poolsHelp": "Wohin die Datenträger einer verschobenen Maschine kommen. Ein für den Host benannter Pool hat Vorrang, dann der Pool, den seine Maschinen bereits nutzen, dann der Standard.",
+      "poolDefault": "Standardpool",
+      "poolHost": "Pool auf {{name}}",
+      "poolId": "Pool-ID",
+      "poolBackend": "Backend",
+      "poolTarget": "Pfad, Dataset oder Volume-Gruppe",
+      "bridgesTitle": "Bridge-Zuordnung",
+      "bridgesHelp": "Verwenden Sie dies, wenn ein Host dasselbe Netzwerk unter einem anderen Bridge-Namen führt. Eine Maschine wird auf die zugeordnete Bridge verschoben, die auf dem Zielhost vorhanden sein muss. Eine Zuordnung für einen Host hat Vorrang vor der für alle Hosts.",
+      "bridgeSource": "Bridge auf dem Quellhost",
+      "bridgeTarget": "Bridge auf dem Zielhost",
+      "bridgeAdd": "Zuordnung hinzufügen",
+      "bridgeRemove": "Zuordnung entfernen",
+      "bridgeAllHosts": "Alle Hosts",
+      "bridgeHost": "Bridges beim Verschieben nach {{name}}",
+      "window": "Automatisches Zeitfenster",
+      "windowHelp": "Die Gruppe wird bei jedem Auslösen dieses Zeitplans ausgewertet und Verschiebungen werden angewendet.",
+      "threshold": "Ungleichgewichts-Schwelle",
+      "maxMoves": "Verschiebungen pro Lauf",
+      "cpuWeight": "Prozessor-Gewicht (%)",
+      "tuningHelp": "Unterhalb der Schwelle werden keine Verschiebungen vorgeschlagen. Die Host-Last besteht zum Prozessor-Gewicht aus der jüngsten CPU-Nutzung, der Rest aus Arbeitsspeicher.",
+      "requireApproval": "Genehmigung erforderlich",
+      "requireApprovalHelp": "Das Anwenden von Verschiebungen und jeder automatische Lauf warten als Anfrage unter Sicherheit, Genehmigungen, bis jemand anderes als der Anfragende zustimmt.",
+      "enabled": "Aktiviert"
+    },
+    "delete": {
+      "title": "{{name}} löschen?",
+      "body": "Die Gruppe und ihre Platzierungsregeln werden entfernt. Der Verlauf der Verschiebungen bleibt erhalten."
+    },
+    "plan": {
+      "score": "Ungleichgewicht",
+      "scoreHelp": "Die Streuung der Host-Last in Prozentpunkten. 0 ist perfekt ausgeglichen.",
+      "refresh": "Neu berechnen",
+      "apply_one": "{{count}} Verschiebung anwenden",
+      "apply_other": "{{count}} Verschiebungen anwenden",
+      "recommendOnly": "Diese Gruppe empfiehlt nur. Ändern Sie ihren Modus, um Verschiebungen anzuwenden.",
+      "started_one": "{{count}} Verschiebung gestartet.",
+      "started_other": "{{count}} Verschiebungen gestartet.",
+      "queued_one": "{{count}} Verschiebung wartet auf Genehmigung.",
+      "queued_other": "{{count}} Verschiebungen warten auf Genehmigung.",
+      "stale_one": "{{count}} Verschiebung passte nicht mehr zum Plan und wurde übersprungen.",
+      "stale_other": "{{count}} Verschiebungen passten nicht mehr zum Plan und wurden übersprungen.",
+      "balanced": "Die Hosts sind ausgeglichen. Es werden keine Verschiebungen empfohlen.",
+      "movesHeading": "Empfohlene Verschiebungen",
+      "unverified": "Auf dem Ziel nicht geprüft: macvlan-Parent {{links}}",
+      "live": "live",
+      "cold": "gestoppt",
+      "why": {
+        "balance": "Last ausgleichen",
+        "anti_affinity": "Maschinen trennen, die keinen Host teilen dürfen",
+        "maintenance": "Host für Wartung räumen"
+      },
+      "hostsHeading": "Hosts",
+      "hostColumns": {
+        "host": "Host",
+        "cpu": "Prozessor",
+        "memory": "Arbeitsspeicher",
+        "load": "Last"
+      },
+      "hostLeftOut": "Nicht berücksichtigt: {{reason}}",
+      "hostNoTarget": "Kann keine Maschinen aufnehmen: {{reason}}",
+      "noHistory": "Keine aktuelle Prozessor-Historie für {{names}}; sie zählen als untätig.",
+      "violations": "Aktuell verletzte Platzierungsregeln",
+      "violation": {
+        "affinity": "Diese Maschinen liegen auf verschiedenen Hosts:",
+        "anti_affinity": "Diese Maschinen teilen sich einen Host:"
+      },
+      "skipped": "Maschinen, die bleiben",
+      "confirmTitle_one": "{{count}} Maschine verschieben?",
+      "confirmTitle_other": "{{count}} Maschinen verschieben?",
+      "confirmBody": "Jede laufende Maschine wird einzeln im Hintergrund live auf ihr Ziel migriert. Gestoppte Maschinen werden offline verschoben. Den Fortschritt sehen Sie im Reiter Verlauf.",
+      "confirm": "Verschiebungen starten",
+      "applyFailed": "Verschiebungen konnten nicht angewendet werden"
+    },
+    "reasons": {
+      "host_unavailable": "der Agent ist offline",
+      "migrate_unsupported": "Live-Migration wird nicht unterstützt",
+      "capacity_unknown": "die Größe ist unbekannt",
+      "no_pool": "dort ist noch kein Speicherpool bekannt",
+      "no_room": "kein Host hat Platz, der auch die Regeln erfüllt",
+      "network_missing": "kein anderer Host hat die Bridge, die sie nutzt: {{bridges}}",
+      "rule_conflict": "die Platzierungsregeln widersprechen sich",
+      "affinity_split": "die Affinitätsgruppe ist auf Hosts verteilt",
+      "not_movable": "Migration ist nicht möglich",
+      "state": "sie läuft weder noch ist sie gestoppt",
+      "recently_moved": "sie wurde in der letzten Stunde verschoben",
+      "snapshots": "sie hat Snapshots",
+      "devices": "sie hat durchgereichte Host-Geräte",
+      "tpm": "sie hat ein virtuelles TPM",
+      "media": "Installationsmedien sind noch eingehängt",
+      "shares": "sie hat Host-Ordnerfreigaben",
+      "unknown": "sie konnte nicht geprüft werden"
+    },
+    "rules": {
+      "body": "Affinität hält Maschinen auf einem Host. Anti-Affinität hält sie auf verschiedenen Hosts. Der Planer verletzt nie eine Regel.",
+      "add": "Regel hinzufügen",
+      "empty": "Keine Platzierungsregeln in dieser Gruppe.",
+      "edit": "Regel bearbeiten",
+      "delete": "Regel löschen",
+      "deleteTitle": "{{name}} löschen?",
+      "deleteBody": "Die Maschinen bleiben, wo sie sind; der Planer wendet diese Regel nicht mehr an.",
+      "createTitle": "Neue Platzierungsregel",
+      "editTitle": "Platzierungsregel bearbeiten",
+      "name": "Name",
+      "kind": "Art",
+      "kinds": {
+        "affinity": "Affinität",
+        "anti_affinity": "Anti-Affinität"
+      },
+      "kindHelp": {
+        "affinity": "Die Maschinen werden immer gemeinsam verschoben und bleiben auf einem Host.",
+        "anti_affinity": "Keine zwei der Maschinen dürfen auf demselben Host laufen."
+      },
+      "machines": "Maschinen",
+      "machinesPlaceholder": "Mindestens zwei Maschinen wählen",
+      "count_one": "{{count}} Maschine",
+      "count_other": "{{count}} Maschinen"
+    },
+    "history": {
+      "empty": "Diese Gruppe hat noch keine Maschine verschoben.",
+      "columns": {
+        "machine": "Maschine",
+        "route": "Von → nach",
+        "by": "Gestartet durch",
+        "status": "Status",
+        "when": "Wann"
+      },
+      "trigger": {
+        "manual": "Ein Operator",
+        "automatic": "Automatisches Zeitfenster",
+        "maintenance": "Wartungs-Drain"
+      },
+      "status": {
+        "queued": "In Warteschlange",
+        "running": "Läuft",
+        "completed": "Abgeschlossen",
+        "failed": "Fehlgeschlagen"
+      }
     }
   }
 }

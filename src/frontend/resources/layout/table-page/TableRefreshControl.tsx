@@ -52,7 +52,7 @@ export function TableRefreshControl({ onRefresh, isFetching, intervalMs, onInter
         disabled={isFetching}
         onClick={onRefresh}
       >
-        {isFetching ? <Spinner size="sm" /> : <IconRefresh className="size-4" />}
+        {isFetching ? <Spinner decorative size="sm" /> : <IconRefresh className="size-4" />}
       </Button>
       <Select
         value={String(intervalMs)}

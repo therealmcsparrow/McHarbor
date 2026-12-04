@@ -40,6 +40,8 @@ export function useDebugShellAttach(
   clear: () => void,
 ) {
   const attachedRef = useRef('');
+  // `connected` is false before the first connect too; liveRef lets clear() run
+  // only when a session that was up drops, not while it is still attaching.
   const liveRef = useRef(false);
 
   useEffect(() => {

@@ -67,6 +67,8 @@ export interface PluginEntry {
   icon_url?: string;
   signature?: string;
   checksum?: string;
+  /** This host's verdict on `versions[0]`'s SBOM; see `SbomState`. */
+  sbom_state?: SbomState;
   /** `versions[0].download_url` — the URL the installer fetches
    *  when the host picks the latest version on the user's behalf. */
   download_url: string;
@@ -77,6 +79,40 @@ export interface PluginEntry {
    *  Store switch. Must stay in sync with PluginEntry.PrereleaseOverride in the appstore Go model. */
   prereleaseOverride?: boolean | null;
 }
+
+/** Why the host refused a catalog source; the keys of `trust.title.*` in the plugins namespace. */
+export type CatalogTrustReason =
+  | 'expired'
+  | 'replayed'
+  | 'untrusted_key'
+  | 'trust_unreadable'
+  | 'metadata_missing'
+  | 'index_mismatch';
+
+/** One catalog source's last refresh. Must stay in sync with CatalogTrustSource in appstore/plugins/catalog_trust.go. */
+export interface CatalogTrustSource {
+  name: string;
+  url: string;
+  state: 'verified' | 'stored_copy' | 'refused' | 'unverified';
+  reason?: CatalogTrustReason;
+  code?: string;
+  /** The code in the caller's language. */
+  message?: string;
+  root_version: number;
+  index_version: number;
+  timestamp_version: number;
+  expires?: string;
+  accepted_at?: string;
+  using_stored_copy: boolean;
+  checked_at: string;
+}
+
+export interface CatalogTrustStatus {
+  sources: CatalogTrustSource[];
+}
+
+/** Computed by the host per request, never read from a catalog file. Mirrors SBOMVerified and siblings in appstore/plugins/sbom_verify.go. */
+export type SbomState = 'verified' | 'invalid' | 'pending' | 'unverified' | 'absent';
 
 // One release of a plugin the catalog can serve.
 export interface PluginVersion {
@@ -90,6 +126,10 @@ export interface PluginVersion {
   /** Optional ed25519 signature over the catalog entry's canonical
    *  form. Verified by the installer before install. */
   signature?: string;
+  sbom_url?: string;
+  sbom_sha256?: string;
+  sbom_signature?: string;
+  sbom_state?: SbomState;
 }
 
 // POST /api/appstore/plugins/install body. For local catalog

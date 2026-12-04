@@ -9,6 +9,7 @@ import { IMAGE_ICON_MAP, IMAGE_LOGO_MAP } from './container-icon-maps';
 
 const LOGO_CDN = 'https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons@master/svg';
 
+// Module-level, so a logo the CDN failed once is not requested again by every row of the next table.
 const failedLogos = new Set<string>();
 
 function extractBaseName(image: string): string {

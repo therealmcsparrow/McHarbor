@@ -20,6 +20,8 @@ export function ConfigForm({ value, onChange, onError, t }: Props) {
   const errors = useItopValidation(value, onError, t);
   const set = (key: string, v: string) => {
     const next = { ...value, [key]: v };
+    // An empty value on update deletes the stored key (setConfigValue in the host's
+    // modules/communications/service.go); leaving it out keeps the saved secret.
     if (v === '' && (SECRET_KEYS as readonly string[]).includes(key)) delete next[key];
     onChange(next);
   };

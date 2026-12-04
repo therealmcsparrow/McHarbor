@@ -36,6 +36,7 @@ export default function ApprovalsPage() {
     () => new Map((environments.data ?? []).map((env) => [env.id, env.name])),
     [environments.data],
   );
+  // The elevations service refuses a requester approving their own request (ErrSelfApproval).
   const myId = useAuth((s) => s.user?.id);
   const requests = (pending.data?.data.requests ?? []).filter((r) => r.requesterId !== myId);
 

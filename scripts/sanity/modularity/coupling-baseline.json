@@ -1,0 +1,25 @@
+{
+  "note": "Ceilings for coupling-ratchet.mjs. They only go down: run --lower-baseline after a burn-down.",
+  "metrics": {
+    "mainGoLines": 144,
+    "mountCalls": 0,
+    "mainSetCalls": 0,
+    "coreSetterGlobals": 0,
+    "lookupServiceSites": 0,
+    "registerServiceSites": 0,
+    "appDepsFeatureFields": 0,
+    "bootstrapFiles": 4,
+    "permConsts": 72,
+    "i18nModuleCodeFiles": 8,
+    "coreMigrations": 151,
+    "modulesWithMigrations": 5,
+    "coreLayerViolations": 7,
+    "coreImportsModules": 0,
+    "feCoreToModules": 0,
+    "feResourcesToModules": 0,
+    "routerModules": 0,
+    "routerLazyPages": 0,
+    "navEntries": 0,
+    "hostPluginSlugLiterals": 0
+  }
+}

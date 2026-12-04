@@ -115,6 +115,8 @@ async function waitForRecovery(baseline: HealthSnapshot) {
       stableResponses = 0;
       useMcHarborRestartStore.getState().setPhase('starting', 70);
     } else if (health.instanceID !== baseline.instanceID) {
+      // modules/health mints instanceId once per process, so the same id means the old server is
+      // still answering and only a new one proves the restart happened.
       stableResponses = health.instanceID === recoveredInstanceID ? stableResponses + 1 : 1;
       recoveredInstanceID = health.instanceID;
       useMcHarborRestartStore.getState().setPhase('verifying', 90);

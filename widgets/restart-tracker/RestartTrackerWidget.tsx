@@ -83,7 +83,7 @@ export default function RestartTrackerWidget({ typeId: _typeId }: { colSpan: num
                     />
                   </>
                 }
-                onClick={() => navigate(`/containers/${c.Id}`)}
+                onClick={() => void navigate(`/containers/${c.Id}`)}
               />
             </li>
           ))}

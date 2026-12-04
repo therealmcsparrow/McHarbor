@@ -7,6 +7,8 @@ import { Badge } from '@resources/components/ui/Badge';
 import { Text as TypographyText } from '@resources/components/ui/Typography';
 import type { Explanation, SimulateResult } from '../../hooks/useGovernance';
 
+// Mirrors the Reason* kinds in core/rbac/explain.go. A kind added there shows
+// as "other" until it is listed here and given a key.
 const REASON_KINDS = [
   'role',
   'wildcard_role',
@@ -45,6 +47,8 @@ function Decision({ exp }: { exp: Explanation }) {
           </li>
         ))}
       </ul>
+      {/* allowed is the route gate's answer; policyAllowed is Authorize's, which also
+          applies user overrides, owner rules and ABAC. They can disagree. */}
       {exp.policyAllowed !== exp.allowed && (
         <TypographyText size="xs" tone="muted">
           {exp.policyAllowed ? t('governance.simulator.policyPathAllows') : t('governance.simulator.policyPathDenies')}

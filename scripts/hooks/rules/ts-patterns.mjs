@@ -2,6 +2,7 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { inChanged } from '../lib/payload.mjs';
 
 const BARE_NAMESPACE = /useTranslation\(\s*\)/;
@@ -14,10 +15,52 @@ const RAW_DATE_FORMAT = /\.toLocaleDateString\(\s*\)/;
 const QUERY_DROPS_ENVELOPE = /queryFn:.*\.then\(\s*\(?\s*\w*\s*\)?\s*=>\s*\w+\.data\s*\)/;
 const GENERIC_ONERROR = /onError:\s*\(\)\s*=>\s*toast\.error\(/;
 const HARDCODED_COLOR = /\b(?:bg-white|bg-gray-\d+|text-gray-\d+|bg-black)\b/;
-// Family prefixes from .claude/rules/plugin-authoring.md — a literal slug
-// naming one of these outside a plugin's own source is the host learning a
-// plugin's identity, which plugin-host-coupling forbids.
-const PLUGIN_SLUG = /['"](?:addon|ai-provider|comm|identity|logging|scanner|snapshot|storage)-[a-z0-9-]+['"]/;
+// The real plugin slugs (directory names under src/plugins/Plugins), the same set the frontend
+// lint rule and the coupling ratchet read. A literal naming one outside a plugin's own source is the
+// host learning a plugin's identity, which plugin-host-coupling forbids; built-in ids that only look
+// like a slug (storage-breakdown, snapshot-status) are not in the set.
+function pluginSlugPattern() {
+  const dir = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'src', 'plugins', 'Plugins');
+  let slugs = [];
+  try {
+    slugs = readdirSync(dir, { withFileTypes: true })
+      .filter((e) => e.isDirectory() && /^[a-z0-9-]+$/.test(e.name))
+      .map((e) => e.name);
+  } catch {
+    // Plugin tree absent (hook copied elsewhere): match nothing; the Oxlint rule is the authority.
+  }
+  return slugs.length ? new RegExp(`['"](?:${slugs.join('|')})['"]`) : /$^/;
+}
+const PLUGIN_SLUG = pluginSlugPattern();
+
+// core/router.tsx and core/router/ are the composition root (module-boundaries.md rule 6).
+function isSharedFrontend(path) {
+  const p = String(path).replace(/\\/g, '/');
+  if (!/\/src\/frontend\/(?:core|resources)\//.test(`/${p}`)) return false;
+  if (/\/src\/frontend\/core\/router(?:\.tsx|\/)/.test(`/${p}`)) return false;
+  return !/\.(?:test|spec)\.tsx?$/.test(p);
+}
+
+const MODULE_SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])([^'"\n]+)\1/g;
+
+/** sharedModuleImport returns the feature module a shared-code specifier reaches, or null. */
+export function sharedModuleImport(spec, fromFile) {
+  const alias = /^@\/?modules\/([^/]+)/.exec(spec);
+  if (alias) return alias[1];
+  if (!spec.startsWith('.')) return null;
+  const from = `/${String(fromFile).replace(/\\/g, '/')}`;
+  const fe = from.match(/^(.*\/src\/frontend)\//);
+  if (!fe) return null;
+  const parts = from.split('/').slice(0, -1);
+  for (const seg of spec.split('/')) {
+    if (seg === '..') parts.pop();
+    else if (seg !== '.' && seg !== '') parts.push(seg);
+  }
+  const base = `${fe[1]}/modules/`;
+  const target = `${parts.join('/')}/`;
+  if (!target.startsWith(base)) return null;
+  return target.slice(base.length).split('/')[0] || null;
+}
 
 function isHostFrontend(path) {
   return /[\\/]src[\\/]frontend[\\/](?:core|modules|resources)[\\/]/.test(path);
@@ -30,6 +73,7 @@ export function check({ path, text, changedLines, root = null }) {
   // calls inside ConfigForm…") is not a call site and every line number still holds.
   const lines = blankComments(text).split('\n');
   const checkSlug = isHostFrontend(path);
+  const checkShared = isSharedFrontend(path);
 
   lines.forEach((raw, idx) => {
     const line = idx + 1;
@@ -114,6 +158,19 @@ export function check({ path, text, changedLines, root = null }) {
         message: 'hardcoded color — use OKLCH theme tokens (bg-card, text-foreground, border-border)',
         severity: 'warn',
       });
+    }
+
+    if (checkShared) {
+      for (const m of raw.matchAll(MODULE_SPECIFIER)) {
+        const mod = sharedModuleImport(m[2], path);
+        if (!mod) continue;
+        findings.push({
+          line,
+          rule: 'arch/shared-imports-module',
+          message: `shared code (core/ or resources/) imports modules/${mod}: invert it — the module fills a slot or passes a prop, or the shared type moves to @core/@resources (modular-core.md, module-boundaries.md)`,
+          severity: 'error',
+        });
+      }
     }
 
     if (checkSlug && PLUGIN_SLUG.test(raw)) {

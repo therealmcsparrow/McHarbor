@@ -48,6 +48,14 @@
   "badges": {
     "default": "Default"
   },
+  "runtime": {
+    "docker": "Docker",
+    "podman": "Podman",
+    "rootless": "Rootless",
+    "swarmUnsupported": "Swarm is not available on Podman environments.",
+    "buildPruneUnsupported": "Podman has no build cache to prune.",
+    "unsupported": "Not available on Podman"
+  },
   "platform": {
     "docker": "Docker"
   },
@@ -98,7 +106,18 @@
       "setDefault": "Default environment",
       "setDefaultHint": "New sessions open on this environment.",
       "active": "Active",
-      "activeHint": "Inactive environments are kept but not polled."
+      "activeHint": "Inactive environments are kept but not polled.",
+      "location": "Site map location",
+      "locationHint": "Optional. Places this environment on the dashboard site map. Leave both coordinates empty to remove it.",
+      "locationLabel": "Place name",
+      "locationLabelPlaceholder": "Amsterdam",
+      "latitude": "Latitude",
+      "longitude": "Longitude",
+      "locationInvalid": "Latitude must be between -90 and 90, longitude between -180 and 180, and both must be filled in together.",
+      "publicHost": "Public host",
+      "publicHostHint": "Optional. The address your browser or CLI uses to reach this environment's services; it replaces {{host}} in service links on this environment. Host name or IP with an optional port, no scheme or path.",
+      "publicHostPlaceholder": "nas.lan",
+      "publicHostInvalid": "Enter a host name or IP address with an optional port, without a scheme or path."
   },
   "create": {
     "title": "Add Environment",
@@ -133,6 +152,9 @@
     "sshPassword": "SSH Password",
     "sshKeyPlaceholder": "-----BEGIN OPENSSH PRIVATE KEY-----",
     "socketPathPlaceholder": "/var/run/docker.sock",
+    "runtime": "Container runtime",
+    "runtimeAuto": "Auto-detect",
+    "runtimeHint": "Auto-detect reads the runtime from the daemon on Test connection; choose Podman for a Podman socket you want labelled before the first test.",
     "sshPasswordWarning": "Password authentication is less secure than key-based authentication. Consider using an SSH key instead.",
     "deployAs": "Deploy As",
     "deployAsDocker": "Docker container",
@@ -922,6 +944,101 @@
     "title": "Another environment reaches this same machine ({{hostname}})",
     "thisHost": "same Docker daemon",
     "body": "Both this environment and {{others}} report the same Docker daemon. Two environments on one host double its polling cost and count it twice in reporting."
+  },
+  "maintenance": {
+    "title": "Maintenance mode",
+    "description": "While in maintenance, this environment's alerts are suppressed, auto-heal stops restarting containers and update policies skip it.",
+    "status": {
+      "on": "In maintenance",
+      "off": "Not in maintenance"
+    },
+    "noReason": "No reason given",
+    "startedBy": "Started by {{user}} on {{when}}.",
+    "fromWindow": "Started by a scheduled window.",
+    "banner": {
+      "chip": "{{name}} in maintenance",
+      "title": "{{name}} is in maintenance",
+      "paused": "Alerts, auto-heal and update policies are paused.",
+      "until": "Ends {{when}}."
+    },
+    "enter": {
+      "title": "Put {{name}} into maintenance",
+      "description": "Alerts for this environment are suppressed, auto-heal is paused and update policies are held until you end maintenance.",
+      "confirm": "Start maintenance"
+    },
+    "exit": {
+      "title": "End maintenance on {{name}}",
+      "description": "Alerts, auto-heal and update policies resume for this environment.",
+      "confirm": "End maintenance"
+    },
+    "drain": {
+      "title": "Drain {{name}} again",
+      "description": "Asks every installed plugin that can to move its workloads away from this host. Workloads that cannot move are listed afterwards.",
+      "confirm": "Run drain",
+      "run": "Run drain again"
+    },
+    "field": {
+      "reason": "Reason",
+      "reasonPlaceholder": "Kernel update, disk swap",
+      "until": "Ends at (optional)",
+      "untilHint": "Leave empty to stay in maintenance until you end it.",
+      "untilInvalid": "The end time must be in the future.",
+      "drain": "Drain first",
+      "drainHint": "Move VMs and services off this host before maintenance starts."
+    },
+    "plan": {
+      "loading": "Checking what can move",
+      "failed": "The drain preview failed.",
+      "nothing": "No installed plugin offers a drain.",
+      "empty": "Nothing to move.",
+      "movable": "Will move",
+      "stays": "Stays"
+    },
+    "report": {
+      "title": "Drain result",
+      "none": "No plugin took part in the drain.",
+      "moved_one": "{{count}} moved",
+      "moved_other": "{{count}} moved",
+      "failed_one": "{{count}} could not move",
+      "failed_other": "{{count}} could not move",
+      "to": "to {{target}}"
+    },
+    "restore": {
+      "title": "Restore result",
+      "restored_one": "{{count}} restored",
+      "restored_other": "{{count}} restored",
+      "failed_one": "{{count}} could not be restored",
+      "failed_other": "{{count}} could not be restored"
+    },
+    "windows": {
+      "title": "Scheduled windows",
+      "add": "Add window",
+      "empty": "No scheduled windows.",
+      "createTitle": "Add a maintenance window",
+      "createDescription": "The window starts maintenance on this environment on its schedule and ends it by itself after its length.",
+      "save": "Save window",
+      "name": "Name",
+      "cron": "Schedule",
+      "cronHint": "When the window opens.",
+      "length": "Length (minutes)",
+      "delete": "Delete window",
+      "deleteTitle": "Delete window {{name}}",
+      "deleteDescription": "The window stops opening maintenance. Maintenance that is already running is not ended.",
+      "deleteLabel": "Delete window {{name}}",
+      "disabled": "Disabled",
+      "drain": "Drain before maintenance",
+      "drainHint": "When the window opens, move VMs and services off this host first, as you. If you no longer hold the maintenance permission then, maintenance starts without the drain.",
+      "drains": "Drains first",
+      "lasts": "lasts {{minutes}} min",
+      "next": "Next: {{when}}"
+    },
+    "toast": {
+      "entered": "Environment is in maintenance",
+      "exited": "Maintenance ended",
+      "drained": "Drain finished",
+      "windowCreated": "Window saved",
+      "windowDeleted": "Window deleted"
+    }
   },
   "hostServices": {
     "title": "Services",

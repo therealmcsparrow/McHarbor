@@ -13,7 +13,9 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
+	pushc "github.com/therealmcsparrow/mcharbor/core/contracts/push"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
+	"github.com/therealmcsparrow/mcharbor/core/plugincaps"
 	"github.com/therealmcsparrow/mcharbor/core/pushmsg"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/response"
@@ -22,8 +24,11 @@ import (
 
 // Handler is the HTTP layer for approval rules and requests.
 type Handler struct {
-	app *router.AppDeps
-	svc *Service
+	app     *router.AppDeps
+	svc     *Service
+	sources *Sources
+	// push reaches approvers away from a desk; nil sends nothing.
+	push pushc.Notifier
 }
 
 // NewHandler builds the handler; the stored bodies are encrypted with the
@@ -33,7 +38,12 @@ func NewHandler(app *router.AppDeps) *Handler {
 	if app.Encryption != nil {
 		enc = app.Encryption
 	}
-	return &Handler{app: app, svc: NewService(app.DB, enc)}
+	svc := NewService(app.DB, enc)
+	var routes PluginRouteServer
+	if app.PluginRoutes != nil {
+		routes = app.PluginRoutes
+	}
+	return &Handler{app: app, svc: svc, sources: NewSources(svc, routes, plugincaps.Default.ApprovalSources, app.Logger)}
 }
 
 type reasonData struct {
@@ -46,10 +56,12 @@ func (h *Handler) writeError(w http.ResponseWriter, r *http.Request, op string, 
 	switch {
 	case errors.Is(err, ErrNotFound):
 		response.NotFoundCode(w, r, i18n.ErrNotFound)
+	case errors.Is(err, ErrUnknownPluginPermission):
+		response.BadRequestCodeWithData(w, r, i18n.ErrInvalidBody, reasonData{Reason: "unknown_plugin_permission"})
 	case errors.Is(err, ErrInvalidRule):
 		response.BadRequestCodeWithData(w, r, i18n.ErrInvalidBody, reasonData{Reason: "invalid_rule"})
 	case errors.Is(err, ErrExpired):
-		response.ErrCodeWithData(w, r, http.StatusConflict, i18n.ErrGitOpsApprovalExpired, reasonData{Reason: "expired"})
+		response.ErrCodeWithData(w, r, http.StatusConflict, ErrGitOpsApprovalExpired, reasonData{Reason: "expired"})
 	case errors.Is(err, ErrSelfApproval):
 		response.ErrCodeWithData(w, r, http.StatusForbidden, i18n.ErrForbidden, reasonData{Reason: "separation_of_duties"})
 	case errors.Is(err, ErrApproverLacksPerm):
@@ -62,6 +74,8 @@ func (h *Handler) writeError(w http.ResponseWriter, r *http.Request, op string, 
 		response.ErrCodeWithData(w, r, http.StatusConflict, i18n.ErrForbidden, reasonData{Reason: "not_pending"})
 	case errors.Is(err, ErrNotApproved):
 		response.ErrCodeWithData(w, r, http.StatusConflict, i18n.ErrForbidden, reasonData{Reason: "not_approved"})
+	case errors.Is(err, ErrPluginSourced):
+		response.ErrCodeWithData(w, r, http.StatusConflict, i18n.ErrForbidden, reasonData{Reason: "plugin_sourced"})
 	case errors.Is(err, ErrAlreadyExecuted):
 		response.ErrCodeWithData(w, r, http.StatusConflict, i18n.ErrForbidden, reasonData{Reason: "already_executed"})
 	default:
@@ -150,6 +164,7 @@ func (h *Handler) auditRule(r *http.Request, action string, rule *Rule) {
 
 // HandleList returns every request, for approvers and auditors.
 func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
+	h.syncSources(r)
 	page, perPage := response.ParsePagination(r)
 	items, total, err := h.svc.List(r.Context(), r.URL.Query().Get("status"), "", page, perPage)
 	if err != nil {
@@ -188,7 +203,7 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.RequesterID != user.ID && user.ID != "system" {
-		ok, err := h.holdsAny(r.Context(), user.ID, "", rbac.PermApprovalsView, rbac.PermApprovalsDecide)
+		ok, err := h.holdsAny(r.Context(), user.ID, "", PermApprovalsView, PermApprovalsDecide)
 		if err != nil {
 			h.writeError(w, r, "get permission", err)
 			return
@@ -241,6 +256,12 @@ func (h *Handler) HandleDecide(w http.ResponseWriter, r *http.Request) {
 		severity = "success"
 	}
 	h.auditRequest(r, action, severity, req, "note="+in.Note)
+	if req.SourcePlugin != "" {
+		h.sources.Deliver(r.Context(), user)
+		if fresh, err := h.svc.Get(r.Context(), req.ID); err == nil {
+			req = fresh
+		}
+	}
 	response.OK(w, req)
 }
 
@@ -260,6 +281,35 @@ func (h *Handler) HandleCancel(w http.ResponseWriter, r *http.Request) {
 	response.OK(w, req)
 }
 
+// syncSources lets the plugins' approval-source routes feed the queue the caller is about to read:
+// it pulls new proposals for a reader with approvals.view and delivers owed verdicts for one with
+// approvals.decide, each through the key the plugin's route requires.
+func (h *Handler) syncSources(r *http.Request) {
+	user := auth.UserFromContext(r.Context())
+	if user == nil {
+		return
+	}
+	ctx := r.Context()
+	holds := func(p rbac.Permission) bool {
+		ok, err := h.holdsAny(ctx, user.ID, "", p)
+		return err == nil && ok
+	}
+	if holds(PermApprovalsView) {
+		for _, req := range h.sources.Pull(ctx, user) {
+			h.announceSourced(r, req)
+		}
+	}
+	if holds(PermApprovalsDecide) {
+		h.sources.Deliver(ctx, user)
+	}
+}
+
+// announceSourced audits and announces a request a plugin proposed, as the gate does for one it held.
+func (h *Handler) announceSourced(r *http.Request, req *Request) {
+	h.auditRequest(r, "approval.request", "warning", req, "source="+req.SourcePlugin)
+	h.notifyApprovers(req)
+}
+
 func (h *Handler) auditRequest(r *http.Request, action, severity string, req *Request, extra string) {
 	env := ""
 	if req.EnvironmentID != nil {
@@ -276,25 +326,16 @@ func (h *Handler) auditRequest(r *http.Request, action, severity string, req *Re
 	})
 }
 
-type pushNotifier interface {
-	Notify(n pushmsg.Notification, aud pushmsg.Audience)
-}
-
 // notifyApprovers tells every holder of approvals.decide that a request waits.
 func (h *Handler) notifyApprovers(req *Request) {
-	svc, ok := h.app.LookupService("push")
-	if !ok || req == nil {
+	if h.push == nil || req == nil {
 		return
 	}
-	notifier, ok := svc.(pushNotifier)
-	if !ok {
-		return
-	}
-	notifier.Notify(pushmsg.Notification{
+	h.push.Notify(pushmsg.Notification{
 		Title:    "Approval requested",
 		Body:     fmt.Sprintf("%s asks to run %s on %s", req.RequesterName, req.Category, req.ResourceName),
 		Severity: "warning",
 		URL:      "/security?tab=approvals",
 		Tag:      "approval-" + req.ID,
-	}, pushmsg.Audience{Permission: rbac.PermApprovalsDecide})
+	}, pushmsg.Audience{Permission: PermApprovalsDecide})
 }

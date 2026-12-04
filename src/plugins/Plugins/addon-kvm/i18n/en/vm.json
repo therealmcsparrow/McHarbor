@@ -4,6 +4,7 @@
   "nav": {
     "machines": "Virtual Machines",
     "templates": "Templates",
+    "balancing": "Balancing",
     "section": {
       "compute": "Compute"
     }
@@ -674,6 +675,10 @@
     "snapshotSchedules": {
       "label": "Virtual machine snapshot schedules",
       "description": "Each snapshot schedule's due runs against the snapshots it took, with missed and failed runs and whether retention is holding."
+    },
+    "balanceHistory": {
+      "label": "Virtual machine balancing history",
+      "description": "Moves per period by group and trigger, failed moves, and the imbalance score before and after."
     }
   },
   "alerts": {
@@ -914,6 +919,7 @@
       "share_path_refused": "That path is not inside a directory this host allows sharing. An administrator sets the allowed roots per host.",
       "vault_unavailable": "This McHarbor gives the Virtual Machines plugin no access to the secret vault. Update the plugin, or type the password and keys instead.",
       "vault_denied": "You need secrets.view in this environment to use a vault secret here.",
+      "vault_reveal_required": "Copying a vault secret into a guest lets its owner read the value, so it needs the secrets.reveal permission in this environment. Ask an administrator for it, or type the value instead.",
       "vault_secret_not_found": "No secret with that name is visible in this environment.",
       "password_and_secret": "Type a password or choose a vault secret for it, not both.",
       "unauthorized": "You are not signed in.",
@@ -978,6 +984,10 @@
       "migrate_forbidden": "You need permission to move machines on both hosts.",
       "migrate_address": "That target address cannot be used for a live move.",
       "migration_none": "This machine is not being moved.",
+      "balance_invalid": "The balancing settings are not valid.",
+      "balance_recommend_only": "This group only recommends moves. Change its mode to apply them.",
+      "balance_busy": "This group is already applying moves.",
+      "balance_forbidden": "You need permission to view or move machines on every host in this group.",
       "spice_unavailable": "This machine's host cannot serve a SPICE console. Its QEMU has no SPICE support, or its agent is too old."
     }
   },
@@ -1035,6 +1045,12 @@
     },
     "vm.privileged": {
       "label": "Attach host devices to virtual machines"
+    },
+    "compute.balance.view": {
+      "label": "View virtual machine balancing"
+    },
+    "compute.balance.manage": {
+      "label": "Manage virtual machine balancing"
     },
     "vm.import": {
       "label": "Import virtual machines from other hypervisors"
@@ -1448,6 +1464,184 @@
       "title": "Display profile",
       "description": "The SPICE settings this machine starts with. Profiles are managed on the Display profiles tab.",
       "label": "Profile"
+    }
+  },
+  "maintenanceDrain": {
+    "subject": "Virtual machines"
+  },
+  "balancing": {
+    "title": "Balancing",
+    "description": "Keep hosts evenly loaded. McHarbor compares the hosts in a group, recommends live migrations and, if you allow it, performs them.",
+    "newGroup": "New group",
+    "editGroup": "Edit group",
+    "deleteGroup": "Delete group",
+    "emptyTitle": "No balancing groups yet",
+    "emptyBody": "A group is a set of hosts that are balanced together. Create one to see where machines should move.",
+    "back": "All groups",
+    "hostCount_one": "{{count}} host",
+    "hostCount_other": "{{count}} hosts",
+    "nextRun": "Next run",
+    "never": "Never",
+    "tabs": {
+      "plan": "Recommendations",
+      "rules": "Placement rules",
+      "history": "History"
+    },
+    "mode": {
+      "label": "Mode",
+      "recommend": "Recommend only",
+      "approval": "Apply with approval",
+      "automatic": "Automatic",
+      "recommendHelp": "Shows what would move. Nothing is migrated.",
+      "approvalHelp": "You approve each recommendation before it is migrated.",
+      "automaticHelp": "Migrates machines on its own whenever the window opens."
+    },
+    "form": {
+      "createTitle": "New balancing group",
+      "editTitle": "Edit balancing group",
+      "body": "Choose the hosts to balance and how McHarbor may act on its recommendations. Moving machines needs vm.migrate on every host in the group.",
+      "name": "Name",
+      "hosts": "Hosts",
+      "hostsPlaceholder": "Choose at least two hosts",
+      "hostsHelp": "A host with no machines yet can receive them once it has a storage pool, chosen below or learned from its disks.",
+      "poolsTitle": "Target storage pools",
+      "poolsHelp": "Where a moved machine's disks land. A pool named for a host wins, then the pool its machines already use, then the default.",
+      "poolDefault": "Default pool",
+      "poolHost": "Pool on {{name}}",
+      "poolId": "Pool ID",
+      "poolBackend": "Backend",
+      "poolTarget": "Path, dataset or volume group",
+      "bridgesTitle": "Bridge mapping",
+      "bridgesHelp": "Use this when a host calls the same network by a different bridge name. A machine is moved onto the mapped bridge, which must exist on the target host. A mapping for one host wins over the one for all hosts.",
+      "bridgeSource": "Bridge on the source host",
+      "bridgeTarget": "Bridge on the target host",
+      "bridgeAdd": "Add mapping",
+      "bridgeRemove": "Remove mapping",
+      "bridgeAllHosts": "All hosts",
+      "bridgeHost": "Bridges when moving to {{name}}",
+      "window": "Automatic window",
+      "windowHelp": "The group is evaluated, and moves applied, each time this schedule fires.",
+      "threshold": "Imbalance threshold",
+      "maxMoves": "Moves per run",
+      "cpuWeight": "Processor weight (%)",
+      "tuningHelp": "No moves are proposed below the threshold. Host load is the processor weight in percent of recent CPU use, and the rest memory.",
+      "requireApproval": "Require approval",
+      "requireApprovalHelp": "Applying moves, and each automatic run, waits as a request in Security, Approvals until someone other than the requester approves it.",
+      "enabled": "Enabled"
+    },
+    "delete": {
+      "title": "Delete {{name}}?",
+      "body": "The group and its placement rules are removed. The history of moves is kept."
+    },
+    "plan": {
+      "score": "Imbalance",
+      "scoreHelp": "The spread of host load in percentage points. 0 is perfectly even.",
+      "refresh": "Recompute",
+      "apply_one": "Apply {{count}} move",
+      "apply_other": "Apply {{count}} moves",
+      "recommendOnly": "This group only recommends. Change its mode to apply moves.",
+      "started_one": "{{count}} move started.",
+      "started_other": "{{count}} moves started.",
+      "queued_one": "{{count}} move is waiting for approval.",
+      "queued_other": "{{count}} moves are waiting for approval.",
+      "stale_one": "{{count}} move no longer matched the plan and was skipped.",
+      "stale_other": "{{count}} moves no longer matched the plan and were skipped.",
+      "balanced": "The hosts are balanced. No moves are recommended.",
+      "movesHeading": "Recommended moves",
+      "unverified": "Not checked on the target: macvlan parent {{links}}",
+      "live": "live",
+      "cold": "stopped",
+      "why": {
+        "balance": "Even out load",
+        "anti_affinity": "Separate machines that must not share a host",
+        "maintenance": "Clear the host for maintenance"
+      },
+      "hostsHeading": "Hosts",
+      "hostColumns": {
+        "host": "Host",
+        "cpu": "Processor",
+        "memory": "Memory",
+        "load": "Load"
+      },
+      "hostLeftOut": "Left out: {{reason}}",
+      "hostNoTarget": "Cannot receive machines: {{reason}}",
+      "noHistory": "No recent processor history for {{names}}; they count as idle.",
+      "violations": "Placement rules broken now",
+      "violation": {
+        "affinity": "These machines are on different hosts:",
+        "anti_affinity": "These machines share a host:"
+      },
+      "skipped": "Machines left in place",
+      "confirmTitle_one": "Move {{count}} machine?",
+      "confirmTitle_other": "Move {{count}} machines?",
+      "confirmBody": "Each running machine is live-migrated to its target, one at a time, in the background. Stopped machines are moved offline. Follow progress on the History tab.",
+      "confirm": "Start moves",
+      "applyFailed": "Could not apply the moves"
+    },
+    "reasons": {
+      "host_unavailable": "its agent is offline",
+      "migrate_unsupported": "it cannot live-migrate",
+      "capacity_unknown": "its size is unknown",
+      "no_pool": "no storage pool is known there yet",
+      "no_room": "no host has room for it that also satisfies its rules",
+      "network_missing": "no other host has the bridge it uses: {{bridges}}",
+      "rule_conflict": "its placement rules contradict each other",
+      "affinity_split": "its affinity group is split across hosts",
+      "not_movable": "it cannot be migrated",
+      "state": "it is neither running nor stopped",
+      "recently_moved": "it was moved within the last hour",
+      "snapshots": "it has snapshots",
+      "devices": "it has passed-through host devices",
+      "tpm": "it has a virtual TPM",
+      "media": "installer media is still attached",
+      "shares": "it has host folder shares",
+      "unknown": "it could not be checked"
+    },
+    "rules": {
+      "body": "Affinity keeps machines on one host. Anti-affinity keeps them on different hosts. The planner never breaks a rule.",
+      "add": "Add rule",
+      "empty": "No placement rules in this group.",
+      "edit": "Edit rule",
+      "delete": "Delete rule",
+      "deleteTitle": "Delete {{name}}?",
+      "deleteBody": "The machines stay where they are; the planner stops applying this rule.",
+      "createTitle": "New placement rule",
+      "editTitle": "Edit placement rule",
+      "name": "Name",
+      "kind": "Kind",
+      "kinds": {
+        "affinity": "Affinity",
+        "anti_affinity": "Anti-affinity"
+      },
+      "kindHelp": {
+        "affinity": "The machines always move together and stay on one host.",
+        "anti_affinity": "No two of the machines may run on the same host."
+      },
+      "machines": "Machines",
+      "machinesPlaceholder": "Choose at least two machines",
+      "count_one": "{{count}} machine",
+      "count_other": "{{count}} machines"
+    },
+    "history": {
+      "empty": "This group has not moved any machine yet.",
+      "columns": {
+        "machine": "Machine",
+        "route": "From → to",
+        "by": "Started by",
+        "status": "Status",
+        "when": "When"
+      },
+      "trigger": {
+        "manual": "An operator",
+        "automatic": "Automatic window",
+        "maintenance": "Maintenance drain"
+      },
+      "status": {
+        "queued": "Queued",
+        "running": "Running",
+        "completed": "Completed",
+        "failed": "Failed"
+      }
     }
   }
 }

@@ -16,6 +16,7 @@ declare global {
   }
 }
 
+/** Bundle authors write this name by hand (`.documentation/how-to/widgets/downloaded`), so the `-` to `_` rule cannot change. */
 export function downloadedWidgetGlobal(key: string): `McharborWidget_${string}` {
   return `McharborWidget_${key.replace(/-/g, '_')}`;
 }
@@ -29,6 +30,8 @@ export function isLoadableDownloaded(def: WidgetCatalogDefinition): boolean {
   return def.source === 'downloaded' && def.verified === true && /^[a-z0-9][a-z0-9-]*$/.test(def.key);
 }
 
+// A bundle script runs once per page, so a loaded key keeps its promise; only a failed one is
+// dropped, letting the next mount add a fresh script tag.
 const inflight = new Map<string, Promise<unknown>>();
 
 export function loadDownloadedBundle(key: string): Promise<unknown> {

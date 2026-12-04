@@ -12,7 +12,7 @@ import (
 
 var environmentColumns = []Column{
 	{Header: "ID", Path: "id"}, {Header: "NAME", Path: "name"}, {Header: "TYPE", Path: "connectionType"},
-	{Header: "DEFAULT", Path: "isDefault"}, {Header: "AGENT", Path: "agentStatus"}, {Header: "DOCKER", Path: "dockerVersion"},
+	{Header: "DEFAULT", Path: "isDefault"}, {Header: "AGENT", Path: "agentStatus"}, {Header: "RUNTIME", Path: "runtime"}, {Header: "DOCKER", Path: "dockerVersion"},
 	{Header: "STACKS", Path: "stackCount"},
 }
 
@@ -20,7 +20,7 @@ var environmentColumns = []Column{
 // redacts it, and the table must not invite anyone to look for it.
 var environmentDetail = []Column{
 	{Header: "ID", Path: "id"}, {Header: "Name", Path: "name"}, {Header: "Connection", Path: "connectionType"},
-	{Header: "Default", Path: "isDefault"}, {Header: "Active", Path: "isActive"}, {Header: "Docker", Path: "dockerVersion"},
+	{Header: "Default", Path: "isDefault"}, {Header: "Active", Path: "isActive"}, {Header: "Runtime", Path: "runtime"}, {Header: "Rootless", Path: "runtimeRootless"}, {Header: "Docker", Path: "dockerVersion"},
 	{Header: "Agent status", Path: "agentStatus"}, {Header: "Agent version", Path: "agentVersion"},
 	{Header: "Agent host", Path: "agentHostname"}, {Header: "Agent TLS", Path: "agentTlsMode"},
 	{Header: "Last connected", Path: "lastConnected", Format: age}, {Header: "Stacks", Path: "stackCount"},
@@ -79,6 +79,7 @@ func addEnvironmentCommands(root *cobra.Command, g *globals) {
 			})
 		},
 	})
+	env.AddCommand(envMaintenanceCommand(g))
 	root.AddCommand(env)
 
 	agent := &cobra.Command{Use: "agent", Short: "Remote agents"}

@@ -119,7 +119,7 @@ export function LogForwarderDialog({ open: isOpen, onOpenChange, adapters, forwa
           </Button>
           {step === 'config' && (
             <Button permission={PERM.SETTINGS_MANAGE} onClick={submit} disabled={saving}>
-              {saving ? <Spinner size="sm" /> : null}
+              {saving ? <Spinner decorative size="sm" /> : null}
               {t('logging.save')}
             </Button>
           )}

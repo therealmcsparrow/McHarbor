@@ -42,6 +42,7 @@ export function ActivityStreamTab(props: ActivityStreamTabProps) {
 
   const handleSourceChange = (nextSource: ContainerActivitySource) => {
     setSource(nextSource);
+    // Image history rows carry each layer's build time, usually far older than any recent window.
     if (nextSource === 'history' && timeRange !== 'all') {
       setTimeRange('all');
     }
@@ -80,7 +81,7 @@ export function ActivityStreamTab(props: ActivityStreamTabProps) {
         onCustomToChange={setCustomTo}
       />
       {activity.error ? (
-        <ErrorState error={activity.error} onRetry={() => activity.refetch()} />
+        <ErrorState error={activity.error} onRetry={() => void activity.refetch()} />
       ) : activity.isLoading ? (
         <div className="flex h-64 items-center justify-center">
           <Spinner size="md" />

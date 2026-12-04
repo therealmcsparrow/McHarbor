@@ -21,6 +21,7 @@ import (
 func addPlatformCommands(root *cobra.Command, g *globals) {
 	plugins := pluginCommand(g)
 	addPluginMutations(plugins, g)
+	addPluginSBOM(plugins, g)
 	addPluginCLICommands(plugins, g)
 	root.AddCommand(auditCommand(g), identityCommand(g), scimCommand(g), plugins, appCommand(g), catalogCommand(g), aiCommand(g))
 }

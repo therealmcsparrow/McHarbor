@@ -115,6 +115,8 @@ export function AIActionApprovalDialog({
         </DialogBody>
 
         <DialogFooter>
+          {/* An 'approved' action already has consent recorded and only failed to run,
+            so useAIActionQueue skips the consent call and Deny is not offered. */}
           {action.status === 'pending' && (
             <Button type="button" variant="outline" onClick={() => onDeny(action)} disabled={busy}>
               <IconX className="size-4" />

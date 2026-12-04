@@ -43,6 +43,8 @@ export function HealthcheckTestButton({ containerId, running, command, timeoutSe
   });
 
   const result = test.data;
+  // The exec route does not know the healthcheck timeout, so a slow command runs to the end
+  // and is judged against it afterwards.
   const tooSlow = result !== undefined && timeoutSeconds > 0 && result.durationMs > timeoutSeconds * 1000;
   const healthy = result !== undefined && result.exitCode === 0 && !tooSlow;
 

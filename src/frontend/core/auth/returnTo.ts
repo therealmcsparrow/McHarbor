@@ -3,6 +3,8 @@
 
 const AUTH_PAGES = ['/login', '/setup', '/force-password-change', '/reset-password'];
 
+// `?next=` is attacker-controlled. `//host` and a backslash (browsers read it as `/`) would leave
+// this origin, and a sign-in page as the target would loop the user back to login.
 export function safeReturnTo(value: string | null | undefined): string | null {
   if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return null;
   let parsed: URL;

@@ -25,6 +25,8 @@ export default function MFAEnrollmentRequiredPage() {
   const begin = useMFABeginEnrollment();
   const [enrollment, setEnrollment] = useState<MFAEnrollment | null>(null);
 
+  // No layout guard runs above a root-mounted route, so the page sends signed-out
+  // visitors and accounts that no longer need enrolment away by itself.
   useEffect(() => {
     if (isLoading) return;
     if (!user) {
@@ -84,7 +86,7 @@ export default function MFAEnrollmentRequiredPage() {
         ) : (
           <Flex direction="col" gap={2}>
             <Button onClick={handleBegin} disabled={begin.isPending} className="w-full">
-              {begin.isPending ? <Spinner size="sm" /> : t('mfaEnrollment.begin')}
+              {begin.isPending ? <Spinner decorative size="sm" /> : t('mfaEnrollment.begin')}
             </Button>
             {begin.isError && (
               <TypographyText size="sm" tone="destructive" role="alert">

@@ -109,6 +109,7 @@ export default function EnvReferencePage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
+                  {/* Names such as DOCKER_HOST exist as both a server and an agent variable, so the key carries the scope. */}
                   {group.items.map((v) => (
                     <EnvReferenceRow
                       key={`${v.scope}:${v.name}`}

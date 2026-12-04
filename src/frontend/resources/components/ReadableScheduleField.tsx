@@ -38,6 +38,8 @@ function inRange(field: string, min: number, max: number) {
   return value >= (step ? 2 : min) && value <= max;
 }
 
+// Any expression the builder cannot rebuild exactly opens in advanced mode. In readable mode the
+// effect below writes the builder's cron back through onChange, which would overwrite it on open.
 function parseReadableCron(value: string) {
   const fallback = { advanced: true, interval: 1, unit: 'day' as ScheduleUnit, startsAt: localDateTimeValue() };
   const fields = value.trim().split(/\s+/);

@@ -90,3 +90,27 @@ func applyStep(ctx context.Context, act Actuator, envID string, s Step) error {
 		return fmt.Errorf("unknown action %q", s.Action)
 	}
 }
+
+// ContainerActions is the containers module's half of an Actuator.
+type ContainerActions interface {
+	Start(ctx context.Context, envID, name string) error
+	Stop(ctx context.Context, envID, name string) error
+	Remove(ctx context.Context, envID, name string) error
+	Recreate(ctx context.Context, envID, name string, req docker.RecreateRequest) error
+}
+
+// StackActions is the stacks module's half of an Actuator.
+type StackActions interface {
+	StackUp(ctx context.Context, stack string) error
+}
+
+// NewActuator joins the containers and stacks modules' actions into one Actuator, so
+// neither module is imported here and each keeps its own self-protection checks.
+func NewActuator(containers ContainerActions, stacks StackActions) Actuator {
+	return actuator{ContainerActions: containers, StackActions: stacks}
+}
+
+type actuator struct {
+	ContainerActions
+	StackActions
+}

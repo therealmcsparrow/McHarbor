@@ -1,0 +1,247 @@
+{
+    "export": {
+        "title":  "Exportar",
+        "description":  "Baixe a configuração como documentos YAML, um por recurso. Segredos nunca são incluídos: um campo secreto contém uma referência ${secret:NAME} ao cofre.",
+        "kinds":  "Tipos de recurso",
+        "format":  "Formato",
+        "formatYaml":  "Um único arquivo YAML",
+        "formatZip":  "Zip com um arquivo por recurso",
+        "download":  "Exportar",
+        "noKinds":  "Escolha pelo menos um tipo para exportar.",
+        "failed":  "Falha na exportação"
+    },
+    "import": {
+        "title":  "Importar",
+        "description":  "Envie um arquivo YAML ou uma exportação zip para ver o que mudaria. Nada é aplicado até você revisar e confirmar o plano.",
+        "file":  "Arquivo de configuração",
+        "prune":  "Excluir recursos que não aparecem nos arquivos",
+        "pruneHint":  "Sem esta opção, eles são listados como não gerenciados e deixados como estão.",
+        "plan":  "Planejar importação",
+        "apply":  "Aplicar plano",
+        "planFailed":  "Falha ao planejar a importação",
+        "invalidBlocks":  "Corrija os documentos inválidos antes de aplicar.",
+        "nothingAllowed":  "Você não tem permissão para nenhuma etapa deste plano."
+    },
+    "kinds": {
+        "UpdatePolicy":  "Políticas de atualização",
+        "AlertRule":  "Regras de alerta",
+        "Stack":  "Stacks do Compose",
+        "Role":  "Funções personalizadas",
+        "Environment":  "Ambientes (conexão ocultada)",
+        "Workflow":  "Fluxos de trabalho (segredos como referências)",
+        "AbacPolicy":  "Políticas ABAC"
+    },
+    "plan": {
+        "summary":  "{{create}} a criar, {{change}} a alterar, {{delete}} a excluir, {{unmanaged}} não gerenciados, {{invalid}} inválidos",
+        "empty":  "Nada a alterar: o McHarbor já corresponde a estes arquivos.",
+        "skippedKind":  "{{kind}} não foi comparado: requer a permissão {{permission}}",
+        "secretMissing":  "{{kind}} {{name}}: {{field}} referencia o segredo {{secret}}, que ainda não está visível no seu escopo. A implantação falhará até que ele exista.",
+        "denied":  "Ignorado ao aplicar: requer a permissão {{permission}}",
+        "widens":  "Amplia o acesso",
+        "alsoRequires":  "Também exige: {{permissions}}",
+        "wideningSummary":  "{{widening}} etapas ampliam o acesso. Aplicá-las concede permissões que ninguém tem hoje.",
+        "fields":  "Campos: {{fields}}",
+        "columns": {
+            "action":  "Ação",
+            "kind":  "Tipo",
+            "name":  "Nome",
+            "detail":  "Detalhes"
+        },
+        "action": {
+            "create":  "Criar",
+            "change":  "Alterar",
+            "delete":  "Excluir",
+            "unmanaged":  "Não gerenciado",
+            "invalid":  "Inválido",
+            "readonly":  "Somente exportação"
+        },
+        "reason": {
+            "secret_literal":  "Um campo secreto contém um valor literal; use uma referência ${secret:NAME}",
+            "masked_value":  "Um valor mascarado só pode manter um valor existente; um stack novo precisa de referências",
+            "unknown_environment":  "Não há exatamente um ambiente com este nome",
+            "unknown_channel":  "Não há exatamente um canal de comunicação com este nome",
+            "invalid_spec":  "O documento não é válido para este tipo",
+            "builtin_role":  "Funções internas não podem ser importadas",
+            "ambiguous_name":  "Vários recursos existentes têm este nome",
+            "duplicate_document":  "Os arquivos definem este recurso mais de uma vez",
+            "unknown_kind":  "Este tipo não pode ser importado",
+            "api_version":  "Somente apiVersion mcharbor.io/v1 é lida",
+            "missing_name":  "metadata.name está ausente ou é longo demais",
+            "export_only":  "Este tipo é exportado como referência e nunca importado",
+            "immutable_field":  "Este campo não pode mudar em um recurso existente",
+            "unresolved_secret":  "Faz referência a um segredo que não está no cofre; crie-o primeiro",
+            "protected":  "Pertence a um plugin e não pode ser importada",
+            "deny_preserved":  "Uma importação nunca exclui políticas de negação; remova-a no editor de políticas"
+        }
+    },
+    "apply": {
+        "title":  "Aplicar configuração",
+        "description":  "{{create}} a criar, {{change}} a alterar, {{delete}} a excluir. Etapas para as quais você não tem permissão são ignoradas.",
+        "deleteWarning":  "Este plano exclui {{delete}} recursos. Uma exclusão não pode ser desfeita.",
+        "wideningWarning":  "{{widening}} etapas ampliam o acesso. Confirmar as aceita.",
+        "confirm":  "Aplicar",
+        "failed":  "Falha ao aplicar a configuração",
+        "result":  "{{applied}} aplicados, {{skipped}} ignorados, {{failed}} com falha"
+    },
+    "runs": {
+        "title":  "Histórico de configuração aplicada",
+        "description":  "Cada importação de configuração aplicada neste servidor, da mais recente para a mais antiga: quem a executou, o que mudou e se teve êxito.",
+        "empty":  "Nenhuma configuração foi aplicada ainda.",
+        "prune":  "Limpeza",
+        "changesValue":  "{{created}} criados, {{changed}} alterados, {{deleted}} excluídos",
+        "more":  "Mostrar mais ({{shown}} de {{total}})",
+        "columns": {
+            "when":  "Quando",
+            "user":  "Usuário",
+            "status":  "Status",
+            "changes":  "Alterações",
+            "skipped":  "Ignorados",
+            "failed":  "Com falha"
+        },
+        "status": {
+            "success":  "Aplicada",
+            "failed":  "Com falha",
+            "refused":  "Recusada",
+            "error":  "Erro"
+        }
+    },
+    "git": {
+        "title":  "Fonte Git",
+        "description":  "Lê a configuração de uma pasta de um repositório Git. Cada novo commit é planejado; no modo proposta ele aguarda revisão, no modo aplicar é aplicado como o proprietário da fonte.",
+        "repo":  "Repositório",
+        "repoPlaceholder":  "Escolha um repositório",
+        "branch":  "Branch",
+        "branchHint":  "Deixe vazio para usar o branch do próprio repositório.",
+        "path":  "Pasta",
+        "pathHint":  "Pasta do repositório que contém os arquivos YAML.",
+        "mode":  "Quando chega um novo commit",
+        "modeHint": {
+            "propose":  "Planejá-lo e aguardar que alguém o revise e aplique.",
+            "apply":  "Aplicá-lo automaticamente, a menos que seja inválido, amplie o acesso ou você perca a permissão."
+        },
+        "modes": {
+            "propose":  "Propor para revisão",
+            "apply":  "Aplicar automaticamente"
+        },
+        "interval":  "Verificar a cada (minutos)",
+        "intervalHint":  "Entre 5 e 1440 minutos.",
+        "enabled":  "Acompanhar o repositório",
+        "ownerNote":  "Ao salvar você se torna o proprietário: uma aplicação automática nunca tem mais permissões do que você.",
+        "save":  "Salvar fonte",
+        "remove":  "Remover fonte",
+        "removeTitle":  "Remover a fonte Git",
+        "removeDescription":  "O McHarbor deixa de ler este repositório. Nada do que já foi aplicado é desfeito.",
+        "saveFailed":  "Falha ao salvar a fonte Git",
+        "removeFailed":  "Falha ao remover a fonte Git",
+        "planFailed":  "Falha ao planejar o commit do Git",
+        "status":  "Última verificação",
+        "statuses": {
+            "unchanged":  "Sem alterações",
+            "proposed":  "Proposto",
+            "applied":  "Aplicado",
+            "needs_review":  "Requer revisão",
+            "refused":  "Recusado",
+            "failed":  "Falhou"
+        },
+        "neverChecked":  "Ainda não verificado",
+        "lastChecked":  "Verificado em",
+        "applied":  "Commit aplicado",
+        "owner":  "Proprietário",
+        "pending":  "O commit {{commit}} aguarda revisão: {{create}} a criar, {{change}} a alterar, {{delete}} a excluir.",
+        "planHead":  "Planejar o último commit",
+        "reviewProposal":  "Revisar a proposta",
+        "plannedCommit":  "Planejado a partir do commit {{commit}}",
+        "applyTitle":  "Aplicar o commit {{commit}}"
+    },
+    "stackGit": {
+        "title":  "Cópia da configuração de stacks para o Git",
+        "description":  "Faz commit do ficheiro Compose, das variáveis e das definições de cada stack num repositório Git, com agendamento. Só é criado um commit se algo tiver mudado.",
+        "add":  "Adicionar plano de cópia",
+        "empty":  "Ainda não há planos de cópia.",
+        "nextRun":  "Próxima execução {{when}}",
+        "manualOnly":  "Apenas manual",
+        "never":  "Nunca executado",
+        "run":  "Copiar agora",
+        "restoreAction":  "Restaurar a partir de um commit",
+        "edit":  "Editar plano",
+        "deleteAction":  "Eliminar plano",
+        "secretsNote":  "Os segredos são escritos como referências ${secret:NAME}, nunca como valores.",
+        "runsAction":  "Histórico de execuções",
+        "runs": {
+            "title":  "Histórico de execuções de {{name}}",
+            "description":  "As 50 execuções mais recentes deste plano, da mais nova para a mais antiga.",
+            "empty":  "Este plano ainda não foi executado.",
+            "columns": {
+                "started":  "Início",
+                "trigger":  "Origem",
+                "status":  "Resultado",
+                "commit":  "Commit",
+                "stacks":  "Stacks"
+            },
+            "trigger": {
+                "manual":  "Manual",
+                "scheduled":  "Agendada"
+            }
+        },
+        "columns": {
+            "name":  "Plano",
+            "schedule":  "Agendamento",
+            "lastRun":  "Última execução",
+            "actions":  "Ações"
+        },
+        "status": {
+            "success":  "Commit feito",
+            "unchanged":  "Sem alterações",
+            "failed":  "Falhou"
+        },
+        "toast": {
+            "runCommitted":  "Cópia registada como {{commit}}",
+            "runUnchanged":  "Nada mudou, não foi criado nenhum commit",
+            "runFailed":  "A cópia de stacks falhou",
+            "saveFailed":  "Não foi possível guardar o plano de cópia",
+            "deleteFailed":  "Não foi possível eliminar o plano de cópia"
+        },
+        "form": {
+            "createTitle":  "Adicionar plano de cópia",
+            "editTitle":  "Editar plano de cópia",
+            "description":  "Escolha o repositório e a pasta onde a configuração das stacks é registada. As credenciais vêm da entrada do repositório no cofre.",
+            "name":  "Nome",
+            "repo":  "Repositório",
+            "repoPlaceholder":  "Escolha um repositório",
+            "environment":  "Ambiente",
+            "environmentAll":  "Todos os ambientes",
+            "environmentHint":  "Um plano limitado a um ambiente copia apenas os seus stacks e exige as permissões de cópia e restauração nesse ambiente em vez das globais. Não pode ser alterado depois de o plano ser criado.",
+            "branch":  "Ramo",
+            "folder":  "Pasta",
+            "folderHint":  "Pasta opcional dentro do repositório; as stacks são escritas em <pasta>/stacks.",
+            "schedule":  "Agendamento",
+            "scheduleHint":  "Deixe vazio para executar apenas a pedido.",
+            "enabled":  "Executar segundo o agendamento",
+            "save":  "Guardar"
+        },
+        "delete": {
+            "title":  "Eliminar plano de cópia",
+            "description":  "Isto elimina {{name}} e o seu histórico de execuções. Os commits que já estão no repositório permanecem.",
+            "confirm":  "Eliminar"
+        },
+        "restore": {
+            "title":  "Restaurar {{name}}",
+            "description":  "Escolha um commit de cópia e veja o que a restauração criaria, alteraria e eliminaria. Nada muda até confirmar.",
+            "noCommits":  "Ainda não foram encontrados commits de cópia neste ramo.",
+            "commit":  "Commit de cópia",
+            "commitPlaceholder":  "Escolha um commit",
+            "prune":  "Eliminar as stacks em falta na cópia",
+            "pruneHint":  "Sem isto, as stacks que a cópia não contém ficam intactas.",
+            "preview":  "Pré-visualizar plano",
+            "apply":  "Restaurar",
+            "invalidBlocks":  "Corrija os documentos inválidos antes de restaurar.",
+            "nothingToRestore":  "Este commit corresponde às stacks atuais, não há nada a restaurar.",
+            "confirmTitle":  "Restaurar a configuração de stacks",
+            "confirmDescription":  "Serão criadas {{create}} stacks, alteradas {{change}} e eliminadas {{delete}} para corresponder a este commit.",
+            "confirm":  "Restaurar",
+            "deleteWarning":  "Este plano elimina {{delete}} stacks. Uma eliminação não pode ser desfeita.",
+            "planFailed":  "Não foi possível planear a restauração",
+            "applyFailed":  "O restauro da configuração de stacks falhou"
+        }
+    }
+}

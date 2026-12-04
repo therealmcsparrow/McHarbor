@@ -531,6 +531,11 @@ func RequireSignatureFromEnv() bool {
 // self-hosted, and an operator who fetched a tarball deliberately is
 // making a call the host should surface rather than override.
 func (d *DefaultInstaller) verifyTarball(ctx context.Context, src Source, tarball []byte) (bool, error) {
+	// A URL from the verified official index is held to that index: its signed checksum and a
+	// release key from the trust list, never a checksum or signature the request supplied.
+	if row, keys, ok := d.svc.verifiedRow(src.URL); ok {
+		return verifyCatalogRow(row, keys, tarball)
+	}
 	if len(d.trustKeys) == 0 {
 		if d.requireSignature {
 			if d.logger != nil {
@@ -563,6 +568,28 @@ func (d *DefaultInstaller) verifyTarball(ctx context.Context, src Source, tarbal
 		return false, ErrSignatureInvalid
 	}
 	return false, nil
+}
+
+// verifyCatalogRow accepts a tarball only when it matches the row's signed sha256 and the row's
+// signature verifies under a release key. There is no unsigned path for a verified row.
+func verifyCatalogRow(row PluginVersion, keys []ed25519.PublicKey, tarball []byte) (bool, error) {
+	want := strings.ToLower(strings.TrimSpace(row.Checksum))
+	if want == "" {
+		return false, fmt.Errorf("%w: the verified catalog row carries no checksum", ErrSignatureInvalid)
+	}
+	sum := sha256.Sum256(tarball)
+	if hex.EncodeToString(sum[:]) != want {
+		return false, fmt.Errorf("%w: the tarball does not match the signed catalog checksum", ErrSignatureInvalid)
+	}
+	sig := decodeSignature(row.Signature)
+	if sig != nil {
+		for _, pub := range keys {
+			if ed25519.Verify(pub, tarball, sig) {
+				return true, nil
+			}
+		}
+	}
+	return false, fmt.Errorf("%w: no catalog release key verifies the tarball", ErrSignatureInvalid)
 }
 
 // ProbeSignature resolves src and reports whether a trust key verifies it,

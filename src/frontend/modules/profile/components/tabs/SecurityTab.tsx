@@ -97,7 +97,7 @@ export function SecurityTab({ identityProviderLocked }: SecurityTabProps) {
             {t('profile.account.password.idpLockedDescription')}
           </p>
         ) : (
-          <form className="space-y-4" onSubmit={handleChangePassword}>
+          <form className="space-y-4" onSubmit={(e) => void handleChangePassword(e)}>
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
                 <Label htmlFor="profile-current-password" className="mb-1.5 text-xs">

@@ -63,6 +63,8 @@ export const useHistoryStore = create<HistoryState & HistoryActions>((set, get) 
       redoStack: [...s.redoStack, current],
     }));
 
+    // Raw setState skips the canvas actions, so the snapshot hook does not fire
+    // and clear the redo stack this undo just filled.
     if (prev) {
       useCanvasStore.setState({ nodes: prev.nodes, edges: prev.edges, groups: prev.groups });
     }

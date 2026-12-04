@@ -119,6 +119,7 @@ export function bytesColumn<T extends RowData>(
   return {
     id,
     header: label,
+    // -1 keeps an unknown size apart from a real 0 B when sorting; the cell shows it as a dash.
     accessorFn: (row) => get(row) ?? -1,
     cell: ({ row }) => {
       const value = get(row.original);

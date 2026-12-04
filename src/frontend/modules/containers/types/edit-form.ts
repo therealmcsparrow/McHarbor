@@ -124,6 +124,8 @@ export type ResourceEditField =
   | 'cpusetMems'
   | 'blkioWeight';
 
+// Fields POST /containers/{id}/update can change on the live container (Docker's ContainerUpdate).
+// A change to anything else makes useContainerEdit's save go through /recreate instead.
 const RESOURCE_FIELDS = new Set([
   'memory',
   'memorySwap',

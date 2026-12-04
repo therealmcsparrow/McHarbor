@@ -87,12 +87,7 @@ func TestIPLockoutNeverCountsEmptyAddress(t *testing.T) {
 
 func TestIPLockoutNeverCountsTrustedProxy(t *testing.T) {
 	svc, database := newIPLockoutService(t, 3)
-	proxies, err := httpx.NewClientAddressResolver([]string{"10.0.0.0/8"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	httpx.SetDefaultResolver(proxies)
-	t.Cleanup(func() { httpx.SetDefaultResolver(nil) })
+	t.Setenv(httpx.EnvTrustedProxies, "10.0.0.0/8")
 
 	for i := 0; i < 10; i++ {
 		if res := mustLogin(t, svc, fmt.Sprintf("nobody%d", i), "guess", LoginClient{IP: "10.1.2.3"}); res.Locked {

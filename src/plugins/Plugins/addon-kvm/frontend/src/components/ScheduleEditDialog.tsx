@@ -65,6 +65,7 @@ export function ScheduleEditDialog({
 
           <div className="grid gap-1.5">
             <Label htmlFor="schedule-keep">{t('schedules.field.keep')}</Label>
+            {/* Mirrors backend/schedules.go: defaultKeepCount is 7, and a count outside 1 to maxKeepCount (100) is rejected. */}
             <NumberInput
               id="schedule-keep"
               min={1}

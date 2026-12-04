@@ -32,6 +32,7 @@ export function recreateNetworkBody(editData: NetworkEditData): CreateNetworkReq
       editData.options.filter((option) => option.key).map((option) => [option.key, option.value]),
     ),
     labels: Object.fromEntries(editData.labels.filter((label) => label.key).map((label) => [label.key, label.value])),
+    // validateHostLink refuses a host link on any other driver, so an edit away from macvlan drops it here.
     hostLink: editData.driver === 'macvlan' ? hostLinkRequestOf(editData.hostLink, editData.enableIPv6) : undefined,
   };
 }

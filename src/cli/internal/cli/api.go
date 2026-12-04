@@ -30,6 +30,11 @@ type API struct {
 	target *Target
 }
 
+// acceptedEnvelopeVersions lists the error-envelope versions this parser reads; a higher
+// version is still read for the fields below, never refused. It must equal `accepts` in
+// src/contracts/errorenvelope/envelope.yaml.
+var acceptedEnvelopeVersions = []int{1}
+
 // envelope is the shape every McHarbor JSON response shares.
 type envelope struct {
 	Success bool            `json:"success"`
@@ -37,6 +42,9 @@ type envelope struct {
 	Error   string          `json:"error"`
 	Message string          `json:"message"`
 	Code    string          `json:"code"`
+	// Detail is the server's redacted cause; it is sent to authenticated callers only.
+	Detail    string `json:"detail"`
+	RequestID string `json:"requestId"`
 }
 
 func newHTTPClient(t *Target) (*http.Client, error) {
@@ -130,6 +138,10 @@ func apiError(op string, resp *http.Response, body []byte) *Error {
 	if json.Unmarshal(body, &env) == nil {
 		e.Message = firstNonEmpty(env.Error, env.Message)
 		e.ServerCode = env.Code
+		e.Detail = env.Detail
+		if e.RequestID == "" {
+			e.RequestID = env.RequestID
+		}
 	}
 	if e.Message == "" {
 		e.Message = http.StatusText(resp.StatusCode)

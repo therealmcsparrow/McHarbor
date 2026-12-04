@@ -26,7 +26,8 @@
     "about": "Over",
     "contact": "Neem contact op",
     "updates-host": "Host-OS",
-    "host-services": "Services"
+    "host-services": "Services",
+    "config-sync": "Configuratie als code"
   },
   "groups": {
     "general": "Algemeen",
@@ -879,7 +880,7 @@
     "imageMatchLabel": "Image-overeenkomst",
     "imageMatchHint": "Glob-patroon voor imagenamen (bijv. \"nginx:*\", \"*\")",
     "strategyLabel": "Updatestrategie",
-    "strategyHint": "Hoe te bepalen of een nieuwere image beschikbaar is",
+    "strategyHint": "Latest en digest volgen nieuwe builds van de tag van de container; semver gaat ook naar de nieuwste tag met dezelfde hoofdversie en vorm (1.4-alpine → 1.6-alpine, nooit 2.0)",
     "strategyLatest": "Tag 'latest'",
     "strategySemver": "Semantisch versiebeheer",
     "strategyDigest": "Image-digest",
@@ -899,7 +900,122 @@
     "noContainers": "Geen containers gevonden op deze omgeving.",
     "noContainersMatch": "Geen containers komen overeen met je zoekopdracht.",
     "noneSelected": "Niets geselecteerd",
-    "selectedCount": "{{count}} geselecteerd"
+    "selectedCount": "{{count}} geselecteerd",
+    "deleteTitle": "Het beleid {{name}} verwijderen?",
+    "deleteDescription": "Het beleid en de updategeschiedenis worden verwijderd. Containers die het heeft bijgewerkt blijven draaien zoals ze zijn.",
+    "runner": {
+      "label": "Beleid volgens planning uitvoeren",
+      "onHint": "Ingeschakeld beleid zoekt volgens planning naar nieuwe images en past ze toe.",
+      "offHint": "Uit: geen enkel beleid draait vanzelf. Nu uitvoeren werkt nog wel per beleid.",
+      "detached": "De update-uitvoerder is op deze server niet actief, dus er draait niets tot hij opnieuw is gestart.",
+      "saveFailed": "De update-uitvoerder kon niet worden gewijzigd"
+    },
+    "webhooks": {
+      "title": "Registerwebhooks",
+      "description": "Een push naar het register of een image-pull zet een controle klaar voor de containers die dat image gebruiken, zodat de planning de terugvaloptie wordt. Webhooks volgen de uitvoerderschakelaar hierboven.",
+      "add": "Webhook toevoegen",
+      "nameLabel": "Naam",
+      "namePlaceholder": "Productieregister",
+      "kindLabel": "Register",
+      "kinds": {
+        "generic": "Algemeen",
+        "dockerhub": "Docker Hub",
+        "github": "GitHub (GHCR)",
+        "harbor": "Harbor"
+      },
+      "hint": {
+        "generic": "Stuur de huidige Unix-tijd in X-Mcharbor-Timestamp en onderteken \"<timestamp>.<body>\" met HMAC-SHA256 en het geheim in X-Mcharbor-Signature, of stuur het geheim in X-Mcharbor-Token. Een levering zonder tijdstempel of ouder dan 12 uur wordt geweigerd. Body: {\"image\": \"repo:tag\"}.",
+        "dockerhub": "Docker Hub kan verzoeken niet ondertekenen, dus het geheim zit in de URL. Behandel de URL als geheim.",
+        "github": "Voeg deze URL toe als webhook voor pakketgebeurtenissen en plak het geheim in het veld Secret.",
+        "harbor": "Maak een webhook voor push-gebeurtenissen en zet het geheim in het veld Auth header."
+      },
+      "create": "Webhook aanmaken",
+      "empty": "Geen registerwebhooks. Beleid draait alleen volgens zijn planning.",
+      "lastDelivery": "Laatste levering {{when}} ({{status}})",
+      "neverDelivered": "Nog geen levering",
+      "copyUrl": "URL kopiëren",
+      "copySecret": "Geheim kopiëren",
+      "copyUrlFor": "De URL van {{name}} kopiëren",
+      "rotate": "Vernieuwen",
+      "rotateFor": "Het geheim van {{name}} vernieuwen",
+      "rotateTitle": "Het geheim van {{name}} vernieuwen?",
+      "rotateDescription": "Een nieuw geheim vervangt het huidige. Leveringen die met het oude geheim zijn ondertekend worden geweigerd tot het register is bijgewerkt.",
+      "deleteFor": "{{name}} verwijderen",
+      "deleteTitle": "De webhook {{name}} verwijderen?",
+      "deleteDescription": "De URL werkt niet meer en het register krijgt weigeringen totdat de webhook daar is verwijderd.",
+      "created": "Webhook aangemaakt",
+      "rotated": "Webhookgeheim vernieuwd",
+      "deleted": "Webhook verwijderd",
+      "createFailed": "De webhook kon niet worden aangemaakt",
+      "rotateFailed": "Het webhookgeheim kon niet worden vernieuwd",
+      "deleteFailed": "De webhook kon niet worden verwijderd",
+      "revealTitle": "Webhook {{name}}",
+      "warningTitle": "Dit wordt maar één keer getoond",
+      "warningBody": "McHarbor bewaart het geheim versleuteld en kan het niet opnieuw tonen. Raak je het kwijt, vernieuw dan het geheim.",
+      "urlLabel": "URL",
+      "secretLabel": "Geheim",
+      "scope": {
+        "edit": "Bereik van {{name}} bewerken",
+        "title": "Bereik van {{name}}",
+        "description": "Beperk wat een levering aan deze webhook mag controleren. Een lijst zonder selectie betekent geen beperking op die as.",
+        "policies": "Beleid",
+        "environments": "Omgevingen",
+        "noPolicies": "Er bestaat nog geen updatebeleid.",
+        "noEnvironments": "Geen omgevingen.",
+        "save": "Bereik opslaan",
+        "saved": "Webhookbereik opgeslagen",
+        "saveFailed": "Het webhookbereik kon niet worden opgeslagen",
+        "summary": "Beleid: {{policies}}. Omgevingen: {{environments}}.",
+        "all": "alle",
+        "count": "{{count}} geselecteerd"
+      }
+    },
+    "run": {
+      "now": "Nu uitvoeren",
+      "started": "Beleid wordt uitgevoerd",
+      "alreadyRunning": "Dit beleid wordt al uitgevoerd",
+      "failed": "Het beleid kon niet worden gestart"
+    },
+    "safety": {
+      "minAgeLabel": "Nieuwe images vasthouden (uren)",
+      "minAgeHint": "Een image wordt pas toegepast als McHarbor het zo lang kent. Bij 0 gebeurt dat meteen.",
+      "gateLabel": "Kwetsbaarheidscontrole",
+      "gateHint": "Scant het nieuwe image eerst met de standaardscanner en weigert het als het kwetsbaarheden van dit niveau toevoegt. Een mislukte scan houdt de update ook tegen.",
+      "gateOff": "Geen kwetsbaarheidscontrole",
+      "gateNoNewCritical": "Nieuwe kritieke kwetsbaarheden weigeren",
+      "gateNoNewHigh": "Nieuwe kritieke of hoge kwetsbaarheden weigeren",
+      "edit": "Updateveiligheid bewerken",
+      "dialogTitle": "Updateveiligheid voor {{name}}",
+      "dialogDescription": "Deze controles lopen voordat het beleid een container wijzigt.",
+      "ageBadge_one": "{{count}} uur vastgehouden",
+      "ageBadge_other": "{{count}} uur vastgehouden"
+    },
+    "history": {
+      "title": "Uitvoeringsgeschiedenis",
+      "empty": "Nog geen updates vastgelegd.",
+      "applyAnyway": "Toch toepassen",
+      "confirmTitle": "De tegengehouden update op {{container}} toepassen?",
+      "confirmDescription": "Dit installeert {{image}} zonder de controles die het tegenhielden, en maakt de container opnieuw aan als het beleid containers herstart.",
+      "applied": "Update toegepast",
+      "applyFailed": "De update kon niet worden toegepast",
+      "status": {
+        "success": "Toegepast",
+        "failure": "Mislukt",
+        "skipped": "Tegengehouden",
+        "rolled_back": "Teruggedraaid"
+      },
+      "reason": {
+        "updated": "Bijgewerkt naar het nieuwe image",
+        "pulled": "Nieuw image opgehaald; de container is niet herstart",
+        "override": "Langs de controles toegepast door {{actor}}",
+        "cooldown": "Nieuw image vastgehouden tot {{until}}",
+        "scan_gate": "Geweigerd door de kwetsbaarheidscontrole: kritiek {{baseCritical}} → {{candCritical}}, hoog {{baseHigh}} → {{candHigh}}",
+        "scan_failed": "Tegengehouden omdat de kwetsbaarheidsscan mislukte",
+        "check_failed": "De registercontrole is mislukt",
+        "apply_failed": "Het toepassen van de update is mislukt",
+        "moved": "Overgezet naar {{image}}"
+      }
+    }
   },
   "about": {
     "tagline": "Zelfgehost containerbeheerplatform",
@@ -1281,7 +1397,8 @@
     "about": "Versie, afhankelijkheden en terugzetten naar fabrieksinstellingen.",
     "contact": "Hoe je de makers van McHarbor bereikt.",
     "updates-host": "Pakketupdates voor het besturingssysteem waarop de Docker-host draait.",
-    "host-services": "systemd-services van de machine waarop McHarbor zelf is geïnstalleerd."
+    "host-services": "systemd-services van de machine waarop McHarbor zelf is geïnstalleerd.",
+    "config-sync": "Exporteer instellingen als YAML-bestanden en importeer ze terug via een gecontroleerd plan."
   },
   "theme": {
     "oklch": {
@@ -1391,6 +1508,71 @@
       "roboto-mono": "Roboto Mono",
       "ibm-plex-mono": "IBM Plex Mono",
       "fira-code": "Fira Code"
+    }
+  },
+  "notificationItems": {
+    "title": "Meldingsonderdelen in de app",
+    "description": "Kies welke gebeurtenissen voor iedereen in de bel en op de meldingenpagina verschijnen. Een onderdeel dat aan blijft, kan wijzigbaar blijven, zodat iedereen het voor het eigen account kan verbergen.",
+    "saved": "Meldingsonderdelen opgeslagen",
+    "saveFailed": "De meldingsonderdelen konden niet worden opgeslagen",
+    "profileSaveFailed": "Je meldingskeuze kon niet worden opgeslagen",
+    "onCount": "{{on}} van {{total}} aan",
+    "allOn": "Alles aan",
+    "allOff": "Alles uit",
+    "itemLabel": "{{area}} · {{action}}",
+    "on": "Aan",
+    "onFor": "{{item}}: aan",
+    "usersMayChange": "Gebruikers mogen wijzigen",
+    "usersMayChangeFor": "{{item}}: gebruikers mogen wijzigen",
+    "offForEveryone": "Door een beheerder voor iedereen uitgezet",
+    "lockedNote": "Ingesteld door je beheerder",
+    "profileTitle": "Meldingen in je bel",
+    "profileDescription": "Kies welke gebeurtenissen in je eigen bel en op je meldingenpagina verschijnen. Dit verandert alleen wat jij ziet; verborgen meldingen komen terug zodra je ze weer aanzet.",
+    "areas": {
+      "containers": "Containers",
+      "stacks": "Stacks en deployments",
+      "images": "Images",
+      "volumes_networks": "Volumes en netwerken",
+      "environments": "Omgevingen en agents",
+      "access": "Gebruikers en rollen",
+      "plugins": "Plugins",
+      "backups": "Back-ups",
+      "alerts": "Alerts en incidenten",
+      "autoheal": "Auto-heal",
+      "security": "Beveiligingscontroles",
+      "secrets": "Geheimen",
+      "workflows": "Workflows en automatisering",
+      "system": "Systeem",
+      "other": "Overig"
+    },
+    "actions": {
+      "created": "Aangemaakt",
+      "updated": "Bijgewerkt",
+      "deleted": "Verwijderd",
+      "removed": "Weggehaald",
+      "started": "Gestart",
+      "stopped": "Gestopt",
+      "restarted": "Herstart",
+      "pulled": "Opgehaald",
+      "imported": "Geïmporteerd",
+      "exported": "Geëxporteerd",
+      "role_assigned": "Rol toegewezen",
+      "role_unassigned": "Rol ingetrokken",
+      "member_added": "Lid toegevoegd",
+      "member_removed": "Lid verwijderd",
+      "agent_deployed": "Agent uitgerold of bijgewerkt",
+      "webhook_changed": "Webhook-wijzigingen",
+      "executed": "Uitgevoerd of toegepast",
+      "backup_run": "Back-up of herstel",
+      "maintenance": "Onderhoud",
+      "credentials": "Inloggegevens en toegang",
+      "fired": "Afgegaan",
+      "resolved": "Opgelost",
+      "integrity_failed": "Integriteitscontrole mislukt",
+      "clock_drift": "Klokafwijking",
+      "revealed": "Onthuld",
+      "message": "Workflowbericht",
+      "other": "Overig"
     }
   },
   "notifications": {
@@ -2041,6 +2223,7 @@
     "needs": "{{key}} is nodig.",
     "loadFailed": "De instellingen voor voorlopige versies konden niet worden geladen.",
     "retry": "Opnieuw proberen",
+    "viewChanges": "Wijzigingen bekijken",
     "confirmAuto": {
       "title": "Voorlopige versies automatisch installeren?",
       "confirm": "Inschakelen"
@@ -2112,5 +2295,22 @@
     "cannotGoBack": "Je kunt daarna niet terug naar een oudere versie.",
     "statusLabel": "Updatestatus",
     "badge": "Voorlopige versie"
+  },
+  "mcp": {
+    "title": "MCP-server",
+    "description": "Laat externe AI-agents zoals Claude Code McHarbor-tools gebruiken met een API-sleutel die ai_assistant.mcp heeft. Lezen gebeurt direct; alles wat de instantie wijzigt wacht hier op goedkeuring.",
+    "connectHint": "Voeg McHarbor toe aan Claude Code met een API-sleutel (Instellingen → API-sleutels):",
+    "copy": "Opdracht kopiëren",
+    "pendingTitle": "Wacht op goedkeuring",
+    "noPending": "Er wacht geen agentactie.",
+    "approve": "Goedkeuren en uitvoeren",
+    "deny": "Weigeren",
+    "confirmTitle": "{{tool}} uitvoeren voor de agent?",
+    "confirmDescription": "De agent vroeg McHarbor dit te doen. Na je goedkeuring wordt het met jouw rechten uitgevoerd.",
+    "approved": "Actie goedgekeurd en uitgevoerd",
+    "approveFailed": "De goedgekeurde actie kon niet worden uitgevoerd",
+    "denied": "Actie geweigerd",
+    "denyFailed": "De actie kon niet worden geweigerd",
+    "saveFailed": "De instelling van de MCP-server kon niet worden gewijzigd"
   }
 }

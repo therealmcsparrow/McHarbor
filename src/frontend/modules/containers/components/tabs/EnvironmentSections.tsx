@@ -110,6 +110,7 @@ export function EnvironmentConfigSection({
             value={editData?.workingDir ?? ''}
             onChange={(value) => onFieldChange('workingDir', value)}
           />
+          {/* Command and entrypoint split on single spaces with no quoting, so an argument containing a space cannot be entered here. */}
           <EditInput
             label={t('environment.command')}
             value={editData?.cmd?.join(' ') ?? ''}

@@ -79,7 +79,7 @@ function ContainerDetailPageContent() {
   }, []);
   if (isLoading) return <ContainerDetailLoading />;
   if (!container) {
-    return <ContainerDetailNotFound onBack={() => navigate('/containers')} />;
+    return <ContainerDetailNotFound onBack={() => void navigate('/containers')} />;
   }
   const linkedStackName = stackLink?.stackName ?? container.Config?.Labels?.['com.docker.compose.project'] ?? null;
   const builtIn = showBuiltIn ? activeTab : null;
@@ -136,7 +136,7 @@ function ContainerDetailPageContent() {
           stats={stats}
           onNavigate={setActiveTab}
           onAction={dialogs.handleContainerAction}
-          onOpenConfigEditor={() => navigate(`/containers/${container.Id}/edit`)}
+          onOpenConfigEditor={() => void navigate(`/containers/${container.Id}/edit`)}
           actionsLocked={actionsLocked}
         />
       </PageSplit>
@@ -172,9 +172,11 @@ function ContainerDetailPageContent() {
           void edit
             .recreateInPlace(perms.secretFileModeOffered ? { secretFileMode: dialogs.secretFileMode } : {})
             .then(() => dialogs.setRecreateConfirmOpen(false))
+            // The failure is already on recreateMutation.error, which the confirm
+            // dialog shows as recreateError; the dialog stays open for a retry.
             .catch(() => undefined);
         }}
-        onRemoveSuccess={() => navigate('/containers')}
+        onRemoveSuccess={() => void navigate('/containers')}
       />
     </div>
   );

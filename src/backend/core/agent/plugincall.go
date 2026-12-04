@@ -6,9 +6,10 @@ package agent
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
-	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -66,10 +67,7 @@ func (t *AgentTransport) Call(
 		}
 		vm.EnvID = envID
 		reply, err := t.vmCommand(ctx, msgType, vm, route.Budget.Timeout(), onFrame)
-		if err != nil {
-			return nil, err
-		}
-		return json.Marshal(reply)
+		return guestReply(reply, err)
 	case SlotCT:
 		var ct CTPayload
 		if err := decodeSlot(msgType, payload, &ct); err != nil {
@@ -77,10 +75,7 @@ func (t *AgentTransport) Call(
 		}
 		ct.EnvID = envID
 		reply, err := t.ctCommand(ctx, msgType, ct, route.Budget.Timeout(), onFrame)
-		if err != nil {
-			return nil, err
-		}
-		return json.Marshal(reply)
+		return guestReply(reply, err)
 	case SlotNet:
 		var net ComputeNetPayload
 		if err := decodeSlot(msgType, payload, &net); err != nil {
@@ -131,8 +126,36 @@ func (t *AgentTransport) Call(
 			abandon = func(reqID string) { t.cancelImage(route.CancelWith, reqID, img.ImageID) }
 		}
 		return t.callSlot(ctx, route, func(msg *WSMessage) { msg.ComputeImage = &img }, onFrame, abandon)
+	case SlotPodman:
+		var p PodmanPayload
+		if err := decodeSlot(msgType, payload, &p); err != nil {
+			return nil, err
+		}
+		check := quadletRequest
+		if route.Operation == "api" {
+			check = podmanAPIRequest
+		}
+		req, err := check(p)
+		if err != nil {
+			return nil, err
+		}
+		return t.callSlot(ctx, route, func(msg *WSMessage) { msg.Podman = &req }, onFrame, nil)
 	}
 	return nil, fmt.Errorf("%w: %q has no sendable slot", ErrNotPluginRoutable, msgType)
+}
+
+// guestReply encodes a guest command's reply. On an agent refusal the reply comes back
+// beside the error, so a plugin can read its errorCode (pool_unknown) rather than parse
+// the sentence; a transport failure has no reply and returns the error alone.
+func guestReply[T any](reply *T, err error) ([]byte, error) {
+	if reply == nil {
+		return nil, err
+	}
+	data, encErr := json.Marshal(reply)
+	if encErr != nil {
+		return nil, errors.Join(err, encErr)
+	}
+	return data, err
 }
 
 // callSlot is one round trip for a route whose reply the typed transport methods judge with
@@ -158,10 +181,15 @@ func (t *AgentTransport) callSlot(
 	return data, checkErr
 }
 
-// routeTimeout is the budget a route runs under. A relocation is the one payload-dependent
-// budget: an apply takes the relocate budget, a plan or a repair the quick one, exactly as
-// the typed ComputeMigrate decides.
+// routeTimeout is the budget a route runs under. Two budgets depend on the payload: a
+// relocation apply takes the relocate budget and a plan or a repair the quick one, exactly as
+// the typed ComputeMigrate decides, and a podman_request is quick unless it plays kube YAML.
 func routeTimeout(route PluginRoute, build func(*WSMessage)) time.Duration {
+	if route.Type == MsgPodmanRequest {
+		var probe WSMessage
+		build(&probe)
+		return podmanTimeout(probe.Podman)
+	}
 	if route.Budget != BudgetRelocate {
 		return route.Budget.Timeout()
 	}
@@ -207,27 +235,49 @@ func decodeSlot(msgType string, payload []byte, into any) error {
 	return nil
 }
 
-// pluginObserverMu guards the process-wide observer of unsolicited plugin-observable frames.
-// One per process, because transports come and go with reconnects while plugins do not.
-var (
-	pluginObserverMu sync.RWMutex
-	pluginObserver   func(envID, msgType string, frame []byte)
-)
+// FrameObserverFunc receives an observable unsolicited frame as its slot's JSON. It runs on the
+// transport's read loop, so it must not block.
+type FrameObserverFunc = func(envID, msgType string, frame []byte)
 
-// SetPluginFrameObserver installs the receiver of every observable unsolicited frame, as its
-// slot's JSON. It runs on the transport's read loop, so it must not block.
-func SetPluginFrameObserver(fn func(envID, msgType string, frame []byte)) {
-	pluginObserverMu.Lock()
-	pluginObserver = fn
-	pluginObserverMu.Unlock()
+// FrameObserver is the one receiver of the unsolicited plugin-observable frames of every
+// transport that was handed it. The agent pool owns one and gives it to each transport at
+// construction, so there is no process-wide slot; a nil *FrameObserver drops every frame.
+type FrameObserver struct {
+	fn atomic.Pointer[FrameObserverFunc]
 }
 
-// notifyPluginObserver hands an observable frame to the observer. Encoding happens only when
-// one is installed, so an installation with no agent-rpc plugin pays nothing.
-func notifyPluginObserver(envID string, msg *WSMessage) {
-	pluginObserverMu.RLock()
-	fn := pluginObserver
-	pluginObserverMu.RUnlock()
+// NewFrameObserver returns an observer with no receiver attached.
+func NewFrameObserver() *FrameObserver { return &FrameObserver{} }
+
+// Attach installs the receiver, replacing the previous one; nil detaches it. The receiver is
+// late-bound because transports come and go with reconnects while the plugin bridge does not.
+func (o *FrameObserver) Attach(fn FrameObserverFunc) {
+	if o == nil {
+		return
+	}
+	if fn == nil {
+		o.fn.Store(nil)
+		return
+	}
+	o.fn.Store(&fn)
+}
+
+// Connected tells the plugins that observe agent_connected that envID's agent just completed
+// its handshake, so state they keep on the agent can be sent again.
+func (o *FrameObserver) Connected(envID string) {
+	o.notify(envID, &WSMessage{
+		Type:    MsgAgentConnected,
+		Compute: &ComputePayload{Operation: "connected", EnvID: envID, Success: true},
+	})
+}
+
+// notify hands an observable frame to the receiver. Encoding happens only when one is attached,
+// so an installation with no agent-rpc plugin pays nothing.
+func (o *FrameObserver) notify(envID string, msg *WSMessage) {
+	if o == nil {
+		return
+	}
+	fn := o.fn.Load()
 	if fn == nil {
 		return
 	}
@@ -239,5 +289,5 @@ func notifyPluginObserver(envID string, msg *WSMessage) {
 	if err != nil || data == nil {
 		return
 	}
-	fn(envID, msg.Type, data)
+	(*fn)(envID, msg.Type, data)
 }

@@ -8,7 +8,7 @@
 // plugin build because Go walks the module graph twice. Joining the
 // two modules into a single workspace makes Go treat them as one
 // graph and the package hashes match.
-go 1.27.2
+go 1.27.4
 
 use (
 	./src/backend

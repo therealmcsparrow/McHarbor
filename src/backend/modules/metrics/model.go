@@ -40,6 +40,21 @@ type HostFSUsage struct {
 	Total   int64   `json:"total"`
 	Used    int64   `json:"used"`
 	Percent float64 `json:"percent"`
+	// Mounts lists every real filesystem the host reports, "/" included; empty
+	// from an agent that predates per-mount stats.
+	Mounts []HostMountUsage `json:"mounts,omitempty"`
+}
+
+// HostMountUsage is one mounted filesystem's reading. Used counts reserved blocks,
+// and the inode fields are zero where the filesystem reports none (btrfs, ZFS).
+type HostMountUsage struct {
+	Path        string  `json:"path"`
+	FSType      string  `json:"fstype"`
+	Total       int64   `json:"total"`
+	Used        int64   `json:"used"`
+	Percent     float64 `json:"percent"`
+	InodesTotal int64   `json:"inodesTotal,omitempty"`
+	InodesUsed  int64   `json:"inodesUsed,omitempty"`
 }
 
 // HostMetricsResponse combines host info, Docker disk usage, and host FS usage.

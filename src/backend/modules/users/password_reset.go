@@ -226,11 +226,11 @@ func (h *Handler) HandleResetPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.Token == "" {
-		response.BadRequestCode(w, r, i18n.ErrPasswordResetInvalid)
+		response.BadRequestCode(w, r, ErrPasswordResetInvalid)
 		return
 	}
 	if req.NewPassword == "" {
-		response.BadRequestCode(w, r, i18n.ErrUserPasswordRequired)
+		response.BadRequestCode(w, r, ErrUserPasswordRequired)
 		return
 	}
 
@@ -242,17 +242,17 @@ func (h *Handler) HandleResetPassword(w http.ResponseWriter, r *http.Request) {
 	_, userID, err := h.service.ResolvePasswordResetToken(r.Context(), req.Token)
 	switch {
 	case errors.Is(err, ErrPasswordResetTokenInvalid):
-		response.BadRequestCode(w, r, i18n.ErrPasswordResetInvalid)
+		response.BadRequestCode(w, r, ErrPasswordResetInvalid)
 		return
 	case errors.Is(err, ErrPasswordResetTokenExpired):
-		response.BadRequestCode(w, r, i18n.ErrPasswordResetExpired)
+		response.BadRequestCode(w, r, ErrPasswordResetExpired)
 		return
 	case errors.Is(err, ErrPasswordResetTokenConsumed):
-		response.BadRequestCode(w, r, i18n.ErrPasswordResetConsumed)
+		response.BadRequestCode(w, r, ErrPasswordResetConsumed)
 		return
 	case err != nil:
 		h.app.Logger.Error("users: resolve reset token failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrPasswordResetFailed, err)
+		response.InternalErrorCause(w, r, ErrPasswordResetFailed, err)
 		return
 	}
 
@@ -270,7 +270,7 @@ func (h *Handler) HandleResetPassword(w http.ResponseWriter, r *http.Request) {
 
 	if _, err := h.service.ConsumePasswordResetToken(r.Context(), req.Token, ip, ua); err != nil {
 		h.app.Logger.Error("users: consume reset token failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrPasswordResetFailed, err)
+		response.InternalErrorCause(w, r, ErrPasswordResetFailed, err)
 		return
 	}
 
@@ -281,7 +281,7 @@ func (h *Handler) HandleResetPassword(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("users: change password after reset failed", "error", err, "userId", userID)
-		response.InternalErrorCause(w, r, i18n.ErrUserUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrUserUpdateFailed, err)
 		return
 	}
 

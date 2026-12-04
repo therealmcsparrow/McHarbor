@@ -3,6 +3,7 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useApprovalCategoryLabel } from '../../hooks/useApprovalCategoryLabel';
 import { IconChecklist } from '@tabler/icons-react';
 import { SettingsGroup } from '@resources/components/settings/SettingsGroup';
 import { Select } from '@resources/components/ui/Select';
@@ -25,6 +26,7 @@ const STATUSES = ['pending', 'approved', 'denied', 'expired', 'executed', 'cance
 
 export function ApprovalsTab() {
   const { t } = useTranslation('security');
+  const categoryLabel = useApprovalCategoryLabel();
   const myId = useAuth((s) => s.user?.id);
   const canSeeAll = usePermission([PERM.APPROVALS_VIEW, PERM.APPROVALS_DECIDE]);
   const [scope, setScope] = useState<ApprovalScope>(canSeeAll ? 'all' : 'mine');
@@ -109,7 +111,7 @@ export function ApprovalsTab() {
         onOpenChange={(openState) => !openState && setExecuting(null)}
         title={t('governance.approvals.executeTitle')}
         description={t('governance.approvals.executeDescription', {
-          category: executing ? t(`governance.categories.${executing.category}`) : '',
+          category: executing ? categoryLabel(executing.category) : '',
           resource: executing?.resourceName || executing?.path || '',
         })}
         confirmLabel={t('governance.approvals.execute')}

@@ -270,11 +270,11 @@
     "overcommit": "Les invités de ce pool sont provisionnés à hauteur de {{allocated}} pour {{capacity}} d'espace réel. Ce n'est pas un problème tant qu'ils restent en thin, mais le pool met en pause tous les invités s'il se remplit réellement.",
     "searchPlaceholder": "Rechercher des pools…",
     "move": {
-      "title": "Déplacer les données de {{name}}",
-      "body": "Le pool conserve les disques de ses invités dans un seul répertoire. Le déplacer les copie vers le nouvel emplacement, met à jour chaque ligne qui les référence et réécrit les chemins inscrits dans les images.",
-      "target": "Nouvel emplacement",
+      "title": "Modifier l'emplacement de {{name}}",
+      "body": "L'endroit où le pool conserve les disques de ses invités. Si vous le modifiez, tout le contenu du pool est copié vers le nouvel emplacement, chaque ligne qui référence les fichiers est mise à jour et les chemins inscrits dans les images sont réécrits.",
+      "target": "Emplacement",
       "current": "Actuellement dans {{path}}",
-      "check": "Vérifier",
+      "unchanged": "C'est l'emplacement actuel du pool. Saisissez un autre chemin pour le déplacer.",
       "planning": "Interrogation de l'hôte sur le contenu...",
       "footprint": "{{entries}} fichiers, {{size}}.",
       "progress": "{{percent}} % - {{moved}} sur {{total}}",
@@ -289,7 +289,7 @@
         "title": "{{count}} invité(s) seront arrêtés",
         "body": "Un invité ne peut pas continuer à fonctionner pendant le déplacement de son disque. Ils sont arrêtés proprement avant le déplacement et ne sont pas redémarrés ensuite ; démarrez-les donc depuis la liste des machines une fois l'opération terminée."
       },
-      "action": "Déplacer les données"
+      "action": "Modifier l'emplacement"
     }
   },
   "networks": {
@@ -584,6 +584,12 @@
         "global": "Valeur par défaut de McHarbor",
         "environment": "Défini pour cet hôte",
         "agent": "Valeur par défaut de l'agent"
+      },
+      "move": {
+        "title": "Déplacer les données existantes ?",
+        "body": "Un nouvel emplacement ne s'applique qu'à ce que cet hôte écrira ensuite. Déplacez aussi ce qui y est déjà stocké, pour que les invités et les images existants continuent de fonctionner depuis le nouvel emplacement.",
+        "nothing": "Rien n'est stocké à l'emplacement actuel : seul le réglage change.",
+        "saveOnly": "Modifier uniquement l'emplacement"
       }
     },
     "detail": {
@@ -620,7 +626,7 @@
       "defaultNetwork": "Réseau par défaut",
       "defaultNetworkHint": "Les nouveaux invités se rattachent ici, sauf si un autre réseau est choisi.",
       "nonePicked": "Non défini",
-      "movePool": "Déplacer le pool",
+      "movePool": "Modifier l'emplacement",
       "noPools": {
         "title": "Aucun pool de stockage pour l'instant",
         "description": "Un pool est l'endroit où résident les disques des invités. Cet hôte ne peut accueillir aucun invité tant qu'il n'en a pas."

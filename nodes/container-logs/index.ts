@@ -22,6 +22,7 @@ export const containerLogs: NodeDefinition = {
       type: 'container-select',
       required: true,
     },
+    // The backend caps this at 10000 lines and treats anything below 1 as the default 100.
     {
       key: 'tail',
       label: 'Tail Lines',

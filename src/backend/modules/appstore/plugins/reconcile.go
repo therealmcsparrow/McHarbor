@@ -44,6 +44,14 @@ func (h *Handler) Reconcile(ctx context.Context, logger Logger) {
 		logger.Warn("plugins: reconcile could not read the catalog; "+
 			"keeping every installed build", "error", err.Error())
 	}
+	// A refused official catalog is not an empty one: comparing against what is left would
+	// read every official plugin as dropped. The refusal itself is logged where it happened.
+	if h.svc.officialRefused() {
+		if logger != nil {
+			logger.Error("plugins: catalog refused; reconcile keeps every installed build")
+		}
+		return
+	}
 
 	channels := h.svc.channelStateOrOff(ctx)
 	for _, p := range installed {

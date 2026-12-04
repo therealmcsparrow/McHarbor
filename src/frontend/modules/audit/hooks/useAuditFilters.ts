@@ -6,11 +6,13 @@
 // offset the whole lot invalidates. Extracted from AuditPage so the page itself
 // is the TablePage call and the dialogs, nothing more.
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 import { DEFAULT_DATE_RANGE_VALUE, type DateRangeFilterValue } from '@resources/components/DateRangeFilter';
 import { tableDefaultPageSize } from '@resources/components/TablePagination';
-import { DATE_RANGE_PRESETS, resolveDateRange } from '@resources/utils/date-range';
+import { DATE_RANGE_PRESETS, EMPTY_DATE_RANGE, resolveDateRange } from '@resources/utils/date-range';
+import { parseAuditSearch, writeAuditSearch, type AuditUrlFilters } from './auditSearch';
 import { createSearchMatcher, matchesSearchFields, type SearchMode } from '@resources/utils/search-filter';
 import type { ActiveFilterChip } from '@resources/layout/table-page/types';
 import type { AuditEntry } from '@resources/components/AuditEntryDetails';
@@ -28,13 +30,63 @@ export const AUDIT_FILTERS_DEFAULT_STATE: Record<string, unknown> = {
 export function useAuditFilters() {
   const { t } = useTranslation('common');
   const { t: ta } = useTranslation('audit');
-  const [actor, setActor] = useState('');
-  const [severities, setSeverities] = useState<string[]>([]);
-  const [query, setQuery] = useState('');
-  const [mode, setMode] = useState<SearchMode>('contains');
-  const [actionFilters, setActionFilters] = useState<string[]>([]);
-  const [entityTypeFilter, setEntityTypeFilter] = useState('');
-  const [dateRange, setDateRange] = useState<DateRangeFilterValue>(DEFAULT_DATE_RANGE_VALUE);
+  const [params, setParams] = useSearchParams();
+  const url = useMemo(() => parseAuditSearch(params), [params]);
+  // react-router does not queue functional updates, so several setters called in one tick (clearAll,
+  // a saved filter being applied) would each start from the same stale params. `latest` chains them,
+  // and only adopts a location that actually changed, because the router may render once with the old one.
+  const latest = useRef(params);
+  const seen = useRef(params.toString());
+  const setParamsRef = useRef(setParams);
+  useEffect(() => {
+    setParamsRef.current = setParams;
+    if (seen.current !== params.toString()) {
+      seen.current = params.toString();
+      latest.current = params;
+    }
+  }, [params, setParams]);
+  const commit = useCallback((patch: Partial<AuditUrlFilters>) => {
+    const next = writeAuditSearch(latest.current, patch);
+    latest.current = next;
+    setParamsRef.current(next, { replace: true });
+  }, []);
+  const urlSetter = useCallback(
+    <K extends Exclude<keyof AuditUrlFilters, 'preset'>>(key: K): Dispatch<SetStateAction<AuditUrlFilters[K]>> =>
+      (next) => {
+        const current = parseAuditSearch(latest.current)[key];
+        const value =
+          typeof next === 'function' ? (next as (c: AuditUrlFilters[K]) => AuditUrlFilters[K])(current) : next;
+        commit({ [key]: value } as Partial<AuditUrlFilters>);
+      },
+    [commit],
+  );
+  const setActor = useMemo(() => urlSetter('actor'), [urlSetter]);
+  const setSeverities = useMemo(() => urlSetter('severities'), [urlSetter]);
+  const setQuery = useMemo(() => urlSetter('query'), [urlSetter]);
+  const setMode = useMemo(() => urlSetter('mode'), [urlSetter]);
+  const setActionFilters = useMemo(() => urlSetter('actionFilters'), [urlSetter]);
+  const setEntityTypeFilter = useMemo(() => urlSetter('entityTypeFilter'), [urlSetter]);
+  const { actor, severities, query, mode, actionFilters, entityTypeFilter } = url;
+
+  // A preset lives in the URL; a custom range has no URL form, so it is held here and wins while active.
+  const [customRange, setCustomRange] = useState<{ active: boolean; range: DateRangeFilterValue['custom'] }>({
+    active: false,
+    range: EMPTY_DATE_RANGE,
+  });
+  const dateRange = useMemo<DateRangeFilterValue>(
+    () =>
+      customRange.active
+        ? { preset: 'custom', custom: customRange.range }
+        : { preset: url.preset ?? DEFAULT_DATE_RANGE_VALUE.preset, custom: customRange.range },
+    [customRange, url.preset],
+  );
+  const setDateRange = useCallback(
+    (value: DateRangeFilterValue) => {
+      setCustomRange({ active: value.preset === 'custom', range: value.custom });
+      commit({ preset: value.preset === 'custom' ? null : value.preset });
+    },
+    [commit],
+  );
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(tableDefaultPageSize);
 

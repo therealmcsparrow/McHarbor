@@ -42,6 +42,15 @@ type Gatherer struct {
 	pool   *docker.ClientPool
 	db     *sql.DB
 	logger *slog.Logger
+	// sbom resolves the coverage source lazily, so registration order in main.go
+	// does not matter; nil or a nil result means no source is wired.
+	sbom func() SBOMCoverage
+}
+
+// WithSBOMCoverage sets the resolver the SBOM control reads through.
+func (g *Gatherer) WithSBOMCoverage(resolve func() SBOMCoverage) *Gatherer {
+	g.sbom = resolve
+	return g
 }
 
 // NewGatherer returns a Gatherer reading environments through pool; db supplies
@@ -65,7 +74,48 @@ func (g *Gatherer) Gather(ctx context.Context, envID string) Inputs {
 	}
 	in.DaemonKnown, in.Daemon = g.gatherDaemon(ctx, envID, cli)
 	in.ContainersKnown, in.Containers, in.InspectFailures, in.ContainersCapped = g.gatherContainers(ctx, envID, cli)
+	if in.ContainersKnown {
+		in.SBOMKnown = g.gatherSBOMCoverage(ctx, envID, in.Containers)
+	}
 	return in
+}
+
+// SBOMCoverage reports which image IDs have a stored SBOM. It is declared here, on
+// the consumer side, so this module never imports the scans module; main.go wires it.
+type SBOMCoverage interface {
+	SBOMCoverage(ctx context.Context, envID string, imageIDs []string) (map[string]bool, error)
+}
+
+// gatherSBOMCoverage marks every container whose image has a stored SBOM. It returns
+// false when the source is absent or fails, leaving the control unknown.
+func (g *Gatherer) gatherSBOMCoverage(ctx context.Context, envID string, cs []Container) bool {
+	if g.sbom == nil {
+		return false
+	}
+	src := g.sbom()
+	if src == nil {
+		return false
+	}
+	seen := map[string]bool{}
+	var ids []string
+	for _, c := range cs {
+		if c.Running && c.ImageID != "" && !seen[c.ImageID] {
+			seen[c.ImageID] = true
+			ids = append(ids, c.ImageID)
+		}
+	}
+	covered := map[string]bool{}
+	if len(ids) > 0 {
+		var err error
+		if covered, err = src.SBOMCoverage(ctx, envID, ids); err != nil {
+			g.logger.Warn("compliance pack: SBOM coverage unreadable", "environment", envID, "error", err)
+			return false
+		}
+	}
+	for i := range cs {
+		cs[i].SBOMCovered = covered[cs[i].ImageID]
+	}
+	return true
 }
 
 func (g *Gatherer) gatherDaemon(ctx context.Context, envID string, cli *dockerclient.Client) (bool, Daemon) {
@@ -196,7 +246,10 @@ func (g *Gatherer) gatherContainers(ctx context.Context, envID string, cli *dock
 // lines, environment variables and labels are dropped here rather than filtered
 // later, so a secret in a container's environment can never reach a stored result.
 func reduceContainer(info containertypes.InspectResponse) Container {
-	c := Container{Name: strings.TrimPrefix(info.Name, "/")}
+	c := Container{Name: strings.TrimPrefix(info.Name, "/"), ImageID: info.Image}
+	if info.State != nil {
+		c.Running = info.State.Running
+	}
 	if info.Config != nil {
 		c.User = info.Config.User
 		c.HasHealthcheck = info.Config.Healthcheck != nil && len(info.Config.Healthcheck.Test) > 0 &&

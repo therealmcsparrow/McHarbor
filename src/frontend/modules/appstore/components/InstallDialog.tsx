@@ -101,6 +101,7 @@ export function InstallDialog({ app, open: openState, onOpenChange }: InstallDia
 
   if (!app) return null;
 
+  // The quick install sends no ports or volumes, so mergeOverrides in modules/appstore/catalog.go uses the template's own.
   const handleInstall = (customized: boolean) => {
     const payload = customized
       ? {
@@ -120,6 +121,7 @@ export function InstallDialog({ app, open: openState, onOpenChange }: InstallDia
   const handleEnvChange = (value: string) => {
     const timezone = dockerEnvs.find((env) => env.id === value)?.timezone?.trim() || 'UTC';
     setSelectedEnvId(value);
+    // An `existing` network pick names a network of the previous environment, which this one may not have.
     setNetwork(createDefaultNetworkSettings());
     setEnvEntries((entries) => {
       if (entries.some((entry) => entry.key.trim() === 'TZ')) {

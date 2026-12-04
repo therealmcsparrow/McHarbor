@@ -72,6 +72,7 @@
     "logPlugins": "Registro",
     "swarmActive": "Activo",
     "swarmInactive": "Inactivo",
+    "swarmUnsupported": "Swarm no está disponible en entornos Podman.",
     "swarmNodeId": "ID de nodo",
     "swarmManagers": "Gerentes",
     "swarmNodes": "Nodos",

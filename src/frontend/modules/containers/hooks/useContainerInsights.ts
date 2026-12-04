@@ -136,6 +136,8 @@ export function useContainerInsights(container: ContainerInspect, stats?: UseCon
         target: 'environment',
       });
     }
+    // Errors are pushed before warnings and warnings before info, so the cap
+    // drops the least severe findings first.
     return insights.slice(0, 6);
   }, [backupRuns.data, backupRuns.isSuccess, container, now, scans?.items, stats?.history, updateResults]);
 }

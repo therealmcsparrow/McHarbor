@@ -78,6 +78,7 @@ data."
 | [Troubleshooting](./troubleshooting.md) | Symptom, cause and fix |
 | [Debug shell](./debug-shell/README.md) | A temporary static busybox for distroless and scratch images: the flow, the four cleanup triggers, the audit rows, and where the binary comes from |
 | [Devices](./devices/README.md) | Mapping host devices into a container: the grouped Host Path dropdown, why it stores the `by-id` path, the cgroup permissions, and where the list comes from |
+| [Convert to Compose](./convert-to-compose/README.md) | Turning running containers into a Compose project: preview, what is carried over and noted, adopting as a stack with rollback, routes, CLI |
 | [Self-protection](./self-protection/README.md) | What needs `host_self.manage` on the environment McHarbor runs on: create-time rules, the host-path denylist, namespace joins, compose fields, and every module that can act on a McHarbor container |
 
 ## Related

@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/rs/xid"
+
+	"github.com/therealmcsparrow/mcharbor/core/notifyprefs"
 )
 
 // Record represents a broadcast in-app notification entry.
@@ -21,6 +23,8 @@ type Record struct {
 	Action     string
 	EntityType string
 	EntityID   string
+	// ItemKey is the notification-preference item; empty derives it from Action and EntityType.
+	ItemKey string
 }
 
 // CreateBroadcast inserts a broadcast notification visible to all users, for callers that hold no context.
@@ -39,13 +43,18 @@ func CreateBroadcastContext(ctx context.Context, db *sql.DB, record Record) erro
 		level = "info"
 	}
 
+	itemKey := record.ItemKey
+	if itemKey == "" || !notifyprefs.Known(itemKey) {
+		itemKey = notifyprefs.ItemFor(record.EntityType, record.Action)
+	}
+
 	now := time.Now().UTC().Format(time.RFC3339)
 
 	if _, err := db.ExecContext(
 		ctx,
 		`INSERT INTO in_app_notifications
-		 (id, level, title, message, action, entity_type, entity_id, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		 (id, level, title, message, action, entity_type, entity_id, item_key, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		xid.New().String(),
 		level,
 		record.Title,
@@ -53,6 +62,7 @@ func CreateBroadcastContext(ctx context.Context, db *sql.DB, record Record) erro
 		nullIfEmpty(record.Action),
 		nullIfEmpty(record.EntityType),
 		nullIfEmpty(record.EntityID),
+		itemKey,
 		now,
 		now,
 	); err != nil {

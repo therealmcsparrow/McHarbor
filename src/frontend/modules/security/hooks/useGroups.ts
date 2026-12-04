@@ -135,6 +135,8 @@ export function useAssignGroupRole() {
       environmentId?: string;
       stackNames?: string[];
     }) => {
+      // A group role row holds one stackName, so each stack is its own assignment.
+      // No stacks means a single grant over the whole environment, or global without one.
       const scopes = stackNames && stackNames.length > 0 ? stackNames : [null];
       return Promise.all(
         scopes.map((stackName) =>

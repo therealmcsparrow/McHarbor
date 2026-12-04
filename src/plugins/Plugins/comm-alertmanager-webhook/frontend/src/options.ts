@@ -15,11 +15,13 @@ export function profileOf(value: Record<string, string>): Profile {
   return (PROFILES as readonly string[]).includes(p) ? (p as Profile) : 'generic';
 }
 
+// parseConfig in backend/config.go gives Keep basic auth when auth_mode is unset, so the form shows the fields it will check.
 export function authModeOf(value: Record<string, string>): string {
   if (value.auth_mode) return value.auth_mode;
   return profileOf(value) === 'keep' ? 'basic' : 'none';
 }
 
+// Returns an i18n key. parseConfig re-runs these URL rules on every delivery; this only surfaces them before save.
 export function urlError(value: Record<string, string>): string | null {
   const raw = (value.webhook_url ?? '').trim();
   if (!raw) return null;

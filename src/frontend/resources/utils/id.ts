@@ -6,6 +6,8 @@ function byteToHex(byte: number): string {
 }
 
 export function createClientId(): string {
+  // randomUUID exists only in secure contexts, and McHarbor is often opened over plain
+  // http://<lan-ip>:8705. getRandomValues still works there, so it is the next fallback.
   const cryptoApi = globalThis.crypto;
 
   if (typeof cryptoApi?.randomUUID === 'function') {

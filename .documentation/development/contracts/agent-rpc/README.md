@@ -104,11 +104,16 @@ The host owns the list of what a plugin may send, in `src/backend/core/agent/plu
 Each entry names the message type, its envelope slot, its budget class, its version floor and any
 progress types. The golden contract is `src/contracts/plugincaps/agent_rpc_ceiling.yaml`.
 
-- **Sendable (69 types):** `vm_*`, `ct_*`, `net_ensure`, `net_remove`, `net_detect`, `pool_*`,
+- **Sendable (74 types):** `vm_*`, `ct_*`, `net_ensure`, `net_remove`, `net_detect`, `pool_*`,
   `compute_probe_request`, `compute_config_request`, `compute_migrate_request`,
   `compute_image_fetch`, `compute_image_list`, `compute_image_remove` and `host_device_list`.
-- **Observable (5 types):** `vm_event`, `vm_import_progress`, `ct_backup_progress`,
-  `net_lease_event`, `compute_migrate_progress`.
+- **Observable (6 types):** `vm_event`, `vm_import_progress`, `ct_backup_progress`,
+  `net_lease_event`, `compute_migrate_progress` and `agent_connected`. The last is raised by the
+  host itself on every completed agent handshake (slot `compute`, operation `connected`) and never
+  crosses the wire; a plugin that keeps state on the agent, such as the Compute plugin's pool
+  registry, uses it to send that state again.
+- **Guest replies:** a refused `vm_*` or `ct_*` command returns its reply slot beside the error,
+  so a plugin can branch on `errorCode` (`pool_unknown`) instead of the sentence.
 - **Never routable:** `exec_*`, `host_terminal_*`, `agent_update_*`, `compose_*`, `http_*`,
   file transfer, backup key messages, `net_adopt_confirm` and `compute_image_cancel`.
 

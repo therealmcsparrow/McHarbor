@@ -67,6 +67,18 @@ as `[redacted]`.
 
 The rule builder lists these routes under **Holds these routes** when a category is picked.
 
+### Plugin actions
+
+A plugin's own routes can be held too. The category is `plugin:<permission key>`, where the key is the one the plugin
+declares for the route (a delete action of a virtual machine plugin, for example). The rule builder lists each
+installed plugin's actions with the plugin's own description; a key that no longer matches an installed plugin
+shows as *Plugin action* followed by the key. The requester must hold the permission the plugin route itself
+requires, decided the same way the route's own gate decides it. The server refuses a rule for a key no installed plugin
+declares (400 `err.invalid_body`, reason `unknown_plugin_permission`).
+
+From the CLI: `mcharbor approvals categories` lists the host categories, and `mcharbor approvals rules list|create|delete`
+manages rules, with `--category plugin:<permission key>` for a plugin action (see [CLI](../../../cli/README.md)).
+
 ## Rules
 
 | Field | Meaning |

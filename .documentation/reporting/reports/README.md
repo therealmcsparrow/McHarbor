@@ -142,6 +142,11 @@ in the Methodology annex. A read capped at the host's page size says that it may
 
 ## Cross-platform sections in built-in types
 
+Five built-in types also print sections from the integration sources: `change-delivery` (image
+builds), `availability-slo` (maintenance windows, status page uptime), `backup-recovery` (stack
+configuration backups to Git), `drift-enforcement` (Git write-back, configuration-as-code runs) and
+`image-supply-chain` (software bill of materials). See [Integration sources](../integrations/README.md).
+
 Sixteen built-in types print an **Across platforms** section: one table with a Platform column
 covering Docker and every installed platform plugin. The facets, which report takes which, and
 what a missing platform looks like are on [Cross-platform facets](../facets/README.md).

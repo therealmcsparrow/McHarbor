@@ -29,6 +29,7 @@ export function ConfigForm({ value, onChange, onError, t, mode }: Props) {
   useEffect(() => {
     onError?.('name', (value.name ?? '').trim() ? null : t('form.errors.required'));
     const key = (value.routing_key ?? '').trim();
+    // Events API v2 integration keys are 32 characters; parseConfig in backend/config.go refuses any other length.
     const keyOk = (isEdit && key === '') || key.length === 32;
     onError?.('routing_key', keyOk ? null : t('form.errors.routingKeyLength'));
     const poll = value.poll_interval_minutes ?? '5';

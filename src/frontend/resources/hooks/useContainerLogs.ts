@@ -91,6 +91,7 @@ export function useContainerLogs(containerId: string, tail = 500, live = false, 
       if (disposed) return;
       cleanupSource();
       const params = new URLSearchParams({
+        // The logs handler refuses a tail outside 1..maxStreamTail (2000) rather than capping it.
         tail: String(Math.min(Math.max(tail, 1), 2000)),
         follow: 'true',
         stdout: 'true',

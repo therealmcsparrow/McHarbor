@@ -48,6 +48,10 @@ type transferReceiverAuthCheck struct {
 
 type transferReporter func(WSMessage)
 
+// transferIdleTimeout closes a kept-alive connection nobody is using, the same 60s the McHarbor
+// servers use; without it an idle peer holds a socket on the agent host forever.
+const transferIdleTimeout = 60 * time.Second
+
 // TransferServer receives one-use direct uploads from peer agents.
 type TransferServer struct {
 	listen       string
@@ -120,6 +124,7 @@ func (s *TransferServer) Start(ctx context.Context) error {
 	s.server = &http.Server{
 		Handler:           mux,
 		ReadHeaderTimeout: 15 * time.Second,
+		IdleTimeout:       transferIdleTimeout,
 	}
 	var listenConfig net.ListenConfig
 	listener, err := listenConfig.Listen(ctx, "tcp", s.listen)

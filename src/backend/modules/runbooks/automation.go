@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/therealmcsparrow/mcharbor/core/cronspec"
-	"github.com/therealmcsparrow/mcharbor/core/rbac"
 )
 
 // ErrCronInvalid is returned for a schedule that is not a five-field cron
@@ -109,7 +108,7 @@ func (s *Service) GuardAutomatedEdit(ctx context.Context, r *http.Request, runbo
 	if !rb.Automation.Active() {
 		return nil
 	}
-	allowed, err := s.Authz.HasPermission(ctx, userID, "", rbac.PermRunbooksAutomate)
+	allowed, err := s.allowed(ctx, r, userID, "", PermRunbooksAutomate)
 	if err != nil {
 		return fmt.Errorf("checking runbooks.automate: %w", err)
 	}
@@ -120,7 +119,7 @@ func (s *Service) GuardAutomatedEdit(ctx context.Context, r *http.Request, runbo
 }
 
 // RunUnattended follows rb once as its service principal. Each step goes
-// through RecordStep — the same per-step HasPermission gate a person's run
+// through RecordStep — the same per-step authorizer gate a person's run
 // uses, before any runtime is resolved — with the principal as the operator.
 //
 // It stops at the first instruction step (escalated: a person is needed there),

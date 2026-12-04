@@ -1788,5 +1788,52 @@
         "saveFailed": "Could not save the backup temp location",
         "cleanupFailed": "Could not clean up backup temp"
     }
+  },
+  "composeConvert": {
+    "batchAction": "Convert to Compose",
+    "title": "Convert to Compose",
+    "description_one": "Generate a Compose file for {{count}} container. Nothing changes until you adopt it as a stack.",
+    "description_other": "Generate a Compose file for {{count}} containers. Nothing changes until you adopt them as a stack.",
+    "loading": "Generating the Compose file...",
+    "yamlLabel": "Compose file",
+    "variables": "Stored as stack variables instead of in the file: {{names}}",
+    "notesTitle": "What to review",
+    "notesNone": "Everything was expressed in the file.",
+    "stackName": "Stack name",
+    "stackNameHint": "Lowercase letters, digits, - and _",
+    "saveOnly": "Save stack only",
+    "severity": {
+      "info": "Information",
+      "warning": "Warning"
+    },
+    "adopt": {
+      "open": "Adopt as stack",
+      "title": "Adopt as stack",
+      "description_one": "This creates the stack {{name}} and recreates the container under it. The original is renamed and stopped first and put back if the stack fails to start. Volumes are never removed.",
+      "description_other": "This creates the stack {{name}} and recreates {{count}} containers under it. The originals are renamed and stopped first and put back if the stack fails to start. Volumes are never removed.",
+      "confirm": "Adopt as stack"
+    },
+    "toast": {
+      "failed": "Could not adopt the containers",
+      "adopted": "Stack {{name}} created and the containers recreated under it",
+      "adoptedLeftovers": "Stack {{name}} created, but {{count}} replaced containers could not be removed: {{names}}",
+      "saved": "Stack {{name}} saved without touching the containers"
+    },
+    "notes": {
+      "anonymous_volume": "{{service}}: the anonymous volume at {{detail}} keeps its generated name and is declared as an existing volume, so its data moves with the container.",
+      "external_volumes": "Named volumes are declared as existing volumes, so removing the stack never deletes their data: {{detail}}.",
+      "external_networks": "Networks are declared as existing networks, so removing the stack never deletes them: {{detail}}.",
+      "default_bridge": "{{service}}: it stays on the default bridge network, where containers reach each other by IP address and not by name. Put it on a project network to get name resolution.",
+      "default_bridge_dropped": "{{service}}: it was also attached to the default bridge network, which Compose cannot join next to other networks. That attachment is dropped.",
+      "auto_remove": "{{service}}: the auto-remove setting cannot be expressed in Compose and is dropped.",
+      "links_dropped": "{{service}}: legacy links to containers outside this project are dropped ({{detail}}). Use a shared network and its aliases instead.",
+      "publish_all_ports": "{{service}}: publish-all-ports cannot be expressed in Compose, so its randomly assigned host ports are not kept.",
+      "unsupported_resources": "{{service}}: these resource settings cannot be expressed in Compose and are dropped: {{detail}}.",
+      "unsupported_mount": "{{service}}: a mount of an unsupported type is dropped ({{detail}}).",
+      "secret_mount": "{{service}}: the managed secret files mount is not copied, because the stack provides it again.",
+      "already_compose": "{{service}}: it already belongs to the Compose project {{detail}}, so it cannot be adopted.",
+      "env_variables": "{{service}}: credential-looking environment values are kept out of the file and stored as stack variables.",
+      "network_mode_ports": "{{service}}: published ports are ignored in {{detail}} network mode and are not copied."
+    }
   }
 }

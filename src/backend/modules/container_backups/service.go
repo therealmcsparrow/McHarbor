@@ -34,7 +34,7 @@ import (
 	coredocker "github.com/therealmcsparrow/mcharbor/core/docker"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
-	"github.com/therealmcsparrow/mcharbor/core/snapshotdrivers"
+	"github.com/therealmcsparrow/mcharbor/modules/container_backups/snapshotdrivers"
 
 	"github.com/therealmcsparrow/mcharbor/core/plugin/services"
 	"github.com/therealmcsparrow/mcharbor/core/telemetry"
@@ -128,6 +128,9 @@ type Service struct {
 
 	// getenv is injectable so tests set MCHARBOR_BACKUP_TEMP_DIR without touching the process environment.
 	getenv func(string) string
+
+	// afterArchiveValidated is a test seam that runs between validation and open, where a hostile swap lands.
+	afterArchiveValidated func()
 
 	snapshotAdapter any
 
@@ -1904,6 +1907,7 @@ func (s *Service) DeleteRun(ctx context.Context, id string) (bool, error) {
 			}
 		}
 	}
+	s.removeFetchedCopy(ctx, run.ID)
 
 	// Always explicitly delete the destination rows — never rely on
 	// ON DELETE CASCADE alone, because SQLite's `PRAGMA foreign_keys`
@@ -2109,7 +2113,8 @@ func validatePlanRetention(count, days int) error {
 	return nil
 }
 
-// Download returns a validated backup archive for a completed run.
+// Download returns a validated backup archive for a completed run; the hold on a fetched copy lasts until the
+// caller closes the result, so the sweep cannot remove it mid-stream.
 func (s *Service) Download(ctx context.Context, runID string) (*BackupDownload, error) {
 	run, err := s.runByID(ctx, strings.TrimSpace(runID))
 	if errors.Is(err, sql.ErrNoRows) {
@@ -2125,10 +2130,10 @@ func (s *Service) Download(ctx context.Context, runID string) (*BackupDownload, 
 	if err != nil {
 		return nil, err
 	}
-	defer releaseArchive()
 
 	file, err := s.openValidatedArchive(ctx, run.ID, run.ArchivePath)
 	if err != nil {
+		releaseArchive()
 		if errors.Is(err, os.ErrNotExist) {
 			return nil, nil
 		}
@@ -2137,22 +2142,26 @@ func (s *Service) Download(ctx context.Context, runID string) (*BackupDownload, 
 	stat, err := file.Stat()
 	if err != nil {
 		closeLogged(file, "backup archive")
+		releaseArchive()
 		return nil, fmt.Errorf("stating backup archive: %w", err)
 	}
 	if !stat.Mode().IsRegular() {
 		closeLogged(file, "backup archive")
+		releaseArchive()
 		return nil, ErrBackupRunNotDownloadable
 	}
 
 	fileName, err := s.downloadFileName(ctx, run)
 	if err != nil {
 		closeLogged(file, "backup archive")
+		releaseArchive()
 		return nil, err
 	}
 
 	return &BackupDownload{
 		RunID:       run.ID,
 		File:        file,
+		release:     releaseArchive,
 		FileName:    fileName,
 		ContentType: "application/x-tar",
 		Size:        stat.Size(),
@@ -2653,6 +2662,9 @@ func (s *Service) openRestoreArchive(ctx context.Context, run *BackupRun, secret
 	if err != nil {
 		if closeErr := file.Close(); closeErr != nil && s.logger != nil {
 			s.logger.Warn("backup archive close after decrypt failure failed", "run", run.ID, "error", closeErr)
+		}
+		if isArchiveIntegrityError(err) {
+			return nil, nil, fmt.Errorf("opening backup archive for restore: %w", err)
 		}
 		return nil, nil, ErrBackupRestoreKeyInvalid
 	}
@@ -4048,10 +4060,6 @@ func (s *Service) validatedArchivePath(ctx context.Context, runID, path string) 
 	return resolved, err
 }
 
-// afterArchiveValidated is a test seam that runs between validation and open, where a hostile swap lands.
-// It is package state, so no test that sets it may call t.Parallel.
-var afterArchiveValidated func()
-
 // errArchiveNotPlain is returned when an archive path component is a link, or the archive is not a regular
 // file, at open time; it wraps ErrBackupRunNotDownloadable so handlers refuse it like any untrusted path.
 var errArchiveNotPlain = fmt.Errorf("%w: archive is not a plain file in real directories", ErrBackupRunNotDownloadable)
@@ -4063,8 +4071,8 @@ func (s *Service) openValidatedArchive(ctx context.Context, runID, path string) 
 	if err != nil {
 		return nil, err
 	}
-	if afterArchiveValidated != nil {
-		afterArchiveValidated()
+	if s.afterArchiveValidated != nil {
+		s.afterArchiveValidated()
 	}
 	return openArchiveInRoot(root, rel)
 }

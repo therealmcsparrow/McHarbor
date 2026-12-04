@@ -542,6 +542,7 @@ func environmentTable(snap *Snapshot) Block {
 		} else if e.K8sVersion != nil && *e.K8sVersion != "" {
 			version = *e.K8sVersion
 		}
+		version = engineLabel(e, version)
 		conn := titleCase(e.Connection)
 		if e.AgentStatus != nil && *e.AgentStatus != "" {
 			conn = "Agent (" + *e.AgentStatus + ")"

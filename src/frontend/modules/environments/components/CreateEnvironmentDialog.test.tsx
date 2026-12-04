@@ -82,6 +82,11 @@ vi.mock('react-i18next', () => ({
         'connectionTypes.tls': 'TLS',
         'connectionTypes.ssh': 'SSH',
         'connectionTypes.agent': 'Remote Agent',
+        'create.runtime': 'Container runtime',
+        'create.runtimeAuto': 'Auto-detect',
+        'create.runtimeHint': 'Runtime hint',
+        'runtime.docker': 'Docker',
+        'runtime.podman': 'Podman',
         'platform.docker': 'Docker',
         'platform.kubernetes': 'Kubernetes',
       };
@@ -137,5 +142,25 @@ describe('CreateEnvironmentDialog', () => {
       }),
     });
     expect(hookMocks.deployMutate.mock.calls[0]?.[0]?.data?.agentImage).toBeUndefined();
+  });
+
+  it('sends runtime auto by default and the chosen runtime when the operator picks Podman', () => {
+    render(<CreateEnvironmentDialog open onOpenChange={vi.fn()} onAgentToken={vi.fn()} />);
+    fireEvent.change(screen.getByPlaceholderText('My Docker Host'), { target: { value: 'Pod host' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add Environment' }));
+    expect(hookMocks.createMutate.mock.calls[0]?.[0]).toMatchObject({ connectionType: 'socket', runtime: 'auto' });
+
+    fireEvent.change(screen.getByDisplayValue('Auto-detect'), { target: { value: 'podman' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add Environment' }));
+    expect(hookMocks.createMutate.mock.calls[1]?.[0]).toMatchObject({ runtime: 'podman' });
+  });
+
+  it('offers no runtime choice for an agent environment, which detects it on connect', () => {
+    render(<CreateEnvironmentDialog open onOpenChange={vi.fn()} onAgentToken={vi.fn()} />);
+    fireEvent.change(screen.getByPlaceholderText('My Docker Host'), { target: { value: 'Agent host' } });
+    fireEvent.change(screen.getByDisplayValue('Unix Socket'), { target: { value: 'agent' } });
+    expect(screen.queryByText('Container runtime')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Add Environment' }));
+    expect(hookMocks.createMutate.mock.calls[0]?.[0]).not.toHaveProperty('runtime');
   });
 });

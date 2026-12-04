@@ -16,6 +16,7 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
+	"github.com/therealmcsparrow/mcharbor/core/registrytags"
 )
 
 // Service handles registry CRUD operations against the database.
@@ -254,4 +255,67 @@ func scanRegistry(rows *sql.Rows) (Registry, error) {
 	reg.IsDefault = isDefault.Bool
 
 	return reg, nil
+}
+
+// CredentialsForHost returns the stored username and decrypted password of the
+// registry whose URL names host, so a tag lookup authenticates the way a pull would.
+func (s *Service) CredentialsForHost(ctx context.Context, host string) (string, string, bool, error) {
+	rows, err := s.db.QueryContext(ctx, "SELECT url, username, password FROM registries ORDER BY is_default DESC, name ASC LIMIT 1000")
+	if err != nil {
+		return "", "", false, fmt.Errorf("listing registries for credentials: %w", err)
+	}
+	defer func() {
+		if err := rows.Close(); err != nil {
+			slog.Debug("closing registry rows failed", "error", err)
+		}
+	}()
+	for rows.Next() {
+		var regURL, username, encPassword sql.NullString
+		if err := rows.Scan(&regURL, &username, &encPassword); err != nil {
+			return "", "", false, fmt.Errorf("scanning registry credentials: %w", err)
+		}
+		if registrytags.HostKey(regURL.String) != host {
+			continue
+		}
+		password := ""
+		if encPassword.String != "" {
+			if s.enc == nil {
+				return "", "", false, errors.New("encryption service is not configured")
+			}
+			plain, err := s.enc.Decrypt(encPassword.String)
+			if err != nil {
+				return "", "", false, fmt.Errorf("decrypting registry password: %w", err)
+			}
+			password = plain
+		}
+		return username.String, password, true, nil
+	}
+	return "", "", false, rows.Err()
+}
+
+// CredentialsByID returns the stored username and decrypted password of one registry
+// row, for a caller that has already checked the acting user and the target host.
+func (s *Service) CredentialsByID(ctx context.Context, id string) (string, string, bool, error) {
+	var username, encPassword sql.NullString
+	err := s.db.QueryRowContext(ctx,
+		"SELECT username, password FROM registries WHERE id = ?", id,
+	).Scan(&username, &encPassword)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", "", false, nil
+	}
+	if err != nil {
+		return "", "", false, fmt.Errorf("reading registry %s credentials: %w", id, err)
+	}
+	password := ""
+	if encPassword.String != "" {
+		if s.enc == nil {
+			return "", "", false, errors.New("encryption service is not configured")
+		}
+		plain, err := s.enc.Decrypt(encPassword.String)
+		if err != nil {
+			return "", "", false, fmt.Errorf("decrypting registry password: %w", err)
+		}
+		password = plain
+	}
+	return username.String, password, true, nil
 }

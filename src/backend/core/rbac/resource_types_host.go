@@ -13,8 +13,6 @@ import (
 	"time"
 
 	"github.com/moby/moby/client"
-
-	"github.com/therealmcsparrow/mcharbor/core/docker"
 )
 
 // tableType describes a resource kept in one table; the columns are fixed per type
@@ -98,7 +96,7 @@ func (t tableType) resolver(db *sql.DB) ResourceResolver {
 
 // RegisterHostResourceTypes registers every host-owned resource type with its routes
 // and resolver; plugin types arrive later through the plugin runtime.
-func RegisterHostResourceTypes(db *sql.DB, pool *docker.ClientPool, logger *slog.Logger) {
+func RegisterHostResourceTypes(db *sql.DB, pool DockerClients, logger *slog.Logger) {
 	container := NewContainerAttributeProvider(pool, logger)
 	RegisterResourceType(ResourceTypeInfo{Type: "container", Label: "Container", Category: "containers",
 		Routes:     []ResourceRoute{{"/api/containers/{id}", "id"}},
@@ -119,7 +117,7 @@ func RegisterHostResourceTypes(db *sql.DB, pool *docker.ClientPool, logger *slog
 	}
 }
 
-func dockerResolver(pool *docker.ClientPool, typ string) ResourceResolver {
+func dockerResolver(pool DockerClients, typ string) ResourceResolver {
 	return func(ctx context.Context, envID, id string) (*ResourceAttributes, error) {
 		out := &ResourceAttributes{Type: typ, ID: id, Name: id, Environment: envID, Labels: map[string]string{}, Attrs: map[string]any{}}
 		if pool == nil {

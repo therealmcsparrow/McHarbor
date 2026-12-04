@@ -32,6 +32,8 @@ type Handler struct {
 	// adapter registries without a process restart. nil is fine —
 	// the host simply skips the callback.
 	onChange func(slug string)
+	// seeURLs gates catalog source URLs on the trust route; mountRoutes sets it and nil hides them.
+	seeURLs func(*http.Request) bool
 }
 
 // Installer exposes the installer so the host can attach a package store to it.
@@ -131,7 +133,7 @@ func (h *Handler) handleListCatalog(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) handleGet(w http.ResponseWriter, r *http.Request) {
 	slug := chi.URLParam(r, "slug")
 	if slug == "" {
-		response.BadRequestCode(w, r, i18n.ErrPluginSlugRequired)
+		response.BadRequestCode(w, r, ErrPluginSlugRequired)
 		return
 	}
 	rows, err := h.svc.ListInstalled(r.Context())
@@ -147,7 +149,7 @@ func (h *Handler) handleGet(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if match == nil {
-		response.NotFoundCode(w, r, i18n.ErrPluginNotFound)
+		response.NotFoundCode(w, r, ErrCodePluginNotFound)
 		return
 	}
 	resp := PluginDetail{InstalledPlugin: *match}
@@ -182,7 +184,11 @@ func (h *Handler) withCatalogStamp(ctx context.Context, src Source) Source {
 		for _, v := range e.Versions {
 			if v.DownloadURL == src.URL {
 				src.Build, src.MinMcharbor = v.Build, v.MinMcharbor
-				if src.Signature == "" {
+				// A row from the verified index is the signed statement; the request's own
+				// checksum and signature are replaced, never trusted beside it.
+				if row, _, verified := h.svc.verifiedRow(src.URL); verified {
+					src.Checksum, src.Signature = row.Checksum, row.Signature
+				} else if src.Signature == "" {
 					src.Signature = v.Signature
 				}
 				return src
@@ -213,7 +219,7 @@ func (h *Handler) handleInstallStream(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.URL == "" && len(req.Tarball) == 0 {
-		response.BadRequestCode(w, r, i18n.ErrPluginURLOrTarballRequired)
+		response.BadRequestCode(w, r, ErrPluginURLOrTarballRequired)
 		return
 	}
 	src := h.withCatalogStamp(r.Context(), Source{
@@ -235,7 +241,7 @@ func (h *Handler) handleInstallStream(w http.ResponseWriter, r *http.Request) {
 	inst, err := h.installSideload(r.Context(), src, sw.progress)
 	if err != nil {
 		slog.Warn("plugin install failed", "error", err)
-		sw.writeError(streamErrorCode(err, i18n.ErrPluginInstallFailed), failureText("plugin install failed", err))
+		sw.writeError(streamErrorCode(err, ErrPluginInstallFailed), failureText("plugin install failed", err))
 		return
 	}
 	// An upgrade a restart cut short may have left this plugin's grants in a
@@ -286,7 +292,7 @@ func (h *Handler) installSideload(ctx context.Context, src Source, progress Prog
 func (h *Handler) handleUpdateStream(w http.ResponseWriter, r *http.Request) {
 	slug := chi.URLParam(r, "slug")
 	if slug == "" {
-		response.BadRequestCode(w, r, i18n.ErrPluginSlugRequired)
+		response.BadRequestCode(w, r, ErrPluginSlugRequired)
 		return
 	}
 	// The body is optional: an empty one is an update that accepts only a
@@ -301,7 +307,7 @@ func (h *Handler) handleUpdateStream(w http.ResponseWriter, r *http.Request) {
 
 	entries, err := h.svc.ListCatalog(r.Context())
 	if err != nil {
-		response.InternalErrorCause(w, r, i18n.ErrPluginListFailed, err)
+		response.InternalErrorCause(w, r, ErrPluginListFailed, err)
 		return
 	}
 	var match *PluginEntry
@@ -314,7 +320,7 @@ func (h *Handler) handleUpdateStream(w http.ResponseWriter, r *http.Request) {
 	if match == nil || match.DownloadURL == "" {
 		sw, sErr := newSSEWriter(w)
 		if sErr == nil {
-			sw.writeError(i18n.ErrPluginUpdateNoCatalogEntry, "no catalog entry for "+slug)
+			sw.writeError(ErrPluginUpdateNoCatalogEntry, "no catalog entry for "+slug)
 		}
 		return
 	}
@@ -348,7 +354,7 @@ func (h *Handler) handleUpdateStream(w http.ResponseWriter, r *http.Request) {
 	inst, err := h.upgrade(r.Context(), slug, src, sw.progress)
 	if err != nil {
 		slog.Warn("plugin update failed", "slug", slug, "error", err)
-		sw.writeError(streamErrorCode(err, i18n.ErrPluginUpdateFailed), failureText(upgradeOutcome(err), err))
+		sw.writeError(streamErrorCode(err, ErrPluginUpdateFailed), failureText(upgradeOutcome(err), err))
 		return
 	}
 	h.notifyChange(inst.Slug)
@@ -369,7 +375,7 @@ func (h *Handler) handleUninstall(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.Slug == "" {
-		response.BadRequestCode(w, r, i18n.ErrPluginSlugRequired)
+		response.BadRequestCode(w, r, ErrPluginSlugRequired)
 		return
 	}
 	res, err := h.installer.Uninstall(r.Context(), req.Slug, UninstallOptions{PurgeData: req.PurgeData}, nil)
@@ -405,13 +411,15 @@ func streamErrorCode(err error, fallback i18n.MsgCode) i18n.MsgCode {
 	case errors.Is(err, ErrMigrationBlocksReturn):
 		return i18n.ErrUpdateMigrationBlocksStable
 	case errors.Is(err, ErrUnsignedNotConfirmed):
-		return i18n.ErrPluginUnsignedUnconfirmed
+		return ErrPluginUnsignedUnconfirmed
 	case errors.Is(err, ErrSignatureInvalid):
-		return i18n.ErrPluginSignatureInvalid
+		return ErrPluginSignatureInvalid
 	case errors.Is(err, ErrManifestInvalid):
-		return i18n.ErrPluginManifestInvalid
+		return ErrPluginManifestInvalid
 	case errors.Is(err, ErrHostBelowMinimum):
-		return i18n.ErrPluginBuiltForMismatch
+		return i18n.ErrPluginRequiresNewerHost
+	case errors.Is(err, ErrPrereleaseNotEnabled):
+		return i18n.ErrPluginPrereleaseNotEnabled
 	default:
 		return fallback
 	}
@@ -424,24 +432,26 @@ func streamErrorCode(err error, fallback i18n.MsgCode) i18n.MsgCode {
 func (h *Handler) fail(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, ErrSignatureInvalid):
-		response.BadRequestCode(w, r, i18n.ErrPluginSignatureInvalid)
+		response.BadRequestCode(w, r, ErrPluginSignatureInvalid)
 	case errors.Is(err, ErrUnsignedNotConfirmed):
-		response.BadRequestCode(w, r, i18n.ErrPluginUnsignedUnconfirmed)
+		response.BadRequestCode(w, r, ErrPluginUnsignedUnconfirmed)
 	case errors.Is(err, ErrManifestInvalid):
 		// The raw error text is intentionally not returned to the client;
 		// it is logged below via the default branch.
-		response.BadRequestCode(w, r, i18n.ErrPluginManifestInvalid)
+		response.BadRequestCode(w, r, ErrPluginManifestInvalid)
 	case errors.Is(err, ErrAlreadyInstalled):
-		response.ConflictCode(w, r, i18n.ErrPluginAlreadyInstalled)
+		response.ConflictCode(w, r, ErrPluginAlreadyInstalled)
 	case errors.Is(err, ErrPermissionInUse):
-		response.ConflictCode(w, r, i18n.ErrPluginPermissionInUse)
+		response.ConflictCode(w, r, ErrPluginPermissionInUse)
 	case errors.Is(err, ErrPluginNotFound):
-		response.NotFoundCode(w, r, i18n.ErrPluginNotFound)
+		response.NotFoundCode(w, r, ErrCodePluginNotFound)
 	case errors.Is(err, ErrPlatformUnsupported):
 		response.BadRequestCode(w, r, i18n.ErrPlatformUnsupported)
+	case errors.Is(err, ErrPrereleaseNotEnabled):
+		response.ConflictCause(w, r, i18n.ErrPluginPrereleaseNotEnabled, err)
 	case errors.Is(err, ErrHostBelowMinimum):
 		slog.Error("plugin requires a newer McHarbor release", "error", err)
-		response.BadRequestCause(w, r, i18n.ErrPluginBuiltForMismatch, err)
+		response.BadRequestCause(w, r, i18n.ErrPluginRequiresNewerHost, err)
 	default:
 		// Untyped error: the installer bubble-wrapped something we
 		// didn't enumerate above. Log the raw error server-side so the
@@ -456,6 +466,6 @@ func (h *Handler) fail(w http.ResponseWriter, r *http.Request, err error) {
 			"method", r.Method,
 			"error", err,
 		)
-		response.BadRequestCause(w, r, i18n.ErrPluginRemoveFailed, err)
+		response.BadRequestCause(w, r, ErrPluginRemoveFailed, err)
 	}
 }

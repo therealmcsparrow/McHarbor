@@ -17,6 +17,8 @@ manifest: |
   consumes_permissions:
     - "compute.view"
     - "host_updates.reboot"
+    - "approvals.view"
+    - "approvals.decide"
   contributes:
     routes:
       - method: GET
@@ -53,8 +55,35 @@ manifest: |
         path: "/api/demo/reboot-drain/foreign"
         requires_permission: "other.manage"
       - method: GET
+        path: "/api/demo/maintenance-drain"
+        requires_permission: "demo.view"
+      - method: POST
+        path: "/api/demo/maintenance-drain"
+        requires_permission: "demo.manage"
+      - method: POST
+        path: "/api/demo/maintenance-drain/restore"
+        requires_permission: "demo.manage"
+      - method: POST
+        path: "/api/demo/hostnames"
+        requires_permission: "demo.manage"
+      - method: GET
+        path: "/api/demo/hostnames"
+        requires_permission: "demo.view"
+      - method: DELETE
+        path: "/api/demo/hostnames"
+        requires_permission: "demo.manage"
+      - method: GET
         path: "/api/demo/foreign-list"
         requires_permission: "other.view"
+      - method: GET
+        path: "/api/demo/approvals/pending"
+        requires_permission: "approvals.view"
+      - method: POST
+        path: "/api/demo/approvals/decided"
+        requires_permission: "approvals.decide"
+      - method: GET
+        path: "/api/demo/approvals/loose"
+        requires_permission: "demo.view"
     nodes:
       - "demo-trigger"
     forms:
@@ -987,6 +1016,251 @@ cases:
       - kind: reboot-drain
         subject_type: vm
         routes: {running: "/api/demo/reboot-drain", stop: "/api/demo/reboot-drain/stop"}
+  - name: maintenance drain declared
+    error: ""
+    capabilities: |
+      - kind: maintenance-drain
+        subject_type: vm
+        label_key: maintenanceDrain.subject
+        i18n_ns: demo
+        routes: {plan: "/api/demo/maintenance-drain", drain: "/api/demo/maintenance-drain"}
+  - name: maintenance drain with an optional restore route
+    error: ""
+    capabilities: |
+      - kind: maintenance-drain
+        subject_type: vm
+        label_key: maintenanceDrain.subject
+        i18n_ns: demo
+        routes: {plan: "/api/demo/maintenance-drain", drain: "/api/demo/maintenance-drain", restore: "/api/demo/maintenance-drain/restore"}
+  - name: maintenance drain restoring through a GET route
+    error: is not a route this plugin declares
+    capabilities: |
+      - kind: maintenance-drain
+        subject_type: vm
+        label_key: maintenanceDrain.subject
+        i18n_ns: demo
+        routes: {plan: "/api/demo/maintenance-drain", drain: "/api/demo/maintenance-drain", restore: "/api/demo/reboot-drain"}
+  - name: maintenance drain restoring through a public route
+    error: is public
+    capabilities: |
+      - kind: maintenance-drain
+        subject_type: vm
+        label_key: maintenanceDrain.subject
+        i18n_ns: demo
+        routes: {plan: "/api/demo/maintenance-drain", drain: "/api/demo/maintenance-drain", restore: "/api/demo/auth"}
+  - name: maintenance drain restoring through an ungated route
+    error: declares no requires_permission
+    capabilities: |
+      - kind: maintenance-drain
+        subject_type: vm
+        label_key: maintenanceDrain.subject
+        i18n_ns: demo
+        routes: {plan: "/api/demo/maintenance-drain", drain: "/api/demo/maintenance-drain", restore: "/api/demo/reports"}
+  - name: maintenance drain label without a namespace is accepted
+    error: ""
+    capabilities: |
+      - kind: maintenance-drain
+        subject_type: vm
+        label_key: maintenanceDrain.subject
+        routes: {plan: "/api/demo/maintenance-drain", drain: "/api/demo/maintenance-drain"}
+  - name: maintenance drain with a malformed namespace
+    error: must match
+    capabilities: |
+      - kind: maintenance-drain
+        subject_type: vm
+        label_key: maintenanceDrain.subject
+        i18n_ns: "Bad NS"
+        routes: {plan: "/api/demo/maintenance-drain", drain: "/api/demo/maintenance-drain"}
+  - name: maintenance drain without a drain route
+    error: routes.drain is required
+    capabilities: |
+      - kind: maintenance-drain
+        subject_type: vm
+        label_key: maintenanceDrain.subject
+        i18n_ns: demo
+        routes: {plan: "/api/demo/maintenance-drain"}
+  - name: maintenance drain without a label
+    error: field label_key is required
+    capabilities: |
+      - kind: maintenance-drain
+        subject_type: vm
+        i18n_ns: demo
+        routes: {plan: "/api/demo/maintenance-drain", drain: "/api/demo/maintenance-drain"}
+  - name: maintenance drain with a route key the host does not call
+    error: is not a known key
+    capabilities: |
+      - kind: maintenance-drain
+        subject_type: vm
+        label_key: maintenanceDrain.subject
+        i18n_ns: demo
+        routes: {plan: "/api/demo/maintenance-drain", drain: "/api/demo/maintenance-drain", kill: "/api/demo/private"}
+  - name: maintenance drain previewing through a POST route
+    error: is not a route this plugin declares
+    capabilities: |
+      - kind: maintenance-drain
+        subject_type: vm
+        label_key: maintenanceDrain.subject
+        i18n_ns: demo
+        routes: {plan: "/api/demo/reboot-drain/stop", drain: "/api/demo/maintenance-drain"}
+  - name: maintenance drain through an ungated route
+    error: declares no requires_permission
+    capabilities: |
+      - kind: maintenance-drain
+        subject_type: vm
+        label_key: maintenanceDrain.subject
+        i18n_ns: demo
+        routes: {plan: "/api/demo", drain: "/api/demo/maintenance-drain"}
+  - name: maintenance drain through a public route
+    error: is public
+    capabilities: |
+      - kind: maintenance-drain
+        subject_type: vm
+        label_key: maintenanceDrain.subject
+        i18n_ns: demo
+        routes: {plan: "/api/demo/maintenance-drain", drain: "/api/demo/auth"}
+  - name: maintenance drain gated on a key the plugin has no stake in
+    error: neither in adds_permissions nor consumes_permissions
+    capabilities: |
+      - kind: maintenance-drain
+        subject_type: vm
+        label_key: maintenanceDrain.subject
+        i18n_ns: demo
+        routes: {plan: "/api/demo/maintenance-drain", drain: "/api/demo/reboot-drain/foreign"}
+  - name: maintenance drain with a placeholder route
+    error: must not carry placeholders
+    capabilities: |
+      - kind: maintenance-drain
+        subject_type: vm
+        label_key: maintenanceDrain.subject
+        i18n_ns: demo
+        routes: {plan: "/api/demo/machines/{id}/logs", drain: "/api/demo/maintenance-drain"}
+  - name: maintenance drain with a malformed subject type
+    error: must match
+    capabilities: |
+      - kind: maintenance-drain
+        subject_type: "Swarm Service"
+        label_key: maintenanceDrain.subject
+        i18n_ns: demo
+        routes: {plan: "/api/demo/maintenance-drain", drain: "/api/demo/maintenance-drain"}
+  - name: maintenance drain with a field of another kind
+    error: does not apply to this kind
+    capabilities: |
+      - kind: maintenance-drain
+        subject_type: vm
+        label_key: maintenanceDrain.subject
+        i18n_ns: demo
+        routes: {plan: "/api/demo/maintenance-drain", drain: "/api/demo/maintenance-drain"}
+        permission: demo.manage
+  - name: maintenance drain declared twice for one subject
+    error: declared twice
+    capabilities: |
+      - kind: maintenance-drain
+        subject_type: vm
+        label_key: maintenanceDrain.subject
+        i18n_ns: demo
+        routes: {plan: "/api/demo/maintenance-drain", drain: "/api/demo/maintenance-drain"}
+      - kind: maintenance-drain
+        subject_type: vm
+        label_key: maintenanceDrain.subject
+        i18n_ns: demo
+        routes: {plan: "/api/demo/maintenance-drain", drain: "/api/demo/maintenance-drain"}
+  - name: hostname provider with its three gated routes is accepted
+    error: ""
+    capabilities: |
+      - kind: hostname-provider
+        routes: {request: "/api/demo/hostnames", status: "/api/demo/hostnames", release: "/api/demo/hostnames"}
+  - name: hostname provider missing its release route
+    error: routes
+    capabilities: |
+      - kind: hostname-provider
+        routes: {request: "/api/demo/hostnames", status: "/api/demo/hostnames"}
+  - name: hostname provider with an unknown route key
+    error: routes
+    capabilities: |
+      - kind: hostname-provider
+        routes: {request: "/api/demo/hostnames", status: "/api/demo/hostnames", release: "/api/demo/hostnames", kill: "/api/demo/private"}
+  - name: hostname provider naming a public route
+    error: is public
+    capabilities: |
+      - kind: hostname-provider
+        routes: {request: "/api/demo/auth", status: "/api/demo/hostnames", release: "/api/demo/hostnames"}
+  - name: hostname provider naming a route with no permission
+    error: declares no requires_permission
+    capabilities: |
+      - kind: hostname-provider
+        routes: {request: "/api/demo/private", status: "/api/demo/hostnames", release: "/api/demo/hostnames"}
+  - name: hostname provider naming another plugin's permission
+    error: permission
+    capabilities: |
+      - kind: hostname-provider
+        routes: {request: "/api/demo/hostnames", status: "/api/demo/foreign-list", release: "/api/demo/hostnames"}
+  - name: hostname provider with a placeholder path
+    error: must not carry placeholders
+    capabilities: |
+      - kind: hostname-provider
+        routes: {request: "/api/demo/machines/{id}/start", status: "/api/demo/hostnames", release: "/api/demo/hostnames"}
+  - name: hostname provider status through the wrong method
+    error: is not a route this plugin declares
+    capabilities: |
+      - kind: hostname-provider
+        routes: {request: "/api/demo/hostnames", status: "/api/demo/hostnames", release: "/api/demo/machines"}
+  - name: service link source with a gated list route is accepted
+    error: ""
+    capabilities: |
+      - kind: service-link-source
+        path: "/api/demo/machines"
+        label_key: links.group
+        i18n_ns: demo
+  - name: service link source without a label
+    error: field label_key is required
+    capabilities: |
+      - kind: service-link-source
+        path: "/api/demo/machines"
+  - name: service link source with a label but no namespace
+    error: field i18n_ns is required
+    capabilities: |
+      - kind: service-link-source
+        path: "/api/demo/machines"
+        label_key: links.group
+  - name: service link source naming a route the plugin does not declare
+    error: is not a route this plugin declares
+    capabilities: |
+      - kind: service-link-source
+        path: "/api/demo/nowhere"
+        label_key: links.group
+        i18n_ns: demo
+  - name: service link source naming a route with no permission
+    error: declares no requires_permission
+    capabilities: |
+      - kind: service-link-source
+        path: "/api/demo"
+        label_key: links.group
+        i18n_ns: demo
+  - name: service link source naming another plugin's permission
+    error: permission
+    capabilities: |
+      - kind: service-link-source
+        path: "/api/demo/foreign-list"
+        label_key: links.group
+        i18n_ns: demo
+  - name: service link source with a placeholder path
+    error: must not carry placeholders
+    capabilities: |
+      - kind: service-link-source
+        path: "/api/demo/machines/{id}/logs"
+        label_key: links.group
+        i18n_ns: demo
+  - name: service link source declared twice for one route
+    error: declared twice
+    capabilities: |
+      - kind: service-link-source
+        path: "/api/demo/machines"
+        label_key: links.group
+        i18n_ns: demo
+      - kind: service-link-source
+        path: "/api/demo/machines"
+        label_key: links.group
+        i18n_ns: demo
   - name: search source and action are accepted
     error: ""
     capabilities: |
@@ -1803,3 +2077,74 @@ cases:
         i18n_ns: demo
         icon: server
         link: "/plugins/addon-demo/{id}"
+  - name: approval source declared
+    error: ""
+    capabilities: |
+      - kind: approval-source
+        subject_type: vm_balance
+        routes: {pending: "/api/demo/approvals/pending", decided: "/api/demo/approvals/decided"}
+  - name: approval source pending route gated on the plugin's own key
+    error: must require approvals.view
+    capabilities: |
+      - kind: approval-source
+        subject_type: vm_balance
+        routes: {pending: "/api/demo/approvals/loose", decided: "/api/demo/approvals/decided"}
+  - name: approval source decided route that is a GET
+    error: is not a route this plugin declares
+    capabilities: |
+      - kind: approval-source
+        subject_type: vm_balance
+        routes: {pending: "/api/demo/approvals/pending", decided: "/api/demo/approvals/pending"}
+  - name: approval source without a decided route
+    error: routes.decided is required
+    capabilities: |
+      - kind: approval-source
+        subject_type: vm_balance
+        routes: {pending: "/api/demo/approvals/pending"}
+  - name: approval source with a malformed subject
+    error: subject_type
+    capabilities: |
+      - kind: approval-source
+        subject_type: "Bad Subject"
+        routes: {pending: "/api/demo/approvals/pending", decided: "/api/demo/approvals/decided"}
+  - name: approval source declared twice
+    error: declared twice
+    capabilities: |
+      - kind: approval-source
+        subject_type: vm_balance
+        routes: {pending: "/api/demo/approvals/pending", decided: "/api/demo/approvals/decided"}
+      - kind: approval-source
+        subject_type: vm_balance
+        routes: {pending: "/api/demo/approvals/pending", decided: "/api/demo/approvals/decided"}
+  - name: hook subscriber declared
+    error: ""
+    capabilities: |
+      - kind: hook-subscriber
+        events: [environment.deleted, container.state_changed, alert.state_changed]
+  - name: hook subscriber naming an event the bus does not have
+    error: unknown event
+    capabilities: |
+      - kind: hook-subscriber
+        events: [environment.deleted, container.exploded]
+  - name: hook subscriber with no events
+    error: field events is required
+    capabilities: |
+      - kind: hook-subscriber
+  - name: hook subscriber naming one event twice
+    error: is listed twice
+    capabilities: |
+      - kind: hook-subscriber
+        events: [image.pulled, image.pulled]
+  - name: hook subscriber carrying a field of another kind
+    error: does not apply to this kind
+    capabilities: |
+      - kind: hook-subscriber
+        events: [image.pulled]
+        subject_type: vm
+  - name: hook subscriber declared twice
+    error: declared twice
+    capabilities: |
+      - kind: hook-subscriber
+        events: [image.pulled]
+      - kind: hook-subscriber
+        events: [environment.merged]

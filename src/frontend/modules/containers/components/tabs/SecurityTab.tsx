@@ -18,6 +18,7 @@ type SecurityTabProps = {
   onFieldChange: <K extends keyof EditFormData>(field: K, value: EditFormData[K]) => void;
 };
 
+// A capability outside this list (ALL, BPF) has no toggle, but stays in capAdd / capDrop and is saved as it was.
 const COMMON_CAPABILITIES = [
   'SYS_ADMIN',
   'SYS_PTRACE',

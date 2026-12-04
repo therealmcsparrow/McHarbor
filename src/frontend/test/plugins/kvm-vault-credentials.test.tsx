@@ -82,7 +82,7 @@ describe('addon-kvm vault credentials in the create wizard', () => {
   });
 
   it('swaps the typed password for a vault secret and says the copy is taken once', async () => {
-    grantPermissions(['vm.manage', 'secrets.view']);
+    grantPermissions(['vm.manage', 'secrets.view', 'secrets.reveal']);
     const user = userEvent.setup();
     renderWithProviders(<Harness />);
 

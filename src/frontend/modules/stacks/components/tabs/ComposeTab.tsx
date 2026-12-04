@@ -11,6 +11,8 @@ import { CodeEditor } from '@resources/components/CodeEditor';
 import { useStackCompose, useStackComposeRevealed, useUpdateStack } from '@resources/hooks/useStacks';
 import { PERM } from '@core/auth/permissionKeys';
 import { ENV_REDACTION_MARKER } from '@resources/utils/env-redaction';
+import { useWritebackAfterSave } from '../../hooks/useWritebackAfterSave';
+import { GitCommitField, GitWritebackConflict } from './GitCommitField';
 
 type ComposeTabProps = {
   stackName: string;
@@ -25,6 +27,7 @@ export function ComposeTab({ stackName, isManaged, editing: globalEditing, readO
   const cancelLabel = tc('actions.cancel');
   const { data: content, isLoading } = useStackCompose(stackName);
   const updateStack = useUpdateStack();
+  const writeback = useWritebackAfterSave(stackName);
   const [localEditing, setLocalEditing] = useState(false);
   const [editContent, setEditContent] = useState(content ?? '');
   const [revealed, setRevealed] = useState(false);
@@ -46,7 +49,10 @@ export function ComposeTab({ stackName, isManaged, editing: globalEditing, readO
     updateStack.mutate(
       { name: stackName, compose: editContent },
       {
-        onSuccess: () => setLocalEditing(false),
+        onSuccess: () => {
+          setLocalEditing(false);
+          writeback.run();
+        },
       },
     );
   };
@@ -90,6 +96,7 @@ export function ComposeTab({ stackName, isManaged, editing: globalEditing, readO
           )}
           {isManaged && !readOnly && isEditing && (
             <>
+              <GitCommitField stackName={stackName} writeback={writeback} />
               {!globalEditing && (
                 <Button variant="outline" size="sm" onClick={() => setLocalEditing(false)}>
                   {cancelLabel}
@@ -111,6 +118,7 @@ export function ComposeTab({ stackName, isManaged, editing: globalEditing, readO
         language="yaml"
         className="min-h-0 flex-1"
       />
+      <GitWritebackConflict writeback={writeback} />
     </div>
   );
 }

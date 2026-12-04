@@ -3,7 +3,7 @@
 
 import { useMemo } from 'react';
 import { hasPermission, useCurrentUserPermissions } from '@core/auth/usePermission';
-import type { NavItem } from '@resources/layout/sidebar-data';
+import type { NavItem } from '@core/contracts/navigation';
 
 /**
  * Filter an array of sidebar items down to the ones the current user

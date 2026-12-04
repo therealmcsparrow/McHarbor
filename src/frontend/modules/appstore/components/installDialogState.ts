@@ -34,6 +34,8 @@ export function createDefaultEnvEntries(app: AppTemplate, timezone?: string): En
   app.envVars.forEach((ev) => {
     defaults.set(ev.key, ev.default);
   });
+  // The target environment's timezone wins over any TZ the catalog entry ships;
+  // InstallDialog rewrites the row again when the operator picks another environment.
   defaults.set('TZ', timezone?.trim() || 'UTC');
   return Array.from(defaults, ([key, value]) => ({ key, value }));
 }

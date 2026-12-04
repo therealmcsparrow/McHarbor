@@ -14,6 +14,8 @@ type PruneVolumesDialogProps = {
 
 export function PruneVolumesDialog({ open: isOpen, onOpenChange, onSuccess }: PruneVolumesDialogProps) {
   const { t } = useTranslation('volumes');
+  // volumes.Service.Prune removes every volume no container mounts, running or stopped,
+  // named volumes included. Docker's own prune would spare the named ones.
   const pruneVolumes = usePruneVolumes();
 
   return (

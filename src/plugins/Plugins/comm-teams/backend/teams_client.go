@@ -232,7 +232,7 @@ func teamsPost(ctx context.Context, endpoint string, payload map[string]any) (*h
 	}
 	req.Header.Set("Content-Type", "application/json")
 
-	cli := &http.Client{Timeout: teamsHTTPTimeout}
+	cli := &http.Client{Timeout: teamsHTTPTimeout, Transport: guardedTransport()}
 	resp, err := cli.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("comm-teams: post to webhook: %w", err)

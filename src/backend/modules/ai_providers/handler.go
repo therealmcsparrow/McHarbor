@@ -41,7 +41,7 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 	items, err := h.svc.List(r.Context())
 	if err != nil {
 		h.app.Logger.Error("ai providers: list error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrAIProviderListFailed, err)
+		response.InternalErrorCause(w, r, ErrAIProviderListFailed, err)
 		return
 	}
 	response.OK(w, items)
@@ -57,11 +57,11 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	conn, err := h.svc.ByID(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("ai providers: get error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrAIProviderListFailed, err)
+		response.InternalErrorCause(w, r, ErrAIProviderListFailed, err)
 		return
 	}
 	if conn == nil {
-		response.NotFoundCode(w, r, i18n.ErrAIProviderNotFound)
+		response.NotFoundCode(w, r, ErrAIProviderNotFound)
 		return
 	}
 	response.OK(w, conn)
@@ -79,11 +79,11 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if input.Name == "" {
-		response.BadRequestCode(w, r, i18n.ErrAIProviderNameRequired)
+		response.BadRequestCode(w, r, ErrAIProviderNameRequired)
 		return
 	}
 	if input.ProviderType == "" {
-		response.BadRequestCode(w, r, i18n.ErrAIProviderTypeRequired)
+		response.BadRequestCode(w, r, ErrAIProviderTypeRequired)
 		return
 	}
 
@@ -94,7 +94,7 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("ai providers: create error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrAIProviderCreateFailed, err)
+		response.InternalErrorCause(w, r, ErrAIProviderCreateFailed, err)
 		return
 	}
 
@@ -127,11 +127,11 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("ai providers: update error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrAIProviderUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrAIProviderUpdateFailed, err)
 		return
 	}
 	if conn == nil {
-		response.NotFoundCode(w, r, i18n.ErrAIProviderNotFound)
+		response.NotFoundCode(w, r, ErrAIProviderNotFound)
 		return
 	}
 
@@ -156,11 +156,11 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 	deleted, err := h.svc.Delete(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("ai providers: delete error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrAIProviderRemoveFailed, err)
+		response.InternalErrorCause(w, r, ErrAIProviderRemoveFailed, err)
 		return
 	}
 	if !deleted {
-		response.NotFoundCode(w, r, i18n.ErrAIProviderNotFound)
+		response.NotFoundCode(w, r, ErrAIProviderNotFound)
 		return
 	}
 
@@ -183,7 +183,7 @@ func (h *Handler) HandleSetDefault(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	if err := h.svc.SetDefault(r.Context(), id); err != nil {
 		if errors.Is(err, ErrConnectionNotFound) {
-			response.NotFoundCode(w, r, i18n.ErrAIProviderNotFound)
+			response.NotFoundCode(w, r, ErrAIProviderNotFound)
 			return
 		}
 		if errors.Is(err, ErrPluginNotLoaded) {
@@ -191,7 +191,7 @@ func (h *Handler) HandleSetDefault(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("ai providers: set default error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrAIProviderUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrAIProviderUpdateFailed, err)
 		return
 	}
 
@@ -201,7 +201,7 @@ func (h *Handler) HandleSetDefault(w http.ResponseWriter, r *http.Request) {
 		EntityID:   id,
 		EntityName: h.auditConnectionName(r.Context(), id),
 	})
-	response.OKMsg(w, r, i18n.MsgAIProviderDefaultSet)
+	response.OKMsg(w, r, MsgAIProviderDefaultSet)
 }
 
 // HandleTest sends a test completion through the configured plugin for
@@ -220,11 +220,11 @@ func (h *Handler) HandleTest(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		h.auditTest(r, id, "fail")
 		if errors.Is(err, ErrConnectionNotFound) {
-			response.NotFoundCode(w, r, i18n.ErrAIProviderNotFound)
+			response.NotFoundCode(w, r, ErrAIProviderNotFound)
 			return
 		}
 		h.app.Logger.Error("ai providers: test error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrAIProviderTestFailed, err)
+		response.InternalErrorCause(w, r, ErrAIProviderTestFailed, err)
 		return
 	}
 
@@ -289,7 +289,7 @@ func (h *Handler) HandleGetDefault(w http.ResponseWriter, r *http.Request) {
 	conn, err := h.svc.Default(r.Context())
 	if err != nil {
 		h.app.Logger.Error("ai providers: get default error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrAIProviderListFailed, err)
+		response.InternalErrorCause(w, r, ErrAIProviderListFailed, err)
 		return
 	}
 	if conn == nil {
@@ -319,11 +319,11 @@ func (h *Handler) HandleOAuthStatus(w http.ResponseWriter, r *http.Request) {
 	status, err := h.svc.OAuthStatus(r.Context(), id)
 	if err != nil {
 		if errors.Is(err, ErrConnectionNotFound) {
-			response.NotFoundCode(w, r, i18n.ErrAIProviderNotFound)
+			response.NotFoundCode(w, r, ErrAIProviderNotFound)
 			return
 		}
 		h.app.Logger.Error("ai providers: oauth status error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrAIProviderListFailed, err)
+		response.InternalErrorCause(w, r, ErrAIProviderListFailed, err)
 		return
 	}
 	response.OK(w, status)
@@ -409,7 +409,7 @@ func (h *Handler) HandleOAuthDisconnect(w http.ResponseWriter, r *http.Request) 
 		EntityID:   id,
 		EntityName: h.auditConnectionName(r.Context(), id),
 	})
-	response.OKMsg(w, r, i18n.MsgAIProviderOAuthDisconnected)
+	response.OKMsg(w, r, MsgAIProviderOAuthDisconnected)
 }
 
 // respondOAuthError maps the flow's sentinels onto i18n codes. The
@@ -418,14 +418,14 @@ func (h *Handler) HandleOAuthDisconnect(w http.ResponseWriter, r *http.Request) 
 func (h *Handler) respondOAuthError(w http.ResponseWriter, r *http.Request, id, step string, err error) {
 	switch {
 	case errors.Is(err, ErrConnectionNotFound):
-		response.NotFoundCode(w, r, i18n.ErrAIProviderNotFound)
+		response.NotFoundCode(w, r, ErrAIProviderNotFound)
 	case errors.Is(err, ErrOAuthNotConfigured), errors.Is(err, ErrOAuthNoPendingFlow):
-		response.BadRequestCode(w, r, i18n.ErrAIProviderOAuthNotConfigured)
+		response.BadRequestCode(w, r, ErrAIProviderOAuthNotConfigured)
 	case errors.Is(err, ErrOAuthRejected):
 		h.app.Logger.Warn("ai providers: oauth flow rejected", "id", id, "step", step, "error", err)
-		response.BadRequestCause(w, r, i18n.ErrAIProviderOAuthRejected, err)
+		response.BadRequestCause(w, r, ErrAIProviderOAuthRejected, err)
 	default:
 		h.app.Logger.Error("ai providers: oauth error", "error", err, "id", id, "step", step)
-		response.InternalErrorCause(w, r, i18n.ErrAIProviderOAuthFailed, err)
+		response.InternalErrorCause(w, r, ErrAIProviderOAuthFailed, err)
 	}
 }

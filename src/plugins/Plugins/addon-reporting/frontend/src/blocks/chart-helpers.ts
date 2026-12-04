@@ -23,6 +23,8 @@ export function maxOf(chart: Chart, stacked: boolean): number {
   return niceMax(m);
 }
 
+// Same steps as niceMax in backend/charts/chart.go, so the axis on screen
+// tops out where the exported PDF's does.
 export function niceMax(v: number): number {
   if (v <= 0) return 1;
   const pow = Math.pow(10, Math.floor(Math.log10(v)));
@@ -36,6 +38,8 @@ export function niceMax(v: number): number {
   return 10 * pow;
 }
 
+// Grouping starts at 10 000, as in DefaultFormat on the Go side, so a
+// four-digit count does not read as a year.
 export function fmt(v: number, unit = ''): string {
   const abs = Math.abs(v);
   let s: string;

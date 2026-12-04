@@ -49,6 +49,8 @@ export const stackManage: NodeDefinition = {
       allowCustom: true,
     },
     {
+      // 'message' reads msg.payload as YAML, or msg.payload.compose / .compose_path
+      // (resolveComposeBytesFromMessage in the workflows backend).
       key: 'compose_source',
       label: 'Compose Source',
       type: 'select',

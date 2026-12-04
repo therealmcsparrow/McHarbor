@@ -36,6 +36,8 @@ export function UninstallConfirmDialog({
   const uninstall = useUninstallPlugin();
   const loading = uninstall.isPending;
 
+  // Purge goes back to off on every open, so ticking it for one uninstall never
+  // carries over to the next plugin.
   const [wasOpen, setWasOpen] = useState(false);
   if (isOpen !== wasOpen) {
     setWasOpen(isOpen);
@@ -87,7 +89,7 @@ export function UninstallConfirmDialog({
               variant="banner"
               error={preview.error}
               description={t('confirm.preview_error', {})}
-              onRetry={() => preview.refetch()}
+              onRetry={() => void preview.refetch()}
             />
           )}
 

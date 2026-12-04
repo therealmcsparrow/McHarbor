@@ -39,6 +39,8 @@ type Props = {
   t?: (key: string, vars?: Record<string, unknown>) => string;
 };
 
+// The filter and attribute placeholders are the values withDefaults() in
+// backend/ldap_client.go fills in when the field is left blank.
 const FIELD_META: Record<FieldKey, { required: boolean; secret: boolean; toggle: boolean; placeholder: string }> = {
   url: {
     required: true,
@@ -166,6 +168,7 @@ export function ConfigForm({
               <div className="flex items-center gap-3">
                 <input
                   type="checkbox"
+                  // ldap_client.go reads a toggle as on only for the exact string "true".
                   checked={value[key] === 'true'}
                   onChange={(e) => update(key, e.target.checked ? 'true' : 'false')}
                   className="size-4 rounded border-input accent-primary focus:ring-2 focus:ring-ring/40"

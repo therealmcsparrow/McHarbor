@@ -13,6 +13,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/gorilla/websocket"
 
+	coreagent "github.com/therealmcsparrow/mcharbor/core/agent"
 	"github.com/therealmcsparrow/mcharbor/core/agentrpc"
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
@@ -119,7 +120,7 @@ func (h *Handler) HandleIssueTicket(w http.ResponseWriter, r *http.Request) {
 	}
 	subject, ok := h.consoleSubject(req.GuestKind)
 	if !ok || !subject.ServesConsole(req.Kind) {
-		response.BadRequestCode(w, r, i18n.ErrConsoleKindInvalid)
+		response.BadRequestCode(w, r, ErrConsoleKindInvalid)
 		return
 	}
 	if !validChannelCount(req.Kind, req.Channels) {
@@ -263,13 +264,13 @@ func (h *Handler) HandleWS(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		// A plain 401 with no detail. Distinguishing "unknown" from "expired"
 		// would confirm that a captured value was once real.
-		response.UnauthorizedCode(w, r, i18n.ErrConsoleTicketInvalid)
+		response.UnauthorizedCode(w, r, ErrConsoleTicketInvalid)
 		return
 	}
 
 	session, err := h.tickets.AddViewer(ticket.EnvID, ticket.GuestKind, ticket.GuestID, ticket.Session)
 	if err != nil {
-		response.ConflictCause(w, r, i18n.ErrConsoleTooManyViewers, err)
+		response.ConflictCause(w, r, ErrConsoleTooManyViewers, err)
 		return
 	}
 	defer h.tickets.RemoveViewer(ticket.EnvID, ticket.GuestKind, ticket.GuestID, session)
@@ -380,8 +381,14 @@ func (h *Handler) bridge(
 			if reason == "" {
 				reason = "session ended"
 			}
+			code := websocket.CloseNormalClosure
+			if agentMoved(stream) {
+				// The guest process died with the agent's old socket; this code is what lets
+				// the page open a new console, which reaches the agent where it reconnected.
+				code = coreagent.BrowserCloseAgentMoved
+			}
 			h.logSocketErr("writing close frame", clientConn.WriteControl(websocket.CloseMessage,
-				websocket.FormatCloseMessage(websocket.CloseNormalClosure, truncateReason(reason)),
+				websocket.FormatCloseMessage(code, truncateReason(reason)),
 				time.Now().Add(writeWait)))
 			return
 
@@ -401,6 +408,13 @@ func (h *Handler) bridge(
 			}
 		}
 	}
+}
+
+// agentMoved reports whether a console ended because its agent moved to another node. It is an
+// optional method so agentrpc.ConsoleStream, which other code implements, keeps its shape.
+func agentMoved(stream agentrpc.ConsoleStream) bool {
+	moved, ok := stream.(interface{ AgentMoved() bool })
+	return ok && moved.AgentMoved()
 }
 
 // handleControlFrame interprets a JSON control message from a text console.
@@ -471,10 +485,10 @@ var _ = rbac.RequirePermission
 func computeUnavailableCode(reason string) i18n.MsgCode {
 	switch reason {
 	case "not_agent_environment":
-		return i18n.ErrComputeAgentRequired
+		return ErrComputeAgentRequired
 	case "agent_too_old":
-		return i18n.ErrComputeAgentTooOld
+		return ErrComputeAgentTooOld
 	default:
-		return i18n.ErrComputeAgentOffline
+		return ErrComputeAgentOffline
 	}
 }

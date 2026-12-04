@@ -48,6 +48,14 @@
   "badges": {
     "default": "Défaut"
   },
+  "runtime": {
+    "docker": "Docker",
+    "podman": "Podman",
+    "rootless": "Sans root",
+    "swarmUnsupported": "Swarm n'est pas disponible sur les environnements Podman.",
+    "buildPruneUnsupported": "Podman n'a pas de cache de build à nettoyer.",
+    "unsupported": "Indisponible sur Podman"
+  },
   "platform": {
     "docker": "Docker"
   },
@@ -98,7 +106,18 @@
       "setDefault": "Environnement par défaut",
       "setDefaultHint": "Les nouvelles sessions s'ouvrent sur cet environnement.",
       "active": "Actif",
-      "activeHint": "Les environnements inactifs sont conservés mais non interrogés."
+      "activeHint": "Les environnements inactifs sont conservés mais non interrogés.",
+      "location": "Emplacement sur la carte",
+      "locationHint": "Facultatif. Place cet environnement sur la carte des sites du tableau de bord. Laissez les deux coordonnées vides pour le retirer.",
+      "locationLabel": "Nom du lieu",
+      "locationLabelPlaceholder": "Amsterdam",
+      "latitude": "Latitude",
+      "longitude": "Longitude",
+      "locationInvalid": "La latitude doit être comprise entre -90 et 90, la longitude entre -180 et 180, et les deux doivent être renseignées ensemble.",
+      "publicHost": "Hôte public",
+      "publicHostHint": "Facultatif. L'adresse utilisée par votre navigateur ou la CLI pour joindre les services de cet environnement ; elle remplace {{host}} dans les liens de service de cet environnement. Nom d'hôte ou IP avec un port facultatif, sans schéma ni chemin.",
+      "publicHostPlaceholder": "nas.lan",
+      "publicHostInvalid": "Saisissez un nom d'hôte ou une adresse IP avec un port facultatif, sans schéma ni chemin."
   },
   "create": {
     "title": "Ajouter un environnement",
@@ -133,6 +152,9 @@
     "sshPassword": "Mot de passe SSH",
     "sshKeyPlaceholder": "-----BEGIN OPENSSH PRIVATE KEY-----",
     "socketPathPlaceholder": "/var/run/docker.sock",
+    "runtime": "Runtime de conteneurs",
+    "runtimeAuto": "Détection automatique",
+    "runtimeHint": "La détection automatique lit le runtime depuis le démon lors du test de connexion ; choisissez Podman pour un socket Podman que vous voulez étiqueter avant le premier test.",
     "sshPasswordWarning": "L'authentification par mot de passe est moins sécurisée que l'authentification par clé. Pensez plutôt à utiliser une clé SSH.",
     "deployAs": "Déployer en tant que",
     "deployAsDocker": "Conteneur Docker",
@@ -922,6 +944,101 @@
     "title": "Un autre environnement atteint cette même machine ({{hostname}})",
     "thisHost": "même démon Docker",
     "body": "Cet environnement et {{others}} signalent le même démon Docker. Deux environnements sur un même hôte doublent son coût d'interrogation et le comptent deux fois dans les rapports."
+  },
+  "maintenance": {
+    "title": "Mode maintenance",
+    "description": "Pendant la maintenance, les alertes de cet environnement sont supprimées, l'auto-réparation ne redémarre plus les conteneurs et les politiques de mise à jour l'ignorent.",
+    "status": {
+      "on": "En maintenance",
+      "off": "Pas en maintenance"
+    },
+    "noReason": "Aucun motif indiqué",
+    "startedBy": "Démarrée par {{user}} le {{when}}.",
+    "fromWindow": "Démarrée par une fenêtre planifiée.",
+    "banner": {
+      "chip": "{{name}} en maintenance",
+      "title": "{{name}} est en maintenance",
+      "paused": "Les alertes, l'auto-réparation et les politiques de mise à jour sont suspendues.",
+      "until": "Se termine {{when}}."
+    },
+    "enter": {
+      "title": "Mettre {{name}} en maintenance",
+      "description": "Les alertes de cet environnement sont supprimées, l'auto-réparation est suspendue et les politiques de mise à jour sont retenues jusqu'à la fin de la maintenance.",
+      "confirm": "Démarrer la maintenance"
+    },
+    "exit": {
+      "title": "Terminer la maintenance de {{name}}",
+      "description": "Les alertes, l'auto-réparation et les politiques de mise à jour reprennent pour cet environnement.",
+      "confirm": "Terminer la maintenance"
+    },
+    "drain": {
+      "title": "Drainer {{name}} à nouveau",
+      "description": "Demande à chaque plugin installé qui le peut de déplacer ses charges de travail hors de cet hôte. Celles qui ne peuvent pas être déplacées sont listées ensuite.",
+      "confirm": "Lancer le drainage",
+      "run": "Drainer à nouveau"
+    },
+    "field": {
+      "reason": "Motif",
+      "reasonPlaceholder": "Mise à jour du noyau, remplacement de disque",
+      "until": "Se termine à (facultatif)",
+      "untilHint": "Laissez vide pour rester en maintenance jusqu'à ce que vous y mettiez fin.",
+      "untilInvalid": "L'heure de fin doit être dans le futur.",
+      "drain": "Drainer d'abord",
+      "drainHint": "Déplace les VM et les services hors de cet hôte avant le début de la maintenance."
+    },
+    "plan": {
+      "loading": "Vérification de ce qui peut être déplacé",
+      "failed": "L'aperçu du drainage a échoué.",
+      "nothing": "Aucun plugin installé ne propose de drainage.",
+      "empty": "Rien à déplacer.",
+      "movable": "Sera déplacé",
+      "stays": "Reste en place"
+    },
+    "report": {
+      "title": "Résultat du drainage",
+      "none": "Aucun plugin n'a participé au drainage.",
+      "moved_one": "{{count}} déplacé",
+      "moved_other": "{{count}} déplacés",
+      "failed_one": "{{count}} n'a pas pu être déplacé",
+      "failed_other": "{{count}} n'ont pas pu être déplacés",
+      "to": "vers {{target}}"
+    },
+    "restore": {
+      "title": "Résultat de la restauration",
+      "restored_one": "{{count}} restauré",
+      "restored_other": "{{count}} restaurés",
+      "failed_one": "{{count}} n'a pas pu être restauré",
+      "failed_other": "{{count}} n'ont pas pu être restaurés"
+    },
+    "windows": {
+      "title": "Fenêtres planifiées",
+      "add": "Ajouter une fenêtre",
+      "empty": "Aucune fenêtre planifiée.",
+      "createTitle": "Ajouter une fenêtre de maintenance",
+      "createDescription": "La fenêtre démarre la maintenance de cet environnement selon sa planification et y met fin d'elle-même après sa durée.",
+      "save": "Enregistrer la fenêtre",
+      "name": "Nom",
+      "cron": "Planification",
+      "cronHint": "Quand la fenêtre s'ouvre.",
+      "length": "Durée (minutes)",
+      "delete": "Supprimer la fenêtre",
+      "deleteTitle": "Supprimer la fenêtre {{name}}",
+      "deleteDescription": "La fenêtre ne démarrera plus de maintenance. La maintenance déjà en cours n'est pas terminée.",
+      "deleteLabel": "Supprimer la fenêtre {{name}}",
+      "disabled": "Désactivée",
+      "drain": "Vider avant la maintenance",
+      "drainHint": "À l'ouverture de la fenêtre, les VM et services sont d'abord déplacés hors de cet hôte, en votre nom. Si vous n'avez alors plus la permission de maintenance, la maintenance démarre sans vidage.",
+      "drains": "Vide d'abord",
+      "lasts": "dure {{minutes}} min",
+      "next": "Prochaine : {{when}}"
+    },
+    "toast": {
+      "entered": "L'environnement est en maintenance",
+      "exited": "Maintenance terminée",
+      "drained": "Drainage terminé",
+      "windowCreated": "Fenêtre enregistrée",
+      "windowDeleted": "Fenêtre supprimée"
+    }
   },
   "hostServices": {
     "title": "Services",

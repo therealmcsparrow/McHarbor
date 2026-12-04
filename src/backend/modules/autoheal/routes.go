@@ -18,8 +18,8 @@ func Mount(app *router.AppDeps) {
 		r.Route("/autoheal", func(r *apispec.Router) {
 			// containers.manage keeps unlocking autoheal (historical gate);
 			// the dedicated autoheal.* keys unlock it on their own.
-			r.With(rbac.RequireAnyPermission(app.RBACService, rbac.PermContainersManage, rbac.PermAutohealView)).Get("/preference/{id}", h.HandleGetPreference, apispec.Scoped())
-			r.With(rbac.RequireAnyPermission(app.RBACService, rbac.PermContainersManage, rbac.PermAutohealManage)).Post("/preference/{id}", h.HandleSetPreference, apispec.Scoped(), apispec.Request(PreferenceRequest{}))
+			r.With(rbac.RequireAnyPermission(app.RBACService, rbac.PermContainersManage, PermAutohealView)).Get("/preference/{id}", h.HandleGetPreference, apispec.Scoped())
+			r.With(rbac.RequireAnyPermission(app.RBACService, rbac.PermContainersManage, PermAutohealManage)).Post("/preference/{id}", h.HandleSetPreference, apispec.Scoped(), apispec.Request(PreferenceRequest{}))
 		})
 	})
 }

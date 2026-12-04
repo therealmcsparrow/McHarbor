@@ -35,6 +35,8 @@ export function BackupRestoreItemMultiSelect({
 }: BackupRestoreItemMultiSelectProps) {
   const { t } = useTranslation('common');
 
+  // Only the secret's length goes into the queryKey, so the secret stays out of the query cache.
+  // A wrong key gets the same 400 from restore-options every time, so retrying is pointless.
   const { data, isLoading } = useQuery({
     queryKey: ['workflow-restore-items', runId ?? '', secretKey ? secretKey.length : 0],
     queryFn: () =>

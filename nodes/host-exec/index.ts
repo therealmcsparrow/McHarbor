@@ -16,12 +16,15 @@ export const hostExec: NodeDefinition = {
       type: 'environment-select',
       required: true,
     },
+    // Runs with `sh -c` in an alpine:3.20 container that shares only the host PID namespace
+    // (hostExecHostConfig): host processes are visible, the host filesystem is not.
     {
       key: 'command',
       label: 'Command',
       type: 'textarea',
       required: true,
     },
+    // executeHostExec clamps this to 1..300.
     {
       key: 'timeout',
       label: 'Timeout (seconds)',

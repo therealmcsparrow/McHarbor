@@ -91,6 +91,11 @@ func builders() map[string]sectionBuilder {
 			table[key] = fn
 		}
 	}
+	for key, extra := range integrationExtras {
+		if base, ok := table[key]; ok {
+			table[key] = withIntegrationSections(base, extra)
+		}
+	}
 	return table
 }
 

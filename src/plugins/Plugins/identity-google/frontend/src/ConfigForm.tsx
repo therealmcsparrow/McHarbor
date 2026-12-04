@@ -55,6 +55,8 @@ const FIELD_META: Record<FieldKey, { required: boolean; secret: boolean; placeho
     secret: false,
     placeholder: 'admin@example.com',
   },
+  // The only working route to admin groups today: serviceAccountToken in
+  // backend/google_client.go validates service_account_json, then returns ErrUnsupported.
   delegated_user_access_token: {
     required: false,
     secret: true,

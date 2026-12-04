@@ -39,6 +39,7 @@ type pluginCapDecl struct {
 	Consoles         []string          `yaml:"consoles"`
 	Send             []string          `yaml:"send"`
 	Observe          []string          `yaml:"observe"`
+	Events           []string          `yaml:"events"`
 	LabelKey         string            `yaml:"label_key"`
 	Icon             string            `yaml:"icon"`
 	EnvScoped        bool              `yaml:"env_scoped"`
@@ -75,8 +76,13 @@ var pluginCapKindFields = map[string][]string{
 	"console-subject":     {"subject_type", "consoles", "permission"},
 	"agent-rpc":           {"send"},
 	"reboot-drain":        {"subject_type", "routes"},
+	"maintenance-drain":   {"subject_type", "routes", "label_key"},
+	"approval-source":     {"subject_type", "routes"},
+	"hostname-provider":   {"routes"},
+	"service-link-source": {"path", "label_key", "i18n_ns"},
 	"search-source":       {"i18n_ns", "sources"},
 	"search-action":       {"i18n_ns", "actions"},
+	"hook-subscriber":     {"events"},
 }
 
 // pluginCapKindOptional names the fields a kind may carry without needing them, copied
@@ -86,6 +92,7 @@ var pluginCapKindOptional = map[string][]string{
 	"backup-row-actions":  {"label_key", "i18n_ns"},
 	"estate-source":       {"environment_field", "label_key", "i18n_ns", "icon", "env_scoped", "running_field", "running_values", "link"},
 	"workflow-node-alias": {"node", "channel_type"},
+	"maintenance-drain":   {"i18n_ns"},
 	"agent-rpc":           {"observe"},
 }
 
@@ -131,8 +138,10 @@ func (c pluginCapDecl) discriminator() string {
 		return c.Alias
 	case "email-channel":
 		return c.ChannelType
-	case "console-subject", "reboot-drain":
+	case "console-subject", "reboot-drain", "maintenance-drain", "approval-source":
 		return c.SubjectType
+	case "service-link-source":
+		return c.Path
 	}
 	return ""
 }
@@ -154,7 +163,7 @@ func (c pluginCapDecl) fieldSet() []string {
 		{"targets", len(c.Targets) > 0}, {"steps", len(c.Steps) > 0},
 		{"target", c.Target != ""}, {"alias", c.Alias != ""}, {"node", c.Node != ""},
 		{"channel_type", c.ChannelType != ""}, {"consoles", len(c.Consoles) > 0},
-		{"send", len(c.Send) > 0}, {"observe", len(c.Observe) > 0},
+		{"send", len(c.Send) > 0}, {"observe", len(c.Observe) > 0}, {"events", len(c.Events) > 0},
 		{"sources", len(c.Sources) > 0}, {"actions", len(c.Actions) > 0},
 		{"label_key", c.LabelKey != ""},
 		{"icon", c.Icon != ""}, {"env_scoped", c.EnvScoped}, {"running_field", c.RunningField != ""},
@@ -233,10 +242,38 @@ func validateCapDecl(slug string, m pluginManifest, c pluginCapDecl) error {
 		return validateCapAgentRPC(c)
 	case "reboot-drain":
 		return validateCapRebootDrain(m, c)
+	case "maintenance-drain":
+		return validateCapMaintenanceDrain(m, c)
+	case "approval-source":
+		return validateCapApprovalSource(m, c)
+	case "hostname-provider":
+		return validateCapHostnameProvider(m, c)
+	case "service-link-source":
+		return validateCapServiceLinkSource(m, c)
 	case "search-source":
 		return validateCapSearchSource(slug, m, c)
 	case "search-action":
 		return validateCapSearchAction(slug, m, c)
+	case "hook-subscriber":
+		return validateCapHookSubscriber(c)
+	}
+	return nil
+}
+
+// pluginHookEvents mirrors the host's plugincaps.HookEvents.
+var pluginHookEvents = []string{
+	"environment.deleted", "environment.merged", "container.state_changed",
+	"image.pulled", "alert.state_changed", "itsm.status_changed",
+}
+
+func validateCapHookSubscriber(c pluginCapDecl) error {
+	for i, ev := range c.Events {
+		if !slices.Contains(pluginHookEvents, ev) {
+			return fmt.Errorf("events: unknown event %q (known: %v)", ev, pluginHookEvents)
+		}
+		if slices.Contains(c.Events[:i], ev) {
+			return fmt.Errorf("events: %q is listed twice", ev)
+		}
 	}
 	return nil
 }
@@ -267,6 +304,141 @@ func validateCapRebootDrain(m pluginManifest, c pluginCapDecl) error {
 		}
 		if route.Requires == "" {
 			return fmt.Errorf("routes.%s: %s %s declares no requires_permission, so nothing gates the drain", k, route.Method, path)
+		}
+		if err := capOwnPermission(m, route.Requires); err != nil {
+			return fmt.Errorf("routes.%s: %w", k, err)
+		}
+	}
+	return nil
+}
+
+// validateCapServiceLinkSource mirrors the host's plugincaps.validateServiceLinkSource.
+func validateCapServiceLinkSource(m pluginManifest, c pluginCapDecl) error {
+	if strings.Contains(c.Path, "{") {
+		return fmt.Errorf("path %q must not carry placeholders; the host calls it with ?env= only", c.Path)
+	}
+	route, err := capFindRoute(m, "GET", c.Path, false)
+	if err != nil {
+		return err
+	}
+	if route.Public || route.Requires == "" {
+		return fmt.Errorf("GET %s declares no requires_permission, so nothing gates the links", c.Path)
+	}
+	if err := capOwnPermission(m, route.Requires); err != nil {
+		return err
+	}
+	return capBackupLabel(c)
+}
+
+// pluginHostnameProviderRoutes mirrors the host's plugincaps.HostnameProviderRoutes.
+var pluginHostnameProviderRoutes = map[string]string{"request": "POST", "status": "GET", "release": "DELETE"}
+
+// validateCapHostnameProvider mirrors the host's plugincaps.validateHostnameProvider.
+func validateCapHostnameProvider(m pluginManifest, c pluginCapDecl) error {
+	keys := []string{"request", "status", "release"}
+	if err := capExactKeys("routes", c.Routes, keys); err != nil {
+		return err
+	}
+	for _, k := range keys {
+		path := c.Routes[k]
+		if strings.Contains(path, "{") {
+			return fmt.Errorf("routes.%s: path %q must not carry placeholders; the host passes the environment as ?env= and the hostname in the body or ?hostname=", k, path)
+		}
+		route, err := capFindRoute(m, pluginHostnameProviderRoutes[k], path, false)
+		if err != nil {
+			return fmt.Errorf("routes.%s: %w", k, err)
+		}
+		if route.Public {
+			return fmt.Errorf("routes.%s: %s %s is public; a hostname route must carry the caller's identity", k, route.Method, path)
+		}
+		if route.Requires == "" {
+			return fmt.Errorf("routes.%s: %s %s declares no requires_permission, so nothing gates the hostname", k, route.Method, path)
+		}
+		if err := capOwnPermission(m, route.Requires); err != nil {
+			return fmt.Errorf("routes.%s: %w", k, err)
+		}
+	}
+	return nil
+}
+
+// pluginMaintenanceDrainRoutes mirrors the host's plugincaps.MaintenanceDrainRoutes.
+var pluginMaintenanceDrainRoutes = map[string]string{"plan": "GET", "drain": "POST", "restore": "POST"}
+
+// validateCapMaintenanceDrain mirrors the host's plugincaps.validateMaintenanceDrain.
+func validateCapMaintenanceDrain(m pluginManifest, c pluginCapDecl) error {
+	if err := capToken("subject_type", c.SubjectType); err != nil {
+		return err
+	}
+	if !rePluginRunbookI18nKey.MatchString(c.LabelKey) {
+		return fmt.Errorf("label_key %q is not an i18n key", c.LabelKey)
+	}
+	if c.I18nNS != "" && !rePluginRunbookNS.MatchString(c.I18nNS) {
+		return fmt.Errorf("i18n_ns %q must match %s", c.I18nNS, rePluginRunbookNS)
+	}
+	keys := []string{"plan", "drain"}
+	required := make(map[string]string, len(c.Routes))
+	for k, v := range c.Routes {
+		if k != "restore" {
+			required[k] = v
+		}
+	}
+	if err := capExactKeys("routes", required, keys); err != nil {
+		return err
+	}
+	if _, ok := c.Routes["restore"]; ok {
+		keys = append(keys, "restore")
+	}
+	for _, k := range keys {
+		path := c.Routes[k]
+		if strings.Contains(path, "{") {
+			return fmt.Errorf("routes.%s: path %q must not carry placeholders; the host passes the environment as ?env=", k, path)
+		}
+		route, err := capFindRoute(m, pluginMaintenanceDrainRoutes[k], path, false)
+		if err != nil {
+			return fmt.Errorf("routes.%s: %w", k, err)
+		}
+		if route.Public {
+			return fmt.Errorf("routes.%s: %s %s is public; a drain route must carry the caller's identity", k, route.Method, path)
+		}
+		if route.Requires == "" {
+			return fmt.Errorf("routes.%s: %s %s declares no requires_permission, so nothing gates the drain", k, route.Method, path)
+		}
+		if err := capOwnPermission(m, route.Requires); err != nil {
+			return fmt.Errorf("routes.%s: %w", k, err)
+		}
+	}
+	return nil
+}
+
+// pluginApprovalSourceRoutes mirrors the host's plugincaps.ApprovalSourceRoutes.
+var pluginApprovalSourceRoutes = map[string]string{"pending": "GET", "decided": "POST"}
+
+// pluginApprovalSourcePermissions mirrors the host's plugincaps.approvalSourcePermissions.
+var pluginApprovalSourcePermissions = map[string]string{"pending": "approvals.view", "decided": "approvals.decide"}
+
+// validateCapApprovalSource mirrors the host's plugincaps.validateApprovalSource.
+func validateCapApprovalSource(m pluginManifest, c pluginCapDecl) error {
+	if err := capToken("subject_type", c.SubjectType); err != nil {
+		return err
+	}
+	keys := []string{"pending", "decided"}
+	if err := capExactKeys("routes", c.Routes, keys); err != nil {
+		return err
+	}
+	for _, k := range keys {
+		path := c.Routes[k]
+		if strings.Contains(path, "{") {
+			return fmt.Errorf("routes.%s: path %q must not carry placeholders", k, path)
+		}
+		route, err := capFindRoute(m, pluginApprovalSourceRoutes[k], path, false)
+		if err != nil {
+			return fmt.Errorf("routes.%s: %w", k, err)
+		}
+		if route.Public {
+			return fmt.Errorf("routes.%s: %s %s is public; an approval route must carry the caller's identity", k, route.Method, path)
+		}
+		if route.Requires != pluginApprovalSourcePermissions[k] {
+			return fmt.Errorf("routes.%s: %s %s must require %s, not %q", k, route.Method, path, pluginApprovalSourcePermissions[k], route.Requires)
 		}
 		if err := capOwnPermission(m, route.Requires); err != nil {
 			return fmt.Errorf("routes.%s: %w", k, err)

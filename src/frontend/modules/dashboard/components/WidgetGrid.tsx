@@ -30,6 +30,8 @@ export function WidgetGrid() {
     () =>
       widgets.map((w) => {
         const def = widgetMap[w.typeId];
+        // A saved instance can name a type the registry no longer has (disabled in the catalog,
+        // plugin removed); it renders nothing until useWidgetSync's pruneUnavailable drops it.
         if (!def) return null;
         const Component = def.component;
         const item = layouts.lg.find((l) => l.i === w.id);

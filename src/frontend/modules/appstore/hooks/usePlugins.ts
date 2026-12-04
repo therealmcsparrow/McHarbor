@@ -1,6 +1,7 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
+import { useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
@@ -13,6 +14,15 @@ import { PLUGIN_QUERY_KEY } from './pluginQueryKey';
 export { PLUGIN_QUERY_KEY };
 export { useUninstallPreview, type UninstallPreview } from './useUninstallPreview';
 
+export const SBOM_POLL_MS = 2000;
+export const SBOM_MAX_POLLS = 5;
+
+/** Returns the delay before the next catalog refetch, or false once nothing is pending or the poll budget is spent. */
+export function nextCatalogPoll(entries: PluginEntry[] | undefined, polls: number): number | false {
+  const pending = (entries ?? []).some((e) => e.sbom_state === 'pending');
+  return pending && polls < SBOM_MAX_POLLS ? SBOM_POLL_MS : false;
+}
+
 // --- Catalog --------------------------------------------------------
 
 // usePluginCatalog returns the browsable list of installable
@@ -20,10 +30,18 @@ export { useUninstallPreview, type UninstallPreview } from './useUninstallPrevie
 // container. The catalog is a pure read; an empty result renders
 // the "no catalog configured" state in the UI (not an error).
 export function usePluginCatalog() {
+  // The host verifies SBOMs in the background and answers `pending` until it has, so the list is refetched
+  // every 2 s while something visible is pending, at most 5 times.
+  const polls = useRef(0);
   return useQuery({
     queryKey: [PLUGIN_QUERY_KEY, 'catalog'],
     queryFn: () => api.get<PluginEntry[]>('/appstore/plugins/catalog').then((r) => r.data ?? []),
     staleTime: 30_000,
+    refetchInterval: (query) => {
+      const next = nextCatalogPoll(query.state.data, polls.current);
+      polls.current = next === false ? 0 : polls.current + 1;
+      return next;
+    },
   });
 }
 
@@ -102,7 +120,7 @@ export function useSetPluginChannel() {
       assertSuccess(
         await api.put<PluginChannelResult>(`/appstore/plugins/${encodeURIComponent(slug)}/channel`, { prereleases }),
       ),
-    meta: { error: t('channels.saveFailed') },
+    meta: { success: t('channels.saved'), error: t('channels.saveFailed') },
     onSuccess: () => void qc.invalidateQueries({ queryKey: [PLUGIN_QUERY_KEY] }),
   });
 }

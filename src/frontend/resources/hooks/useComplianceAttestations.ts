@@ -31,6 +31,7 @@ export function useLatestAttestation(framework: string, enabled: boolean) {
     enabled: enabled && framework !== '',
     queryFn: () =>
       api
+        // The list is ordered attested_at DESC (compliancepacks/attestation.go), so a one-item page is the latest.
         .get<PaginatedData<ComplianceAttestation>>('/compliance/attestations', { framework, per_page: '1' })
         .then(assertSuccess)
         .then((page) => page.items[0] ?? null),

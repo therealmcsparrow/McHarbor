@@ -4,7 +4,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ColumnDef } from '@resources/components/table-features';
-import { IconFolderSymlink, IconRefresh, IconTrash } from '@tabler/icons-react';
+import { IconPencil, IconRefresh, IconTrash } from '@tabler/icons-react';
 import { Badge } from '@resources/components/ui/Badge';
 import { Button } from '@resources/components/ui/Button';
 import { COMPUTE_PERM } from '../permissions';
@@ -86,7 +86,12 @@ export function usePoolColumns({ hostName, refreshing, onRefresh, onDelete, onMo
               title={t('actions.refresh')}
               permission={COMPUTE_PERM.VIEW}
               disabled={refreshing}
-              onClick={() => onRefresh(row.original.id)}
+              onClick={(e) => {
+                // The row itself opens the pool; without this the click also
+                // navigates away and unmounts the dialog it was meant to open.
+                e.stopPropagation();
+                onRefresh(row.original.id);
+              }}
             >
               <IconRefresh className="h-4 w-4" aria-hidden="true" />
             </Button>
@@ -97,9 +102,12 @@ export function usePoolColumns({ hostName, refreshing, onRefresh, onDelete, onMo
               title={t('pools.move.action')}
               permission={COMPUTE_PERM.MANAGE}
               disabled={row.original.backend !== 'dir'}
-              onClick={() => onMove(row.original)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onMove(row.original);
+              }}
             >
-              <IconFolderSymlink className="h-4 w-4" aria-hidden="true" />
+              <IconPencil className="h-4 w-4" aria-hidden="true" />
             </Button>
             <Button
               variant="ghost"
@@ -107,7 +115,10 @@ export function usePoolColumns({ hostName, refreshing, onRefresh, onDelete, onMo
               aria-label={t('actions.delete')}
               title={t('actions.delete')}
               permission={COMPUTE_PERM.DELETE}
-              onClick={() => onDelete(row.original)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(row.original);
+              }}
             >
               <IconTrash className="h-4 w-4 text-destructive" aria-hidden="true" />
             </Button>

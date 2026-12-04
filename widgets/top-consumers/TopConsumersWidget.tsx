@@ -71,7 +71,7 @@ export default function TopConsumersWidget({ typeId }: { colSpan: number; typeId
               <li key={r.id}>
                 <PlainButton
                   type="button"
-                  onClick={() => navigate(`/containers/${r.id}`)}
+                  onClick={() => void navigate(`/containers/${r.id}`)}
                   className="flex h-[34px] w-full flex-col justify-center gap-1 rounded-md px-1 text-left transition-colors hover:bg-glass-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   <span className="flex items-center justify-between gap-2 text-xs">

@@ -60,6 +60,7 @@ export function useQEMUCapability(environmentId?: string) {
   return useQuery({
     queryKey: ['kvm', 'qemu-capability', environmentId],
     enabled: Boolean(environmentId),
+    // Matches capabilityTTL in qemu_capability.go; a refetch sooner gets the cached answer.
     staleTime: 10 * 60_000,
     retry: false,
     queryFn: async () => assertSuccess(await api.get<QEMUCapability>(`/vms/capability?env=${environmentId}`)),
@@ -71,6 +72,8 @@ export function supportsFeature(capability: QEMUCapability | undefined, feature:
 }
 
 export function machineTypeMissing(capability: QEMUCapability | undefined, machineType: string | undefined): boolean {
+  // An agent too old to probe answers with no machine types. That is "unknown",
+  // and warning that every type is missing would be wrong.
   if (!machineType || !capability?.machineTypes?.length) return false;
   return !capability.machineTypes.includes(machineType);
 }

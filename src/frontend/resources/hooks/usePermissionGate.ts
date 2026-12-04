@@ -32,8 +32,11 @@ export type PermissionGate = {
  * Denied controls are disabled rather than hidden so a table's action column
  * keeps its width across roles; a viewer and an admin looking at the same list
  * see the same layout.
+ *
+ * `environmentId` also accepts a grant scoped to that environment, the way the
+ * backend authorizes a route that acts on one environment's resource.
  */
-export function usePermissionGate(permission?: string | string[]): PermissionGate {
+export function usePermissionGate(permission?: string | string[], environmentId?: string): PermissionGate {
   const { t } = useTranslation('common');
   const { data } = useCurrentUserPermissions();
 
@@ -43,7 +46,7 @@ export function usePermissionGate(permission?: string | string[]): PermissionGat
     return { allowed: true, denied: false, reason: '' };
   }
 
-  const allowed = list.some((p) => hasPermission(data, p));
+  const allowed = list.some((p) => hasPermission(data, p, environmentId));
   if (allowed) {
     return { allowed: true, denied: false, reason: '' };
   }

@@ -17,6 +17,7 @@ import { TooltipProvider } from '@resources/components/ui/Tooltip';
 import { initializeI18n } from '@core/i18n/i18n';
 import { useMotionStore } from '@resources/stores/motion';
 import { applyInitialTheme } from './src/themes';
+import { captureInstallPrompt } from '@core/pwa/installPrompt';
 import { registerServiceWorker } from '@core/pwa/register';
 import App from './App';
 import './app.css';
@@ -71,6 +72,7 @@ await initializeI18n();
 // store is already hydrated from localStorage by the time this line runs.
 publishEnvironmentBridge();
 publishToastBridge();
+captureInstallPrompt();
 registerServiceWorker();
 
 const rootElement = document.getElementById('root');

@@ -96,6 +96,8 @@ export function NetworkCard({ network, onClick, onRemove }: NetworkCardProps) {
                 variant="ghost"
                 size="icon-sm"
                 aria-label={t('actions.remove')}
+                // Not `disabled`: Button's disabled style sets pointer-events-none, so the
+                // tooltip explaining the lock would never open.
                 aria-disabled="true"
                 onClick={(e) => e.preventDefault()}
                 className="cursor-not-allowed opacity-40 hover:bg-transparent"

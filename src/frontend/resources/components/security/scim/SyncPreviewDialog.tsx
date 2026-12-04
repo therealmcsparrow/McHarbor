@@ -33,12 +33,16 @@ export function SyncPreviewDialog({ endpoint, onOpenChange, onSuccess }: SyncPre
   const syncNow = useSyncNow();
   const { reset } = syncNow;
 
+  // EndpointsSection keeps one instance mounted for every row, so a sync-now
+  // error from the last endpoint would otherwise show on the next one.
   useEffect(() => {
     if (isOpen) reset();
   }, [isOpen, reset]);
 
   const result = preview.data;
   const plan = result?.plan;
+  // A failed directory pull still answers 200 from HandleDryRun, with the
+  // reason in result.error, so the query error alone misses it.
   const failure = preview.error?.message ?? (result?.status === 'failed' ? result.error : undefined);
 
   const confirmAction = () => {
@@ -61,7 +65,7 @@ export function SyncPreviewDialog({ endpoint, onOpenChange, onSuccess }: SyncPre
         <DialogBody className="space-y-4">
           {preview.isFetching && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Spinner />
+              <Spinner decorative />
               {t('preview.loading')}
             </div>
           )}

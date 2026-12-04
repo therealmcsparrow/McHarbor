@@ -19,5 +19,7 @@ export const loop: NodeDefinition = {
     },
   ],
   inputPorts: ['input'],
+  // There is no per-item port: each array item leaves `done` as its own message with
+  // `parts`, which is what the Aggregate node counts to know the set is complete.
   outputPorts: ['done'],
 };

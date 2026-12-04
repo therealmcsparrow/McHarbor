@@ -47,7 +47,7 @@ export function TicketsPanel() {
         />
       </div>
       {links.isLoading ? (
-        <Spinner />
+        <Spinner decorative />
       ) : rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('alerts.tickets.empty')}</p>
       ) : (
@@ -109,6 +109,8 @@ export function TicketsPanel() {
                   >
                     <IconRefresh className="size-4" />
                   </Button>
+                  {/* One parked delivery holds back every later operation on the link (Store.Heads
+                      in modules/itsm), so Retry unparks all of the link's rows at once. */}
                   {l.parked && (
                     <Button
                       variant="ghost"

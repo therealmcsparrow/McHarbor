@@ -41,7 +41,7 @@ func (s *Service) GateOn(w http.ResponseWriter, r *http.Request, envID string, p
 		return false
 	}
 	if !allowed {
-		RecordDenied(r, auth.UserFromContext(r.Context()), perm, envID)
+		s.RecordDenied(r, auth.UserFromContext(r.Context()), perm, envID)
 		response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
 		return false
 	}

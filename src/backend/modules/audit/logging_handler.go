@@ -50,7 +50,7 @@ func (h *Handler) HandleForwarders(w http.ResponseWriter, r *http.Request) {
 	items, err := h.logging.Forwarders(r.Context())
 	if err != nil {
 		h.app.Logger.Error("audit: listing log forwarders failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrAuditForwarderListFailed, err)
+		response.InternalErrorCause(w, r, ErrAuditForwarderListFailed, err)
 		return
 	}
 	response.OK(w, items)
@@ -76,17 +76,17 @@ func (req saveForwarderRequest) input() SaveForwarderInput {
 func (h *Handler) writeSaveError(w http.ResponseWriter, r *http.Request, err error) bool {
 	switch {
 	case errors.Is(err, ErrForwarderUnknown):
-		response.NotFoundCode(w, r, i18n.ErrAuditForwarderUnknown)
+		response.NotFoundCode(w, r, ErrAuditForwarderUnknown)
 	case errors.Is(err, ErrForwarderNotConfigured):
-		response.NotFoundCode(w, r, i18n.ErrAuditForwarderNotConfigured)
+		response.NotFoundCode(w, r, ErrAuditForwarderNotConfigured)
 	case errors.Is(err, ErrForwarderNameRequired):
-		response.BadRequestCode(w, r, i18n.ErrAuditForwarderNameRequired)
+		response.BadRequestCode(w, r, ErrAuditForwarderNameRequired)
 	case errors.Is(err, ErrForwarderFieldRequired):
 		// The operator left a field the adapter declared required
 		// empty. Their form to fix, not a server fault — and the
 		// response names no field value, only the shape of the
 		// mistake.
-		response.BadRequestCode(w, r, i18n.ErrAuditForwarderFieldRequired)
+		response.BadRequestCode(w, r, ErrAuditForwarderFieldRequired)
 	default:
 		return false
 	}
@@ -107,7 +107,7 @@ func (h *Handler) HandleCreateForwarder(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if strings.TrimSpace(req.ForwarderType) == "" {
-		response.BadRequestCode(w, r, i18n.ErrAuditForwarderTypeRequired)
+		response.BadRequestCode(w, r, ErrAuditForwarderTypeRequired)
 		return
 	}
 
@@ -118,7 +118,7 @@ func (h *Handler) HandleCreateForwarder(w http.ResponseWriter, r *http.Request) 
 	if err != nil {
 		h.app.Logger.Error("audit: creating log forwarder failed",
 			"forwarder", req.ForwarderType, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrAuditForwarderCreateFailed, err)
+		response.InternalErrorCause(w, r, ErrAuditForwarderCreateFailed, err)
 		return
 	}
 
@@ -143,7 +143,7 @@ func (h *Handler) HandleSaveForwarder(w http.ResponseWriter, r *http.Request) {
 	}
 	id := strings.TrimSpace(chi.URLParam(r, "id"))
 	if id == "" {
-		response.BadRequestCode(w, r, i18n.ErrAuditForwarderTypeRequired)
+		response.BadRequestCode(w, r, ErrAuditForwarderTypeRequired)
 		return
 	}
 
@@ -160,7 +160,7 @@ func (h *Handler) HandleSaveForwarder(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		h.app.Logger.Error("audit: saving log forwarder failed",
 			"forwarder", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrAuditForwarderSaveFailed, err)
+		response.InternalErrorCause(w, r, ErrAuditForwarderSaveFailed, err)
 		return
 	}
 
@@ -172,7 +172,7 @@ func (h *Handler) HandleSaveForwarder(w http.ResponseWriter, r *http.Request) {
 		EntityName: strings.TrimSpace(req.Name),
 	})
 
-	response.OKMsg(w, r, i18n.MsgAuditForwarderSaved)
+	response.OKMsg(w, r, MsgAuditForwarderSaved)
 }
 
 // HandleDeleteForwarder removes one forwarder instance.
@@ -188,7 +188,7 @@ func (h *Handler) HandleDeleteForwarder(w http.ResponseWriter, r *http.Request) 
 	}
 	id := strings.TrimSpace(chi.URLParam(r, "id"))
 	if id == "" {
-		response.BadRequestCode(w, r, i18n.ErrAuditForwarderTypeRequired)
+		response.BadRequestCode(w, r, ErrAuditForwarderTypeRequired)
 		return
 	}
 
@@ -197,25 +197,25 @@ func (h *Handler) HandleDeleteForwarder(w http.ResponseWriter, r *http.Request) 
 	// which is exactly when it gets read.
 	info, err := h.logging.Forwarder(r.Context(), id)
 	if errors.Is(err, ErrForwarderNotConfigured) {
-		response.NotFoundCode(w, r, i18n.ErrAuditForwarderNotConfigured)
+		response.NotFoundCode(w, r, ErrAuditForwarderNotConfigured)
 		return
 	}
 	if err != nil {
 		h.app.Logger.Error("audit: reading log forwarder before delete failed",
 			"forwarder", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrAuditForwarderDeleteFailed, err)
+		response.InternalErrorCause(w, r, ErrAuditForwarderDeleteFailed, err)
 		return
 	}
 
 	err = h.logging.Delete(r.Context(), id)
 	if errors.Is(err, ErrForwarderNotConfigured) {
-		response.NotFoundCode(w, r, i18n.ErrAuditForwarderNotConfigured)
+		response.NotFoundCode(w, r, ErrAuditForwarderNotConfigured)
 		return
 	}
 	if err != nil {
 		h.app.Logger.Error("audit: deleting log forwarder failed",
 			"forwarder", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrAuditForwarderDeleteFailed, err)
+		response.InternalErrorCause(w, r, ErrAuditForwarderDeleteFailed, err)
 		return
 	}
 
@@ -228,7 +228,7 @@ func (h *Handler) HandleDeleteForwarder(w http.ResponseWriter, r *http.Request) 
 		Details:    info.ForwarderType,
 	})
 
-	response.OKMsg(w, r, i18n.MsgAuditForwarderDeleted)
+	response.OKMsg(w, r, MsgAuditForwarderDeleted)
 }
 
 // HandleTestForwarder asks the adapter to hit the wire.
@@ -246,17 +246,17 @@ func (h *Handler) HandleTestForwarder(w http.ResponseWriter, r *http.Request) {
 	}
 	id := strings.TrimSpace(chi.URLParam(r, "id"))
 	if id == "" {
-		response.BadRequestCode(w, r, i18n.ErrAuditForwarderTypeRequired)
+		response.BadRequestCode(w, r, ErrAuditForwarderTypeRequired)
 		return
 	}
 
 	err := h.logging.Test(r.Context(), id)
 	if errors.Is(err, ErrForwarderNotConfigured) {
-		response.NotFoundCode(w, r, i18n.ErrAuditForwarderNotConfigured)
+		response.NotFoundCode(w, r, ErrAuditForwarderNotConfigured)
 		return
 	}
 	if errors.Is(err, ErrForwarderUnknown) {
-		response.NotFoundCode(w, r, i18n.ErrAuditForwarderUnknown)
+		response.NotFoundCode(w, r, ErrAuditForwarderUnknown)
 		return
 	}
 
@@ -276,10 +276,10 @@ func (h *Handler) HandleTestForwarder(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		h.app.Logger.Error("audit: log forwarder test failed",
 			"forwarder", id, "error", err)
-		response.BadRequestCause(w, r, i18n.ErrAuditForwarderTestFailed, err)
+		response.BadRequestCause(w, r, ErrAuditForwarderTestFailed, err)
 		return
 	}
-	response.OKMsg(w, r, i18n.MsgAuditForwarderTested)
+	response.OKMsg(w, r, MsgAuditForwarderTested)
 }
 
 // HandleForwarderHistory returns this instance's recent delivery
@@ -287,22 +287,22 @@ func (h *Handler) HandleTestForwarder(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) HandleForwarderHistory(w http.ResponseWriter, r *http.Request) {
 	id := strings.TrimSpace(chi.URLParam(r, "id"))
 	if id == "" {
-		response.BadRequestCode(w, r, i18n.ErrAuditForwarderTypeRequired)
+		response.BadRequestCode(w, r, ErrAuditForwarderTypeRequired)
 		return
 	}
 	items, err := h.logging.History(r.Context(), id)
 	if errors.Is(err, ErrForwarderNotConfigured) {
-		response.NotFoundCode(w, r, i18n.ErrAuditForwarderNotConfigured)
+		response.NotFoundCode(w, r, ErrAuditForwarderNotConfigured)
 		return
 	}
 	if errors.Is(err, ErrForwarderUnknown) {
-		response.NotFoundCode(w, r, i18n.ErrAuditForwarderUnknown)
+		response.NotFoundCode(w, r, ErrAuditForwarderUnknown)
 		return
 	}
 	if err != nil {
 		h.app.Logger.Error("audit: log forwarder history failed",
 			"forwarder", id, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrAuditForwarderHistoryFailed, err)
+		response.InternalErrorCause(w, r, ErrAuditForwarderHistoryFailed, err)
 		return
 	}
 	response.OK(w, items)

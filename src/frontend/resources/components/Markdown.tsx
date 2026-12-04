@@ -52,6 +52,7 @@ const markdownComponents: Components = {
   td: ({ node: _node, ...props }) => (
     <td {...props} className="border-b border-border px-3 py-2 align-top [tr:last-child_&]:border-b-0" />
   ),
+  // The rendered text sits inside a page that owns its h1/h2, so its headings never outrank the page's.
   h1: 'h3',
   h2: 'h3',
   h3: 'h3',

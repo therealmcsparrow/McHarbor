@@ -26,13 +26,12 @@ func (c countingConnector) Connect(ctx context.Context) (driver.Conn, error) {
 func TestOpenAppliesTheConnectorWrapper(t *testing.T) {
 	var connects atomic.Int32
 	var backendSeen Driver
-	SetConnectorWrapper(func(c driver.Connector, backend Driver) driver.Connector {
+	wrap := func(c driver.Connector, backend Driver) driver.Connector {
 		backendSeen = backend
 		return countingConnector{Connector: c, connects: &connects}
-	})
-	t.Cleanup(func() { SetConnectorWrapper(nil) })
+	}
 
-	database, err := openSQLite(filepath.Join(t.TempDir(), "wrapped.db"))
+	database, err := OpenContext(context.Background(), Config{Driver: DriverSQLite, Path: filepath.Join(t.TempDir(), "wrapped.db"), Wrap: wrap})
 	if err != nil {
 		t.Fatal(err)
 	}

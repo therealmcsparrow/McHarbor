@@ -206,6 +206,24 @@
     "signedTooltip": "Verified against a trusted signing key.",
     "unsignedTooltip": "No verified signature from a trusted key. Install at your own risk."
   },
+  "verified": {
+    "hostTooltip": "Verified by your McHarbor host",
+    "sbomNote": "The tarball is signed. Its SBOM has a separate signature, listed in the index.",
+    "checking": "Checking",
+    "invalid": "Your McHarbor host could not verify this release's SBOM.",
+    "sbomLink": "SBOM (SPDX)"
+  },
+  "trust": {
+    "title": {
+      "expired": "The catalog was refused: its signature has expired",
+      "replayed": "The catalog was refused: an older copy was offered",
+      "untrusted_key": "The catalog was refused: unknown signing key",
+      "trust_unreadable": "The catalog was refused: trust list unreadable",
+      "metadata_missing": "The catalog was refused: signature file missing",
+      "index_mismatch": "The catalog was refused: it does not match its signature"
+    },
+    "usingCopy": "Using the copy accepted on {{date}}"
+  },
   "repair": {
     "needed": "Needs repair",
     "explanation": "This plugin did not load on this McHarbor. Repair fetches its copy from the catalog again.",
@@ -229,6 +247,7 @@
   },
   "channels": {
     "saveFailed": "Could not save the prerelease setting",
+    "saved": "Prerelease setting saved",
     "needs": "Needs {{permission}}.",
     "unavailable": "Setting unavailable. Needs {{permission}}.",
     "loadFailed": "Could not load the prerelease setting.",

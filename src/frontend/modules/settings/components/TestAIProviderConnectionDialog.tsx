@@ -70,7 +70,7 @@ export function TestAIProviderConnectionDialog({
               data-testid="ai-test-running"
               aria-live="polite"
             >
-              <Spinner size="md" />
+              <Spinner decorative size="md" />
               <span className="text-sm text-foreground">{t('aiProviders.test.running')}</span>
             </output>
           ) : testConnection.isError ? (

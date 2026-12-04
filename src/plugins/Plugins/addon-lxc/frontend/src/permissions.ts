@@ -34,3 +34,20 @@ export const COMPUTE_PERM = {
   VIEW: 'compute.view',
   MANAGE: 'compute.manage',
 } as const;
+
+/**
+ * Host keys this plugin consumes: the create dialog lists vault secret names for an OCI
+ * registry credential, and the host reads a named secret only for a user holding this key.
+ */
+export const SECRETS_PERM = {
+  VIEW: 'secrets.view',
+  REVEAL: 'secrets.reveal',
+} as const;
+
+/**
+ * Host key this plugin consumes: the create dialog lists the host's registry rows, and
+ * the host uses a row's stored login for a pull only for a user holding it.
+ */
+export const REGISTRY_PERM = {
+  VIEW: 'registry.view',
+} as const;

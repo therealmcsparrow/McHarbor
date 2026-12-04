@@ -62,6 +62,38 @@ type LocalAgents interface {
 	List() []agent.AgentConnection
 }
 
+// frameObserverSource is what a LocalAgents offers when it owns the observer transports are
+// built with; *agent.AgentPool does, so a relayed agent's frames reach the same plugins.
+type frameObserverSource interface {
+	FrameObserver() *agent.FrameObserver
+}
+
+// transferRoutesSource is what a LocalAgents offers when it owns the transfer-route cache;
+// *agent.AgentPool does, so a relayed agent shares the routes a local connection learned.
+type transferRoutesSource interface {
+	TransferRoutes() *agent.TransferRoutes
+}
+
+// transferRoutes is the route cache a relayed connection is built with: the local pool's, or
+// the link's own when the local agents keep none, so a reopened link reuses it either way.
+func (l *Link) transferRoutes() *agent.TransferRoutes {
+	if src, ok := l.local.(transferRoutesSource); ok {
+		if routes := src.TransferRoutes(); routes != nil {
+			return routes
+		}
+	}
+	return l.routes
+}
+
+// frameObserver is the observer to build a relayed agent's transport with, nil when the local
+// agents own none.
+func (l *Link) frameObserver() *agent.FrameObserver {
+	if src, ok := l.local.(frameObserverSource); ok {
+		return src.FrameObserver()
+	}
+	return nil
+}
+
 // Link is this node's half of the node-to-node agent link.
 type Link struct {
 	owners *Owners
@@ -81,6 +113,16 @@ type Link struct {
 	dialing  map[string]chan struct{}
 	failedAt map[string]time.Time
 	relays   map[*relay]struct{}
+	// retargeting holds the environments whose moved agent this node is following to its
+	// new owner; closing ends those waits at shutdown, retargetWG lets tests wait them out.
+	retargeting map[string]bool
+	closing     chan struct{}
+	closingOnce sync.Once
+	retargetWG  sync.WaitGroup
+	// reaperOnce starts the idle-link reaper with the first link (stream_client.go).
+	reaperOnce sync.Once
+	// routes is the transfer-route cache used when the local agents offer none.
+	routes *agent.TransferRoutes
 
 	// fireMu guards the workflow-trigger fire hop's wiring (trigger_fire.go).
 	fireMu       sync.Mutex
@@ -100,13 +142,19 @@ type Link struct {
 	tlsCfg *tls.Config
 	// admission holds the route budgets modules/nodelink installs (admission.go).
 	admission atomic.Pointer[admissionBox]
+	// eventReceiver delivers cluster events other nodes broadcast here (cluster_event.go).
+	eventReceiver atomic.Pointer[eventReceiverBox]
+	// hopsMu guards streamHops, the stream hops modules registered (stream_hop.go).
+	hopsMu     sync.RWMutex
+	streamHops map[string]streamHop
 }
 
 // New builds the link. A nil signer (no MCHARBOR_SECRET) leaves it unable to forward,
 // which the readiness gate reports rather than discovering at the first request. The link
 // requires TLS to every peer from the start, in every HA mode; only
 // MCHARBOR_NODE_LINK_ALLOW_HTTP=1 lets it dial an http:// peer.
-func New(owners *Owners, signer *Signer, local LocalAgents, logger *slog.Logger) *Link {
+// peers, when given, is the live-peer source the fire hop offers a fire to (SetPeers).
+func New(owners *Owners, signer *Signer, local LocalAgents, logger *slog.Logger, peers ...PeerSource) *Link {
 	tlsCfg, tlsErr := buildNodeTLSConfig(os.Getenv(EnvCAFile), os.Getenv(EnvSkipVerify) == "1")
 	if tlsErr != nil && logger != nil {
 		logger.Error("nodelink: "+EnvCAFile+" cannot be used, so no peer certificate verifies and every node-to-node call from this node fails",
@@ -141,10 +189,16 @@ func New(owners *Owners, signer *Signer, local LocalAgents, logger *slog.Logger)
 		dialing:     map[string]chan struct{}{},
 		failedAt:    map[string]time.Time{},
 		relays:      map[*relay]struct{}{},
+		retargeting: map[string]bool{},
+		closing:     make(chan struct{}),
+		routes:      agent.NewTransferRoutes(),
 		refusals:    newRefusalLog(),
 		tlsCfg:      tlsCfg,
 	}
 	l.requireTLS.Store(true)
+	if len(peers) > 0 {
+		l.peers = peers[0]
+	}
 	return l
 }
 

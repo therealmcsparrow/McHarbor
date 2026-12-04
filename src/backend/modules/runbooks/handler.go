@@ -137,7 +137,7 @@ func (h *Handler) HandleSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if strings.TrimSpace(in.Name) == "" {
-		response.BadRequestCode(w, r, i18n.ErrRunbookNameRequired)
+		response.BadRequestCode(w, r, ErrRunbookNameRequired)
 		return
 	}
 	if code, bad := h.svc.validateInput(in); bad {
@@ -182,7 +182,7 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.app.AuditLog.Log(r, auditEntry("runbook.delete", rb.ID, rb.Name, rb.EnvironmentID))
-	response.OKMsg(w, r, i18n.MsgRunbookDeleted)
+	response.OKMsg(w, r, MsgRunbookDeleted)
 }
 
 // HandleStartRun opens a run against a runbook.
@@ -253,11 +253,11 @@ func (h *Handler) HandleRecordStep(w http.ResponseWriter, r *http.Request) {
 	switch in.State {
 	case StateDone, StateSkipped, StateFailed:
 	default:
-		response.BadRequestCode(w, r, i18n.ErrRunbookStateInvalid)
+		response.BadRequestCode(w, r, ErrRunbookStateInvalid)
 		return
 	}
 	if in.State == StateSkipped && strings.TrimSpace(in.SkipReason) == "" {
-		response.BadRequestCode(w, r, i18n.ErrRunbookSkipNeedsReason)
+		response.BadRequestCode(w, r, ErrRunbookSkipNeedsReason)
 		return
 	}
 	result, err := h.svc.RecordStep(r.Context(), r, chi.URLParam(r, "id"), chi.URLParam(r, "stepId"), in, op)
@@ -283,7 +283,7 @@ func (h *Handler) HandleFinishRun(w http.ResponseWriter, r *http.Request) {
 	switch in.Outcome {
 	case OutcomeCompleted, OutcomeAbandoned, OutcomeEscalated:
 	default:
-		response.BadRequestCode(w, r, i18n.ErrRunbookOutcomeInvalid)
+		response.BadRequestCode(w, r, ErrRunbookOutcomeInvalid)
 		return
 	}
 	run, err := h.svc.Finish(r.Context(), r, chi.URLParam(r, "id"), in, op)
@@ -300,22 +300,22 @@ func (h *Handler) HandleFinishRun(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) failStep(w http.ResponseWriter, r *http.Request, err error) {
 	var denied *ForbiddenError
 	if errors.As(err, &denied) {
-		response.ErrCodeWithData(w, r, http.StatusForbidden, i18n.ErrRunbookStepForbidden,
+		response.ErrCodeWithData(w, r, http.StatusForbidden, ErrRunbookStepForbidden,
 			map[string]string{"permission": string(denied.Permission)})
 		return
 	}
 	var failed *StepFailedError
 	if errors.As(err, &failed) {
-		response.ErrCodeWithData(w, r, http.StatusConflict, i18n.ErrRunbookStepFailed,
+		response.ErrCodeWithData(w, r, http.StatusConflict, ErrRunbookStepFailed,
 			map[string]string{"lastError": failed.Message})
 		return
 	}
 	if errors.Is(err, ErrRunFinished) {
-		response.ConflictCode(w, r, i18n.ErrRunbookRunFinished)
+		response.ConflictCode(w, r, ErrRunbookRunFinished)
 		return
 	}
 	if errors.Is(err, ErrCatalogUnknown) {
-		response.BadRequestCode(w, r, i18n.ErrRunbookActionUnknown)
+		response.BadRequestCode(w, r, ErrRunbookActionUnknown)
 		return
 	}
 	h.fail(w, r, "recording a runbook step", err)
@@ -325,7 +325,7 @@ func (h *Handler) failStep(w http.ResponseWriter, r *http.Request, err error) {
 // with err.Error().
 func (h *Handler) fail(w http.ResponseWriter, r *http.Request, what string, err error) {
 	if errors.Is(err, ErrNotFound) {
-		response.NotFoundCode(w, r, i18n.ErrRunbookNotFound)
+		response.NotFoundCode(w, r, ErrRunbookNotFound)
 		return
 	}
 	if h.app != nil && h.app.Logger != nil {
@@ -358,11 +358,11 @@ func (s *Service) validateInput(in RunbookInput) (i18n.MsgCode, bool) {
 			continue
 		case StepDiagnostic:
 			if entry, ok = s.lookupDiagnostic(st.DiagnosticKey); !ok {
-				return i18n.ErrRunbookDiagnosticUnkn, true
+				return ErrRunbookDiagnosticUnkn, true
 			}
 		case StepAction:
 			if entry, ok = s.lookupAction(st.ActionKey); !ok {
-				return i18n.ErrRunbookActionUnknown, true
+				return ErrRunbookActionUnknown, true
 			}
 		default:
 			return i18n.ErrInvalidBody, true

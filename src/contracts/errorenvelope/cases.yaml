@@ -1,0 +1,17 @@
+# Copyright (c) 2026 McSparrow. All rights reserved.
+# McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+# Shared by the Go producer test (src/backend/api), the CLI parser test and the frontend
+# tests (assertSuccess, apiErrorOf, errorDetailsOf, the plugin toast, the widget loader).
+# One flow mapping per line, so the frontend reads it without a YAML dependency.
+# body is the raw JSON a failed request returns; status is its HTTP status.
+# error, code, detail and request_id are what a consumer must read from it; "" means absent.
+# request_id is also sent as the X-Request-Id header, which is what the CLI reads.
+cases:
+  - { name: "full envelope", status: 409, body: "{\"success\":false,\"error\":\"Volume data-vol is in use.\",\"code\":\"err.volume.in_use\",\"detail\":\"used by container web on host-a.example.invalid\",\"requestId\":\"req-0001\"}", error: "Volume data-vol is in use.", code: "err.volume.in_use", detail: "used by container web on host-a.example.invalid", request_id: "req-0001" }
+  - { name: "detail absent", status: 409, body: "{\"success\":false,\"error\":\"Volume data-vol is in use.\",\"code\":\"err.volume.in_use\",\"requestId\":\"req-0002\"}", error: "Volume data-vol is in use.", code: "err.volume.in_use", detail: "", request_id: "req-0002" }
+  - { name: "request id absent", status: 500, body: "{\"success\":false,\"error\":\"Could not reach the daemon.\",\"code\":\"err.docker.unreachable\",\"detail\":\"dial tcp host-b.example.invalid:2376: refused\"}", error: "Could not reach the daemon.", code: "err.docker.unreachable", detail: "dial tcp host-b.example.invalid:2376: refused", request_id: "" }
+  - { name: "detail and request id absent", status: 404, body: "{\"success\":false,\"error\":\"Stack not found.\",\"code\":\"err.stack.not_found\"}", error: "Stack not found.", code: "err.stack.not_found", detail: "", request_id: "" }
+  - { name: "unknown extra field", status: 400, body: "{\"success\":false,\"error\":\"Name is required.\",\"code\":\"err.common.name_required\",\"detail\":\"field name, user alice-test\",\"requestId\":\"req-0005\",\"hint\":{\"field\":\"name\"},\"retryAfter\":30}", error: "Name is required.", code: "err.common.name_required", detail: "field name, user alice-test", request_id: "req-0005" }
+  - { name: "future version", status: 400, body: "{\"success\":false,\"version\":2,\"error\":\"Name is required.\",\"code\":\"err.common.name_required\",\"errors\":[{\"path\":\"name\"}],\"requestId\":\"req-0006\"}", error: "Name is required.", code: "err.common.name_required", detail: "", request_id: "req-0006" }
+  - { name: "current version", status: 409, body: "{\"success\":false,\"version\":1,\"error\":\"Volume data-vol is in use.\",\"code\":\"err.volume.in_use\",\"detail\":\"used by container web on host-a.example.invalid\",\"requestId\":\"req-0007\"}", error: "Volume data-vol is in use.", code: "err.volume.in_use", detail: "used by container web on host-a.example.invalid", request_id: "req-0007" }

@@ -65,6 +65,11 @@ TRUST_KEY="${MCHARBOR_PLUGIN_TRUST_KEY:-${REPO_ROOT}/signing/plugin-signing.pub}
 PACKAGER_DOCKERFILE="${MCHARBOR_PLUGIN_PACKAGER_DOCKERFILE:-${REPO_ROOT}/docker/Dockerfile.plugin-packager}"
 PACKAGER_TARGET="plugin-packager"
 
+# SBOM generator: syft, run from an image pinned by digest so the document format cannot drift
+# between builds (anchore/syft v1.57.2, Apache-2.0). Bumping it is a toolchain change
+# (.references/dependencies/core/toolchain.md).
+SYFT_IMAGE="${MCHARBOR_SYFT_IMAGE:-anchore/syft@sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a}"
+
 # A slug must start with one of these families. Space-separated, not an
 # array — see the PORTABILITY note above.
 VALID_SLUG_PREFIXES="addon- ai-provider- comm- identity- logging- scanner- snapshot- storage-"
@@ -113,6 +118,8 @@ OUTPUT
         ${OUTPUT_DIR}/<slug>.json
         ${OUTPUT_DIR}/files/<slug>-<version>.tar.gz
         ${OUTPUT_DIR}/files/<slug>-<version>.tar.gz.sig
+        ${OUTPUT_DIR}/files/<slug>-<version>.tar.gz.spdx.json
+        ${OUTPUT_DIR}/files/<slug>-<version>.tar.gz.spdx.json.sig
         ${OUTPUT_DIR}/icons/<slug>/plugin.svg
 
 WHAT IT DOES
@@ -122,8 +129,10 @@ WHAT IT DOES
        no frontend/ dir) and checks it exposes its global + mount().
     3. Runs docker buildx against ${PACKAGER_TARGET} so the .so is compiled
        in the host Go module context (ABI hash must match the host binary).
-    4. Signs the tarball with ed25519 via cmd/pluginsigner, and verifies the
-       signature against the trust key.
+    4. Writes an SPDX SBOM of the payload (syft, ${SYFT_IMAGE}) with the
+       tarball's sha256 bound inside it, then signs the tarball and the SBOM
+       with ed25519 via cmd/pluginsigner, and verifies both signatures
+       against the trust key.
     5. Writes the tarball + .sig to files/, mirrors the plugin's icons/ into
        icons/<slug>/, and generates <slug>.json from
        ${CATALOG_SOURCE_DIR}/<slug>.json with icon set to plugin.svg and a
@@ -143,6 +152,13 @@ ENVIRONMENT OVERRIDES
     MCHARBOR_PLUGIN_SIGNING_KEY           default: ${SIGNING_KEY}
     MCHARBOR_PLUGIN_PACKAGER_DOCKERFILE   default: ${PACKAGER_DOCKERFILE}
     MCHARBOR_PYTHON                       default: first usable of python3/python/py
+    MCHARBOR_PLUGIN_TRUST_KEY             default: ${TRUST_KEY}
+    MCHARBOR_PLUGIN_STAGE                 all (default), build or sign; build and sign need MCHARBOR_PLUGIN_STAGE_DIR
+    MCHARBOR_PLUGIN_STAGE_DIR             folder that carries the tarball between the build and sign stages
+    MCHARBOR_PREBUILT_FRONTEND            1 uses the existing frontend/<slug>.umd.cjs instead of running npm
+    MCHARBOR_PLUGIN_NO_CACHE              1 builds the packager image with --no-cache
+    MCHARBOR_SYFT_IMAGE                   default: ${SYFT_IMAGE}
+    MCHARBOR_GOTOOLCHAIN                  Go toolchain selector for the signer (default: auto)
 
 EXAMPLES
     $(basename "$0") comm-telegram file:///mnt/plugin-catalog
@@ -274,7 +290,7 @@ if [ "${stage}" != build ]; then
     command -v go >/dev/null 2>&1 || die "go not found on PATH — needed to sign the tarball"
 fi
 if [ "${stage}" != sign ]; then
-    command -v docker >/dev/null 2>&1 || die "docker not found on PATH"
+    command -v docker >/dev/null 2>&1 || die "docker not found on PATH (the packager and the SBOM scan both run in it)"
 fi
 command -v tar >/dev/null 2>&1 || die "tar not found on PATH"
 
@@ -292,9 +308,7 @@ for candidate in "${MCHARBOR_PYTHON:-}" python3 python py; do
         break
     fi
 done
-if [ "${stage}" != build ]; then
-    [ -n "${python_bin}" ] || die "no usable python found — needed to write the catalog entry"
-fi
+[ -n "${python_bin}" ] || die "no usable python found — needed to bind the SBOM and write the catalog entry"
 
 # The output folder mirrors a live catalog: files/ for payloads, icons/<slug>/
 # for the brand icon, and the entry JSON at the root.
@@ -383,6 +397,7 @@ fi
 # value embedded after a comma, so `type=tar,dest=/tmp/...` would land in
 # C:\tmp\... while the shell looks under the MSYS root. Convert explicitly.
 tarball_name="${slug}-${version}.tar.gz"
+sbom_name="${tarball_name}.spdx.json"
 
 if [ "${stage}" = sign ]; then
     mkdir -p "${tmp_dir}/packaged"
@@ -401,6 +416,14 @@ if [ "${stage}" = sign ]; then
     tar -tzf "${tmp_dir}/packaged/${tarball_name}" | grep -qE "^(\./)?backend/${slug}\.so$" \
         || die "${tarball_name} holds no backend/${slug}.so"
     step "verified ${tarball_name} (sha256 ${actual_sum})"
+    for f in "${sbom_name}" "${sbom_name}.sha256"; do
+        [ -f "${stage_dir}/${f}" ] || die "stage dir has no ${f}; run the build stage first"
+    done
+    cp "${stage_dir}/${sbom_name}" "${tmp_dir}/packaged/${sbom_name}" || die "cannot stage ${sbom_name}"
+    expected_sbom="$(awk '{print $1; exit}' "${stage_dir}/${sbom_name}.sha256")"
+    actual_sbom="$(sha256sum "${tmp_dir}/packaged/${sbom_name}" | awk '{print $1}')"
+    [ -n "${expected_sbom}" ] && [ "${expected_sbom}" = "${actual_sbom}" ] || die "${sbom_name} does not match its recorded sha256"
+    step "verified ${sbom_name} (sha256 ${actual_sbom})"
 else
 if command -v cygpath >/dev/null 2>&1; then
     docker_context="$(cygpath -w "${REPO_ROOT}")"
@@ -435,7 +458,35 @@ tar -tzf "${tmp_dir}/packaged/${tarball_name}" | grep -qE "^(\./)?backend/${slug
     || die "${tarball_name} holds no backend/${slug}.so"
 fi
 
+# ---------------------------------------------------------------------------
+# 2b. SBOM
+#
+# syft reads the Go modules out of the plugin .so and the npm packages out of the
+# frontend's package-lock.json. sbom_bind.py then adds the tarball as the document's root
+# package with its sha256, so the signed SBOM names the exact bytes it describes.
+# Output goes through stdout: a bind mount on the output side is unreliable on Docker Desktop.
+# ---------------------------------------------------------------------------
+
+if [ "${stage}" != sign ]; then
+    scan_dir="${tmp_dir}/scan"
+    mkdir -p "${scan_dir}" || die "cannot create ${scan_dir}"
+    tar -xzf "${tmp_dir}/packaged/${tarball_name}" -C "${scan_dir}" || die "cannot unpack ${tarball_name} for the SBOM scan"
+    if [ -f "${frontend_dir}/package-lock.json" ]; then
+        cp "${frontend_dir}/package-lock.json" "${scan_dir}/package-lock.json" || die "cannot stage package-lock.json"
+    fi
+    if command -v cygpath >/dev/null 2>&1; then scan_mount="$(cygpath -w "${scan_dir}")"; else scan_mount="${scan_dir}"; fi
+    step "writing the SBOM for ${tarball_name} (${SYFT_IMAGE})"
+    MSYS_NO_PATHCONV=1 docker run --rm -v "${scan_mount}:/scan:ro" "${SYFT_IMAGE}" dir:/scan -o spdx-json -q \
+        > "${tmp_dir}/syft.raw.json" || die "syft failed for ${slug}@${version}"
+    [ -s "${tmp_dir}/syft.raw.json" ] || die "syft wrote an empty SBOM for ${slug}@${version}"
+    "${python_bin}" -I "${script_dir}/sbom_bind.py" bind --in "${tmp_dir}/syft.raw.json" \
+        --out "${tmp_dir}/packaged/${sbom_name}" --slug "${slug}" --version "${version}" \
+        --tarball "${tmp_dir}/packaged/${tarball_name}" || die "binding the SBOM to ${tarball_name} failed"
+fi
+
 if [ "${stage}" = build ]; then
+    cp "${tmp_dir}/packaged/${sbom_name}" "${stage_dir}/${sbom_name}" || die "cannot write the stage SBOM"
+    ( cd "${stage_dir}" && sha256sum "${sbom_name}" > "${sbom_name}.sha256" ) || die "cannot hash ${sbom_name}"
     cp "${tmp_dir}/packaged/${tarball_name}" "${stage_dir}/${tarball_name}" || die "cannot write the stage tarball"
     ( cd "${stage_dir}" && sha256sum "${tarball_name}" > "${tarball_name}.sha256" ) || die "cannot hash ${tarball_name}"
     printf '%s\n' "${build_stamp}" > "${stage_dir}/${slug}.build"
@@ -476,6 +527,19 @@ fi
 
 [ -f "${tmp_dir}/packaged/${sig_name}" ] || die "signer did not produce ${sig_name}"
 
+# The SBOM must still describe this tarball before a key covers it.
+"${python_bin}" -I "${script_dir}/sbom_bind.py" verify --sbom "${tmp_dir}/packaged/${sbom_name}" \
+    --slug "${slug}" --tarball "${tmp_dir}/packaged/${tarball_name}" \
+    || die "${sbom_name} is not bound to ${tarball_name}; refusing to sign it"
+
+sbom_signer_args="-file ${tmp_dir}/packaged/${sbom_name} -key ${SIGNING_KEY}"
+[ -f "${TRUST_KEY}" ] && sbom_signer_args="${sbom_signer_args} -trust ${TRUST_KEY}"
+step "signing ${sbom_name}"
+# shellcheck disable=SC2086
+( cd "${REPO_ROOT}/src/backend" && GOTOOLCHAIN="${MCHARBOR_GOTOOLCHAIN:-auto}" go run ./cmd/pluginsigner ${sbom_signer_args} ) \
+    || die "signing failed for ${sbom_name}"
+[ -f "${tmp_dir}/packaged/${sbom_name}.sig" ] || die "signer did not produce ${sbom_name}.sig"
+
 # ---------------------------------------------------------------------------
 # 4. Fill the output folder in the shape of a live catalog
 # ---------------------------------------------------------------------------
@@ -484,6 +548,11 @@ cp "${tmp_dir}/packaged/${tarball_name}" "${output_files_dir}/${tarball_name}" \
     || die "cannot write ${output_files_dir}/${tarball_name}"
 cp "${tmp_dir}/packaged/${sig_name}" "${output_files_dir}/${sig_name}" \
     || die "cannot write ${output_files_dir}/${sig_name}"
+
+cp "${tmp_dir}/packaged/${sbom_name}" "${output_files_dir}/${sbom_name}" \
+    || die "cannot write ${output_files_dir}/${sbom_name}"
+cp "${tmp_dir}/packaged/${sbom_name}.sig" "${output_files_dir}/${sbom_name}.sig" \
+    || die "cannot write ${output_files_dir}/${sbom_name}.sig"
 
 # Drop the un-versioned copies an older packaging convention left behind, so
 # files/ holds exactly one artifact per plugin version.
@@ -516,13 +585,15 @@ if [ ! -f "${entry_src}" ]; then
 fi
 
 signature="$(tr -d '[:space:]' < "${output_files_dir}/${sig_name}")"
+sbom_signature="$(tr -d '[:space:]' < "${output_files_dir}/${sbom_name}.sig")"
 
 step "generating $(basename "${entry_out}")"
-"${python_bin}" -I "${script_dir}/catalog_entry.py" write \
+MSYS2_ARG_CONV_EXCL="--signature=;--sbom-signature=" "${python_bin}" -I "${script_dir}/catalog_entry.py" write \
     --src "${entry_src}" --out "${entry_out}" --slug "${slug}" --version "${version}" \
     --url "${download_url}" --manifest "${plugin_dir}/plugin.yaml" \
-    --min-mcharbor "${min_mcharbor}" --signature "${signature}" \
+    --min-mcharbor "${min_mcharbor}" --signature="${signature}" \
     --build "${build_stamp}" \
+    --sbom-url "${download_url}.spdx.json" --sbom-signature="${sbom_signature}" \
     || die "failed to generate ${entry_out}"
 
 size="$(du -h "${output_files_dir}/${tarball_name}" | cut -f1)"
@@ -531,6 +602,7 @@ echo ""
 step "wrote ${entry_out}"
 step "wrote ${output_files_dir}/${tarball_name} (${size})"
 step "wrote ${output_files_dir}/${sig_name}"
+step "wrote ${output_files_dir}/${sbom_name} and its .sig"
 step "wrote ${output_icons_dir}/ (${icon_count} icon(s))"
 echo ""
 echo "    download_url: ${download_url}"

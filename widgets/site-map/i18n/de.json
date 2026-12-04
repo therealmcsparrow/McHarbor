@@ -1,0 +1,21 @@
+{
+    "widgets": {
+        "siteMap": {
+            "label": "Standortkarte",
+            "description": "Umgebungen auf einer Weltkarte, eingefärbt nach Verbindungsstatus"
+        }
+    },
+    "siteMapWidget": {
+        "loading": "Standortkarte wird geladen…",
+        "unavailable": "Standortkarte nicht verfügbar",
+        "mapLabel": "Weltkarte mit {{count}} platzierten Umgebungen",
+        "legend": "Umgebungsstatus",
+        "unplaced": "Kein Standort festgelegt",
+        "empty": "Noch keine Umgebungen.",
+        "status": {
+            "online": "Online",
+            "offline": "Offline",
+            "inactive": "Inaktiv"
+        }
+    }
+}

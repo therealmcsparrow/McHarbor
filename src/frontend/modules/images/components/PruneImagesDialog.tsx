@@ -23,6 +23,7 @@ export function PruneImagesDialog({ open: isOpen, onOpenChange, onSuccess }: Pru
       title={t('pruneUnused')}
       description={t('pruneDescription')}
       confirmLabel={t('pruneUnused')}
+      // Not IMAGES_DELETE: POST /images/prune is gated on images.manage in the images routes.go.
       permission={PERM.IMAGES_MANAGE}
       mutation={pruneImages}
       variables={undefined}

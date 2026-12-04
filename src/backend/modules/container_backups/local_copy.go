@@ -157,17 +157,31 @@ func moveArchive(ctx context.Context, src, dst string) error {
 	if err := os.Rename(src, dst); err == nil {
 		return nil
 	}
+	return copyArchiveViaTemp(ctx, src, dst)
+}
+
+// copyArchiveViaTemp copies src to dst through dst+".move" and removes src, the fallback when a rename crosses
+// filesystems.
+func copyArchiveViaTemp(ctx context.Context, src, dst string) error {
 	in, err := os.Open(src)
 	if err != nil {
 		return fmt.Errorf("opening the staged archive: %w", err)
 	}
-	defer closeLogged(in, "staged backup archive")
 	tmp := dst + ".move"
-	out, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o640)
+	// A stale partial from an interrupted move is removed (the link itself, never its target) and the new one is
+	// created exclusively, so a planted link or file at this name cannot redirect the write.
+	if err := os.Remove(tmp); err != nil && !errors.Is(err, os.ErrNotExist) {
+		closeLogged(in, "staged backup archive")
+		return fmt.Errorf("removing a stale archive copy: %w", err)
+	}
+	out, err := os.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o640)
 	if err != nil {
+		closeLogged(in, "staged backup archive")
 		return fmt.Errorf("creating the archive copy: %w", err)
 	}
 	_, copyErr := copyWithContext(ctx, out, in)
+	// The source handle is closed before it is removed: Windows refuses to delete an open file.
+	closeLogged(in, "staged backup archive")
 	if copyErr == nil {
 		copyErr = out.Sync()
 	}
@@ -473,6 +487,22 @@ func (s *Service) fetchFromDestination(ctx context.Context, dest BackupRunDestin
 		return copyErr
 	}
 	return nil
+}
+
+// removeFetchedCopy drops a deleted run's fetched archive from the temp root now, because the hourly sweep
+// would otherwise keep a deleted run's data for up to a grace period. Only a folder this process made is touched.
+func (s *Service) removeFetchedCopy(ctx context.Context, runID string) {
+	rootDir := currentTempRoot(ctx)
+	rt, err := os.OpenRoot(rootDir)
+	if err != nil {
+		return
+	}
+	defer closeRoot(rt, rootDir)
+	folder := fetchedFolderName(runID)
+	if !fetchFolderTrusted(rt, folder) {
+		return
+	}
+	s.removeFetchFolder(rt, folder, runID)
 }
 
 // removeFetchFolder drops a fetch folder this process created and failed to fill.

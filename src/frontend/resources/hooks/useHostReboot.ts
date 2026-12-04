@@ -79,6 +79,7 @@ export type HostRebootRequest = {
 
 const ACTIVE: HostRebootStatus[] = ['scheduled', 'running', 'stopping_workloads', 'rebooting'];
 
+// Narrower than ACTIVE: a 'scheduled' reboot still polls, but HostRebootCard shows no spinner or phase for it.
 export function rebootInFlight(currentStatus: HostRebootStatus | undefined): boolean {
   return currentStatus === 'running' || currentStatus === 'stopping_workloads' || currentStatus === 'rebooting';
 }

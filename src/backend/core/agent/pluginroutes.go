@@ -32,6 +32,8 @@ const (
 	SlotPool PluginSlot = "pool"
 	// SlotComputeImage carries a ComputeImagePayload.
 	SlotComputeImage PluginSlot = "compute_image"
+	// SlotPodman carries a PodmanPayload: a libpod call or a quadlet operation.
+	SlotPodman PluginSlot = "podman"
 )
 
 // PluginBudget is a time-budget class. A plugin names a message type, never a timeout, so a
@@ -87,6 +89,15 @@ const (
 	// library image rather than dialling a mirror.
 	FloorImageLibrary   PluginFloor = "image_library"
 	FloorPackageInstall PluginFloor = "package_install"
+	// FloorPoolRegistry is PoolRegistryMinVersion plus its build stamp, for
+	// pool_register_request: an older agent drops the type and the caller would wait out
+	// the budget.
+	FloorPoolRegistry PluginFloor = "pool_registry"
+	// FloorPodman is PodmanAgentMinBuild plus the podman_socket capability the agent reports.
+	FloorPodman PluginFloor = "podman"
+	// FloorQuadlet is PodmanAgentMinBuild alone: quadlets are files and systemctl, not the
+	// socket, and the agent itself answers unsupported on a host without systemd.
+	FloorQuadlet PluginFloor = "quadlet"
 )
 
 // Check reports whether conn clears the floor for this message. The error wraps
@@ -117,6 +128,15 @@ func (f PluginFloor) Check(conn *AgentConnection, msgType string, payload []byte
 		if mode, ok := networkMode(payload); ok {
 			return guestNetworkingFloor(conn, mode)
 		}
+	case FloorPoolRegistry:
+		if conn == nil || !clearsBuildFloor(conn, PoolRegistryMinVersion, PoolRegistryMinBuild) {
+			return fmt.Errorf("%w: %s needs agent %s build %s or newer",
+				ErrComputeUnsupported, msgType, PoolRegistryMinVersion, PoolRegistryMinBuild)
+		}
+	case FloorPodman:
+		return podmanFloor(conn, msgType)
+	case FloorQuadlet:
+		return quadletFloor(conn, msgType)
 	case FloorPackageInstall:
 		if conn == nil || !clearsBuildFloor(conn, PackageInstallMinVersion, PackageInstallMinBuild) {
 			return fmt.Errorf("%w: %s needs agent %s build %s or newer",
@@ -331,6 +351,8 @@ var pluginRoutes = func() map[string]PluginRoute {
 		{Type: MsgPoolStatsRequest, Slot: SlotPool, Budget: quick, Operation: "stats"},
 		{Type: MsgPoolRemoveRequest, Slot: SlotPool, Budget: long, Operation: "remove"},
 		{Type: MsgPoolBrowseRequest, Slot: SlotPool, Budget: quick, Operation: "browse"},
+		// The pool owner's registration; the agent persists it before answering.
+		{Type: MsgPoolRegisterRequest, Slot: SlotPool, Budget: quick, Operation: "register", Floor: FloorPoolRegistry},
 		// One whole small file per message, as the typed PoolFile always sent it; a large
 		// file goes over the HTTP proxy, never through this route.
 		{Type: MsgPoolFileRequest, Slot: SlotPool, Budget: quick},
@@ -339,6 +361,14 @@ var pluginRoutes = func() map[string]PluginRoute {
 			Operation: "fetch", Progress: []string{MsgImageFetchProgress}, CancelWith: MsgImageCancelRequest},
 		{Type: MsgImageListRequest, Slot: SlotComputeImage, Budget: quick, Operation: "list"},
 		{Type: MsgImageRemoveRequest, Slot: SlotComputeImage, Budget: quick, Operation: "remove"},
+
+		// Podman on the agent host. Every call is held to the libpod allow-list in podman.go on
+		// both sides; only kube play and down get the long budget (routeTimeout).
+		// Accepted risk: both run as root on the agent host (a rootful socket, /etc/containers/systemd)
+		// and the RPC carries no user identity, so whether a kube YAML or a unit's content may reach
+		// the host (host_self.manage) is decided only in the declaring plugin, before it calls.
+		{Type: MsgPodmanRequest, Slot: SlotPodman, Budget: long, Floor: FloorPodman, Operation: "api"},
+		{Type: MsgQuadletRequest, Slot: SlotPodman, Budget: quick, Floor: FloorQuadlet},
 	}
 	out := make(map[string]PluginRoute, len(entries))
 	for _, e := range entries {
@@ -355,6 +385,7 @@ var pluginObserved = map[string]PluginObserved{
 	MsgCTBackupProgress:       {Type: MsgCTBackupProgress, Slot: SlotCT},
 	MsgNetLeaseEvent:          {Type: MsgNetLeaseEvent, Slot: SlotNet},
 	MsgComputeMigrateProgress: {Type: MsgComputeMigrateProgress, Slot: SlotCompute},
+	MsgAgentConnected:         {Type: MsgAgentConnected, Slot: SlotCompute},
 }
 
 // PluginRouteFor returns the ceiling entry for msgType, and false when no plugin may send it.
@@ -441,6 +472,10 @@ func slotPayload(msg *WSMessage, slot PluginSlot) ([]byte, error) {
 	case SlotComputeImage:
 		if msg.ComputeImage != nil {
 			v = msg.ComputeImage
+		}
+	case SlotPodman:
+		if msg.Podman != nil {
+			v = msg.Podman
 		}
 	}
 	if v == nil {

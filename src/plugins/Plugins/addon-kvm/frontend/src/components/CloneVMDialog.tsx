@@ -43,6 +43,8 @@ export function CloneVMDialog({
   // The pending flag reaches the button a render late; a second click inside
   // that window must not start a second copy.
   const sending = useRef(false);
+  // The copy has no id until the request returns, so its row is found by name,
+  // which is why the name field locks while the clone runs.
   const progress = useCloneProgress(vm.environmentId, cloneName.trim(), clone.isPending).data;
 
   const submit = () => {
@@ -112,7 +114,7 @@ export function CloneVMDialog({
         {clone.isPending && (
           <div className="space-y-2 rounded-md border border-border p-3">
             <div className="flex items-center gap-3">
-              <Spinner className="h-4 w-4" />
+              <Spinner decorative className="h-4 w-4" />
               <p className="text-sm text-foreground">
                 {progress ? t('clone.runningPercent', { percent: progress.percent }) : t('clone.running')}
               </p>
@@ -128,7 +130,7 @@ export function CloneVMDialog({
             {t('actions.cancel')}
           </Button>
           <Button permission={VM_PERM.MANAGE} disabled={clone.isPending || !cloneName.trim()} onClick={submit}>
-            {clone.isPending && <Spinner className="mr-2 h-4 w-4" />}
+            {clone.isPending && <Spinner decorative className="mr-2 h-4 w-4" />}
             {t('clone.submit')}
           </Button>
         </DialogFooter>

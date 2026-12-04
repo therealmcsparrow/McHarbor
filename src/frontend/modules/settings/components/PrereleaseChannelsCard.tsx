@@ -3,7 +3,8 @@
 
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { IconFlask } from '@tabler/icons-react';
+import { useNavigate } from 'react-router';
+import { IconFlask, IconHistory } from '@tabler/icons-react';
 import { PERM } from '@core/auth/permissionKeys';
 import { usePermission } from '@core/auth/usePermission';
 import { Button } from '@resources/components/ui/Button';
@@ -15,6 +16,9 @@ import { isPrerelease } from '@resources/utils/versionOrder';
 import { useSelfUpdateSettings, useSelfUpdateState } from '../hooks/useUpdates';
 
 type Scope = 'mcharbor' | 'agents';
+
+/** The `EntityType` modules/updates/channels_handler.go writes on every channel change. */
+const UPDATE_CHANNELS_AUDIT_ENTITY = 'update_channels';
 
 type RowProps = {
   label: string;
@@ -80,6 +84,7 @@ export function PrereleaseChannelsCard({ scope }: { scope: Scope }) {
   const { data: updateSettings } = useSelfUpdateSettings();
   const { data: state } = useSelfUpdateState();
   const save = useSetUpdateChannel();
+  const navigate = useNavigate();
   const [confirmAuto, setConfirmAuto] = useState(false);
 
   const agents = scope === 'agents';
@@ -157,6 +162,18 @@ export function PrereleaseChannelsCard({ scope }: { scope: Scope }) {
           />
         </div>
       )}
+
+      <div className="mt-4">
+        <Button
+          variant="outline"
+          size="sm"
+          permission={PERM.AUDIT_VIEW}
+          onClick={() => void navigate(`/audit?entityType=${UPDATE_CHANNELS_AUDIT_ENTITY}`)}
+        >
+          <IconHistory className="size-4" />
+          {t('prerelease.viewChanges')}
+        </Button>
+      </div>
 
       <ConfirmDialog
         open={confirmAuto}

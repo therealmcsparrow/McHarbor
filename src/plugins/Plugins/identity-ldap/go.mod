@@ -1,6 +1,6 @@
 module github.com/therealmcsparrow/mcharbor-plugin-identity-ldap
 
-go 1.27.2
+go 1.27.4
 
 require (
 	github.com/go-ldap/ldap/v3 v3.4.14

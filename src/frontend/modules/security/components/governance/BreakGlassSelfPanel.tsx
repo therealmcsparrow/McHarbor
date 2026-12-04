@@ -31,6 +31,8 @@ export function BreakGlassSelfPanel() {
   if (!st) return null;
   const max = st.maxMinutes;
   const wanted = Number.parseInt(minutes, 10);
+  // 10 and 5 are BreakGlassMinReason and BreakGlassMinMinutes in modules/users/breakglass.go;
+  // max is the cap an admin set when designating this account.
   const valid =
     reason.trim().length >= 10 && Number.isFinite(wanted) && wanted >= 5 && wanted <= max && password !== '';
 

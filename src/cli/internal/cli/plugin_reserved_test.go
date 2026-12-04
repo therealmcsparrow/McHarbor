@@ -17,14 +17,14 @@ import (
 // binary. The test below is what keeps the copy honest: a core command added
 // without updating the host list would let a plugin claim its name.
 var hostReservedCLINames = []string{
-	"agent", "ai", "api-key", "api-keys", "app", "apps",
-	"audit", "backup", "backups", "capacity", "catalog", "catalogs", "cluster",
-	"compliance", "completion", "container", "containers", "context", "ctr", "docs",
-	"doctor", "elevation", "elevations", "env", "environment", "gitops",
+	"agent", "ai", "alert", "alerts", "api-key", "api-keys", "app", "apps", "approvals",
+	"audit", "backup", "backups", "build", "builds", "capacity", "catalog", "catalogs", "cluster",
+	"compliance", "completion", "config", "container", "containers", "context", "ctr", "docs",
+	"doctor", "elevation", "elevations", "env", "environment", "explain", "gitops",
 	"group", "groups", "help", "host", "identity", "image", "images",
-	"login", "logout", "network", "networks", "plugin", "plugins",
-	"policies", "policy", "runbooks", "runbook", "restore", "role", "roles", "scim",
-	"settings", "stack", "stacks", "status", "support", "tui", "ui",
+	"link", "links", "login", "logout", "mcp", "module", "network", "networks", "plugin", "plugins",
+	"policies", "policy", "runbooks", "runbook", "restore", "role", "roles", "sbom", "scim",
+	"settings", "stack", "stacks", "status", "status-page", "status-pages", "support", "tui", "ui",
 	"user", "users", "version", "volume", "volumes", "whoami", "widgets",
 }
 

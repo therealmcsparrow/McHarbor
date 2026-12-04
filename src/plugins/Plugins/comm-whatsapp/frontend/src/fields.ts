@@ -27,6 +27,8 @@ export const METHOD_OPTIONS: { value: WhatsappMethod; labelKey: string; subKey: 
   { value: 'saas', labelKey: 'form.methods.saas.label', subKey: 'form.methods.saas.sub', icon: IconPlug },
 ];
 
+// Kept out of ALL_METHOD_FIELDS on purpose: ConfigForm's pickMethod clears those
+// keys on a method switch, and the recipient should survive it.
 export const RECIPIENT_FIELD: ConfigField = {
   key: 'recipient_phone',
   labelKey: 'form.fields.recipient_phone.label',

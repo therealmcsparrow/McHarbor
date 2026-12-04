@@ -5,6 +5,7 @@ export function envQuery(envId?: string | null) {
   return envId ? `?env=${envId}` : '';
 }
 
+/** The restore queries key their cache on this hash, so the backup secret itself never sits in the query cache. */
 export function restoreSecretCacheKey(secretKey?: string) {
   const value = secretKey?.trim();
   if (!value) return 'current';

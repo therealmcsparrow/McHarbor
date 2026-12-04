@@ -82,6 +82,7 @@ function buildDeviceRequestsPayload(data: EditFormData): DeviceRequestPayload[] 
   return [
     {
       Driver: data.gpuDriver.trim() || 'nvidia',
+      // The daemon refuses a device request that sets both Count and DeviceIDs.
       Count: deviceIds.length > 0 ? 0 : data.gpuCount,
       ...(deviceIds.length > 0 ? { DeviceIDs: deviceIds } : {}),
       Capabilities: [capabilities.length > 0 ? capabilities : ['gpu']],

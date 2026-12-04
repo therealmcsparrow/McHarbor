@@ -69,6 +69,8 @@ export function splitOnce(value: string, sep: string): [string, string] | null {
   return [value.slice(0, idx), value.slice(idx + sep.length)];
 }
 
+// PortBinding has no bind-address field, so `127.0.0.1:80:80` returns null: the docker run
+// parser turns that into a warning, while the compose importer drops the port silently.
 export function parsePort(value: string): { host: string; container: string; protocol: 'tcp' | 'udp' } | null {
   let proto: 'tcp' | 'udp' = 'tcp';
   let stripped = value;

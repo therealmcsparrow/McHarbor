@@ -335,6 +335,11 @@ func readCatalogDir(root string) ([]CatalogEntry, []string, error) {
 		if item.IsDir() || !strings.EqualFold(filepath.Ext(item.Name()), ".json") {
 			continue
 		}
+		// The staging directory keeps its own index beside the entries; it is
+		// not one, and reporting it as skipped is noise on every boot.
+		if strings.EqualFold(item.Name(), "index.json") {
+			continue
+		}
 		names = append(names, item.Name())
 	}
 	// Sorted so a duplicate id resolves the same way on every boot rather than

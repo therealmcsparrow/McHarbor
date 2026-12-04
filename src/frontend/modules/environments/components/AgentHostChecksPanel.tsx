@@ -75,7 +75,7 @@ export function AgentHostChecksPanel({ canProbe, buildRequest, results, onResult
           onClick={() => run('docker')}
         >
           {dockerProbe.isPending ? (
-            <Spinner className="mr-1.5 h-4 w-4" />
+            <Spinner decorative className="mr-1.5 h-4 w-4" />
           ) : (
             <IconBrandDocker className="mr-1.5 h-4 w-4" aria-hidden="true" />
           )}
@@ -89,7 +89,7 @@ export function AgentHostChecksPanel({ canProbe, buildRequest, results, onResult
           onClick={() => run('vm')}
         >
           {vmProbe.isPending ? (
-            <Spinner className="mr-1.5 h-4 w-4" />
+            <Spinner decorative className="mr-1.5 h-4 w-4" />
           ) : (
             <IconDeviceDesktopAnalytics className="mr-1.5 h-4 w-4" aria-hidden="true" />
           )}

@@ -79,6 +79,8 @@ func (p *ScannerGrypePlugin) RegisterAdapters(reg plugin.AdapterRegistry) error 
 				EncryptedCredentials: false,
 				RequiresLocalBinary:  true,
 				SupportsTest:         true,
+				SupportsSBOM:         true,
+				SBOMFormats:          grypeSBOMFormats,
 			},
 			ConfigSchema: grypeConfigSchema(),
 		},

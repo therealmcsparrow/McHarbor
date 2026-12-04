@@ -88,10 +88,10 @@ export default function FleetHealthWidget({ typeId: _typeId }: { colSpan: number
             disabled={checkUpdates.isPending}
             onClick={() => checkUpdates.mutate(undefined)}
           >
-            {checkUpdates.isPending ? <Spinner size="sm" /> : <IconRefresh className="size-4" aria-hidden="true" />}
+            {checkUpdates.isPending ? <Spinner decorative size="sm" /> : <IconRefresh className="size-4" aria-hidden="true" />}
             {t('fleetHealthWidget.actions.checkUpdates')}
           </Button>
-          <Button variant="outline" size="sm" onClick={() => navigate('/logs')}>
+          <Button variant="outline" size="sm" onClick={() => void navigate('/logs')}>
             <IconFileText className="size-4" aria-hidden="true" />
             {t('fleetHealthWidget.actions.liveLogs')}
           </Button>
@@ -110,7 +110,7 @@ export default function FleetHealthWidget({ typeId: _typeId }: { colSpan: number
               <PlainButton
                 key={segment.key}
                 type="button"
-                onClick={() => navigate(`/containers?state=${segment.facet}`)}
+                onClick={() => void navigate(`/containers?state=${segment.facet}`)}
                 aria-label={`${segment.count} ${t(`fleetHealthWidget.state.${segment.key}`)}`}
                 className={cn(
                   'flex min-w-9 [flex-grow:var(--grow)] basis-0 items-center justify-center rounded-sm text-sm font-semibold tabular-nums transition-opacity first:rounded-l-lg last:rounded-r-lg hover:opacity-85',
@@ -132,7 +132,7 @@ export default function FleetHealthWidget({ typeId: _typeId }: { colSpan: number
                 <PlainButton
                   key={segment.key}
                   type="button"
-                  onClick={() => navigate(`/containers?state=${segment.facet}`)}
+                  onClick={() => void navigate(`/containers?state=${segment.facet}`)}
                   className="group inline-flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
                 >
                   <span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full', segment.dotClass)} />
@@ -152,7 +152,7 @@ export default function FleetHealthWidget({ typeId: _typeId }: { colSpan: number
             <PlainButton
               key={item.id}
               type="button"
-              onClick={() => navigate(item.to)}
+              onClick={() => void navigate(item.to)}
               className="flex items-center gap-3 rounded-xl border border-hairline bg-glass px-3 py-2.5 text-left transition-colors hover:border-hairline-2 hover:bg-muted/40"
             >
               <span className={cn('grid size-9 shrink-0 place-items-center rounded-lg', CARD_TONE[item.tone])}>

@@ -61,6 +61,8 @@ export const parse: NodeDefinition = {
           label: 'Semicolon',
         },
         {
+          // Stored as the two characters backslash-t; executeParseCSV maps that to a tab
+          // and otherwise uses only the first byte of a custom delimiter.
           value: '\\t',
           label: 'Tab',
         },

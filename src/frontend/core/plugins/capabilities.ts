@@ -22,7 +22,8 @@ export type PluginCapabilityKind =
   | 'workflow-node-alias'
   | 'email-channel'
   | 'search-source'
-  | 'search-action';
+  | 'search-action'
+  | 'service-link-source';
 
 /** The field each kind is looked up by, mirroring `discriminator()` on the backend. */
 const KEY_FIELD: Partial<Record<PluginCapabilityKind, keyof PluginCapability>> = {

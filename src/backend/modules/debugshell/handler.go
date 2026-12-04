@@ -106,6 +106,23 @@ func (h *Handler) HandleStatus(w http.ResponseWriter, r *http.Request) {
 	response.OK(w, status)
 }
 
+// HandleLeftovers lists the sessions whose cleanup failed or expired, optionally
+// for one ?env=, so diagnostics need no per-container walk.
+func (h *Handler) HandleLeftovers(w http.ResponseWriter, r *http.Request) {
+	if auth.RequireAuth(r) == nil {
+		response.UnauthorizedCode(w, r, i18n.ErrAuthRequired)
+		return
+	}
+	envID := response.ParseEnvID(r)
+	out, err := h.svc.Leftovers(r.Context(), envID)
+	if err != nil {
+		h.logger().Error("debug shell: leftovers failed", "env", envID, "error", err)
+		response.InternalErrorCause(w, r, i18n.ErrDebugShellStatusFailed, err)
+		return
+	}
+	response.OK(w, out)
+}
+
 // HandleRemove closes the container's debug sessions now, or only ?session=<id>.
 func (h *Handler) HandleRemove(w http.ResponseWriter, r *http.Request) {
 	if auth.RequireAuth(r) == nil {

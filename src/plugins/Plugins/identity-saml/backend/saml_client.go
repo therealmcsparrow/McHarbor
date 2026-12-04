@@ -76,7 +76,7 @@ type samlRequest struct {
 // "saml_2_0" — per-provider config is passed in each method call.
 func NewSamlClient() *samlClient {
 	return &samlClient{
-		httpClient: &http.Client{Timeout: 30 * time.Second},
+		httpClient: &http.Client{Timeout: 30 * time.Second, Transport: guardedTransport},
 		requests:   make(map[string]*samlRequest),
 	}
 }

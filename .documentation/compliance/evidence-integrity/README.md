@@ -52,6 +52,13 @@ The 10,000-row cap matters for the same reason: an export covering a period with
 10,000 audit rows is a **sample**, and nothing in the file says which rows were dropped. For a
 full period, export in narrower windows and keep every file.
 
+### Report exports carry a content digest
+
+A PDF or Word export from [Reporting](../../reporting/README.md) carries the SHA-256 of the report's content in its metadata and,
+shortened, in its footer. Unlike the audit export's HMAC it needs no key to check. It proves the file was produced from that content;
+it does not prove who generated it or that the underlying data was complete. See
+[Export integrity marker](../../reporting/configuration.md#export-integrity-marker).
+
 ### WORM is off unless someone turned it on
 
 `audit.worm` is seeded `'off'`. Until it is `'on'`, the audit table accepts updates and deletes

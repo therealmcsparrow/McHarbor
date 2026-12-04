@@ -54,6 +54,28 @@ Old archives are not re-encrypted. They stay readable with the key they were wri
 which is why restore asks for the original secret when it sees an archive encrypted under a
 different one. Keep retired keys for as long as you keep the archives they protect.
 
+### Archive format
+
+Every encrypted archive (container backups, uploads to a storage destination with encryption
+on, and the contents of an instance export) uses the same envelope: a fresh AES-256 data key
+per archive, wrapped by the backup encryption key, and the data sealed with AES-256-GCM in
+1 MiB chunks. The file starts with `MCBKPENC` followed by a version digit.
+
+| Version | Written by | What a restore can detect |
+|---|---|---|
+| `2` | Every build from 2026.12.01 on, host and agent | A chunk that was altered, moved, repeated or removed; a file cut short after any chunk; data appended after the end; any edit to the header, including changing the version digit back to `1` |
+| `1` | Earlier builds | A chunk whose bytes were altered. Reordered, repeated or missing chunks, a file cut at a chunk boundary and an edited header are **not** detected |
+
+Version 1 archives still restore, byte for byte as before; they simply keep the weaker
+guarantees they were written with. A version 2 archive cannot be read by a build older than
+2026.12.01. An older native remote agent still writes version 1 archives, which restore
+normally, but it cannot restore a version 2 archive until it runs the 2026.12.01 agent.
+
+A refused archive is reported as **altered or damaged** (`err.backup_archive.tampered`) or
+**incomplete** (`err.backup_archive.truncated`) rather than as a wrong key, because the fix is
+a fresh copy of the file, not a different key. An instance export reports the same two cases
+as its `damaged` and `incomplete` reasons.
+
 ## In this folder
 
 | Page | What it covers |

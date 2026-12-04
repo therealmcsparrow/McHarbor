@@ -251,6 +251,8 @@ func (h *Handler) respondErr(w http.ResponseWriter, r *http.Request, operation s
 		failErr(w, r, http.StatusNotFound, codeNotFound, err)
 	case errors.Is(err, ErrVaultDenied):
 		failErr(w, r, http.StatusForbidden, codeVaultDenied, err)
+	case errors.Is(err, ErrVaultRevealRequired):
+		failErr(w, r, http.StatusForbidden, codeVaultRevealRequired, err)
 	case errors.Is(err, ErrVaultSecretNotFound):
 		failErr(w, r, http.StatusBadRequest, codeVaultNotFound, err)
 	case errors.Is(err, ErrVaultUnavailable):

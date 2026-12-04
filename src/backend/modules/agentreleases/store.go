@@ -69,6 +69,10 @@ type Store struct {
 	imageMu sync.Mutex
 	pullMu  sync.Mutex
 	pulling map[string]bool
+
+	// unpinnedLogged holds the versions whose tag-pull fallback was already logged,
+	// so a release without a signed image.txt warns once rather than on every pull.
+	unpinnedLogged sync.Map
 }
 
 // Options configures a Store. Keys nil means the compiled-in pinned keys.

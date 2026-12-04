@@ -19,6 +19,8 @@ export function useContainerLogs(containerId: string, tail = 500, live = false) 
         })
         .then((response) => response.data?.logs ?? ''),
     enabled: !!containerId,
+    // Live mode re-polls the last `tail` lines from the containers HandleLogs, not the SSE
+    // follow stream at /logs/{id}; that handler refuses a tail above 2000.
     refetchInterval: live ? 2_000 : false,
   });
 }

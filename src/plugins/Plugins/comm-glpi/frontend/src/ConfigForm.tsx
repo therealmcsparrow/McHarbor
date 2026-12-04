@@ -28,6 +28,7 @@ export function ConfigForm({ value, onChange, onError, t, mode }: Props) {
   const errors = useGlpiValidation(value, isEdit, t, onError);
   const set = (key: string, next: string) => onChange({ ...value, [key]: next });
   const ctx: FieldProps = { value, set, errors, t, isEdit };
+  // parseConfig in backend/config.go treats an unset api_version as v1, so the form does too.
   const api = value.api_version || 'v1';
 
   return (

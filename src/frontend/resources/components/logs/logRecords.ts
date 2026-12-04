@@ -67,6 +67,8 @@ function hashLine(line: string) {
 export function createSnapshotLogRecords(data: string): LogDisplayRecord[] {
   const content = data.replace(/\n+$/, '');
   if (!content) return [];
+  // Ids come from the line's hash and occurrence count rather than its position, so a refetch
+  // that appends lines keeps the earlier rows' keys.
   const occurrences = new Map<string, number>();
   return content
     .split('\n')

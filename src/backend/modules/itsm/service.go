@@ -14,7 +14,9 @@ import (
 	"sync/atomic"
 	"time"
 
+	itsmc "github.com/therealmcsparrow/mcharbor/core/contracts/itsm"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
+	"github.com/therealmcsparrow/mcharbor/core/hooks"
 	"github.com/therealmcsparrow/mcharbor/core/plugin/specs/incident"
 )
 
@@ -27,19 +29,17 @@ type Dispatcher interface {
 	ChannelConfig(ctx context.Context, channelID string) (string, map[string]string, error)
 }
 
-// StatusTrigger receives every applied remote status, for workflows.
-type StatusTrigger func(ctx context.Context, payload map[string]any)
-
 // Service is the host side of the ITSM lifecycle.
 type Service struct {
-	db      *sql.DB
-	store   *Store
-	disp    Dispatcher
-	enc     *encryption.Service
-	logger  *slog.Logger
-	now     func() time.Time
-	trigger atomic.Pointer[StatusTrigger]
-	acked   atomic.Pointer[func(stateKey string)]
+	db     *sql.DB
+	store  *Store
+	disp   Dispatcher
+	enc    *encryption.Service
+	logger *slog.Logger
+	now    func() time.Time
+	// bus carries itsm.status_changed; nil publishes nothing.
+	bus   *hooks.Bus
+	acked atomic.Pointer[func(stateKey string)]
 
 	cancel     context.CancelFunc
 	wg         sync.WaitGroup
@@ -48,17 +48,29 @@ type Service struct {
 }
 
 // NewService returns the ITSM service over database and the notification dispatcher.
-func NewService(database *sql.DB, disp Dispatcher, enc *encryption.Service, logger *slog.Logger) *Service {
+func NewService(database *sql.DB, disp Dispatcher, enc *encryption.Service, logger *slog.Logger, opts ...ServiceOption) *Service {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &Service{db: database, store: NewStore(database), disp: disp, enc: enc, logger: logger, now: time.Now,
+	s := &Service{db: database, store: NewStore(database), disp: disp, enc: enc, logger: logger, now: time.Now,
 		lastPolled: map[string]time.Time{}}
+	for _, opt := range opts {
+		opt(s)
+	}
+	return s
 }
 
-// SetStatusTrigger installs the workflow hook fired on every applied remote status.
-// It is atomic because main wires it after the poller has already started.
-func (s *Service) SetStatusTrigger(fn StatusTrigger) { s.trigger.Store(&fn) }
+// ServiceOption configures a Service at construction.
+type ServiceOption func(*Service)
+
+// WithBus makes every applied remote status an itsm.status_changed on b, which the workflow
+// trigger subscribes to once it exists; a status applied before that triggers nothing.
+func WithBus(b *hooks.Bus) ServiceOption { return func(s *Service) { s.bus = b } }
+
+// WithAcknowledgedHook is SetAcknowledgedHook at construction.
+func WithAcknowledgedHook(fn func(stateKey string)) ServiceOption {
+	return func(s *Service) { s.SetAcknowledgedHook(fn) }
+}
 
 // SetAcknowledgedHook installs the callback run after an ITSM acknowledgement is written to
 // alert_states, so a cache elsewhere can drop its stale copy without this module importing it.
@@ -254,13 +266,11 @@ func (s *Service) ApplyRemote(ctx context.Context, channelID string, st incident
 			return false, err
 		}
 	}
-	if fire := s.trigger.Load(); fire != nil && *fire != nil {
-		(*fire)(ctx, map[string]any{
-			"channelId": channelID, "channelType": link.ChannelType, "externalId": st.Ref.ExternalID,
-			"number": st.Ref.Number, "url": st.Ref.URL, "dedupKey": link.DedupKey, "state": string(st.State),
-			"assignee": st.Assignee, "note": st.Note,
-		})
-	}
+	hooks.Publish(s.bus, itsmc.StatusChangedEvent, itsmc.StatusChanged{ChannelID: channelID, State: string(st.State), Payload: map[string]any{
+		"channelId": channelID, "channelType": link.ChannelType, "externalId": st.Ref.ExternalID,
+		"number": st.Ref.Number, "url": st.Ref.URL, "dedupKey": link.DedupKey, "state": string(st.State),
+		"assignee": st.Assignee, "note": st.Note,
+	}})
 	return true, nil
 }
 

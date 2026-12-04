@@ -14,6 +14,10 @@ export class ReconcilerRefusal extends Error {
   }
 }
 
+/**
+ * Reconciler handlers refuse through `ErrCodeWithData` with a `reason` in `data`; that case
+ * becomes a ReconcilerRefusal so a dialog can show `refusal.<reason>` instead of the code.
+ */
 export function refusalOf<T>(res: ApiResponse<T>): T {
   if (!res.success) {
     const data = res.data as { reason?: unknown } | undefined;

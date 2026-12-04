@@ -127,14 +127,14 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.Compose == "" {
-		response.BadRequestCode(w, r, i18n.ErrStackComposeRequired)
+		response.BadRequestCode(w, r, ErrStackComposeRequired)
 		return
 	}
 	// The gate decided on ?env=, so the stack is created there: a body naming another
 	// environment would deploy where the caller holds no grant.
 	if envID := response.ParseEnvID(r); envID != "" {
 		if req.EnvironmentID != nil && *req.EnvironmentID != "" && *req.EnvironmentID != envID {
-			rbac.RecordDenied(r, user, rbac.PermStacksManage, *req.EnvironmentID)
+			h.app.RBACService.RecordDenied(r, user, rbac.PermStacksManage, *req.EnvironmentID)
 			response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
 			return
 		}
@@ -150,7 +150,7 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("failed to create stack", "name", req.Name, "error", err)
-		response.BadRequestCause(w, r, i18n.ErrStackCreateFailed, err)
+		response.BadRequestCause(w, r, ErrStackCreateFailed, err)
 		return
 	}
 
@@ -205,7 +205,7 @@ func (h *Handler) HandleSetOwner(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := h.service.SetOwner(r.Context(), envID, name, req.OwnerID); err != nil {
 		if errors.Is(err, ErrStackNotFound) {
-			response.NotFoundCode(w, r, i18n.ErrStackNotFound)
+			response.NotFoundCode(w, r, ErrCodeStackNotFound)
 			return
 		}
 		h.app.Logger.Error("stacks: set owner", "error", err, "stack", name)
@@ -261,7 +261,7 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if st == nil {
-		response.NotFoundCode(w, r, i18n.ErrStackNotFound)
+		response.NotFoundCode(w, r, ErrCodeStackNotFound)
 		return
 	}
 
@@ -298,7 +298,7 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("failed to remove stack", "name", name, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrStackRemoveFailed, err)
+		response.InternalErrorCause(w, r, ErrStackRemoveFailed, err)
 		return
 	}
 
@@ -309,7 +309,7 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 	})
 
 	h.app.Logger.Info("stack removed", "name", name, "user", user.Username)
-	response.OKMsg(w, r, i18n.MsgStackRemoved)
+	response.OKMsg(w, r, MsgStackRemoved)
 }
 
 // HandleUp starts the stack.
@@ -335,7 +335,7 @@ func (h *Handler) HandleUp(w http.ResponseWriter, r *http.Request) {
 			response.ForbiddenCode(w, r, i18n.ErrProtectedTarget)
 			return
 		}
-		response.InternalErrorCode(w, r, i18n.ErrStackDeployFailed)
+		response.InternalErrorCode(w, r, ErrStackDeployFailed)
 		return
 	}
 
@@ -372,7 +372,7 @@ func (h *Handler) HandleStop(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("failed to stop stack", "name", name, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrStackStopFailed, err)
+		response.InternalErrorCause(w, r, ErrStackStopFailed, err)
 		return
 	}
 
@@ -410,7 +410,7 @@ func (h *Handler) HandleDown(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("failed to down stack", "name", name, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrStackDownFailed, err)
+		response.InternalErrorCause(w, r, ErrStackDownFailed, err)
 		return
 	}
 
@@ -448,7 +448,7 @@ func (h *Handler) HandleRestart(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("failed to restart stack", "name", name, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrStackRestartFailed, err)
+		response.InternalErrorCause(w, r, ErrStackRestartFailed, err)
 		return
 	}
 
@@ -486,11 +486,11 @@ func (h *Handler) HandleManagedUpdate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("failed to update managed stack", "name", name, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrStackUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrStackUpdateFailed, err)
 		return
 	}
 	if result == nil {
-		response.NotFoundCode(w, r, i18n.ErrStackNotFound)
+		response.NotFoundCode(w, r, ErrCodeStackNotFound)
 		return
 	}
 	if writeComposeRefusal(w, r, result) {
@@ -498,7 +498,7 @@ func (h *Handler) HandleManagedUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 	if !result.Success {
 		h.app.Logger.Error("managed stack update failed", "name", name, "composeError", result.Error)
-		response.InternalErrorCode(w, r, i18n.ErrStackUpdateFailed)
+		response.InternalErrorCode(w, r, ErrStackUpdateFailed)
 		return
 	}
 
@@ -536,11 +536,11 @@ func (h *Handler) HandleReinstall(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("failed to reinstall managed stack", "name", name, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrStackDeployFailed, err)
+		response.InternalErrorCause(w, r, ErrStackDeployFailed, err)
 		return
 	}
 	if result == nil {
-		response.NotFoundCode(w, r, i18n.ErrStackNotFound)
+		response.NotFoundCode(w, r, ErrCodeStackNotFound)
 		return
 	}
 	if writeComposeRefusal(w, r, result) {
@@ -548,7 +548,7 @@ func (h *Handler) HandleReinstall(w http.ResponseWriter, r *http.Request) {
 	}
 	if !result.Success {
 		h.app.Logger.Error("managed stack reinstall failed", "name", name, "composeError", result.Error)
-		response.InternalErrorCode(w, r, i18n.ErrStackDeployFailed)
+		response.InternalErrorCode(w, r, ErrStackDeployFailed)
 		return
 	}
 
@@ -585,7 +585,7 @@ func (h *Handler) HandleGetDetail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if st == nil {
-		response.NotFoundCode(w, r, i18n.ErrStackNotFound)
+		response.NotFoundCode(w, r, ErrCodeStackNotFound)
 		return
 	}
 
@@ -682,7 +682,7 @@ func (h *Handler) mayRevealStackEnv(w http.ResponseWriter, r *http.Request, user
 		}
 	}
 	if !allowed {
-		rbac.RecordDenied(r, user, rbac.PermStacksManage, envID)
+		h.app.RBACService.RecordDenied(r, user, rbac.PermStacksManage, envID)
 		response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
 		return false
 	}
@@ -734,7 +734,7 @@ func (h *Handler) mayRevealContainerEnv(w http.ResponseWriter, r *http.Request, 
 		return false
 	}
 	if !allowed {
-		rbac.RecordDenied(r, user, rbac.PermContainersManage, envID)
+		h.app.RBACService.RecordDenied(r, user, rbac.PermContainersManage, envID)
 		response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
 		return false
 	}
@@ -759,7 +759,7 @@ func (h *Handler) HandleGetCompose(w http.ResponseWriter, r *http.Request) {
 	content, err := h.service.ComposeContent(r.Context(), name)
 	if err != nil {
 		h.app.Logger.Error("failed to get compose content", "name", name, "error", err)
-		response.NotFoundCause(w, r, i18n.ErrStackComposeFailed, err)
+		response.NotFoundCause(w, r, ErrStackComposeFailed, err)
 		return
 	}
 
@@ -825,7 +825,7 @@ func (h *Handler) HandleAdoptPreview(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		h.app.Logger.Error("failed to preview adopt", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrStackPreviewFailed, err)
+		response.InternalErrorCause(w, r, ErrStackPreviewFailed, err)
 		return
 	}
 
@@ -852,7 +852,7 @@ func (h *Handler) HandleAdopt(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.Compose == "" {
-		response.BadRequestCode(w, r, i18n.ErrStackComposeRequired)
+		response.BadRequestCode(w, r, ErrStackComposeRequired)
 		return
 	}
 
@@ -871,14 +871,14 @@ func (h *Handler) HandleAdopt(w http.ResponseWriter, r *http.Request) {
 	st, err := h.service.Adopt(r.Context(), envID, req)
 	if err != nil {
 		if errors.Is(err, ErrStackAlreadyManaged) {
-			response.ConflictCode(w, r, i18n.ErrStackAlreadyManaged)
+			response.ConflictCode(w, r, ErrCodeStackAlreadyManaged)
 			return
 		}
 		if writeComposeMaskError(w, r, err) {
 			return
 		}
 		h.app.Logger.Error("failed to adopt stack", "name", req.Name, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrStackAdoptFailed, err)
+		response.InternalErrorCause(w, r, ErrStackAdoptFailed, err)
 		return
 	}
 
@@ -918,7 +918,7 @@ func (h *Handler) HandleGetContainerLink(w http.ResponseWriter, r *http.Request)
 	link, err := h.service.ContainerStackLink(r.Context(), envID, containerID)
 	if err != nil {
 		h.app.Logger.Error("failed to get container stack link", "container", containerID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrStackLinkFailed, err)
+		response.InternalErrorCause(w, r, ErrStackLinkFailed, err)
 		return
 	}
 
@@ -948,7 +948,7 @@ func (h *Handler) HandleLinkContainer(w http.ResponseWriter, r *http.Request) {
 	link, err := h.service.LinkContainer(r.Context(), envID, req)
 	if err != nil {
 		h.app.Logger.Error("failed to link container to stack", "container", req.ContainerID, "stack", req.StackName, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrStackLinkFailed, err)
+		response.InternalErrorCause(w, r, ErrStackLinkFailed, err)
 		return
 	}
 
@@ -975,7 +975,7 @@ func (h *Handler) HandleUnlinkContainer(w http.ResponseWriter, r *http.Request) 
 	envID := response.ParseEnvID(r)
 	if err := h.service.UnlinkContainer(r.Context(), envID, containerID); err != nil {
 		h.app.Logger.Error("failed to unlink container from stack", "container", containerID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrStackLinkFailed, err)
+		response.InternalErrorCause(w, r, ErrStackLinkFailed, err)
 		return
 	}
 
@@ -1000,7 +1000,7 @@ func (h *Handler) HandleListWebhooks(w http.ResponseWriter, r *http.Request) {
 	name := chi.URLParam(r, "name")
 	stackID := h.service.StackIDByName(r.Context(), name)
 	if stackID == "" {
-		response.NotFoundCode(w, r, i18n.ErrStackNotFound)
+		response.NotFoundCode(w, r, ErrCodeStackNotFound)
 		return
 	}
 
@@ -1026,7 +1026,7 @@ func (h *Handler) HandleCreateWebhook(w http.ResponseWriter, r *http.Request) {
 	name := chi.URLParam(r, "name")
 	stackID := h.service.StackIDByName(r.Context(), name)
 	if stackID == "" {
-		response.NotFoundCode(w, r, i18n.ErrStackNotFound)
+		response.NotFoundCode(w, r, ErrCodeStackNotFound)
 		return
 	}
 
@@ -1087,7 +1087,7 @@ func (h *Handler) HandleUpdateWebhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if wh == nil {
-		response.NotFoundCode(w, r, i18n.ErrStackWebhookNotFound)
+		response.NotFoundCode(w, r, ErrStackWebhookNotFound)
 		return
 	}
 
@@ -1115,7 +1115,7 @@ func (h *Handler) HandleDeleteWebhook(w http.ResponseWriter, r *http.Request) {
 
 	if err := h.service.DeleteWebhook(r.Context(), webhookID); err != nil {
 		if errors.Is(err, ErrWebhookNotFound) {
-			response.NotFoundCode(w, r, i18n.ErrStackWebhookNotFound)
+			response.NotFoundCode(w, r, ErrStackWebhookNotFound)
 			return
 		}
 		h.app.Logger.Error("failed to delete webhook", "webhookId", webhookID, "error", err)
@@ -1148,11 +1148,11 @@ func (h *Handler) HandleTestWebhook(w http.ResponseWriter, r *http.Request) {
 	result, err := h.service.TestWebhook(r.Context(), webhookID)
 	if err != nil {
 		if errors.Is(err, ErrWebhookNotFound) {
-			response.NotFoundCode(w, r, i18n.ErrStackWebhookNotFound)
+			response.NotFoundCode(w, r, ErrStackWebhookNotFound)
 			return
 		}
 		h.app.Logger.Error("failed to test webhook", "webhookId", webhookID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrStackWebhookFailed, err)
+		response.InternalErrorCause(w, r, ErrStackWebhookFailed, err)
 		return
 	}
 
@@ -1181,7 +1181,7 @@ func (h *Handler) HandlePrune(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("failed to prune stack", "name", name, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrStackPruneFailed, err)
+		response.InternalErrorCause(w, r, ErrStackPruneFailed, err)
 		return
 	}
 
@@ -1220,7 +1220,7 @@ func (h *Handler) HandleUpdateEnvVars(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("failed to update env vars", "name", name, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrStackEnvVarsFailed, err)
+		response.InternalErrorCause(w, r, ErrStackEnvVarsFailed, err)
 		return
 	}
 
@@ -1231,7 +1231,7 @@ func (h *Handler) HandleUpdateEnvVars(w http.ResponseWriter, r *http.Request) {
 	})
 
 	h.app.Logger.Info("stack env vars updated", "name", name, "user", user.Username)
-	response.OKMsg(w, r, i18n.MsgStackEnvVarsUpdated)
+	response.OKMsg(w, r, MsgStackEnvVarsUpdated)
 }
 
 // CheckImageUpdatesRequest names the stacks whose images to check; empty means all.
@@ -1276,7 +1276,7 @@ func (h *Handler) HandleCheckImageUpdates(w http.ResponseWriter, r *http.Request
 	results, err := h.service.CheckImageUpdates(r.Context(), envID, req.StackNames)
 	if err != nil {
 		h.app.Logger.Error("check stack image updates failed", "env", envID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrStackUpdateCheckFailed, err)
+		response.InternalErrorCause(w, r, ErrStackUpdateCheckFailed, err)
 		return
 	}
 
@@ -1302,7 +1302,7 @@ func (h *Handler) HandleGetLogs(w http.ResponseWriter, r *http.Request) {
 	logs, err := h.service.StackLogs(r.Context(), envID, name, tail)
 	if err != nil {
 		h.app.Logger.Error("failed to get stack logs", "name", name, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrStackLogsFailed, err)
+		response.InternalErrorCause(w, r, ErrStackLogsFailed, err)
 		return
 	}
 

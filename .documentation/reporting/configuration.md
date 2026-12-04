@@ -52,6 +52,23 @@ Secrets are encrypted with the host's AES-256-GCM service before they are writte
 the API never returns them once saved. Editing an existing entry leaves a stored secret
 in place unless you replace it.
 
+## Export integrity marker
+
+Every PDF and Word export carries a **content digest**: the SHA-256 of the report's own JSON (meta, scorecard,
+sections and sources), written as `sha256:<64 hex digits>`. It is a plain digest, not an HMAC, so a recipient
+without any McHarbor key can check it.
+
+- **PDF:** the full digest is in the document information dictionary as `McHarborContentSHA256`, and the first 16
+  hex digits are printed in the footer of every page after the cover.
+- **Word:** the full digest is the core property `dc:identifier` (`docProps/core.xml`), and the first 16 hex
+  digits are in the footer.
+
+To verify, fetch the stored report (`GET /api/reporting/reports/{id}`, `reporting.read`), take the SHA-256 of the
+document's JSON as stored, and compare it with the marker in the file. A different digest means the file was
+produced from different content. The marker covers the content, not the file bytes: it does not detect a
+re-saved PDF whose text is unchanged, and it does not prove who generated the report. See
+[Evidence integrity](../compliance/evidence-integrity/README.md).
+
 ## Setting it up
 
 - Install it from **App Store → Plugins**.

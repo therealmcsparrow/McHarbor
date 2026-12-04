@@ -12,6 +12,10 @@ type MeasuredResponsiveContainerProps = {
   minWidth?: number;
 };
 
+/**
+ * Holds the Recharts ResponsiveContainer back until its box reaches minWidth x minHeight. In a hidden
+ * tab or collapsed panel the box is 0x0, and Recharts warns that width and height must be above 0.
+ */
 export function MeasuredResponsiveContainer({
   children,
   className,

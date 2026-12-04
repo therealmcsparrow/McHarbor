@@ -116,6 +116,8 @@ export function PluginDetailDialog({
   // lives in the href.
   const author = parseAuthor(plugin.author ?? '');
 
+  // The homepage comes from a catalog, possibly a third-party one: anything but
+  // http(s), a javascript: URL included, is never rendered as a link.
   const homepage = /^https?:\/\//i.test(plugin.homepage) ? plugin.homepage : null;
 
   return (
@@ -160,7 +162,7 @@ export function PluginDetailDialog({
                 </Badge>
               )}
               {plugin.license && <Badge variant="outline">{plugin.license}</Badge>}
-              <PluginSignatureIcon signed={!!plugin.signature} />
+              <PluginSignatureIcon signed={!!plugin.signature} sbomState={plugin.sbom_state} />
             </Flex>
             {homepage && (
               <a
@@ -178,6 +180,8 @@ export function PluginDetailDialog({
                 {t('return.prereleaseHost', { ns: 'plugins' })}
               </p>
             )}
+            {/* Keyed by slug so the switch's locally saved value does not follow
+                the dialog to the next plugin it shows. */}
             <PrereleaseOverride key={plugin.slug} plugin={plugin} installedVersion={installedVersion} />
             {plugin.versions.length > 0 && (
               <div>

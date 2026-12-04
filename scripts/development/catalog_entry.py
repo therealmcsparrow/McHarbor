@@ -2,6 +2,8 @@
 # McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import argparse
+import base64
+import binascii
 import json
 import os
 import sys
@@ -144,7 +146,33 @@ def _load_json(path):
         return json.load(fh)
 
 
+def _check_signature(sig):
+    if sig == "":
+        return
+    try:
+        raw = base64.b64decode(sig, validate=True)
+    except (binascii.Error, ValueError):
+        raise ValueError("signature %r is not base64; a shell may have rewritten it" % sig[:24])
+    if len(raw) != 64:
+        raise ValueError("signature decodes to %d bytes, not the 64 of an ed25519 signature" % len(raw))
+
+
+def _check_sbom(args):
+    url, sig = args.sbom_url, args.sbom_signature
+    if not url and not sig:
+        return
+    if not url:
+        raise ValueError("--sbom-signature without --sbom-url")
+    if not sig:
+        raise ValueError("--sbom-url without --sbom-signature: an SBOM nothing signed is refused")
+    _check_signature(sig)
+    if not url.startswith("https://") or url != args.url + ".spdx.json":
+        raise ValueError("sbom url %r is not the https sibling %s.spdx.json of the download" % (url, args.url))
+
+
 def write_entry(args):
+    _check_signature(args.signature)
+    _check_sbom(args)
     if parse(args.version) is None:
         raise ValueError("version %r is not MAJOR.MINOR.PATCH[-suffix]" % args.version)
     if parse(args.min_mcharbor) is None:
@@ -174,6 +202,9 @@ def write_entry(args):
         "min_mcharbor": args.min_mcharbor,
         "signature": args.signature,
     }
+    if args.sbom_url:
+        row["sbom_url"] = args.sbom_url
+        row["sbom_signature"] = args.sbom_signature
     stable, pre = merge_versions(existing, row)
     entry["versions"] = stable
     if pre:
@@ -202,6 +233,8 @@ def main(argv):
     for name in ("src", "out", "slug", "version", "url", "manifest", "min-mcharbor",
                  "signature", "build"):
         w.add_argument("--" + name, required=True)
+    w.add_argument("--sbom-url", default="")
+    w.add_argument("--sbom-signature", default="")
     args = top.parse_args(argv)
     if args.compare:
         print(compare(*args.compare))

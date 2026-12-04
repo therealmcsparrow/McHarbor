@@ -1,0 +1,123 @@
+{
+    "title":  "Páginas de estado",
+    "description":  "Páginas públicas que mostram os serviços escolhidos e a sua disponibilidade a qualquer pessoa com a ligação, sem início de sessão.",
+    "create":  "Nova página de estado",
+    "emptyTitle":  "Ainda não há páginas de estado",
+    "emptyDescription":  "Crie uma página para mostrar o estado de serviços selecionados a pessoas fora do McHarbor.",
+    "column":  {
+        "title":  "Título",
+        "address":  "Endereço",
+        "services":  "Serviços",
+        "state":  "Estado",
+        "updated":  "Atualizada",
+        "domain":  "Domínio"
+    },
+    "state":  {
+        "published":  "Publicada",
+        "draft":  "Rascunho"
+    },
+    "action":  {
+        "open":  "Abrir página pública",
+        "domain":  "Domínio",
+        "edit":  "Editar",
+        "delete":  "Eliminar",
+        "publish":  "Publicar",
+        "unpublish":  "Retirar"
+    },
+    "editor":  {
+        "createTitle":  "Nova página de estado",
+        "editTitle":  "Editar página de estado",
+        "address":  "Endereço",
+        "addressHelp":  "Disponível em /status/ seguido deste endereço. Letras minúsculas, dígitos e hífenes.",
+        "pageTitle":  "Título da página",
+        "pageDescription":  "Descrição",
+        "showIncidents":  "Mostrar incidentes",
+        "showIncidentsHelp":  "Listar as interrupções recentes destes serviços apenas com o nome do componente e a hora.",
+        "publishNow":  "Publicar de imediato",
+        "services":  "Serviços",
+        "servicesHelp":  "Só o nome que escrever aqui é mostrado publicamente. Anfitriões, ambientes e nomes de contentores nunca são mostrados.",
+        "addService":  "Adicionar serviço",
+        "noServices":  "Ainda não há serviços.",
+        "hiddenItems":  "{{n}} outros nesta página estão em ambientes que não pode ver. Mantêm-se como estão ao guardar.",
+        "kind":  "Tipo",
+        "environment":  "Ambiente",
+        "ref":  "Nome do stack ou contentor",
+        "refHelp":  "O nome exato do projeto compose ou do contentor nesse ambiente.",
+        "displayName":  "Nome mostrado publicamente",
+        "displayNameHelp":  "O que os visitantes veem, por exemplo Site ou Base de dados.",
+        "removeService":  "Remover serviço",
+        "preview":  "Pré-visualização pública",
+        "previewLoading":  "A carregar a pré-visualização"
+    },
+    "hostname":  {
+        "title":  "Domínio próprio para {{name}}",
+        "description":  "Sirva esta página no seu próprio nome de anfitrião através de um plugin de nomes de anfitrião instalado. Primeiro aponte o nome de anfitrião para este servidor no DNS.",
+        "unavailable":  "Nenhum plugin instalado consegue publicar um nome de anfitrião. Instale e ative um que os forneça e volte aqui.",
+        "field":  "Nome de anfitrião",
+        "help":  "Um nome de domínio completo como status.example.com.",
+        "current":  "Disponível em",
+        "status":  {
+            "pending":  "A configurar",
+            "active":  "Ativo",
+            "failed":  "Falhou"
+        },
+        "dns":  {
+            "check":  "Verificar DNS",
+            "checking":  "A verificar o DNS",
+            "resolved":  "{{host}} resolve para {{addresses}}. Confirme que é o endereço do anfitrião onde corre o seu ingress.",
+            "resolvedHere":  "{{host}} resolve para {{addresses}}, um endereço deste servidor.",
+            "unresolved":  "{{host}} ainda não resolve. Não é possível emitir um certificado enquanto o registo DNS não apontar para este servidor; pode guardar na mesma.",
+            "private":  "{{host}} só resolve para endereços privados ({{addresses}}). Não é possível emitir certificados públicos para ele; pode guardar na mesma.",
+            "unknown":  "Não foi possível verificar o DNS agora. Pode guardar na mesma."
+        },
+        "unpublishedNote":  "A página não está publicada, por isso este nome de anfitrião responde «não encontrada» até a publicar.",
+        "remove":  "Remover domínio",
+        "removeTitle":  "Remover o domínio {{host}}?",
+        "removeDescription":  "O nome de anfitrião deixa de servir esta página e é libertado no plugin que o publicou. A própria página mantém-se."
+    },
+    "kind":  {
+        "stack":  "Stack",
+        "container":  "Contentor"
+    },
+    "delete":  {
+        "title":  "Eliminar a página de estado {{name}}?",
+        "description":  "A página deixa de estar acessível de imediato e a sua configuração é removida. Os serviços e o seu histórico não são afetados."
+    },
+    "toast":  {
+        "saved":  "Página de estado guardada",
+        "deleted":  "Página de estado eliminada",
+        "published":  "Página de estado publicada",
+        "unpublished":  "Página de estado retirada",
+        "hostnameSet":  "Domínio guardado",
+        "hostnameCleared":  "Domínio removido"
+    },
+    "public":  {
+        "headline":  {
+            "operational":  "Todos os sistemas funcionam",
+            "degraded":  "Alguns sistemas estão degradados",
+            "outage":  "Alguns sistemas estão em baixo",
+            "unknown":  "Estado indisponível"
+        },
+        "status":  {
+            "operational":  "Operacional",
+            "degraded":  "Degradado",
+            "outage":  "Em baixo",
+            "unknown":  "Sem dados"
+        },
+        "uptime":  "{{percent}} % de disponibilidade",
+        "window":  "Últimos 30 dias",
+        "noData":  "Sem dados",
+        "dayTitle":  "{{date}}: {{state}}",
+        "incidents":  "Incidentes recentes",
+        "noIncidents":  "Sem incidentes nos últimos 30 dias.",
+        "ongoing":  "Em curso",
+        "resolved":  "Resolvido",
+        "incidentLine":  "Interrupção que afeta {{component}}",
+        "updated":  "Atualizado {{time}}",
+        "notFoundTitle":  "Página de estado não encontrada",
+        "notFoundDescription":  "Esta página não existe ou não é pública.",
+        "errorTitle":  "Estado indisponível",
+        "errorDescription":  "Não foi possível carregar o estado. Tente novamente daqui a pouco.",
+        "loading":  "A carregar o estado"
+    }
+}

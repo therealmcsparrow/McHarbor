@@ -17,7 +17,8 @@ func openSeedDB(t *testing.T) *sql.DB {
 		`ALTER TABLE communication_channels ADD COLUMN enabled INTEGER NOT NULL DEFAULT 1`,
 		`CREATE TABLE settings (id TEXT PRIMARY KEY, key TEXT NOT NULL UNIQUE, value TEXT, category TEXT DEFAULT 'general',
 			created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP), updated_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP))`,
-		`INSERT INTO communication_channels (id, name, channel_type, enabled) VALUES ('c1', 'Slack', 'slack', 1), ('c2', 'Mail', 'smtp', 1), ('c3', 'Off', 'smtp', 0)`,
+		`ALTER TABLE communication_channels ADD COLUMN is_default INTEGER NOT NULL DEFAULT 0`,
+		`INSERT INTO communication_channels (id, name, channel_type, enabled, is_default) VALUES ('c1', 'Slack', 'slack', 1, 1), ('c2', 'Mail', 'smtp', 1, 0), ('c3', 'Off', 'smtp', 0, 1)`,
 	} {
 		if _, err := db.Exec(stmt); err != nil {
 			t.Fatalf("setup: %v", err)
@@ -51,19 +52,22 @@ func TestSeedDefaultRulesCreatesThreeRulesOnce(t *testing.T) {
 	}
 }
 
-func TestSeedDefaultRulesAttachesEnabledChannelsAtCritical(t *testing.T) {
+func TestSeedDefaultRulesAttachesOnlyEnabledDefaultChannelsAtCritical(t *testing.T) {
 	db := openSeedDB(t)
 	if err := NewService(db).SeedDefaultRules(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if n := countRows(t, db, `SELECT COUNT(*) FROM alert_destinations`); n != 6 {
-		t.Fatalf("destinations = %d, want 2 enabled channels x 3 rules", n)
+	if n := countRows(t, db, `SELECT COUNT(*) FROM alert_destinations`); n != 3 {
+		t.Fatalf("destinations = %d, want 1 enabled default channel x 3 rules", n)
 	}
-	if n := countRows(t, db, `SELECT COUNT(*) FROM alert_destinations WHERE min_severity = 'critical'`); n != 6 {
+	if n := countRows(t, db, `SELECT COUNT(*) FROM alert_destinations WHERE min_severity = 'critical'`); n != 3 {
 		t.Fatalf("every destination must be critical-only, got %d", n)
 	}
 	if n := countRows(t, db, `SELECT COUNT(*) FROM alert_destinations WHERE channel_id = 'c3'`); n != 0 {
 		t.Fatal("a disabled channel must not be attached")
+	}
+	if n := countRows(t, db, `SELECT COUNT(*) FROM alert_destinations WHERE channel_id = 'c2'`); n != 0 {
+		t.Fatal("a non-default channel must not be attached")
 	}
 }
 

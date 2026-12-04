@@ -105,6 +105,7 @@ func slotFixtures() map[PluginSlot]any {
 		SlotCompute:      filled[ComputePayload](),
 		SlotPool:         filled[ComputePoolPayload](),
 		SlotComputeImage: filled[ComputeImagePayload](),
+		SlotPodman:       filled[PodmanPayload](),
 	}
 }
 

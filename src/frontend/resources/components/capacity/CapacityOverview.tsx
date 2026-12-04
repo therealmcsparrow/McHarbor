@@ -56,6 +56,9 @@ export function CapacityOverview({ envId }: CapacityOverviewProps) {
                 <p className="text-xs tracking-wider text-muted-foreground uppercase">
                   {t(capacityKindKey(subject.subjectKind))}
                 </p>
+                {subject.subjectKind === 'mount' && (
+                  <p className="font-mono text-sm text-foreground">{subject.subjectName || subject.subjectId}</p>
+                )}
                 <CapacitySentence subject={subject} />
               </li>
             ))}

@@ -123,7 +123,19 @@ func Projections(ctx context.Context, db *sql.DB, envID string, windowDays int, 
 	}
 	out := make([]Forecast, 0, len(subjects))
 	for _, s := range subjects {
+		if staleMount(s, now) {
+			continue
+		}
 		out = append(out, Project(s, windowDays, now))
 	}
 	return out, nil
+}
+
+// staleMount reports a mount subject whose newest sample is older than
+// MountStaleAfter, which means the filesystem is no longer reported.
+func staleMount(s Subject, now time.Time) bool {
+	if s.Kind != KindMount || len(s.Points) == 0 {
+		return false
+	}
+	return now.Sub(s.Points[len(s.Points)-1].At) > MountStaleAfter
 }

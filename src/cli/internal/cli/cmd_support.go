@@ -81,6 +81,41 @@ func checkRows(v any) []map[string]any {
 	return rows
 }
 
+// fetchDebugLeftovers reads the debug sessions whose cleanup failed or expired.
+// A caller without containers.view still gets the checks, so a refusal here is
+// reported on stderr by the caller and never fails diagnostics.
+func fetchDebugLeftovers(cmd *cobra.Command, g *globals) ([]any, error) {
+	v, err := g.fetch(cmd, "debugshellLeftovers", func(ctx context.Context, a *API) (*http.Response, error) {
+		return a.rawGet(ctx, "/api/containers/debug-shell/leftovers", nil, map[string]string{"Accept": jsonContent})
+	})
+	if err != nil {
+		return nil, err
+	}
+	m, _ := v.(map[string]any)
+	sessions, _ := m["sessions"].([]any)
+	if sessions == nil {
+		sessions = []any{}
+	}
+	return sessions, nil
+}
+
+// reportDebugLeftovers prints one line per left-behind debug install, or a
+// warning when the list could not be read.
+func reportDebugLeftovers(g *globals, sessions []any, err error) {
+	if err != nil {
+		emitf(g.stderr, "warning: could not read leftover debug shells: %v\n", err)
+		return
+	}
+	for _, it := range sessions {
+		m, _ := it.(map[string]any)
+		emitf(g.stderr, "warning: debug shell left in container %s (environment %s, session %s, expires %s): %s\n",
+			render(m["containerName"]), render(m["environmentId"]), render(m["sessionId"]), render(m["expiresAt"]), render(orDash(m["lastError"])))
+	}
+	if len(sessions) > 0 {
+		emitf(g.stderr, "%d debug shell(s) left behind; the reaper retries every minute, or DELETE /api/containers/{id}/debug-shell removes one now\n", len(sessions))
+	}
+}
+
 func addSupportCommands(root *cobra.Command, g *globals) {
 	sup := &cobra.Command{Use: "support", Short: "Diagnostics, inventory, pre-upgrade checks and support bundles"}
 
@@ -102,12 +137,17 @@ func addSupportCommands(root *cobra.Command, g *globals) {
 			if err != nil {
 				return err
 			}
+			left, leftErr := fetchDebugLeftovers(cmd, g)
 			if p.format != "table" {
+				if m, ok := v.(map[string]any); ok && leftErr == nil {
+					m["debugShellLeftovers"] = left
+				}
 				return p.Object(v, nil)
 			}
 			if err := p.List(checkRows(v), checkColumns); err != nil {
 				return err
 			}
+			reportDebugLeftovers(g, left, leftErr)
 			emitf(g.stderr, "%s build %s at %s: worst verdict %s\n",
 				render(lookup(v, "version")), render(lookup(v, "build")),
 				render(lookup(v, "generatedAt")), worstCheckStatus(v))

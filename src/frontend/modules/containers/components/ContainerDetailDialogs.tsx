@@ -103,6 +103,8 @@ export function ContainerDetailDialogs({
         onConfirm={onConfirmRecreate}
       />
 
+      {/* On an inspect, Image is the sha256 ID and Config.Image is the reference
+          the container was created from; the dialog needs both. */}
       <RemoveContainerDialog
         container={{
           id: container.Id,

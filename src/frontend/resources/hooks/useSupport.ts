@@ -106,6 +106,8 @@ export function useRunCheck() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.get<DiagnosticsReport>('/support/diagnostics', { check: id }).then(assertSuccess),
+    // With `?check=` the backend runs only that check, so its result is merged into
+    // the cached full report rather than replacing it.
     onSuccess: (single) => {
       client.setQueryData<DiagnosticsReport>(keys.diagnostics, (prev) => {
         if (!prev) return single;

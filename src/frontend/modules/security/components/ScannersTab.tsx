@@ -104,7 +104,7 @@ export function ScannersTab() {
               <Button
                 className="mt-4"
                 variant="outline"
-                onClick={() => navigate('/app-store/plugins?category=scanner')}
+                onClick={() => void navigate('/app-store/plugins?category=scanner')}
               >
                 {t('scanning.browsePlugins')}
               </Button>
@@ -158,6 +158,7 @@ export function ScannersTab() {
             {t('scanning.scanTimeout')}
           </label>
           <div className="flex items-center gap-2">
+            {/* 30 and 1800 are the bounds settings.Service checks on save; outside them the save fails. */}
             <NumberInput
               id="scan-timeout-input"
               min={30}

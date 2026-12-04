@@ -102,19 +102,65 @@ var agentOnlyLogSources = map[string]bool{"libvirt": true, "agent": true, "qemu"
 // it is a sentinel rather than prose the handler would flatten into "failed".
 var ErrLogSourceNeedsNewerAgent = errors.New("log source requires a newer agent")
 
-// logsViaAgent fetches host logs by streaming from the connected agent.
+// movedRetryWindow bounds how long a one-shot read waits for a moved agent to be
+// reachable again before the move is reported as the failure.
+const movedRetryWindow = 10 * time.Second
+
+// logsViaAgent fetches host logs by streaming from the connected agent. A read cut by the
+// agent moving to another node is retried once there: the agent keeps no state for it.
 func (s *Service) logsViaAgent(ctx context.Context, envID, source, target string, tail int) (*OSLogResult, error) {
+	res, moved, err := s.logsViaAgentOnce(ctx, envID, source, target, tail)
+	if err == nil || moved == nil {
+		return res, err
+	}
+	if next := s.awaitMovedTransport(ctx, envID, moved); next != nil {
+		res, _, err = s.logsViaAgentOnce(ctx, envID, source, target, tail)
+	}
+	return res, err
+}
+
+// awaitMovedTransport waits, within movedRetryWindow, for envID to resolve to a live
+// transport other than the one that moved.
+func (s *Service) awaitMovedTransport(ctx context.Context, envID string, moved *coreagent.AgentTransport) *coreagent.AgentTransport {
+	waitCtx, cancel := context.WithTimeout(ctx, movedRetryWindow)
+	defer cancel()
+	ticker := time.NewTicker(500 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		if t := s.agentPool.ResolveTransport(envID); t != nil && t != moved {
+			select {
+			case <-t.Done():
+			default:
+				return t
+			}
+		}
+		select {
+		case <-waitCtx.Done():
+			return nil
+		case <-ticker.C:
+		}
+	}
+}
+
+// logsViaAgentOnce is one host log read; moved is its transport when the read ended because
+// the agent moved to another node, and nil otherwise.
+func (s *Service) logsViaAgentOnce(ctx context.Context, envID, source, target string, tail int) (res *OSLogResult, moved *coreagent.AgentTransport, err error) {
 	t := s.agentPool.ResolveTransport(envID)
+	defer func() {
+		if err != nil && t != nil && t.AgentMoved() {
+			moved = t
+		}
+	}()
 	if t == nil {
-		return nil, fmt.Errorf("agent is not connected for environment %s", envID)
+		return nil, nil, fmt.Errorf("agent is not connected for environment %s", envID)
 	}
 	if !t.HostLogsSupported() {
-		return nil, fmt.Errorf("host logs require agent 1.8.0+; please upgrade mcharbor-agent")
+		return nil, nil, fmt.Errorf("host logs require agent 1.8.0+; please upgrade mcharbor-agent")
 	}
 	// An agent without these sources answers "invalid log source", which reads
 	// as a broken host rather than an agent that needs rebuilding.
 	if agentOnlyLogSources[source] && !t.HostLogSourcesSupported() {
-		return nil, fmt.Errorf("the %s log requires agent %s build %s or newer: %w",
+		return nil, nil, fmt.Errorf("the %s log requires agent %s build %s or newer: %w",
 			source, coreagent.HostLogSourcesMinVersion, coreagent.HostLogSourcesMinBuild,
 			ErrLogSourceNeedsNewerAgent)
 	}
@@ -122,7 +168,7 @@ func (s *Service) logsViaAgent(ctx context.Context, envID, source, target string
 	defer cancel()
 	stream, err := t.HostLogs(logCtx, coreagent.HostLogRequestPayload{Source: source, Tail: tail, Target: target})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	lines := make([]string, 0, tail)
 	for line := range stream.Lines {
@@ -137,7 +183,7 @@ func (s *Service) logsViaAgent(ctx context.Context, envID, source, target string
 			AvailableFiles: stream.AvailableFiles,
 			Targets:        logTargets(stream.Targets),
 			FetchedAt:      time.Now().UTC(),
-		}, err
+		}, nil, err
 	}
 	return &OSLogResult{
 		Source:         source,
@@ -147,7 +193,7 @@ func (s *Service) logsViaAgent(ctx context.Context, envID, source, target string
 		AvailableFiles: stream.AvailableFiles,
 		Targets:        logTargets(stream.Targets),
 		FetchedAt:      time.Now().UTC(),
-	}, nil
+	}, nil, nil
 }
 
 // CheckUpdates returns available host OS package updates on the target host.

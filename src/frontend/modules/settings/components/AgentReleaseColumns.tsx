@@ -77,7 +77,7 @@ export function useAgentReleaseColumns({
         cell: ({ row }) => (
           <div className="flex items-center gap-2">
             <Badge variant={STATUS_VARIANT[row.original.status]}>
-              {row.original.status === 'pulling' ? <Spinner size="sm" /> : null}
+              {row.original.status === 'pulling' ? <Spinner decorative size="sm" /> : null}
               {t(STATUS_KEY[row.original.status])}
             </Badge>
             <StatusError error={row.original.lastError} title={t('agentReleases.errorTitle')} />

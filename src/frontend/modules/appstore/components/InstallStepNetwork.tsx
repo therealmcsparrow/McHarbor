@@ -28,6 +28,8 @@ const networkModes: Array<{ value: AppNetworkMode; labelKey: string }> = [
 
 export function InstallStepNetwork({ network, selectedEnvId, onNetworkChange }: InstallStepNetworkProps) {
   const { t } = useTranslation('common');
+  // Kept apart from network.aliases because splitCsv drops empty items, which would
+  // eat the trailing comma while the operator is still typing the next alias.
   const [aliasText, setAliasText] = useState(network.aliases.join(', '));
 
   const networksQuery = useQuery({

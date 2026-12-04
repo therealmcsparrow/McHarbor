@@ -16,6 +16,8 @@ export type ApiResponse<T = unknown> = {
   /** The server's redacted cause behind `code`; present only on authenticated failures. */
   detail?: string;
   requestId?: string;
+  /** Absent means 1; the server does not emit it yet. */
+  version?: number;
 };
 
 const envelopeStatuses = new WeakMap<object, number>();
@@ -66,6 +68,7 @@ class ApiClient {
     options: RequestInit = {},
   ): Promise<{ body: ApiResponse<T>; cachedAt: string | null }> {
     const url = `${this.baseUrl}${path}`;
+    // Written by useLanguageStore's persist middleware (resources/stores/language.ts).
     const stored = typeof window !== 'undefined' ? localStorage.getItem('mcharbor-language') : null;
     let lang = 'en';
     if (stored) {

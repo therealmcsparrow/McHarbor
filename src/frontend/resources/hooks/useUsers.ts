@@ -119,6 +119,8 @@ export function useAssignUserRole() {
       environmentId?: string;
       stackNames?: string[];
     }) => {
+      // `POST /users/{id}/roles` takes one stackName per assignment, so each picked stack is its
+      // own request; `[null]` is the single assignment with no stack scope.
       const scopes = stackNames && stackNames.length > 0 ? stackNames : [null];
       return Promise.all(
         scopes.map((stackName) =>

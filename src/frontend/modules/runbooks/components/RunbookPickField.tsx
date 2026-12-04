@@ -33,6 +33,8 @@ export function RunbookPickField({
 }: RunbookPickFieldProps) {
   const { t } = useTranslation('runbooks');
   const known = value === '' || options.some((option) => option.value === value);
+  // Decided once at mount, which is why RunbookTargetField and RunbookAttachFields re-key this
+  // field when their list finishes loading: against the empty list every stored value looks manual.
   const [manual, setManual] = useState(!known);
 
   if (manual && allowManual) {

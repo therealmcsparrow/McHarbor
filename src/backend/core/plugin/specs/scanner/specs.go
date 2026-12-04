@@ -150,7 +150,47 @@ type ImageScannerAdapterCapabilities struct {
 	// renders no Test button for them — better than a button that
 	// always reports success because there was nothing to check.
 	SupportsTest bool
+
+	// SupportsSBOM indicates the client also implements SBOMGenerator.
+	// The host refuses a registration that declares it without the
+	// interface, so the image page never offers a button that cannot work.
+	SupportsSBOM bool
+
+	// SBOMFormats lists the SBOMFormat values GenerateSBOM accepts, in
+	// preference order. Required when SupportsSBOM is true: Grype emits
+	// CycloneDX but not SPDX, and the UI must not offer what will fail.
+	SBOMFormats []string
 }
+
+// SBOMFormatCycloneDX and SBOMFormatSPDX are the two document formats the
+// host stores and parses. They are JSON encodings only, because the
+// host normalises packages out of the document for fleet search.
+const (
+	SBOMFormatCycloneDX = "cyclonedx-json"
+	SBOMFormatSPDX      = "spdx-json"
+)
+
+// SBOMGenerator is the OPTIONAL software-bill-of-materials contract. An
+// adapter declaring SupportsSBOM implements it; the host discovers it by
+// type assertion, as with RicherScannerTester, so older adapters keep
+// loading.
+//
+// Implementation notes:
+//
+//   - format is one of the values the adapter listed in SBOMFormats; any
+//     other value is an error, never a silent fallback to another format.
+//   - GenerateSBOM MUST honour ctx and bound what it returns: the host
+//     refuses documents over 64 MiB, and reading an unbounded stdout
+//     before that check would already have cost the memory.
+//   - The error text reaches an operator. It MUST NOT carry credentials,
+//     registry tokens or a URL with an embedded secret.
+type SBOMGenerator interface {
+	GenerateSBOM(ctx context.Context, config map[string]string, imageRef, format string) ([]byte, error)
+}
+
+// MaxSBOMBytes is the largest SBOM document the host accepts from an
+// adapter. Adapters cap their own reads at the same value.
+const MaxSBOMBytes = 64 << 20
 
 // ScanFinding is a single vulnerability the adapter found. Field for
 // field this is what the host persists into `vulnerabilities`, so an

@@ -4,6 +4,7 @@
   "nav": {
     "machines": "Máquinas virtuais",
     "templates": "Modelos",
+    "balancing": "Balanceamento",
     "section": {
       "compute": "Computação"
     }
@@ -674,6 +675,10 @@
     "snapshotSchedules": {
       "label": "Agendamentos de snapshot de máquinas virtuais",
       "description": "As execuções previstas de cada agendamento de snapshot em comparação com os snapshots criados, com execuções perdidas e com falha e se a retenção está sendo cumprida."
+    },
+    "balanceHistory": {
+      "label": "Histórico de balanceamento de máquinas virtuais",
+      "description": "Movimentos por período por grupo e gatilho, movimentos com falha e a pontuação de desequilíbrio antes e depois."
     }
   },
   "alerts": {
@@ -914,6 +919,7 @@
       "share_path_refused": "Esse caminho não está dentro de um diretório que este host permite compartilhar. Um administrador define as raízes permitidas por host.",
       "vault_unavailable": "Este McHarbor não dá ao plugin Máquinas virtuais acesso ao cofre de segredos. Atualize o plugin ou digite a senha e as chaves.",
       "vault_denied": "Você precisa de secrets.view neste ambiente para usar aqui um segredo do cofre.",
+      "vault_reveal_required": "Copiar um segredo do cofre para um convidado deixa o proprietário ler o valor, então é preciso a permissão secrets.reveal neste ambiente. Peça a um administrador ou digite o valor.",
       "vault_secret_not_found": "Nenhum segredo com esse nome está visível neste ambiente.",
       "password_and_secret": "Digite uma senha ou escolha um segredo para ela, não os dois.",
       "unauthorized": "Você não está conectado.",
@@ -978,6 +984,10 @@
       "migrate_forbidden": "Você precisa de permissão para mover máquinas nos dois hosts.",
       "migrate_address": "Esse endereço de destino não pode ser usado para uma movimentação ao vivo.",
       "migration_none": "Esta máquina não está sendo movida.",
+      "balance_invalid": "As configurações de balanceamento não são válidas.",
+      "balance_recommend_only": "Este grupo apenas recomenda movimentações. Altere o modo para aplicá-las.",
+      "balance_busy": "Este grupo já está aplicando movimentações.",
+      "balance_forbidden": "Você precisa de permissão para ver ou mover máquinas em cada host deste grupo.",
       "spice_unavailable": "O host desta máquina não pode fornecer um console SPICE. O QEMU dele não tem suporte a SPICE ou o agente é antigo demais."
     }
   },
@@ -1035,6 +1045,12 @@
     },
     "vm.privileged": {
       "label": "Conectar dispositivos do host a máquinas virtuais"
+    },
+    "compute.balance.view": {
+      "label": "Ver o balanceamento de máquinas virtuais"
+    },
+    "compute.balance.manage": {
+      "label": "Gerenciar o balanceamento de máquinas virtuais"
     },
     "vm.import": {
       "label": "Importar máquinas virtuais de outros hipervisores"
@@ -1448,6 +1464,184 @@
       "title": "Perfil de exibição",
       "description": "As configurações do SPICE com as quais esta máquina inicia. Os perfis são gerenciados na aba Perfis de exibição.",
       "label": "Perfil"
+    }
+  },
+  "maintenanceDrain": {
+    "subject": "Máquinas virtuais"
+  },
+  "balancing": {
+    "title": "Balanceamento",
+    "description": "Mantenha os hosts com carga uniforme. O McHarbor compara os hosts de um grupo, recomenda migrações ao vivo e, se você permitir, as executa.",
+    "newGroup": "Novo grupo",
+    "editGroup": "Editar grupo",
+    "deleteGroup": "Excluir grupo",
+    "emptyTitle": "Ainda não há grupos de balanceamento",
+    "emptyBody": "Um grupo é um conjunto de hosts balanceados juntos. Crie um para ver para onde as máquinas devem ser movidas.",
+    "back": "Todos os grupos",
+    "hostCount_one": "{{count}} host",
+    "hostCount_other": "{{count}} hosts",
+    "nextRun": "Próxima execução",
+    "never": "Nunca",
+    "tabs": {
+      "plan": "Recomendações",
+      "rules": "Regras de posicionamento",
+      "history": "Histórico"
+    },
+    "mode": {
+      "label": "Modo",
+      "recommend": "Apenas recomendar",
+      "approval": "Aplicar com aprovação",
+      "automatic": "Automático",
+      "recommendHelp": "Mostra o que seria movido. Nada é migrado.",
+      "approvalHelp": "Você aprova cada recomendação antes de ela ser migrada.",
+      "automaticHelp": "Migra máquinas sozinho quando a janela abre."
+    },
+    "form": {
+      "createTitle": "Novo grupo de balanceamento",
+      "editTitle": "Editar grupo de balanceamento",
+      "body": "Escolha os hosts a balancear e como o McHarbor pode agir sobre suas recomendações. Mover máquinas exige vm.migrate em cada host do grupo.",
+      "name": "Nome",
+      "hosts": "Hosts",
+      "hostsPlaceholder": "Escolha pelo menos dois hosts",
+      "hostsHelp": "Um host sem máquinas pode recebê-las assim que tiver um pool de armazenamento, escolhido abaixo ou deduzido dos seus discos.",
+      "poolsTitle": "Pools de armazenamento de destino",
+      "poolsHelp": "Onde vão parar os discos de uma máquina movida. Vale o pool indicado para o host, depois o que as suas máquinas já usam e por fim o padrão.",
+      "poolDefault": "Pool padrão",
+      "poolHost": "Pool em {{name}}",
+      "poolId": "ID do pool",
+      "poolBackend": "Backend",
+      "poolTarget": "Caminho, dataset ou grupo de volumes",
+      "bridgesTitle": "Mapeamento de bridges",
+      "bridgesHelp": "Use quando um host chama a mesma rede por outro nome de bridge. A máquina é movida para a bridge mapeada, que deve existir no host de destino. Um mapeamento para um host tem prioridade sobre o de todos os hosts.",
+      "bridgeSource": "Bridge no host de origem",
+      "bridgeTarget": "Bridge no host de destino",
+      "bridgeAdd": "Adicionar mapeamento",
+      "bridgeRemove": "Remover mapeamento",
+      "bridgeAllHosts": "Todos os hosts",
+      "bridgeHost": "Bridges ao mover para {{name}}",
+      "window": "Janela automática",
+      "windowHelp": "O grupo é avaliado e as movimentações aplicadas sempre que este agendamento dispara.",
+      "threshold": "Limite de desequilíbrio",
+      "maxMoves": "Movimentos por execução",
+      "cpuWeight": "Peso do processador (%)",
+      "tuningHelp": "Nenhuma movimentação é proposta abaixo do limite. A carga do host é o peso do processador em percentual de uso recente de CPU, e o restante memória.",
+      "requireApproval": "Exigir aprovação",
+      "requireApprovalHelp": "Aplicar movimentos, e cada execução automática, aguarda como solicitação em Segurança, Aprovações até que alguém além do solicitante a aprove.",
+      "enabled": "Ativado"
+    },
+    "delete": {
+      "title": "Excluir {{name}}?",
+      "body": "O grupo e suas regras de posicionamento são removidos. O histórico de movimentações é mantido."
+    },
+    "plan": {
+      "score": "Desequilíbrio",
+      "scoreHelp": "A dispersão da carga dos hosts em pontos percentuais. 0 é perfeitamente uniforme.",
+      "refresh": "Recalcular",
+      "apply_one": "Aplicar {{count}} movimentação",
+      "apply_other": "Aplicar {{count}} movimentações",
+      "recommendOnly": "Este grupo apenas recomenda. Altere o modo para aplicar movimentações.",
+      "started_one": "{{count}} movimentação iniciada.",
+      "started_other": "{{count}} movimentações iniciadas.",
+      "queued_one": "{{count}} movimento aguarda aprovação.",
+      "queued_other": "{{count}} movimentos aguardam aprovação.",
+      "stale_one": "{{count}} movimentação não correspondia mais ao plano e foi ignorada.",
+      "stale_other": "{{count}} movimentações não correspondiam mais ao plano e foram ignoradas.",
+      "balanced": "Os hosts estão balanceados. Nenhuma movimentação é recomendada.",
+      "movesHeading": "Movimentações recomendadas",
+      "unverified": "Não verificado no destino: pai macvlan {{links}}",
+      "live": "ao vivo",
+      "cold": "parada",
+      "why": {
+        "balance": "Igualar a carga",
+        "anti_affinity": "Separar máquinas que não devem compartilhar um host",
+        "maintenance": "Esvaziar o host para manutenção"
+      },
+      "hostsHeading": "Hosts",
+      "hostColumns": {
+        "host": "Host",
+        "cpu": "Processador",
+        "memory": "Memória",
+        "load": "Carga"
+      },
+      "hostLeftOut": "Excluído: {{reason}}",
+      "hostNoTarget": "Não pode receber máquinas: {{reason}}",
+      "noHistory": "Sem histórico recente de processador para {{names}}; contam como ociosas.",
+      "violations": "Regras de posicionamento violadas agora",
+      "violation": {
+        "affinity": "Estas máquinas estão em hosts diferentes:",
+        "anti_affinity": "Estas máquinas compartilham um host:"
+      },
+      "skipped": "Máquinas mantidas no lugar",
+      "confirmTitle_one": "Mover {{count}} máquina?",
+      "confirmTitle_other": "Mover {{count}} máquinas?",
+      "confirmBody": "Cada máquina em execução é migrada ao vivo para o destino, uma por vez, em segundo plano. Máquinas paradas são movidas offline. Acompanhe o progresso na aba Histórico.",
+      "confirm": "Iniciar movimentações",
+      "applyFailed": "Não foi possível aplicar as movimentações"
+    },
+    "reasons": {
+      "host_unavailable": "o agente está offline",
+      "migrate_unsupported": "não suporta migração ao vivo",
+      "capacity_unknown": "o tamanho é desconhecido",
+      "no_pool": "ainda não há pool de armazenamento conhecido ali",
+      "no_room": "nenhum host tem espaço que também cumpra suas regras",
+      "network_missing": "nenhum outro host tem a bridge que ela usa: {{bridges}}",
+      "rule_conflict": "as regras de posicionamento se contradizem",
+      "affinity_split": "o grupo de afinidade está dividido entre hosts",
+      "not_movable": "não pode ser migrada",
+      "state": "não está em execução nem parada",
+      "recently_moved": "foi movida na última hora",
+      "snapshots": "tem snapshots",
+      "devices": "tem dispositivos do host repassados",
+      "tpm": "tem um TPM virtual",
+      "media": "a mídia de instalação ainda está conectada",
+      "shares": "tem pastas do host compartilhadas",
+      "unknown": "não foi possível verificar"
+    },
+    "rules": {
+      "body": "A afinidade mantém máquinas em um host. A antiafinidade as mantém em hosts diferentes. O planejador nunca viola uma regra.",
+      "add": "Adicionar regra",
+      "empty": "Não há regras de posicionamento neste grupo.",
+      "edit": "Editar regra",
+      "delete": "Excluir regra",
+      "deleteTitle": "Excluir {{name}}?",
+      "deleteBody": "As máquinas permanecem onde estão; o planejador deixa de aplicar esta regra.",
+      "createTitle": "Nova regra de posicionamento",
+      "editTitle": "Editar regra de posicionamento",
+      "name": "Nome",
+      "kind": "Tipo",
+      "kinds": {
+        "affinity": "Afinidade",
+        "anti_affinity": "Antiafinidade"
+      },
+      "kindHelp": {
+        "affinity": "As máquinas sempre se movem juntas e ficam em um host.",
+        "anti_affinity": "Duas dessas máquinas não podem rodar no mesmo host."
+      },
+      "machines": "Máquinas",
+      "machinesPlaceholder": "Escolha pelo menos duas máquinas",
+      "count_one": "{{count}} máquina",
+      "count_other": "{{count}} máquinas"
+    },
+    "history": {
+      "empty": "Este grupo ainda não moveu nenhuma máquina.",
+      "columns": {
+        "machine": "Máquina",
+        "route": "De → para",
+        "by": "Iniciado por",
+        "status": "Status",
+        "when": "Quando"
+      },
+      "trigger": {
+        "manual": "Um operador",
+        "automatic": "Janela automática",
+        "maintenance": "Esvaziamento de manutenção"
+      },
+      "status": {
+        "queued": "Na fila",
+        "running": "Em andamento",
+        "completed": "Concluído",
+        "failed": "Falhou"
+      }
     }
   }
 }

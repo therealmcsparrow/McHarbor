@@ -223,8 +223,9 @@ func (h *Handler) HandleSaveSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	h.app.AuditLog.Log(r, audit.Entry{
 		Action: "agent_release_settings", EntityType: "agent_release", EntityName: "mcharbor-agent",
-		Details: fmt.Sprintf("Agent release settings saved by %s: mode %s, check %q, keep %d, sources %s",
-			user.Username, saved.Mode, saved.CheckCron, saved.Keep, strings.Join(sources, ", ")),
+		Details: fmt.Sprintf("Agent release settings saved by %s: mode %s, check %q, keep %d, sources %s, image %s (%s)",
+			user.Username, saved.Mode, saved.CheckCron, saved.Keep, strings.Join(sources, ", "),
+			saved.ImageRepository, strings.Join(saved.ImagePlatforms, ",")),
 	})
 	response.OK(w, saved)
 }

@@ -11,11 +11,8 @@ import (
 )
 
 func (h *handler) service(w http.ResponseWriter, r *http.Request) (*Service, bool) {
-	svc, ok := h.app.LookupService("cluster")
-	if ok {
-		if s, ok := svc.(*Service); ok {
-			return s, true
-		}
+	if h.svc != nil {
+		return h.svc, true
 	}
 	response.InternalErrorCode(w, r, i18n.ErrInternalServer)
 	return nil, false

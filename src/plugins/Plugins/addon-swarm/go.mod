@@ -1,6 +1,6 @@
 module github.com/therealmcsparrow/mcharbor-addons/plugins/addon-swarm
 
-go 1.27.2
+go 1.27.4
 
 // Unlike the Kubernetes add-on, nothing leaves the host binary with this
 // plugin: the Docker SDK (github.com/moby/moby/client and /api, pinned to the

@@ -49,6 +49,15 @@ func migrated(t *testing.T) *sql.DB {
 // looks at: this node has no local transport, so every call has to go over the hop.
 type noAgents struct{}
 
+// observingNoAgents is noAgents that offers an observer, the way an agent pool does, so a
+// relayed agent's frames reach the receiver a test attached.
+type observingNoAgents struct {
+	noAgents
+	obs *agent.FrameObserver
+}
+
+func (o observingNoAgents) FrameObserver() *agent.FrameObserver { return o.obs }
+
 func (noAgents) Transport(string) *agent.AgentTransport { return nil }
 func (noAgents) List() []agent.AgentConnection          { return nil }
 
@@ -195,5 +204,19 @@ func TestRebuildResponseReadsContentLength(t *testing.T) {
 	defer func() { ignoreErr(rebuilt.Body.Close()) }()
 	if rebuilt.ContentLength != 5 {
 		t.Fatalf("Content-Length must survive the hop, got %d", rebuilt.ContentLength)
+	}
+}
+
+// TestLinkBuildsRelayedTransportsWithTheLocalObserver covers the optional source: a local pool
+// that owns an observer hands it on, one that does not leaves relayed frames unobserved.
+func TestLinkBuildsRelayedTransportsWithTheLocalObserver(t *testing.T) {
+	obs := agent.NewFrameObserver()
+	with := New(NewOwners(nil, "n", "https://n:1"), NewSigner("s"), observingNoAgents{obs: obs}, quiet())
+	if with.frameObserver() != obs {
+		t.Fatal("the link must pass the local pool's observer to relayed transports")
+	}
+	without := New(NewOwners(nil, "n", "https://n:1"), NewSigner("s"), noAgents{}, quiet())
+	if without.frameObserver() != nil {
+		t.Fatal("a local pool with no observer yields none")
 	}
 }

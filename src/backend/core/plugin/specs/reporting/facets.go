@@ -79,7 +79,8 @@ type FacetIdentity struct {
 	Owner string
 }
 
-// InventoryRow answers "what runs, where, on what".
+// InventoryRow answers "what runs, where, on what". Packages and Detail are
+// optional: a platform that cannot measure a package count leaves Packages 0.
 type InventoryRow struct {
 	FacetIdentity
 	State    string
@@ -88,6 +89,12 @@ type InventoryRow struct {
 	MemoryMB int64
 	DiskGB   float64
 	Created  time.Time
+	// Packages is the software-package count of the object (an image's SBOM),
+	// 0 when it was not measured; zero never means an empty image.
+	Packages int
+	// Detail is one short free-text qualifier, such as an SBOM format or a
+	// build's image digest, printed beside the row.
+	Detail string
 }
 
 // CapacityRow is one resource on one host, pool or node. HasUsed separates a

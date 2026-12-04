@@ -65,6 +65,8 @@ export function LinkContainerDialog({
   const [stackName, setStackName] = useState(initialStackName);
   const [serviceName, setServiceName] = useState('');
 
+  // The dialog stays mounted between opens, so the form is re-seeded during render when it reopens
+  // or the caller passes other ids; an effect would paint one frame with the previous selection.
   const resetKey = `${isOpen}|${initialContainerId}|${initialStackName}`;
   const [lastResetKey, setLastResetKey] = useState(resetKey);
   if (lastResetKey !== resetKey) {

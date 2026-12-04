@@ -1,6 +1,7 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
+import { runtimeLabelKey } from '../runtime';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { IconCpu, IconCpu2, IconPackage } from '@tabler/icons-react';
@@ -98,7 +99,7 @@ export function EnvironmentCard({
         </div>
 
         <div className="grid grid-cols-[auto_auto_1fr] items-center gap-3">
-          <Badge variant="secondary">{t('platform.docker')}</Badge>
+          <Badge variant="secondary">{t(runtimeLabelKey(environment.runtime))}</Badge>
           <Badge variant="outline" className="uppercase">
             {environment.connectionType || '-'}
           </Badge>

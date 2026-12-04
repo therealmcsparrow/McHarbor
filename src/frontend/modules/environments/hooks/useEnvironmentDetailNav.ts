@@ -27,6 +27,8 @@ export function useEnvironmentDetailNav(id: string, env?: EnvironmentInfo) {
   const activeTab: EnvironmentDetailTab = isPluginTabId(urlTab) ? lastBuiltInTab : urlTab;
   const setActiveTab = (tab: EnvironmentDetailTab) => setUrlTab(tab);
   const nativeAgent = env?.agentInstallKind === 'native';
+  // Services are systemd units, and the hostservices module manages them only
+  // through a native agent; any other connection would get a refusal.
   const hiddenTabs = useMemo<EnvironmentDetailTab[]>(() => (nativeAgent ? [] : ['services']), [nativeAgent]);
   const setPluginTab = (tabId: string) => setUrlTab(tabId as PluginTabId);
 

@@ -92,6 +92,7 @@ export function NodeConfigPanel({ node }: NodeConfigPanelProps) {
         {/* Config fields */}
         {definition?.configSchema.map((field) => {
           if (field.showWhen) {
+            // A dropped node starts with config {}, so an unset key is judged by its schema default.
             const show = Object.entries(field.showWhen).every(([k, v]) => {
               const current = displayValue(node.config[k] ?? defaultConfig[k]);
               return Array.isArray(v) ? v.includes(current) : current === v;

@@ -1,0 +1,21 @@
+{
+    "widgets": {
+        "siteMap": {
+            "label": "Site map",
+            "description": "Environments plotted on a world map, coloured by connection health"
+        }
+    },
+    "siteMapWidget": {
+        "loading": "Loading site map…",
+        "unavailable": "Site map unavailable",
+        "mapLabel": "World map with {{count}} placed environments",
+        "legend": "Environment status",
+        "unplaced": "No location set",
+        "empty": "No environments yet.",
+        "status": {
+            "online": "Online",
+            "offline": "Offline",
+            "inactive": "Inactive"
+        }
+    }
+}

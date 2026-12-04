@@ -25,6 +25,10 @@ export function releaseOf(node: ClusterInstance): string {
   return `${node.version} · ${node.build}`;
 }
 
+/**
+ * The release other nodes are compared against: the node serving this page, else the most common
+ * release, so "drift" means "not running what I am running".
+ */
 export function driftReference(instances: ClusterInstance[], nodeId: string): string | null {
   const own = instances.find((node) => node.self) ?? instances.find((node) => node.id === nodeId);
   if (own) return releaseOf(own);

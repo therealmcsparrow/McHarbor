@@ -64,9 +64,19 @@ func (p *PushSink) hostReading(ctx context.Context, envID string) *HostReading {
 var _ coreagent.StatsPushSink = (*PushSink)(nil)
 
 // NewPushSink returns the sink every agent transport hands its stats_push to.
-func NewPushSink(hub *statshub.Hub, db *sql.DB, logger *slog.Logger) *PushSink {
-	return &PushSink{hub: hub, db: db, logger: logger, lastPersisted: make(map[string]time.Time)}
+func NewPushSink(hub *statshub.Hub, db *sql.DB, logger *slog.Logger, opts ...PushSinkOption) *PushSink {
+	p := &PushSink{hub: hub, db: db, logger: logger, lastPersisted: make(map[string]time.Time)}
+	for _, opt := range opts {
+		opt(p)
+	}
+	return p
 }
+
+// PushSinkOption configures a PushSink at construction.
+type PushSinkOption func(*PushSink)
+
+// WithHostReader is SetHostReader at construction.
+func WithHostReader(r HostReader) PushSinkOption { return func(p *PushSink) { p.SetHostReader(r) } }
 
 // IngestStatsPush applies one batch and returns its ack. A write failure is
 // acked as not accepted, which sends the batch into the agent's offline buffer

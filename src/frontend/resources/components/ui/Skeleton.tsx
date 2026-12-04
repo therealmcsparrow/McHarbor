@@ -4,6 +4,7 @@
 import { cssVars } from '@resources/utils/cssVars';
 import type { CSSProperties } from 'react';
 import { cn } from '@resources/utils/cn';
+import { placeholderKeys } from '@resources/utils/listKeys';
 
 type SkeletonProps = {
   className?: string;
@@ -35,11 +36,12 @@ type CardSkeletonProps = {
 };
 
 export function CardSkeleton({ className, lines = 3 }: CardSkeletonProps) {
+  const lineIds = placeholderKeys('line', lines);
   return (
     <div className={cn('mc-glass space-y-3 rounded-lg p-5', className)}>
       <Skeleton className="h-5 w-2/3" />
-      {Array.from({ length: lines }).map((_, i) => (
-        <Skeleton key={`line-${i}`} className={cn('h-3', i === lines - 1 ? 'w-2/3' : 'w-full')} />
+      {lineIds.map((id, i) => (
+        <Skeleton key={id} className={cn('h-3', i === lines - 1 ? 'w-2/3' : 'w-full')} />
       ))}
     </div>
   );
@@ -61,16 +63,18 @@ const densityPadding: Record<DataGridDensity, string> = {
 };
 
 export function TableSkeleton({ className, rows = 5, columns = 4, density = 'default' }: TableSkeletonProps) {
+  const rowIds = placeholderKeys('row', rows);
+  const cellIds = placeholderKeys('cell', columns);
   return (
     <div className={cn('mc-glass rounded-lg', className)}>
       <div className={cn('border-b border-border', densityPadding[density])}>
         <Skeleton className="h-4 w-1/4" />
       </div>
       <div className="divide-y divide-border">
-        {Array.from({ length: rows }).map((_, r) => (
-          <div key={r} className={cn('flex items-center gap-4', densityPadding[density])}>
-            {Array.from({ length: columns }).map((_cell, c) => (
-              <Skeleton key={c} className={cn('h-3 flex-1', c === 0 ? 'max-w-[40%]' : '')} />
+        {rowIds.map((rowId) => (
+          <div key={rowId} className={cn('flex items-center gap-4', densityPadding[density])}>
+            {cellIds.map((cellId, c) => (
+              <Skeleton key={cellId} className={cn('h-3 flex-1', c === 0 ? 'max-w-[40%]' : '')} />
             ))}
           </div>
         ))}
@@ -79,13 +83,15 @@ export function TableSkeleton({ className, rows = 5, columns = 4, density = 'def
   );
 }
 
+const BAR_HEIGHTS = [40, 65, 50, 80, 70, 55, 90, 60].map((h, n) => ({ id: `bar-${n}`, h }));
+
 type ChartSkeletonProps = {
   className?: string;
   height?: number;
 };
 
 export function ChartSkeleton({ className, height = 200 }: ChartSkeletonProps) {
-  const barHeights = [40, 65, 50, 80, 70, 55, 90, 60];
+  const barHeights = BAR_HEIGHTS;
   return (
     <div
       className={cn('mc-glass min-h-(--h) space-y-3 rounded-lg p-5', className)}
@@ -93,8 +99,8 @@ export function ChartSkeleton({ className, height = 200 }: ChartSkeletonProps) {
     >
       <Skeleton className="h-4 w-1/3" />
       <div className="flex h-(--h) items-end gap-2" style={cssVars({ h: `${height - 60}px` })}>
-        {barHeights.map((h, i) => (
-          <Skeleton key={`bar-${i}`} className="h-(--h) flex-1" style={cssVars({ h: `${h}%` })} />
+        {barHeights.map(({ id, h }) => (
+          <Skeleton key={id} className="h-(--h) flex-1" style={cssVars({ h: `${h}%` })} />
         ))}
       </div>
     </div>

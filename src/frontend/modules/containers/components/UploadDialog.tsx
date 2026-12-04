@@ -47,6 +47,7 @@ export function UploadDialog({ open: isOpen, onOpenChange, containerId, currentP
 
   const setFolderInput = useCallback((node: HTMLInputElement | null) => {
     folderInputRef.current = node;
+    // React's input props have no `webkitdirectory`, so the folder picker gets it on the DOM node.
     node?.setAttribute('webkitdirectory', '');
     node?.setAttribute('directory', '');
   }, []);
@@ -107,7 +108,7 @@ export function UploadDialog({ open: isOpen, onOpenChange, containerId, currentP
             }`}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
+            onDrop={(e) => void handleDrop(e)}
             onClick={() => fileInputRef.current?.click()}
           >
             {hasSelection ? (

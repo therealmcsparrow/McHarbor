@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"github.com/rs/xid"
+
+	"github.com/therealmcsparrow/mcharbor/core/notifyprefs"
 )
 
 // Notification represents a single in-app notification item.
@@ -61,9 +63,9 @@ var ErrInvalidPattern = errors.New("invalid search pattern")
 func (s *Service) ListForUser(ctx context.Context, userID string, page, perPage int, f ListFilter) ([]Notification, int64, error) {
 	where := ` FROM in_app_notifications n
 		 LEFT JOIN in_app_notification_reads r
-		   ON r.notification_id = n.id AND r.user_id = ?
-		 WHERE r.deleted_at IS NULL`
-	args := []any{userID}
+		   ON r.notification_id = n.id AND r.user_id = ?` + notifyprefs.VisibilityJoins + `
+		 WHERE r.deleted_at IS NULL` + notifyprefs.VisibilityCondition
+	args := []any{userID, userID}
 	switch f.Status {
 	case "unread":
 		where += " AND r.read_at IS NULL"
@@ -161,16 +163,17 @@ type Counts struct {
 	ByLevel map[string]int64 `json:"byLevel"`
 }
 
+const countsSQL = `SELECT n.level, COUNT(*), SUM(CASE WHEN r.read_at IS NULL THEN 1 ELSE 0 END)
+	 FROM in_app_notifications n
+	 LEFT JOIN in_app_notification_reads r
+	   ON r.notification_id = n.id AND r.user_id = ?` + notifyprefs.VisibilityJoins + `
+	 WHERE r.deleted_at IS NULL` + notifyprefs.VisibilityCondition + `
+	 GROUP BY n.level`
+
 // CountsForUser returns the user's notification counts for the filter chips.
 func (s *Service) CountsForUser(ctx context.Context, userID string) (Counts, error) {
 	out := Counts{ByLevel: map[string]int64{}}
-	rows, err := s.db.QueryContext(ctx,
-		`SELECT n.level, COUNT(*), SUM(CASE WHEN r.read_at IS NULL THEN 1 ELSE 0 END)
-		 FROM in_app_notifications n
-		 LEFT JOIN in_app_notification_reads r
-		   ON r.notification_id = n.id AND r.user_id = ?
-		 WHERE r.deleted_at IS NULL
-		 GROUP BY n.level`, userID)
+	rows, err := s.db.QueryContext(ctx, countsSQL, userID, userID)
 	if err != nil {
 		return out, fmt.Errorf("counting in-app notifications: %w", err)
 	}
@@ -196,9 +199,10 @@ func (s *Service) UnreadCount(ctx context.Context, userID string) (int64, error)
 		`SELECT COUNT(*)
 		 FROM in_app_notifications n
 		 LEFT JOIN in_app_notification_reads r
-		   ON r.notification_id = n.id AND r.user_id = ?
+		   ON r.notification_id = n.id AND r.user_id = ?`+notifyprefs.VisibilityJoins+`
 		 WHERE r.deleted_at IS NULL
-		   AND r.read_at IS NULL`,
+		   AND r.read_at IS NULL`+notifyprefs.VisibilityCondition,
+		userID,
 		userID,
 	).Scan(&count); err != nil {
 		return 0, fmt.Errorf("counting unread in-app notifications: %w", err)
@@ -324,17 +328,20 @@ func (s *Service) MarkAllRead(ctx context.Context, userID string) (int64, error)
 	}
 }
 
+const unreadIDsSQL = `SELECT n.id
+	 FROM in_app_notifications n
+	 LEFT JOIN in_app_notification_reads r
+	   ON r.notification_id = n.id AND r.user_id = ?` + notifyprefs.VisibilityJoins + `
+	 WHERE r.deleted_at IS NULL
+	   AND r.read_at IS NULL` + notifyprefs.VisibilityCondition + `
+	 ORDER BY n.created_at DESC
+	 LIMIT ?`
+
 func (s *Service) unreadIDs(ctx context.Context, userID string, limit int) ([]string, error) {
 	rows, err := s.db.QueryContext(
 		ctx,
-		`SELECT n.id
-		 FROM in_app_notifications n
-		 LEFT JOIN in_app_notification_reads r
-		   ON r.notification_id = n.id AND r.user_id = ?
-		 WHERE r.deleted_at IS NULL
-		   AND r.read_at IS NULL
-		 ORDER BY n.created_at DESC
-		 LIMIT ?`,
+		unreadIDsSQL,
+		userID,
 		userID,
 		limit,
 	)

@@ -12,9 +12,9 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
+	"github.com/therealmcsparrow/mcharbor/core/backupcrypto"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	core "github.com/therealmcsparrow/mcharbor/core/instancebackup"
-	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 )
 
@@ -38,9 +38,9 @@ func artifactReason(err error) string {
 		return "not_export"
 	case errors.Is(err, core.ErrUnsupportedFormat):
 		return "format"
-	case errors.Is(err, core.ErrIncomplete):
+	case errors.Is(err, core.ErrIncomplete), errors.Is(err, backupcrypto.ErrArchiveTruncated):
 		return "incomplete"
-	case errors.Is(err, core.ErrDamaged):
+	case errors.Is(err, core.ErrDamaged), errors.Is(err, backupcrypto.ErrArchiveTampered):
 		return "damaged"
 	}
 	return "unreadable"
@@ -120,7 +120,7 @@ func (h *Handler) HandleRestore(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if in.IncludeAudit {
-		ok, err := h.svc.HasActiveElevation(r.Context(), user.ID, string(rbac.PermInstanceBackupRestoreAudit))
+		ok, err := h.svc.HasActiveElevation(r.Context(), user.ID, string(PermInstanceBackupRestoreAudit))
 		if err != nil {
 			h.app.Logger.Error("instance restore: checking the audit approval", "error", err)
 			response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)

@@ -20,6 +20,8 @@ function ResultRow({ label, value, mono }: { label: string; value?: string | num
   );
 }
 
+// The marker check goes first. When the probe URL answered from a different agent than the one that
+// prepared the receiver, the target's receiver and token flags cannot explain the failure.
 function receiverDiagnosticKey(result: DirectTransferTestResult) {
   const expectedMarker = result.receiver?.agentMarker;
   const responderMarker = result.responderMarker || result.diagnostic?.responderMarker;

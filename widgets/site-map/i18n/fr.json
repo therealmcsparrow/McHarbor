@@ -1,0 +1,21 @@
+{
+    "widgets": {
+        "siteMap": {
+            "label": "Carte des sites",
+            "description": "Environnements placés sur une carte du monde, colorés selon l'état de connexion"
+        }
+    },
+    "siteMapWidget": {
+        "loading": "Chargement de la carte des sites…",
+        "unavailable": "Carte des sites indisponible",
+        "mapLabel": "Carte du monde avec {{count}} environnements placés",
+        "legend": "État de l'environnement",
+        "unplaced": "Aucun emplacement défini",
+        "empty": "Aucun environnement pour l'instant.",
+        "status": {
+            "online": "En ligne",
+            "offline": "Hors ligne",
+            "inactive": "Inactif"
+        }
+    }
+}

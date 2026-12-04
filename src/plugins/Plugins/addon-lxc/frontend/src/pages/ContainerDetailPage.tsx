@@ -24,6 +24,12 @@ import { DeleteContainerDialog } from '../components/DeleteContainerDialog';
 import { DiagnosePanel } from '../components/DiagnosePanel';
 import { ContainerHeaderActions } from '../components/ContainerHeaderActions';
 import { ContainerOverviewTab } from '../components/ContainerOverviewTab';
+import { CreateContainerDialog } from '../components/CreateContainerDialog';
+import { prefillFromContainer } from '../components/create-container/prefill';
+import { usePermissionGate } from '@resources/hooks/usePermissionGate';
+import { useRegistries } from '../hooks/useRegistries';
+import { hostEnvironmentName } from '../hooks/useHostEnvironment';
+import { REGISTRY_PERM } from '../permissions';
 import { isLive } from '../types';
 
 /** One container, with its console, resources, mounts, processes and snapshots. */
@@ -34,6 +40,9 @@ export function ContainerDetailPage({ id, onBack }: { id: string; onBack: () => 
   const diagnose = useDiagnose();
   const [deleting, setDeleting] = useState(false);
   const [cloning, setCloning] = useState(false);
+  const [newFromImage, setNewFromImage] = useState(false);
+  const registryGate = usePermissionGate(REGISTRY_PERM.VIEW);
+  const { data: registries = [] } = useRegistries(Boolean(container?.ociImage) && registryGate.allowed);
 
   if (isLoading) return <Skeleton className="h-96 w-full" />;
   if (isError || !container) return <ErrorState onRetry={() => void refetch()} />;
@@ -83,6 +92,7 @@ export function ContainerDetailPage({ id, onBack }: { id: string; onBack: () => 
           onBack={onBack}
           onClone={() => setCloning(true)}
           onDelete={() => setDeleting(true)}
+          onNewFromImage={() => setNewFromImage(true)}
         />
       </PageHeadActions>
 
@@ -137,6 +147,15 @@ export function ContainerDetailPage({ id, onBack }: { id: string; onBack: () => 
       </Tabs>
 
       {cloning && <CloneContainerDialog container={container} onClose={() => setCloning(false)} />}
+
+      {newFromImage && (
+        <CreateContainerDialog
+          environments={[{ id: container.environmentId, name: hostEnvironmentName(container.environmentId) }]}
+          prefill={prefillFromContainer(container, registries)}
+          onClose={() => setNewFromImage(false)}
+          onCreated={() => setNewFromImage(false)}
+        />
+      )}
 
       {deleting && (
         <DeleteContainerDialog container={container} onClose={() => setDeleting(false)} onDeleted={onBack} />

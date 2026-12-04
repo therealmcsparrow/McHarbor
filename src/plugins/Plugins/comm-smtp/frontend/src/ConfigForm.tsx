@@ -92,6 +92,8 @@ export function ConfigForm({ value, onChange, onError, t: hostT, mode }: Props) 
       delete next.username;
       delete next.password;
     }
+    // smtp_client.go still reads the older `security` and `from` keys as fallbacks; drop them once
+    // the current key is set, or clearing the field would bring the stale value back.
     if (key === 'encryption') {
       delete next.security;
     }

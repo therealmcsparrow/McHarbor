@@ -692,6 +692,7 @@ type AgentTransport struct {
 	pending          map[string]*pendingReq
 	execSessions     map[string]*ExecSession
 	composeWaiters   map[string]chan *WSMessage
+	buildxWaiters    map[string]*buildxWaiter
 	hostStatsWaiters map[string]chan *WSMessage
 	pruneWaiters     map[string]chan *WSMessage
 	snapshotWaiters  map[string]chan *WSMessage
@@ -723,24 +724,32 @@ type AgentTransport struct {
 	// relayTaps routes frames for sessions another node runs through this
 	// connection to that node's relay instead of to the maps above.
 	relayTaps map[string]RelayTap
+	// unsolicitedTaps are the relays that mirror observable pushes to other nodes;
+	// created on first use, so a transport no node relays through carries none.
+	unsolicitedTaps map[UnsolicitedTap]struct{}
 	// closeReason is set once, when the read loop ends; disconnectReason is
 	// what it falls back to when the socket drops without a close frame.
 	closeReason      string
 	disconnectReason string
-	mu               sync.Mutex
-	logger           *slog.Logger
-	done             chan struct{}
-	doneOnce         sync.Once
+	// closeCode is the far end's close code, kept so a relayed session can tell an
+	// agent that moved to another node from a link that broke.
+	closeCode int
+	mu        sync.Mutex
+	logger    *slog.Logger
+	observer  *FrameObserver
+	done      chan struct{}
+	doneOnce  sync.Once
 }
 
 // NewAgentTransport creates a new transport for the given agent connection.
-func NewAgentTransport(conn *AgentConnection, db *sql.DB, logger *slog.Logger) *AgentTransport {
-	return &AgentTransport{
+func NewAgentTransport(conn *AgentConnection, db *sql.DB, logger *slog.Logger, opts ...TransportOption) *AgentTransport {
+	t := &AgentTransport{
 		conn:                conn,
 		db:                  db,
 		pending:             make(map[string]*pendingReq),
 		execSessions:        make(map[string]*ExecSession),
 		composeWaiters:      make(map[string]chan *WSMessage),
+		buildxWaiters:       make(map[string]*buildxWaiter),
 		hostStatsWaiters:    make(map[string]chan *WSMessage),
 		pruneWaiters:        make(map[string]chan *WSMessage),
 		snapshotWaiters:     make(map[string]chan *WSMessage),
@@ -761,6 +770,19 @@ func NewAgentTransport(conn *AgentConnection, db *sql.DB, logger *slog.Logger) *
 		logger:              logger,
 		done:                make(chan struct{}),
 	}
+	for _, opt := range opts {
+		opt(t)
+	}
+	return t
+}
+
+// TransportOption configures a transport at construction.
+type TransportOption func(*AgentTransport)
+
+// WithFrameObserver gives the transport the observer its unsolicited plugin-observable frames
+// go to; the agent pool's own observer is the one every production transport receives.
+func WithFrameObserver(o *FrameObserver) TransportOption {
+	return func(t *AgentTransport) { t.observer = o }
 }
 
 // SetOfflineSink installs the handler for offline_batch messages. Without one
@@ -1743,6 +1765,9 @@ func (t *AgentTransport) ReadLoopContext(ctx context.Context) (loopErr error) {
 				s.end("")
 			}
 
+		case MsgBuildxOutput, MsgBuildxResult:
+			t.deliverBuildx(msg)
+
 		case MsgComposeResult:
 			t.mu.Lock()
 			ch := t.composeWaiters[msg.ID]
@@ -1826,6 +1851,7 @@ func (t *AgentTransport) ReadLoopContext(ctx context.Context) (loopErr error) {
 			MsgComputeMigrateResponse,
 			MsgPoolDetectResponse, MsgPoolCreateResponse, MsgPoolStatsResponse,
 			MsgPoolRemoveResponse, MsgPoolBrowseResponse, MsgPoolFileResponse,
+			MsgPoolRegisterResponse,
 			MsgNetDetectResponse, MsgNetEnsureResponse, MsgNetRemoveResponse,
 			MsgImageFetchResult, MsgImageListResponse, MsgImageRemoveResult,
 			MsgVMResult, MsgVMState, MsgVMStats, MsgVMDiskResult,
@@ -1833,7 +1859,8 @@ func (t *AgentTransport) ReadLoopContext(ctx context.Context) (loopErr error) {
 			MsgVMMigrateResult,
 			MsgCTResult, MsgCTState, MsgCTStats, MsgCTProcList,
 			MsgCTLimitsResult, MsgCTSnapshotResult, MsgCTCloneResult,
-			MsgCTBackupResult:
+			MsgCTBackupResult,
+			MsgPodmanResponse, MsgQuadletResponse:
 			t.mu.Lock()
 			ch := t.computeWaiters[msg.ID]
 			t.mu.Unlock()

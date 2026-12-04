@@ -9,6 +9,8 @@ import type { CanvasNode, CanvasGroup, CanvasViewport } from '../types';
 import { getNodeHeightForPorts, getEffectiveInputPorts, getEffectiveOutputPorts } from '../types';
 import { resolveNodeDefinition } from '../nodes';
 
+// Must match the node card's w-56 and NODE_WIDTH in useNodePorts.ts, or the
+// group frame stops short of its nodes' right edge.
 const NODE_WIDTH = 224;
 const GROUP_PADDING = 24;
 const GROUP_HEADER_HEIGHT = 28;

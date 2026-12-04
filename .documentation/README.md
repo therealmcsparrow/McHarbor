@@ -19,10 +19,18 @@ end up needing them.
 | [Workflows](./workflows/README.md) | The execution model, the message contract, triggers, all 86 nodes, and building your own |
 | [GitOps](./gitops/README.md) | Promotion pipelines and ephemeral pull-request preview environments |
 | [Agents](./agents/README.md) | The remote agent: prerequisites, install, every environment variable, use cases, the protocol, operations, container stats |
-| [Plugins](./plugins/README.md) | What plugins are, the catalog, and one folder for every plugin that ships with McHarbor. The six add-ons are listed below with their own sections; the runtime and each plugin's developer notes are under [Development](./development/plugins/README.md) |
+| [Plugins](./plugins/README.md) | What plugins are, the catalog, and one folder for every plugin that ships with McHarbor. The add-ons are listed below with their own sections; the runtime and each plugin's developer notes are under [Development](./development/plugins/README.md) |
 | [API](./api/README.md) | Every HTTP endpoint, the conventions above them, and every setting the API exposes |
 | [On-call](./oncall/README.md) | The installable phone view (alerts, fleet, container restart, logs, approvals, runbooks), push notifications, and what it shows offline |
 | [Incidents](./incidents/README.md) | Failing containers with their correlated evidence, opt-in AI narration, post-incident timelines with the runbook that was followed, and behaviour findings |
+| [Maintenance mode](./maintenance/README.md) | Putting an environment into maintenance: alerts, auto-heal and update policies paused, timed and scheduled windows, drain, change ticket |
+| [Status pages](./status-pages/README.md) | Public, read-only pages that show chosen services and their uptime to anyone with the link, what they never reveal, and the CLI |
+| [Builds](./builds/README.md) | Building images from Git on a chosen environment: builders, triggers, vault secrets, run logs, cache prune |
+| [SBOM](./sbom/README.md) | Software bills of materials per image: generating, exporting, fleet-wide package search |
+| [Configuration as code](./config-as-code/README.md) | Exporting, planning and applying the instance's configuration as YAML |
+| [MCP server](./mcp-server/README.md) | Letting outside agents use McHarbor's tools over the Model Context Protocol with an API key |
+| [Service links](./service-links/README.md) | The `mcharbor.url` labels, Open buttons, the Ctrl+K Apps group and the My apps widget |
+| [Ingress and TLS](./ingress/README.md) | The Caddy ingress controller plugin: routes, certificates and the hostname provider for status pages |
 | [Observability](./observability/README.md) | McHarbor's own Prometheus metrics and OpenTelemetry traces, the scrape key, the shipped Grafana dashboard |
 | [How-to](./how-to/README.md) | Task guides: build a plugin, contract permissions, add a widget, a node, an AI provider, a report, or script the API |
 | [Command-line client](./cli/README.md) | `mcharbor`: install, contexts and API keys, every command and the permission it needs, frozen exit codes, output formats, confirmation rules, the generated command reference |
@@ -32,7 +40,7 @@ end up needing them.
 
 ## Add-ons
 
-Six add-ons ship with McHarbor. They are installed as plugins, but each one owns a product
+These add-ons ship with McHarbor. They are installed as plugins, but each one owns a product
 area rather than filling an integration slot, so each has a section of its own.
 
 | Section | Covers |
@@ -41,6 +49,7 @@ area rather than filling an integration slot, so each has a section of its own.
 | [System Containers](./system-containers/README.md) | Full-system LXC containers: a whole distribution with its own init, in a fraction of a VM's memory |
 | [Kubernetes](./kubernetes/README.md) | Pods, deployments, services, storage, config, namespaces, nodes and events |
 | [Docker Swarm](./docker-swarm/README.md) | Services, tasks, nodes, secrets, configs, swarm stacks and overlay networks, and the cluster lifecycle |
+| [Podman](./podman/README.md) | Managing Podman hosts through the Docker-compatible API: sockets, runtime detection, what is turned off |
 | [Reporting](./reporting/README.md) | Board-presentable reports on environments, workloads, incidents, security, capacity, delivery and recovery |
 | [Compute Foundation](./compute-foundation/README.md) | The shared foundation under the two guest add-ons: host requirements, storage pools, guest networks, the image catalog |
 

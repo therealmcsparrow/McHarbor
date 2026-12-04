@@ -21,7 +21,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
 	"github.com/therealmcsparrow/mcharbor/core/plugincaps"
-	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
 
@@ -323,7 +322,7 @@ func TestTargetEmptyLabelComesFromTheDeclaration(t *testing.T) {
 func TestPluginStepDeniedMakesNoRequest(t *testing.T) {
 	f := newFixture(t, []StepInput{
 		{Kind: StepAction, Title: "Start the VM", ActionKey: "vm.start", ActionParams: map[string]string{"vm": "v1"}},
-	}, rbac.PermRunbooksRun)
+	}, PermRunbooksRun)
 	gw := loadedGateway(t, pluginKVM)
 	f.svc.Plugins = gw
 	run := f.start(t)
@@ -346,7 +345,7 @@ func TestPluginStepDeniedMakesNoRequest(t *testing.T) {
 func TestPluginStepDispatchesTheDeclaredRouteAsTheOperator(t *testing.T) {
 	f := newFixture(t, []StepInput{
 		{Kind: StepAction, Title: "Scale", ActionKey: "swarm.service.scale", ActionParams: map[string]string{"replicas": "3"}},
-	}, rbac.PermRunbooksRun, "swarm_services.scale")
+	}, PermRunbooksRun, "swarm_services.scale")
 	gw := loadedGateway(t, pluginSwarm)
 	f.svc.Plugins = gw
 	run, err := f.svc.Start(context.Background(), f.req(), StartInput{
@@ -388,7 +387,7 @@ func TestPluginStepDispatchesTheDeclaredRouteAsTheOperator(t *testing.T) {
 func TestPluginStepFailsNamingTheRemovedPlugin(t *testing.T) {
 	f := newFixture(t, []StepInput{
 		{Kind: StepDiagnostic, Title: "Look", DiagnosticKey: "vm.state", ActionParams: map[string]string{"vm": "v1"}},
-	}, rbac.PermRunbooksRun, "vm.view")
+	}, PermRunbooksRun, "vm.view")
 	gw := loadedGateway(t)
 	f.svc.Plugins = gw
 	run := f.start(t)
@@ -442,7 +441,7 @@ func TestUnattendedPluginStepIsGatedByThePluginAsThePrincipal(t *testing.T) {
 	for _, allowed := range []bool{true, false} {
 		f, _ := automatedFixture(t, []StepInput{
 			{Kind: StepDiagnostic, Title: "Look at the VM", DiagnosticKey: "vm.state", ActionParams: map[string]string{"vm": "v1"}},
-		}, rbac.PermRunbooksRun, "vm.view")
+		}, PermRunbooksRun, "vm.view")
 		deps := &pluginDeps{allow: map[string]bool{principalID: allowed}}
 		caps := plugincaps.NewRegistry()
 		caps.Set(pluginKVM, manifestCapabilities(t)[pluginKVM])
@@ -596,7 +595,7 @@ func widgetProvider() map[string][]plugincaps.Capability {
 func TestADescriptorAloneMakesAStepRunnable(t *testing.T) {
 	f := newFixture(t, []StepInput{
 		{Kind: StepAction, Title: "Spin it", ActionKey: "widget.spin", ActionParams: map[string]string{"widget": "w1", "speed": "3"}},
-	}, rbac.PermRunbooksRun, "widgets.manage")
+	}, PermRunbooksRun, "widgets.manage")
 	gw := loadedGateway(t)
 	gw.caps, gw.loaded = widgetProvider(), map[string]bool{"addon-widgets": true}
 	f.svc.Plugins = gw
@@ -643,7 +642,7 @@ func TestADescriptorAloneMakesAStepRunnable(t *testing.T) {
 func TestAStepOfAnUnservedDomainFailsNamingIt(t *testing.T) {
 	f := newFixture(t, []StepInput{
 		{Kind: StepAction, Title: "Spin it", ActionKey: "widget.spin", ActionParams: map[string]string{"widget": "w1", "speed": "3"}},
-	}, rbac.PermRunbooksRun)
+	}, PermRunbooksRun)
 	gw := loadedGateway(t)
 	f.svc.Plugins = gw
 	run := f.start(t)

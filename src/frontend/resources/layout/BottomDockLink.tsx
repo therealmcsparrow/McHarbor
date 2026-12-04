@@ -4,7 +4,7 @@
 import { NavLink } from 'react-router';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@resources/components/ui/Tooltip';
 import { cn } from '@resources/utils/cn';
-import type { NavItem } from './sidebar-data';
+import type { NavItem } from '@core/contracts/navigation';
 import { SidebarItemBadge, type SidebarItemBadgeData } from './SidebarItemBadge';
 
 type BottomDockLinkProps = {

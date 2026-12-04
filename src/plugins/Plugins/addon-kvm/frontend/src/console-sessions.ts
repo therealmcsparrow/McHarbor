@@ -2,6 +2,7 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import RFBModule from '@novnc/novnc/lib/rfb.js';
+import { AGENT_MOVED_REOPEN_DELAY_MS, shouldReopenAfterMove } from '@resources/utils/agentMoved';
 import { followsWindow, type ConsoleDisplayMode } from './console-resize';
 
 // `lib/rfb.js` is Babel-transpiled CommonJS and esbuild's node-mode interop
@@ -23,10 +24,14 @@ export interface ConsoleSnapshot {
 interface Session {
   container: HTMLDivElement;
   rfb: RFBInstance | null;
+  /** Bumped by every start and teardown, so events from a replaced socket are dropped. */
   generation: number;
   mode: ConsoleDisplayMode;
   snapshot: ConsoleSnapshot;
   listeners: Set<() => void>;
+  /** Reopens in a row after the agent moved; reset by a connect that succeeds. */
+  reopens: number;
+  reopenTimer: number;
 }
 
 const IDLE: ConsoleSnapshot = { status: 'idle', detail: '', viewers: 0 };
@@ -47,6 +52,8 @@ function session(vmId: string): Session {
       mode: 'resize',
       snapshot: IDLE,
       listeners: new Set(),
+      reopens: 0,
+      reopenTimer: 0,
     };
     sessions.set(vmId, found);
   }
@@ -89,6 +96,8 @@ export function detachConsole(vmId: string): void {
   const current = sessions.get(vmId);
   if (!current) return;
 
+  // The parking lot is zero-sized and noVNC still reacts to window resizes
+  // while parked, so the container keeps its last on-screen size.
   const rect = current.container.getBoundingClientRect();
   if (rect.width > 0 && rect.height > 0) {
     current.container.style.width = `${Math.round(rect.width)}px`;
@@ -118,18 +127,32 @@ export function isConsoleLive(vmId: string): boolean {
   return statusValue === 'connected' || statusValue === 'connecting';
 }
 
-export function startConsole(vmId: string, url: string, viewers: number): void {
+/**
+ * Opens the console on url. `reopen`, when given, is called after the server closed the socket
+ * because the guest's agent moved to another node: it issues a fresh ticket and starts again,
+ * which reaches the agent where it reconnected.
+ */
+export function startConsole(vmId: string, url: string, viewers: number, reopen?: () => void): void {
   const current = session(vmId);
   const generation = ++current.generation;
+  cancelReopen(current);
   update(vmId, { status: 'connecting', detail: '', viewers });
 
   current.container.replaceChildren();
 
   try {
-    const rfb = new RFB(current.container, url, {});
+    // The socket is opened here rather than by noVNC so its close code can be read: noVNC's
+    // disconnect event only says whether the close was clean.
+    const socket = new WebSocket(url);
+    let socketClose: CloseEvent | null = null;
+    socket.addEventListener('close', (evt) => {
+      socketClose = evt;
+    });
+    const rfb = new RFB(current.container, socket, {});
     applyMode(rfb, current.mode);
     rfb.addEventListener('connect', () => {
       if (current.generation !== generation) return;
+      current.reopens = 0;
       update(vmId, { status: 'connected', detail: '' });
       nudgeConsole(vmId);
     });
@@ -137,6 +160,16 @@ export function startConsole(vmId: string, url: string, viewers: number): void {
       if (current.generation !== generation) return;
       const clean = (evt as CustomEvent<{ clean?: boolean }>).detail?.clean;
       current.rfb = null;
+      const serverClose: CloseEvent | null = socketClose;
+      if (reopen && serverClose && shouldReopenAfterMove(serverClose.code, current.reopens)) {
+        current.reopens += 1;
+        update(vmId, { status: 'connecting', detail: serverClose.reason });
+        current.reopenTimer = window.setTimeout(() => {
+          current.reopenTimer = 0;
+          if (current.generation === generation) reopen();
+        }, AGENT_MOVED_REOPEN_DELAY_MS);
+        return;
+      }
       update(vmId, { status: clean ? 'disconnected' : 'error' });
     });
     current.rfb = rfb;
@@ -161,8 +194,17 @@ export function closeConsole(vmId: string): Promise<void> {
 export function stopConsole(vmId: string): void {
   const current = sessions.get(vmId);
   if (!current) return;
+  cancelReopen(current);
+  current.reopens = 0;
   void teardown(current);
   update(vmId, { status: 'idle', detail: '', viewers: 0 });
+}
+
+function cancelReopen(current: Session): void {
+  if (current.reopenTimer) {
+    window.clearTimeout(current.reopenTimer);
+    current.reopenTimer = 0;
+  }
 }
 
 function teardown(current: Session): Promise<void> {

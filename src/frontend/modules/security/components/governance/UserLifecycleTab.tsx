@@ -19,6 +19,8 @@ export function UserLifecycleTab() {
   const [pending, setPending] = useState<PendingBulk | null>(null);
   const [tableGeneration, setTableGeneration] = useState(0);
   const filters = useLifecycleTableFilters();
+  // 7 is the "recently elevated" window in days: an approved elevation or a
+  // break-glass session newer than that flags the user. No control sets it.
   const report = useUserLifecycle(inactiveDays, 7);
 
   const onBulkAction = useCallback((action: BulkAction, users: LifecycleUser[]) => {
@@ -31,6 +33,8 @@ export function UserLifecycleTab() {
       title={t('governance.lifecycle.title')}
       description={t('governance.lifecycle.description')}
     >
+      {/* Remounting after a bulk action clears the table's row selection. The
+          filters live in useLifecycleTableFilters up here, so they survive it. */}
       <LifecycleUserTable
         key={tableGeneration}
         users={report.data?.users ?? NO_USERS}

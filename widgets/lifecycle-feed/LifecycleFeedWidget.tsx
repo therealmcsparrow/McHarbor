@@ -58,7 +58,7 @@ export default function LifecycleFeedWidget({ typeId: _typeId }: { colSpan: numb
       footer={
         <>
           <span>{remaining > 0 ? t('lifecycleFeedWidget.more', { count: remaining }) : null}</span>
-          <WidgetFooterLink label={t('lifecycleFeedWidget.viewAll')} onClick={() => navigate('/lifecycle')} />
+          <WidgetFooterLink label={t('lifecycleFeedWidget.viewAll')} onClick={() => void navigate('/lifecycle')} />
         </>
       }
     >

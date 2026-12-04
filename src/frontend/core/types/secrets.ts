@@ -44,6 +44,7 @@ export type PatchSecretInput = {
 
 export const SECRET_SCOPES: SecretScope[] = ['global', 'environment', 'stack', 'application'];
 
+/** Scopes that also need secrets.manage_global; requireGlobalAuthority in core/secrets/service.go refuses them otherwise. */
 export const SECRET_ELEVATED_SCOPES: SecretScope[] = ['global', 'application'];
 
 export type SecretKind = 'env' | 'password' | 'token' | 'cert' | 'private_key' | 'kubeconfig' | 'ssh_key' | 'json';

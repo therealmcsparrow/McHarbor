@@ -14,8 +14,19 @@ space, not spend.
 | Subject | What it is | Where the reading comes from |
 |---|---|---|
 | Host filesystem (`rootfs`) | The filesystem the environment's Docker host runs on, one per environment | `statfs(2)` on `/` for a local environment; the remote agent's own host-stats payload for an agent environment. No new agent message was needed |
+| Mounted filesystem (`mount`) | Every other real filesystem the host reports, one subject per mount path (`/data`, `/var/lib/docker`) | The same host reading as the root filesystem, written in the same hourly pass |
 | Storage destination (`storage_location`) | Each enabled backup destination, which is what a backup actually fills | The destination's own quota report. A destination whose provider cannot report a ceiling is **absent** from the series, never recorded as "0 of 0" |
 
+Which mounts are listed is decided by the host reading, described under [One subject per
+mount](../../settings/monitoring/alerts/reference.md#one-subject-per-mount). Two more rules apply
+before a mount becomes a subject:
+
+- The root mount `/` is not a `mount` subject; the `rootfs` subject records it.
+- A mount whose total size equals the root's and whose used bytes are within 64 MiB of the
+  root's is dropped as the same disk seen through a bind mount, so one disk does not alert twice.
+
+A mount subject that has had no sample for more than 24 hours is left out of the projections, so
+an unmounted disk stops alerting.
 Docker's reclaimable total (what a prune would return) is reported beside the
 idle-resource list rather than forecast. It is a sawtooth, not a trend.
 
@@ -75,7 +86,7 @@ treats it as one.
 | Environment detail → Host | The projection per subject, with the two numbers it came from, the fit's R², and the window it read. Plus the idle-resource table |
 | Dashboard widget "Capacity Headroom" | The four subjects nearest their red line, soonest first |
 | Incidents → Behaviour findings | A `host_disk_forecast` or `storage_location_forecast` finding for every subject projected to cross the red line, on the same hourly detector as the memory forecast |
-| Reports | The `capacity-utilisation` report type prints a "Projected exhaustion" table, refusals included |
+| Reports | The `capacity-utilisation` report type prints a "Projected exhaustion" table, refusals included. The Capacity facet carries a disk row of kind `mount` ("Mounted filesystem") for each mount |
 | CLI | `mcharbor capacity list` |
 
 Every one of these is read-only and gated on `host.view`.
@@ -128,6 +139,7 @@ alert condition. Every other host condition compares an instantaneous reading.
 | Target | Environment |
 | Evaluated | Every 30 minutes; a fit over the retained series is not a per-tick query |
 
+A mount subject is evaluated like any other subject, so `capacity_days` fires per mount.
 The source reports days-to-exhaustion as its value and never sees your threshold;
 comparing the two is the engine's job, so two sources cannot disagree about what `< 14`
 means.

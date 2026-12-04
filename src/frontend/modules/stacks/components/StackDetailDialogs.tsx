@@ -65,7 +65,7 @@ export function StackDetailDialogs({ stack, locked, dialogs }: StackDetailDialog
             return;
           }
           deleteStack.mutate(stack.name, {
-            onSuccess: () => navigate('/stacks'),
+            onSuccess: () => void navigate('/stacks'),
           });
           setRemoveOpen(false);
         }}

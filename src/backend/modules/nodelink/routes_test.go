@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -32,6 +33,13 @@ func (noAgents) List() []agent.AgentConnection          { return nil }
 // holds the shared secret and no agent.
 func mounted(t *testing.T) http.Handler {
 	t.Helper()
+	h, _ := mountedLink(t)
+	return h
+}
+
+// mountedLink is mounted, also returning node-a's link so a test can register stream hops.
+func mountedLink(t *testing.T) (http.Handler, *corenodelink.Link) {
+	t.Helper()
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	link := corenodelink.New(corenodelink.NewOwners(nil, "node-a", "https://node-a:8705"),
 		corenodelink.NewSigner("shared-secret"), noAgents{}, logger)
@@ -42,7 +50,7 @@ func mounted(t *testing.T) http.Handler {
 	Mount(app)
 	r := chi.NewRouter()
 	app.MountPublicRoutes(r)
-	return r
+	return r, link
 }
 
 // junk is an unsigned request from remote, the kind anything on the network can send.
@@ -137,10 +145,79 @@ func TestFireBudgetCoversProbes(t *testing.T) {
 	if triggerFireRate < 2*triggerFireEvents {
 		t.Fatalf("the fire budget (%d) must cover a probe plus a fire for each of %d events", triggerFireRate, triggerFireEvents)
 	}
-	a := newAdmission(nil)
+	a := newAdmission(nil, nil)
 	for i := 0; i < 2*triggerFireEvents; i++ {
 		if !a.Authenticated(nil, corenodelink.HopWorkflowTrigger, "node-b") {
 			t.Fatalf("request %d of %d events' probes and fires was refused", i+1, triggerFireEvents)
 		}
+	}
+}
+
+// oneObject serves the bytes "obj" under key k1, to any node, every time.
+type oneObject struct{}
+
+func (oneObject) OpenStream(_ context.Context, _, key string) (corenodelink.Stream, error) {
+	if key != "k1" {
+		return corenodelink.Stream{}, corenodelink.ErrStreamNotFound
+	}
+	sum := sha256.Sum256([]byte("obj"))
+	return corenodelink.Stream{Body: io.NopCloser(strings.NewReader("obj")), Size: 3, SHA256: hex.EncodeToString(sum[:])}, nil
+}
+
+// signedStreamRead is node's signed read of key on hop, through the mounted route.
+func signedStreamRead(h http.Handler, node, hop, key string) int {
+	req := httptest.NewRequest(http.MethodGet, "/internal/node/stream/"+hop+"/"+key, nil)
+	req.RemoteAddr = "192.0.2.9:4000"
+	req.TLS = &tls.ConnectionState{}
+	empty := sha256.Sum256(nil)
+	if err := corenodelink.NewSigner("shared-secret").Sign(req, corenodelink.Claims{Hop: hop, NodeID: node,
+		Audience: "node-a", Method: http.MethodGet, Path: "/stream/" + hop + "/" + key},
+		xid.New().String(), hex.EncodeToString(empty[:])); err != nil {
+		return -1
+	}
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	return w.Code
+}
+
+// TestStreamHopRouteBudgetIsTheRegisteredRate: the generic route serves a registered hop to a
+// verified node at the rate the module registered, per node, and an unregistered hop is a 404.
+func TestStreamHopRouteBudgetIsTheRegisteredRate(t *testing.T) {
+	h, link := mountedLink(t)
+	if got := signedStreamRead(h, "node-b", "objects", "k1"); got != http.StatusNotFound {
+		t.Fatalf("an unregistered hop must be 404, got %d", got)
+	}
+	if err := link.RegisterStreamHop("objects", oneObject{}, 2); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 2; i++ {
+		if got := signedStreamRead(h, "node-b", "objects", "k1"); got != http.StatusOK {
+			t.Fatalf("read %d inside the registered budget: %d", i+1, got)
+		}
+	}
+	if got := signedStreamRead(h, "node-b", "objects", "k1"); got != http.StatusTooManyRequests {
+		t.Fatalf("a node past the registered budget must be 429, got %d", got)
+	}
+	if got := signedStreamRead(h, "node-c", "objects", "k1"); got != http.StatusOK {
+		t.Fatalf("another node keeps its own budget, got %d", got)
+	}
+}
+
+// TestAdmissionRefusesAnUnbudgetedHop: a hop that is neither built in nor registered is never
+// admitted unmetered, with or without a registry to ask.
+func TestAdmissionRefusesAnUnbudgetedHop(t *testing.T) {
+	if newAdmission(nil, nil).Authenticated(nil, "objects", "node-b") {
+		t.Fatal("with no stream registry an unknown hop must be refused")
+	}
+	rates := func(hop string) (int, bool) { return 5, hop == "objects" }
+	a := newAdmission(nil, rates)
+	if a.Authenticated(nil, "unlisted", "node-b") {
+		t.Fatal("an unregistered hop must be refused")
+	}
+	if !a.Authenticated(nil, "objects", "node-b") {
+		t.Fatal("a registered hop inside its budget must be admitted")
+	}
+	if !a.Authenticated(nil, corenodelink.HopStats, "node-b") {
+		t.Fatal("a built-in hop keeps its own budget")
 	}
 }

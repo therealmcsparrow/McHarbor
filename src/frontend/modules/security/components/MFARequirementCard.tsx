@@ -44,6 +44,8 @@ export function MFARequirementCard() {
     save.mutate(value, {
       onSuccess: () => {
         toast.success(t('toast.settingsSaved'));
+        // The admin who raised the requirement may now owe enrollment. Re-reading the
+        // session picks up mfaEnrollmentRequired, which MFAEnrollmentGuard acts on.
         void useAuth.getState().checkSession();
       },
     });

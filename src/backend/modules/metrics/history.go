@@ -46,13 +46,13 @@ func (h *Handler) HandleContainerHistory(w http.ResponseWriter, r *http.Request)
 
 	containerID := chi.URLParam(r, "id")
 	if containerID == "" {
-		response.BadRequestCode(w, r, i18n.ErrMetricsContainerRequired)
+		response.BadRequestCode(w, r, ErrMetricsContainerRequired)
 		return
 	}
 
 	from, to, err := parseHistoryWindow(r)
 	if err != nil {
-		response.BadRequestCause(w, r, i18n.ErrMetricsRangeInvalid, err)
+		response.BadRequestCause(w, r, ErrMetricsRangeInvalid, err)
 		return
 	}
 
@@ -61,7 +61,7 @@ func (h *Handler) HandleContainerHistory(w http.ResponseWriter, r *http.Request)
 	if err != nil {
 		h.app.Logger.Error("failed to read container metric history",
 			"error", err, "env", envID, "container", containerID)
-		response.InternalErrorCause(w, r, i18n.ErrMetricsHistoryFailed, err)
+		response.InternalErrorCause(w, r, ErrMetricsHistoryFailed, err)
 		return
 	}
 
@@ -77,7 +77,7 @@ func (h *Handler) HandleHostHistory(w http.ResponseWriter, r *http.Request) {
 
 	from, to, err := parseHistoryWindow(r)
 	if err != nil {
-		response.BadRequestCause(w, r, i18n.ErrMetricsRangeInvalid, err)
+		response.BadRequestCause(w, r, ErrMetricsRangeInvalid, err)
 		return
 	}
 
@@ -85,7 +85,7 @@ func (h *Handler) HandleHostHistory(w http.ResponseWriter, r *http.Request) {
 	series, err := h.history.HostHistory(r.Context(), envID, from, to)
 	if err != nil {
 		h.app.Logger.Error("failed to read host metric history", "error", err, "env", envID)
-		response.InternalErrorCause(w, r, i18n.ErrMetricsHistoryFailed, err)
+		response.InternalErrorCause(w, r, ErrMetricsHistoryFailed, err)
 		return
 	}
 

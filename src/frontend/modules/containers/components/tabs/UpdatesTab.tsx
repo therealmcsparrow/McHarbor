@@ -19,6 +19,8 @@ export function UpdatesTab({ containerId, containerImage }: UpdatesTabProps) {
   const checkMutation = useCheckContainerUpdates();
   const results = useContainerUpdateResults();
   const result = results?.get(containerId);
+  // useCheckContainerUpdates replaces the whole ['container-updates', env] map with what it checked,
+  // so a check from this tab clears the list's update column for every other container.
 
   useEffect(() => {
     if (!result && !checkMutation.isPending) {

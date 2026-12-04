@@ -1,0 +1,247 @@
+{
+    "export": {
+        "title":  "Exportar",
+        "description":  "Descarga la configuración como documentos YAML, uno por recurso. Los secretos nunca se incluyen: un campo secreto contiene una referencia ${secret:NAME} al almacén.",
+        "kinds":  "Tipos de recurso",
+        "format":  "Formato",
+        "formatYaml":  "Un archivo YAML",
+        "formatZip":  "Zip con un archivo por recurso",
+        "download":  "Exportar",
+        "noKinds":  "Elige al menos un tipo para exportar.",
+        "failed":  "Falló la exportación"
+    },
+    "import": {
+        "title":  "Importar",
+        "description":  "Sube un archivo YAML o una exportación zip para ver qué cambiaría. No se aplica nada hasta que revises el plan y lo confirmes.",
+        "file":  "Archivo de configuración",
+        "prune":  "Eliminar los recursos que no aparecen en los archivos",
+        "pruneHint":  "Sin esta opción, se muestran como no gestionados y no se tocan.",
+        "plan":  "Planificar importación",
+        "apply":  "Aplicar plan",
+        "planFailed":  "Falló la planificación de la importación",
+        "invalidBlocks":  "Corrige los documentos no válidos antes de aplicar.",
+        "nothingAllowed":  "No tienes el permiso para ninguno de los pasos de este plan."
+    },
+    "kinds": {
+        "UpdatePolicy":  "Políticas de actualización",
+        "AlertRule":  "Reglas de alerta",
+        "Stack":  "Stacks de Compose",
+        "Role":  "Roles personalizados",
+        "Environment":  "Entornos (conexión ocultada)",
+        "Workflow":  "Flujos de trabajo (secretos como referencias)",
+        "AbacPolicy":  "Políticas ABAC"
+    },
+    "plan": {
+        "summary":  "{{create}} por crear, {{change}} por cambiar, {{delete}} por eliminar, {{unmanaged}} no gestionados, {{invalid}} no válidos",
+        "empty":  "Nada que cambiar: McHarbor ya coincide con estos archivos.",
+        "skippedKind":  "{{kind}} no se comparó: requiere el permiso {{permission}}",
+        "secretMissing":  "{{kind}} {{name}}: {{field}} hace referencia al secreto {{secret}}, que aún no es visible en su ámbito. El despliegue fallará hasta que exista.",
+        "denied":  "Se omite al aplicar: requiere el permiso {{permission}}",
+        "widens":  "Amplía el acceso",
+        "alsoRequires":  "También requiere: {{permissions}}",
+        "wideningSummary":  "{{widening}} pasos amplían el acceso. Aplicarlos concede permisos que hoy nadie tiene.",
+        "fields":  "Campos: {{fields}}",
+        "columns": {
+            "action":  "Acción",
+            "kind":  "Tipo",
+            "name":  "Nombre",
+            "detail":  "Detalles"
+        },
+        "action": {
+            "create":  "Crear",
+            "change":  "Cambiar",
+            "delete":  "Eliminar",
+            "unmanaged":  "No gestionado",
+            "invalid":  "No válido",
+            "readonly":  "Solo exportación"
+        },
+        "reason": {
+            "secret_literal":  "Un campo secreto contiene un valor literal; usa una referencia ${secret:NAME}",
+            "masked_value":  "Un valor enmascarado solo puede conservar un valor existente; un stack nuevo necesita referencias",
+            "unknown_environment":  "No hay exactamente un entorno con este nombre",
+            "unknown_channel":  "No hay exactamente un canal de comunicación con este nombre",
+            "invalid_spec":  "El documento no es válido para este tipo",
+            "builtin_role":  "Los roles integrados no se pueden importar",
+            "ambiguous_name":  "Varios recursos existentes comparten este nombre",
+            "duplicate_document":  "Los archivos definen este recurso más de una vez",
+            "unknown_kind":  "Este tipo no se puede importar",
+            "api_version":  "Solo se lee apiVersion mcharbor.io/v1",
+            "missing_name":  "Falta metadata.name o es demasiado largo",
+            "export_only":  "Este tipo se exporta como referencia y nunca se importa",
+            "immutable_field":  "Este campo no puede cambiar en un recurso existente",
+            "unresolved_secret":  "Hace referencia a un secreto que no está en la bóveda; créalo primero",
+            "protected":  "Pertenece a un plugin y no se puede importar",
+            "deny_preserved":  "Una importación nunca elimina políticas de denegación; quítala en el editor de políticas"
+        }
+    },
+    "apply": {
+        "title":  "Aplicar configuración",
+        "description":  "{{create}} por crear, {{change}} por cambiar, {{delete}} por eliminar. Se omiten los pasos para los que no tienes permiso.",
+        "deleteWarning":  "Este plan elimina {{delete}} recursos. Una eliminación no se puede deshacer.",
+        "wideningWarning":  "{{widening}} pasos amplían el acceso. Al confirmar los aceptas.",
+        "confirm":  "Aplicar",
+        "failed":  "Falló la aplicación de la configuración",
+        "result":  "{{applied}} aplicados, {{skipped}} omitidos, {{failed}} fallidos"
+    },
+    "runs": {
+        "title":  "Historial de configuración aplicada",
+        "description":  "Cada importación de configuración aplicada en este servidor, la más reciente primero: quién la ejecutó, qué cambió y si tuvo éxito.",
+        "empty":  "Todavía no se ha aplicado ninguna configuración.",
+        "prune":  "Depurar",
+        "changesValue":  "{{created}} creados, {{changed}} cambiados, {{deleted}} eliminados",
+        "more":  "Mostrar más ({{shown}} de {{total}})",
+        "columns": {
+            "when":  "Cuándo",
+            "user":  "Usuario",
+            "status":  "Estado",
+            "changes":  "Cambios",
+            "skipped":  "Omitidos",
+            "failed":  "Fallidos"
+        },
+        "status": {
+            "success":  "Aplicada",
+            "failed":  "Fallida",
+            "refused":  "Rechazada",
+            "error":  "Error"
+        }
+    },
+    "git": {
+        "title":  "Fuente Git",
+        "description":  "Lee la configuración de una carpeta de un repositorio Git. Cada commit nuevo se planifica; en modo propuesta espera revisión, en modo aplicar se aplica como el propietario de la fuente.",
+        "repo":  "Repositorio",
+        "repoPlaceholder":  "Elige un repositorio",
+        "branch":  "Rama",
+        "branchHint":  "Déjalo vacío para usar la rama del propio repositorio.",
+        "path":  "Carpeta",
+        "pathHint":  "Carpeta del repositorio que contiene los archivos YAML.",
+        "mode":  "Cuando llega un commit nuevo",
+        "modeHint": {
+            "propose":  "Planificarlo y esperar a que alguien lo revise y lo aplique.",
+            "apply":  "Aplicarlo automáticamente, salvo que no sea válido, amplíe el acceso o pierdas el permiso."
+        },
+        "modes": {
+            "propose":  "Proponer para revisión",
+            "apply":  "Aplicar automáticamente"
+        },
+        "interval":  "Comprobar cada (minutos)",
+        "intervalHint":  "Entre 5 y 1440 minutos.",
+        "enabled":  "Vigilar el repositorio",
+        "ownerNote":  "Al guardar pasas a ser el propietario: una aplicación automática nunca tiene más permisos que tú.",
+        "save":  "Guardar fuente",
+        "remove":  "Quitar fuente",
+        "removeTitle":  "Quitar la fuente Git",
+        "removeDescription":  "McHarbor deja de leer este repositorio. No se deshace nada de lo ya aplicado.",
+        "saveFailed":  "Falló el guardado de la fuente Git",
+        "removeFailed":  "Falló la eliminación de la fuente Git",
+        "planFailed":  "Falló la planificación del commit de Git",
+        "status":  "Última comprobación",
+        "statuses": {
+            "unchanged":  "Sin cambios",
+            "proposed":  "Propuesto",
+            "applied":  "Aplicado",
+            "needs_review":  "Requiere revisión",
+            "refused":  "Rechazado",
+            "failed":  "Fallido"
+        },
+        "neverChecked":  "Aún sin comprobar",
+        "lastChecked":  "Comprobado el",
+        "applied":  "Commit aplicado",
+        "owner":  "Propietario",
+        "pending":  "El commit {{commit}} espera revisión: {{create}} por crear, {{change}} por cambiar, {{delete}} por eliminar.",
+        "planHead":  "Planificar el último commit",
+        "reviewProposal":  "Revisar la propuesta",
+        "plannedCommit":  "Planificado desde el commit {{commit}}",
+        "applyTitle":  "Aplicar el commit {{commit}}"
+    },
+    "stackGit": {
+        "title":  "Copia de la configuración de pilas en Git",
+        "description":  "Confirma en un repositorio Git el archivo Compose, las variables y los ajustes de cada pila según una programación. Solo se crea un commit si algo ha cambiado.",
+        "add":  "Añadir plan de copia",
+        "empty":  "Aún no hay planes de copia.",
+        "nextRun":  "Próxima ejecución {{when}}",
+        "manualOnly":  "Solo manual",
+        "never":  "Nunca ejecutado",
+        "run":  "Copiar ahora",
+        "restoreAction":  "Restaurar desde un commit",
+        "edit":  "Editar plan",
+        "deleteAction":  "Eliminar plan",
+        "secretsNote":  "Los secretos se escriben como referencias ${secret:NAME}, nunca como valores.",
+        "runsAction":  "Historial de ejecuciones",
+        "runs": {
+            "title":  "Historial de ejecuciones de {{name}}",
+            "description":  "Las 50 ejecuciones más recientes de este plan, de la más nueva a la más antigua.",
+            "empty":  "Este plan aún no se ha ejecutado.",
+            "columns": {
+                "started":  "Inicio",
+                "trigger":  "Origen",
+                "status":  "Resultado",
+                "commit":  "Confirmación",
+                "stacks":  "Pilas"
+            },
+            "trigger": {
+                "manual":  "Manual",
+                "scheduled":  "Programada"
+            }
+        },
+        "columns": {
+            "name":  "Plan",
+            "schedule":  "Programación",
+            "lastRun":  "Última ejecución",
+            "actions":  "Acciones"
+        },
+        "status": {
+            "success":  "Confirmado",
+            "unchanged":  "Sin cambios",
+            "failed":  "Fallido"
+        },
+        "toast": {
+            "runCommitted":  "Copia confirmada como {{commit}}",
+            "runUnchanged":  "Nada ha cambiado, no se creó ningún commit",
+            "runFailed":  "La copia de pilas ha fallado",
+            "saveFailed":  "No se pudo guardar el plan de copia",
+            "deleteFailed":  "No se pudo eliminar el plan de copia"
+        },
+        "form": {
+            "createTitle":  "Añadir plan de copia",
+            "editTitle":  "Editar plan de copia",
+            "description":  "Elige el repositorio y la carpeta donde se confirma la configuración de las pilas. Las credenciales provienen de la entrada del repositorio en la bóveda.",
+            "name":  "Nombre",
+            "repo":  "Repositorio",
+            "repoPlaceholder":  "Elige un repositorio",
+            "environment":  "Entorno",
+            "environmentAll":  "Todos los entornos",
+            "environmentHint":  "Un plan limitado a un entorno solo copia sus stacks y requiere los permisos de copia y restauración sobre ese entorno en lugar de los globales. No se puede cambiar una vez creado el plan.",
+            "branch":  "Rama",
+            "folder":  "Carpeta",
+            "folderHint":  "Carpeta opcional dentro del repositorio; las pilas se escriben en <carpeta>/stacks.",
+            "schedule":  "Programación",
+            "scheduleHint":  "Déjalo vacío para ejecutar solo bajo demanda.",
+            "enabled":  "Ejecutar según programación",
+            "save":  "Guardar"
+        },
+        "delete": {
+            "title":  "Eliminar plan de copia",
+            "description":  "Esto elimina {{name}} y su historial de ejecuciones. Los commits que ya están en el repositorio se conservan.",
+            "confirm":  "Eliminar"
+        },
+        "restore": {
+            "title":  "Restaurar {{name}}",
+            "description":  "Elige un commit de copia y previsualiza lo que su restauración crearía, cambiaría y eliminaría. No cambia nada hasta que confirmes.",
+            "noCommits":  "Aún no se han encontrado commits de copia en esta rama.",
+            "commit":  "Commit de copia",
+            "commitPlaceholder":  "Elige un commit",
+            "prune":  "Eliminar las pilas que faltan en la copia",
+            "pruneHint":  "Sin esto, las pilas que la copia no contiene se dejan intactas.",
+            "preview":  "Previsualizar plan",
+            "apply":  "Restaurar",
+            "invalidBlocks":  "Corrige los documentos no válidos antes de restaurar.",
+            "nothingToRestore":  "Este commit coincide con las pilas actuales, no hay nada que restaurar.",
+            "confirmTitle":  "Restaurar la configuración de pilas",
+            "confirmDescription":  "Se crearán {{create}} pilas, se cambiarán {{change}} y se eliminarán {{delete}} para coincidir con este commit.",
+            "confirm":  "Restaurar",
+            "deleteWarning":  "Este plan elimina {{delete}} pilas. Una eliminación no se puede deshacer.",
+            "planFailed":  "No se pudo planificar la restauración",
+            "applyFailed":  "La restauración de la configuración de pilas ha fallado"
+        }
+    }
+}

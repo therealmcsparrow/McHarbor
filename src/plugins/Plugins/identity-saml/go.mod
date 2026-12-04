@@ -1,6 +1,6 @@
 module github.com/therealmcsparrow/mcharbor-plugin-identity-saml
 
-go 1.27.2
+go 1.27.4
 
 require (
 	github.com/crewjam/saml v0.5.1

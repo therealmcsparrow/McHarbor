@@ -107,11 +107,181 @@
       "overview": "Aperçu",
       "config": "Configuration",
       "labels": "Libellés",
-      "history": "Historique"
+      "history": "Historique",
+      "sbom": "SBOM"
     },
     "badges": {
       "tagged": "Taguée",
       "dangling": "Orpheline"
+    }
+  },
+  "sbom": {
+    "title": "Nomenclature logicielle",
+    "description": "Tous les paquets de cette image, générés par un scanner installé et enregistrés par digest d'image. La recherche sur l'ensemble du parc s'en sert.",
+    "format": {
+      "cyclonedx": "CycloneDX",
+      "spdx": "SPDX"
+    },
+    "noGenerator": "Aucun scanner activé ne peut générer de SBOM. Installez et activez Trivy ou Grype dans Sécurité → Scanners.",
+    "formatUnsupported": "Aucun scanner activé ne peut générer {{format}}.",
+    "generate": "Générer {{format}}",
+    "generating": "Génération…",
+    "generateFailed": "La génération du SBOM a échoué",
+    "loadFailed": "Impossible de charger le SBOM",
+    "storedSummary_one": "{{count}} paquet · {{size}} · {{scanner}} · {{when}}",
+    "storedSummary_other": "{{count}} paquets · {{size}} · {{scanner}} · {{when}}",
+    "notGenerated": "Pas encore généré",
+    "download": "Télécharger",
+    "packagesEmpty": "Générez un SBOM pour lister les paquets de cette image.",
+    "packagesTitle_one": "{{count}} paquet",
+    "packagesTitle_other": "{{count}} paquets",
+    "packagesSearch": "Filtrer les paquets",
+    "column": {
+      "name": "Paquet",
+      "version": "Version",
+      "type": "Type",
+      "purl": "URL du paquet"
+    },
+    "previousPage": "Page précédente",
+    "nextPage": "Page suivante",
+    "pageOf": "Page {{page}} sur {{total}}"
+  },
+  "builds": {
+    "title": "Builds d'images",
+    "description": "Construisez des images de conteneur depuis un dépôt Git sur un environnement constructeur et poussez-les vers un registre.",
+    "create": "Nouveau build",
+    "emptyTitle": "Aucun build d'image pour l'instant",
+    "emptyDescription": "Marquez un environnement comme constructeur, puis créez un build depuis un dépôt Git.",
+    "run": "Lancer",
+    "edit": "Modifier",
+    "manualOnly": "Manuel ou webhook uniquement",
+    "column": {
+      "name": "Build",
+      "repository": "Destination",
+      "builder": "Constructeur",
+      "schedule": "Planification",
+      "lastRun": "Dernière exécution"
+    },
+    "status": {
+      "never": "Jamais exécuté",
+      "queued": "En file d'attente",
+      "running": "En cours",
+      "succeeded": "Réussi",
+      "failed": "Échoué",
+      "cancelled": "Annulé"
+    },
+    "trigger": {
+      "manual": "Manuel",
+      "schedule": "Planification",
+      "webhook": "Webhook"
+    },
+    "editor": {
+      "createTitle": "Nouveau build d'image",
+      "editTitle": "Modifier le build d'image",
+      "description": "Les identifiants et les arguments secrets sont des références ${secret:NAME} vers le coffre de secrets, résolues uniquement sur le serveur."
+    },
+    "field": {
+      "name": "Nom",
+      "builder": "Environnement constructeur",
+      "builderHint": "Seuls les environnements marqués comme constructeurs peuvent exécuter des builds.",
+      "noBuilders": "Aucun environnement constructeur pour l'instant",
+      "repoUrl": "URL du dépôt Git",
+      "ref": "Branche, étiquette ou commit",
+      "refHint": "Les pushs vers cette branche ou étiquette déclenchent le webhook.",
+      "gitUsername": "Nom d'utilisateur Git",
+      "gitToken": "Jeton Git",
+      "secretHint": "Une référence ${secret:NAME} à un secret dont la portée est l'environnement constructeur ; l'enregistrer exige secrets.reveal sur celui-ci. Laissez vide pour un dépôt public.",
+      "contextPath": "Chemin du contexte",
+      "dockerfilePath": "Chemin du Dockerfile",
+      "dockerfileHint": "Relatif au chemin du contexte.",
+      "target": "Étape de build",
+      "platform": "Plateforme cible",
+      "platformHint": "Facultatif. Une plateforme utilise le constructeur classique ; deux ou plus construisent une liste de manifestes avec docker buildx et doivent pousser. Vide construit pour la plateforme du constructeur.",
+      "platformNative": "Plateforme propre du constructeur",
+      "repository": "Dépôt de destination",
+      "tags": "Étiquettes",
+      "tagsHint": "Une étiquette par ligne. Espaces réservés : {{placeholders}}",
+      "buildArgs": "Arguments de build",
+      "buildArgsHint": "Un KEY=valeur par ligne ; une valeur peut être une référence ${secret:NAME} à un secret de l'environnement constructeur. Un nom contenant PASSWORD, TOKEN, SECRET, KEY ou CREDENTIAL doit utiliser une référence.",
+      "push": "Pousser vers le registre",
+      "noCache": "Construire sans cache",
+      "scheduleEnabled": "Exécuter selon une planification",
+      "redeployStacks": "Redéployer les stacks qui utilisent cette image",
+      "redeployStacksHint": "Après un push réussi, les stacks dont le fichier compose cite le dépôt de destination sont récupérées et recréées. Seules les stacks que le créateur de la définition peut gérer sont modifiées.",
+      "schedule": "Planification",
+      "scheduleHint": "Les builds planifiés ne s'exécutent que sur le leader du cluster."
+    },
+    "multiPlatform": {
+      "needsPush": "Un build pour plusieurs plateformes doit pousser : seul un registre peut conserver une image multiplateforme. Activez Pousser ou gardez une seule plateforme.",
+      "unsupported": "Ce constructeur ne peut pas construire pour plusieurs plateformes. Il faut un agent 2026.12.01 ou plus récent avec le plugin docker buildx sur son hôte, ou le socket propre de McHarbor.",
+      "connection": "Ce constructeur est joint par TCP, TLS ou SSH et construit une seule plateforme. Utilisez un constructeur à socket local ou à agent pour plusieurs."
+    },
+    "history": {
+      "open": "Historique des builds",
+      "title": "Historique de {{name}}",
+      "empty": "Ce build n'a pas encore été exécuté.",
+      "runs": "Exécutions de build",
+      "errorTitle": "Pourquoi le build a échoué",
+      "cancel": "Annuler le build",
+      "sbom": {
+        "stored": "SBOM enregistré pour l'image poussée.",
+        "failed": "Aucun SBOM n'a été généré.",
+        "errorTitle": "Pourquoi le SBOM n'a pas été généré",
+        "view": "Voir le SBOM",
+        "spdxFailed": "Aucun SBOM SPDX n'a été généré.",
+        "spdxErrorTitle": "Pourquoi le SBOM SPDX n'a pas été généré",
+        "download": "Télécharger {{format}}"
+      },
+      "redeploy": {
+        "title": "Redéploiements de stacks",
+        "errorTitle": "Pourquoi le redéploiement a échoué",
+        "status": {
+          "redeployed": "Redéployé",
+          "skipped": "Ignoré",
+          "failed": "Échec"
+        },
+        "reason": {
+          "not_permitted": "Le créateur de la définition ne peut pas gérer ce stack.",
+          "permission_check_failed": "La vérification des permissions n'a pas pu s'exécuter.",
+          "creator_unavailable": "Le créateur de la définition a été supprimé ou désactivé."
+        }
+      }
+    },
+    "log": {
+      "empty": "Aucune sortie pour l'instant."
+    },
+    "builders": {
+      "open": "Constructeurs",
+      "title": "Environnements constructeurs",
+      "description": "Un build exécute un Dockerfile sur l'environnement indiqué. Aucun environnement n'est constructeur tant que vous ne l'avez pas marqué ici, l'hôte McHarbor compris.",
+      "toggle": "Utiliser {{name}} comme constructeur",
+      "prune": "Nettoyer le cache de build",
+      "pruneTitle": "Nettoyer le cache de build ?",
+      "pruneDescription": "Le cache de build inutilisé de ce constructeur est supprimé. Le prochain build de chaque image démarre sans lui et prend plus de temps."
+    },
+    "webhook": {
+      "open": "Webhook",
+      "title": "Webhook de {{name}}",
+      "configured": "Un secret est défini. En générer un nouveau invalide l'ancien.",
+      "notConfigured": "Aucun secret n'est défini, donc chaque livraison est refusée.",
+      "once": "Copiez-les maintenant : le secret n'est affiché qu'une fois.",
+      "url": "URL de charge utile",
+      "secret": "Secret",
+      "explain": "Ajoutez l'URL et le secret comme webhook de push dans GitHub, Gitea ou GitLab. Un push sur la référence du build lance un build.",
+      "rotate": "Renouveler le secret",
+      "generate": "Générer un secret"
+    },
+    "delete": {
+      "title": "Supprimer le build {{name}} ?",
+      "description": "La définition et tout son historique sont supprimés. Les images déjà poussées restent dans le registre."
+    },
+    "toast": {
+      "saved": "Build enregistré",
+      "deleted": "Build supprimé",
+      "started": "Build lancé",
+      "cancelled": "Annulation demandée",
+      "builderSaved": "Réglage du constructeur enregistré",
+      "pruned": "Cache de build nettoyé"
     }
   }
 }

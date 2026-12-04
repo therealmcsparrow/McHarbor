@@ -14,6 +14,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
+	pushc "github.com/therealmcsparrow/mcharbor/core/contracts/push"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/pushmsg"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
@@ -25,6 +26,8 @@ import (
 type Handler struct {
 	app *router.AppDeps
 	svc *Service
+	// push reaches the approvers of a new request; nil sends nothing.
+	push pushc.Notifier
 }
 
 // NewHandler creates the elevations HTTP handler.
@@ -33,9 +36,11 @@ func NewHandler(app *router.AppDeps) *Handler {
 }
 
 // Mount registers elevation request routes. Phase 6 of the RBAC
-// roadmap. Lives in handler.go so all the HTTP code is in one place.
-func Mount(app *router.AppDeps) {
+// roadmap. Lives in handler.go so all the HTTP code is in one place. push
+// notifies the approvers of a new request; nil sends nothing.
+func Mount(app *router.AppDeps, push pushc.Notifier) {
 	h := NewHandler(app)
+	h.push = push
 
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/elevations", func(r *apispec.Router) {
@@ -87,7 +92,7 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 	row, err := h.svc.Create(r.Context(), requester.ID, in)
 	if err != nil {
 		if errors.Is(err, ErrNotElevatable) {
-			response.BadRequestCode(w, r, i18n.ErrPermissionNotElevatable)
+			response.BadRequestCode(w, r, ErrPermissionNotElevatable)
 			return
 		}
 		if errors.Is(err, ErrUnknownPermission) {
@@ -167,23 +172,13 @@ func (h *Handler) HandleSetElevatable(w http.ResponseWriter, r *http.Request) {
 	response.OK(w, map[string]any{"key": in.Key, "elevatable": in.Elevatable})
 }
 
-// pushNotifier is the part of the push service a new request needs.
-type pushNotifier interface {
-	Notify(n pushmsg.Notification, aud pushmsg.Audience)
-}
-
 // notifyApprovers tells everyone who may decide the request, because an
 // approver away from a desk is why requests sit for hours.
 func (h *Handler) notifyApprovers(requester string, row *ElevationRequest) {
-	svc, ok := h.app.LookupService("push")
-	if !ok {
+	if h.push == nil || row == nil {
 		return
 	}
-	notifier, ok := svc.(pushNotifier)
-	if !ok || row == nil {
-		return
-	}
-	notifier.Notify(pushmsg.Notification{
+	h.push.Notify(pushmsg.Notification{
 		Title:    "Elevation requested",
 		Body:     fmt.Sprintf("%s asks for %s for %d minutes", requester, row.PermissionKey, row.RequestedMinutes),
 		Severity: "warning",
@@ -344,7 +339,7 @@ func (h *Handler) HandleWithdraw(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if row.RequesterID != requester.ID {
-		response.ForbiddenCode(w, r, i18n.ErrPermissionDenied)
+		response.ForbiddenCode(w, r, ErrPermissionDenied)
 		return
 	}
 	if row.Status != StatusPending {

@@ -11,6 +11,8 @@ export const ping: NodeDefinition = {
   icon: 'IconWifi',
   configSchema: [
     {
+      // executePing dials port 80, then 443, so a host listening on neither reads as
+      // unreachable, and a value that already carries a port breaks the dial.
       key: 'host',
       label: 'Host',
       type: 'text',

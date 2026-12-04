@@ -11,6 +11,8 @@ export const rateLimit: NodeDefinition = {
   icon: 'IconHourglass',
   configSchema: [
     {
+      // A message over the limit is dropped, not queued. The window lives in workflow_kv
+      // per workflow and node, so it spans runs; 0 here or in Window turns it off.
       key: 'limit',
       label: 'Limit',
       type: 'number',

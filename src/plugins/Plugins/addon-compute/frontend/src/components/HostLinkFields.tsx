@@ -51,6 +51,7 @@ export function HostLinkFields({ value, onChange, passthru, defaultName }: HostL
               value={value.hostLinkName}
               onChange={(ev) => onChange({ ...value, hostLinkName: ev.target.value })}
               placeholder={defaultName || t('networks.create.hostLinkNameAuto')}
+              // A kernel interface name is 15 bytes; hostLinkNamePattern in backend/hostlink.go refuses more.
               maxLength={15}
               autoComplete="off"
               spellCheck={false}

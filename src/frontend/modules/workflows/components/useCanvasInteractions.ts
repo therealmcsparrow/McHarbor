@@ -226,6 +226,7 @@ export function useCanvasInteractions(canvasRef: React.RefObject<HTMLDivElement 
       if (!def) return;
 
       const pos = clientToCanvas(e.clientX, e.clientY);
+      // Centres the node on the cursor. 38 is half the 76px minimum height from getNodeHeightForPorts.
       useCanvasStore.getState().addNode({
         type: def.category === 'trigger' ? 'trigger' : 'action',
         action: def.key,

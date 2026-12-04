@@ -1,0 +1,294 @@
+// Copyright (c) 2026 McSparrow. All rights reserved.
+// McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+package builds
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"sync"
+	"time"
+
+	dockerclient "github.com/moby/moby/client"
+
+	"github.com/therealmcsparrow/mcharbor/core/audit"
+	"github.com/therealmcsparrow/mcharbor/core/docker"
+	"github.com/therealmcsparrow/mcharbor/core/encryption"
+	"github.com/therealmcsparrow/mcharbor/core/secrets"
+)
+
+// SecretResolver resolves `${secret:NAME}` references through the vault;
+// main.go wires the core secrets service in. EnvironmentSecretExists lets a
+// build refuse a name that would otherwise fall through to a global secret.
+type SecretResolver interface {
+	ResolveValue(ctx context.Context, value string, scope secrets.ResolveScope, field string) (string, error)
+	EnvironmentSecretExists(ctx context.Context, envID, name string) (bool, error)
+}
+
+// RegistryCredentials finds the stored registry login for a host; the registry
+// module's service answers it directly, passed in by main.go.
+type RegistryCredentials interface {
+	CredentialsForHost(ctx context.Context, host string) (username, password string, found bool, err error)
+}
+
+// builderClient is the part of the Docker client a build uses. Every call is a
+// plain POST, so it travels over the agent transport without postHijacked.
+type builderClient interface {
+	ImageBuild(ctx context.Context, buildContext io.Reader, options dockerclient.ImageBuildOptions) (dockerclient.ImageBuildResult, error)
+	ImagePush(ctx context.Context, image string, options dockerclient.ImagePushOptions) (dockerclient.ImagePushResponse, error)
+	BuildCachePrune(ctx context.Context, opts dockerclient.BuildCachePruneOptions) (dockerclient.BuildCachePruneResult, error)
+}
+
+// auditRecorder is the part of *audit.Logger a scheduled or webhook run uses,
+// since no request carries those.
+type auditRecorder interface {
+	RecordContext(ctx context.Context, userID, username string, e audit.Entry) error
+}
+
+// Errors the handler maps to a status of their own.
+var (
+	ErrAlreadyRunning      = errors.New("a build of this definition is already running")
+	ErrRunNotActive        = errors.New("the build is not running")
+	ErrDemoMode            = errors.New("builds do not run in demo mode")
+	ErrEncryptionMissing   = errors.New("the webhook secret cannot be stored without encryption")
+	ErrWebhookNotAvailable = errors.New("the definition has no webhook secret")
+	ErrWebhookReplay       = errors.New("this webhook delivery was already received")
+	ErrSecretOutOfScope    = errors.New("a build reads only secrets scoped to its builder environment")
+)
+
+// Runner limits.
+const (
+	maxConcurrentBuilds = 2
+	buildTimeout        = 60 * time.Minute
+	progressEvery       = 2 * time.Second
+	staleAfter          = 5 * time.Minute
+	leaderName          = "image-builds"
+)
+
+// Service owns build definitions, builders and the runner that executes them.
+type Service struct {
+	store      *Store
+	enc        *encryption.Service
+	secrets    SecretResolver
+	registries RegistryCredentials
+	clients    func(ctx context.Context, envID string) (builderClient, error)
+	buildxFor  func(ctx context.Context, envID string) (buildxTarget, error)
+	transfers  *contextTransfers
+	// relay fetches a context another node issued; nil on a node that cannot reach its peers.
+	relay ContextRelay
+	// registryUse says whether a definition's creator may use stored registry logins; nil
+	// withholds every base-image login.
+	registryUse func(ctx context.Context, userID string) (bool, error)
+	sbom        SBOMGenerator
+	spdx        SPDXGenerator
+	redeployer  StackRedeployer
+	dataDir     string
+	logger      *slog.Logger
+	audit       auditRecorder
+	leader      func(ctx context.Context) bool
+	now         func() time.Time
+
+	slots     chan struct{}
+	mu        sync.Mutex
+	running   map[string]string
+	cancels   map[string]context.CancelFunc
+	lastFired map[string]string
+	wg        sync.WaitGroup
+}
+
+// NewService builds the service over a Docker pool; secrets and registries
+// may be nil, which fails a secret reference and pushes anonymously.
+func NewService(store *Store, pool *docker.ClientPool, enc *encryption.Service, secretsResolver SecretResolver,
+	registries RegistryCredentials, dataDir string, logger *slog.Logger) *Service {
+	if logger == nil {
+		logger = slog.Default()
+	}
+	s := &Service{
+		store: store, enc: enc, secrets: secretsResolver, registries: registries, dataDir: dataDir, logger: logger,
+		now: func() time.Time { return time.Now().UTC() }, slots: make(chan struct{}, maxConcurrentBuilds),
+		running: map[string]string{}, cancels: map[string]context.CancelFunc{}, lastFired: map[string]string{},
+		transfers: newContextTransfers(store.db),
+	}
+	if pool != nil {
+		s.clients = func(ctx context.Context, envID string) (builderClient, error) {
+			cli, err := pool.GetContext(ctx, envID)
+			if err != nil {
+				return nil, fmt.Errorf("connecting to builder %s: %w", envID, err)
+			}
+			return cli, nil
+		}
+		s.buildxFor = poolBuildx(pool, dataDir)
+	}
+	return s
+}
+
+// Store exposes the data layer to the handler's environment pins.
+func (s *Service) Store() *Store { return s.store }
+
+// validateForSave normalises in and checks that its builder is flagged.
+func (s *Service) validateForSave(ctx context.Context, in DefinitionInput) (DefinitionInput, error) {
+	in, err := normalize(in)
+	if err != nil {
+		return in, err
+	}
+	ok, err := s.store.IsBuilder(ctx, in.BuilderEnvironmentID)
+	if err != nil {
+		return in, err
+	}
+	if !ok {
+		return in, ErrNotBuilder
+	}
+	// Several platforms need docker buildx on the builder; refusing at save time names the
+	// requirement now instead of failing the first scheduled run hours later.
+	if len(in.Platforms) > 1 {
+		if _, err := s.multiPlatformTarget(ctx, in.BuilderEnvironmentID); err != nil {
+			return in, err
+		}
+	}
+	return in, nil
+}
+
+// Create validates and stores a new definition. createdByID is what an
+// unattended redeploy is later authorised as; createdBy is the display name.
+func (s *Service) Create(ctx context.Context, in DefinitionInput, createdByID, createdBy string) (*Definition, error) {
+	in, err := s.validateForSave(ctx, in)
+	if err != nil {
+		return nil, err
+	}
+	return s.store.CreateDefinition(ctx, in, createdByID, createdBy)
+}
+
+// Update validates and replaces a definition.
+func (s *Service) Update(ctx context.Context, id string, in DefinitionInput) (*Definition, error) {
+	in, err := s.validateForSave(ctx, in)
+	if err != nil {
+		return nil, err
+	}
+	return s.store.UpdateDefinition(ctx, id, in)
+}
+
+// Get returns one definition.
+func (s *Service) Get(ctx context.Context, id string) (*Definition, error) {
+	d, err := s.store.definition(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return &d.Definition, nil
+}
+
+// Delete cancels any active run of id and removes it with its history.
+func (s *Service) Delete(ctx context.Context, id string) (*Definition, error) {
+	d, err := s.store.definition(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	if runID, ok := s.running[id]; ok {
+		if cancel := s.cancels[runID]; cancel != nil {
+			cancel()
+		}
+	}
+	s.mu.Unlock()
+	if err := s.store.DeleteDefinition(ctx, id); err != nil {
+		return nil, err
+	}
+	return &d.Definition, nil
+}
+
+// GenerateWebhookSecret mints, encrypts and stores a definition's secret and
+// returns the plaintext, which no later call can produce again.
+func (s *Service) GenerateWebhookSecret(ctx context.Context, id string) (string, error) {
+	if s.enc == nil {
+		return "", ErrEncryptionMissing
+	}
+	plain, err := newWebhookSecret()
+	if err != nil {
+		return "", err
+	}
+	stored, err := s.enc.Encrypt(plain)
+	if err != nil {
+		return "", fmt.Errorf("encrypting webhook secret: %w", err)
+	}
+	if err := s.store.setWebhookSecret(ctx, id, stored); err != nil {
+		return "", err
+	}
+	return plain, nil
+}
+
+// ClearWebhookSecret removes the secret, refusing every later delivery.
+func (s *Service) ClearWebhookSecret(ctx context.Context, id string) error {
+	return s.store.setWebhookSecret(ctx, id, "")
+}
+
+// VerifyWebhook checks a delivery against id's secret and returns the
+// definition; every failure is ErrWebhookSignature or ErrNotFound.
+func (s *Service) VerifyWebhook(ctx context.Context, id string, body []byte, h WebhookHeaders) (*storedDefinition, error) {
+	d, err := s.store.definition(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if d.webhookSecret == "" || s.enc == nil {
+		return nil, ErrWebhookSignature
+	}
+	plain := d.webhookSecret
+	if encryption.IsEncrypted(plain) {
+		plain, err = s.enc.Decrypt(plain)
+		if err != nil {
+			return nil, fmt.Errorf("decrypting webhook secret: %w", err)
+		}
+	}
+	if err := verifyWebhook(plain, body, h); err != nil {
+		return nil, err
+	}
+	return d, nil
+}
+
+// FlagBuilder marks envID as a builder.
+func (s *Service) FlagBuilder(ctx context.Context, envID, by string) (*Builder, error) {
+	return s.store.FlagBuilder(ctx, envID, by)
+}
+
+// PruneCache removes the builder's unused build cache.
+func (s *Service) PruneCache(ctx context.Context, envID string, all bool) (*CachePruneResult, error) {
+	if s.clients == nil {
+		return nil, errors.New("no Docker client pool is wired")
+	}
+	cli, err := s.clients(ctx, envID)
+	if err != nil {
+		return nil, err
+	}
+	// Pruning a large cache takes longer than a short call, but it is still
+	// bounded so a wedged builder never holds the request forever.
+	callCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	defer cancel()
+	res, err := cli.BuildCachePrune(callCtx, dockerclient.BuildCachePruneOptions{All: all})
+	if err != nil {
+		return nil, fmt.Errorf("pruning build cache on %s: %w", envID, err)
+	}
+	return &CachePruneResult{EnvironmentID: envID, CachesDeleted: len(res.Report.CachesDeleted), SpaceReclaimed: res.Report.SpaceReclaimed}, nil
+}
+
+// Cancel stops an active run: at once when it runs on this node, and through
+// the stored flag at its next progress write when another node holds it.
+func (s *Service) Cancel(ctx context.Context, runID string) error {
+	ok, err := s.store.requestCancel(ctx, runID)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		if _, err := s.store.Run(ctx, runID); err != nil {
+			return err
+		}
+		return ErrRunNotActive
+	}
+	s.mu.Lock()
+	cancel := s.cancels[runID]
+	s.mu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
+	return nil
+}

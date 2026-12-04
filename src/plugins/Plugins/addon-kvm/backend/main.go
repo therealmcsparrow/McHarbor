@@ -66,6 +66,7 @@ type KVMPlugin struct {
 	metrics   *metricsSampler
 	scheduler *snapshotScheduler
 	backups   *backupScheduler
+	balancer  *balanceScheduler
 }
 
 // Plugin is the symbol the host looks up after dlopen.
@@ -176,6 +177,20 @@ var manifest = plugin.Manifest{
 				"whatever is on them now. The machine has to be stopped.",
 		},
 		{
+			Key:      "compute.balance.view",
+			Scope:    "env",
+			Category: "Plugins",
+			Description: "Allows seeing balancing groups, placement rules, recommended moves and " +
+				"the history of moves.",
+		},
+		{
+			Key:      "compute.balance.manage",
+			Scope:    "env",
+			Category: "Plugins",
+			Description: "Allows creating balancing groups and rules, approving recommended moves and " +
+				"draining a host for maintenance. Migrating still needs vm.migrate on every host involved.",
+		},
+		{
 			// Never in a role preset. Each of these can compromise the host
 			// itself rather than only the guest.
 			Key:      "vm.privileged",
@@ -207,6 +222,9 @@ func (p *KVMPlugin) Init(ctx context.Context, host plugin.HostContext) error {
 		host.BackupLog, host.Environments, host.Storage, host.WorkDir, p.logger)
 	p.svc.setWorkflowTrigger(host.Workflows)
 	p.svc.setVault(host.Secrets)
+	if host.RBAC != nil {
+		p.svc.setReveal(host.RBAC)
+	}
 
 	// Created here rather than left to the migration: a plugin's migrations run
 	// once, at install, so 0002 and 0003 never reach an installation that
@@ -246,6 +264,10 @@ func (p *KVMPlugin) Init(ctx context.Context, host plugin.HostContext) error {
 	// An inspect or convert lives in memory, so a restart ends the run without
 	// ending the row. Reconciling here is what stops an interrupted import
 	// from saying "inspecting" for the rest of the install's life.
+	if err := p.svc.ensureBalanceSchema(ctx); err != nil {
+		p.logger.Warn("kvm: preparing the balancing tables failed", "error", err)
+	}
+
 	if err := p.svc.reconcileImports(ctx); err != nil {
 		p.logger.Warn("kvm: reconciling interrupted imports failed", "error", err)
 	}
@@ -311,6 +333,9 @@ func (p *KVMPlugin) Init(ctx context.Context, host plugin.HostContext) error {
 		// sharing a loop would let a stuck backup hold up every snapshot.
 		p.backups = newBackupScheduler(p.svc, p.logger)
 		go p.backups.Start(context.WithoutCancel(ctx))
+
+		p.balancer = newBalanceScheduler(p.svc, p.logger)
+		p.balancer.Start()
 	}
 
 	p.logger.Info("virtual machines ready")
@@ -333,6 +358,9 @@ func (p *KVMPlugin) Shutdown(_ context.Context) error {
 	}
 	if p.backups != nil {
 		p.backups.Stop()
+	}
+	if p.balancer != nil {
+		p.balancer.Stop()
 	}
 	if p.recon != nil {
 		p.recon.Stop()
@@ -361,6 +389,23 @@ func (p *KVMPlugin) RegisterRoutes(reg plugin.Registry) error {
 		// The host reboot's drain: literal paths, registered before /{id} like capability.
 		{http.MethodGet, "/api/vms/reboot-drain", false, (*Handler).HandleRebootDrainRunning},
 		{http.MethodPost, "/api/vms/reboot-drain", false, (*Handler).HandleRebootDrainStop},
+
+		{http.MethodGet, "/api/vm-balancing/groups", false, (*Handler).HandleBalanceListGroups},
+		{http.MethodPost, "/api/vm-balancing/groups", false, (*Handler).HandleBalanceCreateGroup},
+		{http.MethodGet, "/api/vm-balancing/groups/{id}", false, (*Handler).HandleBalanceGetGroup},
+		{http.MethodPut, "/api/vm-balancing/groups/{id}", false, (*Handler).HandleBalanceUpdateGroup},
+		{http.MethodDelete, "/api/vm-balancing/groups/{id}", false, (*Handler).HandleBalanceDeleteGroup},
+		{http.MethodGet, "/api/vm-balancing/groups/{id}/plan", false, (*Handler).HandleBalancePlan},
+		{http.MethodPost, "/api/vm-balancing/groups/{id}/apply", false, (*Handler).HandleBalanceApply},
+		{http.MethodGet, "/api/vm-balancing/groups/{id}/rules", false, (*Handler).HandleBalanceListRules},
+		{http.MethodPost, "/api/vm-balancing/groups/{id}/rules", false, (*Handler).HandleBalanceCreateRule},
+		{http.MethodPut, "/api/vm-balancing/groups/{id}/rules/{ruleId}", false, (*Handler).HandleBalanceUpdateRule},
+		{http.MethodDelete, "/api/vm-balancing/groups/{id}/rules/{ruleId}", false, (*Handler).HandleBalanceDeleteRule},
+		{http.MethodGet, "/api/vm-balancing/moves", false, (*Handler).HandleBalanceMoves},
+		{http.MethodGet, "/api/vm-balancing/maintenance-drain", false, (*Handler).HandleMaintenanceDrainPlan},
+		{http.MethodPost, "/api/vm-balancing/maintenance-drain", false, (*Handler).HandleMaintenanceDrain},
+		{http.MethodGet, "/api/vm-balancing/approvals/pending", false, (*Handler).HandleBalanceApprovalsPending},
+		{http.MethodPost, "/api/vm-balancing/approvals/decided", false, (*Handler).HandleBalanceApprovalDecided},
 
 		{http.MethodGet, "/api/vms/display-profiles", false, (*Handler).HandleListDisplayProfiles},
 		{http.MethodPost, "/api/vms/display-profiles", false, (*Handler).HandleCreateDisplayProfile},
@@ -530,6 +575,11 @@ func (p *KVMPlugin) RegisterMenu(reg plugin.MenuRegistry) error {
 			Parent: "compute", LabelNS: "vm", LabelKey: "nav.machines",
 			Path: "/plugins/addon-kvm", Icon: "IconDeviceDesktop", Required: "vm.view",
 			Priority: 90,
+		},
+		{
+			Parent: "compute", LabelNS: "vm", LabelKey: "nav.balancing",
+			Path: "/plugins/addon-kvm/balancing", Icon: "IconAdjustments", Required: "compute.balance.view",
+			Priority: 40,
 		},
 		{
 			Parent: "compute", LabelNS: "vm", LabelKey: "nav.templates",

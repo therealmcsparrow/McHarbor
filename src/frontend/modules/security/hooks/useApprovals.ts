@@ -29,6 +29,8 @@ export type ApprovalRequest = {
   routePattern: string;
   resourceName: string;
   bodyRedacted: string;
+  sourcePlugin?: string;
+  sourceSubject?: string;
   status: ApprovalStatus;
   requiredApprovers: number;
   approvalsCount: number;

@@ -12,7 +12,6 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
-	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 )
 
@@ -23,7 +22,7 @@ func (h *Handler) HandleListSources(w http.ResponseWriter, r *http.Request) {
 	items, err := h.sources.List(r.Context())
 	if err != nil {
 		h.app.Logger.Error("reconciler: listing sources failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrReconcilerListFailed, err)
+		response.InternalErrorCause(w, r, ErrReconcilerListFailed, err)
 		return
 	}
 	response.OK(w, items)
@@ -37,7 +36,7 @@ func (h *Handler) HandleCreateSource(w http.ResponseWriter, r *http.Request) {
 		response.BadRequestCause(w, r, i18n.ErrInvalidBody, err)
 		return
 	}
-	if !h.app.RBACService.GateOn(w, r, in.EnvID, rbac.PermReconcilerManage) {
+	if !h.app.RBACService.GateOn(w, r, in.EnvID, PermReconcilerManage) {
 		return
 	}
 	if err := in.Validate(); err != nil {
@@ -48,7 +47,7 @@ func (h *Handler) HandleCreateSource(w http.ResponseWriter, r *http.Request) {
 	src, err := h.sources.Create(r.Context(), in)
 	if err != nil {
 		h.app.Logger.Error("reconciler: creating source failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrReconcilerCreateFailed, err)
+		response.InternalErrorCause(w, r, ErrReconcilerCreateFailed, err)
 		return
 	}
 	h.audit(r, "reconciler.source.created", "info", nil, map[string]any{"sourceId": src.ID, "repoId": src.RepoID, "path": src.Path})
@@ -70,7 +69,7 @@ func (h *Handler) HandleUpdateSource(w http.ResponseWriter, r *http.Request) {
 		response.BadRequestCause(w, r, i18n.ErrInvalidBody, err)
 		return
 	}
-	if !h.app.RBACService.GateOn(w, r, in.EnvID, rbac.PermReconcilerManage) {
+	if !h.app.RBACService.GateOn(w, r, in.EnvID, PermReconcilerManage) {
 		return
 	}
 	if err := in.Validate(); err != nil {
@@ -81,11 +80,11 @@ func (h *Handler) HandleUpdateSource(w http.ResponseWriter, r *http.Request) {
 	src, err := h.sources.Update(r.Context(), chi.URLParam(r, "sid"), in)
 	if err != nil {
 		h.app.Logger.Error("reconciler: updating source failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrReconcilerUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrReconcilerUpdateFailed, err)
 		return
 	}
 	if src == nil {
-		response.NotFoundCode(w, r, i18n.ErrReconcilerNotFound)
+		response.NotFoundCode(w, r, ErrReconcilerNotFound)
 		return
 	}
 	h.audit(r, "reconciler.source.updated", "info", nil, map[string]any{"sourceId": src.ID})
@@ -97,11 +96,11 @@ func (h *Handler) HandleDeleteSource(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "sid")
 	if err := h.sources.Delete(r.Context(), id); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			response.NotFoundCode(w, r, i18n.ErrReconcilerNotFound)
+			response.NotFoundCode(w, r, ErrReconcilerNotFound)
 			return
 		}
 		h.app.Logger.Error("reconciler: deleting source failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrReconcilerFailed, err)
+		response.InternalErrorCause(w, r, ErrReconcilerFailed, err)
 		return
 	}
 	h.audit(r, "reconciler.source.deleted", "warning", nil, map[string]any{"sourceId": id})
@@ -115,17 +114,17 @@ func (h *Handler) HandleSyncSource(w http.ResponseWriter, r *http.Request) {
 	src, err := h.sources.Get(r.Context(), chi.URLParam(r, "sid"))
 	if err != nil {
 		h.app.Logger.Error("reconciler: reading source failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrReconcilerFailed, err)
+		response.InternalErrorCause(w, r, ErrReconcilerFailed, err)
 		return
 	}
 	if src == nil {
-		response.NotFoundCode(w, r, i18n.ErrReconcilerNotFound)
+		response.NotFoundCode(w, r, ErrReconcilerNotFound)
 		return
 	}
 	res, err := h.sources.Sync(r.Context(), src, true)
 	if err != nil {
 		h.app.Logger.Warn("reconciler: sync failed", "source", src.ID, "error", err)
-		response.ErrCodeWithData(w, r, http.StatusBadGateway, i18n.ErrReconcilerFailed, map[string]string{"reason": "sync_failed"})
+		response.ErrCodeWithData(w, r, http.StatusBadGateway, ErrReconcilerFailed, map[string]string{"reason": "sync_failed"})
 		return
 	}
 	response.OK(w, res)
@@ -139,20 +138,20 @@ func (h *Handler) HandlePullRequest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if ds.SourceID == "" {
-		response.ErrCodeWithData(w, r, http.StatusConflict, i18n.ErrReconcilerFailed, map[string]string{"reason": "not_git_managed"})
+		response.ErrCodeWithData(w, r, http.StatusConflict, ErrReconcilerFailed, map[string]string{"reason": "not_git_managed"})
 		return
 	}
 	res, err := h.sources.OpenPullRequest(r.Context(), ds, prClient)
 	switch {
 	case errors.Is(err, ErrNotExpressible):
-		response.ErrCodeWithData(w, r, http.StatusConflict, i18n.ErrReconcilerFailed, map[string]string{"reason": "not_expressible"})
+		response.ErrCodeWithData(w, r, http.StatusConflict, ErrReconcilerFailed, map[string]string{"reason": "not_expressible"})
 		return
 	case errors.Is(err, ErrNoDrift):
-		response.ErrCodeWithData(w, r, http.StatusConflict, i18n.ErrReconcilerFailed, map[string]string{"reason": "no_drift"})
+		response.ErrCodeWithData(w, r, http.StatusConflict, ErrReconcilerFailed, map[string]string{"reason": "no_drift"})
 		return
 	case err != nil:
 		h.app.Logger.Warn("reconciler: pull request failed", "id", ds.ID, "error", err)
-		response.ErrCodeWithData(w, r, http.StatusBadGateway, i18n.ErrReconcilerFailed, map[string]string{"reason": "git_failed"})
+		response.ErrCodeWithData(w, r, http.StatusBadGateway, ErrReconcilerFailed, map[string]string{"reason": "git_failed"})
 		return
 	}
 	h.audit(r, "reconciler.drift.pull_request", "info", ds, map[string]any{

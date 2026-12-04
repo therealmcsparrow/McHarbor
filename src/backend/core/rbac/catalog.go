@@ -31,8 +31,16 @@ type PermissionEntry struct {
 //
 // A new area should use rbac.RegisterPermissions from its own file instead,
 // which takes all three in one call so they cannot disagree — see
-// catalog_extra.go for why that matters.
+// catalog_extra.go for why that matters. A module's own keys live in the
+// module (modules/<m>/permissions.go) and arrive through ModulePermissions,
+// appended after the core entries in module-name order.
 func CatalogSeed() []PermissionEntry {
+	return append(coreCatalog(), modulePermissionEntries()...)
+}
+
+// coreCatalog is the part of the catalog core declares: the historical list below plus the
+// RegisterPermissions seam. A module key may never repeat one of these.
+func coreCatalog() []PermissionEntry {
 	base := []PermissionEntry{
 		// Containers
 		{PermContainersView, "containers", "view", "View container details, logs, stats", "environment"},
@@ -53,7 +61,6 @@ func CatalogSeed() []PermissionEntry {
 		// Networks
 		{PermNetworksView, "networks", "view", "List and inspect networks", "environment"},
 		{PermNetworksManage, "networks", "manage", "Create, connect, disconnect networks", "owner"},
-		{PermNetworksDelete, "networks", "delete", "Remove networks", "environment"},
 
 		// Stacks
 		{PermStacksView, "stacks", "view", "List and inspect Compose stacks", "environment"},
@@ -66,7 +73,6 @@ func CatalogSeed() []PermissionEntry {
 		{PermSecretsManageGlobal, "secrets", "manage_global", "Create and rotate secrets visible to every environment", "global"},
 		{PermSecretsDelete, "secrets", "delete", "Remove secrets", "environment"},
 		{PermSecretsReveal, "secrets", "reveal", "Read a stored secret value in plaintext", "environment"},
-		{PermSecretsApply, "secrets", "apply", "Recreate containers and redeploy stacks so they pick up a rotated secret", "environment"},
 
 		// Environments
 		{PermEnvironmentsView, "environments", "view", "List and inspect environments", "global"},
@@ -85,16 +91,10 @@ func CatalogSeed() []PermissionEntry {
 		{PermCommunicationsManage, "communications", "manage", "Manage notification channels", "global"},
 
 		// Store: Apps
-		{PermStoreAppsView, "store_apps", "view", "Browse the app catalog", "global"},
-		{PermStoreAppsManage, "store_apps", "manage", "Install, upgrade, uninstall apps", "global"},
 
 		// Store: Nodes
-		{PermStoreNodesView, "store_nodes", "view", "Browse workflow node catalog", "global"},
-		{PermStoreNodesManage, "store_nodes", "manage", "Install workflow nodes", "global"},
 
 		// Store: Widgets
-		{PermStoreWidgetsView, "store_widgets", "view", "Browse widget catalog", "global"},
-		{PermStoreWidgetsManage, "store_widgets", "manage", "Install widgets", "global"},
 
 		// Terminal
 		{PermTerminalAccess, "terminal", "access", "Open interactive terminal sessions", "environment"},
@@ -103,33 +103,22 @@ func CatalogSeed() []PermissionEntry {
 		{PermLogsView, "logs", "view", "View container and workload logs", "environment"},
 
 		// Host OS updates
-		{PermHostUpdatesView, "host_updates", "view", "View host OS details and pending package updates", "environment"},
-		{PermHostUpdatesManage, "host_updates", "manage", "Schedule host OS update checks and install updates", "environment"},
-		{PermHostUpdatesReboot, "host_updates", "reboot", "Schedule or cancel a reboot of the host, which stops its containers and guests first", "environment"},
 
 		// Host systemd services
-		{PermHostServicesView, "host_services", "view", "View a native agent host's systemd services, unit files and overrides", "environment"},
-		{PermHostServicesManage, "host_services", "manage", "Start, stop, restart, enable and disable host services, edit and revert their overrides, and reload systemd", "environment"},
 
 		// API Keys
-		{PermAPIKeysView, "api_keys", "view", "List API keys and their grants", "account"},
 		{PermAPIKeysManage, "api_keys", "manage", "Create, edit, revoke API keys", "account"},
 
 		// Groups
-		{PermGroupsView, "groups", "view", "List groups and memberships", "global"},
-		{PermGroupsManage, "groups", "manage", "Create, edit, remove groups", "global"},
 
 		// Roles
 		{PermRolesView, "roles", "view", "List roles and permissions", "global"},
 		{PermRolesManage, "roles", "manage", "Create, edit, remove roles", "global"},
 
 		// Scans
-		{PermScansView, "scans", "view", "View vulnerability scan results", "environment"},
-		{PermScansManage, "scans", "manage", "Trigger scans, configure scanners", "environment"},
 
 		// Host
 		{PermHostView, "host", "view", "View host metrics and Docker daemon", "environment"},
-		{PermHostManage, "host", "manage", "Prune, restart daemon, manage host", "environment"},
 
 		// System
 		{PermSystemManage, "system", "manage", "Self-management actions on McHarbor", "global"},
@@ -137,133 +126,72 @@ func CatalogSeed() []PermissionEntry {
 		{PermMetricsScrape, "metrics", "scrape", "Scrape McHarbor's own Prometheus metrics", "global"},
 
 		// Database
-		{PermDatabaseView, "database", "view", "View the database backend and migration status", "global"},
-		{PermDatabaseManage, "database", "manage", "Change the database backend and migrate the data", "global"},
 
 		// ─── Foundational (meta) ───
 		{PermPermissionsView, "permissions", "view", "Read the permission catalog and effective permissions", "global"},
-		{PermPermissionsAssign, "permissions", "assign", "Grant or revoke user-level permission overrides", "global"},
 		{PermSessionsView, "sessions", "view", "List active sessions", "account"},
-		{PermSessionsManage, "sessions", "manage", "Revoke any user's sessions", "account"},
 		{PermAccountSelfManage, "account", "self.manage", "Update own profile, email, password, MFA", "account"},
 		{PermAccountManage, "account", "manage", "Create, disable, enable, delete accounts", "account"},
-		{PermAccountPasswordReset, "account", "password.reset", "Issue admin-set password or email reset link", "account"},
 
 		// ─── Audit ───
 		{PermAuditView, "audit", "view", "Read the audit log", "global"},
-		{PermAuditExport, "audit", "export", "Export audit entries as CSV/PDF", "global"},
 
 		// ─── Instance backup ───
-		{PermInstanceBackupView, "instance_backup", "view", "See instance export history, schedules and manifests", "global"},
-		{PermInstanceBackupManage, "instance_backup", "manage", "Create, download and delete instance exports and their schedules", "global"},
-		{PermInstanceBackupRestore, "instance_backup", "restore", "Restore an instance export, leaving audit history untouched", "global"},
-		{PermInstanceBackupRestoreAudit, "instance_backup", "restore_audit", "Restore audit history from an instance export", "global"},
 
 		// ─── Notifications ───
-		{PermInAppNotificationsView, "in_app_notifications", "view", "View in-app notification center", "account"},
 
 		// ─── Workflows ───
 		{PermWorkflowsView, "workflows", "view", "List and inspect workflows", "global"},
 		{PermWorkflowsManage, "workflows", "manage", "Create, edit workflows", "global"},
 		{PermWorkflowsDelete, "workflows", "delete", "Delete workflows", "global"},
-		{PermWorkflowsRun, "workflows", "run", "Trigger a workflow manually", "global"},
-		{PermCustomNodesView, "custom_nodes", "view", "List custom JavaScript nodes", "global"},
-		{PermCustomNodesManage, "custom_nodes", "manage", "Upload / edit custom JS nodes", "global"},
-		{PermSchedulesView, "schedules", "view", "List scheduled jobs", "global"},
 		{PermSchedulesManage, "schedules", "manage", "Create / edit schedules", "global"},
-		{PermSchedulesDelete, "schedules", "delete", "Delete schedules", "global"},
 
 		// ─── Webhooks / alerts / autoheal ───
-		{PermWebhooksView, "webhooks", "view", "List webhook endpoints", "global"},
-		{PermWebhooksManage, "webhooks", "manage", "Create / edit webhooks", "global"},
-		{PermWebhooksDelete, "webhooks", "delete", "Delete webhooks", "global"},
 		{PermAlertsView, "alerts", "view", "List alert rules", "global"},
 		{PermAlertsManage, "alerts", "manage", "Create / edit alert rules", "global"},
 		{PermAlertsDelete, "alerts", "delete", "Delete alert rules", "global"},
-		{PermAutohealView, "autoheal", "view", "List autoheal configurations", "environment"},
-		{PermAutohealManage, "autoheal", "manage", "Configure autoheal", "environment"},
 
 		// ─── Backups ───
 		{PermBackupsView, "backups", "view", "View backup plans, runs, and the backups page", "environment"},
 		{PermBackupsManage, "backups", "manage", "Create / edit backup plans and run backups", "owner"},
 		{PermBackupsDelete, "backups", "delete", "Delete backup plans and runs", "environment"},
-		{PermBackupsDownload, "backups", "download", "Download a backup archive", "environment"},
 
 		// ─── Restore ───
 		{PermRestoreView, "restore", "view", "Browse the contents of a backup archive", "environment"},
 		{PermRestoreRun, "restore", "run", "Restore a backup into a container", "environment"},
-		{PermBackupLogView, "backup_log", "view", "View backup log entries", "environment"},
 
 		// ─── Git / GitOps ───
-		{PermGitView, "git", "view", "List git repos and credentials", "global"},
-		{PermGitManage, "git", "manage", "Add / edit git repos", "global"},
-		{PermGitopsView, "gitops", "view", "List GitOps pipelines and previews", "global"},
-		{PermGitopsManage, "gitops", "manage", "Create / edit GitOps pipelines", "global"},
-		{PermGitopsDelete, "gitops", "delete", "Delete GitOps pipelines", "global"},
-		{PermGitopsApprove, "gitops", "approve", "Approve or reject promotion gates", "global"},
 
 		// ─── Registry / plugins ───
 
-		{PermRegistryView, "registry", "view", "List container registries", "global"},
-		{PermRegistryManage, "registry", "manage", "Add / edit container registries", "global"},
 		{PermPluginsView, "plugins", "view", "List installed plugins", "global"},
 		{PermPluginsManage, "plugins", "manage", "Install / configure plugins", "global"},
 		{PermPluginsDelete, "plugins", "delete", "Uninstall plugins", "global"},
 
 		// ─── Storage ───
-		{PermStorageLocationsView, "storage_locations", "view", "List storage locations", "global"},
-		{PermStorageLocationsManage, "storage_locations", "manage", "Add / edit storage locations", "global"},
-		{PermStorageLocationsDelete, "storage_locations", "delete", "Delete storage locations", "global"},
 
 		// ─── Reconciler / updates ───
-		{PermReconcilerView, "reconciler", "view", "View reconciler state", "environment"},
-		{PermReconcilerManage, "reconciler", "manage", "Trigger reconciliation", "environment"},
-		{PermReconcilerEnforce, "reconciler", "enforce", "Let the reconciler apply fixes without approval", "environment"},
-		{PermIncidentsView, "incidents", "view", "View incidents, their evidence and narratives", "environment"},
-		{PermIncidentsManage, "incidents", "manage", "Narrate incidents, set narration opt-in, resolve and dismiss", "environment"},
-		{PermClusterView, "cluster", "view", "View high-availability topology, node roles and readiness", "global"},
-		{PermClusterManage, "cluster", "manage", "Fail over to another node and drain or resume nodes", "global"},
 		{PermComplianceView, "compliance", "view", "View the compliance posture and download compliance reports", "global"},
-		{PermSupportView, "support", "view", "Run diagnostics, view the state inventory and preview support bundles", "global"},
-		{PermSupportManage, "support", "manage", "Generate, download and delete redacted support bundles", "global"},
 		{PermUpdatesView, "updates", "view", "View available updates", "environment"},
 		{PermUpdatesManage, "updates", "manage", "Trigger an update", "environment"},
 
 		// ─── MFA / identity ───
 
-		{PermIdentityProvidersView, "identity_providers", "view", "List identity providers", "global"},
-		{PermIdentityProvidersManage, "identity_providers", "manage", "Add / edit identity providers", "global"},
-
 		// ─── AI assistant ───
-		{PermAIAssistantView, "ai_assistant", "view", "View AI assistant", "global"},
 		{PermAIAssistantUse, "ai_assistant", "use", "Send prompts to AI assistant", "global"},
 		{PermAIAssistantAct, "ai_assistant", "act", "Consent to and execute assistant-proposed actions", "global"},
 		{PermAIAssistantManage, "ai_assistant", "manage", "Configure AI assistant provider, models", "global"},
 
 		// ─── Events / activity / metrics / dashboards ───
-		{PermEventsView, "events", "view", "View Docker events", "environment"},
-		{PermActivityView, "activity", "view", "View activity feed", "global"},
 		{PermMetricsView, "metrics", "view", "View metrics and charts", "environment"},
-		{PermDashboardView, "dashboard", "view", "View dashboard widgets", "global"},
-		{PermWidgetsView, "widgets", "view", "List widget definitions", "global"},
-		{PermWidgetsManage, "widgets", "manage", "Install / configure widgets", "global"},
 
 		// ─── ABAC policies (v3) ───
 		{PermRbacPoliciesView, "rbac", "policies.view", "List ABAC policies and their history", "global"},
 		{PermRbacPoliciesManage, "rbac", "policies.manage", "Create, edit, delete, and enable ABAC policies", "global"},
 
 		// ─── SCIM (v3) ───
-		{PermScimView, "scim", "view", "List SCIM endpoints and sync history", "global"},
-		{PermScimManage, "scim", "manage", "Add, edit, delete, and trigger SCIM endpoints", "global"},
 
 		// License
-		{PermLicenseView, "license", "view", "View the licence, its entitlement, and recorded usage", "global"},
-		{PermLicenseManage, "license", "manage", "Request, refresh, and release the licence", "global"},
-
-		// Approvals
-		{PermApprovalsView, "approvals", "view", "View every approval request and its decisions", "global"},
-		{PermApprovalsManage, "approvals", "manage", "Create, edit, and delete approval rules for destructive actions", "global"},
-		{PermApprovalsDecide, "approvals", "decide", "Approve or deny another user's approval request", "global"},
 	}
 	// Entries an area declared beside its own constants, through
 	// RegisterPermissions. Appended rather than merged so the list above stays

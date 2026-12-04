@@ -10,9 +10,9 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
-	"github.com/therealmcsparrow/mcharbor/core/licenseclient"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 	"github.com/therealmcsparrow/mcharbor/core/router"
+	"github.com/therealmcsparrow/mcharbor/modules/license/licenseclient"
 )
 
 // Handler is the HTTP layer: parse, validate, authorise, call the
@@ -32,7 +32,7 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	detail, err := h.service.Detail(r.Context())
 	if err != nil {
 		h.app.Logger.Error("licence: reading detail failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrLicenseReadFailed, err)
+		response.InternalErrorCause(w, r, ErrLicenseReadFailed, err)
 		return
 	}
 	response.OK(w, detail)
@@ -49,7 +49,7 @@ func (h *Handler) HandleStatus(w http.ResponseWriter, r *http.Request) {
 	status, err := h.service.StatusFor(r.Context(), userID)
 	if err != nil {
 		h.app.Logger.Error("licence: reading status failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrLicenseReadFailed, err)
+		response.InternalErrorCause(w, r, ErrLicenseReadFailed, err)
 		return
 	}
 	response.OK(w, status)
@@ -98,11 +98,11 @@ func (h *Handler) HandleDeactivate(w http.ResponseWriter, r *http.Request) {
 
 	if err := h.service.Deactivate(r.Context(), user.ID); err != nil {
 		if errors.Is(err, ErrNoLicense) {
-			response.NotFoundCode(w, r, i18n.ErrLicenseNotActivated)
+			response.NotFoundCode(w, r, ErrLicenseNotActivated)
 			return
 		}
 		h.app.Logger.Error("licence: deactivation failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrLicenseDeactivateFailed, err)
+		response.InternalErrorCause(w, r, ErrLicenseDeactivateFailed, err)
 		return
 	}
 
@@ -112,7 +112,7 @@ func (h *Handler) HandleDeactivate(w http.ResponseWriter, r *http.Request) {
 		Details:    "licence deactivated",
 	})
 
-	response.OKMsg(w, r, i18n.MsgLicenseDeactivated)
+	response.OKMsg(w, r, MsgLicenseDeactivated)
 }
 
 // HandleRefresh forces a heartbeat. The support path for "we fixed the
@@ -129,7 +129,7 @@ func (h *Handler) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 		Details:    "licence refreshed from the licence server",
 	})
 
-	response.OKMsg(w, r, i18n.MsgLicenseRefreshed)
+	response.OKMsg(w, r, MsgLicenseRefreshed)
 }
 
 // HandleNoticeAck records that a banner was shown. Ungated for the same
@@ -150,14 +150,14 @@ func (h *Handler) HandleNoticeAck(w http.ResponseWriter, r *http.Request) {
 	recorded, err := h.service.AcknowledgeNotice(r.Context(), user.ID, input.Kind)
 	if err != nil {
 		h.app.Logger.Warn("licence: recording notice failed", "error", err, "kind", input.Kind)
-		response.BadRequestCause(w, r, i18n.ErrLicenseNoticeInvalid, err)
+		response.BadRequestCause(w, r, ErrLicenseNoticeInvalid, err)
 		return
 	}
 	if recorded {
 		h.app.AuditLog.Log(r, audit.Entry{Action: "license.notice_ack", EntityType: "license_notice", EntityName: input.Kind,
 			Details: "licence notice acknowledged: " + input.Kind})
 	}
-	response.OKMsg(w, r, i18n.MsgLicenseNoticeRecorded)
+	response.OKMsg(w, r, MsgLicenseNoticeRecorded)
 }
 
 // HandleUsage lists recorded usage samples.
@@ -167,7 +167,7 @@ func (h *Handler) HandleUsage(w http.ResponseWriter, r *http.Request) {
 	items, total, err := h.service.UsageHistory(r.Context(), page, perPage)
 	if err != nil {
 		h.app.Logger.Error("licence: reading usage history failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrLicenseReadFailed, err)
+		response.InternalErrorCause(w, r, ErrLicenseReadFailed, err)
 		return
 	}
 	response.Paginated(w, items, total, page, perPage)
@@ -184,20 +184,20 @@ func (h *Handler) HandleUsage(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) respondActivateError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, ErrKeyRequired), errors.Is(err, licenseclient.ErrNoKey):
-		response.BadRequestCode(w, r, i18n.ErrLicenseKeyRequired)
+		response.BadRequestCode(w, r, ErrLicenseKeyRequired)
 	case errors.Is(err, ErrNoLicense):
-		response.NotFoundCode(w, r, i18n.ErrLicenseNotActivated)
+		response.NotFoundCode(w, r, ErrLicenseNotActivated)
 	case errors.Is(err, licenseclient.ErrUnknownKey):
-		response.NotFoundCode(w, r, i18n.ErrLicenseKeyUnknown)
+		response.NotFoundCode(w, r, ErrLicenseKeyUnknown)
 	case errors.Is(err, licenseclient.ErrSeatLimit):
-		response.ConflictCode(w, r, i18n.ErrLicenseSeatLimit)
+		response.ConflictCode(w, r, ErrLicenseSeatLimit)
 	case errors.Is(err, licenseclient.ErrRefused):
 		response.ForbiddenCode(w, r, refusalCode(licenseclient.Reason(err)))
 	case errors.Is(err, licenseclient.ErrNotConfigured):
-		response.BadRequestCode(w, r, i18n.ErrLicenseServerNotConfigured)
+		response.BadRequestCode(w, r, ErrLicenseServerNotConfigured)
 	case errors.Is(err, licenseclient.ErrInvalidRequest):
 		h.app.Logger.Error("licence: the licence server rejected the request as malformed", "error", err)
-		response.BadRequestCause(w, r, i18n.ErrLicenseRequestRejected, err)
+		response.BadRequestCause(w, r, ErrLicenseRequestRejected, err)
 	// The next two are 503, not 500. Neither is a fault in McHarbor: one is the
 	// licence server's own throttle, the other an upstream we could not reach at
 	// all. licenseclient's package comment is explicit that an unreachable server
@@ -206,13 +206,13 @@ func (h *Handler) respondActivateError(w http.ResponseWriter, r *http.Request, e
 	// and makes a brief outage upstream look like a crash here.
 	case errors.Is(err, licenseclient.ErrRateLimited):
 		h.app.Logger.Warn("licence: rate limited by the licence server", "error", err)
-		response.ServiceUnavailableCause(w, r, i18n.ErrLicenseServerUnavailable, err)
+		response.ServiceUnavailableCause(w, r, ErrLicenseServerUnavailable, err)
 	case errors.Is(err, licenseclient.ErrUnavailable):
 		h.app.Logger.Warn("licence: licence server unavailable", "error", err)
-		response.ServiceUnavailableCause(w, r, i18n.ErrLicenseServerUnavailable, err)
+		response.ServiceUnavailableCause(w, r, ErrLicenseServerUnavailable, err)
 	default:
 		h.app.Logger.Error("licence: request failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrLicenseRequestFailed, err)
+		response.InternalErrorCause(w, r, ErrLicenseRequestFailed, err)
 	}
 }
 
@@ -222,16 +222,16 @@ func (h *Handler) respondActivateError(w http.ResponseWriter, r *http.Request, e
 func refusalCode(reason string) i18n.MsgCode {
 	switch reason {
 	case licenseclient.ReasonPendingApproval:
-		return i18n.ErrLicensePendingApproval
+		return ErrLicensePendingApproval
 	case licenseclient.ReasonExpired:
-		return i18n.ErrLicenseExpired
+		return ErrLicenseExpired
 	case licenseclient.ReasonSuspended:
-		return i18n.ErrLicenseSuspended
+		return ErrLicenseSuspended
 	case licenseclient.ReasonRevoked:
-		return i18n.ErrLicenseRevoked
+		return ErrLicenseRevoked
 	case licenseclient.ReasonNotStarted:
-		return i18n.ErrLicenseNotStarted
+		return ErrLicenseNotStarted
 	default:
-		return i18n.ErrLicenseServerRejected
+		return ErrLicenseServerRejected
 	}
 }

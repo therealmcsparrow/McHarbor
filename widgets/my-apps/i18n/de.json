@@ -1,0 +1,18 @@
+{
+  "widgets": {
+    "myApps": {
+      "label": "Meine Apps",
+      "description": "Startseite für Dienste, die über Container-Labels verknüpft sind"
+    }
+  },
+  "myAppsWidget": {
+    "title": "Meine Apps",
+    "loading": "Apps werden geladen...",
+    "empty": "Keine verknüpften Apps",
+    "emptyHint": "Fügen Sie einem Container ein mcharbor.url-Label hinzu, um ihn hier zu sehen.",
+    "healthy": "{{up}} von {{total}} fehlerfrei",
+    "viewAll": "Alle Container",
+    "open": "{{name}} öffnen ({{state}})",
+    "openLink": "{{name}} öffnen"
+  }
+}

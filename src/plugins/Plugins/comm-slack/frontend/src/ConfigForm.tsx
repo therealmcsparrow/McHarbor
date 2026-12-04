@@ -59,6 +59,7 @@ export function ConfigForm({ value, onChange, onError, t: hostT, mode }: Props) 
 
   function set(key: string, nextValue: string) {
     const next = { ...value, [key]: nextValue };
+    // slack_client.go falls back to a stored camelCase webhookUrl, so drop it once the operator types a new URL.
     if (key === 'webhook_url') {
       delete next.webhookUrl;
     }

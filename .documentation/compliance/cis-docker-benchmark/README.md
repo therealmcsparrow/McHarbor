@@ -13,12 +13,12 @@ Benchmark" is a proper noun and is never translated.
 
 | | Controls |
 |---|---|
-| Checked mechanically | 31 |
+| Checked mechanically | 32 |
 | Evidenced from recorded data | 2 |
 | Not covered | 5 |
-| **Total in the pack** | **38** |
+| **Total in the pack** | **39** |
 
-The benchmark has more controls than 38. The ones absent from this pack are absent because
+The benchmark has more controls than 39. The ones absent from this pack are absent because
 they are host-filesystem or organisational controls indistinguishable from the five below, and
 listing forty identical *not covered* rows would bury the ones that matter. The five listed are
 the ones an auditor most often asks McHarbor about first.
@@ -127,6 +127,7 @@ environment with no containers reports `info`, not `pass`.
 |---|---|---|---|
 | **6.1** Image sprawl is avoided | Unused images are removed rather than accumulating on hosts. | `GET /images/json`<br>`scans` | Evidenced from recorded data |
 | **6.2** Container sprawl is avoided | Stopped and abandoned containers are removed. | `GET /containers/{id}/json`<br>`audit_logs` | Evidenced from recorded data |
+| **6.3** An SBOM is stored for every running image | Every running container's image has a stored software bill of materials. McHarbor addition, not a CIS control. | `GET /containers/{id}/json`<br>`image_sboms` | Checked mechanically |
 
 ### Section 7: Docker Swarm configuration
 

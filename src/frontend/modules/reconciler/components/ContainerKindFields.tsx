@@ -37,6 +37,7 @@ export function ContainerKindFields({ form, set }: Props) {
     const refs = new Set<string>();
     for (const img of images.data ?? [])
       for (const tag of img.RepoTags ?? []) if (tag !== '<none>:<none>') refs.add(tag);
+    // A container whose image lost its tag reports the bare image ID, which is no ref to pin.
     for (const c of containers.data ?? []) if (c.Image && !c.Image.startsWith('sha256:')) refs.add(c.Image);
     return [...refs].sort().map((r) => ({ value: r, label: r }));
   }, [images.data, containers.data]);

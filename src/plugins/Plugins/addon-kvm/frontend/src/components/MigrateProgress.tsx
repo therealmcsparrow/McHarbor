@@ -24,7 +24,7 @@ export function MigrateProgress({ status: migration, targetName }: { status: Mig
       {migration.state === 'running' && (
         <div className="space-y-2 rounded-md border border-border p-3">
           <div className="flex items-center gap-3">
-            <Spinner className="h-4 w-4" />
+            <Spinner decorative className="h-4 w-4" />
             <p className="min-w-0 flex-1 text-sm text-foreground">
               {t('migrate.percent', { percent: migration.percent })}
             </p>

@@ -18,6 +18,8 @@ export function PolicyResourceField({ value, types, onChange }: Props) {
     rt.source === 'host'
       ? t(`reference.types.${rt.type}`)
       : t('editor.pluginSource', { label: rt.label, source: rt.source });
+  // Plugin types leave the reference list when their plugin unloads. A saved
+  // policy still names one, so it stays selectable instead of showing blank.
   const known = types.some((rt) => rt.type === value);
   const options = [
     { value: '', label: t('editor.anyResource') },

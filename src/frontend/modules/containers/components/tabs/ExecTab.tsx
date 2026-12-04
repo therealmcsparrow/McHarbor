@@ -98,6 +98,8 @@ export function ExecTab({ containerId, isRunning }: ExecTabProps) {
 
   const run = useMutation({
     mutationFn: () => {
+      // Quotes are not parsed. With a shell picked, RunExec rejoins the words for `<shell> -c`;
+      // with none, each word is a literal argv entry and the quote characters reach the program.
       const cmd = command.trim().split(/\s+/).filter(Boolean);
       if (cmd.length === 0) throw new Error(t('exec.commandRequired'));
       const params = envId ? `?env=${envId}` : '';
@@ -183,7 +185,7 @@ export function ExecTab({ containerId, isRunning }: ExecTabProps) {
         {run.isError && <div className="mt-3 text-xs text-destructive">{t('exec.errorRunning')}</div>}
         {run.isPending && (
           <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-            <Spinner size="sm" /> {t('exec.running')}
+            <Spinner decorative size="sm" /> {t('exec.running')}
           </div>
         )}
       </div>

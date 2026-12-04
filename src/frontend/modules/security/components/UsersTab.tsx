@@ -151,7 +151,7 @@ export function UsersTab() {
         loading={isLoading}
         empty={{ title: t('users.noUsers') }}
         getRowId={(user) => user.id}
-        onRowClick={(user) => navigate(`/security/users/${user.id}`)}
+        onRowClick={(user) => void navigate(`/security/users/${user.id}`)}
       />
 
       <CreateUserDialog open={createOpen} onOpenChange={setCreateOpen} />

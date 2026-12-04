@@ -1,4 +1,7 @@
 {
+    "agentSession":  {
+                         "movedReopening":  "The agent moved to another node. Opening a new session there…"
+                     },
     "errorState":  {
                        "title":  "Something went wrong",
                        "description":  "The requested data could not be loaded.",
@@ -28,6 +31,8 @@
                 "environments":  "Environments",
                 "git":  "Git",
                 "gitops":  "GitOps",
+                "builds":  "Image builds",
+                "statusPages":  "Status pages",
                 "reconciler":  "Reconciler",
                 "incidents":  "Incidents",
                 "runbooks":  "Runbooks",
@@ -52,6 +57,7 @@
                 "collapseSidebar":  "Collapse sidebar",
                 "expandSidebar":  "Expand sidebar",
                 "securityScans":  "Security scans",
+                "sbomSearch":  "SBOM search",
                 "badges":  {
                                "containersRunning":  "{{count}} containers running",
                                "containersDown":  "{{count}} containers stopped or paused",
@@ -198,7 +204,8 @@
                    "allEnvironments":  "All Environments",
                    "search":  "Search...",
                    "administrator":  "Administrator",
-                   "userMenu":  "Open user menu"
+                   "userMenu":  "Open user menu",
+                   "installApp":  "Install app"
                },
     "sidebar":  {
                     "environments":  "Environments",
@@ -372,10 +379,15 @@
                          "volumes":  "Volumes ({{count}})",
                          "networks":  "Networks ({{count}})",
                          "stacks":  "Stacks ({{count}})",
+                         "apps":  "Apps ({{count}})",
                          "pluginGroup":  "{{label}} ({{count}})",
                          "sourcesUnavailable_one":  "{{count}} search source is unavailable, so its results are missing.",
                          "sourcesUnavailable_other":  "{{count}} search sources are unavailable, so their results are missing."
                      },
+    "serviceLinks":  {
+                        "openNamed":  "Open {{name}}",
+                        "openMenu":  "Open linked services ({{count}})"
+                    },
     "filters":  {
                     "modeContains":  "Contains",
                     "modeExact":  "Exact",
@@ -714,7 +726,34 @@
                 "removeDescription":  "This will remove this repository configuration.",
                 "mutationSynced":  "Repository synced",
                 "mutationAdded":  "Repository added",
-                "mutationRemoved":  "Repository removed"
+                "mutationRemoved":  "Repository removed",
+                "auth":  {
+                    "label":  "Authentication",
+                    "none":  "None (public repository)",
+                    "token":  "Access token",
+                    "basic":  "Username and password",
+                    "sshKey":  "SSH key",
+                    "tokenLabel":  "Access token",
+                    "basicLabel":  "Username and password (user:password)"
+                },
+                "ssh":  {
+                    "keyLabel":  "Private key",
+                    "keyHint":  "A deploy key, stored encrypted and never shown again. A passphrase-protected key needs its passphrase below.",
+                    "passphraseLabel":  "Key passphrase (optional)",
+                    "passphraseHint":  "Only for a passphrase-protected key. Stored encrypted and never shown again.",
+                    "apiTokenLabel":  "API token (optional)",
+                    "apiTokenHint":  "A Git host API token for opening and merging pull requests and posting preview comments. The SSH key is never sent as a token.",
+                    "hostKeysLabel":  "Pinned host keys",
+                    "hostKeysHint":  "One known_hosts line or SHA256 fingerprint per line. McHarbor connects only when the server's host key matches one of them.",
+                    "fetch":  "Fetch host key",
+                    "fetching":  "Fetching...",
+                    "fetchFailed":  "Fetching the host key failed",
+                    "confirmTitle":  "Confirm the host key",
+                    "confirmDescription":  "Compare each fingerprint with the one your Git host publishes before you trust it. Nothing is saved until you add the repository.",
+                    "trust":  "Trust this key",
+                    "trusted":  "Pinned",
+                    "noKeys":  "The server offered no host key."
+                }
             },
     "reconciler":  {
                        "title":  "Reconciler",
@@ -1479,6 +1518,144 @@
                      "description":  "A quick tour of the latest changes.",
                      "dismiss":  "Dismiss",
                      "gotIt":  "Got it",
+                     "2026_12_01":  {
+                                        "approvalsPlugin":  {
+                                                           "title":  "Approvals for plugin actions",
+                                                           "description":  "Hold a plugin's destructive action for a second person: pick it as the category of a rule under Security → Approvals."
+                                                       },
+                                        "consoleReopen":  {
+                                                           "title":  "Consoles follow a moved agent",
+                                                           "description":  "With high availability on, VNC, serial and SPICE consoles and agent log follow reconnect on their own when an agent moves to another node."
+                                                       },
+                                        "itsmVendors":  {
+                                                           "title":  "Five more ticket systems for alerts",
+                                                           "description":  "Freshservice, Jira Service Management, OpenText Service Management, ServiceNow and TOPdesk open, update and resolve tickets from alerts: set one up under Settings → Integrations → Communications."
+                                                       },
+                                        "multiPlatformBuilds":  {
+                                                           "title":  "Multi-platform image builds",
+                                                           "description":  "List up to eight platforms in a build definition under Deliver → Image builds to push one manifest list. The builder needs docker buildx."
+                                                       },
+                                        "podmanPods":  {
+                                                           "title":  "Podman pods, Kubernetes YAML and Quadlets",
+                                                           "description":  "Manage pods, play Kubernetes YAML and edit Quadlets on a Podman environment connected by socket, TCP or an agent, from the Podman page in the sidebar."
+                                                       },
+                                        "upgradeSteps":  {
+                                                           "title":  "Updating from 2026.11.03",
+                                                           "description":  "Update McHarbor before its plugins: every plugin repairs itself from the catalog on boot, native agents are updated by hand under Settings → Updates → Agents, and using a vault secret in a guest now needs secrets.reveal."
+                                                       },
+                                        "safeUpdates":  {
+                                                           "title":  "Safe container updates",
+                                                           "description":  "You can now switch on update policies under Settings → Updates → Containers, set a minimum image age and a scan gate, follow semver tags and review every run in the history."
+                                                       },
+                                        "builds":  {
+                                                           "title":  "Images from Git",
+                                                           "description":  "You can now build an image from a Git repository on the new Builds page, by hand, on a schedule or from a webhook, with vault secrets and a saved log."
+                                                       },
+                                        "gitopsWriteback":  {
+                                                           "title":  "Two-way GitOps",
+                                                           "description":  "You can now write a stack\u0027s saved Compose and environment edits back to its repository, directly or as a pull request, from the stack\u0027s Git tab."
+                                                       },
+                                        "sbom":  {
+                                                           "title":  "SBOM per image",
+                                                           "description":  "You can now generate a software bill of materials on an image\u0027s SBOM tab and search every package across the fleet under Security → SBOM search."
+                                                       },
+                                        "pluginSbom":  {
+                                                           "title":  "Plugin SBOMs and catalog trust",
+                                                           "description":  "Under Plugin Store, a plugin release your host has verified shows the shield Verified by your McHarbor host, and a banner names any catalog source the host refused and why."
+                                        },
+                                        "configAsCode":  {
+                                                           "title":  "Configuration as code",
+                                                           "description":  "You can now export policies, rules, stacks and roles as YAML, review a plan and apply it under Settings → System → Configuration as code."
+                                                       },
+                                        "stackGitBackup":  {
+                                                           "title":  "Stack backup to Git",
+                                                           "description":  "You can now commit every stack\u0027s configuration to a Git repository on a schedule and restore from a commit under Settings → System → Configuration as code."
+                                                       },
+                                        "maintenance":  {
+                                                           "title":  "Maintenance mode",
+                                                           "description":  "You can now put an environment into maintenance from its page: alerts are suppressed, auto-heal pauses and update policies hold, with an optional drain and schedule."
+                                                       },
+                                        "statusPages":  {
+                                                           "title":  "Public status pages",
+                                                           "description":  "You can now publish a read-only status page of chosen stacks and containers under Status pages, reachable without login."
+                                                       },
+                                        "statusDomain":  {
+                                                           "title":  "Status page on your domain",
+                                                           "description":  "You can now serve a status page on its own hostname with Domain on the page row, once the Ingress and TLS plugin is installed."
+                                                       },
+                                        "podman":  {
+                                                           "title":  "Podman environments",
+                                                           "description":  "You can now connect a Podman host under Environments; McHarbor detects the runtime and disables what Podman cannot do."
+                                                       },
+                                        "mcp":  {
+                                                           "title":  "MCP server",
+                                                           "description":  "You can now let Claude Code or an IDE use McHarbor\u0027s tools with an API key: switch it on under Settings → AI → MCP and approve held changes there."
+                                                       },
+                                        "aiExplain":  {
+                                                           "title":  "Explain with AI",
+                                                           "description":  "You can now press Explain on a failed row or a container state badge to get a summary with the evidence it used."
+                                                       },
+                                        "notificationItems":  {
+                                                           "title":  "Choose which notifications people see",
+                                                           "description":  "Under Settings → General → Notifications you can turn each in-app notification item on or off for everyone and decide whether people may hide it themselves on their Profile."
+                                                       },
+                                        "composeConvert":  {
+                                                           "title":  "Container to Compose",
+                                                           "description":  "You can now turn a running container into a managed Compose stack from its row actions on the Containers page, after a preview."
+                                                       },
+                                        "serviceLinks":  {
+                                                           "title":  "Service links",
+                                                           "description":  "You can now add mcharbor.url labels so an Open button appears on container and stack rows, in Ctrl+K and in the My apps dashboard widget."
+                                                       },
+                                        "siteMap":  {
+                                                           "title":  "Site map widget",
+                                                           "description":  "You can now give an environment a location when you edit it and see every environment on the Site map dashboard widget."
+                                                       },
+                                        "vmBalancing":  {
+                                                           "title":  "VM balancing",
+                                                           "description":  "You can now get VM move recommendations, approvals or automatic moves inside a window on the Balancing page of the Virtual Machines plugin."
+                                                       },
+                                        "lxcOci":  {
+                                                           "title":  "System containers from OCI images",
+                                                           "description":  "You can now create a system container from any registry image in the System Containers create dialog, with a vault credential for private registries."
+                                                       },
+                                        "ingress":  {
+                                                           "title":  "Ingress and TLS plugin",
+                                                           "description":  "You can now install the Ingress and TLS plugin from Store → Plugins to run a Caddy controller per environment with routes and automatic certificates."
+                                                       },
+                                        "pwa":  {
+                                                           "title":  "Install and acknowledge from a phone",
+                                                           "description":  "You can now install McHarbor from its install guide with a QR code, acknowledge an alert from its notification and switch between saved instances."
+                                                       },
+                                        "updateWebhooks":  {
+                                                           "title":  "Update checks on push",
+                                                           "description":  "Registry webhooks and image pulls now queue an update check for the containers using that image. Set them up under Settings → Updates → Containers."
+                                                       },
+                                        "configGit":  {
+                                                           "title":  "Configuration as code from Git",
+                                                           "description":  "Configuration as code can now read its bundle from a Git repository and exports ABAC policies and workflows. A change that widens access waits for you. Set it up under Settings → System → Configuration as code."
+                                                       },
+                                        "diskMounts":  {
+                                                           "title":  "Disk alerts per mount",
+                                                           "description":  "Every real filesystem on a host now raises its own disk alert, and Environment → Host lists each mount."
+                                                       },
+                                        "webhookSigning":  {
+                                                           "title":  "Signed timestamps on generic update webhooks",
+                                                           "description":  "A generic sender must now send X-Mcharbor-Timestamp and sign the timestamp with the body; update it before it posts to Settings → Updates → Containers."
+                                                       },
+                                        "publicHost":  {
+                                                           "title":  "Public host per environment",
+                                                           "description":  "Set a Public host in an environment's edit dialog and its service links use it instead of the address your browser connects to."
+                                                       },
+                                        "stackGitScope":  {
+                                                           "title":  "Stack Git backup per environment",
+                                                           "description":  "Limit a stack Git backup plan to one environment under Settings → System → Configuration as code, so a role on that environment can manage it."
+                                                       },
+                                        "vmApproval":  {
+                                                           "title":  "Approval for VM balancing moves",
+                                                           "description":  "Turn on Require approval in a VM balancing group and its moves wait in Security → Approvals until someone other than the requester decides."
+                                                       }
+                                    },
                      "2026_11_03":  {
                                         "backupTemp":  {
                                                            "title":  "Backup temp location and cleanup",
@@ -1783,6 +1960,41 @@
                         "title":  "Error details",
                         "view":  "View the error",
                         "description":  "What the server reported when this failed."
+                    },
+    "explain":  {
+                    "button":  "Explain this failure",
+                    "title":  "Explain this failure",
+                    "description":  "The AI assistant reads redacted, size-limited evidence about this object. Nothing runs until you confirm a suggested action.",
+                    "loading":  "Reading the evidence...",
+                    "summary":  "Likely cause",
+                    "evidence":  "Evidence used",
+                    "cited":  "Used in the answer",
+                    "suggestions":  "Suggested fixes",
+                    "noSuggestions":  "No fix was suggested.",
+                    "failed":  "Could not explain this failure",
+                    "actionDone":  "Action completed",
+                    "actionFailed":  "The suggested action failed",
+                    "action":  {
+                                   "restart":  "Restart container",
+                                   "start":  "Start container",
+                                   "stop":  "Stop container"
+                               },
+                    "confirm":  {
+                                    "title":  "Run this suggested action?",
+                                    "description":  "{{action}}: {{name}}. This uses the normal container action and is audited."
+                                },
+                    "evidenceLabel":  {
+                                          "error":  "Error shown",
+                                          "state":  "Container state",
+                                          "logs":  "Recent logs",
+                                          "events":  "Lifecycle events",
+                                          "image_changes":  "Image changes",
+                                          "audit":  "Recent changes",
+                                          "alerts":  "Alerts",
+                                          "deploys":  "Deployments",
+                                          "drift":  "Configuration drift",
+                                          "incident":  "Open incident"
+                                      }
                     },
     "errorDetails":  {
                          "view":  "Details",

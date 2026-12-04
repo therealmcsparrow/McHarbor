@@ -45,15 +45,29 @@ func MountWithRuntime(app *router.AppDeps, runtime any) {
 		app.Logger.Info("scans: removed scanners seeded for engines that were never installed", "count", removed)
 	}
 	svc := NewService(app.DB, configs, app.Logger)
-	h := &Handler{app: app, service: svc, configs: configs}
+	NewSBOMStore(app.DB).StartRetention(app.ContextOrBackground(), app.Logger)
+	startSyftSweep(app.ContextOrBackground(), app.DB, app.DockerPool, app.Logger)
+	h := &Handler{app: app, service: svc, configs: configs, sbom: NewSBOMService(app.DB, configs, app.DockerPool, app.Logger)}
 
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/scans", func(r *apispec.Router) {
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermScansView)).Get("/", h.HandleList, apispec.Scoped(), apispec.Paginated(), apispec.Query("search", ""), apispec.Query("status", ""))
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermScansManage)).Post("/", h.HandleStartScan, apispec.Scoped(), apispec.Request(StartScanInput{}))
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermScansView)).Get("/summary", h.HandleSummary, apispec.Scoped())
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermScansView)).Get("/scanners", h.HandleAvailableScanners)
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermScansView)).Get("/by-image", h.HandleScanByImage, apispec.Scoped(), apispec.Paginated(), apispec.Query("image", ""))
+			r.With(rbac.RequirePermission(app.RBACService, PermScansView)).Get("/", h.HandleList, apispec.Scoped(), apispec.Paginated(), apispec.Query("search", ""), apispec.Query("status", ""))
+			r.With(rbac.RequirePermission(app.RBACService, PermScansManage)).Post("/", h.HandleStartScan, apispec.Scoped(), apispec.Request(StartScanInput{}))
+			r.With(rbac.RequirePermission(app.RBACService, PermScansView)).Get("/summary", h.HandleSummary, apispec.Scoped())
+			r.With(rbac.RequirePermission(app.RBACService, PermScansView)).Get("/scanners", h.HandleAvailableScanners)
+			r.With(rbac.RequirePermission(app.RBACService, PermScansView)).Get("/by-image", h.HandleScanByImage, apispec.Scoped(), apispec.Paginated(), apispec.Query("image", ""))
+
+			// SBOMs are keyed by image digest; the env names where the
+			// reference resolves. Fleet search checks scans.view per
+			// environment in the handler, because it spans all of them.
+			r.Route("/sbom", func(r *apispec.Router) {
+				r.With(rbac.RequirePermission(app.RBACService, PermScansManage)).Post("/", h.HandleGenerateSBOM, apispec.Scoped(), apispec.Request(GenerateSBOMInput{}), apispec.Response(SBOMRecord{}))
+				r.With(rbac.RequirePermission(app.RBACService, PermScansView)).Get("/capability", h.HandleSBOMCapability, apispec.Response(SBOMCapability{}))
+				r.With(rbac.RequirePermission(app.RBACService, PermScansView)).Get("/image", h.HandleSBOMImage, apispec.Scoped(), apispec.RequiredQuery("image", "Image reference or ID"), apispec.Response(SBOMImage{}))
+				r.With(rbac.RequirePermission(app.RBACService, PermScansView)).Get("/document", h.HandleSBOMDocument, apispec.Scoped(), apispec.Binary(), apispec.RequiredQuery("image", "Image reference or ID"), apispec.Query("format", "cyclonedx or spdx"))
+				r.With(rbac.RequirePermission(app.RBACService, PermScansView)).Get("/packages", h.HandleSBOMPackages, apispec.Scoped(), apispec.Paginated(), apispec.RequiredQuery("image", "Image reference or ID"), apispec.Query("search", ""))
+				r.With(rbac.RequirePermission(app.RBACService, PermScansView)).Get("/search", h.HandleSBOMSearch, apispec.RequiredQuery("q", "Package name substring"), apispec.Query("below", "Only versions below this one"), apispec.Response(SBOMSearchResult{}))
+			})
 
 			// Scanner administration.
 			//
@@ -68,13 +82,13 @@ func MountWithRuntime(app *router.AppDeps, runtime any) {
 			// subtree so chi routes /adapters and /configs rather than
 			// treating either word as a scan id.
 			r.With(
-				rbac.RequirePermission(app.RBACService, rbac.PermScansView),
+				rbac.RequirePermission(app.RBACService, PermScansView),
 				rbac.RequireGlobalPermission(app.RBACService, rbac.PermSettingsManage),
 			).Get("/adapters", h.HandleScannerAdapters)
 
 			r.Route("/configs", func(r *apispec.Router) {
 				r.With(
-					rbac.RequirePermission(app.RBACService, rbac.PermScansView),
+					rbac.RequirePermission(app.RBACService, PermScansView),
 					rbac.RequireGlobalPermission(app.RBACService, rbac.PermSettingsManage),
 				).Get("/", h.HandleScannerConfigs)
 				r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSettingsManage)).
@@ -91,10 +105,10 @@ func MountWithRuntime(app *router.AppDeps, runtime any) {
 
 			r.Group(func(r *apispec.Router) {
 				r.Use(rbac.PinEnvToResource(h.scanEnvironment))
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermScansView)).Get("/{id}", h.HandleGetScan)
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermScansManage)).Delete("/{id}", h.HandleDelete)
+				r.With(rbac.RequirePermission(app.RBACService, PermScansView)).Get("/{id}", h.HandleGetScan)
+				r.With(rbac.RequirePermission(app.RBACService, PermScansManage)).Delete("/{id}", h.HandleDelete)
 				r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSettingsManage)).Delete("/", h.HandlePurge, apispec.Query("vacuum", ""))
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermScansView)).Get("/{id}/vulnerabilities", h.HandleGetVulnerabilities, apispec.Paginated())
+				r.With(rbac.RequirePermission(app.RBACService, PermScansView)).Get("/{id}/vulnerabilities", h.HandleGetVulnerabilities, apispec.Paginated())
 			})
 		})
 	})

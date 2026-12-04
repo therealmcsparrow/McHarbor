@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -45,6 +46,20 @@ var remoteHTTPClient = egress.NewClient(egress.Options{Timeout: remoteFetchTimeo
 // Per-entry parsing failures are logged and the entry is skipped —
 // one malformed entry must not fail the whole remote fetch.
 func readRemoteCatalog(ctx context.Context, url string) ([]PluginEntry, error) {
+	// Cap the body at 16 MiB — a remote catalog index should be a
+	// few hundred KiB; anything larger is a misconfiguration.
+	body, err := fetchRemote(ctx, url, 16<<20)
+	if err != nil {
+		return nil, err
+	}
+	return entriesFromIndex(url, body)
+}
+
+// errRemoteNotFound marks a 404, which the trust fetcher reports as "file not published".
+var errRemoteNotFound = errors.New("remote catalog: not found")
+
+// fetchRemote GETs one catalog file through the egress-guarded client, refusing a body over maxBody.
+func fetchRemote(ctx context.Context, url string, maxBody int) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, fmt.Errorf("remote catalog: build request: %w", err)
@@ -60,6 +75,9 @@ func readRemoteCatalog(ctx context.Context, url string) ([]PluginEntry, error) {
 			slog.Debug("remote catalog: closing response body failed", "error", err)
 		}
 	}()
+	if resp.StatusCode == http.StatusNotFound {
+		return nil, fmt.Errorf("%w: GET %s", errRemoteNotFound, url)
+	}
 	if resp.StatusCode != http.StatusOK {
 		// Drain a small prefix of the body so debug logs have context.
 		body, readErr := io.ReadAll(io.LimitReader(resp.Body, 256))
@@ -69,17 +87,18 @@ func readRemoteCatalog(ctx context.Context, url string) ([]PluginEntry, error) {
 		return nil, fmt.Errorf("remote catalog: GET %s: %s: %s", url, resp.Status, string(body))
 	}
 
-	// Cap the body at 16 MiB — a remote catalog index should be a
-	// few hundred KiB; anything larger is a misconfiguration.
-	const maxBody = 16 << 20
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
+	body, err := io.ReadAll(io.LimitReader(resp.Body, int64(maxBody)+1))
 	if err != nil {
 		return nil, fmt.Errorf("remote catalog: read body: %w", err)
 	}
 	if len(body) > maxBody {
 		return nil, fmt.Errorf("remote catalog: body exceeds %d bytes", maxBody)
 	}
+	return body, nil
+}
 
+// entriesFromIndex parses fetched index bytes into merged entries; url only labels the errors.
+func entriesFromIndex(url string, body []byte) ([]PluginEntry, error) {
 	// Reuse catalogFile so legacy + grouped shapes parse identically
 	// to local files. Then merge into PluginEntry the same way
 	// local_catalog.go does.

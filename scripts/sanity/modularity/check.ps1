@@ -229,6 +229,25 @@ $fatService = @(Find-Pattern -Root $Root -Paths $beModScope -Include @('*.go') -
 Add-SanityCheck -Report $report -Id '8a' -Title 'NewHandler not taking *router.AppDeps' -Hits $badHandler -Mode review -Severity low -Remediation 'Signature must be NewHandler(app *router.AppDeps).' -Command 'rg -n "NewHandler\(app \*router\.AppDeps\)" src/backend/modules'
 Add-SanityCheck -Report $report -Id '8b' -Title 'NewService taking the whole AppDeps container' -Hits $fatService -Mode review -Severity low -Remediation 'Pass the specific dependency (db, ClientPool, encryption) instead of all of AppDeps.' -Command 'rg -n "func NewService\(" src/backend/modules'
 
+# 9. Coupling ratchet (modular-core). A -Paths run comes from the Stop gate, which runs the ratchet itself.
+$ratchetHits = @(); $ratchetNote = 'Skipped on a -Paths run; the Stop gate and make gate run scripts/sanity/modularity/coupling-ratchet.mjs directly.'
+$ratchetScript = Join-Path $Root 'scripts\sanity\modularity\coupling-ratchet.mjs'
+if (-not $Paths -and (Test-Path -LiteralPath $ratchetScript) -and (Get-Command node -ErrorAction SilentlyContinue)) {
+  $raw = & node $ratchetScript --json --root $Root 2>$null
+  try {
+    $data = ($raw | Out-String) | ConvertFrom-Json
+    foreach ($row in @($data.rows)) {
+      if ($row.over) { $ratchetHits += New-SanityHit -File 'scripts/sanity/modularity/coupling-baseline.json' -Line 0 -Text ("{0} = {1}, ceiling {2}" -f $row.id, $row.value, $row.ceiling) }
+    }
+    $ratchetNote = 'Full numbers: .results/arch/index.json and the newest .results/sanity/*-coupling-ratchet.md.'
+  } catch {
+    $ratchetNote = 'The ratchet produced no readable JSON; run node scripts/sanity/modularity/coupling-ratchet.mjs by hand.'
+  }
+}
+Add-SanityCheck -Report $report -Id 9 -Title 'Modular-core coupling metric above its ceiling' -Hits $ratchetHits -Mode strict -Severity medium `
+  -Remediation 'Burn the number back down (decouple skill, .claude/rules/modular-core.md). Ceilings only go down: after a burn-down run coupling-ratchet.mjs --lower-baseline.' `
+  -Note $ratchetNote -Command 'node scripts/sanity/modularity/coupling-ratchet.mjs'
+
 $summary = Complete-SanityCheck -Report $report -OutDir $OutDir -MaxHits $MaxHits
 $summary
 if ($summary.Status -eq 'fail') { exit 1 } else { exit 0 }

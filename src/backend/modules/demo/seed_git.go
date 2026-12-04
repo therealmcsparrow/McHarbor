@@ -1,6 +1,8 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
+//go:build !no_gitops
+
 package demo
 
 import (
@@ -29,10 +31,6 @@ const (
 	gitopsSeedVersion = "1"
 )
 
-// errNotDemo refuses a Git seed on a process that is not in demo mode, because
-// the only database it could then be writing is the real one.
-var errNotDemo = errors.New("demo: refusing to seed Git and GitOps data outside demo mode")
-
 // gitSeedTables are every table the seed writes; a schema without one of them
 // skips the seed rather than failing the whole demo boot.
 var gitSeedTables = []string{
@@ -41,10 +39,6 @@ var gitSeedTables = []string{
 }
 
 // gitSeedCounts sizes what one seed wrote.
-type gitSeedCounts struct {
-	Repos, Deployments, Pipelines, Stages, Promotions, Approvals, Previews, Stacks int
-}
-
 // addPreviewHosts adds the simulated host behind each active demo preview, so its
 // environment has an agent like every other demo environment. A preview torn
 // down during an earlier visit keeps its host away: its environment is gone.
@@ -175,15 +169,6 @@ func seedGitOps(ctx context.Context, conn *sql.DB, enc *encryption.Service, data
 	return gitSeedCounts{Repos: len(plan.repos), Deployments: len(plan.deployments), Pipelines: len(plan.pipelines),
 		Stages: stages, Promotions: len(plan.promotions), Approvals: len(plan.approvals), Previews: len(plan.previews),
 		Stacks: len(plan.stacks)}, nil
-}
-
-func containsKey(keys []string, key string) bool {
-	for _, k := range keys {
-		if k == key {
-			return true
-		}
-	}
-	return false
 }
 
 // validatePlan holds every seeded pipeline to the checks the API applies, so the

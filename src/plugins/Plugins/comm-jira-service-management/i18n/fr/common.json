@@ -1,0 +1,126 @@
+{
+  "config": {
+    "name": {
+      "label": "Nom du canal",
+      "help": "Affiché dans la liste des canaux et dans les règles de routage."
+    },
+    "instance_url": {
+      "label": "URL du site",
+      "help": "URL de base du site Jira ; https:// uniquement."
+    },
+    "deployment": {
+      "label": "Déploiement",
+      "help": "cloud ou datacenter.",
+      "cloud": "Cloud",
+      "datacenter": "Data Center"
+    },
+    "mode": {
+      "label": "Mode",
+      "help": "request (service desk) ou alerts (JSM Operations, Cloud uniquement).",
+      "request": "Demande (service desk)",
+      "alerts": "Alertes (JSM Operations, Cloud uniquement)"
+    },
+    "email": {
+      "label": "E-mail du compte (Cloud)",
+      "help": "Cloud uniquement ; l'e-mail du compte propriétaire du jeton d'API."
+    },
+    "api_token": {
+      "label": "Jeton d'API ou PAT",
+      "labelCloud": "Jeton d'API",
+      "labelDc": "Jeton d'accès personnel",
+      "help": "Jeton d'API Cloud d'un compte d'agent dédié, ou jeton d'accès personnel Data Center. Chiffré au repos."
+    },
+    "service_desk_id": {
+      "label": "ID du service desk",
+      "help": "ID numérique ; le guide de configuration explique comment le trouver."
+    },
+    "request_type_id": {
+      "label": "ID du type de demande",
+      "help": "ID numérique ; le guide de configuration explique comment le trouver."
+    },
+    "project_key": {
+      "label": "Clé du projet",
+      "help": "Utilisée dans la JQL de déduplication."
+    },
+    "raise_on_behalf_of": {
+      "label": "Créer au nom de (accountId ou nom d'utilisateur)",
+      "help": "Facultatif. Les demandes sont créées pour ce client plutôt que pour le compte d'API."
+    },
+    "resolve_transition": {
+      "label": "Nom de la transition de résolution",
+      "help": "Nom exact de la transition d'agent dans le workflow du projet, par exemple Resolve ou Resolve this issue."
+    },
+    "resolution_name": {
+      "label": "Résolution",
+      "help": "Laissez vide si l'écran de transition n'a pas de champ Résolution."
+    },
+    "cancel_resolutions": {
+      "label": "Résolutions qui signifient annulé",
+      "help": "Séparées par des virgules. Une demande fermée avec l'une d'elles apparaît comme annulée dans McHarbor."
+    },
+    "send_priority": {
+      "label": "Envoyer la priorité",
+      "help": "La priorité doit figurer sur le formulaire du type de demande."
+    },
+    "cloud_id": {
+      "label": "ID Cloud (mode alertes)",
+      "help": "Détecté par « Tester la connexion » lorsqu'il est vide."
+    },
+    "default_assignment_group": {
+      "label": "ID de l'équipe de réponse (mode alertes)",
+      "help": "Facultatif. Équipe à notifier, depuis Operations, Teams."
+    },
+    "update_on_repeat": {
+      "label": "Commenter à chaque nouveau déclenchement",
+      "help": "Si une alerte se redéclenche alors que sa demande est ouverte, un commentaire interne est ajouté."
+    },
+    "reopen_window_minutes": {
+      "label": "Fenêtre de réouverture (minutes)",
+      "help": "Non pris en charge en mode demande ; traité comme 0."
+    },
+    "poll_interval_minutes": {
+      "label": "Intervalle d'interrogation (minutes)",
+      "help": "0 désactive l'interrogation ; les webhooks restent actifs."
+    },
+    "severity_map": {
+      "label": "Remplacement de la correspondance de gravité (JSON)",
+      "help": "JSON facultatif qui remplace la priorité de la demande et celle de l'alerte par gravité."
+    },
+    "verify_signature": {
+      "label": "Exiger des webhooks signés",
+      "help": "Rejette les webhooks entrants sans signature HMAC ni en-tête secret."
+    }
+  },
+  "form": {
+    "intro": "McHarbor crée une demande ou une alerte Operations, ajoute des commentaires internes lors des répétitions et la résout quand l'alerte revient à la normale.",
+    "secretKeep": "Laissez vide pour conserver la valeur enregistrée.",
+    "required": "Obligatoire.",
+    "httpsOnly": "Seules les URL https:// sont acceptées.",
+    "badJson": "Doit être un objet JSON.",
+    "alertsCloudOnly": "Le mode alertes nécessite Jira Service Management Cloud."
+  },
+  "guide": {
+    "title": "Connecter Jira Service Management",
+    "requestHeading": "Mode demande (Cloud et Data Center)",
+    "alertsHeading": "Mode alertes (Cloud uniquement)",
+    "request": {
+      "1": "Créez un compte d'agent pour McHarbor (un agent JSM sous licence) et ajoutez-le au projet de service avec le rôle <b>Service Desk Team</b>.",
+      "2": "Cloud : ouvrez id.atlassian.com, puis <b>Security, API tokens, Create API token</b>. Data Center : ouvrez <b>Profile, Personal Access Tokens, Create token</b>.",
+      "3": "Repérez les ID avec les deux URL ci-dessous : la première liste les service desks, la seconde les types de demande d'un service desk.",
+      "4": "Vérifiez que <b>Priority</b> figure sur le formulaire du type de demande (il peut être masqué) ou désactivez <b>Envoyer la priorité</b>.",
+      "5": "Notez le nom exact de la transition de résolution dans le workflow du projet, puis renseignez <b>Nom de la transition de résolution</b> et <b>Résolution</b>.",
+      "6": "Dans McHarbor, ouvrez le canal et choisissez <b>Inbound webhook, Rotate</b>. Copiez l'URL et le secret ; <warn>ils ne sont affichés qu'une fois</warn>.",
+      "7": "Cloud : ouvrez <b>Settings, System, WebHooks, Create a WebHook</b>. Indiquez l'URL, définissez le <b>Secret</b>, utilisez la JQL <code>labels = mcharbor</code> et choisissez l'événement <b>Issue: updated</b>.",
+      "8": "Data Center, ou sans droits d'administrateur : créez une règle d'automatisation de projet avec le déclencheur <b>Issue transitioned</b> et la condition <code>labels contains mcharbor</code>. L'action est <b>Send web request</b> : méthode POST, l'en-tête <code>X-McHarbor-Token</code> ayant le secret pour valeur, et ces données personnalisées :",
+      "9": "Cliquez sur <b>Tester la connexion</b>, faites passer une demande de test à un autre statut et vérifiez que le statut arrive dans McHarbor."
+    },
+    "alerts": {
+      "1": "Utilisez un site Cloud. Le webhook sortant nécessite un forfait Premium ou Enterprise.",
+      "2": "Créez le jeton d'API pour un utilisateur ayant accès à Operations pour l'équipe de réponse.",
+      "3": "Cliquez une fois sur <b>Tester la connexion</b>. Il affiche l'ID Cloud ; collez-le dans <b>ID Cloud (mode alertes)</b> et enregistrez.",
+      "4": "Facultatif : saisissez l'ID d'une équipe de réponse. Il figure dans l'URL de l'équipe, sous <b>Operations, Teams</b>.",
+      "5": "Ouvrez <b>Operations, Integrations, Add integration, Webhook</b>. Indiquez l'URL entrante de McHarbor, ajoutez l'en-tête personnalisé <code>X-McHarbor-Token</code> avec le secret et sélectionnez les actions d'alerte <b>Acknowledge</b>, <b>Close</b> et <b>Unacknowledge</b>.",
+      "6": "Déclenchez une alerte de test, acquittez-la dans JSM et vérifiez que le statut arrive dans McHarbor."
+    }
+  }
+}

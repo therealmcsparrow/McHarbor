@@ -14,6 +14,7 @@ import { Switch } from '@resources/components/ui/Switch';
 import { PERM } from '@core/auth/permissionKeys';
 import type { CreatePolicyInput } from '../hooks/useUpdates';
 import { ALL_CONTAINERS, PolicyContainersDialog, parseContainerMatch } from './PolicyContainersDialog';
+import { PolicySafetyFields } from './PolicySafetyFields';
 
 const SUMMARY_LIMIT = 6;
 
@@ -24,6 +25,8 @@ const EMPTY_FORM: CreatePolicyInput = {
   schedule: '0 3 * * *',
   strategy: 'latest',
   autoRestart: true,
+  minImageAgeHours: 0,
+  scanGate: 'off',
 };
 
 type Props = {
@@ -131,6 +134,11 @@ export function CreateUpdatePolicyForm({ creating, onCreate, onCancel }: Props) 
           <Label>{t('updates.autoRestartLabel')}</Label>
         </div>
       </div>
+
+      <PolicySafetyFields
+        value={{ minImageAgeHours: form.minImageAgeHours, scanGate: form.scanGate }}
+        onChange={(safety) => setForm({ ...form, ...safety })}
+      />
 
       <div className="flex gap-2 pt-2">
         <Button permission={PERM.UPDATES_MANAGE} onClick={handleCreate} disabled={creating || !form.name.trim()}>

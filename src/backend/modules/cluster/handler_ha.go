@@ -27,17 +27,11 @@ type ControlResult struct {
 }
 
 func (h *handler) controller(w http.ResponseWriter, r *http.Request) (*HAController, bool) {
-	svc, ok := h.app.LookupService("ha")
-	if !ok {
+	if h.ha == nil {
 		response.InternalErrorCode(w, r, i18n.ErrInternalServer)
 		return nil, false
 	}
-	ctl, ok := svc.(*HAController)
-	if !ok {
-		response.InternalErrorCode(w, r, i18n.ErrInternalServer)
-		return nil, false
-	}
-	return ctl, true
+	return h.ha, true
 }
 
 // refuse maps a controller refusal to a response whose data.reason the UI explains.

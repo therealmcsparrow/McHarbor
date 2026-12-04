@@ -134,6 +134,7 @@ export function RestoreDialog({ open: isOpen, initialExportId, exports, onOpenCh
             <Button
               permission={PERM.INSTANCE_BACKUP_RESTORE}
               disabled={!canPlan(form) || busy}
+              // The failure is already in upload/planRestore state and shown in the Alert above.
               onClick={() => void check().catch(() => undefined)}
             >
               {t('restore.check')}

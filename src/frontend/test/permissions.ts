@@ -16,8 +16,11 @@ const bridge = {
   },
 };
 
-export function grantPermissions(keys: string[] | '*'): void {
-  current = keys === '*' ? { permissions: [], wildcard: true } : { permissions: [...keys], wildcard: false };
+export function grantPermissions(keys: string[] | '*', environments?: Record<string, string[]>): void {
+  current =
+    keys === '*'
+      ? { permissions: [], wildcard: true }
+      : { permissions: [...keys], wildcard: false, ...(environments ? { environments } : {}) };
   window.McharborHost = { ...window.McharborHost, permissions: bridge };
   for (const listener of listeners) listener(current);
 }

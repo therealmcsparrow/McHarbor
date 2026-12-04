@@ -9,7 +9,8 @@ import {
   getWidgetMeta,
   type WidgetTypeId,
 } from './catalog';
-import { getWidgetDefinitionMap, WIDGET_REGISTRY } from './registry';
+import '@core/router/modules';
+import { getWidgetDefinitionMap, widgetCatalogue } from './registry';
 import { useWidgetRegistryStore } from '../stores/widget-registry';
 
 describe('dashboard widget catalog', () => {
@@ -17,7 +18,7 @@ describe('dashboard widget catalog', () => {
     const ids = Object.keys(BUILTIN_WIDGET_META) as WidgetTypeId[];
     const categoryIds = new Set(WIDGET_CATEGORIES.map((category) => category.id));
 
-    expect(ids).toHaveLength(37);
+    expect(ids).toHaveLength(39);
     expect(BUILTIN_WIDGET_DEFINITIONS.map((definition) => definition.id).sort()).toEqual(ids.sort());
 
     for (const definition of BUILTIN_WIDGET_DEFINITIONS) {
@@ -36,15 +37,17 @@ describe('dashboard widget catalog', () => {
 
 describe('dashboard widget registry', () => {
   beforeEach(() => {
-    useWidgetRegistryStore.getState().setDefinitions(Object.values(WIDGET_REGISTRY));
+    useWidgetRegistryStore.getState().setDefinitions(widgetCatalogue());
   });
 
   it('registers every built-in widget with a component', () => {
-    expect(Object.keys(WIDGET_REGISTRY).sort()).toEqual(
-      BUILTIN_WIDGET_DEFINITIONS.map((definition) => definition.id).sort(),
-    );
+    expect(
+      widgetCatalogue()
+        .map((definition) => definition.id)
+        .sort(),
+    ).toEqual(BUILTIN_WIDGET_DEFINITIONS.map((definition) => definition.id).sort());
 
-    for (const definition of Object.values(WIDGET_REGISTRY)) {
+    for (const definition of widgetCatalogue()) {
       expect(definition.component).toBeTypeOf('object');
       expect(definition.labelKey).toMatch(/^widgets\./);
     }

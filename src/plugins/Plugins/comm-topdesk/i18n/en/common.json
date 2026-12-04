@@ -1,0 +1,108 @@
+{
+  "config": {
+    "name": {
+      "label": "Channel name",
+      "placeholder": "TOPdesk incidents"
+    },
+    "instance_url": {
+      "label": "TOPdesk URL",
+      "help": "The address you open TOPdesk on, https only, without /tas."
+    },
+    "login_name": {
+      "label": "API account login name",
+      "help": "Login name of the API account that owns the application token."
+    },
+    "application_token": {
+      "label": "Application token",
+      "help": "Shown once in TOPdesk when it is created. Stored encrypted at rest."
+    },
+    "caller_email": {
+      "label": "Caller e-mail",
+      "help": "A person card with the Caller checkbox set. Leave blank to use the caller name as an unregistered caller."
+    },
+    "caller_name": {
+      "label": "Caller name",
+      "help": "Used when no caller e-mail is set."
+    },
+    "default_assignment_group": {
+      "label": "Operator group ID",
+      "help": "UUID of the operator group that receives new incidents."
+    },
+    "entry_type": {
+      "label": "Entry type"
+    },
+    "call_type": {
+      "label": "Call type"
+    },
+    "category": {
+      "label": "Category"
+    },
+    "subcategory": {
+      "label": "Subcategory"
+    },
+    "closure_code": {
+      "label": "Closure code",
+      "help": "Name of the closure code set when McHarbor closes an incident after recovery."
+    },
+    "resolved_status": {
+      "label": "Processing status on resolve"
+    },
+    "reopen_status": {
+      "label": "Processing status on reopen"
+    },
+    "ack_status": {
+      "label": "Processing status that means acknowledged",
+      "help": "Optional. When an incident reaches this processing status, McHarbor treats the alert as acknowledged."
+    },
+    "action_invisible_for_caller": {
+      "label": "Hide McHarbor actions from the caller"
+    },
+    "update_on_repeat": {
+      "label": "Add an action when the alert fires again"
+    },
+    "reopen_window_minutes": {
+      "label": "Reopen window (minutes)",
+      "help": "0 to 1440. Within this window a recurring alert reopens its closed incident instead of creating a new one. 0 always creates a new incident."
+    },
+    "poll_interval_minutes": {
+      "label": "Poll interval (minutes)",
+      "help": "0 to 60. How often McHarbor reads open incidents when no action sequence is set up. 0 means action sequence only."
+    },
+    "severity_map": {
+      "label": "Severity map (JSON)",
+      "help": "Impact, urgency and priority names per severity, exactly as TOPdesk shows them. Empty names are not sent, so TOPdesk applies its own defaults."
+    }
+  },
+  "form": {
+    "sections": {
+      "connection": "TOPdesk connection",
+      "incident": "Incident fields",
+      "lifecycle": "Lifecycle"
+    },
+    "secretKeep": "Leave blank to keep the stored value.",
+    "required": "Required",
+    "httpsOnly": "Must start with https://",
+    "badEmail": "Must be a valid e-mail address",
+    "badUuid": "Must be a UUID, for example 6a1e2d3c-0000-4000-8000-0123456789ab",
+    "badRange": "Enter a whole number from {{min}} to {{max}}",
+    "badSeverityMap": "Must be a JSON object with critical, warning or info, each holding impact, urgency and priority names"
+  },
+  "guide": {
+    "title": "Connect TOPdesk",
+    "step1": "In TOPdesk, open Supporting Files > Permission groups and create a group for McHarbor with REST API Read, Use application tokens Write, and Read, Create and Edit on 1st and 2nd line incidents.",
+    "step2": "Open Supporting Files > New > API account. Enter a name, a branch and the login name mcharbor-api, tick Has access and save.",
+    "step3": "On the API account, link the permission group from step 1. If your incident filters restrict by operator group or category, include the operator group that will receive McHarbor incidents.",
+    "step4": "Under Application tokens click Add, name it McHarbor, set an expiry date, create it and copy the token. TOPdesk shows it only once.",
+    "step5": "Fill in the TOPdesk URL, the login name and the token on this page, then the operator group ID and the names of the closure code and processing statuses exactly as TOPdesk shows them.",
+    "step6": "Save the channel and click Test connection. It checks read access and that every name you entered exists; it does not create an incident.",
+    "step7": "To receive status changes without polling, open the saved channel, rotate the inbound webhook secret and copy the URL and the secret. They are shown once.",
+    "step8": "In TOPdesk open Action Management > Automated actions > Action sequences and create a sequence with one HTTP step: method POST, the inbound URL, the header X-McHarbor-Secret with the secret and the header Content-Type application/json.",
+    "step9": "Use the body below for the HTTP step. McHarbor reads the incident back through the API, so the body only needs the incident number.",
+    "step10": "Create an event trigger on incidents for when a card is modified, limited to incidents whose external number starts with mch-, and let it run the action sequence.",
+    "step11": "Close a test incident in TOPdesk and check its row on the Incidents tab. Without an action sequence, McHarbor reads the status every poll interval instead.",
+    "bodyTitle": "HTTP step body",
+    "copy": "Copy the body",
+    "copied": "Copied to the clipboard.",
+    "manualCopy": "Copy it manually with Ctrl+C."
+  }
+}

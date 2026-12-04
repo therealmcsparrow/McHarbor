@@ -11,6 +11,7 @@ import { Badge } from '@resources/components/ui/Badge';
 import { Button } from '@resources/components/ui/Button';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@resources/components/ui/Tooltip';
 import { ContainerIcon } from '@resources/components/ContainerIcon';
+import { StackServiceLinks } from '@resources/components/ServiceLinkButton';
 import { useEnvironmentList } from '@resources/hooks/useEnvironmentList';
 import { textColumn, dateColumn, boolColumn, listColumn } from '@resources/layout/table-page/optional-columns';
 import { isProtectedStack } from '@core/utils/protection';
@@ -55,7 +56,7 @@ export function useStackTableColumns({
               type="button"
               variant="link"
               className="h-auto p-0 font-medium text-foreground underline-offset-4 hover:text-primary"
-              onClick={() => navigate(`/stacks/${encodeURIComponent(row.original.name)}`)}
+              onClick={() => void navigate(`/stacks/${encodeURIComponent(row.original.name)}`)}
             >
               {row.original.name}
             </Button>
@@ -70,6 +71,7 @@ export function useStackTableColumns({
             <Badge variant={row.original.type === 'managed' ? 'default' : 'outline'} className="px-1.5 py-0 text-[9px]">
               {row.original.type === 'managed' ? t('badges.managed') : t('badges.discovered')}
             </Badge>
+            <StackServiceLinks stackName={row.original.name} />
           </div>
         ),
       },

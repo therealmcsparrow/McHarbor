@@ -117,6 +117,7 @@ function Branch({
 }) {
   const isCurrent = node.snapshot.id === currentId;
   const childRails = [...rails, !isLast];
+  // The current snapshot always has a child: the guest's live state, drawn under it by CurrentState.
   const hasChildren = node.children.length > 0 || isCurrent;
   const isCollapsed = hasChildren && collapsed.has(node.snapshot.id);
 

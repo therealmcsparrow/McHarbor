@@ -271,6 +271,9 @@ func (p *SwarmPlugin) RegisterRoutes(reg plugin.Registry) error {
 	reg.Protected(http.MethodPost, "/api/swarm/nodes/{id}/availability", h.HandleNodeAvailability)
 	reg.Protected(http.MethodPost, "/api/swarm/nodes/{id}/role", h.HandleNodeRole)
 	reg.Protected(http.MethodDelete, "/api/swarm/nodes/{id}", h.HandleNodeRemove)
+	reg.Protected(http.MethodGet, "/api/swarm/maintenance-drain", h.HandleMaintenanceDrainPlan)
+	reg.Protected(http.MethodPost, "/api/swarm/maintenance-drain", h.HandleMaintenanceDrain)
+	reg.Protected(http.MethodPost, "/api/swarm/maintenance-drain/restore", h.HandleMaintenanceRestore)
 
 	// --- secrets ---------------------------------------------------------
 	reg.Protected(http.MethodGet, "/api/swarm/secrets", h.HandleSecretList)

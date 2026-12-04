@@ -1,0 +1,16 @@
+{
+  "slug": "comm-servicenow",
+  "name": "ServiceNow",
+  "author": "McSparrow <support@mcsparrow.eu>",
+  "license": "Apache-2.0",
+  "homepage": "https://www.mcharbor.eu/docs/plugins",
+  "description": "ServiceNow ITSM channel. Opens, updates and resolves incidents (Table API) or sends Event Management events, and syncs their state back to McHarbor.",
+  "category": "Communication channels",
+  "icon": "IconTicket",
+  "versions": [
+    {
+      "version": "2026.12.01",
+      "download_url": "file:///app/ai-plugin-catalog/comm-servicenow-2026.12.01.tar.gz"
+    }
+  ]
+}

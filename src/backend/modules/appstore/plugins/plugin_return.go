@@ -208,7 +208,7 @@ func (h *Handler) returnPlugin(ctx context.Context, slug string, allowUnsigned b
 func (h *Handler) handleReturnCheck(w http.ResponseWriter, r *http.Request) {
 	slug := chi.URLParam(r, "slug")
 	if !slugPattern.MatchString(slug) {
-		response.BadRequestCode(w, r, i18n.ErrPluginSlugRequired)
+		response.BadRequestCode(w, r, ErrPluginSlugRequired)
 		return
 	}
 	res, err := h.ReturnCheck(r.Context(), slug)
@@ -228,7 +228,7 @@ func (h *Handler) handleReturn(w http.ResponseWriter, r *http.Request) {
 	}
 	slug := chi.URLParam(r, "slug")
 	if !slugPattern.MatchString(slug) {
-		response.BadRequestCode(w, r, i18n.ErrPluginSlugRequired)
+		response.BadRequestCode(w, r, ErrPluginSlugRequired)
 		return
 	}
 	var req ReturnRequest
@@ -286,7 +286,7 @@ func (h *Handler) returnFail(w http.ResponseWriter, r *http.Request, slug string
 	case errors.Is(err, ErrReturnOnPrereleaseHost):
 		response.ConflictCode(w, r, i18n.ErrUpdateReturnOnPrereleaseHost)
 	case errors.Is(err, ErrPluginNotFound):
-		response.NotFoundCode(w, r, i18n.ErrPluginNotFound)
+		response.NotFoundCode(w, r, ErrCodePluginNotFound)
 	case errors.Is(err, ErrReturnNotPrerelease):
 		response.BadRequestCode(w, r, i18n.ErrUpdateDowngradeRefused)
 	case errors.Is(err, ErrNoStableRelease):
@@ -294,15 +294,15 @@ func (h *Handler) returnFail(w http.ResponseWriter, r *http.Request, slug string
 	case errors.Is(err, ErrMigrationBlocksReturn):
 		response.ConflictCause(w, r, i18n.ErrUpdateMigrationBlocksStable, err)
 	case errors.Is(err, ErrUnsignedNotConfirmed):
-		response.BadRequestCode(w, r, i18n.ErrPluginUnsignedUnconfirmed)
+		response.BadRequestCode(w, r, ErrPluginUnsignedUnconfirmed)
 	case errors.Is(err, ErrSignatureInvalid):
-		response.BadRequestCode(w, r, i18n.ErrPluginSignatureInvalid)
+		response.BadRequestCode(w, r, ErrPluginSignatureInvalid)
 	case errors.Is(err, ErrManifestInvalid):
-		response.BadRequestCode(w, r, i18n.ErrPluginManifestInvalid)
+		response.BadRequestCode(w, r, ErrPluginManifestInvalid)
 	case errors.Is(err, ErrHostBelowMinimum):
-		response.BadRequestCause(w, r, i18n.ErrPluginBuiltForMismatch, err)
+		response.BadRequestCause(w, r, i18n.ErrPluginRequiresNewerHost, err)
 	default:
 		slog.Error("plugin return failed", "slug", slug, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrPluginUpdateFailed, err)
+		response.InternalErrorCause(w, r, ErrPluginUpdateFailed, err)
 	}
 }

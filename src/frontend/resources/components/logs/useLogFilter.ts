@@ -43,6 +43,8 @@ export function useLogFilter(records: LogDisplayRecord[]) {
       if (cutoff && (!record.timestamp || Date.parse(record.timestamp) < cutoff)) return false;
       if (!filter) return true;
       if (matcher === false) return false;
+      // The pattern is typed by the operator, so it only sees the first 4 KiB of a line; a
+      // backtracking pattern over a very long line would otherwise freeze the tab.
       return matcher
         ? matcher.test(record.text.slice(0, 4096))
         : record.text.toLowerCase().includes(filter.toLowerCase());

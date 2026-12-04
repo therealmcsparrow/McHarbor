@@ -13,8 +13,8 @@ import (
 // container's namespace.
 var nativeHost atomic.Bool
 
-// SetNativeHost tells the networks module whether McHarbor runs directly on its host.
-func SetNativeHost(native bool) {
+// setNativeHost records whether McHarbor runs directly on its host; Mount sets it.
+func setNativeHost(native bool) {
 	nativeHost.Store(native)
 }
 

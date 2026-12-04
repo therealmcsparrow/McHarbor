@@ -3,6 +3,7 @@
 
 import { cn } from '@resources/utils/cn';
 import type { Cell, Column, Status } from '../types';
+import { keyed } from './keys';
 import { statusPill, statusText } from './tokens';
 
 export function DataTable({
@@ -17,6 +18,7 @@ export function DataTable({
   note?: string;
 }) {
   if (columns.length === 0) return null;
+  const columnKeys = keyed(columns, (column) => column.label);
   return (
     <div className="mb-6">
       {caption ? (
@@ -28,9 +30,9 @@ export function DataTable({
         <table className="w-full min-w-[560px] border-collapse text-sm">
           <thead>
             <tr className="bg-muted/50">
-              {columns.map((c, i) => (
+              {columnKeys.map(({ key: columnKey, item: c }) => (
                 <th
-                  key={`${c.label}-${i}`}
+                  key={columnKey}
                   scope="col"
                   className={cn(
                     'px-3 py-2 text-[10px] font-semibold tracking-[0.1em] whitespace-nowrap text-muted-foreground uppercase',
@@ -43,29 +45,31 @@ export function DataTable({
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, ri) => (
-              <tr key={ri} className={cn('border-t border-border', ri % 2 === 1 && 'bg-muted/25')}>
-                {columns.map((c, ci) => {
-                  const cell = row[ci];
-                  return (
-                    <td
-                      key={ci}
-                      className={cn(
-                        'px-3 py-2 align-middle',
-                        c.align === 'right'
-                          ? 'text-right tabular-nums'
-                          : c.align === 'center'
-                            ? 'text-center'
-                            : 'text-left',
-                        (cell?.mono || c.mono) && 'font-mono text-xs',
-                      )}
-                    >
-                      <CellView cell={cell} />
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
+            {keyed(rows, (entry) => entry.map((cell) => cell?.text ?? '').join('|')).map(
+              ({ key: rowKey, item: row }, ri) => (
+                <tr key={rowKey} className={cn('border-t border-border', ri % 2 === 1 && 'bg-muted/25')}>
+                  {columnKeys.map(({ key: cellKey, item: c }, ci) => {
+                    const cell = row[ci];
+                    return (
+                      <td
+                        key={cellKey}
+                        className={cn(
+                          'px-3 py-2 align-middle',
+                          c.align === 'right'
+                            ? 'text-right tabular-nums'
+                            : c.align === 'center'
+                              ? 'text-center'
+                              : 'text-left',
+                          (cell?.mono || c.mono) && 'font-mono text-xs',
+                        )}
+                      >
+                        <CellView cell={cell} />
+                      </td>
+                    );
+                  })}
+                </tr>
+              ),
+            )}
           </tbody>
         </table>
       </div>

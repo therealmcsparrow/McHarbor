@@ -1,6 +1,6 @@
 # Environments, agents and consoles
 
-32 endpoints. An environment is a connection to one Docker or Kubernetes host. Everything
+33 endpoints. An environment is a connection to one Docker or Kubernetes host. Everything
 else in the API points at one through [`?env=`](../conventions/parameters.md).
 
 | Key | Covers |
@@ -76,6 +76,7 @@ set headers on a handshake. See [Streaming](../conventions/streaming.md).
 | `DELETE` | `/api/environments/{id}` | `environments.manage` | Removes an environment | `{id}` |
 | `GET` | `/api/environments/{id}` | `environments.view` | Returns a single environment by ID | `{id}` |
 | `PUT` | `/api/environments/{id}` | `environments.manage` | Updates an existing environment | `{id}` |
+| `PUT` | `/api/environments/{id}/location` | `environments.manage` | Sets or clears the environment's site-map location; body `latitude`, `longitude`, `label`, both coordinates null clears it | `{id}` |
 | `POST` | `/api/environments/{id}/merge` | `environments.manage` | Folds one environment into another; `?dryRun=true` returns the plan without writing | `{id}`, `?dryRun=` |
 | `DELETE` | `/api/environments/{id}/migrate` | `environments.manage` | Disarms a pending connection migration | `{id}` |
 | `POST` | `/api/environments/{id}/migrate` | `environments.manage` | Converts an environment between connection types; mints or revokes a credential and can drop a live agent connection | `{id}` |

@@ -19,6 +19,8 @@ export type DeviceApproval = APIKeyGrantInput & {
   expiresAt?: string;
 };
 
+// Same set as userCodeAlphabet in modules/deviceauth/service.go. Dashes, spaces and
+// vowels a user types or pastes are dropped, since no code can contain them.
 const ALPHABET = 'BCDFGHJKLMNPQRSTVWXZ';
 
 export function normalizeUserCode(raw: string): string {

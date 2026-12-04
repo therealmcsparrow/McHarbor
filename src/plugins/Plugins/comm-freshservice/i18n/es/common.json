@@ -1,0 +1,98 @@
+{
+  "config": {
+    "name": {
+      "label": "Nombre del canal"
+    },
+    "instance_url": {
+      "label": "URL del helpdesk",
+      "help": "URL base de la cuenta de Freshservice; solo https://."
+    },
+    "api_key": {
+      "label": "Clave de API",
+      "help": "Clave de API de un agente dedicado que puede crear y editar tickets. Cifrada en reposo."
+    },
+    "requester_email": {
+      "label": "Correo del solicitante",
+      "help": "Solicitante para quien se crean los tickets; Freshservice lo crea si no existe."
+    },
+    "default_assignment_group": {
+      "label": "ID del grupo",
+      "help": "ID numérico opcional del grupo al que van los tickets nuevos."
+    },
+    "category": {
+      "label": "Categoría"
+    },
+    "source_id": {
+      "label": "ID de origen",
+      "help": "2 es Portal; usa el id de tu origen Monitoring personalizado si lo tienes."
+    },
+    "correlation_mode": {
+      "label": "Correlación",
+      "help": "Cómo encuentra McHarbor el ticket de una alerta: mediante una etiqueta o un campo de ticket personalizado."
+    },
+    "correlation_field": {
+      "label": "Nombre del campo personalizado",
+      "help": "Nombre de un campo de texto de una línea del ticket; minúsculas, dígitos y guiones bajos."
+    },
+    "resolve_fields": {
+      "label": "Campos adicionales al resolver (JSON)",
+      "help": "Se combina con la petición de resolución para los campos que tu cuenta exige al resolver. No se permiten status, tags ni id."
+    },
+    "ack_status_ids": {
+      "label": "ID de estados personalizados que significan reconocido",
+      "help": "Ids separados por comas; un ticket en uno de estos estados sigue contando como activo."
+    },
+    "cancel_status_ids": {
+      "label": "ID de estados personalizados que significan cancelado",
+      "help": "Ids separados por comas de estados que significan que el ticket se canceló."
+    },
+    "update_on_repeat": {
+      "label": "Añadir una nota privada si la alerta se repite",
+      "help": "Añade una nota privada cuando una alerta se repite mientras su ticket está activo; el solicitante no recibe correo."
+    },
+    "reopen_window_minutes": {
+      "label": "Ventana de reapertura (minutos)",
+      "help": "Si la alerta se repite dentro de este número de minutos tras resolver el ticket, se reabre ese ticket en lugar de crear uno nuevo. 0 siempre crea un ticket nuevo."
+    },
+    "poll_interval_minutes": {
+      "label": "Intervalo de sondeo (minutos)",
+      "help": "Con qué frecuencia lee McHarbor el estado de los tickets abiertos si no hay webhook. 0 significa solo webhook. El límite se comparte con todas las integraciones de la cuenta."
+    },
+    "severity_map": {
+      "label": "Asignación de severidad (JSON)",
+      "help": "JSON opcional que asigna critical, warning e info a prioridad (1-4), urgencia (1-3) e impacto (1-3)."
+    }
+  },
+  "form": {
+    "title": "Tickets de Freshservice",
+    "intro": "McHarbor abre un incidente de Freshservice con la etiqueta mcharbor, añade notas privadas en las repeticiones y lo resuelve cuando la alerta se recupera.",
+    "correlationTag": "Etiqueta",
+    "correlationCustomField": "Campo de ticket personalizado",
+    "secretKeep": "Déjalo en blanco para conservar el valor guardado.",
+    "required": "Obligatorio",
+    "httpsOnly": "Debe empezar por https://",
+    "badEmail": "Debe ser una dirección de correo válida",
+    "badFieldName": "Usa minúsculas, dígitos y guiones bajos, empezando por una letra",
+    "badNumber": "Debe ser un número entero",
+    "badJson": "Debe ser un objeto JSON válido",
+    "reservedResolveKey": "status, tags e id los establece McHarbor y no se pueden usar aquí",
+    "badIdList": "Usa números separados por comas, por ejemplo 6,7"
+  },
+  "guide": {
+    "title": "Conectar Freshservice",
+    "step1": "Crea un agente <b>McHarbor Integration</b> con un rol que pueda crear, editar y resolver tickets en el grupo de destino.",
+    "step2": "Inicia sesión como ese agente, abre <b>Configuración del perfil</b> y copia <b>Tu clave de API</b>.",
+    "step3": "Anota el id del grupo: abre <b>Admin, Grupos</b>, selecciona el grupo y lee el id en la URL.",
+    "step4": "Abre <b>Admin, Administrador de campos, Campos de ticket</b>. Anota cada campo marcado como <b>Obligatorio al resolver</b> y pon un valor en <b>Campos adicionales al resolver</b>. <b>Probar conexión</b> muestra los campos que encuentra.",
+    "step5": "Opcional: en <b>Admin, Orígenes</b>, crea un origen llamado <b>Monitoring</b> e introduce su id como id de origen.",
+    "step6": "Si <b>Probar conexión</b> indica que el filtro de etiquetas no está disponible, añade un campo de texto de una línea <code>mcharbor_key</code> al ticket y pon Correlación en <b>Campo de ticket personalizado</b>.",
+    "step7": "Guarda el canal y ábrelo de nuevo. En la sección del webhook entrante, rota el secreto y copia la URL y el secreto; <warn>se muestran una sola vez</warn>.",
+    "step8": "En Freshservice abre <b>Admin, Workflow Automator, Nuevo flujo, Ticket</b>. Define el evento como <b>El ticket se actualiza</b> con cambio de estado o de agente, y la condición como <b>Las etiquetas contienen mcharbor</b>.",
+    "step9": "Añade la acción <b>Activar webhook</b>: POST, la URL de McHarbor, codificación JSON, autenticación con el usuario <code>mcharbor</code> y el secreto como contraseña, y el contenido avanzado de abajo. Activa el flujo.",
+    "step10": "Pulsa <b>Probar conexión</b>, dispara una alerta de prueba, pon el ticket en <b>Pendiente</b> y revisa la pestaña Incidentes. Freshservice reintenta un webhook fallido 4 veces en unos 34 minutos y permite 1.000 llamadas de webhook por hora.",
+    "automatorBody": "Contenido avanzado",
+    "copy": "Copiar el contenido avanzado",
+    "copied": "Copiado al portapapeles.",
+    "manualCopy": "Cópialo manualmente con Ctrl+C."
+  }
+}

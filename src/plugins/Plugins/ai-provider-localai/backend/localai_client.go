@@ -87,7 +87,8 @@ type localaiChatResponse struct {
 
 func newLocalaiClient() *localaiClient {
 	return &localaiClient{httpClient: &http.Client{
-		Timeout: localaiRequestTimeout,
+		Transport: guardedTransport,
+		Timeout:   localaiRequestTimeout,
 		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
@@ -345,6 +346,9 @@ func (c *localaiClient) doJSON(ctx context.Context, config map[string]string, me
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return fmt.Errorf("localai: request canceled: %w", ctxErr)
+		}
+		if errors.Is(err, errDestinationRefused) {
+			return errDestinationRefused
 		}
 		return errors.New("localai: API request failed")
 	}

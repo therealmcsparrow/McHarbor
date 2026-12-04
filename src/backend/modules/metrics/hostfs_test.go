@@ -6,6 +6,7 @@ package metrics
 import (
 	"context"
 	"errors"
+	"reflect"
 	"testing"
 
 	coreagent "github.com/therealmcsparrow/mcharbor/core/agent"
@@ -95,7 +96,7 @@ func TestHostFSFailuresAreErrorsNeverZeroUsage(t *testing.T) {
 			if !errors.Is(err, c.want) {
 				t.Fatalf("err = %v, want %v", err, c.want)
 			}
-			if got != (HostFSUsage{}) {
+			if !reflect.DeepEqual(got, HostFSUsage{}) {
 				t.Fatalf("a failed read returned usage %+v", got)
 			}
 		})

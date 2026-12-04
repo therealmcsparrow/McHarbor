@@ -1,0 +1,154 @@
+{
+  "nav": {
+    "title": "Podman"
+  },
+  "page": {
+    "title": "Pods Podman",
+    "description": "Pods de l'environnement Podman sélectionné.",
+    "descriptionVersion": "Pods de l'environnement Podman sélectionné, API Podman {{version}}."
+  },
+  "columns": {
+    "name": "Nom",
+    "status": "État",
+    "containers": "Conteneurs",
+    "created": "Créé",
+    "kind": "Type",
+    "service": "Service",
+    "state": "État",
+    "modified": "Modifié"
+  },
+  "pods": {
+    "running": "{{running}} sur {{total}} en cours",
+    "searchPlaceholder": "Rechercher des pods ou des conteneurs",
+    "empty": "Aucun pod pour l'instant",
+    "emptyDescription": "Créez des pods à partir de YAML Kubernetes avec Lancer le YAML, ou avec podman pod create sur l'hôte."
+  },
+  "unavailable": {
+    "title": "Les pods ne sont pas disponibles ici",
+    "notPodman": "Cet environnement utilise Docker, pas Podman. Sélectionnez un environnement Podman.",
+    "agent": "Ce McHarbor ne fournit pas de pont d’agent au plugin Podman ; cet environnement avec agent est donc injoignable. Mettez McHarbor à jour ou réinstallez le plugin.",
+    "transport": "Le type de connexion de cet environnement ne peut pas joindre l'API Podman. Utilisez une connexion par socket ou TCP simple.",
+    "agentOutdated": "L’agent de cet environnement est trop ancien pour Podman. Mettez l’agent à jour pour gérer ici les pods et les quadlets.",
+    "agentNoSocket": "L’hôte de l’agent n’a pas de socket d’API Podman. Activez-le avec systemctl enable --now podman.socket, puis reconnectez l’agent.",
+    "agentOffline": "L’agent de cet environnement n’est pas connecté.",
+    "quadletsNeedAgent": "Les quadlets sont des fichiers d’unité sur l’hôte et nécessitent donc un environnement avec agent. Une connexion par socket ne peut pas les atteindre.",
+    "quadletsUnsupported": "Cet agent ne peut pas gérer les quadlets. Il faut un agent natif sur un hôte qui exécute systemd."
+  },
+  "actions": {
+    "unpause": "Reprendre"
+  },
+  "kube": {
+    "play": "Lancer le YAML",
+    "down": "Démonter le YAML",
+    "playTitle": "Lancer du YAML Kubernetes",
+    "playDescription": "Podman crée et démarre les pods, conteneurs et volumes décrits par le YAML. Les images sont d'abord téléchargées, ce qui peut prendre quelques minutes.",
+    "downTitle": "Démonter du YAML Kubernetes",
+    "downDescription": "Arrête et supprime chaque pod créé par le YAML. Collez le même YAML que celui qui a été lancé.",
+    "yamlLabel": "YAML Kubernetes",
+    "yamlPlaceholder": "Collez un manifeste Pod, Deployment ou ConfigMap",
+    "replace": "Remplacer les pods portant le même nom",
+    "downForce": "Supprimer aussi les volumes créés par le YAML",
+    "generate": "Générer le YAML",
+    "generateTitle": "YAML Kubernetes pour {{name}}",
+    "generateDescription": "Généré par Podman à partir du pod en cours d'exécution. Enregistrez-le pour recréer le pod ailleurs avec Lancer le YAML."
+  },
+  "confirm": {
+    "stopTitle": "Arrêter le pod {{name}} ?",
+    "stopDescription": "Tous les conteneurs de {{name}} sont arrêtés. Les services du pod sont indisponibles jusqu'à son prochain démarrage.",
+    "restartTitle": "Redémarrer le pod {{name}} ?",
+    "restartDescription": "Tous les conteneurs de {{name}} sont arrêtés puis redémarrés. Les connexions au pod sont brièvement interrompues.",
+    "killTitle": "Tuer le pod {{name}} ?",
+    "killDescription": "Tous les conteneurs de {{name}} reçoivent SIGKILL et ne peuvent pas s'arrêter proprement. Des données non enregistrées peuvent être perdues.",
+    "removeTitle": "Supprimer le pod {{name}} ?",
+    "removeDescription": "Le pod {{name}} et ses conteneurs sont supprimés. Cette action est irréversible.",
+    "removeForce": "Arrêter et supprimer aussi les conteneurs en cours",
+    "quadletRemoveTitle": "Supprimer le quadlet {{name}} ?",
+    "quadletRemoveDescription": "Le service {{service}} est arrêté, {{name}} est supprimé et systemd est rechargé. Cette action est irréversible.",
+    "quadletStopTitle": "Arrêter {{name}} ?",
+    "quadletStopDescription": "systemd arrête {{service}}. Ses conteneurs restent arrêtés jusqu’au prochain démarrage du service."
+  },
+  "toast": {
+    "actionDone": "Action sur le pod terminée.",
+    "actionFailed": "L'action sur le pod a échoué",
+    "removed": "Pod supprimé.",
+    "removeFailed": "La suppression du pod a échoué",
+    "played": "YAML Kubernetes lancé.",
+    "playFailed": "Le lancement du YAML a échoué",
+    "tornDown": "Charges de travail démontées.",
+    "downFailed": "Le démontage du YAML a échoué",
+    "quadletSaved": "Quadlet enregistré et systemd rechargé.",
+    "quadletSaveFailed": "L’enregistrement du quadlet a échoué",
+    "quadletRemoved": "Quadlet supprimé.",
+    "quadletRemoveFailed": "La suppression du quadlet a échoué",
+    "quadletActionDone": "Action de service mise en file d’attente.",
+    "quadletActionFailed": "L’action de service a échoué"
+  },
+  "estate": {
+    "pods": "Pods Podman"
+  },
+  "search": {
+    "group": {
+      "pods": "Pods Podman"
+    }
+  },
+  "reporting": {
+    "platform": {
+      "label": "Podman"
+    }
+  },
+  "tabs": {
+    "pods": "Pods",
+    "quadlets": "Quadlets"
+  },
+  "quadlets": {
+    "title": "Quadlets Podman",
+    "description": "Unités quadlet sur l’hôte de l’agent sélectionné. systemd en fait chacune un service.",
+    "descriptionRootless": "Unités quadlet sans root de l’utilisateur de l’agent sur l’hôte sélectionné. systemd en fait chacune un service utilisateur.",
+    "searchPlaceholder": "Rechercher des quadlets ou des services",
+    "empty": "Aucun quadlet pour l’instant",
+    "emptyDescription": "Créez une unité .container, .pod ou .kube avec Nouveau quadlet.",
+    "new": "Nouveau quadlet",
+    "unavailableTitle": "Les quadlets ne sont pas disponibles ici",
+    "createTitle": "Nouveau quadlet",
+    "editTitle": "Modifier {{name}}",
+    "editorDescription": "Écrivez une unité .container, .pod ou .kube. L’enregistrement recharge systemd ; démarrez le service depuis la liste.",
+    "nameLabel": "Nom du fichier",
+    "namePlaceholder": "web.container",
+    "nameHint": "Se termine par .container, .pod ou .kube. Lettres, chiffres et . _ - uniquement.",
+    "contentLabel": "Fichier d’unité",
+    "contentPlaceholder": "Commencez par [Container], [Pod] ou [Kube]. Un conteneur a besoin de Image=, par exemple Image=docker.io/library/nginx:latest.",
+    "kind": {
+      "container": "Conteneur",
+      "pod": "Pod",
+      "kube": "YAML Kubernetes"
+    },
+    "state": {
+      "active": "Actif",
+      "activating": "Démarrage",
+      "deactivating": "Arrêt en cours",
+      "inactive": "Inactif",
+      "failed": "Échec",
+      "unknown": "Inconnu"
+    }
+  },
+  "permissions": {
+    "podman.pods.view": {
+      "label": "Voir les pods Podman"
+    },
+    "podman.pods.manage": {
+      "label": "Gérer les pods Podman"
+    },
+    "podman.pods.delete": {
+      "label": "Supprimer les pods Podman"
+    },
+    "podman.kube.manage": {
+      "label": "Appliquer du YAML Kubernetes"
+    },
+    "podman.kube.delete": {
+      "label": "Démonter du YAML Kubernetes"
+    },
+    "podman.quadlets.manage": {
+      "label": "Gérer les quadlets Podman"
+    }
+  }
+}

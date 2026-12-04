@@ -48,23 +48,23 @@ func NewHandler(app *router.AppDeps) *Handler {
 func (h *Handler) respondServiceError(w http.ResponseWriter, r *http.Request, op string, err error, fallback i18n.MsgCode) {
 	switch {
 	case errors.Is(err, coresecrets.ErrNotFound):
-		response.NotFoundCode(w, r, i18n.ErrSecretNotFound)
+		response.NotFoundCode(w, r, ErrSecretNotFound)
 	case errors.Is(err, coresecrets.ErrNameInvalid):
-		response.BadRequestCode(w, r, i18n.ErrSecretNameInvalid)
+		response.BadRequestCode(w, r, ErrSecretNameInvalid)
 	case errors.Is(err, coresecrets.ErrScopeInvalid), errors.Is(err, coresecrets.ErrKindInvalid):
-		response.BadRequestCode(w, r, i18n.ErrSecretNameInvalid)
+		response.BadRequestCode(w, r, ErrSecretNameInvalid)
 	case errors.Is(err, coresecrets.ErrDuplicate):
-		response.ConflictCode(w, r, i18n.ErrSecretDuplicate)
+		response.ConflictCode(w, r, ErrSecretDuplicate)
 	case errors.Is(err, coresecrets.ErrInUse):
-		response.ConflictCode(w, r, i18n.ErrSecretInUse)
+		response.ConflictCode(w, r, ErrSecretInUse)
 	case errors.Is(err, coresecrets.ErrSystemImmutable):
-		response.ForbiddenCode(w, r, i18n.ErrSecretSystemImmutable)
+		response.ForbiddenCode(w, r, ErrSecretSystemImmutable)
 	case errors.Is(err, coresecrets.ErrGlobalDenied):
-		response.ForbiddenCode(w, r, i18n.ErrSecretGlobalDenied)
+		response.ForbiddenCode(w, r, ErrSecretGlobalDenied)
 	case errors.Is(err, coresecrets.ErrVersionNotFound):
-		response.NotFoundCode(w, r, i18n.ErrSecretNotFound)
+		response.NotFoundCode(w, r, ErrSecretNotFound)
 	case errors.Is(err, coresecrets.ErrRateLimited):
-		response.ErrCode(w, r, http.StatusTooManyRequests, i18n.ErrSecretRevealRateLimited)
+		response.ErrCode(w, r, http.StatusTooManyRequests, ErrSecretRevealRateLimited)
 	default:
 		h.app.Logger.Error("secrets: "+op+" failed", "error", err)
 		response.InternalErrorCause(w, r, fallback, err)
@@ -85,7 +85,7 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 
 	items, total, err := h.service.List(r.Context(), filter, page, perPage)
 	if err != nil {
-		h.respondServiceError(w, r, "list", err, i18n.ErrSecretListFailed)
+		h.respondServiceError(w, r, "list", err, ErrSecretListFailed)
 		return
 	}
 
@@ -97,7 +97,7 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	sec, err := h.service.ByID(r.Context(), chi.URLParam(r, "id"))
 	if err != nil {
-		h.respondServiceError(w, r, "get", err, i18n.ErrSecretListFailed)
+		h.respondServiceError(w, r, "get", err, ErrSecretListFailed)
 		return
 	}
 	response.OK(w, sec)
@@ -108,7 +108,7 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) HandleReferences(w http.ResponseWriter, r *http.Request) {
 	refs, err := h.service.References(r.Context(), chi.URLParam(r, "id"))
 	if err != nil {
-		h.respondServiceError(w, r, "references", err, i18n.ErrSecretListFailed)
+		h.respondServiceError(w, r, "references", err, ErrSecretListFailed)
 		return
 	}
 	response.OK(w, refs)
@@ -119,7 +119,7 @@ func (h *Handler) HandleReferences(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) HandleVersions(w http.ResponseWriter, r *http.Request) {
 	versions, err := h.service.Versions(r.Context(), chi.URLParam(r, "id"))
 	if err != nil {
-		h.respondServiceError(w, r, "versions", err, i18n.ErrSecretListFailed)
+		h.respondServiceError(w, r, "versions", err, ErrSecretListFailed)
 		return
 	}
 	response.OK(w, versions)
@@ -143,7 +143,7 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 	req.Group = coresecrets.NormalizeGroup(req.Group)
 	req.Kind = coresecrets.NormalizeKind(req.Kind)
 	if err := coresecrets.ValidateName(req.Name); err != nil {
-		response.BadRequestCause(w, r, i18n.ErrSecretNameInvalid, err)
+		response.BadRequestCause(w, r, ErrSecretNameInvalid, err)
 		return
 	}
 	if req.Value == "" && !req.Generate {
@@ -153,7 +153,7 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 
 	sec, generated, err := h.service.Create(r.Context(), user.ID, response.ParseEnvID(r), req)
 	if err != nil {
-		h.respondServiceError(w, r, "create", err, i18n.ErrSecretCreateFailed)
+		h.respondServiceError(w, r, "create", err, ErrSecretCreateFailed)
 		return
 	}
 
@@ -197,7 +197,7 @@ func (h *Handler) HandleRotate(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	sec, generated, err := h.service.Rotate(r.Context(), user.ID, response.ParseEnvID(r), id, req)
 	if err != nil {
-		h.respondServiceError(w, r, "rotate", err, i18n.ErrSecretRotateFailed)
+		h.respondServiceError(w, r, "rotate", err, ErrSecretRotateFailed)
 		return
 	}
 
@@ -240,7 +240,7 @@ func (h *Handler) HandlePatch(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	sec, err := h.service.Patch(r.Context(), user.ID, response.ParseEnvID(r), id, req)
 	if err != nil {
-		h.respondServiceError(w, r, "patch", err, i18n.ErrSecretCreateFailed)
+		h.respondServiceError(w, r, "patch", err, ErrSecretCreateFailed)
 		return
 	}
 
@@ -278,7 +278,7 @@ func (h *Handler) HandleRollback(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	sec, err := h.service.Rollback(r.Context(), user.ID, response.ParseEnvID(r), id, req.Version)
 	if err != nil {
-		h.respondServiceError(w, r, "rollback", err, i18n.ErrSecretRollbackFailed)
+		h.respondServiceError(w, r, "rollback", err, ErrSecretRollbackFailed)
 		return
 	}
 
@@ -309,13 +309,13 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	sec, err := h.service.ByID(r.Context(), id)
 	if err != nil {
-		h.respondServiceError(w, r, "delete", err, i18n.ErrSecretDeleteFailed)
+		h.respondServiceError(w, r, "delete", err, ErrSecretDeleteFailed)
 		return
 	}
 
 	force := r.URL.Query().Get("force") == "true"
 	if err := h.service.Delete(r.Context(), id, force); err != nil {
-		h.respondServiceError(w, r, "delete", err, i18n.ErrSecretDeleteFailed)
+		h.respondServiceError(w, r, "delete", err, ErrSecretDeleteFailed)
 		return
 	}
 
@@ -327,7 +327,7 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 		Details:    "scope=" + sec.Scope + " forced=" + strconv.FormatBool(force),
 	})
 
-	response.OKMsg(w, r, i18n.MsgSecretDeleted)
+	response.OKMsg(w, r, MsgSecretDeleted)
 }
 
 // HandleGenerate mints a value without storing it, so a client can show the
@@ -344,7 +344,7 @@ func (h *Handler) HandleGenerate(w http.ResponseWriter, r *http.Request) {
 	value, err := coresecrets.GenerateValue(req.Length)
 	if err != nil {
 		h.app.Logger.Error("secrets: generate failed", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrSecretGenerateFailed, err)
+		response.InternalErrorCause(w, r, ErrSecretGenerateFailed, err)
 		return
 	}
 
@@ -384,19 +384,19 @@ func (h *Handler) HandleReveal(w http.ResponseWriter, r *http.Request) {
 	}
 	reason := strings.TrimSpace(req.Reason)
 	if len([]rune(reason)) < revealReasonMinLength {
-		response.BadRequestCode(w, r, i18n.ErrSecretRevealReason)
+		response.BadRequestCode(w, r, ErrSecretRevealReason)
 		return
 	}
 
 	id := chi.URLParam(r, "id")
 	sec, err := h.service.ByID(r.Context(), id)
 	if err != nil {
-		h.respondServiceError(w, r, "reveal", err, i18n.ErrSecretRevealFailed)
+		h.respondServiceError(w, r, "reveal", err, ErrSecretRevealFailed)
 		return
 	}
 
 	if err := h.service.RevealRateLimit(r.Context(), user.ID); err != nil {
-		h.respondServiceError(w, r, "reveal rate limit", err, i18n.ErrSecretRevealFailed)
+		h.respondServiceError(w, r, "reveal rate limit", err, ErrSecretRevealFailed)
 		return
 	}
 
@@ -430,7 +430,7 @@ func (h *Handler) HandleReveal(w http.ResponseWriter, r *http.Request) {
 
 	value, err := h.service.Reveal(r.Context(), id)
 	if err != nil {
-		h.respondServiceError(w, r, "reveal", err, i18n.ErrSecretRevealFailed)
+		h.respondServiceError(w, r, "reveal", err, ErrSecretRevealFailed)
 		return
 	}
 

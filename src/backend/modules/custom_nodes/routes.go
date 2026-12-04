@@ -21,13 +21,13 @@ func MountWithExecutor(app *router.AppDeps, svc *Service, executor *Executor) {
 
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/custom-nodes", func(r *apispec.Router) {
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermCustomNodesView)).Get("/", h.HandleList)
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermCustomNodesManage)).Post("/", h.HandleCreate, apispec.Request(CreateCustomNodeInput{}))
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermCustomNodesManage)).Post("/test", h.HandleTest, apispec.Request(TestCustomNodeInput{}))
+			r.With(rbac.RequirePermission(app.RBACService, PermCustomNodesView)).Get("/", h.HandleList)
+			r.With(rbac.RequirePermission(app.RBACService, PermCustomNodesManage)).Post("/", h.HandleCreate, apispec.Request(CreateCustomNodeInput{}))
+			r.With(rbac.RequirePermission(app.RBACService, PermCustomNodesManage)).Post("/test", h.HandleTest, apispec.Request(TestCustomNodeInput{}))
 			r.Route("/{key}", func(r *apispec.Router) {
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermCustomNodesView)).Get("/", h.HandleGet)
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermCustomNodesManage)).Put("/", h.HandleUpdate, apispec.Request(UpdateCustomNodeInput{}))
-				r.With(rbac.RequirePermission(app.RBACService, rbac.PermCustomNodesManage)).Delete("/", h.HandleDelete)
+				r.With(rbac.RequirePermission(app.RBACService, PermCustomNodesView)).Get("/", h.HandleGet)
+				r.With(rbac.RequirePermission(app.RBACService, PermCustomNodesManage)).Put("/", h.HandleUpdate, apispec.Request(UpdateCustomNodeInput{}))
+				r.With(rbac.RequirePermission(app.RBACService, PermCustomNodesManage)).Delete("/", h.HandleDelete)
 			})
 		})
 	})

@@ -76,7 +76,7 @@ export function EnvironmentTestDialog({
               className="flex items-center gap-3 rounded-lg border border-border bg-muted/30 p-4"
               data-testid="env-test-running"
             >
-              <Spinner size="md" />
+              <Spinner decorative size="md" />
               <span className="text-sm text-foreground">{t('envs.test.running')}</span>
             </div>
           ) : (

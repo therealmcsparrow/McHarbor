@@ -11,6 +11,8 @@ export const linkIn: NodeDefinition = {
   icon: 'IconArrowBarToRight',
   configSchema: [
     {
+      // LinkOutputSelect stores `<workflowId>:<nodeId>`, and the service splits on the
+      // colon to fetch that link-out's last stored message.
       key: 'source',
       label: 'Source Output',
       type: 'link-output-select',

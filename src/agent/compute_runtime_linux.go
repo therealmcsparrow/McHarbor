@@ -111,6 +111,10 @@ type computeRuntime struct {
 	// so the images-in-use check covers a guest that has never been started.
 	backedVolumes *backedVolumeLedger
 
+	// poolRegistry is the pool owner's word on what each pool id means; every
+	// guest storage message is resolved through it once it is armed.
+	poolRegistry *poolRegistry
+
 	// migrations holds the live-migration targets this host has prepared and
 	// not yet finished or aborted, keyed by migration id.
 	migrations *migrationTargets
@@ -261,6 +265,11 @@ func newComputeRuntime(ctx context.Context, a *Agent) (*computeRuntime, error) {
 		backedVolumes:    &backedVolumeLedger{path: filepath.Join(computeRoot, "backed-volumes.json")},
 		migrations:       newMigrationTargets(),
 	}
+	registry, err := newPoolRegistry(computeRoot)
+	if err != nil {
+		logger.Warn("compute: the pool registry could not be read; pools are re-registered on the next connect", "error", err)
+	}
+	rt.poolRegistry = registry
 	rt.dhcp = dhcp.NewManager(filepath.Join(computeRoot, "dhcp"), rt.publishLease, logger)
 	// The bridge and the taps survive an agent restart because they are kernel
 	// state; the DHCP server does not, and a guest that cannot renew its lease

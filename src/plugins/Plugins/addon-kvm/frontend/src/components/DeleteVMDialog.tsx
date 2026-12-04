@@ -103,7 +103,7 @@ export function DeleteVMDialog({ vm, onClose, onDeleted }: { vm: VM; onClose: ()
         {started && (
           <div className="space-y-2 rounded-md border border-border p-3">
             <div className="flex items-center gap-3">
-              <Spinner className="h-4 w-4" />
+              <Spinner decorative className="h-4 w-4" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm text-foreground">
                   {progress ? t('delete.runningPercent', { percent: progress.percent }) : t('delete.running')}
@@ -140,7 +140,7 @@ export function DeleteVMDialog({ vm, onClose, onDeleted }: { vm: VM; onClose: ()
                   remove.mutate({ id: vm.id, deleteVolumes });
                 }}
               >
-                {remove.isPending && <Spinner className="mr-2 h-4 w-4" />}
+                {remove.isPending && <Spinner decorative className="mr-2 h-4 w-4" />}
                 {t('delete.submit')}
               </Button>
             </>

@@ -26,6 +26,8 @@ export function validateZammad(value: Record<string, string>, mode: Mode, t: Tra
     if (!(value[key] ?? '').trim()) errors[key] = t('form.required');
   }
   if (mode === 'create' && !(value.access_token ?? '').trim()) errors.access_token = t('form.required');
+  // Mirrors baseURL in backend/config.go, which refuses plain http because the access
+  // token travels in a request header.
   const url = (value.instance_url ?? '').trim();
   if (url && !url.toLowerCase().startsWith('https://')) errors.instance_url = t('form.httpsOnly');
   for (const key of JSON_FIELDS) {
@@ -42,6 +44,8 @@ export function useZammadValidation(
   onError?: (field: string, msg: string | null) => void,
 ): Record<string, string> {
   const errors = validateZammad(value, mode, t);
+  // Reports run when the error set changes, not when onError's identity does, so a
+  // host passing a fresh callback each render does not re-report every field.
   const signature = JSON.stringify(errors);
   const report = useRef(onError);
   useEffect(() => {

@@ -69,7 +69,7 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if wf == nil {
-		response.NotFoundCode(w, r, i18n.ErrWorkflowNotFound)
+		response.NotFoundCode(w, r, ErrWorkflowNotFound)
 		return
 	}
 
@@ -84,7 +84,7 @@ const maxWorkflowNameLength = 120
 func validWorkflowName(name string) (string, i18n.MsgCode, bool) {
 	trimmed := strings.TrimSpace(name)
 	if trimmed == "" {
-		return "", i18n.ErrWorkflowNameRequired, false
+		return "", ErrWorkflowNameRequired, false
 	}
 	if utf8.RuneCountInString(trimmed) > maxWorkflowNameLength {
 		return "", i18n.ErrInvalidBody, false
@@ -150,7 +150,7 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if wf == nil {
-		response.NotFoundCode(w, r, i18n.ErrWorkflowNotFound)
+		response.NotFoundCode(w, r, ErrWorkflowNotFound)
 		return
 	}
 
@@ -168,7 +168,7 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !deleted {
-		response.NotFoundCode(w, r, i18n.ErrWorkflowNotFound)
+		response.NotFoundCode(w, r, ErrWorkflowNotFound)
 		return
 	}
 
@@ -186,7 +186,7 @@ func (h *Handler) HandleExport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if exportData == nil {
-		response.NotFoundCode(w, r, i18n.ErrWorkflowNotFound)
+		response.NotFoundCode(w, r, ErrWorkflowNotFound)
 		return
 	}
 	if user := auth.RequireAuth(r); user != nil {
@@ -261,7 +261,7 @@ func (h *Handler) HandleExecute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if wf == nil {
-		response.NotFoundCode(w, r, i18n.ErrWorkflowNotFound)
+		response.NotFoundCode(w, r, ErrWorkflowNotFound)
 		return
 	}
 
@@ -364,7 +364,7 @@ func (h *Handler) HandleListLinkOutputs(w http.ResponseWriter, r *http.Request) 
 	outputs, err := h.service.ListLinkOutputs(r.Context())
 	if err != nil {
 		h.app.Logger.Error("workflows: list link outputs error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrLinkOutputListFailed, err)
+		response.InternalErrorCause(w, r, ErrLinkOutputListFailed, err)
 		return
 	}
 

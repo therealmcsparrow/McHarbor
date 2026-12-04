@@ -287,6 +287,31 @@ func (s *Service) Status(ctx context.Context, envID, containerRef string) (*Sess
 	return out, nil
 }
 
+// Leftovers lists every still-open session whose cleanup failed or whose expiry
+// has passed, so a busybox left in a production container is found without
+// asking each container. envID narrows it to one environment when set.
+func (s *Service) Leftovers(ctx context.Context, envID string) (*LeftoverList, error) {
+	query := `SELECT ` + sessionColumns + ` FROM container_debug_sessions
+		WHERE removed_at IS NULL AND (last_error <> '' OR expires_at <= ?)`
+	args := []any{formatTime(s.now())}
+	if envID != "" {
+		query += ` AND environment_id = ?`
+		args = append(args, envID)
+	}
+	rows, err := s.db.QueryContext(ctx, query+` ORDER BY created_at LIMIT 1000`, args...)
+	if err != nil {
+		return nil, fmt.Errorf("listing leftover debug sessions: %w", err)
+	}
+	sessions, err := scanSessions(rows)
+	if err != nil {
+		return nil, err
+	}
+	if sessions == nil {
+		sessions = []Session{}
+	}
+	return &LeftoverList{Sessions: sessions}, nil
+}
+
 // Close ends the container's open sessions, or only sessionID when it is set,
 // closing any attached shell first. It returns how many it removed.
 func (s *Service) Close(ctx context.Context, envID, containerRef, sessionID string) (int, error) {

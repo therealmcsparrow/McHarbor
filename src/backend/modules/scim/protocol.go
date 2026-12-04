@@ -55,7 +55,7 @@ func writeSCIMJSON(w http.ResponseWriter, status int, v any) {
 // need to change the response shape (e.g. add an extra error
 // detail field).
 
-func i18nErrSCIMFilterInvalid() i18n.MsgCode { return i18n.ErrSCIMFilterInvalid }
+func i18nErrSCIMFilterInvalid() i18n.MsgCode { return ErrSCIMFilterInvalid }
 func i18nErrInternalServer() i18n.MsgCode    { return i18n.ErrInternalServer }
 func i18nErrInvalidBody() i18n.MsgCode       { return i18n.ErrInvalidBody }
 func i18nErrNotFound() i18n.MsgCode          { return i18n.ErrNotFound }

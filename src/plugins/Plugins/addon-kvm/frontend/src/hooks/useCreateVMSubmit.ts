@@ -118,6 +118,8 @@ export function useCreateVMSubmit(f: CreateVMFields, d: CreateVMData, onCreated:
       },
     };
 
+    // The server resolves vault secrets and writes a seed whenever cloudInit is
+    // present, whatever the source, so only an image create sends it.
     if (source !== 'image') delete body.cloudInit;
 
     create.mutate(body, { onSuccess: (vm) => onCreated(vm.id) });

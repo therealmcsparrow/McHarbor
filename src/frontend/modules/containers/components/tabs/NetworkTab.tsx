@@ -140,6 +140,8 @@ export function NetworkTab({
 
   const portsProps = {
     containerId: container.Id,
+    // PortContextDrawer dials the port from the browser, using McHarbor's own hostname for a
+    // 0.0.0.0 binding; that is the container's host only on a local socket environment.
     allowConnectionTest: ['socket'].includes(currentEnvironment?.connectionType ?? ''),
     editing,
     exposedPorts,

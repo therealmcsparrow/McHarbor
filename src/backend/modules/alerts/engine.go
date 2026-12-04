@@ -12,7 +12,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/therealmcsparrow/mcharbor/core/alertnotice"
+	alertingc "github.com/therealmcsparrow/mcharbor/core/contracts/alerting"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
+	"github.com/therealmcsparrow/mcharbor/core/hooks"
 	"github.com/therealmcsparrow/mcharbor/core/inapp"
 	corenotify "github.com/therealmcsparrow/mcharbor/core/notify"
 	"github.com/therealmcsparrow/mcharbor/core/plugin/specs/alerting"
@@ -83,7 +86,8 @@ type Engine struct {
 	nodeID      string
 	hasCoord    bool
 
-	alertNotifier notifierSlot
+	// bus carries alert.state_changed; nil publishes nothing.
+	bus *hooks.Bus
 }
 
 // engineCoordinator is the subset of the cluster coordinator needed by
@@ -117,11 +121,14 @@ func NewEngine(db *sql.DB, enc *encryption.Service, logger *slog.Logger, deps En
 // NewEngineWithCoordinator creates an alerts engine that only evaluates
 // rules on the elected HA leader. SQLite coordinators always report
 // leader=true.
-func NewEngineWithCoordinator(db *sql.DB, enc *encryption.Service, logger *slog.Logger, deps EngineDeps, coord engineCoordinator, nodeID string) *Engine {
+func NewEngineWithCoordinator(db *sql.DB, enc *encryption.Service, logger *slog.Logger, deps EngineDeps, coord engineCoordinator, nodeID string, opts ...EngineOption) *Engine {
 	e := NewEngine(db, enc, logger, deps)
 	e.coordinator = coord
 	e.nodeID = nodeID
 	e.hasCoord = coord != nil
+	for _, opt := range opts {
+		opt(e)
+	}
 	return e
 }
 
@@ -309,12 +316,17 @@ func (e *Engine) evaluateRule(ctx context.Context, rule Alert, decl alerting.Ale
 		return
 	}
 
+	generation := e.cache.generation(rule.ID)
 	stored := e.stateFor(ctx, rule.ID)
 
 	now := e.nowUTC()
 	seen := make(map[string]struct{}, len(stored)+8)
 
 	for _, env := range scope {
+		if heldForMaintenance(ctx, env.ID) {
+			holdEnvironmentState(rule.ID, env.ID, stored, seen)
+			continue
+		}
 		observations, err := client.Evaluate(ctx, alerting.EvaluateRequest{
 			ConditionKey:    rule.ConditionKey,
 			EnvironmentID:   env.ID,
@@ -363,7 +375,10 @@ func (e *Engine) evaluateRule(ctx context.Context, rule Alert, decl alerting.Ale
 				// SQLite clears the acknowledgement when a state resolves; the cache must too.
 				result.Next.Acknowledged = false
 			}
-			e.cache.put(rule.ID, result.Next)
+			if !e.cache.putIfCurrent(rule.ID, result.Next, generation) {
+				// The rule was deleted or disabled mid-tick; its next tick reloads from SQLite.
+				return
+			}
 
 			// Deliver before persisting: on a full disk the write fails, and the
 			// alert must still reach the channels (ADR 0002).
@@ -445,13 +460,11 @@ func (e *Engine) dispatch(ctx context.Context, rule Alert, decl alerting.AlertCo
 		EnvironmentID: env.ID, EnvironmentName: env.Name, SubjectID: observation.SubjectID, SubjectName: observation.SubjectName,
 	}
 	deliveries := e.notifier.deliverChannels(ctx, rule, input)
-	if fn := e.alertNotifier.Load(); fn != nil {
-		(*fn)(AlertNotice{
-			AlertID: rule.ID, Name: rule.Name, Title: alertTitle(rule, state), Message: message,
-			Severity: normalizeSeverity(rule.Severity), State: state, SourceType: rule.SourceType,
-			EnvironmentID: env.ID, SubjectID: observation.SubjectID, SubjectName: observation.SubjectName,
-		})
-	}
+	hooks.Publish(e.bus, alertnotice.Event, AlertNotice{
+		AlertID: rule.ID, Name: rule.Name, Title: alertTitle(rule, state), Message: message,
+		Severity: normalizeSeverity(rule.Severity), State: state, SourceType: rule.SourceType,
+		EnvironmentID: env.ID, SubjectID: observation.SubjectID, SubjectName: observation.SubjectName,
+	})
 
 	e.notifier.deliverInApp(rule, input)
 
@@ -580,6 +593,8 @@ type notifier struct {
 	dispatcher *corenotify.Dispatcher
 	sendInApp  func(inapp.Record) error
 	logger     *slog.Logger
+	// incidents routes incident-capable channels to ITSM; nil routes none.
+	incidents *alertingc.IncidentRoute
 }
 
 func newNotifier(db *sql.DB, enc *encryption.Service, logger *slog.Logger) *notifier {
@@ -661,7 +676,7 @@ func (n *notifier) deliverChannels(ctx context.Context, rule Alert, in deliveryI
 			defer wg.Done()
 
 			result := EventDelivery{ChannelID: target.ChannelID, OK: true}
-			if routed, ok := emitIncident(ctx, rule, target.ChannelID, in); routed {
+			if routed, ok := emitIncident(ctx, n.incidents, rule, target.ChannelID, in); routed {
 				result.Mode = "incident"
 				if !ok {
 					result.OK, result.ErrorCode = false, "delivery_failed"

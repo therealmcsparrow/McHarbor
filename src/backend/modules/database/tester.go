@@ -120,13 +120,13 @@ func (s *Service) Test(ctx context.Context, in ConnectionInput) (TestResponse, *
 		case driverPostgres, driverMySQL, driverMSSQL:
 			built, err := BuildDSN(in)
 			if err != nil {
-				return stepFail, i18n.ErrDatabaseConfigInvalid, sanitize(err, ""), err
+				return stepFail, ErrDatabaseConfigInvalid, sanitize(err, ""), err
 			}
 			dsn = built
 			return stepPass, "", dbconfig.Redact(driver, dsn), nil
 		default:
 			err := fmt.Errorf("%w: unknown driver %q", errInvalidConfig, in.Driver)
-			return stepFail, i18n.ErrDatabaseConfigInvalid, err.Error(), err
+			return stepFail, ErrDatabaseConfigInvalid, err.Error(), err
 		}
 	})
 	out.Target = dbconfig.Redact(driver, dsn)
@@ -147,7 +147,7 @@ func (s *Service) Test(ctx context.Context, in ConnectionInput) (TestResponse, *
 		dialer := net.Dialer{Timeout: 5 * time.Second}
 		conn, err := dialer.DialContext(ctx, "tcp", addr)
 		if err != nil {
-			return stepFail, i18n.ErrDatabaseUnreachable, sanitize(err, dsn), err
+			return stepFail, ErrDatabaseUnreachable, sanitize(err, dsn), err
 		}
 		if closeErr := conn.Close(); closeErr != nil {
 			return stepPass, "", addr + " reachable (socket close: " + closeErr.Error() + ")", nil //nolint:nilerr // a failed socket close after a successful dial is a warning in the step detail, not a failed step
@@ -188,18 +188,18 @@ func (s *Service) Test(ctx context.Context, in ConnectionInput) (TestResponse, *
 	ok = sr.run("version", func() (string, i18n.MsgCode, string, error) {
 		banner, err := coredb.ServerVersion(ctx, target, coredb.Driver(driver))
 		if err != nil {
-			return stepFail, i18n.ErrDatabaseConnectFailed, sanitize(err, dsn), err
+			return stepFail, ErrDatabaseConnectFailed, sanitize(err, dsn), err
 		}
 		out.ServerVersion = banner
 		if err := checkVersion(driver, banner); err != nil {
-			return stepFail, i18n.ErrDatabaseVersionUnsupported, banner, err
+			return stepFail, ErrDatabaseVersionUnsupported, banner, err
 		}
 		if driver == driverMSSQL {
 			// The settings a booted instance refuses or warns about on SQL Server are
 			// checked here, so a migration never restarts into a database that will not open.
 			warn, err := mssqlSessionFindings(ctx, target)
 			if err != nil {
-				return stepFail, i18n.ErrDatabaseConnectFailed, sanitize(err, dsn), err
+				return stepFail, ErrDatabaseConnectFailed, sanitize(err, dsn), err
 			}
 			if warn != "" {
 				return stepWarn, "", banner + " — " + warn, nil
@@ -216,7 +216,7 @@ func (s *Service) Test(ctx context.Context, in ConnectionInput) (TestResponse, *
 
 	ok = sr.run("privileges", func() (string, i18n.MsgCode, string, error) {
 		if err := probeWriteAccess(ctx, target, coredb.Driver(driver)); err != nil {
-			return stepFail, i18n.ErrDatabasePrivileges, sanitize(err, dsn), err
+			return stepFail, ErrDatabasePrivileges, sanitize(err, dsn), err
 		}
 		return stepPass, "", "create, insert, select and drop confirmed", nil
 	})
@@ -230,7 +230,7 @@ func (s *Service) Test(ctx context.Context, in ConnectionInput) (TestResponse, *
 	sr.run("schema", func() (string, i18n.MsgCode, string, error) {
 		found, err := coredb.ListTables(ctx, target, coredb.Driver(driver))
 		if err != nil {
-			return stepFail, i18n.ErrDatabaseConnectFailed, sanitize(err, dsn), err
+			return stepFail, ErrDatabaseConnectFailed, sanitize(err, dsn), err
 		}
 		out.ExistingTables = len(found)
 		if len(found) == 0 {
@@ -238,7 +238,7 @@ func (s *Service) Test(ctx context.Context, in ConnectionInput) (TestResponse, *
 		}
 		// Not a failure. A half-finished migration leaves tables behind,
 		// and refusing to look at them would make the retry impossible.
-		return stepWarn, i18n.ErrDatabaseSameTarget,
+		return stepWarn, ErrDatabaseSameTarget,
 			strconv.Itoa(len(found)) + " existing tables will be emptied before the copy", nil
 	})
 
@@ -250,7 +250,7 @@ func (s *Service) Test(ctx context.Context, in ConnectionInput) (TestResponse, *
 			return stepSkip, "", "", nil //nolint:nilerr // an unreadable encoding catalog must not block the test, so the step is skipped
 		}
 		if !isUTF8(charset) {
-			return stepFail, i18n.ErrDatabaseEncoding, charset,
+			return stepFail, ErrDatabaseEncoding, charset,
 				fmt.Errorf("database character set is %s, not UTF-8", charset)
 		}
 		return stepPass, "", charset, nil
@@ -401,22 +401,24 @@ func checkVersion(driver, banner string) error {
 func classify(err error) i18n.MsgCode {
 	msg := strings.ToLower(err.Error())
 	switch {
+	case errors.Is(err, errSQLiteIntegrity):
+		return i18n.ErrDatabaseSQLiteIntegrity
 	case strings.Contains(msg, "password authentication failed"),
 		strings.Contains(msg, "access denied"),
 		strings.Contains(msg, "authentication failed"),
 		strings.Contains(msg, "login failed for user"),
 		strings.Contains(msg, "role") && strings.Contains(msg, "does not exist"):
-		return i18n.ErrDatabaseAuthFailed
+		return ErrDatabaseAuthFailed
 	case strings.Contains(msg, "no such host"),
 		strings.Contains(msg, "connection refused"),
 		strings.Contains(msg, "i/o timeout"),
 		strings.Contains(msg, "network is unreachable"):
-		return i18n.ErrDatabaseUnreachable
+		return ErrDatabaseUnreachable
 	case strings.Contains(msg, "permission denied"),
 		strings.Contains(msg, "must be owner"):
-		return i18n.ErrDatabasePrivileges
+		return ErrDatabasePrivileges
 	default:
-		return i18n.ErrDatabaseConnectFailed
+		return ErrDatabaseConnectFailed
 	}
 }
 

@@ -24,6 +24,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/coordinator"
 	"github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
+	"github.com/therealmcsparrow/mcharbor/core/middleware"
 	"github.com/therealmcsparrow/mcharbor/core/nodelink"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/response"
@@ -211,13 +212,20 @@ func (s *Service) SetPluginStore(kind string) {
 // Mount wires the cluster status route into the protected router
 // group. The endpoint sits behind auth.RequireAuth so an LB probing
 // the public /api/health route still works (it doesn't go through
-// here). The Service is fetched from the AppDeps service locator
-// at request time so main() can construct it after the database
-// + coordinator are wired.
-func Mount(app *router.AppDeps) {
-	h := &handler{app: app}
-	view := rbac.RequirePermission(app.RBACService, rbac.PermClusterView)
-	manage := rbac.RequirePermission(app.RBACService, rbac.PermClusterManage)
+// here). main() builds svc and ha over the database and coordinator
+// before mounting; a nil svc or ha answers 500 rather than panicking.
+func Mount(app *router.AppDeps, svc *Service, ha *HAController) {
+	if ha != nil {
+		// A standby refuses writes and agent sockets on every /api route until promoted.
+		if err := app.UseProtected(router.ProtectedGate{
+			Name: "standby", Phase: router.PhaseNodeState, Middleware: middleware.Standby(ha.standby),
+		}); err != nil {
+			panic(err) // panic-ok: boot-time wiring; a standby gate that cannot register must stop the boot
+		}
+	}
+	h := &handler{app: app, svc: svc, ha: ha}
+	view := rbac.RequirePermission(app.RBACService, PermClusterView)
+	manage := rbac.RequirePermission(app.RBACService, PermClusterManage)
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/cluster", func(r *apispec.Router) {
 			r.With(view).Get("/status", h.handleStatus, apispec.Response(Status{}))
@@ -237,6 +245,8 @@ func Mount(app *router.AppDeps) {
 
 type handler struct {
 	app *router.AppDeps
+	svc *Service
+	ha  *HAController
 }
 
 func (h *handler) handleStatus(w http.ResponseWriter, r *http.Request) {
@@ -244,15 +254,13 @@ func (h *handler) handleStatus(w http.ResponseWriter, r *http.Request) {
 		response.UnauthorizedCode(w, r, i18n.ErrAuthRequired)
 		return
 	}
-	svc, ok := h.app.LookupService("cluster")
-	if !ok {
-		// Service wasn't attached yet (boot race). Return 503
-		// rather than crash so the LB can demote this node
-		// temporarily.
+	s := h.svc
+	if s == nil {
+		// No service wired (a test or a stripped build). Answer rather than
+		// crash so the LB can demote this node.
 		response.InternalErrorCode(w, r, i18n.MsgCode("err.cluster.not_ready"))
 		return
 	}
-	s := svc.(*Service)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -273,10 +281,8 @@ func (h *handler) handleStatus(w http.ResponseWriter, r *http.Request) {
 	status.Ready, status.Checks = s.readyLocked(ctx)
 	status.PluginStore = s.pkgStore
 	status.Mode = "peer"
-	if ha, ok := h.app.LookupService("ha"); ok {
-		if ctl, ok := ha.(*HAController); ok {
-			status.Mode = ctl.Mode()
-		}
+	if h.ha != nil {
+		status.Mode = h.ha.Mode()
 	}
 	if reg := s.registry; reg != nil {
 		status.Role, status.State = reg.Role(), reg.State()
@@ -296,17 +302,11 @@ func (h *handler) handleMigrationPlan(w http.ResponseWriter, r *http.Request) {
 		response.UnauthorizedCode(w, r, i18n.ErrAuthRequired)
 		return
 	}
-	svc, ok := h.app.LookupService("cluster")
-	if !ok {
+	if h.svc == nil {
 		response.InternalErrorCode(w, r, i18n.MsgCode("err.cluster.not_ready"))
 		return
 	}
-	s, ok := svc.(*Service)
-	if !ok {
-		response.InternalErrorCode(w, r, i18n.MsgCode("err.cluster.not_ready"))
-		return
-	}
-	response.OK(w, s.MigrationPlan(r.Context()))
+	response.OK(w, h.svc.MigrationPlan(r.Context()))
 }
 
 // NewService builds the cluster service. Pass all known
@@ -317,8 +317,13 @@ func NewService(
 	coord *coordinator.Coordinator,
 	logger *slog.Logger,
 	roles []SingletonRole,
+	opts ...ServiceOption,
 ) *Service {
-	return &Service{database: database, coord: coord, logger: logger, roles: roles}
+	s := &Service{database: database, coord: coord, logger: logger, roles: roles}
+	for _, opt := range opts {
+		opt(s)
+	}
+	return s
 }
 
 // MigrationPlan returns a visual, non-destructive migration plan for

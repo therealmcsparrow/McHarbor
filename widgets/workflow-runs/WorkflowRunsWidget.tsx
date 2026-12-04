@@ -85,7 +85,7 @@ export default function WorkflowRunsWidget({ typeId: _typeId }: { colSpan: numbe
       footer={
         <>
           <span>{remaining > 0 ? t('workflowRunsWidget.more', { count: remaining }) : null}</span>
-          <WidgetFooterLink label={t('workflowRunsWidget.viewAll')} onClick={() => navigate('/workflows')} />
+          <WidgetFooterLink label={t('workflowRunsWidget.viewAll')} onClick={() => void navigate('/workflows')} />
         </>
       }
     >
@@ -120,7 +120,7 @@ export default function WorkflowRunsWidget({ typeId: _typeId }: { colSpan: numbe
                       <span className="w-12 text-right tabular-nums">{timeAgo(run.startedAt)}</span>
                     </>
                   }
-                  onClick={() => navigate(run.workflowId ? `/workflows/${run.workflowId}/runs` : '/workflows')}
+                  onClick={() => void navigate(run.workflowId ? `/workflows/${run.workflowId}/runs` : '/workflows')}
                 />
               </li>
             );

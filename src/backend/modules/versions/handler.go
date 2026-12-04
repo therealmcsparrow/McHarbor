@@ -82,7 +82,7 @@ func (h *Handler) HandleSelfUpdate(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		switch {
 		case errors.Is(err, errSelfUpdateNotLocal):
-			response.BadRequestCode(w, r, i18n.ErrSystemSelfUpdateNotLocal)
+			response.BadRequestCode(w, r, ErrSystemSelfUpdateNotLocal)
 		case errors.Is(err, ErrDowngradeRefused), errors.Is(err, nativeupdate.ErrVersionRequired):
 			h.app.Logger.Warn("versions: self-update refused as a downgrade", "image", req.Image, "version", req.Version)
 			response.BadRequestCode(w, r, i18n.ErrUpdateDowngradeRefused)
@@ -94,7 +94,7 @@ func (h *Handler) HandleSelfUpdate(w http.ResponseWriter, r *http.Request) {
 			response.BadRequestCode(w, r, i18n.ErrInvalidBody)
 		default:
 			h.app.Logger.Error("versions: self-update failed", "error", err)
-			response.BadRequestCause(w, r, i18n.ErrSystemSelfUpdateFailed, err)
+			response.BadRequestCause(w, r, ErrSystemSelfUpdateFailed, err)
 		}
 		return
 	}
@@ -117,8 +117,8 @@ func (h *Handler) HandleSelfUpdate(w http.ResponseWriter, r *http.Request) {
 		Code    string           `json:"code"`
 		Result  SelfUpdateResult `json:"result"`
 	}{
-		Message: i18n.T(i18n.FromContext(r.Context()), i18n.MsgSystemSelfUpdateScheduled),
-		Code:    string(i18n.MsgSystemSelfUpdateScheduled),
+		Message: i18n.T(i18n.FromContext(r.Context()), MsgSystemSelfUpdateScheduled),
+		Code:    string(MsgSystemSelfUpdateScheduled),
 		Result:  result,
 	})
 }

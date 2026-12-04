@@ -94,7 +94,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
         with:
-          go-version: '1.27.2'
+          go-version: '1.27.4'
           cache: true
 
       - name: Verify build
@@ -137,37 +137,6 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
 
-      - name: Build amd64 image for scanning
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
-        with:
-          context: .
-          file: docker/Dockerfile
-          platforms: linux/amd64
-          push: false
-          outputs: type=docker,dest=${{ runner.temp }}/mcharbor-amd64.tar
-          cache-to: type=gha,mode=max,scope=prerelease-mcharbor
-          cache-from: type=gha,scope=prerelease-mcharbor
-
-      - name: Build arm64 image for scanning
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
-        with:
-          context: .
-          file: docker/Dockerfile
-          platforms: linux/arm64
-          push: false
-          outputs: type=docker,dest=${{ runner.temp }}/mcharbor-arm64.tar
-          cache-to: type=gha,mode=max,scope=prerelease-mcharbor
-          cache-from: type=gha,scope=prerelease-mcharbor
-
-      - name: Scan both images
-        shell: bash
-        run: |
-          set -euo pipefail
-          for arch in amd64 arm64; do
-            docker run --rm -v "$RUNNER_TEMP:/scan:ro" "$TRIVY_IMAGE" image \
-              --input "/scan/mcharbor-${arch}.tar" --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
-          done
-
       - name: Log in to GHCR
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
         with:
@@ -175,21 +144,57 @@ jobs:
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GHCR_PAT || secrets.GITHUB_TOKEN }}
 
-      - name: Push image
+      - name: Build and push image by digest
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
         with:
           context: .
           file: docker/Dockerfile
           platforms: linux/amd64,linux/arm64
-          push: true
           sbom: true
           provenance: mode=max
           cache-from: type=gha,scope=prerelease-mcharbor
-          tags: ghcr.io/${{ github.repository_owner }}/mcharbor:${{ needs.verify.outputs.version }}
+          cache-to: type=gha,mode=max,scope=prerelease-mcharbor
+          outputs: type=image,name=ghcr.io/${{ github.repository_owner }}/mcharbor,push-by-digest=true,name-canonical=true,push=true
           labels: |
             org.opencontainers.image.version=${{ needs.verify.outputs.version }}
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
+
+      - name: Scan the pushed digest
+        shell: bash
+        env:
+          REF: ghcr.io/${{ github.repository_owner }}/mcharbor@${{ steps.build.outputs.digest }}
+          TRIVY_USERNAME: ${{ github.repository_owner }}
+          TRIVY_PASSWORD: ${{ secrets.GHCR_PAT || secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          for platform in linux/amd64 linux/arm64; do
+            docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD "$TRIVY_IMAGE" image \
+              --platform "$platform" --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$REF"
+          done
+
+      - name: Tag the scanned digest
+        shell: bash
+        env:
+          SRC: ghcr.io/${{ github.repository_owner }}/mcharbor@${{ steps.build.outputs.digest }}
+          TAGS: |
+            ghcr.io/${{ github.repository_owner }}/mcharbor:${{ needs.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          args=()
+          while read -r tag; do
+            if [ -n "$tag" ]; then args+=(--tag "$tag"); fi
+          done <<< "$TAGS"
+          docker buildx imagetools create "${args[@]}" "$SRC"
+          want="${SRC##*@}"
+          while read -r tag; do
+            [ -n "$tag" ] || continue
+            got="$(docker buildx imagetools inspect "$tag" --format '{{.Manifest.Digest}}')"
+            if [ "$got" != "$want" ]; then
+              echo "::error::$tag resolves to $got, not the scanned digest $want."
+              exit 1
+            fi
+          done <<< "$TAGS"
 
       - name: Install cosign
         uses: sigstore/cosign-installer@dc72c7d5c4d10cd6bcb8cf6e3fd625a9e5e537da
@@ -223,37 +228,6 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
 
-      - name: Build amd64 agent image for scanning
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
-        with:
-          context: .
-          file: docker/Dockerfile.agent
-          platforms: linux/amd64
-          push: false
-          outputs: type=docker,dest=${{ runner.temp }}/mcharbor-agent-amd64.tar
-          cache-to: type=gha,mode=max,scope=prerelease-agent
-          cache-from: type=gha,scope=prerelease-agent
-
-      - name: Build arm64 agent image for scanning
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
-        with:
-          context: .
-          file: docker/Dockerfile.agent
-          platforms: linux/arm64
-          push: false
-          outputs: type=docker,dest=${{ runner.temp }}/mcharbor-agent-arm64.tar
-          cache-to: type=gha,mode=max,scope=prerelease-agent
-          cache-from: type=gha,scope=prerelease-agent
-
-      - name: Scan both agent images
-        shell: bash
-        run: |
-          set -euo pipefail
-          for arch in amd64 arm64; do
-            docker run --rm -v "$RUNNER_TEMP:/scan:ro" "$TRIVY_IMAGE" image \
-              --input "/scan/mcharbor-agent-${arch}.tar" --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
-          done
-
       - name: Log in to GHCR
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
         with:
@@ -261,21 +235,57 @@ jobs:
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GHCR_PAT || secrets.GITHUB_TOKEN }}
 
-      - name: Push agent image
+      - name: Build and push agent image by digest
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
         with:
           context: .
           file: docker/Dockerfile.agent
           platforms: linux/amd64,linux/arm64
-          push: true
           sbom: true
           provenance: mode=max
           cache-from: type=gha,scope=prerelease-agent
-          tags: ghcr.io/${{ github.repository_owner }}/mcharbor-agent:${{ needs.verify.outputs.version }}
+          cache-to: type=gha,mode=max,scope=prerelease-agent
+          outputs: type=image,name=ghcr.io/${{ github.repository_owner }}/mcharbor-agent,push-by-digest=true,name-canonical=true,push=true
           labels: |
             org.opencontainers.image.version=${{ needs.verify.outputs.version }}
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
+
+      - name: Scan the pushed digest
+        shell: bash
+        env:
+          REF: ghcr.io/${{ github.repository_owner }}/mcharbor-agent@${{ steps.build.outputs.digest }}
+          TRIVY_USERNAME: ${{ github.repository_owner }}
+          TRIVY_PASSWORD: ${{ secrets.GHCR_PAT || secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          for platform in linux/amd64 linux/arm64; do
+            docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD "$TRIVY_IMAGE" image \
+              --platform "$platform" --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$REF"
+          done
+
+      - name: Tag the scanned digest
+        shell: bash
+        env:
+          SRC: ghcr.io/${{ github.repository_owner }}/mcharbor-agent@${{ steps.build.outputs.digest }}
+          TAGS: |
+            ghcr.io/${{ github.repository_owner }}/mcharbor-agent:${{ needs.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          args=()
+          while read -r tag; do
+            if [ -n "$tag" ]; then args+=(--tag "$tag"); fi
+          done <<< "$TAGS"
+          docker buildx imagetools create "${args[@]}" "$SRC"
+          want="${SRC##*@}"
+          while read -r tag; do
+            [ -n "$tag" ] || continue
+            got="$(docker buildx imagetools inspect "$tag" --format '{{.Manifest.Digest}}')"
+            if [ "$got" != "$want" ]; then
+              echo "::error::$tag resolves to $got, not the scanned digest $want."
+              exit 1
+            fi
+          done <<< "$TAGS"
 
       - name: Install cosign
         uses: sigstore/cosign-installer@dc72c7d5c4d10cd6bcb8cf6e3fd625a9e5e537da
@@ -292,6 +302,10 @@ jobs:
     needs: [verify, publish-agent-image]
     permissions:
       contents: read
+      id-token: write
+      attestations: write
+    outputs:
+      sums: ${{ steps.sums.outputs.sums }}
     env:
       VERSION: ${{ needs.verify.outputs.version }}
       BUILD: ${{ needs.verify.outputs.build }}
@@ -308,7 +322,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
         with:
-          go-version: '1.27.2'
+          go-version: '1.27.4'
           cache: false
 
       - name: Set up QEMU
@@ -350,6 +364,19 @@ jobs:
           printf '{"version":"%s","build":"%s"}\n' "$VERSION" "$BUILD" > latest.json
           cat SHA256SUMS
 
+      - name: Hash the unsigned agent release
+        id: sums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist/agent
+          echo "sums=$(find . -maxdepth 1 -type f | LC_ALL=C sort | xargs sha256sum | base64 -w0)" >> "$GITHUB_OUTPUT"
+
+      - name: Attest build provenance of the agent binaries
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+        with:
+          subject-path: dist/agent/mcharbor-agent-*
+
       - name: Upload unsigned agent release
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -362,6 +389,7 @@ jobs:
     name: Sign agent prerelease
     runs-on: ubuntu-latest
     needs: [verify, build-agent-binaries]
+    environment: agent-signing
     permissions:
       contents: read
     steps:
@@ -377,7 +405,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
         with:
-          go-version: '1.27.2'
+          go-version: '1.27.4'
           cache: false
 
       - name: Download unsigned agent release
@@ -385,6 +413,22 @@ jobs:
         with:
           name: mcharbor-agent-unsigned
           path: dist/agent
+
+      - name: Check the agent release against the build job's outputs
+        shell: bash
+        env:
+          SUMS: ${{ needs.build-agent-binaries.outputs.sums }}
+        run: |
+          set -euo pipefail
+          [ -n "$SUMS" ] || { echo "::error::The build job published no agent hashes."; exit 1; }
+          cd dist/agent
+          printf '%s' "$SUMS" | base64 -d > "$RUNNER_TEMP/agent-release.sha256"
+          sha256sum -c --strict "$RUNNER_TEMP/agent-release.sha256"
+          if [ "$(find . -maxdepth 1 -type f | wc -l)" != "$(wc -l < "$RUNNER_TEMP/agent-release.sha256")" ] || [ -n "$(find . -mindepth 1 -type d)" ]; then
+            echo "::error::The agent artifact holds files the build job did not hash."
+            exit 1
+          fi
+          sha256sum -c --strict SHA256SUMS
 
       - name: Sign SHA256SUMS
         shell: bash
@@ -396,7 +440,6 @@ jobs:
             echo "::error::The AGENT_SIGNING_KEY secret is not set. Every McHarbor refuses an unsigned agent release."
             exit 1
           fi
-          (cd dist/agent && sha256sum -c SHA256SUMS)
           key="$RUNNER_TEMP/agent-signing.key"
           trap 'rm -f "$key"' EXIT
           printf '%s' "$AGENT_SIGNING_KEY" | base64 -d > "$key"
@@ -494,7 +537,7 @@ jobs:
           done
 
       - name: Generate packages SBOM
-        uses: anchore/sbom-action@55dc4ee22412511ee8c3142cbea40418e6cec693
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
         with:
           path: dist/packages
           format: spdx-json
@@ -574,14 +617,84 @@ jobs:
             --target "$GITHUB_SHA" \
             --prerelease --latest=false
 
+  build-plugin-frontends:
+    name: Build plugin frontend bundles
+    runs-on: ubuntu-latest
+    needs: verify
+    if: inputs.plugin_slugs != ''
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    outputs:
+      sums: ${{ steps.sums.outputs.sums }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+
+      - name: Assert prerelease version
+        shell: bash
+        run: bash scripts/release/assert-version-channel.sh prerelease
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '26'
+
+      - name: Install host frontend dependencies
+        working-directory: src/frontend
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Build plugin frontend bundles
+        env:
+          PLUGIN_SLUGS: ${{ inputs.plugin_slugs }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/frontends"
+          mkdir -p "$out"
+          read -r -a slugs <<< "$PLUGIN_SLUGS"
+          [ "${#slugs[@]}" -gt 0 ] || { echo "::error::No plugin slug given."; exit 1; }
+          for slug in "${slugs[@]}"; do
+            [[ "$slug" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "::error::'$slug' is not a plugin slug."; exit 1; }
+            dir="src/plugins/Plugins/$slug/frontend"
+            [ -f "$dir/package.json" ] || continue
+            (cd "$dir" && npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund && npm run build)
+            [ -f "$dir/$slug.umd.cjs" ] || { echo "::error::$slug built no $slug.umd.cjs."; exit 1; }
+            mkdir -p "$out/$slug/frontend"
+            cp "$dir/$slug.umd.cjs" "$out/$slug/frontend/$slug.umd.cjs"
+          done
+          printf '%s\n' "${slugs[@]}" > "$out/slugs.txt"
+
+      - name: Hash the bundles
+        id: sums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/frontends"
+          echo "sums=$(find . -type f | LC_ALL=C sort | xargs sha256sum | base64 -w0)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the bundles
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: plugin-frontends
+          path: ${{ runner.temp }}/frontends/
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+
   build-plugin-prereleases:
     name: Build plugin prereleases (unsigned)
     runs-on: ubuntu-latest
-    needs: verify
+    needs: [verify, build-plugin-frontends]
     if: inputs.plugin_slugs != ''
     timeout-minutes: 340
     permissions:
       contents: read
+      id-token: write
+      attestations: write
+    outputs:
+      sums: ${{ steps.sums.outputs.sums }}
     steps:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -629,16 +742,32 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
 
-      - name: Build plugin frontend bundles
+      - name: Download the plugin frontend bundles
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: plugin-frontends
+          path: ${{ runner.temp }}/frontends
+
+      - name: Place the bundles that the frontend job hashed
+        shell: bash
         env:
-          PLUGIN_SLUGS: ${{ inputs.plugin_slugs }}
+          SUMS: ${{ needs.build-plugin-frontends.outputs.sums }}
         run: |
           set -euo pipefail
-          read -r -a slugs <<< "$PLUGIN_SLUGS"
-          for slug in "${slugs[@]}"; do
-            dir="src/plugins/Plugins/$slug/frontend"
-            [ -f "$dir/package.json" ] || continue
-            (cd "$dir" && npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund && npm run build)
+          [ -n "$SUMS" ] || { echo "::error::The frontend job published no bundle hashes."; exit 1; }
+          cd "$RUNNER_TEMP/frontends"
+          printf '%s' "$SUMS" | base64 -d > "$RUNNER_TEMP/frontends.sha256"
+          sha256sum -c --strict "$RUNNER_TEMP/frontends.sha256"
+          if [ "$(find . -type f | wc -l)" != "$(wc -l < "$RUNNER_TEMP/frontends.sha256")" ]; then
+            echo "::error::The bundle artifact holds files the frontend job did not hash."
+            exit 1
+          fi
+          for bundle in */frontend/*.umd.cjs; do
+            [ -e "$bundle" ] || continue
+            slug="${bundle%%/*}"
+            [ "$(basename "$bundle")" = "$slug.umd.cjs" ] || { echo "::error::Unexpected bundle $bundle."; exit 1; }
+            [ -d "$GITHUB_WORKSPACE/src/plugins/Plugins/$slug/frontend" ] || { echo "::error::No frontend directory for $slug."; exit 1; }
+            cp "$bundle" "$GITHUB_WORKSPACE/src/plugins/Plugins/$slug/frontend/$slug.umd.cjs"
           done
 
       - name: Package unsigned plugins
@@ -653,6 +782,19 @@ jobs:
           for slug in "${slugs[@]}"; do
             bash scripts/development/build-plugin.sh "$slug" "${CATALOG_BASE}/Plugins"
           done
+
+      - name: Hash the unsigned tarballs
+        id: sums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$PLUGIN_STAGE_DIR"
+          echo "sums=$(sha256sum ./*.tar.gz ./*.build | base64 -w0)" >> "$GITHUB_OUTPUT"
+
+      - name: Attest build provenance of the unsigned tarballs
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+        with:
+          subject-path: ${{ env.PLUGIN_STAGE_DIR }}/*.tar.gz
 
       - name: Upload the unsigned plugins
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -669,6 +811,7 @@ jobs:
     needs: [verify, build-plugin-prereleases]
     if: inputs.plugin_slugs != ''
     timeout-minutes: 60
+    environment: plugin-signing
     permissions:
       contents: read
     steps:
@@ -699,7 +842,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
         with:
-          go-version: '1.27.2'
+          go-version: '1.27.4'
           cache: false
 
       - name: Download the unsigned plugins
@@ -707,6 +850,23 @@ jobs:
         with:
           name: plugin-prereleases-unsigned
           path: ${{ env.PLUGIN_STAGE_DIR }}
+
+      - name: Check the tarballs against the build job's outputs
+        shell: bash
+        env:
+          SUMS: ${{ needs.build-plugin-prereleases.outputs.sums }}
+        run: |
+          set -euo pipefail
+          [ -n "$SUMS" ] || { echo "::error::The build job published no tarball hashes."; exit 1; }
+          cd "$PLUGIN_STAGE_DIR"
+          printf '%s' "$SUMS" | base64 -d > "$RUNNER_TEMP/plugin-tarballs.sha256"
+          sha256sum -c --strict "$RUNNER_TEMP/plugin-tarballs.sha256"
+          listed="$(awk '{print $2}' "$RUNNER_TEMP/plugin-tarballs.sha256" | sed 's/^\*//' | grep -c '\.tar\.gz$')"
+          found="$(find . -maxdepth 1 -name '*.tar.gz' | wc -l)"
+          if [ "$listed" != "$found" ]; then
+            echo "::error::The stage holds $found tarballs but the build job hashed $listed."
+            exit 1
+          fi
 
       - name: Seed from the published catalog
         run: |
@@ -727,8 +887,13 @@ jobs:
           MCHARBOR_PLUGIN_OUTPUT_DIR: ${{ env.PLUGIN_CATALOG_DIR }}
           MCHARBOR_PLUGIN_SIGNING_KEY: ${{ runner.temp }}/plugin-signing.key
           PLUGIN_SLUGS: ${{ inputs.plugin_slugs }}
+          CATALOG_ROOT_PUBKEY_PEM: ${{ vars.CATALOG_ROOT_PUBKEY_PEM }}
         run: |
           set -euo pipefail
+          if [ ! -f src/backend/modules/appstore/plugins/trust/root.json ] && [ -n "$CATALOG_ROOT_PUBKEY_PEM" ]; then
+            printf '%s\n' "$CATALOG_ROOT_PUBKEY_PEM" > "${RUNNER_TEMP}/catalog-root.pub"
+            export MCHARBOR_CATALOG_ROOT_PUBKEY="${RUNNER_TEMP}/catalog-root.pub"
+          fi
           if [ -z "$PLUGIN_SIGNING_KEY" ]; then
             echo "::error::Secret PLUGIN_SIGNING_KEY (base64) is required: a plugin signed with any other key installs as unsigned."
             exit 1
@@ -743,7 +908,7 @@ jobs:
           for slug in "${slugs[@]}"; do
             bash scripts/development/build-plugin.sh "$slug" "${CATALOG_BASE}/Plugins"
           done
-          MCHARBOR_CATALOG_URL="${CATALOG_BASE}/Plugins" bash scripts/development/catalog.sh index
+          MCHARBOR_CATALOG_URL="${CATALOG_BASE}/Plugins" bash scripts/development/catalog.sh index --rebuilt "$PLUGIN_SLUGS"
 
       - name: Verify the prerelease entries
         env:
@@ -866,7 +1031,7 @@ jobs:
           fi
           read -r -a slugs <<< "$PLUGIN_SLUGS"
           alt="$(IFS='|'; echo "${slugs[*]}")"
-          unexpected="$(git diff --cached --name-only | grep -vE "^Plugins/(index\.json|(${alt})\.json|files/(${alt})-[0-9][^/]*|icons/(${alt})/[^/]+)$" || true)"
+          unexpected="$(git diff --cached --name-only | grep -vE "^Plugins/(index\.json|snapshot\.json|timestamp\.json|(${alt})\.json|files/(${alt})-[0-9][^/]*|icons/(${alt})/[^/]+)$" || true)"
           if [ -n "$unexpected" ]; then
             echo "::error::The build changed files outside the requested plugins: ${unexpected}"
             exit 1

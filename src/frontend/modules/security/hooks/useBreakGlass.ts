@@ -62,6 +62,8 @@ function useInvalidate() {
   const client = useQueryClient();
   return () => {
     void client.invalidateQueries({ queryKey: KEY });
+    // A live session grants every key (breakGlassActive in core/rbac/effective_permissions.go),
+    // so the permission set every Button gate reads changes with it.
     void client.invalidateQueries({ queryKey: ['auth', 'me', 'permissions'] });
   };
 }

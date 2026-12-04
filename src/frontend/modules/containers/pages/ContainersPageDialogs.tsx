@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '@resources/components/ui/ConfirmDialog';
 import { BulkRemoveContainerDialog } from '../components/BulkRemoveContainerDialog';
+import { ConvertToComposeDialog } from '../components/ConvertToComposeDialog';
 import { CreateContainerDialog } from '../components/CreateContainerDialog';
 import { toContainerTarget } from '../hooks/useContainerOperationRunner';
 import type { ContainerOperationMode, ContainerOperationTarget } from '../hooks/useContainerUpdates';
@@ -34,13 +35,19 @@ export function ContainersPageDialogs({
       <CreateContainerDialog
         open={ui.createOpen}
         onOpenChange={ui.setCreateOpen}
-        onCreated={(id) => navigate(`/containers/${id}`)}
+        onCreated={(id) => void navigate(`/containers/${id}`)}
       />
 
       <BulkRemoveContainerDialog
         containers={bulkRemoveTargets}
         open={bulkRemoveTargets.length > 0}
         onOpenChange={(isOpen) => !isOpen && ui.setBulkRemoveTargets([])}
+      />
+
+      <ConvertToComposeDialog
+        containers={ui.composeTargets}
+        open={ui.composeTargets.length > 0}
+        onOpenChange={(isOpen) => !isOpen && ui.setComposeTargets([])}
       />
 
       <ConfirmDialog

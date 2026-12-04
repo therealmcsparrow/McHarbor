@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconSearch } from '@tabler/icons-react';
 import { Input } from '@resources/components/ui/Input';
-import { getAllNodeDefinitions, isNodeDefinitionAvailable } from '../nodes';
+import { allNodeDefinitions, isNodeDefinitionAvailable } from '../nodes';
 import { useCustomNodeSync } from '../hooks/useCustomNodeSync';
 import { useNodeCatalogAvailability } from '../hooks/useNodeCatalog';
 import { useCustomNodeRegistry } from '../stores/custom-node-registry';
@@ -14,6 +14,8 @@ import { useCurrentUserPermissions } from '@core/auth/usePermission';
 import type { NodeDefinition } from '../types';
 import { NodePaletteCategorySection } from './NodePaletteCategorySection';
 
+// Only these categories render. A plugin node that declares no category gets
+// 'plugin' from usePluginNodes and never appears in the palette.
 const CATEGORY_ORDER = ['trigger', 'action', 'logic', 'utility', 'integration'];
 
 export function NodePalette() {
@@ -28,7 +30,7 @@ export function NodePalette() {
   const capabilities = useNodeAvailability();
   const { data: permissions } = useCurrentUserPermissions();
   const allNodes = useMemo(
-    () => getAllNodeDefinitions(customNodes).filter((definition) => enabledMap[definition.key] !== false),
+    () => allNodeDefinitions(customNodes).filter((definition) => enabledMap[definition.key] !== false),
     [customNodes, enabledMap],
   );
   const visibleNodes = useMemo(
@@ -87,6 +89,7 @@ export function NodePalette() {
       e.preventDefault();
       return;
     }
+    // onDrop in useCanvasInteractions reads this exact type to create the node.
     e.dataTransfer.setData('workflow/node-action', def.key);
     e.dataTransfer.effectAllowed = 'copy';
   };

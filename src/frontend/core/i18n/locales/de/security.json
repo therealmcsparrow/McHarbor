@@ -1157,6 +1157,7 @@
       "decisionApprove": "Genehmigt von {{name}} am {{date}}",
       "decisionDeny": "Abgelehnt von {{name}} am {{date}}",
       "resultFailed": "Die genehmigte Aktion wurde ausgeführt und der Server antwortete {{status}} ({{code}}).",
+      "pluginProposal": "Vorgeschlagen vom Plugin {{plugin}}.",
       "approved": "Anfrage genehmigt",
       "denied": "Anfrage abgelehnt",
       "executed": "Genehmigte Aktion ausgeführt",
@@ -1172,6 +1173,8 @@
       "dialogDescription": "Eine Regel gilt für jede Route ihrer Kategorie. Eine umgebungsspezifische Regel hat Vorrang vor einer Regel für alle Umgebungen.",
       "category": "Risikokategorie",
       "matches": "Hält diese Routen zurück:",
+      "pluginCategory": "{{plugin}}: {{action}}",
+      "pluginCategoryUnknown": "Plugin-Aktion {{key}}",
       "environment": "Umgebung",
       "allEnvironments": "Alle Umgebungen",
       "requiredApprovers": "Erforderliche Genehmigende",
@@ -1340,6 +1343,24 @@
       "rotationDueHint_one": "Vor {{count}} Tag erstellt",
       "rotationDueHint_other": "Vor {{count}} Tagen erstellt",
       "expiringSoon": "Läuft bald ab"
+    }
+  },
+  "sbomSearch": {
+    "title": "SBOM-Suche",
+    "description": "Finden Sie heraus, in welchen Umgebungen und Containern ein Paket läuft, über alle SBOMs, die McHarbor gespeichert hat. SBOMs erzeugen Sie im SBOM-Tab eines Images.",
+    "packagePlaceholder": "Paketname",
+    "belowPlaceholder": "Unter Version (optional)",
+    "unreachable": "Container konnten nicht aufgelistet werden in: {{names}}. Images dort können das Paket nutzen, ohne hier zu erscheinen.",
+    "notRunning": "Läuft nicht",
+    "emptyPrompt": "Nach einem Paket suchen",
+    "emptyPromptHint": "Geben Sie einen Paketnamen wie log4j-core oder openssl ein und optional eine Version, um alles Ältere zu finden.",
+    "emptyNoMatch": "Keine gespeicherte SBOM enthält ein passendes Paket",
+    "column": {
+      "package": "Paket",
+      "version": "Version",
+      "type": "Typ",
+      "image": "Image",
+      "runningIn": "Läuft in"
     }
   }
 }

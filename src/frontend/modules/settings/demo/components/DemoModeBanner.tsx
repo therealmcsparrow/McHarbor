@@ -13,6 +13,7 @@ import { DemoActionControl } from './DemoActionControl';
 export function DemoModeBanner({ className }: { className?: string }) {
   const { t } = useTranslation('demo');
   const currentStatus = useDemoStatus();
+  // Dismissal is persisted per visit (enteredAt), so the banner comes back the next time demo mode is entered.
   const visit = demoVisitKey(currentStatus.data?.enteredAt);
   const dismissed = useDemoBannerStore((s) => s.dismissedFor === visit);
   const dismiss = useDemoBannerStore((s) => s.dismiss);

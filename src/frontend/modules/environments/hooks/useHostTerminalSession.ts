@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { resolveAnsiPalette, resolveSurfaceTokens } from '@resources/theme/resolveToken';
+import { AGENT_MOVED_REOPEN_DELAY_MS, shouldReopenAfterMove } from '@resources/utils/agentMoved';
 
 type TerminalInstance = import('@xterm/xterm').Terminal;
 type FitAddonInstance = import('@xterm/addon-fit').FitAddon;
@@ -55,8 +56,16 @@ export function useHostTerminalSession(envId: string, options: HostTerminalOptio
   const [connected, setConnected] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The shell dies with the agent's old socket when the agent moves to another node; the
+  // server says so with a distinct close code and the tab opens a new shell there itself.
+  const reopensRef = useRef(0);
+  const reopenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const disposeAll = () => {
+    if (reopenTimerRef.current) {
+      clearTimeout(reopenTimerRef.current);
+      reopenTimerRef.current = null;
+    }
     try {
       wsRef.current?.close();
     } catch {
@@ -113,6 +122,7 @@ export function useHostTerminalSession(envId: string, options: HostTerminalOptio
       wsRef.current = ws;
 
       ws.onopen = () => {
+        reopensRef.current = 0;
         setConnecting(false);
         setConnected(true);
         // Without this the session connects and then ignores every keystroke.
@@ -141,9 +151,17 @@ export function useHostTerminalSession(envId: string, options: HostTerminalOptio
       ws.onerror = () => {
         setError(t('detail.hostTerminal.connectError'));
       };
-      ws.onclose = () => {
+      ws.onclose = (closeEvent) => {
         setConnecting(false);
         setConnected(false);
+        if (wsRef.current === ws && shouldReopenAfterMove(closeEvent.code, reopensRef.current)) {
+          reopensRef.current += 1;
+          term.write(`\r\n\x1b[33m${t('agentSession.movedReopening', { ns: 'common' })}\x1b[0m\r\n`);
+          reopenTimerRef.current = setTimeout(() => {
+            reopenTimerRef.current = null;
+            void connect();
+          }, AGENT_MOVED_REOPEN_DELAY_MS);
+        }
       };
 
       term.onData((data) => {

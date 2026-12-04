@@ -75,7 +75,13 @@ export function TokenRevealDialog({ open: isOpen, onOpenChange, endpointName, to
             >
               {revealed ? <IconEyeOff className="size-4" /> : <IconEye className="size-4" />}
             </Button>
-            <Button variant="ghost" size="icon" aria-label={t('token.copy')} onClick={handleCopy} disabled={!revealed}>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t('token.copy')}
+              onClick={() => void handleCopy()}
+              disabled={!revealed}
+            >
               <IconCopy className="size-4" />
             </Button>
           </div>

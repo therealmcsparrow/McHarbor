@@ -32,6 +32,8 @@ export function useDataGridSelection<T>({
   useEffect(() => {
     if (!selectable) return;
 
+    // Without getRowId the id is the row index, so a refresh that reorders rows keeps
+    // the index and moves the selection onto different rows.
     const currentRowIds = new Set(data.map((row, index) => (getRowId ? getRowId(row) : String(index))));
 
     setRowSelection((prev) => {
@@ -54,7 +56,10 @@ export function useDataGridSelection<T>({
         const next = typeof updaterOrValue === 'function' ? updaterOrValue(prev) : updaterOrValue;
         if (isRowDisabled) {
           const allowed = new Set(
-            data.filter((row) => !isRowDisabled(row)).map((row, index) => (getRowId ? getRowId(row) : String(index))),
+            data
+              .map((row, index) => ({ row, id: getRowId ? getRowId(row) : String(index) }))
+              .filter(({ row }) => !isRowDisabled(row))
+              .map(({ id }) => id),
           );
           for (const rowId of Object.keys(next)) {
             if (!allowed.has(rowId)) {
@@ -77,10 +82,7 @@ export function useDataGridSelection<T>({
         .filter(([, selected]) => selected)
         .map(([id]) => id),
     );
-    return data.filter((row) => {
-      const id = getRowId ? getRowId(row) : '';
-      return selectedIds.has(id);
-    });
+    return data.filter((row, index) => selectedIds.has(getRowId ? getRowId(row) : String(index)));
   }, [rowSelection, data, selectable, getRowId]);
 
   // Notify parent when selection changes.

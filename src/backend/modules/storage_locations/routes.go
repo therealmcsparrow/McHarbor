@@ -36,9 +36,9 @@ func MountWithRuntime(app *router.AppDeps, migrator BackupMigrator, runtime any)
 		r.Route("/storage-locations", func(r *apispec.Router) {
 			// Storage locations are host configuration: the global settings
 			// keys unlock them, and so do the dedicated storage_locations.* keys.
-			view := rbac.RequireAnyGlobalPermission(app.RBACService, rbac.PermSettingsView, rbac.PermStorageLocationsView)
-			manage := rbac.RequireAnyGlobalPermission(app.RBACService, rbac.PermSettingsManage, rbac.PermStorageLocationsManage)
-			remove := rbac.RequireAnyGlobalPermission(app.RBACService, rbac.PermSettingsManage, rbac.PermStorageLocationsDelete)
+			view := rbac.RequireAnyGlobalPermission(app.RBACService, rbac.PermSettingsView, PermStorageLocationsView)
+			manage := rbac.RequireAnyGlobalPermission(app.RBACService, rbac.PermSettingsManage, PermStorageLocationsManage)
+			remove := rbac.RequireAnyGlobalPermission(app.RBACService, rbac.PermSettingsManage, PermStorageLocationsDelete)
 			r.With(view).Get("/", h.HandleList, apispec.Response([]StorageLocation{}))
 			r.With(manage).Post("/", h.HandleCreate, apispec.Request(CreateStorageLocationInput{}), apispec.Response(StorageLocation{}))
 			r.With(manage).Get("/oauth/callback", h.HandleOAuthCallback, apispec.Query("code", ""), apispec.Query("state", ""))

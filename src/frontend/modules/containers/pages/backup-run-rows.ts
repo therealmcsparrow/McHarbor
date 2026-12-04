@@ -38,6 +38,8 @@ export function providerRunRow(run: BackupProviderRun): BackupRunRow {
     status: normaliseStatus(run.status),
     archiveSize: run.sizeBytes,
     error: run.error,
+    // A provider run reports destination names only, so each one renders as a
+    // successful local copy in RunDestinationsCell.
     destinations: (run.destinations ?? []).map((destinationName, index) => ({
       id: `${run.id}-${index}`,
       runId: run.id,
@@ -71,6 +73,8 @@ export function mergeBackupRunRows(
   return rows;
 }
 
+// The status column looks up `backups.status.<status>`, so a plugin status outside
+// the host's four would render a raw key; it is shown as a failure instead.
 function normaliseStatus(rawStatus: string): ContainerBackupRun['status'] {
   switch (rawStatus) {
     case 'running':

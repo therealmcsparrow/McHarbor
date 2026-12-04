@@ -80,6 +80,9 @@ cookies.txt
 !/scripts/lint/
 !/scripts/development/
 !/scripts/release/
+!/scripts/rbac/
+!/scripts/ha/
+!/scripts/dependencies/
 /scripts/development/output/
 !/scripts/compute/
 /scripts/compute/*

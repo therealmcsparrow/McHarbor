@@ -257,7 +257,7 @@ func (h *Handler) HandleSaveAccess(w http.ResponseWriter, r *http.Request) {
 		EntityID:   envID,
 		Details:    fmt.Sprintf("ssh access set to %s@%s:%d", req.SSHUser, req.SSHHost, req.SSHPort),
 	})
-	response.OKMsg(w, r, i18n.MsgAgentAccessSaved)
+	response.OKMsg(w, r, MsgAgentAccessSaved)
 }
 
 // HandleForgetAccess clears the stored SSH access for an environment.
@@ -280,5 +280,5 @@ func (h *Handler) HandleForgetAccess(w http.ResponseWriter, r *http.Request) {
 		EntityType: "environment",
 		EntityID:   envID,
 	})
-	response.OKMsg(w, r, i18n.MsgAgentAccessSaved)
+	response.OKMsg(w, r, MsgAgentAccessSaved)
 }

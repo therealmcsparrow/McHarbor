@@ -5,6 +5,7 @@ package compliancepacks
 
 import (
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
+	coordc "github.com/therealmcsparrow/mcharbor/core/contracts/coordinator"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
@@ -17,25 +18,20 @@ const RoleName = "compliance-packs"
 // Mount registers the pack routes and starts the daily sweep. Reads take
 // compliance.view, the same key as the posture dashboard; starting a run takes
 // compliance.manage, because a run reaches out to a live Docker daemon and
-// reading a computed posture never does.
-func Mount(app *router.AppDeps) {
+// reading a computed posture never does. A nil sbom reports SBOM coverage as unknown;
+// a nil coord runs the sweep on every node, the single-node behaviour.
+func Mount(app *router.AppDeps, sbom SBOMCoverage, coord coordc.Leader) {
 	svc := NewService(app.DB, app.Logger)
-	runner := NewRunner(svc, NewGatherer(app.DockerPool, app.DB, app.Logger), app.Logger)
+	gatherer := NewGatherer(app.DockerPool, app.DB, app.Logger).WithSBOMCoverage(func() SBOMCoverage { return sbom })
+	runner := NewRunner(svc, gatherer, app.Logger)
 	h := &handler{app: app, svc: svc, runner: runner}
 
-	var coord leaseCoordinator
-	if registered, ok := app.LookupService("coordinator"); ok {
-		if c, ok := registered.(leaseCoordinator); ok {
-			coord = c
-		}
-	}
 	scheduler := NewScheduler(runner, svc, app.DB, coord, RoleName, app.Logger)
 	go scheduler.Start(app.ContextOrBackground())
-	app.RegisterService("compliance_packs", svc)
 
 	view := rbac.RequirePermission(app.RBACService, rbac.PermComplianceView)
-	manage := rbac.RequirePermission(app.RBACService, rbac.PermComplianceManage)
-	attest := rbac.RequireGlobalPermission(app.RBACService, rbac.PermComplianceAttest)
+	manage := rbac.RequirePermission(app.RBACService, PermComplianceManage)
+	attest := rbac.RequireGlobalPermission(app.RBACService, PermComplianceAttest)
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		registerAttestationRoutes(r, h, view, attest)
 		r.Route("/compliance/packs", func(r *apispec.Router) {

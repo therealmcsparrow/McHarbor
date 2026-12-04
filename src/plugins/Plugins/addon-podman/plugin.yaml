@@ -1,0 +1,193 @@
+# Copyright (c) 2026 McSparrow. All rights reserved.
+# McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+schema: "mcharbor.plugin/v1"
+
+slug:     "addon-podman"
+name:     "Podman"
+version:  "2026.12.02"
+author:   "McSparrow"
+license:  "McHarbor"
+description: >-
+  Podman pods, Kubernetes YAML and quadlets on Podman environments. Lists,
+  inspects, starts, stops and removes pods, plays and tears down Kubernetes
+  YAML, and generates YAML from a running pod, through the environment's
+  libpod API, directly or through its agent. On an agent host it also lists,
+  writes, removes, starts and stops quadlet units.
+
+mcharbor: ">=2026.12.01"
+go:       ">=1.23"
+
+permissions:
+  - docker.socket.read
+  - docker.socket.write
+  - menu.sidebar.add
+  - i18n.namespace.add:podman
+  - rbac.permission.register
+  - audit.emit
+  - reporting.adapter.register
+  - agent.rpc
+
+adds_permissions:
+  - key:      "podman.pods.view"
+    presets:  [viewer, editor, operator]
+    scope:    "env"
+    category: "Plugins"
+    label:    "View Podman pods"
+    description: "Allows viewing Podman pods and generating Kubernetes YAML from them."
+  - key:      "podman.pods.manage"
+    presets:  [operator]
+    scope:    "env"
+    category: "Plugins"
+    label:    "Manage Podman pods"
+    description: "Allows starting, stopping, restarting, pausing and killing Podman pods."
+  - key:      "podman.pods.delete"
+    presets:  []
+    scope:    "env"
+    category: "Plugins"
+    label:    "Remove Podman pods"
+    description: "Allows removing Podman pods."
+  - key:      "podman.kube.manage"
+    presets:  []
+    scope:    "env"
+    category: "Plugins"
+    label:    "Play Kubernetes YAML"
+    description: "Allows creating workloads from Kubernetes YAML with podman kube play."
+  - key:      "podman.kube.delete"
+    presets:  []
+    scope:    "env"
+    category: "Plugins"
+    label:    "Tear down Kubernetes YAML"
+    description: "Allows tearing down workloads created from Kubernetes YAML."
+  - key:      "podman.quadlets.manage"
+    presets:  []
+    scope:    "env"
+    category: "Plugins"
+    label:    "Manage Podman quadlets"
+    description: "Allows reading, writing, removing, starting and stopping Podman quadlet units on an agent host."
+
+consumes_permissions:
+  - "host_self.manage"
+  - "containers.manage"
+
+contributes:
+  routes:
+    - method: GET
+      path: "/api/podman/status"
+      requires_permission: "podman.pods.view"
+      audit_required: false
+    - method: GET
+      path: "/api/podman/pods"
+      requires_permission: "podman.pods.view"
+      audit_required: false
+    - method: GET
+      path: "/api/podman/pods/{id}"
+      requires_permission: "podman.pods.view"
+      audit_required: false
+    - method: POST
+      path: "/api/podman/pods/{id}/{action}"
+      requires_permission: "podman.pods.manage"
+      audit_required: true
+      audit_action: "plugin.podman.pod.action"
+      audit_entity_type: "pod"
+    - method: DELETE
+      path: "/api/podman/pods/{id}"
+      requires_permission: "podman.pods.delete"
+      audit_required: true
+      audit_action: "plugin.podman.pod.removed"
+      audit_entity_type: "pod"
+      audit_severity: "warning"
+    - method: GET
+      path: "/api/podman/kube/generate/{name}"
+      requires_permission: "podman.pods.view"
+      audit_required: false
+    - method: POST
+      path: "/api/podman/kube/play"
+      requires_permission: "podman.kube.manage"
+      audit_required: true
+      audit_action: "plugin.podman.kube.played"
+      audit_entity_type: "kube"
+      audit_severity: "warning"
+    - method: POST
+      path: "/api/podman/kube/down"
+      requires_permission: "podman.kube.delete"
+      audit_required: true
+      audit_action: "plugin.podman.kube.torn_down"
+      audit_entity_type: "kube"
+      audit_severity: "warning"
+    - method: GET
+      path: "/api/podman/quadlets"
+      requires_permission: "podman.pods.view"
+      audit_required: false
+    - method: GET
+      path: "/api/podman/quadlets/{name}"
+      requires_permission: "podman.quadlets.manage"
+      audit_required: true
+      audit_action: "plugin.podman.quadlet.read"
+      audit_entity_type: "quadlet"
+      audit_severity: "warning"
+    - method: PUT
+      path: "/api/podman/quadlets/{name}"
+      requires_permission: "podman.quadlets.manage"
+      audit_required: true
+      audit_action: "plugin.podman.quadlet.written"
+      audit_entity_type: "quadlet"
+      audit_severity: "warning"
+    - method: DELETE
+      path: "/api/podman/quadlets/{name}"
+      requires_permission: "podman.quadlets.manage"
+      audit_required: true
+      audit_action: "plugin.podman.quadlet.removed"
+      audit_entity_type: "quadlet"
+      audit_severity: "warning"
+    - method: POST
+      path: "/api/podman/quadlets/{name}/{action}"
+      requires_permission: "podman.quadlets.manage"
+      audit_required: true
+      audit_action: "plugin.podman.quadlet.action"
+      audit_entity_type: "quadlet"
+
+  capabilities:
+    - kind: agent-rpc
+      send:
+        - podman_request
+        - quadlet_request
+    - kind: estate-source
+      metric: podman_pods
+      path: "/api/podman/pods"
+      env_scoped: true
+      label_key: estate.pods
+      i18n_ns: podman
+      icon: box-multiple
+      running_field: status
+      running_values: [Running]
+      link: "/plugins/addon-podman"
+    - kind: search-source
+      i18n_ns: podman
+      sources:
+        - key: pod
+          label_key: search.group.pods
+          path: "/api/podman/pods"
+          env_scoped: true
+          id: name
+          name: [name]
+          detail: [status]
+          link: "/plugins/addon-podman?pod={name}"
+          icon: box-multiple
+
+  menu:
+    - parent: ""
+      label_ns: "podman"
+      label_key: "nav.title"
+      path: "/plugins/addon-podman"
+      icon: "IconBoxMultiple"
+      required_permission: "podman.pods.view"
+
+  widgets: []
+  nodes: []
+
+  i18n_namespaces:
+    - "podman"
+
+signature: ""
+checksum:  ""

@@ -128,6 +128,8 @@ export function MigrateTargetStep({
                 value={form.nicNetworks[nic.id] ?? ''}
                 ariaLabel={t('migrate.networkFor', { mac: nic.mac })}
                 options={[
+                  // '' leaves this NIC out of the body useMigrateForm builds, so it keeps its
+                  // current attachment on the target.
                   { value: '', label: t('migrate.keepBridge', { bridge: nic.bridge || nic.parentLink || '—' }) },
                   ...(form.networks.data ?? []).map((network) => ({
                     value: network.id,

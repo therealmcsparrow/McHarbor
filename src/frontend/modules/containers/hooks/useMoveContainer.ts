@@ -64,6 +64,8 @@ function appendMoveLogEntry(entries: MoveProgressLogEntry[], message: string, ph
   return [...entries, createMoveLogEntry(message, phase)];
 }
 
+// The move route streams its response, which the api client cannot read, so the
+// fetch in useMoveContainerStream repeats the client's Accept-Language lookup.
 function currentLanguage(): string {
   const stored = typeof window !== 'undefined' ? localStorage.getItem('mcharbor-language') : null;
   if (!stored) return 'en';

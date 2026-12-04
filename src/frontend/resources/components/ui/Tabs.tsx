@@ -23,6 +23,8 @@ const ignoreKey = () => undefined;
 const HAS_MENU_POPUP = { 'aria-haspopup': 'menu' } as const;
 
 const Tabs = TabsPrimitive.Root;
+// Opening a menu stops the contextmenu event, so another tab's open menu never hears it
+// on document; this window event is what closes that one.
 const tabContextMenuOpenEvent = 'mcharbor:tab-context-menu-open';
 
 const TabsList = forwardRef<ElementRef<typeof TabsPrimitive.List>, ComponentPropsWithoutRef<typeof TabsPrimitive.List>>(

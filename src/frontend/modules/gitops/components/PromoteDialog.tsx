@@ -44,6 +44,8 @@ export function PromoteDialog({
     promote.mutate(
       {
         pipelineId: pipeline.id,
+        // The promote handler fills an empty triggeredBy with the caller's ID, which records
+        // a manual promotion; a prNumber would record it as a PR preview instead.
         input: { stageId, commitSha, note, triggeredBy: '', prNumber: '' },
       },
       { onSuccess: () => onOpenChange(false) },

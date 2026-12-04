@@ -10,20 +10,22 @@ import (
 	"time"
 
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
-	"github.com/therealmcsparrow/mcharbor/core/clusterinfo"
+	clusterc "github.com/therealmcsparrow/mcharbor/core/contracts/cluster"
+	hac "github.com/therealmcsparrow/mcharbor/core/contracts/ha"
 	"github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
 
 // Mount registers the read-only posture endpoint behind compliance.view. The export
-// flag only changes the redaction default and records an audit entry.
-func Mount(app *router.AppDeps) {
+// flag only changes the redaction default and records an audit entry. cluster and
+// ha may be nil; the HA section then reports an unknown cluster state.
+func Mount(app *router.AppDeps, cluster clusterc.Provider, ha hac.Mode) {
 	svc := NewService(app.DB, Sources{
 		Config:           app.Config,
 		BackupKeySet:     func() bool { return app.BackupCrypto != nil },
 		BackupKeyID:      func() string { return backupKeyID(app) },
-		HA:               func(ctx context.Context) HAState { return haState(ctx, app) },
+		HA:               func(ctx context.Context) HAState { return haState(ctx, cluster, ha) },
 		SharedDBCheck:    func() bool { return db.DriverOf() != db.DriverSQLite },
 		SelfEnvironments: SelfEnvironmentsFrom(app.DB, app.DockerPool),
 	}, app.Logger)
@@ -45,24 +47,17 @@ func backupKeyID(app *router.AppDeps) string {
 	return app.BackupCrypto.KeyID()
 }
 
-// haState reads the cluster service at request time; the service is registered after
-// routes are mounted, so a lookup at Mount would always miss.
-func haState(ctx context.Context, app *router.AppDeps) HAState {
+// haState reads the cluster service at request time, so readiness and membership are
+// current for each report rather than as they stood at mount.
+func haState(ctx context.Context, cluster clusterc.Provider, ha hac.Mode) HAState {
 	st := HAState{Driver: string(db.DriverOf()), PluginStore: pluginStoreKind(os.Getenv("MCHARBOR_PLUGIN_STORE"))}
-	if ha, ok := app.LookupService("ha"); ok {
-		if ctl, ok := ha.(clusterinfo.HAMode); ok {
-			st.Mode = ctl.Mode()
-		}
+	if ha != nil {
+		st.Mode = ha.Mode()
 	}
-	svc, ok := app.LookupService("cluster")
-	if !ok {
+	if cluster == nil {
 		return st
 	}
-	p, ok := svc.(clusterinfo.Provider)
-	if !ok {
-		return st
-	}
-	cs := p.Info()
+	cs := cluster.Info()
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 	st.Known = true

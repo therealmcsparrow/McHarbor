@@ -58,9 +58,9 @@ type ExternalLogin struct {
 }
 
 // NewExternalLogin builds the external-login host with the same second-factor
-// verifier the password login uses.
-func NewExternalLogin(app *router.AppDeps, verifier MFAVerifier, provisioner ExternalProvisioner) *ExternalLogin {
-	return &ExternalLogin{h: NewHandlerWithMFA(app, verifier), provisioner: provisioner}
+// verifier and enrolment policy the password login uses.
+func NewExternalLogin(app *router.AppDeps, verifier MFAVerifier, enrollment MFAEnrollment, provisioner ExternalProvisioner) *ExternalLogin {
+	return &ExternalLogin{h: NewHandlerWithMFA(app, verifier, enrollment), provisioner: provisioner}
 }
 
 // externalProviderType is the one directory type this host serves; OIDC and SAML
@@ -110,7 +110,7 @@ func (e *ExternalLogin) CheckExternalAccount(ctx context.Context, w http.Respons
 func (e *ExternalLogin) FailExternalLogin(ctx context.Context, w http.ResponseWriter, r *http.Request, providerID, username, externalID, reason string) {
 	if reason == ExternalReasonUnavailable {
 		e.h.auditUnavailable(r, username, providerID)
-		response.ServiceUnavailableCode(w, r, i18n.ErrIdentityDirectoryUnavailable)
+		response.ServiceUnavailableCode(w, r, ErrIdentityDirectoryUnavailable)
 		return
 	}
 	userID := ""
@@ -134,7 +134,7 @@ func (e *ExternalLogin) CompleteExternalLogin(ctx context.Context, w http.Respon
 	userID, err := e.provisioner.ProvisionExternalUser(ctx, providerID, externalID, username, email, displayName, groups)
 	if err != nil {
 		e.h.app.Logger.Error("external login: provisioning failed", "provider_id", providerID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrOIDCProvisionFailed, err)
+		response.InternalErrorCause(w, r, ErrOIDCProvisionFailed, err)
 		return err
 	}
 	if userID == "" {

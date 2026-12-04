@@ -27,7 +27,7 @@ import (
 )
 
 // errInvalidConfig is returned by BuildDSN when the form is incomplete.
-// The handler maps it onto i18n.ErrDatabaseConfigInvalid.
+// The handler maps it onto ErrDatabaseConfigInvalid.
 var errInvalidConfig = errors.New("database connection details are incomplete")
 
 // errCleanupUnavailable is returned when the old-database deletion is asked
@@ -418,7 +418,9 @@ func openTarget(ctx context.Context, driver string, dsn, path string) (*sql.DB, 
 	case driverMSSQL:
 		database, err = openMSSQLTarget(dsn)
 	case driverSQLite:
-		database, err = sql.Open("sqlite", "file:"+path+"?_journal_mode=WAL&_busy_timeout=60000&_foreign_keys=ON")
+		// trusted_schema(0) keeps a hostile file's views and triggers from calling SQL functions
+		// when McHarbor reads it; checkSQLiteIntegrity below refuses a damaged or foreign file.
+		database, err = sql.Open("sqlite", "file:"+path+"?_journal_mode=WAL&_busy_timeout=60000&_foreign_keys=ON&_pragma=trusted_schema(0)")
 	default:
 		return nil, fmt.Errorf("%w: unknown driver %q", errInvalidConfig, driver)
 	}
@@ -435,12 +437,49 @@ func openTarget(ctx context.Context, driver string, dsn, path string) (*sql.DB, 
 	pingCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	if err := database.PingContext(pingCtx); err != nil {
+		if dbconfig.NormalizeDriver(driver) == driverSQLite && sqliteNotADatabase(err) {
+			err = fmt.Errorf("%w: %w", errSQLiteIntegrity, err)
+		}
 		if closeErr := database.Close(); closeErr != nil {
 			return nil, fmt.Errorf("closing target after failed ping: %w (original: %w)", closeErr, err)
 		}
 		return nil, err
 	}
+	if dbconfig.NormalizeDriver(driver) == driverSQLite {
+		if err := checkSQLiteIntegrity(ctx, database); err != nil {
+			if closeErr := database.Close(); closeErr != nil {
+				return nil, fmt.Errorf("closing target after failed integrity check: %w (original: %w)", closeErr, err)
+			}
+			return nil, err
+		}
+	}
 	return database, nil
+}
+
+// errSQLiteIntegrity marks an operator-named SQLite file that is not an intact database; the
+// tester maps it to i18n.ErrDatabaseSQLiteIntegrity rather than a generic connect failure.
+var errSQLiteIntegrity = errors.New("the SQLite file failed its integrity check")
+
+// sqliteNotADatabase reports whether err is SQLite refusing the file itself (SQLITE_NOTADB or
+// SQLITE_CORRUPT), which is an integrity failure rather than an unreachable database.
+func sqliteNotADatabase(err error) bool {
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "not a database") || strings.Contains(msg, "malformed")
+}
+
+// checkSQLiteIntegrity runs PRAGMA quick_check before the file is trusted: the path is typed by an
+// operator, and a damaged or foreign file would otherwise only fail half-way through a migration.
+func checkSQLiteIntegrity(ctx context.Context, database *sql.DB) error {
+	checkCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	var result string
+	if err := database.QueryRowContext(checkCtx, "PRAGMA quick_check(1)").Scan(&result); err != nil {
+		return fmt.Errorf("%w: %w", errSQLiteIntegrity, err)
+	}
+	if result != "ok" {
+		return fmt.Errorf("%w: %s", errSQLiteIntegrity, result)
+	}
+	return nil
 }
 
 // outgoingSQLite returns the SQLite file this install is migrating away from,

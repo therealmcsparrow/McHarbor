@@ -130,6 +130,7 @@
     "noLayers": "Aucune information de couche disponible",
     "loadingLayers": "Chargement des calques...",
     "webhooks": "Webhooks",
+    "git": "Git",
     "editMode": "Modifier",
     "descriptionPlaceholder": "Description de la pile...",
     "tabs": {

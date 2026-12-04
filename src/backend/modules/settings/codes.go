@@ -1,0 +1,187 @@
+// Copyright (c) 2026 McSparrow. All rights reserved.
+// McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+package settings
+
+import "github.com/therealmcsparrow/mcharbor/core/i18n"
+
+// Message codes only this package returns. They moved out of core/i18n/codes.go with
+// their translations unchanged, so the code strings the frontend reads are the same.
+const (
+	ErrSettingsNoSettings            i18n.MsgCode = "err.settings.no_settings"
+	ErrSettingsTLSInvalid            i18n.MsgCode = "err.settings.tls_invalid"
+	ErrSettingsTLSPairReq            i18n.MsgCode = "err.settings.tls_pair_required"
+	ErrSettingsTLSRegenerate         i18n.MsgCode = "err.settings.tls_regenerate"
+	ErrSettingsTLSRegenUserCert      i18n.MsgCode = "err.settings.tls_regen_user_cert"
+	ErrSettingsTLSNoCA               i18n.MsgCode = "err.settings.tls_no_ca"
+	ErrSettingsBackupKeyInvalid      i18n.MsgCode = "err.settings.backup_key_invalid"
+	ErrSettingsComposeProjectMissing i18n.MsgCode = "err.settings.compose_project_missing"
+	ErrSettingsIdleTimeoutInvalid    i18n.MsgCode = "err.settings.idle_timeout_invalid"
+	ErrSettingsMFARequirementInvalid i18n.MsgCode = "err.settings.mfa_requirement_invalid"
+	MsgAgentSettingsUpdated          i18n.MsgCode = "msg.agent_settings.updated"
+	ErrAgentSettingsInvalid          i18n.MsgCode = "err.agent_settings.invalid"
+	ErrRetentionSettingsInvalid      i18n.MsgCode = "err.retention_settings.invalid"
+	MsgRetentionSettingsUpdated      i18n.MsgCode = "msg.retention_settings.updated"
+	ErrToastSettingsInvalid          i18n.MsgCode = "err.toast_settings.invalid"
+	MsgToastSettingsUpdated          i18n.MsgCode = "msg.toast_settings.updated"
+	ErrAppearanceSettingsInvalid     i18n.MsgCode = "err.appearance_settings.invalid"
+	MsgAppearanceSettingsUpdated     i18n.MsgCode = "msg.appearance_settings.updated"
+	ErrBrandingInvalid               i18n.MsgCode = "err.branding.invalid"
+	MsgBrandingUpdated               i18n.MsgCode = "msg.branding.updated"
+	ErrScannerSettingsInvalid        i18n.MsgCode = "err.scanner.settings_invalid"
+	MsgScannerSettingsUpdated        i18n.MsgCode = "msg.scanner.settings_updated"
+)
+
+// settingsMessages holds the six translations of every code above.
+var settingsMessages = i18n.Messages{
+	i18n.EN: {
+		ErrSettingsNoSettings:            "No settings provided",
+		ErrSettingsTLSInvalid:            "Invalid certificate or private key",
+		ErrSettingsTLSPairReq:            "Both certificate and key must be provided together",
+		ErrSettingsTLSRegenerate:         "Failed to regenerate the TLS certificate",
+		ErrSettingsTLSRegenUserCert:      "A user-supplied certificate cannot be regenerated",
+		ErrSettingsTLSNoCA:               "No local root certificate authority is available",
+		ErrSettingsBackupKeyInvalid:      "Backup key must be a base64-encoded 32-byte value",
+		ErrSettingsComposeProjectMissing: "McHarbor compose project path was not found; the mcharbor_backup_key install requires the Compose labels",
+		ErrSettingsIdleTimeoutInvalid:    "Automatic sign-out must be 0 (off) or between 60 and 86400 seconds",
+		ErrSettingsMFARequirementInvalid: "Two-factor requirement must be off, admins or all",
+		MsgAgentSettingsUpdated:          "Agent settings updated",
+		ErrAgentSettingsInvalid:          "Invalid agent settings",
+		ErrRetentionSettingsInvalid:      "Invalid retention settings",
+		MsgRetentionSettingsUpdated:      "Retention settings updated",
+		ErrToastSettingsInvalid:          "Invalid notification settings",
+		MsgToastSettingsUpdated:          "Notification settings updated",
+		ErrAppearanceSettingsInvalid:     "Invalid appearance settings",
+		MsgAppearanceSettingsUpdated:     "Appearance settings updated",
+		ErrBrandingInvalid:               "Invalid logo image",
+		MsgBrandingUpdated:               "Custom logo updated",
+		ErrScannerSettingsInvalid:        "Invalid scanner settings",
+		MsgScannerSettingsUpdated:        "Scanner settings updated",
+	},
+	i18n.NL: {
+		ErrSettingsNoSettings:            "Geen instellingen opgegeven",
+		ErrSettingsTLSInvalid:            "Ongeldig certificaat of priv\u00e9sleutel",
+		ErrSettingsTLSPairReq:            "Certificaat en sleutel moeten samen worden opgegeven",
+		ErrSettingsTLSRegenerate:         "Opnieuw genereren van het TLS-certificaat mislukt",
+		ErrSettingsTLSRegenUserCert:      "Een door de gebruiker aangeleverd certificaat kan niet opnieuw worden gegenereerd",
+		ErrSettingsTLSNoCA:               "Geen lokale root-certificeringsinstantie beschikbaar",
+		ErrSettingsBackupKeyInvalid:      "Back-upsleutel moet een base64-gecodeerde 32-byte waarde zijn",
+		ErrSettingsComposeProjectMissing: "McHarbor compose-projectpad is niet gevonden; de installatie van mcharbor_backup_key vereist de Compose-labels",
+		ErrSettingsIdleTimeoutInvalid:    "Automatisch afmelden moet 0 (uit) zijn of tussen 60 en 86400 seconden liggen",
+		ErrSettingsMFARequirementInvalid: "Tweefactorvereiste moet off, admins of all zijn",
+		MsgAgentSettingsUpdated:          "Agent-instellingen bijgewerkt",
+		ErrAgentSettingsInvalid:          "Ongeldige agent-instellingen",
+		ErrRetentionSettingsInvalid:      "Ongeldige bewaarinstellingen",
+		MsgRetentionSettingsUpdated:      "Bewaarinstellingen bijgewerkt",
+		ErrToastSettingsInvalid:          "Ongeldige meldingsinstellingen",
+		MsgToastSettingsUpdated:          "Meldingsinstellingen bijgewerkt",
+		ErrAppearanceSettingsInvalid:     "Ongeldige weergave-instellingen",
+		MsgAppearanceSettingsUpdated:     "Weergave-instellingen bijgewerkt",
+		ErrBrandingInvalid:               "Ongeldige logoafbeelding",
+		MsgBrandingUpdated:               "Aangepast logo bijgewerkt",
+		ErrScannerSettingsInvalid:        "Ongeldige scannerinstellingen",
+		MsgScannerSettingsUpdated:        "Scannerinstellingen bijgewerkt",
+	},
+	i18n.DE: {
+		ErrSettingsNoSettings:            "Keine Einstellungen angegeben",
+		ErrSettingsTLSInvalid:            "Ung\u00fcltiges Zertifikat oder privater Schl\u00fcssel",
+		ErrSettingsTLSPairReq:            "Zertifikat und Schl\u00fcssel m\u00fcssen zusammen angegeben werden",
+		ErrSettingsTLSRegenerate:         "Neuerstellen des TLS-Zertifikats fehlgeschlagen",
+		ErrSettingsTLSRegenUserCert:      "Ein selbst bereitgestelltes Zertifikat kann nicht neu erstellt werden",
+		ErrSettingsTLSNoCA:               "Keine lokale Stammzertifizierungsstelle verfügbar",
+		ErrSettingsBackupKeyInvalid:      "Backup-Schlüssel muss ein Base64-codierter 32-Byte-Wert sein",
+		ErrSettingsComposeProjectMissing: "McHarbor-Compose-Projektpfad wurde nicht gefunden; die Installation von mcharbor_backup_key erfordert die Compose-Labels",
+		ErrSettingsIdleTimeoutInvalid:    "Automatische Abmeldung muss 0 (aus) oder zwischen 60 und 86400 Sekunden betragen",
+		ErrSettingsMFARequirementInvalid: "Die Zwei-Faktor-Pflicht muss off, admins oder all sein",
+		MsgAgentSettingsUpdated:          "Agent-Einstellungen aktualisiert",
+		ErrAgentSettingsInvalid:          "Ungültige Agent-Einstellungen",
+		ErrRetentionSettingsInvalid:      "Ungültige Aufbewahrungseinstellungen",
+		MsgRetentionSettingsUpdated:      "Aufbewahrungseinstellungen aktualisiert",
+		ErrToastSettingsInvalid:          "Ungültige Benachrichtigungseinstellungen",
+		MsgToastSettingsUpdated:          "Benachrichtigungseinstellungen aktualisiert",
+		ErrAppearanceSettingsInvalid:     "Ungültige Darstellungseinstellungen",
+		MsgAppearanceSettingsUpdated:     "Darstellungseinstellungen aktualisiert",
+		ErrBrandingInvalid:               "Ungültiges Logobild",
+		MsgBrandingUpdated:               "Eigenes Logo aktualisiert",
+		ErrScannerSettingsInvalid:        "Ungültige Scanner-Einstellungen",
+		MsgScannerSettingsUpdated:        "Scanner-Einstellungen aktualisiert",
+	},
+	i18n.ES: {
+		ErrSettingsNoSettings:            "No se proporcionan configuraciones",
+		ErrSettingsTLSInvalid:            "Certificado o clave privada no válida",
+		ErrSettingsTLSPairReq:            "Tanto el certificado como la clave deben proporcionarse juntos.",
+		ErrSettingsTLSRegenerate:         "No se pudo regenerar el certificado TLS",
+		ErrSettingsTLSRegenUserCert:      "No se puede regenerar un certificado proporcionado por el usuario",
+		ErrSettingsTLSNoCA:               "No hay ninguna autoridad de certificación raíz local disponible",
+		ErrSettingsBackupKeyInvalid:      "La clave de copia de seguridad debe ser un valor base64 de 32 bytes",
+		ErrSettingsComposeProjectMissing: "No se encontró la ruta del proyecto Compose de McHarbor; la instalación de mcharbor_backup_key requiere las etiquetas de Compose",
+		ErrSettingsIdleTimeoutInvalid:    "El cierre de sesión automático debe ser 0 (desactivado) o estar entre 60 y 86400 segundos",
+		ErrSettingsMFARequirementInvalid: "El requisito de dos factores debe ser off, admins o all",
+		MsgAgentSettingsUpdated:          "Configuración del agente actualizada",
+		ErrAgentSettingsInvalid:          "Configuración de agente no válida",
+		ErrRetentionSettingsInvalid:      "Configuración de retención no válida",
+		MsgRetentionSettingsUpdated:      "Configuración de retención actualizada",
+		ErrToastSettingsInvalid:          "Configuración de notificaciones no válida",
+		MsgToastSettingsUpdated:          "Configuración de notificaciones actualizada",
+		ErrAppearanceSettingsInvalid:     "Configuración de apariencia no válida",
+		MsgAppearanceSettingsUpdated:     "Configuración de apariencia actualizada",
+		ErrBrandingInvalid:               "Imagen de logotipo no válida",
+		MsgBrandingUpdated:               "Logotipo personalizado actualizado",
+		ErrScannerSettingsInvalid:        "Configuración del escáner no válida",
+		MsgScannerSettingsUpdated:        "Configuración del escáner actualizada",
+	},
+	i18n.FR: {
+		ErrSettingsNoSettings:            "Aucun paramètre fourni",
+		ErrSettingsTLSInvalid:            "Certificat ou clé privée invalide",
+		ErrSettingsTLSPairReq:            "Le certificat et la clé doivent être fournis ensemble",
+		ErrSettingsTLSRegenerate:         "Échec de la régénération du certificat TLS",
+		ErrSettingsTLSRegenUserCert:      "Un certificat fourni par l’utilisateur ne peut pas être régénéré",
+		ErrSettingsTLSNoCA:               "Aucune autorité de certification racine locale n’est disponible",
+		ErrSettingsBackupKeyInvalid:      "La clé de sauvegarde doit être une valeur de 32 octets encodée en base64",
+		ErrSettingsComposeProjectMissing: "Le chemin du projet Compose de McHarbor n'a pas été trouvé ; l'installation de mcharbor_backup_key nécessite les labels Compose",
+		ErrSettingsIdleTimeoutInvalid:    "La déconnexion automatique doit valoir 0 (désactivée) ou être comprise entre 60 et 86400 secondes",
+		ErrSettingsMFARequirementInvalid: "L'exigence de double authentification doit valoir off, admins ou all",
+		MsgAgentSettingsUpdated:          "Paramètres de l'agent mis à jour",
+		ErrAgentSettingsInvalid:          "Paramètres d'agent non valides",
+		ErrRetentionSettingsInvalid:      "Paramètres de conservation non valides",
+		MsgRetentionSettingsUpdated:      "Paramètres de rétention mis à jour",
+		ErrToastSettingsInvalid:          "Paramètres de notification invalides",
+		MsgToastSettingsUpdated:          "Paramètres de notification mis à jour",
+		ErrAppearanceSettingsInvalid:     "Paramètres d’apparence invalides",
+		MsgAppearanceSettingsUpdated:     "Paramètres d’apparence mis à jour",
+		ErrBrandingInvalid:               "Image de logo invalide",
+		MsgBrandingUpdated:               "Logo personnalisé mis à jour",
+		ErrScannerSettingsInvalid:        "Paramètres du scanner invalides",
+		MsgScannerSettingsUpdated:        "Paramètres du scanner mis à jour",
+	},
+	i18n.PT: {
+		ErrSettingsNoSettings:            "Nenhuma configuração fornecida",
+		ErrSettingsTLSInvalid:            "Certificado ou chave privada inválida",
+		ErrSettingsTLSPairReq:            "O certificado e a chave devem ser fornecidos juntos",
+		ErrSettingsTLSRegenerate:         "Falha ao regenerar o certificado TLS",
+		ErrSettingsTLSRegenUserCert:      "Um certificado fornecido pelo utilizador não pode ser regenerado",
+		ErrSettingsTLSNoCA:               "Nenhuma autoridade de certificação raiz local disponível",
+		ErrSettingsBackupKeyInvalid:      "A chave de backup deve ser um valor base64 de 32 bytes",
+		ErrSettingsComposeProjectMissing: "Caminho do projeto Compose do McHarbor não encontrado; a instalação de mcharbor_backup_key requer os rótulos Compose",
+		ErrSettingsIdleTimeoutInvalid:    "O encerramento de sessão automático deve ser 0 (desativado) ou estar entre 60 e 86400 segundos",
+		ErrSettingsMFARequirementInvalid: "O requisito de dois fatores deve ser off, admins ou all",
+		MsgAgentSettingsUpdated:          "Configurações do agente atualizadas",
+		ErrAgentSettingsInvalid:          "Configurações de agente inválidas",
+		ErrRetentionSettingsInvalid:      "Configurações de retenção inválidas",
+		MsgRetentionSettingsUpdated:      "Configurações de retenção atualizadas",
+		ErrToastSettingsInvalid:          "Configurações de notificação inválidas",
+		MsgToastSettingsUpdated:          "Configurações de notificação atualizadas",
+		ErrAppearanceSettingsInvalid:     "Configurações de aparência inválidas",
+		MsgAppearanceSettingsUpdated:     "Configurações de aparência atualizadas",
+		ErrBrandingInvalid:               "Imagem de logótipo inválida",
+		MsgBrandingUpdated:               "Logótipo personalizado atualizado",
+		ErrScannerSettingsInvalid:        "Configurações de scanner inválidas",
+		MsgScannerSettingsUpdated:        "Configurações do scanner atualizadas",
+	},
+}
+
+func init() {
+	if err := i18n.ModuleMessages.RegisterModule("settings", settingsMessages); err != nil {
+		panic(err) // panic-ok: a code two owners claim, or one missing a language, must abort start-up
+	}
+}

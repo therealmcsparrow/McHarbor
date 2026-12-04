@@ -50,6 +50,7 @@ export const encode: NodeDefinition = {
       required: false,
       default: 'payload',
     },
+    // Base64 rewrites `property` in place (executeBase64), so only the hashes get a target.
     {
       key: 'output_property',
       label: 'Output Property',

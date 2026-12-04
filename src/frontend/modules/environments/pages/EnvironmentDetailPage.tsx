@@ -69,7 +69,7 @@ export default function EnvironmentDetailPage() {
           description={t('detail.notFoundDescription')}
           primaryAction={{
             label: t('detail.backToEnvironments'),
-            onClick: () => navigate('/environments'),
+            onClick: () => void navigate('/environments'),
           }}
         />
       </div>

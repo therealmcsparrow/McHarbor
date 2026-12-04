@@ -20,6 +20,8 @@ export type * from './hostServiceTypes';
 
 export const hostServicesKey = (target: HostTarget) => ['host-services', hostTargetKey(target)] as const;
 
+// The self routes take no ?env=: mountSelfRoutes gates them on a global host_self.* grant,
+// so an environment-scoped grant cannot reach McHarbor's own machine.
 const basePath = (target: HostTarget) => (target.kind === 'self' ? '/host-services/self' : '/host-services');
 
 const unitPath = (target: HostTarget, unit: string) => `${basePath(target)}/${encodeURIComponent(unit)}`;

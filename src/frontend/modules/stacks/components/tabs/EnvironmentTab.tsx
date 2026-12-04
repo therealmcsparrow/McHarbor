@@ -15,6 +15,8 @@ import { PromoteToSecretDialog } from '@resources/components/secrets/PromoteToSe
 import { EnvironmentVarRow } from './EnvironmentVarRow';
 import { EnvironmentTabEditor } from './EnvironmentTabEditor';
 import { isRedactedValue } from '@resources/utils/env-redaction';
+import { useWritebackAfterSave } from '../../hooks/useWritebackAfterSave';
+import { GitCommitField, GitWritebackConflict } from './GitCommitField';
 
 type EnvironmentTabProps = {
   stackName: string;
@@ -28,6 +30,7 @@ export function EnvironmentTab({ stackName, editing, readOnly = false }: Environ
   const updateEnvVars = useUpdateStackEnvVars();
   const { data: stack } = useStack(stackName);
   const updateStack = useUpdateStack();
+  const writeback = useWritebackAfterSave(stackName);
   const [visibleKeys, setVisibleKeys] = useState<Set<string>>(new Set());
   // Values the backend considers credentials arrive as a mask sentinel. The
   // real ones are fetched only once the user actually asks to see one, and
@@ -60,8 +63,8 @@ export function EnvironmentTab({ stackName, editing, readOnly = false }: Environ
         vars[entry.key.trim()] = entry.value;
       }
     }
-    updateEnvVars.mutate({ name: stackName, envVars: vars });
-  }, [editEntries, stackName, updateEnvVars]);
+    updateEnvVars.mutate({ name: stackName, envVars: vars }, { onSuccess: () => writeback.run() });
+  }, [editEntries, stackName, updateEnvVars, writeback]);
 
   const toggleVisibility = (key: string) => {
     setVisibleKeys((prev) => {
@@ -85,15 +88,19 @@ export function EnvironmentTab({ stackName, editing, readOnly = false }: Environ
 
   if (editing && !readOnly) {
     return (
-      <EnvironmentTabEditor
-        entries={editEntries}
-        onEntriesChange={setEditEntries}
-        onSave={handleSave}
-        saving={updateEnvVars.isPending}
-        secretFileMode={stack?.secretFileMode ?? false}
-        secretFileModeDisabled={!stack || updateStack.isPending}
-        onSecretFileModeChange={(secretFileMode) => updateStack.mutate({ name: stackName, secretFileMode })}
-      />
+      <div className="flex flex-col gap-3">
+        <GitCommitField stackName={stackName} writeback={writeback} />
+        <GitWritebackConflict writeback={writeback} />
+        <EnvironmentTabEditor
+          entries={editEntries}
+          onEntriesChange={setEditEntries}
+          onSave={handleSave}
+          saving={updateEnvVars.isPending}
+          secretFileMode={stack?.secretFileMode ?? false}
+          secretFileModeDisabled={!stack || updateStack.isPending}
+          onSecretFileModeChange={(secretFileMode) => updateStack.mutate({ name: stackName, secretFileMode })}
+        />
+      </div>
     );
   }
 

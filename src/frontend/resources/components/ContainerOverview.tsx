@@ -125,6 +125,7 @@ export function ContainerOverview({ open: isOpen, onOpenChange }: ContainerOverv
                     const itemName = containerName(c);
                     const dotClass = STATE_DOT[c.State] ?? DEFAULT_DOT;
                     return (
+                      // cmdk filters on `value`, so typing an image, a state or an environment name finds the row too.
                       <Command.Item
                         key={`${group.envId}-${c.Id}`}
                         value={`${itemName} ${c.Image} ${c.State} ${group.envName}`}

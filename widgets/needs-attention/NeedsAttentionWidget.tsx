@@ -57,6 +57,8 @@ export default function NeedsAttentionWidget({ typeId: _typeId }: { colSpan: num
   const { data: containers = [], isError } = useContainers();
   const { data: plans } = useAllContainerBackupPlans(envId);
   const { ref, capacity } = useFittedRows(ROW_HEIGHT);
+  // A plan crosses the overdue line with no refetch to notice it, so the clock
+  // ticks on its own and re-runs the memo once a minute.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 60_000);
@@ -150,7 +152,7 @@ export default function NeedsAttentionWidget({ typeId: _typeId }: { colSpan: num
             <span>{t('needsAttentionWidget.more', { count: remaining })}</span>
             <WidgetFooterLink
               label={t('needsAttentionWidget.viewAll')}
-              onClick={() => navigate('/containers?state=unhealthy')}
+              onClick={() => void navigate('/containers?state=unhealthy')}
             />
           </>
         ) : undefined
@@ -179,7 +181,7 @@ export default function NeedsAttentionWidget({ typeId: _typeId }: { colSpan: num
                 }
                 title={item.title}
                 subtitle={item.detail}
-                onClick={() => navigate(item.to)}
+                onClick={() => void navigate(item.to)}
               />
             </li>
           ))}

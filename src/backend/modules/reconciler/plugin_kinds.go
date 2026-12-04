@@ -11,7 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/therealmcsparrow/mcharbor/core/desiredstatesources"
 	"github.com/therealmcsparrow/mcharbor/core/plugin/specs/desiredstate"
 )
 
@@ -71,8 +70,8 @@ func options(in []desiredstate.Option) []KindOption {
 // PluginKinds lists every kind the loaded plugins offer, for the desired-state form.
 func PluginKinds() []PluginKind {
 	out := []PluginKind{}
-	for _, slug := range desiredstatesources.Slugs() {
-		p, ok := desiredstatesources.Get(slug)
+	for _, slug := range kindSourceSlugs() {
+		p, ok := kindSourceFor(slug)
 		if !ok {
 			continue
 		}
@@ -92,7 +91,7 @@ func PluginKinds() []PluginKind {
 }
 
 func providerFor(source string) (desiredstate.Provider, error) {
-	p, ok := desiredstatesources.Get(source)
+	p, ok := kindSourceFor(source)
 	if !ok {
 		return nil, ErrPluginUnavailable
 	}

@@ -196,7 +196,7 @@ func (c *Checker) run(ctx context.Context, driver coredb.Driver) {
 	defer func() {
 		if r := recover(); r != nil {
 			c.logger.Error("database: health check panicked", "panic", r, "stack", string(debug.Stack()))
-			c.fail(i18n.ErrDatabaseCheckFailed, fmt.Sprintf("panic: %v", r))
+			c.fail(ErrDatabaseCheckFailed, fmt.Sprintf("panic: %v", r))
 		}
 	}()
 
@@ -204,7 +204,7 @@ func (c *Checker) run(ctx context.Context, driver coredb.Driver) {
 
 	tables, err := coredb.ListTables(ctx, c.source, driver)
 	if err != nil {
-		c.fail(i18n.ErrDatabaseCheckFailed, sanitize(err, ""))
+		c.fail(ErrDatabaseCheckFailed, sanitize(err, ""))
 		return
 	}
 	c.add(Finding{

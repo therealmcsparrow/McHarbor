@@ -108,7 +108,7 @@ export function LogForwarderCard({ forwarder, onEdit }: LogForwarderCardProps) {
             onClick={runTest}
             disabled={test.isPending || !forwarder.enabled || !forwarder.available}
           >
-            {test.isPending ? <Spinner size="sm" /> : <IconSend className="size-4" />}
+            {test.isPending ? <Spinner decorative size="sm" /> : <IconSend className="size-4" />}
             {t('logging.test')}
           </Button>
           <Button

@@ -219,18 +219,22 @@ func NewRoot(stdout, stderr io.Writer) (*cobra.Command, *globals) {
 	addAuthCommands(root, g)
 	addContextCommands(root, g)
 	addEnvironmentCommands(root, g)
+	addAlertCommands(root, g)
 	addContainerCommands(root, g)
+	addExplainCommands(root, g)
 	addImageCommands(root, g)
 	addVolumeCommands(root, g)
 	addNetworkCommands(root, g)
 	addStackCommands(root, g)
 	addBackupCommands(root, g)
+	addBuildCommands(root, g)
 	addGitopsCommands(root, g)
 	addUserCommands(root, g)
 	addAccessCommands(root, g)
 	addPlatformCommands(root, g)
 	addClusterHACommands(root, g)
 	addCapacityCommands(root, g)
+	addModuleCommands(root, g)
 	addRunbookCommands(root, g)
 	addComplianceCommands(root, g)
 	addSettingsCommands(root, g)
@@ -240,13 +244,21 @@ func NewRoot(stdout, stderr io.Writer) (*cobra.Command, *globals) {
 	// rather than creating a second, unreachable one.
 	addPreviewCommands(root, g)
 	addWebhookSecretCommands(root, g)
+	addGitRepoCommands(root, g)
+	addApprovalsCommands(root, g)
 	addSupportCommands(root, g)
 	addHostCommands(root, g)
 	addWidgetsCommands(root, g)
+	addLinksCommands(root, g)
 	addPluginDevCommands(root, g)
 	addTUICommand(root, g)
 	addRestoreCommand(root, g)
 	addDoctorCommand(root, g)
+	addMCPCommands(root, g)
+	addStatusPageCommands(root, g)
+	addConfigCommands(root, g)
+	// After addImageCommands: it attaches `image sbom` to that group.
+	addSBOMCommands(root, g)
 	addDocsCommand(root)
 	// Before strictGroups, so a plugin subtree inherits the same
 	// unknown-subcommand strictness that makes a typo exit non-zero.
@@ -294,7 +306,7 @@ func Execute(args []string, stdout, stderr io.Writer) int {
 			emitln(stderr, "Error:", e.Error())
 		}
 	} else {
-		emitln(stderr, "Error:", e.Error())
+		writeHumanError(stderr, e)
 	}
 	return e.Code
 }

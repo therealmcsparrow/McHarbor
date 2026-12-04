@@ -61,6 +61,7 @@ export function useSources() {
 function useInvalidate() {
   const client = useQueryClient();
   return () => {
+    // A source sync writes desired-state rows, so the reconciler list and drift report go stale with it.
     void client.invalidateQueries({ queryKey: KEY });
     void client.invalidateQueries({ queryKey: ['reconciler'] });
   };
@@ -87,6 +88,7 @@ export function useSyncSource() {
   return useMutation({
     mutationFn: (id: string) =>
       api.post<SyncResult>(`/reconciler/sources/${encodeURIComponent(id)}/sync`).then(refusalOf),
+    // A failed sync is recorded on the source's lastError (recordError in sources.go), so refresh on failure too.
     onSettled: invalidate,
   });
 }

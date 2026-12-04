@@ -55,7 +55,7 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	ep, err := h.service.EndpointByID(r.Context(), id)
 	if errors.Is(err, ErrEndpointNotFound) {
-		response.NotFoundCode(w, r, i18n.ErrSCIMEndpointNotFound)
+		response.NotFoundCode(w, r, ErrSCIMEndpointNotFound)
 		return
 	}
 	if err != nil {
@@ -126,7 +126,7 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 
 	ep, err := h.service.UpdateEndpoint(r.Context(), id, input)
 	if errors.Is(err, ErrEndpointNotFound) {
-		response.NotFoundCode(w, r, i18n.ErrSCIMEndpointNotFound)
+		response.NotFoundCode(w, r, ErrSCIMEndpointNotFound)
 		return
 	}
 	if err != nil {
@@ -161,7 +161,7 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 
 	if err := h.service.DeleteEndpoint(r.Context(), id); err != nil {
 		if errors.Is(err, ErrEndpointNotFound) {
-			response.NotFoundCode(w, r, i18n.ErrSCIMEndpointNotFound)
+			response.NotFoundCode(w, r, ErrSCIMEndpointNotFound)
 			return
 		}
 		h.app.Logger.Error("scim: delete endpoint", "error", err)
@@ -174,7 +174,7 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 		EntityID:   id,
 		EntityName: name,
 	})
-	response.OKMsg(w, r, i18n.MsgSCIMEndpointRemoved)
+	response.OKMsg(w, r, MsgSCIMEndpointRemoved)
 }
 
 // HandleSyncNow triggers an immediate pull for the endpoint. The
@@ -193,7 +193,7 @@ func (h *Handler) HandleSyncNow(w http.ResponseWriter, r *http.Request) {
 	endpoint, err := h.service.EndpointByID(r.Context(), id)
 	if err != nil {
 		if errors.Is(err, ErrEndpointNotFound) {
-			response.NotFoundCode(w, r, i18n.ErrSCIMEndpointNotFound)
+			response.NotFoundCode(w, r, ErrSCIMEndpointNotFound)
 			return
 		}
 		response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
@@ -212,7 +212,7 @@ func (h *Handler) HandleSyncNow(w http.ResponseWriter, r *http.Request) {
 		EntityID:   id,
 		EntityName: endpoint.Name,
 	})
-	response.OKMsg(w, r, i18n.MsgSCIMSynced)
+	response.OKMsg(w, r, MsgSCIMSynced)
 }
 
 // HandleHistory returns the most-recent sync log entries for an
@@ -249,7 +249,7 @@ func (h *Handler) HandleDryRun(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	endpoint, err := h.service.EndpointByID(r.Context(), id)
 	if errors.Is(err, ErrEndpointNotFound) {
-		response.NotFoundCode(w, r, i18n.ErrSCIMEndpointNotFound)
+		response.NotFoundCode(w, r, ErrSCIMEndpointNotFound)
 		return
 	}
 	if err != nil {
@@ -297,7 +297,7 @@ func (h *Handler) HandleRotateToken(w http.ResponseWriter, r *http.Request) {
 	plaintext, endpoint, err := h.service.RotateToken(r.Context(), id)
 	switch {
 	case errors.Is(err, ErrEndpointNotFound):
-		response.NotFoundCode(w, r, i18n.ErrSCIMEndpointNotFound)
+		response.NotFoundCode(w, r, ErrSCIMEndpointNotFound)
 		return
 	case errors.Is(err, ErrTokenRotationUnsupported):
 		response.ErrCodeWithData(w, r, http.StatusBadRequest, i18n.ErrInvalidBody, map[string]string{"reason": "auth_type_not_bearer"})
@@ -326,7 +326,7 @@ func (h *Handler) respondCreateError(w http.ResponseWriter, r *http.Request, err
 	case "endpoint name is required", "endpoint baseUrl is required":
 		response.BadRequestCode(w, r, i18n.ErrInvalidBody)
 	case "endpoint name already taken":
-		response.ConflictCode(w, r, i18n.ErrSCIMEndpointNameTaken)
+		response.ConflictCode(w, r, ErrSCIMEndpointNameTaken)
 	default:
 		h.app.Logger.Error("scim: create endpoint", "error", err)
 		response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)

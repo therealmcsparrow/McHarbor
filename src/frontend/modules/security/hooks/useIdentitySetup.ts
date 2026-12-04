@@ -88,6 +88,8 @@ export function useProviderEndpointUrls(providerId?: string) {
   });
 }
 
+// The ErrMetadata* reasons modules/identity/metadata_import.go puts in data.reason.
+// Any other failure falls through to assertSuccess and keeps the server's message.
 const METADATA_REASONS = ['invalid_url', 'fetch_failed', 'not_saml_metadata', 'no_idp_descriptor', 'input_missing'];
 
 export function useMetadataImport() {
@@ -138,6 +140,8 @@ export function schemaKeys(schema: unknown[] | undefined): Set<string> {
   return keys;
 }
 
+/** The backend prefills generic SAML keys whatever plugin is installed; only the
+ * keys this provider's config schema declares may reach its form. */
 export function applicablePrefill(
   prefill: Record<string, string>,
   schema: unknown[] | undefined,

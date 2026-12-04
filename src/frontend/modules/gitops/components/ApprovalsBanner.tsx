@@ -35,6 +35,7 @@ export function ApprovalsBanner({ approvals, resolve }: ApprovalsBannerProps) {
                   resolve.mutate({
                     id: a.id,
                     action: 'approve',
+                    // The handler records the signed-in caller as resolver and never reads resolvedBy.
                     input: { note: '', resolvedBy: '' },
                   })
                 }

@@ -22,9 +22,10 @@ import (
 // paths lands in one series instead of one per path.
 const unmatchedRoute = "unmatched"
 
-// Handler serves the registry in the Prometheus text exposition format.
-func Handler() http.Handler {
-	return promhttp.HandlerFor(NodeGatherer(Registry), promhttp.HandlerOpts{ErrorHandling: promhttp.ContinueOnError})
+// Handler serves the registry in the Prometheus text exposition format, every series
+// labelled with nodeID (none when empty).
+func Handler(nodeID string) http.Handler {
+	return promhttp.HandlerFor(NodeGatherer(Registry, nodeID), promhttp.HandlerOpts{ErrorHandling: promhttp.ContinueOnError})
 }
 
 // HTTPMiddleware counts and times every request by its chi route pattern, never

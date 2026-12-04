@@ -48,10 +48,9 @@ func (c *synologyClient) ensureInit(cfg map[string]string) {
 	if c.httpClient != nil {
 		return
 	}
-	tr := &http.Transport{
-		TLSClientConfig: &tls.Config{
-			InsecureSkipVerify: cfg["ignore_certificate_errors"] == "true",
-		},
+	tr := newGuardedTransport()
+	tr.TLSClientConfig = &tls.Config{
+		InsecureSkipVerify: cfg["ignore_certificate_errors"] == "true",
 	}
 	c.httpClient = &http.Client{Transport: tr, Timeout: 30 * time.Second}
 }

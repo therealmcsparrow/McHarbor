@@ -19,6 +19,8 @@ export const HEALTH_COLORS: Record<string, string> = {
   starting: 'text-warning',
 };
 
+// The list response has no health field (ContainerSummary in backend
+// modules/containers/model.go), so health is read from Docker's Status text: "Up 3 hours (healthy)".
 export function parseHealth(statusCode: string): string | null {
   const match = statusCode.match(/\((healthy|unhealthy|starting)\)/);
   return match ? (match[1] ?? null) : null;
@@ -45,6 +47,8 @@ export function getContainerIP(c: ContainerInfo): string {
   return withIP?.IPAddress ?? '-';
 }
 
+// StackName is only set for containers in container_stack_links; the compose
+// label catches stacks that were started outside McHarbor.
 export function getStackName(c: ContainerInfo): string | null {
   return c.StackName ?? c.Labels?.['com.docker.compose.project'] ?? null;
 }
@@ -82,6 +86,8 @@ const WEB_PORTS = new Set([
   80, 443, 8080, 8443, 3000, 3001, 4200, 5000, 5173, 8000, 8888, 8880, 8181, 9000, 9090, 9443,
 ]);
 
+// Uses the browser's hostname, not the environment public host that useCurrentServiceHost
+// resolves, so on a remote environment this link points at McHarbor's own machine.
 export function getContainerWebUrl(ports: ContainerInfo['Ports']): string | null {
   if (!ports || ports.length === 0) return null;
   const tcpPorts = ports.filter((p) => p.PublicPort && p.Type === 'tcp');

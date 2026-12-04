@@ -17,7 +17,7 @@ description: >-
   and serial console. McHarbor drives QEMU directly over QMP and supervises it
   with systemd; there is no libvirt, no Proxmox and no third-party hypervisor UI.
 
-mcharbor: ">=2026.11.03"
+mcharbor: ">=2026.12.01"
 go:       ">=1.25"
 
 # Compute Foundation carries the pools, networks, images and capability probe
@@ -117,6 +117,20 @@ adds_permissions:
     label:    "Delete virtual machine backups"
     description: "Allows removing a backup and the copies it wrote to its destinations."
 
+  - key:      "compute.balance.view"
+    presets:      [viewer, editor, operator]
+    scope:    "env"
+    category: "Plugins"
+    label:    "View virtual machine balancing"
+    description: "Allows seeing balancing groups, placement rules, recommended moves and the history of moves."
+
+  - key:      "compute.balance.manage"
+    presets:      [operator]
+    scope:    "env"
+    category: "Plugins"
+    label:    "Manage virtual machine balancing"
+    description: "Allows creating balancing groups and rules, approving recommended moves and draining a host for maintenance. Migrating still needs vm.migrate on every host involved."
+
   # Separate from backup.manage on purpose, the same way restore.run is
   # separate from backups.manage for containers: restoring replaces a
   # machine's disks, which is destructive in a way taking a backup is not.
@@ -148,6 +162,14 @@ consumes_permissions:
   # The create dialog lists vault secret names, and the host reads a named
   # secret only for a user who holds this key where the guest is created.
   - "secrets.view"
+  # A secret's value is copied into the guest's cloud-init, where its owner can read it,
+  # so the plugin also requires this key before it takes one.
+  - "secrets.reveal"
+  # A balancing group that requires approval files its moves in the host's approvals queue. The
+  # host reads the proposals as a person who may view the queue and reports each verdict as the
+  # approver, so the two approval-source routes are gated on these keys.
+  - "approvals.view"
+  - "approvals.decide"
 
 contributes:
   capabilities:
@@ -331,6 +353,17 @@ contributes:
       routes:
         running: "/api/vms/reboot-drain"
         stop: "/api/vms/reboot-drain"
+    - kind: maintenance-drain
+      subject_type: vm
+      label_key: maintenanceDrain.subject
+      routes:
+        plan:  "/api/vm-balancing/maintenance-drain"
+        drain: "/api/vm-balancing/maintenance-drain"
+    - kind: approval-source
+      subject_type: vm_balance
+      routes:
+        pending: "/api/vm-balancing/approvals/pending"
+        decided: "/api/vm-balancing/approvals/decided"
     - kind: search-source
       i18n_ns: vm
       sources:
@@ -359,6 +392,81 @@ contributes:
           link: "/plugins/addon-kvm?action=import"
           permission: vm.import
   routes:
+    - method: GET
+      path: "/api/vm-balancing/groups"
+      requires_permission: "compute.balance.view"
+    - method: POST
+      path: "/api/vm-balancing/groups"
+      requires_permission: "compute.balance.manage"
+      audit_required: true
+      audit_action: "plugin.kvm.balance.group_created"
+      audit_entity_type: "balance_group"
+    - method: GET
+      path: "/api/vm-balancing/groups/{id}"
+      requires_permission: "compute.balance.view"
+    - method: PUT
+      path: "/api/vm-balancing/groups/{id}"
+      requires_permission: "compute.balance.manage"
+      audit_required: true
+      audit_action: "plugin.kvm.balance.group_updated"
+      audit_entity_type: "balance_group"
+    - method: DELETE
+      path: "/api/vm-balancing/groups/{id}"
+      requires_permission: "compute.balance.manage"
+      audit_required: true
+      audit_action: "plugin.kvm.balance.group_deleted"
+      audit_entity_type: "balance_group"
+    - method: GET
+      path: "/api/vm-balancing/groups/{id}/plan"
+      requires_permission: "compute.balance.view"
+    - method: POST
+      path: "/api/vm-balancing/groups/{id}/apply"
+      requires_permission: "compute.balance.manage"
+      audit_required: true
+      audit_action: "plugin.kvm.balance.applied"
+      audit_entity_type: "balance_group"
+    - method: GET
+      path: "/api/vm-balancing/groups/{id}/rules"
+      requires_permission: "compute.balance.view"
+    - method: POST
+      path: "/api/vm-balancing/groups/{id}/rules"
+      requires_permission: "compute.balance.manage"
+      audit_required: true
+      audit_action: "plugin.kvm.balance.rule_created"
+      audit_entity_type: "balance_rule"
+    - method: PUT
+      path: "/api/vm-balancing/groups/{id}/rules/{ruleId}"
+      requires_permission: "compute.balance.manage"
+      audit_required: true
+      audit_action: "plugin.kvm.balance.rule_updated"
+      audit_entity_type: "balance_rule"
+    - method: DELETE
+      path: "/api/vm-balancing/groups/{id}/rules/{ruleId}"
+      requires_permission: "compute.balance.manage"
+      audit_required: true
+      audit_action: "plugin.kvm.balance.rule_deleted"
+      audit_entity_type: "balance_rule"
+    - method: GET
+      path: "/api/vm-balancing/moves"
+      requires_permission: "compute.balance.view"
+    - method: GET
+      path: "/api/vm-balancing/maintenance-drain"
+      requires_permission: "compute.balance.view"
+    - method: POST
+      path: "/api/vm-balancing/maintenance-drain"
+      requires_permission: "compute.balance.manage"
+      audit_required: true
+      audit_action: "plugin.kvm.balance.maintenance_drain"
+      audit_entity_type: "environment"
+    - method: GET
+      path: "/api/vm-balancing/approvals/pending"
+      requires_permission: "approvals.view"
+    - method: POST
+      path: "/api/vm-balancing/approvals/decided"
+      requires_permission: "approvals.decide"
+      audit_required: true
+      audit_action: "plugin.kvm.balance.approval_decided"
+      audit_entity_type: "balance_proposal"
     - method: GET
       path: "/api/vms/reboot-drain"
       requires_permission: "host_updates.view"

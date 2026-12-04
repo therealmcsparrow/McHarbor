@@ -2,7 +2,7 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ErrorState } from '@resources/components/ui/ErrorState';
 import { assertSuccess } from '@resources/utils/api-mutation';
 
@@ -37,5 +37,17 @@ describe('ErrorState', () => {
   it('offers the request ID as the error ID', () => {
     render(<ErrorState error={failure()} />);
     expect(screen.getByText(/req-42/)).toBeInTheDocument();
+  });
+
+  it('disables the retry button while the retried request is in flight', () => {
+    const onRetry = vi.fn();
+    const { rerender } = render(<ErrorState error={failure()} onRetry={onRetry} retrying />);
+    const button = screen.getByRole('button', { name: /try again/i });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    button.click();
+    expect(onRetry).not.toHaveBeenCalled();
+    rerender(<ErrorState error={failure()} onRetry={onRetry} retrying={false} />);
+    expect(screen.getByRole('button', { name: /try again/i })).toBeEnabled();
   });
 });

@@ -1,0 +1,15 @@
+{
+  "label": "Generate SBOM",
+  "description": "Generate and store a software bill of materials for a container image",
+  "config": {
+    "environment": "Environment",
+    "image": "Image",
+    "format": "Format"
+  },
+  "options": {
+    "format": {
+      "cyclonedx": "CycloneDX",
+      "spdx": "SPDX"
+    }
+  }
+}

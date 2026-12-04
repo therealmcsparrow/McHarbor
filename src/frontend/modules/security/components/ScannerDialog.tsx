@@ -135,7 +135,7 @@ export function ScannerDialog({ open: isOpen, onOpenChange, adapters, scanner }:
           </Button>
           {step === 'config' && (
             <Button permission={PERM.SETTINGS_MANAGE} onClick={submit} disabled={saving}>
-              {saving ? <Spinner size="sm" /> : null}
+              {saving ? <Spinner decorative size="sm" /> : null}
               {t('scanning.save')}
             </Button>
           )}

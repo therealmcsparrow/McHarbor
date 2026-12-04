@@ -30,7 +30,7 @@ func withNativeHost(t *testing.T, systemd bool) {
 func TestNativeRestartExitsForSystemd(t *testing.T) {
 	withNativeHost(t, true)
 	exited := make(chan struct{}, 1)
-	SetSelfExit(func() { exited <- struct{}{} })
+	setSelfExit(func() { exited <- struct{}{} })
 
 	svc := NewService(nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	res, err := svc.RestartSelf(context.Background())
@@ -51,7 +51,7 @@ func TestNativeRestartExitsForSystemd(t *testing.T) {
 // would stop McHarbor for good, so the request is refused and can be retried.
 func TestNativeRestartWithoutSystemdIsRefused(t *testing.T) {
 	withNativeHost(t, false)
-	SetSelfExit(func() { t.Error("exited without a supervisor") })
+	setSelfExit(func() { t.Error("exited without a supervisor") })
 
 	svc := NewService(nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if _, err := svc.RestartSelf(context.Background()); !errors.Is(err, ErrRestartNotSupervised) {

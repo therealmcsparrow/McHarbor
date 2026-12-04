@@ -87,6 +87,7 @@ function WebhookSecretRow({ repo }: { repo: Repo }) {
           size="sm"
           disabled={generate.isPending}
           aria-label={t(configured ? 'webhookSecret.rotateFor' : 'webhookSecret.generateFor', { repo: repo.name })}
+          // Only a rotation asks first: it breaks deliveries signed with the current secret.
           onClick={configured ? () => setPending('rotate') : mint}
         >
           <IconRefresh className="mr-1.5 size-3.5" />

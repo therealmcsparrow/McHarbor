@@ -17,6 +17,7 @@ export const nodeScript: NodeDefinition = {
       required: true,
     },
     {
+      // The workflows service clamps this to 1-60 seconds whatever is typed here.
       key: 'timeout',
       label: 'Timeout (seconds)',
       type: 'number',

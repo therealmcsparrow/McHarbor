@@ -47,7 +47,7 @@ export function AIProviderTypePicker({
   if (loading) {
     return (
       <output className="flex items-center justify-center py-12">
-        <Spinner size="lg" />
+        <Spinner decorative size="lg" />
         <span className="sr-only">{t('common:dataGrid.loading')}</span>
       </output>
     );

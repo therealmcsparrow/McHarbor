@@ -45,6 +45,7 @@ export function ImageDialogs({
             fetchImage.mutate({
               imageId: unverified.id,
               environmentId,
+              // Without it the service refuses a source with no checksum; the waiver lands in the audit row.
               acknowledgeUnverified: true,
             });
             onCloseUnverified();

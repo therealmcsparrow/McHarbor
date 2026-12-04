@@ -221,7 +221,7 @@ func (h *Handler) holdsSystemManage(r *http.Request) bool {
 		return false
 	}
 	if !allowed {
-		rbac.RecordDenied(r, user, rbac.PermSystemManage, "")
+		h.app.RBACService.RecordDenied(r, user, rbac.PermSystemManage, "")
 	}
 	return allowed
 }

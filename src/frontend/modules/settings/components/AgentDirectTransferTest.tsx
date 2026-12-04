@@ -45,6 +45,8 @@ export function AgentDirectTransferTest() {
     [connectedAgents, sourceEnvId],
   );
 
+  // Derived instead of reset in an effect: picking the current target as the source drops it
+  // from targetOptions, and the first remaining agent takes its place on the same render.
   const targetEnvId = targetOptions.some((option) => option.value === targetChoice)
     ? targetChoice
     : (targetOptions[0]?.value ?? '');
@@ -123,7 +125,7 @@ export function AgentDirectTransferTest() {
           <Button permission={PERM.SETTINGS_MANAGE} onClick={handleRun} disabled={!canRun || transferTest.isPending}>
             {transferTest.isPending ? (
               <>
-                <Spinner className="mr-2 size-4" />
+                <Spinner decorative className="mr-2 size-4" />
                 {t('agent.directTransferTest.testing')}
               </>
             ) : (

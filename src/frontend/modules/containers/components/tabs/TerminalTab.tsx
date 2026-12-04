@@ -95,7 +95,7 @@ export function TerminalTab({ containerId, isRunning, active }: TerminalTabProps
           className="w-40"
         />
         <Button
-          onClick={connect}
+          onClick={() => void connect()}
           permission={gate.exec([PERM.TERMINAL_ACCESS, PERM.CONTAINERS_MANAGE])}
           disabled={connected || !active}
         >

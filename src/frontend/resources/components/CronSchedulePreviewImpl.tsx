@@ -76,6 +76,7 @@ function describeSchedule(expression: string, t: ReturnType<typeof useTranslatio
   }
 
   if (/^\d+$/.test(minute) && /^\d+$/.test(hour) && dayOfMonth === '*' && month === '*' && /^\d+$/.test(dayOfWeek)) {
+    // 4 Jan 2026 is a Sunday, matching cron's 0; noon UTC keeps that weekday in every browser zone short of UTC+12.
     const date = new Date(Date.UTC(2026, 0, 4 + Number(dayOfWeek), 12, 0, 0));
     const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'long' }).format(date);
     return t('workflows.summaryWeeklyOn', {

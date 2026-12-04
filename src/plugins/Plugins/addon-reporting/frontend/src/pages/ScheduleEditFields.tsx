@@ -74,6 +74,8 @@ export function ScheduleEditFields({ state }: { state: ScheduleEditState }) {
               point-in-time report has none, so neither is asked. */}
         {!isAdHoc && !type?.point_in_time ? (
           <Field label={t('schedules.edit.period')}>
+            {/* handler_schedules.go clamps days to 1-366, so a larger value
+                would be stored as 366 without a word. */}
             <NumberInput
               nullable
               min={1}

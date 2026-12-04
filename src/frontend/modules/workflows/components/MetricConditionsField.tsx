@@ -15,6 +15,8 @@ export type MetricCondition = {
   threshold: number;
 };
 
+// Values must match getMetricValue in backend/modules/workflows/trigger.go;
+// an unknown name reads as 0 there, so the threshold is compared against 0.
 const METRIC_OPTIONS = [
   { value: 'cpu_percent', label: 'CPU %' },
   { value: 'mem_percent', label: 'Memory %' },

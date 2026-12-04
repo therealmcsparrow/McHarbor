@@ -13,11 +13,11 @@ import (
 
 	coreagent "github.com/therealmcsparrow/mcharbor/core/agent"
 	"github.com/therealmcsparrow/mcharbor/core/docker"
-	"github.com/therealmcsparrow/mcharbor/core/gpu"
 	"github.com/therealmcsparrow/mcharbor/core/quiesce"
 	coreSettings "github.com/therealmcsparrow/mcharbor/core/settings"
 	"github.com/therealmcsparrow/mcharbor/core/statshub"
 	"github.com/therealmcsparrow/mcharbor/core/telemetry"
+	"github.com/therealmcsparrow/mcharbor/modules/metrics/gpu"
 )
 
 // Collector periodically aggregates container stats into the host_metrics table.
@@ -98,14 +98,30 @@ func (c *Collector) SetStatsHub(hub *statshub.Hub) {
 	c.hub = hub
 }
 
+// CollectorOption configures a Collector at construction.
+type CollectorOption func(*Collector)
+
+// WithStatsHub is SetStatsHub at construction.
+func WithStatsHub(hub *statshub.Hub) CollectorOption {
+	return func(c *Collector) { c.SetStatsHub(hub) }
+}
+
+// WithAgentPool is SetAgentPool at construction.
+func WithAgentPool(p *coreagent.AgentPool) CollectorOption {
+	return func(c *Collector) { c.SetAgentPool(p) }
+}
+
 // NewCollectorWithCoordinator creates a collector that only runs each scrape
 // on the elected HA leader. SQLite installs still report leader=true, so
 // single-node behavior remains unchanged.
-func NewCollectorWithCoordinator(db *sql.DB, pool *docker.ClientPool, logger *slog.Logger, coord metricsCoordinator, nodeID string) *Collector {
+func NewCollectorWithCoordinator(db *sql.DB, pool *docker.ClientPool, logger *slog.Logger, coord metricsCoordinator, nodeID string, opts ...CollectorOption) *Collector {
 	c := NewCollector(db, pool, logger)
 	c.coordinator = coord
 	c.nodeID = nodeID
 	c.hasCoord = coord != nil
+	for _, opt := range opts {
+		opt(c)
+	}
 	return c
 }
 

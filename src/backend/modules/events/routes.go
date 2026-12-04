@@ -16,7 +16,7 @@ func Mount(app *router.AppDeps) {
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/events", func(r *apispec.Router) {
 			// events.view is granted to every seeded role by migration 098.
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermEventsView)).Get("/stream", h.HandleStream, apispec.SSE(), apispec.Scoped(), apispec.Query("type", ""))
+			r.With(rbac.RequirePermission(app.RBACService, PermEventsView)).Get("/stream", h.HandleStream, apispec.SSE(), apispec.Scoped(), apispec.Query("type", ""))
 		})
 	})
 }

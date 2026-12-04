@@ -227,7 +227,7 @@ func TestPayloadCarriesOnlyTheFiveFields(t *testing.T) {
 	}
 	for k := range got {
 		switch k {
-		case "title", "body", "severity", "url", "tag":
+		case "title", "body", "severity", "url", "tag", "ack":
 		default:
 			t.Fatalf("the push payload leaks field %q", k)
 		}
@@ -363,5 +363,20 @@ func TestSubscriptionsAreCappedPerUser(t *testing.T) {
 	}
 	if _, err := svc.Subscribe(ctx, "alice", validRequest("https://fcm.googleapis.com/fcm/send/dev-0")); err != nil {
 		t.Fatalf("re-subscribing a known browser must still work: %v", err)
+	}
+}
+
+func TestAlertNotificationOffersAckOnlyWhileFiring(t *testing.T) {
+	n := alertnotice.Notice{AlertID: "a1", EnvironmentID: "e1", SubjectID: "c1", State: "firing", Severity: "error"}
+	got := AlertNotification(n)
+	if got.Ack == nil || got.Ack.Path != "/api/alerts/a1/acknowledge" || got.Ack.Body["environmentId"] != "e1" || got.Ack.Body["subjectId"] != "c1" {
+		t.Fatalf("firing alert ack = %+v", got.Ack)
+	}
+	if localize(got, "nl").Ack.Label != "Bevestigen" {
+		t.Fatal("the ack label is not localised")
+	}
+	n.State = alertnotice.StateResolved
+	if AlertNotification(n).Ack != nil {
+		t.Fatal("a resolved alert must not offer an acknowledge action")
 	}
 }

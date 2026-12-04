@@ -13,7 +13,7 @@ push service does learn that a notification was sent, to which device, and when.
 not acceptable, do not turn push on; the communication plugins deliver the same alerts
 through services you choose.
 
-The payload is five fields and nothing else:
+The payload is five fields, plus a sixth on an alert that is still firing:
 
 | Field | Content |
 |---|---|
@@ -22,12 +22,27 @@ The payload is five fields and nothing else:
 | `severity` | `info`, `warning`, `error` or `critical` |
 | `url` | The deep link the notification opens |
 | `tag` | Groups repeats of one alert into one notification |
+| `ack` | Only on a firing alert (not on its recovery) that names an environment and a subject: the same-origin request the **Acknowledge** button sends, a path of the form `/api/alerts/<alert id>/acknowledge` and the body `environmentId` and `subjectId`. Both are identifiers the alert already carried |
 
 No tokens, ids of other users, or anything beyond the text the alert already carried. Opening
 the notification loads the screen over your normal, authenticated session.
 
 `critical` and `error` notifications are sent with high urgency and stay on screen until
 dismissed.
+
+## Acknowledging from the notification
+
+A notification for an alert that is firing carries an **Acknowledge** button (*Bevestigen*, *Bestätigen*, *Reconocer*,
+*Acquitter*, *Reconhecer*, in the recipient's language). Tapping it does not open McHarbor: the service worker sends one
+`POST /api/alerts/<alert id>/acknowledge` with your session cookie, which marks that alert as acknowledged for that
+environment and subject and stops the cooldown re-notification for it. It needs `alerts.manage`, the same as the CLI's
+`alert ack`; a recipient who holds only `alerts.view` still gets the button, and the request is refused.
+
+The worker accepts the request only when its path is a same-origin `/api/` path with no `//` or `..`, so a crafted
+payload cannot aim the cookie-bearing request elsewhere. If the request fails for any reason (the session expired, you
+lack `alerts.manage`, the alert had already stopped firing, the network is down), the worker falls back to opening the
+notification's link, so the miss is never silent. Acknowledging is audited as `alert.acknowledged`. It is not offered on a
+recovery notice or on an elevation request.
 
 ## Who receives what
 
@@ -104,4 +119,5 @@ The contact address sent to the push services is `MCHARBOR_PUSH_CONTACT`
 | *Notifications are blocked* | Notifications were denied for this site; allow them in the browser's site settings |
 | *Turn on* fails with a server error | The browser's push service is not one of the accepted hosts |
 | Test says *1 failed* and nothing arrives | The push service is unreachable from the McHarbor host; it needs outbound HTTPS |
+| Tapping *Acknowledge* just opens the app | The acknowledge request was refused or failed: no `alerts.manage`, an expired session, or an alert that is no longer firing (`err.alert.ack_not_firing`, "That alert is not firing, so there is nothing to acknowledge") |
 | Notifications stopped after an upgrade | The push keys were regenerated, or the browser's subscription expired; turn it on again |

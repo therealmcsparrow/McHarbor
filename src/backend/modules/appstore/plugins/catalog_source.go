@@ -46,6 +46,14 @@ func (s *Service) readSource(ctx context.Context, src PluginSource) ([]PluginEnt
 		if indexURL, ok := catalogindex.Resolve(url); ok {
 			url = indexURL
 		}
+		// Only the catalog the pinned root names is verified; every other source keeps the
+		// tarball-signature check alone and reports itself unverified.
+		if s.trust != nil && s.trust.indexURL != "" && url == s.trust.indexURL {
+			return s.readOfficial(ctx, src, url)
+		}
+		if s.trust != nil {
+			s.trust.recordUnverified(src, url)
+		}
 		entries, err := readRemoteCatalog(ctx, url)
 		if err != nil {
 			return nil, err
@@ -56,6 +64,9 @@ func (s *Service) readSource(ctx context.Context, src PluginSource) ([]PluginEnt
 		// Strip optional file:// scheme so "file:///mnt/plugins"
 		// and "/mnt/plugins" both resolve to the same path.
 		path := strings.TrimPrefix(url, "file://")
+		if s.trust != nil {
+			s.trust.recordUnverified(src, url)
+		}
 		return readLocalCatalogDir(path)
 	}
 }

@@ -1,0 +1,15 @@
+{
+  "label": "Gerar SBOM",
+  "description": "Gerar e armazenar uma lista de materiais de software para uma imagem de contêiner",
+  "config": {
+    "environment": "Ambiente",
+    "image": "Imagem",
+    "format": "Formato"
+  },
+  "options": {
+    "format": {
+      "cyclonedx": "CycloneDX",
+      "spdx": "SPDX"
+    }
+  }
+}

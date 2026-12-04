@@ -61,6 +61,7 @@ export function ImageHistoryCard({ imageId, history: stored }: ImageHistoryCardP
           </TableHeader>
           <TableBody>
             {layers.map((layer) => (
+              // Docker gives every layer with no local image the Id "<missing>", so on a pulled image Id alone repeats.
               <TableRow key={`${layer.Id}-${layer.Created}`}>
                 <TableCell className="max-w-xl truncate font-mono text-xs">
                   {formatInstruction(layer.CreatedBy)}

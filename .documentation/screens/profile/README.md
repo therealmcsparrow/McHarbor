@@ -18,6 +18,10 @@ entry you cannot use is hidden, because a dead-end page is not informative.
 ## What it shows
 
 - Five tabs: Overview, Account, Appearance, Notifications and Security.
+- On the Notifications tab, a switch per in-app notification item (`Containers · Started`) for your own
+  bell. An item an administrator turned off, or locked, is listed disabled with the reason; the choices
+  are yours alone and need no permission key. See
+  [In-app notification items](../../settings/general/notifications/items/README.md).
 - Badges saying where the account comes from: local, or provisioned by an identity provider.
 - Your active sessions, and your multi-factor enrolment state.
 

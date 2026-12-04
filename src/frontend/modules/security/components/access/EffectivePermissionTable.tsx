@@ -15,6 +15,7 @@ type Props = {
 export function EffectivePermissionTable({ data, filter, showAll }: Props) {
   const { t } = useTranslation('access');
   const needle = filter.trim().toLowerCase();
+  // A key held by neither path still shows when a source names it, so a deny override is never hidden.
   const rows = data.permissions.filter(
     (p) =>
       (showAll || p.effective || p.authorizeGrant || p.sources.length > 0) &&

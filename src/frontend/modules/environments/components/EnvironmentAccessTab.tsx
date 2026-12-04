@@ -24,7 +24,7 @@ export function EnvironmentAccessTab({ envId }: EnvironmentAccessTabProps) {
   if (access.isPending) {
     return (
       <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
-        <Spinner className="h-4 w-4" />
+        <Spinner decorative className="h-4 w-4" />
         {t('detail.access.loading')}
       </div>
     );

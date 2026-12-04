@@ -114,6 +114,12 @@ see the host's PATH.
 | `host_stats_request` / `_response` | A host stats snapshot, read from `/proc` |
 | `prune_request` / `_response` | Run `docker prune` locally |
 
+From 2026.12.01 the snapshot carries `mounts[]`: one entry per real filesystem the agent can see,
+read from `/proc/self/mountinfo` and `statfs`, each with `path`, `fstype`, `device`, `total`,
+`used`, `inodesTotal` and `inodesUsed`. The field is optional both ways: an older agent omits
+it and the server keeps the root reading, and an older server ignores it. Which mounts are listed
+is described under [Alert conditions](../../settings/monitoring/alerts/reference.md#one-subject-per-mount).
+
 ## Container stats
 
 | Message | Direction | Purpose |
@@ -135,7 +141,7 @@ Details and costs are in [Container stats](../stats/README.md).
 |---|---|
 | **Capability** | `compute_probe_request` / `_response`: what can this host actually run? |
 | **Images** | `compute_image_fetch`, `_list`, `_listed`, `_progress`, `_remove`, `_removed`, `_result`, `_cancel` |
-| **Storage pools** | `pool_detect_*`, `pool_create_*`, `pool_stats_*`, `pool_remove_*` |
+| **Storage pools** | `pool_detect_*`, `pool_create_*`, `pool_stats_*`, `pool_remove_*`, `pool_register_*` |
 | **Networking** | `net_detect_*`, `net_ensure_*` |
 | **System containers** | `ct_create`, `ct_start`, `ct_stop`, `ct_restart`, `ct_shutdown`, `ct_freeze`, `ct_unfreeze`, `ct_delete`, `ct_query`, `ct_state`, `ct_stats`, `ct_processes`, `ct_update_limits`, `ct_snapshot_*`, `ct_clone_*` |
 | **Virtual machines** | The equivalent VM family, plus the console family above |
@@ -143,6 +149,28 @@ Details and costs are in [Container stats](../stats/README.md).
 The capability probe runs on agent connect, on demand, and every six hours. **Every reported
 item carries its own remediation string**, so the interface renders a checklist with copyable
 install commands rather than a generic "capability check failed".
+
+### The pool registry
+
+A guest's storage request names a pool by id. The backend and target the agent writes under are
+the pool owner's, never the request's: the Compute plugin sends `pool_register_request`
+(`{poolId, backend, target}`, or `{poolId, removed: true}`) when it creates, moves or removes a
+pool, once per host at startup, and again every time an agent connects. The agent re-validates
+the target with the rules it applies to a pool create (a known backend; a normalised absolute
+path outside the system directories for `dir` and `btrfs`) and writes the registry to
+`/var/lib/mcharbor/compute/pool-registry.json` through a temporary file before it answers, so the
+registry survives an agent restart without the server.
+
+Once the agent has accepted one registration, every `vm_*` and `ct_*` message has its pool
+references rewritten from the registry before any handler reads them. An id the registry does not
+hold, or a backend or target sent with no id, is refused with `errorCode: "pool_unknown"`; the
+Virtual Machines and System Containers plugins show it as their "A storage pool is required"
+error. An agent that has never received a registration keeps the earlier behaviour, so a server
+whose Compute plugin predates the registry still runs its guests.
+
+`pool_register_request` needs agent 2026.12.01 build 202612031446 or later; the server refuses
+it for an older agent before sending, and the guest plugins keep checking pools against their own
+stored copy there.
 
 Guest hosting is core rather than plugin territory for one reason: a plugin cannot extend the
 agent protocol or its dispatch, and the agent binary is a versioned core artifact. Everything

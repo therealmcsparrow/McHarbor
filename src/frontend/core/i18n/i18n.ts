@@ -5,8 +5,9 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import BrowserLanguageDetector from 'i18next-browser-languagedetector';
 import '@core/plugins/hostBridge';
+import { moduleRegistry } from '@core/module/registry';
 import { buildNodeTranslations } from '@nodes/i18n-loader';
-import { buildWidgetTranslations } from '../../modules/dashboard/widgets/i18n-loader';
+import { buildWidgetTranslations } from '@widgets/i18n-loader';
 
 import {
   detectInitialLanguage,
@@ -21,46 +22,15 @@ export type { SupportedLanguage };
 
 const localeModules = import.meta.glob<Record<string, unknown>>('./locales/*/*.json', { import: 'default' });
 
-const staticNamespaces = [
-  'common',
-  'auth',
-  'containers',
-  'images',
-  'volumes',
-  'networks',
-  'stacks',
-  'secrets',
-  'environments',
-  'settings',
-  'dashboard',
-  'terminal',
-  'security',
-  'docker',
-  'host',
-  'gitops',
-  'abac',
-  'ai',
-  'plugins',
-  'enterprise',
-  'scim',
-  'license',
-  'database',
-  'oncall',
-  'reconciler',
-  'instancebackup',
-  'incidents',
-  'support',
-  'compliance',
-  'compliancepacks',
-  'envref',
-  'audit',
-  'access',
-  'runbooks',
-  'demo',
-  'workflows',
-] as const;
+/** Loaded before any module declaration is read, so a bare registry still renders `common` strings. */
+const CORE_NAMESPACES = ['common'] as const;
 
-type StaticNamespace = (typeof staticNamespaces)[number];
+/** staticNamespaces is `common` plus whatever the shell and each module declare under `namespaces`; the registry is filled at boot, before the first load. */
+export function staticNamespaces(): string[] {
+  return [...new Set<string>([...CORE_NAMESPACES, ...moduleRegistry.namespaces()])];
+}
+
+type StaticNamespace = string;
 
 /** Deep-merge source into target, mutating target in place. */
 function deepMerge(target: Record<string, unknown>, source: Record<string, unknown>): Record<string, unknown> {
@@ -107,7 +77,7 @@ async function loadStaticNamespace(
 
 async function buildResourcesForLanguage(lang: SupportedLanguage) {
   const namespaceEntries = await Promise.all(
-    staticNamespaces.map(async (namespace) => {
+    staticNamespaces().map(async (namespace) => {
       const resource = await loadStaticNamespace(lang, namespace);
       return [namespace, resource] as const;
     }),
@@ -119,7 +89,7 @@ async function buildResourcesForLanguage(lang: SupportedLanguage) {
 
   return {
     ...resources,
-    dashboard: deepMerge({ ...resources.dashboard }, widgetTranslations),
+    dashboard: deepMerge({ ...resources['dashboard'] }, widgetTranslations),
     nodes: nodeTranslations,
   };
 }
@@ -168,6 +138,8 @@ export async function initializeI18n() {
       },
     });
 
+  // English is fallbackLng, so a key missing from the chosen locale only falls back
+  // to English if the en bundle is loaded too.
   await loadLanguageResources('en');
   if (initialLang !== 'en') {
     await loadLanguageResources(initialLang);

@@ -82,6 +82,8 @@ export function useRecreateForm(draft: RecreateDraft) {
     environmentId,
     setEnvironmentId: (value: string) => {
       setEnvironmentId(value);
+      // '' rather than null: null re-matches the backup's pool by target, which on
+      // another host could pick a pool the operator never looked at.
       setPoolChoice('');
     },
     name: containerName,

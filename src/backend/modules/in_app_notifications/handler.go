@@ -55,7 +55,7 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		h.app.Logger.Error("in-app notifications: list error", "error", err, "userId", user.ID)
-		response.InternalErrorCause(w, r, i18n.ErrInAppNotificationListFailed, err)
+		response.InternalErrorCause(w, r, ErrInAppNotificationListFailed, err)
 		return
 	}
 
@@ -73,7 +73,7 @@ func (h *Handler) HandleUnreadCount(w http.ResponseWriter, r *http.Request) {
 	count, err := h.service.UnreadCount(r.Context(), user.ID)
 	if err != nil {
 		h.app.Logger.Error("in-app notifications: unread count error", "error", err, "userId", user.ID)
-		response.InternalErrorCause(w, r, i18n.ErrInAppNotificationCountFailed, err)
+		response.InternalErrorCause(w, r, ErrInAppNotificationCountFailed, err)
 		return
 	}
 
@@ -92,11 +92,11 @@ func (h *Handler) HandleMarkRead(w http.ResponseWriter, r *http.Request) {
 	marked, err := h.service.MarkRead(r.Context(), id, user.ID)
 	if err != nil {
 		h.app.Logger.Error("in-app notifications: mark read error", "error", err, "userId", user.ID, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrInAppNotificationReadFailed, err)
+		response.InternalErrorCause(w, r, ErrInAppNotificationReadFailed, err)
 		return
 	}
 	if !marked {
-		response.NotFoundCode(w, r, i18n.ErrInAppNotificationNotFound)
+		response.NotFoundCode(w, r, ErrInAppNotificationNotFound)
 		return
 	}
 
@@ -114,7 +114,7 @@ func (h *Handler) HandleMarkAllRead(w http.ResponseWriter, r *http.Request) {
 	count, err := h.service.MarkAllRead(r.Context(), user.ID)
 	if err != nil {
 		h.app.Logger.Error("in-app notifications: mark all read error", "error", err, "userId", user.ID)
-		response.InternalErrorCause(w, r, i18n.ErrInAppNotificationReadFailed, err)
+		response.InternalErrorCause(w, r, ErrInAppNotificationReadFailed, err)
 		return
 	}
 
@@ -133,11 +133,11 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 	deleted, err := h.service.DeleteForUser(r.Context(), id, user.ID)
 	if err != nil {
 		h.app.Logger.Error("in-app notifications: delete error", "error", err, "userId", user.ID, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrInAppNotificationDeleteFailed, err)
+		response.InternalErrorCause(w, r, ErrInAppNotificationDeleteFailed, err)
 		return
 	}
 	if !deleted {
-		response.NotFoundCode(w, r, i18n.ErrInAppNotificationNotFound)
+		response.NotFoundCode(w, r, ErrInAppNotificationNotFound)
 		return
 	}
 
@@ -154,7 +154,7 @@ func (h *Handler) HandleCounts(w http.ResponseWriter, r *http.Request) {
 	counts, err := h.service.CountsForUser(r.Context(), user.ID)
 	if err != nil {
 		h.app.Logger.Error("in-app notifications: counts error", "error", err, "userId", user.ID)
-		response.InternalErrorCause(w, r, i18n.ErrInAppNotificationListFailed, err)
+		response.InternalErrorCause(w, r, ErrInAppNotificationListFailed, err)
 		return
 	}
 	response.OK(w, counts)

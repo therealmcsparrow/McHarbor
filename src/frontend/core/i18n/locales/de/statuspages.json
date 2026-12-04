@@ -1,0 +1,123 @@
+{
+    "title":  "Statusseiten",
+    "description":  "Öffentliche Seiten, die ausgewählte Dienste und ihre Verfügbarkeit für alle mit dem Link zeigen, ohne Anmeldung.",
+    "create":  "Neue Statusseite",
+    "emptyTitle":  "Noch keine Statusseiten",
+    "emptyDescription":  "Erstellen Sie eine Seite, um den Zustand ausgewählter Dienste Personen außerhalb von McHarbor zu zeigen.",
+    "column":  {
+        "title":  "Titel",
+        "address":  "Adresse",
+        "services":  "Dienste",
+        "state":  "Zustand",
+        "updated":  "Aktualisiert",
+        "domain":  "Domain"
+    },
+    "state":  {
+        "published":  "Veröffentlicht",
+        "draft":  "Entwurf"
+    },
+    "action":  {
+        "open":  "Öffentliche Seite öffnen",
+        "domain":  "Domain",
+        "edit":  "Bearbeiten",
+        "delete":  "Löschen",
+        "publish":  "Veröffentlichen",
+        "unpublish":  "Zurückziehen"
+    },
+    "editor":  {
+        "createTitle":  "Neue Statusseite",
+        "editTitle":  "Statusseite bearbeiten",
+        "address":  "Adresse",
+        "addressHelp":  "Erreichbar unter /status/ gefolgt von dieser Adresse. Kleinbuchstaben, Ziffern und Bindestriche.",
+        "pageTitle":  "Seitentitel",
+        "pageDescription":  "Beschreibung",
+        "showIncidents":  "Vorfälle anzeigen",
+        "showIncidentsHelp":  "Aktuelle Störungen dieser Dienste nur mit Komponentenname und Zeit auflisten.",
+        "publishNow":  "Sofort veröffentlichen",
+        "services":  "Dienste",
+        "servicesHelp":  "Öffentlich wird nur der hier eingegebene Name angezeigt. Hosts, Umgebungen und Containernamen werden nie angezeigt.",
+        "addService":  "Dienst hinzufügen",
+        "noServices":  "Noch keine Dienste.",
+        "hiddenItems":  "{{n}} weitere auf dieser Seite liegen in Umgebungen, die du nicht einsehen kannst. Sie bleiben beim Speichern unverändert.",
+        "kind":  "Art",
+        "environment":  "Umgebung",
+        "ref":  "Name des Stacks oder Containers",
+        "refHelp":  "Der genaue Compose-Projekt- oder Containername in dieser Umgebung.",
+        "displayName":  "Öffentlich angezeigter Name",
+        "displayNameHelp":  "Was Besucher sehen, zum Beispiel Website oder Datenbank.",
+        "removeService":  "Dienst entfernen",
+        "preview":  "Öffentliche Vorschau",
+        "previewLoading":  "Vorschau wird geladen"
+    },
+    "hostname":  {
+        "title":  "Eigene Domain für {{name}}",
+        "description":  "Stellen Sie diese Seite über ein installiertes Hostnamen-Plugin unter einem eigenen Hostnamen bereit. Lassen Sie den Hostnamen zuerst im DNS auf diesen Server zeigen.",
+        "unavailable":  "Kein installiertes Plugin kann einen Hostnamen veröffentlichen. Installieren und aktivieren Sie eines, das Hostnamen bereitstellt, und kehren Sie dann zurück.",
+        "field":  "Hostname",
+        "help":  "Ein vollständiger Domainname wie status.example.com.",
+        "current":  "Erreichbar unter",
+        "status":  {
+            "pending":  "Wird eingerichtet",
+            "active":  "Aktiv",
+            "failed":  "Fehlgeschlagen"
+        },
+        "dns":  {
+            "check":  "DNS prüfen",
+            "checking":  "DNS wird geprüft",
+            "resolved":  "{{host}} wird zu {{addresses}} aufgelöst. Prüfen Sie, ob dies die Adresse des Hosts ist, auf dem Ihr Ingress läuft.",
+            "resolvedHere":  "{{host}} wird zu {{addresses}} aufgelöst, einer Adresse dieses Servers.",
+            "unresolved":  "{{host}} wird noch nicht aufgelöst. Ein Zertifikat kann erst ausgestellt werden, wenn der DNS-Eintrag auf diesen Server zeigt; Speichern ist trotzdem möglich.",
+            "private":  "{{host}} wird nur zu privaten Adressen aufgelöst ({{addresses}}). Dafür können keine öffentlichen Zertifikate ausgestellt werden; Speichern ist trotzdem möglich.",
+            "unknown":  "DNS konnte gerade nicht geprüft werden. Speichern ist trotzdem möglich."
+        },
+        "unpublishedNote":  "Die Seite ist nicht veröffentlicht, daher antwortet dieser Hostname mit „nicht gefunden“, bis Sie sie veröffentlichen.",
+        "remove":  "Domain entfernen",
+        "removeTitle":  "Domain {{host}} entfernen?",
+        "removeDescription":  "Der Hostname liefert diese Seite nicht mehr aus und wird beim veröffentlichenden Plugin freigegeben. Die Seite selbst bleibt bestehen."
+    },
+    "kind":  {
+        "stack":  "Stack",
+        "container":  "Container"
+    },
+    "delete":  {
+        "title":  "Statusseite {{name}} löschen?",
+        "description":  "Die Seite ist sofort nicht mehr erreichbar und ihre Konfiguration wird entfernt. Die Dienste und ihr Verlauf bleiben unberührt."
+    },
+    "toast":  {
+        "saved":  "Statusseite gespeichert",
+        "deleted":  "Statusseite gelöscht",
+        "published":  "Statusseite veröffentlicht",
+        "unpublished":  "Statusseite zurückgezogen",
+        "hostnameSet":  "Domain gespeichert",
+        "hostnameCleared":  "Domain entfernt"
+    },
+    "public":  {
+        "headline":  {
+            "operational":  "Alle Systeme laufen",
+            "degraded":  "Einige Systeme sind eingeschränkt",
+            "outage":  "Einige Systeme sind ausgefallen",
+            "unknown":  "Status nicht verfügbar"
+        },
+        "status":  {
+            "operational":  "In Betrieb",
+            "degraded":  "Eingeschränkt",
+            "outage":  "Ausfall",
+            "unknown":  "Keine Daten"
+        },
+        "uptime":  "{{percent}} % Verfügbarkeit",
+        "window":  "Letzte 30 Tage",
+        "noData":  "Keine Daten",
+        "dayTitle":  "{{date}}: {{state}}",
+        "incidents":  "Letzte Vorfälle",
+        "noIncidents":  "Keine Vorfälle in den letzten 30 Tagen.",
+        "ongoing":  "Laufend",
+        "resolved":  "Behoben",
+        "incidentLine":  "Störung bei {{component}}",
+        "updated":  "Aktualisiert {{time}}",
+        "notFoundTitle":  "Statusseite nicht gefunden",
+        "notFoundDescription":  "Diese Seite existiert nicht oder ist nicht öffentlich.",
+        "errorTitle":  "Status nicht verfügbar",
+        "errorDescription":  "Der Status konnte nicht geladen werden. Versuchen Sie es gleich erneut.",
+        "loading":  "Status wird geladen"
+    }
+}

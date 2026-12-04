@@ -124,14 +124,14 @@ export default function ImagesPage() {
         selectable
         batchActions={batchActions}
         getRowId={(row) => row.Id}
-        onRowClick={(image) => navigate(`/images/${encodeURIComponent(image.Id)}`)}
+        onRowClick={(image) => void navigate(`/images/${encodeURIComponent(image.Id)}`)}
         body={
           viewMode === 'table' ? undefined : (
             <div className="min-h-0 flex-1 overflow-auto" data-scroll-exempt>
               <ImageCardGrid
                 images={cardImages}
                 isLoading={isLoading}
-                onClick={(image) => navigate(`/images/${encodeURIComponent(image.Id)}`)}
+                onClick={(image) => void navigate(`/images/${encodeURIComponent(image.Id)}`)}
                 onRemove={setConfirmTarget}
               />
             </div>

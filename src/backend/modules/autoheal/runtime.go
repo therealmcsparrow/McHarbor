@@ -186,6 +186,9 @@ func (e *Engine) listDockerEnvironments(ctx context.Context) ([]environmentRef, 
 }
 
 func (e *Engine) evaluateEnvironment(ctx context.Context, envID, envName string) {
+	if pausedForMaintenance(ctx, envID) {
+		return
+	}
 	containers, err := e.svc.ListRunning(ctx, envID)
 	if err != nil {
 		e.logger.Warn("autoheal: list containers failed", "environment", envName, "error", err)

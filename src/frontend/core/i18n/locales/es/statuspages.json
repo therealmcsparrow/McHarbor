@@ -1,0 +1,123 @@
+{
+    "title":  "Páginas de estado",
+    "description":  "Páginas públicas que muestran los servicios elegidos y su disponibilidad a cualquiera que tenga el enlace, sin iniciar sesión.",
+    "create":  "Nueva página de estado",
+    "emptyTitle":  "Aún no hay páginas de estado",
+    "emptyDescription":  "Crea una página para mostrar el estado de servicios seleccionados a personas ajenas a McHarbor.",
+    "column":  {
+        "title":  "Título",
+        "address":  "Dirección",
+        "services":  "Servicios",
+        "state":  "Estado",
+        "updated":  "Actualizada",
+        "domain":  "Dominio"
+    },
+    "state":  {
+        "published":  "Publicada",
+        "draft":  "Borrador"
+    },
+    "action":  {
+        "open":  "Abrir página pública",
+        "domain":  "Dominio",
+        "edit":  "Editar",
+        "delete":  "Eliminar",
+        "publish":  "Publicar",
+        "unpublish":  "Retirar"
+    },
+    "editor":  {
+        "createTitle":  "Nueva página de estado",
+        "editTitle":  "Editar página de estado",
+        "address":  "Dirección",
+        "addressHelp":  "Disponible en /status/ seguido de esta dirección. Letras minúsculas, dígitos y guiones.",
+        "pageTitle":  "Título de la página",
+        "pageDescription":  "Descripción",
+        "showIncidents":  "Mostrar incidentes",
+        "showIncidentsHelp":  "Listar las interrupciones recientes de estos servicios solo con el nombre del componente y la hora.",
+        "publishNow":  "Publicar de inmediato",
+        "services":  "Servicios",
+        "servicesHelp":  "Solo el nombre que escribas aquí se muestra públicamente. Nunca se muestran hosts, entornos ni nombres de contenedores.",
+        "addService":  "Añadir servicio",
+        "noServices":  "Aún no hay servicios.",
+        "hiddenItems":  "{{n}} más en esta página están en entornos que no puedes ver. Se quedan como están al guardar.",
+        "kind":  "Tipo",
+        "environment":  "Entorno",
+        "ref":  "Nombre del stack o contenedor",
+        "refHelp":  "El nombre exacto del proyecto compose o del contenedor en ese entorno.",
+        "displayName":  "Nombre mostrado públicamente",
+        "displayNameHelp":  "Lo que ven los visitantes, por ejemplo Sitio web o Base de datos.",
+        "removeService":  "Quitar servicio",
+        "preview":  "Vista previa pública",
+        "previewLoading":  "Cargando vista previa"
+    },
+    "hostname":  {
+        "title":  "Dominio propio para {{name}}",
+        "description":  "Sirve esta página en tu propio nombre de host mediante un plugin de nombres de host instalado. Primero apunta el nombre de host a este servidor en el DNS.",
+        "unavailable":  "Ningún plugin instalado puede publicar un nombre de host. Instala y activa uno que los proporcione y vuelve aquí.",
+        "field":  "Nombre de host",
+        "help":  "Un nombre de dominio completo como status.example.com.",
+        "current":  "Disponible en",
+        "status":  {
+            "pending":  "Aprovisionando",
+            "active":  "Activo",
+            "failed":  "Con error"
+        },
+        "dns":  {
+            "check":  "Comprobar DNS",
+            "checking":  "Comprobando DNS",
+            "resolved":  "{{host}} se resuelve a {{addresses}}. Asegúrate de que es la dirección del host donde se ejecuta tu ingress.",
+            "resolvedHere":  "{{host}} se resuelve a {{addresses}}, una dirección de este servidor.",
+            "unresolved":  "{{host}} todavía no se resuelve. No se puede emitir un certificado hasta que su registro DNS apunte a este servidor; aun así puedes guardar.",
+            "private":  "{{host}} solo se resuelve a direcciones privadas ({{addresses}}). No se pueden emitir certificados públicos para él; aun así puedes guardar.",
+            "unknown":  "No se pudo comprobar el DNS ahora. Aun así puedes guardar."
+        },
+        "unpublishedNote":  "La página no está publicada, así que este nombre de host responde «no encontrada» hasta que la publiques.",
+        "remove":  "Eliminar dominio",
+        "removeTitle":  "¿Eliminar el dominio {{host}}?",
+        "removeDescription":  "El nombre de host deja de servir esta página y se libera en el plugin que lo publicó. La página en sí se conserva."
+    },
+    "kind":  {
+        "stack":  "Stack",
+        "container":  "Contenedor"
+    },
+    "delete":  {
+        "title":  "¿Eliminar la página de estado {{name}}?",
+        "description":  "La página deja de estar accesible de inmediato y se elimina su configuración. Los servicios y su historial no se ven afectados."
+    },
+    "toast":  {
+        "saved":  "Página de estado guardada",
+        "deleted":  "Página de estado eliminada",
+        "published":  "Página de estado publicada",
+        "unpublished":  "Página de estado retirada",
+        "hostnameSet":  "Dominio guardado",
+        "hostnameCleared":  "Dominio eliminado"
+    },
+    "public":  {
+        "headline":  {
+            "operational":  "Todos los sistemas funcionan",
+            "degraded":  "Algunos sistemas están degradados",
+            "outage":  "Algunos sistemas están caídos",
+            "unknown":  "Estado no disponible"
+        },
+        "status":  {
+            "operational":  "Operativo",
+            "degraded":  "Degradado",
+            "outage":  "Caído",
+            "unknown":  "Sin datos"
+        },
+        "uptime":  "{{percent}} % de disponibilidad",
+        "window":  "Últimos 30 días",
+        "noData":  "Sin datos",
+        "dayTitle":  "{{date}}: {{state}}",
+        "incidents":  "Incidentes recientes",
+        "noIncidents":  "Sin incidentes en los últimos 30 días.",
+        "ongoing":  "En curso",
+        "resolved":  "Resuelto",
+        "incidentLine":  "Interrupción que afecta a {{component}}",
+        "updated":  "Actualizado {{time}}",
+        "notFoundTitle":  "Página de estado no encontrada",
+        "notFoundDescription":  "Esta página no existe o no es pública.",
+        "errorTitle":  "Estado no disponible",
+        "errorDescription":  "No se pudo cargar el estado. Inténtalo de nuevo en un momento.",
+        "loading":  "Cargando estado"
+    }
+}

@@ -105,7 +105,7 @@ func (s *Service) DeployViaSSH(ctx context.Context, envID string, req DeployRequ
 	if req.SSHSecretID != "" {
 		value, err := s.deployCredential(ctx, req.SSHSecretID)
 		if err != nil {
-			return &DeployResult{Success: false, Code: i18n.ErrAgentDeploySSHRequired}, nil
+			return &DeployResult{Success: false, Code: ErrAgentDeploySSHRequired}, nil
 		}
 		if req.SSHAuthType == "password" {
 			req.SSHPassword = value
@@ -120,14 +120,14 @@ func (s *Service) DeployViaSSH(ctx context.Context, envID string, req DeployRequ
 	if err := s.resolveSecretRefs(ctx, envID, &req); err != nil {
 		logger.Warn("agent deploy: secret reference did not resolve",
 			"env", envID, "host", req.SSHHost, "error", err)
-		return &DeployResult{Success: false, Code: i18n.ErrAgentDeploySecretUnresolved}, nil
+		return &DeployResult{Success: false, Code: ErrAgentDeploySecretUnresolved}, nil
 	}
 
 	// Build SSH auth methods
 	var authMethods []ssh.AuthMethod
 	if req.SSHAuthType == "password" {
 		if req.SSHPassword == "" {
-			return &DeployResult{Success: false, Code: i18n.ErrAgentDeploySSHRequired}, nil
+			return &DeployResult{Success: false, Code: ErrAgentDeploySSHRequired}, nil
 		}
 		// Offer both password and keyboard-interactive — most Linux servers
 		// use keyboard-interactive (PAM) even for password prompts.
@@ -143,11 +143,11 @@ func (s *Service) DeployViaSSH(ctx context.Context, envID string, req DeployRequ
 		}
 	} else {
 		if req.SSHKey == "" {
-			return &DeployResult{Success: false, Code: i18n.ErrAgentDeploySSHRequired}, nil
+			return &DeployResult{Success: false, Code: ErrAgentDeploySSHRequired}, nil
 		}
 		signer, err := ssh.ParsePrivateKey([]byte(req.SSHKey))
 		if err != nil {
-			return &DeployResult{Success: false, Code: i18n.ErrAgentDeploySSHKeyInvalid}, nil
+			return &DeployResult{Success: false, Code: ErrAgentDeploySSHKeyInvalid}, nil
 		}
 		authMethods = []ssh.AuthMethod{ssh.PublicKeys(signer)}
 	}
@@ -159,7 +159,7 @@ func (s *Service) DeployViaSSH(ctx context.Context, envID string, req DeployRequ
 
 	expectedFingerprint := normalizeHostKeyFingerprint(req.HostKeyFingerprint)
 	if expectedFingerprint == "" {
-		return &DeployResult{Success: false, Code: i18n.ErrAgentDeployHostKeyRequired}, nil
+		return &DeployResult{Success: false, Code: ErrAgentDeployHostKeyRequired}, nil
 	}
 
 	var hostKeyMismatch bool
@@ -190,11 +190,11 @@ func (s *Service) DeployViaSSH(ctx context.Context, envID string, req DeployRequ
 				"expectedFingerprint", expectedFingerprint,
 				"actualFingerprint", actualFingerprint,
 			)
-			return &DeployResult{Success: false, Code: i18n.ErrAgentDeployHostKeyMismatch}, nil
+			return &DeployResult{Success: false, Code: ErrAgentDeployHostKeyMismatch}, nil
 		}
 
 		logger.Warn("agent deploy: SSH connection failed", "env", envID, "host", req.SSHHost, "error", err)
-		return &DeployResult{Success: false, Code: i18n.ErrAgentDeploySSHConnectFailed}, nil
+		return &DeployResult{Success: false, Code: ErrAgentDeploySSHConnectFailed}, nil
 	}
 	defer func() {
 		if err := client.Close(); err != nil {
@@ -206,7 +206,7 @@ func (s *Service) DeployViaSSH(ctx context.Context, envID string, req DeployRequ
 	osName, arch, err := detectRemoteOS(client)
 	if err != nil {
 		logger.Warn("agent deploy: failed to detect remote OS", "env", envID, "host", req.SSHHost, "error", err)
-		return &DeployResult{Success: false, Code: i18n.ErrAgentDeployOSDetectFailed}, nil
+		return &DeployResult{Success: false, Code: ErrAgentDeployOSDetectFailed}, nil
 	}
 
 	logger.Info("agent deploy: detected remote OS", "os", osName, "arch", arch, "env", envID)
@@ -232,9 +232,9 @@ func (s *Service) DeployViaSSH(ctx context.Context, envID string, req DeployRequ
 		installLog, err := InstallPrerequisites(client, report, req.InstallPrereqs, priv)
 		if err != nil {
 			logger.Warn("agent prereqs: install failed", "env", envID, "host", req.SSHHost, "error", err)
-			code := i18n.ErrAgentDeployPrereqFailed
+			code := ErrAgentDeployPrereqFailed
 			if errors.Is(err, errEscalationUnavailable) {
-				code = i18n.ErrAgentPrereqNoEscalation
+				code = ErrAgentPrereqNoEscalation
 			}
 			return &DeployResult{
 				Success:       false,
@@ -266,7 +266,7 @@ func (s *Service) DeployViaSSH(ctx context.Context, envID string, req DeployRequ
 			return &DeployResult{
 				Success:       false,
 				Output:        prereqLog,
-				Code:          i18n.ErrAgentDeployPrereqFailed,
+				Code:          ErrAgentDeployPrereqFailed,
 				OS:            osName,
 				Arch:          arch,
 				Prerequisites: &report,
@@ -288,7 +288,7 @@ func (s *Service) DeployViaSSH(ctx context.Context, envID string, req DeployRequ
 	case DeployBinary:
 		deployCmd = buildBinaryDeployCmd(ctx, serverURL, token, osName, arch, forceTLS, pinFingerprint, caPEM)
 	default:
-		return &DeployResult{Success: false, Code: i18n.ErrAgentDeployInvalidMethod}, nil
+		return &DeployResult{Success: false, Code: ErrAgentDeployInvalidMethod}, nil
 	}
 	// There is no public fallback any more: a deploy McHarbor cannot serve is
 	// refused before anything runs on the host, naming what to do instead.
@@ -303,7 +303,7 @@ func (s *Service) DeployViaSSH(ctx context.Context, envID string, req DeployRequ
 		return &DeployResult{
 			Success: false,
 			Output:  output,
-			Code:    i18n.ErrAgentDeployCommandFailed,
+			Code:    ErrAgentDeployCommandFailed,
 			OS:      osName,
 			Arch:    arch,
 		}, nil

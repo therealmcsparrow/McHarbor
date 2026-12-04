@@ -5,6 +5,7 @@ package images
 
 import (
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
+	"github.com/therealmcsparrow/mcharbor/core/middleware"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
@@ -18,7 +19,7 @@ func Mount(app *router.AppDeps) {
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermImagesView)).Get("/", h.HandleList, apispec.Scoped(), apispec.Query("all", ""))
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermImagesManage)).Post("/", h.HandlePull, apispec.Scoped(), apispec.Request(PullRequest{}))
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermImagesManage)).Post("/prune", h.HandlePrune, apispec.Scoped())
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermImagesManage)).Post("/import", h.HandleImport, apispec.Scoped())
+			r.With(rbac.RequirePermission(app.RBACService, rbac.PermImagesManage), middleware.LiftBodyCap).Post("/import", h.HandleImport, apispec.Scoped())
 
 			r.Route("/{id}", func(r *apispec.Router) {
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermImagesView)).Get("/", h.HandleInspect, apispec.Scoped(),

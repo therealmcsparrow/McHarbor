@@ -74,7 +74,12 @@ export function WebhookSecretRevealDialog({ repoName, secret, onClose }: Webhook
               >
                 {visible ? <IconEyeOff className="size-4" /> : <IconEye className="size-4" />}
               </Button>
-              <Button variant="outline" size="icon" aria-label={t('webhookSecret.revealCopy')} onClick={copy}>
+              <Button
+                variant="outline"
+                size="icon"
+                aria-label={t('webhookSecret.revealCopy')}
+                onClick={() => void copy()}
+              >
                 {copied ? <IconCheck className="size-4 text-success" /> : <IconCopy className="size-4" />}
               </Button>
             </div>

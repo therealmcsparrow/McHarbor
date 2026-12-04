@@ -12,24 +12,34 @@ entry:
     max_entries: 1
     meaning_of_first: "versions[0] is the newest stable release, never what this host installs; a host reads its channel to choose"
     may_be_empty: "yes, for a plugin that has published only a prerelease; an earlier host then skips the entry"
-    row_fields: [version, build, download_url, min_mcharbor, signature]
+    row_fields: [version, build, download_url, min_mcharbor, signature, sbom_url, sbom_sha256, sbom_signature]
     version_syntax: "MAJOR.MINOR.PATCH[-suffix][+meta], parsed strictly; a row that does not parse is refused by the reader"
   prerelease_versions:
     meaning: "prerelease rows under a key earlier hosts ignore; read only by a host that knows channels, which offers a row to a prerelease host or to a plugin whose effective setting is on"
     max_entries: 1
     order: "newest first; a prerelease is kept only while it is newer than the newest stable"
-    row_fields: [version, build, download_url, min_mcharbor, signature]
+    row_fields: [version, build, download_url, min_mcharbor, signature, sbom_url, sbom_sha256, sbom_signature]
     readers_refuse: "a row that is not a prerelease or does not parse"
   min_mcharbor:
     syntax: "MAJOR.MINOR.PATCH[-suffix]; the suffix is kept as written, build metadata is refused"
     prerelease_rule: "no floor constraint is needed for old hosts, because they never read prerelease_versions; a channel-aware host enforces the floor on every row"
+sbom:
+  files: "files/<slug>-<v>.tar.gz.spdx.json (SPDX 2.3 JSON) and files/<slug>-<v>.tar.gz.spdx.json.sig (base64 raw ed25519 over the SBOM bytes)"
+  sbom_url: "https; must equal download_url + .spdx.json"
+  sbom_sha256: "hex sha256 of the SBOM file, written by the index script like checksum, never by the entry writer"
+  sbom_signature: "base64, 64 bytes, the same bytes as the .spdx.json.sig sidecar"
+  binds_tarball: "the SBOM's root package SPDXRef-Package-<slug> carries packageFileName and a SHA256 checksum of the tarball, so the pairing checks out without trusting the index"
+  checksum: "required on a row that has sbom_url; the index script writes it from the tarball"
+  old_hosts: "ignore the three fields; additive, v2 stays v2"
 writer:
   merges_with_existing: true
   reads_existing: "versions and prerelease_versions both, so an entry an earlier writer left with a prerelease inside versions is rewritten into the split"
   refuses:
     - "a version or floor that does not parse"
     - "an existing entry file that is not valid JSON"
+    - "an sbom_url without an sbom_signature, a signature that is not 64 bytes, or an sbom_url that is not the https sibling of download_url"
     - "an incoming row older than the newest of its kind already in the catalog"
   index: "build-plugin-catalog-index.sh keeps the same split in index.json and orders rows with catalog_entry.compare"
+  index_refuses: "a row whose SBOM file is missing, whose tarball is missing, whose SBOM names another tarball hash, or whose sbom_signature differs from the .spdx.json.sig sidecar"
   line_endings: LF
   download_url: "https; a file:// URL is never published (plugin-catalog-publishing)"

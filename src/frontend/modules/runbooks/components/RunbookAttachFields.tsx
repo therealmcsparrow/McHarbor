@@ -37,6 +37,7 @@ export function RunbookAttachFields({ draft, catalog, envId, patch }: RunbookAtt
   const kinds = useMemo(() => {
     const declared = (catalog?.attachKinds ?? []).map((entry) => entry.kind);
     const stored = [...HOST_ATTACH_KINDS, ...declared] as AttachKind[];
+    // A kind whose plugin was uninstalled stays selectable, so opening the runbook does not retarget it.
     const all = stored.includes(draft.attachKind) ? stored : [...stored, draft.attachKind];
     return all.map((kind) => ({ value: kind, label: attachLabel(kind).label }));
   }, [attachLabel, catalog?.attachKinds, draft.attachKind]);

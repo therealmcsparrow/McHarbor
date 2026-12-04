@@ -78,6 +78,8 @@ export function RoleAssignmentDialog({
     [assignedStackNames, filteredStackNames],
   );
 
+  // A grant with no environment matches every environment in core/rbac, so once the
+  // role is held globally any narrower copy would add nothing.
   const hasGlobalAssignment =
     !!roleId &&
     existingAssignments.some(

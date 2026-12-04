@@ -3,7 +3,7 @@
 
 module github.com/therealmcsparrow/mcharbor-plugin-ai-provider-ollama
 
-go 1.27.2
+go 1.27.4
 
 require github.com/therealmcsparrow/mcharbor v0.0.0
 

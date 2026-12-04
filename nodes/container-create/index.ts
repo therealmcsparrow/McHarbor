@@ -29,6 +29,8 @@ export const containerCreate: NodeDefinition = {
       type: 'text',
       required: false,
     },
+    // executeContainerCreate binds each `host:container` entry as TCP and silently skips an
+    // entry without a colon.
     {
       key: 'ports',
       label: 'Ports',

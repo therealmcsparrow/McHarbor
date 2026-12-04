@@ -85,7 +85,7 @@ type fakeAgentRPC struct {
 var slotFor = map[string]string{
 	msgComputeProbe: "compute", msgComputeConfig: "compute", msgComputeMigrate: "compute", msgComputeInstall: "compute",
 	msgPoolDetect: "pool", msgPoolCreate: "pool", msgPoolStats: "pool", msgPoolRemove: "pool",
-	msgPoolBrowse: "pool", msgPoolFile: "pool",
+	msgPoolBrowse: "pool", msgPoolFile: "pool", msgPoolRegister: "pool",
 	msgNetDetect: "net", msgNetEnsure: "net", msgNetRemove: "net",
 	msgImageFetch: "compute_image", msgImageList: "compute_image", msgImageRemove: "compute_image",
 	msgVMQuery: "vm", msgVMShutdown: "vm",
@@ -294,7 +294,7 @@ func TestBridgeMatchesTheHostConversions(t *testing.T) {
 	checkRequest("compute_image_remove", msgImageRemove)
 
 	var leases []GuestEvent
-	b.Subscribe(func(ev GuestEvent) { leases = append(leases, ev) })
+	b.Subscribe(func(ev GuestEvent) { leases = append(leases, ev) }, nil)
 	fake.sink("env-1", msgNetLeaseEvent, readFixture(t, "slots", "net.json"))
 	if len(leases) != 1 || leases[0].At.IsZero() {
 		t.Fatalf("lease frame produced %+v", leases)
@@ -395,7 +395,7 @@ func TestManifestDeclaresExactlyWhatThePluginSends(t *testing.T) {
 		t.Errorf("agent-rpc send = %v, the plugin sends %v", send, used)
 	}
 	sort.Strings(observe)
-	if want := []string{msgComputeMigrateProgress, msgNetLeaseEvent}; !slices.Equal(observe, want) {
+	if want := []string{msgAgentConnected, msgComputeMigrateProgress, msgNetLeaseEvent}; !slices.Equal(observe, want) {
 		t.Errorf("agent-rpc observe = %v, the plugin handles %v", observe, want)
 	}
 }
@@ -459,7 +459,7 @@ func TestBridgeKeepsTheReplyBesideARefusal(t *testing.T) {
 func TestRelocationProgressLivesInThePlugin(t *testing.T) {
 	fake := newFakeAgentRPC(t)
 	b := newAgentBridge(fake)
-	b.Subscribe(nil)
+	b.Subscribe(nil, nil)
 
 	started := make(chan struct{})
 	release := make(chan struct{})

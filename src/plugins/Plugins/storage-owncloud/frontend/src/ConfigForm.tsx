@@ -40,6 +40,8 @@ export const FIELDS: readonly FieldDef[] = [
     required: false,
     helpKey: 'form.clientIdHelp',
   },
+  // Required while clientId is not: owncloudAuthHeader in backend/owncloud_client.go sends this
+  // as the Basic-auth password on every WebDAV call, whether it is a client secret or an app password.
   {
     key: 'clientSecret',
     labelKey: 'fields.clientSecret',

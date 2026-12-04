@@ -1,0 +1,105 @@
+{
+  "config": {
+    "name": {
+      "label": "Kanaalnaam",
+      "placeholder": "ServiceNow productie"
+    },
+    "instance_url": {
+      "label": "Instance-URL",
+      "help": "Basis-URL van de instance, alleen https://, zonder pad."
+    },
+    "mode": {
+      "label": "Modus",
+      "help": "Incident gebruikt de Table API en werkt met elke ITSM-licentie. Event gebruikt Event Management en vereist een ITOM-licentie."
+    },
+    "auth_type": {
+      "label": "Authenticatie",
+      "help": "Basic gebruikt een integratiegebruiker. OAuth gebruikt client credentials, die ontwikkelinstances niet ondersteunen."
+    },
+    "username": {
+      "label": "Integratiegebruiker",
+      "help": "Een speciale gebruiker met alleen toegang tot webservices."
+    },
+    "password": {
+      "label": "Wachtwoord"
+    },
+    "client_id": {
+      "label": "OAuth-client-ID"
+    },
+    "client_secret": {
+      "label": "OAuth-clientgeheim"
+    },
+    "caller_id": {
+      "label": "Aanvrager (sys_id of user_name)",
+      "help": "De aanvrager van elk incident; vereist op de meeste tenants."
+    },
+    "default_assignment_group": {
+      "label": "sys_id van de toewijzingsgroep"
+    },
+    "category": {
+      "label": "Categorie"
+    },
+    "close_code": {
+      "label": "Oplossingscode",
+      "help": "Moet overeenkomen met een actieve keuze voor Oplossingscode op de instance."
+    },
+    "event_source": {
+      "label": "Gebeurtenisbron"
+    },
+    "update_on_repeat": {
+      "label": "Werknotitie toevoegen bij herhaalde melding",
+      "help": "Als een melding opnieuw afgaat terwijl het incident open is, wordt een werknotitie toegevoegd; de aanvrager krijgt geen e-mail."
+    },
+    "reopen_window_minutes": {
+      "label": "Heropeningsvenster (minuten)",
+      "help": "Als de melding binnen dit aantal minuten na het oplossen opnieuw afgaat, wordt dat incident heropend in plaats van een nieuw aan te maken. 0 maakt altijd een nieuw incident aan."
+    },
+    "poll_interval_minutes": {
+      "label": "Pollinginterval (minuten)",
+      "help": "Hoe vaak McHarbor de status van open incidenten leest als er geen Business Rule is ingesteld. 0 betekent alleen webhook."
+    },
+    "severity_map": {
+      "label": "Ernstoverschrijving (JSON)",
+      "help": "Optionele JSON die critical, warning en info koppelt aan impact en urgentie (1-3), of in eventmodus aan severity (1-5)."
+    },
+    "verify_signature": {
+      "label": "HMAC-ondertekende webhooks vereisen",
+      "help": "Weiger webhooks zonder geldige HMAC-handtekening. Zet dit alleen uit als de synchronisatie Flow Designer gebruikt, dat niet kan ondertekenen."
+    }
+  },
+  "form": {
+    "title": "ServiceNow-incidenten",
+    "intro": "McHarbor opent per melding een ServiceNow-incident, voegt werknotities toe bij herhalingen en lost het op zodra de melding herstelt. In eventmodus stuurt het in plaats daarvan Event Management-events.",
+    "modeIncident": "Incident (Table API)",
+    "modeEvent": "Gebeurtenis (Event Management)",
+    "authBasic": "Basic (integratiegebruiker)",
+    "authOAuth": "OAuth (clientreferenties)",
+    "secretKeep": "Laat leeg om de opgeslagen waarde te behouden.",
+    "required": "Verplicht",
+    "httpsOnly": "Moet beginnen met https://",
+    "hostOnly": "Gebruik alleen de host, bijvoorbeeld https://acme.service-now.com",
+    "badNumber": "Moet een geheel getal van 0 tot {{max}} zijn",
+    "badJson": "Moet een geldig JSON-object zijn",
+    "badSeverityMap": "Gebruik critical, warning of info met impact en urgentie 1-3 en severity 1-5",
+    "badCloseCode": "Mag het teken ^ niet bevatten"
+  },
+  "guide": {
+    "title": "ServiceNow koppelen",
+    "step1": "Maak de gebruiker <b>mcharbor.integration</b> aan: vink <b>Web service access only</b> aan, stel <b>Time zone</b> in op <b>GMT</b> en geef de gebruiker de rol <code>itil</code> (incidentmodus) of <code>evt_mgmt_integration</code> (eventmodus).",
+    "step2": "Basic-authenticatie: stel een wachtwoord in voor die gebruiker en vul beide in bij dit kanaal.",
+    "step3": "OAuth: voeg bij <b>System Properties</b> <code>glide.oauth.inbound.client.credential.grant_type.enabled</code> toe met de waarde true. Open daarna <b>System OAuth, Application Registry, New, Create an OAuth API endpoint for external clients</b> en stel <b>OAuth Application User</b> in op de integratiegebruiker. <warn>Ontwikkelinstances ondersteunen dit niet.</warn>",
+    "step4": "Blokkeert een eigen ACL dit, geef de gebruiker dan schrijfrechten op <code>incident.correlation_id</code> en <code>incident.correlation_display</code>. <b>Verbinding testen</b> controleert de veldlengte en de oplossingscode.",
+    "step5": "Kies de toewijzingsgroep, kopieer de sys_id en controleer de waarde van de oplossingscode onder <b>System Definition, Choice Lists</b>.",
+    "step6": "Sla het kanaal op en open het opnieuw. Vernieuw bij het onderdeel voor inkomende webhooks het geheim en kopieer de URL en het geheim; <warn>ze worden eenmaal getoond</warn>.",
+    "step7": "Voeg bij <b>System Properties</b> <code>x_mcharbor.webhook_url</code> (string) en <code>x_mcharbor.webhook_secret</code> (type <b>password2</b>) toe met deze twee waarden.",
+    "step8": "Stel bij <b>System Definition, Business Rules, New</b> de tabel in op <b>Incident</b>, When op <b>after</b>, vink <b>Update</b> en <b>Advanced</b> aan en stel de voorwaarde in op <code>current.state.changes() && current.correlation_display == 'McHarbor'</code>.",
+    "step9": "Plak het onderstaande script in de regel.",
+    "step10": "Alternatief met Flow Designer: een trigger op <b>Incident updated</b> gevolgd door een REST-stap naar de URL, met <b>HMAC-ondertekende webhooks vereisen</b> uitgeschakeld. <warn>Dit is zwakker: het URL-token is dan de enige controle.</warn>",
+    "step11": "Klik op <b>Verbinding testen</b>, laat een testmelding afgaan, los het incident op in ServiceNow en controleer het tabblad Incidenten.",
+    "step12": "Eventmodus: maak een <b>Alert Management Rule</b> die incidenten aanmaakt uit meldingen met bron <code>McHarbor</code>, als je incidenten wilt in plaats van meldingen.",
+    "scriptTitle": "Business Rule-script",
+    "copy": "Script kopiëren",
+    "copied": "Gekopieerd naar het klembord.",
+    "manualCopy": "Kopieer het handmatig met Ctrl+C."
+  }
+}

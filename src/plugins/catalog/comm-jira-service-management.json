@@ -1,0 +1,16 @@
+{
+  "slug": "comm-jira-service-management",
+  "name": "Jira Service Management",
+  "author": "McSparrow <support@mcsparrow.eu>",
+  "license": "Apache-2.0",
+  "homepage": "https://www.mcharbor.eu/docs/plugins",
+  "description": "Jira Service Management channel. Raises requests or JSM Operations alerts from McHarbor alerts, resolves them on recovery, and syncs their status back. Cloud and Data Center.",
+  "category": "Communication channels",
+  "icon": "IconTicket",
+  "versions": [
+    {
+      "version": "2026.12.01",
+      "download_url": "file:///app/ai-plugin-catalog/comm-jira-service-management-2026.12.01.tar.gz"
+    }
+  ]
+}

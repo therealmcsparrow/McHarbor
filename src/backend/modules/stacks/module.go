@@ -1,0 +1,59 @@
+// Copyright (c) 2026 McSparrow. All rights reserved.
+// McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+package stacks
+
+import (
+	"context"
+
+	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
+	"github.com/therealmcsparrow/mcharbor/core/module"
+	"github.com/therealmcsparrow/mcharbor/core/router"
+)
+
+// ServiceKey names the service Mount built, for the composition root's adapters that
+// must share its secret resolver and pinned values (configuration as code, GitOps backup).
+var ServiceKey = module.NewKey[*Service]("stacks.service")
+
+// init registers the module and its boot-time maintenance of stacks at rest.
+func init() {
+	module.Register(module.New("stacks", func(r module.Registrar) error {
+		module.Require(r, router.AppKey)
+		module.Provide(r, ServiceKey)
+		module.Provide(r, stacksc.Key)
+		module.Provide(r, stacksc.ComposeKey)
+		r.OnMount(func(ctx context.Context, s *module.Scope) error {
+			app, err := module.Get(s, router.AppKey)
+			if err != nil {
+				return err
+			}
+			svc := Mount(app)
+			if err := module.Set(s, ServiceKey, svc); err != nil {
+				return err
+			}
+			if err := module.Set[stacksc.OwnedDeployer](s, stacksc.Key, svc); err != nil {
+				return err
+			}
+			if err := module.Set(s, stacksc.ComposeKey, NewComposeDeployer(svc)); err != nil {
+				return err
+			}
+			maintainAtRest(ctx, app)
+			return nil
+		})
+		return nil
+	}))
+}
+
+// maintainAtRest runs the idempotent sweeps over stored stacks. Migration 112 added the
+// marker column, but the re-encryption needs the Go encryption service, so it runs here; a
+// failure is logged and tolerated, because one undecryptable row must not stop the boot.
+// A stack that is never redeployed is never rewritten, so its env file is tightened to
+// 0600 here, and a ${secret:NAME} no resolver covers is reported rather than passed on.
+func maintainAtRest(ctx context.Context, app *router.AppDeps) {
+	svc := NewService(app.DB, app.DockerPool, app.Config.DataDir, app.Encryption)
+	if err := svc.BackfillEnvVarEncryption(ctx); err != nil {
+		app.Logger.Error("encrypting stack environment variables at rest failed", "error", err)
+	}
+	svc.TightenEnvFilePermissions()
+	svc.WarnUnresolvedReferences(ctx)
+}

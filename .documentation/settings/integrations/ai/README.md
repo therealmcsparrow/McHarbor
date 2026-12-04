@@ -75,4 +75,6 @@ assistant’s context includes container names, image names and configuration.
 ## Related
 
 - [AI provider plugins](../../../plugins/ai-providers/README.md): all 18, with their fields and defaults
+- [MCP server](../../../mcp-server/README.md): letting outside AI agents use McHarbor's tools, with held actions approved on this tab
+- [Explain this failure](../../../incidents/explain/README.md): the AI explanation beside a failing container, sent to the default connection
 - [Communications](../communications/README.md): the neighbouring integration

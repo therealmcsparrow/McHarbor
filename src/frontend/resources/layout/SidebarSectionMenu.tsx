@@ -7,7 +7,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Button } from '@resources/components/ui/Button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@resources/components/ui/Tooltip';
 import { cn } from '@resources/utils/cn';
-import type { NavSection } from './sidebar-data';
+import type { NavSection } from '@core/contracts/navigation';
 
 type SidebarSectionMenuProps = {
   section: NavSection;
@@ -75,7 +75,7 @@ export function SidebarSectionMenu({ section, label, activePath, itemLabel }: Si
                   key={item.to}
                   // Radix owns focus and dismissal, so navigation goes through
                   // the router imperatively rather than nesting a NavLink.
-                  onSelect={() => navigate(item.to)}
+                  onSelect={() => void navigate(item.to)}
                   className={cn(
                     'flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm transition-colors outline-none focus:bg-accent focus:text-accent-foreground',
                     isActive && 'bg-primary/10 text-primary',

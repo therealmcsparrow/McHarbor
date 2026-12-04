@@ -9,6 +9,17 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
 
+// MountFleetRoutes registers /debug-shell/leftovers on the /containers router;
+// call it before the /{id} group so the static path is never read as an id.
+func MountFleetRoutes(r *apispec.Router, app *router.AppDeps) {
+	h := NewHandler(app)
+	r.With(rbac.RequirePermission(app.RBACService, rbac.PermContainersView)).Get("/debug-shell/leftovers", h.HandleLeftovers,
+		apispec.Scoped(),
+		apispec.Summary("List debug sessions whose cleanup failed or expired"),
+		apispec.Describe("Open sessions with last_error set or past expiry, across containers; a busybox may still be inside each. Narrowed to one environment with ?env=."),
+		apispec.Response(LeftoverList{}))
+}
+
 // MountContainerRoutes registers /debug-shell inside the containers module's
 // /{id} group; chi cannot mount /containers twice, so the module calls this.
 func MountContainerRoutes(r *apispec.Router, app *router.AppDeps) {

@@ -95,7 +95,7 @@ export default function UserDetailPage() {
           description={t('users.detail.notFoundDescription')}
           primaryAction={{
             label: t('users.detail.backToUsers'),
-            onClick: () => navigate('/security?tab=users'),
+            onClick: () => void navigate('/security?tab=users'),
           }}
         />
       </div>

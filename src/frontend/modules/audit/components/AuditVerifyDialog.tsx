@@ -100,7 +100,7 @@ export function AuditVerifyDialog({ open: isOpen, onOpenChange }: AuditVerifyDia
         <DialogBody className="space-y-4">
           {verify.isPending && (
             <output className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Spinner size="sm" />
+              <Spinner decorative size="sm" />
               {t('verify.running')}
             </output>
           )}
@@ -114,7 +114,7 @@ export function AuditVerifyDialog({ open: isOpen, onOpenChange }: AuditVerifyDia
             {t('actions.close', { ns: 'common' })}
           </Button>
           <Button permission={PERM.AUDIT_VIEW} onClick={() => verify.mutate()} disabled={verify.isPending}>
-            {verify.isPending ? <Spinner size="sm" /> : <IconShieldCheck className="size-4" />}
+            {verify.isPending ? <Spinner decorative size="sm" /> : <IconShieldCheck className="size-4" />}
             {verify.data ? t('verify.rerun') : t('verify.run')}
           </Button>
         </DialogFooter>

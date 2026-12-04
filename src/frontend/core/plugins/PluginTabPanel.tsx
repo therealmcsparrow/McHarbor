@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { Spinner } from '@resources/components/ui/Spinner';
 import { EmptyState } from '@resources/components/ui/EmptyState';
 import { ErrorState } from '@resources/components/ui/ErrorState';
+import { Slot } from '@core/module/Slot';
+import type { SlotProps } from '@core/module/types';
 import { loadPluginExport } from './pluginComponent';
 
 export type PluginTabContext = {
@@ -36,7 +38,26 @@ type LoadedTab =
   | { status: 'entry'; entry: PluginTabEntry }
   | { status: 'component'; Component: ComponentType<PluginTabContext> };
 
+/**
+ * PluginTabPanel is the host's one entry for a plugin tab. It renders the `page.pluginTab` slot, which
+ * `core.plugins` fills with {@link PluginTabSlotEntry}, so the panel keeps loading the bundle's `tabs[key]`
+ * export the same way (`{ mount, unmount, update }` entry or a bare component).
+ */
 export function PluginTabPanel({ slug, tabKey, context }: PluginTabPanelProps): ReactElement {
+  return (
+    <Slot
+      name="page.pluginTab"
+      props={{ pageId: context.pageId, slug, tabKey, ...(context.entityId ? { entityId: context.entityId } : {}) }}
+    />
+  );
+}
+
+/** PluginTabSlotEntry adapts the slot's props back to the panel body; the `core.plugins` module registers it. */
+export function PluginTabSlotEntry({ pageId, slug, tabKey, entityId }: SlotProps<'page.pluginTab'>): ReactElement {
+  return <PluginTabBody slug={slug} tabKey={tabKey} context={{ pageId, tabKey, ...(entityId ? { entityId } : {}) }} />;
+}
+
+function PluginTabBody({ slug, tabKey, context }: PluginTabPanelProps): ReactElement {
   const { t } = useTranslation('common');
   const tabId = `${slug}|${tabKey}`;
   const [loaded, setLoaded] = useState<{ id: string; tab: LoadedTab } | null>(null);
@@ -89,6 +110,8 @@ export function PluginTabPanel({ slug, tabKey, context }: PluginTabPanelProps): 
   }
 
   if (state.status === 'component') {
+    // Rendered under the host's React. A bundle that compiles its own React (the plugin vite
+    // config bundles it) fails on its first hook here, so a stateful tab exports a mount entry.
     const { Component } = state;
     return <Component {...context} />;
   }

@@ -12,6 +12,11 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
+	// networks.delete, scans.manage and incidents.manage are owned by those modules and reach the catalog
+	// only when linked; internal/modules would import this package back.
+	_ "github.com/therealmcsparrow/mcharbor/modules/incidents"
+	_ "github.com/therealmcsparrow/mcharbor/modules/networks"
+	_ "github.com/therealmcsparrow/mcharbor/modules/scans"
 )
 
 // TestPendingRequestsAreCappedPerRequester guards the approvers' inbox: every

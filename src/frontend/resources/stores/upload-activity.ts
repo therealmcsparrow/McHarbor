@@ -34,6 +34,8 @@ export const useUploadActivityStore = create<UploadActivityState>()((set) => ({
     }),
 }));
 
+/** useContainers, useHostMetrics, useDockerInfo, useDockerEvents and useContainersBulkStats pause while
+ *  this is true; the count keeps them paused until the last of several overlapping uploads finishes. */
 export function useEnvironmentUploadActive(envId: string) {
   return useUploadActivityStore((state) => (state.activeByEnv[uploadActivityKey(envId)] ?? 0) > 0);
 }

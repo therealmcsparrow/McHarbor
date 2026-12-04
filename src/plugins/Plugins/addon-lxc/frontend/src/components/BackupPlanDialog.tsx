@@ -126,6 +126,7 @@ export function BackupPlanDialog({
             )}
           </div>
 
+          {/* The max values here and on fullEvery are validateBackupPlan's bounds in backend/backup_plans.go. */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <Label>{t('backups.form.retentionCount')}</Label>
@@ -185,7 +186,7 @@ export function BackupPlanDialog({
             {t('actions.cancel')}
           </Button>
           <Button permission={CT_PERM.BACKUP} disabled={!canSave} onClick={submit}>
-            {pending && <Spinner className="mr-2 h-4 w-4" />}
+            {pending && <Spinner decorative className="mr-2 h-4 w-4" />}
             {t('backups.form.save')}
           </Button>
         </DialogFooter>

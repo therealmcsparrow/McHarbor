@@ -58,6 +58,8 @@ export async function detectInitialLanguage(): Promise<SupportedLanguage> {
       // value on the next login round-trip.
     }
     if (cachedDefaultLanguage === null) {
+      // Pinning 'en' here makes the return below always taken, so the browser
+      // language in step 3 is never consulted today.
       cachedDefaultLanguage = 'en';
     }
   }

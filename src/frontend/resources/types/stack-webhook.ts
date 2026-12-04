@@ -5,7 +5,9 @@ export type StackWebhook = {
   id: string;
   stackId: string;
   url: string;
+  /** Write-only: the server stores it encrypted, and list, create and update all return it blank. */
   secret?: string;
+  /** A JSON-encoded array of WEBHOOK_EVENTS; FireWebhooks skips a hook whose value does not parse. */
   events: string;
   isActive: boolean;
   createdAt: string;

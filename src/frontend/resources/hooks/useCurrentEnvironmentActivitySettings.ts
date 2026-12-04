@@ -3,6 +3,7 @@
 
 import { useEnvironmentStore } from '@resources/stores/environment';
 
+// Same values as the column defaults in migration 028_environment_activity_settings.sql.
 const DEFAULT_ACTIVITY_SETTINGS = {
   trackContainerEventsEnabled: true,
   collectContainerMetricsEnabled: true,

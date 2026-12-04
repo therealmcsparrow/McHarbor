@@ -56,6 +56,8 @@ export function DemoConfigFields({ form, sizes, problems }: DemoConfigFieldsProp
                   <NumberInput
                     id={id}
                     nullable
+                    // Out-of-range values reach the draft instead of being clamped, so
+                    // checkDemoConfig can name the limit under the field.
                     allowOutOfRange
                     inputMode="numeric"
                     min={sizes.limits[field].min}

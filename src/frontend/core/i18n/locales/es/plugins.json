@@ -206,6 +206,24 @@
     "signedTooltip": "Verificado frente a una clave de firma de confianza.",
     "unsignedTooltip": "Sin firma verificada de una clave de confianza. Instale bajo su propia responsabilidad."
   },
+  "verified": {
+    "hostTooltip": "Verificado por su host de McHarbor",
+    "sbomNote": "El tarball está firmado. Su SBOM tiene una firma aparte, indicada en el índice.",
+    "checking": "Comprobando",
+    "invalid": "Su host de McHarbor no pudo verificar la SBOM de esta versión.",
+    "sbomLink": "SBOM (SPDX)"
+  },
+  "trust": {
+    "title": {
+      "expired": "Catálogo rechazado: su firma ha caducado",
+      "replayed": "Catálogo rechazado: se ofreció una copia más antigua",
+      "untrusted_key": "Catálogo rechazado: clave de firma desconocida",
+      "trust_unreadable": "Catálogo rechazado: la lista de confianza no se puede leer",
+      "metadata_missing": "Catálogo rechazado: falta el archivo de firma",
+      "index_mismatch": "Catálogo rechazado: no coincide con su firma"
+    },
+    "usingCopy": "Se usa la copia aceptada el {{date}}"
+  },
   "repair": {
     "needed": "Necesita reparación",
     "explanation": "Este complemento no se cargó en este McHarbor. Reparar vuelve a descargarlo del catálogo.",
@@ -229,6 +247,7 @@
   },
   "channels": {
     "saveFailed": "No se pudo guardar el ajuste de versiones preliminares",
+    "saved": "Ajuste de versiones preliminares guardado",
     "needs": "Requiere {{permission}}.",
     "unavailable": "Ajuste no disponible. Requiere {{permission}}.",
     "loadFailed": "No se pudo cargar el ajuste de versiones preliminares.",

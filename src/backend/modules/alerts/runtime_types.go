@@ -4,129 +4,66 @@
 package alerts
 
 import (
-	"context"
 	"database/sql"
-	"time"
+
+	alertingc "github.com/therealmcsparrow/mcharbor/core/contracts/alerting"
 )
 
-// MetricSample is the alert engine's normalized container metric snapshot.
-type MetricSample struct {
-	ID         string
-	Name       string
-	CPUPercent float64
-	MemPercent float64
-}
+// MetricSample is the normalized container metric snapshot the metrics module feeds the engine.
+type MetricSample = alertingc.MetricSample
 
-// HostMetrics contains the host-level data the host source alerts on.
-//
-// Everything here already exists on metrics.HostMetricsResponse; the
-// adapter in internal/bootstrap maps it across so this module keeps no
-// dependency on the metrics package.
-type HostMetrics struct {
-	CPUPercent float64
-	MemPercent float64
-	Load1      float64
-	Load5      float64
-	Load15     float64
-	MemTotal   int64
-	DiskTotal  int64
-}
+// HostMetrics is the host-level reading the host source alerts on.
+type HostMetrics = alertingc.HostMetrics
 
-// HostFSUsage is one reading of the filesystem under a host, taken without
-// asking the Docker daemon.
-type HostFSUsage struct {
-	Path  string
-	Total int64
-	Used  int64
-}
+// HostFSUsage is one host filesystem reading, taken without asking the Docker daemon.
+type HostFSUsage = alertingc.HostFSUsage
 
-// Host filesystem freshness states, mirroring the metrics module's HostFSState.
-const (
-	HostFSStateOK          = "ok"
-	HostFSStateStale       = "stale"
-	HostFSStateUnknown     = "unknown"
-	HostFSStateUnsupported = "unsupported"
-)
+// HostFSMount is one mounted filesystem of a HostFSUsage.
+type HostFSMount = alertingc.HostFSMount
 
-// HostFSHealth says whether the disk figure for a host can be trusted right now.
-type HostFSHealth struct {
-	State    string
-	LastSeen time.Time
-	Reason   string
-}
+// HostFSHealth is whether the disk figure for a host can be trusted right now.
+type HostFSHealth = alertingc.HostFSHealth
 
-// ContainerSummary is the alert engine's normalized container list item.
-type ContainerSummary struct {
-	ID    string
-	Names []string
-	State string
-}
+// ContainerSummary is the normalized container list item the containers module feeds the engine.
+type ContainerSummary = alertingc.ContainerSummary
 
-// ContainerHealth carries the healthcheck verdict from inspect.
-// Status is Docker's own vocabulary: "starting", "healthy",
-// "unhealthy", or empty when the image declares no healthcheck.
-type ContainerHealth struct {
-	Status string
-}
+// ContainerHealth is the healthcheck verdict from inspect, in Docker's own vocabulary.
+type ContainerHealth = alertingc.ContainerHealth
 
-// ContainerInspectState carries the per-container state the container
-// source alerts on.
-type ContainerInspectState struct {
-	FinishedAt string
-	StartedAt  string
-	ExitCode   int
-	OOMKilled  bool
-	Health     *ContainerHealth
-}
+// ContainerInspectState is the per-container state the container source alerts on.
+type ContainerInspectState = alertingc.ContainerInspectState
 
-// ContainerInspect is the minimal container inspect payload needed by alerts.
-type ContainerInspect struct {
-	State        *ContainerInspectState
-	RestartCount int
-}
+// ContainerInspect is the minimal inspect payload the engine reads.
+type ContainerInspect = alertingc.ContainerInspect
 
-// SystemInfo carries the Docker daemon storage metadata needed by disk alerts.
-type SystemInfo struct {
-	DriverStatus [][]string
-}
+// SystemInfo is the Docker daemon storage metadata disk alerts read.
+type SystemInfo = alertingc.SystemInfo
 
-// ImageUpdateCheck represents a single image update result.
-type ImageUpdateCheck struct {
-	ContainerID     string
-	ContainerName   string
-	CurrentDigest   string
-	RemoteDigest    string
-	UpdateAvailable bool
-}
+// ImageUpdateCheck is one image update result.
+type ImageUpdateCheck = alertingc.ImageUpdateCheck
 
-// MetricsSource loads host and container metrics for alert evaluation.
-type MetricsSource interface {
-	AllContainerStats(context.Context, string) ([]MetricSample, error)
-	HostInfo(context.Context, string) (*HostMetrics, error)
-}
+// MetricsSource is what the metrics module answers: container and host metrics.
+type MetricsSource = alertingc.MetricsSource
 
-// ContainerSource loads container state used by alert evaluation.
-type ContainerSource interface {
-	ListContainers(context.Context, string, bool) ([]ContainerSummary, error)
-	InspectContainer(context.Context, string, string) (*ContainerInspect, error)
-	CheckImageUpdates(context.Context, string, []string) ([]ImageUpdateCheck, error)
-}
+// ContainerSource is what the containers module answers: list, inspect and image updates.
+type ContainerSource = alertingc.ContainerSource
 
-// SystemInfoSource loads Docker daemon details for disk alerts.
-type SystemInfoSource interface {
-	SystemInfo(context.Context, string) (*SystemInfo, error)
-}
+// SystemInfoSource is what the docker_info module answers for disk alerts.
+type SystemInfoSource = alertingc.SystemInfoSource
 
-// HostFSSource reads the host filesystem usage of an environment without
-// calling Docker, so a wedged daemon cannot hide a full disk.
-type HostFSSource interface {
-	HostFS(context.Context, string) (HostFSUsage, error)
-}
+// HostFSSource reads host filesystem usage without Docker, so a wedged daemon cannot hide a full disk.
+type HostFSSource = alertingc.HostFSSource
 
 // HostFSHealthSource reports how fresh the last good host filesystem reading is.
-type HostFSHealthSource interface {
-	HostFSHealth(context.Context, string) (HostFSHealth, error)
-}
+type HostFSHealthSource = alertingc.HostFSHealthSource
+
+// Host filesystem freshness states.
+const (
+	HostFSStateOK          = alertingc.HostFSStateOK
+	HostFSStateStale       = alertingc.HostFSStateStale
+	HostFSStateUnknown     = alertingc.HostFSStateUnknown
+	HostFSStateUnsupported = alertingc.HostFSStateUnsupported
+)
 
 // EngineDeps supplies runtime dependencies without coupling the alerts module
 // directly to sibling feature packages.

@@ -1,0 +1,247 @@
+{
+    "export": {
+        "title":  "Exporter",
+        "description":  "Téléchargez la configuration sous forme de documents YAML, un par ressource. Les secrets ne sont jamais inclus : un champ secret contient une référence ${secret:NAME} vers le coffre.",
+        "kinds":  "Types de ressources",
+        "format":  "Format de fichier",
+        "formatYaml":  "Un seul fichier YAML",
+        "formatZip":  "Zip avec un fichier par ressource",
+        "download":  "Exporter",
+        "noKinds":  "Choisissez au moins un type à exporter.",
+        "failed":  "L'export a échoué"
+    },
+    "import": {
+        "title":  "Importer",
+        "description":  "Téléversez un fichier YAML ou un export zip pour voir ce qui changerait. Rien n'est appliqué avant que vous ayez vérifié et confirmé le plan.",
+        "file":  "Fichier de configuration",
+        "prune":  "Supprimer les ressources absentes des fichiers",
+        "pruneHint":  "Sans cette option, elles sont listées comme non gérées et laissées intactes.",
+        "plan":  "Planifier l'import",
+        "apply":  "Appliquer le plan",
+        "planFailed":  "La planification de l'import a échoué",
+        "invalidBlocks":  "Corrigez les documents invalides avant d'appliquer.",
+        "nothingAllowed":  "Vous n'avez la permission pour aucune étape de ce plan."
+    },
+    "kinds": {
+        "UpdatePolicy":  "Politiques de mise à jour",
+        "AlertRule":  "Règles d'alerte",
+        "Stack":  "Stacks Compose",
+        "Role":  "Rôles personnalisés",
+        "Environment":  "Environnements (connexion masquée)",
+        "Workflow":  "Workflows (secrets en références)",
+        "AbacPolicy":  "Politiques ABAC"
+    },
+    "plan": {
+        "summary":  "{{create}} à créer, {{change}} à modifier, {{delete}} à supprimer, {{unmanaged}} non gérées, {{invalid}} invalides",
+        "empty":  "Rien à modifier : McHarbor correspond déjà à ces fichiers.",
+        "skippedKind":  "{{kind}} n'a pas été comparé : nécessite la permission {{permission}}",
+        "secretMissing":  "{{kind}} {{name}} : {{field}} référence le secret {{secret}}, qui n'est pas encore visible dans sa portée. Le déploiement échouera tant qu'il n'existe pas.",
+        "denied":  "Ignoré lors de l'application : nécessite la permission {{permission}}",
+        "widens":  "Élargit l'accès",
+        "alsoRequires":  "Requiert aussi : {{permissions}}",
+        "wideningSummary":  "{{widening}} étapes élargissent l'accès. Les appliquer accorde des permissions que personne n'a aujourd'hui.",
+        "fields":  "Champs : {{fields}}",
+        "columns": {
+            "action":  "Opération",
+            "kind":  "Type",
+            "name":  "Nom",
+            "detail":  "Détails"
+        },
+        "action": {
+            "create":  "Créer",
+            "change":  "Modifier",
+            "delete":  "Supprimer",
+            "unmanaged":  "Non gérée",
+            "invalid":  "Invalide",
+            "readonly":  "Export seul"
+        },
+        "reason": {
+            "secret_literal":  "Un champ secret contient une valeur en clair ; utilisez une référence ${secret:NAME}",
+            "masked_value":  "Une valeur masquée ne peut que conserver une valeur existante ; une nouvelle stack nécessite des références",
+            "unknown_environment":  "Aucun environnement unique ne porte ce nom",
+            "unknown_channel":  "Aucun canal de communication unique ne porte ce nom",
+            "invalid_spec":  "Le document n'est pas valide pour ce type",
+            "builtin_role":  "Les rôles intégrés ne peuvent pas être importés",
+            "ambiguous_name":  "Plusieurs ressources existantes portent ce nom",
+            "duplicate_document":  "Les fichiers définissent cette ressource plus d'une fois",
+            "unknown_kind":  "Ce type ne peut pas être importé",
+            "api_version":  "Seule apiVersion mcharbor.io/v1 est lue",
+            "missing_name":  "metadata.name est absent ou trop long",
+            "export_only":  "Ce type est exporté pour référence et jamais importé",
+            "immutable_field":  "Ce champ ne peut pas changer sur une ressource existante",
+            "unresolved_secret":  "Fait référence à un secret absent du coffre ; créez-le d'abord",
+            "protected":  "Appartient à un plugin et ne peut pas être importée",
+            "deny_preserved":  "Un import ne supprime jamais une politique de refus ; retirez-la dans l'éditeur de politiques"
+        }
+    },
+    "apply": {
+        "title":  "Appliquer la configuration",
+        "description":  "{{create}} à créer, {{change}} à modifier, {{delete}} à supprimer. Les étapes pour lesquelles vous n'avez pas la permission sont ignorées.",
+        "deleteWarning":  "Ce plan supprime {{delete}} ressources. Une suppression est irréversible.",
+        "wideningWarning":  "{{widening}} étapes élargissent l'accès. Confirmer les accepte.",
+        "confirm":  "Appliquer",
+        "failed":  "L'application de la configuration a échoué",
+        "result":  "{{applied}} appliquées, {{skipped}} ignorées, {{failed}} en échec"
+    },
+    "runs": {
+        "title":  "Historique des configurations appliquées",
+        "description":  "Chaque import de configuration appliqué sur ce serveur, le plus récent en premier : qui l’a lancé, ce qu’il a modifié et s’il a réussi.",
+        "empty":  "Aucune configuration n’a encore été appliquée.",
+        "prune":  "Nettoyage",
+        "changesValue":  "{{created}} créés, {{changed}} modifiés, {{deleted}} supprimés",
+        "more":  "Afficher plus ({{shown}} sur {{total}})",
+        "columns": {
+            "when":  "Quand",
+            "user":  "Utilisateur",
+            "status":  "Statut",
+            "changes":  "Modifications",
+            "skipped":  "Ignorés",
+            "failed":  "Échecs"
+        },
+        "status": {
+            "success":  "Appliquée",
+            "failed":  "Échec",
+            "refused":  "Refusée",
+            "error":  "Erreur"
+        }
+    },
+    "git": {
+        "title":  "Source Git",
+        "description":  "Lit la configuration depuis un dossier d'un dépôt Git. Chaque nouveau commit est planifié ; en mode proposition il attend une revue, en mode application il est appliqué au nom du propriétaire de la source.",
+        "repo":  "Dépôt",
+        "repoPlaceholder":  "Choisissez un dépôt",
+        "branch":  "Branche",
+        "branchHint":  "Laissez vide pour utiliser la branche du dépôt.",
+        "path":  "Dossier",
+        "pathHint":  "Dossier du dépôt qui contient les fichiers YAML.",
+        "mode":  "À l'arrivée d'un nouveau commit",
+        "modeHint": {
+            "propose":  "Le planifier et attendre que quelqu'un le revoie et l'applique.",
+            "apply":  "L'appliquer automatiquement, sauf s'il est invalide, élargit l'accès ou si vous perdez la permission."
+        },
+        "modes": {
+            "propose":  "Proposer pour revue",
+            "apply":  "Appliquer automatiquement"
+        },
+        "interval":  "Vérifier toutes les (minutes)",
+        "intervalHint":  "Entre 5 et 1440 minutes.",
+        "enabled":  "Surveiller le dépôt",
+        "ownerNote":  "En enregistrant, vous devenez propriétaire : une application automatique n'a jamais plus de permissions que vous.",
+        "save":  "Enregistrer la source",
+        "remove":  "Retirer la source",
+        "removeTitle":  "Retirer la source Git",
+        "removeDescription":  "McHarbor cesse de lire ce dépôt. Rien de ce qui a déjà été appliqué n'est annulé.",
+        "saveFailed":  "L'enregistrement de la source Git a échoué",
+        "removeFailed":  "Le retrait de la source Git a échoué",
+        "planFailed":  "La planification du commit Git a échoué",
+        "status":  "Dernière vérification",
+        "statuses": {
+            "unchanged":  "Aucun changement",
+            "proposed":  "Proposé",
+            "applied":  "Appliqué",
+            "needs_review":  "Revue nécessaire",
+            "refused":  "Refusé",
+            "failed":  "Échec"
+        },
+        "neverChecked":  "Pas encore vérifié",
+        "lastChecked":  "Vérifié le",
+        "applied":  "Commit appliqué",
+        "owner":  "Propriétaire",
+        "pending":  "Le commit {{commit}} attend une revue : {{create}} à créer, {{change}} à modifier, {{delete}} à supprimer.",
+        "planHead":  "Planifier le dernier commit",
+        "reviewProposal":  "Revoir la proposition",
+        "plannedCommit":  "Planifié depuis le commit {{commit}}",
+        "applyTitle":  "Appliquer le commit {{commit}}"
+    },
+    "stackGit": {
+        "title":  "Sauvegarde de la configuration des piles vers Git",
+        "description":  "Valide dans un dépôt Git le fichier Compose, les variables et les paramètres de chaque pile selon une planification. Un commit n'est créé que si quelque chose a changé.",
+        "add":  "Ajouter un plan de sauvegarde",
+        "empty":  "Aucun plan de sauvegarde pour le moment.",
+        "nextRun":  "Prochaine exécution {{when}}",
+        "manualOnly":  "Manuel uniquement",
+        "never":  "Jamais exécuté",
+        "run":  "Sauvegarder maintenant",
+        "restoreAction":  "Restaurer depuis un commit",
+        "edit":  "Modifier le plan",
+        "deleteAction":  "Supprimer le plan",
+        "secretsNote":  "Les secrets sont écrits sous forme de références ${secret:NAME}, jamais comme valeurs.",
+        "runsAction":  "Historique des exécutions",
+        "runs": {
+            "title":  "Historique des exécutions de {{name}}",
+            "description":  "Les 50 exécutions les plus récentes de ce plan, de la plus récente à la plus ancienne.",
+            "empty":  "Ce plan n'a pas encore été exécuté.",
+            "columns": {
+                "started":  "Démarrée",
+                "trigger":  "Déclencheur",
+                "status":  "Résultat",
+                "commit":  "Commit",
+                "stacks":  "Piles"
+            },
+            "trigger": {
+                "manual":  "Manuelle",
+                "scheduled":  "Planifiée"
+            }
+        },
+        "columns": {
+            "name":  "Plan",
+            "schedule":  "Planification",
+            "lastRun":  "Dernière exécution",
+            "actions":  "Actions"
+        },
+        "status": {
+            "success":  "Validé",
+            "unchanged":  "Inchangé",
+            "failed":  "Échec"
+        },
+        "toast": {
+            "runCommitted":  "Sauvegarde validée sous {{commit}}",
+            "runUnchanged":  "Rien n'a changé, aucun commit créé",
+            "runFailed":  "La sauvegarde des piles a échoué",
+            "saveFailed":  "L'enregistrement du plan de sauvegarde a échoué",
+            "deleteFailed":  "La suppression du plan de sauvegarde a échoué"
+        },
+        "form": {
+            "createTitle":  "Ajouter un plan de sauvegarde",
+            "editTitle":  "Modifier le plan de sauvegarde",
+            "description":  "Choisissez le dépôt et le dossier où la configuration des piles est validée. Les identifiants proviennent de l'entrée du coffre du dépôt.",
+            "name":  "Nom",
+            "repo":  "Dépôt",
+            "repoPlaceholder":  "Choisir un dépôt",
+            "environment":  "Environnement",
+            "environmentAll":  "Tous les environnements",
+            "environmentHint":  "Un plan limité à un environnement ne sauvegarde que ses stacks et demande les droits de sauvegarde et de restauration sur cet environnement plutôt que des droits globaux. Il ne peut plus être modifié une fois le plan créé.",
+            "branch":  "Branche",
+            "folder":  "Dossier",
+            "folderHint":  "Dossier facultatif dans le dépôt ; les piles sont écrites dans <dossier>/stacks.",
+            "schedule":  "Planification",
+            "scheduleHint":  "Laissez vide pour n'exécuter qu'à la demande.",
+            "enabled":  "Exécuter selon la planification",
+            "save":  "Enregistrer"
+        },
+        "delete": {
+            "title":  "Supprimer le plan de sauvegarde",
+            "description":  "Cela supprime {{name}} et son historique d'exécutions. Les commits déjà présents dans le dépôt restent.",
+            "confirm":  "Supprimer"
+        },
+        "restore": {
+            "title":  "Restaurer {{name}}",
+            "description":  "Choisissez un commit de sauvegarde et prévisualisez ce que sa restauration créerait, modifierait et supprimerait. Rien ne change avant votre confirmation.",
+            "noCommits":  "Aucun commit de sauvegarde n'a encore été trouvé sur cette branche.",
+            "commit":  "Commit de sauvegarde",
+            "commitPlaceholder":  "Choisir un commit",
+            "prune":  "Supprimer les piles absentes de la sauvegarde",
+            "pruneHint":  "Sans cela, les piles que la sauvegarde ne contient pas sont laissées intactes.",
+            "preview":  "Prévisualiser le plan",
+            "apply":  "Restaurer",
+            "invalidBlocks":  "Corrigez les documents invalides avant de restaurer.",
+            "nothingToRestore":  "Ce commit correspond aux piles actuelles, il n'y a rien à restaurer.",
+            "confirmTitle":  "Restaurer la configuration des piles",
+            "confirmDescription":  "{{create}} piles seront créées, {{change}} modifiées et {{delete}} supprimées pour correspondre à ce commit.",
+            "confirm":  "Restaurer",
+            "deleteWarning":  "Ce plan supprime {{delete}} piles. Une suppression est irréversible.",
+            "planFailed":  "La planification de la restauration a échoué",
+            "applyFailed":  "La restauration de la configuration des piles a échoué"
+        }
+    }
+}

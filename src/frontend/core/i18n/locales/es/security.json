@@ -1157,6 +1157,7 @@
       "decisionApprove": "Aprobada por {{name}} el {{date}}",
       "decisionDeny": "Denegada por {{name}} el {{date}}",
       "resultFailed": "La acción aprobada se ejecutó y el servidor respondió {{status}} ({{code}}).",
+      "pluginProposal": "Propuesto por el plugin {{plugin}}.",
       "approved": "Solicitud aprobada",
       "denied": "Solicitud denegada",
       "executed": "Se ejecutó la acción aprobada",
@@ -1172,6 +1173,8 @@
       "dialogDescription": "Una regla se aplica a todas las rutas de su categoría. Una regla específica de un entorno prevalece sobre una regla de todos los entornos.",
       "category": "Categoría de riesgo",
       "matches": "Retiene estas rutas:",
+      "pluginCategory": "{{plugin}}: {{action}}",
+      "pluginCategoryUnknown": "Acción del plugin {{key}}",
       "environment": "Entorno",
       "allEnvironments": "Todos los entornos",
       "requiredApprovers": "Aprobadores necesarios",
@@ -1340,6 +1343,24 @@
       "rotationDueHint_one": "Creada hace {{count}} día",
       "rotationDueHint_other": "Creada hace {{count}} días",
       "expiringSoon": "Caduca pronto"
+    }
+  },
+  "sbomSearch": {
+    "title": "Búsqueda en SBOM",
+    "description": "Descubre en qué entornos y contenedores se ejecuta un paquete, en todos los SBOM que McHarbor ha guardado. Genera SBOM desde la pestaña SBOM de una imagen.",
+    "packagePlaceholder": "Nombre del paquete",
+    "belowPlaceholder": "Versión inferior a (opcional)",
+    "unreachable": "No se pudieron listar los contenedores en: {{names}}. Las imágenes de allí pueden usar el paquete sin aparecer aquí.",
+    "notRunning": "No se ejecuta",
+    "emptyPrompt": "Busca un paquete",
+    "emptyPromptHint": "Escribe un nombre de paquete, como log4j-core u openssl, y opcionalmente una versión para encontrar todo lo anterior.",
+    "emptyNoMatch": "Ningún SBOM guardado contiene un paquete coincidente",
+    "column": {
+      "package": "Paquete",
+      "version": "Versión",
+      "type": "Tipo",
+      "image": "Imagen",
+      "runningIn": "Se ejecuta en"
     }
   }
 }

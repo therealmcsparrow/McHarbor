@@ -15,7 +15,7 @@ func Mount(app *router.AppDeps) {
 
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/activity", func(r *apispec.Router) {
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermActivityView)).Get("/", h.HandleList, apispec.Scoped(), apispec.Paginated(), apispec.Query("from", ""), apispec.Query("search", ""), apispec.Query("search_mode", ""), apispec.Query("to", ""))
+			r.With(rbac.RequirePermission(app.RBACService, PermActivityView)).Get("/", h.HandleList, apispec.Scoped(), apispec.Paginated(), apispec.Query("from", ""), apispec.Query("search", ""), apispec.Query("search_mode", ""), apispec.Query("to", ""))
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermContainersManage)).Post("/", h.HandleCreate, apispec.Request(CreateRequest{}))
 			r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSettingsManage)).Delete("/", h.HandlePurge, apispec.Query("vacuum", ""))
 		})

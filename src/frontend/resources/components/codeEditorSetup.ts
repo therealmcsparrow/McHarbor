@@ -76,6 +76,8 @@ export async function loadLanguageExtension(language: NonNullable<CodeEditorProp
   return [];
 }
 
+// Tailwind only emits classes it finds written out in full, so each supported height is a
+// literal here; any other `minHeight` falls back to 400px.
 export function getMinHeightClass(minHeight: string): string {
   switch (minHeight) {
     case '100%':

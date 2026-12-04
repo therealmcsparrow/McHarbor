@@ -63,7 +63,7 @@ export default function UpdateQueueWidget({ typeId: _typeId }: { colSpan: number
       disabled={checkUpdates.isPending}
       onClick={() => checkUpdates.mutate(undefined)}
     >
-      {checkUpdates.isPending ? <Spinner size="sm" /> : <IconRefresh className="size-4" />}
+      {checkUpdates.isPending ? <Spinner decorative size="sm" /> : <IconRefresh className="size-4" />}
     </Button>
   );
 
@@ -80,7 +80,7 @@ export default function UpdateQueueWidget({ typeId: _typeId }: { colSpan: number
                 so the user reviews the set before committing. */}
             <WidgetFooterLink
               label={t('updateQueueWidget.reviewAll', { count: pending.length })}
-              onClick={() => navigate('/containers?state=update')}
+              onClick={() => void navigate('/containers?state=update')}
             />
           </>
         ) : undefined
@@ -97,7 +97,7 @@ export default function UpdateQueueWidget({ typeId: _typeId }: { colSpan: number
               disabled={checkUpdates.isPending}
               onClick={() => checkUpdates.mutate(undefined)}
             >
-              {checkUpdates.isPending ? <Spinner size="sm" /> : <IconRefresh className="size-4" />}
+              {checkUpdates.isPending ? <Spinner decorative size="sm" /> : <IconRefresh className="size-4" />}
               {t('updateQueueWidget.checkNow')}
             </Button>
           }
@@ -120,7 +120,7 @@ export default function UpdateQueueWidget({ typeId: _typeId }: { colSpan: number
                 }
                 title={item.name}
                 subtitle={<span className="font-mono">{item.image}</span>}
-                onClick={() => navigate(`/containers/${item.id}?tab=updates`)}
+                onClick={() => void navigate(`/containers/${item.id}?tab=updates`)}
               />
             </li>
           ))}

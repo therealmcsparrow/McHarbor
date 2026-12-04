@@ -1,0 +1,15 @@
+{
+  "label": "SBOM erzeugen",
+  "description": "Eine Software Bill of Materials für ein Container-Image erzeugen und speichern",
+  "config": {
+    "environment": "Umgebung",
+    "image": "Image",
+    "format": "Format"
+  },
+  "options": {
+    "format": {
+      "cyclonedx": "CycloneDX",
+      "spdx": "SPDX"
+    }
+  }
+}

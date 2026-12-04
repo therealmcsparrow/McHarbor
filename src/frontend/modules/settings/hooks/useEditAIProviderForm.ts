@@ -41,6 +41,7 @@ export function useEditAIProviderForm(
     isOpen: false,
     connection: null,
   });
+  // Reseeding during render rather than in an effect means a reopened dialog never paints the last edit's values.
   if (seeded.isOpen !== isOpen || seeded.connection !== connection) {
     setSeeded({ isOpen, connection });
     if (isOpen) seedFromConnection();

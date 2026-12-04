@@ -53,15 +53,12 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/agentrpc"
 	"github.com/therealmcsparrow/mcharbor/core/audit"
-	"github.com/therealmcsparrow/mcharbor/core/desiredstatesources"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
-	"github.com/therealmcsparrow/mcharbor/core/incidentsources"
 	"github.com/therealmcsparrow/mcharbor/core/plugin"
 	"github.com/therealmcsparrow/mcharbor/core/plugin/host"
 	"github.com/therealmcsparrow/mcharbor/core/plugincaps"
 	"github.com/therealmcsparrow/mcharbor/core/pluginslug"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
-	"github.com/therealmcsparrow/mcharbor/core/router"
 	"github.com/therealmcsparrow/mcharbor/core/telemetry"
 	"gopkg.in/yaml.v3"
 )
@@ -92,7 +89,42 @@ type RouterDeps interface {
 	// instead, at boot and at runtime alike, so there is one code path
 	// and the runtime case cannot silently diverge from the boot case
 	// the way it did before.
-	SetPluginRoutes(origin string, routes []router.PluginRoute)
+	SetPluginRoutes(origin string, routes []Route)
+	// PluginPermissionMiddleware gates one plugin route on its declared key and pattern, the
+	// way the host router gates its own; a "" key is a pass-through.
+	PluginPermissionMiddleware(perm, pattern string) func(http.Handler) http.Handler
+}
+
+// Auth class names a plugin route is mounted under; they are the strings core/router
+// switches on, and an unknown class is mounted as AuthProtected.
+const (
+	AuthPublic    = "public"
+	AuthAuth      = "auth"
+	AuthProtected = "protected"
+)
+
+// Route is one route a plugin contributed, already wrapped in its permission and audit
+// middleware; the composition root hands it to the router, which this package does not import.
+type Route struct {
+	// Method is the HTTP method.
+	Method string
+	// Pattern is the chi pattern relative to /api.
+	Pattern string
+	// AuthClass is AuthPublic, AuthAuth or AuthProtected.
+	AuthClass string
+	// Permission is the key the manifest declares for the route, "" when none.
+	Permission string
+	// Handler serves the route.
+	Handler http.Handler
+}
+
+// HookHub is the port the loader attaches a plugin's event subscriptions through; the
+// pluginhooks Hub satisfies it, and the loader never names that package.
+type HookHub interface {
+	// Attach subscribes a plugin to the events it declared; a reload replaces the old set.
+	Attach(slug string, declared []string, register func(subscribe func(event string, handler func(payload []byte)) error) error) error
+	// Detach removes every subscription of a plugin that unloaded.
+	Detach(slug string)
 }
 
 // HostServices is the slice of host-side singletons the loader
@@ -133,10 +165,16 @@ type HostServices struct {
 	// AgentRPC is the process's agent-rpc bridge. A plugin receives a view of
 	// it narrowed to its own agent-rpc declaration, never the bridge itself.
 	AgentRPC *agentrpc.Bridge
+	// Hooks delivers host bus events to the plugins whose manifest declares a
+	// hook-subscriber capability. nil leaves every such plugin subscribed to nothing.
+	Hooks HookHub
 	// Secrets is the vault a plugin reads through its secrets view, which
 	// checks the acting user's secrets.view itself because the vault does not.
-	Secrets  SecretsSource
-	Identity IdentityProvisionerSource
+	Secrets SecretsSource
+	// Registries lets that view use a stored registry login for a pull, checked
+	// against the acting user and audited per use; nil leaves the view without it.
+	Registries RegistrySource
+	Identity   IdentityProvisionerSource
 	// ExternalLogin is the host half of a directory sign-in a plugin checks
 	// itself (LDAP): lockout, provisioning and the same completion a password
 	// login gets. nil leaves plugins with the plain identity handle.
@@ -153,6 +191,9 @@ type HostServices struct {
 	// Keys arriving here are already the full `plugin:<slug>:<key>`
 	// canvas action; the loader adds the prefix per plugin.
 	Workflows WorkflowTriggerSource
+	// Listeners hear every load and unload, in order; the incident and
+	// desired-state registries live in their modules and join through here.
+	Listeners []PluginListener
 }
 
 // WorkflowTriggerBindingInfo is the loader-level shape of one trigger
@@ -511,6 +552,9 @@ type ContributionTracker interface {
 // because one plugin is broken â€” that is the whole point of
 // isolation.
 func Boot(ctx context.Context, dataDir string, deps RouterDeps, host HostServices, tracker ContributionTracker) (*Runtime, error) {
+	if err := checkListeners(host.Listeners); err != nil {
+		return nil, err
+	}
 	if err := checkPlatformSupported(); err != nil {
 		return nil, err
 	}
@@ -957,8 +1001,8 @@ func (r *Runtime) loadOne(ctx context.Context, slug, version, dir string) (err e
 		return fmt.Errorf("init: %w", err)
 	}
 	registerABACResources(slug, plg)
-	registerIncidentSource(slug, plg)
-	registerDesiredStateSource(slug, plg)
+	r.attachHooks(slug, dir, plg)
+	r.notifyLoaded(slug, plg)
 
 	// Publish the routes only now. Everything above can still fail, and
 	// a plugin that never finished loading must not be reachable over
@@ -1106,7 +1150,7 @@ func (r *Runtime) buildHostContext(slug, tablePrefix string, perms []string, age
 		DockerPool:  dockerPool,
 		SnapshotRPC: r.host.SnapshotRPC,
 		AgentRPC:    agentRPCFor(r.host.AgentRPC, slug, perms, agentRPC),
-		Secrets:     secretsFor(r.host.Secrets, r.deps, slug, perms),
+		Secrets:     withRegistries(secretsFor(r.host.Secrets, r.deps, slug, perms), r.host.Registries),
 		Catalogs:    r.host.Catalogs,
 		Identity:    identity,
 		Sessions:    sessions,
@@ -1236,11 +1280,13 @@ func (r *Runtime) UnloadOne(_ context.Context, slug string) error {
 	}
 	r.adapters.removeFor(slug)
 	rbac.UnregisterResourceTypes(slug)
-	incidentsources.Unregister(slug)
-	desiredstatesources.Unregister(slug)
+	r.notifyUnloaded(slug)
 	plugincaps.Default.Remove(slug)
 	if r.host.AgentRPC != nil {
 		r.host.AgentRPC.Unsubscribe(slug)
+	}
+	if r.host.Hooks != nil {
+		r.host.Hooks.Detach(slug)
 	}
 	// Drop the plugin's routes from the live router. goplugin cannot
 	// unload the .so, but the handlers must stop answering the moment
@@ -2484,6 +2530,9 @@ func (s *imageScannerAdapterRegistry) Register(spec plugin.ImageScannerAdapterSp
 	if client == nil {
 		return fmt.Errorf("scanner adapter %s: client is nil", spec.ScannerType)
 	}
+	if err := validateScannerSBOM(spec, client); err != nil {
+		return err
+	}
 	s.reg.mu.Lock()
 	defer s.reg.mu.Unlock()
 	if _, exists := s.reg.scannerClients[spec.ScannerType]; exists {
@@ -2783,7 +2832,7 @@ type routeRegistry struct {
 	// finished loading, rather than route by route as it registers:
 	// a plugin whose Init later fails must not leave half a surface
 	// answering requests.
-	collected []router.PluginRoute
+	collected []Route
 }
 
 func (r *routeRegistry) Public(method, path string, h http.HandlerFunc) {
@@ -2848,7 +2897,7 @@ func (r *routeRegistry) mount(method, path string, h http.HandlerFunc) {
 	// declares a requires_permission string. PluginPermissionMiddleware
 	// short-circuits to a pass-through when perm == "", so the call
 	// site is unconditional.
-	wrapped := router.PluginPermissionMiddlewareFor(r.runtime.deps, requires, path)(http.HandlerFunc(h))
+	wrapped := r.runtime.deps.PluginPermissionMiddleware(requires, path)(http.HandlerFunc(h))
 	wrapped = audit.PluginFallbackMiddlewareWithSeverity(r.runtime.host.AuditLog, r.origin, auditAction, auditEntityType, auditSeverity, auditRequired)(wrapped)
 	// The three Mount*Routes sinks all live inside router.New's
 	// `r.Route("/api", ...)` group, so the pattern handed to chi is
@@ -2860,19 +2909,20 @@ func (r *routeRegistry) mount(method, path string, h http.HandlerFunc) {
 	mountPath := subrouterPath(path)
 	authClass := r.authClass
 	switch authClass {
-	case router.PluginAuthPublic, router.PluginAuthAuth, router.PluginAuthProtected:
+	case AuthPublic, AuthAuth, AuthProtected:
 	default:
 		// An unexpected class lands in the authenticated group, which
 		// preserves the behaviour legacy plugins had before the three
 		// classes existed — and fails closed rather than publishing an
 		// endpoint nobody meant to publish.
-		authClass = router.PluginAuthProtected
+		authClass = AuthProtected
 	}
-	r.collected = append(r.collected, router.PluginRoute{
-		Method:    method,
-		Pattern:   mountPath,
-		AuthClass: authClass,
-		Handler:   wrapped,
+	r.collected = append(r.collected, Route{
+		Method:     method,
+		Pattern:    mountPath,
+		AuthClass:  authClass,
+		Permission: requires,
+		Handler:    wrapped,
 	})
 }
 
@@ -3991,6 +4041,24 @@ func agentRPCFor(b *agentrpc.Bridge, slug string, perms []string, decl *pluginca
 		return nil
 	}
 	return b.ForPlugin(slug, decl.Send, decl.Observe)
+}
+
+// attachHooks subscribes a plugin to the bus events its manifest names, when it implements
+// HookSubscriber. It is deliberately non-fatal: a refused subscription is logged and the plugin
+// keeps serving, because a bad declaration must never take a working plugin offline.
+func (r *Runtime) attachHooks(slug, dir string, plg any) {
+	sub, ok := plg.(plugin.HookSubscriber)
+	if !ok || r.host.Hooks == nil {
+		return
+	}
+	events := plugincaps.HookSubscriberEvents(slug, dir)
+	if len(events) == 0 {
+		r.host.Hooks.Detach(slug)
+		return
+	}
+	if err := r.host.Hooks.Attach(slug, events, sub.SubscribeHooks); err != nil {
+		r.logger.Warn("plugin runtime: hook subscription refused; the plugin itself is unaffected", "origin", slug, "error", err)
+	}
 }
 
 // agentRPCDeclFor reads the plugin's agent-rpc declaration from its installed manifest,

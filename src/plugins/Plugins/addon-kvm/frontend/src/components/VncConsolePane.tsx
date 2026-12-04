@@ -65,6 +65,7 @@ export function VncConsolePane({
     return () => detachConsole(vm.id);
   }, [vm.id]);
 
+  const connectRef = useRef<() => Promise<void>>(async () => {});
   const connect = useCallback(async () => {
     await closeConsole(vm.id);
     let issued;
@@ -74,8 +75,11 @@ export function VncConsolePane({
       failConsole(vm.id, error instanceof Error ? error.message : String(error));
       return;
     }
-    startConsole(vm.id, consoleSocketUrl(issued.ticket), issued.viewers);
+    startConsole(vm.id, consoleSocketUrl(issued.ticket), issued.viewers, () => void connectRef.current());
   }, [ticket, vm.environmentId, vm.id]);
+  useEffect(() => {
+    connectRef.current = connect;
+  }, [connect]);
 
   return (
     <>

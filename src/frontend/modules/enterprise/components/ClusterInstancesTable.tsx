@@ -24,6 +24,8 @@ export function ClusterInstancesTable({ status: statusValue, refresh }: ClusterI
   const failover = useFailover();
   const drain = useDrain();
   const [pending, setPending] = useState<Pending | null>(null);
+  // The backend lists two or more alive nodes claiming active (split brain); failover then answers
+  // ErrSplitBrain, so every row action is disabled instead.
   const conflict = (statusValue.activeConflict?.length ?? 0) > 0;
   const activePassive = statusValue.mode === 'active-passive';
   const mutation = pending?.kind === 'failover' ? failover : drain;

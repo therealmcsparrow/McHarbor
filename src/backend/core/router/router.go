@@ -43,13 +43,6 @@ type App struct {
 func New(app *AppDeps) chi.Router {
 	r := chi.NewRouter()
 
-	audit.SetAPIKeyResolver(func(ctx context.Context) (string, string) {
-		if p := rbac.APIKeyFromContext(ctx); p != nil {
-			return p.KeyID, p.Name
-		}
-		return "", ""
-	})
-
 	// Global middleware
 	// Outside Recovery, so a recovered panic is still counted as the 500 it became.
 	r.Use(requestid.Middleware)
@@ -68,20 +61,26 @@ func New(app *AppDeps) chi.Router {
 		MaxAge:           300,
 	}))
 	r.Use(i18n.Middleware)
+	for _, mw := range app.edge {
+		r.Use(mw)
+	}
 	r.Use(crossSiteGuard(allowedOrigins))
 
 	// API routes (authenticated)
 	r.Route("/api", func(r chi.Router) {
-		r.Use(middleware.MaxJSONBodySize(8 << 20))
+		// Every body, not only JSON: routes that stream an upload lift it with middleware.LiftBodyCap.
+		r.Use(middleware.MaxBodySize(8 << 20))
 		// Carries the node that executed a request's remote work, which the
 		// forwarding transport writes into and the audit row reads back out.
 		r.Use(audit.ExecutorMiddleware)
 		// Pauses mutating requests while the database is being copied to
 		// another SQL backend. A no-op at every other moment.
 		r.Use(middleware.Maintenance())
-		// Refuses writes and agent connections while this node is an
-		// active/passive standby. A no-op on every other node.
-		r.Use(middleware.Standby())
+		// Gates on this node's own state, such as the cluster module's standby gate,
+		// which refuses writes and agent connections on an active/passive standby.
+		for _, link := range app.contributedGates(PhaseNodeState, false) {
+			r.Use(link.mw)
+		}
 		// Refuses the routes that reach past the simulated estate while the
 		// instance runs in demo mode. A no-op on every other boot.
 		r.Use(demo.Guard(func(w http.ResponseWriter, r *http.Request) {
@@ -99,20 +98,9 @@ func New(app *AppDeps) chi.Router {
 
 		// Protected API routes (API key auth falls through to session auth)
 		r.Group(func(r chi.Router) {
-			r.Use(rbac.APIKeyMiddleware(app.DB, app.AuthService, apiKeyUsageRecording(app)))
-			r.Use(auth.Middleware(app.AuthService))
-			r.Use(middleware.MFAEnrollmentGate(app.mfaEnrollmentOwed))
-			r.Use(selfguard.Middleware(app.RBACService, app.AuditLog))
-			// After authentication, so the principal exists; before the
-			// audit fallback, so the recorded duration covers the handler
-			// rather than the audit write.
-			r.Use(apikeyusage.Middleware(app.APIKeyUsage, apiKeyIDFromContext, app.ResolveClientAddress))
-			// Ahead of the audit fallback: a held request is audited by the
-			// gate as a request, and only its replay is audited as the action.
-			if app.ApprovalGate != nil {
-				r.Use(app.ApprovalGate)
+			for _, link := range protectedChain(app, false) {
+				r.Use(link.mw)
 			}
-			r.Use(audit.FallbackMiddleware(app.DB, app.AuditLog))
 			app.MountProtectedRoutes(r)
 		})
 
@@ -135,16 +123,10 @@ func New(app *AppDeps) chi.Router {
 			app.PluginRoutes.SetChains(
 				nil, // public: the /api subrouter's own middleware is all it gets
 				middleware.RateLimit(10, app.ClientKey),
-				chain(
-					rbac.APIKeyMiddleware(app.DB, app.AuthService, apiKeyUsageRecording(app)),
-					auth.Middleware(app.AuthService),
-					middleware.MFAEnrollmentGate(app.mfaEnrollmentOwed),
-					selfguard.Middleware(app.RBACService, app.AuditLog),
-					apikeyusage.Middleware(app.APIKeyUsage, apiKeyIDFromContext, app.ResolveClientAddress),
-					audit.FallbackMiddleware(app.DB, app.AuditLog),
-				),
+				chainOf(protectedChain(app, true)),
 			)
-			r.Mount("/", app.PluginRoutes)
+			// A plugin's multipart or octet-stream upload streams past the body cap; its JSON stays capped.
+			r.With(middleware.LiftBodyCapForUploads).Mount("/", app.PluginRoutes)
 		}
 	})
 
@@ -162,6 +144,35 @@ func New(app *AppDeps) chi.Router {
 	}
 
 	return r
+}
+
+// protectedChain is the protected group's middleware in order, with the module gates at
+// their phases; plugin selects the plugin-route chain, which skips host-only gates.
+func protectedChain(app *AppDeps, plugin bool) []namedMiddleware {
+	links := []namedMiddleware{
+		{"api-key", rbac.APIKeyMiddleware(app.DB, app.AuthService, apiKeyUsageRecording(app))},
+		{"session", auth.Middleware(app.AuthService)},
+	}
+	links = append(links, app.contributedGates(PhaseAfterSession, plugin)...)
+	links = append(links,
+		namedMiddleware{"self-guard", selfguard.Middleware(app.RBACService, app.AuditLog)},
+		// After authentication, so the principal exists; before the audit fallback, so
+		// the recorded duration covers the handler rather than the audit write.
+		namedMiddleware{"api-key-usage", apikeyusage.Middleware(app.APIKeyUsage, apiKeyIDFromContext, app.ResolveClientAddress)},
+	)
+	// Ahead of the audit fallback: a request a gate here holds is audited by the gate as a
+	// request, and only its replay is audited as the action.
+	links = append(links, app.contributedGates(PhaseBeforeAudit, plugin)...)
+	return append(links, namedMiddleware{"audit-fallback", audit.FallbackMiddleware(app.DB, app.AuditLog)})
+}
+
+// chainOf composes links into one middleware, the first link outermost.
+func chainOf(links []namedMiddleware) func(http.Handler) http.Handler {
+	mws := make([]func(http.Handler) http.Handler, len(links))
+	for i, l := range links {
+		mws[i] = l.mw
+	}
+	return chain(mws...)
 }
 
 // apiKeyIDFromContext adapts the RBAC principal to the usage middleware's

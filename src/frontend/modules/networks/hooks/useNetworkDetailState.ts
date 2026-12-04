@@ -165,6 +165,8 @@ export function useNetworkDetailState(id: string, t: (key: string) => string) {
       void queryClient.invalidateQueries({ queryKey: ['networks'] });
       void queryClient.invalidateQueries({ queryKey: ['network'] });
       reportRecreateOutcome(outcome?.reconnected ?? [], t);
+      // Docker cannot update a network in place, so the recreated one has a new Id and the
+      // current URL would point at a network that no longer exists.
       void navigate(newID ? `/networks/${newID}` : '/networks', { replace: !!newID });
       setEditing(false);
       setEditData(null);

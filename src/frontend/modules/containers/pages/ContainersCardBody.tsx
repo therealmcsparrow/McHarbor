@@ -36,6 +36,8 @@ export function ContainersCardBody({
         isLoading={isLoading}
         onAction={(id, nextAction) => {
           const target = containers.find((container) => container.Id === id);
+          // ContainerCardActions already disables these buttons on a protected card; this
+          // second check is what stops a lifecycle action if a card ever forgets to.
           if (target && isProtectedContainer(target)) return;
           onAction({ id, action: nextAction });
         }}
@@ -45,7 +47,7 @@ export function ContainersCardBody({
         onMove={ui.setMoveTarget}
         onRecreate={ui.setRecreateTarget}
         onRemove={ui.setRemoveTarget}
-        onClick={(container) => navigate(`/containers/${container.Id}`)}
+        onClick={(container) => void navigate(`/containers/${container.Id}`)}
       />
     </div>
   );

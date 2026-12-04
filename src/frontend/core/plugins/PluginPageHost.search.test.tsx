@@ -17,7 +17,7 @@ const GLOBAL = 'McharborPlugin_fictional_plugin';
 
 function Jump({ to }: { to: string }) {
   const navigate = useNavigate();
-  return <button onClick={() => navigate(to)}>jump</button>;
+  return <button onClick={() => void navigate(to)}>jump</button>;
 }
 
 function renderAt(entry: string, jumpTo = '/plugins/fictional-plugin?action=import') {

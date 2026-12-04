@@ -261,6 +261,24 @@ describe('Resolving an incident', () => {
     expect(screen.getByRole('button', { name: 'Resolve incident' })).toBeInTheDocument();
   });
 
+  it('opens the narration settings of the incident environment from the header', async () => {
+    const asked: string[] = [];
+    server.use(
+      http.get('*/api/incidents/settings', ({ request }) => {
+        asked.push(new URL(request.url).searchParams.get('env') ?? '');
+        return HttpResponse.json({
+          success: true,
+          data: { envId: 'e1', narrateOptIn: false, proactive: false, hourlyCap: 5 },
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    mount();
+    await user.click(await screen.findByRole('button', { name: 'Narration settings' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    await waitFor(() => expect(asked).toContain('e1'));
+  });
+
   it('is disabled, naming incidents.manage, for a viewer', async () => {
     grantPermissions(['incidents.view']);
     const user = userEvent.setup();

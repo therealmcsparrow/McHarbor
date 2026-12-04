@@ -17,6 +17,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/response"
+	"github.com/therealmcsparrow/mcharbor/core/router"
 )
 
 type replayKey struct{}
@@ -37,6 +38,13 @@ func replayID(ctx context.Context) string {
 type PermissionChecker interface {
 	RouteDecision(r *http.Request, userID, envID string, perm rbac.Permission) (bool, error)
 	HasStackPermission(ctx context.Context, userID, envID, stackName string, perm rbac.Permission) (bool, error)
+}
+
+// pluginAwareChecker is the checker the module wires in: the RBAC service for host routes and
+// the shared plugin route decider for plugin routes.
+type pluginAwareChecker struct {
+	PermissionChecker
+	router.PluginRouteDecider
 }
 
 // Gate is the protected-router middleware that holds destructive requests.
@@ -67,6 +75,9 @@ func (g *Gate) Middleware(next http.Handler) http.Handler {
 			return
 		}
 		route, params := matchRoute(r.Method, strings.TrimPrefix(r.URL.Path, "/api"))
+		if route == nil {
+			route, params = pluginRoute(r)
+		}
 		if route == nil || replayID(r.Context()) != "" {
 			next.ServeHTTP(w, r)
 			return
@@ -111,13 +122,16 @@ func (g *Gate) Middleware(next http.Handler) http.Handler {
 	})
 }
 
-// callerMayRun mirrors the route's own gate: a caller it would refuse is sent
+// callerMayRun mirrors the route's own gate (a plugin route's is DecidePluginRoute, so a policy
+// bound to a plugin resource type applies here, not only at replay): a caller it would refuse is sent
 // on to that refusal rather than queued, so an approval can never widen access.
 func (g *Gate) callerMayRun(r *http.Request, userID, env string, route *guardedRoute, params map[string]string) (bool, error) {
 	for _, perm := range route.Perms {
 		var ok bool
 		var err error
-		if route.StackParam != "" {
+		if decider, isPlugin := g.rbac.(router.PluginRouteDecider); isPlugin && route.PluginPattern != "" {
+			ok, err = decider.DecidePluginRoute(r, userID, env, string(perm), route.PluginPattern)
+		} else if route.StackParam != "" {
 			ok, err = g.rbac.HasStackPermission(r.Context(), userID, env, params[route.StackParam], perm)
 		} else {
 			ok, err = g.rbac.RouteDecision(r, userID, env, perm)

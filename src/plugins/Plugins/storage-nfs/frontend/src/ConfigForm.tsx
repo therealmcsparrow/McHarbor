@@ -88,6 +88,8 @@ const FIELDS: FieldDef[] = [
     labelKey: 'storage-nfs.config.field.version.label',
     helpKey: 'storage-nfs.config.field.version.help',
   },
+  // Marked optional because only krb5* needs them: nfsValidateConfig in backend/nfs_client.go
+  // rejects a krb5* save missing any of the three, and reads an empty sec as sys.
   {
     key: 'principal',
     type: 'text',

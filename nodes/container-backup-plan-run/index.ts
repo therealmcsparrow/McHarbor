@@ -11,6 +11,7 @@ export const containerBackupPlanRun: NodeDefinition = {
   icon: 'IconPlayerPlay',
   configSchema: [
     { key: 'environment', label: 'Environment', type: 'environment-select', required: true },
+    // Only narrows the plan picker in the editor; the backend runs plan_id and never reads it.
     { key: 'container', label: 'Container (filter)', type: 'container-select', required: false },
     { key: 'plan_id', label: 'Backup Plan', type: 'backup-plan-select', required: true },
   ],

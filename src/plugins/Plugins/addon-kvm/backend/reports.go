@@ -56,6 +56,19 @@ func kvmReportSpec() plugin.ReportProviderSpec {
 				Subjects:          []string{"kvm-host"},
 			},
 			{
+				// The Capacity facet carries how uneven the hosts are now; this is the history.
+				Key:               reportVMBalanceHistory,
+				Category:          "operations",
+				Levels:            []string{"tactical", "operational"},
+				DefaultDays:       30,
+				TitleEN:           "Virtual machine balancing history",
+				SubtitleEN:        "Moves per period by group and trigger, failed moves and the imbalance score before and after",
+				LabelKey:          "vm:reports.balanceHistory.label",
+				DescriptionKey:    "vm:reports.balanceHistory.description",
+				EnvironmentScoped: true,
+				Subjects:          []string{"kvm-host"},
+			},
+			{
 				Key:               reportVMSnapshotSchedules,
 				Category:          "assurance",
 				Levels:            []string{"tactical", "operational"},
@@ -143,6 +156,8 @@ func (r *reportProvider) Build(
 		return r.buildGuestStability(ctx, req, guests, sources, nil)
 	case reportVMSnapshotSchedules:
 		return r.buildSnapshotSchedules(ctx, req, guests, sources, nil)
+	case reportVMBalanceHistory:
+		return r.buildBalanceHistory(ctx, req, sources, nil)
 	default:
 		return plugin.ReportResult{}, fmt.Errorf("kvm: unknown report type %q", req.TypeKey)
 	}

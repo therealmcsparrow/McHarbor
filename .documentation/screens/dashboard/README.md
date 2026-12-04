@@ -66,20 +66,45 @@ The line refreshes every 30 seconds.
 
 ## The widget catalog
 
-22 shipped widgets, grouped as Resources, Host, Metrics, Monitoring, Operations, and
+24 shipped widgets, grouped as Resources, Host, Metrics, Monitoring, Operations, and
 Plugins for anything an installed plugin contributes:
 
 `fleet-health`, `needs-attention`, `container-list`, `container-states`,
 `workload-heatmap`, `container-age`, `restart-tracker`, `stack-status`, `port-map`, `resource-summary`,
 `resource-donut`, `top-consumers`, `metric-chart`, `storage-breakdown`, `host-info`,
 `activity-feed`, `alert-summary`, `vulnerability-summary`, `update-queue`,
-`snapshot-status`, `workflow-runs`, `quick-actions`.
+`snapshot-status`, `workflow-runs`, `quick-actions`, `my-apps`, `site-map`.
 
 **Workload heatmap** draws one small square per container, coloured by state and grouped
 so that anything unhealthy collects at the end of the grid. Click a square for a card
 with that container's name, state, status line, stack, published ports, IP address and
 short ID, plus a link straight to its detail page. It is the tile to reach for when the
 question is *which* container is red, rather than *how many* are.
+
+### Site map widget
+
+`site-map`, category *Monitoring*, default size 8x4, minimum 4x3. It draws a world map and one point for every environment
+that has a location, across all environments you can list (`environments.view`), not only the selected one. The location is
+set in the environment's edit dialog (latitude, longitude and an optional place name; see
+[Environments: Fields](../environments/fields.md)), by `PUT /api/environments/{id}/location`, which needs
+`environments.manage`.
+
+| Point colour | Meaning |
+|---|---|
+| Online (green) | An active environment that is connected: an agent environment whose agent is connected, any other type once it reports a Docker version |
+| Offline (red) | Active, but not connected |
+| Inactive (grey) | The environment's *Active* switch is off; it is kept but not polled |
+
+A legend under the map names the three states. Hovering or focusing a point shows "`<name>` (`<place name>`): `<state>`",
+and choosing it opens `/environments/<id>`. Environments with no location are not drawn; the footer lists them as "No
+location set (`<n>`): `<names>`". With no environments at all it says "No environments yet." While loading it shows
+"Loading site map…", and on a failed read "Site map unavailable". The map is a fixed outline in an equirectangular
+projection with no tiles, so it makes no request to an outside map service.
+
+### My apps widget
+
+`my-apps`, category *Operations*, default size 6x3, minimum 3x2: one tile per service link of the selected environment's
+containers, with a status dot. It is described in [Service links](../../service-links/README.md).
 
 A widget that cannot load says so in place ("*Resource summary* could not be shown")
 with **Try again**, rather than taking the grid down with it.

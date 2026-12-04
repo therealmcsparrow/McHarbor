@@ -23,7 +23,7 @@ import (
 func (h *Handler) handleCatalogIcon(w http.ResponseWriter, r *http.Request) {
 	slug := chi.URLParam(r, "slug")
 	if !iconSlugRE.MatchString(slug) {
-		response.BadRequestCode(w, r, i18n.ErrPluginSlugRequired)
+		response.BadRequestCode(w, r, ErrPluginSlugRequired)
 		return
 	}
 	variant := ""

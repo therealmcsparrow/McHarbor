@@ -12,7 +12,8 @@ import (
 // TestStandbyRefusesWritesAndAgents guards the standby contract: reads and the
 // cluster controls pass, writes and agent sockets are refused until promotion.
 func TestStandbyRefusesWritesAndAgents(t *testing.T) {
-	h := Standby()(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) }))
+	state := &StandbyState{}
+	h := Standby(state)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) }))
 	code := func(method, path string) int {
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest(method, path, nil))
@@ -21,8 +22,7 @@ func TestStandbyRefusesWritesAndAgents(t *testing.T) {
 	if code(http.MethodPost, "/api/containers/x/stop") != http.StatusOK {
 		t.Fatal("an active node must accept writes")
 	}
-	SetStandby(true)
-	t.Cleanup(func() { SetStandby(false) })
+	state.Mark(true)
 	cases := []struct {
 		method, path string
 		want         int

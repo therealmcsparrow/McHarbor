@@ -4,13 +4,16 @@
 import { useTranslation } from 'react-i18next';
 import { Spinner } from '@resources/components/ui/Spinner';
 import { Badge } from '@resources/components/ui/Badge';
+import { keyedByOccurrence } from '@resources/utils/listKeys';
 import { useDockerInfo } from '@resources/hooks/useDockerInfo';
+import { useEnvironmentCapabilities } from '@resources/hooks/useEnvironmentCapabilities';
 import { HostHardwareRows } from './HostHardwareRows';
 import { InfoRow, Section, formatBytes } from './docker-info-primitives';
 
 export function DockerInfoTab() {
   const { t } = useTranslation('docker');
   const { data: info, isLoading } = useDockerInfo();
+  const capabilities = useEnvironmentCapabilities();
 
   if (isLoading) {
     return (
@@ -58,8 +61,8 @@ export function DockerInfoTab() {
         <InfoRow label={t('info.storageDriver')} value={info.storageDriver} />
         <InfoRow label={t('info.dockerRootDir')} value={<code className="text-xs">{info.dockerRootDir}</code>} />
         <InfoRow label={t('info.loggingDriver')} value={info.loggingDriver} />
-        {info.driverStatus.map((pair, i) => (
-          <InfoRow key={`ds-${pair[0] ?? i}-${i}`} label={pair[0] ?? ''} value={pair[1] ?? ''} />
+        {keyedByOccurrence(info.driverStatus, (pair) => `ds-${pair[0] ?? ''}`).map(({ key, item: pair }) => (
+          <InfoRow key={key} label={pair[0] ?? ''} value={pair[1] ?? ''} />
         ))}
       </Section>
 
@@ -95,20 +98,26 @@ export function DockerInfoTab() {
       </Section>
 
       <Section title={t('info.swarm')}>
-        <InfoRow
-          label={t('info.status')}
-          value={
-            <Badge variant={info.swarmActive ? 'default' : 'secondary'}>
-              {info.swarmActive ? t('info.swarmActive') : t('info.swarmInactive')}
-            </Badge>
-          }
-        />
-        {info.swarmActive && (
+        {capabilities.swarm ? (
           <>
-            <InfoRow label={t('info.swarmNodeId')} value={info.swarmNodeId} />
-            <InfoRow label={t('info.swarmManagers')} value={info.swarmManagers} />
-            <InfoRow label={t('info.swarmNodes')} value={info.swarmNodes} />
+            <InfoRow
+              label={t('info.status')}
+              value={
+                <Badge variant={info.swarmActive ? 'default' : 'secondary'}>
+                  {info.swarmActive ? t('info.swarmActive') : t('info.swarmInactive')}
+                </Badge>
+              }
+            />
+            {info.swarmActive && (
+              <>
+                <InfoRow label={t('info.swarmNodeId')} value={info.swarmNodeId} />
+                <InfoRow label={t('info.swarmManagers')} value={info.swarmManagers} />
+                <InfoRow label={t('info.swarmNodes')} value={info.swarmNodes} />
+              </>
+            )}
           </>
+        ) : (
+          <p className="text-sm text-muted-foreground">{t('info.swarmUnsupported')}</p>
         )}
       </Section>
 

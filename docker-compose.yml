@@ -14,6 +14,8 @@ services:
         - plugin_signing_key
     image: mcharbor-local:debug
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     ports:
       # Single HTTPS listener (self-signed cert generated on first boot
       # into /app/data/tls/, see TLS_ENABLED below). For production,

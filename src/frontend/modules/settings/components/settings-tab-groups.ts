@@ -39,6 +39,7 @@ import {
   IconCloudLock,
   IconDatabase,
   IconDatabaseCog,
+  IconFileCode,
   IconFlask2,
   IconInfoCircle,
   IconMail,
@@ -88,6 +89,7 @@ export const settingsTabIDs = [
   'host-services',
   'database',
   'instance-backup',
+  'config-sync',
   'agent',
   'license',
   'about',
@@ -135,6 +137,7 @@ export const SETTINGS_TAB_PERMISSIONS: Partial<Record<SettingsTabId, string>> = 
   'host-services': PERM.HOST_SELF_VIEW,
   database: PERM.DATABASE_VIEW,
   'instance-backup': PERM.INSTANCE_BACKUP_VIEW,
+  'config-sync': PERM.CONFIG_SYNC_VIEW,
   license: PERM.LICENSE_VIEW,
 };
 
@@ -148,7 +151,17 @@ export const SETTINGS_GROUPS: Record<SettingsGroupId, readonly SettingsTabId[]> 
   monitoring: ['alerts', 'retention'],
   automation: ['schedules', 'webhooks'],
   updates: ['updates-containers', 'updates-agents', 'updates-host', 'updates-mcharbor'],
-  system: ['host-services', 'database', 'instance-backup', 'agent', 'license', 'about', 'contact', 'demo'],
+  system: [
+    'host-services',
+    'database',
+    'instance-backup',
+    'config-sync',
+    'agent',
+    'license',
+    'about',
+    'contact',
+    'demo',
+  ],
 };
 
 const TAB_TO_GROUP: Record<string, SettingsGroupId> = Object.fromEntries(
@@ -197,6 +210,7 @@ export const settingsTabIcons: Record<SettingsTabId, TablerIcon> = {
   'host-services': IconServerCog,
   database: IconServer2,
   'instance-backup': IconArchive,
+  'config-sync': IconFileCode,
   demo: IconFlask2,
   agent: IconRobot,
   license: IconCertificate,

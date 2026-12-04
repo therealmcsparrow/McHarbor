@@ -37,6 +37,8 @@ export function ScanSection({ imageRef }: ScanSectionProps) {
   const activeScanner = selectedScanner ?? defaultScanner;
 
   const scans = scansData?.items ?? [];
+  // Read from the scan list, which useImageScans refetches every 15s, so the button can stay
+  // disabled that long after a scan finishes. A scan by any scanner blocks a new one.
   const isRunning = scans.some((s) => s.status === 'running' || s.status === 'pending');
 
   function handleStartScan() {

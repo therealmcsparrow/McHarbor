@@ -19,7 +19,7 @@ export function TerminalPanel({ containerId }: TerminalPanelProps) {
         {connected ? (
           <span className="text-xs text-success">{t('terminal.connected')}</span>
         ) : (
-          <Button size="sm" onClick={connect}>
+          <Button size="sm" onClick={() => void connect()}>
             {t('actions.reconnect')}
           </Button>
         )}

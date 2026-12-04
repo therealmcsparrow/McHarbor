@@ -108,3 +108,50 @@ func TestBackupTempCleanSurfacesTheServerMessageOn403(t *testing.T) {
 		t.Fatalf("exit %d, stderr %q; want exit %d naming backups.manage", code, stderr, ExitForbidden)
 	}
 }
+
+const backupTempSaveRoute = "PUT /api/container-backups/temp"
+
+func backupTempSaveServer(t *testing.T) *fakeServer {
+	t.Helper()
+	return groupServer(t, map[string]func(http.ResponseWriter, string){
+		backupTempSaveRoute: func(w http.ResponseWriter, _ string) {
+			ok(w, map[string]any{"path": "/srv/scratch/bk", "source": "setting", "sizeBytes": 0, "entries": 0, "activeRuns": 0})
+		},
+	})
+}
+
+func TestBackupTempSetSendsThePath(t *testing.T) {
+	f := backupTempSaveServer(t)
+	code, out, stderr := run(t, f, goodKey, "backup", "temp", "set", "/srv/scratch/bk")
+	if code != ExitOK {
+		t.Fatalf("exit %d, stderr %q", code, stderr)
+	}
+	if body := f.bodies[backupTempSaveRoute]; !strings.Contains(body, `"path":"/srv/scratch/bk"`) {
+		t.Fatalf("set sent body %q, want the path", body)
+	}
+	if !strings.Contains(out, "/srv/scratch/bk") {
+		t.Errorf("set output lacks the new path:\n%s", out)
+	}
+}
+
+func TestBackupTempResetSendsAnEmptyPath(t *testing.T) {
+	f := backupTempSaveServer(t)
+	if code, _, stderr := run(t, f, goodKey, "backup", "temp", "reset"); code != ExitOK {
+		t.Fatalf("exit %d, stderr %q", code, stderr)
+	}
+	if body := f.bodies[backupTempSaveRoute]; !strings.Contains(body, `"path":""`) {
+		t.Fatalf("reset sent body %q, want an empty path", body)
+	}
+}
+
+func TestBackupTempSetSurfacesTheServerMessage(t *testing.T) {
+	f := groupServer(t, map[string]func(http.ResponseWriter, string){
+		backupTempSaveRoute: func(w http.ResponseWriter, _ string) {
+			fail(w, http.StatusBadRequest, "err.backup_temp.env_override", "the temp location is set by MCHARBOR_BACKUP_TEMP_DIR")
+		},
+	})
+	code, _, stderr := run(t, f, goodKey, "backup", "temp", "set", "/x")
+	if code == ExitOK || !strings.Contains(stderr, "MCHARBOR_BACKUP_TEMP_DIR") {
+		t.Fatalf("exit %d, stderr %q; want the server message", code, stderr)
+	}
+}

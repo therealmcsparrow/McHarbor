@@ -7,7 +7,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"os"
 	"strings"
 
 	"github.com/therealmcsparrow/mcharbor/core/plugin"
@@ -102,9 +101,10 @@ func (s *Service) buildLocationConfigForUpload(loc *backupStorageDestination) ma
 }
 
 // uploadViaStorageAdapter dispatches a backup upload through the
-// plugin's StorageAdapterClient.Upload. Opens archivePath,
-// hands the reader to the plugin, and lets the plugin own every
-// byte of the transport (HTTP, S3 SDK, OAuth refresh, etc.).
+// plugin's StorageAdapterClient.Upload. Opens archivePath through
+// openValidatedArchive, so a link swapped in after the caller checked the
+// path cannot redirect the read, hands the reader to the plugin, and lets
+// the plugin own every byte of the transport (HTTP, S3 SDK, OAuth refresh, etc.).
 //
 // Returns the storage key the plugin wrote to (the caller already
 // recorded remotePath in container_backup_run_destinations before
@@ -113,9 +113,9 @@ func (s *Service) uploadViaStorageAdapter(
 	ctx context.Context,
 	adapter pluginStorageUploadClient,
 	cfg map[string]string,
-	archivePath, key string,
+	runID, archivePath, key string,
 ) (string, error) {
-	file, err := os.Open(archivePath)
+	file, err := s.openValidatedArchive(ctx, runID, archivePath)
 	if err != nil {
 		return "", fmt.Errorf("opening backup archive for plugin upload: %w", err)
 	}

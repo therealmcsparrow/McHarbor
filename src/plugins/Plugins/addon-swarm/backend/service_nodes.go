@@ -112,6 +112,9 @@ func (s *Service) SetNodeAvailability(ctx context.Context, envID, id, availabili
 			}
 		}
 		spec.Availability = avail
+		// An operator's own change ends McHarbor's claim on the node, so a later restore
+		// cannot undo what they chose.
+		delete(spec.Labels, drainMarkerLabel)
 		return nil
 	})
 }

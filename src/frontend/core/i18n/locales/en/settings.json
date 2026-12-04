@@ -26,7 +26,8 @@
     "about": "About",
     "contact": "Contact us",
     "updates-host": "Host OS",
-    "host-services": "Services"
+    "host-services": "Services",
+    "config-sync": "Configuration as code"
   },
   "groups": {
     "general": "General",
@@ -879,7 +880,7 @@
     "imageMatchLabel": "Image Match",
     "imageMatchHint": "Glob pattern for image names (e.g. \"nginx:*\", \"*\")",
     "strategyLabel": "Update Strategy",
-    "strategyHint": "How to determine if a newer image is available",
+    "strategyHint": "Latest and digest pick up new builds of the container's tag; semver also moves to the newest tag of the same major version and shape (1.4-alpine → 1.6-alpine, never 2.0)",
     "strategyLatest": "Latest tag",
     "strategySemver": "Semantic versioning",
     "strategyDigest": "Image digest",
@@ -899,7 +900,122 @@
     "noContainers": "No containers found on this environment.",
     "noContainersMatch": "No containers match your search.",
     "noneSelected": "Nothing selected",
-    "selectedCount": "{{count}} selected"
+    "selectedCount": "{{count}} selected",
+    "deleteTitle": "Delete the policy {{name}}?",
+    "deleteDescription": "The policy and its update history are removed. Containers it updated keep running as they are.",
+    "runner": {
+      "label": "Run policies on their schedule",
+      "onHint": "Enabled policies check for new images and apply them on their schedule.",
+      "offHint": "Off: no policy runs on its own. Run now still works for a single policy.",
+      "detached": "The update runner is not active on this server, so nothing runs until it is restarted.",
+      "saveFailed": "Could not change the update runner"
+    },
+    "webhooks": {
+      "title": "Registry webhooks",
+      "description": "A registry push or an image pull queues a check for the containers that use that image, so the schedule becomes the fallback. Webhooks follow the runner switch above.",
+      "add": "Add webhook",
+      "nameLabel": "Name",
+      "namePlaceholder": "Production registry",
+      "kindLabel": "Registry",
+      "kinds": {
+        "generic": "Generic",
+        "dockerhub": "Docker Hub",
+        "github": "GitHub (GHCR)",
+        "harbor": "Harbor"
+      },
+      "hint": {
+        "generic": "Send the current Unix time in X-Mcharbor-Timestamp and sign \"<timestamp>.<body>\" with HMAC-SHA256 using the secret in X-Mcharbor-Signature, or send the secret in X-Mcharbor-Token. A delivery without a timestamp, or older than 12 hours, is refused. Body: {\"image\": \"repo:tag\"}.",
+        "dockerhub": "Docker Hub cannot sign requests, so the secret is part of the URL. Treat the URL as the secret.",
+        "github": "Add this URL as a webhook for package events and paste the secret into its Secret field.",
+        "harbor": "Create a webhook for push events and put the secret in its Auth header field."
+      },
+      "create": "Create webhook",
+      "empty": "No registry webhooks. Policies run on their schedule only.",
+      "lastDelivery": "Last delivery {{when}} ({{status}})",
+      "neverDelivered": "No delivery yet",
+      "copyUrl": "Copy URL",
+      "copySecret": "Copy secret",
+      "copyUrlFor": "Copy the URL of {{name}}",
+      "rotate": "Rotate",
+      "rotateFor": "Rotate the secret of {{name}}",
+      "rotateTitle": "Rotate the secret of {{name}}?",
+      "rotateDescription": "A new secret replaces the current one. Deliveries signed with the old secret are refused until the registry is updated.",
+      "deleteFor": "Delete {{name}}",
+      "deleteTitle": "Delete the webhook {{name}}?",
+      "deleteDescription": "The URL stops working and the registry gets refusals until the webhook is removed there.",
+      "created": "Webhook created",
+      "rotated": "Webhook secret rotated",
+      "deleted": "Webhook deleted",
+      "createFailed": "Could not create the webhook",
+      "rotateFailed": "Could not rotate the webhook secret",
+      "deleteFailed": "Could not delete the webhook",
+      "revealTitle": "Webhook {{name}}",
+      "warningTitle": "This is the only time it is shown",
+      "warningBody": "McHarbor stores the secret encrypted and cannot show it again. If you lose it, rotate the secret.",
+      "urlLabel": "URL",
+      "secretLabel": "Secret",
+      "scope": {
+        "edit": "Edit the scope of {{name}}",
+        "title": "Scope of {{name}}",
+        "description": "Limit what a delivery to this webhook may check. A list with nothing selected means no limit on that axis.",
+        "policies": "Policies",
+        "environments": "Environments",
+        "noPolicies": "No update policies exist yet.",
+        "noEnvironments": "No environments.",
+        "save": "Save scope",
+        "saved": "Webhook scope saved",
+        "saveFailed": "Could not save the webhook scope",
+        "summary": "Policies: {{policies}}. Environments: {{environments}}.",
+        "all": "all",
+        "count": "{{count}} selected"
+      }
+    },
+    "run": {
+      "now": "Run now",
+      "started": "Policy run started",
+      "alreadyRunning": "This policy is already running",
+      "failed": "Could not start the policy run"
+    },
+    "safety": {
+      "minAgeLabel": "Hold new images for (hours)",
+      "minAgeHint": "An image is applied only once McHarbor has known it this long. 0 applies it at once.",
+      "gateLabel": "Vulnerability gate",
+      "gateHint": "Scans the new image with the default scanner first and refuses it when it adds vulnerabilities at this level. A failed scan also holds the update.",
+      "gateOff": "No vulnerability check",
+      "gateNoNewCritical": "Refuse new critical vulnerabilities",
+      "gateNoNewHigh": "Refuse new critical or high vulnerabilities",
+      "edit": "Edit update safety",
+      "dialogTitle": "Update safety for {{name}}",
+      "dialogDescription": "These checks run before the policy changes any container.",
+      "ageBadge_one": "Held {{count}} hour",
+      "ageBadge_other": "Held {{count}} hours"
+    },
+    "history": {
+      "title": "Run history",
+      "empty": "No updates recorded yet.",
+      "applyAnyway": "Apply anyway",
+      "confirmTitle": "Apply the held update to {{container}}?",
+      "confirmDescription": "This installs {{image}} without the checks that held it back, and recreates the container if the policy restarts containers.",
+      "applied": "Update applied",
+      "applyFailed": "Could not apply the update",
+      "status": {
+        "success": "Applied",
+        "failure": "Failed",
+        "skipped": "Held back",
+        "rolled_back": "Rolled back"
+      },
+      "reason": {
+        "updated": "Updated to the new image",
+        "pulled": "New image pulled; the container was not restarted",
+        "override": "Applied past the checks by {{actor}}",
+        "cooldown": "New image held until {{until}}",
+        "scan_gate": "Refused by the vulnerability gate: critical {{baseCritical}} → {{candCritical}}, high {{baseHigh}} → {{candHigh}}",
+        "scan_failed": "Held back because the vulnerability scan failed",
+        "check_failed": "The registry check failed",
+        "apply_failed": "Applying the update failed",
+        "moved": "Moved to {{image}}"
+      }
+    }
   },
   "about": {
     "tagline": "Self-hosted container management platform",
@@ -1281,7 +1397,8 @@
     "about": "Version, dependencies, and factory reset.",
     "contact": "How to reach the McHarbor maintainers.",
     "updates-host": "Package updates for the operating system the Docker host runs.",
-    "host-services": "systemd services of the machine McHarbor itself is installed on."
+    "host-services": "systemd services of the machine McHarbor itself is installed on.",
+    "config-sync": "Export settings as YAML files and import them back through a reviewed plan."
   },
   "theme": {
     "oklch": {
@@ -1391,6 +1508,71 @@
       "roboto-mono": "Roboto Mono",
       "ibm-plex-mono": "IBM Plex Mono",
       "fira-code": "Fira Code"
+    }
+  },
+  "notificationItems": {
+    "title": "In-app notification items",
+    "description": "Choose which events reach the bell and the Notifications page for everyone. An item that stays on can be left changeable, so each person can hide it for their own account.",
+    "saved": "Notification items saved",
+    "saveFailed": "Could not save the notification items",
+    "profileSaveFailed": "Could not save your notification choice",
+    "onCount": "{{on}} of {{total}} on",
+    "allOn": "All on",
+    "allOff": "All off",
+    "itemLabel": "{{area}} · {{action}}",
+    "on": "On",
+    "onFor": "{{item}}: on",
+    "usersMayChange": "Users may change",
+    "usersMayChangeFor": "{{item}}: users may change",
+    "offForEveryone": "Turned off for everyone by an administrator",
+    "lockedNote": "Set by your administrator",
+    "profileTitle": "Notifications in your bell",
+    "profileDescription": "Choose which events show up in your own bell and Notifications page. This only changes what you see; hidden items come back when you turn them on again.",
+    "areas": {
+      "containers": "Containers",
+      "stacks": "Stacks and deployments",
+      "images": "Images",
+      "volumes_networks": "Volumes and networks",
+      "environments": "Environments and agents",
+      "access": "Users and roles",
+      "plugins": "Plugins",
+      "backups": "Backups",
+      "alerts": "Alerts and incidents",
+      "autoheal": "Auto-heal",
+      "security": "Security checks",
+      "secrets": "Secrets",
+      "workflows": "Workflows and automation",
+      "system": "System",
+      "other": "Other"
+    },
+    "actions": {
+      "created": "Created",
+      "updated": "Updated",
+      "deleted": "Deleted",
+      "removed": "Removed",
+      "started": "Started",
+      "stopped": "Stopped",
+      "restarted": "Restarted",
+      "pulled": "Pulled",
+      "imported": "Imported",
+      "exported": "Exported",
+      "role_assigned": "Role assigned",
+      "role_unassigned": "Role unassigned",
+      "member_added": "Member added",
+      "member_removed": "Member removed",
+      "agent_deployed": "Agent deployed or updated",
+      "webhook_changed": "Webhook changes",
+      "executed": "Run or applied",
+      "backup_run": "Backup or restore",
+      "maintenance": "Maintenance",
+      "credentials": "Credentials and access",
+      "fired": "Fired",
+      "resolved": "Resolved",
+      "integrity_failed": "Integrity check failed",
+      "clock_drift": "Clock drift",
+      "revealed": "Revealed",
+      "message": "Workflow message",
+      "other": "Other"
     }
   },
   "notifications": {
@@ -2041,6 +2223,7 @@
     "needs": "Needs {{key}}.",
     "loadFailed": "Could not load the prerelease settings.",
     "retry": "Try again",
+    "viewChanges": "View changes",
     "confirmAuto": {
       "title": "Install prereleases automatically?",
       "confirm": "Turn on"
@@ -2112,5 +2295,22 @@
     "cannotGoBack": "You cannot go back to an older version afterwards.",
     "statusLabel": "Update status",
     "badge": "Prerelease"
+  },
+  "mcp": {
+    "title": "MCP server",
+    "description": "Let outside AI agents such as Claude Code use McHarbor tools with an API key that holds ai_assistant.mcp. Reads run at once; anything that changes the instance waits here for approval.",
+    "connectHint": "Add McHarbor to Claude Code with an API key (Settings → API keys):",
+    "copy": "Copy command",
+    "pendingTitle": "Waiting for approval",
+    "noPending": "No agent action is waiting.",
+    "approve": "Approve and run",
+    "deny": "Deny",
+    "confirmTitle": "Run {{tool}} for the agent?",
+    "confirmDescription": "The agent asked McHarbor to do this. It runs with your permissions once you approve.",
+    "approved": "Action approved and run",
+    "approveFailed": "Could not run the approved action",
+    "denied": "Action denied",
+    "denyFailed": "Could not deny the action",
+    "saveFailed": "Could not change the MCP server setting"
   }
 }

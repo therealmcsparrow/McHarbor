@@ -153,6 +153,8 @@ export function useImportImage() {
       const params = new URLSearchParams();
       if (envId) params.set('env', envId);
 
+      // api.post JSON-encodes its body, so the multipart upload uses fetch and repeats the
+      // client's Accept-Language lookup to keep the backend's error text in the user's language.
       const stored = localStorage.getItem('mcharbor-language');
       let lang = 'en';
       if (stored) {

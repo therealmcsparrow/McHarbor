@@ -159,7 +159,7 @@ function DiagnosticsCard({ about }: { about: AboutData | undefined }) {
           <h3 className="text-sm font-semibold text-foreground">{t('contact.diagnostics.title')}</h3>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{t('contact.diagnostics.description')}</p>
         </div>
-        <Button variant="outline" onClick={copy}>
+        <Button variant="outline" onClick={() => void copy()}>
           {copied ? <IconCheck className="size-4" /> : <IconCopy className="size-4" />}
           {copied ? t('contact.diagnostics.copied') : t('contact.diagnostics.copy')}
         </Button>

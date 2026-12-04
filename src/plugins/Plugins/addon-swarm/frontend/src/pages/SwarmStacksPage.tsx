@@ -146,6 +146,7 @@ function SwarmStacks() {
         data={stacks}
         loading={isLoading}
         empty={{ title: t('stacks.empty') }}
+        // A stack is only the com.docker.stack.namespace label its services share, so it has no id but its name.
         getRowId={(row) => row.name}
         // A stack has no page of its own; its services are the thing to look
         // at, and the services list already carries the stack chip.

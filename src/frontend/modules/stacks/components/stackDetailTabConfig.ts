@@ -9,9 +9,19 @@ import {
   IconCode,
   IconVariable,
   IconWebhook,
+  IconBrandGit,
 } from '@tabler/icons-react';
 
-export const DETAIL_TAB_IDS = ['overview', 'services', 'layers', 'logs', 'compose', 'environment', 'webhooks'] as const;
+export const DETAIL_TAB_IDS = [
+  'overview',
+  'services',
+  'layers',
+  'logs',
+  'compose',
+  'environment',
+  'webhooks',
+  'git',
+] as const;
 export type DetailTabId = (typeof DETAIL_TAB_IDS)[number];
 
 export const DETAIL_TAB_ICONS: Record<DetailTabId, typeof IconInfoCircle> = {
@@ -22,4 +32,5 @@ export const DETAIL_TAB_ICONS: Record<DetailTabId, typeof IconInfoCircle> = {
   compose: IconCode,
   environment: IconVariable,
   webhooks: IconWebhook,
+  git: IconBrandGit,
 };

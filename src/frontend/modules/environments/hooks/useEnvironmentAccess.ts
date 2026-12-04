@@ -57,6 +57,8 @@ export function useEnvironmentAccess(envId: string) {
     mutationFn: (body: Record<string, unknown>) => api.put(`/agents/${envId}/access`, body),
     meta: { success: t('detail.access.saved') },
     onSuccess: () => {
+      // The key and password are write-only: GET /access never returns them, so
+      // the fields are emptied once the server holds them.
       setSshKey('');
       setSshPassword('');
       void queryClient.invalidateQueries({ queryKey: ['agent-access', envId] });

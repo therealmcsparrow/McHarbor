@@ -13,6 +13,7 @@ export function findNodesInRect(rect: SelectionRect): string[] {
   const maxX = Math.max(rect.startX, rect.endX);
   const minY = Math.min(rect.startY, rect.endY);
   const maxY = Math.max(rect.startY, rect.endY);
+  // A drag of 5px or less is a click on empty canvas, not a rubber-band selection.
   if (maxX - minX <= 5 && maxY - minY <= 5) return [];
 
   return useCanvasStore

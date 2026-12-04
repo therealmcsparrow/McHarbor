@@ -35,7 +35,7 @@ func TestResolveEnvDriver(t *testing.T) {
 			dir := t.TempDir()
 			cfg := &config.Config{DataDir: dir, DBDriver: tt.value, DBDSN: "dsn", DatabasePath: dir + "/mcharbor.db"}
 
-			got, source, err := Resolve(cfg, nil)
+			got, source, err := Resolve(cfg, nil, nil)
 			if err != nil {
 				t.Fatalf("Resolve() with MCHARBOR_DB_DRIVER=%q: %v", tt.value, err)
 			}
@@ -54,7 +54,7 @@ func TestResolveRefusesUnknownEnvDriver(t *testing.T) {
 			dir := t.TempDir()
 			cfg := &config.Config{DataDir: dir, DBDriver: value, DatabasePath: dir + "/mcharbor.db"}
 
-			got, _, err := Resolve(cfg, nil)
+			got, _, err := Resolve(cfg, nil, nil)
 			if err == nil {
 				t.Fatalf("Resolve() with MCHARBOR_DB_DRIVER=%q opened %q, want a refusal", value, got.Driver)
 			}

@@ -52,6 +52,8 @@ export function useTableView<T extends RowData>(tableId: string, columns: Column
 
   const saveLayout = useCallback<TableView['saveLayout']>(
     (patch) => {
+      // A failed load resolves to the declared defaults, so saving then would
+      // overwrite the user's stored layout with them.
       if (!available) return;
       const nextResolved = patch.resolved ?? resolved;
       save.mutate({

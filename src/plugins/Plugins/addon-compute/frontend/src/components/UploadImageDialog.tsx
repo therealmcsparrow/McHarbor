@@ -69,6 +69,8 @@ export function UploadImageDialog({ onClose }: UploadImageDialogProps) {
     );
   };
 
+  // Closing would not stop the upload: useUploadImage keeps no handle to abort
+  // its XHR, so it would carry on with nothing on screen showing its progress.
   return (
     <Dialog open onOpenChange={(isOpen) => !isOpen && !upload.isPending && onClose()}>
       <DialogContent className="max-w-lg">

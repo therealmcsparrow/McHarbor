@@ -42,6 +42,8 @@ export function PluginReturnDialog({
   const hadAlert = useRef(false);
   const canManage = usePermission(PERM.PLUGINS_MANAGE);
   const [consent, setConsent] = useState(false);
+  // The check route is gated by plugins.manage as well, so without the key it never runs
+  // and the dialog names the missing permission instead of showing a 403.
   const { check, isPending, error, recheck } = usePluginReturnCheck(slug, canManage);
   const move = usePluginReturn(slug, pluginName);
 
@@ -122,7 +124,7 @@ export function PluginReturnDialog({
           </p>
           <div className="space-y-2 text-sm text-muted-foreground">
             <output id={statusId} className="flex items-start gap-2">
-              {isPending && <Spinner className="mt-0.5 size-4" />}
+              {isPending && <Spinner decorative className="mt-0.5 size-4" />}
               <span>{statusText}</span>
             </output>
             <div
@@ -171,7 +173,7 @@ export function PluginReturnDialog({
             aria-describedby={`${alertId} ${statusId}`}
             permission={PERM.PLUGINS_MANAGE}
           >
-            {move.isPending && <Spinner className="size-4" />}
+            {move.isPending && <Spinner decorative className="size-4" />}
             {t('return.confirm')}
           </Button>
         </DialogFooter>

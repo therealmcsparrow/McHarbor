@@ -16,6 +16,8 @@ export function useDisableAccount() {
       api.post(`/users/${userId}/disable`, { reason }).then(assertSuccess),
     meta: { success: () => t('toast.accountDisabled') },
     onSuccess: () => {
+      // users.Service.Disable revokes every session in the same transaction,
+      // so the session list is stale as well as the user row.
       void queryClient.invalidateQueries({ queryKey: ['users'] });
       void queryClient.invalidateQueries({ queryKey: ['user-sessions'] });
     },

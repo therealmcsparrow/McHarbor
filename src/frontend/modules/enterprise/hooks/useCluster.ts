@@ -66,6 +66,8 @@ export const useDrain = () =>
     api.post(`/cluster/instances/${encodeURIComponent(nodeId)}/${drain ? 'drain' : 'resume'}`).then(assertSuccess),
   );
 
+// Reads the public /health route, not /cluster/status: the shell's StandbyBanner shows for every
+// user, and /cluster/status needs cluster.view.
 export function useNodeRole() {
   return useQuery({
     queryKey: ['cluster', 'health-role'],

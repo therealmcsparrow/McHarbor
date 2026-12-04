@@ -4,26 +4,22 @@
 package storage_locations
 
 import (
-	"context"
-	"errors"
+	backupc "github.com/therealmcsparrow/mcharbor/core/contracts/backup"
 )
 
 // Runtime adapters in this file break the storage_locations →
-// container_backups dependency direction. The concrete adapter
-// lives in `internal/bootstrap/adapters.go` and is injected from
-// `main.go`.
+// container_backups dependency direction. The container_backups
+// module answers the contract and `main.go` injects it.
 
 // BackupMigrator migrates completed backup runs into the local
 // storage location. The handler calls this when a non-local
 // storage location is deleted so users do not lose history.
-type BackupMigrator interface {
-	MigrateCompletedRunsToLocalStorage(ctx context.Context, locationID string) (any, error)
-}
+type BackupMigrator = backupc.Migrator
 
 // ErrBackupMigrationStorageNotLocal is returned when the requested
 // backup migration source is not a local storage location.
-var ErrBackupMigrationStorageNotLocal = errors.New("backup migration source storage is not local")
+var ErrBackupMigrationStorageNotLocal = backupc.ErrMigrationStorageNotLocal
 
 // ErrBackupMigrationStorageDisabled is returned when the local
 // backup destination is disabled and the migration cannot proceed.
-var ErrBackupMigrationStorageDisabled = errors.New("backup migration destination storage is disabled")
+var ErrBackupMigrationStorageDisabled = backupc.ErrMigrationStorageDisabled

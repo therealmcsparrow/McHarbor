@@ -22,6 +22,8 @@ type ConfirmDialogProps = {
   /** Id of the element holding the reason Confirm is off. */
   confirmDescribedBy?: string;
   permission?: string | string[];
+  /** Environment the confirmed action acts on; a grant scoped to it satisfies `permission`. */
+  permissionEnvironmentId?: string;
   onConfirm: () => void;
   children?: React.ReactNode;
 };
@@ -38,6 +40,7 @@ export function ConfirmDialog({
   softDisabled = false,
   confirmDescribedBy,
   permission,
+  permissionEnvironmentId,
   onConfirm,
   children,
 }: ConfirmDialogProps) {
@@ -47,6 +50,8 @@ export function ConfirmDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
+      {/* Opened from state, not a DialogTrigger, so Radix has no trigger to return focus to.
+          The opener is refocused on close if it is still mounted, else focus lands on <body>. */}
       <DialogContent
         onOpenAutoFocus={() => {
           returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -78,6 +83,7 @@ export function ConfirmDialog({
             aria-disabled={softDisabled && disabled && !loading ? true : undefined}
             aria-describedby={confirmDescribedBy}
             permission={permission}
+            permissionEnvironmentId={permissionEnvironmentId}
           >
             {loading ? t('actions.processing') : resolvedConfirmLabel}
           </Button>

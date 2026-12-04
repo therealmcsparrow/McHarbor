@@ -74,6 +74,8 @@ export function AlertTemplateReference({ reference, onInsert, onReplace }: Props
               <Item
                 key={c.key}
                 code={`{{ctx.${c.key}}}`}
+                // A learned key is one a plugin condition produced at evaluation (learnedKeys in
+                // modules/alerts/template_reference.go), so no ctx.* label exists for it.
                 text={c.learned ? t('alerts.templateRef.learned') : t(`alerts.templateRef.ctx.${c.key}`)}
                 onClick={() => onInsert(`{{ctx.${c.key}}}`)}
               />

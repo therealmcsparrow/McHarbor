@@ -66,7 +66,7 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if app == nil {
-		response.NotFoundCode(w, r, i18n.ErrAppStoreNotFound)
+		response.NotFoundCode(w, r, ErrAppStoreNotFound)
 		return
 	}
 
@@ -106,7 +106,7 @@ func (h *Handler) HandleInstallStream(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if req.Slug == "" {
-		response.BadRequestCode(w, r, i18n.ErrAppStoreSlugRequired)
+		response.BadRequestCode(w, r, ErrAppStoreSlugRequired)
 		return
 	}
 

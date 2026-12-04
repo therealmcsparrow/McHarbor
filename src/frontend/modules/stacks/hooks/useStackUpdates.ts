@@ -149,6 +149,8 @@ export function useStackOperationActions() {
     try {
       result = await api.post<ComposeResult>(`/stacks/${target.name}/${mode}${envQuery}`).then(assertSuccess);
     } catch (error) {
+      // Updating McHarbor's own stack recreates the container answering this POST, so the
+      // request usually dies with the connection; a healthy /api/health stands in for its reply.
       if (!isSelfUpdateTarget(target)) {
         throw error;
       }
@@ -194,6 +196,8 @@ export function useStackOperationActions() {
       });
     }
 
+    // Nothing fetches ['container-updates']; useCheckContainerUpdates writes it, keyed by container id,
+    // and a redeploy replaces those containers. An invalidate would keep the stale map.
     queryClient.removeQueries({ queryKey: ['container-updates', envId] });
 
     await Promise.all([

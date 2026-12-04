@@ -1,4 +1,7 @@
 {
+    "agentSession":  {
+                         "movedReopening":  "El agente se ha trasladado a otro nodo. Abriendo allí una nueva sesión…"
+                     },
     "errorState":  {
                        "title":  "Algo salió mal",
                        "description":  "No se pudieron cargar los datos solicitados.",
@@ -28,6 +31,8 @@
                 "environments":  "Entornos",
                 "git":  "Git",
                 "gitops":  "GitOps",
+                "builds":  "Compilaciones",
+                "statusPages":  "Páginas de estado",
                 "reconciler":  "Reconciliador",
                 "incidents":  "Incidentes",
                 "runbooks":  "Runbooks",
@@ -52,6 +57,7 @@
                 "collapseSidebar":  "Contraer barra lateral",
                 "expandSidebar":  "Expandir barra lateral",
                 "securityScans":  "Escaneos de seguridad",
+                "sbomSearch":  "Búsqueda en SBOM",
                 "badges":  {
                                "containersRunning":  "{{count}} contenedores en ejecución",
                                "containersDown":  "{{count}} contenedores detenidos o en pausa",
@@ -198,7 +204,8 @@
                    "allEnvironments":  "Todos los entornos",
                    "search":  "Buscar...",
                    "administrator":  "Administrador",
-                   "userMenu":  "Abrir menú de usuario"
+                   "userMenu":  "Abrir menú de usuario",
+                   "installApp":  "Instalar aplicación"
                },
     "sidebar":  {
                     "environments":  "Entornos",
@@ -372,10 +379,15 @@
                          "volumes":  "Volúmenes ({{count}})",
                          "networks":  "Redes ({{count}})",
                          "stacks":  "Stacks ({{count}})",
+                         "apps":  "Apps ({{count}})",
                          "pluginGroup":  "{{label}} ({{count}})",
                          "sourcesUnavailable_one":  "{{count}} fuente de búsqueda no está disponible, por lo que faltan sus resultados.",
                          "sourcesUnavailable_other":  "{{count}} fuentes de búsqueda no están disponibles, por lo que faltan sus resultados."
                      },
+    "serviceLinks":  {
+                        "openNamed":  "Abrir {{name}}",
+                        "openMenu":  "Abrir servicios enlazados ({{count}})"
+                    },
     "filters":  {
                     "modeContains":  "Contiene",
                     "modeExact":  "Exacto",
@@ -714,7 +726,34 @@
                 "removeDescription":  "Esto eliminará la configuración de este repositorio.",
                 "mutationSynced":  "Repositorio sincronizado",
                 "mutationAdded":  "Repositorio agregado",
-                "mutationRemoved":  "Repositorio eliminado"
+                "mutationRemoved":  "Repositorio eliminado",
+                "auth":  {
+                    "label":  "Autenticación",
+                    "none":  "Ninguna (repositorio público)",
+                    "token":  "Token de acceso",
+                    "basic":  "Usuario y contraseña",
+                    "sshKey":  "Clave SSH",
+                    "tokenLabel":  "Token de acceso",
+                    "basicLabel":  "Usuario y contraseña (usuario:contraseña)"
+                },
+                "ssh":  {
+                    "keyLabel":  "Clave privada",
+                    "keyHint":  "Una clave de despliegue, guardada cifrada y que no se vuelve a mostrar. Una clave con frase de contraseña necesita su frase abajo.",
+                    "passphraseLabel":  "Frase de contraseña de la clave (opcional)",
+                    "passphraseHint":  "Solo para una clave protegida con frase de contraseña. Se guarda cifrada y no se vuelve a mostrar.",
+                    "apiTokenLabel":  "Token de API (opcional)",
+                    "apiTokenHint":  "Un token de API del host Git para abrir y fusionar pull requests y publicar comentarios de vista previa. La clave SSH nunca se envía como token.",
+                    "hostKeysLabel":  "Claves de host fijadas",
+                    "hostKeysHint":  "Una línea de known_hosts o una huella SHA256 por línea. McHarbor solo se conecta si la clave de host del servidor coincide con una de ellas.",
+                    "fetch":  "Obtener clave de host",
+                    "fetching":  "Obteniendo...",
+                    "fetchFailed":  "No se pudo obtener la clave de host",
+                    "confirmTitle":  "Confirmar la clave de host",
+                    "confirmDescription":  "Compara cada huella con la que publica tu proveedor Git antes de confiar en ella. No se guarda nada hasta que añadas el repositorio.",
+                    "trust":  "Confiar en esta clave",
+                    "trusted":  "Fijada",
+                    "noKeys":  "El servidor no ofreció ninguna clave de host."
+                }
             },
     "reconciler":  {
                        "title":  "Reconciliador",
@@ -1479,6 +1518,144 @@
                      "description":  "Un recorrido rápido por los últimos cambios.",
                      "dismiss":  "Descartar",
                      "gotIt":  "Entendido",
+                     "2026_12_01":  {
+                                        "approvalsPlugin":  {
+                                                           "title":  "Aprobaciones para acciones de plugins",
+                                                           "description":  "Retenga una acción destructiva de un plugin hasta que una segunda persona la apruebe: elíjala como categoría de una regla en Seguridad → Aprobaciones."
+                                                       },
+                                        "consoleReopen":  {
+                                                           "title":  "Las consolas siguen a un agente que se mueve",
+                                                           "description":  "Con alta disponibilidad activada, las consolas VNC, serie y SPICE y el seguimiento de registros del agente se reconectan solos cuando un agente pasa a otro nodo."
+                                                       },
+                                        "itsmVendors":  {
+                                                           "title":  "Cinco sistemas de tickets más para alertas",
+                                                           "description":  "Freshservice, Jira Service Management, OpenText Service Management, ServiceNow y TOPdesk abren, actualizan y resuelven tickets desde las alertas: configure uno en Settings → Integrations → Communications."
+                                                       },
+                                        "multiPlatformBuilds":  {
+                                                           "title":  "Compilaciones de imágenes multiplataforma",
+                                                           "description":  "Indique hasta ocho plataformas en una definición de compilación en Deliver → Image builds y publique una lista de manifiestos. El constructor necesita docker buildx."
+                                                       },
+                                        "podmanPods":  {
+                                                           "title":  "Pods de Podman, YAML de Kubernetes y Quadlets",
+                                                           "description":  "Gestione pods, ejecute YAML de Kubernetes y edite Quadlets en un entorno Podman conectado por socket, TCP o agente, desde la página Podman de la barra lateral."
+                                                       },
+                                        "upgradeSteps":  {
+                                                           "title":  "Actualizar desde 2026.11.03",
+                                                           "description":  "Actualice McHarbor antes que sus plugins: cada plugin se repara solo desde el catálogo al arrancar, los agentes nativos se actualizan a mano en Ajustes → Actualizaciones → Agentes, y usar un secreto del vault en un invitado ahora requiere secrets.reveal."
+                                                       },
+                                        "safeUpdates":  {
+                                                           "title":  "Actualizaciones seguras de contenedores",
+                                                           "description":  "Ahora puede activar políticas de actualización en Ajustes → Actualizaciones → Contenedores, fijar una antigüedad mínima de imagen y una puerta de análisis, seguir etiquetas semver y revisar cada ejecución en el historial."
+                                                       },
+                                        "builds":  {
+                                                           "title":  "Imágenes desde Git",
+                                                           "description":  "Ahora puede construir una imagen desde un repositorio Git en la nueva página Builds, a mano, con una programación o desde un webhook, con secretos del vault y un registro guardado."
+                                                       },
+                                        "gitopsWriteback":  {
+                                                           "title":  "GitOps bidireccional",
+                                                           "description":  "Ahora puede escribir de vuelta en su repositorio los cambios guardados de Compose y de entorno de un stack, directamente o como pull request, desde la pestaña Git del stack."
+                                                       },
+                                        "sbom":  {
+                                                           "title":  "SBOM por imagen",
+                                                           "description":  "Ahora puede generar una lista de materiales de software en la pestaña SBOM de una imagen y buscar cada paquete de la flota en Seguridad → Búsqueda SBOM."
+                                                       },
+                                        "pluginSbom":  {
+                                                           "title":  "SBOM de plugins y confianza del catálogo",
+                                                           "description":  "En Plugin Store, una versión que su host ha verificado muestra el escudo Verificado por su host de McHarbor, y un aviso indica qué fuente de catálogo rechazó el host y por qué."
+                                        },
+                                        "configAsCode":  {
+                                                           "title":  "Configuración como código",
+                                                           "description":  "Ahora puede exportar políticas, reglas, stacks y roles como YAML, revisar un plan y aplicarlo en Ajustes → Sistema → Configuración como código."
+                                                       },
+                                        "stackGitBackup":  {
+                                                           "title":  "Copia de stacks en Git",
+                                                           "description":  "Ahora puede enviar la configuración de cada stack a un repositorio Git con una programación y restaurar desde un commit en Ajustes → Sistema → Configuración como código."
+                                                       },
+                                        "maintenance":  {
+                                                           "title":  "Modo de mantenimiento",
+                                                           "description":  "Ahora puede poner un entorno en mantenimiento desde su página: se suprimen las alertas, se pausa el auto-heal y se retienen las políticas de actualización, con vaciado y programación opcionales."
+                                                       },
+                                        "statusPages":  {
+                                                           "title":  "Páginas de estado públicas",
+                                                           "description":  "Ahora puede publicar en Páginas de estado una página de solo lectura con stacks y contenedores elegidos, accesible sin iniciar sesión."
+                                                       },
+                                        "statusDomain":  {
+                                                           "title":  "Página de estado en su dominio",
+                                                           "description":  "Ahora puede servir una página de estado en su propio nombre de host con Dominio en la fila de la página, una vez instalado el plugin Ingress y TLS."
+                                                       },
+                                        "podman":  {
+                                                           "title":  "Entornos Podman",
+                                                           "description":  "Ahora puede conectar un host Podman en Entornos; McHarbor detecta el runtime y desactiva lo que Podman no puede hacer."
+                                                       },
+                                        "mcp":  {
+                                                           "title":  "Servidor MCP",
+                                                           "description":  "Ahora puede dejar que Claude Code o un IDE usen las herramientas de McHarbor con una clave de API: actívelo en Ajustes → IA → MCP y apruebe allí los cambios retenidos."
+                                                       },
+                                        "aiExplain":  {
+                                                           "title":  "Explicar con IA",
+                                                           "description":  "Ahora puede pulsar Explicar en una fila fallida o en una insignia de estado de contenedor para obtener un resumen con las pruebas utilizadas."
+                                                       },
+                                        "notificationItems":  {
+                                                           "title":  "Elige qué notificaciones ve la gente",
+                                                           "description":  "En Ajustes → General → Notificaciones puedes activar o desactivar cada elemento de notificación para todos y decidir si cada persona puede ocultarlo desde su Perfil."
+                                                       },
+                                        "composeConvert":  {
+                                                           "title":  "De contenedor a Compose",
+                                                           "description":  "Ahora puede convertir un contenedor en ejecución en un stack Compose gestionado desde las acciones de fila de la página Contenedores, tras una vista previa."
+                                                       },
+                                        "serviceLinks":  {
+                                                           "title":  "Enlaces de servicio",
+                                                           "description":  "Ahora puede añadir etiquetas mcharbor.url para que aparezca un botón Abrir en las filas de contenedores y stacks, en Ctrl+K y en el widget Mis apps del panel."
+                                                       },
+                                        "siteMap":  {
+                                                           "title":  "Widget de mapa de sitios",
+                                                           "description":  "Ahora puede asignar una ubicación a un entorno al editarlo y ver todos los entornos en el widget Mapa de sitios del panel."
+                                                       },
+                                        "vmBalancing":  {
+                                                           "title":  "Balanceo de VM",
+                                                           "description":  "Ahora puede obtener recomendaciones, aprobaciones o movimientos automáticos de VM dentro de una ventana en la página Balanceo del plugin Máquinas virtuales."
+                                                       },
+                                        "lxcOci":  {
+                                                           "title":  "Contenedores de sistema desde imágenes OCI",
+                                                           "description":  "Ahora puede crear un contenedor de sistema desde cualquier imagen de registro en el diálogo de creación de Contenedores de sistema, con una credencial del vault para registros privados."
+                                                       },
+                                        "ingress":  {
+                                                           "title":  "Plugin Ingress y TLS",
+                                                           "description":  "Ahora puede instalar el plugin Ingress y TLS desde Tienda → Plugins para ejecutar un controlador Caddy por entorno con rutas y certificados automáticos."
+                                                       },
+                                        "pwa":  {
+                                                           "title":  "Instalar y confirmar desde el móvil",
+                                                           "description":  "Ahora puede instalar McHarbor desde la guía de instalación con un código QR, confirmar una alerta desde su notificación y cambiar entre instancias guardadas."
+                                                       },
+                                        "updateWebhooks":  {
+                                                           "title":  "Comprobaciones de actualización al hacer push",
+                                                           "description":  "Los webhooks de registro y las descargas de imágenes ahora ponen en cola una comprobación de actualización para los contenedores que usan esa imagen. Configúrelos en Ajustes → Actualizaciones → Contenedores."
+                                                       },
+                                        "configGit":  {
+                                                           "title":  "Configuración como código desde Git",
+                                                           "description":  "La configuración como código ahora puede leer su paquete desde un repositorio Git y exporta políticas ABAC y flujos de trabajo. Un cambio que amplía el acceso espera su aprobación. Configúrelo en Ajustes → Sistema → Configuración como código."
+                                                       },
+                                        "diskMounts":  {
+                                                           "title":  "Alertas de disco por punto de montaje",
+                                                           "description":  "Cada sistema de archivos real de un host genera ahora su propia alerta de disco, y Entorno → Host muestra cada punto de montaje."
+                                                       },
+                                        "webhookSigning":  {
+                                                           "title":  "Marcas de tiempo firmadas en los webhooks de actualización genéricos",
+                                                           "description":  "Un emisor genérico debe enviar ahora X-Mcharbor-Timestamp y firmar la marca de tiempo junto con el cuerpo; actualícelo antes de que publique en Ajustes → Actualizaciones → Contenedores."
+                                                       },
+                                        "publicHost":  {
+                                                           "title":  "Host público por entorno",
+                                                           "description":  "Defina un Host público en el diálogo de edición de un entorno y sus enlaces de servicio lo usarán en lugar de la dirección con la que se conecta su navegador."
+                                                       },
+                                        "stackGitScope":  {
+                                                           "title":  "Copia de seguridad de stacks en Git por entorno",
+                                                           "description":  "Limite un plan de copia de seguridad de stacks en Git a un entorno en Ajustes → Sistema → Configuración como código, para que un rol de ese entorno pueda gestionarlo."
+                                                       },
+                                        "vmApproval":  {
+                                                           "title":  "Aprobación para los movimientos de balanceo de VM",
+                                                           "description":  "Active Requerir aprobación en un grupo de balanceo de VM y sus movimientos esperan en Seguridad → Aprobaciones hasta que decida alguien distinto del solicitante."
+                                                       }
+                                    },
                      "2026_11_03":  {
                                         "backupTemp":  {
                                                            "title":  "Carpeta temporal de copias y limpieza",
@@ -1783,6 +1960,41 @@
                         "title":  "Detalles del error",
                         "view":  "Ver el error",
                         "description":  "Lo que informó el servidor cuando esto falló."
+                    },
+    "explain":  {
+                    "button":  "Explicar este fallo",
+                    "title":  "Explicar este fallo",
+                    "description":  "El asistente de IA lee evidencia censurada y de tamaño limitado sobre este objeto. No se ejecuta nada hasta que confirme una acción sugerida.",
+                    "loading":  "Leyendo la evidencia...",
+                    "summary":  "Causa probable",
+                    "evidence":  "Evidencia utilizada",
+                    "cited":  "Usada en la respuesta",
+                    "suggestions":  "Soluciones sugeridas",
+                    "noSuggestions":  "No se sugirió ninguna solución.",
+                    "failed":  "No se pudo explicar este fallo",
+                    "actionDone":  "Acción completada",
+                    "actionFailed":  "La acción sugerida falló",
+                    "action":  {
+                                   "restart":  "Reiniciar contenedor",
+                                   "start":  "Iniciar contenedor",
+                                   "stop":  "Detener contenedor"
+                               },
+                    "confirm":  {
+                                    "title":  "¿Ejecutar esta acción sugerida?",
+                                    "description":  "{{action}}: {{name}}. Usa la acción normal del contenedor y queda auditada."
+                                },
+                    "evidenceLabel":  {
+                                          "error":  "Error mostrado",
+                                          "state":  "Estado del contenedor",
+                                          "logs":  "Registros recientes",
+                                          "events":  "Eventos del ciclo de vida",
+                                          "image_changes":  "Cambios de imagen",
+                                          "audit":  "Cambios recientes",
+                                          "alerts":  "Alertas",
+                                          "deploys":  "Despliegues",
+                                          "drift":  "Desviación de configuración",
+                                          "incident":  "Incidente abierto"
+                                      }
                     },
     "errorDetails":  {
                          "view":  "Detalles",

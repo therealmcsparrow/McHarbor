@@ -52,6 +52,8 @@ export const webhookResponse: NodeDefinition = {
       default: 'application/json',
     },
     {
+      // Left empty, msg.payload is sent instead (responseBodyFromMsg). Under
+      // application/json even a string payload is JSON-encoded, so it arrives quoted.
       key: 'body',
       label: 'Body',
       type: 'textarea',

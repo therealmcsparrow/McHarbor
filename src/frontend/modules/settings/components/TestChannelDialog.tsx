@@ -88,7 +88,7 @@ export function TestChannelDialog({ open: isOpen, onOpenChange, channelId, chann
                 className="flex items-center gap-3 rounded-lg border border-border bg-muted/30 p-4"
                 data-testid="channel-test-running"
               >
-                <Spinner size="md" />
+                <Spinner decorative size="md" />
                 <span className="text-sm text-foreground">{t('communications.test.running')}</span>
               </div>
             ) : (

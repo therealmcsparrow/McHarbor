@@ -206,6 +206,24 @@
     "signedTooltip": "Vérifié avec une clé de signature de confiance.",
     "unsignedTooltip": "Aucune signature vérifiée provenant d'une clé de confiance. Installation à vos risques et périls."
   },
+  "verified": {
+    "hostTooltip": "Vérifié par votre hôte McHarbor",
+    "sbomNote": "Le tarball est signé. Sa SBOM porte une signature distincte, indiquée dans l’index.",
+    "checking": "Vérification",
+    "invalid": "Votre hôte McHarbor n’a pas pu vérifier la SBOM de cette version.",
+    "sbomLink": "SBOM (SPDX)"
+  },
+  "trust": {
+    "title": {
+      "expired": "Catalogue refusé : sa signature a expiré",
+      "replayed": "Catalogue refusé : une copie plus ancienne a été proposée",
+      "untrusted_key": "Catalogue refusé : clé de signature inconnue",
+      "trust_unreadable": "Catalogue refusé : liste de confiance illisible",
+      "metadata_missing": "Catalogue refusé : fichier de signature manquant",
+      "index_mismatch": "Catalogue refusé : il ne correspond pas à sa signature"
+    },
+    "usingCopy": "Copie acceptée le {{date}} utilisée"
+  },
   "repair": {
     "needed": "Réparation nécessaire",
     "explanation": "Ce plugin ne s'est pas chargé sur ce McHarbor. Réparer le télécharge à nouveau depuis le catalogue.",
@@ -229,6 +247,7 @@
   },
   "channels": {
     "saveFailed": "Impossible d’enregistrer le réglage des préversions",
+    "saved": "Réglage des préversions enregistré",
     "needs": "Nécessite {{permission}}.",
     "unavailable": "Réglage indisponible. Nécessite {{permission}}.",
     "loadFailed": "Impossible de charger le réglage des préversions.",

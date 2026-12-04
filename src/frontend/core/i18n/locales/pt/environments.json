@@ -48,6 +48,14 @@
   "badges": {
     "default": "Padrão"
   },
+  "runtime": {
+    "docker": "Docker",
+    "podman": "Podman",
+    "rootless": "Sem root",
+    "swarmUnsupported": "O Swarm não está disponível em ambientes Podman.",
+    "buildPruneUnsupported": "O Podman não tem cache de build para limpar.",
+    "unsupported": "Indisponível no Podman"
+  },
   "platform": {
     "docker": "Docker"
   },
@@ -98,7 +106,18 @@
       "setDefault": "Ambiente padrão",
       "setDefaultHint": "Novas sessões abrem neste ambiente.",
       "active": "Ativo",
-      "activeHint": "Ambientes inativos são mantidos, mas não consultados."
+      "activeHint": "Ambientes inativos são mantidos, mas não consultados.",
+      "location": "Localização no mapa",
+      "locationHint": "Opcional. Coloca este ambiente no mapa de locais do painel. Deixe ambas as coordenadas vazias para o remover.",
+      "locationLabel": "Nome do local",
+      "locationLabelPlaceholder": "Amesterdão",
+      "latitude": "Latitude",
+      "longitude": "Longitude",
+      "locationInvalid": "A latitude deve estar entre -90 e 90, a longitude entre -180 e 180, e ambas devem ser preenchidas em conjunto.",
+      "publicHost": "Anfitrião público",
+      "publicHostHint": "Opcional. O endereço que o navegador ou a CLI usa para chegar aos serviços deste ambiente; substitui {{host}} nas ligações de serviço deste ambiente. Nome de anfitrião ou IP com porta opcional, sem esquema nem caminho.",
+      "publicHostPlaceholder": "nas.lan",
+      "publicHostInvalid": "Indique um nome de anfitrião ou endereço IP com porta opcional, sem esquema nem caminho."
   },
   "create": {
     "title": "Adicionar ambiente",
@@ -133,6 +152,9 @@
     "sshPassword": "Senha SSH",
     "sshKeyPlaceholder": "-----BEGIN OPENSSH PRIVATE KEY-----",
     "socketPathPlaceholder": "/var/run/docker.sock",
+    "runtime": "Runtime de contêineres",
+    "runtimeAuto": "Detecção automática",
+    "runtimeHint": "A detecção automática lê o runtime do daemon ao testar a conexão; escolha Podman para um socket Podman que você quer rotular antes do primeiro teste.",
     "sshPasswordWarning": "A autenticação por senha é menos segura que a autenticação baseada em chave. Considere usar uma chave SSH.",
     "deployAs": "Implantar como",
     "deployAsDocker": "Contêiner Docker",
@@ -922,6 +944,101 @@
     "title": "Outro ambiente alcança esta mesma máquina ({{hostname}})",
     "thisHost": "mesmo daemon Docker",
     "body": "Tanto este ambiente quanto {{others}} reportam o mesmo daemon Docker. Dois ambientes em um host dobram o custo de consulta e o contam duas vezes nos relatórios."
+  },
+  "maintenance": {
+    "title": "Modo de manutenção",
+    "description": "Durante a manutenção, os alertas deste ambiente são suprimidos, a autorreparação deixa de reiniciar contentores e as políticas de atualização ignoram-no.",
+    "status": {
+      "on": "Em manutenção",
+      "off": "Não está em manutenção"
+    },
+    "noReason": "Sem motivo indicado",
+    "startedBy": "Iniciada por {{user}} em {{when}}.",
+    "fromWindow": "Iniciada por uma janela agendada.",
+    "banner": {
+      "chip": "{{name}} em manutenção",
+      "title": "{{name}} está em manutenção",
+      "paused": "Os alertas, a autorreparação e as políticas de atualização estão em pausa.",
+      "until": "Termina {{when}}."
+    },
+    "enter": {
+      "title": "Colocar {{name}} em manutenção",
+      "description": "Os alertas deste ambiente são suprimidos, a autorreparação fica em pausa e as políticas de atualização ficam retidas até terminar a manutenção.",
+      "confirm": "Iniciar manutenção"
+    },
+    "exit": {
+      "title": "Terminar a manutenção de {{name}}",
+      "description": "Os alertas, a autorreparação e as políticas de atualização são retomados para este ambiente.",
+      "confirm": "Terminar manutenção"
+    },
+    "drain": {
+      "title": "Esvaziar {{name}} novamente",
+      "description": "Pede a cada plugin instalado que o consiga fazer para mover as suas cargas de trabalho para fora deste anfitrião. As que não puderem ser movidas são listadas depois.",
+      "confirm": "Executar esvaziamento",
+      "run": "Esvaziar novamente"
+    },
+    "field": {
+      "reason": "Motivo",
+      "reasonPlaceholder": "Atualização do kernel, troca de disco",
+      "until": "Termina às (opcional)",
+      "untilHint": "Deixe vazio para continuar em manutenção até a terminar.",
+      "untilInvalid": "A hora de término tem de estar no futuro.",
+      "drain": "Esvaziar primeiro",
+      "drainHint": "Move as VM e os serviços para fora deste anfitrião antes de a manutenção começar."
+    },
+    "plan": {
+      "loading": "A verificar o que pode ser movido",
+      "failed": "A pré-visualização do esvaziamento falhou.",
+      "nothing": "Nenhum plugin instalado oferece esvaziamento.",
+      "empty": "Nada para mover.",
+      "movable": "Será movido",
+      "stays": "Fica"
+    },
+    "report": {
+      "title": "Resultado do esvaziamento",
+      "none": "Nenhum plugin participou no esvaziamento.",
+      "moved_one": "{{count}} movido",
+      "moved_other": "{{count}} movidos",
+      "failed_one": "{{count}} não pôde ser movido",
+      "failed_other": "{{count}} não puderam ser movidos",
+      "to": "para {{target}}"
+    },
+    "restore": {
+      "title": "Resultado da restauração",
+      "restored_one": "{{count}} restaurado",
+      "restored_other": "{{count}} restaurados",
+      "failed_one": "{{count}} não pôde ser restaurado",
+      "failed_other": "{{count}} não puderam ser restaurados"
+    },
+    "windows": {
+      "title": "Janelas agendadas",
+      "add": "Adicionar janela",
+      "empty": "Não há janelas agendadas.",
+      "createTitle": "Adicionar uma janela de manutenção",
+      "createDescription": "A janela inicia a manutenção deste ambiente segundo o seu agendamento e termina-a sozinha após a sua duração.",
+      "save": "Guardar janela",
+      "name": "Nome",
+      "cron": "Agendamento",
+      "cronHint": "Quando a janela abre.",
+      "length": "Duração (minutos)",
+      "delete": "Eliminar janela",
+      "deleteTitle": "Eliminar a janela {{name}}",
+      "deleteDescription": "A janela deixa de iniciar manutenção. A manutenção que já está em curso não é terminada.",
+      "deleteLabel": "Eliminar a janela {{name}}",
+      "disabled": "Desativada",
+      "drain": "Esvaziar antes da manutenção",
+      "drainHint": "Quando a janela abrir, as VMs e os serviços são primeiro movidos para fora deste host, em seu nome. Se nessa altura já não tiver a permissão de manutenção, a manutenção começa sem esvaziar.",
+      "drains": "Esvazia primeiro",
+      "lasts": "dura {{minutes}} min",
+      "next": "Próxima: {{when}}"
+    },
+    "toast": {
+      "entered": "O ambiente está em manutenção",
+      "exited": "Manutenção terminada",
+      "drained": "Esvaziamento concluído",
+      "windowCreated": "Janela guardada",
+      "windowDeleted": "Janela eliminada"
+    }
   },
   "hostServices": {
     "title": "Serviços",

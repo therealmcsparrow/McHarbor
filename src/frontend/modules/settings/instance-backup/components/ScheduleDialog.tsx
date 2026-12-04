@@ -73,6 +73,8 @@ export function ScheduleDialog({ open: isOpen, schedule, onOpenChange }: Schedul
   const locations = useStorageLocations();
   const set = (patch: Partial<ScheduleInput>) => setForm((f) => ({ ...f, ...patch }));
   const creating = schedule === null;
+  // On edit an empty key keeps the stored one (ScheduleInput in schedule.go). Array.from counts
+  // code points, the same way MinPassphraseLength in core/instancebackup/key.go does.
   const given = keyKind === 'keyfile' ? keyFile !== '' : passphrase !== '';
   const valid = keyKind === 'keyfile' ? keyFile !== '' : Array.from(passphrase).length >= 12;
   const keyOK = creating ? valid : !given || valid;

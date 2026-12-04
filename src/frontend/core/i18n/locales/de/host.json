@@ -14,7 +14,8 @@
     "denied": "Sie benötigen die Berechtigung {{permission}}, um die Kapazitätsprognose zu sehen.",
     "kind": {
       "rootfs": "Host-Dateisystem",
-      "storageLocation": "Speicherziel"
+      "storageLocation": "Speicherziel",
+      "mount": "Eingebundenes Dateisystem"
     },
     "refusal": {
       "no_fit": "Noch nicht genug Verlauf — eine Hochrechnung benötigt mindestens zwei Messwerte.",
@@ -67,6 +68,12 @@
       "normal": "im Rahmen",
       "warning": "über der Warnschwelle",
       "critical": "über der kritischen Schwelle"
+    },
+    "mounts": {
+      "title": "Eingehängte Dateisysteme",
+      "label": "Belegung je Einhängepunkt",
+      "inodes": "{{used}} von {{total}} Inodes belegt",
+      "empty": "Dieser Host meldet keine weiteren Dateisysteme. Ein Agent, der älter als diese Version ist, meldet nur das Root-Dateisystem."
     }
   }
 }

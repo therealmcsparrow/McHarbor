@@ -64,7 +64,7 @@ func (h *Handler) guardSelfAdopt(w http.ResponseWriter, r *http.Request, envID s
 	targets, err := h.service.adoptTargetsMcHarbor(r.Context(), envID, req.Name, req.ContainerID)
 	if err != nil {
 		h.app.Logger.Error("stacks: self-target check before adopt failed", "name", req.Name, "env", envID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrStackAdoptFailed, err)
+		response.InternalErrorCause(w, r, ErrStackAdoptFailed, err)
 		return false
 	}
 	if !targets {

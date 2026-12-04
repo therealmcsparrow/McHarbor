@@ -20,6 +20,8 @@ export type TerminalUser = {
 
 export function useContainerShells(containerId: string | undefined) {
   const envId = useEnvironmentStore((s) => s.currentId);
+  // DetectShells execs each candidate shell inside the container, so the minute of
+  // staleTime keeps that probe from rerunning on every terminal open.
   return useQuery({
     queryKey: ['container-shells', envId, containerId],
     queryFn: () =>

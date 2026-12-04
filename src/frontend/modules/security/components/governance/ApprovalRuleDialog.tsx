@@ -21,6 +21,11 @@ import { PERM } from '@core/auth/permissionKeys';
 import { usePermissionCatalog } from '@core/auth/usePermission';
 import { useEnvironmentList } from '@resources/hooks/useEnvironmentList';
 import {
+  PLUGIN_CATEGORY_PREFIX,
+  pluginPermissionEntries,
+  useApprovalCategoryLabel,
+} from '../../hooks/useApprovalCategoryLabel';
+import {
   useApprovalCategories,
   useSaveApprovalRule,
   type ApprovalRule,
@@ -57,6 +62,14 @@ export function ApprovalRuleDialog({ open: isOpen, rule, onOpenChange }: Approva
   const save = useSaveApprovalRule();
   const [draft, setDraft] = useState<ApprovalRuleInput>(() => toInput(rule));
   const set = (patch: Partial<ApprovalRuleInput>) => setDraft((d) => ({ ...d, ...patch }));
+  const categoryLabel = useApprovalCategoryLabel();
+  const categoryOptions = [
+    ...(categories.data ?? []).map((c) => c.key),
+    ...pluginPermissionEntries(catalog.data).map((e) => PLUGIN_CATEGORY_PREFIX + e.key),
+  ];
+  // A rule can outlive its category, e.g. a plugin permission whose plugin was uninstalled.
+  // Keep the stored value as an option so editing it does not show a blank select.
+  if (draft.category && !categoryOptions.includes(draft.category)) categoryOptions.push(draft.category);
   const selected = categories.data?.find((c) => c.key === draft.category);
 
   const submit = () => save.mutate({ id: rule?.id, input: draft }, { onSuccess: () => onOpenChange(false) });
@@ -74,7 +87,7 @@ export function ApprovalRuleDialog({ open: isOpen, rule, onOpenChange }: Approva
             placeholder={t('governance.rules.category')}
             value={draft.category}
             onChange={(category) => set({ category })}
-            options={(categories.data ?? []).map((c) => ({ value: c.key, label: t(`governance.categories.${c.key}`) }))}
+            options={categoryOptions.map((key) => ({ value: key, label: categoryLabel(key) }))}
           />
           {selected && (
             <div className="rounded-md bg-muted p-2">

@@ -124,9 +124,26 @@ func New(pool AgentPool, logger *slog.Logger) *Bridge {
 	return &Bridge{pool: pool, logger: logger, subs: map[string]*subscription{}}
 }
 
-// Install makes this bridge the transport's observer of unsolicited plugin frames.
-func (b *Bridge) Install() {
-	coreagent.SetPluginFrameObserver(b.Observe)
+// FrameObserverSource is what an AgentPool offers when it owns the observer its transports
+// were built with; Install attaches the bridge there. A pool without one observes nothing.
+type FrameObserverSource interface {
+	FrameObserver() *coreagent.FrameObserver
+}
+
+// Install makes this bridge the receiver of unsolicited plugin frames on its pool's
+// observer, and reports whether the pool had one to attach to.
+func (b *Bridge) Install() bool {
+	src, ok := b.pool.(FrameObserverSource)
+	if !ok {
+		b.logger.Warn("agentrpc: the agent pool has no frame observer, so plugins observe no unsolicited frames")
+		return false
+	}
+	obs := src.FrameObserver()
+	if obs == nil {
+		return false
+	}
+	obs.Attach(b.Observe)
+	return true
 }
 
 // Available keeps the reason strings the compute handle has always returned, because the
@@ -297,6 +314,10 @@ func (c consoleSession) Resize(cols, rows int) error { return c.s.Resize(cols, r
 func (c consoleSession) Done() <-chan struct{}       { return c.s.Done() }
 func (c consoleSession) Err() string                 { return c.s.Err() }
 func (c consoleSession) Close() error                { return c.s.Close() }
+
+// AgentMoved reports whether the console ended because its agent moved to another node; the
+// gateway reads it to close the browser socket with the code that makes the page reopen.
+func (c consoleSession) AgentMoved() bool { return c.s.AgentMoved() }
 
 // NewInstalled returns the process's one bridge, already installed as the transport's observer
 // of unsolicited plugin frames. main.go calls it once at wiring time, which is what replaced

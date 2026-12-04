@@ -17,6 +17,8 @@ export function ProviderEndpointUrls({ providerId, capabilities }: Props) {
   const { data, isLoading } = useProviderEndpointUrls(providerId);
   if (isLoading) return <Spinner />;
   if (!data) return null;
+  // Every provider shares one OIDC callback. EndpointURLs (modules/identity/setup_handler.go)
+  // returns the ACS, metadata and login URLs only once there is a provider id.
   const saml = Boolean(capabilities?.SAMLRedirect || capabilities?.SupportsMetadata);
   const oidc = capabilities ? capabilities.OIDCRedirect : true;
   return (

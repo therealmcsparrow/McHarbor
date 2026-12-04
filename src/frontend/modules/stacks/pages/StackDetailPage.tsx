@@ -42,8 +42,11 @@ export default function StackDetailPage() {
   const { t } = useTranslation('stacks');
   const { data: stack, isLoading } = useStack(stackParam ?? '');
   const action = useStackAction();
+  // Env vars and the gitops source link hang off the stack's database row; a discovered
+  // project has none, and gitops answers it with ErrWritebackStackNotFound.
   const stackTabIds = useMemo(
-    () => (stack?.type === 'managed' ? DETAIL_TAB_IDS : DETAIL_TAB_IDS.filter((id) => id !== 'environment')),
+    () =>
+      stack?.type === 'managed' ? DETAIL_TAB_IDS : DETAIL_TAB_IDS.filter((id) => id !== 'environment' && id !== 'git'),
     [stack?.type],
   );
   const [activeTab, setActiveTab] = useTabFromUrl<DetailTabId>(stackTabIds, 'overview', {
@@ -101,7 +104,7 @@ export default function StackDetailPage() {
           title={t('detail.stackNotFound')}
           primaryAction={{
             label: t('detail.backToStacks'),
-            onClick: () => navigate('/stacks'),
+            onClick: () => void navigate('/stacks'),
           }}
         />
       </div>

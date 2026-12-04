@@ -87,6 +87,7 @@ and how long it lasted.
 | [Behaviour findings](./behaviour.md) | The four pattern detectors and their thresholds |
 | [Runbooks in a timeline](./runbooks/README.md) | How a recorded runbook run replaces the "what finally fixed it" guess, and why there is no append path |
 | [Reference](./reference.md) | Every route and the key it needs |
+| [Explain this failure](./explain/README.md) | The Explain button beside a failing container: evidence, redaction and bounds, suggested fixes, route, CLI |
 
 ## Related
 

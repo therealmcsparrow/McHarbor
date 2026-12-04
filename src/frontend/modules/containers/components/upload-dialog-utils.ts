@@ -41,6 +41,8 @@ function fileFromEntry(entry: BrowserFileSystemFileEntry): Promise<File> {
 function readDirectoryEntries(reader: BrowserFileSystemDirectoryReader): Promise<BrowserFileSystemEntry[]> {
   return new Promise((resolve, reject) => {
     const entries: BrowserFileSystemEntry[] = [];
+    // readEntries hands back a directory in chunks (Chrome stops at 100), and only
+    // an empty batch means the listing is complete.
     const readBatch = () => {
       reader.readEntries((batch) => {
         if (batch.length === 0) {

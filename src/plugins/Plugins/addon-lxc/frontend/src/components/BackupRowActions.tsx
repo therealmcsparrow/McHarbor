@@ -126,6 +126,8 @@ export function RunRowActions({
       >
         <IconRestore className="h-4 w-4" aria-hidden="true" />
       </Action>
+      {/* The recreate route is declared with ct.restore and its handler also wants
+          ct.manage, so the tooltip names whichever of the two is missing. */}
       <Action
         label={t('recreate.action')}
         permission={manageGate.denied ? CT_PERM.MANAGE : CT_PERM.RESTORE}

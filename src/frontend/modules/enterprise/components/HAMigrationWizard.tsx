@@ -64,7 +64,7 @@ export function HAMigrationWizard() {
 
   if (plan.isLoading) return <TableSkeleton rows={4} columns={3} />;
   if (plan.isError)
-    return <ErrorState title={t('haWizard.errorTitle')} error={plan.error} onRetry={() => plan.refetch()} />;
+    return <ErrorState title={t('haWizard.errorTitle')} error={plan.error} onRetry={() => void plan.refetch()} />;
   if (!plan.data || !current) return null;
 
   const next = () => setIndex((value) => Math.min(value + 1, steps.length - 1));
@@ -156,7 +156,7 @@ export function HAMigrationWizard() {
                           copiedKey={copiedKey}
                           label={t(`haWizard.resources.${resource.id}.title`)}
                           ariaLabel={t('haWizard.actions.copyValue')}
-                          onCopy={copySnippet}
+                          onCopy={(text, key, label) => void copySnippet(text, key, label)}
                         />
                       </Stack>
                       {resource.commands?.length ? (
@@ -164,7 +164,7 @@ export function HAMigrationWizard() {
                           commands={resource.commands}
                           copiedKey={copiedKey}
                           copyCommandLabel={t('haWizard.actions.copyCommand')}
-                          onCopy={copySnippet}
+                          onCopy={(text, key, label) => void copySnippet(text, key, label)}
                         />
                       ) : null}
                     </Stack>
@@ -221,7 +221,7 @@ export function HAMigrationWizard() {
                       commands={current.commands}
                       copiedKey={copiedKey}
                       copyCommandLabel={t('haWizard.actions.copyCommand')}
-                      onCopy={copySnippet}
+                      onCopy={(text, key, label) => void copySnippet(text, key, label)}
                     />
                   ) : null}
                 </Stack>

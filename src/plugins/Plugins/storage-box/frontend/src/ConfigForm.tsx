@@ -90,6 +90,8 @@ export function ConfigForm({ value, onChange, t: hostT }: ConfigFormProps) {
       <div className="space-y-4">
         {FIELDS.map((f) => {
           const v = value[f.key] ?? '';
+          // refresh_token comes from the OAuth connect flow and locks once set. While it is
+          // empty, boxAccessToken() in box_client.go uses the client_credentials grant.
           const isReadOnly = !!f.readOnly && v !== '';
           return (
             <div key={f.key} className="space-y-1.5">

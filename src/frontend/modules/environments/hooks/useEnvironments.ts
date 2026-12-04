@@ -8,6 +8,12 @@ import { assertSuccess } from '@resources/utils/api-mutation';
 import { useEnvironmentUploadActive } from '@resources/stores/upload-activity';
 
 type EnvironmentInfo = {
+  runtime?: string;
+  runtimeRootless?: boolean;
+  runtimeVersion?: string;
+  capabilities?: { swarm: boolean; buildCachePrune: boolean };
+  location?: { latitude: number; longitude: number; label?: string } | null;
+  publicHost?: string;
   id: string;
   name: string;
   connectionType: string;
@@ -160,6 +166,8 @@ export function useEnvironmentUpdateSummary(envId: string, enabled = true) {
       };
     },
     enabled: enabled && !!envId && !uploadActive,
+    // Each run calls DistributionInspect against the registry for every running
+    // container, so the summary is held ten minutes and not refetched on focus.
     staleTime: 10 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
     refetchOnWindowFocus: false,

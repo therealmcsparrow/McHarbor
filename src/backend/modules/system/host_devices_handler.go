@@ -43,7 +43,7 @@ func (h *hostDevicesHandler) HandleHostDevices(w http.ResponseWriter, r *http.Re
 	list, err := h.lister.HostDevices(r.Context(), envID)
 	if err != nil {
 		h.app.Logger.Error("system: listing host devices failed", "env", envID, "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrHostDevicesFailed, err)
+		response.InternalErrorCause(w, r, ErrHostDevicesFailed, err)
 		return
 	}
 	response.OK(w, list)

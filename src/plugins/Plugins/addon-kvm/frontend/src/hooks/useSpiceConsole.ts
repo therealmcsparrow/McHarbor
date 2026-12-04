@@ -2,6 +2,7 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AGENT_MOVED_REOPEN_DELAY_MS, shouldReopenAfterMove } from '@resources/utils/agentMoved';
 import { useConsoleTicket } from './useVMDevices';
 import { consoleSocketUrl } from '../console-url';
 import { SPICE_CHANNELS, openSpice, type SpiceHandle } from '../spice-session';
@@ -32,9 +33,19 @@ export function useSpiceConsole(vm: VM, mode: ConsoleDisplayMode, fullscreen: bo
   const modeRef = useRef(mode);
   const resizerRef = useRef<ReturnType<typeof watchSpiceResize> | null>(null);
   const generation = useRef(0);
+  const reopensRef = useRef(0);
+  const reopenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const connectRef = useRef<() => Promise<void>>(async () => {});
   const ticket = useConsoleTicket();
 
-  const disconnect = useCallback(() => {
+  const cancelReopen = useCallback(() => {
+    if (reopenTimerRef.current) {
+      clearTimeout(reopenTimerRef.current);
+      reopenTimerRef.current = null;
+    }
+  }, []);
+
+  const release = useCallback(() => {
     generation.current += 1;
     handleRef.current?.stop();
     handleRef.current = null;
@@ -43,8 +54,15 @@ export function useSpiceConsole(vm: VM, mode: ConsoleDisplayMode, fullscreen: bo
     setAgent('unknown');
   }, []);
 
+  const disconnect = useCallback(() => {
+    cancelReopen();
+    reopensRef.current = 0;
+    release();
+  }, [cancelReopen, release]);
+
   const connect = useCallback(async () => {
-    disconnect();
+    cancelReopen();
+    release();
     const mine = generation.current;
     setStatus('connecting');
     setDetail('');
@@ -62,12 +80,26 @@ export function useSpiceConsole(vm: VM, mode: ConsoleDisplayMode, fullscreen: bo
         screenEl: screenRef.current,
         urls: (issued.tickets ?? [issued.ticket]).map(consoleSocketUrl),
         onConnected: () => {
-          if (mine === generation.current) setStatus('connected');
+          if (mine !== generation.current) return;
+          reopensRef.current = 0;
+          setStatus('connected');
         },
         onError: (message) => {
           if (mine !== generation.current) return;
           setStatus('error');
           setDetail(message);
+        },
+        onClosed: (code) => {
+          if (mine !== generation.current || !shouldReopenAfterMove(code, reopensRef.current)) return;
+          // The agent moved to another node and took the session with it; a fresh ticket
+          // reaches it where it reconnected, a few times before giving up.
+          reopensRef.current += 1;
+          setStatus('connecting');
+          setDetail('');
+          reopenTimerRef.current = setTimeout(() => {
+            reopenTimerRef.current = null;
+            void connectRef.current();
+          }, AGENT_MOVED_REOPEN_DELAY_MS);
         },
         onAgent: () => {
           if (mine !== generation.current) return;
@@ -86,7 +118,11 @@ export function useSpiceConsole(vm: VM, mode: ConsoleDisplayMode, fullscreen: bo
       setStatus('error');
       setDetail(error instanceof Error ? error.message : String(error));
     }
-  }, [disconnect, ticket, vm.environmentId, vm.id]);
+  }, [cancelReopen, release, ticket, vm.environmentId, vm.id]);
+
+  useEffect(() => {
+    connectRef.current = connect;
+  }, [connect]);
 
   useEffect(() => {
     const boxEl = viewportRef.current;
@@ -123,11 +159,12 @@ export function useSpiceConsole(vm: VM, mode: ConsoleDisplayMode, fullscreen: bo
 
   useEffect(
     () => () => {
+      cancelReopen();
       generation.current += 1;
       handleRef.current?.stop();
       handleRef.current = null;
     },
-    [],
+    [cancelReopen],
   );
 
   return { status: state, detail, viewers, agent, screenRef, viewportRef, connect, disconnect, sendKeys };

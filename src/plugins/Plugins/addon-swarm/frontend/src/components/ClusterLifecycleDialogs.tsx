@@ -30,6 +30,8 @@ export function InitClusterDialog({ open: isOpen, onOpenChange }: DialogProps) {
   const [listenAddr, setListenAddr] = useState('');
   const [autoLock, setAutoLock] = useState(false);
 
+  // A blank listen address is sent as undefined, and `InitCluster` in
+  // service_cluster.go fills in 0.0.0.0:2377, the value the placeholder shows.
   const submit = () => {
     init.mutate(
       {

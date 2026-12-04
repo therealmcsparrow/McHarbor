@@ -9,6 +9,7 @@ import { Label } from '@resources/components/ui/Label';
 import { SshAuthFields } from './SshAuthFields';
 
 type DeployMethod = 'manual' | 'ssh';
+export type RuntimeChoice = 'auto' | 'docker' | 'podman';
 
 interface DockerConnectionFieldsProps {
   connType: string;
@@ -19,6 +20,8 @@ interface DockerConnectionFieldsProps {
   onHostChange: (value: string) => void;
   port: string;
   onPortChange: (value: string) => void;
+  runtime?: RuntimeChoice;
+  onRuntimeChange?: (value: RuntimeChoice) => void;
   // Agent deployment fields
   deployMethod?: DeployMethod;
   onDeployMethodChange?: (value: DeployMethod) => void;
@@ -49,6 +52,8 @@ export function DockerConnectionFields({
   onHostChange,
   port,
   onPortChange,
+  runtime = 'auto',
+  onRuntimeChange,
   deployMethod = 'manual',
   onDeployMethodChange,
   sshHost = '',
@@ -74,9 +79,27 @@ export function DockerConnectionFields({
     { value: 'socket', label: t('connectionTypes.socket') },
     { value: 'agent', label: t('connectionTypes.agent') },
   ];
+  // Only socket and agent can be created, but EditEnvironmentDialog opens older tcp and tls
+  // environments too, and the Select needs their current type as an option.
   if (connType !== 'socket' && connType !== 'agent') {
     connectionTypeOptions.push({ value: connType, label: t(`connectionTypes.${connType}`) });
   }
+
+  const runtimeSelect = onRuntimeChange ? (
+    <div>
+      <Label className="mb-2">{t('create.runtime')}</Label>
+      <Select
+        value={runtime}
+        onChange={(v) => onRuntimeChange(v as RuntimeChoice)}
+        options={[
+          { value: 'auto', label: t('create.runtimeAuto') },
+          { value: 'docker', label: t('runtime.docker') },
+          { value: 'podman', label: t('runtime.podman') },
+        ]}
+      />
+      <p className="mt-1 text-xs text-muted-foreground">{t('create.runtimeHint')}</p>
+    </div>
+  ) : null;
 
   return (
     <>
@@ -157,15 +180,18 @@ export function DockerConnectionFields({
           )}
         </>
       ) : connType === 'socket' ? (
-        <div>
-          <Label className="mb-2">{t('create.socketPath')}</Label>
-          <Input
-            type="text"
-            value={socketPath}
-            onChange={(e) => onSocketPathChange(e.target.value)}
-            placeholder={t('create.socketPathPlaceholder')}
-          />
-        </div>
+        <>
+          <div>
+            <Label className="mb-2">{t('create.socketPath')}</Label>
+            <Input
+              type="text"
+              value={socketPath}
+              onChange={(e) => onSocketPathChange(e.target.value)}
+              placeholder={t('create.socketPathPlaceholder')}
+            />
+          </div>
+          {runtimeSelect}
+        </>
       ) : (
         <>
           <div>
@@ -187,6 +213,7 @@ export function DockerConnectionFields({
               className="w-40"
             />
           </div>
+          {runtimeSelect}
         </>
       )}
     </>

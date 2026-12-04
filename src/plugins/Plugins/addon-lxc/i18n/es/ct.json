@@ -21,6 +21,8 @@
     "snapshot": "Tomar instantánea",
     "revert": "Revertir",
     "clone": "Clonar",
+    "newFromImage": "Nuevo contenedor desde esta imagen",
+    "newFromImageHint": "Abre el diálogo de creación con los datos de este contenedor. Se crea un contenedor aparte; este no se modifica.",
     "makeTemplate": "Convertir en plantilla",
     "unTemplate": "Dejar de ser plantilla",
     "addNic": "Añadir interfaz",
@@ -111,7 +113,10 @@
       "neverStarted": "Nunca iniciado",
       "exitReason": "Motivo de salida",
       "lastError": "Último error",
-      "unknown": "Desconocido"
+      "unknown": "Desconocido",
+      "detectedInit": "Init detectado",
+      "ociImage": "Imagen de origen",
+      "ociDigest": "Digest de la imagen"
     }
   },
   "console": {
@@ -244,7 +249,27 @@
       "template": "Una de sus plantillas",
       "templateHint": "Un contenedor que ha marcado como plantilla. En un pool con copy-on-write es casi instantáneo.",
       "noImages": "Todavía no se ha descargado ninguna imagen de contenedor en este host.",
-      "downloadImages": "Descargar imágenes"
+      "downloadImages": "Descargar imágenes",
+      "kind": "Origen",
+      "kindImage": "Una imagen descargada",
+      "kindOci": "Una imagen OCI de un registro",
+      "ociImage": "Referencia de la imagen",
+      "ociImageHint": "Cualquier imagen de un registro, como ghcr.io/owner/app:1.2 o alpine:3.20. Las capas se descargan en el host y el entrypoint de la imagen pasa a ser el init del contenedor.",
+      "ociSecret": "Credencial del registro",
+      "ociSecretNone": "Ninguna (imagen pública)",
+      "ociSecretHint": "Un secreto de la bóveda con usuario:contraseña. El navegador nunca ve su valor.",
+      "ociRegistry": "Inicio de sesión de registro guardado",
+      "ociRegistryNone": "Ninguno",
+      "ociRegistryHint": "Un inicio de sesión de Ajustes > Registros. El host lo usa para la descarga y el navegador nunca ve la contraseña.",
+      "ociInitNote": "El entrypoint de la imagen decide cómo arranca este contenedor, así que el sistema init elegido en el paso siguiente se sustituye."
+    },
+    "createWarnings": {
+      "title": "Creado con aproximaciones",
+      "intro": "El contenedor existe, pero la imagen no pudo trasladarse con exactitud:",
+      "env_skipped": "La variable de entorno \"{{name}}\" no es un nombre válido y se omitió.",
+      "no_shell": "La imagen no tiene shell, así que no se aplicaron sus variables de entorno, su directorio de trabajo ni su usuario. El comando se ejecuta como root en /.",
+      "other": "{{detail}}",
+      "open": "Abrir contenedor"
     },
     "profile": {
       "title": "¿Cómo debe aislarse?",
@@ -299,7 +324,8 @@
     "summary": {
       "title": "Listo para crear",
       "startAfterCreate": "Iniciarlo una vez creado",
-      "startHint": "Desactivado por defecto, para que pueda comprobar su configuración de red antes de que esté en la red."
+      "startHint": "Desactivado por defecto, para que pueda comprobar su configuración de red antes de que esté en la red.",
+      "source": "Origen"
     }
   },
   "clone": {
@@ -551,6 +577,18 @@
       "command_failed": "El host no pudo llevar eso a cabo.",
       "agent_too_old": "El host de este contenedor ejecuta un agente demasiado antiguo para crear o eliminar el rootfs de un contenedor. Actualice el agente en ese host e inténtelo de nuevo.",
       "image_not_cached": "Esa imagen todavía no se ha descargado en este host. Descárguela en el host desde Compute → Images y cree el contenedor de nuevo.",
+      "oci_image_invalid": "Esa referencia de imagen no es válida. Use un nombre como ghcr.io/owner/app:1.2.",
+      "oci_secret_format": "El secreto del registro debe contener usuario:contraseña.",
+      "oci_agent_too_old": "El agente del host de este contenedor es demasiado antiguo para crear un contenedor desde una imagen OCI. Actualice el agente en ese host e inténtelo de nuevo.",
+      "vault_unavailable": "Este McHarbor no da al plugin acceso a la bóveda de secretos, así que no se puede usar una credencial de registro.",
+      "vault_denied": "No tiene permiso para leer secretos en este entorno.",
+      "vault_reveal_required": "Usar un secreto de registro envía su valor al registro, por lo que requiere el permiso secrets.reveal en este entorno. Pídaselo a un administrador o descargue una imagen pública sin secreto.",
+      "vault_secret_not_found": "En este entorno no hay ningún secreto visible con ese nombre.",
+      "oci_source_conflict": "Elija un inicio de sesión de registro guardado o un secreto de la bóveda, no ambos.",
+      "oci_registry_unavailable": "Este McHarbor no puede entregar al complemento un inicio de sesión de registro guardado. Actualice McHarbor o use un secreto de la bóveda.",
+      "oci_registry_denied": "Usar un inicio de sesión de registro guardado requiere el permiso registry.view.",
+      "oci_registry_not_found": "Ese registro ya no existe. Vuelva a elegirlo de la lista.",
+      "oci_registry_host_mismatch": "Ese registro no sirve el host de la imagen. Elija el registro desde el que se descarga la imagen.",
       "stats_unavailable": "El agente del host no devolvió estadísticas para este contenedor en ejecución. Actualice el agente en este host para ver el uso en vivo.",
       "nic_ipv6_invalid": "Introduzca una dirección IPv6 con longitud de prefijo, como 2001:db8::50/64, y una puerta de enlace IPv6. En estos campos no se admiten valores IPv4.",
       "nic_ipv6_macvlan_only": "Una dirección IPv6 estática solo está disponible en redes directas (macvlan).",

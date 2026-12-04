@@ -183,7 +183,7 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	item, err := h.service.Update(r.Context(), id, input)
 	if err != nil {
 		if errors.Is(err, ErrLocalStorageProtected) {
-			response.ConflictCode(w, r, i18n.ErrStorageLocationProtected)
+			response.ConflictCode(w, r, ErrStorageLocationProtected)
 			return
 		}
 		h.app.Logger.Error("storage locations: update error", "error", err, "id", id)
@@ -229,7 +229,7 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 	deleted, err := h.service.Delete(r.Context(), id)
 	if err != nil {
 		if errors.Is(err, ErrLocalStorageProtected) {
-			response.ConflictCode(w, r, i18n.ErrStorageLocationProtected)
+			response.ConflictCode(w, r, ErrStorageLocationProtected)
 			return
 		}
 		h.app.Logger.Error("storage locations: delete error", "error", err, "id", id)

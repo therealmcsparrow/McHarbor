@@ -2,7 +2,7 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { useTranslation } from 'react-i18next';
-import { IconDatabase, IconRefresh } from '@tabler/icons-react';
+import { IconDatabase, IconPencil, IconRefresh } from '@tabler/icons-react';
 import { Badge } from '@resources/components/ui/Badge';
 import { HeaderActionButton } from '@resources/components/ui/HeaderActionButton';
 import { PageHeadActions, PageHeadIdentity } from '@resources/layout/PageHeadIdentity';
@@ -16,9 +16,10 @@ type PoolDetailHeaderProps = {
   hostName: string;
   onRefresh: () => void;
   refreshing: boolean;
+  onEditLocation: () => void;
 };
 
-export function PoolDetailHeader({ pool, hostName, onRefresh, refreshing }: PoolDetailHeaderProps) {
+export function PoolDetailHeader({ pool, hostName, onRefresh, refreshing, onEditLocation }: PoolDetailHeaderProps) {
   const { t } = useTranslation('compute');
 
   return (
@@ -64,6 +65,14 @@ export function PoolDetailHeader({ pool, hostName, onRefresh, refreshing }: Pool
             permission={COMPUTE_PERM.MANAGE}
             disabled={refreshing}
             onClick={onRefresh}
+          />
+          <HeaderActionButton
+            tooltip={t('pools.move.action')}
+            icon={<IconPencil className="size-4" />}
+            permission={COMPUTE_PERM.MANAGE}
+            // Only a directory moves by copying files; a ZFS dataset or LVM group does not.
+            disabled={pool.backend !== 'dir'}
+            onClick={onEditLocation}
           />
         </div>
       </PageHeadActions>

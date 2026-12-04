@@ -31,14 +31,23 @@ type Service struct {
 	// scopeOnce so concurrent reads are safe.
 	scopeOnce sync.Once
 	scopeMap  map[Permission]string
+
+	// Denial hooks, fixed at construction (WithDeniedHooks, WithABACDeniedHook); nil runs none.
+	deniedAudit DeniedAuditHook
+	deniedAlert DeniedAlertHook
+	abacDenied  ABACDeniedHook
 }
 
-// NewService creates a new RBAC service.
-func NewService(db *sql.DB) *Service {
-	return &Service{
+// NewService creates a new RBAC service; opts install the denial hooks.
+func NewService(db *sql.DB, opts ...ServiceOption) *Service {
+	s := &Service{
 		db:    db,
 		cache: make(map[string][]Permission),
 	}
+	for _, opt := range opts {
+		opt(s)
+	}
+	return s
 }
 
 // SetPolicyService installs the ABAC policy service. Pass nil to disable.

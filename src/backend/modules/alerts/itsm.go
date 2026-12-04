@@ -5,9 +5,9 @@ package alerts
 
 import (
 	"context"
-	"sync/atomic"
 	"time"
 
+	alertingc "github.com/therealmcsparrow/mcharbor/core/contracts/alerting"
 	"github.com/therealmcsparrow/mcharbor/core/plugin/specs/incident"
 )
 
@@ -24,34 +24,17 @@ type deliveryInput struct {
 	SubjectName     string
 }
 
-// IncidentEmitter is the ITSM side of delivery: a channel whose plugin can
-// open tickets gets a lifecycle event instead of a message. Declared here so
+// IncidentEmitter is the ITSM side of delivery, declared in core/contracts/alerting so
 // alerts never imports the module that implements it.
-type IncidentEmitter interface {
-	ChannelType(ctx context.Context, channelID string) (string, error)
-	Supports(channelType string) bool
-	Emit(ctx context.Context, channelID string, ev incident.Event) error
-}
-
-var incidentEmitter atomic.Pointer[IncidentEmitter]
-
-// SetIncidentEmitter installs the ITSM emitter; nil removes it.
-func SetIncidentEmitter(e IncidentEmitter) {
-	if e == nil {
-		incidentEmitter.Store(nil)
-		return
-	}
-	incidentEmitter.Store(&e)
-}
+type IncidentEmitter = alertingc.IncidentEmitter
 
 // emitIncident hands a transition to the ITSM outbox when the channel can take
 // it. routed reports that it did, ok that the operation was queued.
-func emitIncident(ctx context.Context, rule Alert, channelID string, in deliveryInput) (routed, ok bool) {
-	p := incidentEmitter.Load()
-	if p == nil || in.StateKey == "" {
+func emitIncident(ctx context.Context, route *alertingc.IncidentRoute, rule Alert, channelID string, in deliveryInput) (routed, ok bool) {
+	em := route.Emitter()
+	if em == nil || in.StateKey == "" {
 		return false, false
 	}
-	em := *p
 	channelType, err := em.ChannelType(ctx, channelID)
 	if err != nil || !em.Supports(channelType) {
 		return false, false

@@ -181,7 +181,10 @@ describe('PluginDetailDialog return to stable', () => {
     grantPermissions(['plugins.manage', 'updates.view']);
     server.use(
       http.get('*/api/versions', () =>
-        HttpResponse.json({ success: true, data: { mcharbor: { name: 'McHarbor', version: '2026.11.01' }, agents: [] } }),
+        HttpResponse.json({
+          success: true,
+          data: { mcharbor: { name: 'McHarbor', version: '2026.11.01' }, agents: [] },
+        }),
       ),
     );
     mount({ installedVersion: '2026.11.02-rc.1' });

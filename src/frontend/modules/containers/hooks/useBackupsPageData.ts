@@ -65,6 +65,7 @@ export function useBackupsPageData(scopeEnvId: string) {
     reloadTab,
     runsLoading: runsQuery.isLoading,
     plansLoading: plansQuery.isLoading,
+    // The Overview shows as soon as runs or plans arrive; useBackupMetrics treats the missing list as empty.
     overviewLoading:
       (runsQuery.isLoading || providerRunsQuery.isLoading) && (plansQuery.isLoading || providerPlansQuery.isLoading),
   };

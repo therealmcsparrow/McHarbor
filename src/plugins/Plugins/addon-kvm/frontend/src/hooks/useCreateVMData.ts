@@ -104,6 +104,8 @@ export function useCreateVMData(f: CreateVMFields) {
 
   const { data: capability } = useComputeCapability(environmentId || undefined);
   const swtpm = capabilityItem(capability, 'swtpm');
+  // Only a probe that reported the item missing turns these off. A host not
+  // probed yet claims nothing either way.
   const tpmAvailable = swtpm?.present !== false;
   const secboot = capabilityItem(capability, 'ovmf_secboot');
   const secureBootAvailable = secboot?.present !== false;

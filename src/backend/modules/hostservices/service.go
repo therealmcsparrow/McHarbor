@@ -167,7 +167,7 @@ func (s *Service) Availability(ctx context.Context, envID string) (Availability,
 func (s *Service) require(ctx context.Context, target Target) (hostCaller, error) {
 	if target.Self {
 		if s.self == nil {
-			return nil, &Refusal{Status: http.StatusConflict, Code: i18n.ErrHostServicesUnsupported, unreachable: true}
+			return nil, &Refusal{Status: http.StatusConflict, Code: ErrHostServicesUnsupported, unreachable: true}
 		}
 		return s.self, nil
 	}
@@ -180,11 +180,11 @@ func (s *Service) require(ctx context.Context, target Target) (hostCaller, error
 	}
 	switch avail.Reason {
 	case "offline":
-		return nil, &Refusal{Status: http.StatusConflict, Code: i18n.ErrHostServicesAgentOffline}
+		return nil, &Refusal{Status: http.StatusConflict, Code: ErrHostServicesAgentOffline}
 	case "agent_outdated":
-		return nil, &Refusal{Status: http.StatusConflict, Code: i18n.ErrHostServicesAgentOutdated}
+		return nil, &Refusal{Status: http.StatusConflict, Code: ErrHostServicesAgentOutdated}
 	}
-	return nil, &Refusal{Status: http.StatusConflict, Code: i18n.ErrHostServicesUnsupported}
+	return nil, &Refusal{Status: http.StatusConflict, Code: ErrHostServicesUnsupported}
 }
 
 // call sends one request and turns the host's own refusal codes into
@@ -204,15 +204,15 @@ func call(ctx context.Context, link hostCaller, timeout time.Duration, req corea
 	}
 	switch reply.ErrorCode {
 	case "invalid_unit":
-		return nil, &Refusal{Status: http.StatusBadRequest, Code: i18n.ErrHostServicesInvalidUnit}
+		return nil, &Refusal{Status: http.StatusBadRequest, Code: ErrHostServicesInvalidUnit}
 	case "invalid_action":
-		return nil, &Refusal{Status: http.StatusBadRequest, Code: i18n.ErrHostServicesInvalidAction}
+		return nil, &Refusal{Status: http.StatusBadRequest, Code: ErrHostServicesInvalidAction}
 	case "invalid_content":
-		return nil, &Refusal{Status: http.StatusBadRequest, Code: i18n.ErrHostServicesInvalidContent, Detail: reply.Error}
+		return nil, &Refusal{Status: http.StatusBadRequest, Code: ErrHostServicesInvalidContent, Detail: reply.Error}
 	case "protected":
-		return nil, &Refusal{Status: http.StatusConflict, Code: i18n.ErrHostServicesProtected, Detail: reply.Error}
+		return nil, &Refusal{Status: http.StatusConflict, Code: ErrHostServicesProtected, Detail: reply.Error}
 	case "unsupported":
-		return nil, &Refusal{Status: http.StatusConflict, Code: i18n.ErrHostServicesUnsupported, Detail: reply.Error}
+		return nil, &Refusal{Status: http.StatusConflict, Code: ErrHostServicesUnsupported, Detail: reply.Error}
 	}
 	return nil, &Refusal{Status: http.StatusConflict, Code: failCode, Detail: reply.Error}
 }
@@ -232,7 +232,7 @@ func (s *Service) List(ctx context.Context, target Target) (*UnitList, error) {
 	if link == nil {
 		return resp, nil
 	}
-	reply, err := call(ctx, link, listTimeout, coreagent.HostServicePayload{Op: coreagent.HostServiceOpList}, i18n.ErrHostServicesListFailed)
+	reply, err := call(ctx, link, listTimeout, coreagent.HostServicePayload{Op: coreagent.HostServiceOpList}, ErrHostServicesListFailed)
 	if err != nil {
 		return nil, err
 	}
@@ -247,7 +247,7 @@ func (s *Service) listSelf(ctx context.Context) (*UnitList, error) {
 	link, err := s.require(ctx, SelfTarget())
 	if err == nil {
 		var reply *coreagent.HostServicePayload
-		reply, err = call(ctx, link, listTimeout, coreagent.HostServicePayload{Op: coreagent.HostServiceOpList}, i18n.ErrHostServicesListFailed)
+		reply, err = call(ctx, link, listTimeout, coreagent.HostServicePayload{Op: coreagent.HostServiceOpList}, ErrHostServicesListFailed)
 		if err == nil {
 			resp.Availability.Supported = true
 			fillUnits(resp, reply, SelfTarget())
@@ -261,7 +261,7 @@ func (s *Service) listSelf(ctx context.Context) (*UnitList, error) {
 			resp.Availability.Reason = "self_unreachable"
 			resp.Availability.Detail = refusal.Detail
 			return resp, nil
-		case refusal.Code == i18n.ErrHostServicesUnsupported:
+		case refusal.Code == ErrHostServicesUnsupported:
 			resp.Availability.Reason = "self_no_systemd"
 			return resp, nil
 		}
@@ -296,13 +296,13 @@ func fillUnits(resp *UnitList, reply *coreagent.HostServicePayload, target Targe
 // here before the host is contacted, and again by the host side.
 func (s *Service) Action(ctx context.Context, target Target, unit, action string) (*ActionResult, error) {
 	if err := ValidateUnit(unit); err != nil {
-		return nil, &Refusal{Status: http.StatusBadRequest, Code: i18n.ErrHostServicesInvalidUnit}
+		return nil, &Refusal{Status: http.StatusBadRequest, Code: ErrHostServicesInvalidUnit}
 	}
 	if !ValidAction(action) {
-		return nil, &Refusal{Status: http.StatusBadRequest, Code: i18n.ErrHostServicesInvalidAction}
+		return nil, &Refusal{Status: http.StatusBadRequest, Code: ErrHostServicesInvalidAction}
 	}
 	if actionRefusedBy(target.protection, unit, action) {
-		return nil, &Refusal{Status: http.StatusConflict, Code: i18n.ErrHostServicesProtected}
+		return nil, &Refusal{Status: http.StatusConflict, Code: ErrHostServicesProtected}
 	}
 	link, err := s.require(ctx, target)
 	if err != nil {
@@ -310,7 +310,7 @@ func (s *Service) Action(ctx context.Context, target Target, unit, action string
 	}
 	reply, err := call(ctx, link, actionTimeout,
 		coreagent.HostServicePayload{Op: coreagent.HostServiceOpAction, Unit: unit, Action: action},
-		i18n.ErrHostServicesActionFailed)
+		ErrHostServicesActionFailed)
 	if err != nil {
 		return nil, err
 	}
@@ -321,7 +321,7 @@ func (s *Service) Action(ctx context.Context, target Target, unit, action string
 // manages, which is empty and Exists=false until the first save.
 func (s *Service) Override(ctx context.Context, target Target, unit string) (*Override, error) {
 	if err := ValidateUnit(unit); err != nil {
-		return nil, &Refusal{Status: http.StatusBadRequest, Code: i18n.ErrHostServicesInvalidUnit}
+		return nil, &Refusal{Status: http.StatusBadRequest, Code: ErrHostServicesInvalidUnit}
 	}
 	link, err := s.require(ctx, target)
 	if err != nil {
@@ -329,7 +329,7 @@ func (s *Service) Override(ctx context.Context, target Target, unit string) (*Ov
 	}
 	reply, err := call(ctx, link, listTimeout,
 		coreagent.HostServicePayload{Op: coreagent.HostServiceOpOverrideGet, Unit: unit},
-		i18n.ErrHostServicesOverrideFailed)
+		ErrHostServicesOverrideFailed)
 	if err != nil {
 		return nil, err
 	}
@@ -348,10 +348,10 @@ func ContentHash(content string) string {
 // verifies as asked.
 func (s *Service) SaveOverride(ctx context.Context, target Target, unit string, req OverrideRequest) (*OverrideResult, error) {
 	if err := ValidateUnit(unit); err != nil {
-		return nil, &Refusal{Status: http.StatusBadRequest, Code: i18n.ErrHostServicesInvalidUnit}
+		return nil, &Refusal{Status: http.StatusBadRequest, Code: ErrHostServicesInvalidUnit}
 	}
 	if len(req.Content) > overrideMaxBytes || !utf8.ValidString(req.Content) {
-		return nil, &Refusal{Status: http.StatusBadRequest, Code: i18n.ErrHostServicesInvalidContent}
+		return nil, &Refusal{Status: http.StatusBadRequest, Code: ErrHostServicesInvalidContent}
 	}
 	link, err := s.require(ctx, target)
 	if err != nil {
@@ -359,7 +359,7 @@ func (s *Service) SaveOverride(ctx context.Context, target Target, unit string, 
 	}
 	reply, err := call(ctx, link, overrideTimeout, coreagent.HostServicePayload{
 		Op: coreagent.HostServiceOpOverridePut, Unit: unit, Content: req.Content, Reload: req.Reload, Verify: req.Verify,
-	}, i18n.ErrHostServicesOverrideFailed)
+	}, ErrHostServicesOverrideFailed)
 	if err != nil {
 		return nil, err
 	}
@@ -371,7 +371,7 @@ func (s *Service) SaveOverride(ctx context.Context, target Target, unit string, 
 // reloads systemd.
 func (s *Service) RevertOverride(ctx context.Context, target Target, unit string) error {
 	if err := ValidateUnit(unit); err != nil {
-		return &Refusal{Status: http.StatusBadRequest, Code: i18n.ErrHostServicesInvalidUnit}
+		return &Refusal{Status: http.StatusBadRequest, Code: ErrHostServicesInvalidUnit}
 	}
 	link, err := s.require(ctx, target)
 	if err != nil {
@@ -379,7 +379,7 @@ func (s *Service) RevertOverride(ctx context.Context, target Target, unit string
 	}
 	_, err = call(ctx, link, overrideTimeout,
 		coreagent.HostServicePayload{Op: coreagent.HostServiceOpOverrideDel, Unit: unit},
-		i18n.ErrHostServicesOverrideFailed)
+		ErrHostServicesOverrideFailed)
 	return err
 }
 
@@ -391,6 +391,6 @@ func (s *Service) DaemonReload(ctx context.Context, target Target) error {
 	}
 	_, err = call(ctx, link, reloadTimeout,
 		coreagent.HostServicePayload{Op: coreagent.HostServiceOpDaemonReload},
-		i18n.ErrHostServicesReloadFailed)
+		ErrHostServicesReloadFailed)
 	return err
 }

@@ -45,6 +45,8 @@ export function CreateFileDialog({
         },
       });
     } else {
+      // There is no create endpoint: an empty PUT to /files/content copies a tar in,
+      // so a name that already exists in this folder is truncated without a prompt.
       saveMutation.mutate(
         { path: basePath + itemName, content: '' },
         {

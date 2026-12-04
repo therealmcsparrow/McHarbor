@@ -36,6 +36,8 @@ type Props = {
 
 export function ConfigForm({ value, onChange, t: hostT }: Props) {
   const t = (key: string) => hostT?.(key) ?? key;
+  // whatsappClient.Test and Send treat a row with no method as cloud, so the form
+  // shows the Cloud fields for it rather than an empty method section.
   const method: WhatsappMethod = ((): WhatsappMethod => {
     const m = value['method'];
     if (m === 'cloud' || m === 'gateway' || m === 'bot' || m === 'saas') return m;

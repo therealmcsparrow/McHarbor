@@ -17,7 +17,7 @@ in a URL, so `?tab=<id>` keeps resolving no matter how groups are rearranged.
 | [Monitoring](./monitoring/README.md) | What does it tell me about? | Alerts, Data retention |
 | [Automation](./automation/README.md) | What does it do on its own? | Schedules, Webhooks |
 | [Updates](./updates/README.md) | What keeps itself current? | Containers, Agents, McHarbor |
-| [System](./system/README.md) | What is it running as? | Database, Agent, Licence, About |
+| [System](./system/README.md) | What is it running as? | Database, Agent, Licence, Configuration as code, About |
 
 ## Every section
 

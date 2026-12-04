@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -238,6 +239,8 @@ func TestShippedManifestsDeclareValidCapabilities(t *testing.T) {
 		{KindConsoleSubject, "ct", "addon-lxc"},
 		{KindRebootDrain, "vm", "addon-kvm"},
 		{KindRebootDrain, "ct", "addon-lxc"},
+		{KindMaintenanceDrain, "swarm_service", "addon-swarm"},
+		{KindApprovalSource, "vm_balance", "addon-kvm"},
 	}
 	for _, w := range want {
 		c, ok := reg.Provider(w.kind, w.key)
@@ -310,5 +313,26 @@ func TestParseSharedCases(t *testing.T) {
 				t.Fatalf("want ErrInvalid containing %q, got %v", c.Error, err)
 			}
 		})
+	}
+}
+
+// TestHookEventsMirrorTheContract holds HookEvents to src/contracts/plugincaps/hook_events.yaml,
+// the list the CLI's `plugin dev validate` is tested against too.
+func TestHookEventsMirrorTheContract(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "contracts", "plugincaps", "hook_events.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var contract struct {
+		Events []string `yaml:"events"`
+	}
+	if err := yaml.Unmarshal(raw, &contract); err != nil {
+		t.Fatal(err)
+	}
+	got, want := slices.Clone(HookEvents), slices.Clone(contract.Events)
+	slices.Sort(got)
+	slices.Sort(want)
+	if len(want) == 0 || !slices.Equal(got, want) {
+		t.Fatalf("HookEvents = %v, contract = %v", got, want)
 	}
 }

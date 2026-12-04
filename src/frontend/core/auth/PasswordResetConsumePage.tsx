@@ -84,7 +84,7 @@ export default function PasswordResetConsumePage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
           <div>
             <Label htmlFor="newPassword" className="mb-1">
               {t('passwordReset.newPassword')}

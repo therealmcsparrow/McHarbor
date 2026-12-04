@@ -16,10 +16,21 @@ type Notification struct {
 	Severity string `json:"severity"`
 	URL      string `json:"url"`
 	Tag      string `json:"tag,omitempty"`
+	// Ack, when set, makes the notification offer an Acknowledge action that the service worker
+	// performs with one authenticated POST, without opening the app.
+	Ack *Ack `json:"ack,omitempty"`
 	// Key names a catalog message rendered in each recipient's language; Args
 	// fill its placeholders. Neither leaves the server.
 	Key  string            `json:"-"`
 	Args map[string]string `json:"-"`
+}
+
+// Ack is the request a notification's Acknowledge action sends: Path is a same-origin API path and
+// Body its JSON body. Label is filled per recipient from the catalog and is never stored.
+type Ack struct {
+	Path  string            `json:"path"`
+	Body  map[string]string `json:"body"`
+	Label string            `json:"label,omitempty"`
 }
 
 // Audience picks recipients: subscribed users who hold Permission for EnvID
@@ -41,4 +52,6 @@ const (
 	MsgElevationRequested = "elevationRequested"
 	// MsgTest renders the test notification a user sends to their own devices.
 	MsgTest = "test"
+	// MsgAckLabel renders the Acknowledge action's button text.
+	MsgAckLabel = "ackLabel"
 )

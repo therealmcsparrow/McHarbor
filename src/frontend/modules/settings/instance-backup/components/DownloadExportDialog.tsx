@@ -24,6 +24,8 @@ type DownloadExportDialogProps = {
   onOpenChange: (open: boolean) => void;
 };
 
+// A plain link GET can carry no extra header. HandleDownload accepts it because the /auth/sudo
+// window opened just before is bound to the session cookie the browser sends anyway.
 function startDownload(id: string) {
   const link = document.createElement('a');
   link.href = downloadURL(id);

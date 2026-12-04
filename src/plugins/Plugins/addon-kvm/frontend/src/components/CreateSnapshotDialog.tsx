@@ -76,6 +76,8 @@ export function CreateSnapshotDialog({
             />
           </div>
 
+          {/* The service ignores pauseGuest when the guest agent is connected,
+              since that guest is quiesced through the agent instead. */}
           {crashOnly && vm.state === 'running' && (
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -84,6 +86,7 @@ export function CreateSnapshotDialog({
                 </Label>
                 <p className="mt-0.5 text-xs text-muted-foreground">{t('snapshots.create.pauseGuestHint')}</p>
               </div>
+              {/* The agent pauses for a memory snapshot whatever this says, so it shows on and locked. */}
               <Switch
                 id="snapshot-pause"
                 checked={pauseGuest || withMemory}

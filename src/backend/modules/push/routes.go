@@ -11,11 +11,10 @@ import (
 
 const selfService = "self-service: acts only on the caller's own devices (account.self.manage territory)"
 
-// Mount registers the push routes over svc and publishes svc as the "push"
-// service, so modules that raise notifications can find it without an import cycle.
+// Mount registers the push routes over svc. main passes the same svc to the
+// modules that raise notifications, as their push contract.
 func Mount(app *router.AppDeps, svc *Service) {
 	h := NewHandler(app, svc)
-	app.RegisterService("push", svc)
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/push", func(r *apispec.Router) {
 			r.Get("/vapid-public-key", h.HandlePublicKey, apispec.Response(PublicKey{}))

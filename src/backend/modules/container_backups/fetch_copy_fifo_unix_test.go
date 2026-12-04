@@ -26,16 +26,20 @@ func TestOpenRefusesAFIFOWithoutHanging(t *testing.T) {
 	}
 	defer release()
 	archive := f.svc.fetchedArchivePath(ctx, f.runID)
-	afterArchiveValidated = func() {
-		afterArchiveValidated = nil
-		mustRename(t, archive, archive+".moved")
+	done := make(chan error, 1)
+	// The seam runs on the opener's goroutine, where t.Fatal is not allowed, so it reports through a channel.
+	seamErr := make(chan error, 2)
+	f.svc.afterArchiveValidated = func() {
+		f.svc.afterArchiveValidated = nil
+		if err := os.Rename(archive, archive+".moved"); err != nil {
+			seamErr <- err
+			return
+		}
 		if err := syscall.Mkfifo(archive, 0o600); err != nil {
-			t.Fatal(err)
+			seamErr <- err
 		}
 	}
-	t.Cleanup(func() { afterArchiveValidated = nil })
 
-	done := make(chan error, 1)
 	// goroutine lifecycle: ends when the open returns; the test fails at the deadline if it never does.
 	go func() {
 		file, err := f.svc.openValidatedArchive(ctx, f.runID, archive)
@@ -48,6 +52,11 @@ func TestOpenRefusesAFIFOWithoutHanging(t *testing.T) {
 	}()
 	select {
 	case err := <-done:
+		select {
+		case serr := <-seamErr:
+			t.Fatalf("planting the FIFO failed, so the refusal proves nothing: %v", serr)
+		default:
+		}
 		if err == nil {
 			t.Fatal("a FIFO at the archive name was opened")
 		}

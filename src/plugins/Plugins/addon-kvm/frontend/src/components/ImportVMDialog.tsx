@@ -61,6 +61,8 @@ export function ImportVMDialog({ environments, onClose, onImported }: ImportVMDi
     <Dialog open onOpenChange={(isOpen) => !isOpen && closeDialog()}>
       <DialogContent
         className="max-w-2xl"
+        // A stray click or Escape must not close mid-import. The footer decides instead:
+        // Cancel clears the idle job, and "background" leaves it for ImportProgressChip.
         onInteractOutside={(evt) => evt.preventDefault()}
         onEscapeKeyDown={(evt) => evt.preventDefault()}
         onPointerDownOutside={(evt) => evt.preventDefault()}

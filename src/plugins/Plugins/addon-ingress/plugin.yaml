@@ -1,0 +1,155 @@
+# Copyright (c) 2026 McSparrow. All rights reserved.
+# McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+schema: "mcharbor.plugin/v1"
+
+slug:     "addon-ingress"
+name:     "Ingress and TLS"
+version:  "2026.12.01"
+author:   "McSparrow"
+license:  "McHarbor"
+description: >-
+  Publish containers under their own hostname with automatic HTTPS. Installs a
+  managed Caddy reverse proxy on an environment, then maps hostnames to
+  containers with HTTP to HTTPS redirects, basic-auth, IP allow-lists and
+  certificate expiry from Let's Encrypt (HTTP-01).
+
+mcharbor: ">=2026.12.01"
+go:       ">=1.23"
+
+permissions:
+  - docker.socket.read
+  - docker.socket.write
+  - menu.sidebar.add
+  - i18n.namespace.add:ingress
+  - rbac.permission.register
+  - audit.emit
+  - db.migrations.run
+  - reporting.adapter.register
+
+adds_permissions:
+  - key:      "ingress.view"
+    presets:      [viewer, editor, operator]
+    scope:    "env"
+    category: "Plugins"
+    label:    "View ingress"
+    description: "Allows viewing the ingress controller, its routes and certificate expiry."
+  - key:      "ingress.manage"
+    presets:      [operator]
+    scope:    "env"
+    category: "Plugins"
+    label:    "Manage ingress"
+    description: "Allows installing the ingress controller and creating, changing and reloading routes."
+  - key:      "ingress.delete"
+    presets:      []
+    scope:    "env"
+    category: "Plugins"
+    label:    "Delete ingress routes"
+    description: "Allows deleting routes and removing the ingress controller."
+
+contributes:
+  routes:
+    - method: GET
+      path: "/api/ingress/controller"
+      requires_permission: "ingress.view"
+      audit_required: false
+    - method: POST
+      path: "/api/ingress/controller"
+      requires_permission: "ingress.manage"
+      audit_required: true
+      audit_action: "plugin.ingress.controller.installed"
+      audit_entity_type: "controller"
+      audit_severity: "warning"
+    - method: DELETE
+      path: "/api/ingress/controller"
+      requires_permission: "ingress.delete"
+      audit_required: true
+      audit_action: "plugin.ingress.controller.removed"
+      audit_entity_type: "controller"
+      audit_severity: "warning"
+    - method: POST
+      path: "/api/ingress/controller/reload"
+      requires_permission: "ingress.manage"
+      audit_required: true
+      audit_action: "plugin.ingress.controller.reloaded"
+      audit_entity_type: "controller"
+    - method: GET
+      path: "/api/ingress/routes"
+      requires_permission: "ingress.view"
+      audit_required: false
+    - method: POST
+      path: "/api/ingress/routes"
+      requires_permission: "ingress.manage"
+      audit_required: true
+      audit_action: "plugin.ingress.route.created"
+      audit_entity_type: "route"
+    - method: PUT
+      path: "/api/ingress/routes/{id}"
+      requires_permission: "ingress.manage"
+      audit_required: true
+      audit_action: "plugin.ingress.route.updated"
+      audit_entity_type: "route"
+    - method: DELETE
+      path: "/api/ingress/routes/{id}"
+      requires_permission: "ingress.delete"
+      audit_required: true
+      audit_action: "plugin.ingress.route.deleted"
+      audit_entity_type: "route"
+      audit_severity: "warning"
+    - method: GET
+      path: "/api/ingress/certificates"
+      requires_permission: "ingress.view"
+      audit_required: false
+    - method: GET
+      path: "/api/ingress/links"
+      requires_permission: "ingress.view"
+      audit_required: false
+    - method: POST
+      path: "/api/ingress/hostnames"
+      requires_permission: "ingress.manage"
+      audit_required: true
+      audit_action: "plugin.ingress.hostname.requested"
+      audit_entity_type: "hostname"
+      audit_severity: "warning"
+    - method: GET
+      path: "/api/ingress/hostnames"
+      requires_permission: "ingress.view"
+      audit_required: false
+    - method: DELETE
+      path: "/api/ingress/hostnames"
+      requires_permission: "ingress.manage"
+      audit_required: true
+      audit_action: "plugin.ingress.hostname.released"
+      audit_entity_type: "hostname"
+      audit_severity: "warning"
+
+  capabilities:
+    - kind: hostname-provider
+      routes:
+        request: "/api/ingress/hostnames"
+        status: "/api/ingress/hostnames"
+        release: "/api/ingress/hostnames"
+    - kind: service-link-source
+      path: "/api/ingress/links"
+      label_key: "links.group"
+      i18n_ns: "ingress"
+
+  menu:
+    - parent: ""
+      label_ns: "ingress"
+      label_key: "nav.title"
+      path: "/plugins/addon-ingress"
+      icon: "IconCloudLock"
+      required_permission: "ingress.view"
+
+  widgets: []
+  nodes: []
+
+  migrations:
+    - "migrations/0001_init.sql"
+
+  i18n_namespaces:
+    - "ingress"
+
+signature: ""
+checksum:  ""

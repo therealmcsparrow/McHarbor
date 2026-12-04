@@ -6,4 +6,9 @@ export const updatesKeys = {
   self: ['updates', 'self'] as const,
   selfSettings: ['updates', 'self', 'settings'] as const,
   policies: ['updates', 'policies'] as const,
+  runner: ['updates', 'runner'] as const,
+  webhooks: ['updates', 'webhooks'] as const,
+  // Nested under `policies` so every invalidation of updatesKeys.policies also refetches
+  // open policy histories.
+  history: (policyId: string) => ['updates', 'policies', policyId, 'history'] as const,
 };

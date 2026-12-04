@@ -50,14 +50,14 @@ func (h *Handler) HandleUsageSeries(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	from, to, err := ParseUsageWindow(q.Get("range"), q.Get("from"), q.Get("to"))
 	if err != nil {
-		response.BadRequestCause(w, r, i18n.ErrAPIKeyRangeInvalid, err)
+		response.BadRequestCause(w, r, ErrAPIKeyRangeInvalid, err)
 		return
 	}
 
 	series, err := h.svc.UsageSeries(r.Context(), id, from, to)
 	if err != nil {
 		h.app.Logger.Error("api_keys: usage series error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrAPIKeyUsageFailed, err)
+		response.InternalErrorCause(w, r, ErrAPIKeyUsageFailed, err)
 		return
 	}
 
@@ -101,7 +101,7 @@ func (h *Handler) HandleUsageEvents(w http.ResponseWriter, r *http.Request) {
 	if q.Has("from") || q.Has("to") {
 		from, to, err := ParseUsageWindow("", q.Get("from"), q.Get("to"))
 		if err != nil {
-			response.BadRequestCause(w, r, i18n.ErrAPIKeyRangeInvalid, err)
+			response.BadRequestCause(w, r, ErrAPIKeyRangeInvalid, err)
 			return
 		}
 		filter.From, filter.To = from, to
@@ -110,7 +110,7 @@ func (h *Handler) HandleUsageEvents(w http.ResponseWriter, r *http.Request) {
 	events, total, err := h.svc.UsageEvents(r.Context(), id, filter)
 	if err != nil {
 		h.app.Logger.Error("api_keys: usage events error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, i18n.ErrAPIKeyUsageFailed, err)
+		response.InternalErrorCause(w, r, ErrAPIKeyUsageFailed, err)
 		return
 	}
 
@@ -134,7 +134,7 @@ func (h *Handler) HandleClearUsage(w http.ResponseWriter, r *http.Request) {
 	result, err := h.svc.ClearUsage(r.Context())
 	if err != nil {
 		h.app.Logger.Error("api_keys: clear usage error", "error", err)
-		response.InternalErrorCause(w, r, i18n.ErrAPIKeyUsageClearFailed, err)
+		response.InternalErrorCause(w, r, ErrAPIKeyUsageClearFailed, err)
 		return
 	}
 
@@ -164,7 +164,7 @@ func (h *Handler) loadAccessibleDetail(w http.ResponseWriter, r *http.Request, u
 		return nil, false
 	}
 	if detail == nil {
-		response.NotFoundCode(w, r, i18n.ErrAPIKeyNotFound)
+		response.NotFoundCode(w, r, ErrAPIKeyNotFound)
 		return nil, false
 	}
 	if detail.UserID == user.ID {
@@ -178,7 +178,7 @@ func (h *Handler) loadAccessibleDetail(w http.ResponseWriter, r *http.Request, u
 		return nil, false
 	}
 	if !viewAll {
-		response.ForbiddenCode(w, r, i18n.ErrAPIKeyForbidden)
+		response.ForbiddenCode(w, r, ErrAPIKeyForbidden)
 		return nil, false
 	}
 	return detail, true

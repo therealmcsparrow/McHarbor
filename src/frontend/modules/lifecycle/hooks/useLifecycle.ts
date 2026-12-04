@@ -55,6 +55,7 @@ export function useLifecycleEvents(params: LifecycleListParams = {}) {
   const search = new URLSearchParams();
   if (params.page) search.set('page', String(params.page));
   if (params.perPage) search.set('perPage', String(params.perPage));
+  // `envId` is a row filter read by the lifecycle HandleList, not the `?env=` scope other routes take.
   if (params.envId) search.set('envId', params.envId);
   if (params.subjectType) search.set('subjectType', params.subjectType);
   if (params.severity) search.set('severity', params.severity);

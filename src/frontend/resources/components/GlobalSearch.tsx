@@ -48,6 +48,11 @@ export function GlobalSearch({ open: isOpen, onOpenChange }: GlobalSearchProps) 
     onOpenChange(false);
   };
 
+  const openLink = (url: string) => {
+    window.open(url, '_blank', 'noopener,noreferrer');
+    onOpenChange(false);
+  };
+
   const selectRegisteredCommand = (command: RegisteredCommand) => {
     if (command.action) {
       onOpenChange(false);
@@ -114,7 +119,7 @@ export function GlobalSearch({ open: isOpen, onOpenChange }: GlobalSearchProps) 
                 select={select}
                 selectRegisteredCommand={selectRegisteredCommand}
               />
-              <GlobalSearchResourceGroups results={results} select={select} />
+              <GlobalSearchResourceGroups results={results} select={select} openLink={openLink} />
               {data.failedPluginSources > 0 && (
                 <output className="block px-4 py-2 text-xs text-muted-foreground">
                   {t('globalSearch.sourcesUnavailable', { ns: 'common', count: data.failedPluginSources })}

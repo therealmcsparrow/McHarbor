@@ -11,6 +11,8 @@ export const mergeObjects: NodeDefinition = {
   icon: 'IconArrowMergeBoth',
   configSchema: [
     {
+      // Each entry is a msg path. Later sources overwrite earlier keys, and a path that
+      // is missing or not an object is skipped without an error.
       key: 'sources',
       label: 'Sources',
       type: 'multiselect',

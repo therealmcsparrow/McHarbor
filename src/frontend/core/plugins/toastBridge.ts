@@ -4,6 +4,8 @@
 import type { ErrorDetails } from '@resources/utils/api-mutation';
 import { appToast, toastErrorDetails } from '@resources/utils/toast';
 
+// A plugin bundle compiles its own sonner, which nothing renders; its hostToast
+// (addon-compute's hostToast.ts) reaches the host's toaster through this object instead.
 export function publishToastBridge(): void {
   window.McharborHost = {
     ...window.McharborHost,

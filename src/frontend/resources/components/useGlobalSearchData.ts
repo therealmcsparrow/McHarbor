@@ -7,6 +7,8 @@ import { api } from '@core/api/client';
 import type { ContainerInfo, ImageInfo, VolumeInfo, NetworkInfo } from '@core/types/docker';
 import type { StackInfo } from './globalSearchModel';
 import { usePluginSearchSources } from './useGlobalSearchPluginData';
+import { useServiceLinkSources } from '@resources/hooks/serviceLinkSources';
+import { useServiceHostResolver } from '@resources/hooks/useServiceHost';
 
 type SearchEnv = { id: string; name: string };
 export type WithEnv<T> = T & { envId: string; envName: string };
@@ -73,6 +75,9 @@ export function useGlobalSearchData(envs: SearchEnv[], isOpen: boolean) {
     staleMs: 5_000,
   });
   const plugins = usePluginSearchSources(envs, isOpen);
+  const envIds = useMemo(() => envs.map((e) => e.id), [envs]);
+  const hostFor = useServiceHostResolver();
+  const sourcedLinks = useServiceLinkSources(hostFor, envIds, isOpen);
 
   return {
     containers: containers.items,
@@ -80,6 +85,7 @@ export function useGlobalSearchData(envs: SearchEnv[], isOpen: boolean) {
     volumes: volumes.items,
     networks: networks.items,
     stacks: stacks.items,
+    sourcedLinks,
     pluginGroups: plugins.groups,
     failedPluginSources: plugins.failedSources,
     isLoading:

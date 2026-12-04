@@ -50,6 +50,8 @@ export function parseSimpleYaml(input: string): unknown {
     // meaningful line. Returns its indent + content, or null if the
     // file ends here.
     function peekNextLine(): { indent: number; content: string } | null {
+      // indexOf finds the first identical line, so a line repeated verbatim
+      // (two services each with `    environment:`) peeks after the first copy.
       let idx = lines.indexOf(rawLine) + 1;
       while (idx < lines.length) {
         const nextRaw = lines[idx] ?? '';

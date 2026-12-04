@@ -28,6 +28,8 @@ export function SwitchCases({ node }: SwitchCasesProps) {
     setCases([...cases, { value: '', label: `Case ${cases.length + 1}` }]);
   };
 
+  // Ports are case_<index>, so removing a case renumbers the ones after it.
+  // Edges keep their sourcePort, so a wire on case_3 now leaves the case that was case_4.
   const removeCase = (idx: number) => {
     setCases(cases.filter((_, i) => i !== idx));
   };

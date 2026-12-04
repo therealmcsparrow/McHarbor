@@ -7,7 +7,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"github.com/therealmcsparrow/mcharbor/core/demo"
+	"github.com/therealmcsparrow/mcharbor/core/demo" // layer exception: demo mode is a process-wide boot fact every pool must honour, including pools a plugin builds; a constructor option would fail open for a pool built without it
 	"os"
 	"strings"
 
@@ -49,6 +49,15 @@ func DetectDockerSocket() string {
 	return ""
 }
 
+// DetectSocketFor finds the local socket for a runtime; a Podman environment with no stored path
+// searches the rootful and rootless Podman locations instead of Docker's.
+func DetectSocketFor(runtime string) string {
+	if runtime == RuntimePodman {
+		return DetectPodmanSocket()
+	}
+	return DetectDockerSocket()
+}
+
 // DetectAnySocket returns the first found Docker socket.
 func DetectAnySocket() (path string, runtime string) {
 	if p := DetectDockerSocket(); p != "" {
@@ -64,14 +73,14 @@ func (p *ClientPool) resolveConnection(ctx context.Context, envID string) (*Conn
 	}
 
 	// Look up environment from database
-	var connType, socketPath, host, tlsCa, tlsCert, tlsKey, sshHost, sshUser, sshKey sql.NullString
+	var connType, socketPath, host, tlsCa, tlsCert, tlsKey, sshHost, sshUser, sshKey, runtime sql.NullString
 	var port, sshPort sql.NullInt64
 
 	err := p.db.QueryRowContext(ctx,
 		`SELECT connection_type, socket_path, host, port, tls_ca, tls_cert, tls_key,
-		        ssh_host, ssh_port, ssh_user, ssh_key
+		        ssh_host, ssh_port, ssh_user, ssh_key, runtime
 		 FROM environments WHERE id = ?`, envID,
-	).Scan(&connType, &socketPath, &host, &port, &tlsCa, &tlsCert, &tlsKey, &sshHost, &sshPort, &sshUser, &sshKey)
+	).Scan(&connType, &socketPath, &host, &port, &tlsCa, &tlsCert, &tlsKey, &sshHost, &sshPort, &sshUser, &sshKey, &runtime)
 
 	if err == sql.ErrNoRows {
 		return nil, fmt.Errorf("environment not found: %s", envID)
@@ -86,15 +95,21 @@ func (p *ClientPool) resolveConnection(ctx context.Context, envID string) (*Conn
 	if demo.Active() && ct != "agent" {
 		return nil, fmt.Errorf("environment %s is not a demo environment", envID)
 	}
-	conn := &Connection{Type: ct, Runtime: "docker"}
+	conn := &Connection{Type: ct, Runtime: RuntimeDocker}
+	if runtime.String == RuntimePodman {
+		conn.Runtime = RuntimePodman
+	}
 
 	switch ct {
 	case "socket":
 		sock := socketPath.String
 		if sock == "" {
-			sock = DetectDockerSocket()
+			sock = DetectSocketFor(conn.Runtime)
 			if sock == "" {
 				sock = "/var/run/docker.sock"
+				if conn.Runtime == RuntimePodman {
+					sock = "/run/podman/podman.sock"
+				}
 			}
 		}
 		conn.Host = "unix://" + sock

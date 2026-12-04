@@ -1,0 +1,123 @@
+{
+    "title":  "Pages d'état",
+    "description":  "Pages publiques qui montrent les services choisis et leur disponibilité à toute personne disposant du lien, sans connexion.",
+    "create":  "Nouvelle page d'état",
+    "emptyTitle":  "Aucune page d'état pour l'instant",
+    "emptyDescription":  "Créez une page pour montrer l'état de services sélectionnés aux personnes extérieures à McHarbor.",
+    "column":  {
+        "title":  "Titre",
+        "address":  "Adresse",
+        "services":  "Services",
+        "state":  "État",
+        "updated":  "Mise à jour",
+        "domain":  "Domaine"
+    },
+    "state":  {
+        "published":  "Publiée",
+        "draft":  "Brouillon"
+    },
+    "action":  {
+        "open":  "Ouvrir la page publique",
+        "domain":  "Domaine",
+        "edit":  "Modifier",
+        "delete":  "Supprimer",
+        "publish":  "Publier",
+        "unpublish":  "Retirer"
+    },
+    "editor":  {
+        "createTitle":  "Nouvelle page d'état",
+        "editTitle":  "Modifier la page d'état",
+        "address":  "Adresse",
+        "addressHelp":  "Accessible sous /status/ suivi de cette adresse. Lettres minuscules, chiffres et tirets.",
+        "pageTitle":  "Titre de la page",
+        "pageDescription":  "Description",
+        "showIncidents":  "Afficher les incidents",
+        "showIncidentsHelp":  "Lister les perturbations récentes de ces services avec uniquement le nom du composant et l'heure.",
+        "publishNow":  "Publier immédiatement",
+        "services":  "Services",
+        "servicesHelp":  "Seul le nom saisi ici est affiché publiquement. Les hôtes, environnements et noms de conteneurs ne sont jamais affichés.",
+        "addService":  "Ajouter un service",
+        "noServices":  "Aucun service pour l'instant.",
+        "hiddenItems":  "{{n}} autres sur cette page sont dans des environnements que vous ne pouvez pas voir. Ils restent inchangés à l'enregistrement.",
+        "kind":  "Type",
+        "environment":  "Environnement",
+        "ref":  "Nom du stack ou du conteneur",
+        "refHelp":  "Le nom exact du projet compose ou du conteneur dans cet environnement.",
+        "displayName":  "Nom affiché publiquement",
+        "displayNameHelp":  "Ce que voient les visiteurs, par exemple Site web ou Base de données.",
+        "removeService":  "Retirer le service",
+        "preview":  "Aperçu public",
+        "previewLoading":  "Chargement de l'aperçu"
+    },
+    "hostname":  {
+        "title":  "Domaine personnalisé pour {{name}}",
+        "description":  "Servez cette page sur votre propre nom d’hôte via un plugin de noms d’hôte installé. Faites d’abord pointer le nom d’hôte vers ce serveur dans le DNS.",
+        "unavailable":  "Aucun plugin installé ne peut publier un nom d’hôte. Installez et activez-en un qui en fournit, puis revenez.",
+        "field":  "Nom d’hôte",
+        "help":  "Un nom de domaine complet tel que status.example.com.",
+        "current":  "Servie sur",
+        "status":  {
+            "pending":  "Mise en place",
+            "active":  "Actif",
+            "failed":  "Échec"
+        },
+        "dns":  {
+            "check":  "Vérifier le DNS",
+            "checking":  "Vérification du DNS",
+            "resolved":  "{{host}} pointe vers {{addresses}}. Vérifiez qu’il s’agit de l’adresse de l’hôte qui exécute votre ingress.",
+            "resolvedHere":  "{{host}} pointe vers {{addresses}}, une adresse de ce serveur.",
+            "unresolved":  "{{host}} ne se résout pas encore. Aucun certificat ne peut être émis tant que son enregistrement DNS ne pointe pas vers ce serveur ; vous pouvez tout de même enregistrer.",
+            "private":  "{{host}} ne pointe que vers des adresses privées ({{addresses}}). Aucun certificat public ne peut être émis ; vous pouvez tout de même enregistrer.",
+            "unknown":  "Le DNS n’a pas pu être vérifié pour le moment. Vous pouvez tout de même enregistrer."
+        },
+        "unpublishedNote":  "La page n’est pas publiée : ce nom d’hôte répond « introuvable » tant que vous ne la publiez pas.",
+        "remove":  "Supprimer le domaine",
+        "removeTitle":  "Supprimer le domaine {{host}} ?",
+        "removeDescription":  "Le nom d’hôte cesse de servir cette page et est libéré auprès du plugin qui l’a publié. La page elle-même est conservée."
+    },
+    "kind":  {
+        "stack":  "Stack",
+        "container":  "Conteneur"
+    },
+    "delete":  {
+        "title":  "Supprimer la page d'état {{name}} ?",
+        "description":  "La page cesse immédiatement d'être accessible et sa configuration est supprimée. Les services et leur historique ne sont pas touchés."
+    },
+    "toast":  {
+        "saved":  "Page d'état enregistrée",
+        "deleted":  "Page d'état supprimée",
+        "published":  "Page d'état publiée",
+        "unpublished":  "Page d'état retirée",
+        "hostnameSet":  "Domaine enregistré",
+        "hostnameCleared":  "Domaine supprimé"
+    },
+    "public":  {
+        "headline":  {
+            "operational":  "Tous les systèmes fonctionnent",
+            "degraded":  "Certains systèmes sont dégradés",
+            "outage":  "Certains systèmes sont en panne",
+            "unknown":  "État indisponible"
+        },
+        "status":  {
+            "operational":  "Opérationnel",
+            "degraded":  "Dégradé",
+            "outage":  "Panne",
+            "unknown":  "Aucune donnée"
+        },
+        "uptime":  "{{percent}} % de disponibilité",
+        "window":  "30 derniers jours",
+        "noData":  "Aucune donnée",
+        "dayTitle":  "{{date}} : {{state}}",
+        "incidents":  "Incidents récents",
+        "noIncidents":  "Aucun incident ces 30 derniers jours.",
+        "ongoing":  "En cours",
+        "resolved":  "Résolu",
+        "incidentLine":  "Perturbation touchant {{component}}",
+        "updated":  "Mis à jour {{time}}",
+        "notFoundTitle":  "Page d'état introuvable",
+        "notFoundDescription":  "Cette page n'existe pas ou n'est pas publique.",
+        "errorTitle":  "État indisponible",
+        "errorDescription":  "L'état n'a pas pu être chargé. Réessayez dans un instant.",
+        "loading":  "Chargement de l'état"
+    }
+}

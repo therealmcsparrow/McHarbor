@@ -142,6 +142,8 @@ export function formatPeriod(report: StoredReport): string {
   const to = new Date(report.period_end);
   if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) return '—';
   const opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
+  // A point-in-time report is stored with start equal to end, which is how
+  // the PDF and Word exporters tell it apart too, so it gets one date.
   if (Math.abs(to.getTime() - from.getTime()) < 60_000) {
     return formatDateWith(to, { dateStyle: 'medium' });
   }

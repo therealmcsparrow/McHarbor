@@ -63,6 +63,7 @@ function endOfDay(d: Date): Date {
 function startOfWeek(d: Date): Date {
   const out = startOfDay(d);
   const day = out.getDay();
+  // Weeks start on Monday whatever the browser locale says, so "this week" means the same span for everyone.
   const diff = (day + 6) % 7;
   out.setDate(out.getDate() - diff);
   return out;
@@ -172,6 +173,7 @@ export function parseDateInputValue(value: string): Date | null {
   const mm = Number(parts[1]);
   const dd = Number(parts[2]);
   if (!Number.isFinite(yyyy) || !Number.isFinite(mm) || !Number.isFinite(dd)) return null;
+  // Not new Date(value): a bare YYYY-MM-DD string parses as UTC midnight, which is the previous day west of UTC.
   return new Date(yyyy, mm - 1, dd);
 }
 

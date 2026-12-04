@@ -247,7 +247,10 @@ describe('PluginReturnDialog live regions and focus', () => {
     server.use(
       http.get('*/api/appstore/plugins/:slug/return/check', async () => {
         await held;
-        return HttpResponse.json({ success: true, data: { ok: false, outcome: 'blocked', blocking_migration: '003_x.sql' } });
+        return HttpResponse.json({
+          success: true,
+          data: { ok: false, outcome: 'blocked', blocking_migration: '003_x.sql' },
+        });
       }),
     );
     mount();

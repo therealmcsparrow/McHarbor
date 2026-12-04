@@ -135,7 +135,7 @@ export function GroupsTab() {
         loading={isLoading}
         empty={{ title: t('groups.noGroups') }}
         getRowId={(group) => group.id}
-        onRowClick={(group) => navigate(`/security/groups/${group.id}`)}
+        onRowClick={(group) => void navigate(`/security/groups/${group.id}`)}
       />
 
       <GroupFormDialog open={createOpen} onOpenChange={setCreateOpen} />
