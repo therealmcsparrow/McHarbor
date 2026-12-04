@@ -6,7 +6,7 @@
   "image": "ghcr.io/maintainerr/maintainerr:latest",
   "logo": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/maintainerr.png",
   "website": "https://maintainerr.info",
-  "docsUrl": "https://docs.maintainerr.info/installation/",
+  "docsUrl": "https://docs.maintainerr.info/latest/Installation",
   "ports": [
     {
       "host": 6246,
