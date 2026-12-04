@@ -67,7 +67,7 @@ RUN MCHARBOR_BUILD="$(tr -d '[:space:]' < /BUILD)" && \
 FROM scratch AS agentexport
 COPY --from=agentbin /mcharbor-agent-linux-amd64 /mcharbor-agent-linux-amd64
 
-FROM --platform=$BUILDPLATFORM alpine:3.22 AS busybox-src
+FROM --platform=$BUILDPLATFORM alpine:3.24 AS busybox-src
 ARG BUSYBOX_VERSION=1.38.0
 ARG BUSYBOX_SHA256=34f9ea6ff8636f2c9241153b9114eefa9e65674a45318ae1ef95bb5f31c53bb2
 ARG BUSYBOX_PGP_FINGERPRINT=C9E9416F76E610DBD09D040F47B70C55ACC9965B
@@ -85,14 +85,14 @@ RUN cd /tmp && \
     mv "/src/busybox-${BUSYBOX_VERSION}" /src/busybox && \
     rm -rf "$GNUPGHOME" busybox.tar.bz2 busybox.tar.bz2.sig verify.status
 
-FROM --platform=linux/amd64 alpine:3.22 AS busybox-amd64
+FROM --platform=linux/amd64 alpine:3.24 AS busybox-amd64
 RUN apk add --no-cache build-base linux-headers perl
 COPY --from=busybox-src /src/busybox /src/busybox
 COPY docker/build-busybox.sh /usr/local/bin/build-busybox
 ENV SOURCE_DATE_EPOCH=1778638914 KCONFIG_NOTIMESTAMP=1
 RUN sh /usr/local/bin/build-busybox amd64
 
-FROM --platform=linux/arm64 alpine:3.22 AS busybox-arm64
+FROM --platform=linux/arm64 alpine:3.24 AS busybox-arm64
 RUN apk add --no-cache build-base linux-headers perl
 COPY --from=busybox-src /src/busybox /src/busybox
 COPY docker/build-busybox.sh /usr/local/bin/build-busybox
@@ -153,7 +153,7 @@ COPY signing/plugin-signing.pub /trust/plugin-signing.pub
 COPY VERSION /VERSION
 COPY BUILD /BUILD
 
-FROM --platform=$BUILDPLATFORM alpine:3.22 AS scanners
+FROM --platform=$BUILDPLATFORM alpine:3.24 AS scanners
 ARG TARGETARCH
 ARG TRIVY_VERSION=0.77.0
 ARG TRIVY_SHA256_AMD64=c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
