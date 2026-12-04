@@ -24,7 +24,7 @@ concurrency:
 env:
   CATALOG_REPO: therealmcsparrow/McHarbor-Catalog
   CATALOG_BASE: https://raw.githubusercontent.com/therealmcsparrow/McHarbor-Catalog/main
-  GOVULNCHECK_VERSION: v1.1.4
+  GOVULNCHECK_VERSION: v1.10.0
   NFPM_IMAGE: goreleaser/nfpm@sha256:a662cb167d7b6d3a83920c83d76b12d02b8ac5dd2c13e5c62c15270b23f6df0c
   TRIVY_IMAGE: aquasec/trivy@sha256:a22415a38938a56c379387a8163fcb0ce38b10ace73e593475d3658d578b2436
 
