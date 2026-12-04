@@ -395,6 +395,7 @@ const FLOOR: Record<string, number> = {
   'modules/dashboard/components/PluginWidgetBridge.test.tsx': 3,
   '../plugins/Plugins/addon-kvm/frontend/src/spice-reopen.test.tsx': 3,
   'core/auth/permissionKeys.test.ts': 3,
+  'resources/components/whatsNewItems.test.ts': 2,
 };
 
 function countTests(source: string): number {

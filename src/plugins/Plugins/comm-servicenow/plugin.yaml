@@ -12,7 +12,7 @@ license:  "Apache-2.0"
 homepage: "https://www.mcharbor.eu/docs/plugins"
 description: "ServiceNow ITSM channel. Opens, updates and resolves incidents (Table API) or sends Event Management events, and syncs their state back to McHarbor."
 
-mcharbor: ">=2026.12.01"
+mcharbor: ">=2026.12.01-rc.1"
 go:       ">=1.23"
 
 permissions:

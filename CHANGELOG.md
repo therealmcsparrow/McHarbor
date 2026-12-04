@@ -2,7 +2,7 @@
 
 All notable changes to McHarbor are documented in this file.
 
-## [2026.12.01] - 2026-12-02
+## [2026.12.01-rc.1] - 2026-12-04
 
 Safe container updates, builds from Git, two-way GitOps, SBOMs, configuration as code, maintenance mode, public
 status pages and Podman environments. Update McHarbor before its plugins: every plugin is rebuilt for this release

@@ -12,7 +12,7 @@ export type WhatsNewItem = {
  * which WhatsNewOverlay records as seen without opening, so a release needs its own branch here.
  */
 export function getReleaseItems(version: string): WhatsNewItem[] {
-  if (version === '2026.12.01') {
+  if (version === '2026.12.01' || version === '2026.12.01-rc.1') {
     return [
       {
         titleKey: 'whatsNew.2026_12_01.upgradeSteps.title',

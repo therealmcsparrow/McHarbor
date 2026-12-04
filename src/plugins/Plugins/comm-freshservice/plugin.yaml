@@ -12,7 +12,7 @@ license:  "Apache-2.0"
 homepage: "https://www.mcharbor.eu/docs/plugins"
 description: "Freshservice channel. Opens, notes and resolves incident tickets through API v2 and syncs their status back through Workflow Automator webhooks or polling."
 
-mcharbor: ">=2026.12.01"
+mcharbor: ">=2026.12.01-rc.1"
 go:       ">=1.23"
 
 permissions:

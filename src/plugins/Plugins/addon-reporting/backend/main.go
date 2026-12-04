@@ -45,7 +45,7 @@ var manifest = plugin.Manifest{
 	Schema:   "mcharbor.plugin/v1",
 	Slug:     "addon-reporting",
 	Name:     "Reporting",
-	Version:  "2026.12.01",
+	Version:  "2026.12.02-rc.1",
 	Author:   "McSparrow",
 	License:  "Apache-2.0",
 	Homepage: "https://www.mcharbor.eu/docs/plugins",

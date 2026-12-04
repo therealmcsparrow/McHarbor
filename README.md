@@ -6,7 +6,7 @@ McHarbor is a self-hosted control plane for Docker environments, extendable to K
 
 Deploy it as a Docker container, connect it to the host Docker socket, and start managing infrastructure from one clean, dark-first interface. Add remote Docker hosts through the outbound McHarbor agent, install the Kubernetes or Swarm plugin to manage clusters beside Docker environments, stream logs, open browser terminals, build dashboards, automate routine work, and keep a clear record of operational changes without handing your infrastructure to a third party. McHarbor is free for personal and homelab use. Commercial and business use requires a commercial license.
 
-**Current release: 2026.12.01.** See [What's New in 2026.12.01](#whats-new-in-20261201) and the [CHANGELOG](CHANGELOG.md). Upgrading from 2.x? Read the breaking changes of [2026.10.01](CHANGELOG.md#20261001---2026-10-21) first.
+**Current release: 2026.12.01-rc.1 (prerelease).** See [What's New in 2026.12.01-rc.1](#whats-new-in-20261201-rc1) and the [CHANGELOG](CHANGELOG.md). Upgrading from 2.x? Read the breaking changes of [2026.10.01](CHANGELOG.md#20261001---2026-10-21) first.
 
 ## Why McHarbor
 
@@ -102,9 +102,9 @@ McHarbor is built for the work that happens after deployment.
 - **Plugin SBOMs Your Host Checks Itself**: Every plugin release in the catalog ships an SPDX bill of materials with its package hash inside and a signature of its own. The Store marks a release "Verified by your McHarbor host" only after the host has verified it, and `mcharbor plugin sbom <slug> --verify` does the same from a pipeline.
 - **A Plugin Catalog With A Trust List**: A host can check the official catalog index against signed metadata with an expiry, refuse an expired, older or wrongly signed copy, keep serving the last copy it accepted, and say why in the Store and in `mcharbor plugin catalog trust`. Active in a build that carries a pinned root.
 
-## What's New in 2026.12.01
+## What's New in 2026.12.01-rc.1
 
-McHarbor 2026.12.01 adds safe container updates, builds from Git, two-way GitOps, SBOMs, configuration as code, maintenance mode, public status pages and Podman environments. Update McHarbor before its plugins, because every plugin is rebuilt for this release, and update native agents by hand. The full list, with the required actions, is in [CHANGELOG.md](CHANGELOG.md).
+McHarbor 2026.12.01-rc.1, the release candidate for 2026.12.01, adds safe container updates, builds from Git, two-way GitOps, SBOMs, configuration as code, maintenance mode, public status pages and Podman environments. Update McHarbor before its plugins, because every plugin is rebuilt for this release, and update native agents by hand. The full list, with the required actions, is in [CHANGELOG.md](CHANGELOG.md).
 
 - **Safe container updates**: Update policies run on a schedule, honour a minimum image age and a scan gate, move to the next semver tag, and keep a history. The runner is off until you switch it on under Settings → Updates → Containers.
 - **Images from Git**: The Builds page builds an image from a repository, with vault secrets and the run log kept. It needs `builds.view`, `builds.manage` and `builds.delete`.

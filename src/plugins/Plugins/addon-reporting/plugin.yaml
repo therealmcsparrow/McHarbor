@@ -8,7 +8,7 @@ slug:     "addon-reporting"
 # names, so uninstall needs to be told.
 table_prefix: "plugin_reporting_"
 name:     "Reporting"
-version:  "2026.12.01"
+version:  "2026.12.02-rc.1"
 author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"
@@ -20,7 +20,7 @@ description: >-
   inside McHarbor, and exports to PDF and Word with the product's own
   typography and marks.
 
-mcharbor: ">=2026.12.01"
+mcharbor: ">=2026.12.01-rc.1"
 go:       ">=1.23"
 
 permissions:

@@ -32,7 +32,7 @@ var manifest = plugin.Manifest{
 	Schema:  "mcharbor.plugin/v1",
 	Slug:    "addon-podman",
 	Name:    "Podman",
-	Version: "2026.12.02",
+	Version: "2026.12.03-rc.1",
 	Author:  "McSparrow",
 	License: "McHarbor",
 	Desc: "Podman pods, Kubernetes YAML and quadlets on Podman environments: list, inspect, start, stop and " +

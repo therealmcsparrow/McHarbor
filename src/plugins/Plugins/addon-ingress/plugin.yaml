@@ -14,7 +14,7 @@ description: >-
   containers with HTTP to HTTPS redirects, basic-auth, IP allow-lists and
   certificate expiry from Let's Encrypt (HTTP-01).
 
-mcharbor: ">=2026.12.01"
+mcharbor: ">=2026.12.01-rc.1"
 go:       ">=1.23"
 
 permissions:
