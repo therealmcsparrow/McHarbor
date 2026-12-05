@@ -685,12 +685,33 @@ jobs:
           git clone --depth 1 "https://x-access-token:${CATALOG_REPO_TOKEN}@github.com/${CATALOG_REPO}.git" .catalog
           git -C .catalog checkout -B main
 
-      - name: Download built folders
-        continue-on-error: true
+      - name: Download built Agents
+        if: needs.agents.result == 'success'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          pattern: catalog-*
-          path: .artifacts
+          name: catalog-Agents
+          path: .artifacts/catalog-Agents
+
+      - name: Download built Plugins
+        if: needs.plugins.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: catalog-Plugins
+          path: .artifacts/catalog-Plugins
+
+      - name: Download built Apps
+        if: needs.apps.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: catalog-Apps
+          path: .artifacts/catalog-Apps
+
+      - name: Download built Images
+        if: needs.images.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: catalog-Images
+          path: .artifacts/catalog-Images
 
       - name: Replace the built folders
         run: |
