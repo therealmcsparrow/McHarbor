@@ -5,7 +5,7 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "addon-compute"
 name:     "Compute Foundation"
-version:  "2026.12.02-rc.1"
+version:  "2026.12.02"
 author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"
@@ -17,7 +17,7 @@ description: >-
   (addon-kvm) or System Containers (addon-lxc) and this is installed with them,
   and removed again when the last one goes.
 
-mcharbor: ">=2026.12.01-rc.1"
+mcharbor: ">=2026.12.01"
 go:       ">=1.25"
 
 # This plugin is a dependency rather than a destination.

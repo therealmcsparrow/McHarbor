@@ -91,7 +91,7 @@ var manifest = plugin.Manifest{
 	Schema:   "mcharbor.plugin/v1",
 	Slug:     "addon-swarm",
 	Name:     "Docker Swarm",
-	Version:  "2026.12.01-rc.1",
+	Version:  "2026.12.01",
 	Author:   "McSparrow",
 	License:  "Apache-2.0",
 	Homepage: "https://www.mcharbor.eu/docs/plugins",

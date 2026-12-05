@@ -2,7 +2,7 @@
 
 All notable changes to McHarbor are documented in this file.
 
-## [2026.12.01-rc.1] - 2026-12-04
+## [2026.12.01] - 2026-12-05
 
 Safe container updates, builds from Git, two-way GitOps, SBOMs, configuration as code, maintenance mode, public
 status pages and Podman environments. Update McHarbor before its plugins: every plugin is rebuilt for this release
@@ -373,6 +373,13 @@ and needs McHarbor 2026.12.01 or newer.
 
 ### Changed
 
+- **Dependencies updated.** Backend: AWS SDK for Go v2 1.49.0 (S3 1.117.1), `go-sql-driver/mysql` 1.11.0 and
+  `modernc.org/sqlite` 1.64.0; these reach packages plugins link, so every plugin is rebuilt for this release. Agent:
+  runc 1.6.0, `opencontainers/cgroups` 0.1.2, `go-systemd` 22.8.0, `godbus/dbus` 5.2.4, `klauspost/compress` 1.20.5,
+  `ulikunitz/xz` 0.5.18. CLI: bubbletea 1.3.11, `oapi-codegen/runtime` 1.9.1. Frontend: i18next 27, react-i18next 18,
+  Preline 5.1.0, Tabler icons 3.55.0, react-grid-layout 2.4.0, Recharts 3.11.3; build tooling Vite+ 1.8.0, Vitest 5.1.1,
+  jsdom 31. The Alpine stages of the images move to Alpine 3.24, and the release workflows to the current GitHub
+  Actions, with cosign kept on v2.6.2 so image and checksum signatures verify exactly as documented.
 - **Stack operations on an agent environment check for Compose first.** If the agent reports that it has no
   `docker compose`, the operation is refused with `err.stack.agent_compose_cli_missing` instead of failing partway.
   An agent too old to report it is not checked. A nightly Podman compatibility workflow (`podman-compat.yml`) now
@@ -406,6 +413,11 @@ and needs McHarbor 2026.12.01 or newer.
 
 ### Security
 
+- **Known vulnerabilities in the images and bundled tools fixed.** The production image upgrades its Debian packages
+  at build (libpam, libzstd, zlib) and the agent image its Alpine packages (busybox `ssl_client`, libcrypto3 and
+  libssl3). The bundled scanners move to Trivy 0.77.0 and Grype 0.122.1 (containerd, go-jose, `golang.org/x/net` and Go
+  standard library findings). The backend, agent and CLI build with `golang.org/x/net` v0.63.0, and the agent with a
+  `klauspost/compress` past GO-2026-6865. Release checks run govulncheck v1.10.0, which reads Go 1.27 sources.
 - **The policy editor cannot grant what its author does not hold.** Creating, editing, enabling or deleting an ABAC
   policy now applies the rule a configuration import already applied: the author must hold, globally, every
   permission the change grants or guards. Otherwise the change is refused with 403
