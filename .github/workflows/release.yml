@@ -445,6 +445,8 @@ jobs:
 
       - name: Install cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab
+        with:
+          cosign-release: v2.6.2
 
       - name: Sign image and attest SBOM (keyless)
         shell: bash
@@ -570,6 +572,8 @@ jobs:
 
       - name: Install cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab
+        with:
+          cosign-release: v2.6.2
 
       - name: Sign agent image and attest SBOM (keyless)
         shell: bash
@@ -855,6 +859,8 @@ jobs:
 
       - name: Install cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab
+        with:
+          cosign-release: v2.6.2
 
       - name: Sign checksums (keyless)
         working-directory: dist/packages
