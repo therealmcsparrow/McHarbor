@@ -106,7 +106,7 @@ jobs:
           echo "Latest CHANGELOG heading: $latest"
 
       - name: Checkout source
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ steps.sha.outputs.sha }}
           fetch-depth: 0
@@ -133,7 +133,7 @@ jobs:
 
       - name: Open promotion PR
         if: inputs.dry_run != true
-        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
         with:
           script: |
             const source = '${{ inputs.source }}';
