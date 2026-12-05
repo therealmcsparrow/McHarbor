@@ -9,6 +9,14 @@ import { moduleRegistry } from '@core/module/registry';
 import { buildNodeTranslations } from '@nodes/i18n-loader';
 import { buildWidgetTranslations } from '@widgets/i18n-loader';
 
+// Resources are untyped, so i18next 27's strict interpolation check verifies no variables; it
+// only rejects the `(key, options?) => string` translators passed across components.
+declare module 'i18next' {
+  interface CustomTypeOptions {
+    strictInterpolationChecks: false;
+  }
+}
+
 import {
   detectInitialLanguage,
   getCachedDefaultLanguage,

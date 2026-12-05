@@ -113,7 +113,7 @@ export function useAuditFilters() {
       );
       resetPage();
     },
-    [resetPage],
+    [resetPage, setActionFilters],
   );
 
   // A typed page number arrives unvalidated, so clamp it here — the list only
@@ -126,7 +126,7 @@ export function useAuditFilters() {
   const clearActions = useCallback(() => {
     setActionFilters([]);
     resetPage();
-  }, [resetPage]);
+  }, [resetPage, setActionFilters]);
 
   const clearAll = useCallback(() => {
     setActor('');
@@ -136,7 +136,7 @@ export function useAuditFilters() {
     setDateRange(DEFAULT_DATE_RANGE_VALUE);
     setQuery('');
     resetPage();
-  }, [resetPage]);
+  }, [resetPage, setActionFilters, setActor, setDateRange, setEntityTypeFilter, setQuery, setSeverities]);
 
   const isPristine = useMemo(
     () =>
@@ -151,60 +151,76 @@ export function useAuditFilters() {
   );
 
   const chips = useMemo<ActiveFilterChip[]>(() => {
-    const items: ActiveFilterChip[] = [];
-    if (actor.trim()) {
-      items.push({
-        id: 'actor',
-        label: ta('filters.actorChip', { actor: actor.trim() }),
-        onRemove: () => {
-          setActor('');
-          resetPage();
-        },
-      });
-    }
-    for (const severity of severities) {
-      items.push({
+    const preset = DATE_RANGE_PRESETS.find((entry) => entry.id === dateRange.preset);
+    return [
+      ...(actor.trim()
+        ? [
+            {
+              id: 'actor',
+              label: ta('filters.actorChip', { actor: actor.trim() }),
+              onRemove: () => {
+                setActor('');
+                resetPage();
+              },
+            },
+          ]
+        : []),
+      ...severities.map((severity) => ({
         id: `severity:${severity}`,
         label: ta('filters.severityChip', { severity: t(`audit.severity.${severity}`) }),
         onRemove: () => {
           setSeverities((current) => current.filter((entry) => entry !== severity));
           resetPage();
         },
-      });
-    }
-    if (entityTypeFilter) {
-      items.push({
-        id: 'entityType',
-        label: entityTypeFilter,
-        onRemove: () => {
-          setEntityTypeFilter('');
-          resetPage();
-        },
-      });
-    }
-    for (const action of actionFilters) {
-      items.push({
+      })),
+      ...(entityTypeFilter
+        ? [
+            {
+              id: 'entityType',
+              label: entityTypeFilter,
+              onRemove: () => {
+                setEntityTypeFilter('');
+                resetPage();
+              },
+            },
+          ]
+        : []),
+      ...actionFilters.map((action) => ({
         id: `action:${action}`,
         label: action,
         onRemove: () => {
           setActionFilters((current) => current.filter((entry) => entry !== action));
           resetPage();
         },
-      });
-    }
-    if (dateRange.preset !== DEFAULT_DATE_RANGE_VALUE.preset) {
-      const preset = DATE_RANGE_PRESETS.find((entry) => entry.id === dateRange.preset);
-      items.push({
-        id: 'range',
-        label: preset ? t(preset.i18nKey.replace(/^[^:]+:/, '')) : dateRange.preset,
-        onRemove: () => {
-          setDateRange(DEFAULT_DATE_RANGE_VALUE);
-          resetPage();
-        },
-      });
-    }
-    return items;
-  }, [actionFilters, actor, dateRange.preset, entityTypeFilter, resetPage, severities, t, ta]);
+      })),
+      ...(dateRange.preset !== DEFAULT_DATE_RANGE_VALUE.preset
+        ? [
+            {
+              id: 'range',
+              label: preset ? t(preset.i18nKey.replace(/^[^:]+:/, '')) : dateRange.preset,
+              onRemove: () => {
+                setDateRange(DEFAULT_DATE_RANGE_VALUE);
+                resetPage();
+              },
+            },
+          ]
+        : []),
+    ];
+  }, [
+    actionFilters,
+    actor,
+    dateRange.preset,
+    entityTypeFilter,
+    resetPage,
+    setActionFilters,
+    setActor,
+    setDateRange,
+    setEntityTypeFilter,
+    setSeverities,
+    severities,
+    t,
+    ta,
+  ]);
 
   return {
     query,

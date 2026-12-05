@@ -95,4 +95,21 @@ describe('useAuditFilters and the URL', () => {
     expect(result.current.location.search).toBe('');
     expect(result.current.filters.isPristine).toBe(true);
   });
+  it('builds one removable chip per active filter, in order, and each chip clears only its own filter', () => {
+    const { result } = renderHook(useBoth, {
+      wrapper: wrap('/audit?actor=ada&severity=error&entityType=update_channels&action=a.one&range=last7Days'),
+    });
+    expect(result.current.filters.chips.map((chip) => chip.id)).toEqual([
+      'actor',
+      'severity:error',
+      'entityType',
+      'action:a.one',
+      'range',
+    ]);
+    act(() => result.current.filters.chips.find((chip) => chip.id === 'action:a.one')?.onRemove());
+    expect(result.current.filters.actionFilters).toEqual([]);
+    expect(result.current.filters.actor).toBe('ada');
+    act(() => result.current.filters.chips.find((chip) => chip.id === 'range')?.onRemove());
+    expect(result.current.filters.chips.map((chip) => chip.id)).toEqual(['actor', 'severity:error', 'entityType']);
+  });
 });
