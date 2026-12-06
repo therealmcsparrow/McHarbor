@@ -137,6 +137,12 @@ func runningInContainer() bool {
 	return strings.Contains(body, "docker") || strings.Contains(body, "containerd") || strings.Contains(body, "kubepods")
 }
 
+// RunningInContainer reports whether this McHarbor process runs inside a container. A native
+// install runs on its host, where the process has no container of its own to find.
+func RunningInContainer() bool {
+	return runningInContainer()
+}
+
 // OverrideSelfContainerIDs pins the ids this process believes its own container has, for
 // fixtures that run outside a container; nil restores the detected ones. Production never
 // calls it: the ids come from where the process runs.

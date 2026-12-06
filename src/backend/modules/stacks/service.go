@@ -47,6 +47,9 @@ import (
 
 var safeNameRe = regexp.MustCompile(`[^a-zA-Z0-9_-]`)
 var dockerContainerIDRe = regexp.MustCompile(`[0-9a-f]{64}`)
+
+// runningInContainer is swapped by tests; McHarbor's own container can only be found from inside one.
+var runningInContainer = docker.RunningInContainer
 var selfContainerCandidates = currentContainerIDCandidates()
 
 var (
@@ -1446,7 +1449,8 @@ func mergeComposeResults(results ...*ComposeResult) *ComposeResult {
 }
 
 func (s *Service) stackTargetsSelf(ctx context.Context, envID string, st *Stack) (bool, error) {
-	if st == nil {
+	// A native install is no container, so no stack can be McHarbor's own.
+	if st == nil || !runningInContainer() {
 		return false, nil
 	}
 
@@ -1613,6 +1617,10 @@ func (s *Service) inspectCurrentContainer(ctx context.Context, cli *sdkclient.Cl
 }
 
 func currentContainerInspectCandidates() []string {
+	// Natively a container named "mcharbor" is someone else's, not this process.
+	if !runningInContainer() {
+		return nil
+	}
 	candidates := currentContainerIDCandidates()
 	seen := make(map[string]struct{}, len(candidates)+2)
 	for _, candidate := range candidates {
@@ -1630,7 +1638,13 @@ func currentContainerInspectCandidates() []string {
 	return candidates
 }
 
+// currentContainerIDCandidates guesses this process's own container ids. Outside a container
+// there are none: on a host /proc/self/mountinfo lists every running container's mounts, and
+// reading ids out of it made every stack look like McHarbor's own.
 func currentContainerIDCandidates() []string {
+	if !runningInContainer() {
+		return nil
+	}
 	seen := map[string]struct{}{}
 	var candidates []string
 	add := func(value string) {
