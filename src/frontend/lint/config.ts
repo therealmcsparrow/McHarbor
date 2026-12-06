@@ -60,7 +60,8 @@ export function pluginSlugs(pluginsDir = path.resolve(frontendDir, '../plugins/P
   const slugs = readdirSync(pluginsDir, { withFileTypes: true })
     .filter((e) => e.isDirectory() && /^[a-z0-9-]+$/.test(e.name))
     .map((e) => e.name);
-  if (slugs.length === 0) throw new Error(`no plugin slugs found under ${pluginsDir}; the host slug lint would match nothing`);
+  if (slugs.length === 0)
+    throw new Error(`no plugin slugs found under ${pluginsDir}; the host slug lint would match nothing`);
   return slugs;
 }
 

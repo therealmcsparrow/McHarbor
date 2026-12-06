@@ -60,6 +60,9 @@ type AppInstallInput struct {
 	AutoStart     bool
 	// SecretFileMode is the stack-level flag, set from the install form.
 	SecretFileMode bool
+	// DataDir is the <root>/<stack> folder the installer already claimed under the data root; the
+	// stack pins to it instead of claiming its own. Empty keeps the legacy project directory.
+	DataDir string
 }
 
 // AppInstallOutput describes the stack an installation created.

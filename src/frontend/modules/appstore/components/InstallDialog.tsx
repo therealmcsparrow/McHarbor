@@ -139,6 +139,10 @@ export function InstallDialog({ app, open: openState, onOpenChange }: InstallDia
     setVolumes((prev) => prev.map((v, i) => (i === index ? { ...v, [field]: value } : v)));
   };
 
+  const updateVolumeDefault = (index: number, useDefault: boolean) => {
+    setVolumes((prev) => prev.map((v, i) => (i === index ? { ...v, useDefault } : v)));
+  };
+
   const stepTitles = [
     t('appStore.stepQuickInstall'),
     t('appStore.stepPorts'),
@@ -178,7 +182,16 @@ export function InstallDialog({ app, open: openState, onOpenChange }: InstallDia
             />
           )}
           {!installing && step === 1 && <InstallStepPorts ports={ports} onPortChange={updatePort} />}
-          {!installing && step === 2 && <InstallStepVolumes volumes={volumes} onVolumeChange={updateVolume} />}
+          {!installing && step === 2 && (
+            <InstallStepVolumes
+              volumes={volumes}
+              onVolumeChange={updateVolume}
+              onUseDefaultChange={updateVolumeDefault}
+              envId={selectedEnvId}
+              appSlug={app.slug}
+              stackName={itemName}
+            />
+          )}
           {!installing && step === 3 && (
             <InstallStepNetwork network={network} selectedEnvId={selectedEnvId} onNetworkChange={setNetwork} />
           )}

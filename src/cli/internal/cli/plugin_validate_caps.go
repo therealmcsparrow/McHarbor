@@ -40,6 +40,7 @@ type pluginCapDecl struct {
 	Send             []string          `yaml:"send"`
 	Observe          []string          `yaml:"observe"`
 	Events           []string          `yaml:"events"`
+	Mode             string            `yaml:"mode"`
 	LabelKey         string            `yaml:"label_key"`
 	Icon             string            `yaml:"icon"`
 	EnvScoped        bool              `yaml:"env_scoped"`
@@ -64,25 +65,26 @@ var (
 // pluginCapKindFields is the closed set of kinds and the fields each one uses,
 // copied from the host's plugincaps.kindFields.
 var pluginCapKindFields = map[string][]string{
-	"runbook-provider":    {"domain"},
-	"backup-row-actions":  {"source_kind", "pages", "routes", "permissions"},
-	"estate-source":       {"metric", "path"},
-	"lifecycle-subject":   {"subject_type", "page"},
-	"document-export":     {"formats", "permission", "generate_path", "export_path"},
-	"login-endpoint":      {"provider_type", "path"},
-	"picker-source":       {"target"},
-	"workflow-node-alias": {"alias"},
-	"email-channel":       {"channel_type"},
-	"console-subject":     {"subject_type", "consoles", "permission"},
-	"agent-rpc":           {"send"},
-	"reboot-drain":        {"subject_type", "routes"},
-	"maintenance-drain":   {"subject_type", "routes", "label_key"},
-	"approval-source":     {"subject_type", "routes"},
-	"hostname-provider":   {"routes"},
-	"service-link-source": {"path", "label_key", "i18n_ns"},
-	"search-source":       {"i18n_ns", "sources"},
-	"search-action":       {"i18n_ns", "actions"},
-	"hook-subscriber":     {"events"},
+	"runbook-provider":      {"domain"},
+	"backup-row-actions":    {"source_kind", "pages", "routes", "permissions"},
+	"estate-source":         {"metric", "path"},
+	"lifecycle-subject":     {"subject_type", "page"},
+	"document-export":       {"formats", "permission", "generate_path", "export_path"},
+	"login-endpoint":        {"provider_type", "path"},
+	"picker-source":         {"target"},
+	"workflow-node-alias":   {"alias"},
+	"email-channel":         {"channel_type"},
+	"console-subject":       {"subject_type", "consoles", "permission"},
+	"agent-rpc":             {"send"},
+	"reboot-drain":          {"subject_type", "routes"},
+	"maintenance-drain":     {"subject_type", "routes", "label_key"},
+	"approval-source":       {"subject_type", "routes"},
+	"hostname-provider":     {"routes"},
+	"service-link-source":   {"path", "label_key", "i18n_ns"},
+	"search-source":         {"i18n_ns", "sources"},
+	"search-action":         {"i18n_ns", "actions"},
+	"hook-subscriber":       {"events"},
+	"data-root-participant": {"mode", "i18n_ns", "label_key", "routes"},
 }
 
 // pluginCapKindOptional names the fields a kind may carry without needing them, copied
@@ -164,6 +166,7 @@ func (c pluginCapDecl) fieldSet() []string {
 		{"target", c.Target != ""}, {"alias", c.Alias != ""}, {"node", c.Node != ""},
 		{"channel_type", c.ChannelType != ""}, {"consoles", len(c.Consoles) > 0},
 		{"send", len(c.Send) > 0}, {"observe", len(c.Observe) > 0}, {"events", len(c.Events) > 0},
+		{"mode", c.Mode != ""},
 		{"sources", len(c.Sources) > 0}, {"actions", len(c.Actions) > 0},
 		{"label_key", c.LabelKey != ""},
 		{"icon", c.Icon != ""}, {"env_scoped", c.EnvScoped}, {"running_field", c.RunningField != ""},
@@ -256,6 +259,8 @@ func validateCapDecl(slug string, m pluginManifest, c pluginCapDecl) error {
 		return validateCapSearchAction(slug, m, c)
 	case "hook-subscriber":
 		return validateCapHookSubscriber(c)
+	case "data-root-participant":
+		return validateCapDataRoot(m, c)
 	}
 	return nil
 }
@@ -263,7 +268,7 @@ func validateCapDecl(slug string, m pluginManifest, c pluginCapDecl) error {
 // pluginHookEvents mirrors the host's plugincaps.HookEvents.
 var pluginHookEvents = []string{
 	"environment.deleted", "environment.merged", "container.state_changed",
-	"image.pulled", "alert.state_changed", "itsm.status_changed",
+	"image.pulled", "alert.state_changed", "itsm.status_changed", "environment.data_root_changed",
 }
 
 func validateCapHookSubscriber(c pluginCapDecl) error {

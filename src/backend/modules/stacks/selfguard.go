@@ -107,14 +107,26 @@ func writeRefusalError(w http.ResponseWriter, r *http.Request, err error) bool {
 // decision is Attended: a background up (a secret rotation, a webhook, a scheduled update)
 // has nobody whose host_self.manage could vouch for it, so it is refused.
 func (s *Service) composeHostAccessRefusal(ctx context.Context, composeFile, projectPath string, envVars map[string]string, envID string) *selfguard.Refusal {
+	return s.snapshotHostAccessRefusal(ctx, composeFile, projectPath, envVars, envID, nil)
+}
+
+// snapshotHostAccessRefusal is composeHostAccessRefusal reading snap, a local run's
+// snapshot, when present: the bytes and variables compose will run with.
+func (s *Service) snapshotHostAccessRefusal(ctx context.Context, composeFile, projectPath string, envVars map[string]string, envID string, snap *composeSnapshot) *selfguard.Refusal {
 	if s.dockerPool == nil {
 		return nil
 	}
-	path := composeFile
-	if !filepath.IsAbs(path) {
-		path = filepath.Join(projectPath, path)
+	var content []byte
+	var readErr error
+	if snap != nil {
+		content, envVars = snap.guardInput(composeChildEnv(envVars))
+	} else {
+		path := composeFile
+		if !filepath.IsAbs(path) {
+			path = filepath.Join(projectPath, path)
+		}
+		content, readErr = os.ReadFile(path)
 	}
-	content, readErr := os.ReadFile(path)
 	reasons, code := s.composeHostAccessReasons(ctx, content, readErr, projectPath, envVars, envID, true)
 	if len(reasons) == 0 {
 		return nil
@@ -148,13 +160,21 @@ func (s *Service) composeHostAccessReasons(ctx context.Context, content []byte, 
 	if probeLinks {
 		probe = s.dockerPool.BindSymlinkProbeFor(ctx, envID, host)
 	}
+	// Relative binds and .env are read from the folder compose runs in, which for an agent's
+	// pinned stack is its data folder rather than McHarbor's mirror of the files.
+	dataDir := s.stackDataDir(ctx, projectPath)
+	remote := dataDir != "" && s.isAgentEnv(ctx, envID)
+	base := composeGuardBase(projectPath, dataDir, remote)
 	var reasons []string
 	var findings []docker.ComposeHostAccess
 	if readErr != nil {
 		// An unreadable file cannot be vouched for; compose would fail on it anyway.
 		reasons = []string{"unreadable_compose"}
-	} else if findings, err = docker.ComposeHostAccessReasonsProbe(content, projectPath, envVars, host, s.dockerPool.VolumeLookupFor(ctx, envID), probe); err != nil {
+	} else if findings, err = docker.ComposeHostAccessReasonsProbe(content, base, envVars, host, s.dockerPool.VolumeLookupFor(ctx, envID), probe); err != nil {
 		reasons = []string{"unparsed_compose"}
+	}
+	if remoteEnvFileUnvouched(base, remote) {
+		reasons = append(reasons, docker.HostAccessUnresolved)
 	}
 	for _, f := range findings {
 		for _, reason := range f.Reasons {

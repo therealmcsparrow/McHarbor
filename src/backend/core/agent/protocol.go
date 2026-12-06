@@ -57,6 +57,12 @@ const (
 	MsgQuadletRequest  = "quadlet_request"  // Server->Agent: list/read/write/remove/reload/start/stop a quadlet unit
 	MsgQuadletResponse = "quadlet_response" // Agent->Server: the quadlet operation's result
 
+	// Per-environment data root: one opaque envelope whose Body is the op's own JSON, so a
+	// new op never edits this file (modules/dataroot/wire.go and src/agent/dataroot_wire.go).
+	MsgDataRootRequest  = "data_root_request"  // Server->Agent: one op; Op "cancel" under the same id stops it
+	MsgDataRootProgress = "data_root_progress" // Agent->Server: 0..n per request (copy/verify/delete)
+	MsgDataRootResponse = "data_root_response" // Agent->Server: exactly once per request
+
 	// Direct agent-to-agent transfers
 	MsgTransferPrepare  = "transfer_prepare"  // Server->Target agent: prepare upload receiver
 	MsgTransferReady    = "transfer_ready"    // Target agent->Server: receiver status
@@ -169,6 +175,9 @@ const (
 	MsgComputeMigrateRequest  = "compute_migrate_request"  // Server->Agent: move what is already here
 	MsgComputeMigrateProgress = "compute_migrate_progress" // Agent->Server: how far the move has got
 	MsgComputeMigrateResponse = "compute_migrate_response" // Agent->Server: the plan, or every path moved
+
+	MsgComputePurgeRequest  = "compute_purge_request"  // Server->Agent: delete an old location a keep-source move left
+	MsgComputePurgeResponse = "compute_purge_response" // Agent->Server: what was checked, and whether it is gone
 
 	// Console family: guest byte streams — KVM VNC/SPICE/serial and LXC
 	// PID 1 tty / exec. Shaped exactly like exec_* and host_terminal_*
@@ -577,6 +586,7 @@ type WSMessage struct {
 	CT              *CTPayload                 `json:"ct,omitempty"`
 	Buildx          *BuildxPayload             `json:"buildx,omitempty"`
 	Podman          *PodmanPayload             `json:"podman,omitempty"`
+	DataRoot        *DataRootPayload           `json:"dataRoot,omitempty"`
 }
 
 // ComposePayload carries an agent-side docker compose command.
@@ -585,10 +595,27 @@ type ComposePayload struct {
 	Files       map[string]string `json:"files,omitempty"`
 	Env         map[string]string `json:"env,omitempty"`
 	Args        []string          `json:"args,omitempty"`
-	Success     bool              `json:"success,omitempty"`
-	Output      string            `json:"output,omitempty"`
-	Error       string            `json:"error,omitempty"`
+	// ProjectDirectory is the stack's pinned data directory; the agent passes it as
+	// --project-directory and refuses one outside its data root and compose dir.
+	ProjectDirectory string `json:"projectDirectory,omitempty"`
+	Success          bool   `json:"success,omitempty"`
+	Output           string `json:"output,omitempty"`
+	Error            string `json:"error,omitempty"`
 }
+
+// DataRootPayload carries one data-root op: Op and Body travel in data_root_request, Body
+// alone in data_root_progress, and Body or ErrorCode in data_root_response.
+type DataRootPayload struct {
+	Op   string          `json:"op,omitempty"`
+	Body json.RawMessage `json:"body,omitempty"`
+	// ErrorCode is from a closed set the host maps to i18n codes; Error is shown, never parsed.
+	ErrorCode string `json:"errorCode,omitempty"`
+	Error     string `json:"error,omitempty"`
+}
+
+// DataRootOpCancel is the op the host sends under a running request's id to stop it; it
+// is the transport's own frame and never a caller's op.
+const DataRootOpCancel = "cancel"
 
 // BuildxPayload carries one multi-platform build: the request fields travel in
 // buildx_run, Output in buildx_output, and the outcome fields in buildx_result.
@@ -697,6 +724,11 @@ const (
 	CapabilityComposeCLI   = "compose_cli"
 	CapabilityBuildx       = "buildx"
 	CapabilityPodmanSocket = "podman_socket"
+	// CapabilityDataRoot: config, validate, mkdir and plan are served (Linux agents only).
+	CapabilityDataRoot = "data_root"
+	// CapabilityDataRootMove: copy, verify, seal, delete, rollback and journal are served, so
+	// later data-root work gates on this report instead of another core/agent constant.
+	CapabilityDataRootMove = "data_root_move"
 )
 
 // TransferPayload carries direct agent-to-agent transfer control metadata.
@@ -1116,6 +1148,9 @@ type AuthPayload struct {
 	// TransferPort is the receiver's listening port, needed by the server to
 	// build that reflexive candidate. Zero disables it.
 	TransferPort int `json:"transferPort,omitempty"`
+	// DataRootHello is the agent's {active, suggested, platform, installKind} at connect,
+	// opaque here so the dataroot module and the agent own its shape.
+	DataRootHello json.RawMessage `json:"dataRootHello,omitempty"`
 }
 
 // AuthResultPayload is sent by the server after validating the auth.
@@ -1233,6 +1268,9 @@ type ComputePayload struct {
 	// way back.
 	Migrate *ComputeMigrate `json:"migrate,omitempty"`
 
+	// Purge carries a compute_purge_request, and what the agent checked and removed on the way back.
+	Purge *ComputePurge `json:"purge,omitempty"`
+
 	// Reply-only fields.
 	Capability *ComputeCapability `json:"capability,omitempty"`
 	// Install names the capability item to install on a compute_install_request, and carries
@@ -1240,6 +1278,25 @@ type ComputePayload struct {
 	Install *ComputeInstall `json:"install,omitempty"`
 	Success bool            `json:"success,omitempty"`
 	Error   string          `json:"error,omitempty"`
+}
+
+// ComputePurge asks a host to delete an old compute location a keep-source move copied from.
+// The agent removes only the items that move recorded, and only once they still hash to its manifest.
+type ComputePurge struct {
+	// Path is the old location exactly as the move named it: a root, a disk pool or a volume file.
+	Path string `json:"path"`
+	// Plan runs every check and removes nothing.
+	Plan bool `json:"plan,omitempty"`
+
+	// Reply-only.
+	Items   []string `json:"items,omitempty"`
+	Entries int64    `json:"entries,omitempty"`
+	Removed int64    `json:"removed,omitempty"`
+	// Refusal is a closed code (purge_not_kept, purge_overlaps_current, purge_referenced,
+	// purge_in_use, old_copy_changed, or a move-engine code such as symlink_in_path).
+	Refusal   string   `json:"refusal,omitempty"`
+	Detail    []string `json:"detail,omitempty"`
+	Completed bool     `json:"completed,omitempty"`
 }
 
 // ComputeMigrate asks a host to move what it already holds to new locations.
@@ -1276,6 +1333,9 @@ type ComputeMigrate struct {
 	// cross-plugin table.
 	DiskFrom string `json:"diskFrom,omitempty"`
 	DiskTo   string `json:"diskTo,omitempty"`
+	// KeepSource copies without deleting the source, so the host's data-root delete gates
+	// (health window, grace, re-hash) decide when the old copy goes.
+	KeepSource bool `json:"keepSource,omitempty"`
 
 	// Reply-only.
 	Entries  int             `json:"entries,omitempty"`

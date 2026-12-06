@@ -1159,5 +1159,255 @@
         "description": "Die Maschine, auf der McHarbor installiert ist, führt kein systemd aus, daher gibt es keine Dienste zu verwalten."
       }
     }
+  },
+  "dataRoot": {
+    "title": "Speicher-Standardwerte",
+    "description": "Der Basisordner auf diesem Host, in dem neue Stacks, App-Store-Apps und Container ihre Daten ablegen. Bestehende Workloads bleiben, wo sie sind.",
+    "rootLabel": "Datenwurzel",
+    "rootPlaceholder": "/srv/mcharbor",
+    "rootHelp": "Ein absoluter Pfad zu einem Ordner, der auf dem Host bereits existiert. Leer lassen, um die aktuellen Standardwerte zu behalten.",
+    "graceLabel": "Alte Kopien aufbewahren (Stunden)",
+    "graceHelp": "Wie lange ein Ordner nach dem Verschieben aufbewahrt wird, bevor er gelöscht wird.",
+    "unsupportedConnection": "Eine Datenwurzel benötigt einen Agent oder den lokalen Socket. Über TCP-, TLS- und SSH-Verbindungen lässt sich ein Ordner auf dem Host nicht prüfen.",
+    "unsupportedAgent": "Dieser Agent unterstützt keine Datenwurzel. Aktualisiere zuerst den Agent.",
+    "unsupportedOffline": "Der Agent dieser Umgebung ist offline, daher kann der Ordner nicht geprüft werden. Versuche es erneut, sobald er wieder verbunden ist.",
+    "moveRunning": "Auf dieser Umgebung läuft eine Datenverschiebung. Die Datenwurzel kann erst nach deren Abschluss geändert werden.",
+    "loadFailed": "Die Speicher-Standardwerte konnten nicht geladen werden",
+    "suggestionText": "Vorschlag für {{platform}}: {{path}}",
+    "suggestionUse": "Vorschlag übernehmen",
+    "suggestionNote": "Das füllt nur das Feld aus. Du prüfst und speicherst es weiterhin selbst.",
+    "stateApplied": "Auf dem Host angewendet",
+    "stateNotApplied": "Auf dem Host noch nicht angewendet",
+    "stateNotSet": "Keine Datenwurzel festgelegt",
+    "lastError": "Letzter Fehler: {{message}}",
+    "checkButton": "Pfad prüfen",
+    "checkResolved": "Wird aufgelöst zu {{path}}",
+    "checkFree": "{{free}} frei",
+    "checkFs": "Dateisystem: {{type}}",
+    "checkOk": "Alle Prüfungen bestanden.",
+    "checkStale": "Der Pfad wurde seit der letzten Prüfung geändert. Prüfe ihn vor dem Speichern erneut.",
+    "errorsTitle": "Dieser Pfad kann nicht verwendet werden",
+    "warningsTitle": "Diese Warnungen prüfen",
+    "acknowledge": "Ich verstehe diese Warnungen und möchte diesen Ordner trotzdem verwenden",
+    "synologyNoChmod": "Verwende auf Synology kein chmod oder chown, um das zu beheben: Das zerstört die eigenen Berechtigungen von DSM. Lege den Ordner stattdessen als freigegebenen Ordner in DSM an.",
+    "save": "Speichern",
+    "savedToast": "Speicher-Standardwerte gespeichert",
+    "saveFailed": "Die Speicher-Standardwerte konnten nicht gespeichert werden",
+    "checkFailed": "Der Pfad konnte nicht geprüft werden",
+    "clearHint": "Ein leerer Pfad entfernt den Standardwert.",
+    "move": {
+      "title": "Vorhandene Daten verschieben?",
+      "description": "Ihr Datenstamm ist jetzt {{root}}. Wählen Sie die vorhandenen Workloads, die dorthin kopiert werden sollen. Alles, was Sie nicht ankreuzen, läuft weiter vom bisherigen Ort.",
+      "planning": "Die Ordner auf dem Host werden vermessen...",
+      "planFailed": "Die Workloads konnten nicht vermessen werden",
+      "crossFilesystem": "Der neue Stamm liegt auf einem anderen Dateisystem als der alte, daher wird jede Datei kopiert statt umbenannt.",
+      "empty": "Unter dem alten Datenstamm muss nichts verschoben werden.",
+      "selectAll": "Alle verschiebbaren ankreuzen",
+      "selectNone": "Alle abwählen",
+      "tick": "{{name}} verschieben",
+      "kindStack": "Stack",
+      "kindContainer": "Container",
+      "kindOther": "Workload",
+      "delegateNote": "Das Plugin verschiebt seine Daten selbst und meldet dann, wie es lief.",
+      "unavailable": {
+        "title": "Einige Plugins konnten ihre Workloads nicht auflisten",
+        "item": "{{name}}: {{reason}}",
+        "reason": {
+          "participant_forbidden": "Ihnen fehlt die Berechtigung, die dieses Plugin braucht, daher bleiben seine Workloads außerhalb des Plans.",
+          "participant_unavailable": "das Plugin hat nicht geantwortet, daher bleiben seine Workloads außerhalb des Plans."
+        }
+      },
+      "sizeLabel": "Größe",
+      "pathLabel": "Pfad",
+      "downtimeLabel": "Ausfallzeit",
+      "downtimeValue": "Etwa {{time}}",
+      "skippedFiles_one": "{{count}} Spezialdatei (Gerät, Socket oder Pipe) wird übersprungen",
+      "skippedFiles_other": "{{count}} Spezialdateien (Geräte, Sockets oder Pipes) werden übersprungen",
+      "notMovableTitle": "Kann nicht verschoben werden",
+      "notMovable": {
+        "compose_project": "Von Docker Compose außerhalb von McHarbor gestartet. Es hier neu zu erstellen würde sein Projekt beschädigen.",
+        "target_exists": "Unter dem neuen Stamm existiert bereits ein Ordner mit diesem Namen.",
+        "named_volume": "Nutzt ein benanntes Volume, das Docker in seinem eigenen Speicher ablegt.",
+        "binds_root": "Bindet das gesamte Datenstammverzeichnis statt eines Ordners darunter ein.",
+        "multiple_folders": "Nutzt mehr als einen Ordner unter dem Datenstammverzeichnis.",
+        "shared_folder": "Teilt seinen Ordner mit einer anderen Workload.",
+        "reserved_folder": "Sein Ordner ist für McHarbor reserviert.",
+        "invalid_folder": "Sein Ordnername kann nicht als Verschiebeziel dienen.",
+        "no_folder": "Unter dem Datenstammverzeichnis gehört kein Ordner zu dieser Workload.",
+        "compose_unparsed": "Die Compose-Datei konnte nicht gelesen werden, daher lassen sich die Pfade nicht sicher umschreiben.",
+        "compose_include": "Die Compose-Datei bindet weitere Dateien ein, die McHarbor nicht umschreibt.",
+        "compose_interpolated": "Die Compose-Datei baut Pfade aus Variablen, die McHarbor nicht umschreibt.",
+        "mcharbor_container": "Das ist McHarbor selbst.",
+        "agent_container": "Das ist der McHarbor-Agent.",
+        "auto_remove": "Wird beim Beenden automatisch entfernt und kann daher nicht neu erstellt werden.",
+        "bind_options": "Ein Bind-Mount nutzt Optionen, die McHarbor nicht übernehmen kann.",
+        "mount_unsupported": "Hat einen Mount-Typ, der sich nicht verschieben lässt.",
+        "pod_spec_unknown": "Er wurde nicht aus Kube-YAML erstellt, die das Podman-Plugin noch besitzt, daher könnte das Verschieben Einstellungen verlieren. Erstellen Sie ihn mit Kube-YAML neu oder verschieben Sie ihn von Hand.",
+        "other": "McHarbor kann diesen Workload nicht verschieben."
+      },
+      "volumesTitle": "Benannte Volumes bleiben, wo sie sind",
+      "volumesBody": "Docker verwaltet benannte Volumes in seinem eigenen Speicher, daher werden sie nicht verschoben:",
+      "spaceOk": "Speicherplatzprüfung bestanden: {{needed}} benötigt einschließlich 20 % Reserve, {{free}} frei auf dem neuen Stamm.",
+      "spaceShort": "Nicht genug Platz auf dem neuen Stamm: {{needed}} benötigt einschließlich 20 % Reserve, nur {{free}} frei. Wählen Sie etwas ab oder schaffen Sie Platz.",
+      "keepButton": "Dort lassen, wo es ist",
+      "start": "Verschiebung starten",
+      "confirmTitle_one": "{{count}} Workload verschieben?",
+      "confirmTitle_other": "{{count}} Workloads verschieben?",
+      "confirmDescription": "Jeder angekreuzte Workload wird gestoppt, während seine Daten kopiert werden, einer nach dem anderen. Rechnen Sie insgesamt mit etwa {{time}} Ausfallzeit.",
+      "rollbackNote": "Muss ein Workload nach dem Umschalten zurückgerollt werden, geht alles verloren, was er im 30-minütigen Gesundheitsfenster in die neue Kopie geschrieben hat. Er läuft dann wieder von der unveränderten alten Kopie.",
+      "stepUpHint": "Geben Sie Ihr Passwort oder einen Authentifizierungscode ein, um die Verschiebung zu starten.",
+      "stepUpPassword": "Passwort",
+      "stepUpTotp": "Authentifizierungscode",
+      "startedToast": "Verschiebung gestartet",
+      "startFailed": "Die Verschiebung konnte nicht gestartet werden"
+    },
+    "progress": {
+      "title": "Fortschritt der Verschiebung",
+      "route": "Von {{from}} nach {{to}}",
+      "delegate": {
+        "state": {
+          "pending": "wartet",
+          "running": "läuft",
+          "done": "fertig",
+          "failed": "fehlgeschlagen",
+          "unknown": "unbekannt"
+        },
+        "status": "Plugin: {{state}}",
+        "statusProgress": "Plugin: {{state}}, {{progress}} %",
+        "failed": "Der eigene Mover des Plugins hat abgelehnt oder ist fehlgeschlagen. Die Daten bleiben, wo sie waren."
+      },
+      "state": {
+        "running": "Läuft",
+        "waiting": "Wartet",
+        "done": "Abgeschlossen",
+        "failed": "Fehlgeschlagen",
+        "cancelled": "Abgebrochen",
+        "unknown": "Unbekannt"
+      },
+      "phase": {
+        "pending": "Wartet auf seine Runde",
+        "stopping": "Wird gestoppt und kopiert",
+        "copied": "Kopie wird geprüft",
+        "verified": "Alte Kopie wird versiegelt",
+        "switching": "Wechsel auf die neue Kopie",
+        "switched": "Läuft von der neuen Kopie",
+        "healthy": "Gesund",
+        "grace": "Karenzzeit",
+        "backing_up": "Zuerst wird gesichert",
+        "deleting": "Alte Kopie wird gelöscht",
+        "done": "Alte Kopie gelöscht",
+        "rolled_back": "Zurückgerollt",
+        "kept": "Alte Kopie behalten",
+        "failed": "Fehlgeschlagen",
+        "unknown": "Unbekannt"
+      },
+      "healthWindow": "Gesundheitsfenster: noch {{time}}",
+      "healthDone": "Das Gesundheitsfenster schließt gleich",
+      "graceLeft": "Alte Kopie wird in etwa {{time}} gelöscht",
+      "graceDue": "Die alte Kopie ist zum Löschen fällig",
+      "errorTitle": "Warum {{name}} fehlgeschlagen ist"
+    },
+    "manageRequired": "Fortschritt von Verschiebungen und alte Kopien erfordern die Berechtigung environments.manage, für alle Umgebungen erteilt.",
+    "copyNotes": {
+      "stripped_one": "{{count}} Datei hat ihre Capabilities oder Setuid-Bits verloren",
+      "stripped_other": "{{count}} Dateien haben ihre Capabilities oder Setuid-Bits verloren",
+      "strippedWhy": "Capabilities und Setuid-Bits werden beim Verschieben entfernt, ein Programm, das sie braucht, muss sie womöglich neu setzen.",
+      "showFiles": "Dateien anzeigen",
+      "hideFiles": "Dateien ausblenden",
+      "warning": {
+        "trusted_xattrs_unseen": "Vertrauenswürdige erweiterte Attribute konnten nicht gelesen werden und wurden möglicherweise nicht kopiert.",
+        "unknown": "Die Kopie meldete eine Warnung ({{code}})"
+      }
+    },
+    "cleanup": {
+      "title": "Speicher aufräumen",
+      "description": "Alte Kopien, die Verschiebungen hinterlassen haben. Jede wird nach Ablauf ihrer Karenzzeit gelöscht, außer du behältst sie.",
+      "loadFailed": "Die alten Kopien konnten nicht geladen werden",
+      "kept": "Behalten. Wird nie automatisch gelöscht.",
+      "graceUnknown": "Wartet auf die Karenzzeit",
+      "graceDue": "Zum Löschen fällig",
+      "graceLeft": "Wird in etwa {{time}} gelöscht",
+      "waiting": "Wartet, bis das Gesundheitsfenster abgelaufen ist",
+      "keep": "Behalten",
+      "keepAria": "Alte Kopie von {{name}} behalten",
+      "deleteNow": "Jetzt löschen",
+      "deleteAria": "Alte Kopie von {{name}} jetzt löschen",
+      "loadMore": "Weitere alte Kopien anzeigen",
+      "deleting": "Alte Kopie wird gelöscht",
+      "failedKept": "Das Verschieben ist fehlgeschlagen. Diese alte Kopie liegt noch auf der Platte.",
+      "keptToast": "Alte Kopie behalten",
+      "keepFailed": "Die alte Kopie konnte nicht behalten werden",
+      "deletedToast": "Alte Kopie wird gelöscht",
+      "deleteFailed": "Die alte Kopie konnte nicht gelöscht werden",
+      "confirmTitle": "Alte Kopie von {{name}} löschen?",
+      "confirmDescription": "Dadurch wird {{path}} ({{size}}) endgültig gelöscht. McHarbor prüft erneut, ob die Workload von der neuen Kopie läuft, und verweigert sonst das Löschen. Das lässt sich nicht rückgängig machen.",
+      "stepUpHint": "Gib dein Passwort oder einen Authentifizierungscode ein, um die alte Kopie zu löschen."
+    },
+    "checks": {
+      "not_absolute": {
+        "title": "Kein absoluter Pfad",
+        "fix": "Beginne den Pfad mit einem Schrägstrich."
+      },
+      "denied_path": {
+        "title": "Systemort",
+        "fix": "Wähle einen Ordner für McHarbor-Daten, keinen System- oder Docker-Ordner und keinen übergeordneten Ordner davon."
+      },
+      "not_root_owned": {
+        "title": "Gehört nicht root",
+        "fix": "Der Ordner oder ein übergeordneter Ordner gehört einem anderen Benutzer. Korrigiere den Besitzer auf dem Host oder nimm das Risiko in Kauf."
+      },
+      "world_writable": {
+        "title": "Für alle Benutzer beschreibbar",
+        "fix": "Jeder auf dem Host kann hier schreiben. Entferne die Schreibberechtigung für alle oder nimm das Risiko in Kauf."
+      },
+      "ancestor_unsafe": {
+        "title": "Ein übergeordneter Ordner ist unsicher",
+        "fix": "Ein übergeordneter Ordner gehört nicht root oder ist für andere beschreibbar. Korrigiere das auf dem Host oder nimm das Risiko in Kauf."
+      },
+      "not_directory": {
+        "title": "Kein Ordner",
+        "fix": "Wähle einen Ordner, keine Datei."
+      },
+      "missing": {
+        "title": "Der Ordner existiert nicht",
+        "fix": "Lege ihn zuerst auf dem Host an. McHarbor erstellt die Wurzel nie selbst."
+      },
+      "not_writable": {
+        "title": "Nicht beschreibbar",
+        "fix": "Der Agent kann hier keine Dateien anlegen. Prüfe die Berechtigungen und Mount-Optionen des Ordners."
+      },
+      "not_mounted_in_agent": {
+        "title": "Nicht im Agent-Container eingebunden",
+        "fix": "Erstelle den Agent neu, mit dem Ordner unter demselben Pfad innerhalb und außerhalb des Containers."
+      },
+      "symlink_in_path": {
+        "title": "Der Pfad führt über einen Symlink",
+        "fix": "Verwende den echten Pfad, der unter „Wird aufgelöst zu“ steht."
+      },
+      "network_filesystem": {
+        "title": "Netzwerkdateisystem",
+        "fix": "NFS-, SMB- und FUSE-Freigaben können langsam sein und ausfallen. Verwende wenn möglich eine lokale Platte."
+      },
+      "cross_filesystem": {
+        "title": "Anderes Dateisystem",
+        "fix": "Das neue Root liegt auf einem anderen Dateisystem, daher wird jede Datei kopiert statt umbenannt. Rechne mit einer längeren Ausfallzeit."
+      },
+      "throughput_unmeasured": {
+        "title": "Kopiergeschwindigkeit nicht gemessen",
+        "fix": "Der Host konnte seine Festplattengeschwindigkeit nicht messen, daher ist die angezeigte Ausfallzeit nur eine grobe Schätzung."
+      },
+      "skipped_entries": {
+        "title": "Spezialdateien werden übersprungen",
+        "fix": "Geräte, Sockets und Pipes werden nicht kopiert. Lege sie neu an, falls die Workload sie braucht."
+      },
+      "unsupported": {
+        "title": "Hier nicht unterstützt",
+        "fix": "Dieser Agent oder Host kann keine Datenwurzel prüfen."
+      },
+      "unknown": {
+        "title": "Prüfung fehlgeschlagen",
+        "fix": "Der Host meldete ein Problem, das diese Version nicht kennt. Das Detail daneben sagt, was los ist."
+      }
+    }
   }
 }

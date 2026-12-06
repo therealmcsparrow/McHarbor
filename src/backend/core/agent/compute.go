@@ -254,6 +254,9 @@ func replyErr(msgType string, reply *WSMessage) error {
 	case MsgComputeMigrateRequest:
 		c := reply.Compute
 		return computeReplyErr(c, "migration report", "the migration", c != nil && c.Migrate != nil)
+	case MsgComputePurgeRequest:
+		c := reply.Compute
+		return computeReplyErr(c, "purge report", "the purge", c != nil && c.Purge != nil)
 	case MsgPoolDetectRequest:
 		if reply.Pool == nil {
 			return errors.New("agent returned no pool detection result")

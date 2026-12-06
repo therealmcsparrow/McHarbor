@@ -60,6 +60,9 @@ type CreateRequest struct {
 	// file under /run/secrets and sets <VAR>_FILE to its path, instead of
 	// putting the resolved value in the containers' environment.
 	SecretFileMode bool `json:"secretFileMode,omitempty"`
+	// DataDir is a directory the caller already claimed under the data root, set by the App
+	// Store and never read from a request body.
+	DataDir string `json:"-"`
 }
 
 // UpdateRequest is the JSON body for PUT /stacks/{name}.

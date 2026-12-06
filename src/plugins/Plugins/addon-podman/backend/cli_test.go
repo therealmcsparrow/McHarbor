@@ -26,6 +26,13 @@ var cliDeferred = map[string]bool{
 	"PUT /api/podman/quadlets/{name}":           true,
 	"DELETE /api/podman/quadlets/{name}":        true,
 	"POST /api/podman/quadlets/{name}/{action}": true,
+	// The data-root steps are driven by the host's move (mcharbor env data-root move); a plugin
+	// command for them is written down in .references/todo/2026-12-05-1759-addon-podman-cli.md.
+	"GET " + dataRootPath:               true,
+	"POST " + dataRootPath + "/stop":    true,
+	"POST " + dataRootPath + "/repoint": true,
+	"POST " + dataRootPath + "/start":   true,
+	"GET " + dataRootPath + "/health":   true,
 }
 
 // The host refuses a command whose route is undeclared or whose Needs differs

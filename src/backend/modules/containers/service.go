@@ -31,6 +31,7 @@ import (
 	"github.com/moby/moby/client"
 	"github.com/rs/xid"
 
+	dr "github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
 	"github.com/therealmcsparrow/mcharbor/core/docker"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
 	"github.com/therealmcsparrow/mcharbor/core/envredact"
@@ -63,6 +64,8 @@ type Service struct {
 	stats *statshub.Hub
 	// pinned are the root-of-trust values a recreate must not let an editor move.
 	pinned []string
+	// dataRoot answers an environment's data root; nil means no module provides one.
+	dataRoot dr.Resolver
 }
 
 // SetStatsHub makes BulkStats read the shared cache instead of sweeping every
@@ -321,12 +324,26 @@ func (s *Service) Create(ctx context.Context, envID string, req CreateRequest) (
 	if hostConfig == nil {
 		hostConfig = &container.HostConfig{}
 	}
+	claimed := ""
+	if len(req.DefaultBinds) > 0 {
+		withBinds, err := applyDefaultBinds(ctx, s.dataRoot, envID, req)
+		if err != nil {
+			return container.CreateResponse{}, err
+		}
+		hostConfig = withBinds.HostConfig
+		config.Labels = withBinds.Labels
+		claimed = req.Name
+	}
+	// The access check reads the final HostConfig, default binds included: a reused folder
+	// under the root can hold a link an earlier container of the same name planted there.
 	if err := s.checkHostAccess(ctx, envID, hostConfig); err != nil {
+		s.releaseDataDir(ctx, envID, claimed)
 		return container.CreateResponse{}, err
 	}
 
 	resp, err := cli.ContainerCreate(ctx, client.ContainerCreateOptions{Config: config, HostConfig: hostConfig, NetworkingConfig: req.NetworkConfig, Name: req.Name})
 	if err != nil {
+		s.releaseDataDir(ctx, envID, claimed)
 		return container.CreateResponse{}, fmt.Errorf("creating container: %w", err)
 	}
 
@@ -373,7 +390,13 @@ func (s *Service) Remove(ctx context.Context, envID, id string, force, removeVol
 
 	// Clean up bind-mount host directories via a temporary container.
 	if len(bindMounts) > 0 {
-		docker.RemoveBindMounts(ctx, cli, bindMounts)
+		kept, ok := s.withoutDataRootBinds(ctx, envID, info, bindMounts)
+		if ok && len(kept) > 0 {
+			docker.RemoveBindMounts(ctx, cli, kept)
+		}
+	}
+	if inspErr == nil {
+		s.releaseDataDir(ctx, envID, dataRootNameOf(info))
 	}
 
 	// A removed container is not stale, it is gone. Leaving its references
@@ -382,6 +405,32 @@ func (s *Service) Remove(ctx context.Context, envID, id string, force, removeVol
 	s.clearSecretReferences(ctx, id, strings.TrimPrefix(info.Name, "/"))
 
 	return nil
+}
+
+// withoutDataRootBinds drops the bind sources removal must never delete: every source of a
+// container carrying the data-root label, and any source that is the environment's root or
+// inside it. ok is false when the root cannot be read, so an unknown root deletes nothing.
+func (s *Service) withoutDataRootBinds(ctx context.Context, envID string, info container.InspectResponse, sources []string) (kept []string, ok bool) {
+	if dataRootNameOf(info) != "" {
+		return nil, true
+	}
+	root, err := dr.RootOf(ctx, s.dataRoot, envID)
+	if err != nil {
+		slog.Warn("containers: reading the data root before bind cleanup failed; leaving bind folders alone", "env", envID, "error", err)
+		return nil, false
+	}
+	if !root.Set {
+		return sources, true
+	}
+	base := path.Clean(root.Path)
+	for _, src := range sources {
+		c := path.Clean(src)
+		if c == base || strings.HasPrefix(c, strings.TrimSuffix(base, "/")+"/") {
+			continue
+		}
+		kept = append(kept, src)
+	}
+	return kept, true
 }
 
 // clearSecretReferences drops a removed container's references under both the

@@ -38,6 +38,8 @@ type CreateRequest struct {
 	// docker-library `_FILE` convention, and an image that does not will not
 	// see the variable at all.
 	SecretFileMode bool `json:"secretFileMode,omitempty"`
+	// DefaultBinds are mounted from <data root>/<name>/<sub>; the server resolves the host side.
+	DefaultBinds []DefaultBind `json:"defaultBinds,omitempty"`
 }
 
 // UpdateRequest is the JSON body for POST /containers/{id}/update.

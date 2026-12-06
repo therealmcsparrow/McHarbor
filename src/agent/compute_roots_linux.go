@@ -135,6 +135,8 @@ func (rt *computeRuntime) handleComputeConfig(ctx context.Context, a *Agent, msg
 	} else {
 		reply.Success = true
 	}
+	// Even a failed or unchanged apply may leave a root on a kept move's copy or its source.
+	rt.announceKeptSwitches(a)
 	roots := effectiveRoots(rt)
 	reply.Roots = &roots
 	errlog.Log(rt.send(WSMessage{Type: MsgComputeConfigResponse, ID: msg.ID, Compute: reply}))

@@ -19,6 +19,7 @@ var HookEvents = []string{
 	"image.pulled",
 	"alert.state_changed",
 	"itsm.status_changed",
+	"environment.data_root_changed",
 }
 
 // validateHookSubscriber holds a subscription to events that exist on the bus, each named

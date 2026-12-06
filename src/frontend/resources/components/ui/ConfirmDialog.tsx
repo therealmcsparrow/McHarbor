@@ -2,7 +2,7 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { useTranslation } from 'react-i18next';
-import { useRef, type ReactNode } from 'react';
+import { useRef, type ReactNode, type RefObject } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './Dialog';
 import { Button } from './Button';
 
@@ -24,6 +24,8 @@ type ConfirmDialogProps = {
   permission?: string | string[];
   /** Environment the confirmed action acts on; a grant scoped to it satisfies `permission`. */
   permissionEnvironmentId?: string;
+  /** Element that takes focus on close instead of the opener, for a result the confirmed action just produced. */
+  returnFocusTo?: RefObject<HTMLElement | null>;
   onConfirm: () => void;
   children?: React.ReactNode;
 };
@@ -41,6 +43,7 @@ export function ConfirmDialog({
   confirmDescribedBy,
   permission,
   permissionEnvironmentId,
+  returnFocusTo,
   onConfirm,
   children,
 }: ConfirmDialogProps) {
@@ -57,6 +60,12 @@ export function ConfirmDialog({
           returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         }}
         onCloseAutoFocus={(evt) => {
+          const explicit = returnFocusTo?.current;
+          if (explicit?.isConnected) {
+            evt.preventDefault();
+            explicit.focus();
+            return;
+          }
           const target = returnFocusRef.current;
           if (!target?.isConnected) return;
           evt.preventDefault();

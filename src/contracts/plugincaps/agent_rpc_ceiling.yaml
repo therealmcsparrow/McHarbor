@@ -9,6 +9,7 @@ send:
   - {type: compute_install_request, slot: compute, budget: long, floor: package_install, operation: install}
   - {type: compute_migrate_request, slot: compute, budget: relocate, operation: migrate}
   - {type: compute_probe_request, slot: compute, budget: quick, operation: probe}
+  - {type: compute_purge_request, slot: compute, budget: relocate, floor: compute_purge, operation: purge}
   - {type: ct_backup_restore, slot: ct, budget: transfer, floor: ct_backup}
   - {type: ct_backup_run, slot: ct, budget: transfer, floor: ct_backup}
   - {type: ct_cancel, slot: ct, budget: quick}

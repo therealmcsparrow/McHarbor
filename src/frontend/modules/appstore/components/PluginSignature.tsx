@@ -82,7 +82,11 @@ export function PluginSignatureIcon({
     <span
       title={label}
       data-sbom-state={signed ? (sbomState ?? 'absent') : 'unsigned'}
-      className={cn('inline-flex items-center transition-colors duration-200 motion-reduce:transition-none', tone, className)}
+      className={cn(
+        'inline-flex items-center transition-colors duration-200 motion-reduce:transition-none',
+        tone,
+        className,
+      )}
     >
       <Icon className="size-4" aria-hidden="true" />
       <span className="sr-only">{label}</span>

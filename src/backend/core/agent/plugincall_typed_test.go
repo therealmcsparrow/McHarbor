@@ -37,6 +37,7 @@ var familyReplyType = map[string]string{
 	MsgComputeConfigRequest:  MsgComputeConfigResponse,
 	MsgComputeInstallRequest: MsgComputeInstallResponse,
 	MsgComputeMigrateRequest: MsgComputeMigrateResponse,
+	MsgComputePurgeRequest:   MsgComputePurgeResponse,
 	MsgPoolDetectRequest:     MsgPoolDetectResponse,
 	MsgPoolCreateRequest:     MsgPoolCreateResponse,
 	MsgPoolStatsRequest:      MsgPoolStatsResponse,
@@ -373,6 +374,8 @@ func TestCallCoversTheWholeTypedFamily(t *testing.T) {
 	// pool_register_request was born plugin-only: no typed transport method ever sent it, so
 	// there is nothing to hold it level with.
 	covered[MsgPoolRegisterRequest] = true
+	// compute_purge_request was born plugin-only too: addon-compute sends it, no typed method does.
+	covered[MsgComputePurgeRequest] = true
 	for _, r := range PluginRoutes() {
 		if (r.Slot == SlotCompute || r.Slot == SlotPool || r.Slot == SlotComputeImage ||
 			r.Type == MsgNetDetectRequest) && !covered[r.Type] {

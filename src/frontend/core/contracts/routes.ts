@@ -3,7 +3,12 @@
 
 // `handle.scroll` declares each route's scroll behaviour, read by AppLayout
 // through `useMatches()`; see `resources/layout/PageShell.tsx` for the contract.
-export type RouteHandle = { scroll: 'data' | 'page'; padded?: boolean; sidebar?: boolean; onPhone?: boolean };
+export type RouteHandle = {
+  scroll: 'data' | 'page';
+  padded?: boolean;
+  sidebar?: boolean;
+  onPhone?: boolean;
+};
 
 /** The four handle shapes routes use, so a module declares `SCROLL.data` rather than restating the object. */
 export const SCROLL = {

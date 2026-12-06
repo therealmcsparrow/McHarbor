@@ -98,6 +98,8 @@ const (
 	// FloorQuadlet is PodmanAgentMinBuild alone: quadlets are files and systemctl, not the
 	// socket, and the agent itself answers unsupported on a host without systemd.
 	FloorQuadlet PluginFloor = "quadlet"
+	// FloorComputePurge is ComputePurgeMinVersion plus its build stamp, for compute_purge_request.
+	FloorComputePurge PluginFloor = "compute_purge"
 )
 
 // Check reports whether conn clears the floor for this message. The error wraps
@@ -135,6 +137,11 @@ func (f PluginFloor) Check(conn *AgentConnection, msgType string, payload []byte
 		}
 	case FloorPodman:
 		return podmanFloor(conn, msgType)
+	case FloorComputePurge:
+		if conn == nil || !clearsBuildFloor(conn, ComputePurgeMinVersion, ComputePurgeMinBuild) {
+			return fmt.Errorf("%w: %s needs agent %s build %s or newer",
+				ErrComputeUnsupported, msgType, ComputePurgeMinVersion, ComputePurgeMinBuild)
+		}
 	case FloorQuadlet:
 		return quadletFloor(conn, msgType)
 	case FloorPackageInstall:
@@ -345,6 +352,9 @@ var pluginRoutes = func() map[string]PluginRoute {
 		// A relocation's progress carries no request id: it is the observed
 		// compute_migrate_progress frame, not a Progress entry here.
 		{Type: MsgComputeMigrateRequest, Slot: SlotCompute, Budget: relocate, Operation: "migrate"},
+		// Deletes an old location a keep-source relocation left behind, after re-hashing it, so
+		// it takes the relocate budget whether or not it is a plan.
+		{Type: MsgComputePurgeRequest, Slot: SlotCompute, Budget: relocate, Operation: "purge", Floor: FloorComputePurge},
 
 		{Type: MsgPoolDetectRequest, Slot: SlotPool, Budget: quick, Operation: "detect"},
 		{Type: MsgPoolCreateRequest, Slot: SlotPool, Budget: long, Operation: "create"},

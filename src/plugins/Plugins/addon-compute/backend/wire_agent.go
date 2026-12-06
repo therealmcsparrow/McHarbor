@@ -22,6 +22,7 @@ const (
 	msgComputeInstall = "compute_install_request"
 	msgComputeConfig  = "compute_config_request"
 	msgComputeMigrate = "compute_migrate_request"
+	msgComputePurge   = "compute_purge_request"
 	msgPoolDetect     = "pool_detect_request"
 	msgPoolCreate     = "pool_create_request"
 	msgPoolStats      = "pool_stats_request"
@@ -49,6 +50,7 @@ type agentComputePayload struct {
 	Migrate    *agentMigrate    `json:"migrate,omitempty"`
 	Capability *agentCapability `json:"capability,omitempty"`
 	Install    *agentInstall    `json:"install,omitempty"`
+	Purge      *agentPurge      `json:"purge,omitempty"`
 	Success    bool             `json:"success,omitempty"`
 	Error      string           `json:"error,omitempty"`
 }
@@ -62,21 +64,37 @@ type agentRoots struct {
 // agentMigrate is a relocation request and, on the way back, its plan or result. Entries
 // doubles as the percentage on a compute_migrate_progress frame.
 type agentMigrate struct {
-	Plan      bool         `json:"plan,omitempty"`
-	Repair    bool         `json:"repair,omitempty"`
-	Roots     *agentRoots  `json:"roots,omitempty"`
-	Volumes   []agentMove  `json:"volumes,omitempty"`
-	VMFrom    string       `json:"vmFrom,omitempty"`
-	CTFrom    string       `json:"ctFrom,omitempty"`
-	ImageFrom string       `json:"imageFrom,omitempty"`
-	DiskFrom  string       `json:"diskFrom,omitempty"`
-	DiskTo    string       `json:"diskTo,omitempty"`
-	Entries   int          `json:"entries,omitempty"`
-	Bytes     int64        `json:"bytes,omitempty"`
-	Moved     []agentMove  `json:"moved,omitempty"`
-	Failures  []agentFault `json:"failures,omitempty"`
-	Notes     []string     `json:"notes,omitempty"`
-	Completed bool         `json:"completed,omitempty"`
+	Plan      bool        `json:"plan,omitempty"`
+	Repair    bool        `json:"repair,omitempty"`
+	Roots     *agentRoots `json:"roots,omitempty"`
+	Volumes   []agentMove `json:"volumes,omitempty"`
+	VMFrom    string      `json:"vmFrom,omitempty"`
+	CTFrom    string      `json:"ctFrom,omitempty"`
+	ImageFrom string      `json:"imageFrom,omitempty"`
+	DiskFrom  string      `json:"diskFrom,omitempty"`
+	DiskTo    string      `json:"diskTo,omitempty"`
+	// KeepSource asks for a copy that leaves the source in place. An agent that honours it
+	// echoes it on a plan reply; one that does not leaves it false.
+	KeepSource bool         `json:"keepSource,omitempty"`
+	Entries    int          `json:"entries,omitempty"`
+	Bytes      int64        `json:"bytes,omitempty"`
+	Moved      []agentMove  `json:"moved,omitempty"`
+	Failures   []agentFault `json:"failures,omitempty"`
+	Notes      []string     `json:"notes,omitempty"`
+	Completed  bool         `json:"completed,omitempty"`
+}
+
+// agentPurge deletes an old location a keep-source move left. Only Path and Plan cross to the
+// agent; the rest is its answer, Refusal a closed code when a gate stopped it.
+type agentPurge struct {
+	Path      string   `json:"path"`
+	Plan      bool     `json:"plan,omitempty"`
+	Items     []string `json:"items,omitempty"`
+	Entries   int64    `json:"entries,omitempty"`
+	Removed   int64    `json:"removed,omitempty"`
+	Refusal   string   `json:"refusal,omitempty"`
+	Detail    []string `json:"detail,omitempty"`
+	Completed bool     `json:"completed,omitempty"`
 }
 
 type agentMove struct {

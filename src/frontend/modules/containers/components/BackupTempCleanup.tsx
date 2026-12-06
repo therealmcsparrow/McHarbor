@@ -1,7 +1,7 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconEraser } from '@tabler/icons-react';
 import { PERM } from '@core/auth/permissionKeys';
@@ -42,19 +42,6 @@ export function BackupTempCleanup({ temp }: { temp: BackupTempStatus | undefined
   const outputRef = useRef<HTMLOutputElement>(null);
   const nothing = !temp || temp.entries === 0;
 
-  // ConfirmDialog returns focus to the trigger on the next frame, and the trigger is disabled once the temp
-  // directory is empty; focus the result two frames later so it lands there and not on a dead control.
-  useEffect(() => {
-    if (!result) return;
-    let inner = 0;
-    const outer = requestAnimationFrame(() => {
-      inner = requestAnimationFrame(() => outputRef.current?.focus());
-    });
-    return () => {
-      cancelAnimationFrame(outer);
-      cancelAnimationFrame(inner);
-    };
-  }, [result]);
   const failure = cleanup.isError ? errorDetailsOf(cleanup.error) : null;
 
   function runCleanup() {
@@ -121,6 +108,7 @@ export function BackupTempCleanup({ temp }: { temp: BackupTempStatus | undefined
         }
         confirmLabel={t('backupTemp.cleanup.button')}
         loading={cleanup.isPending}
+        returnFocusTo={outputRef}
         onConfirm={runCleanup}
       />
     </div>

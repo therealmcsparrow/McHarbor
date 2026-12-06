@@ -50,7 +50,9 @@
     "downForce": "Ook de volumes verwijderen die de YAML heeft aangemaakt",
     "generate": "YAML genereren",
     "generateTitle": "Kubernetes-YAML voor {{name}}",
-    "generateDescription": "Door Podman gegenereerd uit de draaiende pod. Bewaar het om de pod elders opnieuw te maken met YAML afspelen."
+    "generateDescription": "Door Podman gegenereerd uit de draaiende pod. Bewaar het om de pod elders opnieuw te maken met YAML afspelen.",
+    "podNameLabel": "Podnaam",
+    "containerNameLabel": "Containernaam"
   },
   "confirm": {
     "stopTitle": "Pod {{name}} stoppen?",
@@ -150,5 +152,12 @@
     "podman.quadlets.manage": {
       "label": "Podman-quadlets beheren"
     }
+  },
+  "dataRoot": {
+    "participant": "Podman-pods en quadlets",
+    "useDefault": "De datamap van de omgeving gebruiken",
+    "folder": "Hostmap, gekoppeld aan /data: {{path}}",
+    "nameFirst": "Vul de namen in om de map te zien.",
+    "needsHostSelf": "Voor het opslaan van een hostmap is het recht host_self.manage nodig."
   }
 }

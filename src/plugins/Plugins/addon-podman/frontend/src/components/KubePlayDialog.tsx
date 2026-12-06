@@ -12,11 +12,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@resources/components/ui/Dialog';
+import { Input } from '@resources/components/ui/Input';
 import { Label } from '@resources/components/ui/Label';
 import { Switch } from '@resources/components/ui/Switch';
 import { Textarea } from '@resources/components/ui/Textarea';
+import { kubeDefaultPath, kubeTemplate } from '../dataRootDefaults';
+import { useDataRootDefault } from '../hooks/useDataRootDefault';
 import { usePlayKube } from '../hooks/usePodman';
 import { PODMAN_PERM } from '../permissions';
+import { DataRootDefaultSwitch } from './DataRootDefaultSwitch';
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void };
 
@@ -31,8 +35,17 @@ export function KubePlayDialog({ open: isOpen, onOpenChange }: Props) {
 function KubePlayForm({ onDone }: { onDone: () => void }) {
   const { t } = useTranslation('podman');
   const play = usePlayKube();
-  const [yaml, setYaml] = useState('');
+  const defaults = useDataRootDefault();
   const [replace, setReplace] = useState(false);
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const [podName, setPodName] = useState('');
+  const [containerName, setContainerName] = useState('');
+  // null while the YAML still follows the data-root template built from the two names.
+  const [edited, setEdited] = useState<string | null>(null);
+  const offered = defaults.root !== '';
+  const useDefault = offered && defaults.allowed && (choice ?? true);
+  const defaultPath = kubeDefaultPath(defaults.root, podName, containerName);
+  const yaml = edited ?? (useDefault && defaultPath !== null ? kubeTemplate(podName, containerName, defaultPath) : '');
   return (
     <>
       <DialogHeader>
@@ -40,12 +53,36 @@ function KubePlayForm({ onDone }: { onDone: () => void }) {
         <DialogDescription>{t('kube.playDescription')}</DialogDescription>
       </DialogHeader>
       <div className="flex flex-col gap-3">
+        {offered && (
+          <DataRootDefaultSwitch
+            checked={useDefault}
+            onCheckedChange={setChoice}
+            allowed={defaults.allowed}
+            path={defaultPath}
+          />
+        )}
+        {useDefault && edited === null && (
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="podman-kube-play-pod">{t('kube.podNameLabel')}</Label>
+              <Input id="podman-kube-play-pod" value={podName} onChange={(e) => setPodName(e.target.value)} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="podman-kube-play-container">{t('kube.containerNameLabel')}</Label>
+              <Input
+                id="podman-kube-play-container"
+                value={containerName}
+                onChange={(e) => setContainerName(e.target.value)}
+              />
+            </div>
+          </div>
+        )}
         <Label htmlFor="podman-kube-play-yaml">{t('kube.yamlLabel')}</Label>
         <Textarea
           id="podman-kube-play-yaml"
           className="min-h-[260px] font-mono text-xs"
           value={yaml}
-          onChange={(e) => setYaml(e.target.value)}
+          onChange={(e) => setEdited(e.target.value)}
           placeholder={t('kube.yamlPlaceholder')}
         />
         <div className="flex items-center gap-2">

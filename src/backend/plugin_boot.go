@@ -40,6 +40,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/modules/cluster"
 	"github.com/therealmcsparrow/mcharbor/modules/communications"
 	"github.com/therealmcsparrow/mcharbor/modules/container_backups/snapshotdrivers"
+	"github.com/therealmcsparrow/mcharbor/modules/dataroot"
 	"github.com/therealmcsparrow/mcharbor/modules/environments"
 	"github.com/therealmcsparrow/mcharbor/modules/identity"
 	"github.com/therealmcsparrow/mcharbor/modules/incidents"
@@ -74,6 +75,8 @@ func init() {
 		module.Require(r, catalogs.ServiceKey)
 		module.Require(r, mfac.Key)
 		module.Require(r, mfac.EnrollmentKey)
+		// Optional, so the data-root module mounts first and its replayer hears every plugin load.
+		module.Optional(r, dataroot.ReplayerKey)
 		module.Provide(r, modAppstore.PluginStoreKey)
 		module.Provide(r, pluginsc.Key)
 		var (
@@ -90,7 +93,11 @@ func init() {
 			if err != nil {
 				return err
 			}
-			sync, err = p.bootPlugins(s, catalogSvc, verifier, enrollment) //nolint:contextcheck // a store change rescans under the runtime's own context, long after boot
+			var listeners []pluginruntime.PluginListener
+			if replayer, ok := module.Lookup(s, dataroot.ReplayerKey); ok && replayer != nil {
+				listeners = append(listeners, replayer)
+			}
+			sync, err = p.bootPlugins(s, catalogSvc, verifier, enrollment, listeners) //nolint:contextcheck // a store change rescans under the runtime's own context, long after boot
 			return err
 		})
 		r.OnStart(func(boot context.Context) error {
@@ -124,7 +131,7 @@ func init() {
 
 // bootPlugins builds the plugin store and boots the runtime. It returns the periodic
 // package sync when this node shares packages with others, nil when it keeps them local.
-func (p *platform) bootPlugins(s *module.Scope, catalogSvc *catalogs.Service, verifier mfac.Verifier, enrollment mfac.EnrollmentPolicy) (func(context.Context), error) {
+func (p *platform) bootPlugins(s *module.Scope, catalogSvc *catalogs.Service, verifier mfac.Verifier, enrollment mfac.EnrollmentPolicy, listeners []pluginruntime.PluginListener) (func(context.Context), error) {
 	cfg, logger, database, app := p.cfg, p.logger, p.database, p.app
 	// Plugin store (/api/appstore/plugins/*): reads settings_catalogs for the plugin kind
 	// via the resolver, surfaces dev /mnt/plugins when configured. The installer
@@ -207,7 +214,7 @@ func (p *platform) bootPlugins(s *module.Scope, catalogSvc *catalogs.Service, ve
 	// Synchronous, before router.New, so the very first /plugins/loader/* request sees
 	// populated registries. A panic in one plugin's dlopen is caught per plugin in
 	// core/pluginruntime; bootPluginRuntime's own recover is the safety net.
-	bootPluginRuntime(app, database, p.dockerPool, p.enc, p.auditLog, p.rbacSvc, p.authSvc, verifier, enrollment, logger, cfg.DataDir, p.workflowBridge, p.agentBridge, p.bus)
+	bootPluginRuntime(app, database, p.dockerPool, p.enc, p.auditLog, p.rbacSvc, p.authSvc, verifier, enrollment, logger, cfg.DataDir, p.workflowBridge, p.agentBridge, p.bus, listeners)
 	if rt, ok := app.PluginAdapters.(*pluginruntime.Runtime); ok && !coredemo.Active() {
 		results := make(map[string]string)
 		for slug, l := range rt.Loaded() {
@@ -351,6 +358,7 @@ func bootPluginRuntime(
 	workflowBridge pluginruntime.WorkflowTriggerSource,
 	agentBridge *agentrpc.Bridge,
 	bus *hooks.Bus,
+	listeners []pluginruntime.PluginListener,
 ) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -417,7 +425,8 @@ func bootPluginRuntime(
 			Workflows: workflowBridge,
 			// The incident engine and the reconciler keep their own plugin
 			// registries; the runtime tells them what loads and unloads.
-			Listeners: []pluginruntime.PluginListener{incidents.PluginSources{}, reconciler.PluginKindSources{}},
+			// Extra listeners come from modules that opted in through a key, after the built-in two.
+			Listeners: append([]pluginruntime.PluginListener{incidents.PluginSources{}, reconciler.PluginKindSources{}}, listeners...),
 		},
 		tracker,
 	)

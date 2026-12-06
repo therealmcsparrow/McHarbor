@@ -583,7 +583,25 @@
       "source": {
         "global": "McHarbor default",
         "environment": "Set for this host",
-        "agent": "Agent default"
+        "agent": "Agent default",
+        "dataRoot": "Environment data root"
+      },
+      "dataRoot": {
+        "following": "Follows the environment's data root {{path}}.",
+        "pendingMove": "A data-root move is relocating this host's compute data. The new locations apply once it switches.",
+        "guestsRunning": "Not applied: guests are running on this host. Stop them, then retry.",
+        "agentRefused": "Not applied: the host did not take the new locations.",
+        "noAgent": "Not applied: this environment is not connected through an agent.",
+        "rolledBack": "The data-root move was rolled back. Compute data stays at the old locations.",
+        "moveRequired": "Not applied — move compute to apply. Guests or images still live at this host's current compute locations, so the data root {{path}} takes effect only once a data-root move includes compute.",
+        "rootCleared": "Not applied — move compute to apply. The data root was cleared, but guests or images still live under it, so compute keeps using it until a data-root move includes compute."
+      },
+      "dataRootMove": {
+        "title": "Data-root move",
+        "progress": "Copied {{percent}}%.",
+        "startGuests": "Start these guests from the new location. The old copy is deleted only after they have run there for 30 minutes and the grace period has passed:",
+        "startGuestsOld": "These guests were stopped for the rollback. Start them again from the old location:",
+        "deleteAfter": "The old copy is deleted after {{date}}."
       },
       "move": {
         "title": "Move the existing data?",
@@ -787,7 +805,13 @@
       "image_fetch_failed": "Image downloading to the host failed: {{error}}",
       "image_fetch_failed_unknown": "Image downloading to the host failed.",
       "invalid_path": "That location must be an absolute path, and cannot be a system directory.",
-      "locations_not_applied": "The locations were saved, but this host did not take them:"
+      "locations_not_applied": "The locations were saved, but this host did not take them:",
+      "keep_source_unsupported": "This agent cannot move compute data while keeping the old copy, so the move was refused and nothing was changed. Update the agent and try again.",
+      "data_root_move_open": "A data-root move for this host is still waiting for its health window or grace period to finish.",
+      "data_root_active": "This host's compute locations follow the environment's data root. Move the data root instead, or clear it first.",
+      "data_root_forbidden": "Moving the data root needs the data_root.move permission.",
+      "data_root_not_announced": "This host has no data-root move for compute to that root. Start the move from the environment's data root with compute included.",
+      "permission_check_failed": "The permission check failed. Try again; the server log has the cause."
     }
   },
   "msg": {
@@ -873,6 +897,37 @@
       "createPoolKeywords": "new pool storage disk zfs lvm btrfs",
       "uploadImage": "Upload compute image",
       "uploadImageKeywords": "upload iso qcow2 cloud image"
+    }
+  },
+  "dataRoot": {
+    "participant": {
+      "label": "Compute storage (virtual machines, containers and images)"
+    },
+    "move": {
+      "phase": {
+        "copying": "Copying the compute data to the new location. The old copy is kept.",
+        "healthWindow": "Running from the new location. The old copy is kept until the host has stayed healthy for 30 minutes and the grace period has passed.",
+        "guestsToStart": "Waiting for the guests to be started from the new location. Compute cannot start virtual machines or containers itself.",
+        "grace": "The health window passed. The old copy is kept until the grace period ends, then deleted.",
+        "purging": "Deleting the old copy.",
+        "purged": "The old copy was deleted.",
+        "done": "Nothing was stored at the old location, so only the setting changed."
+      },
+      "reason": {
+        "keep_source_unsupported": "This agent cannot copy compute data while keeping the old copy, so the move was refused and nothing changed. Update the agent and try again.",
+        "interrupted": "The move was interrupted before the switch. The data stays at the old location.",
+        "copy_failed": "Copying failed before the switch, so the host still uses the old location.",
+        "health_failed": "The host did not stay healthy on the new location, so the roots were switched back to the old copy. Changes made since the switch stay behind at the new location.",
+        "purge_not_kept": "Old copy kept: the agent has no record of keeping this location, so it deleted nothing.",
+        "purge_overlaps_current": "Old copy kept: it overlaps a location the host uses now.",
+        "purge_referenced": "Old copy kept: a storage pool or guest configuration still refers to it.",
+        "purge_in_use": "Old copy kept: a process still has files in it open.",
+        "old_copy_changed": "Old copy kept: it changed after the move, so deleting it could lose data.",
+        "purge_refused": "Old copy kept: the agent refused to delete it.",
+        "purge_failed": "Old copy kept: the delete did not finish. Check the old location and remove it by hand.",
+        "purge_interrupted": "Old copy kept: McHarbor restarted while deleting it. Check the old location and remove the rest by hand.",
+        "purge_agent_outdated": "Old copy kept: this agent is too old to delete it. Update the agent, then remove the old copy by hand."
+      }
     }
   }
 }

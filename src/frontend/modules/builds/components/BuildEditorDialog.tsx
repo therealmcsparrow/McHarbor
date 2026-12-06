@@ -218,7 +218,11 @@ function BuildEditorBody({ definition, onClose }: { definition: BuildDefinition 
         <Button variant="outline" onClick={onClose}>
           {t('actions.cancel', { ns: 'common' })}
         </Button>
-        <Button permission={PERM.BUILDS_MANAGE} disabled={save.isPending || !builderId || problem !== null} onClick={submit}>
+        <Button
+          permission={PERM.BUILDS_MANAGE}
+          disabled={save.isPending || !builderId || problem !== null}
+          onClick={submit}
+        >
           {t('actions.save', { ns: 'common' })}
         </Button>
       </DialogFooter>

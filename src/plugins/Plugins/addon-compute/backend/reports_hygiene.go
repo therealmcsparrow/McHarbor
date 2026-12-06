@@ -307,7 +307,7 @@ func effectiveImagePath(view LocationsView, envID string) (string, string) {
 			break
 		}
 	}
-	effective := resolve(stored, view.Global, Locations{}, envID)
+	effective := resolve(view.DataRoots[envID], stored, view.Global, Locations{}, envID)
 	return effective.ImagePath, effective.ImageSource
 }
 

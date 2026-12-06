@@ -14,6 +14,7 @@ export default defineModule({
   id: 'environments',
   namespaces: ['environments'],
   permissions: [
+    PERM.DATA_ROOT_MOVE,
     PERM.ENVIRONMENTS_MANAGE,
     PERM.ENVIRONMENTS_VIEW,
     PERM.HOST_MANAGE,

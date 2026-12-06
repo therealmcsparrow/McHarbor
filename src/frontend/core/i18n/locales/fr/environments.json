@@ -1159,5 +1159,255 @@
         "description": "La machine sur laquelle McHarbor est installé n'exécute pas systemd ; il n'y a donc aucun service à gérer."
       }
     }
+  },
+  "dataRoot": {
+    "title": "Stockage par défaut",
+    "description": "Le dossier de base de cet hôte où les nouvelles piles, applications de la boutique et conteneurs gardent leurs données. Les charges existantes restent où elles sont.",
+    "rootLabel": "Racine des données",
+    "rootPlaceholder": "/srv/mcharbor",
+    "rootHelp": "Un chemin absolu vers un dossier qui existe déjà sur l'hôte. Laissez vide pour garder les valeurs actuelles.",
+    "graceLabel": "Conserver les anciennes copies (heures)",
+    "graceHelp": "Durée de conservation d'un dossier après son déplacement, avant sa suppression.",
+    "unsupportedConnection": "Une racine de données nécessite un agent ou le socket local. Les connexions TCP, TLS et SSH ne peuvent pas vérifier un dossier de l'hôte.",
+    "unsupportedAgent": "Cet agent ne prend pas en charge une racine de données. Mettez d'abord l'agent à jour.",
+    "unsupportedOffline": "L'agent de cet environnement est hors ligne, le dossier ne peut donc pas être vérifié. Réessayez une fois qu'il est reconnecté.",
+    "moveRunning": "Un déplacement de données est en cours sur cet environnement. La racine de données ne peut pas changer avant qu'il se termine.",
+    "loadFailed": "Impossible de charger le stockage par défaut",
+    "suggestionText": "Suggestion pour {{platform}} : {{path}}",
+    "suggestionUse": "Utiliser la suggestion",
+    "suggestionNote": "Elle remplit seulement le champ. Vous la vérifiez et l’enregistrez encore vous-même.",
+    "stateApplied": "Appliquée sur l'hôte",
+    "stateNotApplied": "Pas encore appliquée sur l'hôte",
+    "stateNotSet": "Aucune racine de données définie",
+    "lastError": "Dernière erreur : {{message}}",
+    "checkButton": "Vérifier le chemin",
+    "checkResolved": "Résolu en {{path}}",
+    "checkFree": "{{free}} libres",
+    "checkFs": "Système de fichiers : {{type}}",
+    "checkOk": "Toutes les vérifications ont réussi.",
+    "checkStale": "Le chemin a changé depuis la dernière vérification. Vérifiez-le de nouveau avant d’enregistrer.",
+    "errorsTitle": "Ce chemin ne peut pas être utilisé",
+    "warningsTitle": "Examinez ces avertissements",
+    "acknowledge": "Je comprends ces avertissements et je veux quand même utiliser ce dossier",
+    "synologyNoChmod": "Sur Synology, ne faites pas de chmod ni de chown pour faire taire cet avertissement : cela casse les permissions propres à DSM. Créez plutôt le dossier comme dossier partagé dans DSM.",
+    "save": "Enregistrer",
+    "savedToast": "Stockage par défaut enregistré",
+    "saveFailed": "Impossible d'enregistrer le stockage par défaut",
+    "checkFailed": "Impossible de vérifier le chemin",
+    "clearHint": "Enregistrer un chemin vide supprime la valeur par défaut.",
+    "move": {
+      "title": "Déplacer les données existantes ?",
+      "description": "Votre racine de données est maintenant {{root}}. Choisissez les charges de travail existantes à y copier. Tout ce que vous ne cochez pas continue de fonctionner depuis son emplacement actuel.",
+      "planning": "Mesure des dossiers sur l’hôte...",
+      "planFailed": "Impossible de mesurer les charges de travail",
+      "crossFilesystem": "La nouvelle racine se trouve sur un autre système de fichiers que l’ancienne, donc chaque fichier est copié au lieu d’être renommé.",
+      "empty": "Rien sous l’ancienne racine de données n’a besoin d’être déplacé.",
+      "selectAll": "Cocher tout ce qui peut être déplacé",
+      "selectNone": "Tout décocher",
+      "tick": "Déplacer {{name}}",
+      "kindStack": "Stack",
+      "kindContainer": "Conteneur",
+      "kindOther": "Charge de travail",
+      "delegateNote": "Le plugin déplace lui-même ses données, puis indique comment cela s'est passé.",
+      "unavailable": {
+        "title": "Certains plugins n'ont pas pu lister leurs charges de travail",
+        "item": "{{name}} : {{reason}}",
+        "reason": {
+          "participant_forbidden": "vous n'avez pas l'autorisation dont ce plugin a besoin, ses charges de travail sont donc exclues du plan.",
+          "participant_unavailable": "le plugin n'a pas répondu, ses charges de travail sont donc exclues du plan."
+        }
+      },
+      "sizeLabel": "Taille",
+      "pathLabel": "Chemin",
+      "downtimeLabel": "Interruption",
+      "downtimeValue": "Environ {{time}}",
+      "skippedFiles_one": "{{count}} fichier spécial (périphérique, socket ou tube) est ignoré",
+      "skippedFiles_other": "{{count}} fichiers spéciaux (périphériques, sockets ou tubes) sont ignorés",
+      "notMovableTitle": "Ne peut pas être déplacé",
+      "notMovable": {
+        "compose_project": "Démarré par Docker Compose en dehors de McHarbor. Le recréer ici casserait son projet.",
+        "target_exists": "Un dossier portant ce nom existe déjà sous la nouvelle racine.",
+        "named_volume": "Utilise un volume nommé, que Docker conserve dans son propre stockage.",
+        "binds_root": "Monte toute la racine de données au lieu d'un dossier situé dessous.",
+        "multiple_folders": "Utilise plus d'un dossier sous la racine de données.",
+        "shared_folder": "Partage son dossier avec une autre charge de travail.",
+        "reserved_folder": "Son dossier est réservé par McHarbor.",
+        "invalid_folder": "Le nom de son dossier ne peut pas servir de cible de déplacement.",
+        "no_folder": "Aucun dossier sous la racine de données ne lui appartient.",
+        "compose_unparsed": "Son fichier compose n'a pas pu être lu, ses chemins ne peuvent donc pas être réécrits en toute sécurité.",
+        "compose_include": "Son fichier compose inclut d'autres fichiers, que McHarbor ne réécrit pas.",
+        "compose_interpolated": "Son fichier compose construit des chemins à partir de variables, que McHarbor ne réécrit pas.",
+        "mcharbor_container": "C'est McHarbor lui-même.",
+        "agent_container": "C'est l'agent McHarbor.",
+        "auto_remove": "Il est supprimé automatiquement à l'arrêt et ne peut donc pas être recréé.",
+        "bind_options": "Un bind mount utilise des options que McHarbor ne peut pas reprendre.",
+        "mount_unsupported": "Il a un type de montage qui ne peut pas être déplacé.",
+        "pod_spec_unknown": "Il n'a pas été créé à partir d'un YAML kube que le plugin Podman conserve encore, son déplacement pourrait donc perdre des réglages. Recréez-le avec un YAML kube ou déplacez-le à la main.",
+        "other": "McHarbor ne peut pas déplacer cette charge de travail."
+      },
+      "volumesTitle": "Les volumes nommés restent où ils sont",
+      "volumesBody": "Docker conserve les volumes nommés dans son propre stockage, ils ne sont donc pas déplacés :",
+      "spaceOk": "Vérification de l’espace réussie : {{needed}} nécessaires avec 20 % de marge, {{free}} libres sur la nouvelle racine.",
+      "spaceShort": "Espace insuffisant sur la nouvelle racine : {{needed}} nécessaires avec 20 % de marge, seulement {{free}} libres. Décochez quelque chose ou libérez de l’espace.",
+      "keepButton": "Laisser où c’est",
+      "start": "Démarrer le déplacement",
+      "confirmTitle_one": "Déplacer {{count}} charge de travail ?",
+      "confirmTitle_other": "Déplacer {{count}} charges de travail ?",
+      "confirmDescription": "Chaque charge de travail cochée est arrêtée pendant la copie de ses données, une à la fois. Comptez environ {{time}} d’interruption au total.",
+      "rollbackNote": "Si une charge de travail doit être annulée après la bascule, tout ce qu’elle a écrit dans la nouvelle copie pendant la fenêtre de santé de 30 minutes est perdu. Elle repart alors de l’ancienne copie intacte.",
+      "stepUpHint": "Saisissez votre mot de passe ou un code d’authentification pour démarrer le déplacement.",
+      "stepUpPassword": "Mot de passe",
+      "stepUpTotp": "Code d’authentification",
+      "startedToast": "Déplacement démarré",
+      "startFailed": "Impossible de démarrer le déplacement"
+    },
+    "progress": {
+      "title": "Progression du déplacement",
+      "route": "De {{from}} vers {{to}}",
+      "delegate": {
+        "state": {
+          "pending": "en attente",
+          "running": "en cours",
+          "done": "terminé",
+          "failed": "échoué",
+          "unknown": "inconnu"
+        },
+        "status": "Plugin : {{state}}",
+        "statusProgress": "Plugin : {{state}}, {{progress}} %",
+        "failed": "Le déplaceur propre au plugin a refusé ou échoué. Ses données restent où elles étaient."
+      },
+      "state": {
+        "running": "En cours",
+        "waiting": "En attente",
+        "done": "Terminé",
+        "failed": "Échec",
+        "cancelled": "Annulé",
+        "unknown": "Inconnu"
+      },
+      "phase": {
+        "pending": "En attente de son tour",
+        "stopping": "Arrêt et copie",
+        "copied": "Vérification de la copie",
+        "verified": "Verrouillage de l'ancienne copie",
+        "switching": "Bascule vers la nouvelle copie",
+        "switched": "Fonctionne depuis la nouvelle copie",
+        "healthy": "En bonne santé",
+        "grace": "Délai de grâce",
+        "backing_up": "Sauvegarde préalable",
+        "deleting": "Suppression de l'ancienne copie",
+        "done": "Ancienne copie supprimée",
+        "rolled_back": "Annulé",
+        "kept": "Ancienne copie conservée",
+        "failed": "Échec",
+        "unknown": "Inconnu"
+      },
+      "healthWindow": "Fenêtre de santé : {{time}} restantes",
+      "healthDone": "La fenêtre de santé est sur le point de se fermer",
+      "graceLeft": "Ancienne copie supprimée dans environ {{time}}",
+      "graceDue": "L'ancienne copie est à supprimer",
+      "errorTitle": "Pourquoi {{name}} a échoué"
+    },
+    "manageRequired": "La progression des déplacements et les anciennes copies exigent l'autorisation environments.manage, accordée pour tous les environnements.",
+    "copyNotes": {
+      "stripped_one": "{{count}} fichier a perdu ses capabilities ou ses bits setuid",
+      "stripped_other": "{{count}} fichiers ont perdu leurs capabilities ou leurs bits setuid",
+      "strippedWhy": "Les capabilities et les bits setuid sont retirés lors du déplacement ; un programme qui en dépendait peut devoir les rétablir.",
+      "showFiles": "Afficher les fichiers",
+      "hideFiles": "Masquer les fichiers",
+      "warning": {
+        "trusted_xattrs_unseen": "Les attributs étendus de confiance n'ont pas pu être lus et n'ont peut-être pas été copiés.",
+        "unknown": "La copie a signalé un avertissement ({{code}})"
+      }
+    },
+    "cleanup": {
+      "title": "Nettoyage du stockage",
+      "description": "Anciennes copies laissées par les déplacements. Chacune est supprimée à la fin de son délai de grâce, sauf si vous la conservez.",
+      "loadFailed": "Impossible de charger les anciennes copies",
+      "kept": "Conservée. Elle n'est jamais supprimée automatiquement.",
+      "graceUnknown": "En attente du délai de grâce",
+      "graceDue": "À supprimer",
+      "graceLeft": "Supprimée dans environ {{time}}",
+      "waiting": "En attente de la fin de la fenêtre de santé",
+      "keep": "Conserver",
+      "keepAria": "Conserver l'ancienne copie de {{name}}",
+      "deleteNow": "Supprimer maintenant",
+      "deleteAria": "Supprimer maintenant l'ancienne copie de {{name}}",
+      "loadMore": "Afficher plus d'anciennes copies",
+      "deleting": "Suppression de l'ancienne copie",
+      "failedKept": "Le déplacement a échoué. Cette ancienne copie est toujours sur le disque.",
+      "keptToast": "Ancienne copie conservée",
+      "keepFailed": "Impossible de conserver l'ancienne copie",
+      "deletedToast": "Suppression de l'ancienne copie",
+      "deleteFailed": "Impossible de supprimer l'ancienne copie",
+      "confirmTitle": "Supprimer l'ancienne copie de {{name}} ?",
+      "confirmDescription": "Cette action supprime définitivement {{path}} ({{size}}). McHarbor vérifie à nouveau que la charge de travail fonctionne depuis la nouvelle copie et refuse sinon. Elle est irréversible.",
+      "stepUpHint": "Saisissez votre mot de passe ou un code d'authentification pour supprimer l'ancienne copie."
+    },
+    "checks": {
+      "not_absolute": {
+        "title": "Pas un chemin absolu",
+        "fix": "Commencez le chemin par une barre oblique."
+      },
+      "denied_path": {
+        "title": "Emplacement système",
+        "fix": "Choisissez un dossier prévu pour les données McHarbor, pas un dossier système ou Docker ni un de leurs parents."
+      },
+      "not_root_owned": {
+        "title": "Pas la propriété de root",
+        "fix": "Le dossier ou l'un de ses parents appartient à un autre utilisateur. Corrigez le propriétaire sur l'hôte ou acceptez le risque."
+      },
+      "world_writable": {
+        "title": "Modifiable par tous les utilisateurs",
+        "fix": "N'importe qui sur l'hôte peut écrire ici. Retirez la permission d'écriture pour tous ou acceptez le risque."
+      },
+      "ancestor_unsafe": {
+        "title": "Un dossier parent est risqué",
+        "fix": "Un dossier parent n'appartient pas à root ou est modifiable par d'autres. Corrigez-le sur l'hôte ou acceptez le risque."
+      },
+      "not_directory": {
+        "title": "Pas un dossier",
+        "fix": "Choisissez un dossier, pas un fichier."
+      },
+      "missing": {
+        "title": "Le dossier n'existe pas",
+        "fix": "Créez-le d'abord sur l'hôte. McHarbor ne crée jamais la racine lui-même."
+      },
+      "not_writable": {
+        "title": "Non modifiable",
+        "fix": "L'agent ne peut pas créer de fichiers ici. Vérifiez les permissions et les options de montage du dossier."
+      },
+      "not_mounted_in_agent": {
+        "title": "Non monté dans le conteneur de l'agent",
+        "fix": "Recréez l'agent avec le dossier monté au même chemin dans et hors du conteneur."
+      },
+      "symlink_in_path": {
+        "title": "Le chemin passe par un lien symbolique",
+        "fix": "Utilisez le vrai chemin indiqué sous « Résolu en »."
+      },
+      "network_filesystem": {
+        "title": "Système de fichiers réseau",
+        "fix": "Les partages NFS, SMB et FUSE peuvent être lents et se déconnecter. Utilisez un disque local si possible."
+      },
+      "cross_filesystem": {
+        "title": "Autre système de fichiers",
+        "fix": "La nouvelle racine se trouve sur un autre système de fichiers : chaque fichier est copié au lieu d'être renommé. Prévoyez une interruption plus longue."
+      },
+      "throughput_unmeasured": {
+        "title": "Vitesse de copie non mesurée",
+        "fix": "L'hôte n'a pas pu mesurer la vitesse de son disque ; l'interruption affichée n'est qu'une estimation approximative."
+      },
+      "skipped_entries": {
+        "title": "Les fichiers spéciaux sont ignorés",
+        "fix": "Les périphériques, sockets et pipes ne sont pas copiés. Recréez-les si la charge de travail en a besoin."
+      },
+      "unsupported": {
+        "title": "Non pris en charge ici",
+        "fix": "Cet agent ou cet hôte ne peut pas vérifier une racine de données."
+      },
+      "unknown": {
+        "title": "Vérification échouée",
+        "fix": "L'hôte a signalé un problème que cette version ne connaît pas. Le détail à côté dit lequel."
+      }
+    }
   }
 }

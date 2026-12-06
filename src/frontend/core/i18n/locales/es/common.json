@@ -1518,6 +1518,40 @@
                      "description":  "Un recorrido rápido por los últimos cambios.",
                      "dismiss":  "Descartar",
                      "gotIt":  "Entendido",
+                     "2026_12_02":  {
+                                        "upgradeSteps":  {
+                                                           "title":  "Actualice plugins y agentes",
+                                                           "description":  "Actualice primero McHarbor y después los plugins de Podman, Compute y Swarm, que necesitan 2026.12.02. Copie a mano la nueva compilación del agente en cada host nativo."
+                                                       },
+                                        "dataRoot":  {
+                                                           "title":  "Una raíz de datos por entorno",
+                                                           "description":  "Abra un entorno, vaya a Automatización → Almacenamiento predeterminado y fije una carpeta donde las nuevas pilas, apps y contenedores guarden sus datos. McHarbor comprueba antes la carpeta en el host."
+                                                       },
+                                        "dataRootMove":  {
+                                                           "title":  "Mueva los datos existentes a la nueva raíz",
+                                                           "description":  "Elija las pilas y contenedores que copiar. Cada uno se copia, se verifica, se cambia y se reinicia, y se revierte si falla. Iniciar un movimiento requiere data_root.move."
+                                                       },
+                                        "oldCopyCleanup":  {
+                                                           "title":  "Las copias antiguas se borran con seguridad",
+                                                           "description":  "La carpeta antigua se borra tras el periodo de gracia, 24 horas por defecto, y solo si pasan siete comprobaciones. Fije el periodo en Almacenamiento predeterminado; 0 borra al instante."
+                                                       },
+                                        "podmanRoot":  {
+                                                           "title":  "Los pods y quadlets de Podman también se mueven",
+                                                           "description":  "Los pods y quadlets con datos bajo la raíz participan en un movimiento y sus formularios rellenan carpetas bajo la raíz. Requiere el plugin de Podman actualizado."
+                                                       },
+                                        "computeRoot":  {
+                                                           "title":  "Compute sigue la raíz de datos",
+                                                           "description":  "Las carpetas de VM, discos de contenedor e imágenes quedan por defecto en la carpeta compute bajo la raíz. Un movimiento de Compute conserva el origen durante una ventana de salud de 30 minutos. Requiere el plugin de Compute actualizado."
+                                                       },
+                                        "nasSuggestion":  {
+                                                           "title":  "Una carpeta sugerida en hosts NAS",
+                                                           "description":  "En un NAS reconocido, como Synology o TrueNAS SCALE, Almacenamiento predeterminado ofrece Usar sugerencia. Solo rellena el campo; usted lo comprueba y lo guarda."
+                                                       },
+                                        "dataRootCli":  {
+                                                           "title":  "La raíz de datos desde la línea de comandos",
+                                                           "description":  "mcharbor env data-root get, validate y set gestionan la raíz, y env data-root move plan, status y keep cubren los movimientos."
+                                                       }
+                                    },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {
                                                            "title":  "Aprobaciones para acciones de plugins",
@@ -2088,5 +2122,12 @@
                    },
     "pluginMount":  {
                         "failed":  "Esta vista del plugin no se pudo renderizar."
-                    }
+                    },
+    "dataRoot":  {
+                     "useDefault":  "Usar el valor predeterminado",
+                     "reset":  "Restablecer al valor predeterminado",
+                     "fromEnvironment":  "De los valores de almacenamiento predeterminados de este entorno",
+                     "nameFallback":  "\u003cnombre\u003e",
+                     "serviceFallback":  "\u003cservicio\u003e"
+                 }
 }

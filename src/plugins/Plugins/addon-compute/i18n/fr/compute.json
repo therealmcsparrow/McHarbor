@@ -583,7 +583,25 @@
       "source": {
         "global": "Valeur par défaut de McHarbor",
         "environment": "Défini pour cet hôte",
-        "agent": "Valeur par défaut de l'agent"
+        "agent": "Valeur par défaut de l'agent",
+        "dataRoot": "Racine des données de l'environnement"
+      },
+      "dataRoot": {
+        "following": "Suit la racine des données de l'environnement {{path}}.",
+        "pendingMove": "Un déplacement de la racine des données relocalise les données de calcul de cet hôte. Les nouveaux emplacements s'appliquent dès la bascule.",
+        "guestsRunning": "Non appliqué : des invités tournent sur cet hôte. Arrêtez-les, puis réessayez.",
+        "agentRefused": "Non appliqué : l'hôte n'a pas pris les nouveaux emplacements.",
+        "noAgent": "Non appliqué : cet environnement n'est pas connecté par un agent.",
+        "rolledBack": "Le déplacement de la racine des données a été annulé. Les données de calcul restent aux anciens emplacements.",
+        "moveRequired": "Non appliqué — déplacez le calcul pour l'appliquer. Des invités ou des images se trouvent encore aux emplacements de calcul actuels de cet hôte : la racine des données {{path}} ne s'applique qu'une fois qu'un déplacement de la racine des données inclut le calcul.",
+        "rootCleared": "Non appliqué — déplacez le calcul pour l'appliquer. La racine des données a été effacée, mais des invités ou des images s'y trouvent encore : le calcul continue de l'utiliser jusqu'à ce qu'un déplacement de la racine des données inclue le calcul."
+      },
+      "dataRootMove": {
+        "title": "Déplacement de la racine des données",
+        "progress": "{{percent}} % copié.",
+        "startGuests": "Démarrez ces invités depuis le nouvel emplacement. L'ancienne copie n'est supprimée qu'après 30 minutes de fonctionnement à cet endroit et la fin du délai de grâce :",
+        "startGuestsOld": "Ces invités ont été arrêtés pour l'annulation. Redémarrez-les depuis l'ancien emplacement :",
+        "deleteAfter": "L'ancienne copie est supprimée après le {{date}}."
       },
       "move": {
         "title": "Déplacer les données existantes ?",
@@ -787,7 +805,13 @@
       "image_fetch_failed": "Le téléchargement de l'image vers l'hôte a échoué : {{error}}",
       "image_fetch_failed_unknown": "Le téléchargement de l'image vers l'hôte a échoué.",
       "invalid_path": "Cet emplacement doit être un chemin absolu et ne peut pas être un répertoire système.",
-      "locations_not_applied": "Les emplacements ont été enregistrés, mais cet hôte ne les a pas pris en compte :"
+      "locations_not_applied": "Les emplacements ont été enregistrés, mais cet hôte ne les a pas pris en compte :",
+      "keep_source_unsupported": "Cet agent ne peut pas déplacer les données de calcul en conservant l'ancienne copie : le déplacement a été refusé et rien n'a changé. Mettez l'agent à jour et réessayez.",
+      "data_root_move_open": "Un déplacement de la racine des données pour cet hôte attend encore la fin de sa fenêtre de santé ou de son délai de grâce.",
+      "data_root_active": "Les emplacements de calcul de cet hôte suivent la racine des données de l'environnement. Déplacez plutôt la racine des données, ou effacez-la d'abord.",
+      "data_root_forbidden": "Déplacer la racine des données nécessite l'autorisation data_root.move.",
+      "data_root_not_announced": "Cet hôte n'a aucun déplacement de la racine des données vers cette racine pour le calcul. Lancez le déplacement depuis la racine des données de l'environnement en incluant le calcul.",
+      "permission_check_failed": "La vérification des autorisations a échoué. Réessayez ; le journal du serveur en donne la cause."
     }
   },
   "msg": {
@@ -873,6 +897,37 @@
       "createPoolKeywords": "nouveau pool stockage disque zfs lvm btrfs",
       "uploadImage": "Téléverser une image de calcul",
       "uploadImageKeywords": "téléverser iso qcow2 image cloud"
+    }
+  },
+  "dataRoot": {
+    "participant": {
+      "label": "Stockage de calcul (machines virtuelles, conteneurs et images)"
+    },
+    "move": {
+      "phase": {
+        "copying": "Copie des données de calcul vers le nouvel emplacement. L'ancienne copie est conservée.",
+        "healthWindow": "Fonctionne depuis le nouvel emplacement. L'ancienne copie est conservée jusqu'à ce que l'hôte soit resté sain pendant 30 minutes et que le délai de grâce soit écoulé.",
+        "guestsToStart": "En attente du démarrage des invités depuis le nouvel emplacement. Le calcul ne peut pas démarrer lui-même les machines virtuelles ni les conteneurs.",
+        "grace": "La fenêtre de santé est passée. L'ancienne copie est conservée jusqu'à la fin du délai de grâce, puis supprimée.",
+        "purging": "Suppression de l'ancienne copie.",
+        "purged": "L'ancienne copie a été supprimée.",
+        "done": "Rien n'était stocké à l'ancien emplacement, seul le réglage a donc changé."
+      },
+      "reason": {
+        "keep_source_unsupported": "Cet agent ne peut pas copier les données de calcul en conservant l'ancienne copie, le déplacement a donc été refusé et rien n'a changé. Mettez l'agent à jour et réessayez.",
+        "interrupted": "Le déplacement a été interrompu avant la bascule. Les données restent à l'ancien emplacement.",
+        "copy_failed": "La copie a échoué avant la bascule, l'hôte utilise donc toujours l'ancien emplacement.",
+        "health_failed": "L'hôte n'est pas resté sain au nouvel emplacement, les racines ont donc été rebasculées sur l'ancienne copie. Les modifications faites depuis la bascule restent au nouvel emplacement.",
+        "purge_not_kept": "Ancienne copie conservée : l'agent n'a aucune trace de la conservation de cet emplacement et n'a rien supprimé.",
+        "purge_overlaps_current": "Ancienne copie conservée : elle chevauche un emplacement que l'hôte utilise maintenant.",
+        "purge_referenced": "Ancienne copie conservée : un pool de stockage ou la configuration d'un invité y fait encore référence.",
+        "purge_in_use": "Ancienne copie conservée : un processus y a encore des fichiers ouverts.",
+        "old_copy_changed": "Ancienne copie conservée : elle a changé après le déplacement, la supprimer pourrait faire perdre des données.",
+        "purge_refused": "Ancienne copie conservée : l'agent a refusé de la supprimer.",
+        "purge_failed": "Ancienne copie conservée : la suppression n'a pas abouti. Vérifiez l'ancien emplacement et supprimez-le à la main.",
+        "purge_interrupted": "Ancienne copie conservée : McHarbor a redémarré pendant la suppression. Vérifiez l'ancien emplacement et supprimez le reste à la main.",
+        "purge_agent_outdated": "Ancienne copie conservée : cet agent est trop ancien pour la supprimer. Mettez l'agent à jour, puis supprimez l'ancienne copie à la main."
+      }
     }
   }
 }

@@ -277,6 +277,9 @@ type MigrationRequest struct {
 	ImageFrom string
 	DiskFrom  string
 	DiskTo    string
+	// KeepSource copies without deleting the source, so the data-root gates decide when
+	// the old copy may go.
+	KeepSource bool
 }
 
 // MigrationMove is one path before and after, with the guest it belongs to for a disk.

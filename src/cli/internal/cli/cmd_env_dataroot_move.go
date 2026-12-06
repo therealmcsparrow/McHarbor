@@ -1,0 +1,351 @@
+// Copyright (c) 2026 McSparrow. All rights reserved.
+// McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+package cli
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/spf13/cobra"
+)
+
+// dataRootNoSpaceCode is the server code of a plan whose ticked set does not fit the target.
+const dataRootNoSpaceCode = "err.data_root.no_space"
+
+var dataRootPlanColumns = []Column{
+	{Header: "Name", Path: "name"}, {Header: "Kind", Path: "kind"},
+	{Header: "Size", Path: "bytes", Format: byteSize}, {Header: "Downtime", Path: "downtimeSeconds", Format: seconds},
+	{Header: "Mode", Path: "mode"}, {Header: "Label", Path: "labelText"},
+	{Header: "Movable", Path: "movable"}, {Header: "Reason", Path: "notMovable"}, {Header: "Warnings", Path: "warningText"},
+}
+
+var dataRootMoveColumns = []Column{
+	{Header: "Move", Path: "id"}, {Header: "State", Path: "state"}, {Header: "From", Path: "fromRoot"},
+	{Header: "To", Path: "toRoot"}, {Header: "Items", Path: "itemCount"}, {Header: "Created", Path: "createdAt"},
+}
+
+var dataRootMoveItemColumns = []Column{
+	{Header: "Item", Path: "id"}, {Header: "Name", Path: "name"}, {Header: "Kind", Path: "kind"},
+	{Header: "Phase", Path: "phase"}, {Header: "Countdown", Path: "countdown"},
+	{Header: "Delegate", Path: "delegateText"}, {Header: "Error", Path: "errorCode"}, {Header: "Message", Path: "errorMessage"},
+}
+
+func numberOf(v any) (float64, bool) {
+	switch t := v.(type) {
+	case float64:
+		return t, true
+	case json.Number:
+		f, err := t.Float64()
+		return f, err == nil
+	}
+	return 0, false
+}
+
+func byteSize(v any) string {
+	f, ok := numberOf(v)
+	if !ok {
+		return render(v)
+	}
+	units := []string{"B", "KiB", "MiB", "GiB", "TiB"}
+	i := 0
+	for f >= 1024 && i < len(units)-1 {
+		f /= 1024
+		i++
+	}
+	if i == 0 {
+		return fmt.Sprintf("%d B", int64(f))
+	}
+	return fmt.Sprintf("%.1f %s", f, units[i])
+}
+
+func seconds(v any) string {
+	f, ok := numberOf(v)
+	if !ok || f == 0 {
+		return render(v)
+	}
+	return (time.Duration(f) * time.Second).String()
+}
+
+// parseMoveItems reads repeated kind:ref selections; the ref may itself contain colons.
+func parseMoveItems(raw []string) ([]map[string]string, error) {
+	items := make([]map[string]string, 0, len(raw))
+	for _, s := range raw {
+		kind, ref, found := strings.Cut(s, ":")
+		if !found || kind == "" || ref == "" {
+			return nil, usageError("--item %q must be kind:ref, for example stack:web", s)
+		}
+		items = append(items, map[string]string{"kind": kind, "ref": ref})
+	}
+	return items, nil
+}
+
+// annotatePlan flattens each workload's warnings into one cell.
+func annotatePlan(plan any) []map[string]any {
+	m, _ := plan.(map[string]any)
+	rows := listItems(m["items"])
+	for _, row := range rows {
+		parts := []string{}
+		list, _ := row["warnings"].([]any)
+		for _, w := range list {
+			c, _ := w.(map[string]any)
+			code, _ := c["code"].(string)
+			if detail, _ := c["detail"].(string); detail != "" {
+				code = detail
+			}
+			parts = append(parts, code)
+		}
+		row["warningText"] = strings.Join(parts, "; ")
+		if d, _ := row["delegate"].(bool); d {
+			row["mode"] = "delegate"
+		}
+		row["labelText"] = labelOf(row)
+	}
+	for _, u := range listItems(m["unavailable"]) {
+		kind, _ := u["kind"].(string)
+		u["name"], u["mode"], u["movable"], u["notMovable"] = strings.TrimPrefix(kind, "plugin:"), "unavailable", false, u["reason"]
+		u["labelText"] = labelOf(u)
+		rows = append(rows, u)
+	}
+	return rows
+}
+
+// labelOf names a plugin workload's kind the way its plugin declares it, as namespace:key; the CLI
+// does not translate, so the plugin slug in the kind plus this key is what an operator can search for.
+func labelOf(row map[string]any) string {
+	ns, _ := row["labelNs"].(string)
+	key, _ := row["labelKey"].(string)
+	if ns == "" || key == "" {
+		return ""
+	}
+	return ns + ":" + key
+}
+
+// delegateText flattens a delegate plugin's last reported status into one cell.
+func delegateText(item map[string]any) string {
+	d, _ := item["delegate"].(map[string]any)
+	if d == nil {
+		return ""
+	}
+	state, _ := d["state"].(string)
+	text := state
+	if n, ok := numberOf(d["progress"]); ok && n > 0 {
+		text += fmt.Sprintf(" %d%%", int(n))
+	}
+	if msg, _ := d["message"].(string); msg != "" {
+		text += ": " + msg
+	}
+	return text
+}
+
+// countdown reads the nearest future deadline of an item as a remaining duration.
+func countdown(item map[string]any, now time.Time) string {
+	for _, key := range []string{"healthUntil", "deleteAfter"} {
+		s, _ := item[key].(string)
+		if s == "" {
+			continue
+		}
+		t, err := time.Parse(time.RFC3339, s)
+		if err != nil {
+			continue
+		}
+		left := t.Sub(now).Round(time.Minute)
+		if left <= 0 {
+			return key + " due"
+		}
+		return strings.TrimSuffix(strings.TrimSuffix(left.String(), "0s"), "m") + "m left"
+	}
+	return ""
+}
+
+// envDataRootMoveCommand is `mcharbor env data-root move`: plan a move, follow it and keep an old
+// copy. Starting a move and deleting a copy early stay in the UI because both need a step-up window.
+func envDataRootMoveCommand(g *globals) *cobra.Command {
+	mv := &cobra.Command{
+		Use:   "move",
+		Short: "Plan and follow moving an environment's workload data to another data root",
+		Long: "Planning and reading need data_root.move and environments.manage granted globally; keeping a\n" +
+			"copy needs data_root.move. Starting a move and deleting a copy early need a step-up and stay in the UI.",
+	}
+
+	var items []string
+	plan := &cobra.Command{
+		Use: "plan <env-id> <to-root>", Short: "Show what moving to <to-root> would do, without changing anything", Args: cobra.ExactArgs(2),
+		Long:    "Exits 1 when the ticked workloads do not fit the target (the plan is still printed). Without --item every movable workload is planned.",
+		Example: "  mcharbor env data-root move plan k3x9 /srv/mcharbor --item stack:web --item container:db",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			id, err := maintenanceEnvArg(args[0])
+			if err != nil {
+				return err
+			}
+			sel, err := parseMoveItems(items)
+			if err != nil {
+				return err
+			}
+			body := map[string]any{"toRoot": args[1]}
+			if len(sel) > 0 {
+				body["items"] = sel
+			}
+			payload, err := json.Marshal(body)
+			if err != nil {
+				return err
+			}
+			p, err := g.printer()
+			if err != nil {
+				return err
+			}
+			a, err := g.api()
+			if err != nil {
+				return err
+			}
+			ctx, cancel := g.ctx(cmd)
+			defer cancel()
+			resp, rerr := a.rawRequest(ctx, http.MethodPost, "/api/data-root/"+id+"/move-plan", nil, payload)
+			var raw []byte
+			if rerr == nil {
+				raw, rerr = io.ReadAll(resp.Body)
+				warnErr(resp.Body.Close())
+				resp.Body = io.NopCloser(bytes.NewReader(raw))
+			}
+			var env envelope
+			noSpace := rerr == nil && resp.StatusCode == http.StatusConflict && json.Unmarshal(raw, &env) == nil && env.Code == dataRootNoSpaceCode
+			data, err := a.do("datarootMovePlan", resp, rerr)
+			if noSpace {
+				data = env.Data
+			} else if err != nil {
+				return err
+			}
+			v, err := decodeAny(data)
+			if err != nil {
+				return err
+			}
+			if p.format == "json" || p.format == "yaml" {
+				if err := p.Object(v, nil); err != nil {
+					return err
+				}
+			} else if err := p.List(annotatePlan(v), dataRootPlanColumns); err != nil {
+				return err
+			}
+			if noSpace {
+				return &Error{Code: ExitFailure, Operation: "datarootMovePlan", Status: resp.StatusCode, ServerCode: env.Code, Message: firstNonEmpty(env.Error, "not enough free space on the target")}
+			}
+			return nil
+		},
+	}
+	plan.Flags().StringArrayVar(&items, "item", nil, "limit the plan to one workload, as kind:ref (repeatable)")
+
+	status := &cobra.Command{
+		Use: "status <env-id> [move-id]", Short: "List an environment's moves, or show one with each item's phase and countdown", Args: cobra.RangeArgs(1, 2),
+		Example: "  mcharbor env data-root move status k3x9\n  mcharbor env data-root move status k3x9 c1a2b3",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			id, err := maintenanceEnvArg(args[0])
+			if err != nil {
+				return err
+			}
+			p, err := g.printer()
+			if err != nil {
+				return err
+			}
+			if len(args) == 2 {
+				v, err := g.fetch(cmd, "datarootGetMove", func(ctx context.Context, a *API) (*http.Response, error) {
+					return a.rawGet(ctx, "/api/data-root/"+id+"/moves/"+url.PathEscape(args[1]), nil, map[string]string{"Accept": jsonContent})
+				})
+				if err != nil {
+					return err
+				}
+				if p.format == "json" || p.format == "yaml" {
+					return p.Object(v, nil)
+				}
+				if err := p.Object(v, dataRootMoveColumns[:4]); err != nil {
+					return err
+				}
+				m, _ := v.(map[string]any)
+				rows := listItems(m["items"])
+				for _, row := range rows {
+					row["countdown"] = countdown(row, time.Now())
+					row["delegateText"] = delegateText(row)
+				}
+				return p.List(rows, dataRootMoveItemColumns)
+			}
+			page, perPage := "", ""
+			if cmd.Flags().Changed("page") {
+				page = strconv.Itoa(mustInt(cmd, "page"))
+			}
+			if cmd.Flags().Changed("per-page") {
+				perPage = strconv.Itoa(mustInt(cmd, "per-page"))
+			}
+			q := url.Values{}
+			if page != "" {
+				q.Set("page", page)
+			}
+			if perPage != "" {
+				q.Set("per_page", perPage)
+			}
+			a, err := g.api()
+			if err != nil {
+				return err
+			}
+			ctx, cancel := g.ctx(cmd)
+			defer cancel()
+			resp, rerr := a.rawGet(ctx, "/api/data-root/"+id+"/moves", q, map[string]string{"Accept": jsonContent})
+			total := ""
+			if rerr == nil {
+				total = resp.Header.Get("X-Total-Count")
+			}
+			data, err := a.do("datarootListMoves", resp, rerr)
+			if err != nil {
+				return err
+			}
+			v, err := decodeAny(data)
+			if err != nil {
+				return err
+			}
+			rows := listItems(v)
+			for _, row := range rows {
+				row["itemCount"] = len(listItems(row["items"]))
+			}
+			if err := p.List(rows, dataRootMoveColumns); err != nil {
+				return err
+			}
+			if total != "" && p.format == "table" {
+				emitf(g.stderr, "%d of %s moves\n", len(rows), total)
+			}
+			return nil
+		},
+	}
+	status.Flags().Int("page", 1, "page of the move list")
+	status.Flags().Int("per-page", 25, "moves per page, at most 1000")
+
+	keep := &cobra.Command{
+		Use: "keep <env-id> <move-id> <item-id>", Short: "Keep an old copy instead of letting it be deleted after the grace period", Args: cobra.ExactArgs(3),
+		Long: "Only cancels a scheduled delete: the copy stays on disk and in Storage cleanup, so it is a reversible change and asks nothing.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			id, err := maintenanceEnvArg(args[0])
+			if err != nil {
+				return err
+			}
+			return g.runAction(cmd, "datarootKeepItem", Reversible, "keep", args[2], func(ctx context.Context, a *API) (*http.Response, error) {
+				return a.rawRequest(ctx, http.MethodPost, "/api/data-root/"+id+"/moves/"+url.PathEscape(args[1])+"/items/"+url.PathEscape(args[2])+"/keep", nil, nil)
+			})
+		},
+	}
+
+	mv.AddCommand(plan, status, keep)
+	return mv
+}
+
+func mustInt(cmd *cobra.Command, name string) int {
+	n, err := cmd.Flags().GetInt(name)
+	if err != nil {
+		return 0
+	}
+	return n
+}

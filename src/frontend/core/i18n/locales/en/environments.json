@@ -1159,5 +1159,255 @@
         "description": "The machine McHarbor is installed on does not run systemd, so there are no services to manage."
       }
     }
+  },
+  "dataRoot": {
+    "title": "Storage defaults",
+    "description": "The base folder on this host where new stacks, App Store apps and containers keep their data. Workloads that already exist stay where they are.",
+    "rootLabel": "Data root",
+    "rootPlaceholder": "/srv/mcharbor",
+    "rootHelp": "An absolute path of a folder that already exists on the host. Leave it empty to keep the current defaults.",
+    "graceLabel": "Keep old copies for (hours)",
+    "graceHelp": "How long a folder is kept after it has been moved, before it is deleted.",
+    "unsupportedConnection": "A data root needs an agent or the local socket. TCP, TLS and SSH connections cannot check a folder on the host.",
+    "unsupportedAgent": "This agent does not support a data root. Update the agent first.",
+    "unsupportedOffline": "The agent for this environment is offline, so the folder cannot be checked. Try again once it has reconnected.",
+    "moveRunning": "A data move is running on this environment. The data root cannot change until it has finished.",
+    "loadFailed": "Could not load the storage defaults",
+    "suggestionText": "Suggested for {{platform}}: {{path}}",
+    "suggestionUse": "Use suggestion",
+    "suggestionNote": "It only fills in the field. You still check and save it.",
+    "stateApplied": "Applied on the host",
+    "stateNotApplied": "Not applied on the host yet",
+    "stateNotSet": "No data root set",
+    "lastError": "Last error: {{message}}",
+    "checkButton": "Check path",
+    "checkResolved": "Resolves to {{path}}",
+    "checkFree": "{{free}} free",
+    "checkFs": "Filesystem: {{type}}",
+    "checkOk": "All checks passed.",
+    "checkStale": "The path changed since the last check. Check it again before saving.",
+    "errorsTitle": "This path cannot be used",
+    "warningsTitle": "Review these warnings",
+    "acknowledge": "I understand these warnings and want to use this folder anyway",
+    "synologyNoChmod": "On Synology, do not chmod or chown the folder to silence this: it breaks DSM's own permissions. Create the folder as a shared folder in DSM instead.",
+    "save": "Save",
+    "savedToast": "Storage defaults saved",
+    "saveFailed": "Could not save the storage defaults",
+    "checkFailed": "Could not check the path",
+    "clearHint": "Saving an empty path removes the default.",
+    "move": {
+      "title": "Move existing data?",
+      "description": "Your data root is now {{root}}. Pick the existing workloads to copy there. Anything you leave unticked keeps running from where it is.",
+      "planning": "Measuring the folders on the host...",
+      "planFailed": "Could not measure the workloads",
+      "crossFilesystem": "The new root is on a different filesystem than the old one, so every file is copied instead of renamed.",
+      "empty": "Nothing stored under the old data root needs to move.",
+      "selectAll": "Tick all that can move",
+      "selectNone": "Untick all",
+      "tick": "Move {{name}}",
+      "kindStack": "Stack",
+      "kindContainer": "Container",
+      "kindOther": "Workload",
+      "delegateNote": "The plugin moves its own data, then reports how it went.",
+      "unavailable": {
+        "title": "Some plugins could not list their workloads",
+        "item": "{{name}}: {{reason}}",
+        "reason": {
+          "participant_forbidden": "you do not hold the permission this plugin needs, so its workloads are left out of the plan.",
+          "participant_unavailable": "the plugin did not answer, so its workloads are left out of the plan."
+        }
+      },
+      "sizeLabel": "Size",
+      "pathLabel": "Path",
+      "downtimeLabel": "Downtime",
+      "downtimeValue": "About {{time}}",
+      "skippedFiles_one": "{{count}} special file (device, socket or pipe) is skipped",
+      "skippedFiles_other": "{{count}} special files (devices, sockets or pipes) are skipped",
+      "notMovableTitle": "Cannot be moved",
+      "notMovable": {
+        "compose_project": "Started by Docker Compose outside McHarbor. Recreating it here would break its project.",
+        "target_exists": "A folder with this name already exists under the new root.",
+        "named_volume": "Uses a named volume, which Docker keeps in its own storage.",
+        "binds_root": "Mounts the whole data root instead of one folder under it.",
+        "multiple_folders": "Uses more than one folder under the data root.",
+        "shared_folder": "Shares its folder with another workload.",
+        "reserved_folder": "Its folder is reserved by McHarbor.",
+        "invalid_folder": "Its folder name cannot be used as a move target.",
+        "no_folder": "No folder under the data root belongs to it.",
+        "compose_unparsed": "Its compose file could not be read, so its paths cannot be rewritten safely.",
+        "compose_include": "Its compose file includes other files, which McHarbor does not rewrite.",
+        "compose_interpolated": "Its compose file builds paths from variables, which McHarbor does not rewrite.",
+        "mcharbor_container": "This is McHarbor itself.",
+        "agent_container": "This is the McHarbor agent.",
+        "auto_remove": "It is removed automatically when it stops, so it cannot be recreated.",
+        "bind_options": "A bind mount uses options McHarbor cannot carry over.",
+        "mount_unsupported": "It has a mount type that cannot be moved.",
+        "pod_spec_unknown": "It was not created from kube YAML that the Podman plugin still holds, so moving it could drop settings. Recreate it from kube YAML, or move it by hand.",
+        "other": "McHarbor cannot move this workload."
+      },
+      "volumesTitle": "Named volumes stay where they are",
+      "volumesBody": "Docker keeps named volumes in its own storage, so they are not moved:",
+      "spaceOk": "Space check passed: {{needed}} needed including 20% headroom, {{free}} free on the new root.",
+      "spaceShort": "Not enough space on the new root: {{needed}} needed including 20% headroom, only {{free}} free. Untick something or free up space.",
+      "keepButton": "Keep where it is",
+      "start": "Start move",
+      "confirmTitle_one": "Move {{count}} workload?",
+      "confirmTitle_other": "Move {{count}} workloads?",
+      "confirmDescription": "Each ticked workload is stopped while its data is copied, one at a time. Expect about {{time}} of downtime in total.",
+      "rollbackNote": "If a workload has to be rolled back after it has switched, everything it wrote to the new copy during the 30-minute health window is lost. It then runs from the untouched old copy.",
+      "stepUpHint": "Enter your password or an authentication code to start the move.",
+      "stepUpPassword": "Password",
+      "stepUpTotp": "Authentication code",
+      "startedToast": "Move started",
+      "startFailed": "Could not start the move"
+    },
+    "progress": {
+      "title": "Move progress",
+      "route": "From {{from}} to {{to}}",
+      "delegate": {
+        "state": {
+          "pending": "waiting",
+          "running": "running",
+          "done": "done",
+          "failed": "failed",
+          "unknown": "unknown"
+        },
+        "status": "Plugin: {{state}}",
+        "statusProgress": "Plugin: {{state}}, {{progress}}%",
+        "failed": "The plugin's own mover refused or failed. Its data stays where it was."
+      },
+      "state": {
+        "running": "Running",
+        "waiting": "Waiting",
+        "done": "Finished",
+        "failed": "Failed",
+        "cancelled": "Cancelled",
+        "unknown": "Unknown"
+      },
+      "phase": {
+        "pending": "Waiting for its turn",
+        "stopping": "Stopping and copying",
+        "copied": "Verifying the copy",
+        "verified": "Sealing the old copy",
+        "switching": "Switching to the new copy",
+        "switched": "Running from the new copy",
+        "healthy": "Healthy",
+        "grace": "Grace period",
+        "backing_up": "Backing up first",
+        "deleting": "Deleting the old copy",
+        "done": "Old copy deleted",
+        "rolled_back": "Rolled back",
+        "kept": "Old copy kept",
+        "failed": "Failed",
+        "unknown": "Unknown"
+      },
+      "healthWindow": "Health window: {{time}} left",
+      "healthDone": "The health window is about to close",
+      "graceLeft": "Old copy deleted in about {{time}}",
+      "graceDue": "The old copy is due for deletion",
+      "errorTitle": "Why {{name}} failed"
+    },
+    "manageRequired": "Move progress and old copies need the environments.manage permission, granted for all environments.",
+    "copyNotes": {
+      "stripped_one": "{{count}} file lost its capabilities or setuid bits",
+      "stripped_other": "{{count}} files lost their capabilities or setuid bits",
+      "strippedWhy": "Capabilities and setuid bits are removed on move, so a program that relied on them may need them set again.",
+      "showFiles": "Show the files",
+      "hideFiles": "Hide the files",
+      "warning": {
+        "trusted_xattrs_unseen": "Trusted extended attributes could not be read, so they may not have been copied.",
+        "unknown": "The copy reported a warning ({{code}})"
+      }
+    },
+    "cleanup": {
+      "title": "Storage cleanup",
+      "description": "Old copies that moves left behind. Each is deleted when its grace period ends, unless you keep it.",
+      "loadFailed": "Could not load the old copies",
+      "kept": "Kept. It is never deleted automatically.",
+      "graceUnknown": "Waiting for the grace period",
+      "graceDue": "Due for deletion",
+      "graceLeft": "Deleted in about {{time}}",
+      "waiting": "Waiting for the health window to pass",
+      "keep": "Keep",
+      "keepAria": "Keep the old copy of {{name}}",
+      "deleteNow": "Delete now",
+      "deleteAria": "Delete the old copy of {{name}} now",
+      "loadMore": "Show more old copies",
+      "deleting": "Deleting the old copy",
+      "failedKept": "The move failed. This old copy is still on disk.",
+      "keptToast": "Old copy kept",
+      "keepFailed": "Could not keep the old copy",
+      "deletedToast": "Deleting the old copy",
+      "deleteFailed": "Could not delete the old copy",
+      "confirmTitle": "Delete the old copy of {{name}}?",
+      "confirmDescription": "This permanently deletes {{path}} ({{size}}). McHarbor checks again that the workload runs from the new copy and refuses if it does not. You cannot undo this.",
+      "stepUpHint": "Enter your password or an authentication code to delete the old copy."
+    },
+    "checks": {
+      "not_absolute": {
+        "title": "Not an absolute path",
+        "fix": "Start the path with a slash."
+      },
+      "denied_path": {
+        "title": "System location",
+        "fix": "Pick a folder meant for McHarbor data, not a system or Docker folder or a parent of one."
+      },
+      "not_root_owned": {
+        "title": "Not owned by root",
+        "fix": "The folder or one of its parents belongs to another user. Fix the owner on the host, or accept the risk."
+      },
+      "world_writable": {
+        "title": "Writable by every user",
+        "fix": "Anyone on the host can write here. Remove the world-write permission, or accept the risk."
+      },
+      "ancestor_unsafe": {
+        "title": "A parent folder is unsafe",
+        "fix": "A parent folder is not owned by root or is writable by others. Fix it on the host, or accept the risk."
+      },
+      "not_directory": {
+        "title": "Not a folder",
+        "fix": "Pick a folder, not a file."
+      },
+      "missing": {
+        "title": "The folder does not exist",
+        "fix": "Create it on the host first. McHarbor never creates the root itself."
+      },
+      "not_writable": {
+        "title": "Not writable",
+        "fix": "The agent cannot create files here. Check the folder's permissions and mount options."
+      },
+      "not_mounted_in_agent": {
+        "title": "Not mounted in the agent container",
+        "fix": "Recreate the agent with the folder mounted at the same path inside and outside the container."
+      },
+      "symlink_in_path": {
+        "title": "The path goes through a symlink",
+        "fix": "Use the real path shown under \"Resolves to\"."
+      },
+      "network_filesystem": {
+        "title": "Network filesystem",
+        "fix": "NFS, SMB and FUSE shares can be slow and drop out. Use a local disk where you can."
+      },
+      "cross_filesystem": {
+        "title": "Different filesystem",
+        "fix": "The new root is on another filesystem, so every file is copied instead of renamed. Expect a longer downtime."
+      },
+      "throughput_unmeasured": {
+        "title": "Copy speed not measured",
+        "fix": "The host could not measure its disk speed, so the downtime shown is a rough guess."
+      },
+      "skipped_entries": {
+        "title": "Special files are skipped",
+        "fix": "Devices, sockets and pipes are not copied. Recreate them if the workload needs them."
+      },
+      "unsupported": {
+        "title": "Not supported here",
+        "fix": "This agent or host cannot check a data root."
+      },
+      "unknown": {
+        "title": "Check failed",
+        "fix": "The host reported a problem this version does not know. The detail next to it says what."
+      }
+    }
   }
 }

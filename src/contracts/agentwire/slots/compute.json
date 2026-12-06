@@ -29,6 +29,7 @@
     "imageFrom": "ImageFrom",
     "diskFrom": "DiskFrom",
     "diskTo": "DiskTo",
+    "keepSource": true,
     "entries": 7,
     "bytes": 5,
     "moved": [
@@ -49,6 +50,20 @@
     ],
     "notes": [
       "Notes"
+    ],
+    "completed": true
+  },
+  "purge": {
+    "path": "Path",
+    "plan": true,
+    "items": [
+      "Items"
+    ],
+    "entries": 7,
+    "removed": 7,
+    "refusal": "Refusal",
+    "detail": [
+      "Detail"
     ],
     "completed": true
   },

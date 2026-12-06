@@ -17,6 +17,8 @@ import (
 	coreagent "github.com/therealmcsparrow/mcharbor/core/agent"
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
+	"github.com/therealmcsparrow/mcharbor/core/contracts/agentws"
+	"github.com/therealmcsparrow/mcharbor/core/hooks"
 	"github.com/therealmcsparrow/mcharbor/core/httpx"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/response"
@@ -29,6 +31,8 @@ type Handler struct {
 	app      *router.AppDeps
 	service  *Service
 	upgrader websocket.Upgrader
+	// bus carries agent.connected to the modules that follow connections; nil publishes nothing.
+	bus *hooks.Bus
 }
 
 // NewHandler creates a new agent handler.
@@ -157,6 +161,7 @@ func (h *Handler) HandleAgentWS(w http.ResponseWriter, r *http.Request) {
 		TransferURL:        authMsg.Auth.TransferURL,
 		TransferCandidates: transferCandidates,
 		Capabilities:       authMsg.Auth.Capabilities,
+		DataRootHello:      authMsg.Auth.DataRootHello,
 		Conn:               conn,
 	}
 
@@ -182,6 +187,7 @@ func (h *Handler) HandleAgentWS(w http.ResponseWriter, r *http.Request) {
 	// Plugins that keep state on the agent (addon-compute's pool registry) re-send it
 	// now, so an agent that was replaced or lost its state is whole again.
 	h.app.AgentPool.NotifyConnected(envID)
+	h.publishConnected(envID, authMsg.Auth)
 
 	// Claim the connection for this node. In active/active another node serving a
 	// request for this environment reads the claim and forwards the call here; the
@@ -797,4 +803,19 @@ func (h *Handler) observedAgentIP(r *http.Request) string {
 		return host
 	}
 	return resolver.Resolve(r).ClientIP
+}
+
+// publishConnected announces a registered agent on the bus; subscribers (the data root re-sending
+// its config) run on the bus workers, so the handshake never waits on them.
+func (h *Handler) publishConnected(envID string, a *coreagent.AuthPayload) {
+	if !hooks.Publish(h.bus, agentws.ConnectedEvent, agentws.Connected{
+		EnvID:         envID,
+		Version:       a.AgentVersion,
+		Build:         a.AgentBuild,
+		InstallKind:   a.InstallKind,
+		Capabilities:  a.Capabilities,
+		DataRootHello: a.DataRootHello,
+	}) {
+		h.app.Logger.Warn("agent: connected event dropped", "env", envID)
+	}
 }

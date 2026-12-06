@@ -32,7 +32,7 @@
       ],
       "baselines": {
         "src/backend/core/agent/protocol.go": {
-          "src/agent/protocol.go": 0.9314
+          "src/agent/protocol.go": 0.9338
         }
       }
     },
@@ -48,6 +48,21 @@
       "baselines": {
         "src/backend/modules/metrics/hostmounts.go": {
           "src/agent/hostmounts.go": 0.978
+        }
+      }
+    },
+    {
+      "family": "agent-dataroot-wire",
+      "decision": "D-4",
+      "permanent": true,
+      "reason": "The agent is a separate Go module and cannot import the host, so the data-root wire types and refusal codes exist as a copy on each side.",
+      "patterns": [
+        "src/agent/dataroot_wire.go",
+        "src/backend/modules/dataroot/wire.go"
+      ],
+      "baselines": {
+        "src/backend/modules/dataroot/wire.go": {
+          "src/agent/dataroot_wire.go": 0.9823
         }
       }
     },
@@ -414,7 +429,24 @@
           "src/plugins/Plugins/snapshot-truenas/frontend/vite-plugin.config.ts": 1
         },
         "src/plugins/Plugins/storage-owncloud/frontend/vite-plugin.config.ts": {
-          "src/plugins/Plugins/addon-podman/frontend/vite-plugin.config.ts": 0.7385
+          "src/plugins/Plugins/comm-opentext-sm/frontend/vite-plugin.config.ts": 0.6308,
+          "src/plugins/Plugins/addon-podman/frontend/vite-plugin.config.ts": 0.7385,
+          "src/plugins/Plugins/storage-onedrive-business/frontend/vite-plugin.config.ts": 0.8305,
+          "src/plugins/Plugins/storage-sharepoint-online/frontend/vite-plugin.config.ts": 0.8305,
+          "src/plugins/Plugins/storage-google-drive/frontend/vite-plugin.config.ts": 0.8305,
+          "src/plugins/Plugins/comm-jira-service-management/frontend/vite-plugin.config.ts": 0.8305,
+          "src/plugins/Plugins/comm-teams/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/comm-ntfy/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/comm-telegram/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/comm-whatsapp/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/storage-opencloud/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/storage-truenas/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/storage-nextcloud/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/comm-freshservice/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/comm-servicenow/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/comm-topdesk/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/snapshot-synology/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/snapshot-truenas/frontend/vite-plugin.config.ts": 1
         }
       }
     },
@@ -691,5 +723,5 @@
       }
     }
   ],
-  "baselineUpdated": "2026-12-04"
+  "baselineUpdated": "2026-12-05"
 }

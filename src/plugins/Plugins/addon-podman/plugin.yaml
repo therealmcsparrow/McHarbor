@@ -5,7 +5,7 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "addon-podman"
 name:     "Podman"
-version:  "2026.12.03"
+version:  "2026.12.04"
 author:   "McSparrow"
 license:  "McHarbor"
 description: >-
@@ -15,7 +15,7 @@ description: >-
   libpod API, directly or through its agent. On an agent host it also lists,
   writes, removes, starts and stops quadlet units.
 
-mcharbor: ">=2026.12.01"
+mcharbor: ">=2026.12.02"
 go:       ">=1.23"
 
 permissions:
@@ -25,8 +25,10 @@ permissions:
   - i18n.namespace.add:podman
   - rbac.permission.register
   - audit.emit
+  - db.migrations.run
   - reporting.adapter.register
   - agent.rpc
+  - encryption.handle.read
 
 adds_permissions:
   - key:      "podman.pods.view"
@@ -69,6 +71,7 @@ adds_permissions:
 consumes_permissions:
   - "host_self.manage"
   - "containers.manage"
+  - "data_root.move"
 
 contributes:
   routes:
@@ -146,6 +149,33 @@ contributes:
       audit_required: true
       audit_action: "plugin.podman.quadlet.action"
       audit_entity_type: "quadlet"
+    - method: GET
+      path: "/api/podman/data-root"
+      requires_permission: "podman.pods.view"
+      audit_required: false
+    - method: POST
+      path: "/api/podman/data-root/stop"
+      requires_permission: "podman.pods.manage"
+      audit_required: true
+      audit_action: "plugin.podman.data_root.stopped"
+      audit_entity_type: "workload"
+    - method: POST
+      path: "/api/podman/data-root/repoint"
+      requires_permission: "podman.kube.manage"
+      audit_required: true
+      audit_action: "plugin.podman.data_root.repointed"
+      audit_entity_type: "workload"
+      audit_severity: "warning"
+    - method: POST
+      path: "/api/podman/data-root/start"
+      requires_permission: "podman.pods.manage"
+      audit_required: true
+      audit_action: "plugin.podman.data_root.started"
+      audit_entity_type: "workload"
+    - method: GET
+      path: "/api/podman/data-root/health"
+      requires_permission: "podman.pods.view"
+      audit_required: false
 
   capabilities:
     - kind: agent-rpc
@@ -174,6 +204,19 @@ contributes:
           detail: [status]
           link: "/plugins/addon-podman?pod={name}"
           icon: box-multiple
+    - kind: data-root-participant
+      mode: lifecycle
+      i18n_ns: podman
+      label_key: dataRoot.participant
+      routes:
+        list: "/api/podman/data-root"
+        stop: "/api/podman/data-root/stop"
+        repoint: "/api/podman/data-root/repoint"
+        start: "/api/podman/data-root/start"
+        health: "/api/podman/data-root/health"
+    - kind: hook-subscriber
+      events:
+        - environment.data_root_changed
 
   menu:
     - parent: ""
@@ -182,6 +225,9 @@ contributes:
       path: "/plugins/addon-podman"
       icon: "IconBoxMultiple"
       required_permission: "podman.pods.view"
+
+  migrations:
+    - "migrations/0001_kube_specs.sql"
 
   widgets: []
   nodes: []

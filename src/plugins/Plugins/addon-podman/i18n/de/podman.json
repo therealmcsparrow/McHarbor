@@ -50,7 +50,9 @@
     "downForce": "Auch die vom YAML erstellten Volumes entfernen",
     "generate": "YAML erzeugen",
     "generateTitle": "Kubernetes-YAML für {{name}}",
-    "generateDescription": "Von Podman aus dem laufenden Pod erzeugt. Speichern Sie es, um den Pod anderswo mit „YAML abspielen“ neu zu erstellen."
+    "generateDescription": "Von Podman aus dem laufenden Pod erzeugt. Speichern Sie es, um den Pod anderswo mit „YAML abspielen“ neu zu erstellen.",
+    "podNameLabel": "Pod-Name",
+    "containerNameLabel": "Container-Name"
   },
   "confirm": {
     "stopTitle": "Pod {{name}} stoppen?",
@@ -150,5 +152,12 @@
     "podman.quadlets.manage": {
       "label": "Podman-Quadlets verwalten"
     }
+  },
+  "dataRoot": {
+    "participant": "Podman-Pods und Quadlets",
+    "useDefault": "Datenordner der Umgebung verwenden",
+    "folder": "Host-Ordner, eingehängt unter /data: {{path}}",
+    "nameFirst": "Geben Sie die Namen ein, um den Ordner zu sehen.",
+    "needsHostSelf": "Zum Speichern eines Host-Ordners ist die Berechtigung host_self.manage nötig."
   }
 }

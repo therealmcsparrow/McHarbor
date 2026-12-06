@@ -69,7 +69,10 @@ describe('error envelope contract: plugin toast (hostToast.error)', () => {
     publishToastBridge();
     render(<Toaster />);
     act(() => {
-      window.McharborHost!.toast!.error('Remove volume', errorDetailsOf(apiErrorOf(c.envelope, c.status), 'Remove volume'));
+      window.McharborHost!.toast!.error(
+        'Remove volume',
+        errorDetailsOf(apiErrorOf(c.envelope, c.status), 'Remove volume'),
+      );
     });
     expect(await screen.findByText('Remove volume')).toBeInTheDocument();
     expect(document.body.textContent).not.toContain('undefined');

@@ -21,6 +21,7 @@ type capsSharedCases struct {
 	Cases    []struct {
 		Name         string `yaml:"name"`
 		Error        string `yaml:"error"`
+		Manifest     string `yaml:"manifest"`
 		Capabilities string `yaml:"capabilities"`
 	} `yaml:"cases"`
 }
@@ -57,12 +58,16 @@ func TestCapabilitiesSharedCases(t *testing.T) {
 	if err := yaml.Unmarshal(raw, &set); err != nil {
 		t.Fatal(err)
 	}
-	if len(set.Cases) < 139 {
+	if len(set.Cases) < 226 {
 		t.Fatalf("shared fixtures shrank to %d cases; the parity guard only grows", len(set.Cases))
 	}
 	for _, c := range set.Cases {
 		t.Run(c.Name, func(t *testing.T) {
-			got := capsFindings(t, "addon-demo", set.Manifest+indentCaps(c.Capabilities))
+			manifest := set.Manifest
+			if c.Manifest != "" {
+				manifest = c.Manifest
+			}
+			got := capsFindings(t, "addon-demo", manifest+indentCaps(c.Capabilities))
 			if c.Error == "" {
 				if len(got) != 0 {
 					t.Fatalf("want a clean manifest, got %s", joinDetails(got))

@@ -14,6 +14,7 @@ import type {
 } from '../hooks/useEnvironmentDetailState';
 import type { DashboardStats, EnvironmentInfo } from '../hooks/useEnvironments';
 import { EnvironmentAccessTab } from './EnvironmentAccessTab';
+import { DataRootCard } from './DataRootCard';
 import { EnvironmentActivityTab } from './EnvironmentActivityTab';
 import { EnvironmentAutomationTab } from './EnvironmentAutomationTab';
 import { EnvironmentDockerTab } from './EnvironmentDockerTab';
@@ -109,6 +110,7 @@ export function EnvironmentTabPanels({
       {showBuiltIn && activeTab === 'automation' && (
         <>
           <EnvironmentMaintenanceCard envId={env.id} envName={env.name} />
+          <DataRootCard envId={env.id} connectionType={env.connectionType} />
           <EnvironmentAutomationTab
             scheduledUpdateCheckEnabled={state.scheduledUpdateCheckEnabled}
             automaticImagePruningEnabled={state.automaticImagePruningEnabled}

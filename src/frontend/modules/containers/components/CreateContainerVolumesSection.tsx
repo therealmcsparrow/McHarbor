@@ -10,17 +10,27 @@ import { Select } from '@resources/components/ui/Select';
 import { Caption } from '@resources/components/ui/Typography';
 import { Flex } from '@resources/components/ui/Layout';
 import { Section } from '@resources/components/ui/Form';
+import { DataRootPathField } from '@resources/components/storage/DataRootPathField';
+import { useEnvironmentStore } from '@resources/stores/environment';
 import { RepeaterRows } from '@resources/components/ui/RepeaterRows';
 import type { VolumeMount } from '../hooks/useCreateContainer';
 import { EMPTY_VOLUME, updateList } from './createContainerFormHelpers';
+import { defaultBindSub } from './createContainerPayload';
 
 type CreateContainerVolumesSectionProps = {
   volumes: VolumeMount[];
   setVolumes: Dispatch<SetStateAction<VolumeMount[]>>;
+  /** The name typed for the new container; it is the folder under the data root. */
+  containerName?: string;
 };
 
-export function CreateContainerVolumesSection({ volumes, setVolumes }: CreateContainerVolumesSectionProps) {
+export function CreateContainerVolumesSection({
+  volumes,
+  setVolumes,
+  containerName = '',
+}: CreateContainerVolumesSectionProps) {
   const { t } = useTranslation('containers');
+  const envId = useEnvironmentStore((s) => s.currentId);
   return (
     <Section
       icon={<IconContainer className="size-3.5" />}
@@ -34,12 +44,17 @@ export function CreateContainerVolumesSection({ volumes, setVolumes }: CreateCon
         addLabel={t('create.form.addVolume')}
         renderRow={(row, _idx, { id, remove }) => (
           <Flex gap={2} align="center">
-            <Input
+            <DataRootPathField
+              envId={envId}
+              workload={containerName.trim()}
+              sub={defaultBindSub(row.container)}
               value={row.host}
-              onChange={(e) => updateList(setVolumes, id, { ...row, host: e.target.value })}
+              onValueChange={(host) => updateList(setVolumes, id, { ...row, host })}
+              useDefault={row.useDefault === true}
+              onUseDefaultChange={(useDefault) => updateList<VolumeMount>(setVolumes, id, { ...row, useDefault })}
+              label={t('create.form.volumesHost')}
               placeholder={t('create.form.volumesHost')}
-              aria-label={t('create.form.volumesHost')}
-              className="flex-1 font-mono"
+              className="flex-1"
             />
             <Caption className="text-muted-foreground">:</Caption>
             <Input
@@ -49,17 +64,19 @@ export function CreateContainerVolumesSection({ volumes, setVolumes }: CreateCon
               aria-label={t('create.form.volumesContainer')}
               className="flex-1 font-mono"
             />
-            <Select
-              value={row.mode}
-              onChange={(v) => updateList(setVolumes, id, { ...row, mode: v as 'rw' | 'ro' })}
-              options={[
-                { value: 'rw', label: 'rw' },
-                { value: 'ro', label: 'ro' },
-              ]}
-              className="w-20"
-              searchable={false}
-              ariaLabel={t('create.form.volumesMode')}
-            />
+            {!row.useDefault && (
+              <Select
+                value={row.mode}
+                onChange={(v) => updateList(setVolumes, id, { ...row, mode: v as 'rw' | 'ro' })}
+                options={[
+                  { value: 'rw', label: 'rw' },
+                  { value: 'ro', label: 'ro' },
+                ]}
+                className="w-20"
+                searchable={false}
+                ariaLabel={t('create.form.volumesMode')}
+              />
+            )}
             <Button
               variant="ghost"
               size="icon"

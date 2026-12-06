@@ -83,7 +83,7 @@ type fakeAgentRPC struct {
 }
 
 var slotFor = map[string]string{
-	msgComputeProbe: "compute", msgComputeConfig: "compute", msgComputeMigrate: "compute", msgComputeInstall: "compute",
+	msgComputeProbe: "compute", msgComputeConfig: "compute", msgComputeMigrate: "compute", msgComputeInstall: "compute", msgComputePurge: "compute",
 	msgPoolDetect: "pool", msgPoolCreate: "pool", msgPoolStats: "pool", msgPoolRemove: "pool",
 	msgPoolBrowse: "pool", msgPoolFile: "pool", msgPoolRegister: "pool",
 	msgNetDetect: "net", msgNetEnsure: "net", msgNetRemove: "net",

@@ -156,6 +156,29 @@ func (b *agentBridge) MigrateRoots(ctx context.Context, envID string, req Migrat
 	return domainMigrationResult(reply.Migrate), err
 }
 
+// PlanKeepSource plans a relocation that keeps the source, and reports whether the agent
+// confirmed it would: only an agent that honours keepSource echoes it on the plan reply.
+func (b *agentBridge) PlanKeepSource(ctx context.Context, envID string, req MigrationRequest) (MigrationResult, bool, error) {
+	req.Plan, req.Repair, req.KeepSource = true, false, true
+	var reply agentComputePayload
+	err := b.call(ctx, envID, msgComputeMigrate, agentComputePayload{Migrate: wireMigrate(req)}, &reply, nil)
+	if reply.Migrate == nil {
+		return MigrationResult{}, false, err
+	}
+	return domainMigrationResult(reply.Migrate), err == nil && reply.Migrate.KeepSource, err
+}
+
+// PurgeOldLocation asks the agent to check, and unless plan delete, an old location a
+// keep-source move recorded. The answer comes back beside a refusal, which carries its code.
+func (b *agentBridge) PurgeOldLocation(ctx context.Context, envID, path string, plan bool) (agentPurge, error) {
+	var reply agentComputePayload
+	err := b.call(ctx, envID, msgComputePurge, agentComputePayload{Purge: &agentPurge{Path: path, Plan: plan}}, &reply, nil)
+	if reply.Purge == nil {
+		return agentPurge{Path: path, Plan: plan}, err
+	}
+	return *reply.Purge, err
+}
+
 // MigrationProgress is the last progress a running relocation on envID reported.
 func (b *agentBridge) MigrationProgress(envID string) (MigrationProgress, bool) {
 	b.migrateMu.RLock()
@@ -392,7 +415,7 @@ func wireMigrate(req MigrationRequest) *agentMigrate {
 	out := &agentMigrate{
 		Plan: req.Plan, Repair: req.Repair, Roots: wireRoots(req.Roots),
 		VMFrom: req.VMFrom, CTFrom: req.CTFrom, ImageFrom: req.ImageFrom,
-		DiskFrom: req.DiskFrom, DiskTo: req.DiskTo,
+		DiskFrom: req.DiskFrom, DiskTo: req.DiskTo, KeepSource: req.KeepSource,
 	}
 	for _, move := range req.Volumes {
 		out.Volumes = append(out.Volumes, agentMove{

@@ -693,6 +693,7 @@ type AgentTransport struct {
 	execSessions     map[string]*ExecSession
 	composeWaiters   map[string]chan *WSMessage
 	buildxWaiters    map[string]*buildxWaiter
+	dataRootWaiters  map[string]*dataRootWaiter
 	hostStatsWaiters map[string]chan *WSMessage
 	pruneWaiters     map[string]chan *WSMessage
 	snapshotWaiters  map[string]chan *WSMessage
@@ -750,6 +751,7 @@ func NewAgentTransport(conn *AgentConnection, db *sql.DB, logger *slog.Logger, o
 		execSessions:        make(map[string]*ExecSession),
 		composeWaiters:      make(map[string]chan *WSMessage),
 		buildxWaiters:       make(map[string]*buildxWaiter),
+		dataRootWaiters:     make(map[string]*dataRootWaiter),
 		hostStatsWaiters:    make(map[string]chan *WSMessage),
 		pruneWaiters:        make(map[string]chan *WSMessage),
 		snapshotWaiters:     make(map[string]chan *WSMessage),
@@ -1768,6 +1770,9 @@ func (t *AgentTransport) ReadLoopContext(ctx context.Context) (loopErr error) {
 		case MsgBuildxOutput, MsgBuildxResult:
 			t.deliverBuildx(msg)
 
+		case MsgDataRootProgress, MsgDataRootResponse:
+			t.deliverDataRoot(msg)
+
 		case MsgComposeResult:
 			t.mu.Lock()
 			ch := t.composeWaiters[msg.ID]
@@ -1848,7 +1853,7 @@ func (t *AgentTransport) ReadLoopContext(ctx context.Context) (loopErr error) {
 		// Compute request/reply families. Every one of these carries the
 		// request id it is answering, so they all route through one waiter map.
 		case MsgComputeProbeResponse, MsgComputeConfigResponse, MsgComputeInstallResponse,
-			MsgComputeMigrateResponse,
+			MsgComputeMigrateResponse, MsgComputePurgeResponse,
 			MsgPoolDetectResponse, MsgPoolCreateResponse, MsgPoolStatsResponse,
 			MsgPoolRemoveResponse, MsgPoolBrowseResponse, MsgPoolFileResponse,
 			MsgPoolRegisterResponse,

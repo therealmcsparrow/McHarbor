@@ -32,7 +32,7 @@ var manifest = plugin.Manifest{
 	Schema:  "mcharbor.plugin/v1",
 	Slug:    "addon-podman",
 	Name:    "Podman",
-	Version: "2026.12.03",
+	Version: "2026.12.04",
 	Author:  "McSparrow",
 	License: "McHarbor",
 	Desc: "Podman pods, Kubernetes YAML and quadlets on Podman environments: list, inspect, start, stop and " +
@@ -67,6 +67,11 @@ func (p *PodmanPlugin) RegisterRoutes(reg plugin.Registry) error {
 	reg.Protected(http.MethodPut, "/api/podman/quadlets/{name}", h.HandleWriteQuadlet)
 	reg.Protected(http.MethodDelete, "/api/podman/quadlets/{name}", h.HandleRemoveQuadlet)
 	reg.Protected(http.MethodPost, "/api/podman/quadlets/{name}/{action}", h.HandleQuadletAction)
+	reg.Protected(http.MethodGet, "/api/podman/data-root", h.HandleDataRootList)
+	reg.Protected(http.MethodPost, "/api/podman/data-root/stop", h.HandleDataRootStop)
+	reg.Protected(http.MethodPost, "/api/podman/data-root/repoint", h.HandleDataRootRepoint)
+	reg.Protected(http.MethodPost, "/api/podman/data-root/start", h.HandleDataRootStart)
+	reg.Protected(http.MethodGet, "/api/podman/data-root/health", h.HandleDataRootHealth)
 	return nil
 }
 
@@ -125,6 +130,10 @@ func (p *PodmanPlugin) Init(_ context.Context, host plugin.HostContext) error {
 		host.Logger.Info("podman: no agent bridge from host; agent environments will be refused")
 	}
 	p.svc = &Service{eng: res}
+	if host.DB != nil {
+		p.svc.specs = newKubeSpecStore(host.DB, host.Encryption)
+		p.svc.log = host.Logger
+	}
 	// The role editor shows these labels instead of the raw keys; the host drops them on Shutdown.
 	if host.RBAC != nil {
 		for _, decl := range p.manifest.AddsPerms {

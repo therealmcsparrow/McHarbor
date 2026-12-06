@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -63,10 +64,19 @@ var wantGate = map[string]string{
 	"PUT /api/podman/quadlets/{name}":           "podman.quadlets.manage",
 	"DELETE /api/podman/quadlets/{name}":        "podman.quadlets.manage",
 	"POST /api/podman/quadlets/{name}/{action}": "podman.quadlets.manage",
+	"GET /api/podman/data-root":                 "podman.pods.view",
+	"POST /api/podman/data-root/stop":           "podman.pods.manage",
+	"POST /api/podman/data-root/repoint":        "podman.kube.manage",
+	"POST /api/podman/data-root/start":          "podman.pods.manage",
+	"GET /api/podman/data-root/health":          "podman.pods.view",
 }
 
 // revealsSecrets are the reads security-patterns rule 8 holds to a warning audit row.
 var revealsSecrets = map[string]bool{"GET /api/podman/quadlets/{name}": true}
+
+// warnsOnAudit are the mutations security-patterns rule 8 holds to a warning row: a repoint
+// rewrites where a workload keeps its data.
+var warnsOnAudit = map[string]bool{"POST /api/podman/data-root/repoint": true}
 
 func TestEveryRouteIsDeclaredWithItsGateAndAudit(t *testing.T) {
 	m := readManifest(t)
@@ -87,6 +97,9 @@ func TestEveryRouteIsDeclaredWithItsGateAndAudit(t *testing.T) {
 		mutating := rt.Method != http.MethodGet
 		if mutating && (rt.AuditAction == "" || rt.AuditEntity == "" || rt.AuditRequired == nil || !*rt.AuditRequired) {
 			t.Errorf("%s: a mutating route needs audit_required, audit_action and audit_entity_type", key)
+		}
+		if warnsOnAudit[key] && rt.AuditSeverity != "warning" {
+			t.Errorf("%s: audit_severity %q, want warning", key, rt.AuditSeverity)
 		}
 		if revealsSecrets[key] && (rt.AuditRequired == nil || !*rt.AuditRequired || rt.AuditAction == "" || rt.AuditSeverity != "warning") {
 			t.Errorf("%s reveals a unit's secrets: it needs audit_required, audit_action and audit_severity warning", key)
@@ -128,7 +141,7 @@ func TestPermissionsAgreeAndAreEnvironmentScoped(t *testing.T) {
 
 func TestVersionAgreesAcrossManifestAndSymbol(t *testing.T) {
 	m := readManifest(t)
-	if m.Version != "2026.12.03" || manifest.Version != m.Version {
+	if m.Version != "2026.12.04" || manifest.Version != m.Version {
 		t.Fatalf("plugin.yaml %q, main.go %q", m.Version, manifest.Version)
 	}
 	if m.Mcharbor != ">=2026.12.01" {
@@ -138,5 +151,70 @@ func TestVersionAgreesAcrossManifestAndSymbol(t *testing.T) {
 		if !slices.Contains(m.Permissions, tok) {
 			t.Errorf("manifest lacks %s; the host hands out no pool without it", tok)
 		}
+	}
+}
+
+// capabilityManifest is the slice of plugin.yaml the data-root declarations live in.
+type capabilityManifest struct {
+	Consumes    []string `yaml:"consumes_permissions"`
+	Contributes struct {
+		Routes []struct {
+			Method string `yaml:"method"`
+			Path   string `yaml:"path"`
+			Public bool   `yaml:"public"`
+		} `yaml:"routes"`
+		Capabilities []struct {
+			Kind     string            `yaml:"kind"`
+			Mode     string            `yaml:"mode"`
+			I18nNS   string            `yaml:"i18n_ns"`
+			LabelKey string            `yaml:"label_key"`
+			Routes   map[string]string `yaml:"routes"`
+			Events   []string          `yaml:"events"`
+		} `yaml:"capabilities"`
+	} `yaml:"contributes"`
+}
+
+func TestDataRootParticipantIsDeclared(t *testing.T) {
+	raw, err := os.ReadFile("../plugin.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m capabilityManifest
+	if err := yaml.Unmarshal(raw, &m); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(m.Consumes, permDataRootMove) {
+		t.Errorf("consumes_permissions lacks %s: %v", permDataRootMove, m.Consumes)
+	}
+	declared := map[string]bool{}
+	for _, rt := range m.Contributes.Routes {
+		if !rt.Public {
+			declared[rt.Method+" "+rt.Path] = true
+		}
+	}
+	want := map[string]string{
+		"list": "GET " + dataRootPath, "stop": "POST " + dataRootPath + "/stop",
+		"repoint": "POST " + dataRootPath + "/repoint", "start": "POST " + dataRootPath + "/start",
+		"health": "GET " + dataRootPath + "/health",
+	}
+	var participant, hooks bool
+	for _, c := range m.Contributes.Capabilities {
+		switch c.Kind {
+		case "data-root-participant":
+			participant = true
+			if c.Mode != "lifecycle" || c.I18nNS != "podman" || c.LabelKey == "" || len(c.Routes) != len(want) {
+				t.Errorf("participant %+v", c)
+			}
+			for k, route := range want {
+				if _, path, _ := strings.Cut(route, " "); c.Routes[k] != path || !declared[route] {
+					t.Errorf("routes.%s = %q, want the declared %q", k, c.Routes[k], route)
+				}
+			}
+		case "hook-subscriber":
+			hooks = slices.Contains(c.Events, eventDataRootChanged)
+		}
+	}
+	if !participant || !hooks {
+		t.Fatalf("participant %v, hook-subscriber for %s %v", participant, eventDataRootChanged, hooks)
 	}
 }

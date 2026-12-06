@@ -2176,6 +2176,9 @@
           },
           "readOnly": {
             "type": "boolean"
+          },
+          "useDefault": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -6305,6 +6308,12 @@
             },
             "type": "array"
           },
+          "defaultBinds": {
+            "items": {
+              "$ref": "#/components/schemas/Containers.DefaultBind"
+            },
+            "type": "array"
+          },
           "domainname": {
             "type": "string"
           },
@@ -6374,6 +6383,24 @@
         "required": [
           "name",
           "image"
+        ],
+        "type": "object"
+      },
+      "Containers.DefaultBind": {
+        "properties": {
+          "readOnly": {
+            "type": "boolean"
+          },
+          "sub": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sub",
+          "target"
         ],
         "type": "object"
       },
@@ -7198,6 +7225,626 @@
         },
         "required": [
           "target"
+        ],
+        "type": "object"
+      },
+      "Dataroot.Candidate": {
+        "properties": {
+          "dataRoot": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataRoot"
+        ],
+        "type": "object"
+      },
+      "Dataroot.Check": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
+      "Dataroot.DelegateStatus": {
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "progress": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      },
+      "Dataroot.MoveItemView": {
+        "properties": {
+          "backupRunId": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "copyWarnings": {
+            "items": {
+              "$ref": "#/components/schemas/Dataroot.Check"
+            },
+            "type": "array"
+          },
+          "delegate": {
+            "$ref": "#/components/schemas/Dataroot.DelegateStatus"
+          },
+          "deleteAfter": {
+            "type": "string"
+          },
+          "errorCode": {
+            "type": "string"
+          },
+          "errorDetail": {
+            "type": "string"
+          },
+          "errorMessage": {
+            "type": "string"
+          },
+          "hasBackupPlan": {
+            "type": "boolean"
+          },
+          "healthUntil": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "labelKey": {
+            "type": "string"
+          },
+          "labelNs": {
+            "type": "string"
+          },
+          "manifestSha256": {
+            "type": "string"
+          },
+          "moveId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "newPath": {
+            "type": "string"
+          },
+          "oldPath": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "seq": {
+            "type": "integer"
+          },
+          "stripped": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "moveId",
+          "seq",
+          "kind",
+          "ref",
+          "name",
+          "oldPath",
+          "newPath",
+          "bytes",
+          "phase",
+          "healthUntil",
+          "deleteAfter",
+          "hasBackupPlan",
+          "backupRunId",
+          "manifestSha256",
+          "errorCode",
+          "errorMessage",
+          "errorDetail",
+          "stripped",
+          "copyWarnings",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "Dataroot.MovePlan": {
+        "properties": {
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/Dataroot.PlannedAllocation"
+            },
+            "type": "array"
+          },
+          "downtimeSeconds": {
+            "type": "integer"
+          },
+          "environmentId": {
+            "type": "string"
+          },
+          "freeBytes": {
+            "type": "integer"
+          },
+          "fromRoot": {
+            "type": "string"
+          },
+          "fsType": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Dataroot.PlannedWorkload"
+            },
+            "type": "array"
+          },
+          "requiredBytes": {
+            "type": "integer"
+          },
+          "sameFs": {
+            "type": "boolean"
+          },
+          "spaceOk": {
+            "type": "boolean"
+          },
+          "throughputBps": {
+            "type": "integer"
+          },
+          "toRoot": {
+            "type": "string"
+          },
+          "unavailable": {
+            "items": {
+              "$ref": "#/components/schemas/Dataroot.UnavailableParticipant"
+            },
+            "type": "array"
+          },
+          "volumes": {
+            "items": {
+              "$ref": "#/components/schemas/Dataroot.PlannedVolume"
+            },
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/Dataroot.Check"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "environmentId",
+          "fromRoot",
+          "toRoot",
+          "freeBytes",
+          "requiredBytes",
+          "spaceOk",
+          "sameFs",
+          "fsType",
+          "throughputBps",
+          "downtimeSeconds",
+          "warnings",
+          "items",
+          "volumes",
+          "allocations",
+          "unavailable"
+        ],
+        "type": "object"
+      },
+      "Dataroot.MovePlanInput": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Dataroot.Selection"
+            },
+            "type": "array"
+          },
+          "toRoot": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "toRoot"
+        ],
+        "type": "object"
+      },
+      "Dataroot.MoveStartInput": {
+        "properties": {
+          "graceHours": {
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Dataroot.Selection"
+            },
+            "type": "array"
+          },
+          "toRoot": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "toRoot",
+          "items"
+        ],
+        "type": "object"
+      },
+      "Dataroot.MoveStarted": {
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "Dataroot.MoveView": {
+        "properties": {
+          "createdAt": {
+            "type": "string"
+          },
+          "environmentId": {
+            "type": "string"
+          },
+          "finishedAt": {
+            "type": "string"
+          },
+          "fromRoot": {
+            "type": "string"
+          },
+          "graceHours": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Dataroot.MoveItemView"
+            },
+            "type": "array"
+          },
+          "pausedMessage": {
+            "type": "string"
+          },
+          "pausedReason": {
+            "type": "string"
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "toRoot": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "environmentId",
+          "fromRoot",
+          "toRoot",
+          "state",
+          "graceHours",
+          "requestedBy",
+          "createdAt",
+          "updatedAt",
+          "finishedAt",
+          "items"
+        ],
+        "type": "object"
+      },
+      "Dataroot.PlannedAllocation": {
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "released": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "ref",
+          "path",
+          "released"
+        ],
+        "type": "object"
+      },
+      "Dataroot.PlannedVolume": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "workload": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "Dataroot.PlannedWorkload": {
+        "properties": {
+          "allocBytes": {
+            "type": "integer"
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "delegate": {
+            "type": "boolean"
+          },
+          "downtimeSeconds": {
+            "type": "integer"
+          },
+          "entries": {
+            "type": "integer"
+          },
+          "folder": {
+            "type": "string"
+          },
+          "hasBackupPlan": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "labelKey": {
+            "type": "string"
+          },
+          "labelNs": {
+            "type": "string"
+          },
+          "movable": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "newPath": {
+            "type": "string"
+          },
+          "notMovable": {
+            "type": "string"
+          },
+          "oldPath": {
+            "type": "string"
+          },
+          "paths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "skipped": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "targetExists": {
+            "type": "boolean"
+          },
+          "ticked": {
+            "type": "boolean"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/Dataroot.Check"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "ref",
+          "name",
+          "folder",
+          "oldPath",
+          "newPath",
+          "paths",
+          "bytes",
+          "allocBytes",
+          "entries",
+          "skipped",
+          "targetExists",
+          "downtimeSeconds",
+          "warnings",
+          "movable",
+          "ticked",
+          "hasBackupPlan"
+        ],
+        "type": "object"
+      },
+      "Dataroot.Selection": {
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "ref"
+        ],
+        "type": "object"
+      },
+      "Dataroot.Settings": {
+        "properties": {
+          "appliedAt": {
+            "type": "string"
+          },
+          "appliedRoot": {
+            "type": "string"
+          },
+          "dataRoot": {
+            "type": "string"
+          },
+          "environmentId": {
+            "type": "string"
+          },
+          "graceHours": {
+            "type": "integer"
+          },
+          "lastErrorCode": {
+            "type": "string"
+          },
+          "moveRunning": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "suggestedPlatform": {
+            "type": "string"
+          },
+          "suggestedRoot": {
+            "type": "string"
+          },
+          "supported": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "environmentId",
+          "dataRoot",
+          "graceHours",
+          "suggestedRoot",
+          "suggestedPlatform",
+          "appliedRoot",
+          "appliedAt",
+          "lastErrorCode",
+          "supported",
+          "moveRunning"
+        ],
+        "type": "object"
+      },
+      "Dataroot.SettingsUpdate": {
+        "properties": {
+          "acknowledgeWarnings": {
+            "type": "boolean"
+          },
+          "dataRoot": {
+            "type": "string"
+          },
+          "graceHours": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dataRoot"
+        ],
+        "type": "object"
+      },
+      "Dataroot.UnavailableParticipant": {
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "labelKey": {
+            "type": "string"
+          },
+          "labelNs": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "Dataroot.ValidateResult": {
+        "properties": {
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/Dataroot.Check"
+            },
+            "type": "array"
+          },
+          "freeBytes": {
+            "type": "integer"
+          },
+          "fsType": {
+            "type": "string"
+          },
+          "installKind": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "resolved": {
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/Dataroot.Check"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "resolved",
+          "ok",
+          "errors",
+          "warnings",
+          "fsType",
+          "freeBytes",
+          "installKind"
         ],
         "type": "object"
       },
@@ -13869,6 +14516,9 @@
             "type": "string"
           },
           "metric": {
+            "type": "string"
+          },
+          "mode": {
             "type": "string"
           },
           "node": {
@@ -43745,6 +44395,833 @@
             ],
             "match": "all",
             "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/data-root/{envId}": {
+      "get": {
+        "description": "Root, grace hours, the agent's suggestion and what the host applies. supported is false with a reason (connection_type, agent_offline, agent_unsupported) where no root can be set.",
+        "operationId": "datarootGet",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Dataroot.Settings"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Read an environment's data root",
+        "tags": [
+          "dataroot"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "env_param": "envId",
+            "keys": [
+              "environments.view"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "envId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "put": {
+        "description": "Needs environments.manage granted globally. The host validates the path first and stores the resolved path; an empty dataRoot clears it. Warnings need acknowledgeWarnings=true (409 err.data_root.warnings_not_acknowledged). A failed check answers 400 with the validation in data. Audited as environment.data_root.changed at warning severity.",
+        "operationId": "datarootPut",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Dataroot.SettingsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Dataroot.Settings"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Set or clear an environment's data root",
+        "tags": [
+          "dataroot"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "environments.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/data-root/{envId}/move-plan": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "envId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "description": "Read-only: needs environments.manage and data_root.move, both granted globally, because the plan reveals every workload's path and size. Validates toRoot, lists every workload under the current root with its folder, size, downtime at the measured throughput and, where it cannot move, why (notMovable); named volumes are listed as staying. Ticked items must fit in free space / 1.2, or the answer is 409 err.data_root.no_space with the plan in data.",
+        "operationId": "datarootMovePlan",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Dataroot.MovePlanInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Dataroot.MovePlan"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Plan moving an environment's workloads to a new data root",
+        "tags": [
+          "dataroot"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "environments.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          },
+          {
+            "keys": [
+              "data_root.move"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/data-root/{envId}/moves": {
+      "get": {
+        "description": "Needs environments.manage granted globally, because a move reveals every workload's paths, sizes and errors. Newest first, paginated with page and per_page (default 25, max 1000); X-Total-Count carries the total. Each move carries its items with phase, health window, delete time and, when one failed, its reason.",
+        "operationId": "datarootListMoves",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Dataroot.MoveView"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List an environment's data root moves",
+        "tags": [
+          "dataroot"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "environments.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "envId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "description": "Needs data_root.move and environments.manage, both granted globally, and a live step-up window for scope data_root.move (403 err.auth.sudo_required otherwise). Re-plans the ticked items exactly as move-plan does, commits toRoot as the root at once, then moves each ticked workload in turn: stop, copy, verify, seal, repoint, start and a 30-minute health window; a failing workload is rolled back and the move continues. graceHours (0-720) overrides the environment's grace for this move. Answers 202 with the move id. Audited as data_root.move.started plus one data_root.move.workload row per item, at warning severity.",
+        "operationId": "datarootStartMove",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Dataroot.MoveStartInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Dataroot.MoveStarted"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Start moving an environment's workloads to a new data root",
+        "tags": [
+          "dataroot"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "environments.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          },
+          {
+            "keys": [
+              "data_root.move"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/data-root/{envId}/moves/{moveId}": {
+      "get": {
+        "description": "Needs environments.manage granted globally, as the move list does.",
+        "operationId": "datarootGetMove",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Dataroot.MoveView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Read one data root move with its items",
+        "tags": [
+          "dataroot"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "environments.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "envId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "path",
+          "name": "moveId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/data-root/{envId}/moves/{moveId}/items/{itemId}/delete-now": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "envId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "path",
+          "name": "moveId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "path",
+          "name": "itemId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "description": "Needs data_root.move granted globally and a live step-up window for scope data_root.move (403 err.auth.sudo_required otherwise). Skips the rest of the grace period, or deletes a kept copy or one a failed item still holds (409 err.data_root.item_not_deletable otherwise, or while a delete of it runs). Answers 202 with the item at once; the delete gates (manifest, committed paths, nothing binding the old copy, a fresh backup when the workload has a plan) and the delete run in the background, and the item's phase (backing_up, deleting, done) shows the progress. A failing gate keeps the copy (phase kept) with its reason. One data_root.old_copy.deleted warning audit row with the manifest SHA-256 is written before the files go.",
+        "operationId": "datarootDeleteItemNow",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Dataroot.MoveItemView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete an old copy now",
+        "tags": [
+          "dataroot"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "data_root.move"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/data-root/{envId}/moves/{moveId}/items/{itemId}/keep": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "envId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "path",
+          "name": "moveId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "path",
+          "name": "itemId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "description": "Needs data_root.move granted globally. Only an item in grace (or healthy) can be kept; 409 err.data_root.item_not_keepable otherwise. The copy stays on disk and in the Storage cleanup list. Audited as data_root.old_copy.kept.",
+        "operationId": "datarootKeepItem",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Dataroot.MoveItemView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Keep an old copy instead of deleting it after the grace period",
+        "tags": [
+          "dataroot"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "data_root.move"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/data-root/{envId}/old-copies": {
+      "get": {
+        "description": "Needs environments.manage granted globally. Every move item of the environment whose old copy is still on disk (switched until deleted, kept, and failed items the switch was reached for), newest move first, paginated with page and per_page (default 25, max 1000); X-Total-Count carries the total. Feeds the Storage cleanup list.",
+        "operationId": "datarootOldCopies",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Dataroot.MoveItemView"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List the old copies a data root move left on disk",
+        "tags": [
+          "dataroot"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "environments.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "envId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/data-root/{envId}/validate": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "envId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "description": "Read-only: runs every check of the validation list and returns each finding; nothing is stored.",
+        "operationId": "datarootValidate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Dataroot.Candidate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Dataroot.ValidateResult"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Check a candidate data root on the environment's host",
+        "tags": [
+          "dataroot"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "environments.manage"
+            ],
+            "match": "all",
+            "scope": "global"
           }
         ]
       }
@@ -86611,6 +88088,9 @@
     },
     {
       "name": "database"
+    },
+    {
+      "name": "dataroot"
     },
     {
       "name": "debugshell"

@@ -19,6 +19,7 @@ manifest: |
     - "host_updates.reboot"
     - "approvals.view"
     - "approvals.decide"
+    - "data_root.move"
   contributes:
     routes:
       - method: GET
@@ -83,6 +84,38 @@ manifest: |
         requires_permission: "approvals.decide"
       - method: GET
         path: "/api/demo/approvals/loose"
+        requires_permission: "demo.view"
+      - method: GET
+        path: "/api/demo/data-root"
+        requires_permission: "demo.view"
+      - method: POST
+        path: "/api/demo/data-root/stop"
+        requires_permission: "demo.manage"
+      - method: POST
+        path: "/api/demo/data-root/repoint"
+        requires_permission: "demo.manage"
+      - method: POST
+        path: "/api/demo/data-root/start"
+        requires_permission: "demo.manage"
+      - method: GET
+        path: "/api/demo/data-root/health"
+        requires_permission: "demo.view"
+      - method: POST
+        path: "/api/demo/data-root/apply"
+        requires_permission: "demo.manage"
+      - method: GET
+        path: "/api/demo/data-root/status"
+        requires_permission: "demo.view"
+      - method: POST
+        path: "/api/demo/data-root/public"
+        public: true
+      - method: POST
+        path: "/api/demo/data-root/ungated"
+      - method: POST
+        path: "/api/demo/data-root/foreign"
+        requires_permission: "data_root.move"
+      - method: GET
+        path: "/api/demo/data-root/{id}/health"
         requires_permission: "demo.view"
     nodes:
       - "demo-trigger"
@@ -2148,3 +2181,169 @@ cases:
         events: [image.pulled]
       - kind: hook-subscriber
         events: [environment.merged]
+  - name: data-root participant in lifecycle mode with five gated own routes
+    error: ""
+    capabilities: |
+      - kind: data-root-participant
+        mode: lifecycle
+        i18n_ns: demo
+        label_key: dataRoot.label
+        routes: {list: "/api/demo/data-root", stop: "/api/demo/data-root/stop", repoint: "/api/demo/data-root/repoint", start: "/api/demo/data-root/start", health: "/api/demo/data-root/health"}
+  - name: data-root participant in delegate mode with apply and status
+    error: ""
+    capabilities: |
+      - kind: data-root-participant
+        mode: delegate
+        i18n_ns: demo
+        label_key: dataRoot.label
+        routes: {apply: "/api/demo/data-root/apply", status: "/api/demo/data-root/status"}
+  - name: data-root participant with an unknown mode
+    error: must be lifecycle or delegate
+    capabilities: |
+      - kind: data-root-participant
+        mode: copy
+        i18n_ns: demo
+        label_key: dataRoot.label
+        routes: {apply: "/api/demo/data-root/apply", status: "/api/demo/data-root/status"}
+  - name: data-root participant with no mode
+    error: field mode is required
+    capabilities: |
+      - kind: data-root-participant
+        i18n_ns: demo
+        label_key: dataRoot.label
+        routes: {apply: "/api/demo/data-root/apply", status: "/api/demo/data-root/status"}
+  - name: data-root participant with no label namespace
+    error: field i18n_ns is required
+    capabilities: |
+      - kind: data-root-participant
+        mode: delegate
+        label_key: dataRoot.label
+        routes: {apply: "/api/demo/data-root/apply", status: "/api/demo/data-root/status"}
+  - name: data-root participant with a label that is not an i18n key
+    error: is not an i18n key
+    capabilities: |
+      - kind: data-root-participant
+        mode: delegate
+        i18n_ns: demo
+        label_key: "Data root!"
+        routes: {apply: "/api/demo/data-root/apply", status: "/api/demo/data-root/status"}
+  - name: data-root participant in lifecycle mode missing its health route
+    error: routes.health is required
+    capabilities: |
+      - kind: data-root-participant
+        mode: lifecycle
+        i18n_ns: demo
+        label_key: dataRoot.label
+        routes: {list: "/api/demo/data-root", stop: "/api/demo/data-root/stop", repoint: "/api/demo/data-root/repoint", start: "/api/demo/data-root/start"}
+  - name: data-root participant in delegate mode naming a lifecycle route
+    error: routes.stop is not a known key
+    capabilities: |
+      - kind: data-root-participant
+        mode: delegate
+        i18n_ns: demo
+        label_key: dataRoot.label
+        routes: {apply: "/api/demo/data-root/apply", status: "/api/demo/data-root/status", stop: "/api/demo/data-root/stop"}
+  - name: data-root participant naming a route the plugin does not declare
+    error: is not a route this plugin declares
+    capabilities: |
+      - kind: data-root-participant
+        mode: delegate
+        i18n_ns: demo
+        label_key: dataRoot.label
+        routes: {apply: "/api/demo/data-root/apply", status: "/api/demo/data-root/missing"}
+  - name: data-root participant naming a route with the wrong method
+    error: "routes.apply: POST /api/demo/data-root/status is not a route this plugin declares"
+    capabilities: |
+      - kind: data-root-participant
+        mode: delegate
+        i18n_ns: demo
+        label_key: dataRoot.label
+        routes: {apply: "/api/demo/data-root/status", status: "/api/demo/data-root/apply"}
+  - name: data-root participant naming a public route
+    error: is public; a data-root route must carry the caller's identity
+    capabilities: |
+      - kind: data-root-participant
+        mode: delegate
+        i18n_ns: demo
+        label_key: dataRoot.label
+        routes: {apply: "/api/demo/data-root/public", status: "/api/demo/data-root/status"}
+  - name: data-root participant naming an ungated route
+    error: declares no requires_permission, so nothing gates the participant
+    capabilities: |
+      - kind: data-root-participant
+        mode: delegate
+        i18n_ns: demo
+        label_key: dataRoot.label
+        routes: {apply: "/api/demo/data-root/ungated", status: "/api/demo/data-root/status"}
+  - name: data-root participant naming a route gated by a key the plugin does not own
+    error: permission "data_root.move" is not in adds_permissions
+    capabilities: |
+      - kind: data-root-participant
+        mode: delegate
+        i18n_ns: demo
+        label_key: dataRoot.label
+        routes: {apply: "/api/demo/data-root/foreign", status: "/api/demo/data-root/status"}
+  - name: data-root participant naming a route with a placeholder
+    error: must not carry placeholders
+    capabilities: |
+      - kind: data-root-participant
+        mode: lifecycle
+        i18n_ns: demo
+        label_key: dataRoot.label
+        routes: {list: "/api/demo/data-root", stop: "/api/demo/data-root/stop", repoint: "/api/demo/data-root/repoint", start: "/api/demo/data-root/start", health: "/api/demo/data-root/{id}/health"}
+  - name: data-root participant declared twice
+    error: declared twice
+    capabilities: |
+      - kind: data-root-participant
+        mode: delegate
+        i18n_ns: demo
+        label_key: dataRoot.label
+        routes: {apply: "/api/demo/data-root/apply", status: "/api/demo/data-root/status"}
+      - kind: data-root-participant
+        mode: lifecycle
+        i18n_ns: demo
+        label_key: dataRoot.label
+        routes: {list: "/api/demo/data-root", stop: "/api/demo/data-root/stop", repoint: "/api/demo/data-root/repoint", start: "/api/demo/data-root/start", health: "/api/demo/data-root/health"}
+  - name: data-root participant carrying a field of another kind
+    error: does not apply to this kind
+    capabilities: |
+      - kind: data-root-participant
+        mode: delegate
+        i18n_ns: demo
+        label_key: dataRoot.label
+        subject_type: vm
+        routes: {apply: "/api/demo/data-root/apply", status: "/api/demo/data-root/status"}
+  - name: mode on a kind that does not take it
+    error: field mode does not apply to this kind
+    capabilities: |
+      - kind: hook-subscriber
+        events: [image.pulled]
+        mode: lifecycle
+  - name: hook subscriber naming the data root event
+    error: ""
+    capabilities: |
+      - kind: hook-subscriber
+        events: [environment.data_root_changed]
+  - name: data-root participant whose plugin does not consume data_root.move
+    error: consumes_permissions must include data_root.move
+    manifest: |
+      schema: "mcharbor.plugin/v1"
+      slug: addon-demo
+      adds_permissions:
+        - key: "demo.view"
+        - key: "demo.manage"
+      contributes:
+        routes:
+          - method: POST
+            path: "/api/demo/data-root/apply"
+            requires_permission: "demo.manage"
+          - method: GET
+            path: "/api/demo/data-root/status"
+            requires_permission: "demo.view"
+        capabilities:
+    capabilities: |
+      - kind: data-root-participant
+        mode: delegate
+        i18n_ns: demo
+        label_key: dataRoot.label
+        routes: {apply: "/api/demo/data-root/apply", status: "/api/demo/data-root/status"}

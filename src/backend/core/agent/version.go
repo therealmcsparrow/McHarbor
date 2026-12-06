@@ -297,3 +297,35 @@ const CapsReportMinBuild = BuildxMinBuild
 // PodmanAgentMinBuild is the build stamp that first carried the podman_request and
 // quadlet_request handlers, compared for an agent at exactly CapsReportMinVersion.
 const PodmanAgentMinBuild = "202612041917"
+
+// DataRootMinVersion is the first agent that answers data_root_request. An older agent has
+// no dispatch branch for it and drops the frame, so the host refuses before waiting.
+const DataRootMinVersion = "2026.12.01"
+
+// DataRootMinBuild is the build stamp within DataRootMinVersion that first carried the
+// data-root handler; an agent at exactly that version with an older or missing build is refused.
+const DataRootMinBuild = "202612052031"
+
+// ComputePurgeMinVersion is the first agent that answers compute_purge_request and honours
+// ComputeMigrate.KeepSource. An older agent drops the purge, so the host refuses before waiting.
+const ComputePurgeMinVersion = "2026.12.02"
+
+// ComputePurgeMinBuild is the build stamp within ComputePurgeMinVersion that first carried the
+// purge, so an earlier 2026.12.02 dev build of the agent is not sent one.
+const ComputePurgeMinBuild = "202612061208"
+
+// SupportsDataRoot reports whether an agent can serve the data-root ops. Version and build
+// both, for the reason DataRootMinBuild gives; a dev or missing build never clears the floor.
+func SupportsDataRoot(version, build string) bool {
+	if !AgentVersionAtLeast(version, DataRootMinVersion) {
+		return false
+	}
+	if strings.TrimPrefix(strings.TrimSpace(version), "v") != DataRootMinVersion {
+		return true
+	}
+	build = strings.TrimSpace(build)
+	if build == "" || build == "dev" {
+		return false
+	}
+	return build >= DataRootMinBuild
+}

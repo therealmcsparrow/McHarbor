@@ -51,6 +51,9 @@ type Config struct {
 	// (offline.db). Mount it as a volume so buffered data survives a
 	// container recreate; without one it survives restarts only.
 	DataDir string `env:"MCHARBOR_DATA_DIR" envDefault:"/var/lib/mcharbor-agent"`
+	// DataRoot is the default data root before McHarbor pushes one; a pushed root, even an
+	// explicit clear, replaces it. It is also reported as the suggestion (platform agent-env).
+	DataRoot string `env:"MCHARBOR_DATA_ROOT"`
 	// OfflineBufferEnabled turns on local buffering of Docker events,
 	// container stats and the agent's own log while McHarbor is unreachable.
 	// Everything buffered is replayed and cleared on the next connection.
@@ -93,6 +96,12 @@ func main() {
 	// so it runs before any agent configuration is read or required.
 	if args, ok := cliArgs(os.Args); ok {
 		runCLI(args)
+	}
+
+	// The data-root one-shot (§ 6.4) runs for the local environment without any agent
+	// configuration: JSON in on stdin, a payload out on stdout, then exit.
+	if args, ok := dataRootCLIArgs(os.Args); ok {
+		runDataRootCLI(args)
 	}
 
 	cfg := Config{}

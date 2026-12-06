@@ -1159,5 +1159,255 @@
         "description": "De machine waarop McHarbor is geïnstalleerd draait geen systemd, dus er zijn geen services te beheren."
       }
     }
+  },
+  "dataRoot": {
+    "title": "Opslagstandaarden",
+    "description": "De basismap op deze host waar nieuwe stacks, App Store-apps en containers hun gegevens bewaren. Bestaande workloads blijven waar ze zijn.",
+    "rootLabel": "Gegevensroot",
+    "rootPlaceholder": "/srv/mcharbor",
+    "rootHelp": "Een absoluut pad naar een map die al op de host bestaat. Laat leeg om de huidige standaarden te houden.",
+    "graceLabel": "Oude kopieën bewaren (uren)",
+    "graceHelp": "Hoe lang een map na verplaatsing bewaard blijft voordat hij wordt verwijderd.",
+    "unsupportedConnection": "Een gegevensroot vereist een agent of de lokale socket. Via TCP-, TLS- en SSH-verbindingen kan een map op de host niet worden gecontroleerd.",
+    "unsupportedAgent": "Deze agent ondersteunt geen gegevensroot. Werk eerst de agent bij.",
+    "unsupportedOffline": "De agent van deze omgeving is offline, dus de map kan niet worden gecontroleerd. Probeer het opnieuw zodra hij weer verbonden is.",
+    "moveRunning": "Er loopt een gegevensverplaatsing op deze omgeving. De gegevensroot kan pas worden gewijzigd als die klaar is.",
+    "loadFailed": "De opslagstandaarden konden niet worden geladen",
+    "suggestionText": "Voorgesteld voor {{platform}}: {{path}}",
+    "suggestionUse": "Voorstel gebruiken",
+    "suggestionNote": "Dit vult alleen het veld in. Je controleert en bewaart het zelf nog.",
+    "stateApplied": "Toegepast op de host",
+    "stateNotApplied": "Nog niet toegepast op de host",
+    "stateNotSet": "Geen gegevensroot ingesteld",
+    "lastError": "Laatste fout: {{message}}",
+    "checkButton": "Pad controleren",
+    "checkResolved": "Verwijst naar {{path}}",
+    "checkFree": "{{free}} vrij",
+    "checkFs": "Bestandssysteem: {{type}}",
+    "checkOk": "Alle controles zijn geslaagd.",
+    "checkStale": "Het pad is gewijzigd sinds de laatste controle. Controleer opnieuw voordat je opslaat.",
+    "errorsTitle": "Dit pad kan niet worden gebruikt",
+    "warningsTitle": "Bekijk deze waarschuwingen",
+    "acknowledge": "Ik begrijp deze waarschuwingen en wil deze map toch gebruiken",
+    "synologyNoChmod": "Gebruik op Synology geen chmod of chown om dit te verhelpen: dat verstoort de eigen rechten van DSM. Maak de map in plaats daarvan als gedeelde map in DSM aan.",
+    "save": "Opslaan",
+    "savedToast": "Opslagstandaarden opgeslagen",
+    "saveFailed": "De opslagstandaarden konden niet worden opgeslagen",
+    "checkFailed": "Het pad kon niet worden gecontroleerd",
+    "clearHint": "Een leeg pad opslaan verwijdert de standaard.",
+    "move": {
+      "title": "Bestaande data verplaatsen?",
+      "description": "Je dataroot is nu {{root}}. Kies de bestaande workloads die daarheen gekopieerd moeten worden. Alles wat je niet aanvinkt blijft draaien vanaf de huidige plek.",
+      "planning": "De mappen op de host worden opgemeten...",
+      "planFailed": "De workloads konden niet worden opgemeten",
+      "crossFilesystem": "De nieuwe root staat op een ander bestandssysteem dan de oude, dus elk bestand wordt gekopieerd in plaats van hernoemd.",
+      "empty": "Er staat niets onder de oude dataroot dat verplaatst hoeft te worden.",
+      "selectAll": "Alles aanvinken wat kan",
+      "selectNone": "Alles uitvinken",
+      "tick": "{{name}} verplaatsen",
+      "kindStack": "Stack",
+      "kindContainer": "Container",
+      "kindOther": "Workload",
+      "delegateNote": "De plug-in verplaatst haar eigen gegevens en meldt daarna hoe het ging.",
+      "unavailable": {
+        "title": "Sommige plug-ins konden hun workloads niet tonen",
+        "item": "{{name}}: {{reason}}",
+        "reason": {
+          "participant_forbidden": "je hebt de rechten niet die deze plug-in nodig heeft, dus haar workloads blijven buiten het plan.",
+          "participant_unavailable": "de plug-in antwoordde niet, dus haar workloads blijven buiten het plan."
+        }
+      },
+      "sizeLabel": "Grootte",
+      "pathLabel": "Pad",
+      "downtimeLabel": "Downtime",
+      "downtimeValue": "Ongeveer {{time}}",
+      "skippedFiles_one": "{{count}} speciaal bestand (device, socket of pipe) wordt overgeslagen",
+      "skippedFiles_other": "{{count}} speciale bestanden (devices, sockets of pipes) worden overgeslagen",
+      "notMovableTitle": "Kan niet worden verplaatst",
+      "notMovable": {
+        "compose_project": "Gestart door Docker Compose buiten McHarbor om. Hier opnieuw aanmaken zou het project kapotmaken.",
+        "target_exists": "Onder de nieuwe root bestaat al een map met deze naam.",
+        "named_volume": "Gebruikt een benoemd volume, dat Docker in zijn eigen opslag bewaart.",
+        "binds_root": "Koppelt de hele dataroot in plaats van één map daaronder.",
+        "multiple_folders": "Gebruikt meer dan één map onder de dataroot.",
+        "shared_folder": "Deelt zijn map met een andere workload.",
+        "reserved_folder": "Zijn map is gereserveerd door McHarbor.",
+        "invalid_folder": "Zijn mapnaam kan niet als verplaatsdoel worden gebruikt.",
+        "no_folder": "Onder de dataroot hoort geen map bij deze workload.",
+        "compose_unparsed": "Het compose-bestand kon niet worden gelezen, dus de paden kunnen niet veilig worden herschreven.",
+        "compose_include": "Het compose-bestand bevat andere bestanden, die McHarbor niet herschrijft.",
+        "compose_interpolated": "Het compose-bestand bouwt paden op uit variabelen, die McHarbor niet herschrijft.",
+        "mcharbor_container": "Dit is McHarbor zelf.",
+        "agent_container": "Dit is de McHarbor-agent.",
+        "auto_remove": "Wordt automatisch verwijderd zodra hij stopt en kan dus niet opnieuw worden aangemaakt.",
+        "bind_options": "Een bind mount gebruikt opties die McHarbor niet kan overnemen.",
+        "mount_unsupported": "Heeft een koppeltype dat niet kan worden verplaatst.",
+        "pod_spec_unknown": "Hij is niet gemaakt met kube-YAML die de Podman-plug-in nog bewaart, dus verplaatsen kan instellingen laten vallen. Maak hem opnieuw met kube-YAML of verplaats hem handmatig.",
+        "other": "McHarbor kan deze workload niet verplaatsen."
+      },
+      "volumesTitle": "Benoemde volumes blijven waar ze zijn",
+      "volumesBody": "Docker bewaart benoemde volumes in zijn eigen opslag, dus ze worden niet verplaatst:",
+      "spaceOk": "Ruimtecontrole geslaagd: {{needed}} nodig inclusief 20% marge, {{free}} vrij op de nieuwe root.",
+      "spaceShort": "Niet genoeg ruimte op de nieuwe root: {{needed}} nodig inclusief 20% marge, slechts {{free}} vrij. Vink iets uit of maak ruimte vrij.",
+      "keepButton": "Laten waar het staat",
+      "start": "Verplaatsing starten",
+      "confirmTitle_one": "{{count}} workload verplaatsen?",
+      "confirmTitle_other": "{{count}} workloads verplaatsen?",
+      "confirmDescription": "Elke aangevinkte workload wordt gestopt terwijl zijn data wordt gekopieerd, een voor een. Reken op ongeveer {{time}} downtime in totaal.",
+      "rollbackNote": "Als een workload na de omschakeling moet worden teruggedraaid, gaat alles verloren wat hij tijdens het gezondheidsvenster van 30 minuten naar de nieuwe kopie schreef. Hij draait dan weer vanaf de ongewijzigde oude kopie.",
+      "stepUpHint": "Voer je wachtwoord of een authenticatiecode in om de verplaatsing te starten.",
+      "stepUpPassword": "Wachtwoord",
+      "stepUpTotp": "Authenticatiecode",
+      "startedToast": "Verplaatsing gestart",
+      "startFailed": "De verplaatsing kon niet worden gestart"
+    },
+    "progress": {
+      "title": "Voortgang van de verplaatsing",
+      "route": "Van {{from}} naar {{to}}",
+      "delegate": {
+        "state": {
+          "pending": "wacht",
+          "running": "bezig",
+          "done": "klaar",
+          "failed": "mislukt",
+          "unknown": "onbekend"
+        },
+        "status": "Plug-in: {{state}}",
+        "statusProgress": "Plug-in: {{state}}, {{progress}}%",
+        "failed": "De eigen verplaatser van de plug-in weigerde of mislukte. De gegevens blijven waar ze waren."
+      },
+      "state": {
+        "running": "Bezig",
+        "waiting": "Wachtend",
+        "done": "Voltooid",
+        "failed": "Mislukt",
+        "cancelled": "Geannuleerd",
+        "unknown": "Onbekend"
+      },
+      "phase": {
+        "pending": "Wacht op zijn beurt",
+        "stopping": "Stoppen en kopiëren",
+        "copied": "Kopie controleren",
+        "verified": "Oude kopie vergrendelen",
+        "switching": "Overschakelen naar de nieuwe kopie",
+        "switched": "Draait vanaf de nieuwe kopie",
+        "healthy": "Gezond",
+        "grace": "Uitstelperiode",
+        "backing_up": "Eerst een back-up maken",
+        "deleting": "Oude kopie verwijderen",
+        "done": "Oude kopie verwijderd",
+        "rolled_back": "Teruggedraaid",
+        "kept": "Oude kopie bewaard",
+        "failed": "Mislukt",
+        "unknown": "Onbekend"
+      },
+      "healthWindow": "Gezondheidsvenster: nog {{time}}",
+      "healthDone": "Het gezondheidsvenster sluit zo",
+      "graceLeft": "Oude kopie wordt over ongeveer {{time}} verwijderd",
+      "graceDue": "De oude kopie komt aan de beurt om te worden verwijderd",
+      "errorTitle": "Waarom {{name}} is mislukt"
+    },
+    "manageRequired": "Voortgang van verplaatsingen en oude kopieën vragen het recht environments.manage, voor alle omgevingen toegekend.",
+    "copyNotes": {
+      "stripped_one": "{{count}} bestand verloor zijn capabilities of setuid-bits",
+      "stripped_other": "{{count}} bestanden verloren hun capabilities of setuid-bits",
+      "strippedWhy": "Capabilities en setuid-bits worden bij het verplaatsen verwijderd, dus een programma dat ze nodig had moet ze mogelijk opnieuw instellen.",
+      "showFiles": "Bestanden tonen",
+      "hideFiles": "Bestanden verbergen",
+      "warning": {
+        "trusted_xattrs_unseen": "Vertrouwde extended attributes konden niet worden gelezen en zijn mogelijk niet gekopieerd.",
+        "unknown": "De kopie meldde een waarschuwing ({{code}})"
+      }
+    },
+    "cleanup": {
+      "title": "Opslag opruimen",
+      "description": "Oude kopieën die verplaatsingen hebben achtergelaten. Elke kopie wordt verwijderd als de uitstelperiode voorbij is, tenzij je hem bewaart.",
+      "loadFailed": "De oude kopieën konden niet worden geladen",
+      "kept": "Bewaard. Wordt nooit automatisch verwijderd.",
+      "graceUnknown": "Wacht op de uitstelperiode",
+      "graceDue": "Komt aan de beurt voor verwijdering",
+      "graceLeft": "Wordt over ongeveer {{time}} verwijderd",
+      "waiting": "Wacht tot het gezondheidsvenster voorbij is",
+      "keep": "Bewaren",
+      "keepAria": "Oude kopie van {{name}} bewaren",
+      "deleteNow": "Nu verwijderen",
+      "deleteAria": "Oude kopie van {{name}} nu verwijderen",
+      "loadMore": "Meer oude kopieën tonen",
+      "deleting": "Oude kopie wordt verwijderd",
+      "failedKept": "De verplaatsing is mislukt. Deze oude kopie staat nog op schijf.",
+      "keptToast": "Oude kopie bewaard",
+      "keepFailed": "De oude kopie kon niet worden bewaard",
+      "deletedToast": "Oude kopie wordt verwijderd",
+      "deleteFailed": "De oude kopie kon niet worden verwijderd",
+      "confirmTitle": "Oude kopie van {{name}} verwijderen?",
+      "confirmDescription": "Hiermee wordt {{path}} ({{size}}) definitief verwijderd. McHarbor controleert opnieuw of de workload vanaf de nieuwe kopie draait en weigert anders. Dit kan niet ongedaan worden gemaakt.",
+      "stepUpHint": "Voer je wachtwoord of een authenticatiecode in om de oude kopie te verwijderen."
+    },
+    "checks": {
+      "not_absolute": {
+        "title": "Geen absoluut pad",
+        "fix": "Laat het pad met een slash beginnen."
+      },
+      "denied_path": {
+        "title": "Systeemlocatie",
+        "fix": "Kies een map die voor McHarbor-gegevens bedoeld is, geen systeem- of Docker-map en ook geen bovenliggende map daarvan."
+      },
+      "not_root_owned": {
+        "title": "Niet eigendom van root",
+        "fix": "De map of een bovenliggende map is van een andere gebruiker. Corrigeer de eigenaar op de host, of accepteer het risico."
+      },
+      "world_writable": {
+        "title": "Beschrijfbaar voor alle gebruikers",
+        "fix": "Iedereen op de host kan hier schrijven. Verwijder de schrijfrechten voor iedereen, of accepteer het risico."
+      },
+      "ancestor_unsafe": {
+        "title": "Een bovenliggende map is onveilig",
+        "fix": "Een bovenliggende map is niet van root of is voor anderen beschrijfbaar. Corrigeer dit op de host, of accepteer het risico."
+      },
+      "not_directory": {
+        "title": "Geen map",
+        "fix": "Kies een map, geen bestand."
+      },
+      "missing": {
+        "title": "De map bestaat niet",
+        "fix": "Maak hem eerst aan op de host. McHarbor maakt de root nooit zelf aan."
+      },
+      "not_writable": {
+        "title": "Niet beschrijfbaar",
+        "fix": "De agent kan hier geen bestanden maken. Controleer de rechten en mountopties van de map."
+      },
+      "not_mounted_in_agent": {
+        "title": "Niet gemount in de agentcontainer",
+        "fix": "Maak de agent opnieuw aan met de map op hetzelfde pad binnen en buiten de container gemount."
+      },
+      "symlink_in_path": {
+        "title": "Het pad loopt via een symlink",
+        "fix": "Gebruik het echte pad dat onder \"Verwijst naar\" staat."
+      },
+      "network_filesystem": {
+        "title": "Netwerkbestandssysteem",
+        "fix": "NFS-, SMB- en FUSE-shares kunnen traag zijn en wegvallen. Gebruik waar mogelijk een lokale schijf."
+      },
+      "cross_filesystem": {
+        "title": "Ander bestandssysteem",
+        "fix": "De nieuwe root staat op een ander bestandssysteem, dus elk bestand wordt gekopieerd in plaats van hernoemd. Reken op een langere downtime."
+      },
+      "throughput_unmeasured": {
+        "title": "Kopieersnelheid niet gemeten",
+        "fix": "De host kon zijn schijfsnelheid niet meten, dus de getoonde downtime is een ruwe schatting."
+      },
+      "skipped_entries": {
+        "title": "Speciale bestanden worden overgeslagen",
+        "fix": "Apparaten, sockets en pipes worden niet gekopieerd. Maak ze opnieuw aan als de workload ze nodig heeft."
+      },
+      "unsupported": {
+        "title": "Hier niet ondersteund",
+        "fix": "Deze agent of host kan geen gegevensroot controleren."
+      },
+      "unknown": {
+        "title": "Controle mislukt",
+        "fix": "De host meldde een probleem dat deze versie niet kent. Het detail ernaast zegt wat er is."
+      }
+    }
   }
 }

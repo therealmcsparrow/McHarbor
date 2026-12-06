@@ -23,6 +23,7 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/alertnotice"
 	"github.com/therealmcsparrow/mcharbor/core/contracts/containers"
+	"github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
 	"github.com/therealmcsparrow/mcharbor/core/contracts/environments"
 	"github.com/therealmcsparrow/mcharbor/core/contracts/itsm"
 	"github.com/therealmcsparrow/mcharbor/core/hooks"
@@ -84,6 +85,14 @@ var binders = map[string]binder{
 	}),
 	itsm.StatusChangedEvent.Name(): bind(itsm.StatusChangedEvent, func(v itsm.StatusChanged) map[string]any {
 		return map[string]any{"channelId": v.ChannelID, "state": v.State, "payload": v.Payload}
+	}),
+	dataroot.ChangedEvent.Name(): bind(dataroot.ChangedEvent, func(v dataroot.Changed) map[string]any {
+		// delegated is never null, so a plugin can test membership without a nil check.
+		delegated := append([]string{}, v.Delegated...)
+		return map[string]any{
+			"environmentId": v.EnvironmentID, "dataRoot": v.DataRoot, "previousRoot": v.PreviousRoot,
+			"moveId": v.MoveID, "reason": v.Reason, "delegated": delegated,
+		}
 	}),
 }
 

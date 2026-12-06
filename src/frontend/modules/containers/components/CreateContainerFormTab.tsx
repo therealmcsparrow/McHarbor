@@ -62,7 +62,11 @@ export function CreateContainerFormTab({
         secretFileMode={form.secretFileMode}
         setSecretFileMode={form.setSecretFileMode}
       />
-      <CreateContainerVolumesSection volumes={form.volumes} setVolumes={form.setVolumes} />
+      <CreateContainerVolumesSection
+        volumes={form.volumes}
+        setVolumes={form.setVolumes}
+        containerName={form.entryName}
+      />
       <NetworkSection
         network={form.network}
         setNetwork={form.setNetwork}

@@ -583,7 +583,25 @@
       "source": {
         "global": "Predeterminado de McHarbor",
         "environment": "Definido para este host",
-        "agent": "Predeterminado del agente"
+        "agent": "Predeterminado del agente",
+        "dataRoot": "Raíz de datos del entorno"
+      },
+      "dataRoot": {
+        "following": "Sigue la raíz de datos del entorno {{path}}.",
+        "pendingMove": "Un traslado de la raíz de datos está reubicando los datos de cómputo de este host. Las nuevas ubicaciones se aplican cuando el traslado haga el cambio.",
+        "guestsRunning": "No aplicado: hay invitados en ejecución en este host. Detenlos y vuelve a intentarlo.",
+        "agentRefused": "No aplicado: el host no aceptó las nuevas ubicaciones.",
+        "noAgent": "No aplicado: este entorno no está conectado mediante un agente.",
+        "rolledBack": "El traslado de la raíz de datos se revirtió. Los datos de cómputo siguen en las ubicaciones antiguas.",
+        "moveRequired": "No aplicado: traslade el cómputo para aplicarlo. Aún hay invitados o imágenes en las ubicaciones de cómputo actuales de este host, así que la raíz de datos {{path}} solo surte efecto cuando un traslado de la raíz de datos incluya el cómputo.",
+        "rootCleared": "No aplicado: traslade el cómputo para aplicarlo. Se borró la raíz de datos, pero aún hay invitados o imágenes en ella, así que el cómputo la sigue usando hasta que un traslado de la raíz de datos incluya el cómputo."
+      },
+      "dataRootMove": {
+        "title": "Traslado de la raíz de datos",
+        "progress": "{{percent}} % copiado.",
+        "startGuests": "Inicie estos invitados desde la nueva ubicación. La copia antigua solo se elimina cuando hayan funcionado allí 30 minutos y haya pasado el periodo de gracia:",
+        "startGuestsOld": "Estos invitados se detuvieron para la reversión. Vuelva a iniciarlos desde la ubicación antigua:",
+        "deleteAfter": "La copia antigua se elimina después del {{date}}."
       },
       "move": {
         "title": "¿Mover los datos existentes?",
@@ -787,7 +805,13 @@
       "image_fetch_failed": "Falló la descarga de la imagen al host: {{error}}",
       "image_fetch_failed_unknown": "Falló la descarga de la imagen al host.",
       "invalid_path": "Esa ubicación debe ser una ruta absoluta y no puede ser un directorio del sistema.",
-      "locations_not_applied": "Las ubicaciones se guardaron, pero este host no las aplicó:"
+      "locations_not_applied": "Las ubicaciones se guardaron, pero este host no las aplicó:",
+      "keep_source_unsupported": "Este agente no puede mover los datos de cómputo conservando la copia antigua, así que el traslado se rechazó y no se cambió nada. Actualiza el agente y vuelve a intentarlo.",
+      "data_root_move_open": "Un traslado de la raíz de datos de este host aún espera a que termine su ventana de salud o su periodo de gracia.",
+      "data_root_active": "Las ubicaciones de cómputo de este host siguen la raíz de datos del entorno. Traslade la raíz de datos o bórrela primero.",
+      "data_root_forbidden": "Trasladar la raíz de datos requiere el permiso data_root.move.",
+      "data_root_not_announced": "Este host no tiene un traslado de la raíz de datos hacia esa raíz para el cómputo. Inicie el traslado desde la raíz de datos del entorno con el cómputo incluido.",
+      "permission_check_failed": "La comprobación de permisos falló. Inténtelo de nuevo; el registro del servidor tiene la causa."
     }
   },
   "msg": {
@@ -873,6 +897,37 @@
       "createPoolKeywords": "nuevo pool almacenamiento disco zfs lvm btrfs",
       "uploadImage": "Subir imagen de cómputo",
       "uploadImageKeywords": "subir iso qcow2 imagen cloud"
+    }
+  },
+  "dataRoot": {
+    "participant": {
+      "label": "Almacenamiento de cómputo (máquinas virtuales, contenedores e imágenes)"
+    },
+    "move": {
+      "phase": {
+        "copying": "Copiando los datos de cómputo a la nueva ubicación. La copia antigua se conserva.",
+        "healthWindow": "Funcionando desde la nueva ubicación. La copia antigua se conserva hasta que el host lleve 30 minutos en buen estado y haya pasado el periodo de gracia.",
+        "guestsToStart": "Esperando a que los invitados se inicien desde la nueva ubicación. Cómputo no puede iniciar máquinas virtuales ni contenedores por sí mismo.",
+        "grace": "La ventana de salud ha pasado. La copia antigua se conserva hasta que termine el periodo de gracia y después se elimina.",
+        "purging": "Eliminando la copia antigua.",
+        "purged": "La copia antigua se eliminó.",
+        "done": "No había nada en la ubicación antigua, así que solo cambió la configuración."
+      },
+      "reason": {
+        "keep_source_unsupported": "Este agente no puede copiar datos de cómputo conservando la copia antigua, así que el traslado se rechazó y no cambió nada. Actualice el agente e inténtelo de nuevo.",
+        "interrupted": "El traslado se interrumpió antes del cambio. Los datos siguen en la ubicación antigua.",
+        "copy_failed": "La copia falló antes del cambio, así que el host sigue usando la ubicación antigua.",
+        "health_failed": "El host no se mantuvo en buen estado en la nueva ubicación, así que las raíces volvieron a la copia antigua. Los cambios hechos desde el cambio quedan en la nueva ubicación.",
+        "purge_not_kept": "Copia antigua conservada: el agente no tiene registro de haber conservado esta ubicación, así que no eliminó nada.",
+        "purge_overlaps_current": "Copia antigua conservada: se solapa con una ubicación que el host usa ahora.",
+        "purge_referenced": "Copia antigua conservada: un grupo de almacenamiento o la configuración de un invitado aún hace referencia a ella.",
+        "purge_in_use": "Copia antigua conservada: un proceso aún tiene archivos abiertos en ella.",
+        "old_copy_changed": "Copia antigua conservada: cambió después del traslado, así que eliminarla podría perder datos.",
+        "purge_refused": "Copia antigua conservada: el agente se negó a eliminarla.",
+        "purge_failed": "Copia antigua conservada: la eliminación no terminó. Revise la ubicación antigua y elimínela a mano.",
+        "purge_interrupted": "Copia antigua conservada: McHarbor se reinició mientras la eliminaba. Revise la ubicación antigua y elimine el resto a mano.",
+        "purge_agent_outdated": "Copia antigua conservada: este agente es demasiado antiguo para eliminarla. Actualice el agente y luego elimine la copia antigua a mano."
+      }
     }
   }
 }

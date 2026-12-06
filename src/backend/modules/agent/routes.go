@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
+	"github.com/therealmcsparrow/mcharbor/core/hooks"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
@@ -22,9 +23,10 @@ func Mount(app *router.AppDeps) {
 // metrics collaborators the offline replay path delegates to (see bridges.go).
 // It returns the agent WebSocket handler: demo mode serves it on an in-memory
 // listener for its simulated agents, so they take the real handshake without
-// the network rate limit.
-func MountWithOfflineBridges(app *router.AppDeps, classifier OfflineEventClassifier, ingester OfflineMetricsIngester) http.Handler {
+// the network rate limit. bus carries agent.connected to the modules that follow connections.
+func MountWithOfflineBridges(app *router.AppDeps, classifier OfflineEventClassifier, ingester OfflineMetricsIngester, bus *hooks.Bus) http.Handler {
 	h := NewHandler(app)
+	h.bus = bus
 	h.service.SetOfflineBridges(classifier, ingester)
 	mountRoutes(app, h)
 	return http.HandlerFunc(h.HandleAgentWS)

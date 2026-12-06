@@ -39,7 +39,7 @@ export interface Locations {
   updatedAt?: string;
 }
 
-export type LocationSource = 'global' | 'environment' | 'agent';
+export type LocationSource = 'dataRoot' | 'global' | 'environment' | 'agent';
 
 export interface EffectiveLocations {
   environmentId: string;
@@ -66,9 +66,67 @@ export interface LocationsView {
   agentDefaults: Locations;
 }
 
+export type DataRootFollowState = 'applied' | 'not_applied' | 'pending_move' | 'rolled_back' | 'move_required';
+export type DataRootNotAppliedReason = 'guests_running' | 'agent_refused' | 'no_agent' | 'root_cleared';
+
+/** Mirrors DataRootFollow in backend/data_root.go. */
+export interface DataRootFollow {
+  path: string;
+  previousRoot?: string;
+  moveId?: string;
+  state: DataRootFollowState;
+  reason?: DataRootNotAppliedReason;
+  lastError?: string;
+  updatedAt?: string;
+}
+
+export type DataRootMovePhase =
+  | 'idle'
+  | 'copying'
+  | 'switched'
+  | 'grace'
+  | 'purging'
+  | 'purged'
+  | 'kept'
+  | 'rolled_back'
+  | 'refused'
+  | 'done';
+
+export interface DataRootMoveRoots {
+  vmRoot?: string;
+  ctRoot?: string;
+  imageRoot?: string;
+}
+
+/** Mirrors DataRootMoveStatus in backend/data_root_participant.go; state is the host's delegate vocabulary. */
+export interface DataRootMoveStatus {
+  state: 'pending' | 'running' | 'done' | 'failed';
+  message?: string;
+  progress: number;
+  phase: DataRootMovePhase;
+  environmentId: string;
+  moveId?: string;
+  dataRoot?: string;
+  reason?: string;
+  error?: string;
+  bytesMoved: number;
+  bytesTotal: number;
+  from: DataRootMoveRoots;
+  to: DataRootMoveRoots;
+  stoppedGuests: string[];
+  guestsToStart: string[];
+  graceHours: number;
+  switchedAt?: string;
+  healthySince?: string;
+  healthUntil?: string;
+  deleteAfter?: string;
+  sourceKept: boolean;
+}
+
 export interface EnvironmentLocationsView {
   stored: Locations;
   effective: EffectiveLocations;
   global: Locations;
   agentDefaults: Locations;
+  dataRoot?: DataRootFollow;
 }

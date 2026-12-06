@@ -36,7 +36,7 @@ func register(r module.Registrar) error {
 		if err != nil {
 			return err
 		}
-		return module.Set(s, agentws.Key, MountWithOfflineBridges(app, classifier, ingester))
+		return module.Set(s, agentws.Key, MountWithOfflineBridges(app, classifier, ingester, r.Hooks()))
 	})
 	var cancel context.CancelFunc = func() {}
 	r.OnStart(func(boot context.Context) error {

@@ -10,6 +10,39 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-06 10:32 — McHarbor 2026.12.01 — Data root plugin participants
+
+### Added
+- `development/contracts/capabilities.md` — the `data-root-participant` kind: modes, route set and methods, the wire format of each route, example manifest, every validation message; and the `environment.data_root_changed` hook event with its payload and the replay.
+- `environments/data-root/move.md` — Plugin workloads: unavailable participants (`participant_forbidden`, `participant_unavailable`), Podman pods and quadlets (`pod_spec_unknown`), Compute following the root (tier order, not applied while guests run, delegated move, guests to start by hand, purge after the gates, rollback) and the codes `delegate_failed`, `participant_forbidden`, `participant_unavailable`.
+
+### Changed
+- `environments/data-root/README.md` — how plugins use the root.
+- `development/contracts/capabilities.md` — the kind table and validation list, the hook event list, and the "fourteen kinds" count replaced by a pointer to the table.
+
+## 2026-12-06 07:58 — McHarbor 2026.12.01 — Data root move
+
+The time is the newest heading plus one minute: no clock was available when this was written.
+
+### Added
+- `environments/data-root/move.md` — moving existing workloads to a new data root: the plan (sizes, downtime, the 1.2 times free-space check, warnings, every not-movable reason), starting a move (`data_root.move`, global `environments.manage`, step-up), the per-workload phases, rollback and the lost writes in the health window, the delete gates G1 to G7, grace, keep and delete-now, the old copies list, what the copy strips, what is not moved, limits, the CLI commands, the routes as mounted, the audit actions and every error code moves add.
+
+### Changed
+- `environments/data-root/README.md` — links to the move page; grace hours and `moveRunning` now take effect; `err.data_root.move_running` and the codes that were reserved for moves are described as raised.
+
+## 2026-12-05 19:12 — McHarbor 2026.12.01 — Data root CLI
+
+### Added
+- `cli/README.md` — the `env data-root get|validate|set` row: the acknowledgement flow for warnings, the exit codes and the permission keys `environments.view` and `environments.manage` (global).
+
+### Changed
+- `environments/data-root/README.md` — a Command line section (`get`, `validate`, `set`, `--grace-hours`, `--acknowledge-warnings`, `--yes`, exit codes 1 and 2, clearing with an empty path); a pinned stack's whole folder (compose files, `.env`, build context) lives at `<root>/<stack>`; the root is a default and existing stacks stay where they are.
+
+## 2026-12-05 19:11 — McHarbor 2026.12.01 — Data root (Storage defaults)
+
+### Added
+- `environments/data-root/README.md` — the per-environment data root: fields, routes, the permission keys `environments.view` and `environments.manage` (global), validation refusals and warnings, the NAS suggestion per platform, how stacks, App Store apps and containers use it, what a change does not move, limits and every `err.data_root.*` code.
+
 ## 2026-12-04 18:53 — McHarbor 2026.12.01 — Prerelease policy and SPDX report columns
 
 ### Added

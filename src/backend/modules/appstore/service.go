@@ -17,6 +17,7 @@ import (
 
 	"github.com/rs/xid"
 
+	dr "github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
 	mdb "github.com/therealmcsparrow/mcharbor/core/db"
 	coreSettings "github.com/therealmcsparrow/mcharbor/core/settings"
 )
@@ -38,6 +39,8 @@ type Service struct {
 	// installed flag can be reconciled against reality; nil in tests and
 	// anywhere the stacks service was not wired in.
 	presence StackPresenceChecker
+	// dataRoot answers an environment's data root; nil means no module provides one.
+	dataRoot dr.Resolver
 	// reconcileMu guards the throttle timestamp below, and serialises the
 	// probe so two concurrent store listings do not both go out to Docker.
 	reconcileMu   sync.Mutex
@@ -509,24 +512,33 @@ func (s *Service) InstallWithProgress(ctx context.Context, req InstallRequest, e
 	if stackName == "" {
 		stackName = app.Slug
 	}
-	ports, volumes, envVars := mergeOverrides(*app, req)
 
 	// Step 3: Generate compose file
 	events <- InstallEvent{Step: 3, Total: totalSteps, Message: "Generating docker-compose.yml...", Status: "progress"}
-	compose := generateCompose(*app, stackName, ports, volumes, envVars, req.Network)
+	plan, err := s.planInstall(ctx, *app, req)
+	if err != nil {
+		s.logger.Error("appstore: planning the install failed", "error", err, "slug", req.Slug)
+		events <- InstallEvent{Step: 3, Total: totalSteps, Message: installPlanMessage(err), Status: "error"}
+		return
+	}
+	for _, src := range plan.Shared {
+		events <- InstallEvent{Step: 3, Total: totalSteps, Message: fmt.Sprintf("%s is shared with another app and stays outside the data root", src), Status: "progress", Phase: "data-root"}
+	}
 
 	// Step 4: Create and start stack
 	events <- InstallEvent{Step: 4, Total: totalSteps, Message: "Pulling image and starting container...", Status: "progress"}
 	desc := fmt.Sprintf("Installed from App Store: %s", app.Name)
 	if s.stackSvc == nil {
+		s.releasePlannedDir(ctx, req.EnvironmentID, stackName, plan)
 		events <- InstallEvent{Step: 4, Total: totalSteps, Message: "installation failed", Status: "error"}
 		return
 	}
 
 	st, err := s.stackSvc.CreateInstalledStack(ctx, StackInstallInput{
 		Name:           stackName,
-		Compose:        compose,
-		EnvVars:        envVars,
+		Compose:        plan.Compose,
+		EnvVars:        plan.EnvVars,
+		DataDir:        plan.DataDir,
 		Description:    &desc,
 		EnvironmentID:  strPtr(req.EnvironmentID),
 		AutoStart:      true,
@@ -534,6 +546,7 @@ func (s *Service) InstallWithProgress(ctx context.Context, req InstallRequest, e
 	})
 	if err != nil {
 		s.logger.Error("appstore: failed to create stack", "error", err, "slug", req.Slug)
+		s.releasePlannedDir(ctx, req.EnvironmentID, stackName, plan)
 		events <- InstallEvent{Step: 4, Total: totalSteps, Message: installFailureMessage(ctx, err), Status: "error"}
 		return
 	}
@@ -550,6 +563,8 @@ func (s *Service) InstallWithProgress(ctx context.Context, req InstallRequest, e
 		s.logger.Error("appstore: failed to record installation", "slug", req.Slug, "stack", st.Name, "error", err)
 		if cleanupErr := s.stackSvc.RemoveInstalledStack(ctx, req.EnvironmentID, st.Name); cleanupErr != nil {
 			s.logger.Warn("appstore: failed to clean up stack after record failure", "slug", req.Slug, "stack", st.Name, "error", cleanupErr)
+		} else {
+			s.releasePlannedDir(ctx, req.EnvironmentID, stackName, plan)
 		}
 		events <- InstallEvent{Step: 5, Total: totalSteps, Message: "installation failed", Status: "error"}
 		return
@@ -675,6 +690,7 @@ func (s *Service) uninstall(ctx context.Context, installationID string, emit fun
 	if err := remove(ctx, install.EnvironmentID, install.StackName); err != nil {
 		return nil, fmt.Errorf("removing stack for installation: %w", err)
 	}
+	s.releaseDataDir(ctx, install.EnvironmentID, install.StackName)
 
 	send(10, "Removing installation record...", "record")
 	result, err := s.db.ExecContext(ctx, "DELETE FROM appstore_installed WHERE id = ?", installationID)

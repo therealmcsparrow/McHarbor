@@ -583,7 +583,25 @@
       "source": {
         "global": "McHarbor-standaard",
         "environment": "Voor deze host ingesteld",
-        "agent": "Agentstandaard"
+        "agent": "Agentstandaard",
+        "dataRoot": "Gegevensroot van de omgeving"
+      },
+      "dataRoot": {
+        "following": "Volgt de gegevensroot van de omgeving {{path}}.",
+        "pendingMove": "Een verplaatsing van de gegevensroot verhuist de computegegevens van deze host. De nieuwe locaties gelden zodra die overschakelt.",
+        "guestsRunning": "Niet toegepast: er draaien gasten op deze host. Stop ze en probeer het opnieuw.",
+        "agentRefused": "Niet toegepast: de host heeft de nieuwe locaties niet overgenomen.",
+        "noAgent": "Niet toegepast: deze omgeving is niet via een agent verbonden.",
+        "rolledBack": "De verplaatsing van de gegevensroot is teruggedraaid. De computegegevens blijven op de oude locaties.",
+        "moveRequired": "Niet toegepast — verplaats compute om toe te passen. Gasten of images staan nog op de huidige computelocaties van deze host, dus de gegevensroot {{path}} gaat pas gelden zodra een verplaatsing van de gegevensroot compute meeneemt.",
+        "rootCleared": "Niet toegepast — verplaats compute om toe te passen. De gegevensroot is gewist, maar er staan nog gasten of images onder, dus compute blijft die gebruiken tot een verplaatsing van de gegevensroot compute meeneemt."
+      },
+      "dataRootMove": {
+        "title": "Verplaatsing van de gegevensroot",
+        "progress": "{{percent}}% gekopieerd.",
+        "startGuests": "Start deze gasten vanaf de nieuwe locatie. De oude kopie wordt pas verwijderd als ze daar 30 minuten hebben gedraaid en de bewaartermijn voorbij is:",
+        "startGuestsOld": "Deze gasten zijn voor het terugdraaien gestopt. Start ze opnieuw vanaf de oude locatie:",
+        "deleteAfter": "De oude kopie wordt na {{date}} verwijderd."
       },
       "move": {
         "title": "Bestaande gegevens verplaatsen?",
@@ -787,7 +805,13 @@
       "image_fetch_failed": "Het downloaden van de image naar de host is mislukt: {{error}}",
       "image_fetch_failed_unknown": "Het downloaden van de image naar de host is mislukt.",
       "invalid_path": "Die locatie moet een absoluut pad zijn en mag geen systeemmap zijn.",
-      "locations_not_applied": "De locaties zijn opgeslagen, maar deze host heeft ze niet overgenomen:"
+      "locations_not_applied": "De locaties zijn opgeslagen, maar deze host heeft ze niet overgenomen:",
+      "keep_source_unsupported": "Deze agent kan computegegevens niet verplaatsen met behoud van de oude kopie, dus de verplaatsing is geweigerd en er is niets gewijzigd. Werk de agent bij en probeer het opnieuw.",
+      "data_root_move_open": "Een verplaatsing van de gegevensroot voor deze host wacht nog tot de gezondheidsperiode of bewaartermijn voorbij is.",
+      "data_root_active": "De computelocaties van deze host volgen de gegevensroot van de omgeving. Verplaats in plaats daarvan de gegevensroot, of wis die eerst.",
+      "data_root_forbidden": "Voor het verplaatsen van de gegevensroot is de machtiging data_root.move nodig.",
+      "data_root_not_announced": "Deze host heeft geen verplaatsing van de gegevensroot naar die root voor compute. Start de verplaatsing vanuit de gegevensroot van de omgeving met compute erbij.",
+      "permission_check_failed": "De machtigingscontrole is mislukt. Probeer het opnieuw; het serverlogboek bevat de oorzaak."
     }
   },
   "msg": {
@@ -873,6 +897,37 @@
       "createPoolKeywords": "nieuwe pool opslag schijf zfs lvm btrfs",
       "uploadImage": "Compute-image uploaden",
       "uploadImageKeywords": "uploaden iso qcow2 cloud image"
+    }
+  },
+  "dataRoot": {
+    "participant": {
+      "label": "Computeopslag (virtuele machines, containers en images)"
+    },
+    "move": {
+      "phase": {
+        "copying": "De computegegevens worden naar de nieuwe locatie gekopieerd. De oude kopie blijft bewaard.",
+        "healthWindow": "Draait vanaf de nieuwe locatie. De oude kopie blijft bewaard tot de host 30 minuten gezond is gebleven en de bewaartermijn voorbij is.",
+        "guestsToStart": "Wacht tot de gasten vanaf de nieuwe locatie zijn gestart. Compute kan virtuele machines en containers niet zelf starten.",
+        "grace": "De gezondheidsperiode is voorbij. De oude kopie blijft bewaard tot de bewaartermijn afloopt en wordt daarna verwijderd.",
+        "purging": "De oude kopie wordt verwijderd.",
+        "purged": "De oude kopie is verwijderd.",
+        "done": "Op de oude locatie stond niets, dus alleen de instelling is gewijzigd."
+      },
+      "reason": {
+        "keep_source_unsupported": "Deze agent kan computegegevens niet kopiëren met behoud van de oude kopie, dus de verplaatsing is geweigerd en er is niets gewijzigd. Werk de agent bij en probeer het opnieuw.",
+        "interrupted": "De verplaatsing is vóór de omschakeling onderbroken. De gegevens blijven op de oude locatie.",
+        "copy_failed": "Het kopiëren is vóór de omschakeling mislukt, dus de host gebruikt nog de oude locatie.",
+        "health_failed": "De host bleef niet gezond op de nieuwe locatie, dus de roots zijn teruggezet naar de oude kopie. Wijzigingen sinds de omschakeling blijven achter op de nieuwe locatie.",
+        "purge_not_kept": "Oude kopie bewaard: de agent heeft geen registratie van het bewaren van deze locatie en heeft niets verwijderd.",
+        "purge_overlaps_current": "Oude kopie bewaard: ze overlapt een locatie die de host nu gebruikt.",
+        "purge_referenced": "Oude kopie bewaard: een opslagpool of gastconfiguratie verwijst er nog naar.",
+        "purge_in_use": "Oude kopie bewaard: een proces heeft er nog bestanden in geopend.",
+        "old_copy_changed": "Oude kopie bewaard: ze is na de verplaatsing gewijzigd, dus verwijderen kan gegevens kosten.",
+        "purge_refused": "Oude kopie bewaard: de agent weigerde ze te verwijderen.",
+        "purge_failed": "Oude kopie bewaard: het verwijderen is niet voltooid. Controleer de oude locatie en verwijder ze handmatig.",
+        "purge_interrupted": "Oude kopie bewaard: McHarbor is tijdens het verwijderen herstart. Controleer de oude locatie en verwijder de rest handmatig.",
+        "purge_agent_outdated": "Oude kopie bewaard: deze agent is te oud om ze te verwijderen. Werk de agent bij en verwijder de oude kopie daarna handmatig."
+      }
     }
   }
 }

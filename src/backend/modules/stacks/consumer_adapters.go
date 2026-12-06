@@ -42,6 +42,7 @@ func (a appInstaller) CreateInstalledStack(ctx context.Context, input stacksc.Ap
 		EnvironmentID:  input.EnvironmentID,
 		AutoStart:      false,
 		SecretFileMode: input.SecretFileMode,
+		DataDir:        input.DataDir,
 	})
 	if err != nil {
 		return nil, err

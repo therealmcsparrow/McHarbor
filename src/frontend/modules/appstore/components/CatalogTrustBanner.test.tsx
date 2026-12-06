@@ -30,7 +30,9 @@ describe('CatalogTrustBanner', () => {
   it('shows the server message under a fixed title for a refused source', async () => {
     serve([{ ...base, state: 'refused', reason: 'expired', message: 'The plugin catalog signature has expired.' }]);
     renderWithProviders(<CatalogTrustBanner />);
-    expect(await screen.findByText(/McHarbor catalog: The catalog was refused: its signature has expired/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/McHarbor catalog: The catalog was refused: its signature has expired/),
+    ).toBeInTheDocument();
     expect(screen.getByText('The plugin catalog signature has expired.')).toBeInTheDocument();
   });
 
@@ -57,7 +59,9 @@ describe('CatalogTrustBanner', () => {
   });
 
   it('stays out of the way when the trust route fails', async () => {
-    server.use(http.get('*/api/appstore/plugins/catalog/trust', () => HttpResponse.json({ success: false }, { status: 500 })));
+    server.use(
+      http.get('*/api/appstore/plugins/catalog/trust', () => HttpResponse.json({ success: false }, { status: 500 })),
+    );
     renderWithProviders(<CatalogTrustBanner />);
     await new Promise((r) => setTimeout(r, 50));
     expect(screen.queryByTestId('catalog-trust-banner')).toBeNull();

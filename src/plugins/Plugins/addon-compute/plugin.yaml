@@ -5,7 +5,7 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "addon-compute"
 name:     "Compute Foundation"
-version:  "2026.12.02"
+version:  "2026.12.03"
 author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"
@@ -17,7 +17,7 @@ description: >-
   (addon-kvm) or System Containers (addon-lxc) and this is installed with them,
   and removed again when the last one goes.
 
-mcharbor: ">=2026.12.01"
+mcharbor: ">=2026.12.02"
 go:       ">=1.25"
 
 # This plugin is a dependency rather than a destination.
@@ -101,16 +101,34 @@ adds_permissions:
     label:    "Delete compute infrastructure"
     description: "Allows removing storage pools and guest networks and evicting cached images. A pool that still holds guest volumes is refused unless this permission is used to force it."
 
-consumes_permissions: []
+# The host's data-root move calls the participant routes below as the operator
+# who started it, who holds data_root.move.
+consumes_permissions:
+  - "data_root.move"
 
 contributes:
   capabilities:
+    # Follow the environment's data root: compute keeps its state under
+    # <root>/compute/{vm,ct,images} once no guest runs (backend/hooks.go).
+    - kind: hook-subscriber
+      events:
+        - environment.data_root_changed
+    # A data-root move hands compute its own relocation, with the source kept
+    # until the health window and grace have passed (backend/data_root_participant.go).
+    - kind: data-root-participant
+      mode: delegate
+      i18n_ns: compute
+      label_key: dataRoot.participant.label
+      routes:
+        apply: "/api/compute/data-root/apply"
+        status: "/api/compute/data-root/status"
     - kind: agent-rpc
       send:
         - compute_probe_request
         - compute_install_request
         - compute_config_request
         - compute_migrate_request
+        - compute_purge_request
         - pool_detect_request
         - pool_create_request
         - pool_stats_request
@@ -475,6 +493,21 @@ contributes:
       path: "/api/compute/locations/{envId}/move"
       requires_permission: "compute.view"
 
+    # The data-root participant. The host's move engine calls these in-process
+    # as the operator who started the move, with the environment as ?env=.
+    # Apply stops the host's guests and copies their data, so it is audited at
+    # warning; the old copy stays until the gates pass.
+    - method: POST
+      path: "/api/compute/data-root/apply"
+      requires_permission: "compute.manage"
+      audit_required: true
+      audit_action: "plugin.compute.data_root.applied"
+      audit_entity_type: "compute_locations"
+      audit_severity: "warning"
+    - method: GET
+      path: "/api/compute/data-root/status"
+      requires_permission: "compute.view"
+
     # The overview aggregates capability, pools, networks and guest counts for
     # every compute-enabled environment in one call, so the landing page is one
     # request rather than four per host.
@@ -558,6 +591,9 @@ contributes:
     - "migrations/0001_init.sql"
     - "migrations/0002_image_library.sql"
     - "migrations/0003_locations.sql"
+    - "migrations/0004_data_root.sql"
+    - "migrations/0005_data_root_started.sql"
+    - "migrations/0008_data_root_requester.sql"
 
   # The guest image sources. Installing this plugin is what makes the VM images
   # category appear in Settings -> Catalogs; uninstalling it takes the category

@@ -50,7 +50,9 @@
     "downForce": "Remover também os volumes criados pelo YAML",
     "generate": "Gerar YAML",
     "generateTitle": "YAML do Kubernetes para {{name}}",
-    "generateDescription": "Gerado pelo Podman a partir do pod em execução. Guarde-o para recriar o pod noutro sítio com Executar YAML."
+    "generateDescription": "Gerado pelo Podman a partir do pod em execução. Guarde-o para recriar o pod noutro sítio com Executar YAML.",
+    "podNameLabel": "Nome do pod",
+    "containerNameLabel": "Nome do contentor"
   },
   "confirm": {
     "stopTitle": "Parar o pod {{name}}?",
@@ -150,5 +152,12 @@
     "podman.quadlets.manage": {
       "label": "Gerir quadlets do Podman"
     }
+  },
+  "dataRoot": {
+    "participant": "Pods e quadlets do Podman",
+    "useDefault": "Usar a pasta de dados do ambiente",
+    "folder": "Pasta do anfitrião, montada em /data: {{path}}",
+    "nameFirst": "Introduza os nomes para ver a pasta.",
+    "needsHostSelf": "Guardar uma pasta do anfitrião requer a permissão host_self.manage."
   }
 }

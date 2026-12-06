@@ -100,6 +100,13 @@ func (t *AgentTransport) Call(
 			// Only the item crosses: the agent picks the packages, so a plugin cannot name any.
 			req.Install = &ComputeInstall{Item: c.Install.Item}
 		}
+		if msgType == MsgComputePurgeRequest {
+			// Only the location and the plan flag cross; the agent decides what is deleted.
+			req = ComputePayload{Operation: route.Operation, EnvID: envID}
+			if c.Purge != nil {
+				req.Purge = &ComputePurge{Path: c.Purge.Path, Plan: c.Purge.Plan}
+			}
+		}
 		return t.callSlot(ctx, route, func(msg *WSMessage) { msg.Compute = &req }, onFrame, nil)
 	case SlotPool:
 		var p ComputePoolPayload
@@ -195,6 +202,9 @@ func routeTimeout(route PluginRoute, build func(*WSMessage)) time.Duration {
 	}
 	var probe WSMessage
 	build(&probe)
+	if probe.Compute != nil && probe.Compute.Purge != nil {
+		return route.Budget.Timeout()
+	}
 	if probe.Compute == nil || probe.Compute.Migrate == nil || probe.Compute.Migrate.Plan || probe.Compute.Migrate.Repair {
 		return computeTimeout
 	}

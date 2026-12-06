@@ -88,6 +88,8 @@ type spDaemon struct {
 	noImages   bool
 	// helperRuns are the create bodies of the bind-check helpers this daemon ran.
 	helperRuns []spHelperCreate
+	// failCreate names containers whose (non-helper) create the daemon answers with a 500.
+	failCreate map[string]bool
 }
 
 // spHelperCreate is the part of a helper's create body the symlink tests assert on.
@@ -236,6 +238,11 @@ func (d *spDaemon) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		d.record("create:" + r.URL.Query().Get("name") + ":" + body.Labels[coredocker.HelperLabel])
+		if d.failCreate[r.URL.Query().Get("name")] {
+			w.WriteHeader(http.StatusInternalServerError)
+			mustWrite(w, `{"message":"create failed"}`)
+			return
+		}
 		w.WriteHeader(http.StatusCreated)
 		if body.Labels[coredocker.HelperLabel] == "bind-symlink-check" {
 			d.mu.Lock()
@@ -284,6 +291,7 @@ type spFixture struct {
 	other  *spDaemon
 	router chi.Router
 	logs   *syncBuffer
+	h      *Handler
 }
 
 // newSPFixture is a containers handler over two daemons: envA runs McHarbor ("harbor" is
@@ -378,7 +386,7 @@ func newSPFixtureWith(t *testing.T, extra map[string]*spDaemon) *spFixture {
 	r.Post("/containers/{id}/exec", h.HandleExec)
 	r.Post("/containers/{id}/recreate", h.HandleRecreate)
 	r.Put("/containers/{id}/files/content", h.HandleSaveFile)
-	return &spFixture{db: database, self: self, other: other, router: r, logs: logs}
+	return &spFixture{db: database, self: self, other: other, router: r, logs: logs, h: h}
 }
 
 func (f *spFixture) do(t *testing.T, user, method, target, body string) (int, string) {

@@ -1518,6 +1518,40 @@
                      "description":  "Um tour rápido pelas últimas mudanças.",
                      "dismiss":  "Dispensar",
                      "gotIt":  "Entendi",
+                     "2026_12_02":  {
+                                        "upgradeSteps":  {
+                                                           "title":  "Atualize plugins e agentes",
+                                                           "description":  "Atualize primeiro o McHarbor e depois os plugins Podman, Compute e Swarm, que exigem 2026.12.02. Copie manualmente o novo build do agente para cada host nativo."
+                                                       },
+                                        "dataRoot":  {
+                                                           "title":  "Uma raiz de dados por ambiente",
+                                                           "description":  "Abra um ambiente, depois Automação → Armazenamento predefinido, e defina uma pasta onde novas stacks, apps e contêineres guardam seus dados. O McHarbor verifica antes a pasta no host."
+                                                       },
+                                        "dataRootMove":  {
+                                                           "title":  "Mova os dados existentes para a nova raiz",
+                                                           "description":  "Escolha as stacks e contêineres a copiar. Cada um é copiado, verificado, trocado e reiniciado, e revertido se falhar. Iniciar uma movimentação exige data_root.move."
+                                                       },
+                                        "oldCopyCleanup":  {
+                                                           "title":  "Cópias antigas são apagadas com segurança",
+                                                           "description":  "A pasta antiga é apagada após o período de carência, 24 horas por padrão, e só se sete verificações passarem. Defina o período em Armazenamento predefinido; 0 apaga na hora."
+                                                       },
+                                        "podmanRoot":  {
+                                                           "title":  "Pods e quadlets do Podman também se movem",
+                                                           "description":  "Pods e quadlets com dados sob a raiz participam de uma movimentação, e seus formulários pré-preenchem pastas sob a raiz. Exige o plugin Podman atualizado."
+                                                       },
+                                        "computeRoot":  {
+                                                           "title":  "O Compute segue a raiz de dados",
+                                                           "description":  "As pastas de VMs, discos de contêiner e imagens ficam por padrão na pasta compute sob a raiz. Uma movimentação do Compute mantém a origem durante uma janela de saúde de 30 minutos. Exige o plugin Compute atualizado."
+                                                       },
+                                        "nasSuggestion":  {
+                                                           "title":  "Uma pasta sugerida em hosts NAS",
+                                                           "description":  "Em um NAS reconhecido, como Synology ou TrueNAS SCALE, Armazenamento predefinido oferece Usar sugestão. Ela só preenche o campo; você verifica e salva por conta própria."
+                                                       },
+                                        "dataRootCli":  {
+                                                           "title":  "A raiz de dados pela linha de comando",
+                                                           "description":  "mcharbor env data-root get, validate e set gerenciam a raiz, e env data-root move plan, status e keep cobrem as movimentações."
+                                                       }
+                                    },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {
                                                            "title":  "Aprovações para ações de plugins",
@@ -2088,5 +2122,12 @@
                    },
     "pluginMount":  {
                         "failed":  "Esta visualização do plugin não pôde ser renderizada."
-                    }
+                    },
+    "dataRoot":  {
+                     "useDefault":  "Usar o padrão",
+                     "reset":  "Repor o padrão",
+                     "fromEnvironment":  "Dos padrões de armazenamento deste ambiente",
+                     "nameFallback":  "\u003cnome\u003e",
+                     "serviceFallback":  "\u003cserviço\u003e"
+                 }
 }

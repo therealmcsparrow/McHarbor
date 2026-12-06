@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path"
 	"strings"
 	"time"
 
@@ -60,6 +61,9 @@ type EnvironmentLocationsView struct {
 	Effective     EffectiveLocations `json:"effective"`
 	Global        Locations          `json:"global"`
 	AgentDefaults Locations          `json:"agentDefaults"`
+	// DataRoot is the environment's data root when it has one, with whether the host
+	// took the locations under it.
+	DataRoot *DataRootFollow `json:"dataRoot,omitempty"`
 }
 
 // LocationsView lists every stored scope, for a settings surface that edits
@@ -67,6 +71,8 @@ type EnvironmentLocationsView struct {
 type LocationsView struct {
 	Global    Locations   `json:"global"`
 	Overrides []Locations `json:"overrides"`
+	// DataRoots maps each environment whose locations follow its data root to that root.
+	DataRoots map[string]string `json:"dataRoots,omitempty"`
 }
 
 // validLocationPath accepts an absolute POSIX path and nothing else.
@@ -152,9 +158,32 @@ func (s *Service) agentDefaults(ctx context.Context, envID string) Locations {
 	}
 }
 
-// resolve picks the winning value per field and names where it came from.
-func resolve(stored, global, defaults Locations, envID string) EffectiveLocations {
-	pick := func(scoped, glob, fallback string) (string, string) {
+// sourceDataRoot names the tier an environment's data root supplies.
+const sourceDataRoot = "dataRoot"
+
+// dataRootLocations is where compute keeps its state under an environment's data root,
+// or no location at all when the environment has none.
+func dataRootLocations(root string) Locations {
+	root = strings.TrimSpace(root)
+	if root == "" {
+		return Locations{}
+	}
+	return Locations{
+		VMPath:    path.Join(root, "compute", "vm"),
+		DiskPath:  path.Join(root, "compute", "ct"),
+		ImagePath: path.Join(root, "compute", "images"),
+	}
+}
+
+// resolve picks the winning value per field and names where it came from. The tiers are
+// data root > environment > global > agent: a data root always follows the environment's
+// setting, so an older per-host override cannot quietly keep guests off it.
+func resolve(dataRoot string, stored, global, defaults Locations, envID string) EffectiveLocations {
+	rooted := dataRootLocations(dataRoot)
+	pick := func(root, scoped, glob, fallback string) (string, string) {
+		if root != "" {
+			return root, sourceDataRoot
+		}
 		if scoped != "" {
 			return scoped, "environment"
 		}
@@ -165,9 +194,9 @@ func resolve(stored, global, defaults Locations, envID string) EffectiveLocation
 	}
 
 	out := EffectiveLocations{EnvironmentID: envID}
-	out.VMPath, out.VMSource = pick(stored.VMPath, global.VMPath, defaults.VMPath)
-	out.DiskPath, out.DiskSource = pick(stored.DiskPath, global.DiskPath, defaults.DiskPath)
-	out.ImagePath, out.ImageSource = pick(stored.ImagePath, global.ImagePath, defaults.ImagePath)
+	out.VMPath, out.VMSource = pick(rooted.VMPath, stored.VMPath, global.VMPath, defaults.VMPath)
+	out.DiskPath, out.DiskSource = pick(rooted.DiskPath, stored.DiskPath, global.DiskPath, defaults.DiskPath)
+	out.ImagePath, out.ImageSource = pick(rooted.ImagePath, stored.ImagePath, global.ImagePath, defaults.ImagePath)
 	return out
 }
 
@@ -184,16 +213,25 @@ func (s *Service) LocationsFor(ctx context.Context, envID string) (EnvironmentLo
 	if err != nil {
 		return EnvironmentLocationsView{}, err
 	}
+	follow, err := s.dataRootRow(ctx, envID)
+	if err != nil {
+		return EnvironmentLocationsView{}, err
+	}
 	defaults := s.agentDefaults(ctx, envID)
 
-	effective := resolve(stored, global, defaults, envID)
+	effective := resolve(activeDataRoot(follow), stored, global, defaults, envID)
 	effective.Applied = true
+	if activeDataRoot(follow) != "" {
+		effective.Applied = follow.State == dataRootApplied
+		effective.LastError = follow.LastError
+	}
 
 	return EnvironmentLocationsView{
 		Stored:        stored,
 		Effective:     effective,
 		Global:        global,
 		AgentDefaults: defaults,
+		DataRoot:      follow,
 	}, nil
 }
 
@@ -215,7 +253,11 @@ func (s *Service) ListLocations(ctx context.Context) (LocationsView, error) {
 	}
 	defer func() { _ = rows.Close() }()
 
-	out := LocationsView{Global: global, Overrides: []Locations{}}
+	roots, err := s.activeDataRoots(ctx)
+	if err != nil {
+		return LocationsView{}, err
+	}
+	out := LocationsView{Global: global, Overrides: []Locations{}, DataRoots: roots}
 	for rows.Next() {
 		var entry Locations
 		if err := rows.Scan(&entry.ID, &entry.ScopeID, &entry.VMPath, &entry.DiskPath,
@@ -322,9 +364,30 @@ func (s *Service) applyLocations(ctx context.Context, envID string) (Environment
 	if err != nil {
 		return EnvironmentLocationsView{}, err
 	}
-	if s.rpc == nil {
+	following := activeDataRoot(view.DataRoot) != ""
+	notApplied := func(reason, lastError string) (EnvironmentLocationsView, error) {
 		view.Effective.Applied = false
+		view.Effective.LastError = lastError
+		if following {
+			if err := s.setDataRootState(ctx, envID, dataRootNotApplied, reason, lastError); err != nil {
+				return EnvironmentLocationsView{}, err
+			}
+			view.DataRoot.State, view.DataRoot.Reason, view.DataRoot.LastError = dataRootNotApplied, reason, lastError
+		}
 		return view, nil
+	}
+	if s.rpc == nil {
+		return notApplied(reasonNoAgent, "")
+	}
+	// A cleared root that still decides is held where it is; pushing it again would mark it
+	// applied and hide that the host asked for it to go.
+	if following && view.DataRoot.Reason == reasonRootCleared {
+		return notApplied(reasonRootCleared, "")
+	}
+	// A root followed from the data root is applied only with every guest down: the host
+	// would refuse anyway, and saying why beats relaying its refusal.
+	if following && len(s.runningGuests(ctx, envID)) > 0 {
+		return notApplied(reasonGuestsRunning, "")
 	}
 
 	callCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
@@ -337,9 +400,7 @@ func (s *Service) applyLocations(ctx context.Context, envID string) (Environment
 	})
 	if err != nil {
 		s.logger.Warn("compute: applying roots failed", "env", envID, "error", err)
-		view.Effective.Applied = false
-		view.Effective.LastError = hostErrorDetail(err)
-		return view, nil
+		return notApplied(reasonAgentRefused, hostErrorDetail(err))
 	}
 
 	// What the host took, not what it was asked for.
@@ -348,6 +409,12 @@ func (s *Service) applyLocations(ctx context.Context, envID string) (Environment
 	view.Effective.ImagePath = roots.ImageRoot
 	view.Effective.Applied = true
 	view.Effective.LastError = ""
+	if following {
+		if err := s.setDataRootState(ctx, envID, dataRootApplied, "", ""); err != nil {
+			return EnvironmentLocationsView{}, err
+		}
+		view.DataRoot.State, view.DataRoot.Reason, view.DataRoot.LastError = dataRootApplied, "", ""
+	}
 
 	s.recordAudit("plugin.compute.locations.applied", map[string]any{
 		"environmentId": envID,

@@ -8,3 +8,4 @@ events:
   - image.pulled
   - alert.state_changed
   - itsm.status_changed
+  - environment.data_root_changed

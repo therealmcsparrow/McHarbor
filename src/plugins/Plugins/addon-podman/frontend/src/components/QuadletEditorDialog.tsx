@@ -15,8 +15,11 @@ import {
 import { Input } from '@resources/components/ui/Input';
 import { Label } from '@resources/components/ui/Label';
 import { Textarea } from '@resources/components/ui/Textarea';
+import { quadletDefaultPath, quadletTemplate } from '../dataRootDefaults';
+import { useDataRootDefault } from '../hooks/useDataRootDefault';
 import { useQuadletContent, useSaveQuadlet } from '../hooks/useQuadlets';
 import { PODMAN_PERM } from '../permissions';
+import { DataRootDefaultSwitch } from './DataRootDefaultSwitch';
 
 /** The agent's unit-name grammar (core/agent/podman.go); the server checks it again. */
 const NAME_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}\.(container|pod|kube)$/;
@@ -59,9 +62,18 @@ function QuadletEditorForm({
 }) {
   const { t } = useTranslation('podman');
   const save = useSaveQuadlet();
+  const defaults = useDataRootDefault();
+  const creating = editing === null;
   const [unitName, setUnitName] = useState(editing ?? '');
-  const [text, setText] = useState(initial);
+  const [choice, setChoice] = useState<boolean | null>(null);
+  // null while the text still follows the data-root template; a new unit's text is the
+  // template until the operator types in it, an existing unit's text is its file.
+  const [edited, setEdited] = useState<string | null>(creating ? null : initial);
   const nameValid = NAME_PATTERN.test(unitName);
+  const offered = creating && defaults.root !== '';
+  const useDefault = offered && defaults.allowed && (choice ?? true);
+  const defaultPath = quadletDefaultPath(defaults.root, unitName);
+  const text = edited ?? (useDefault && defaultPath !== null ? quadletTemplate(unitName, defaultPath) : '');
   return (
     <>
       <DialogHeader>
@@ -79,12 +91,20 @@ function QuadletEditorForm({
           aria-invalid={unitName !== '' && !nameValid}
         />
         <p className="text-xs text-muted-foreground">{t('quadlets.nameHint')}</p>
+        {offered && (
+          <DataRootDefaultSwitch
+            checked={useDefault}
+            onCheckedChange={setChoice}
+            allowed={defaults.allowed}
+            path={defaultPath}
+          />
+        )}
         <Label htmlFor="podman-quadlet-content">{t('quadlets.contentLabel')}</Label>
         <Textarea
           id="podman-quadlet-content"
           className="min-h-[300px] font-mono text-xs"
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => setEdited(e.target.value)}
           placeholder={t('quadlets.contentPlaceholder')}
         />
       </div>

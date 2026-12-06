@@ -42,12 +42,29 @@ const qemuImgTimeout = 30 * time.Second
 // qemuImgLongTimeout bounds allocation and conversion.
 const qemuImgLongTimeout = 6 * time.Hour
 
-type dirDriver struct{}
+type dirDriver struct {
+	// dataRoot returns the agent's active data root, or "" for none; nil means none.
+	dataRoot func() string
+}
 
 var _ Driver = (*dirDriver)(nil)
 
 // NewDirDriver builds the filesystem backend.
 func NewDirDriver() Driver { return &dirDriver{} }
+
+// NewDirDriverAt builds the filesystem backend with a data-root source, read on every Detect so
+// a root pushed after start-up shapes the candidate list without a restart.
+func NewDirDriverAt(dataRoot func() string) Driver { return &dirDriver{dataRoot: dataRoot} }
+
+// dirCandidateTargets lists the pool locations to offer, best first: <root>/compute under an
+// active data root, then the old McHarbor defaults.
+func dirCandidateTargets(dataRoot string) []string {
+	legacy := []string{"/var/lib/mcharbor/compute", "/var/lib/mcharbor"}
+	if dataRoot == "" {
+		return legacy
+	}
+	return append([]string{filepath.Join(dataRoot, "compute")}, legacy...)
+}
 
 func (d *dirDriver) Name() string { return BackendDir }
 
@@ -84,7 +101,11 @@ func (d *dirDriver) Detect(ctx context.Context) Detection {
 	// Offer the agent's own data root as the obvious candidate, plus anything
 	// already mounted with room on it, so the wizard can propose a location
 	// instead of asking the operator to invent one.
-	for _, candidate := range []string{"/var/lib/mcharbor/compute", "/var/lib/mcharbor"} {
+	root := ""
+	if d.dataRoot != nil {
+		root = d.dataRoot()
+	}
+	for _, candidate := range dirCandidateTargets(root) {
 		if stats, err := statfsBytes(filepath.Dir(candidate)); err == nil {
 			det.Candidates = append(det.Candidates, Candidate{
 				Target:        candidate,

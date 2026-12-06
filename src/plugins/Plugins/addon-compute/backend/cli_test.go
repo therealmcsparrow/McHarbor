@@ -87,7 +87,8 @@ func manifestRoutes(t *testing.T) []declaredRoute {
 
 	start, indent := -1, 0
 	for i, line := range lines {
-		if strings.TrimSpace(line) == "routes:" {
+		// contributes.routes only; a capability's own routes: map sits deeper.
+		if strings.TrimSpace(line) == "routes:" && strings.HasPrefix(line, "  routes:") {
 			start, indent = i, len(line)-len(strings.TrimLeft(line, " "))
 			break
 		}

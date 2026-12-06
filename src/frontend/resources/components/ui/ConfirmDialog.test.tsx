@@ -1,7 +1,8 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -106,5 +107,28 @@ describe('ConfirmDialog', () => {
       <ConfirmDialog open onOpenChange={vi.fn()} title="T" description="D" loading softDisabled onConfirm={vi.fn()} />,
     );
     expect(screen.getByRole('button', { name: 'Processing' })).toBeDisabled();
+  });
+
+  it('on close, focus goes to returnFocusTo instead of the opener', async () => {
+    const target = createRef<HTMLOutputElement>();
+    function Harness() {
+      const [open, setOpen] = useState(true);
+      return (
+        <>
+          <output ref={target} tabIndex={-1} />
+          <ConfirmDialog
+            open={open}
+            onOpenChange={setOpen}
+            title="T"
+            description="D"
+            returnFocusTo={target}
+            onConfirm={vi.fn()}
+          />
+        </>
+      );
+    }
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(target.current).toHaveFocus());
   });
 });

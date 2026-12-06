@@ -242,6 +242,11 @@ func TestPluginFloorsRefuseOldAgents(t *testing.T) {
 		{"library fetch on 3.1.0", FloorImageLibrary, &AgentConnection{Version: "3.1.0"}, MsgImageFetchRequest, `{"fromLibrary":true}`, "this agent is 3.1.0 and the shared image library needs " + ImageLibraryMinVersion + " or newer"},
 		{"mirror fetch on 3.1.0", FloorImageLibrary, &AgentConnection{Version: "3.1.0"}, MsgImageFetchRequest, `{"sourceUrl":"https://x"}`, ""},
 		{"library fetch on current", FloorImageLibrary, current, MsgImageFetchRequest, `{"fromLibrary":true}`, ""},
+		{"compute purge on 3.7.0", FloorComputePurge, old, MsgComputePurgeRequest, "", "needs agent"},
+		{"compute purge at the floor version on the data-root build", FloorComputePurge, &AgentConnection{Version: ComputePurgeMinVersion, Build: DataRootMinBuild}, MsgComputePurgeRequest, "", "compute_purge_request needs agent " + ComputePurgeMinVersion + " build " + ComputePurgeMinBuild},
+		{"compute purge on a dev build", FloorComputePurge, &AgentConnection{Version: ComputePurgeMinVersion, Build: "dev"}, MsgComputePurgeRequest, "", "needs agent"},
+		{"compute purge without a connection", FloorComputePurge, nil, MsgComputePurgeRequest, "", "needs agent"},
+		{"compute purge on a later version", FloorComputePurge, &AgentConnection{Version: "2026.12.03"}, MsgComputePurgeRequest, "", ""},
 	}
 	for _, tc := range cases {
 		err := tc.floor.Check(tc.conn, tc.msg, []byte(tc.payload))

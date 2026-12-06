@@ -35,6 +35,8 @@ type Handler struct {
 	logger pluginLogger
 	audits auditSink
 	perms  rbacChecker
+	// roots is the data root the host last announced per environment.
+	roots dataRootCache
 }
 
 func (h *Handler) attach(svc *Service, logger pluginLogger, audits auditSink, perms rbacChecker) {
@@ -103,12 +105,20 @@ func (h *Handler) guardHostAccess(w http.ResponseWriter, r *http.Request, envID 
 // audit records the entity a mutation touched; the host's fallback row carries
 // only the path, and a pod is better found by name and environment.
 func (h *Handler) audit(r *http.Request, entity, action, ref, envID, severity string) {
+	h.auditWith(r, entity, action, ref, envID, severity, nil)
+}
+
+// auditWith is audit with extra fields, such as the two folders of a data-root repoint.
+func (h *Handler) auditWith(r *http.Request, entity, action, ref, envID, severity string, extra map[string]any) {
 	if h.audits == nil {
 		return
 	}
 	fields := map[string]any{
 		"entity_type": entity, "entity_id": ref, "entity_name": ref,
 		"environment_id": envID, "severity": severity,
+	}
+	for k, v := range extra {
+		fields[k] = v
 	}
 	if u := auth.RequireAuth(r); u != nil {
 		fields["user_id"], fields["username"] = u.ID, u.Username

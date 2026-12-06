@@ -17,6 +17,7 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
+	dr "github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
 	coredocker "github.com/therealmcsparrow/mcharbor/core/docker"
 	"github.com/therealmcsparrow/mcharbor/core/envredact"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
@@ -147,6 +148,10 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if writeComposeMaskError(w, r, err) {
+			return
+		}
+		if errors.Is(err, dr.ErrNameTaken) {
+			response.ConflictCode(w, r, ErrDataRootNameTaken)
 			return
 		}
 		h.app.Logger.Error("failed to create stack", "name", req.Name, "error", err)

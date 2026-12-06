@@ -36,6 +36,38 @@ const computeRoot = "/var/lib/mcharbor/compute"
 // imageCacheRoot is where downloaded guest images are kept.
 const imageCacheRoot = computeRoot + "/images"
 
+// activeDataRoot returns the data root new workloads go to, or "" when none is active.
+func (a *Agent) activeDataRoot() string {
+	if a == nil || a.dataRoot == nil {
+		return ""
+	}
+	return a.dataRoot.active()
+}
+
+// computeDefaultRoots fills the locations McHarbor never named with <dataRoot>/compute/{vm,ct,images}.
+// A stored location always wins, and a folder whose old default already holds data keeps it, so
+// setting a root never strands a guest; the compute mover relocates those.
+func computeDefaultRoots(stored ComputeRoots, dataRoot string, inUse func(legacy string) bool) ComputeRoots {
+	if dataRoot == "" {
+		return stored
+	}
+	fill := func(current *string, name string) {
+		if *current == "" && !inUse(computeRoot+"/"+name) {
+			*current = filepath.Join(dataRoot, "compute", name)
+		}
+	}
+	fill(&stored.VMRoot, "vm")
+	fill(&stored.CTRoot, "ct")
+	fill(&stored.ImageRoot, "images")
+	return stored
+}
+
+// legacyFolderInUse reports whether dir exists and holds anything.
+func legacyFolderInUse(dir string) bool {
+	entries, err := os.ReadDir(dir)
+	return err == nil && len(entries) > 0
+}
+
 // seccompBuiltIn records whether this binary was compiled with the seccomp
 // build tag. See compute_seccomp*.go — it is a build-time fact, and the
 // capability probe reports it so the posture is never invisible.
@@ -192,6 +224,7 @@ func newComputeRuntime(ctx context.Context, a *Agent) (*computeRuntime, error) {
 	// image fetcher takes its cache root at construction, and a guest's QEMU
 	// command line already points at the VM root it was started under.
 	storedRoots := a.loadComputeRoots()
+	storedRoots = computeDefaultRoots(storedRoots, a.activeDataRoot(), legacyFolderInUse)
 	applyStoredRoots(storedRoots)
 	imageRoot := storedRoots.ImageRoot
 	if imageRoot == "" {
@@ -247,7 +280,7 @@ func newComputeRuntime(ctx context.Context, a *Agent) (*computeRuntime, error) {
 		sup:           sup,
 		backupScratch: backupScratchRoot(a.cfg.DataDir),
 		pools: storage.NewRegistry(
-			storage.NewDirDriver(),
+			storage.NewDirDriverAt(a.activeDataRoot),
 			storage.NewZFSDriver(),
 			storage.NewBtrfsDriver(),
 			storage.NewLVMDriver(),

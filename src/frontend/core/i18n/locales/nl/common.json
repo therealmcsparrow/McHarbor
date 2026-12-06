@@ -1518,6 +1518,40 @@
                      "description":  "Een korte rondleiding langs de nieuwste wijzigingen.",
                      "dismiss":  "Sluiten",
                      "gotIt":  "Begrepen",
+                     "2026_12_02":  {
+                                        "upgradeSteps":  {
+                                                           "title":  "Werk plugins en agents bij",
+                                                           "description":  "Werk eerst McHarbor bij, daarna de Podman-, Compute- en Swarm-plugins, die 2026.12.02 nodig hebben. Kopieer de nieuwe agent-build met de hand naar elke native host."
+                                                       },
+                                        "dataRoot":  {
+                                                           "title":  "Een dataroot per omgeving",
+                                                           "description":  "Open een omgeving, ga naar Automatisering → Opslagstandaarden en stel één map in waar nieuwe stacks, apps en containers hun data bewaren. McHarbor controleert de map eerst op de host."
+                                                       },
+                                        "dataRootMove":  {
+                                                           "title":  "Verplaats bestaande data naar de nieuwe root",
+                                                           "description":  "Kies de stacks en containers die gekopieerd moeten worden. Elk wordt gekopieerd, gecontroleerd, omgeschakeld en herstart, en teruggedraaid als het mislukt. Een verplaatsing starten vereist data_root.move."
+                                                       },
+                                        "oldCopyCleanup":  {
+                                                           "title":  "Oude kopieën worden veilig verwijderd",
+                                                           "description":  "De oude map wordt verwijderd na de bewaartermijn, standaard 24 uur, en alleen als zeven controles slagen. Stel de termijn in onder Opslagstandaarden; 0 verwijdert direct."
+                                                       },
+                                        "podmanRoot":  {
+                                                           "title":  "Podman-pods en quadlets verhuizen mee",
+                                                           "description":  "Pods en quadlets met data onder de root doen mee aan een verplaatsing en hun formulieren vullen mappen onder de root vooraf in. Vereist de bijgewerkte Podman-plugin."
+                                                       },
+                                        "computeRoot":  {
+                                                           "title":  "Compute volgt de dataroot",
+                                                           "description":  "Mappen voor VM's, containerschijven en images staan standaard in de compute-map onder de root. Een Compute-verplaatsing houdt de bron aan tijdens een gezondheidsvenster van 30 minuten. Vereist de bijgewerkte Compute-plugin."
+                                                       },
+                                        "nasSuggestion":  {
+                                                           "title":  "Een voorgestelde map op NAS-hosts",
+                                                           "description":  "Op een herkende NAS zoals Synology of TrueNAS SCALE biedt Opslagstandaarden Voorstel gebruiken aan. Het vult alleen het veld in; u controleert en bewaart het zelf."
+                                                       },
+                                        "dataRootCli":  {
+                                                           "title":  "Dataroot via de opdrachtregel",
+                                                           "description":  "mcharbor env data-root get, validate en set beheren de root, en env data-root move plan, status en keep regelen verplaatsingen."
+                                                       }
+                                    },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {
                                                            "title":  "Goedkeuring voor plug-inacties",
@@ -2088,5 +2122,12 @@
                    },
     "pluginMount":  {
                         "failed":  "Deze pluginpagina kon niet worden weergegeven."
-                    }
+                    },
+    "dataRoot":  {
+                     "useDefault":  "Standaard gebruiken",
+                     "reset":  "Terug naar standaard",
+                     "fromEnvironment":  "Uit de opslagstandaarden van deze omgeving",
+                     "nameFallback":  "\u003cnaam\u003e",
+                     "serviceFallback":  "\u003cservice\u003e"
+                 }
 }

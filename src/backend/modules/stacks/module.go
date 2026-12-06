@@ -6,6 +6,7 @@ package stacks
 import (
 	"context"
 
+	dr "github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
 	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/router"
@@ -19,15 +20,20 @@ var ServiceKey = module.NewKey[*Service]("stacks.service")
 func init() {
 	module.Register(module.New("stacks", func(r module.Registrar) error {
 		module.Require(r, router.AppKey)
+		module.Optional(r, dr.Key)
 		module.Provide(r, ServiceKey)
 		module.Provide(r, stacksc.Key)
 		module.Provide(r, stacksc.ComposeKey)
+		module.Provide(r, dr.StacksParticipantKey)
 		r.OnMount(func(ctx context.Context, s *module.Scope) error {
 			app, err := module.Get(s, router.AppKey)
 			if err != nil {
 				return err
 			}
 			svc := Mount(app)
+			if res, ok := module.Lookup(s, dr.Key); ok {
+				svc.SetDataRoot(res)
+			}
 			if err := module.Set(s, ServiceKey, svc); err != nil {
 				return err
 			}
@@ -35,6 +41,9 @@ func init() {
 				return err
 			}
 			if err := module.Set(s, stacksc.ComposeKey, NewComposeDeployer(svc)); err != nil {
+				return err
+			}
+			if err := module.Set(s, dr.StacksParticipantKey, NewDataRootParticipant(svc)); err != nil {
 				return err
 			}
 			maintainAtRest(ctx, app)

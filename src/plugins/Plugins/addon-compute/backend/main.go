@@ -75,7 +75,7 @@ var manifest = plugin.Manifest{
 	Schema:   "mcharbor.plugin/v1",
 	Slug:     "addon-compute",
 	Name:     "Compute Foundation",
-	Version:  "2026.12.02",
+	Version:  "2026.12.03",
 	Author:   "McSparrow",
 	License:  "Apache-2.0",
 	Homepage: "https://www.mcharbor.eu/docs/plugins",
@@ -165,6 +165,9 @@ func (p *ComputePlugin) Init(ctx context.Context, host plugin.HostContext) error
 
 	p.svc = NewService(host.DB, p.rpc, host.Audit, host.Lifecycle, host.Workflows, host.Catalogs, host.WorkDir, p.logger)
 	p.handler = NewHandler(p.svc, host.Audit, p.logger)
+	if host.RBAC != nil {
+		p.handler.perms = host.RBAC
+	}
 
 	// Columns added after the first release, applied here because a plugin's
 	// migrations run only at install and would therefore never reach an
@@ -213,6 +216,9 @@ func (p *ComputePlugin) Init(ctx context.Context, host plugin.HostContext) error
 		// covered by its agent_connected frame.
 		// goroutine lifecycle: bounded by poolRegistryBudget, and ends at Shutdown through bg.
 		go p.svc.ReconcilePoolRegistry(bg, "")
+		// The data-root gates outlive any request, so they are re-checked here.
+		// goroutine lifecycle: returns when bg ends at Shutdown.
+		go p.svc.RunDataRootDriver(bg)
 	}
 
 	p.logger.Info("compute foundation ready")
@@ -272,6 +278,10 @@ func (p *ComputePlugin) RegisterRoutes(reg plugin.Registry) error {
 		{http.MethodPost, "/api/compute/locations/{envId}/move/plan", false, (*Handler).HandlePlanLocationsMove},
 		{http.MethodPost, "/api/compute/locations/{envId}/move", false, (*Handler).HandleStartLocationsMove},
 		{http.MethodGet, "/api/compute/locations/{envId}/move", false, (*Handler).HandleLocationsMoveStatus},
+
+		// The data-root participant routes the host's move engine calls, with ?env=.
+		{http.MethodPost, "/api/compute/data-root/apply", false, (*Handler).HandleDataRootApply},
+		{http.MethodGet, "/api/compute/data-root/status", false, (*Handler).HandleDataRootStatus},
 
 		{http.MethodGet, "/api/compute/environments", false, (*Handler).HandleListEnvironments},
 		{http.MethodGet, "/api/compute/environments/{envId}/capability", false, (*Handler).HandleGetCapability},

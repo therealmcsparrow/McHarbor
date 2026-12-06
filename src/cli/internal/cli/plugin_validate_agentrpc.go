@@ -12,7 +12,7 @@ import (
 // a plugin may send. Both copies are held to src/contracts/plugincaps/agent_rpc_ceiling.yaml.
 var pluginAgentRPCSend = []string{
 	"compute_config_request", "compute_image_fetch", "compute_image_list", "compute_image_remove", "compute_install_request",
-	"compute_migrate_request", "compute_probe_request",
+	"compute_migrate_request", "compute_probe_request", "compute_purge_request",
 	"ct_backup_restore", "ct_backup_run", "ct_cancel", "ct_clone_request", "ct_create",
 	"ct_delete", "ct_freeze", "ct_processes", "ct_query", "ct_restart", "ct_shutdown",
 	"ct_snapshot_create", "ct_snapshot_delete", "ct_snapshot_revert", "ct_start", "ct_stop",

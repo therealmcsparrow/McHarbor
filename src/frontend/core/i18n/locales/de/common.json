@@ -1518,6 +1518,40 @@
                      "description":  "Eine kurze Übersicht über die neuesten Änderungen.",
                      "dismiss":  "Schließen",
                      "gotIt":  "Verstanden",
+                     "2026_12_02":  {
+                                        "upgradeSteps":  {
+                                                           "title":  "Plugins und Agenten aktualisieren",
+                                                           "description":  "Aktualisieren Sie zuerst McHarbor, danach die Plugins Podman, Compute und Swarm, die 2026.12.02 benötigen. Kopieren Sie den neuen Agent-Build von Hand auf jeden nativen Host."
+                                                       },
+                                        "dataRoot":  {
+                                                           "title":  "Ein Datenstamm pro Umgebung",
+                                                           "description":  "Öffnen Sie eine Umgebung, dann Automatisierung → Speicher-Standardwerte, und legen Sie einen Ordner fest, in dem neue Stacks, Apps und Container ihre Daten ablegen. McHarbor prüft den Ordner zuerst auf dem Host."
+                                                       },
+                                        "dataRootMove":  {
+                                                           "title":  "Bestehende Daten in den neuen Stamm verschieben",
+                                                           "description":  "Wählen Sie die Stacks und Container zum Kopieren. Jeder wird kopiert, geprüft, umgeschaltet und neu gestartet und bei einem Fehler zurückgerollt. Zum Starten einer Verschiebung ist data_root.move nötig."
+                                                       },
+                                        "oldCopyCleanup":  {
+                                                           "title":  "Alte Kopien werden sicher gelöscht",
+                                                           "description":  "Der alte Ordner wird nach der Aufbewahrungsfrist gelöscht, standardmäßig 24 Stunden, und nur wenn sieben Prüfungen bestehen. Die Frist stellen Sie unter Speicher-Standardwerte ein; 0 löscht sofort."
+                                                       },
+                                        "podmanRoot":  {
+                                                           "title":  "Podman-Pods und Quadlets ziehen mit um",
+                                                           "description":  "Pods und Quadlets mit Daten unter dem Stamm nehmen an einer Verschiebung teil, und ihre Formulare füllen Ordner unter dem Stamm vor. Erfordert das aktualisierte Podman-Plugin."
+                                                       },
+                                        "computeRoot":  {
+                                                           "title":  "Compute folgt dem Datenstamm",
+                                                           "description":  "Ordner für VMs, Container-Datenträger und Images liegen standardmäßig im Compute-Ordner unter dem Stamm. Eine Compute-Verschiebung behält die Quelle während eines 30-Minuten-Gesundheitsfensters. Erfordert das aktualisierte Compute-Plugin."
+                                                       },
+                                        "nasSuggestion":  {
+                                                           "title":  "Ein Ordnervorschlag auf NAS-Hosts",
+                                                           "description":  "Auf einem erkannten NAS wie Synology oder TrueNAS SCALE bieten die Speicher-Standardwerte Vorschlag übernehmen an. Das füllt nur das Feld aus; Sie prüfen und speichern es selbst."
+                                                       },
+                                        "dataRootCli":  {
+                                                           "title":  "Datenstamm über die Befehlszeile",
+                                                           "description":  "mcharbor env data-root get, validate und set verwalten den Stamm, und env data-root move plan, status und keep decken Verschiebungen ab."
+                                                       }
+                                    },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {
                                                            "title":  "Freigaben für Plugin-Aktionen",
@@ -2088,5 +2122,12 @@
                    },
     "pluginMount":  {
                         "failed":  "Diese Plugin-Ansicht konnte nicht dargestellt werden."
-                    }
+                    },
+    "dataRoot":  {
+                     "useDefault":  "Standard verwenden",
+                     "reset":  "Auf Standard zurücksetzen",
+                     "fromEnvironment":  "Aus den Speicher-Standardwerten dieser Umgebung",
+                     "nameFallback":  "\u003cname\u003e",
+                     "serviceFallback":  "\u003cdienst\u003e"
+                 }
 }

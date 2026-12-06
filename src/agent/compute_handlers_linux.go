@@ -84,6 +84,9 @@ func (a *Agent) handleComputeMessage(parent context.Context, msg WSMessage) {
 	case MsgComputeMigrateRequest:
 		rt.handleComputeMigrate(ctx, a, msg)
 
+	case MsgComputePurgeRequest:
+		rt.handleComputePurge(ctx, a, msg)
+
 	case MsgPoolDetectRequest, MsgPoolCreateRequest, MsgPoolStatsRequest, MsgPoolRemoveRequest,
 		MsgPoolRegisterRequest:
 		rt.handlePool(ctx, msg)
@@ -131,6 +134,10 @@ func timeoutFor(messageType string) time.Duration {
 	case MsgComputeMigrateRequest:
 		// Bounded by how much data is being moved, which McHarbor does not
 		// know and the host does not decide.
+		return computeLongTimeout
+
+	case MsgComputePurgeRequest:
+		// A re-hash of every byte the old location holds, then the delete.
 		return computeLongTimeout
 
 	case MsgImageFetchRequest:

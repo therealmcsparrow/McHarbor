@@ -287,13 +287,14 @@ func TestParseSharedCases(t *testing.T) {
 		Cases    []struct {
 			Name         string `yaml:"name"`
 			Error        string `yaml:"error"`
+			Manifest     string `yaml:"manifest"`
 			Capabilities string `yaml:"capabilities"`
 		} `yaml:"cases"`
 	}
 	if err := yaml.Unmarshal(raw, &set); err != nil {
 		t.Fatal(err)
 	}
-	if len(set.Cases) < 139 {
+	if len(set.Cases) < 226 {
 		t.Fatalf("shared fixtures shrank to %d cases; the parity guard only grows", len(set.Cases))
 	}
 	for _, c := range set.Cases {
@@ -302,7 +303,11 @@ func TestParseSharedCases(t *testing.T) {
 			for i, l := range lines {
 				lines[i] = "    " + l
 			}
-			_, err := Parse("addon-demo", []byte(set.Manifest+strings.Join(lines, "\n")+"\n"))
+			manifest := set.Manifest
+			if c.Manifest != "" {
+				manifest = c.Manifest
+			}
+			_, err := Parse("addon-demo", []byte(manifest+strings.Join(lines, "\n")+"\n"))
 			if c.Error == "" {
 				if err != nil {
 					t.Fatalf("want a clean manifest, got %v", err)

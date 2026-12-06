@@ -659,9 +659,10 @@ type AppstorePortMapping struct {
 
 // AppstoreVolumeMount defines model for Appstore.VolumeMount.
 type AppstoreVolumeMount struct {
-	Container string `json:"container"`
-	Host      string `json:"host"`
-	ReadOnly  *bool  `json:"readOnly,omitempty"`
+	Container  string `json:"container"`
+	Host       string `json:"host"`
+	ReadOnly   *bool  `json:"readOnly,omitempty"`
+	UseDefault *bool  `json:"useDefault,omitempty"`
 }
 
 // AuditAITrailGroup defines model for Audit.AITrailGroup.
@@ -1911,6 +1912,7 @@ type ContainersCheckImageUpdatesRequest struct {
 // ContainersCreateRequest defines model for Containers.CreateRequest.
 type ContainersCreateRequest struct {
 	Cmd              *[]string                          `json:"cmd,omitempty"`
+	DefaultBinds     *[]ContainersDefaultBind           `json:"defaultBinds,omitempty"`
 	Domainname       *string                            `json:"domainname,omitempty"`
 	Entrypoint       *[]string                          `json:"entrypoint,omitempty"`
 	Env              *[]string                          `json:"env,omitempty"`
@@ -1927,6 +1929,13 @@ type ContainersCreateRequest struct {
 	User             *string                            `json:"user,omitempty"`
 	Volumes          *map[string]map[string]interface{} `json:"volumes,omitempty"`
 	WorkingDir       *string                            `json:"workingDir,omitempty"`
+}
+
+// ContainersDefaultBind defines model for Containers.DefaultBind.
+type ContainersDefaultBind struct {
+	ReadOnly *bool  `json:"readOnly,omitempty"`
+	Sub      string `json:"sub"`
+	Target   string `json:"target"`
 }
 
 // ContainersExecRequest defines model for Containers.ExecRequest.
@@ -2184,6 +2193,193 @@ type DatabaseConnectionInput struct {
 type DatabaseMigrationRequest struct {
 	RestartAfter *bool                   `json:"restartAfter,omitempty"`
 	Target       DatabaseConnectionInput `json:"target"`
+}
+
+// DatarootCandidate defines model for Dataroot.Candidate.
+type DatarootCandidate struct {
+	DataRoot string `json:"dataRoot"`
+}
+
+// DatarootCheck defines model for Dataroot.Check.
+type DatarootCheck struct {
+	Code   string  `json:"code"`
+	Detail *string `json:"detail,omitempty"`
+}
+
+// DatarootDelegateStatus defines model for Dataroot.DelegateStatus.
+type DatarootDelegateStatus struct {
+	Message  *string `json:"message,omitempty"`
+	Progress *int    `json:"progress,omitempty"`
+	State    string  `json:"state"`
+}
+
+// DatarootMoveItemView defines model for Dataroot.MoveItemView.
+type DatarootMoveItemView struct {
+	BackupRunId    string                  `json:"backupRunId"`
+	Bytes          int                     `json:"bytes"`
+	CopyWarnings   []DatarootCheck         `json:"copyWarnings"`
+	Delegate       *DatarootDelegateStatus `json:"delegate,omitempty"`
+	DeleteAfter    string                  `json:"deleteAfter"`
+	ErrorCode      string                  `json:"errorCode"`
+	ErrorDetail    string                  `json:"errorDetail"`
+	ErrorMessage   string                  `json:"errorMessage"`
+	HasBackupPlan  bool                    `json:"hasBackupPlan"`
+	HealthUntil    string                  `json:"healthUntil"`
+	Id             string                  `json:"id"`
+	Kind           string                  `json:"kind"`
+	LabelKey       *string                 `json:"labelKey,omitempty"`
+	LabelNs        *string                 `json:"labelNs,omitempty"`
+	ManifestSha256 string                  `json:"manifestSha256"`
+	MoveId         string                  `json:"moveId"`
+	Name           string                  `json:"name"`
+	NewPath        string                  `json:"newPath"`
+	OldPath        string                  `json:"oldPath"`
+	Phase          string                  `json:"phase"`
+	Ref            string                  `json:"ref"`
+	Seq            int                     `json:"seq"`
+	Stripped       []string                `json:"stripped"`
+	UpdatedAt      string                  `json:"updatedAt"`
+}
+
+// DatarootMovePlan defines model for Dataroot.MovePlan.
+type DatarootMovePlan struct {
+	Allocations     []DatarootPlannedAllocation      `json:"allocations"`
+	DowntimeSeconds int                              `json:"downtimeSeconds"`
+	EnvironmentId   string                           `json:"environmentId"`
+	FreeBytes       int                              `json:"freeBytes"`
+	FromRoot        string                           `json:"fromRoot"`
+	FsType          string                           `json:"fsType"`
+	Items           []DatarootPlannedWorkload        `json:"items"`
+	RequiredBytes   int                              `json:"requiredBytes"`
+	SameFs          bool                             `json:"sameFs"`
+	SpaceOk         bool                             `json:"spaceOk"`
+	ThroughputBps   int                              `json:"throughputBps"`
+	ToRoot          string                           `json:"toRoot"`
+	Unavailable     []DatarootUnavailableParticipant `json:"unavailable"`
+	Volumes         []DatarootPlannedVolume          `json:"volumes"`
+	Warnings        []DatarootCheck                  `json:"warnings"`
+}
+
+// DatarootMovePlanInput defines model for Dataroot.MovePlanInput.
+type DatarootMovePlanInput struct {
+	Items  *[]DatarootSelection `json:"items,omitempty"`
+	ToRoot string               `json:"toRoot"`
+}
+
+// DatarootMoveStartInput defines model for Dataroot.MoveStartInput.
+type DatarootMoveStartInput struct {
+	GraceHours *int                `json:"graceHours,omitempty"`
+	Items      []DatarootSelection `json:"items"`
+	ToRoot     string              `json:"toRoot"`
+}
+
+// DatarootMoveStarted defines model for Dataroot.MoveStarted.
+type DatarootMoveStarted struct {
+	Id string `json:"id"`
+}
+
+// DatarootMoveView defines model for Dataroot.MoveView.
+type DatarootMoveView struct {
+	CreatedAt     string                 `json:"createdAt"`
+	EnvironmentId string                 `json:"environmentId"`
+	FinishedAt    string                 `json:"finishedAt"`
+	FromRoot      string                 `json:"fromRoot"`
+	GraceHours    int                    `json:"graceHours"`
+	Id            string                 `json:"id"`
+	Items         []DatarootMoveItemView `json:"items"`
+	PausedMessage *string                `json:"pausedMessage,omitempty"`
+	PausedReason  *string                `json:"pausedReason,omitempty"`
+	RequestedBy   string                 `json:"requestedBy"`
+	State         string                 `json:"state"`
+	ToRoot        string                 `json:"toRoot"`
+	UpdatedAt     string                 `json:"updatedAt"`
+}
+
+// DatarootPlannedAllocation defines model for Dataroot.PlannedAllocation.
+type DatarootPlannedAllocation struct {
+	Kind     string `json:"kind"`
+	Name     string `json:"name"`
+	Path     string `json:"path"`
+	Ref      string `json:"ref"`
+	Released bool   `json:"released"`
+}
+
+// DatarootPlannedVolume defines model for Dataroot.PlannedVolume.
+type DatarootPlannedVolume struct {
+	Name     string  `json:"name"`
+	Workload *string `json:"workload,omitempty"`
+}
+
+// DatarootPlannedWorkload defines model for Dataroot.PlannedWorkload.
+type DatarootPlannedWorkload struct {
+	AllocBytes      int             `json:"allocBytes"`
+	Bytes           int             `json:"bytes"`
+	Delegate        *bool           `json:"delegate,omitempty"`
+	DowntimeSeconds int             `json:"downtimeSeconds"`
+	Entries         int             `json:"entries"`
+	Folder          string          `json:"folder"`
+	HasBackupPlan   bool            `json:"hasBackupPlan"`
+	Kind            string          `json:"kind"`
+	LabelKey        *string         `json:"labelKey,omitempty"`
+	LabelNs         *string         `json:"labelNs,omitempty"`
+	Movable         bool            `json:"movable"`
+	Name            string          `json:"name"`
+	NewPath         string          `json:"newPath"`
+	NotMovable      *string         `json:"notMovable,omitempty"`
+	OldPath         string          `json:"oldPath"`
+	Paths           []string        `json:"paths"`
+	Ref             string          `json:"ref"`
+	Skipped         []string        `json:"skipped"`
+	TargetExists    bool            `json:"targetExists"`
+	Ticked          bool            `json:"ticked"`
+	Warnings        []DatarootCheck `json:"warnings"`
+}
+
+// DatarootSelection defines model for Dataroot.Selection.
+type DatarootSelection struct {
+	Kind string `json:"kind"`
+	Ref  string `json:"ref"`
+}
+
+// DatarootSettings defines model for Dataroot.Settings.
+type DatarootSettings struct {
+	AppliedAt         string  `json:"appliedAt"`
+	AppliedRoot       string  `json:"appliedRoot"`
+	DataRoot          string  `json:"dataRoot"`
+	EnvironmentId     string  `json:"environmentId"`
+	GraceHours        int     `json:"graceHours"`
+	LastErrorCode     string  `json:"lastErrorCode"`
+	MoveRunning       bool    `json:"moveRunning"`
+	Reason            *string `json:"reason,omitempty"`
+	SuggestedPlatform string  `json:"suggestedPlatform"`
+	SuggestedRoot     string  `json:"suggestedRoot"`
+	Supported         bool    `json:"supported"`
+}
+
+// DatarootSettingsUpdate defines model for Dataroot.SettingsUpdate.
+type DatarootSettingsUpdate struct {
+	AcknowledgeWarnings *bool  `json:"acknowledgeWarnings,omitempty"`
+	DataRoot            string `json:"dataRoot"`
+	GraceHours          *int   `json:"graceHours,omitempty"`
+}
+
+// DatarootUnavailableParticipant defines model for Dataroot.UnavailableParticipant.
+type DatarootUnavailableParticipant struct {
+	Kind     string  `json:"kind"`
+	LabelKey *string `json:"labelKey,omitempty"`
+	LabelNs  *string `json:"labelNs,omitempty"`
+	Reason   string  `json:"reason"`
+}
+
+// DatarootValidateResult defines model for Dataroot.ValidateResult.
+type DatarootValidateResult struct {
+	Errors      []DatarootCheck `json:"errors"`
+	FreeBytes   int             `json:"freeBytes"`
+	FsType      string          `json:"fsType"`
+	InstallKind string          `json:"installKind"`
+	Ok          bool            `json:"ok"`
+	Resolved    string          `json:"resolved"`
+	Warnings    []DatarootCheck `json:"warnings"`
 }
 
 // DebugshellLeftoverList defines model for Debugshell.LeftoverList.
@@ -4355,6 +4551,7 @@ type PlugincapsCapability struct {
 	LabelNs          *string                   `json:"labelNs,omitempty"`
 	Link             *string                   `json:"link,omitempty"`
 	Metric           *string                   `json:"metric,omitempty"`
+	Mode             *string                   `json:"mode,omitempty"`
 	Node             *string                   `json:"node,omitempty"`
 	Observe          *[]string                 `json:"observe,omitempty"`
 	Page             *string                   `json:"page,omitempty"`
@@ -8996,6 +9193,18 @@ type CustomNodesTestJSONRequestBody = CustomNodesTestCustomNodeInput
 // CustomNodesUpdateJSONRequestBody defines body for CustomNodesUpdate for application/json ContentType.
 type CustomNodesUpdateJSONRequestBody = CustomNodesUpdateCustomNodeInput
 
+// DatarootPutJSONRequestBody defines body for DatarootPut for application/json ContentType.
+type DatarootPutJSONRequestBody = DatarootSettingsUpdate
+
+// DatarootMovePlanJSONRequestBody defines body for DatarootMovePlan for application/json ContentType.
+type DatarootMovePlanJSONRequestBody = DatarootMovePlanInput
+
+// DatarootStartMoveJSONRequestBody defines body for DatarootStartMove for application/json ContentType.
+type DatarootStartMoveJSONRequestBody = DatarootMoveStartInput
+
+// DatarootValidateJSONRequestBody defines body for DatarootValidate for application/json ContentType.
+type DatarootValidateJSONRequestBody = DatarootCandidate
+
 // DatabaseStartMigrationJSONRequestBody defines body for DatabaseStartMigration for application/json ContentType.
 type DatabaseStartMigrationJSONRequestBody = DatabaseMigrationRequest
 
@@ -10678,6 +10887,44 @@ type ClientInterface interface {
 
 	// DashboardSummary request
 	DashboardSummary(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DatarootGet request
+	DatarootGet(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DatarootPutWithBody request with any body
+	DatarootPutWithBody(ctx context.Context, envId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	DatarootPut(ctx context.Context, envId string, body DatarootPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DatarootMovePlanWithBody request with any body
+	DatarootMovePlanWithBody(ctx context.Context, envId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	DatarootMovePlan(ctx context.Context, envId string, body DatarootMovePlanJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DatarootListMoves request
+	DatarootListMoves(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DatarootStartMoveWithBody request with any body
+	DatarootStartMoveWithBody(ctx context.Context, envId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	DatarootStartMove(ctx context.Context, envId string, body DatarootStartMoveJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DatarootGetMove request
+	DatarootGetMove(ctx context.Context, envId string, moveId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DatarootDeleteItemNow request
+	DatarootDeleteItemNow(ctx context.Context, envId string, moveId string, itemId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DatarootKeepItem request
+	DatarootKeepItem(ctx context.Context, envId string, moveId string, itemId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DatarootOldCopies request
+	DatarootOldCopies(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DatarootValidateWithBody request with any body
+	DatarootValidateWithBody(ctx context.Context, envId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	DatarootValidate(ctx context.Context, envId string, body DatarootValidateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DatabaseCheckStatus request
 	DatabaseCheckStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -17548,6 +17795,174 @@ func (c *Client) DashboardStats(ctx context.Context, params *DashboardStatsParam
 
 func (c *Client) DashboardSummary(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDashboardSummaryRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DatarootGet(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDatarootGetRequest(c.Server, envId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DatarootPutWithBody(ctx context.Context, envId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDatarootPutRequestWithBody(c.Server, envId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DatarootPut(ctx context.Context, envId string, body DatarootPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDatarootPutRequest(c.Server, envId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DatarootMovePlanWithBody(ctx context.Context, envId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDatarootMovePlanRequestWithBody(c.Server, envId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DatarootMovePlan(ctx context.Context, envId string, body DatarootMovePlanJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDatarootMovePlanRequest(c.Server, envId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DatarootListMoves(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDatarootListMovesRequest(c.Server, envId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DatarootStartMoveWithBody(ctx context.Context, envId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDatarootStartMoveRequestWithBody(c.Server, envId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DatarootStartMove(ctx context.Context, envId string, body DatarootStartMoveJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDatarootStartMoveRequest(c.Server, envId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DatarootGetMove(ctx context.Context, envId string, moveId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDatarootGetMoveRequest(c.Server, envId, moveId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DatarootDeleteItemNow(ctx context.Context, envId string, moveId string, itemId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDatarootDeleteItemNowRequest(c.Server, envId, moveId, itemId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DatarootKeepItem(ctx context.Context, envId string, moveId string, itemId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDatarootKeepItemRequest(c.Server, envId, moveId, itemId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DatarootOldCopies(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDatarootOldCopiesRequest(c.Server, envId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DatarootValidateWithBody(ctx context.Context, envId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDatarootValidateRequestWithBody(c.Server, envId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DatarootValidate(ctx context.Context, envId string, body DatarootValidateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDatarootValidateRequest(c.Server, envId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -41643,6 +42058,433 @@ func NewDashboardSummaryRequest(server string) (*http.Request, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewDatarootGetRequest generates requests for DatarootGet
+func NewDatarootGetRequest(server string, envId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "envId", runtime.ParamLocationPath, envId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/data-root/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDatarootPutRequest calls the generic DatarootPut builder with application/json body
+func NewDatarootPutRequest(server string, envId string, body DatarootPutJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewDatarootPutRequestWithBody(server, envId, "application/json", bodyReader)
+}
+
+// NewDatarootPutRequestWithBody generates requests for DatarootPut with any type of body
+func NewDatarootPutRequestWithBody(server string, envId string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "envId", runtime.ParamLocationPath, envId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/data-root/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PUT", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDatarootMovePlanRequest calls the generic DatarootMovePlan builder with application/json body
+func NewDatarootMovePlanRequest(server string, envId string, body DatarootMovePlanJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewDatarootMovePlanRequestWithBody(server, envId, "application/json", bodyReader)
+}
+
+// NewDatarootMovePlanRequestWithBody generates requests for DatarootMovePlan with any type of body
+func NewDatarootMovePlanRequestWithBody(server string, envId string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "envId", runtime.ParamLocationPath, envId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/data-root/%s/move-plan", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDatarootListMovesRequest generates requests for DatarootListMoves
+func NewDatarootListMovesRequest(server string, envId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "envId", runtime.ParamLocationPath, envId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/data-root/%s/moves", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDatarootStartMoveRequest calls the generic DatarootStartMove builder with application/json body
+func NewDatarootStartMoveRequest(server string, envId string, body DatarootStartMoveJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewDatarootStartMoveRequestWithBody(server, envId, "application/json", bodyReader)
+}
+
+// NewDatarootStartMoveRequestWithBody generates requests for DatarootStartMove with any type of body
+func NewDatarootStartMoveRequestWithBody(server string, envId string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "envId", runtime.ParamLocationPath, envId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/data-root/%s/moves", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDatarootGetMoveRequest generates requests for DatarootGetMove
+func NewDatarootGetMoveRequest(server string, envId string, moveId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "envId", runtime.ParamLocationPath, envId)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "moveId", runtime.ParamLocationPath, moveId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/data-root/%s/moves/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDatarootDeleteItemNowRequest generates requests for DatarootDeleteItemNow
+func NewDatarootDeleteItemNowRequest(server string, envId string, moveId string, itemId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "envId", runtime.ParamLocationPath, envId)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "moveId", runtime.ParamLocationPath, moveId)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithLocation("simple", false, "itemId", runtime.ParamLocationPath, itemId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/data-root/%s/moves/%s/items/%s/delete-now", pathParam0, pathParam1, pathParam2)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDatarootKeepItemRequest generates requests for DatarootKeepItem
+func NewDatarootKeepItemRequest(server string, envId string, moveId string, itemId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "envId", runtime.ParamLocationPath, envId)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "moveId", runtime.ParamLocationPath, moveId)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithLocation("simple", false, "itemId", runtime.ParamLocationPath, itemId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/data-root/%s/moves/%s/items/%s/keep", pathParam0, pathParam1, pathParam2)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDatarootOldCopiesRequest generates requests for DatarootOldCopies
+func NewDatarootOldCopiesRequest(server string, envId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "envId", runtime.ParamLocationPath, envId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/data-root/%s/old-copies", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDatarootValidateRequest calls the generic DatarootValidate builder with application/json body
+func NewDatarootValidateRequest(server string, envId string, body DatarootValidateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewDatarootValidateRequestWithBody(server, envId, "application/json", bodyReader)
+}
+
+// NewDatarootValidateRequestWithBody generates requests for DatarootValidate with any type of body
+func NewDatarootValidateRequestWithBody(server string, envId string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "envId", runtime.ParamLocationPath, envId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/data-root/%s/validate", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -68726,6 +69568,44 @@ type ClientWithResponsesInterface interface {
 	// DashboardSummaryWithResponse request
 	DashboardSummaryWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*DashboardSummaryResponse, error)
 
+	// DatarootGetWithResponse request
+	DatarootGetWithResponse(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*DatarootGetResponse, error)
+
+	// DatarootPutWithBodyWithResponse request with any body
+	DatarootPutWithBodyWithResponse(ctx context.Context, envId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DatarootPutResponse, error)
+
+	DatarootPutWithResponse(ctx context.Context, envId string, body DatarootPutJSONRequestBody, reqEditors ...RequestEditorFn) (*DatarootPutResponse, error)
+
+	// DatarootMovePlanWithBodyWithResponse request with any body
+	DatarootMovePlanWithBodyWithResponse(ctx context.Context, envId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DatarootMovePlanResponse, error)
+
+	DatarootMovePlanWithResponse(ctx context.Context, envId string, body DatarootMovePlanJSONRequestBody, reqEditors ...RequestEditorFn) (*DatarootMovePlanResponse, error)
+
+	// DatarootListMovesWithResponse request
+	DatarootListMovesWithResponse(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*DatarootListMovesResponse, error)
+
+	// DatarootStartMoveWithBodyWithResponse request with any body
+	DatarootStartMoveWithBodyWithResponse(ctx context.Context, envId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DatarootStartMoveResponse, error)
+
+	DatarootStartMoveWithResponse(ctx context.Context, envId string, body DatarootStartMoveJSONRequestBody, reqEditors ...RequestEditorFn) (*DatarootStartMoveResponse, error)
+
+	// DatarootGetMoveWithResponse request
+	DatarootGetMoveWithResponse(ctx context.Context, envId string, moveId string, reqEditors ...RequestEditorFn) (*DatarootGetMoveResponse, error)
+
+	// DatarootDeleteItemNowWithResponse request
+	DatarootDeleteItemNowWithResponse(ctx context.Context, envId string, moveId string, itemId string, reqEditors ...RequestEditorFn) (*DatarootDeleteItemNowResponse, error)
+
+	// DatarootKeepItemWithResponse request
+	DatarootKeepItemWithResponse(ctx context.Context, envId string, moveId string, itemId string, reqEditors ...RequestEditorFn) (*DatarootKeepItemResponse, error)
+
+	// DatarootOldCopiesWithResponse request
+	DatarootOldCopiesWithResponse(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*DatarootOldCopiesResponse, error)
+
+	// DatarootValidateWithBodyWithResponse request with any body
+	DatarootValidateWithBodyWithResponse(ctx context.Context, envId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DatarootValidateResponse, error)
+
+	DatarootValidateWithResponse(ctx context.Context, envId string, body DatarootValidateJSONRequestBody, reqEditors ...RequestEditorFn) (*DatarootValidateResponse, error)
+
 	// DatabaseCheckStatusWithResponse request
 	DatabaseCheckStatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*DatabaseCheckStatusResponse, error)
 
@@ -79857,6 +80737,306 @@ func (r DashboardSummaryResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r DashboardSummaryResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type DatarootGetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *DatarootSettings `json:"data,omitempty"`
+		Message *string           `json:"message,omitempty"`
+		Success bool              `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r DatarootGetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DatarootGetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type DatarootPutResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *DatarootSettings `json:"data,omitempty"`
+		Message *string           `json:"message,omitempty"`
+		Success bool              `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r DatarootPutResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DatarootPutResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type DatarootMovePlanResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *DatarootMovePlan `json:"data,omitempty"`
+		Message *string           `json:"message,omitempty"`
+		Success bool              `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r DatarootMovePlanResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DatarootMovePlanResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type DatarootListMovesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *[]DatarootMoveView `json:"data,omitempty"`
+		Message *string             `json:"message,omitempty"`
+		Success bool                `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r DatarootListMovesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DatarootListMovesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type DatarootStartMoveResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *DatarootMoveStarted `json:"data,omitempty"`
+		Message *string              `json:"message,omitempty"`
+		Success bool                 `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r DatarootStartMoveResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DatarootStartMoveResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type DatarootGetMoveResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *DatarootMoveView `json:"data,omitempty"`
+		Message *string           `json:"message,omitempty"`
+		Success bool              `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r DatarootGetMoveResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DatarootGetMoveResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type DatarootDeleteItemNowResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *DatarootMoveItemView `json:"data,omitempty"`
+		Message *string               `json:"message,omitempty"`
+		Success bool                  `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r DatarootDeleteItemNowResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DatarootDeleteItemNowResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type DatarootKeepItemResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *DatarootMoveItemView `json:"data,omitempty"`
+		Message *string               `json:"message,omitempty"`
+		Success bool                  `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r DatarootKeepItemResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DatarootKeepItemResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type DatarootOldCopiesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *[]DatarootMoveItemView `json:"data,omitempty"`
+		Message *string                 `json:"message,omitempty"`
+		Success bool                    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r DatarootOldCopiesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DatarootOldCopiesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type DatarootValidateResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *DatarootValidateResult `json:"data,omitempty"`
+		Message *string                 `json:"message,omitempty"`
+		Success bool                    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r DatarootValidateResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DatarootValidateResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -101036,6 +102216,128 @@ func (c *ClientWithResponses) DashboardSummaryWithResponse(ctx context.Context, 
 		return nil, err
 	}
 	return ParseDashboardSummaryResponse(rsp)
+}
+
+// DatarootGetWithResponse request returning *DatarootGetResponse
+func (c *ClientWithResponses) DatarootGetWithResponse(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*DatarootGetResponse, error) {
+	rsp, err := c.DatarootGet(ctx, envId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDatarootGetResponse(rsp)
+}
+
+// DatarootPutWithBodyWithResponse request with arbitrary body returning *DatarootPutResponse
+func (c *ClientWithResponses) DatarootPutWithBodyWithResponse(ctx context.Context, envId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DatarootPutResponse, error) {
+	rsp, err := c.DatarootPutWithBody(ctx, envId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDatarootPutResponse(rsp)
+}
+
+func (c *ClientWithResponses) DatarootPutWithResponse(ctx context.Context, envId string, body DatarootPutJSONRequestBody, reqEditors ...RequestEditorFn) (*DatarootPutResponse, error) {
+	rsp, err := c.DatarootPut(ctx, envId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDatarootPutResponse(rsp)
+}
+
+// DatarootMovePlanWithBodyWithResponse request with arbitrary body returning *DatarootMovePlanResponse
+func (c *ClientWithResponses) DatarootMovePlanWithBodyWithResponse(ctx context.Context, envId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DatarootMovePlanResponse, error) {
+	rsp, err := c.DatarootMovePlanWithBody(ctx, envId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDatarootMovePlanResponse(rsp)
+}
+
+func (c *ClientWithResponses) DatarootMovePlanWithResponse(ctx context.Context, envId string, body DatarootMovePlanJSONRequestBody, reqEditors ...RequestEditorFn) (*DatarootMovePlanResponse, error) {
+	rsp, err := c.DatarootMovePlan(ctx, envId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDatarootMovePlanResponse(rsp)
+}
+
+// DatarootListMovesWithResponse request returning *DatarootListMovesResponse
+func (c *ClientWithResponses) DatarootListMovesWithResponse(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*DatarootListMovesResponse, error) {
+	rsp, err := c.DatarootListMoves(ctx, envId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDatarootListMovesResponse(rsp)
+}
+
+// DatarootStartMoveWithBodyWithResponse request with arbitrary body returning *DatarootStartMoveResponse
+func (c *ClientWithResponses) DatarootStartMoveWithBodyWithResponse(ctx context.Context, envId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DatarootStartMoveResponse, error) {
+	rsp, err := c.DatarootStartMoveWithBody(ctx, envId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDatarootStartMoveResponse(rsp)
+}
+
+func (c *ClientWithResponses) DatarootStartMoveWithResponse(ctx context.Context, envId string, body DatarootStartMoveJSONRequestBody, reqEditors ...RequestEditorFn) (*DatarootStartMoveResponse, error) {
+	rsp, err := c.DatarootStartMove(ctx, envId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDatarootStartMoveResponse(rsp)
+}
+
+// DatarootGetMoveWithResponse request returning *DatarootGetMoveResponse
+func (c *ClientWithResponses) DatarootGetMoveWithResponse(ctx context.Context, envId string, moveId string, reqEditors ...RequestEditorFn) (*DatarootGetMoveResponse, error) {
+	rsp, err := c.DatarootGetMove(ctx, envId, moveId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDatarootGetMoveResponse(rsp)
+}
+
+// DatarootDeleteItemNowWithResponse request returning *DatarootDeleteItemNowResponse
+func (c *ClientWithResponses) DatarootDeleteItemNowWithResponse(ctx context.Context, envId string, moveId string, itemId string, reqEditors ...RequestEditorFn) (*DatarootDeleteItemNowResponse, error) {
+	rsp, err := c.DatarootDeleteItemNow(ctx, envId, moveId, itemId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDatarootDeleteItemNowResponse(rsp)
+}
+
+// DatarootKeepItemWithResponse request returning *DatarootKeepItemResponse
+func (c *ClientWithResponses) DatarootKeepItemWithResponse(ctx context.Context, envId string, moveId string, itemId string, reqEditors ...RequestEditorFn) (*DatarootKeepItemResponse, error) {
+	rsp, err := c.DatarootKeepItem(ctx, envId, moveId, itemId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDatarootKeepItemResponse(rsp)
+}
+
+// DatarootOldCopiesWithResponse request returning *DatarootOldCopiesResponse
+func (c *ClientWithResponses) DatarootOldCopiesWithResponse(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*DatarootOldCopiesResponse, error) {
+	rsp, err := c.DatarootOldCopies(ctx, envId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDatarootOldCopiesResponse(rsp)
+}
+
+// DatarootValidateWithBodyWithResponse request with arbitrary body returning *DatarootValidateResponse
+func (c *ClientWithResponses) DatarootValidateWithBodyWithResponse(ctx context.Context, envId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DatarootValidateResponse, error) {
+	rsp, err := c.DatarootValidateWithBody(ctx, envId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDatarootValidateResponse(rsp)
+}
+
+func (c *ClientWithResponses) DatarootValidateWithResponse(ctx context.Context, envId string, body DatarootValidateJSONRequestBody, reqEditors ...RequestEditorFn) (*DatarootValidateResponse, error) {
+	rsp, err := c.DatarootValidate(ctx, envId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDatarootValidateResponse(rsp)
 }
 
 // DatabaseCheckStatusWithResponse request returning *DatabaseCheckStatusResponse
@@ -125038,6 +126340,586 @@ func ParseDashboardSummaryResponse(rsp *http.Response) (*DashboardSummaryRespons
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDatarootGetResponse parses an HTTP response from a DatarootGetWithResponse call
+func ParseDatarootGetResponse(rsp *http.Response) (*DatarootGetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DatarootGetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *DatarootSettings `json:"data,omitempty"`
+			Message *string           `json:"message,omitempty"`
+			Success bool              `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDatarootPutResponse parses an HTTP response from a DatarootPutWithResponse call
+func ParseDatarootPutResponse(rsp *http.Response) (*DatarootPutResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DatarootPutResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *DatarootSettings `json:"data,omitempty"`
+			Message *string           `json:"message,omitempty"`
+			Success bool              `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDatarootMovePlanResponse parses an HTTP response from a DatarootMovePlanWithResponse call
+func ParseDatarootMovePlanResponse(rsp *http.Response) (*DatarootMovePlanResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DatarootMovePlanResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *DatarootMovePlan `json:"data,omitempty"`
+			Message *string           `json:"message,omitempty"`
+			Success bool              `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDatarootListMovesResponse parses an HTTP response from a DatarootListMovesWithResponse call
+func ParseDatarootListMovesResponse(rsp *http.Response) (*DatarootListMovesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DatarootListMovesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *[]DatarootMoveView `json:"data,omitempty"`
+			Message *string             `json:"message,omitempty"`
+			Success bool                `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDatarootStartMoveResponse parses an HTTP response from a DatarootStartMoveWithResponse call
+func ParseDatarootStartMoveResponse(rsp *http.Response) (*DatarootStartMoveResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DatarootStartMoveResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *DatarootMoveStarted `json:"data,omitempty"`
+			Message *string              `json:"message,omitempty"`
+			Success bool                 `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDatarootGetMoveResponse parses an HTTP response from a DatarootGetMoveWithResponse call
+func ParseDatarootGetMoveResponse(rsp *http.Response) (*DatarootGetMoveResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DatarootGetMoveResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *DatarootMoveView `json:"data,omitempty"`
+			Message *string           `json:"message,omitempty"`
+			Success bool              `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDatarootDeleteItemNowResponse parses an HTTP response from a DatarootDeleteItemNowWithResponse call
+func ParseDatarootDeleteItemNowResponse(rsp *http.Response) (*DatarootDeleteItemNowResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DatarootDeleteItemNowResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *DatarootMoveItemView `json:"data,omitempty"`
+			Message *string               `json:"message,omitempty"`
+			Success bool                  `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDatarootKeepItemResponse parses an HTTP response from a DatarootKeepItemWithResponse call
+func ParseDatarootKeepItemResponse(rsp *http.Response) (*DatarootKeepItemResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DatarootKeepItemResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *DatarootMoveItemView `json:"data,omitempty"`
+			Message *string               `json:"message,omitempty"`
+			Success bool                  `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDatarootOldCopiesResponse parses an HTTP response from a DatarootOldCopiesWithResponse call
+func ParseDatarootOldCopiesResponse(rsp *http.Response) (*DatarootOldCopiesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DatarootOldCopiesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *[]DatarootMoveItemView `json:"data,omitempty"`
+			Message *string                 `json:"message,omitempty"`
+			Success bool                    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDatarootValidateResponse parses an HTTP response from a DatarootValidateWithResponse call
+func ParseDatarootValidateResponse(rsp *http.Response) (*DatarootValidateResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DatarootValidateResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *DatarootValidateResult `json:"data,omitempty"`
+			Message *string                 `json:"message,omitempty"`
+			Success bool                    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest BadRequest

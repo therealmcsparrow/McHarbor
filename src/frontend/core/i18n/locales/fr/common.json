@@ -1518,6 +1518,40 @@
                      "description":  "Un aperçu rapide des derniers changements.",
                      "dismiss":  "Ignorer",
                      "gotIt":  "Compris",
+                     "2026_12_02":  {
+                                        "upgradeSteps":  {
+                                                           "title":  "Mettez à jour les plugins et les agents",
+                                                           "description":  "Mettez d'abord McHarbor à jour, puis les plugins Podman, Compute et Swarm, qui exigent 2026.12.02. Copiez à la main le nouveau build de l'agent sur chaque hôte natif."
+                                                       },
+                                        "dataRoot":  {
+                                                           "title":  "Une racine de données par environnement",
+                                                           "description":  "Ouvrez un environnement, puis Automatisation → Stockage par défaut, et définissez un dossier où les nouvelles piles, apps et conteneurs gardent leurs données. McHarbor vérifie d'abord le dossier sur l'hôte."
+                                                       },
+                                        "dataRootMove":  {
+                                                           "title":  "Déplacez les données existantes vers la nouvelle racine",
+                                                           "description":  "Choisissez les piles et conteneurs à copier. Chacun est copié, vérifié, basculé et redémarré, puis annulé en cas d'échec. Lancer un déplacement exige data_root.move."
+                                                       },
+                                        "oldCopyCleanup":  {
+                                                           "title":  "Les anciennes copies sont supprimées en sûreté",
+                                                           "description":  "L'ancien dossier est supprimé après le délai de grâce, 24 heures par défaut, et seulement si sept contrôles réussissent. Réglez le délai sous Stockage par défaut ; 0 supprime aussitôt."
+                                                       },
+                                        "podmanRoot":  {
+                                                           "title":  "Les pods et quadlets Podman suivent aussi",
+                                                           "description":  "Les pods et quadlets dont les données sont sous la racine participent à un déplacement, et leurs formulaires préremplissent des dossiers sous la racine. Exige le plugin Podman mis à jour."
+                                                       },
+                                        "computeRoot":  {
+                                                           "title":  "Compute suit la racine de données",
+                                                           "description":  "Les dossiers des VM, des disques de conteneur et des images sont par défaut dans le dossier compute sous la racine. Un déplacement Compute garde la source pendant une fenêtre de santé de 30 minutes. Exige le plugin Compute mis à jour."
+                                                       },
+                                        "nasSuggestion":  {
+                                                           "title":  "Un dossier suggéré sur les hôtes NAS",
+                                                           "description":  "Sur un NAS reconnu, comme Synology ou TrueNAS SCALE, Stockage par défaut propose Utiliser la suggestion. Elle remplit seulement le champ ; vous le vérifiez et l'enregistrez vous-même."
+                                                       },
+                                        "dataRootCli":  {
+                                                           "title":  "La racine de données en ligne de commande",
+                                                           "description":  "mcharbor env data-root get, validate et set gèrent la racine, et env data-root move plan, status et keep couvrent les déplacements."
+                                                       }
+                                    },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {
                                                            "title":  "Approbations pour les actions de plugins",
@@ -2088,5 +2122,12 @@
                    },
     "pluginMount":  {
                         "failed":  "Cette vue de plugin n\u0027a pas pu s\u0027afficher."
-                    }
+                    },
+    "dataRoot":  {
+                     "useDefault":  "Utiliser la valeur par défaut",
+                     "reset":  "Revenir à la valeur par défaut",
+                     "fromEnvironment":  "Issu des paramètres de stockage par défaut de cet environnement",
+                     "nameFallback":  "\u003cnom\u003e",
+                     "serviceFallback":  "\u003cservice\u003e"
+                 }
 }

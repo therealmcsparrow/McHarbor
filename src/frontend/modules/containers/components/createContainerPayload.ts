@@ -4,6 +4,7 @@
 import type { TFunction } from 'i18next';
 import type {
   CreateContainerPayload,
+  DefaultBind,
   GpuRequest,
   NetworkChoice,
   PortBinding,
@@ -35,6 +36,15 @@ export type CreateContainerFormValues = {
   hostname: string;
 };
 
+/** The folder under the container's data root for a mount at `target`: the path with slashes folded, so two mounts never share one. */
+export function defaultBindSub(target: string): string {
+  const folded = target
+    .split('/')
+    .filter((part) => part !== '')
+    .join('-');
+  return folded === '' ? 'data' : folded;
+}
+
 export function buildPayloadFromForm(
   form: CreateContainerFormValues,
   t: TFunction<'containers'>,
@@ -63,7 +73,15 @@ export function buildPayloadFromForm(
   }
 
   const volumeList: VolumeMount[] = [];
+  const defaultBinds: DefaultBind[] = [];
   for (const vol of form.volumes) {
+    if (vol.useDefault) {
+      if (!vol.container) {
+        return { error: t('create.errors.volumeContainerRequired') };
+      }
+      defaultBinds.push({ sub: defaultBindSub(vol.container), target: vol.container });
+      continue;
+    }
     if (!vol.host && !vol.container) continue;
     if (!vol.host) {
       return { error: t('create.errors.volumeHostRequired') };
@@ -99,6 +117,7 @@ export function buildPayloadFromForm(
     env: envList,
     ports: portList.length > 0 ? portList : undefined,
     volumes: volumeList.length > 0 ? volumeList : undefined,
+    ...(defaultBinds.length > 0 ? { defaultBinds } : {}),
     network: safeNetwork,
     restart: form.restart,
     autoRemove: form.autoRemove,

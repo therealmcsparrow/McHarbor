@@ -62,9 +62,12 @@ type AgentConnection struct {
 	// handshake, such as HostServiceCapability. Nil for an agent too old to
 	// report any, and for a connection relayed from another node.
 	Capabilities []string
-	Conn         *websocket.Conn
-	Transport    *AgentTransport
-	mu           sync.Mutex
+	// DataRootHello is the agent's data-root hello from the handshake, opaque here; nil from
+	// an agent too old to send one.
+	DataRootHello []byte
+	Conn          *websocket.Conn
+	Transport     *AgentTransport
+	mu            sync.Mutex
 
 	// Routes is the pool's route cache shared by every connection to this agent,
 	// so a learned route survives the connection; nil keeps the per-connection

@@ -22,7 +22,9 @@ const kubeTimeout = 10 * time.Minute
 
 // Service runs the plugin's operations against one environment's libpod API.
 type Service struct {
-	eng endpointResolver
+	eng   endpointResolver
+	specs kubeSpecStore
+	log   pluginLogger
 }
 
 // connect resolves the environment and proves it speaks libpod, so no
@@ -88,6 +90,7 @@ func (s *Service) Pods(ctx context.Context, envID string) ([]Pod, error) {
 		}
 		out = append(out, pod)
 	}
+	s.sweepSpecs(ctx, envID, out)
 	return out, nil
 }
 
@@ -155,7 +158,12 @@ func (s *Service) RemovePod(ctx context.Context, envID, ref string, force bool) 
 		q = url.Values{"force": {"true"}}
 	}
 	_, err = c.do(ctx, http.MethodDelete, "/pods/"+ref, q, nil, "")
-	return notFoundAs(err, ErrPodNotFound)
+	err = notFoundAs(err, ErrPodNotFound)
+	if err == nil || errors.Is(err, ErrPodNotFound) {
+		// ref is a name or an id; a row keyed by the other form is left to the list sweep.
+		s.dropSpec(ctx, envID, ref)
+	}
+	return err
 }
 
 // GenerateKube returns the Kubernetes YAML Podman generates for a pod or container.
@@ -220,11 +228,19 @@ func (s *Service) kube(ctx context.Context, envID, method string, req KubeReques
 	for _, v := range raw.Volumes {
 		rep.Volumes = append(rep.Volumes, v.Name)
 	}
-	for _, p := range raw.RmReport {
-		rep.Pods = append(rep.Pods, p.ID)
-	}
-	for _, v := range raw.VolumeRmReport {
-		rep.Volumes = append(rep.Volumes, v.ID)
+	// A replacing play may echo the pod it removed; only a teardown's report names removals, so a
+	// removed id never counts as a created pod and hides the new one from recordKubeSpec.
+	switch method {
+	case http.MethodDelete:
+		for _, p := range raw.RmReport {
+			rep.Pods = append(rep.Pods, p.ID)
+		}
+		for _, v := range raw.VolumeRmReport {
+			rep.Volumes = append(rep.Volumes, v.ID)
+		}
+		s.dropSpec(ctx, envID, singlePodName(req.YAML))
+	case http.MethodPost:
+		s.recordKubeSpec(ctx, envID, req.YAML, rep)
 	}
 	return rep, nil
 }

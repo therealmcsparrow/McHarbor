@@ -2,6 +2,29 @@
 
 All notable changes to McHarbor are documented in this file.
 
+## [2026.12.02] - 2026-12-06
+
+A data root per environment, with a safe move of existing workloads, and Podman and Compute that follow it. Update
+McHarbor before its plugins.
+
+### Action required
+
+- **Update three plugins to the builds that need McHarbor 2026.12.02:** addon-podman 2026.12.04, addon-compute
+  2026.12.03 and addon-swarm 2026.12.02. Each declares `>=2026.12.02` as its minimum host, so an older McHarbor
+  refuses them. A host repairs its installed plugins from the published catalog on boot.
+- **Update native agents by hand to the 2026.12.02 build 202612061208.** Data-root checks and moves need an agent
+  from 2026.12.01 build 202612052031 or later; purging a Compute source after a move needs 2026.12.02 build
+  202612061208. A native agent self-updates only from a published release, so copy the build onto each host.
+- **New permission to grant where wanted:** `data_root.move`. No role preset includes it.
+
+### Added
+
+- **Data root per environment.** An environment can now have one data root, a folder on its host where new stacks, App Store apps and containers keep their data by default. Set it under the environment's Automation tab, in the Storage defaults card, with `environments.manage` granted globally. McHarbor checks the folder on the host first, refuses system locations, and asks you to acknowledge ownership and network-filesystem warnings. Existing workloads stay where they are; moving them comes later. Agents need the build that carries data-root support, and the release rebuilds every plugin that links the agent protocol.
+- **Move workloads to a new data root.** A move copies the data of the stacks and containers you tick to the new root, verifies the copy, points the workload at it and restarts it, one workload at a time. A workload that fails is rolled back and the move continues; writes made during the 30-minute health window are lost on rollback. The old copy is deleted after the grace period (the environment's `graceHours`, 24 by default, 0 deletes at once) only when seven checks pass, and a workload with a backup plan gets a fresh backup first. Starting a move needs the new `data_root.move` permission and `environments.manage`, both granted globally, plus a step-up confirmation; no role preset includes `data_root.move`. File capabilities and setuid/setgid bits are not copied. Named Docker volumes and Compose projects McHarbor does not manage as stacks are not moved. `mcharbor env data-root move plan|status|keep` covers planning and keeping a copy; starting a move and deleting a copy early stay in the UI.
+- **Plugins can take part in a data-root move.** A plugin declares a `data-root-participant` capability and its workloads join the plan, move under the same safety checks and are called as the operator who started the move. A plugin that cannot answer is listed as unavailable and does not stop the plan. Plugins can also subscribe to the new `environment.data_root_changed` event, replayed at start-up.
+- **Podman pods and quadlets move with the root.** The Podman plugin lists pods and quadlets with data under the root and moves them. A pod is movable only when McHarbor stored its original YAML at play time; any other pod is listed as not movable (`pod_spec_unknown`). The pod and quadlet forms pre-fill `<root>/<pod>/<container>/…` while Use default is on; a host path still needs `host_self.manage`. Needs the updated Podman plugin.
+- **Compute follows the data root.** With a root set, Compute keeps VM, container-disk and image folders under `<root>/compute`, ahead of the per-host and global settings. It does not apply them while a guest runs and shows them as not applied. Ticking Compute in a move runs its own mover: the source is kept through a 30-minute health window and the grace period, then purged after the checks pass, and a failure in the window switches back. Compute cannot start guests, so start the stopped guests from the new location by hand. Needs the updated Compute plugin and an agent that keeps the source on a compute move.
+
 ## [2026.12.01] - 2026-12-05
 
 Safe container updates, builds from Git, two-way GitOps, SBOMs, configuration as code, maintenance mode, public

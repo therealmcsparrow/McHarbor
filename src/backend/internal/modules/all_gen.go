@@ -38,6 +38,7 @@ import (
 	_ "github.com/therealmcsparrow/mcharbor/modules/custom_nodes"
 	_ "github.com/therealmcsparrow/mcharbor/modules/dashboard"
 	_ "github.com/therealmcsparrow/mcharbor/modules/database"
+	_ "github.com/therealmcsparrow/mcharbor/modules/dataroot"
 	_ "github.com/therealmcsparrow/mcharbor/modules/debugshell"
 	_ "github.com/therealmcsparrow/mcharbor/modules/demo"
 	_ "github.com/therealmcsparrow/mcharbor/modules/deviceauth"

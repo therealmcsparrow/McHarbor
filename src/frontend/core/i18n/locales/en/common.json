@@ -1518,6 +1518,40 @@
                      "description":  "A quick tour of the latest changes.",
                      "dismiss":  "Dismiss",
                      "gotIt":  "Got it",
+                     "2026_12_02":  {
+                                        "upgradeSteps":  {
+                                                           "title":  "Update plugins and agents",
+                                                           "description":  "Update McHarbor first, then the Podman, Compute and Swarm plugins, which need 2026.12.02. Copy the new agent build onto each native host by hand."
+                                                       },
+                                        "dataRoot":  {
+                                                           "title":  "A data root per environment",
+                                                           "description":  "Open an environment, then Automation → Storage defaults, and set one folder where new stacks, apps and containers keep their data. McHarbor checks the folder on the host first."
+                                                       },
+                                        "dataRootMove":  {
+                                                           "title":  "Move existing data to the new root",
+                                                           "description":  "Pick the stacks and containers to copy. Each is copied, verified, switched over and restarted, and rolled back if it fails. Starting a move needs data_root.move."
+                                                       },
+                                        "oldCopyCleanup":  {
+                                                           "title":  "Old copies are deleted safely",
+                                                           "description":  "The old folder is deleted after the grace period, 24 hours by default, and only when seven checks pass. Set the period under Storage defaults; 0 deletes at once."
+                                                       },
+                                        "podmanRoot":  {
+                                                           "title":  "Podman pods and quadlets move too",
+                                                           "description":  "Pods and quadlets with data under the root take part in a move, and their forms pre-fill folders under the root. Needs the updated Podman plugin."
+                                                       },
+                                        "computeRoot":  {
+                                                           "title":  "Compute follows the data root",
+                                                           "description":  "VM, container-disk and image folders default to the compute folder under the root. A Compute move keeps the source through a 30-minute health window. Needs the updated Compute plugin."
+                                                       },
+                                        "nasSuggestion":  {
+                                                           "title":  "A suggested folder on NAS hosts",
+                                                           "description":  "On a recognised NAS such as Synology or TrueNAS SCALE, Storage defaults offers Use suggestion. It only fills in the field; you still check and save it."
+                                                       },
+                                        "dataRootCli":  {
+                                                           "title":  "Data root from the command line",
+                                                           "description":  "mcharbor env data-root get, validate and set manage the root, and env data-root move plan, status and keep cover moves."
+                                                       }
+                                    },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {
                                                            "title":  "Approvals for plugin actions",
@@ -2088,5 +2122,12 @@
                    },
     "pluginMount":  {
                         "failed":  "This plugin view failed to render."
-                    }
+                    },
+    "dataRoot":  {
+                     "useDefault":  "Use default",
+                     "reset":  "Reset to default",
+                     "fromEnvironment":  "From this environment\u0027s storage defaults",
+                     "nameFallback":  "\u003cname\u003e",
+                     "serviceFallback":  "\u003cservice\u003e"
+                 }
 }

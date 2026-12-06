@@ -71,6 +71,9 @@ type VolumeMount struct {
 	Host      string `json:"host"`
 	Container string `json:"container"`
 	ReadOnly  bool   `json:"readOnly,omitempty"`
+	// UseDefault keeps this row on the environment's data root: an own-slug /opt/appdata source
+	// is rewritten to <root>/<stack>/<service>/... at install. Ignored when no root is set.
+	UseDefault bool `json:"useDefault,omitempty"`
 }
 
 // NetworkConfig defines the network attachment generated for an app install.

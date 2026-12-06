@@ -24,6 +24,11 @@ type fakeQuadletHost struct {
 	// refused unless it carries allowShadow, as the agent does.
 	hostUnits       map[string]bool
 	lastAllowShadow bool
+	// states, when set, is each unit's ActiveState: stop and start move it, and a stop
+	// reports deactivating for stopLag list calls first, as systemd does.
+	states  map[string]string
+	stopLag int
+	lagLeft map[string]int
 }
 
 func (h *fakeQuadletHost) serve(req podmanWire) (podmanWire, error) {
@@ -42,7 +47,7 @@ func (h *fakeQuadletHost) serve(req podmanWire) (podmanWire, error) {
 		sort.Strings(names)
 		out := podmanWire{Success: true, Units: []quadletWireUnit{}}
 		for _, n := range names {
-			out.Units = append(out.Units, quadletWireUnit{Name: n, Service: strings.TrimSuffix(n, ".container") + ".service", Size: int64(len(h.files[n])), ActiveState: "active"})
+			out.Units = append(out.Units, quadletWireUnit{Name: n, Service: strings.TrimSuffix(n, ".container") + ".service", Size: int64(len(h.files[n])), ActiveState: h.stateOf(n)})
 		}
 		return out, nil
 	case "read":
@@ -57,6 +62,18 @@ func (h *fakeQuadletHost) serve(req podmanWire) (podmanWire, error) {
 			return podmanWire{ErrorCode: "shadows_host_unit", Error: "already exists"}, errors.New("agent refused the quadlet_request: already exists")
 		}
 		h.files[req.Name] = req.Content
+	case "stop", "start":
+		if h.states != nil {
+			if req.Operation == "start" {
+				h.states[req.Name] = "active"
+				break
+			}
+			h.states[req.Name] = "inactive"
+			if h.lagLeft == nil {
+				h.lagLeft = map[string]int{}
+			}
+			h.lagLeft[req.Name] = h.stopLag
+		}
 	case "remove":
 		if _, ok := h.files[req.Name]; !ok {
 			return podmanWire{ErrorCode: "not_found", Error: "gone"}, errors.New("agent refused the quadlet_request: gone")
@@ -64,6 +81,21 @@ func (h *fakeQuadletHost) serve(req podmanWire) (podmanWire, error) {
 		delete(h.files, req.Name)
 	}
 	return podmanWire{Success: true}, nil
+}
+
+// stateOf is a unit's ActiveState; the caller holds h.mu.
+func (h *fakeQuadletHost) stateOf(name string) string {
+	if h.states == nil {
+		return "active"
+	}
+	if h.lagLeft[name] > 0 {
+		h.lagLeft[name]--
+		return "deactivating"
+	}
+	if s, ok := h.states[name]; ok {
+		return s
+	}
+	return "active"
 }
 
 func (h *fakeQuadletHost) seen() []string {

@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -21,6 +22,10 @@ import (
 // locationsJobPrefix keeps a host's locations job apart from pool jobs in the
 // shared tracker. Pool ids are xids, which never contain a colon.
 const locationsJobPrefix = "locations:"
+
+// ErrDataRootActive refuses a per-host locations move while the environment's data root
+// decides where compute data lives: the root would win again at the next apply.
+var ErrDataRootActive = errors.New("the environment's data root decides the compute locations")
 
 // LocationMove is one root a save would relocate.
 type LocationMove struct {
@@ -64,7 +69,7 @@ func locationMoves(current, target RootsConfig) []LocationMove {
 // the agent leaves a root it is not given where it is.
 func targetRoots(in, global Locations, current RootsConfig) RootsConfig {
 	inForce := Locations{VMPath: current.VMRoot, DiskPath: current.CTRoot, ImagePath: current.ImageRoot}
-	effective := resolve(in, global, inForce, "")
+	effective := resolve("", in, global, inForce, "")
 	return RootsConfig{VMRoot: effective.VMPath, CTRoot: effective.DiskPath, ImageRoot: effective.ImagePath}
 }
 
@@ -137,6 +142,16 @@ func (s *Service) StartLocationsMove(ctx context.Context, envID string, in Locat
 	in, err := normalizeLocations(in)
 	if err != nil {
 		return PoolMoveStatus{}, err
+	}
+	if envID != "" {
+		follow, err := s.dataRootRow(ctx, envID)
+		if err != nil {
+			return PoolMoveStatus{}, err
+		}
+		// A pending delegated move is active too: its own relocation is already under way.
+		if follow != nil && follow.State != dataRootRolledBack {
+			return PoolMoveStatus{}, ErrDataRootActive
+		}
 	}
 	current, target, err := s.locationsMoveRoots(ctx, envID, in)
 	if err != nil {

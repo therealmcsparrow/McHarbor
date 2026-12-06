@@ -1159,5 +1159,255 @@
         "description": "La máquina en la que está instalado McHarbor no ejecuta systemd, por lo que no hay servicios que gestionar."
       }
     }
+  },
+  "dataRoot": {
+    "title": "Almacenamiento predeterminado",
+    "description": "La carpeta base de este host donde las pilas nuevas, las apps de la tienda y los contenedores guardan sus datos. Las cargas que ya existen se quedan donde están.",
+    "rootLabel": "Raíz de datos",
+    "rootPlaceholder": "/srv/mcharbor",
+    "rootHelp": "Una ruta absoluta de una carpeta que ya existe en el host. Déjala vacía para mantener los valores actuales.",
+    "graceLabel": "Conservar copias antiguas (horas)",
+    "graceHelp": "Cuánto tiempo se conserva una carpeta tras moverla, antes de borrarla.",
+    "unsupportedConnection": "Una raíz de datos necesita un agente o el socket local. Las conexiones TCP, TLS y SSH no pueden comprobar una carpeta del host.",
+    "unsupportedAgent": "Este agente no admite una raíz de datos. Actualiza primero el agente.",
+    "unsupportedOffline": "El agente de este entorno está sin conexión, así que no se puede comprobar la carpeta. Inténtalo de nuevo cuando se haya reconectado.",
+    "moveRunning": "Hay un traslado de datos en curso en este entorno. La raíz de datos no se puede cambiar hasta que termine.",
+    "loadFailed": "No se pudo cargar el almacenamiento predeterminado",
+    "suggestionText": "Sugerido para {{platform}}: {{path}}",
+    "suggestionUse": "Usar sugerencia",
+    "suggestionNote": "Solo rellena el campo. Sigues comprobándolo y guardándolo tú.",
+    "stateApplied": "Aplicada en el host",
+    "stateNotApplied": "Aún no aplicada en el host",
+    "stateNotSet": "Sin raíz de datos definida",
+    "lastError": "Último error: {{message}}",
+    "checkButton": "Comprobar ruta",
+    "checkResolved": "Se resuelve en {{path}}",
+    "checkFree": "{{free}} libres",
+    "checkFs": "Sistema de archivos: {{type}}",
+    "checkOk": "Todas las comprobaciones han pasado.",
+    "checkStale": "La ruta ha cambiado desde la última comprobación. Vuelve a comprobarla antes de guardar.",
+    "errorsTitle": "Esta ruta no se puede usar",
+    "warningsTitle": "Revisa estas advertencias",
+    "acknowledge": "Entiendo estas advertencias y quiero usar esta carpeta de todos modos",
+    "synologyNoChmod": "En Synology no uses chmod ni chown para silenciar esto: rompe los permisos propios de DSM. Crea en su lugar la carpeta como carpeta compartida en DSM.",
+    "save": "Guardar",
+    "savedToast": "Almacenamiento predeterminado guardado",
+    "saveFailed": "No se pudo guardar el almacenamiento predeterminado",
+    "checkFailed": "No se pudo comprobar la ruta",
+    "clearHint": "Guardar una ruta vacía elimina el valor predeterminado.",
+    "move": {
+      "title": "¿Mover los datos existentes?",
+      "description": "Su raíz de datos ahora es {{root}}. Elija las cargas de trabajo existentes que se copiarán allí. Todo lo que deje sin marcar sigue ejecutándose desde donde está.",
+      "planning": "Midiendo las carpetas del host...",
+      "planFailed": "No se pudieron medir las cargas de trabajo",
+      "crossFilesystem": "La nueva raíz está en un sistema de archivos distinto del antiguo, así que cada archivo se copia en lugar de renombrarse.",
+      "empty": "No hay nada bajo la antigua raíz de datos que deba moverse.",
+      "selectAll": "Marcar todo lo movible",
+      "selectNone": "Desmarcar todo",
+      "tick": "Mover {{name}}",
+      "kindStack": "Stack",
+      "kindContainer": "Contenedor",
+      "kindOther": "Carga de trabajo",
+      "delegateNote": "El complemento mueve sus propios datos y luego informa de cómo fue.",
+      "unavailable": {
+        "title": "Algunos complementos no pudieron listar sus cargas de trabajo",
+        "item": "{{name}}: {{reason}}",
+        "reason": {
+          "participant_forbidden": "no tienes el permiso que necesita este complemento, así que sus cargas de trabajo quedan fuera del plan.",
+          "participant_unavailable": "el complemento no respondió, así que sus cargas de trabajo quedan fuera del plan."
+        }
+      },
+      "sizeLabel": "Tamaño",
+      "pathLabel": "Ruta",
+      "downtimeLabel": "Tiempo de inactividad",
+      "downtimeValue": "Unos {{time}}",
+      "skippedFiles_one": "Se omite {{count}} archivo especial (dispositivo, socket o tubería)",
+      "skippedFiles_other": "Se omiten {{count}} archivos especiales (dispositivos, sockets o tuberías)",
+      "notMovableTitle": "No se puede mover",
+      "notMovable": {
+        "compose_project": "Iniciado por Docker Compose fuera de McHarbor. Recrearlo aquí rompería su proyecto.",
+        "target_exists": "Ya existe una carpeta con este nombre bajo la nueva raíz.",
+        "named_volume": "Usa un volumen con nombre, que Docker guarda en su propio almacenamiento.",
+        "binds_root": "Monta toda la raíz de datos en lugar de una carpeta dentro de ella.",
+        "multiple_folders": "Usa más de una carpeta dentro de la raíz de datos.",
+        "shared_folder": "Comparte su carpeta con otra carga de trabajo.",
+        "reserved_folder": "Su carpeta está reservada por McHarbor.",
+        "invalid_folder": "El nombre de su carpeta no se puede usar como destino del traslado.",
+        "no_folder": "Ninguna carpeta de la raíz de datos le pertenece.",
+        "compose_unparsed": "No se pudo leer su archivo compose, así que sus rutas no se pueden reescribir con seguridad.",
+        "compose_include": "Su archivo compose incluye otros archivos, que McHarbor no reescribe.",
+        "compose_interpolated": "Su archivo compose construye rutas a partir de variables, que McHarbor no reescribe.",
+        "mcharbor_container": "Es el propio McHarbor.",
+        "agent_container": "Es el agente de McHarbor.",
+        "auto_remove": "Se elimina automáticamente al detenerse, por lo que no se puede recrear.",
+        "bind_options": "Un bind mount usa opciones que McHarbor no puede conservar.",
+        "mount_unsupported": "Tiene un tipo de montaje que no se puede trasladar.",
+        "pod_spec_unknown": "No se creó con YAML de kube que el complemento de Podman conserve, así que moverlo podría perder ajustes. Vuelve a crearlo con YAML de kube o muévelo a mano.",
+        "other": "McHarbor no puede mover esta carga de trabajo."
+      },
+      "volumesTitle": "Los volúmenes con nombre se quedan donde están",
+      "volumesBody": "Docker guarda los volúmenes con nombre en su propio almacenamiento, así que no se mueven:",
+      "spaceOk": "Comprobación de espacio superada: se necesitan {{needed}} con un 20 % de margen y hay {{free}} libres en la nueva raíz.",
+      "spaceShort": "No hay espacio suficiente en la nueva raíz: se necesitan {{needed}} con un 20 % de margen y solo hay {{free}} libres. Desmarque algo o libere espacio.",
+      "keepButton": "Dejar donde está",
+      "start": "Iniciar el traslado",
+      "confirmTitle_one": "¿Mover {{count}} carga de trabajo?",
+      "confirmTitle_other": "¿Mover {{count}} cargas de trabajo?",
+      "confirmDescription": "Cada carga de trabajo marcada se detiene mientras se copian sus datos, una a una. Cuente con unos {{time}} de inactividad en total.",
+      "rollbackNote": "Si una carga de trabajo tiene que revertirse después del cambio, se pierde todo lo que escribió en la nueva copia durante la ventana de salud de 30 minutos. Entonces se ejecuta desde la copia antigua intacta.",
+      "stepUpHint": "Introduzca su contraseña o un código de autenticación para iniciar el traslado.",
+      "stepUpPassword": "Contraseña",
+      "stepUpTotp": "Código de autenticación",
+      "startedToast": "Traslado iniciado",
+      "startFailed": "No se pudo iniciar el traslado"
+    },
+    "progress": {
+      "title": "Progreso del traslado",
+      "route": "De {{from}} a {{to}}",
+      "delegate": {
+        "state": {
+          "pending": "en espera",
+          "running": "en curso",
+          "done": "hecho",
+          "failed": "fallido",
+          "unknown": "desconocido"
+        },
+        "status": "Complemento: {{state}}",
+        "statusProgress": "Complemento: {{state}}, {{progress}} %",
+        "failed": "El traslador propio del complemento se negó o falló. Sus datos siguen donde estaban."
+      },
+      "state": {
+        "running": "En curso",
+        "waiting": "En espera",
+        "done": "Terminado",
+        "failed": "Fallido",
+        "cancelled": "Cancelado",
+        "unknown": "Desconocido"
+      },
+      "phase": {
+        "pending": "Esperando su turno",
+        "stopping": "Deteniendo y copiando",
+        "copied": "Verificando la copia",
+        "verified": "Sellando la copia antigua",
+        "switching": "Cambiando a la copia nueva",
+        "switched": "En marcha desde la copia nueva",
+        "healthy": "Saludable",
+        "grace": "Periodo de gracia",
+        "backing_up": "Haciendo copia de seguridad",
+        "deleting": "Eliminando la copia antigua",
+        "done": "Copia antigua eliminada",
+        "rolled_back": "Revertido",
+        "kept": "Copia antigua conservada",
+        "failed": "Fallido",
+        "unknown": "Desconocido"
+      },
+      "healthWindow": "Ventana de salud: quedan {{time}}",
+      "healthDone": "La ventana de salud está a punto de cerrarse",
+      "graceLeft": "La copia antigua se elimina en unos {{time}}",
+      "graceDue": "La copia antigua está lista para eliminarse",
+      "errorTitle": "Por qué falló {{name}}"
+    },
+    "manageRequired": "El progreso de los traslados y las copias antiguas requieren el permiso environments.manage, concedido para todos los entornos.",
+    "copyNotes": {
+      "stripped_one": "{{count}} archivo perdió sus capabilities o bits setuid",
+      "stripped_other": "{{count}} archivos perdieron sus capabilities o bits setuid",
+      "strippedWhy": "Las capabilities y los bits setuid se eliminan al trasladar, así que un programa que los necesitara puede requerir volver a establecerlos.",
+      "showFiles": "Mostrar los archivos",
+      "hideFiles": "Ocultar los archivos",
+      "warning": {
+        "trusted_xattrs_unseen": "No se pudieron leer los atributos extendidos de confianza, por lo que quizá no se copiaron.",
+        "unknown": "La copia notificó una advertencia ({{code}})"
+      }
+    },
+    "cleanup": {
+      "title": "Limpieza de almacenamiento",
+      "description": "Copias antiguas que dejaron los traslados. Cada una se elimina al terminar su periodo de gracia, salvo que la conserves.",
+      "loadFailed": "No se pudieron cargar las copias antiguas",
+      "kept": "Conservada. Nunca se elimina automáticamente.",
+      "graceUnknown": "Esperando el periodo de gracia",
+      "graceDue": "Lista para eliminarse",
+      "graceLeft": "Se elimina en unos {{time}}",
+      "waiting": "Esperando a que pase la ventana de salud",
+      "keep": "Conservar",
+      "keepAria": "Conservar la copia antigua de {{name}}",
+      "deleteNow": "Eliminar ahora",
+      "deleteAria": "Eliminar ahora la copia antigua de {{name}}",
+      "loadMore": "Mostrar más copias antiguas",
+      "deleting": "Eliminando la copia antigua",
+      "failedKept": "El traslado falló. Esta copia antigua sigue en el disco.",
+      "keptToast": "Copia antigua conservada",
+      "keepFailed": "No se pudo conservar la copia antigua",
+      "deletedToast": "Eliminando la copia antigua",
+      "deleteFailed": "No se pudo eliminar la copia antigua",
+      "confirmTitle": "¿Eliminar la copia antigua de {{name}}?",
+      "confirmDescription": "Esto elimina de forma permanente {{path}} ({{size}}). McHarbor vuelve a comprobar que la carga de trabajo se ejecuta desde la copia nueva y se niega si no es así. No se puede deshacer.",
+      "stepUpHint": "Introduce tu contraseña o un código de autenticación para eliminar la copia antigua."
+    },
+    "checks": {
+      "not_absolute": {
+        "title": "No es una ruta absoluta",
+        "fix": "Empieza la ruta con una barra."
+      },
+      "denied_path": {
+        "title": "Ubicación del sistema",
+        "fix": "Elige una carpeta pensada para los datos de McHarbor, no una carpeta del sistema o de Docker ni una carpeta superior de ellas."
+      },
+      "not_root_owned": {
+        "title": "No pertenece a root",
+        "fix": "La carpeta o una de sus carpetas superiores pertenece a otro usuario. Corrige el propietario en el host o acepta el riesgo."
+      },
+      "world_writable": {
+        "title": "Escribible por todos los usuarios",
+        "fix": "Cualquiera en el host puede escribir aquí. Quita el permiso de escritura para todos o acepta el riesgo."
+      },
+      "ancestor_unsafe": {
+        "title": "Una carpeta superior no es segura",
+        "fix": "Una carpeta superior no pertenece a root o es escribible por otros. Corrígelo en el host o acepta el riesgo."
+      },
+      "not_directory": {
+        "title": "No es una carpeta",
+        "fix": "Elige una carpeta, no un archivo."
+      },
+      "missing": {
+        "title": "La carpeta no existe",
+        "fix": "Créala antes en el host. McHarbor nunca crea la raíz por sí mismo."
+      },
+      "not_writable": {
+        "title": "No se puede escribir",
+        "fix": "El agente no puede crear archivos aquí. Revisa los permisos y las opciones de montaje de la carpeta."
+      },
+      "not_mounted_in_agent": {
+        "title": "No montada en el contenedor del agente",
+        "fix": "Vuelve a crear el agente con la carpeta montada en la misma ruta dentro y fuera del contenedor."
+      },
+      "symlink_in_path": {
+        "title": "La ruta pasa por un enlace simbólico",
+        "fix": "Usa la ruta real que aparece en «Se resuelve en»."
+      },
+      "network_filesystem": {
+        "title": "Sistema de archivos de red",
+        "fix": "Los recursos NFS, SMB y FUSE pueden ser lentos y desconectarse. Usa un disco local cuando puedas."
+      },
+      "cross_filesystem": {
+        "title": "Otro sistema de archivos",
+        "fix": "La nueva raíz está en otro sistema de archivos, así que cada archivo se copia en lugar de renombrarse. Espera un tiempo de inactividad mayor."
+      },
+      "throughput_unmeasured": {
+        "title": "Velocidad de copia no medida",
+        "fix": "El host no pudo medir la velocidad de su disco, por lo que el tiempo de inactividad mostrado es una estimación aproximada."
+      },
+      "skipped_entries": {
+        "title": "Se omiten los archivos especiales",
+        "fix": "Los dispositivos, sockets y pipes no se copian. Vuelve a crearlos si la carga de trabajo los necesita."
+      },
+      "unsupported": {
+        "title": "No compatible aquí",
+        "fix": "Este agente o host no puede comprobar una raíz de datos."
+      },
+      "unknown": {
+        "title": "Comprobación fallida",
+        "fix": "El host informó de un problema que esta versión no conoce. El detalle junto a él dice cuál."
+      }
+    }
   }
 }

@@ -85,10 +85,12 @@ func (rt *computeRuntime) migrate(ctx context.Context, a *Agent, msg WSMessage) 
 	}
 
 	if req.Repair {
-		return rt.repairLinks(ctx, req, have)
+		return rt.repairLinks(ctx, req, have, nil)
 	}
 
-	out := &ComputeMigrate{}
+	// KeepSource is echoed on the plan as well as the apply: an agent that predates it drops
+	// the field, and the caller reads its absence as "this agent would delete the source".
+	out := &ComputeMigrate{KeepSource: req.KeepSource}
 	for i := range jobs {
 		jobs[i].bytes, jobs[i].entries = treeFootprint(jobs[i].from)
 		out.Entries += jobs[i].entries
@@ -108,9 +110,16 @@ func (rt *computeRuntime) migrate(ctx context.Context, a *Agent, msg WSMessage) 
 			len(busy), strings.Join(busy, ", "))
 	}
 
+	var keep *keepRun
+	if req.KeepSource {
+		if keep, err = newKeepRun(ctx, a.cfg.DataDir); err != nil {
+			return nil, err
+		}
+	}
+
 	reporter := rt.newMigrateReporter(msg.Compute.EnvID, out.Bytes)
 	for _, job := range jobs {
-		moved, failures := rt.runMigration(job, reporter)
+		moved, failures := rt.runMigration(job, reporter, keep)
 		out.Moved = append(out.Moved, moved...)
 		out.Failures = append(out.Failures, failures...)
 	}
@@ -119,14 +128,18 @@ func (rt *computeRuntime) migrate(ctx context.Context, a *Agent, msg WSMessage) 
 	// A moved qcow2 still names its backing file by the path it had before,
 	// and a manifest still names every frozen disk the same way. Repairing is
 	// part of moving: a guest that will not open is not a completed move.
-	if repaired, err := rt.repairLinks(ctx, req, have); err == nil && repaired != nil {
+	if repaired, err := rt.repairLinks(ctx, req, have, keep); err == nil && repaired != nil {
 		out.Moved = append(out.Moved, repaired.Moved...)
 		out.Failures = append(out.Failures, repaired.Failures...)
 	}
 
 	// The roots follow the data, so a restart comes back to where the files
 	// actually are rather than to where they used to be.
-	if err := rt.adoptRoots(a, req.Roots); err != nil {
+	err = rt.adoptRoots(a, req.Roots)
+	if keep != nil {
+		rt.announceKeptSwitches(a)
+	}
+	if err != nil {
 		return out, err
 	}
 	out.Completed = true
@@ -144,24 +157,41 @@ func (rt *computeRuntime) migrate(ctx context.Context, a *Agent, msg WSMessage) 
 // Nothing is copied here. A backing reference whose file is missing, but whose
 // basename exists in the directory the image now lives in, is rewritten to
 // point there.
-func (rt *computeRuntime) repairLinks(ctx context.Context, req ComputeMigrate, have ComputeRoots) (*ComputeMigrate, error) {
+//
+// After a keep-source move the copies still name files in the source that stays behind, so
+// keep's relocations rebase them onto their copies, and no kept source is ever edited.
+func (rt *computeRuntime) repairLinks(ctx context.Context, req ComputeMigrate, have ComputeRoots, keep *keepRun) (*ComputeMigrate, error) {
 	out := &ComputeMigrate{Completed: true}
+	var relocs []keptReloc
+	if keep != nil {
+		relocs = keep.relocs
+	}
 
-	roots := []string{req.DiskTo, req.Roots.VMRoot, have.VMRoot}
+	roots := []string{req.DiskTo, have.VMRoot}
+	if req.Roots != nil {
+		roots = []string{req.DiskTo, req.Roots.VMRoot, have.VMRoot}
+	}
 	seen := map[string]bool{}
 	for _, root := range roots {
-		if root == "" || seen[root] {
+		if root == "" || seen[root] || keep.keepSource(root) {
 			continue
 		}
 		seen[root] = true
-		fixed, failures, note := rt.repairChainsIn(ctx, root)
+		fixed, failures, note := rt.repairChainsIn(ctx, root, relocs)
 		out.Moved = append(out.Moved, fixed...)
 		out.Failures = append(out.Failures, failures...)
 		out.Notes = append(out.Notes, note)
 	}
 
-	vmRoot := firstNonEmpty(req.Roots.VMRoot, have.VMRoot)
-	manifests := rt.repairManifestsIn(vmRoot, req.DiskTo)
+	reqVMRoot := ""
+	if req.Roots != nil {
+		reqVMRoot = req.Roots.VMRoot
+	}
+	vmRoot := firstNonEmpty(reqVMRoot, have.VMRoot)
+	if keep.keepSource(vmRoot) {
+		vmRoot = ""
+	}
+	manifests := rt.repairManifestsIn(vmRoot, req.DiskTo, relocs)
 	out.Moved = append(out.Moved, manifests...)
 	out.Notes = append(out.Notes, fmt.Sprintf("%s: %d guest directory(ies), %d manifest(s) repaired",
 		vmRoot, countDirs(vmRoot), len(manifests)))
@@ -171,7 +201,7 @@ func (rt *computeRuntime) repairLinks(ctx context.Context, req ComputeMigrate, h
 
 // repairChainsIn rewrites the dangling backing reference of every image in one
 // directory.
-func (rt *computeRuntime) repairChainsIn(ctx context.Context, dir string) ([]ComputeMove, []ComputeFailed, string) {
+func (rt *computeRuntime) repairChainsIn(ctx context.Context, dir string, relocs []keptReloc) ([]ComputeMove, []ComputeFailed, string) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil, nil, fmt.Sprintf("%s: cannot be read (%v)", dir, err)
@@ -190,6 +220,20 @@ func (rt *computeRuntime) repairChainsIn(ctx context.Context, dir string) ([]Com
 			continue
 		}
 		backed++
+		if moved, ok := keptCounterpart(backing, relocs); ok {
+			// The backing file was copied with its source kept: the copy must stop naming
+			// the source, or deleting the old location later breaks this chain.
+			target := moved
+			if filepath.Dir(moved) == dir {
+				target = filepath.Base(moved)
+			}
+			if !rt.rebaseTo(ctx, path, target, format) {
+				failures = append(failures, ComputeFailed{Path: path, Reason: "rebasing onto " + moved + " failed"})
+				continue
+			}
+			fixed = append(fixed, ComputeMove{Kind: "backing", From: backing, To: moved})
+			continue
+		}
 		if _, err := os.Stat(backing); err == nil {
 			if filepath.IsAbs(backing) && filepath.Dir(backing) == dir {
 				// It resolves, but only from here. Rewriting it as the
@@ -242,7 +286,7 @@ func (rt *computeRuntime) rebaseTo(ctx context.Context, image, backing, format s
 
 // repairManifestsIn rewrites every path in every snapshot manifest whose file
 // now lives somewhere else.
-func (rt *computeRuntime) repairManifestsIn(vmRoot, diskRoot string) []ComputeMove {
+func (rt *computeRuntime) repairManifestsIn(vmRoot, diskRoot string, relocs []keptReloc) []ComputeMove {
 	if vmRoot == "" || diskRoot == "" {
 		return nil
 	}
@@ -276,6 +320,11 @@ func (rt *computeRuntime) repairManifestsIn(vmRoot, diskRoot string) []ComputeMo
 					&manifest.Disks[i].ActivePath,
 					&manifest.Disks[i].Handle,
 				} {
+					if moved, ok := keptCounterpart(*field, relocs); ok {
+						*field = moved
+						changed = true
+						continue
+					}
 					moved, ok := relocatedInto(*field, diskRoot)
 					if !ok {
 						continue
@@ -422,10 +471,17 @@ func (rt *computeRuntime) migrationJobs(req ComputeMigrate, have ComputeRoots) (
 	return jobs, nil
 }
 
-// runMigration performs one job and reports what moved.
-func (rt *computeRuntime) runMigration(job migrationJob, reporter *migrateReporter) ([]ComputeMove, []ComputeFailed) {
+// runMigration performs one job and reports what moved. With keep set every item is copied
+// and verified instead, and the source is never renamed or removed.
+func (rt *computeRuntime) runMigration(job migrationJob, reporter *migrateReporter, keep *keepRun) ([]ComputeMove, []ComputeFailed) {
 	if !job.tree {
-		if err := moveFile(job.from, job.to, reporter); err != nil {
+		var err error
+		if keep != nil {
+			err = keep.copyVolume(job, reporter)
+		} else {
+			err = moveFile(job.from, job.to, reporter)
+		}
+		if err != nil {
 			return nil, []ComputeFailed{{Path: job.from, Reason: err.Error()}}
 		}
 		move := ComputeMove{
@@ -436,55 +492,83 @@ func (rt *computeRuntime) runMigration(job migrationJob, reporter *migrateReport
 		return []ComputeMove{move}, nil
 	}
 
-	entries, err := os.ReadDir(job.from)
+	results, err := rt.relocateEntries(job, reporter, keep)
 	if err != nil {
 		return nil, []ComputeFailed{{Path: job.from, Reason: err.Error()}}
 	}
-	if err := os.MkdirAll(job.to, 0o700); err != nil {
-		return nil, []ComputeFailed{{Path: job.to, Reason: err.Error()}}
-	}
 
-	moved := make([]ComputeMove, 0, len(entries))
+	moved := make([]ComputeMove, 0, len(results))
 	var failures []ComputeFailed
-	for _, entry := range entries {
-		from := filepath.Join(job.from, entry.Name())
-		to := filepath.Join(job.to, entry.Name())
-		reporter.item(from)
-
-		var moveErr error
-		if entry.IsDir() {
-			moveErr = moveTree(from, to, reporter)
-		} else {
-			moveErr = moveFile(from, to, reporter)
-		}
-		if moveErr != nil {
-			failures = append(failures, ComputeFailed{Path: from, Reason: moveErr.Error()})
+	var deferred []ComputeMove
+	for _, result := range results {
+		from := filepath.Join(job.from, result.name)
+		to := filepath.Join(job.to, result.name)
+		if result.err != nil {
+			failures = append(failures, ComputeFailed{Path: from, Reason: result.err.Error()})
 			continue
 		}
 		move := ComputeMove{Kind: job.kind, From: from, To: to}
 		switch job.kind {
 		case "disk":
-			if entry.IsDir() {
+			if result.dir {
 				// The guest's own directory: every disk in it moved with it,
 				// and the directory's name is the guest.
-				rt.announceGuestDirMove(entry.Name(), from, to)
+				rt.announceGuestDirMove(result.name, from, to)
 				break
 			}
-			move.GuestID, move.Slot = guestFromVolumeName(entry.Name())
+			move.GuestID, move.Slot = guestFromVolumeName(result.name)
 			rt.announceVolumeMove(move)
 		case "image":
 			// An ISO in the image root is attached to guests as a CD-ROM, so a
 			// disk row names it. Announced by path because the file belongs to
-			// no single guest — several may have it mounted.
+			// no single guest — several may have it mounted. A kept source stays live until
+			// the roots switch, so its pairs wait in the keep record (announceKeptSwitches).
+			if keep != nil {
+				deferred = append(deferred, move)
+				break
+			}
 			rt.announcePathMove(move)
 		}
 		moved = append(moved, move)
+	}
+	if keep != nil {
+		if err := keep.deferPathMoves(job.from, deferred); err != nil {
+			failures = append(failures, ComputeFailed{Path: job.from, Reason: err.Error()})
+		}
 	}
 
 	if job.kind == "vm" {
 		rt.repointSnapshotManifests(job.from, job.to)
 	}
 	return moved, failures
+}
+
+// relocateEntries moves, or with keep copies, every entry of a tree job.
+func (rt *computeRuntime) relocateEntries(job migrationJob, reporter *migrateReporter, keep *keepRun) ([]keptEntry, error) {
+	if keep != nil {
+		return keep.copyTree(job, reporter)
+	}
+	entries, err := os.ReadDir(job.from)
+	if err != nil {
+		return nil, err
+	}
+	if err := os.MkdirAll(job.to, 0o700); err != nil {
+		return nil, err
+	}
+	out := make([]keptEntry, 0, len(entries))
+	for _, entry := range entries {
+		from := filepath.Join(job.from, entry.Name())
+		to := filepath.Join(job.to, entry.Name())
+		reporter.item(from)
+		result := keptEntry{name: entry.Name(), dir: entry.IsDir()}
+		if entry.IsDir() {
+			result.err = moveTree(from, to, reporter)
+		} else {
+			result.err = moveFile(from, to, reporter)
+		}
+		out = append(out, result)
+	}
+	return out, nil
 }
 
 // firstNonEmpty returns the first value that was actually set.

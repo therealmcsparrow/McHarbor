@@ -35,7 +35,7 @@ const hostOpTimeout = 30 * time.Second
 // cannot hold the caller waiting on a transfer path decision.
 const probeHTTPTimeout = 10 * time.Second
 
-const agentVersion = "2026.12.01"
+const agentVersion = "2026.12.02"
 
 // agentBuild is the yyyyMMddHHmm stamp of this binary, set with -ldflags at
 // build time. It stays "dev" for a `go build` from a source tree, which is
@@ -121,6 +121,8 @@ type Agent struct {
 	// hostLinks holds the desired state of every host link this agent made,
 	// replayed at startup because a macvlan child does not survive a reboot.
 	hostLinks *hostLinkStore
+	// dataRoot holds the pushed data root and serves data_root_request ops.
+	dataRoot *dataRootState
 }
 
 // Authenticated reports whether the most recent connection attempt reached a
@@ -312,6 +314,7 @@ func NewAgent(cfg Config, logger *slog.Logger) *Agent {
 		httpClient:  newAgentHTTPClient(cfg.Insecure, cfg.Pin, 0),
 		probeClient: newAgentHTTPClient(cfg.Insecure, cfg.Pin, probeHTTPTimeout),
 		hostLinks:   newHostLinkStore(cfg.DataDir),
+		dataRoot:    newDataRootState(cfg, detectInstallKind(), logger),
 	}
 }
 
@@ -444,7 +447,8 @@ func (a *Agent) Connect(ctx context.Context) error {
 			HostIP:        primaryOutboundIP(ctx),
 			DockerVersion: dockerVersion,
 			InstallKind:   detectInstallKind(),
-			Capabilities:  append(agentCapabilities(), runtimeCaps...),
+			Capabilities:  append(append(agentCapabilities(), runtimeCaps...), dataRootCapabilities(runtime.GOOS)...),
+			DataRootHello: a.dataRootHello(),
 			TLSMode:       a.tlsMode(wsURL),
 			TransferURL:   a.transferAdvertiseURL(),
 
@@ -555,6 +559,8 @@ func (a *Agent) Connect(ctx context.Context) error {
 	transferCancels := make(map[string]context.CancelFunc)
 	uploads := make(map[string]*uploadBuffer)
 	spooledUploads := make(map[string]*spooledUpload)
+	dataRootReqs := newDataRootRequests()
+	defer dataRootReqs.cancelAll()
 	defer func() {
 		cancelMu.Lock()
 		defer cancelMu.Unlock()
@@ -810,6 +816,26 @@ func (a *Agent) Connect(ctx context.Context) error {
 			}
 			cancelMu.Unlock()
 
+		case MsgDataRootRequest:
+			if msg.DataRoot == nil {
+				continue
+			}
+			dataRootReqs.start(ctx, a.dataRoot, msg.ID, msg.DataRoot, func(id string, p *DataRootPayload) {
+				writeMu.Lock()
+				err := conn.WriteJSON(WSMessage{Type: MsgDataRootResponse, ID: id, DataRoot: p})
+				writeMu.Unlock()
+				if err != nil {
+					a.logger.Warn("data root response write failed", "id", id, "error", err)
+				}
+			}, func(id string, p *DataRootPayload) {
+				writeMu.Lock()
+				err := conn.WriteJSON(WSMessage{Type: MsgDataRootProgress, ID: id, DataRoot: p})
+				writeMu.Unlock()
+				if err != nil {
+					a.logger.Warn("data root progress write failed", "id", id, "error", err)
+				}
+			})
+
 		case MsgTransferPrepare:
 			if msg.Transfer == nil {
 				continue
@@ -980,7 +1006,7 @@ func (a *Agent) Connect(ctx context.Context) error {
 			// compute_config_request was absent from this list, so every
 			// location McHarbor pushed was dropped by the default branch and
 			// the operator's choice silently never took effect.
-			MsgComputeConfigRequest, MsgComputeMigrateRequest,
+			MsgComputeConfigRequest, MsgComputeMigrateRequest, MsgComputePurgeRequest,
 			MsgPoolDetectRequest, MsgPoolCreateRequest, MsgPoolStatsRequest,
 			MsgPoolRemoveRequest, MsgPoolBrowseRequest, MsgPoolFileRequest,
 			MsgPoolRegisterRequest,

@@ -80,6 +80,17 @@ const (
 	// volumes as block devices and has no tree to walk.
 	codePoolBrowseUnavailable = "err.compute.pool_browse_unavailable"
 	codePoolNotBrowsable      = "err.compute.pool_not_browsable"
+	// A data-root move the agent cannot run with the source kept, and one asked for while
+	// another is still in its gates.
+	codeKeepSourceUnsupported = "err.compute.keep_source_unsupported"
+	codeDataRootMoveOpen      = "err.compute.data_root_move_open"
+	// A per-host locations move while the environment's data root decides the locations.
+	codeDataRootActive = "err.compute.data_root_active"
+	// A data-root apply by a caller without the global data_root.move, and one for a root or
+	// move the host never announced to this plugin.
+	codeDataRootForbidden    = "err.compute.data_root_forbidden"
+	codeDataRootNotAnnounced = "err.compute.data_root_not_announced"
+	codePermissionCheck      = "err.compute.permission_check_failed"
 	// Saved, but the host did not take it — offline, or a guest is still
 	// running on the old location. Distinct from a rejected request, because
 	// the operator's input was fine and the retry button is the fix.
@@ -107,6 +118,14 @@ type Handler struct {
 	svc    *Service
 	audit  auditEmitter
 	logger pluginLogger
+	// perms answers the in-handler checks a manifest gate cannot express, such as the global
+	// data_root.move on an env-gated route; nil refuses them.
+	perms rbacChecker
+}
+
+// rbacChecker is the slice of the host's RBAC handle the handler asks.
+type rbacChecker interface {
+	HasPermission(userID, envID, perm string) (bool, error)
 }
 
 // auditEmitter is the slice of the host's audit handle this plugin uses.
@@ -209,6 +228,8 @@ func (h *Handler) classify(operation string, err error) (status int, code, detai
 		return http.StatusConflict, codeNameTaken, ""
 	case errors.Is(err, ErrNotAgentEnv):
 		return http.StatusConflict, codeNotAgentEnv, ""
+	case errors.Is(err, ErrDataRootActive):
+		return http.StatusConflict, codeDataRootActive, ""
 	case agentRPCCode(err) == rpcAgentOutdated:
 		return http.StatusConflict, codeAgentOutdated, ""
 	case agentRPCCode(err) == rpcNotAgentEnv:

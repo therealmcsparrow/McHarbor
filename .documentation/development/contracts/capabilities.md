@@ -47,6 +47,7 @@ Each entry has a `kind` and the fields that kind uses. Any other field is refuse
 | `hostname-provider` | `routes` {`request`, `status`, `release`} | none | Status pages (`modules/statuspages`). Three plugin routes that publish a public hostname proxied to McHarbor, report its provisioning state and give it back. See [Hostname provider](#hostname-provider). |
 | `service-link-source` | `path`, `label_key`, `i18n_ns` | `path` | The launcher surfaces (`useLinkedContainers`, the Ctrl+K Apps group, the My apps widget, `mcharbor links list`). One plugin `GET` route, called with `?env=`, that returns `[{name, url, containerId?, environmentId?}]`. See [Service link source](#service-link-source). |
 | `hook-subscriber` | `events` | — (one per plugin) | The host event bus (`core/pluginhooks`). Lists the bus events the plugin's `SubscribeHooks` may subscribe to; each arrives as JSON. See [Hook subscriber](#hook-subscriber). |
+| `data-root-participant` | `mode`, `i18n_ns`, `label_key`, `routes` | — (one per plugin) | The data-root move (`modules/dataroot`). Makes the plugin's workloads, or its own mover, part of a move to a new data root. See [Data-root participant](#data-root-participant). |
 | `search-source` | `i18n_ns`, `sources` | — (one per plugin) | The Ctrl+K palette (`GlobalSearch`). Lists the palette searches while open, one group per source. See [Search palette](./search/README.md). |
 | `search-action` | `i18n_ns`, `actions` | — (one per plugin) | The Ctrl+K palette's Actions group. Navigation-only entries into the plugin's own pages, each gated on a key the plugin owns or consumes. See [Search palette](./search/README.md). |
 
@@ -334,7 +335,7 @@ reboot calls).
 
 `plugincaps.Parse` checks each entry against the rest of the same manifest:
 
-- `kind` is one of the fourteen above. The fields are exactly the ones the kind uses.
+- `kind` is one of the kinds in the table above. The fields are exactly the ones the kind uses.
 - `domain`, `source_kind`, `subject_type`, `metric`, `provider_type` and each `formats` item
   match `^[a-z][a-z0-9_]{0,62}$`.
 - A page (`page`, `pages.*`) is `/plugins/<own slug>` or a path under it. A plugin cannot point a
@@ -356,6 +357,7 @@ reboot calls).
 - A `reboot-drain` names a `GET` `running` route and a `POST` `stop` route the plugin declares, with no placeholders, not public, each with a `requires_permission` the plugin adds or consumes.
 - A `search-source` names `GET` routes the plugin declares, without placeholders, each with a `requires_permission` the plugin adds or consumes; so does a source's optional `fan_out` list, which is exclusive with `env_scoped`. A `search-action` names a `permission` the plugin adds or consumes. Both link only into `/plugins/<own slug>` and use icons from `src/contracts/plugincaps/search_icons.yaml` (see [Search palette](./search/README.md)).
 - A `hook-subscriber` lists `events` from the closed set in [Hook subscriber](#hook-subscriber), each once, and carries no other field.
+- A `data-root-participant` is held to the rules in [Data-root participant](#data-root-participant): a mode, its exact set of routes, each declared, not public and gated by a key the plugin adds, and `data_root.move` under `consumes_permissions`.
 - A `workflow-node-alias` names a bare `alias` and exactly one of a `node` listed under
   `contributes.nodes` or a `channel_type`.
 - A `channel_type` (`email-channel`, channel-type alias) matches `^[a-z][a-z0-9_]{0,62}$` and is
@@ -445,6 +447,82 @@ plugin's channel; `send-email` uses only declared email channels),
 `modules/communications/email_capability_test.go` and, in the browser,
 `modules/workflows/components/EmailChannelSelect.test.tsx`.
 
+## Data-root participant
+
+A `data-root-participant` makes a plugin's data part of a move to a new data root (see [moving workloads](../../environments/data-root/move.md)), without the host naming the plugin. Two modes:
+
+- `lifecycle`: the host's move engine drives the plugin's workloads one at a time exactly as it drives a stack's: stop, copy, verify, seal, repoint, start, health window, grace, delete gates. The plugin lists the workloads, and stops, repoints and starts them. The host copies the files.
+- `delegate`: the plugin moves its own data. The host calls `apply`, then polls `status` and shows it on the move item. The host copies nothing.
+
+```yaml
+consumes_permissions:
+  - "data_root.move"
+contributes:
+  capabilities:
+    - kind: data-root-participant
+      mode: lifecycle
+      i18n_ns: podman
+      label_key: dataRoot.participant
+      routes:
+        list: "/api/podman/data-root"
+        stop: "/api/podman/data-root/stop"
+        repoint: "/api/podman/data-root/repoint"
+        start: "/api/podman/data-root/start"
+        health: "/api/podman/data-root/health"
+    - kind: data-root-participant
+      mode: delegate
+      i18n_ns: compute
+      label_key: dataRoot.participant.label
+      routes:
+        apply: "/api/compute/data-root/apply"
+        status: "/api/compute/data-root/status"
+```
+
+The two blocks show both modes; a plugin declares one. `label_key` is a key in `i18n_ns`, in six locales, and names the participant on the move sheet.
+
+| Mode | Routes (method) |
+|---|---|
+| `lifecycle` | `list` (GET), `stop` (POST), `repoint` (POST), `start` (POST), `health` (GET) |
+| `delegate` | `apply` (POST), `status` (GET) |
+
+### How the host calls
+
+The host calls each route in-process, through the plugin router, as the operator who started the move. The plugin's own permission middleware judges that person, and a call with no requester is refused. The environment is `?env=<id>`. Every reply is the usual `{ success, data }` envelope; a failed envelope or an HTTP status of 400 or more is a refusal. A reply larger than 4 MiB is refused.
+
+| Route | Request | `data` |
+|---|---|---|
+| `list` | `GET ?env=&root=<abs path>` | `[{ref, name, paths[], movable, reason?}]`: each workload with data under `root`. `reason` says why `movable` is false. |
+| `stop`, `start` | `POST {ref, name, paths}` | ignored |
+| `repoint` | `POST {ref, name, paths, oldPrefix, newPrefix}` | ignored. Rewrite only paths under `oldPrefix`; a sibling that shares the prefix text is not under it. |
+| `health` | `GET ?env=&ref=` | `{healthy: bool}` |
+| `apply` | `POST {moveId, itemId, fromRoot, toRoot}` | ignored. The host sends it again when `status` answers `pending`, so it must be safe to repeat for one `moveId`. |
+| `status` | `GET ?env=&moveId=&itemId=` | `{state, message?, progress?}` with `state` one of `pending`, `running`, `done`, `failed`. `pending` means the plugin has no record of the apply. |
+
+The host stamps each listed workload with the kind `plugin:<slug>`, whatever the plugin sent, and reads only `ref`, `name`, `paths`, `movable` and `reason`. A delegate participant appears as one item with no folder. When its `status` answers 4xx, or `failed`, the item ends `failed` with the reason `delegate_failed`; a status that cannot be read pauses the move, because the plugin's mover may still be running. When the move commits, the slugs of the ticked delegate participants go into `delegated` on `environment.data_root_changed`.
+
+A participant that cannot answer does not stop the plan. A `list` that fails with 401 or 403 lists the plugin under `unavailable` with the reason `participant_forbidden`; any other failure, or a delegate with no `apply` or `status` route, gives `participant_unavailable`. With no participant plugin loaded, a move plans and runs without plugin workloads.
+
+### Validation
+
+`plugincaps.Parse` refuses the declaration, in this order, with messages that contain:
+
+| Message | Cause |
+|---|---|
+| `mode "<x>" must be lifecycle or delegate` | `mode` is missing or unknown. |
+| `label_key "<x>" is not an i18n key` | `label_key` is not a dotted i18n key. |
+| `i18n_ns "<x>" must match <pattern>` | `i18n_ns` is not a valid namespace. |
+| `consumes_permissions must include data_root.move; the host calls the participant as the move's requester` | The manifest does not consume `data_root.move`. |
+| a `routes` error naming the missing or extra key | `routes` is not exactly the set for the mode. |
+| `routes.<name>: path "<p>" must not carry placeholders; the host passes the environment as ?env=` | A `{` in a route path. |
+| `routes.<name>: …` from the route lookup | The path with that method is not declared under `contributes.routes`. |
+| `routes.<name>: <METHOD> <path> is public; a data-root route must carry the caller's identity` | The route is `public: true`. |
+| `routes.<name>: <METHOD> <path> declares no requires_permission, so nothing gates the participant` | The route has no gate. |
+| `routes.<name>: …` from the permission check | The gate is not a key in the plugin's own `adds_permissions`. A host key is refused. |
+
+The rules sit in `core/plugincaps/data_root_participant.go` and are mirrored in `plugin dev validate`; both run the shared cases in `src/contracts/plugincaps/cases.yaml`. A declaration that fails is dropped whole and the plugin still loads, but its data is left out of every move. `data_root.move` is not in any role preset, and `consumes_permissions` is why the plugin may use it.
+
+Declare `audit_action` on each mutating route, and `audit_severity: warning` on the ones that rewrite or copy data (`repoint`, `apply`). A plugin that follows the root without being moved also declares a [hook subscriber](#hook-subscriber) for `environment.data_root_changed`.
+
 ## Hostname provider
 
 The host calls the three routes in-process as the operator editing a status page, so the plugin's
@@ -532,7 +610,10 @@ Events, each delivered as a JSON object of builtin values (keys are only ever ad
 | `image.pulled` | `environmentId`, `ref`, `action` |
 | `alert.state_changed` | `alertId`, `name`, `title`, `message`, `severity`, `state`, `sourceType`, `environmentId`, `subjectId`, `subjectName` |
 | `itsm.status_changed` | `channelId`, `state`, `payload` |
+| `environment.data_root_changed` | `environmentId`, `dataRoot`, `previousRoot`, `moveId`, `reason`, `delegated` |
 
-Delivery never blocks the bus. Each plugin has its own queue of 256 events and one worker. When a handler cannot keep up, further events for that plugin are dropped and counted, and a log line names the plugin. A panic in a handler is recovered and counted. The plugin is unsubscribed when it unloads, is disabled or is uninstalled, and a reload replaces its subscriptions. Events are not replayed after a restart.
+`environment.data_root_changed` is published after an environment's data root is committed: set, cleared or moved. `dataRoot` is the new root, empty when cleared; `previousRoot` and `moveId` are empty when there is none. `reason` says why it was sent: `replay` is a start-up (and plugin-load) replay of every environment that has a root, so a plugin that was not running at the change catches up; the others are `set`, `cleared` and `moved`. `delegated` is always an array, never `null`: the slugs of delegate participants that move their own data in this move. A plugin whose own slug is in `delegated` leaves the roots alone, because its mover applies them.
+
+Delivery never blocks the bus. Each plugin has its own queue of 256 events and one worker. When a handler cannot keep up, further events for that plugin are dropped and counted, and a log line names the plugin. A panic in a handler is recovered and counted. The plugin is unsubscribed when it unloads, is disabled or is uninstalled, and a reload replaces its subscriptions. Events are not replayed after a restart, with one exception: `environment.data_root_changed` is replayed with reason `replay`.
 
 The event list is `plugincaps.HookEvents`; `pluginhooks.Events()` must equal it (a test holds them together), and `mcharbor plugin dev validate` carries the same list, checked by the shared cases in `src/contracts/plugincaps/cases.yaml`.

@@ -6,9 +6,11 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -17,6 +19,9 @@ import (
 )
 
 var composeProjectNameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`)
+
+// runComposeCmd runs a compose command; a test stands in for it to see what compose reads.
+var runComposeCmd = (*exec.Cmd).Run
 
 func (a *Agent) runCompose(ctx context.Context, conn *websocket.Conn, id string, payload ComposePayload) {
 	result := a.executeCompose(ctx, payload)
@@ -44,56 +49,36 @@ func (a *Agent) executeCompose(ctx context.Context, payload ComposePayload) *Com
 		return &ComposePayload{Success: false, Error: "missing compose project files"}
 	}
 
+	// A pinned stack's whole folder lives in its data directory: build context, env_file,
+	// extends files and ./x binds all resolve there. Any other stack keeps its ComposeDir folder.
 	projectDir := filepath.Join(a.cfg.ComposeDir, projectName)
-	if err := os.MkdirAll(projectDir, 0o755); err != nil {
+	if pinned := strings.TrimSpace(payload.ProjectDirectory); pinned != "" {
+		dir, err := composeProjectDirectory(a.dataRoot, pinned)
+		if err != nil {
+			return &ComposePayload{Success: false, Error: fmt.Sprintf("refusing compose project directory %s: %v", pinned, err)}
+		}
+		projectDir = filepath.FromSlash(dir)
+	} else if err := os.MkdirAll(projectDir, 0o755); err != nil {
 		return &ComposePayload{Success: false, Error: fmt.Sprintf("creating compose project directory: %v", err)}
 	}
-	// A .env holds resolved credentials, so it is written 0600 and removed
-	// once the command returns rather than left on the remote host's disk.
-	// A backend at or above the matching version floor sends the environment
-	// in ComposePayload.Env only and never asks for the file at all; the
-	// handling below is what keeps an older backend working.
-	var ephemeral []string
+
+	if err := writeComposeProjectFiles(projectDir, payload.Files); err != nil {
+		return &ComposePayload{Success: false, Error: err.Error()}
+	}
+	// Compose reads the host's files from a folder only the agent can write, not from the stack
+	// folder a container may rewrite after they were written; the snapshot also keeps a .env
+	// that may hold an older backend's resolved credentials off the stack folder entirely.
+	snapshot, err := writeComposeSnapshot(a.cfg.DataDir, payload.Files)
+	if err != nil {
+		return &ComposePayload{Success: false, Error: err.Error()}
+	}
 	defer func() {
-		for _, path := range ephemeral {
-			if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-				a.logger.Warn("removing compose env file failed", "path", path, "error", err)
-			}
+		if err := os.RemoveAll(snapshot); err != nil {
+			a.logger.Warn("removing compose snapshot failed", "path", snapshot, "error", err)
 		}
 	}()
 
-	for name, content := range payload.Files {
-		if !isSafeComposeFileName(name) {
-			return &ComposePayload{Success: false, Error: fmt.Sprintf("unsafe compose project file name: %s", name)}
-		}
-		path := filepath.Join(projectDir, name)
-		mode := os.FileMode(0o644)
-		if name == ".env" {
-			mode = 0o600
-			ephemeral = append(ephemeral, path)
-		}
-		if err := os.WriteFile(path, []byte(content), mode); err != nil {
-			return &ComposePayload{Success: false, Error: fmt.Sprintf("writing compose project file %s: %v", name, err)}
-		}
-		// WriteFile leaves the mode of an existing file alone, so a .env
-		// written 0644 by an older agent stays 0644 without this.
-		if err := os.Chmod(path, mode); err != nil {
-			return &ComposePayload{Success: false, Error: fmt.Sprintf("setting mode on compose project file %s: %v", name, err)}
-		}
-	}
-
-	// An older backend that sent neither Env nor a .env, but left one behind
-	// from a previous deploy, would otherwise keep using that stale plaintext
-	// file. Nothing reads it now; remove it on sight.
-	if _, ok := payload.Files[".env"]; !ok {
-		stale := filepath.Join(projectDir, ".env")
-		if _, err := os.Stat(stale); err == nil {
-			ephemeral = append(ephemeral, stale)
-		}
-	}
-
-	cmdArgs := append([]string{"compose", "--project-name", projectName, "-f", "docker-compose.yml"}, payload.Args...)
-	cmd := exec.CommandContext(ctx, "docker", cmdArgs...)
+	cmd := exec.CommandContext(ctx, "docker", composeArgs(projectName, projectDir, snapshot, payload.Args)...)
 	cmd.Dir = projectDir
 	cmd.Env = composeCommandEnv(os.Environ(), payload.Env, a.cfg.DockerHost)
 
@@ -101,7 +86,7 @@ func (a *Agent) executeCompose(ctx context.Context, payload ComposePayload) *Com
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 
-	if err := cmd.Run(); err != nil {
+	if err := runComposeCmd(cmd); err != nil {
 		errText := strings.TrimSpace(stderr.String())
 		if errText == "" {
 			errText = err.Error()
@@ -117,6 +102,142 @@ func (a *Agent) executeCompose(ctx context.Context, payload ComposePayload) *Com
 		Success: true,
 		Output:  strings.TrimSpace(combineComposeOutput(stdout.String(), stderr.String())),
 	}
+}
+
+// composeArgs builds the docker compose command line. The compose file and .env are the
+// run's snapshot, so compose reads exactly what the host sent; --project-directory keeps
+// relative binds, build contexts, env_file and extends files resolving in the stack folder.
+func composeArgs(projectName, projectDir, snapshot string, args []string) []string {
+	out := []string{
+		"compose", "--project-name", projectName, "--project-directory", projectDir,
+		"-f", filepath.Join(snapshot, "docker-compose.yml"), "--env-file", filepath.Join(snapshot, ".env"),
+	}
+	return append(out, args...)
+}
+
+// writeComposeProjectFiles writes the host's compose files into dir so the stack folder shows
+// what runs. The .env never goes there: compose reads it from the snapshot, and an operator's
+// own .env in the folder is left alone. Every file is replaced through a rename, so a link
+// planted in the folder is never followed.
+func writeComposeProjectFiles(dir string, files map[string]string) error {
+	for name := range files {
+		if !isSafeComposeFileName(name) {
+			return fmt.Errorf("unsafe compose project file name: %s", name)
+		}
+	}
+	for name, content := range files {
+		if name == ".env" {
+			continue
+		}
+		if err := replaceComposeFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+			return fmt.Errorf("writing compose project file %s: %w", name, err)
+		}
+	}
+	return nil
+}
+
+// writeComposeSnapshot writes the host's files, and an empty .env when none was sent, into a
+// fresh 0700 folder under the agent's data dir and returns it. O_EXCL in a folder the agent
+// just made means no file or link can be there first.
+func writeComposeSnapshot(dataDir string, files map[string]string) (string, error) {
+	if dataDir == "" {
+		dataDir = defaultAgentDataDir
+	}
+	parent := filepath.Join(dataDir, "compose-runs")
+	if err := os.MkdirAll(parent, 0o700); err != nil {
+		return "", fmt.Errorf("creating compose snapshot folder: %w", err)
+	}
+	dir, err := os.MkdirTemp(parent, "run-*")
+	if err != nil {
+		return "", fmt.Errorf("creating compose snapshot: %w", err)
+	}
+	write := func(name, content string) error {
+		if !isSafeComposeFileName(name) {
+			return fmt.Errorf("unsafe compose project file name: %s", name)
+		}
+		f, err := os.OpenFile(filepath.Join(dir, name), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+		if err != nil {
+			return err
+		}
+		_, werr := f.WriteString(content)
+		return errors.Join(werr, f.Close())
+	}
+	var errs []error
+	for name, content := range files {
+		errs = append(errs, write(name, content))
+	}
+	if _, ok := files[".env"]; !ok {
+		errs = append(errs, write(".env", ""))
+	}
+	if err := errors.Join(errs...); err != nil {
+		return "", errors.Join(fmt.Errorf("writing compose snapshot: %w", err), os.RemoveAll(dir))
+	}
+	return dir, nil
+}
+
+// replaceComposeFile writes target through a temp file in the same folder and a rename, which
+// replaces a symlink rather than writing to its target, and sets mode on a fresh inode.
+func replaceComposeFile(target string, data []byte, mode os.FileMode) error {
+	tmp, err := os.CreateTemp(filepath.Dir(target), ".mcharbor-write-*")
+	if err != nil {
+		return err
+	}
+	name := tmp.Name()
+	_, werr := tmp.Write(data)
+	cerr := tmp.Close()
+	err = errors.Join(werr, cerr, os.Chmod(name, mode))
+	if err == nil {
+		err = os.Rename(name, target)
+	}
+	if err != nil {
+		if rmErr := os.Remove(name); rmErr != nil && !os.IsNotExist(rmErr) {
+			err = errors.Join(err, rmErr)
+		}
+		return err
+	}
+	return nil
+}
+
+// composeProjectDirectory admits a pinned stack folder on the checks a data root passes: clean
+// and absolute, outside the deny list and the agent's own folders, not containing the active
+// root, and with no symlink on the way. It need not be under the current root, so a stack
+// keeps deploying after the root changes; a missing folder directly beneath the root is made.
+func composeProjectDirectory(s *dataRootState, dir string) (string, error) {
+	if s == nil {
+		return "", &dataRootOpError{Code: dataRootCodeUnsupported}
+	}
+	cleaned, chk := normaliseDataRootPath(dir)
+	if chk != nil {
+		return "", &dataRootOpError{Code: chk.Code, Msg: dir}
+	}
+	if dataRootDenied(cleaned, s.extraDeny) {
+		return "", &dataRootOpError{Code: dataRootCodeDeniedPath, Msg: cleaned}
+	}
+	root := s.active()
+	if root != "" && (cleaned == root || dataRootUnder(root, cleaned)) {
+		return "", &dataRootOpError{Code: dataRootCodeDeniedPath, Msg: "contains the data root"}
+	}
+	fsys, err := s.newFS(s.hostRoot)
+	if err != nil {
+		return "", err
+	}
+	resolved, err := resolveDataRootPath(fsys, cleaned)
+	if dataRootCodeOf(err) == dataRootCodeMissing && root != "" && path.Dir(cleaned) == root {
+		if err := fsys.mkdirBeneath(root, path.Base(cleaned)); err != nil {
+			return "", err
+		}
+		resolved, err = resolveDataRootPath(fsys, cleaned)
+	}
+	if err != nil {
+		return "", err
+	}
+	if resolved != cleaned {
+		return "", &dataRootOpError{Code: dataRootCodeSymlinkInPath, Msg: cleaned + " resolves to " + resolved}
+	}
+	if info, err := fsys.lstat(resolved); err != nil || !info.Dir {
+		return "", &dataRootOpError{Code: dataRootCodeNotDirectory, Msg: resolved}
+	}
+	return cleaned, nil
 }
 
 func isSafeComposeFileName(name string) bool {

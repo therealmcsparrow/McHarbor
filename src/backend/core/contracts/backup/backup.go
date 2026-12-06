@@ -83,3 +83,22 @@ var Key = module.NewKey[Runner]("backup.runner")
 
 // MigratorKey names the run migrator in a module plan; main.go builds it from the container_backups module.
 var MigratorKey = module.NewKey[Migrator]("backup.migrator")
+
+// PlanLookup answers whether a container has a backup plan, so the data-root move can take a
+// fresh backup before deleting an old copy without importing the container_backups module.
+type PlanLookup interface {
+	// PlanFor returns the plan covering containerID on envID; ok is false when there is none.
+	PlanFor(ctx context.Context, envID, containerID string) (planID string, ok bool, err error)
+}
+
+// PlanLookupKey names the plan lookup in a module plan; the container_backups module provides it.
+var PlanLookupKey = module.NewKey[PlanLookup]("backup.plan_lookup")
+
+// PlanOf asks l for containerID's plan and treats a nil lookup as "no plan", which is what the
+// move does when container_backups is not linked: no backup is owed, so none is taken.
+func PlanOf(ctx context.Context, l PlanLookup, envID, containerID string) (string, bool, error) {
+	if l == nil {
+		return "", false, nil
+	}
+	return l.PlanFor(ctx, envID, containerID)
+}

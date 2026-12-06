@@ -5,7 +5,7 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "addon-swarm"
 name:     "Docker Swarm"
-version:  "2026.12.01"
+version:  "2026.12.02"
 author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"
@@ -18,7 +18,7 @@ description: >-
   already connected to, so the add-on stores nothing and needs no credentials
   of its own.
 
-mcharbor: ">=2026.12.01"
+mcharbor: ">=2026.12.02"
 go:       ">=1.23"
 
 permissions:

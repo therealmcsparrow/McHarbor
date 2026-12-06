@@ -11,6 +11,8 @@ export interface VolumeMount {
   host: string;
   container: string;
   readOnly?: boolean;
+  /** Place the app's own data folder under the environment's data root instead of at `host`. */
+  useDefault?: boolean;
 }
 
 export type AppNetworkMode = 'default' | 'bridge' | 'host' | 'none' | 'existing';

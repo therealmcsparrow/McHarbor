@@ -6,7 +6,7 @@ McHarbor is a self-hosted control plane for Docker environments, extendable to K
 
 Deploy it as a Docker container, connect it to the host Docker socket, and start managing infrastructure from one clean, dark-first interface. Add remote Docker hosts through the outbound McHarbor agent, install the Kubernetes or Swarm plugin to manage clusters beside Docker environments, stream logs, open browser terminals, build dashboards, automate routine work, and keep a clear record of operational changes without handing your infrastructure to a third party. McHarbor is free for personal and homelab use. Commercial and business use requires a commercial license.
 
-**Current release: 2026.12.01.** See [What's New in 2026.12.01](#whats-new-in-20261201) and the [CHANGELOG](CHANGELOG.md). Upgrading from 2.x? Read the breaking changes of [2026.10.01](CHANGELOG.md#20261001---2026-10-21) first.
+**Current release: 2026.12.02.** See [What's New in 2026.12.02](#whats-new-in-20261202) and the [CHANGELOG](CHANGELOG.md). Upgrading from 2.x? Read the breaking changes of [2026.10.01](CHANGELOG.md#20261001---2026-10-21) first.
 
 ## Why McHarbor
 
@@ -101,6 +101,15 @@ McHarbor is built for the work that happens after deployment.
 - **Self-Update Checker**: McHarbor periodically compares the running version and build against the latest GitHub release, surfaces an in-app banner when a newer version, or a newer build of the same version, is available, and notifies configured channels. The check interval is configurable from Settings.
 - **Plugin SBOMs Your Host Checks Itself**: Every plugin release in the catalog ships an SPDX bill of materials with its package hash inside and a signature of its own. The Store marks a release "Verified by your McHarbor host" only after the host has verified it, and `mcharbor plugin sbom <slug> --verify` does the same from a pipeline.
 - **A Plugin Catalog With A Trust List**: A host can check the official catalog index against signed metadata with an expiry, refuse an expired, older or wrongly signed copy, keep serving the last copy it accepted, and say why in the Store and in `mcharbor plugin catalog trust`. Active in a build that carries a pinned root.
+
+## What's New in 2026.12.02
+
+McHarbor 2026.12.02 adds a data root per environment, a safe move of existing workloads to it, and Podman and Compute that follow the root. Update McHarbor before its plugins (addon-podman, addon-compute and addon-swarm need this release) and update native agents by hand. The full list, with the required actions, is in [CHANGELOG.md](CHANGELOG.md).
+
+- **Data root per environment**: Set one folder on a host where new stacks, App Store apps and containers keep their data, under the environment's Automation tab in the Storage defaults card. McHarbor checks the folder first and suggests a path on a recognised NAS.
+- **Move existing data**: Copy the workloads you tick to the new root, verify the copy, switch over and restart, with a rollback on failure and a grace period before the old copy is deleted. It needs the `data_root.move` permission.
+- **Podman and Compute follow the root**: Podman pods and quadlets move with it, and Compute keeps VM, container-disk and image folders under `<root>/compute`.
+- **CLI**: `mcharbor env data-root get|validate|set` and `mcharbor env data-root move plan|status|keep`.
 
 ## What's New in 2026.12.01
 

@@ -19,6 +19,14 @@ export type VolumeMount = {
   host: string;
   container: string;
   mode: 'rw' | 'ro';
+  /** Place this mount under the environment's data root instead of at `host`. */
+  useDefault?: boolean;
+};
+
+/** One mount the server places at `<root>/<container name>/<sub>`; mirrors `DefaultBinds` in modules/containers/model.go. */
+export type DefaultBind = {
+  sub: string;
+  target: string;
 };
 
 export type RestartPolicy = 'no' | 'always' | 'on-failure' | 'unless-stopped';
@@ -71,6 +79,7 @@ export type CreateContainerPayload = {
   labels?: Record<string, string>;
   ports?: PortBinding[];
   volumes?: VolumeMount[];
+  defaultBinds?: DefaultBind[];
   network?: NetworkChoice;
   restart?: RestartPolicy;
   workingDir?: string;
@@ -216,6 +225,7 @@ function buildRequestBody(payload: CreateContainerPayload) {
   if (Object.keys(hostConfig).length > 0) body.hostConfig = hostConfig;
   if (endpointsConfig) body.networkConfig = { EndpointsConfig: endpointsConfig };
   if (payload.secretFileMode) body.secretFileMode = true;
+  if (payload.defaultBinds && payload.defaultBinds.length > 0) body.defaultBinds = payload.defaultBinds;
 
   return body;
 }

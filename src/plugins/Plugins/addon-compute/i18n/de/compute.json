@@ -583,7 +583,25 @@
       "source": {
         "global": "McHarbor-Standard",
         "environment": "Für diesen Host festgelegt",
-        "agent": "Agent-Standard"
+        "agent": "Agent-Standard",
+        "dataRoot": "Datenwurzel der Umgebung"
+      },
+      "dataRoot": {
+        "following": "Folgt der Datenwurzel der Umgebung {{path}}.",
+        "pendingMove": "Eine Verschiebung der Datenwurzel verlagert die Compute-Daten dieses Hosts. Die neuen Speicherorte gelten, sobald sie umschaltet.",
+        "guestsRunning": "Nicht angewendet: Auf diesem Host laufen Gäste. Halte sie an und versuche es erneut.",
+        "agentRefused": "Nicht angewendet: Der Host hat die neuen Speicherorte nicht übernommen.",
+        "noAgent": "Nicht angewendet: Diese Umgebung ist nicht über einen Agent verbunden.",
+        "rolledBack": "Die Verschiebung der Datenwurzel wurde zurückgenommen. Die Compute-Daten bleiben an den alten Speicherorten.",
+        "moveRequired": "Nicht angewendet — verschiebe Compute, um es anzuwenden. Gäste oder Images liegen noch an den aktuellen Compute-Speicherorten dieses Hosts, daher gilt die Datenwurzel {{path}} erst, wenn eine Verschiebung der Datenwurzel Compute einschließt.",
+        "rootCleared": "Nicht angewendet — verschiebe Compute, um es anzuwenden. Die Datenwurzel wurde entfernt, aber darunter liegen noch Gäste oder Images, daher nutzt Compute sie weiter, bis eine Verschiebung der Datenwurzel Compute einschließt."
+      },
+      "dataRootMove": {
+        "title": "Verschiebung der Datenwurzel",
+        "progress": "{{percent}} % kopiert.",
+        "startGuests": "Starten Sie diese Gäste vom neuen Speicherort. Die alte Kopie wird erst gelöscht, wenn sie dort 30 Minuten gelaufen sind und die Aufbewahrungsfrist abgelaufen ist:",
+        "startGuestsOld": "Diese Gäste wurden für die Rücknahme gestoppt. Starten Sie sie wieder vom alten Speicherort:",
+        "deleteAfter": "Die alte Kopie wird nach {{date}} gelöscht."
       },
       "move": {
         "title": "Vorhandene Daten verschieben?",
@@ -787,7 +805,13 @@
       "image_fetch_failed": "Das Herunterladen des Images auf den Host ist fehlgeschlagen: {{error}}",
       "image_fetch_failed_unknown": "Das Herunterladen des Images auf den Host ist fehlgeschlagen.",
       "invalid_path": "Dieser Speicherort muss ein absoluter Pfad sein und darf kein Systemverzeichnis sein.",
-      "locations_not_applied": "Die Speicherorte wurden gespeichert, aber dieser Host hat sie nicht übernommen:"
+      "locations_not_applied": "Die Speicherorte wurden gespeichert, aber dieser Host hat sie nicht übernommen:",
+      "keep_source_unsupported": "Dieser Agent kann Compute-Daten nicht verschieben und dabei die alte Kopie behalten. Die Verschiebung wurde abgelehnt, nichts wurde geändert. Aktualisiere den Agent und versuche es erneut.",
+      "data_root_move_open": "Eine Verschiebung der Datenwurzel für diesen Host wartet noch auf das Ende des Gesundheitsfensters oder der Aufbewahrungsfrist.",
+      "data_root_active": "Die Compute-Speicherorte dieses Hosts folgen der Datenwurzel der Umgebung. Verschieben Sie stattdessen die Datenwurzel oder entfernen Sie sie zuerst.",
+      "data_root_forbidden": "Zum Verschieben der Datenwurzel ist die Berechtigung data_root.move erforderlich.",
+      "data_root_not_announced": "Für diesen Host gibt es keine Verschiebung der Datenwurzel zu diesem Ziel für Compute. Starte die Verschiebung über die Datenwurzel der Umgebung mit Compute.",
+      "permission_check_failed": "Die Berechtigungsprüfung ist fehlgeschlagen. Versuche es erneut; das Serverprotokoll enthält die Ursache."
     }
   },
   "msg": {
@@ -873,6 +897,37 @@
       "createPoolKeywords": "neuer pool speicher festplatte zfs lvm btrfs",
       "uploadImage": "Compute-Image hochladen",
       "uploadImageKeywords": "hochladen iso qcow2 cloud image"
+    }
+  },
+  "dataRoot": {
+    "participant": {
+      "label": "Compute-Speicher (virtuelle Maschinen, Container und Images)"
+    },
+    "move": {
+      "phase": {
+        "copying": "Die Compute-Daten werden an den neuen Speicherort kopiert. Die alte Kopie bleibt erhalten.",
+        "healthWindow": "Läuft vom neuen Speicherort. Die alte Kopie bleibt erhalten, bis der Host 30 Minuten gesund geblieben und die Aufbewahrungsfrist abgelaufen ist.",
+        "guestsToStart": "Wartet darauf, dass die Gäste vom neuen Speicherort gestartet werden. Compute kann virtuelle Maschinen und Container nicht selbst starten.",
+        "grace": "Das Gesundheitsfenster ist abgelaufen. Die alte Kopie bleibt bis zum Ende der Aufbewahrungsfrist erhalten und wird dann gelöscht.",
+        "purging": "Die alte Kopie wird gelöscht.",
+        "purged": "Die alte Kopie wurde gelöscht.",
+        "done": "Am alten Speicherort lag nichts, daher wurde nur die Einstellung geändert."
+      },
+      "reason": {
+        "keep_source_unsupported": "Dieser Agent kann Compute-Daten nicht kopieren und dabei die alte Kopie behalten, daher wurde die Verschiebung abgelehnt und nichts geändert. Aktualisieren Sie den Agent und versuchen Sie es erneut.",
+        "interrupted": "Die Verschiebung wurde vor dem Umschalten unterbrochen. Die Daten bleiben am alten Speicherort.",
+        "copy_failed": "Das Kopieren ist vor dem Umschalten fehlgeschlagen, daher nutzt der Host weiterhin den alten Speicherort.",
+        "health_failed": "Der Host blieb am neuen Speicherort nicht gesund, daher wurden die Wurzeln auf die alte Kopie zurückgestellt. Änderungen seit dem Umschalten bleiben am neuen Speicherort zurück.",
+        "purge_not_kept": "Alte Kopie behalten: Der Agent hat keinen Eintrag darüber, diesen Speicherort aufbewahrt zu haben, und hat nichts gelöscht.",
+        "purge_overlaps_current": "Alte Kopie behalten: Sie überschneidet sich mit einem Speicherort, den der Host jetzt nutzt.",
+        "purge_referenced": "Alte Kopie behalten: Ein Speicherpool oder eine Gastkonfiguration verweist noch darauf.",
+        "purge_in_use": "Alte Kopie behalten: Ein Prozess hat noch Dateien darin geöffnet.",
+        "old_copy_changed": "Alte Kopie behalten: Sie hat sich nach der Verschiebung geändert, Löschen könnte Daten kosten.",
+        "purge_refused": "Alte Kopie behalten: Der Agent hat das Löschen abgelehnt.",
+        "purge_failed": "Alte Kopie behalten: Das Löschen wurde nicht abgeschlossen. Prüfen Sie den alten Speicherort und entfernen Sie ihn von Hand.",
+        "purge_interrupted": "Alte Kopie behalten: McHarbor wurde während des Löschens neu gestartet. Prüfen Sie den alten Speicherort und entfernen Sie den Rest von Hand.",
+        "purge_agent_outdated": "Alte Kopie behalten: Dieser Agent ist zu alt, um sie zu löschen. Aktualisieren Sie den Agent und entfernen Sie die alte Kopie dann von Hand."
+      }
     }
   }
 }

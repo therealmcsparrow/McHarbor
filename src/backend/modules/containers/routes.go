@@ -5,6 +5,7 @@ package containers
 
 import (
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
+	dr "github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
 	"github.com/therealmcsparrow/mcharbor/core/middleware"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
@@ -12,8 +13,13 @@ import (
 )
 
 // Mount registers container module routes (all protected).
-func Mount(app *router.AppDeps) {
+func Mount(app *router.AppDeps) { MountWithDataRoot(app, nil) }
+
+// MountWithDataRoot is Mount with the optional data-root resolver wired into the service, so
+// container creates can resolve default binds; nil leaves them refused.
+func MountWithDataRoot(app *router.AppDeps, res dr.Resolver) {
 	h := NewHandler(app)
+	h.svc.SetDataRoot(res)
 
 	// Tells the vault how to make a container run with a rotated value. The
 	// registry is on AppDeps because core/secrets cannot import this package.

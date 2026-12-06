@@ -195,6 +195,32 @@ func (p *PluginRouter) Routes() map[string]int {
 	return out
 }
 
+// OriginOf names the plugin whose route the live table dispatches method and path (relative to
+// /api) to, so a caller can refuse a route another plugin answers; a contested pattern is the first's.
+func (p *PluginRouter) OriginOf(method, path string) (string, bool) {
+	if p == nil {
+		return "", false
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	mux := p.live.Load()
+	if mux == nil {
+		return "", false
+	}
+	pattern := mux.Find(chi.NewRouteContext(), method, path)
+	if pattern == "" {
+		return "", false
+	}
+	for _, origin := range p.order {
+		for _, route := range p.byOrigin[origin] {
+			if route.Method == method && route.Pattern == pattern && route.Handler != nil {
+				return origin, true
+			}
+		}
+	}
+	return "", false
+}
+
 // ServeHTTP delegates to whichever router is current.
 func (p *PluginRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if p == nil {

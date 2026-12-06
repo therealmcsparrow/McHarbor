@@ -35,6 +35,14 @@ type fakeLibpod struct {
 	status map[string]int
 	// kubeYAML replaces the generate/kube body when set.
 	kubeYAML string
+	// podsJSON replaces the pod list body when set.
+	podsJSON string
+	// kubeByName answers generate/kube per pod name, before kubeYAML.
+	kubeByName map[string]string
+	// podState answers a pod inspect for each named pod with that State.
+	podState map[string]string
+	// playBody replaces the play/kube POST report when set.
+	playBody string
 }
 
 func (f *fakeLibpod) record(r *http.Request) call {
@@ -83,21 +91,32 @@ func (f *fakeLibpod) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case p == "/_ping":
 		w.Header().Set("Libpod-API-Version", "5.2.0")
 		say(w, "OK")
+	case p == "/pods/json" && f.podsJSON != "":
+		say(w, f.podsJSON)
 	case p == "/pods/json":
 		say(w, `[{"Cgroup":"machine.slice","Containers":[{"Id":"c1","Names":"web-infra","Status":"running"},{"Id":"c2","Names":"web-app","Status":"exited"}],"Created":"2026-12-01T10:00:00Z","Id":"p1","InfraId":"c1","Name":"web","Namespace":"","Networks":["podman"],"Status":"Degraded","Labels":{"app":"web"}}]`)
 	case p == "/pods/web/json":
 		say(w, `{"Id":"p1","Name":"web","Created":"2026-12-01T10:00:00Z","State":"Degraded","Hostname":"web","Labels":{"app":"web"},"InfraContainerID":"c1","SharedNamespaces":["net","ipc"],"NumContainers":2,"Containers":[{"Id":"c1","Name":"web-infra","State":"running"},{"Id":"c2","Name":"web-app","State":"exited"}]}`)
+	case c.Method == http.MethodGet && strings.HasSuffix(p, "/json") && f.podState[strings.TrimSuffix(strings.TrimPrefix(p, "/pods/"), "/json")] != "":
+		name := strings.TrimSuffix(strings.TrimPrefix(p, "/pods/"), "/json")
+		say(w, `{"Id":"p-`+name+`","Name":"`+name+`","Created":"2026-12-01T10:00:00Z","State":"`+f.podState[name]+`","Containers":[]}`)
 	case strings.HasPrefix(p, "/pods/") && c.Method == http.MethodPost:
 		say(w, `{"Errs":null,"Id":"p1"}`)
 	case strings.HasPrefix(p, "/pods/") && c.Method == http.MethodDelete:
 		say(w, `{"Err":null,"Id":"p1","RemovedCtrs":{"c1":null}}`)
 	case p == "/generate/kube":
 		w.Header().Set("Content-Type", "text/plain")
+		if y, ok := f.kubeByName[r.URL.Query().Get("names")]; ok {
+			say(w, y)
+			return
+		}
 		if f.kubeYAML != "" {
 			say(w, f.kubeYAML)
 			return
 		}
 		say(w, "apiVersion: v1\nkind: Pod\nmetadata:\n  name: web\n")
+	case p == "/play/kube" && c.Method == http.MethodPost && f.playBody != "":
+		say(w, f.playBody)
 	case p == "/play/kube" && c.Method == http.MethodPost:
 		say(w, `{"Pods":[{"ID":"p9","Containers":["c9"],"InitContainers":null,"Logs":null,"ContainerErrors":null}],"Volumes":[{"Name":"data"}]}`)
 	case p == "/play/kube" && c.Method == http.MethodDelete:

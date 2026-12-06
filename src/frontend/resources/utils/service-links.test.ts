@@ -125,7 +125,8 @@ describe('environment public host', () => {
   });
 
   it('validates what the form may send', () => {
-    for (const ok of ['', ' nas.lan ', 'nas.lan:8443', '192.168.1.5', '[::1]:80']) expect(isValidPublicHost(ok)).toBe(true);
+    for (const ok of ['', ' nas.lan ', 'nas.lan:8443', '192.168.1.5', '[::1]:80'])
+      expect(isValidPublicHost(ok)).toBe(true);
     for (const bad of ['http://nas.lan', 'nas.lan/x', 'nas.lan:0', 'nas.lan:70000', 'a b', 'u@nas.lan', 'nas.lan:08'])
       expect(isValidPublicHost(bad)).toBe(false);
   });

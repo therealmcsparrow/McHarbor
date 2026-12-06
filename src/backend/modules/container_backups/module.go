@@ -6,6 +6,7 @@ package container_backups
 import (
 	"context"
 
+	backupc "github.com/therealmcsparrow/mcharbor/core/contracts/backup"
 	pluginsc "github.com/therealmcsparrow/mcharbor/core/contracts/plugins"
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/router"
@@ -27,6 +28,7 @@ func init() {
 		module.Require(r, pluginsc.Key)
 		module.Require(r, ServiceKey)
 		module.Require(r, RecreatorKey)
+		module.Provide(r, backupc.PlanLookupKey)
 		r.OnMount(func(_ context.Context, s *module.Scope) error {
 			var err error
 			app := module.Need(s, router.AppKey, &err)
@@ -34,6 +36,9 @@ func init() {
 			svc := module.Need(s, ServiceKey, &err)
 			recreator := module.Need(s, RecreatorKey, &err)
 			if err != nil {
+				return err
+			}
+			if err := module.Set(s, backupc.PlanLookupKey, NewPlanLookup(app.DB)); err != nil {
 				return err
 			}
 			MountWithRuntime(app, runtime, recreator, svc) //nolint:contextcheck // the module's Mount takes its lifetime from app's background context, which outlives the boot ctx

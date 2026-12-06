@@ -105,6 +105,24 @@ func (s *Service) recordAudit(event string, fields map[string]any) {
 	}
 }
 
+// recordAuditAs writes an audit row in userID's name at severity, for background work that
+// destroys data on an operator's behalf; a host without the actor handle gets both as fields.
+func (s *Service) recordAuditAs(userID, severity, event string, fields map[string]any) {
+	if s.audit == nil {
+		return
+	}
+	var err error
+	if actor, attributed := s.audit.(auditActorEmitter); attributed {
+		err = actor.EmitEvent(plugin.AuditEvent{Action: event, UserID: userID, Severity: severity, Fields: fields})
+	} else {
+		fields["user_id"], fields["severity"] = userID, severity
+		err = s.audit.Emit(event, fields)
+	}
+	if err != nil {
+		s.logger.Warn("compute: audit emit failed", "event", event, "error", err)
+	}
+}
+
 // recordPoolLifecycle puts a pool's creation or removal on the Logging
 // timeline, beside the guests that live on it.
 func (s *Service) recordPoolLifecycle(ctx context.Context, pool Pool, action, severity string) {

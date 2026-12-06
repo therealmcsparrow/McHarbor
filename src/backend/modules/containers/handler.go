@@ -237,6 +237,9 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 			h.refuseSelf(w, r, envID, "", req.Name, "create", ref)
 			return
 		}
+		if writeDataRootError(w, r, err) {
+			return
+		}
 		h.app.Logger.Error("create container failed", "env", envID, "image", req.Image, "error", err)
 		response.InternalErrorCause(w, r, ErrContainerCreateFailed, err)
 		return

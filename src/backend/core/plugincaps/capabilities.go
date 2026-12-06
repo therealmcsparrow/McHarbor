@@ -76,6 +76,9 @@ const (
 	// KindHookSubscriber lists the host bus events the plugin's SubscribeHooks may subscribe to;
 	// the loader refuses a subscription to an event the manifest does not name.
 	KindHookSubscriber Kind = "hook-subscriber"
+	// KindDataRootParticipant names the plugin's own gated routes through which a data-root move
+	// stops, repoints and restarts its workloads (lifecycle) or hands the move to it (delegate).
+	KindDataRootParticipant Kind = "data-root-participant"
 )
 
 // Kinds lists every known kind, for validation messages and documentation.
@@ -84,7 +87,7 @@ func Kinds() []Kind {
 		KindLifecycleSubject, KindDocumentExport, KindLoginEndpoint, KindPickerSource,
 		KindWorkflowNodeAlias, KindEmailChannel, KindConsoleSubject, KindAgentRPC, KindRebootDrain,
 		KindSearchSource, KindSearchAction, KindMaintenanceDrain, KindHostnameProvider, KindServiceLinkSource,
-		KindApprovalSource, KindHookSubscriber}
+		KindApprovalSource, KindHookSubscriber, KindDataRootParticipant}
 }
 
 // Capability is one declared fact. Only the fields its Kind uses are set; Validate
@@ -115,6 +118,7 @@ type Capability struct {
 	Send             []string          `yaml:"send,omitempty" json:"send,omitempty"`
 	Observe          []string          `yaml:"observe,omitempty" json:"observe,omitempty"`
 	Events           []string          `yaml:"events,omitempty" json:"events,omitempty"`
+	Mode             string            `yaml:"mode,omitempty" json:"mode,omitempty"`
 
 	// LabelKey titles a backup-row-actions or estate-source entry in the host's UI; LabelNS is the
 	// capability's i18n_ns copied out by Parse, because I18nNS itself never reaches the JSON.
@@ -200,7 +204,7 @@ func Parse(slug string, manifestYAML []byte) ([]Capability, error) {
 			caps[i].Picker = resolvePicker(&doc, caps[i].Target)
 		}
 		resolveSearch(&doc, &caps[i])
-		if caps[i].Kind == KindBackupRowActions || caps[i].Kind == KindEstateSource || caps[i].Kind == KindMaintenanceDrain || caps[i].Kind == KindServiceLinkSource {
+		if caps[i].Kind == KindBackupRowActions || caps[i].Kind == KindEstateSource || caps[i].Kind == KindMaintenanceDrain || caps[i].Kind == KindServiceLinkSource || caps[i].Kind == KindDataRootParticipant {
 			caps[i].LabelNS = caps[i].I18nNS
 		}
 		id := string(caps[i].Kind) + "/" + caps[i].discriminator()
@@ -275,6 +279,7 @@ func (c Capability) fieldSet() []string {
 	add("send", len(c.Send) > 0)
 	add("observe", len(c.Observe) > 0)
 	add("events", len(c.Events) > 0)
+	add("mode", c.Mode != "")
 	add("sources", len(c.Sources) > 0)
 	add("actions", len(c.Actions) > 0)
 	add("label_key", c.LabelKey != "")
@@ -287,25 +292,26 @@ func (c Capability) fieldSet() []string {
 }
 
 var kindFields = map[Kind][]string{
-	KindRunbookProvider:   {"domain"},
-	KindBackupRowActions:  {"source_kind", "pages", "routes", "permissions"},
-	KindEstateSource:      {"metric", "path"},
-	KindLifecycleSubject:  {"subject_type", "page"},
-	KindDocumentExport:    {"formats", "permission", "generate_path", "export_path"},
-	KindLoginEndpoint:     {"provider_type", "path"},
-	KindPickerSource:      {"target"},
-	KindWorkflowNodeAlias: {"alias"},
-	KindEmailChannel:      {"channel_type"},
-	KindConsoleSubject:    {"subject_type", "consoles", "permission"},
-	KindAgentRPC:          {"send"},
-	KindRebootDrain:       {"subject_type", "routes"},
-	KindMaintenanceDrain:  {"subject_type", "routes", "label_key"},
-	KindApprovalSource:    {"subject_type", "routes"},
-	KindHostnameProvider:  {"routes"},
-	KindServiceLinkSource: {"path", "label_key", "i18n_ns"},
-	KindSearchSource:      {"i18n_ns", "sources"},
-	KindSearchAction:      {"i18n_ns", "actions"},
-	KindHookSubscriber:    {"events"},
+	KindRunbookProvider:     {"domain"},
+	KindBackupRowActions:    {"source_kind", "pages", "routes", "permissions"},
+	KindEstateSource:        {"metric", "path"},
+	KindLifecycleSubject:    {"subject_type", "page"},
+	KindDocumentExport:      {"formats", "permission", "generate_path", "export_path"},
+	KindLoginEndpoint:       {"provider_type", "path"},
+	KindPickerSource:        {"target"},
+	KindWorkflowNodeAlias:   {"alias"},
+	KindEmailChannel:        {"channel_type"},
+	KindConsoleSubject:      {"subject_type", "consoles", "permission"},
+	KindAgentRPC:            {"send"},
+	KindRebootDrain:         {"subject_type", "routes"},
+	KindMaintenanceDrain:    {"subject_type", "routes", "label_key"},
+	KindApprovalSource:      {"subject_type", "routes"},
+	KindHostnameProvider:    {"routes"},
+	KindServiceLinkSource:   {"path", "label_key", "i18n_ns"},
+	KindSearchSource:        {"i18n_ns", "sources"},
+	KindSearchAction:        {"i18n_ns", "actions"},
+	KindHookSubscriber:      {"events"},
+	KindDataRootParticipant: {"mode", "i18n_ns", "label_key", "routes"},
 }
 
 // kindOptional names the fields a kind may carry without being required to.
@@ -401,6 +407,8 @@ func validate(doc *manifestDoc, c Capability) error {
 		return validateSearchAction(doc, c)
 	case KindHookSubscriber:
 		return validateHookSubscriber(c)
+	case KindDataRootParticipant:
+		return validateDataRootParticipant(doc, c)
 	}
 	return nil
 }

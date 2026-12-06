@@ -10,6 +10,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -178,9 +179,27 @@ func latestReleaseDate(app AppTemplate) string {
 // generateCompose builds a docker-compose.yml string from an AppTemplate
 // with optional user overrides for ports, volumes, env vars, and networking.
 func generateCompose(app AppTemplate, name string, ports []PortMapping, volumes []VolumeMount, envVars map[string]string, netCfg *NetworkConfig) string {
+	compose, _ := generateComposeRooted(app, name, ports, volumes, envVars, netCfg, "")
+	return compose
+}
+
+// generateComposeRooted is generateCompose for an install pinned to dir (<root>/<stack>); an
+// empty dir is the legacy path and yields exactly generateCompose's text. It also returns the
+// "Use default" volume sources that name another app's folder and were left where they are.
+func generateComposeRooted(app AppTemplate, name string, ports []PortMapping, volumes []VolumeMount, envVars map[string]string, netCfg *NetworkConfig, dir string) (string, []string) {
 	serviceName := sanitizeServiceName(name)
+	appDataPath := appDataBase + "/" + serviceName
+	var shared []string
+	if dir != "" {
+		volumes, shared = rootVolumes(volumes, app.Slug, serviceName, dir)
+		if usesDefaultData(volumes) {
+			appDataPath = path.Join(dir, serviceName)
+			envVars = rootDefaultEnv(envVars, app, serviceName, dir)
+			app.ComposeOverride = rootLiteralAppData(app.ComposeOverride, app.Slug, appDataPath)
+		}
+	}
 	if app.ComposeOverride != "" {
-		return renderComposeOverride(app, serviceName, ports, volumes, envVars, netCfg)
+		return renderComposeOverrideAt(app, serviceName, appDataPath, ports, volumes, envVars, netCfg), shared
 	}
 
 	var b strings.Builder
@@ -229,7 +248,7 @@ func generateCompose(app AppTemplate, name string, ports []PortMapping, volumes 
 
 	renderGeneratedNetwork(&b, netCfg)
 
-	return b.String()
+	return b.String(), shared
 }
 
 var composeEnvPlaceholder = regexp.MustCompile(`\{\{env\.([A-Za-z_][A-Za-z0-9_]*)\}\}`)
@@ -239,9 +258,13 @@ var composeEnvListItemInline = regexp.MustCompile(`^(\s*-\s*)([^"'\s][^"']*)$`)
 var composeRawEnvPlaceholder = regexp.MustCompile(`\{\{envRaw\.([A-Za-z_][A-Za-z0-9_]*)\}\}`)
 var appSlugPattern = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 
+// renderComposeOverride renders an override template with the legacy /opt/appdata/<service> data path.
 func renderComposeOverride(app AppTemplate, serviceName string, ports []PortMapping, volumes []VolumeMount, envVars map[string]string, netCfg *NetworkConfig) string {
+	return renderComposeOverrideAt(app, serviceName, appDataBase+"/"+serviceName, ports, volumes, envVars, netCfg)
+}
+
+func renderComposeOverrideAt(app AppTemplate, serviceName, appDataPath string, ports []PortMapping, volumes []VolumeMount, envVars map[string]string, netCfg *NetworkConfig) string {
 	compose := app.ComposeOverride
-	appDataPath := "/opt/appdata/" + serviceName
 	envVars = expandEnvIdentityTokens(envVars, serviceName, appDataPath)
 	replacements := map[string]string{
 		"{{serviceName}}":    serviceName,

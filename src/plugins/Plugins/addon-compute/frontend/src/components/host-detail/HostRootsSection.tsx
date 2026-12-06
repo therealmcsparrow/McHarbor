@@ -18,8 +18,9 @@ import {
   useRemoveLocations,
   useSaveLocations,
 } from '../../hooks/useLocations';
+import { DataRootMoveNotice } from './DataRootMoveNotice';
 import { MoveLocationsDialog, type LocationsDraft } from './MoveLocationsDialog';
-import type { LocationSource, OverviewEntry } from '../../types';
+import type { DataRootFollow, DataRootNotAppliedReason, LocationSource, OverviewEntry } from '../../types';
 
 interface HostRootsSectionProps {
   entry: OverviewEntry;
@@ -32,6 +33,36 @@ const FIELDS: { key: keyof Draft; sourceOf: (view: RootSources) => LocationSourc
   { key: 'diskPath', sourceOf: (view) => view.diskSource },
   { key: 'imagePath', sourceOf: (view) => view.imageSource },
 ];
+
+const NOT_APPLIED_KEYS: Record<DataRootNotAppliedReason, string> = {
+  guests_running: 'hosts.roots.dataRoot.guestsRunning',
+  agent_refused: 'hosts.roots.dataRoot.agentRefused',
+  no_agent: 'hosts.roots.dataRoot.noAgent',
+  root_cleared: 'hosts.roots.dataRoot.rootCleared',
+};
+
+function DataRootNotice({ dataRoot }: { dataRoot: DataRootFollow }) {
+  const { t } = useTranslation('compute');
+  if (dataRoot.state === 'pending_move') {
+    return <p className="text-xs text-muted-foreground">{t('hosts.roots.dataRoot.pendingMove')}</p>;
+  }
+  if (dataRoot.state === 'rolled_back') {
+    return <p className="text-xs text-destructive">{t('hosts.roots.dataRoot.rolledBack')}</p>;
+  }
+  if (dataRoot.state === 'move_required') {
+    return (
+      <p className="text-xs text-destructive">{t('hosts.roots.dataRoot.moveRequired', { path: dataRoot.path })}</p>
+    );
+  }
+  return (
+    <div className="space-y-1">
+      <p className="text-xs text-muted-foreground">{t('hosts.roots.dataRoot.following', { path: dataRoot.path })}</p>
+      {dataRoot.state === 'not_applied' && dataRoot.reason && (
+        <p className="text-xs text-destructive">{t(NOT_APPLIED_KEYS[dataRoot.reason])}</p>
+      )}
+    </div>
+  );
+}
 
 type RootSources = {
   vmSource: LocationSource;
@@ -101,6 +132,9 @@ export function HostRootsSection({ entry }: HostRootsSectionProps) {
           <StatusError error={effective.lastError} />
         </div>
       </div>
+
+      {data.dataRoot && <DataRootNotice dataRoot={data.dataRoot} />}
+      <DataRootMoveNotice envId={entry.environmentId} />
 
       <div className="space-y-3">
         {FIELDS.map((field) => (

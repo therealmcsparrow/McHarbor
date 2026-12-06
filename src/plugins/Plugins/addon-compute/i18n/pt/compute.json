@@ -583,7 +583,25 @@
       "source": {
         "global": "Padrão do McHarbor",
         "environment": "Definido para este host",
-        "agent": "Padrão do agente"
+        "agent": "Padrão do agente",
+        "dataRoot": "Raiz de dados do ambiente"
+      },
+      "dataRoot": {
+        "following": "Segue a raiz de dados do ambiente {{path}}.",
+        "pendingMove": "Uma mudança da raiz de dados está a realocar os dados de computação deste host. Os novos locais aplicam-se quando a mudança fizer a troca.",
+        "guestsRunning": "Não aplicado: há convidados em execução neste host. Pare-os e tente novamente.",
+        "agentRefused": "Não aplicado: o host não aceitou os novos locais.",
+        "noAgent": "Não aplicado: este ambiente não está ligado através de um agente.",
+        "rolledBack": "A mudança da raiz de dados foi revertida. Os dados de computação ficam nas localizações antigas.",
+        "moveRequired": "Não aplicado — mova a computação para aplicar. Ainda há convidados ou imagens nas localizações de computação atuais deste host, por isso a raiz de dados {{path}} só tem efeito quando uma mudança da raiz de dados incluir a computação.",
+        "rootCleared": "Não aplicado — mova a computação para aplicar. A raiz de dados foi limpa, mas ainda há convidados ou imagens nela, por isso a computação continua a usá-la até que uma mudança da raiz de dados inclua a computação."
+      },
+      "dataRootMove": {
+        "title": "Mudança da raiz de dados",
+        "progress": "{{percent}}% copiado.",
+        "startGuests": "Inicie estes convidados a partir da nova localização. A cópia antiga só é eliminada depois de terem funcionado lá durante 30 minutos e de o período de tolerância ter terminado:",
+        "startGuestsOld": "Estes convidados foram parados para a reversão. Inicie-os novamente a partir da localização antiga:",
+        "deleteAfter": "A cópia antiga é eliminada após {{date}}."
       },
       "move": {
         "title": "Mover os dados existentes?",
@@ -787,7 +805,13 @@
       "image_fetch_failed": "O download da imagem para o host falhou: {{error}}",
       "image_fetch_failed_unknown": "O download da imagem para o host falhou.",
       "invalid_path": "Esse local deve ser um caminho absoluto e não pode ser um diretório do sistema.",
-      "locations_not_applied": "Os locais foram salvos, mas este host não os aplicou:"
+      "locations_not_applied": "Os locais foram salvos, mas este host não os aplicou:",
+      "keep_source_unsupported": "Este agente não consegue mover os dados de computação mantendo a cópia antiga, por isso a mudança foi recusada e nada foi alterado. Atualize o agente e tente novamente.",
+      "data_root_move_open": "Uma mudança da raiz de dados deste host ainda aguarda o fim da janela de saúde ou do período de tolerância.",
+      "data_root_active": "As localizações de computação deste host seguem a raiz de dados do ambiente. Mude antes a raiz de dados ou limpe-a primeiro.",
+      "data_root_forbidden": "Mudar a raiz de dados requer a permissão data_root.move.",
+      "data_root_not_announced": "Este host não tem nenhuma mudança da raiz de dados para essa raiz para a computação. Inicie a mudança a partir da raiz de dados do ambiente com a computação incluída.",
+      "permission_check_failed": "A verificação de permissões falhou. Tente novamente; o registo do servidor tem a causa."
     }
   },
   "msg": {
@@ -873,6 +897,37 @@
       "createPoolKeywords": "novo pool armazenamento disco zfs lvm btrfs",
       "uploadImage": "Enviar imagem de computação",
       "uploadImageKeywords": "enviar iso qcow2 imagem cloud"
+    }
+  },
+  "dataRoot": {
+    "participant": {
+      "label": "Armazenamento de computação (máquinas virtuais, contentores e imagens)"
+    },
+    "move": {
+      "phase": {
+        "copying": "A copiar os dados de computação para a nova localização. A cópia antiga é mantida.",
+        "healthWindow": "A funcionar a partir da nova localização. A cópia antiga é mantida até o host ter estado saudável durante 30 minutos e o período de tolerância ter terminado.",
+        "guestsToStart": "A aguardar que os convidados sejam iniciados a partir da nova localização. A computação não consegue iniciar máquinas virtuais nem contentores sozinha.",
+        "grace": "A janela de saúde terminou. A cópia antiga é mantida até ao fim do período de tolerância e depois eliminada.",
+        "purging": "A eliminar a cópia antiga.",
+        "purged": "A cópia antiga foi eliminada.",
+        "done": "Não havia nada na localização antiga, por isso só a definição mudou."
+      },
+      "reason": {
+        "keep_source_unsupported": "Este agente não consegue copiar dados de computação mantendo a cópia antiga, por isso a mudança foi recusada e nada mudou. Atualize o agente e tente novamente.",
+        "interrupted": "A mudança foi interrompida antes da troca. Os dados ficam na localização antiga.",
+        "copy_failed": "A cópia falhou antes da troca, por isso o host continua a usar a localização antiga.",
+        "health_failed": "O host não se manteve saudável na nova localização, por isso as raízes voltaram à cópia antiga. As alterações feitas desde a troca ficam na nova localização.",
+        "purge_not_kept": "Cópia antiga mantida: o agente não tem registo de ter guardado esta localização, por isso não eliminou nada.",
+        "purge_overlaps_current": "Cópia antiga mantida: sobrepõe-se a uma localização que o host usa agora.",
+        "purge_referenced": "Cópia antiga mantida: um conjunto de armazenamento ou a configuração de um convidado ainda faz referência a ela.",
+        "purge_in_use": "Cópia antiga mantida: um processo ainda tem ficheiros abertos nela.",
+        "old_copy_changed": "Cópia antiga mantida: mudou depois da mudança, por isso eliminá-la pode perder dados.",
+        "purge_refused": "Cópia antiga mantida: o agente recusou eliminá-la.",
+        "purge_failed": "Cópia antiga mantida: a eliminação não terminou. Verifique a localização antiga e remova-a manualmente.",
+        "purge_interrupted": "Cópia antiga mantida: o McHarbor reiniciou durante a eliminação. Verifique a localização antiga e remova o resto manualmente.",
+        "purge_agent_outdated": "Cópia antiga mantida: este agente é demasiado antigo para a eliminar. Atualize o agente e depois remova a cópia antiga manualmente."
+      }
     }
   }
 }

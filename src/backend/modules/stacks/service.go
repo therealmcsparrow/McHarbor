@@ -33,7 +33,7 @@ import (
 	"github.com/rs/xid"
 	"gopkg.in/yaml.v3"
 
-	coreagent "github.com/therealmcsparrow/mcharbor/core/agent"
+	dr "github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
 	mdb "github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/core/docker"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
@@ -96,6 +96,12 @@ type Service struct {
 	// pinned are the root-of-trust values McHarbor runs with; an adopt preview never shows
 	// a container value that carries one.
 	pinned []string
+	// dataRoot answers an environment's data root; nil means no module provides one.
+	dataRoot dr.Resolver
+	// composeChecked runs between the host-access check and the compose run, and
+	// composeRunner runs the compose command; both are test seams, nil in production.
+	composeChecked func()
+	composeRunner  func(*exec.Cmd) error
 }
 
 // NewService creates a new stacks service.
@@ -602,6 +608,29 @@ func (s *Service) Create(ctx context.Context, req CreateRequest) (*Stack, error)
 		return nil, fmt.Errorf("stack with name %q already exists", safeName)
 	}
 
+	dataDir, err := s.pinDataDir(ctx, req, safeName)
+	if err != nil {
+		return nil, fmt.Errorf("allocating the data directory: %w", err)
+	}
+	envID := ""
+	if req.EnvironmentID != nil {
+		envID = *req.EnvironmentID
+	}
+	created := false
+	if dataDir != "" && req.DataDir == "" {
+		// The claim is this call's own; a caller that pinned the folder releases it itself.
+		defer func() {
+			if !created {
+				s.releaseDataDir(context.WithoutCancel(ctx), envID, dataDir)
+			}
+		}()
+	}
+	if dataDir != "" && !s.isAgentEnv(ctx, envID) {
+		// The whole stack folder lives in the data folder; an agent's copy is written there by
+		// the agent, so McHarbor keeps its mirror under its own stacks root.
+		projectPath = dataDir
+	}
+
 	// Create project directory
 	if err := os.MkdirAll(projectPath, 0o755); err != nil {
 		return nil, fmt.Errorf("creating project directory: %w", err)
@@ -609,7 +638,7 @@ func (s *Service) Create(ctx context.Context, req CreateRequest) (*Stack, error)
 
 	// Write compose file
 	composePath := filepath.Join(projectPath, "docker-compose.yml")
-	if err := os.WriteFile(composePath, []byte(req.Compose), 0o644); err != nil {
+	if err := writeStackFile(composePath, []byte(req.Compose), 0o644); err != nil {
 		return nil, fmt.Errorf("writing compose file: %w", err)
 	}
 
@@ -624,14 +653,15 @@ func (s *Service) Create(ctx context.Context, req CreateRequest) (*Stack, error)
 	id := xid.New().String()
 	now := time.Now().UTC().Format(time.RFC3339)
 
-	_, err := s.db.ExecContext(ctx, `
-		INSERT INTO stacks (id, name, environment_id, project_path, compose_file, status, description, secret_file_mode, created_at, updated_at)
-		VALUES (?, ?, ?, ?, 'docker-compose.yml', 'unknown', ?, ?, ?, ?)
+	_, err = s.db.ExecContext(ctx, `
+		INSERT INTO stacks (id, name, environment_id, project_path, compose_file, status, description, secret_file_mode, data_dir, created_at, updated_at)
+		VALUES (?, ?, ?, ?, 'docker-compose.yml', 'unknown', ?, ?, ?, ?, ?)
 	`, id, safeName, req.EnvironmentID, projectPath, req.Description,
-		boolToInt(req.SecretFileMode), now, now)
+		boolToInt(req.SecretFileMode), dataDir, now, now)
 	if err != nil {
 		return nil, fmt.Errorf("inserting stack: %w", err)
 	}
+	created = true
 
 	// Store env vars in DB
 	if err := s.saveEnvVars(ctx, id, req.EnvVars); err != nil {
@@ -640,10 +670,6 @@ func (s *Service) Create(ctx context.Context, req CreateRequest) (*Stack, error)
 
 	// Auto-start if requested
 	if req.AutoStart {
-		envID := ""
-		if req.EnvironmentID != nil {
-			envID = *req.EnvironmentID
-		}
 		if res := s.runDockerCompose(ctx, []string{"up", "-d"}, projectPath, req.EnvVars, envID); res.Refusal != nil {
 			// The stack is recorded but not started; the caller learns why instead of
 			// finding a stopped stack.
@@ -679,7 +705,7 @@ func (s *Service) Update(ctx context.Context, name string, req UpdateRequest) (*
 		if err != nil {
 			return nil, err
 		}
-		if err := os.WriteFile(composePath, []byte(content), 0o644); err != nil {
+		if err := writeStackFile(composePath, []byte(content), 0o644); err != nil {
 			return nil, fmt.Errorf("writing compose file: %w", err)
 		}
 	}
@@ -796,11 +822,12 @@ func (s *Service) Delete(ctx context.Context, name string, down bool) error {
 	if st == nil {
 		return fmt.Errorf("stack not found")
 	}
+	envID := ""
+	if st.EnvironmentID != nil {
+		envID = *st.EnvironmentID
+	}
+	dataDir, pinErr := s.stackPin(ctx, st.ProjectPath)
 	if down {
-		envID := ""
-		if st.EnvironmentID != nil {
-			envID = *st.EnvironmentID
-		}
 		s.runDockerCompose(ctx, []string{"down", "--remove-orphans"}, st.ProjectPath, nil, envID)
 	}
 
@@ -818,8 +845,11 @@ func (s *Service) Delete(ctx context.Context, name string, down bool) error {
 		return fmt.Errorf("deleting stack: %w", err)
 	}
 
-	// Optionally remove project directory
-	closeutil.RemoveAll(st.ProjectPath)
+	s.releaseDataDir(ctx, envID, dataDir)
+	// A stack folder under the data root holds the operator's data and is never deleted.
+	if removableProjectPath(st.ProjectPath, dataDir, pinErr) {
+		closeutil.RemoveAll(st.ProjectPath)
+	}
 
 	return nil
 }
@@ -1302,6 +1332,7 @@ func (s *Service) removeStackRecord(ctx context.Context, name string) error {
 		return fmt.Errorf("looking up stack for cleanup: %w", err)
 	}
 	if st != nil {
+		dataDir, pinErr := s.stackPin(ctx, st.ProjectPath)
 		if _, err := s.db.ExecContext(ctx, "DELETE FROM stack_environment_variables WHERE stack_id = ?", st.ID); err != nil {
 			slog.Warn("stacks: failed to delete env vars during removal", "error", err, "stack", name)
 		}
@@ -1309,7 +1340,12 @@ func (s *Service) removeStackRecord(ctx context.Context, name string) error {
 		if _, err := s.db.ExecContext(ctx, "DELETE FROM stacks WHERE id = ?", st.ID); err != nil {
 			return fmt.Errorf("deleting stack record: %w", err)
 		}
-		if st.ProjectPath != "" {
+		envID := ""
+		if st.EnvironmentID != nil {
+			envID = *st.EnvironmentID
+		}
+		s.releaseDataDir(ctx, envID, dataDir)
+		if removableProjectPath(st.ProjectPath, dataDir, pinErr) {
 			closeutil.RemoveAll(st.ProjectPath) // safe: best-effort filesystem cleanup
 		}
 	}
@@ -1798,27 +1834,41 @@ func (s *Service) runDockerCompose(ctx context.Context, args []string, projectPa
 	if err != nil {
 		return &ComposeResult{Success: false, Error: composeSecretError(err)}
 	}
-	if len(args) > 0 && args[0] == "up" {
-		if ref := s.composeHostAccessRefusal(ctx, composeFile, projectPath, resolved, envID); ref != nil {
-			return &ComposeResult{Success: false, Error: i18n.T(i18n.FromContext(ctx), ref.Code), Refusal: ref}
-		}
-	}
-	secrets := secretEnvValues(envVars, resolved)
-	envVars = resolved
-
 	if code := s.composePreflightRefusal(ctx, envID); code != "" {
 		return &ComposeResult{Success: false, Error: i18n.T(i18n.FromContext(ctx), code)}
 	}
 
-	if envID != "" && s.dockerPool.IsAgentEnvContext(ctx, envID) {
+	// A local run reads its compose file and .env once, into a folder only McHarbor can
+	// write; the guard checks that copy and compose runs from it. An agent run ships
+	// McHarbor's own copy, which no container on the remote host can reach.
+	var snap *composeSnapshot
+	if !s.isAgentEnv(ctx, envID) {
+		snap, err = s.takeComposeSnapshot(projectPath, composeFile)
+		if err != nil {
+			slog.Error("stacks: preparing compose run failed", "path", projectPath, "env", envID, "error", err)
+			return &ComposeResult{Success: false, Error: "stack operation failed"}
+		}
+		defer snap.remove()
+	}
+	if len(args) > 0 && args[0] == "up" {
+		if ref := s.snapshotHostAccessRefusal(ctx, composeFile, projectPath, resolved, envID, snap); ref != nil {
+			return &ComposeResult{Success: false, Error: i18n.T(i18n.FromContext(ctx), ref.Code), Refusal: ref}
+		}
+	}
+	if s.composeChecked != nil {
+		s.composeChecked()
+	}
+	secrets := secretEnvValues(envVars, resolved)
+	envVars = resolved
+
+	if snap == nil {
 		return s.runAgentDockerCompose(ctx, args, projectPath, envVars, envID, secrets)
 	}
 
-	cmdArgs := append([]string{"compose", "-f", composeFile}, args...)
 	cmdCtx, cancel := context.WithTimeout(ctx, composeCommandTimeout)
 	defer cancel()
 
-	cmd := exec.CommandContext(cmdCtx, "docker", cmdArgs...)
+	cmd := exec.CommandContext(cmdCtx, "docker", snap.args(args)...)
 	cmd.Dir = projectPath
 
 	cmd.Env = composeChildEnv(envVars)
@@ -1843,7 +1893,11 @@ func (s *Service) runDockerCompose(ctx context.Context, args []string, projectPa
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 
-	if err := cmd.Run(); err != nil {
+	run := (*exec.Cmd).Run
+	if s.composeRunner != nil {
+		run = s.composeRunner
+	}
+	if err := run(cmd); err != nil {
 		if cmdCtx.Err() != nil {
 			return &ComposeResult{
 				Success: false,
@@ -1887,6 +1941,13 @@ func (s *Service) runAgentDockerCompose(ctx context.Context, args []string, proj
 			Error:   "agent is not connected",
 		}
 	}
+	dataDir := s.stackDataDir(ctx, projectPath)
+	if projectDirectoryRefused(dataDir, conn.Version, conn.Build) {
+		return &ComposeResult{
+			Success: false,
+			Error:   "this stack's data directory needs an agent that supports the data root; update the agent",
+		}
+	}
 
 	composeContent, err := os.ReadFile(filepath.Join(projectPath, "docker-compose.yml"))
 	if err != nil {
@@ -1916,12 +1977,7 @@ func (s *Service) runAgentDockerCompose(ctx context.Context, args []string, proj
 	cmdCtx, cancel := context.WithTimeout(ctx, composeCommandTimeout)
 	defer cancel()
 
-	result, err := conn.Transport.RunCompose(cmdCtx, coreagent.ComposePayload{
-		ProjectName: filepath.Base(projectPath),
-		Files:       files,
-		Env:         envVars,
-		Args:        args,
-	})
+	result, err := conn.Transport.RunCompose(cmdCtx, agentComposePayload(projectPath, dataDir, files, envVars, args))
 	if err != nil {
 		if cmdCtx.Err() != nil {
 			return &ComposeResult{
@@ -2044,19 +2100,11 @@ func sanitizeName(name string) string {
 // writeEnvFile writes a .env file in the project directory.
 //
 // Mode 0600: the file holds resolved credentials and only the McHarbor
-// process needs to read it. os.WriteFile does not change the mode of a file
-// that already exists, so every stack created before this change would keep
-// its 0644 — hence the explicit Chmod, which is what actually tightens the
-// existing estate.
+// process needs to read it. writeStackFile replaces the file rather than
+// rewriting it in place, so an existing 0644 file from before this change is
+// tightened too, and a link planted in a data-root stack folder is not followed.
 func (s *Service) writeEnvFile(projectPath string, envVars map[string]string) error {
-	envPath := filepath.Join(projectPath, ".env")
-	if err := os.WriteFile(envPath, []byte(renderEnvFile(envVars)), 0o600); err != nil {
-		return err
-	}
-	if err := os.Chmod(envPath, 0o600); err != nil {
-		return fmt.Errorf("tightening .env permissions: %w", err)
-	}
-	return nil
+	return writeStackFile(filepath.Join(projectPath, ".env"), []byte(renderEnvFile(envVars)), 0o600)
 }
 
 func renderEnvFile(envVars map[string]string) string {

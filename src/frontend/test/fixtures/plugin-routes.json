@@ -253,6 +253,18 @@
   },
   {
     "slug": "addon-compute",
+    "method": "POST",
+    "path": "/api/compute/data-root/apply",
+    "public": false
+  },
+  {
+    "slug": "addon-compute",
+    "method": "GET",
+    "path": "/api/compute/data-root/status",
+    "public": false
+  },
+  {
+    "slug": "addon-compute",
     "method": "GET",
     "path": "/api/compute/overview",
     "public": false
@@ -1389,6 +1401,36 @@
     "slug": "addon-podman",
     "method": "POST",
     "path": "/api/podman/quadlets/{name}/{action}",
+    "public": false
+  },
+  {
+    "slug": "addon-podman",
+    "method": "GET",
+    "path": "/api/podman/data-root",
+    "public": false
+  },
+  {
+    "slug": "addon-podman",
+    "method": "POST",
+    "path": "/api/podman/data-root/stop",
+    "public": false
+  },
+  {
+    "slug": "addon-podman",
+    "method": "POST",
+    "path": "/api/podman/data-root/repoint",
+    "public": false
+  },
+  {
+    "slug": "addon-podman",
+    "method": "POST",
+    "path": "/api/podman/data-root/start",
+    "public": false
+  },
+  {
+    "slug": "addon-podman",
+    "method": "GET",
+    "path": "/api/podman/data-root/health",
     "public": false
   },
   {
