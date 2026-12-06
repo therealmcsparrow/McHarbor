@@ -146,6 +146,11 @@ services:
 }
 
 func TestCurrentContainerInspectCandidatesIncludesDefaultContainerName(t *testing.T) {
+	// The name fallback is for McHarbor in a container; natively there is none.
+	prev := runningInContainer
+	runningInContainer = func() bool { return true }
+	t.Cleanup(func() { runningInContainer = prev })
+
 	candidates := currentContainerInspectCandidates()
 	for _, candidate := range candidates {
 		if candidate == "mcharbor" {
