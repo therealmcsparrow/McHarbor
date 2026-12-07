@@ -2127,7 +2127,21 @@
                      "useDefault":  "Utiliser la valeur par défaut",
                      "reset":  "Revenir à la valeur par défaut",
                      "fromEnvironment":  "Issu des paramètres de stockage par défaut de cet environnement",
-                     "nameFallback":  "\u003cnom\u003e",
-                     "serviceFallback":  "\u003cservice\u003e"
-                 }
+                     "nameFallback":  "\u003cnom\u003e"
+                 },
+    "hostBrowse":  {
+                       "browse":  "Parcourir les dossiers",
+                       "title":  "Choisir un dossier",
+                       "description":  "Dossiers sur l’hôte de cet environnement. Seuls les noms de dossiers sont affichés ; rien n’est modifié.",
+                       "pathLabel":  "Chemin du dossier",
+                       "open":  "Ouvrir",
+                       "up":  "Remonter d’un niveau",
+                       "select":  "Sélectionner ce dossier",
+                       "empty":  "Ce dossier ne contient aucun sous-dossier.",
+                       "truncated":  "Les {{count}} premiers dossiers sont affichés. Saisissez un chemin pour aller plus loin.",
+                       "containerView":  "Cet agent s’exécute dans un conteneur : vous voyez son propre système de fichiers et les dossiers qui y sont montés, pas l’hôte entier.",
+                       "link":  "lien",
+                       "loadFailed":  "Impossible de lister les dossiers",
+                       "noEnvironment":  "Sélectionnez d’abord un environnement"
+                   }
 }

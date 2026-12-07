@@ -7228,6 +7228,50 @@
         ],
         "type": "object"
       },
+      "Dataroot.BrowseEntry": {
+        "properties": {
+          "link": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "Dataroot.BrowseResult": {
+        "properties": {
+          "containerView": {
+            "type": "boolean"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/Dataroot.BrowseEntry"
+            },
+            "type": "array"
+          },
+          "parent": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path",
+          "parent",
+          "entries",
+          "truncated",
+          "containerView"
+        ],
+        "type": "object"
+      },
       "Dataroot.Candidate": {
         "properties": {
           "dataRoot": {
@@ -21947,7 +21991,7 @@
     },
     "description": "McHarbor exposes a self-hosted control plane API for Docker, remote agents, workflows, notifications, store content, and operational telemetry. Most routes return the shared { success, data?, error?, message?, code? } envelope and require either the session cookie or a Bearer API key. Environment-scoped routes select the target runtime with ?env=\u003cenvironmentId\u003e.\n\nThis document is generated from the running router. Every operation carries the permission it enforces as x-mcharbor-permission, or x-mcharbor-exempt naming why it enforces none.",
     "title": "McHarbor API",
-    "version": "2026.12.01"
+    "version": "2026.12.02"
   },
   "openapi": "3.0.3",
   "paths": {
@@ -44547,6 +44591,100 @@
           }
         ]
       }
+    },
+    "/api/data-root/{envId}/browse": {
+      "get": {
+        "description": "Read-only folder picker for host-path fields: returns sub-folder names (symlinks that lead to a folder are marked link), never files or contents, at most 500 per folder (truncated). An empty path opens the data root, or / when none is set. containerView is true when the agent runs in a container and sees its own filesystem. Agents older than this op answer 409 err.data_root.browse_unavailable.",
+        "operationId": "datarootBrowse",
+        "parameters": [
+          {
+            "description": "Absolute folder to list; empty opens the data root",
+            "in": "query",
+            "name": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Environment id the request applies to.",
+            "in": "query",
+            "name": "env",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Dataroot.BrowseResult"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List the folders inside a path on an environment's host",
+        "tags": [
+          "dataroot"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "env_param": "envId",
+            "keys": [
+              "data_root.browse"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "envId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
     },
     "/api/data-root/{envId}/move-plan": {
       "parameters": [

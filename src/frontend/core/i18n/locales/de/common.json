@@ -2127,7 +2127,21 @@
                      "useDefault":  "Standard verwenden",
                      "reset":  "Auf Standard zurücksetzen",
                      "fromEnvironment":  "Aus den Speicher-Standardwerten dieser Umgebung",
-                     "nameFallback":  "\u003cname\u003e",
-                     "serviceFallback":  "\u003cdienst\u003e"
-                 }
+                     "nameFallback":  "\u003cname\u003e"
+                 },
+    "hostBrowse":  {
+                       "browse":  "Ordner durchsuchen",
+                       "title":  "Ordner auswählen",
+                       "description":  "Ordner auf dem Host dieser Umgebung. Es werden nur Ordnernamen angezeigt; nichts wird geändert.",
+                       "pathLabel":  "Ordnerpfad",
+                       "open":  "Öffnen",
+                       "up":  "Eine Ebene höher",
+                       "select":  "Diesen Ordner auswählen",
+                       "empty":  "Dieser Ordner hat keine Unterordner.",
+                       "truncated":  "Die ersten {{count}} Ordner werden angezeigt. Geben Sie einen Pfad ein, um tiefer zu gehen.",
+                       "containerView":  "Dieser Agent läuft in einem Container: Sie sehen sein eigenes Dateisystem und die darin eingehängten Ordner, nicht den ganzen Host.",
+                       "link":  "Verknüpfung",
+                       "loadFailed":  "Die Ordner konnten nicht aufgelistet werden",
+                       "noEnvironment":  "Wählen Sie zuerst eine Umgebung"
+                   }
 }

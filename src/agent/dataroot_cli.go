@@ -56,7 +56,7 @@ func runDataRootCLI(args []string) {
 // skips the probe writes; probe, one-shot only, then writes into a root --verify-bind proved.
 func runDataRootCLIWith(args []string, stdin io.Reader, stdout, stderr io.Writer, newFS func(string) (dataRootFS, error)) int {
 	if len(args) == 0 || strings.HasPrefix(args[0], "-") {
-		errlog.Value(fmt.Fprintln(stderr, "usage: mcharbor-agent dataroot <validate|mkdir|plan|probe|copy|verify|seal|switched|delete|rollback|journal> [--host-root DIR] [--install-kind native|container] [--deny PATH]... [--root PATH] [--data-dir DIR] [--bind-origin DIR --verify-bind ROOT...] [--no-write-probe] [--progress] < body.json"))
+		errlog.Value(fmt.Fprintln(stderr, "usage: mcharbor-agent dataroot <validate|mkdir|plan|browse|probe|copy|verify|seal|switched|delete|rollback|journal> [--host-root DIR] [--install-kind native|container] [--deny PATH]... [--root PATH] [--data-dir DIR] [--bind-origin DIR --verify-bind ROOT...] [--no-write-probe] [--progress] < body.json"))
 		return 2
 	}
 	op := args[0]
@@ -124,7 +124,7 @@ func runDataRootCLIWith(args []string, stdin io.Reader, stdout, stderr io.Writer
 	refuse := func(code, msg string) int { return write(DataRootPayload{ErrorCode: code, Error: msg}) }
 
 	switch op {
-	case OpValidate, OpMkdir, OpPlan:
+	case OpValidate, OpMkdir, OpPlan, OpBrowse:
 	case OpProbe:
 		if len(verifyBind) == 0 {
 			return refuse(dataRootCodeMissing, "probe needs --verify-bind")

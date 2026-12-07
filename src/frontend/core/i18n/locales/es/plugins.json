@@ -254,7 +254,8 @@
     "retry": "Intentar de nuevo",
     "store": {
       "label": "Ofrecer versiones preliminares de plugins",
-      "hint": "Muestra versiones de prueba que aún no son definitivas para todos los plugins. Un plugin también puede activarlo en su página de detalles."
+      "hint": "Muestra versiones de prueba que aún no son definitivas para todos los plugins. Un plugin también puede activarlo en su página de detalles.",
+      "info": "Acerca de las versiones preliminares de plugins"
     },
     "override": {
       "label": "Ofrecer versiones preliminares de este plugin",

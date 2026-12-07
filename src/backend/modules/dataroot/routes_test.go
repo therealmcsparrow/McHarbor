@@ -34,6 +34,7 @@ type fakeLink struct {
 	mu       sync.Mutex
 	ready    error
 	validate ValidateResult
+	browse   map[string]BrowseResult
 	cfgErr   error
 	calls    []string
 	bodies   map[string][]byte
@@ -61,6 +62,19 @@ func (f *fakeLink) DataRoot(_ context.Context, op string, body []byte, _ time.Du
 			return nil, err
 		}
 		return json.Marshal(ConfigResult{Active: in.Root != "", Resolved: in.Root})
+	case OpBrowse:
+		if f.browse == nil {
+			break
+		}
+		var in BrowseBody
+		if err := json.Unmarshal(body, &in); err != nil {
+			return nil, err
+		}
+		res, ok := f.browse[in.Path]
+		if !ok {
+			return nil, &coreagent.DataRootError{Code: "missing"}
+		}
+		return json.Marshal(res)
 	case OpMkdir:
 		var in MkdirBody
 		if err := json.Unmarshal(body, &in); err != nil {
@@ -83,6 +97,7 @@ const (
 	userScope = "user-scoped"
 	userGlob  = "user-global"
 	userView  = "user-view"
+	userPick  = "user-browse"
 )
 
 type routeFixture struct {
@@ -109,12 +124,14 @@ func newRouteFixture(t *testing.T) *routeFixture {
 	mustExec(`INSERT INTO environments (id, name, connection_type) VALUES (?, ?, 'tcp')`, envTCP, envTCP)
 	mustExec(`INSERT INTO roles (id, name, permissions) VALUES ('env-admin', 'env-admin', '["environments.view","environments.manage"]')`)
 	mustExec(`INSERT INTO roles (id, name, permissions) VALUES ('env-viewer', 'env-viewer', '["environments.view"]')`)
-	for _, u := range []string{userScope, userGlob, userView} {
+	mustExec(`INSERT INTO roles (id, name, permissions) VALUES ('env-browser', 'env-browser', '["data_root.browse"]')`)
+	for _, u := range []string{userScope, userGlob, userView, userPick} {
 		mustExec(`INSERT INTO users (id, username, password_hash) VALUES (?, ?, 'x')`, u, u)
 	}
 	mustExec(`INSERT INTO user_roles (id, user_id, role_id, environment_id) VALUES ('ur-s', ?, 'env-admin', ?)`, userScope, envAgent)
 	mustExec(`INSERT INTO user_roles (id, user_id, role_id, environment_id) VALUES ('ur-g', ?, 'env-admin', NULL)`, userGlob)
 	mustExec(`INSERT INTO user_roles (id, user_id, role_id, environment_id) VALUES ('ur-v', ?, 'env-viewer', NULL)`, userView)
+	mustExec(`INSERT INTO user_roles (id, user_id, role_id, environment_id) VALUES ('ur-b', ?, 'env-browser', ?)`, userPick, envAgent)
 
 	f := &routeFixture{
 		link: &fakeLink{validate: ValidateResult{Resolved: "/srv/data", OK: true, Errors: []Check{}, Warnings: []Check{}}},
@@ -381,6 +398,12 @@ func TestRouteGatesAreGlobalForWritesAndPinnedForReads(t *testing.T) {
 		seen[op.Method+" "+op.Path] = true
 		switch op.Method {
 		case http.MethodGet:
+			if op.Path == "/api/data-root/{envId}/browse" {
+				if gate.Keys[0] != PermDataRootBrowse || gate.Scope != rbac.ScopeEnvironment || gate.EnvParam != "envId" {
+					t.Fatalf("GET %s gate = %+v, want data_root.browse pinned to envId", op.Path, gate)
+				}
+				continue
+			}
 			if op.Path != "/api/data-root/{envId}" {
 				if gate.Keys[0] != rbac.PermEnvironmentsManage || gate.Scope != rbac.ScopeGlobal {
 					t.Fatalf("GET %s gate = %+v, want environments.manage granted globally: it reveals paths, sizes and errors", op.Path, gate)
@@ -404,7 +427,7 @@ func TestRouteGatesAreGlobalForWritesAndPinnedForReads(t *testing.T) {
 	}
 	for _, want := range []string{"GET /api/data-root/{envId}", "PUT /api/data-root/{envId}", "POST /api/data-root/{envId}/validate", "POST /api/data-root/{envId}/move-plan",
 		"POST /api/data-root/{envId}/moves", "GET /api/data-root/{envId}/moves", "GET /api/data-root/{envId}/moves/{moveId}",
-		"POST /api/data-root/{envId}/moves/{moveId}/items/{itemId}/keep", "POST /api/data-root/{envId}/moves/{moveId}/items/{itemId}/delete-now", "GET /api/data-root/{envId}/old-copies"} {
+		"POST /api/data-root/{envId}/moves/{moveId}/items/{itemId}/keep", "POST /api/data-root/{envId}/moves/{moveId}/items/{itemId}/delete-now", "GET /api/data-root/{envId}/old-copies", "GET /api/data-root/{envId}/browse"} {
 		if !seen[want] {
 			t.Fatalf("route %s missing; have %v", want, seen)
 		}

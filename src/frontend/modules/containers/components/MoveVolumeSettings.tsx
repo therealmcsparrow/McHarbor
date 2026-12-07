@@ -6,12 +6,15 @@ import { IconDatabase } from '@tabler/icons-react';
 import { Badge } from '@resources/components/ui/Badge';
 import { Input } from '@resources/components/ui/Input';
 import { Label } from '@resources/components/ui/Label';
+import { HostPathBrowseButton } from '@resources/components/storage/HostPathBrowseButton';
 import type { MoveContainerPlan, MoveVolumeConfig } from '../hooks/useContainers';
 
 type MoveVolumeSettingsProps = {
   plan: MoveContainerPlan;
   volumes: MoveVolumeConfig[];
   onVolumesChange: (value: MoveVolumeConfig[]) => void;
+  /** The move's target environment: a bind source is picked on its host. */
+  targetEnvId: string;
 };
 
 export function moveVolumeConfigsFromPlan(plan: MoveContainerPlan): MoveVolumeConfig[] {
@@ -26,7 +29,7 @@ export function moveVolumeConfigsFromPlan(plan: MoveContainerPlan): MoveVolumeCo
     }));
 }
 
-export function MoveVolumeSettings({ plan, volumes, onVolumesChange }: MoveVolumeSettingsProps) {
+export function MoveVolumeSettings({ plan, volumes, onVolumesChange, targetEnvId }: MoveVolumeSettingsProps) {
   const { t } = useTranslation('containers');
   const volumePlans = plan.volumes.filter((volume) => volume.type === 'volume' || volume.type === 'bind');
 
@@ -107,18 +110,32 @@ export function MoveVolumeSettings({ plan, volumes, onVolumesChange }: MoveVolum
                   <Label htmlFor={inputSourceId}>
                     {isBind ? t('moveDialog.targetHostPath') : t('moveDialog.targetVolume')}
                   </Label>
-                  <Input
-                    id={inputSourceId}
-                    value={isBind ? (volume.targetSource ?? '') : (volume.targetName ?? '')}
-                    onChange={(changeEvent) =>
-                      updateVolume(
-                        volume.sourceName,
-                        volume.sourceDestination ?? source.destination,
-                        isBind ? { targetSource: changeEvent.target.value } : { targetName: changeEvent.target.value },
-                      )
-                    }
-                    placeholder={isBind ? source.source : source.name}
-                  />
+                  <div className="flex items-center gap-2">
+                    <Input
+                      id={inputSourceId}
+                      value={isBind ? (volume.targetSource ?? '') : (volume.targetName ?? '')}
+                      onChange={(changeEvent) =>
+                        updateVolume(
+                          volume.sourceName,
+                          volume.sourceDestination ?? source.destination,
+                          isBind ? { targetSource: changeEvent.target.value } : { targetName: changeEvent.target.value },
+                        )
+                      }
+                      placeholder={isBind ? source.source : source.name}
+                      className="flex-1"
+                    />
+                    {isBind && (
+                      <HostPathBrowseButton
+                        envId={targetEnvId}
+                        value={volume.targetSource ?? ''}
+                        onSelect={(picked) =>
+                          updateVolume(volume.sourceName, volume.sourceDestination ?? source.destination, {
+                            targetSource: picked,
+                          })
+                        }
+                      />
+                    )}
+                  </div>
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor={inputPathId}>{t('moveDialog.targetContainerPath')}</Label>

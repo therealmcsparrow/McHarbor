@@ -2127,7 +2127,21 @@
                      "useDefault":  "Standaard gebruiken",
                      "reset":  "Terug naar standaard",
                      "fromEnvironment":  "Uit de opslagstandaarden van deze omgeving",
-                     "nameFallback":  "\u003cnaam\u003e",
-                     "serviceFallback":  "\u003cservice\u003e"
-                 }
+                     "nameFallback":  "\u003cnaam\u003e"
+                 },
+    "hostBrowse":  {
+                       "browse":  "Mappen bladeren",
+                       "title":  "Kies een map",
+                       "description":  "Mappen op de host van deze omgeving. Alleen mapnamen worden getoond; er wordt niets gewijzigd.",
+                       "pathLabel":  "Mappad",
+                       "open":  "Openen",
+                       "up":  "Eén niveau omhoog",
+                       "select":  "Deze map kiezen",
+                       "empty":  "Deze map heeft geen submappen.",
+                       "truncated":  "De eerste {{count}} mappen worden getoond. Typ een pad om dieper te gaan.",
+                       "containerView":  "Deze agent draait in een container: u ziet het eigen bestandssysteem en de mappen die erin zijn gekoppeld, niet de hele host.",
+                       "link":  "koppeling",
+                       "loadFailed":  "De mappen konden niet worden weergegeven",
+                       "noEnvironment":  "Kies eerst een omgeving"
+                   }
 }

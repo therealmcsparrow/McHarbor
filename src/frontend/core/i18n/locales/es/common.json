@@ -2127,7 +2127,21 @@
                      "useDefault":  "Usar el valor predeterminado",
                      "reset":  "Restablecer al valor predeterminado",
                      "fromEnvironment":  "De los valores de almacenamiento predeterminados de este entorno",
-                     "nameFallback":  "\u003cnombre\u003e",
-                     "serviceFallback":  "\u003cservicio\u003e"
-                 }
+                     "nameFallback":  "\u003cnombre\u003e"
+                 },
+    "hostBrowse":  {
+                       "browse":  "Explorar carpetas",
+                       "title":  "Elegir una carpeta",
+                       "description":  "Carpetas en el host de este entorno. Solo se muestran los nombres de las carpetas; no se cambia nada.",
+                       "pathLabel":  "Ruta de la carpeta",
+                       "open":  "Abrir",
+                       "up":  "Subir un nivel",
+                       "select":  "Seleccionar esta carpeta",
+                       "empty":  "Esta carpeta no tiene subcarpetas.",
+                       "truncated":  "Se muestran las primeras {{count}} carpetas. Escriba una ruta para ir más adentro.",
+                       "containerView":  "Este agente se ejecuta en un contenedor: ve su propio sistema de archivos y las carpetas montadas en él, no todo el host.",
+                       "link":  "enlace",
+                       "loadFailed":  "No se pudieron listar las carpetas",
+                       "noEnvironment":  "Seleccione primero un entorno"
+                   }
 }

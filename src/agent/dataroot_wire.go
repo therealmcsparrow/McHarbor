@@ -22,6 +22,7 @@ const (
 	OpJournal  = "journal"
 	OpCancel   = "cancel"
 	OpProbe    = "probe"
+	OpBrowse   = "browse"
 )
 
 // Journal phases of one move item, in order; rolled_back ends an item from any phase before
@@ -82,6 +83,28 @@ type MkdirBody struct {
 // MkdirResult names the folder that now exists.
 type MkdirResult struct {
 	Path string `json:"path"`
+}
+
+// BrowseBody asks for the sub-folders of Path on the host; the op reads names only and writes nothing.
+type BrowseBody struct {
+	Path string `json:"path"`
+}
+
+// BrowseEntry is one sub-folder; Link marks a symbolic link that leads to a folder.
+type BrowseEntry struct {
+	Name string `json:"name"`
+	Link bool   `json:"link,omitempty"`
+}
+
+// BrowseResult lists Path's sub-folders by name. Path is the resolved folder, Parent is empty at
+// "/", and Truncated is set when the folder held more names than the agent reads. ContainerView
+// marks an agent running in a container: it sees its own filesystem plus what is mounted into it.
+type BrowseResult struct {
+	Path          string        `json:"path"`
+	Parent        string        `json:"parent"`
+	Entries       []BrowseEntry `json:"entries"`
+	Truncated     bool          `json:"truncated"`
+	ContainerView bool          `json:"containerView"`
 }
 
 // PlanItem names one workload folder, a single path component beneath the source root, to be measured.

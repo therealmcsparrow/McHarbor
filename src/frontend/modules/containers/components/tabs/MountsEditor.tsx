@@ -3,11 +3,13 @@
 
 import { useTranslation } from 'react-i18next';
 import { IconPlus, IconTrash } from '@tabler/icons-react';
+import { HostPathBrowseButton } from '@resources/components/storage/HostPathBrowseButton';
 import { Alert } from '@resources/components/ui/Alert';
 import { Button } from '@resources/components/ui/Button';
 import { Checkbox } from '@resources/components/ui/Checkbox';
 import { Select } from '@resources/components/ui/Select';
 import { useStableListKeys } from '@resources/hooks/useStableListKeys';
+import { useEnvironmentStore } from '@resources/stores/environment';
 import type { MountEntry, MountType } from '../../types/edit-form';
 
 // Example paths are technical tokens, the same in every language.
@@ -26,6 +28,7 @@ export function MountsEditor({ mounts, onChange }: MountsEditorProps) {
   const { t } = useTranslation('containers');
   // Keyed by position: a key built from the path would remount the row while it is typed in.
   const keys = useStableListKeys(mounts);
+  const envId = useEnvironmentStore((s) => s.currentId);
   const typeOptions = [
     { value: 'bind', label: t('mounts.edit.typeBind') },
     { value: 'volume', label: t('mounts.edit.typeVolume') },
@@ -52,21 +55,31 @@ export function MountsEditor({ mounts, onChange }: MountsEditorProps) {
             variant="outline"
             className="min-h-11 text-xs sm:min-h-0"
           />
-          <input
-            type="text"
-            value={m.source}
-            disabled={m.type === 'tmpfs'}
-            onChange={(evt) => update(index, { source: evt.target.value })}
-            placeholder={
-              m.type === 'volume'
-                ? t('mounts.edit.volumePlaceholder')
-                : m.type === 'bind'
-                  ? BIND_SOURCE_EXAMPLE
-                  : undefined
-            }
-            aria-label={fieldLabel(t('mounts.source'), index)}
-            className={FIELD_CLASS}
-          />
+          <div className="flex min-w-0 items-center gap-2">
+            <input
+              type="text"
+              value={m.source}
+              disabled={m.type === 'tmpfs'}
+              onChange={(evt) => update(index, { source: evt.target.value })}
+              placeholder={
+                m.type === 'volume'
+                  ? t('mounts.edit.volumePlaceholder')
+                  : m.type === 'bind'
+                    ? BIND_SOURCE_EXAMPLE
+                    : undefined
+              }
+              aria-label={fieldLabel(t('mounts.source'), index)}
+              className={`${FIELD_CLASS} min-w-0 flex-1`}
+            />
+            {m.type === 'bind' && (
+              <HostPathBrowseButton
+                envId={envId}
+                value={m.source}
+                onSelect={(picked) => update(index, { source: picked })}
+                className="size-11 sm:size-9"
+              />
+            )}
+          </div>
           <input
             type="text"
             value={m.target}

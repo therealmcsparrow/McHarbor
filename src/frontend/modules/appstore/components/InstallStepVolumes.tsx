@@ -3,6 +3,7 @@
 
 import { useTranslation } from 'react-i18next';
 import { DataRootPathField } from '@resources/components/storage/DataRootPathField';
+import { appServiceName, stackFolderName } from '../installPaths';
 import type { VolumeMount } from '../types';
 
 interface InstallStepVolumesProps {
@@ -30,6 +31,7 @@ export function InstallStepVolumes({
   stackName,
 }: InstallStepVolumesProps) {
   const { t } = useTranslation('common');
+  const installName = stackName.trim() || appSlug;
 
   if (volumes.length === 0) {
     return <p className="text-sm text-muted-foreground">{t('appStore.noVolumesConfigured')}</p>;
@@ -61,8 +63,8 @@ export function InstallStepVolumes({
                   ) : (
                     <DataRootPathField
                       envId={envId}
-                      workload={stackName.trim() || appSlug}
-                      sub={`${t('dataRoot.serviceFallback')}/${rest}`}
+                      workload={stackFolderName(installName)}
+                      sub={`${appServiceName(installName)}/${rest}`}
                       value={v.host}
                       onValueChange={(host) => onVolumeChange(i, 'host', host)}
                       useDefault={v.useDefault === true}

@@ -10,6 +10,7 @@ import { Label } from '@resources/components/ui/Label';
 import { Switch } from '@resources/components/ui/Switch';
 import { dataRootPreview, useDataRoot } from '@resources/hooks/useDataRoot';
 import { cn } from '@resources/utils/cn';
+import { HostPathBrowseButton } from './HostPathBrowseButton';
 
 export type DataRootPathFieldProps = {
   envId: string;
@@ -53,16 +54,24 @@ export function DataRootPathField({
 
   if (root === '') {
     return (
-      <Input
-        value={value}
-        onChange={(e) => onValueChange(e.target.value)}
-        aria-label={label}
-        placeholder={placeholder}
-        disabled={disabled}
-        className={cn('font-mono', className)}
-      />
+      <div className={cn('flex items-center gap-2', className)}>
+        <Input
+          value={value}
+          onChange={(e) => onValueChange(e.target.value)}
+          aria-label={label}
+          placeholder={placeholder}
+          disabled={disabled}
+          className="flex-1 font-mono"
+        />
+        <HostPathBrowseButton envId={envId} value={value} onSelect={onValueChange} disabled={disabled} />
+      </div>
     );
   }
+
+  const pick = (picked: string) => {
+    onValueChange(picked);
+    if (useDefault) onUseDefaultChange(false);
+  };
 
   const preview = dataRootPreview(root, workload || t('dataRoot.nameFallback'), sub);
 
@@ -77,23 +86,31 @@ export function DataRootPathField({
           disabled={disabled}
           className="flex-1 font-mono"
         />
+        <HostPathBrowseButton envId={envId} value={useDefault ? root : value} onSelect={pick} disabled={disabled} />
         <Switch id={switchId} checked={useDefault} onCheckedChange={onUseDefaultChange} disabled={disabled} />
         <Label htmlFor={switchId} className="text-xs whitespace-nowrap text-muted-foreground">
           {t('dataRoot.useDefault')}
         </Label>
-        {!useDefault && (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={t('dataRoot.reset')}
-            disabled={disabled}
-            onClick={() => onUseDefaultChange(true)}
-          >
-            <IconRestore className="size-4 text-muted-foreground" />
-          </Button>
-        )}
+        {/* Kept in the layout while the default is on, so toggling never resizes the input. */}
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t('dataRoot.reset')}
+          aria-hidden={useDefault || undefined}
+          tabIndex={useDefault ? -1 : undefined}
+          disabled={disabled || useDefault}
+          onClick={() => onUseDefaultChange(true)}
+          className={cn(useDefault && 'invisible')}
+        >
+          <IconRestore className="size-4 text-muted-foreground" />
+        </Button>
       </div>
-      {useDefault && <p className="text-xs text-muted-foreground">{t('dataRoot.fromEnvironment')}</p>}
+      <p
+        aria-hidden={!useDefault || undefined}
+        className={cn('text-xs text-muted-foreground', !useDefault && 'invisible')}
+      >
+        {t('dataRoot.fromEnvironment')}
+      </p>
     </div>
   );
 }

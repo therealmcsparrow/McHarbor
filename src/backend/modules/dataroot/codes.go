@@ -55,6 +55,13 @@ const (
 	ErrDataRootNotMovable i18n.MsgCode = "err.data_root.not_movable"
 	// ErrDataRootPlanFailed is a move plan that could not be built, such as a participant failing to list.
 	ErrDataRootPlanFailed i18n.MsgCode = "err.data_root.plan_failed"
+	// Browse codes: the folder picker behind every host-path field. They name the folder, not a data
+	// root, because the picker is used for any bind path.
+	ErrDataRootBrowseUnavailable i18n.MsgCode = "err.data_root.browse_unavailable"
+	ErrDataRootBrowseMissing     i18n.MsgCode = "err.data_root.browse_missing"
+	ErrDataRootBrowseNotFolder   i18n.MsgCode = "err.data_root.browse_not_folder"
+	ErrDataRootBrowseDenied      i18n.MsgCode = "err.data_root.browse_denied"
+	ErrDataRootBrowseFailed      i18n.MsgCode = "err.data_root.browse_failed"
 	// Move codes: the moves routes and the reason an item ended rolled back, failed or kept.
 	ErrDataRootMoveNotFound           i18n.MsgCode = "err.data_root.move_not_found"
 	ErrDataRootMoveItemNotFound       i18n.MsgCode = "err.data_root.move_item_not_found"
@@ -160,6 +167,11 @@ var dataRootMessages = i18n.Messages{
 		ErrDataRootRootsOverlap:            "The new data root is the current one, or one of them sits inside the other",
 		ErrDataRootNotMovable:              "One of the selected workloads cannot be moved; clear it and plan again",
 		ErrDataRootPlanFailed:              "Could not work out what the data root move would take",
+		ErrDataRootBrowseUnavailable:       "Folder browsing is not available on this environment: it needs the local socket or a Linux agent of this McHarbor version or newer. Type the path instead",
+		ErrDataRootBrowseMissing:           "That folder does not exist on the host",
+		ErrDataRootBrowseNotFolder:         "That path is not a folder on the host",
+		ErrDataRootBrowseDenied:            "The agent is not allowed to read that folder",
+		ErrDataRootBrowseFailed:            "Could not list the folders on the host",
 		ErrDataRootMoveNotFound:            "The data root move was not found",
 		ErrDataRootMoveItemNotFound:        "The workload was not found in this data root move",
 		ErrDataRootNothingTicked:           "Select at least one workload to move",
@@ -225,6 +237,11 @@ var dataRootMessages = i18n.Messages{
 		ErrDataRootRootsOverlap:            "De nieuwe gegevensroot is de huidige, of de ene ligt binnen de andere",
 		ErrDataRootNotMovable:              "Een van de geselecteerde workloads kan niet worden verplaatst; deselecteer deze en plan opnieuw",
 		ErrDataRootPlanFailed:              "Kan niet bepalen wat de verplaatsing van de gegevensroot vergt",
+		ErrDataRootBrowseUnavailable:       "Mappen bladeren is niet beschikbaar in deze omgeving: daarvoor is de lokale socket of een Linux-agent van deze McHarbor-versie of nieuwer nodig. Typ het pad in plaats daarvan",
+		ErrDataRootBrowseMissing:           "Die map bestaat niet op de host",
+		ErrDataRootBrowseNotFolder:         "Dat pad is geen map op de host",
+		ErrDataRootBrowseDenied:            "De agent mag die map niet lezen",
+		ErrDataRootBrowseFailed:            "De mappen op de host konden niet worden weergegeven",
 		ErrDataRootMoveNotFound:            "De verplaatsing van de gegevensroot is niet gevonden",
 		ErrDataRootMoveItemNotFound:        "De workload is niet gevonden in deze verplaatsing van de gegevensroot",
 		ErrDataRootNothingTicked:           "Selecteer ten minste één workload om te verplaatsen",
@@ -290,6 +307,11 @@ var dataRootMessages = i18n.Messages{
 		ErrDataRootRootsOverlap:            "Der neue Datenstamm ist der aktuelle, oder einer liegt im anderen",
 		ErrDataRootNotMovable:              "Einer der ausgewählten Workloads kann nicht verschoben werden; heben Sie die Auswahl auf und planen Sie erneut",
 		ErrDataRootPlanFailed:              "Der Aufwand für das Verschieben des Datenstamms konnte nicht ermittelt werden",
+		ErrDataRootBrowseUnavailable:       "Das Durchsuchen von Ordnern ist in dieser Umgebung nicht verfügbar: Es braucht den lokalen Socket oder einen Linux-Agenten dieser McHarbor-Version oder neuer. Geben Sie den Pfad stattdessen ein",
+		ErrDataRootBrowseMissing:           "Dieser Ordner existiert auf dem Host nicht",
+		ErrDataRootBrowseNotFolder:         "Dieser Pfad ist auf dem Host kein Ordner",
+		ErrDataRootBrowseDenied:            "Der Agent darf diesen Ordner nicht lesen",
+		ErrDataRootBrowseFailed:            "Die Ordner auf dem Host konnten nicht aufgelistet werden",
 		ErrDataRootMoveNotFound:            "Die Verschiebung des Datenstamms wurde nicht gefunden",
 		ErrDataRootMoveItemNotFound:        "Der Workload wurde in dieser Verschiebung des Datenstamms nicht gefunden",
 		ErrDataRootNothingTicked:           "Wählen Sie mindestens einen Workload zum Verschieben aus",
@@ -355,6 +377,11 @@ var dataRootMessages = i18n.Messages{
 		ErrDataRootRootsOverlap:            "La nueva raíz de datos es la actual, o una está dentro de la otra",
 		ErrDataRootNotMovable:              "Una de las cargas de trabajo seleccionadas no se puede mover; desmárquela y vuelva a planificar",
 		ErrDataRootPlanFailed:              "No se pudo determinar lo que supondría mover la raíz de datos",
+		ErrDataRootBrowseUnavailable:       "La exploración de carpetas no está disponible en este entorno: necesita el socket local o un agente Linux de esta versión de McHarbor o posterior. Escriba la ruta en su lugar",
+		ErrDataRootBrowseMissing:           "Esa carpeta no existe en el host",
+		ErrDataRootBrowseNotFolder:         "Esa ruta no es una carpeta en el host",
+		ErrDataRootBrowseDenied:            "El agente no tiene permiso para leer esa carpeta",
+		ErrDataRootBrowseFailed:            "No se pudieron listar las carpetas del host",
 		ErrDataRootMoveNotFound:            "No se encontró el traslado de la raíz de datos",
 		ErrDataRootMoveItemNotFound:        "No se encontró la carga de trabajo en este traslado de la raíz de datos",
 		ErrDataRootNothingTicked:           "Seleccione al menos una carga de trabajo para trasladar",
@@ -420,6 +447,11 @@ var dataRootMessages = i18n.Messages{
 		ErrDataRootRootsOverlap:            "La nouvelle racine de données est l'actuelle, ou l'une se trouve dans l'autre",
 		ErrDataRootNotMovable:              "L'une des charges de travail sélectionnées ne peut pas être déplacée ; désélectionnez-la et planifiez à nouveau",
 		ErrDataRootPlanFailed:              "Impossible de déterminer ce que nécessiterait le déplacement de la racine de données",
+		ErrDataRootBrowseUnavailable:       "La navigation dans les dossiers n’est pas disponible dans cet environnement : elle nécessite le socket local ou un agent Linux de cette version de McHarbor ou plus récente. Saisissez plutôt le chemin",
+		ErrDataRootBrowseMissing:           "Ce dossier n’existe pas sur l’hôte",
+		ErrDataRootBrowseNotFolder:         "Ce chemin n’est pas un dossier sur l’hôte",
+		ErrDataRootBrowseDenied:            "L’agent n’est pas autorisé à lire ce dossier",
+		ErrDataRootBrowseFailed:            "Impossible de lister les dossiers de l’hôte",
 		ErrDataRootMoveNotFound:            "Le déplacement de la racine de données est introuvable",
 		ErrDataRootMoveItemNotFound:        "La charge de travail est introuvable dans ce déplacement de la racine de données",
 		ErrDataRootNothingTicked:           "Sélectionnez au moins une charge de travail à déplacer",
@@ -485,6 +517,11 @@ var dataRootMessages = i18n.Messages{
 		ErrDataRootRootsOverlap:            "A nova raiz de dados é a atual, ou uma está dentro da outra",
 		ErrDataRootNotMovable:              "Uma das cargas de trabalho selecionadas não pode ser movida; desmarque-a e planeie novamente",
 		ErrDataRootPlanFailed:              "Não foi possível determinar o que a mudança da raiz de dados implicaria",
+		ErrDataRootBrowseUnavailable:       "A navegação de pastas não está disponível neste ambiente: requer o socket local ou um agente Linux desta versão do McHarbor ou mais recente. Digite o caminho em vez disso",
+		ErrDataRootBrowseMissing:           "Essa pasta não existe no host",
+		ErrDataRootBrowseNotFolder:         "Esse caminho não é uma pasta no host",
+		ErrDataRootBrowseDenied:            "O agente não tem permissão para ler essa pasta",
+		ErrDataRootBrowseFailed:            "Não foi possível listar as pastas do host",
 		ErrDataRootMoveNotFound:            "A mudança da raiz de dados não foi encontrada",
 		ErrDataRootMoveItemNotFound:        "A carga de trabalho não foi encontrada nesta mudança da raiz de dados",
 		ErrDataRootNothingTicked:           "Selecione pelo menos uma carga de trabalho para mover",

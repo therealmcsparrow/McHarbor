@@ -254,7 +254,8 @@
     "retry": "Tentar novamente",
     "store": {
       "label": "Oferecer pré-lançamentos de plugins",
-      "hint": "Mostra versões de teste que ainda não são finais para todos os plugins. Um plugin também pode ativar isto na sua página de detalhes."
+      "hint": "Mostra versões de teste que ainda não são finais para todos os plugins. Um plugin também pode ativar isto na sua página de detalhes.",
+      "info": "Sobre os pré-lançamentos de plugins"
     },
     "override": {
       "label": "Oferecer pré-lançamentos deste plugin",

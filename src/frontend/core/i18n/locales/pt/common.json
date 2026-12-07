@@ -2127,7 +2127,21 @@
                      "useDefault":  "Usar o padrão",
                      "reset":  "Repor o padrão",
                      "fromEnvironment":  "Dos padrões de armazenamento deste ambiente",
-                     "nameFallback":  "\u003cnome\u003e",
-                     "serviceFallback":  "\u003cserviço\u003e"
-                 }
+                     "nameFallback":  "\u003cnome\u003e"
+                 },
+    "hostBrowse":  {
+                       "browse":  "Procurar pastas",
+                       "title":  "Escolher uma pasta",
+                       "description":  "Pastas no host deste ambiente. Apenas os nomes das pastas são mostrados; nada é alterado.",
+                       "pathLabel":  "Caminho da pasta",
+                       "open":  "Abrir",
+                       "up":  "Subir um nível",
+                       "select":  "Selecionar esta pasta",
+                       "empty":  "Esta pasta não tem subpastas.",
+                       "truncated":  "A mostrar as primeiras {{count}} pastas. Digite um caminho para ir mais fundo.",
+                       "containerView":  "Este agente é executado num contentor: vê o seu próprio sistema de ficheiros e as pastas montadas nele, não o host inteiro.",
+                       "link":  "ligação",
+                       "loadFailed":  "Não foi possível listar as pastas",
+                       "noEnvironment":  "Selecione primeiro um ambiente"
+                   }
 }

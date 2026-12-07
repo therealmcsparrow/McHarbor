@@ -3,8 +3,9 @@
 
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { IconRefresh, IconSearch } from '@tabler/icons-react';
+import { IconInfoCircle, IconRefresh, IconSearch } from '@tabler/icons-react';
 import { Button } from '@resources/components/ui/Button';
+import { Hint } from '@resources/components/ui/Hint';
 import { PERM } from '@core/auth/permissionKeys';
 import { Input } from '@resources/components/ui/Input';
 import { Spinner } from '@resources/components/ui/Spinner';
@@ -45,23 +46,31 @@ function PrereleaseSwitch() {
 
   return (
     <div className="flex max-w-xs shrink-0 flex-col gap-1">
-      <label className="mc-control mc-glass flex items-center gap-2 rounded-lg px-3 text-xs font-medium text-foreground shadow-sm">
-        <Switch
-          checked={settings?.pluginPrereleases === true}
-          aria-disabled={locked}
-          aria-busy={busy}
-          aria-describedby={reason ? `${base}-hint ${base}-reason` : `${base}-hint`}
-          onCheckedChange={(next) => {
-            if (locked) return;
-            save.mutate({ pluginPrereleases: next });
-          }}
-        />
-        <span>{t('channels.store.label')}</span>
-        {busy && <Spinner decorative size="sm" />}
-      </label>
-      <p id={`${base}-hint`} className="text-xs text-muted-foreground">
+      <div className="flex items-center gap-1">
+        <label className="mc-control mc-glass flex items-center gap-2 rounded-lg px-3 text-xs font-medium text-foreground shadow-sm">
+          <Switch
+            checked={settings?.pluginPrereleases === true}
+            aria-disabled={locked}
+            aria-busy={busy}
+            aria-describedby={reason ? `${base}-hint ${base}-reason` : `${base}-hint`}
+            onCheckedChange={(next) => {
+              if (locked) return;
+              save.mutate({ pluginPrereleases: next });
+            }}
+          />
+          <span>{t('channels.store.label')}</span>
+          {busy && <Spinner decorative size="sm" />}
+        </label>
+        {/* Outside the label, so clicking the icon does not flip the switch. */}
+        <Hint text={t('channels.store.hint')}>
+          <Button variant="ghost" size="icon" aria-label={t('channels.store.info')}>
+            <IconInfoCircle className="size-4 text-muted-foreground" aria-hidden="true" />
+          </Button>
+        </Hint>
+      </div>
+      <span id={`${base}-hint`} className="sr-only">
         {t('channels.store.hint')}
-      </p>
+      </span>
       {reason && (
         <p id={`${base}-reason`} className="text-xs text-muted-foreground">
           {reason}

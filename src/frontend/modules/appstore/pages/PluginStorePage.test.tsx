@@ -72,6 +72,20 @@ describe('Plugin Store header switch', () => {
     await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'true'));
   });
 
+  it('keeps the explanation behind an info icon that does not flip the switch', async () => {
+    grantPermissions(['updates.view', 'updates.manage', 'plugins.view']);
+    const user = userEvent.setup();
+    renderWithProviders(<PluginStorePage />);
+    const toggle = await screen.findByRole('switch', { name: 'Offer plugin prereleases' });
+    await waitFor(() => expect(toggle).not.toHaveAttribute('aria-busy', 'true'));
+    const info = screen.getByRole('button', { name: 'About plugin prereleases' });
+    await user.hover(info);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(/test builds that are not final/);
+    await user.click(info);
+    expect(puts).not.toHaveBeenCalled();
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+  });
+
   it('shows the current state disabled and names updates.manage when only view is held', async () => {
     grantPermissions(['updates.view']);
     const user = userEvent.setup();

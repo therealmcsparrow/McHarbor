@@ -25,9 +25,16 @@ func MountRoutes(r *apispec.Router, app *router.AppDeps, h *Handler) {
 	view := rbac.RequirePermission(app.RBACService, rbac.PermEnvironmentsView)
 	manage := rbac.RequireGlobalPermission(app.RBACService, rbac.PermEnvironmentsManage)
 	move := rbac.RequireGlobalPermission(app.RBACService, PermDataRootMove)
+	browse := rbac.RequirePermission(app.RBACService, PermDataRootBrowse)
 	r.Route("/data-root", func(r *apispec.Router) {
 		r.Route("/{envId}", func(r *apispec.Router) {
 			r.Use(rbac.PinEnvToPath("envId"))
+			r.With(browse).Get("/browse", h.HandleBrowse,
+				apispec.Summary("List the folders inside a path on an environment's host"),
+				apispec.Describe("Read-only folder picker for host-path fields: returns sub-folder names (symlinks that lead to a folder are marked link), never files or contents, at most 500 per folder (truncated). An empty path opens the data root, or / when none is set. containerView is true when the agent runs in a container and sees its own filesystem. Agents older than this op answer 409 err.data_root.browse_unavailable."),
+				apispec.Query("path", "Absolute folder to list; empty opens the data root"),
+				apispec.Scoped(),
+				apispec.Response(BrowseResult{}))
 			r.With(view).Get("/", h.HandleGet,
 				apispec.Summary("Read an environment's data root"),
 				apispec.Describe("Root, grace hours, the agent's suggestion and what the host applies. supported is false with a reason (connection_type, agent_offline, agent_unsupported) where no root can be set."),

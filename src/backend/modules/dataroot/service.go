@@ -359,6 +359,57 @@ func (s *Service) Validate(ctx context.Context, envID, root string) (ValidateRes
 	return call[ValidateResult](ctx, run, OpValidate, ValidateBody{Path: root})
 }
 
+// Browse lists the sub-folders of p on envID's host for a path picker. It reads names only; the
+// data-root refusals are renamed to the picker's own codes, since p need not be a data root.
+func (s *Service) Browse(ctx context.Context, envID, p string) (BrowseResult, error) {
+	if s.demo() {
+		return BrowseResult{}, refuse(http.StatusConflict, ErrDataRootDemoMode, nil)
+	}
+	run, _, err := s.runner(ctx, envID)
+	if err != nil {
+		return BrowseResult{}, browseRefusal(err)
+	}
+	if p == "" {
+		p = "/"
+		row, err := s.store.Get(ctx, envID)
+		switch {
+		case err == nil && row.DataRoot != "":
+			p = row.DataRoot
+		case err != nil && !errors.Is(err, ErrNotFound):
+			return BrowseResult{}, err
+		}
+	}
+	if err := checkSyntax(p); err != nil {
+		return BrowseResult{}, err
+	}
+	out, err := call[BrowseResult](ctx, run, OpBrowse, BrowseBody{Path: p})
+	if err != nil {
+		return BrowseResult{}, browseRefusal(err)
+	}
+	return out, nil
+}
+
+// browseCodes renames the data-root codes a browse can meet; an agent older than the op answers
+// unsupported, which takes the same advice as an environment with no agent at all.
+var browseCodes = map[i18n.MsgCode]i18n.MsgCode{
+	ErrDataRootUnsupported:   ErrDataRootBrowseUnavailable,
+	ErrDataRootMissing:       ErrDataRootBrowseMissing,
+	ErrDataRootNotDirectory:  ErrDataRootBrowseNotFolder,
+	ErrDataRootNotWritable:   ErrDataRootBrowseDenied,
+	ErrDataRootAgentFailed:   ErrDataRootBrowseFailed,
+	ErrDataRootSymlinkInPath: ErrDataRootBrowseFailed,
+}
+
+func browseRefusal(err error) error {
+	var r *Refusal
+	if errors.As(err, &r) {
+		if code, ok := browseCodes[r.Code]; ok {
+			return &Refusal{Status: r.Status, Code: code, Cause: r.Cause, Data: r.Data}
+		}
+	}
+	return err
+}
+
 // Set validates, stores the resolved root and pushes it to the agent, then publishes Changed.
 // A failed push leaves the root stored with last_error_code set; the agent gets it again on reconnect.
 func (s *Service) Set(ctx context.Context, envID string, in SettingsUpdate) (Settings, Change, error) {

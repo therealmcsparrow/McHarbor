@@ -5,6 +5,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
+import { grantPermissions } from '../../../test/permissions';
 import { renderWithProviders } from '../../../test/render';
 import { server } from '../../../test/server';
 import { DataRootPathField } from './DataRootPathField';
@@ -89,9 +90,52 @@ describe('DataRootPathField', () => {
     expect(onUseDefaultChange).toHaveBeenCalledWith(true);
   });
 
+  it.each([true, false])(
+    'keeps the reset slot and the hint line in the layout with useDefault=%s',
+    async (useDefault) => {
+      serveRoot('/srv/data');
+      renderField({ useDefault, value: '/mnt/x' });
+      await screen.findByRole('switch', { name: 'Use default' });
+      const reset = screen.getByLabelText('Reset to default');
+      expect(screen.getByText("From this environment's storage defaults")).toBeInTheDocument();
+      if (useDefault) {
+        expect(reset).toBeDisabled();
+        expect(reset).toHaveAttribute('aria-hidden', 'true');
+        expect(screen.queryByRole('button', { name: 'Reset to default' })).toBeNull();
+      } else {
+        expect(reset).toBeEnabled();
+        expect(screen.getByText("From this environment's storage defaults")).toHaveAttribute('aria-hidden', 'true');
+      }
+    },
+  );
+
   it('shows a name placeholder in the preview until the workload has a name', async () => {
     serveRoot('/srv/data');
     renderField({ useDefault: true, workload: '' });
     expect(await screen.findByDisplayValue('/srv/data/<name>/config')).toBeInTheDocument();
+  });
+
+  it('turns the default off when a folder is picked, opening the picker at the root', async () => {
+    serveRoot('/srv/data');
+    const asked: string[] = [];
+    server.use(
+      http.get('*/api/data-root/env-1/browse', ({ request }) => {
+        asked.push(new URL(request.url).searchParams.get('path') ?? '');
+        return HttpResponse.json({
+          success: true,
+          data: { path: '/srv/data', parent: '/srv', entries: [], truncated: false, containerView: false },
+        });
+      }),
+    );
+    grantPermissions(['data_root.browse']);
+    const { onValueChange, onUseDefaultChange } = renderField({ useDefault: true });
+    await screen.findByRole('switch', { name: 'Use default' });
+    await userEvent.click(screen.getByRole('button', { name: 'Browse folders' }));
+    const select = await screen.findByRole('button', { name: 'Select this folder' });
+    await waitFor(() => expect(select).toBeEnabled());
+    await userEvent.click(select);
+    expect(asked).toEqual(['/srv/data']);
+    expect(onValueChange).toHaveBeenCalledWith('/srv/data');
+    expect(onUseDefaultChange).toHaveBeenCalledWith(false);
   });
 });

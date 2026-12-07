@@ -254,7 +254,8 @@
     "retry": "Réessayer",
     "store": {
       "label": "Proposer les préversions des plugins",
-      "hint": "Affiche, pour chaque plugin, les versions de test qui ne sont pas définitives. Un plugin peut aussi l’activer sur sa page de détails."
+      "hint": "Affiche, pour chaque plugin, les versions de test qui ne sont pas définitives. Un plugin peut aussi l’activer sur sa page de détails.",
+      "info": "À propos des préversions des plugins"
     },
     "override": {
       "label": "Proposer les préversions de ce plugin",

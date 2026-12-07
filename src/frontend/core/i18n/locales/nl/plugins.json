@@ -254,7 +254,8 @@
     "retry": "Opnieuw proberen",
     "store": {
       "label": "Voorlopige plugin-versies aanbieden",
-      "hint": "Toon testversies die nog niet definitief zijn voor elke plugin. Een plugin kan ook zelf meedoen op de detailpagina."
+      "hint": "Toon testversies die nog niet definitief zijn voor elke plugin. Een plugin kan ook zelf meedoen op de detailpagina.",
+      "info": "Over voorlopige plugin-versies"
     },
     "override": {
       "label": "Voorlopige versies aanbieden voor deze plugin",

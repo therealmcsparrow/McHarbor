@@ -88,7 +88,12 @@ export function MoveContainerSetup({
       ) : plan ? (
         <>
           <MoveContainerPlanSummary plan={plan} fallbackImage={fallbackImage} />
-          <MoveVolumeSettings plan={plan} volumes={volumes} onVolumesChange={onVolumesChange} />
+          <MoveVolumeSettings
+            plan={plan}
+            volumes={volumes}
+            onVolumesChange={onVolumesChange}
+            targetEnvId={targetEnvId}
+          />
           <MoveNetworkSettings
             networkMode={networkMode || plan.networkMode || 'bridge'}
             networks={networks}

@@ -13,6 +13,7 @@ import { Checkbox } from '@resources/components/ui/Checkbox';
 import { ErrorState } from '@resources/components/ui/ErrorState';
 import { FormField } from '@resources/components/ui/FormField';
 import { Input } from '@resources/components/ui/Input';
+import { HostPathBrowseButton } from '@resources/components/storage/HostPathBrowseButton';
 import { NumberInput } from '@resources/components/ui/NumberInput';
 import { useDataRoot, type DataRootState } from '@resources/hooks/useDataRoot';
 import { errorDetailsOf } from '@resources/utils/api-mutation';
@@ -167,6 +168,7 @@ function DataRootForm({
               spellCheck={false}
               className="flex-1 font-mono"
             />
+            <HostPathBrowseButton envId={envId} value={root} onSelect={changeRoot} disabled={locked} />
             <Button
               variant="outline"
               permission={PERM.ENVIRONMENTS_MANAGE}

@@ -254,7 +254,8 @@
     "retry": "Try again",
     "store": {
       "label": "Offer plugin prereleases",
-      "hint": "Show test builds that are not final for every plugin. A plugin can also opt in on its details page."
+      "hint": "Show test builds that are not final for every plugin. A plugin can also opt in on its details page.",
+      "info": "About plugin prereleases"
     },
     "override": {
       "label": "Offer prereleases for this plugin",

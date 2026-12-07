@@ -126,6 +126,21 @@ func (h *Handler) HandleValidate(w http.ResponseWriter, r *http.Request) {
 	response.OK(w, out)
 }
 
+// HandleBrowse lists the sub-folders of ?path= on the environment's host for a path picker; an
+// empty path opens the data root, or "/" when none is set. It reads names only, so nothing is audited.
+func (h *Handler) HandleBrowse(w http.ResponseWriter, r *http.Request) {
+	if auth.RequireAuth(r) == nil {
+		response.UnauthorizedCode(w, r, i18n.ErrAuthRequired)
+		return
+	}
+	out, err := h.svc.Browse(r.Context(), chi.URLParam(r, "envId"), r.URL.Query().Get("path"))
+	if err != nil {
+		h.fail(w, r, "browse", err, ErrDataRootBrowseFailed)
+		return
+	}
+	response.OK(w, out)
+}
+
 // HandleMovePlan measures what moving the environment's workloads to a new root would take. It
 // changes nothing, so like validate it leaves the audit to the fallback middleware.
 func (h *Handler) HandleMovePlan(w http.ResponseWriter, r *http.Request) {

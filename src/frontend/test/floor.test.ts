@@ -343,7 +343,7 @@ const FLOOR: Record<string, number> = {
   '../plugins/Plugins/addon-compute/frontend/src/components/host-detail/DataRootMoveNotice.test.tsx': 5,
   '../plugins/Plugins/addon-lxc/frontend/src/components/create-container/ociSource.test.tsx': 5,
   'modules/appstore/pages/pluginStoreCategories.test.ts': 5,
-  'modules/appstore/pages/PluginStorePage.test.tsx': 6,
+  'modules/appstore/pages/PluginStorePage.test.tsx': 7,
   'modules/appstore/components/PluginDetailDialog.test.tsx': 11,
   'resources/hooks/useUpdateChannels.test.ts': 4,
   'modules/appstore/components/PluginReturnDialog.test.tsx': 20,
@@ -401,7 +401,8 @@ const FLOOR: Record<string, number> = {
   'core/auth/permissionKeys.test.ts': 3,
   'resources/components/whatsNewItems.test.ts': 2,
   'resources/hooks/useDataRoot.test.tsx': 5,
-  'resources/components/storage/DataRootPathField.test.tsx': 6,
+  'resources/components/storage/DataRootPathField.test.tsx': 8,
+  'resources/components/storage/HostPathBrowseButton.test.tsx': 7,
   'modules/environments/components/DataRootCard.test.tsx': 16,
   'modules/environments/components/DataRootCard.move.test.tsx': 5,
   'modules/environments/components/DataRootMoveSheet.test.tsx': 20,
@@ -410,7 +411,8 @@ const FLOOR: Record<string, number> = {
   'modules/containers/components/createContainerPayload.dataRoot.test.ts': 4,
   'modules/containers/components/CreateContainerVolumesSection.test.tsx': 3,
   'modules/containers/hooks/useCreateContainer.dataRoot.test.tsx': 2,
-  'modules/appstore/components/InstallStepVolumes.test.tsx': 4,
+  'modules/appstore/components/InstallStepVolumes.test.tsx': 5,
+  'modules/appstore/installPaths.test.ts': 2,
 };
 
 function countTests(source: string): number {

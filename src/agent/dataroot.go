@@ -322,6 +322,12 @@ func (s *dataRootState) dispatch(ctx context.Context, op string, body []byte, pr
 			return nil, err
 		}
 		return s.journalList()
+	case OpBrowse:
+		b, err := decodeBody[BrowseBody](body)
+		if err != nil {
+			return nil, err
+		}
+		return s.browse(ctx, b.Path)
 	}
 	return nil, &dataRootOpError{Code: dataRootCodeUnsupported, Msg: "op " + op}
 }

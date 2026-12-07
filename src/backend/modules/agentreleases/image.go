@@ -97,12 +97,17 @@ func (d *dockerImageStore) Tag(ctx context.Context, source, target string) error
 	return nil
 }
 
-// Save writes `docker save ref` to w. The reference was tagged from a pull of
-// exactly one platform, so the tarball carries that platform's image.
-func (d *dockerImageStore) Save(ctx context.Context, ref, _ string, w io.Writer) error {
+// Save writes `docker save ref` for one platform to w. With the containerd image
+// store a single-platform pull leaves the other index entries without content, so
+// an unscoped save fails with "content digest … not found".
+func (d *dockerImageStore) Save(ctx context.Context, ref, platform string, w io.Writer) error {
 	ctx, cancel := context.WithTimeout(ctx, imageSaveTimeout)
 	defer cancel()
-	rc, err := d.cli.ImageSave(ctx, []string{ref})
+	var opts []client.ImageSaveOption
+	if p := pullPlatforms(platform); len(p) > 0 {
+		opts = append(opts, client.ImageSaveWithPlatforms(p...))
+	}
+	rc, err := d.cli.ImageSave(ctx, []string{ref}, opts...)
 	if err != nil {
 		return fmt.Errorf("saving %s: %w", ref, err)
 	}

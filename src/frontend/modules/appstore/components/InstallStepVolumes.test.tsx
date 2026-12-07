@@ -16,7 +16,7 @@ function serveRoot(dataRoot: string) {
   );
 }
 
-function renderStep(volumes: VolumeMount[]) {
+function renderStep(volumes: VolumeMount[], stackName = 'myapp') {
   const onVolumeChange = vi.fn();
   const onUseDefaultChange = vi.fn();
   renderWithProviders(
@@ -26,7 +26,7 @@ function renderStep(volumes: VolumeMount[]) {
       onUseDefaultChange={onUseDefaultChange}
       envId="env-1"
       appSlug="myapp"
-      stackName="myapp"
+      stackName={stackName}
     />,
   );
   return { onVolumeChange, onUseDefaultChange };
@@ -47,9 +47,15 @@ describe('InstallStepVolumes with a data root', () => {
     serveRoot('/srv/data');
     const { onUseDefaultChange } = renderStep([{ ...own, useDefault: true }]);
     const toggle = await screen.findByRole('switch', { name: 'Use default' });
-    expect(screen.getByDisplayValue('/srv/data/myapp/<service>/data')).toHaveAttribute('readonly');
+    expect(screen.getByDisplayValue('/srv/data/myapp/myapp/data')).toHaveAttribute('readonly');
     await userEvent.click(toggle);
     expect(onUseDefaultChange).toHaveBeenCalledWith(0, false);
+  });
+
+  it('previews the folder and service names the backend derives from the stack name', async () => {
+    serveRoot('/srv/data');
+    renderStep([{ ...own, useDefault: true }], 'Web.V2');
+    expect(await screen.findByDisplayValue('/srv/data/web-v2/webv2/data')).toBeInTheDocument();
   });
 
   it('turns the default on for a row that has not used it yet', async () => {

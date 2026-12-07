@@ -254,7 +254,8 @@
     "retry": "Erneut versuchen",
     "store": {
       "label": "Vorabversionen von Plugins anbieten",
-      "hint": "Zeigt für jedes Plugin Testversionen, die noch nicht final sind. Ein Plugin kann auch auf seiner Detailseite selbst teilnehmen."
+      "hint": "Zeigt für jedes Plugin Testversionen, die noch nicht final sind. Ein Plugin kann auch auf seiner Detailseite selbst teilnehmen.",
+      "info": "Über Vorabversionen von Plugins"
     },
     "override": {
       "label": "Vorabversionen für dieses Plugin anbieten",

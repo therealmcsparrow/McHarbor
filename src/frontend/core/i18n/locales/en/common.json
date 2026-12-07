@@ -2127,7 +2127,21 @@
                      "useDefault":  "Use default",
                      "reset":  "Reset to default",
                      "fromEnvironment":  "From this environment\u0027s storage defaults",
-                     "nameFallback":  "\u003cname\u003e",
-                     "serviceFallback":  "\u003cservice\u003e"
-                 }
+                     "nameFallback":  "\u003cname\u003e"
+                 },
+    "hostBrowse":  {
+                       "browse":  "Browse folders",
+                       "title":  "Choose a folder",
+                       "description":  "Folders on this environment\u0027s host. Only folder names are shown; nothing is changed.",
+                       "pathLabel":  "Folder path",
+                       "open":  "Open",
+                       "up":  "Up one level",
+                       "select":  "Select this folder",
+                       "empty":  "This folder has no sub-folders.",
+                       "truncated":  "Showing the first {{count}} folders. Type a path to go deeper.",
+                       "containerView":  "This agent runs in a container: you see its own filesystem and the folders mounted into it, not the whole host.",
+                       "link":  "symlink",
+                       "loadFailed":  "Could not list the folders",
+                       "noEnvironment":  "Select an environment first"
+                   }
 }
