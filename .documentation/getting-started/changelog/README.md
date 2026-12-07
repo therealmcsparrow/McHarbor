@@ -38,6 +38,43 @@ backing up the data volume is step 1.
 
 ## Current release
 
+### 2026.12.02 (2026-12-06)
+
+An environment can have a data root: a folder on its host where new stacks, App Store apps and containers keep
+their data by default, set in the Storage defaults card on the environment's Automation tab. A move copies the
+data of the workloads you tick to the new root, verifies the copy, restarts each workload and rolls back one that
+fails. The old copy is deleted after the grace period, 24 hours by default. Podman pods and quadlets and Compute
+guests move with the root through their plugins. See [Data root](../../environments/data-root/README.md).
+
+**What an upgrade asks of you:** update McHarbor before its plugins. addon-podman 2026.12.04, addon-compute
+2026.12.03 and addon-swarm 2026.12.02 need McHarbor 2026.12.02 or newer. Copy the 2026.12.02 agent build
+202612061208 onto each native host by hand, because a native agent self-updates only from a published release.
+Starting a move needs the new `data_root.move` permission, which no role preset includes.
+
+### 2026.12.01 (2026-12-05)
+
+Safe container updates with registry webhooks, [builds from Git](../../builds/README.md), two-way
+[GitOps](../../gitops/README.md), an [SBOM per image](../../sbom/README.md),
+[configuration as code](../../config-as-code/README.md), [maintenance mode](../../maintenance/README.md) per
+environment, [public status pages](../../status-pages/README.md), [Podman environments](../../podman/README.md),
+an [MCP server](../../mcp-server/README.md), the Ingress and TLS plugin, service links, disk capacity per mount, and
+five new ticketing channels.
+
+**Breaking changes:** a `generic` update webhook sender must send `X-Mcharbor-Timestamp` and sign
+`<timestamp>.<body>` with the webhook secret; a delivery without it, or older than 12 hours, is refused. Docker Hub,
+GitHub and Harbor senders need no change. Git traffic no longer goes through a SOCKS proxy: point `HTTP(S)_PROXY` at
+an `http://` or `https://` proxy before upgrading.
+
+**What an upgrade asks of you:** update McHarbor before its plugins; every plugin is rebuilt and needs 2026.12.01
+or newer, and a host repairs its installed plugins from the published catalog on boot. Copy the 2026.12.01 agent
+onto each native host by hand, and do that before restoring new container backups there: they use an archive
+format an older agent refuses. Git fetches refuse loopback, link-local, metadata and (unless the repository's own
+host is private) private addresses; allow a host with `MCHARBOR_GIT_EGRESS_ALLOW`. A vault secret in a system
+container or virtual machine now needs `secrets.reveal`. Grant the new permissions where wanted: `builds.*`,
+`config_sync.*`, `status_pages.*`, `environments.maintenance` and `ai_assistant.mcp`.
+
+The full entry, including Changed, Security and Fixed, is in [`CHANGELOG.md`](../../../CHANGELOG.md).
+
 ### 2026.11.03 (2026-11-09)
 
 The backup temp folder can be moved, with `MCHARBOR_BACKUP_TEMP_DIR` or under Backups → Settings, and it cleans
@@ -134,6 +171,8 @@ The full 2026.10.01 entry, including Fixed and Security, is in
 
 | Version | Date | What landed |
 |---|---|---|
+| **2026.12.02** | 2026-12-06 | Data root per environment, with a safe move of existing workloads; Podman and Compute follow it; new `data_root.move` permission. |
+| **2026.12.01** | 2026-12-05 | Safe container updates, builds from Git, two-way GitOps, SBOMs, configuration as code, maintenance mode, public status pages, Podman environments, MCP server; signed generic webhooks and no SOCKS proxy for Git. |
 | **2026.11.03** | 2026-11-09 | Configurable backup temp location with startup, hourly and on-demand cleanup; `mcharbor backup temp status` and `clean`; every plugin rebuilt and requiring 2026.11.03. |
 | **2026.11.02** | 2026-11-07 | Prerelease channels for McHarbor, agents and plugins; return to stable; one shared version order and plugin catalog format v2; cross-site writes refused on every route. |
 | **2026.11.01** | 2026-11-05 | Catalogs and agent releases served from the McHarbor-Catalog repository on GitHub; VM and LXC backup temp in the agent's data directory; an opt-out of the server's own container backup copy; LXC incremental listings staged beside the listing. No breaking changes. |
