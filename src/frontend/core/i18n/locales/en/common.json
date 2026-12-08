@@ -1550,6 +1550,10 @@
                                         "dataRootCli":  {
                                                            "title":  "Data root from the command line",
                                                            "description":  "mcharbor env data-root get, validate and set manage the root, and env data-root move plan, status and keep cover moves."
+                                                       },
+                                        "httpsChain":  {
+                                                           "title":  "HTTPS certificate chain, stitched for you",
+                                                           "description":  "Settings → Security → HTTPS now takes the certificate, its intermediate chain and the key as separate fields, or one PEM, CRT, DER or PFX file. McHarbor orders the chain, downloads a missing intermediate, and Fix chain repairs a certificate that browsers show as Not secure."
                                                        }
                                     },
                      "2026_12_01":  {

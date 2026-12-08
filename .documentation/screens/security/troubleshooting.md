@@ -9,6 +9,7 @@ switches wait for a restart even though certificate files on disk do not.
 | Password reset emails never arrive | No email channel is selected under Password → Email delivery | Links are issued but not sent until one is picked |
 | A role cannot be granted to an API key | It contains a permission you do not hold | "You do not hold every permission in this role", by design |
 | A new certificate has no effect | The switches need a restart | Certificate files on disk are picked up within ~30s; the Enable and Force switches are a restart |
+| An uploaded, valid certificate shows **Not secure** | The server sends the certificate without its intermediate; the panel shows **Intermediate missing** | Press **Fix chain**, or upload again with the intermediate in **Intermediate chain**. Check with `openssl s_client -connect <host>:<port> -servername <host>`: two certificates and `Verify return code: 0` |
 | The root CA is installed and the browser still warns | The store you wrote to is not the one that browser reads | Firefox and Chrome-on-Linux keep their own. See [Installing the root CA](./install-root-ca.md) |
 | The warning names the **address**, not the issuer | The name you typed is not a SAN on the leaf | Add it with `SELF_SIGNED_SAN_EXTRA` and press **Regenerate** |
 | A phone cannot download the root CA | The download needs a signed-in session, which needs the certificate to be trusted | Fetch it on a machine that can sign in, or `docker cp mcharbor:/app/data/tls/ca.pem` |

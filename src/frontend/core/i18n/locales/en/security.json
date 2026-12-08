@@ -543,7 +543,26 @@
     "keyLabel": "Private Key (PEM)",
     "uploading": "Uploading...",
     "uploadButton": "Upload Certificate",
-    "uploadError": "Failed to upload certificate",
+    "chainLabel": "Intermediate chain (PEM, optional)",
+    "upload": {
+      "chooseFile": "Import from file",
+      "formats": "PEM, CRT, CER, DER, KEY or PFX/P12. The file is converted and split into the fields below; nothing is saved until you upload.",
+      "pfxPassword": "Password for {{name}}",
+      "pfxOpen": "Open",
+      "chainHint": "Leave this empty and McHarbor downloads the intermediates named in the certificate. Pasted certificates are put in the right order before saving.",
+      "convertError": "Could not read the certificate file"
+    },
+    "chain": {
+      "complete": "Chain complete",
+      "incomplete": "Intermediate missing",
+      "untrusted": "Private CA",
+      "incompleteHint": "Browsers show this site as Not secure because the intermediate certificate is not sent with it. McHarbor can download the intermediate named in the certificate and fix the chain.",
+      "untrustedHint": "The chain ends in a certificate authority this server does not trust. Browsers accept it only on machines where that root is installed.",
+      "completeButton": "Fix chain",
+      "completing": "Fixing...",
+      "completed": "Certificate chain completed",
+      "completeError": "Could not complete the certificate chain"
+    },
     "enableHttps": "Enable HTTPS",
     "enableHttpsDescription": "Serve traffic over TLS using the uploaded certificate.",
     "forceHttps": "Force HTTPS",

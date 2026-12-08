@@ -5,7 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@core/api/client';
 import { assertSuccess } from '@resources/utils/api-mutation';
-import type { TLSStatus } from '@core/types/tls';
+import type { TLSConvertResult, TLSStatus } from '@core/types/tls';
 
 export function useTLSStatus() {
   return useQuery({
@@ -18,7 +18,7 @@ export function useSaveTLS() {
   const queryClient = useQueryClient();
   const { t } = useTranslation('settings');
   return useMutation({
-    mutationFn: (data: { cert?: string; key?: string; enabled?: boolean; forceHttps?: boolean }) =>
+    mutationFn: (data: { cert?: string; chain?: string; key?: string; enabled?: boolean; forceHttps?: boolean }) =>
       api.put<TLSStatus>('/settings/tls', data).then(assertSuccess),
     meta: { success: t('toast.tlsUpdated') },
     onSuccess: () => {
@@ -38,6 +38,36 @@ export function useRegenerateTLS() {
     mutationFn: () => api.post<TLSStatus>('/settings/tls/regenerate', {}).then(assertSuccess),
     meta: { success: t('toast.tlsRegenerated') },
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['settings', 'tls'] });
+    },
+  });
+}
+
+// useConvertTLSFile turns one uploaded file (PEM, DER, CRT, PFX) into the PEM
+// fields of the upload form. The server does the parsing, so a PFX never
+// needs a crypto library in the bundle. Nothing is saved by this call.
+export function useConvertTLSFile() {
+  const { t } = useTranslation('security');
+  return useMutation({
+    mutationFn: async ({ file, password }: { file: File; password?: string }) => {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let binary = '';
+      for (const byte of bytes) binary += String.fromCharCode(byte);
+      return api
+        .post<TLSConvertResult>('/settings/tls/convert', { file: btoa(binary), password: password || undefined })
+        .then(assertSuccess);
+    },
+    meta: { error: t('https.upload.convertError') },
+  });
+}
+
+export function useCompleteTLSChain() {
+  const queryClient = useQueryClient();
+  const { t } = useTranslation('security');
+  return useMutation({
+    mutationFn: () => api.post<TLSStatus>('/settings/tls/chain/complete', {}).then(assertSuccess),
+    meta: { success: t('https.chain.completed'), error: t('https.chain.completeError') },
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ['settings', 'tls'] });
     },
   });

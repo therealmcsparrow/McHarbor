@@ -1550,6 +1550,10 @@
                                         "dataRootCli":  {
                                                            "title":  "La racine de données en ligne de commande",
                                                            "description":  "mcharbor env data-root get, validate et set gèrent la racine, et env data-root move plan, status et keep couvrent les déplacements."
+                                                       },
+                                        "httpsChain":  {
+                                                           "title":  "Chaîne de certificats HTTPS, assemblée pour vous",
+                                                           "description":  "Paramètres → Sécurité → HTTPS accepte désormais le certificat, sa chaîne intermédiaire et la clé dans des champs séparés, ou un seul fichier PEM, CRT, DER ou PFX. McHarbor ordonne la chaîne, télécharge un intermédiaire manquant, et Réparer la chaîne corrige un certificat que les navigateurs affichent comme Non sécurisé."
                                                        }
                                     },
                      "2026_12_01":  {

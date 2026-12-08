@@ -543,7 +543,26 @@
     "keyLabel": "Chave privada (PEM)",
     "uploading": "Enviando...",
     "uploadButton": "Enviar certificado",
-    "uploadError": "Falha ao enviar certificado",
+    "chainLabel": "Cadeia intermediária (PEM, opcional)",
+    "upload": {
+      "chooseFile": "Importar de arquivo",
+      "formats": "PEM, CRT, CER, DER, KEY ou PFX/P12. O arquivo é convertido e distribuído nos campos abaixo; nada é salvo até você enviar.",
+      "pfxPassword": "Senha de {{name}}",
+      "pfxOpen": "Abrir",
+      "chainHint": "Deixe vazio e o McHarbor baixa os certificados intermediários indicados no certificado. Certificados colados são colocados na ordem certa antes de salvar.",
+      "convertError": "Não foi possível ler o arquivo do certificado"
+    },
+    "chain": {
+      "complete": "Cadeia completa",
+      "incomplete": "Intermediário ausente",
+      "untrusted": "CA privada",
+      "incompleteHint": "Os navegadores mostram este site como Não seguro porque o certificado intermediário não é enviado. O McHarbor pode baixar o intermediário indicado no certificado e corrigir a cadeia.",
+      "untrustedHint": "A cadeia termina em uma autoridade certificadora em que este servidor não confia. Os navegadores só a aceitam em máquinas onde essa raiz está instalada.",
+      "completeButton": "Corrigir cadeia",
+      "completing": "Corrigindo...",
+      "completed": "Cadeia de certificados completada",
+      "completeError": "Não foi possível completar a cadeia de certificados"
+    },
     "enableHttps": "Ativar HTTPS",
     "enableHttpsDescription": "Servir tráfego via TLS usando o certificado enviado.",
     "forceHttps": "Forçar HTTPS",

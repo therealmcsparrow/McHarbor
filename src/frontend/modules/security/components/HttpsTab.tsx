@@ -4,23 +4,15 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useIsNative } from '@resources/hooks/useInstallKind';
-import { IconUpload, IconInfoCircle, IconRefresh, IconShieldCheck, IconDownload } from '@tabler/icons-react';
+import { IconInfoCircle, IconRefresh, IconShieldCheck, IconDownload } from '@tabler/icons-react';
 import { Button } from '@resources/components/ui/Button';
-import { Label } from '@resources/components/ui/Label';
-import { Textarea } from '@resources/components/ui/Textarea';
 import { Switch } from '@resources/components/ui/Switch';
 import { Spinner } from '@resources/components/ui/Spinner';
 import { useTLSStatus, useSaveTLS, useRegenerateTLS, useDownloadCA } from '@resources/hooks/useTLS';
 import { PERM } from '@core/auth/permissionKeys';
 import { HttpsCertificateDetails } from './HttpsCertificateDetails';
 import { HttpsRegenerateDialog } from './HttpsRegenerateDialog';
-
-const CERT_PLACEHOLDER = `-----BEGIN CERTIFICATE-----
-...
------END CERTIFICATE-----`;
-const KEY_PLACEHOLDER = `-----BEGIN PRIVATE KEY-----
-...
------END PRIVATE KEY-----`;
+import { HttpsUploadForm } from './HttpsUploadForm';
 
 export function HttpsTab() {
   const { t } = useTranslation('security');
@@ -29,8 +21,6 @@ export function HttpsTab() {
   const saveTLS = useSaveTLS();
   const regenerateTLS = useRegenerateTLS();
   const downloadCA = useDownloadCA();
-  const [certPEM, setCertPEM] = useState('');
-  const [keyPEM, setKeyPEM] = useState('');
   const [regenerateOpen, setRegenerateOpen] = useState(false);
 
   if (isLoading) {
@@ -40,19 +30,6 @@ export function HttpsTab() {
       </div>
     );
   }
-
-  const handleUpload = () => {
-    if (!certPEM.trim() || !keyPEM.trim()) return;
-    saveTLS.mutate(
-      { cert: certPEM.trim(), key: keyPEM.trim() },
-      {
-        onSuccess: () => {
-          setCertPEM('');
-          setKeyPEM('');
-        },
-      },
-    );
-  };
 
   const handleRegenerate = () => {
     setRegenerateOpen(false);
@@ -93,36 +70,7 @@ export function HttpsTab() {
       )}
 
       <div className="space-y-3">
-        <h4 className="font-medium text-foreground">{t('https.uploadTitle')}</h4>
-        <div>
-          <Label className="mb-2">{t('https.certLabel')}</Label>
-          <Textarea
-            value={certPEM}
-            onChange={(eventItem) => setCertPEM(eventItem.target.value)}
-            placeholder={CERT_PLACEHOLDER}
-            className="font-mono text-xs"
-            rows={6}
-          />
-        </div>
-        <div>
-          <Label className="mb-2">{t('https.keyLabel')}</Label>
-          <Textarea
-            value={keyPEM}
-            onChange={(evt) => setKeyPEM(evt.target.value)}
-            placeholder={KEY_PLACEHOLDER}
-            className="font-mono text-xs"
-            rows={6}
-          />
-        </div>
-        <Button
-          permission={PERM.SETTINGS_MANAGE}
-          onClick={handleUpload}
-          disabled={saveTLS.isPending || !certPEM.trim() || !keyPEM.trim()}
-        >
-          <IconUpload className="size-4" />
-          {saveTLS.isPending ? t('https.uploading') : t('https.uploadButton')}
-        </Button>
-        {saveTLS.isError && <p className="text-sm text-destructive">{t('https.uploadError')}</p>}
+        <HttpsUploadForm />
         {tls?.certSource === 'self-signed' && (
           <Button
             permission={PERM.SETTINGS_MANAGE}

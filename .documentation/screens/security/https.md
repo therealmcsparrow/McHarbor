@@ -127,10 +127,55 @@ pin would break at their next renewal.
 
 ## Uploading your own certificate
 
-Paste the PEM certificate and private key under **Upload Certificate**. An uploaded
+**Upload Certificate** has three fields: **Certificate (PEM)**, **Intermediate chain (PEM,
+optional)** and **Private Key (PEM)**. Saving needs `settings.manage`. An uploaded
 certificate is stored encrypted, written to `cert.pem` / `key.pem`, and is **never touched
 by renewal**; McHarbor only reissues certificates its own CA signed. The source shown in
 the UI changes to "User uploaded" and the regenerate button disappears.
+
+### Importing a file
+
+**Import from file** takes PEM, CRT, CER, DER, KEY or PFX/P12. The server converts the file
+and fills whichever fields it carries: the certificate that belongs to the key goes in
+**Certificate**, every other certificate in **Intermediate chain**, the key in **Private
+Key**. A PFX asks for its password first. Nothing is saved until you press **Upload
+Certificate**, so you can check the fields before you do. The file may be at most 1 MiB.
+
+A private key that is itself password-protected (`ENCRYPTED PRIVATE KEY`) is refused;
+export it without a password, or import the PFX instead.
+
+### How the chain is stitched
+
+A browser needs every intermediate certificate between yours and a root it trusts. When the
+server sends the certificate alone, the browser shows **Not secure** even though the
+certificate is valid. Saving therefore rebuilds the served file:
+
+1. The certificate whose public key matches the private key becomes the leaf, wherever it
+   was pasted. A key that matches none of them is refused.
+2. Each next certificate is the one that signed the previous one, taken from both fields in
+   any order.
+3. When an issuer is missing, McHarbor downloads it from the URL the certificate itself names
+   (the *Authority Information Access* field), with a 10-second timeout, through the same
+   egress guard catalog downloads use. Demo mode does not download.
+4. Roots are dropped; a client has to trust those already.
+5. An intermediate that belongs to none of this is refused rather than served.
+
+`cert.pem` then holds the leaf followed by its intermediates, and the listener reloads in
+place: no restart.
+
+### Chain status
+
+The certificate panel shows one of three badges for an uploaded certificate:
+
+| Badge | Meaning |
+|---|---|
+| **Chain complete** | The served chain verifies against the server's own trust store |
+| **Intermediate missing** | The top of the chain is not a root, and no trusted root signed it. Browsers show **Not secure** |
+| **Private CA** | The chain ends in a root the server does not trust. Browsers accept it only where that root is installed |
+
+**Fix chain**, shown with **Intermediate missing**, re-saves the stored certificate and key so
+the missing intermediates are downloaded. It needs `settings.manage`. When the download
+fails, it says so; paste the intermediate into **Intermediate chain** and upload again.
 
 ## A note on HSTS
 

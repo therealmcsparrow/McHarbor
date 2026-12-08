@@ -18689,6 +18689,43 @@
         ],
         "type": "object"
       },
+      "Settings.CertInfo": {
+        "properties": {
+          "dnsNames": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "fingerprint": {
+            "type": "string"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "notAfter": {
+            "type": "string"
+          },
+          "notBefore": {
+            "type": "string"
+          },
+          "serialNumber": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "issuer",
+          "notBefore",
+          "notAfter",
+          "serialNumber",
+          "dnsNames"
+        ],
+        "type": "object"
+      },
       "Settings.PostureFinding": {
         "properties": {
           "envVar": {
@@ -18816,9 +18853,92 @@
         ],
         "type": "object"
       },
+      "Settings.TLSConvertRequest": {
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "type": "object"
+      },
+      "Settings.TLSConvertResult": {
+        "properties": {
+          "cert": {
+            "type": "string"
+          },
+          "chain": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "cert",
+          "chain",
+          "key"
+        ],
+        "type": "object"
+      },
+      "Settings.TLSStatus": {
+        "properties": {
+          "caFingerprint": {
+            "type": "string"
+          },
+          "caNotAfter": {
+            "type": "string"
+          },
+          "certInfo": {
+            "$ref": "#/components/schemas/Settings.CertInfo"
+          },
+          "certSource": {
+            "type": "string"
+          },
+          "chainStatus": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "forceHttps": {
+            "type": "boolean"
+          },
+          "hasCa": {
+            "type": "boolean"
+          },
+          "hasCert": {
+            "type": "boolean"
+          },
+          "hstsMaxAge": {
+            "type": "integer"
+          },
+          "tlsMinVersion": {
+            "type": "integer"
+          },
+          "transferPort": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "forceHttps",
+          "hasCert",
+          "hasCa"
+        ],
+        "type": "object"
+      },
       "Settings.TLSUpdateRequest": {
         "properties": {
           "cert": {
+            "type": "string"
+          },
+          "chain": {
             "type": "string"
           },
           "enabled": {
@@ -74264,6 +74384,144 @@
           {
             "keys": [
               "settings.view"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/settings/tls/chain/complete": {
+      "post": {
+        "operationId": "settingsCompleteTLSChain",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Settings.TLSStatus"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Complete t l s chain",
+        "tags": [
+          "settings"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "settings.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/settings/tls/convert": {
+      "post": {
+        "operationId": "settingsConvertTLS",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Settings.TLSConvertRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Settings.TLSConvertResult"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Convert t l s",
+        "tags": [
+          "settings"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "settings.manage"
             ],
             "match": "all",
             "scope": "global"

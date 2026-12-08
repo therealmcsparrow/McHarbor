@@ -235,24 +235,32 @@ recognises them.
 ## TLS
 
 Category `tls`. Typed endpoint: `GET`/`PUT /api/settings/tls`, plus
-`POST /api/settings/tls/regenerate`.
+`POST /api/settings/tls/regenerate`, `POST /api/settings/tls/convert` and
+`POST /api/settings/tls/chain/complete`.
 
 | Key | JSON field | Type | Effect |
 |---|---|---|---|
 | `tls_enabled` | `enabled` | bool | Serve HTTPS |
 | `tls_force_https` | `forceHttps` | bool | Redirect plain HTTP to HTTPS |
-| `tls_cert` | `cert` | PEM | The certificate. **Never returned**, and the generic write routes refuse it with `400 err.protected_target`; write it through `PUT /api/settings/tls` |
+| `tls_cert` | `cert` | PEM | The certificate. **Never returned**, and the generic write routes refuse it with `400 err.protected_target`; write it through `PUT /api/settings/tls`. Stored as the stitched chain: leaf, then its intermediates |
+| — | `chain` | PEM | Write-only. Intermediates for `cert`, in any order; may be empty, in which case missing ones are downloaded from the certificate's AIA URL |
 | `tls_key` | `key` | PEM | The private key. **Never returned**, and refused by the generic write routes the same way |
 | `tls_mode` | — | string | Whether the running certificate was issued by the local root or supplied by the operator. Regeneration refuses on an operator-supplied one |
 
-Certificate and key must be written as a pair; sending one alone returns
-`err.settings.tls_pair_required`. The minimum TLS version is an environment variable, not a
+Certificate and key must be written as a pair; sending one alone, or `chain` without them,
+returns `err.settings.tls_pair_required`. A key that matches no certificate returns
+`err.settings.tls_key_mismatch`; an intermediate outside the chain
+`err.settings.tls_chain_mismatch`; an encrypted PEM key `err.settings.tls_key_encrypted`. The
+convert route adds `err.settings.tls_pfx_password`, `err.settings.tls_file_unknown` and
+`err.settings.tls_file_too_large` (over 1 MiB); chain completion adds
+`err.settings.tls_no_uploaded_cert` and `err.settings.tls_chain_fetch` (the download failed). The minimum TLS version is an environment variable, not a
 setting, and is reported in the TLS status payload.
 
-The status payload also carries the local root, read from disk rather than from `settings`:
+The status payload also carries the chain status and the local root, neither read from `settings`:
 
 | JSON field | Type | Effect |
 |---|---|---|
+| `chainStatus` | string | Uploaded certificate only: `complete`, `incomplete` (intermediate missing) or `untrusted` (ends in a root the server does not trust) |
 | `hasCa` | bool | Whether `$DATA_DIR/tls/ca.pem` exists at all |
 | `caFingerprint` | string | The root's SHA-256, lowercase colon-separated, the value to compare before installing it |
 | `caNotAfter` | RFC 3339 | The root's expiry. Ten years from first boot |

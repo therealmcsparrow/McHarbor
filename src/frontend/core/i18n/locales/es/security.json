@@ -543,7 +543,26 @@
     "keyLabel": "Clave privada (PEM)",
     "uploading": "Subiendo...",
     "uploadButton": "Subir certificado",
-    "uploadError": "No se pudo subir el certificado",
+    "chainLabel": "Cadena intermedia (PEM, opcional)",
+    "upload": {
+      "chooseFile": "Importar desde archivo",
+      "formats": "PEM, CRT, CER, DER, KEY o PFX/P12. El archivo se convierte y se reparte en los campos de abajo; no se guarda nada hasta que lo subas.",
+      "pfxPassword": "Contraseña de {{name}}",
+      "pfxOpen": "Abrir",
+      "chainHint": "Déjelo vacío y McHarbor descargará los certificados intermedios indicados en el certificado. Los certificados pegados se ordenan correctamente antes de guardar.",
+      "convertError": "No se pudo leer el archivo del certificado"
+    },
+    "chain": {
+      "complete": "Cadena completa",
+      "incomplete": "Falta el intermedio",
+      "untrusted": "CA privada",
+      "incompleteHint": "Los navegadores muestran este sitio como No seguro porque no se envía el certificado intermedio. McHarbor puede descargar el intermedio indicado en el certificado y reparar la cadena.",
+      "untrustedHint": "La cadena termina en una autoridad de certificación en la que este servidor no confía. Los navegadores solo la aceptan en equipos donde esa raíz está instalada.",
+      "completeButton": "Reparar cadena",
+      "completing": "Reparando...",
+      "completed": "Cadena de certificados completada",
+      "completeError": "No se pudo completar la cadena de certificados"
+    },
     "enableHttps": "Activar HTTPS",
     "enableHttpsDescription": "Servir tráfico mediante TLS usando el certificado cargado.",
     "forceHttps": "Forzar HTTPS",

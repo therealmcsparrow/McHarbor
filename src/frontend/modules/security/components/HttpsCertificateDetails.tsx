@@ -2,13 +2,14 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { useTranslation } from 'react-i18next';
-import { IconCertificate, IconAlertTriangle, IconCopy } from '@tabler/icons-react';
+import { IconCertificate, IconAlertTriangle, IconCopy, IconLink } from '@tabler/icons-react';
 import { toast } from 'sonner';
 import { Button } from '@resources/components/ui/Button';
 import { copyToClipboard } from '@resources/utils/clipboard';
 import { Badge } from '@resources/components/ui/Badge';
 import { formatDateOnly } from '@resources/utils/format';
-import { getCertExpiryStatus } from '@resources/hooks/useTLS';
+import { getCertExpiryStatus, useCompleteTLSChain } from '@resources/hooks/useTLS';
+import { PERM } from '@core/auth/permissionKeys';
 import type { TLSStatus } from '@core/types/tls';
 
 const tlsVersionLabel = (minor: number) => `TLS 1.${minor - 11}`;
@@ -24,6 +25,7 @@ type HttpsCertificateDetailsProps = {
  */
 export function HttpsCertificateDetails({ tls }: HttpsCertificateDetailsProps) {
   const { t } = useTranslation('security');
+  const completeChain = useCompleteTLSChain();
 
   if (!tls?.hasCert || !tls.certInfo) {
     return (
@@ -54,7 +56,32 @@ export function HttpsCertificateDetails({ tls }: HttpsCertificateDetailsProps) {
         {expiryStatus && <Badge variant={expiryStatus.variant}>{expiryStatus.label}</Badge>}
         {tls.certSource === 'self-signed' && <Badge variant="warning">{t('https.certSource.selfSigned')}</Badge>}
         {tls.certSource === 'user-uploaded' && <Badge variant="success">{t('https.certSource.userUploaded')}</Badge>}
+        {tls.chainStatus === 'complete' && <Badge variant="success">{t('https.chain.complete')}</Badge>}
+        {tls.chainStatus === 'incomplete' && <Badge variant="destructive">{t('https.chain.incomplete')}</Badge>}
+        {tls.chainStatus === 'untrusted' && <Badge variant="warning">{t('https.chain.untrusted')}</Badge>}
       </div>
+      {tls.chainStatus === 'incomplete' && (
+        <div className="flex flex-wrap items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+          <IconAlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
+          <p className="min-w-0 flex-1 text-sm text-muted-foreground">{t('https.chain.incompleteHint')}</p>
+          <Button
+            size="sm"
+            variant="outline"
+            permission={PERM.SETTINGS_MANAGE}
+            disabled={completeChain.isPending}
+            onClick={() => completeChain.mutate()}
+          >
+            <IconLink className="size-4" />
+            {completeChain.isPending ? t('https.chain.completing') : t('https.chain.completeButton')}
+          </Button>
+        </div>
+      )}
+      {tls.chainStatus === 'untrusted' && (
+        <div className="flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/5 p-3">
+          <IconAlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
+          <p className="text-sm text-muted-foreground">{t('https.chain.untrustedHint')}</p>
+        </div>
+      )}
       {tls.certSource === 'self-signed' && (
         <div className="flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/5 p-3">
           <IconAlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />

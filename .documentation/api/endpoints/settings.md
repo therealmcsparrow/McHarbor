@@ -53,7 +53,9 @@ The concepts, and every key with its type, default and bounds, are in the
 | `GET` | `/api/settings/timezone` | `settings.view` | Returns the configured McHarbor process timezone | — |
 | `PUT` | `/api/settings/timezone` | `settings.manage` | Persists `TZ` and schedules a McHarbor container recreate | — |
 | `GET` | `/api/settings/tls` | `settings.view` | Returns the TLS configuration status, never the certificate or key | — |
-| `PUT` | `/api/settings/tls` | `settings.manage` | Uploads a certificate and key, toggles TLS and the HTTPS redirect | — |
+| `PUT` | `/api/settings/tls` | `settings.manage` | Uploads a certificate, optional intermediate `chain` and key (stitched in serving order, missing intermediates downloaded), toggles TLS and the HTTPS redirect | — |
+| `POST` | `/api/settings/tls/convert` | `settings.manage` | Converts one base64 file (PEM, DER, PFX/P12 with `password`) into `{ cert, chain, key }` PEM. Stores nothing; audited without the content | — |
+| `POST` | `/api/settings/tls/chain/complete` | `settings.manage` | Re-saves the uploaded certificate with its missing intermediates downloaded and reloads the listener | — |
 | `GET` | `/api/settings/tls/ca` | `settings.view` | Downloads the local root certificate as PEM (`mcharbor-root-ca.pem`); the signing key is never served | — |
 | `POST` | `/api/settings/tls/regenerate` | `settings.manage` | Re-mints the self-signed server certificate, keeping the root, and reloads the listeners in place; refuses an operator-uploaded certificate | — |
 | `GET` | `/api/settings/toast` | — | Returns the app-wide toast defaults. Signed in; no key | — |

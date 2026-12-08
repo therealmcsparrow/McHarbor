@@ -543,7 +543,26 @@
     "keyLabel": "Clé privée (PEM)",
     "uploading": "Téléversement...",
     "uploadButton": "Téléverser le certificat",
-    "uploadError": "Échec du téléversement du certificat",
+    "chainLabel": "Chaîne intermédiaire (PEM, facultatif)",
+    "upload": {
+      "chooseFile": "Importer depuis un fichier",
+      "formats": "PEM, CRT, CER, DER, KEY ou PFX/P12. Le fichier est converti et réparti dans les champs ci-dessous ; rien n’est enregistré avant l’import.",
+      "pfxPassword": "Mot de passe de {{name}}",
+      "pfxOpen": "Ouvrir",
+      "chainHint": "Laissez ce champ vide et McHarbor télécharge les certificats intermédiaires indiqués dans le certificat. Les certificats collés sont remis dans le bon ordre avant l’enregistrement.",
+      "convertError": "Impossible de lire le fichier de certificat"
+    },
+    "chain": {
+      "complete": "Chaîne complète",
+      "incomplete": "Intermédiaire manquant",
+      "untrusted": "AC privée",
+      "incompleteHint": "Les navigateurs affichent ce site comme Non sécurisé, car le certificat intermédiaire n’est pas envoyé. McHarbor peut télécharger l’intermédiaire indiqué dans le certificat et réparer la chaîne.",
+      "untrustedHint": "La chaîne se termine par une autorité de certification à laquelle ce serveur ne fait pas confiance. Les navigateurs ne l’acceptent que sur les machines où cette racine est installée.",
+      "completeButton": "Réparer la chaîne",
+      "completing": "Réparation...",
+      "completed": "Chaîne de certificats complétée",
+      "completeError": "Impossible de compléter la chaîne de certificats"
+    },
     "enableHttps": "Activer HTTPS",
     "enableHttpsDescription": "Servir le trafic via TLS avec le certificat téléversé.",
     "forceHttps": "Forcer HTTPS",

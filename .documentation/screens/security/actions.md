@@ -7,7 +7,9 @@ change, which waits for a container restart.
 
 | Action | Gated by | What it does |
 |---|---|---|
-| **Upload certificate** | `settings.manage` | PEM certificate and private key. Replaces the locally-issued certificate and is never auto-renewed |
+| **Upload certificate** | `settings.manage` | Certificate, optional intermediate chain and private key. The server orders the chain and downloads missing intermediates. Replaces the locally-issued certificate and is never auto-renewed |
+| **Import from file** | `settings.manage` | Converts a PEM, CRT, CER, DER, KEY or PFX/P12 file into the three upload fields. Saves nothing |
+| **Fix chain** | `settings.manage` | Shown when the uploaded certificate's intermediate is missing. Downloads it and reloads the listener |
 | **Download root CA** | `settings.view` | Saves `mcharbor-root-ca.pem`. Install it once per machine to remove browser warnings |
 | **Regenerate** | `settings.manage` | Issues a new server certificate, keeping the root. Refused when a certificate was uploaded |
 | **Copy fingerprint** | `settings.view` | The served certificate's SHA-256, for comparing against the browser or `docker logs` |

@@ -543,7 +543,26 @@
     "keyLabel": "Privater Schluessel (PEM)",
     "uploading": "Wird hochgeladen...",
     "uploadButton": "Zertifikat hochladen",
-    "uploadError": "Zertifikat konnte nicht hochgeladen werden",
+    "chainLabel": "Zwischenkette (PEM, optional)",
+    "upload": {
+      "chooseFile": "Aus Datei importieren",
+      "formats": "PEM, CRT, CER, DER, KEY oder PFX/P12. Die Datei wird umgewandelt und auf die Felder unten verteilt; gespeichert wird erst beim Hochladen.",
+      "pfxPassword": "Passwort für {{name}}",
+      "pfxOpen": "Öffnen",
+      "chainHint": "Leer lassen, dann lädt McHarbor die im Zertifikat genannten Zwischenzertifikate herunter. Eingefügte Zertifikate werden vor dem Speichern richtig sortiert.",
+      "convertError": "Die Zertifikatsdatei konnte nicht gelesen werden"
+    },
+    "chain": {
+      "complete": "Kette vollständig",
+      "incomplete": "Zwischenzertifikat fehlt",
+      "untrusted": "Private CA",
+      "incompleteHint": "Browser zeigen diese Seite als Nicht sicher an, weil das Zwischenzertifikat nicht mitgesendet wird. McHarbor kann das im Zertifikat genannte Zwischenzertifikat herunterladen und die Kette reparieren.",
+      "untrustedHint": "Die Kette endet bei einer Zertifizierungsstelle, der dieser Server nicht vertraut. Browser akzeptieren sie nur auf Rechnern, auf denen diese Stammzertifizierungsstelle installiert ist.",
+      "completeButton": "Kette reparieren",
+      "completing": "Wird repariert...",
+      "completed": "Zertifikatskette vervollständigt",
+      "completeError": "Die Zertifikatskette konnte nicht vervollständigt werden"
+    },
     "enableHttps": "HTTPS aktivieren",
     "enableHttpsDescription": "Datenverkehr mit dem hochgeladenen Zertifikat ueber TLS bereitstellen.",
     "forceHttps": "HTTPS erzwingen",

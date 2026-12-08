@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest';
 
 const FLOOR: Record<string, number> = {
   'resources/components/DataGridRow.test.tsx': 4,
+  'modules/security/components/HttpsUploadForm.test.tsx': 4,
+  'modules/security/components/HttpsCertificateDetails.test.tsx': 3,
   'test/plugins/reporting-option-label.test.ts': 4,
   'modules/workflows/node-i18n.test.ts': 3,
   'modules/workflows/node-predicates.contract.test.ts': 3,

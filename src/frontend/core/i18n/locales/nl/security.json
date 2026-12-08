@@ -543,7 +543,26 @@
     "keyLabel": "Privesleutel (PEM)",
     "uploading": "Uploaden...",
     "uploadButton": "Certificaat uploaden",
-    "uploadError": "Certificaat uploaden mislukt",
+    "chainLabel": "Tussenketen (PEM, optioneel)",
+    "upload": {
+      "chooseFile": "Importeren uit bestand",
+      "formats": "PEM, CRT, CER, DER, KEY of PFX/P12. Het bestand wordt omgezet en verdeeld over de velden hieronder; er wordt pas iets opgeslagen als je uploadt.",
+      "pfxPassword": "Wachtwoord voor {{name}}",
+      "pfxOpen": "Openen",
+      "chainHint": "Laat dit leeg en McHarbor downloadt de tussencertificaten die in het certificaat staan. Geplakte certificaten worden vóór het opslaan in de juiste volgorde gezet.",
+      "convertError": "Het certificaatbestand kon niet worden gelezen"
+    },
+    "chain": {
+      "complete": "Keten compleet",
+      "incomplete": "Tussencertificaat ontbreekt",
+      "untrusted": "Eigen CA",
+      "incompleteHint": "Browsers tonen deze site als Niet veilig omdat het tussencertificaat niet wordt meegestuurd. McHarbor kan het tussencertificaat dat in het certificaat staat downloaden en de keten herstellen.",
+      "untrustedHint": "De keten eindigt bij een certificeringsinstantie die deze server niet vertrouwt. Browsers accepteren hem alleen op machines waar die root is geïnstalleerd.",
+      "completeButton": "Keten herstellen",
+      "completing": "Bezig met herstellen...",
+      "completed": "Certificaatketen aangevuld",
+      "completeError": "De certificaatketen kon niet worden aangevuld"
+    },
     "enableHttps": "HTTPS inschakelen",
     "enableHttpsDescription": "Verkeer via TLS aanbieden met het geuploade certificaat.",
     "forceHttps": "HTTPS afdwingen",

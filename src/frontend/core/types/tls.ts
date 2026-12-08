@@ -35,7 +35,16 @@ export type TLSStatus = {
   // helper (default 8788). Surfaced so operators can verify it
   // matches their published compose port mapping.
   transferPort?: number;
+  // chainStatus is set for an uploaded certificate only. 'incomplete' is the
+  // missing-intermediate case browsers report as "Not secure".
+  chainStatus?: 'complete' | 'incomplete' | 'untrusted';
   hasCa?: boolean;
   caFingerprint?: string;
   caNotAfter?: string;
+};
+
+export type TLSConvertResult = {
+  cert: string;
+  chain: string;
+  key: string;
 };

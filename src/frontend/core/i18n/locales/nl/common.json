@@ -1550,6 +1550,10 @@
                                         "dataRootCli":  {
                                                            "title":  "Dataroot via de opdrachtregel",
                                                            "description":  "mcharbor env data-root get, validate en set beheren de root, en env data-root move plan, status en keep regelen verplaatsingen."
+                                                       },
+                                        "httpsChain":  {
+                                                           "title":  "HTTPS-certificaatketen, voor je samengesteld",
+                                                           "description":  "Instellingen → Beveiliging → HTTPS neemt het certificaat, de tussenketen en de sleutel nu als losse velden, of één PEM-, CRT-, DER- of PFX-bestand. McHarbor zet de keten op volgorde, downloadt een ontbrekend tussencertificaat, en Keten herstellen repareert een certificaat dat browsers als Niet veilig tonen."
                                                        }
                                     },
                      "2026_12_01":  {

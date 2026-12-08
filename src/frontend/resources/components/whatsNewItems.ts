@@ -48,6 +48,10 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
         titleKey: 'whatsNew.2026_12_02.dataRootCli.title',
         descriptionKey: 'whatsNew.2026_12_02.dataRootCli.description',
       },
+      {
+        titleKey: 'whatsNew.2026_12_02.httpsChain.title',
+        descriptionKey: 'whatsNew.2026_12_02.httpsChain.description',
+      },
     ];
   }
   if (version === '2026.12.01' || version === '2026.12.01-rc.1') {

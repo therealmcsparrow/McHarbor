@@ -64,6 +64,17 @@ type Service struct {
 	// response so the UI can show "Min TLS version" without a
 	// second config fetch.
 	tlsMinVersion uint16
+	// fetchIssuer downloads a missing intermediate from its AIA URL; nil means
+	// fetchIssuerHTTP, which tests replace so they never reach the network.
+	fetchIssuer issuerFetcher
+}
+
+// issuerFetch returns the AIA downloader this service uses.
+func (s *Service) issuerFetch() issuerFetcher {
+	if s.fetchIssuer != nil {
+		return s.fetchIssuer
+	}
+	return fetchIssuerHTTP
 }
 
 // certReloader is the part of the host's certificate reloader regeneration uses.
@@ -744,6 +755,7 @@ func (s *Service) TLSStatus(ctx context.Context) TLSStatus {
 			status.HasCert = true
 			status.CertInfo = parseCertInfo(certPEM)
 			status.CertSource = "user-uploaded"
+			status.ChainStatus = chainStatus(certPEM, nil)
 		}
 	}
 
@@ -796,13 +808,26 @@ func (e *ErrValidation) Error() string {
 func (s *Service) UpdateTLS(ctx context.Context, input TLSUpdateRequest) (TLSStatus, error) {
 	now := time.Now().UTC().Format(time.RFC3339)
 
-	// Validate cert+key pair if both provided
+	if (input.Cert != nil) != (input.Key != nil) || (input.Chain != nil && input.Cert == nil) {
+		return TLSStatus{}, &ErrValidation{Message: "cert and key must be provided together"}
+	}
+
+	// The served file is the stitched chain, not what was pasted: leaf first,
+	// then each issuer, so a browser never has to guess the order.
+	var certPEM string
 	if input.Cert != nil && input.Key != nil {
-		if _, err := tls.X509KeyPair([]byte(*input.Cert), []byte(*input.Key)); err != nil {
+		chain := ""
+		if input.Chain != nil {
+			chain = *input.Chain
+		}
+		full, err := assembleChain(ctx, *input.Cert, chain, *input.Key, s.issuerFetch())
+		if err != nil {
+			return TLSStatus{}, err
+		}
+		if _, err := tls.X509KeyPair([]byte(full), []byte(*input.Key)); err != nil {
 			return TLSStatus{}, &ErrValidation{Message: "invalid certificate/key pair"}
 		}
-	} else if (input.Cert != nil) != (input.Key != nil) {
-		return TLSStatus{}, &ErrValidation{Message: "cert and key must be provided together"}
+		certPEM = full
 	}
 
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -820,7 +845,7 @@ func (s *Service) UpdateTLS(ctx context.Context, input TLSUpdateRequest) (TLSSta
 
 	// Store encrypted cert+key
 	if input.Cert != nil && input.Key != nil {
-		encCert, err := s.encryption.Encrypt(*input.Cert)
+		encCert, err := s.encryption.Encrypt(certPEM)
 		if err != nil {
 			return TLSStatus{}, fmt.Errorf("encrypting certificate: %w", err)
 		}
@@ -836,7 +861,7 @@ func (s *Service) UpdateTLS(ctx context.Context, input TLSUpdateRequest) (TLSSta
 			return TLSStatus{}, fmt.Errorf("saving key: %w", err)
 		}
 
-		pendingCert = *input.Cert
+		pendingCert = certPEM
 		pendingKey = *input.Key
 	}
 
@@ -869,9 +894,61 @@ func (s *Service) UpdateTLS(ctx context.Context, input TLSUpdateRequest) (TLSSta
 		if err := writeTLSFiles(s.dataDir, pendingCert, pendingKey); err != nil {
 			return TLSStatus{}, fmt.Errorf("writing tls files: %w", err)
 		}
+		// The watcher compares the leaf's fingerprint, which a chain-only
+		// change leaves as it was, so it would never pick that change up.
+		if reloader := s.activeReloader(); reloader != nil {
+			if _, err := reloader.Reload(); err != nil {
+				return TLSStatus{}, fmt.Errorf("reloading tls config after upload: %w", err)
+			}
+		}
 	}
 
 	return s.TLSStatus(ctx), nil
+}
+
+// CompleteTLSChain re-saves the uploaded certificate so its missing
+// intermediates are downloaded; the fix for a chain uploaded leaf-only.
+func (s *Service) CompleteTLSChain(ctx context.Context) (TLSStatus, error) {
+	certPEM, err := s.storedTLSMaterial(ctx, "tls_cert")
+	if err != nil {
+		return TLSStatus{}, err
+	}
+	keyPEM, err := s.storedTLSMaterial(ctx, "tls_key")
+	if err != nil {
+		return TLSStatus{}, err
+	}
+	status, err := s.UpdateTLS(ctx, TLSUpdateRequest{Cert: &certPEM, Key: &keyPEM})
+	if err != nil {
+		return TLSStatus{}, err
+	}
+	if status.ChainStatus == ChainIncomplete {
+		return status, &ErrValidation{Message: "intermediate download failed", Code: ErrSettingsTLSChainFetch}
+	}
+	return status, nil
+}
+
+// storedTLSMaterial decrypts one uploaded TLS row; a missing row is a
+// validation error, because only an uploaded certificate has a chain to fix.
+func (s *Service) storedTLSMaterial(ctx context.Context, key string) (string, error) {
+	var enc string
+	var secretID sql.NullString
+	err := s.db.QueryRowContext(ctx,
+		"SELECT value, value_secret_id FROM settings WHERE key = ?", key,
+	).Scan(&enc, &secretID)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && enc == "" && secretID.String == "") {
+		return "", &ErrValidation{Message: "no uploaded certificate", Code: ErrSettingsTLSNoUploadedCert}
+	}
+	if err != nil {
+		return "", fmt.Errorf("reading %s: %w", key, err)
+	}
+	value, err := s.readTLSMaterial(ctx, secretID, enc)
+	if err != nil {
+		return "", fmt.Errorf("decrypting %s: %w", key, err)
+	}
+	if value == "" {
+		return "", &ErrValidation{Message: "no uploaded certificate", Code: ErrSettingsTLSNoUploadedCert}
+	}
+	return value, nil
 }
 
 // writeTLSFiles writes cert and key PEM to $DATA_DIR/tls/ with secure permissions.

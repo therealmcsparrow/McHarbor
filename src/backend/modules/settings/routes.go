@@ -57,6 +57,8 @@ func Mount(app *router.AppDeps, tls *tlsreload.Holder, native *NativeHost) {
 			r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSettingsView)).Get("/tls", h.HandleGetTLS)
 			r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSettingsManage)).Put("/tls", h.HandleUpdateTLS, apispec.Request(TLSUpdateRequest{}))
 			r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSettingsManage)).Post("/tls/regenerate", h.HandleRegenerateTLS)
+			r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSettingsManage)).Post("/tls/convert", h.HandleConvertTLS, apispec.Request(TLSConvertRequest{}), apispec.Response(TLSConvertResult{}))
+			r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSettingsManage)).Post("/tls/chain/complete", h.HandleCompleteTLSChain, apispec.Response(TLSStatus{}))
 			r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSettingsView)).Get("/tls/ca", h.HandleDownloadCA)
 			r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSettingsView)).Get("/backup-key/status", h.HandleGetBackupKeyStatus)
 			r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSettingsManage)).Post("/backup-key/generate", h.HandleGenerateBackupKey)

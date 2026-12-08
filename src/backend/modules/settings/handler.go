@@ -278,6 +278,9 @@ type TLSStatus struct {
 	// TLSMinVersion is the floor TLS version enforced by the
 	// listeners (12 = TLS 1.2, 13 = TLS 1.3).
 	TLSMinVersion uint16 `json:"tlsMinVersion,omitempty"`
+	// ChainStatus is "complete", "incomplete" or "untrusted" for an uploaded
+	// certificate, so a missing intermediate is visible before a browser says so.
+	ChainStatus string `json:"chainStatus,omitempty"`
 	// HSTSMaxAge is the Strict-Transport-Security max-age in
 	// seconds. 0 (the default) means HSTS is disabled.
 	HSTSMaxAge int `json:"hstsMaxAge,omitempty"`
@@ -313,7 +316,10 @@ type CertInfo struct {
 
 // TLSUpdateRequest is the request body for updating TLS settings.
 type TLSUpdateRequest struct {
-	Cert       *string `json:"cert,omitempty"`
+	Cert *string `json:"cert,omitempty"`
+	// Chain holds the intermediates; the server orders them behind the leaf and
+	// downloads any that are missing, so it may be empty.
+	Chain      *string `json:"chain,omitempty"`
 	Key        *string `json:"key,omitempty"`
 	Enabled    *bool   `json:"enabled,omitempty"`
 	ForceHttps *bool   `json:"forceHttps,omitempty"`
@@ -662,9 +668,12 @@ func (h *Handler) HandleUpdateTLS(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		var validationErr *ErrValidation
 		if errors.As(err, &validationErr) {
-			if validationErr.Message == "cert and key must be provided together" {
+			switch {
+			case validationErr.Code != "":
+				response.BadRequestCode(w, r, validationErr.Code)
+			case validationErr.Message == "cert and key must be provided together":
 				response.BadRequestCode(w, r, ErrSettingsTLSPairReq)
-			} else {
+			default:
 				response.BadRequestCode(w, r, ErrSettingsTLSInvalid)
 			}
 			return
@@ -680,6 +689,79 @@ func (h *Handler) HandleUpdateTLS(w http.ResponseWriter, r *http.Request) {
 		Details:    "TLS settings updated",
 	}, before, status)
 
+	response.OK(w, status)
+}
+
+// maxCertFileBytes bounds a converted certificate file; a PFX with its chain
+// is a few KB, so 1 MiB refuses only what cannot be a certificate.
+const maxCertFileBytes = 1 << 20
+
+// HandleConvertTLS converts one uploaded PEM, DER or PFX file into the PEM
+// fields of the upload form. Nothing is stored: the operator saves afterwards.
+func (h *Handler) HandleConvertTLS(w http.ResponseWriter, r *http.Request) {
+	if user := auth.RequireAuth(r); user == nil {
+		response.UnauthorizedCode(w, r, i18n.ErrAuthRequired)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 2*maxCertFileBytes)
+	var input TLSConvertRequest
+	if err := response.DecodeBody(r, &input); err != nil {
+		response.BadRequestCause(w, r, i18n.ErrInvalidBody, err)
+		return
+	}
+	data, err := base64.StdEncoding.DecodeString(input.File)
+	if err != nil {
+		response.BadRequestCause(w, r, i18n.ErrInvalidBody, err)
+		return
+	}
+	if len(data) > maxCertFileBytes {
+		response.BadRequestCode(w, r, ErrSettingsTLSFileTooLarge)
+		return
+	}
+	result, err := convertCertFile(data, input.Password)
+	if err != nil {
+		var validationErr *ErrValidation
+		if errors.As(err, &validationErr) && validationErr.Code != "" {
+			response.BadRequestCode(w, r, validationErr.Code)
+			return
+		}
+		h.app.Logger.Error("settings: tls file conversion failed", "error", err)
+		response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
+		return
+	}
+	h.app.AuditLog.Log(r, audit.Entry{
+		Action:     "convert",
+		EntityType: "settings",
+		EntityName: "tls_certificate",
+		Details:    fmt.Sprintf("TLS certificate file converted: cert=%t chain=%t key=%t", result.Cert != "", result.Chain != "", result.Key != ""),
+	})
+	response.OK(w, result)
+}
+
+// HandleCompleteTLSChain downloads the intermediates the uploaded certificate
+// is missing and serves the completed chain without a restart.
+func (h *Handler) HandleCompleteTLSChain(w http.ResponseWriter, r *http.Request) {
+	if user := auth.RequireAuth(r); user == nil {
+		response.UnauthorizedCode(w, r, i18n.ErrAuthRequired)
+		return
+	}
+	before := h.service.TLSStatus(r.Context())
+	status, err := h.service.CompleteTLSChain(r.Context())
+	if err != nil {
+		var validationErr *ErrValidation
+		if errors.As(err, &validationErr) && validationErr.Code != "" {
+			response.BadRequestCode(w, r, validationErr.Code)
+			return
+		}
+		h.app.Logger.Error("settings: tls chain completion failed", "error", err)
+		response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
+		return
+	}
+	h.logAuditWithDiff(r, audit.Entry{
+		Action:     "update",
+		EntityType: "settings",
+		Details:    "TLS certificate chain completed",
+	}, before, status)
 	response.OK(w, status)
 }
 

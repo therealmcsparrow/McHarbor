@@ -10,6 +10,18 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-08 20:58 — McHarbor 2026.12.02 — HTTPS certificate chain
+
+### Added
+- `screens/security/https.md` — importing a certificate file (formats, PFX password, 1 MiB limit, encrypted keys refused), how the chain is stitched (leaf by key, issuer order, AIA download, roots dropped, foreign intermediates refused), the three chain-status badges and **Fix chain**.
+
+### Changed
+- `screens/security/https.md` — "Uploading your own certificate" now describes three fields instead of two.
+- `screens/security/actions.md` — **Upload certificate** row; **Import from file** and **Fix chain** rows.
+- `screens/security/troubleshooting.md` — an uploaded, valid certificate that shows Not secure.
+- `api/endpoints/settings.md` — `POST /api/settings/tls/convert` and `POST /api/settings/tls/chain/complete`; the `chain` field on `PUT /api/settings/tls`.
+- `api/settings/reference.md` — TLS: the `chain` field, `chainStatus`, the two routes and their error codes.
+
 ## 2026-12-06 10:32 — McHarbor 2026.12.01 — Data root plugin participants
 
 ### Added
