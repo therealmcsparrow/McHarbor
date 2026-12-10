@@ -106,6 +106,33 @@ func acquireRunTemp(ctx context.Context, runID string) (context.Context, string,
 	return context.WithValue(ctx, tempCtxKey{}, dir), dir, release, nil
 }
 
+// stagedArchiveRoot returns the workspace's parent and the archive's path under it when resolvedArchive is
+// the archive runID is still writing in its own acquireRunTemp folder, so the run's first uploads can open it
+// before settleArchive moves it; a folder named for another run, a link, or one not private to us never passes.
+func stagedArchiveRoot(ctx context.Context, runID, resolvedArchive string) (root, rel string, ok bool) {
+	dir, _ := ctx.Value(tempCtxKey{}).(string)
+	if dir == "" || !validRunTempID(runID) || filepath.Base(dir) != runTempPrefix+runID {
+		return "", "", false
+	}
+	resolvedDir, err := filepath.EvalSymlinks(dir)
+	if err != nil || filepath.Base(resolvedDir) != filepath.Base(dir) {
+		return "", "", false
+	}
+	if resolvedArchive != filepath.Join(resolvedDir, runArchiveName) {
+		return "", "", false
+	}
+	root = filepath.Dir(resolvedDir)
+	rt, err := os.OpenRoot(root)
+	if err != nil {
+		return "", "", false
+	}
+	defer closeRoot(rt, root)
+	if !fetchFolderTrusted(rt, filepath.Base(resolvedDir)) {
+		return "", "", false
+	}
+	return root, filepath.Join(filepath.Base(resolvedDir), runArchiveName), true
+}
+
 // runTempDir returns the run workspace carried in ctx, else the current root.
 func runTempDir(ctx context.Context) string {
 	if dir, ok := ctx.Value(tempCtxKey{}).(string); ok && dir != "" {

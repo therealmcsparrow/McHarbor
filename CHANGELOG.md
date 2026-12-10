@@ -26,6 +26,10 @@ McHarbor before its plugins.
 - **Compute follows the data root.** With a root set, Compute keeps VM, container-disk and image folders under `<root>/compute`, ahead of the per-host and global settings. It does not apply them while a guest runs and shows them as not applied. Ticking Compute in a move runs its own mover: the source is kept through a 30-minute health window and the grace period, then purged after the checks pass, and a failure in the window switches back. Compute cannot start guests, so start the stopped guests from the new location by hand. Needs the updated Compute plugin and an agent that keeps the source on a compute move.
 - **HTTPS certificate chains are stitched for you.** Settings → Security → HTTPS takes the certificate, an optional intermediate chain and the private key as separate fields, or imports one PEM, CRT, CER, DER, KEY or PFX/P12 file and fills them. Saving puts the chain in serving order, refuses a key or intermediate that does not belong, and downloads a missing intermediate from the URL the certificate names, so an uploaded certificate no longer shows as Not secure because the server sent it alone. The certificate panel shows Chain complete, Intermediate missing or Private CA, and Fix chain repairs a certificate uploaded earlier without its intermediate. The listener reloads in place. Everything needs `settings.manage`; no new permission.
 
+### Fixed
+
+- **Container backups upload again.** A backup that McHarbor runs itself, rather than through a remote agent, failed at the upload step with "backup run is not downloadable". The upload now accepts the archive in the run's own temporary folder, and still refuses it to any other run.
+
 ## [2026.12.01] - 2026-12-05
 
 Safe container updates, builds from Git, two-way GitOps, SBOMs, configuration as code, maintenance mode, public

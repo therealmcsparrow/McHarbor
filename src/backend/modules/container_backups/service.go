@@ -4153,6 +4153,9 @@ func (s *Service) resolveArchive(ctx context.Context, runID, path string) (root,
 	if tempRoot, ok := fetchedArchiveRoot(ctx, runID, resolvedArchive); ok {
 		return tempRoot, filepath.Join(fetchedFolderName(runID), fetchedArchiveName), resolvedArchive, nil
 	}
+	if stagedRoot, stagedRel, ok := stagedArchiveRoot(ctx, runID, resolvedArchive); ok {
+		return stagedRoot, stagedRel, resolvedArchive, nil
+	}
 	return "", "", "", ErrBackupRunNotDownloadable
 }
 
