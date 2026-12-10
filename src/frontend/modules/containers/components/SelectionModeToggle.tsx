@@ -50,7 +50,8 @@ export function SelectionModeToggle({
           <label
             key={entry.mode}
             className={cn(
-              'inline-flex h-7 items-center rounded-md px-2.5 text-xs transition-colors',
+              // Without `relative` the sr-only radio anchors to the app shell, and focusing it scrolls the whole app.
+              'relative inline-flex h-7 items-center rounded-md px-2.5 text-xs transition-colors',
               'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
               active
                 ? 'bg-secondary font-semibold text-foreground'

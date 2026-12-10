@@ -29,6 +29,7 @@ McHarbor before its plugins.
 ### Fixed
 
 - **Container backups upload again.** A backup that McHarbor runs itself, rather than through a remote agent, failed at the upload step with "backup run is not downloadable". The upload now accepts the archive in the run's own temporary folder, and still refuses it to any other run.
+- **Choosing what to back up no longer pushes the screen out of view.** Picking Off, Choose or Full for an item in the backup settings of a container could scroll the whole app up, as far as a blank page, with no way to scroll back.
 
 ## [2026.12.01] - 2026-12-05
 
