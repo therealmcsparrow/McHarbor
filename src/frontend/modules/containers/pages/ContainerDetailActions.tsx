@@ -23,6 +23,7 @@ import { PageHeadActions } from '@resources/layout/PageHeadIdentity';
 import type { ContainerInspect } from '@core/types/docker';
 import { HeaderActionButton } from '@resources/components/ui/HeaderActionButton';
 import { PERM } from '@core/auth/permissionKeys';
+import { isRemovableHelper } from '@core/utils/protection';
 import { useHostSelfGate } from '../hooks/useHostSelfGate';
 
 interface ContainerDetailActionsProps {
@@ -211,7 +212,7 @@ export function ContainerDetailActions(props: ContainerDetailActionsProps) {
           permission={gate.lifecycle(PERM.CONTAINERS_DELETE)}
           onClick={onRemove}
           variant="destructive"
-          disabled={actionLocked}
+          disabled={actionLocked && !(isRemovableHelper(container) && !actionsLocked)}
           icon={<IconTrash className="size-3.5" />}
         />
       </div>

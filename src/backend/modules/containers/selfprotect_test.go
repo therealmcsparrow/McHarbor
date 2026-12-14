@@ -20,6 +20,7 @@ import (
 	"testing"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/client"
 
 	"github.com/therealmcsparrow/mcharbor/core/audit"
@@ -278,6 +279,9 @@ func (d *spDaemon) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	case r.Method == http.MethodDelete:
 		d.record("delete:" + d.key(id))
+		if r.URL.Query().Get("force") == "1" {
+			d.record("force-delete:" + d.key(id))
+		}
 		w.WriteHeader(http.StatusNoContent)
 	default:
 		w.WriteHeader(http.StatusNotFound)
@@ -591,5 +595,66 @@ func TestCreatingASocketContainerOnTheSelfEnvironmentNeedsHostSelf(t *testing.T)
 	}
 	if code, body := f.do(t, "ops", http.MethodPost, "/containers?env=envA", `{"name":"plain2","image":"nginx","hostConfig":{"Binds":["/opt/appdata/plain/site:/usr/share/nginx/html"]}}`); code != http.StatusCreated {
 		t.Fatalf("an app-data bind on the self environment by ops: HTTP %d %s; want 201", code, body)
+	}
+}
+
+// TestStoppedHelperCanBeRemoved: a finished helper is removable by a host_self.manage holder,
+// unforced and without the bind folder cleanup, which would run on the host paths it mounts.
+// A running helper stays locked, and containers.delete alone removes neither.
+func TestStoppedHelperCanBeRemoved(t *testing.T) {
+	helper := func(id, name, status string) string {
+		return `{"Id":"` + id + `","Name":"/` + name + `","State":{"Status":"` + status + `"},` +
+			`"Config":{"Image":"alpine:3.20","Labels":{"com.mcharbor.helper":"host-command"}},"HostConfig":{},` +
+			`"NetworkSettings":{"Networks":{}},"Mounts":[{"Type":"bind","Source":"/srv/data","Destination":"/host"}]}`
+	}
+	d := &spDaemon{docs: map[string]string{
+		"done": helper("1111111111110000000000000000000000000000000000000000000000000001", "done", "exited"),
+		"busy": helper("2222222222220000000000000000000000000000000000000000000000000002", "busy", "running"),
+	}}
+	f := newSPFixtureWith(t, map[string]*spDaemon{"envH": d})
+
+	if code, body := f.do(t, "ops", http.MethodDelete, "/containers/done?env=envH&force=true", ""); code != http.StatusForbidden || d.called("delete:done") {
+		t.Errorf("stopped helper by ops: HTTP %d %s; want 403 and no Docker call", code, body)
+	}
+	if code, body := f.do(t, "root", http.MethodDelete, "/containers/busy?env=envH&force=true", ""); code != http.StatusForbidden || d.called("delete:busy") {
+		t.Errorf("running helper by root: HTTP %d %s; want 403 and no Docker call", code, body)
+	}
+	if code, body := f.do(t, "root", http.MethodDelete, "/containers/done?env=envH&force=true", ""); code != http.StatusNoContent || !d.called("delete:done") {
+		t.Errorf("stopped helper by root: HTTP %d %s; want 204", code, body)
+	}
+	if d.called("force-delete:done") {
+		t.Error("a helper was removed with force, which would kill one that had started again")
+	}
+	if d.called("create::bind-cleanup") {
+		t.Error("removing a helper ran the bind folder cleanup on the host paths it mounts")
+	}
+}
+
+// TestIsStoppedHelper pins which helpers may be removed: only a finished one that the
+// operator did not also protect, never a running, just-created or ordinary container.
+func TestIsStoppedHelper(t *testing.T) {
+	helper := map[string]string{coredocker.HelperLabel: "host-command"}
+	for name, tc := range map[string]struct {
+		labels map[string]string
+		status container.ContainerState
+		want   bool
+	}{
+		"exited helper":    {helper, container.StateExited, true},
+		"dead helper":      {helper, container.StateDead, true},
+		"running helper":   {helper, container.StateRunning, false},
+		"created helper":   {helper, container.StateCreated, false},
+		"protected helper": {map[string]string{coredocker.HelperLabel: "x", coredocker.ProtectedLabel: "true"}, container.StateExited, false},
+		"not a helper":     {nil, container.StateExited, false},
+	} {
+		info := container.InspectResponse{
+			Config: &container.Config{Labels: tc.labels},
+			State:  &container.State{Status: tc.status},
+		}
+		if got := isStoppedHelper(info); got != tc.want {
+			t.Errorf("%s: isStoppedHelper = %v, want %v", name, got, tc.want)
+		}
+	}
+	if isStoppedHelper(container.InspectResponse{}) {
+		t.Error("an empty inspect counts as a stopped helper")
 	}
 }

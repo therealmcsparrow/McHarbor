@@ -150,6 +150,11 @@ type Config struct {
 	// VAPID requires; a mailto: or https: URL they can use to reach someone.
 	PushContact string `env:"MCHARBOR_PUSH_CONTACT" envDefault:"https://www.mcharbor.eu"`
 
+	// InstallPing lets an install that has no licence key tell the licence server it exists:
+	// a random install id, "server" and the version, once a day. On by default; false sends
+	// nothing at all. A keyed install is covered by the licence check-in and never pings.
+	InstallPing bool `env:"MCHARBOR_INSTALL_PING" envDefault:"true"`
+
 	// CORS
 	AllowedOrigins string `env:"ALLOWED_ORIGINS" envDefault:""`
 

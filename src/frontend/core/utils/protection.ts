@@ -4,6 +4,7 @@
 import type { ContainerInfo, ContainerInspect, ImageInfo, ImageInspect, VolumeInfo } from '@core/types/docker';
 
 const protectedLabel = 'com.mcharbor.protected';
+const helperLabel = 'com.mcharbor.helper';
 const composeProjectLabel = 'com.docker.compose.project';
 const composeServiceLabel = 'com.docker.compose.service';
 const mcHarborProject = 'mcharbor';
@@ -60,6 +61,14 @@ export function isProtectedContainer(container: ContainerInfo | ContainerInspect
   return isMcHarborContainer(container);
 }
 
+/** A finished McHarbor helper: locked for every action except removal. Mirrors the backend's isStoppedHelper. */
+export function isRemovableHelper(container: ContainerInfo | ContainerInspect) {
+  const { labels } = containerProtectionParts(container);
+  if (!labels?.[helperLabel]?.trim() || hasProtectedLabel(labels)) return false;
+  const state = typeof container.State === 'string' ? container.State : container.State?.Status;
+  return state === 'exited' || state === 'dead';
+}
+
 export function canRunContainerUpdateOperation(container: ContainerInfo | ContainerInspect) {
   return !isProtectedContainer(container) || isMcHarborContainer(container);
 }
@@ -84,7 +93,6 @@ export function isProtectedStack(stack: StackLike) {
   return false;
 }
 
-const helperLabel = 'com.mcharbor.helper';
 const appRoleLabel = 'com.mcharbor.role';
 
 export type HostSelfGateKind = 'lifecycle' | 'exec';

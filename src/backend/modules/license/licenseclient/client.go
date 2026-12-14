@@ -32,6 +32,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -92,12 +93,14 @@ const (
 
 // ActivateRequest claims a seat on a licence for this installation.
 type ActivateRequest struct {
-	Key          string         `json:"key"`
-	InstanceID   string         `json:"instance_id"`
-	InstanceType string         `json:"instance_type"`
-	Hostname     string         `json:"hostname,omitempty"`
-	Version      string         `json:"version,omitempty"`
-	Metadata     map[string]any `json:"metadata,omitempty"`
+	Key          string `json:"key"`
+	InstanceID   string `json:"instance_id"`
+	InstanceType string `json:"instance_type"`
+	Hostname     string `json:"hostname,omitempty"`
+	Version      string `json:"version,omitempty"`
+	// Build is the release build stamp; see SanitizeBuild.
+	Build    string         `json:"build,omitempty"`
+	Metadata map[string]any `json:"metadata,omitempty"`
 	// MachineID collapses a server and an agent on one host onto a single
 	// seat. Optional and additive: a licence server that does not know the
 	// field ignores it, and a host that cannot fingerprint itself omits it
@@ -113,6 +116,8 @@ type CheckRequest struct {
 	Key        string `json:"key"`
 	InstanceID string `json:"instance_id,omitempty"`
 	Version    string `json:"version,omitempty"`
+	// Build is the release build stamp; see SanitizeBuild.
+	Build string `json:"build,omitempty"`
 	// MachineID collapses a server and an agent on one host onto a single
 	// seat. Optional and additive: a licence server that does not know the
 	// field ignores it, and a host that cannot fingerprint itself omits it
@@ -253,6 +258,7 @@ func (c *Client) Activate(ctx context.Context, req ActivateRequest) (*Response, 
 	if strings.TrimSpace(req.Key) == "" {
 		return nil, ErrNoKey
 	}
+	req.Build = SanitizeBuild(req.Build)
 	var out Response
 	if err := c.do(ctx, "/api/v1/license/activate", req, &out); err != nil {
 		return nil, err
@@ -265,6 +271,7 @@ func (c *Client) Check(ctx context.Context, req CheckRequest) (*Response, error)
 	if strings.TrimSpace(req.Key) == "" {
 		return nil, ErrNoKey
 	}
+	req.Build = SanitizeBuild(req.Build)
 	var out Response
 	if err := c.do(ctx, "/api/v1/license/check", req, &out); err != nil {
 		return nil, err
@@ -279,6 +286,29 @@ func (c *Client) Deactivate(ctx context.Context, req DeactivateRequest) error {
 		return ErrNoKey
 	}
 	return c.do(ctx, "/api/v1/license/deactivate", req, nil)
+}
+
+// PingRequest is the whole of what an install without a licence key tells
+// the licence server: a random id, what kind of install it is, and its
+// version. Nothing else belongs here (no machine id, no hostname, no
+// metadata), and the tests pin the body to exactly these three fields.
+type PingRequest struct {
+	InstallID    string `json:"install_id"`
+	InstanceType string `json:"instance_type"`
+	Version      string `json:"version"`
+	// Build is the release build stamp; omitted when unknown or not valid.
+	Build string `json:"build,omitempty"`
+}
+
+// Ping tells the licence server an unlicensed install exists. The endpoint
+// takes no credential and answers 204. Any failure is the caller's to
+// swallow; the sentinels are the same as for every other call.
+func (c *Client) Ping(ctx context.Context, req PingRequest) error {
+	req.Build = SanitizeBuild(req.Build)
+	if len(req.Version) > 64 {
+		req.Version = req.Version[:64]
+	}
+	return c.do(ctx, "/api/v1/install/ping", req, nil)
 }
 
 // do posts a JSON body and decodes a JSON reply. `out` may be nil for a
@@ -382,4 +412,20 @@ func Reason(err error) string {
 		return apiErr.Reason
 	}
 	return ""
+}
+
+var buildPattern = regexp.MustCompile(`^[0-9A-Za-z.+_-]{1,64}$`)
+
+// SanitizeBuild returns the build stamp in the form the licence server accepts:
+// trimmed, cut to 64 characters, and "" when it is empty, a source-tree "dev"
+// stamp, or has characters outside [0-9A-Za-z.+_-]. "" means omit the field.
+func SanitizeBuild(build string) string {
+	build = strings.TrimSpace(build)
+	if len(build) > 64 {
+		build = build[:64]
+	}
+	if build == "dev" || !buildPattern.MatchString(build) {
+		return ""
+	}
+	return build
 }

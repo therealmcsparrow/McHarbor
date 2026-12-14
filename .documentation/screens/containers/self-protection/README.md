@@ -164,7 +164,8 @@ the target kind and the reasons. The interface renders the affected controls dis
 tooltip "Requires the host_self.manage permission".
 
 Holding `host_self.manage` does not remove the older application lock: stop, restart, pause, kill,
-remove and file writes on McHarbor's own container still answer `err.protected_target`.
+remove and file writes on McHarbor's own container still answer `err.protected_target`. The one exception is a
+stopped helper, which a holder can remove.
 
 ## Compliance
 

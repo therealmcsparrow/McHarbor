@@ -86,6 +86,10 @@ container it is the local-socket environment. A container labelled `com.mcharbor
 HA compose file labels its PostgreSQL this way) is protected like McHarbor's own, and the paths and
 volumes it mounts are added to the ones McHarbor protects on that daemon.
 
+**Stopped helpers.** A `host_self.manage` holder can remove a helper that has exited, with `DELETE /{id}` or
+`POST /{id}/remove`; `force` is ignored and no bind-mounted host folder is deleted. A running helper answers
+`err.protected_target`.
+
 **What still holds for a `host_self.manage` holder.** The older lock that keeps the app
 running is unchanged: stop, restart, pause, kill, remove and file writes on McHarbor's own
 container still answer `err.protected_target`, and rename, update and recreate still need

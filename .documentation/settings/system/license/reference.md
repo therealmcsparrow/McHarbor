@@ -10,6 +10,7 @@
 | **Auto-renew** | — | Whether it renews on its own |
 | **Last checked in** | — | When the licence server was last reached, or "Never" |
 | **Seat** | — | **Held**, or "Not held — activate again to claim one" |
+| **Install ping** | on | `MCHARBOR_INSTALL_PING` or `license.install_ping`. When there is no licence key: a random install id, `server`, the version and the build, once a day. See [what an install without a key sends](./README.md
 
 With no licence server configured: "No license server is configured, so this install keeps
 the license it has and reports nothing outward." That is a supported configuration for an

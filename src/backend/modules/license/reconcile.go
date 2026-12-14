@@ -91,6 +91,7 @@ func (s *Service) checkInOnce(ctx context.Context) error {
 		Key:        row.key,
 		InstanceID: instanceID,
 		Version:    s.version,
+		Build:      s.build,
 		MachineID:  licenseclient.MachineID(),
 	})
 	if err != nil {

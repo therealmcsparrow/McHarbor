@@ -38,6 +38,12 @@ type Service struct {
 	logger  *slog.Logger
 	version string
 
+	// pingEnvOff is MCHARBOR_INSTALL_PING=false: the install ping sends nothing.
+	pingEnvOff bool
+
+	// build is the release build stamp sent beside the version.
+	build string
+
 	// mu guards the cached status snapshot. The banner asks for it on
 	// every page load, from every open tab; recomputing the counts and
 	// the notice ledger each time would put a licensing query in front of
@@ -361,6 +367,7 @@ func (s *Service) Activate(ctx context.Context, input ActivateInput, userID stri
 		InstanceType: licenseclient.InstanceServer,
 		Hostname:     hostname(),
 		Version:      s.version,
+		Build:        s.build,
 		MachineID:    licenseclient.MachineID(),
 	})
 	if err != nil {

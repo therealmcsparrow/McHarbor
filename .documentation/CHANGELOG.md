@@ -10,6 +10,26 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-14 19:45 — McHarbor 2026.12.02 — Install ping
+
+### Added
+- `settings/system/license/README.md` — what an install without a licence key sends (four fields, build included), when, what the licence server keeps and never keeps, and how to turn it off.
+
+### Changed
+- `settings/system/license/reference.md`, `getting-started/configuration/README.md` — `MCHARBOR_INSTALL_PING`.
+- `api/settings/reference.md` — `license.install_ping`, `license.install_ping_id`, `license.install_ping_next`.
+
+## 2026-12-10 12:08 — McHarbor 2026.12.02 — Health checks and stopped helpers
+
+### Added
+- `screens/containers/health-checks/README.md` — adding and testing a health check, commands that work per app (Music Assistant included), how to find the port an app listens on, and why a check added in the editor is lost on a stack deploy.
+
+### Changed
+- `screens/containers/README.md` — index row for the new page.
+- `screens/containers/actions.md` — a stopped McHarbor helper can be removed; correction: removing a container deletes its bind-mounted host folders.
+- `screens/containers/troubleshooting.md` — the same correction, and rows for a deleted host folder, a stuck helper and a container without health.
+- `screens/containers/self-protection/README.md`, `api/endpoints/containers.md` — the stopped-helper exception.
+
 ## 2026-12-08 20:58 — McHarbor 2026.12.02 — HTTPS certificate chain
 
 ### Added

@@ -14,7 +14,7 @@ import {
 } from '@tabler/icons-react';
 import { PERM } from '@core/auth/permissionKeys';
 import type { ContainerInfo } from '@core/types/docker';
-import { canRunContainerUpdateOperation, isProtectedContainer } from '@core/utils/protection';
+import { canRunContainerUpdateOperation, isProtectedContainer, isRemovableHelper } from '@core/utils/protection';
 import type { BatchAction } from '@resources/layout/table-page/types';
 
 type UseContainerBatchActionsProps = {
@@ -103,7 +103,7 @@ export function useContainerBatchActions({
         iconClassName: 'text-destructive',
         variant: 'destructive',
         onClick: (rows) => {
-          const eligible = (rows as ContainerInfo[]).filter((c) => !isProtectedContainer(c));
+          const eligible = (rows as ContainerInfo[]).filter((c) => !isProtectedContainer(c) || isRemovableHelper(c));
           onRemoveSelected?.(eligible);
         },
       },

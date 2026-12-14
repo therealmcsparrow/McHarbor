@@ -1554,7 +1554,11 @@
                                         "httpsChain":  {
                                                            "title":  "HTTPS-Zertifikatskette, für Sie zusammengesetzt",
                                                            "description":  "Einstellungen → Sicherheit → HTTPS nimmt das Zertifikat, die Zwischenkette und den Schlüssel jetzt als getrennte Felder an, oder eine PEM-, CRT-, DER- oder PFX-Datei. McHarbor sortiert die Kette, lädt ein fehlendes Zwischenzertifikat herunter, und Kette reparieren behebt ein Zertifikat, das Browser als Nicht sicher anzeigen."
-                                                       }
+                                                       },
+                                        "installPing":  {
+                                                            "title":  "Eine Installation ohne Lizenzschlüssel meldet, dass es sie gibt",
+                                                            "description":  "Solange kein Lizenzschlüssel gesetzt ist, sendet McHarbor etwa einmal am Tag eine zufällige Installations-ID, den Instanztyp (server), die Version und den Build an den Lizenzserver — nie Ihre IP-Adresse oder Ihren Hostnamen. Mit MCHARBOR_INSTALL_PING=false wird nichts gesendet."
+                                                        }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

@@ -1554,7 +1554,11 @@
                                         "httpsChain":  {
                                                            "title":  "Cadena de certificados HTTPS, montada automáticamente",
                                                            "description":  "Ajustes → Seguridad → HTTPS acepta ahora el certificado, su cadena intermedia y la clave como campos separados, o un único archivo PEM, CRT, DER o PFX. McHarbor ordena la cadena, descarga el intermedio que falte y Reparar cadena corrige un certificado que los navegadores muestran como No seguro."
-                                                       }
+                                                       },
+                                        "installPing":  {
+                                                            "title":  "Una instalación sin clave de licencia avisa de que existe",
+                                                            "description":  "Mientras no haya clave de licencia, McHarbor envía al servidor de licencias un id de instalación aleatorio, el tipo de instancia (server), la versión y la build una vez al día aproximadamente — nunca tu dirección IP ni tu nombre de host. Con MCHARBOR_INSTALL_PING=false no se envía nada."
+                                                        }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

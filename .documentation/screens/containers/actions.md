@@ -22,7 +22,7 @@ with it, and editing recreates the container rather than amending it.
 | **Debug shell** | `containers.debug_shell` | On the Terminal tab. For an image with no shell: confirms, uploads a static busybox to `/.mcharbor-debug/busybox`, connects the terminal to it, and removes it when you disconnect (at the latest after 15 minutes). Refused for a container that has a shell, is stopped, or has a read-only root filesystem. See [Debug shell](./debug-shell/README.md) |
 | **Open Website** | `containers.view` | Offered when the container publishes an HTTP port |
 | **Scan image** | `scans.manage` | Runs the configured scanner against the container's image |
-| **Test healthcheck** | `containers.manage` | On the `environment` tab. Runs the healthcheck command once and shows the verdict and output; recorded in exec history like any exec. Disabled while the container is stopped. See [Detail-tab fields](./fields.md#detail-tab-fields) |
+| **Test healthcheck** | `containers.manage` | On the `environment` tab. Runs the healthcheck command once and shows the verdict and output; recorded in exec history like any exec. Disabled while the container is stopped. See [Health checks](./health-checks/README.md) |
 | **Auto-heal** | `autoheal.manage` | Restarts the container when its health check fails, tracking restarts and last heal |
 
 ## McHarbor's own containers
@@ -43,11 +43,19 @@ writes; that lock keeps the application running and stands for everyone. See
 the full list and the detection rules, and [Self-protection](./self-protection/README.md) for every path that is gated.
 
 
+A **stopped helper** is the exception: one that has exited can be removed, with `containers.delete` and
+`host_self.manage`. Every other action on it stays locked, and so does a helper that is running or that you labelled
+`com.mcharbor.protected`. Removing a helper never deletes host folders.
+
 ## Removing a container
 
-The remove dialog carries four separate checkboxes, all off by default: take its
-**volumes**, its **image**, its **stack** and its **network** with it. This is where
-accidental data loss happens: an anonymous volume holding a database is still a volume.
+> **Removing a container deletes its bind-mounted host folders**, whichever checkboxes you tick. Back up anything you
+> need first. The exceptions are top-level system folders such as `/etc` or `/mnt` themselves, anything inside the
+> environment's [data root](../../environments/data-root/README.md), and stopped McHarbor helpers.
+
+The remove dialog also carries four separate checkboxes, all off by default: take its
+anonymous **volumes**, its **image**, its **stack** and its **network** with it. An anonymous volume
+holding a database is still a volume.
 
 ## Editing recreates
 

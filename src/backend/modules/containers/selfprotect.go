@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strings"
 
 	cerrdefs "github.com/containerd/errdefs"
 	"github.com/moby/moby/api/types/container"
@@ -198,4 +199,17 @@ func summaryHostAccess(mounts []container.MountPoint, host coredocker.SelfHost) 
 		}
 	}
 	return out
+}
+
+// isStoppedHelper reports whether info is a McHarbor helper that has finished, so removing it
+// interrupts nothing. One only just created is still in use, and an operator's protected label wins.
+func isStoppedHelper(info container.InspectResponse) bool {
+	if info.Config == nil || info.State == nil || !coredocker.IsMcHarborHelper(info.Config.Labels) {
+		return false
+	}
+	switch strings.ToLower(strings.TrimSpace(info.Config.Labels[coredocker.ProtectedLabel])) {
+	case "true", "1", "yes":
+		return false
+	}
+	return info.State.Status == container.StateExited || info.State.Status == container.StateDead
 }

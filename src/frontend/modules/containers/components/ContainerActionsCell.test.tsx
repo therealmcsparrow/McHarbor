@@ -103,3 +103,24 @@ describe('role editor note on containers.manage', () => {
     expect(screen.getByText(/admin-equivalent/)).toHaveTextContent('host_self.manage');
   });
 });
+
+describe('ContainerActionsCell on a McHarbor helper', () => {
+  const helper = { Labels: { 'com.mcharbor.helper': 'host-command' }, Protected: true } as const;
+  beforeEach(() => grantPermissions([...OPERATOR, 'host_self.manage']));
+
+  it('allows only removal once it has stopped', () => {
+    mount(container({ ...helper, State: 'exited' }));
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Start' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Recreate' })).toBeDisabled();
+  });
+
+  it('stays locked while it runs, and without host_self.manage', () => {
+    const { unmount } = mount(container({ ...helper, State: 'running' }));
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled();
+    unmount();
+    grantPermissions(OPERATOR);
+    mount(container({ ...helper, State: 'exited' }));
+    expect(screen.getByRole('button', { name: /^Remove/ })).toBeDisabled();
+  });
+});

@@ -21,6 +21,7 @@ import { ServiceLinkButton } from '@resources/components/ServiceLinkButton';
 import { containerServiceLinks } from '@resources/hooks/useServiceLinks';
 import { useCurrentServiceHost } from '@resources/hooks/useServiceHost';
 import { PERM } from '@core/auth/permissionKeys';
+import { isRemovableHelper } from '@core/utils/protection';
 import { useHostSelfGate } from '../hooks/useHostSelfGate';
 
 type ContainerCardActionsProps = {
@@ -139,7 +140,7 @@ export function ContainerCardActions({
         label={t('actions.remove')}
         permission={gate.lifecycle(PERM.CONTAINERS_DELETE)}
         onClick={() => onRemove(c)}
-        disabled={locked}
+        disabled={locked && !isRemovableHelper(c)}
         icon={<IconTrash className="h-3.5 w-3.5 text-destructive" />}
       />
     </CardFooter>

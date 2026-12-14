@@ -231,6 +231,9 @@ recognises them.
 | `license.contact_url` | The link the licence banner offers |
 | `license.heartbeat_interval_hours` | How often the heartbeat runs |
 | `license.sample_interval_minutes` | How often usage is sampled for the entitlement count |
+| `license.install_ping` | `false` stops the daily install ping an install without a licence key sends; the same as `MCHARBOR_INSTALL_PING=false` |
+| `license.install_ping_id` | The random id that ping carries. Generated once; not edited by hand |
+| `license.install_ping_next` | When the next ping is due. Written by the product |
 
 ## TLS
 

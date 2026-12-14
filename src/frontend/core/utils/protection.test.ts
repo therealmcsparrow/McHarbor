@@ -9,6 +9,7 @@ import {
   isProtectedImage,
   isProtectedStack,
   isProtectedVolume,
+  isRemovableHelper,
 } from './protection';
 
 function container(overrides: Partial<ContainerInfo>): ContainerInfo {
@@ -125,5 +126,21 @@ describe('isProtectedStack', () => {
     expect(isProtectedStack({ name: ' MCHARBOR ' })).toBe(false);
     expect(isProtectedStack({ name: 'app', protected: true })).toBe(false);
     expect(isProtectedStack({ name: 'app' })).toBe(false);
+  });
+});
+
+describe('isRemovableHelper', () => {
+  const Labels = { 'com.mcharbor.helper': 'host-command' };
+
+  it('accepts only a finished helper', () => {
+    expect(isRemovableHelper(container({ Labels, State: 'exited' }))).toBe(true);
+    expect(isRemovableHelper(container({ Labels, State: 'running' }))).toBe(false);
+    expect(isRemovableHelper(container({ Labels, State: 'created' }))).toBe(false);
+    expect(isRemovableHelper(container({ State: 'exited' }))).toBe(false);
+  });
+
+  it('leaves a helper the operator also protected locked', () => {
+    const labels = { ...Labels, 'com.mcharbor.protected': 'true' };
+    expect(isRemovableHelper(container({ Labels: labels, State: 'exited' }))).toBe(false);
   });
 });

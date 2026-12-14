@@ -33,6 +33,8 @@ func init() {
 				return err
 			}
 			svc = NewService(app.DB, app.Encryption, app.Logger, appversion.Current())
+			svc.SetInstallPing(app.Config.InstallPing)
+			svc.SetBuild(appversion.Build())
 			if err := svc.EnsureInstallKey(ctx); err != nil {
 				// Non-fatal by design: an install with no instance id cannot claim a seat, and
 				// that is the only thing it cannot do.
@@ -49,6 +51,8 @@ func init() {
 			if !coredemo.Active() {
 				// goroutine lifecycle: as above.
 				go coord.Run(ctx, "license_checkin", svc.CheckInInterval(ctx), svc.CheckIn)
+				// goroutine lifecycle: as above.
+				go coord.Run(ctx, "license_install_ping", PingTick, svc.InstallPing)
 			}
 			return nil
 		})

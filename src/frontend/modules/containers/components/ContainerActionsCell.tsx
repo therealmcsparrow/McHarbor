@@ -16,7 +16,7 @@ import {
   IconArrowsExchange,
 } from '@tabler/icons-react';
 import type { ContainerInfo } from '@core/types/docker';
-import { isProtectedContainer } from '@core/utils/protection';
+import { isProtectedContainer, isRemovableHelper } from '@core/utils/protection';
 import { ActionButton } from '@resources/components/ui/ActionButton';
 import { PERM } from '@core/auth/permissionKeys';
 import { useHostSelfGate } from '../hooks/useHostSelfGate';
@@ -129,7 +129,7 @@ export function ContainerActionsCell({
         label={t('actions.remove')}
         permission={gate.lifecycle(PERM.CONTAINERS_DELETE)}
         onClick={() => onRemove(c)}
-        disabled={locked}
+        disabled={locked && !isRemovableHelper(c)}
         icon={<IconTrash className="h-3.5 w-3.5 text-destructive" />}
       />
     </div>

@@ -32,6 +32,7 @@ database itself, and the secrets that encrypt everything else.
 | `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | empty | Traces-only OTLP/HTTP URL; wins over the base URL and also turns tracing on |
 | `MCHARBOR_RECONCILE_INTERVAL` | `60s` | How often the background drift loop checks every desired state. Go duration syntax (`30s`, `5m`). `0` turns the loop off and leaves drift checks to `GET /api/reconciler/{id}/drift` |
 | `MCHARBOR_PUSH_CONTACT` | `https://www.mcharbor.eu` | Contact the Web Push services are given for this install (the VAPID subject): an e-mail address, `mailto:` added for you, or an `https://` URL. See [Push notifications](../../oncall/push.md) |
+| `MCHARBOR_INSTALL_PING` | `true` | While no licence key is configured, send the licence server a random install id, `server` and the version about once a day. `false` sends nothing. See [Licence](../../settings/system/license/README.md
 
 ## Secrets
 

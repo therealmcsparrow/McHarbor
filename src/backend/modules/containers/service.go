@@ -369,6 +369,9 @@ func (s *Service) Remove(ctx context.Context, envID, id string, force, removeVol
 	var bindMounts []string
 	infoRes, inspErr := cli.ContainerInspect(ctx, id, client.ContainerInspectOptions{})
 	info := infoRes.Container
+	if inspErr == nil && isStoppedHelper(info) {
+		return removeStoppedHelper(ctx, cli, info.ID)
+	}
 	if inspErr == nil && docker.ClassifyContainer(info) != docker.SelfTargetNone {
 		return docker.ErrProtectedResource
 	}
@@ -404,6 +407,15 @@ func (s *Service) Remove(ctx context.Context, envID, id string, force, removeVol
 	// longer exists, which is how a useful list becomes one people dismiss.
 	s.clearSecretReferences(ctx, id, strings.TrimPrefix(info.Name, "/"))
 
+	return nil
+}
+
+// removeStoppedHelper removes a finished helper without Remove's bind folder cleanup, because
+// helpers bind the host itself. It is never forced, so Docker refuses one that started again.
+func removeStoppedHelper(ctx context.Context, cli *client.Client, id string) error {
+	if _, err := cli.ContainerRemove(ctx, id, client.ContainerRemoveOptions{RemoveVolumes: true}); err != nil {
+		return fmt.Errorf("removing helper container %s: %w", id, err)
+	}
 	return nil
 }
 

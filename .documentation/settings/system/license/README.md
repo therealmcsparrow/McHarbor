@@ -53,6 +53,42 @@ Agents do not claim seats. An agent started with `MCHARBOR_LICENSE_KEY` set logs
 ignored and reports nothing to the licence server. No path in the agent binary is gated on a
 licence.
 
+## What an install without a licence key sends
+
+An install that has no licence key still tells the licence server that it exists, so we can
+count installs. It is on by default and you can turn it off.
+
+**What is sent.** Four fields, nothing else:
+
+| Field | Example |
+|---|---|
+| `install_id` | A random UUID generated once on this install. It is not derived from the hardware, the hostname or the licence instance id |
+| `instance_type` | `server` |
+| `version` | The McHarbor version, for example `2026.12.02` |
+| `build` | The build stamp of this release, for example `202612101013`. It tells two builds of one version apart. Left out when unknown |
+
+The daily licence check and an activation, which an install with a key sends, also carry the build beside the version.
+
+**When.** About once a day, spread over a few hours so installs do not all arrive together. Only
+while no licence key is configured. Once you activate a key, the daily licence check covers it
+and the ping stops. An agent never sends it: an agent is always attached to a McHarbor server,
+and that server is what is counted.
+
+**What the licence server keeps.** The install id, the type, the version, the build, and the date it was
+first and last seen. They are deleted after 12 months.
+
+**What it never keeps.** Your IP address and your hostname. Neither is stored.
+
+A failed ping (server unreachable, rate limited) is retried a few hours later. It is never shown
+to an operator and never delays startup.
+
+**Turning it off.** Either of these sends nothing at all:
+
+- Set the environment variable `MCHARBOR_INSTALL_PING=false` on the McHarbor server.
+- Set the setting `license.install_ping` to `false`.
+
+It also sends nothing when no licence server is configured.
+
 ## In this folder
 
 | Page | What it covers |
