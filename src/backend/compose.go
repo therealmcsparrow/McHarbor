@@ -9,6 +9,7 @@ import (
 	pluginsc "github.com/therealmcsparrow/mcharbor/core/contracts/plugins"
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	corenotify "github.com/therealmcsparrow/mcharbor/core/notify"
+	coresecrets "github.com/therealmcsparrow/mcharbor/core/secrets"
 	"github.com/therealmcsparrow/mcharbor/internal/bootstrap"
 	aiassistant "github.com/therealmcsparrow/mcharbor/modules/ai_assistant"
 	"github.com/therealmcsparrow/mcharbor/modules/builds"
@@ -68,7 +69,7 @@ func init() {
 			Environments: environments.NewService(p.database, p.dockerPool, p.agentPool, p.enc),
 			Users:        users.NewService(p.database, p.rbacSvc, p.authSvc),
 			Workflows: workflows.NewService(p.database, p.dockerPool, p.logger, p.enc,
-				corenotify.NewDispatcher(p.database, p.enc, p.app.PluginAdapters), p.cfg.DataDir, p.backupCrypto),
+				corenotify.NewDispatcher(p.database, p.enc, coresecrets.NewChannelLinkResolver(p.database, p.enc), p.app.PluginAdapters), p.cfg.DataDir, p.backupCrypto),
 			Alerts:    p.alertsService,
 			Updates:   updates.NewService(p.database),
 			Schedules: schedules.NewService(p.database),

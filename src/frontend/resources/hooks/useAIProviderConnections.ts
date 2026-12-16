@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@core/api/client';
 import { assertSuccess } from '@resources/utils/api-mutation';
+import type { SecretLink } from '@resources/components/secrets/SecretField';
 
 // AI provider connections: host-owned typed CRUD over named LLM
 // provider instances (mirrors communications/storage_locations).
@@ -29,6 +30,8 @@ export type AIProviderOAuth = {
   tokenUrl?: string;
   scopes?: string;
   hasClientSecret: boolean;
+  /** The vault secret the client secret links, or null for an own value; never the value. */
+  clientSecretLink?: SecretLink | null;
   connected: boolean;
   accountLabel?: string;
   expiresAt?: string;
@@ -44,10 +47,13 @@ export type AIProviderOAuth = {
  *  means "keep the stored one", matching the API key convention. */
 export type AIProviderOAuthInput = {
   clientId: string;
-  clientSecret: string;
   deviceUrl: string;
   tokenUrl: string;
   scopes: string;
+  /** At most one of the three is sent; none keeps the stored secret or link. */
+  clientSecret?: string;
+  clientSecretSecretId?: string;
+  clientSecretUnlink?: boolean;
 };
 
 /** One entry from GET /ai-providers/oauth-defaults: the non-secret
@@ -76,6 +82,8 @@ export type AIProviderConnection = {
   baseUrl?: string;
   defaultModel?: string;
   hasApiKey: boolean;
+  /** The vault secret the API key links, or null for an own value; never the value. */
+  apiKeyLink?: SecretLink | null;
   authMethod: AIProviderAuthMethod;
   /** Present for OAuth connections, and for API-key connections that
    *  still carry a previously configured endpoint set. */
@@ -92,6 +100,7 @@ export type CreateAIProviderInput = {
   baseUrl?: string;
   defaultModel?: string;
   apiKey?: string;
+  apiKeySecretId?: string;
   authMethod?: AIProviderAuthMethod;
   oauth?: AIProviderOAuthInput;
 };
@@ -105,6 +114,8 @@ export type UpdateAIProviderInput = {
   /** Empty string is treated as "don't touch" so the edit dialog
    *  can leave the field blank when the user has no new key. */
   apiKey?: string;
+  apiKeySecretId?: string;
+  apiKeyUnlink?: boolean;
   authMethod?: AIProviderAuthMethod;
   oauth?: AIProviderOAuthInput;
 };

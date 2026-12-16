@@ -10,6 +10,11 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-16 21:00 — McHarbor 2026.12.02 — Vault links
+
+### Changed
+- `screens/security/secrets.md` — new section "Link a secret to a credential field" (which fields, From vault, New secret, Shift + right-click for plugin settings, what is not linkable yet), the delete dialog's usage list and link block, `mcharbor secrets used-by`, and `secrets.use` in the permission table.
+
 ## 2026-12-14 19:45 — McHarbor 2026.12.02 — Install ping
 
 ### Added

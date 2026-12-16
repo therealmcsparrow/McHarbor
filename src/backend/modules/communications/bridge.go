@@ -12,6 +12,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/plugin"
 	"github.com/therealmcsparrow/mcharbor/core/pluginruntime"
 	"github.com/therealmcsparrow/mcharbor/core/router"
+	"github.com/therealmcsparrow/mcharbor/core/secrets"
 )
 
 // HostBridge is the host side of plugin.CommsHandle.
@@ -37,7 +38,7 @@ func NewHostBridge(app *router.AppDeps) *HostBridge {
 	return &HostBridge{
 		app:        app,
 		service:    NewService(app.DB, app.Encryption),
-		dispatcher: corenotify.NewDispatcher(app.DB, app.Encryption),
+		dispatcher: corenotify.NewDispatcher(app.DB, app.Encryption, secrets.NewChannelLinkResolver(app.DB, app.Encryption)),
 	}
 }
 

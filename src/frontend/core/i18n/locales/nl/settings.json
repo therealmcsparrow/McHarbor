@@ -568,6 +568,7 @@
     "caCertificateHint": "Optioneel PEM-CA-certificaat om het FTPS-servercertificaat te valideren.",
     "clientCertificateHint": "Optioneel PEM-clientcertificaat voor servers die mutual TLS vereisen.",
     "clientKeyHint": "Optionele PEM-privésleutel voor het FTPS-clientcertificaat.",
+    "linkedCredentialsTitle": "Inloggegevens aan de kluis koppelen",
     "secretHint": "Laat leeg om het bestaande geheim te behouden",
     "credentialsDescription": "Velden met inloggegevens worden versleuteld opgeslagen en na het opslaan niet opnieuw getoond.",
     "consentDescription": "Sla deze locatie op en gebruik daarna Verbinden om accounttoestemming te geven. McHarbor slaat de ontvangen tokens versleuteld op.",
@@ -1679,9 +1680,7 @@
       "name": "Mijn provider",
       "apiBaseUrl": "https://api.example.com/v1",
       "defaultModel": "modelnaam",
-      "apiKey": "Voer de API-sleutel in",
       "oauthClientId": "De client-ID van je OAuth-applicatie",
-      "oauthClientSecret": "Alleen als de provider er een vereist",
       "oauthScopes": "scopes gescheiden door spaties",
       "oauthDeviceUrl": "https://auth.example.com/oauth/device/code",
       "oauthTokenUrl": "https://auth.example.com/oauth/token"

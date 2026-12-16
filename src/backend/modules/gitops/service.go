@@ -21,6 +21,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/egress"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
+	"github.com/therealmcsparrow/mcharbor/core/secrets"
 )
 
 // TriggerKind identifies how a pipeline promotion was triggered.
@@ -237,6 +238,7 @@ type PullRequestInput struct {
 type Service struct {
 	db        *sql.DB
 	enc       *encryption.Service
+	vault     *secrets.Service // reads linked repository credentials; nil without encryption
 	scheduler *Scheduler
 	mu        sync.RWMutex
 
@@ -271,9 +273,14 @@ type Service struct {
 // and polling falls back to unauthenticated remotes only.
 func NewService(database *sql.DB, enc *encryption.Service) *Service {
 	bgCtx, bgCancel := newBackgroundRoot()
+	var vault *secrets.Service
+	if database != nil && enc != nil {
+		vault = secrets.NewService(database, enc, nil)
+	}
 	return &Service{
 		db:          database,
 		enc:         enc,
+		vault:       vault,
 		fetchSlots:  make(chan struct{}, maxConcurrentFetches),
 		bgCtx:       bgCtx,
 		bgCancel:    bgCancel,

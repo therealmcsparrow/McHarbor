@@ -73,10 +73,12 @@ func (s *Service) remoteFor(ctx context.Context, repoID string) (string, gogitcl
 		return "", nil, err
 	}
 	var url, hostKeys string
-	var authType, credRef, passphrase sql.NullString
+	var repoName string
+	var authType, credRef, passphrase, credPointer, passPointer sql.NullString
 	err := s.db.QueryRowContext(ctx,
-		`SELECT url, auth_type, credential_ref, host_keys, ssh_passphrase FROM git_repos WHERE id = ?`, repoID,
-	).Scan(&url, &authType, &credRef, &hostKeys, &passphrase)
+		`SELECT name, url, auth_type, credential_ref, host_keys, ssh_passphrase, credential_secret_id, ssh_passphrase_secret_id
+		 FROM git_repos WHERE id = ?`, repoID,
+	).Scan(&repoName, &url, &authType, &credRef, &hostKeys, &passphrase, &credPointer, &passPointer)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", nil, fmt.Errorf("gitops: repository %s not found", repoID)
 	}
@@ -94,15 +96,11 @@ func (s *Service) remoteFor(ctx context.Context, repoID string) (string, gogitcl
 	case "", "none":
 		return url, nil, nil
 	case "ssh_key":
-		key := credRef.String
-		if s.enc != nil && key != "" {
-			plain, decErr := s.enc.Decrypt(key)
-			if decErr != nil {
-				return "", nil, fmt.Errorf("gitops: decrypting the SSH key for repository %s: %w", repoID, decErr)
-			}
-			key = plain
+		key, keyErr := s.readRepoCredential(ctx, repoID, repoName, "credential_ref", credPointer, credRef.String)
+		if keyErr != nil {
+			return "", nil, fmt.Errorf("gitops: reading the SSH key for repository %s: %w", repoID, keyErr)
 		}
-		pass, passErr := s.decryptOptional(passphrase.String)
+		pass, passErr := s.readRepoCredential(ctx, repoID, repoName, "ssh_passphrase", passPointer, passphrase.String)
 		if passErr != nil {
 			return "", nil, fmt.Errorf("gitops: decrypting the SSH key passphrase for repository %s: %w", repoID, passErr)
 		}
@@ -112,13 +110,9 @@ func (s *Service) remoteFor(ctx context.Context, repoID string) (string, gogitcl
 		}
 		return url, auth, nil
 	case "token", "basic":
-		cred := credRef.String
-		if s.enc != nil && cred != "" {
-			plain, decErr := s.enc.Decrypt(cred)
-			if decErr != nil {
-				return "", nil, fmt.Errorf("gitops: decrypting the credential for repository %s: %w", repoID, decErr)
-			}
-			cred = plain
+		cred, credErr := s.readRepoCredential(ctx, repoID, repoName, "credential_ref", credPointer, credRef.String)
+		if credErr != nil {
+			return "", nil, fmt.Errorf("gitops: reading the credential for repository %s: %w", repoID, credErr)
 		}
 		if cred == "" {
 			return "", nil, fmt.Errorf("gitops: no credential stored for repository %s", repoID)

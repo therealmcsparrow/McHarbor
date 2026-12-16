@@ -12,6 +12,7 @@ import (
 	"time"
 
 	corenotify "github.com/therealmcsparrow/mcharbor/core/notify"
+	coresecrets "github.com/therealmcsparrow/mcharbor/core/secrets"
 	"github.com/therealmcsparrow/mcharbor/internal/closeutil"
 )
 
@@ -254,7 +255,7 @@ func (h *Handler) sendResetEmail(
 		TTL:         settings.TTL,
 	}
 
-	dispatcher := corenotify.NewDispatcher(h.app.DB, h.app.Encryption)
+	dispatcher := corenotify.NewDispatcher(h.app.DB, h.app.Encryption, coresecrets.NewChannelLinkResolver(h.app.DB, h.app.Encryption))
 	if h.app.PluginAdapters != nil {
 		dispatcher.SetPluginRuntime(h.app.PluginAdapters)
 	}

@@ -3,6 +3,8 @@
 
 package identity
 
+import "github.com/therealmcsparrow/mcharbor/core/secrets"
+
 // Provider represents an external identity provider configuration.
 type Provider struct {
 	ID            string  `json:"id"`
@@ -34,6 +36,18 @@ type Provider struct {
 	// dropped here rather than decrypted. See redactConfigValues.
 	// Never populate this from providerToConfigMap, which decrypts.
 	Config map[string]string `json:"config,omitempty"`
+
+	// ClientSecretLink names the vault secret the client secret links to,
+	// null for an own value; it never carries the value.
+	ClientSecretLink *secrets.LinkView `json:"clientSecretLink"`
+
+	// ConfigLinks reports each plugin config field linked to a vault secret; it
+	// never carries a value, and a deleted secret shows as missing.
+	ConfigLinks map[string]secrets.LinkView `json:"configLinks,omitempty"`
+
+	// configLinksRaw is the stored reserved-key JSON the redacted Config drops,
+	// kept so attachLink can build ConfigLinks from it.
+	configLinksRaw string
 
 	CreatedAt string `json:"createdAt"`
 	UpdatedAt string `json:"updatedAt"`
@@ -78,19 +92,25 @@ type CreateProviderInput struct {
 	// Typed fields are kept for backwards compatibility with the
 	// pre-port API. New callers should pass Config; Service.Create
 	// prefers Config keys when present and falls back to these.
-	ClientID            string         `json:"clientId"`
-	ClientSecret        string         `json:"clientSecret"`
-	TenantID            *string        `json:"tenantId,omitempty"`
-	Domain              *string        `json:"domain,omitempty"`
-	IssuerURL           *string        `json:"issuerUrl,omitempty"`
-	MetadataURL         *string        `json:"metadataUrl,omitempty"`
-	EntityID            *string        `json:"entityId,omitempty"`
-	Scopes              *string        `json:"scopes,omitempty"`
-	AutoProvision       *bool          `json:"autoProvision,omitempty"`
-	DefaultRoleID       *string        `json:"defaultRoleId,omitempty"`
-	GroupMappingEnabled *bool          `json:"groupMappingEnabled,omitempty"`
-	GroupMappings       []GroupMapping `json:"groupMappings,omitempty"`
-	AutoImportGroups    *bool          `json:"autoImportGroups,omitempty"`
+	ClientID     string  `json:"clientId"`
+	ClientSecret string  `json:"clientSecret"`
+	TenantID     *string `json:"tenantId,omitempty"`
+	// ClientSecretSecretID links the client secret to a vault secret instead
+	// of storing an own value.
+	ClientSecretSecretID string `json:"clientSecretSecretId,omitempty"`
+	// ConfigLinks links secret fields of Config to vault secrets by id (field ->
+	// secret id); a value for the same field in Config is refused.
+	ConfigLinks         map[string]string `json:"configLinks,omitempty"`
+	Domain              *string           `json:"domain,omitempty"`
+	IssuerURL           *string           `json:"issuerUrl,omitempty"`
+	MetadataURL         *string           `json:"metadataUrl,omitempty"`
+	EntityID            *string           `json:"entityId,omitempty"`
+	Scopes              *string           `json:"scopes,omitempty"`
+	AutoProvision       *bool             `json:"autoProvision,omitempty"`
+	DefaultRoleID       *string           `json:"defaultRoleId,omitempty"`
+	GroupMappingEnabled *bool             `json:"groupMappingEnabled,omitempty"`
+	GroupMappings       []GroupMapping    `json:"groupMappings,omitempty"`
+	AutoImportGroups    *bool             `json:"autoImportGroups,omitempty"`
 }
 
 // UpdateProviderInput is the request body for updating a provider.
@@ -101,17 +121,26 @@ type UpdateProviderInput struct {
 	Enabled *bool             `json:"enabled,omitempty"`
 	Config  map[string]string `json:"config,omitempty"`
 
-	ClientID            *string        `json:"clientId,omitempty"`
-	ClientSecret        *string        `json:"clientSecret,omitempty"`
-	TenantID            *string        `json:"tenantId,omitempty"`
-	Domain              *string        `json:"domain,omitempty"`
-	IssuerURL           *string        `json:"issuerUrl,omitempty"`
-	MetadataURL         *string        `json:"metadataUrl,omitempty"`
-	EntityID            *string        `json:"entityId,omitempty"`
-	Scopes              *string        `json:"scopes,omitempty"`
-	AutoProvision       *bool          `json:"autoProvision,omitempty"`
-	DefaultRoleID       *string        `json:"defaultRoleID,omitempty"`
-	GroupMappingEnabled *bool          `json:"groupMappingEnabled,omitempty"`
-	GroupMappings       []GroupMapping `json:"groupMappings,omitempty"`
-	AutoImportGroups    *bool          `json:"autoImportGroups,omitempty"`
+	ClientID     *string `json:"clientId,omitempty"`
+	ClientSecret *string `json:"clientSecret,omitempty"`
+	TenantID     *string `json:"tenantId,omitempty"`
+	// ClientSecretSecretID links the client secret to a vault secret; an own
+	// value in the same request is refused. ClientSecretUnlink drops the link
+	// and leaves the client secret empty.
+	ClientSecretSecretID string `json:"clientSecretSecretId,omitempty"`
+	ClientSecretUnlink   bool   `json:"clientSecretUnlink,omitempty"`
+	// ConfigLinks and ConfigUnlinks link or unlink secret fields of Config; a
+	// field omitted from both stays as it is.
+	ConfigLinks         map[string]string `json:"configLinks,omitempty"`
+	ConfigUnlinks       []string          `json:"configUnlinks,omitempty"`
+	Domain              *string           `json:"domain,omitempty"`
+	IssuerURL           *string           `json:"issuerUrl,omitempty"`
+	MetadataURL         *string           `json:"metadataUrl,omitempty"`
+	EntityID            *string           `json:"entityId,omitempty"`
+	Scopes              *string           `json:"scopes,omitempty"`
+	AutoProvision       *bool             `json:"autoProvision,omitempty"`
+	DefaultRoleID       *string           `json:"defaultRoleID,omitempty"`
+	GroupMappingEnabled *bool             `json:"groupMappingEnabled,omitempty"`
+	GroupMappings       []GroupMapping    `json:"groupMappings,omitempty"`
+	AutoImportGroups    *bool             `json:"autoImportGroups,omitempty"`
 }

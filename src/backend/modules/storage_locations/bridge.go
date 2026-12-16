@@ -274,6 +274,9 @@ func (b *HostBridge) buildConfig(ctx context.Context, loc *StorageLocation) (map
 		put("access_key_id", secrets.AccessKeyID)
 		put("secret_access_key", secrets.SecretAccessKey)
 		for k, v := range secrets.Extra {
+			if linkedColumn(loc, k) {
+				continue
+			}
 			put(k, v)
 		}
 	}

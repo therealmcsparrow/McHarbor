@@ -11,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/therealmcsparrow/mcharbor/core/audit"
+	"github.com/therealmcsparrow/mcharbor/core/auth"
 	"github.com/therealmcsparrow/mcharbor/core/gitssh"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/response"
@@ -25,9 +26,62 @@ type Handler struct {
 
 // NewHandler creates a new git handler.
 func NewHandler(app *router.AppDeps) *Handler {
-	return &Handler{
-		app:     app,
-		service: NewService(app.DB, app.Encryption),
+	svc := NewService(app.DB, app.Encryption)
+	if app.RBACService != nil {
+		svc.WithAuthorizer(app.RBACService)
+	}
+	return &Handler{app: app, service: svc}
+}
+
+// respondLinkError answers a link failure with its i18n code and reports
+// whether it was one; a 403 carries no cause, every other status does.
+func (h *Handler) respondLinkError(w http.ResponseWriter, r *http.Request, err error) bool {
+	code, status, ok := linkErrorStatus(err)
+	if !ok {
+		return false
+	}
+	switch status {
+	case http.StatusForbidden:
+		response.ForbiddenCode(w, r, code)
+	case http.StatusBadRequest:
+		response.BadRequestCause(w, r, code, err)
+	case http.StatusNotFound:
+		response.NotFoundCause(w, r, code, err)
+	default:
+		response.ConflictCause(w, r, code, err)
+	}
+	return true
+}
+
+func actingUserID(r *http.Request) string {
+	if u := auth.RequireAuth(r); u != nil {
+		return u.ID
+	}
+	return ""
+}
+
+// auditLink records a link or unlink of one credential field against the repository row.
+func (h *Handler) auditLink(r *http.Request, action string, repo *Repo, field, secretID string) {
+	h.app.AuditLog.Log(r, audit.Entry{
+		Action:     action,
+		EntityType: "git_repo",
+		EntityID:   repo.ID,
+		EntityName: repo.Name,
+		Details:    "field=" + field + " secret=" + secretID,
+	})
+}
+
+// auditLinkChanges records each link or unlink a create or update carried.
+func (h *Handler) auditLinkChanges(r *http.Request, repo *Repo, changes LinkChanges) {
+	for field, change := range map[string]LinkChange{
+		fieldCredential: changes.Credential, fieldAPIToken: changes.APIToken, fieldPassphrase: changes.Passphrase,
+	} {
+		if change.LinkedSecretID != "" {
+			h.auditLink(r, "link_git_credential", repo, field, change.LinkedSecretID)
+		}
+		if change.Unlinked {
+			h.auditLink(r, "unlink_git_credential", repo, field, "")
+		}
 	}
 }
 
@@ -80,17 +134,25 @@ func (h *Handler) HandleCreateRepo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	repo, err := h.service.CreateRepo(r.Context(), input)
+	repo, err := h.service.CreateRepo(r.Context(), actingUserID(r), input)
 	if code, ok := accessCode(err); ok {
 		response.BadRequestCause(w, r, code, err)
 		return
 	}
 	if err != nil {
 		h.app.Logger.Error("git: create repo error", "error", err)
+		if h.respondLinkError(w, r, err) {
+			return
+		}
 		response.InternalErrorCause(w, r, ErrGitCreateFailed, err)
 		return
 	}
 
+	h.auditLinkChanges(r, repo, LinkChanges{
+		Credential: LinkChange{LinkedSecretID: trimmedID(input.CredentialRefSecretID)},
+		APIToken:   LinkChange{LinkedSecretID: trimmedID(input.APITokenSecretID)},
+		Passphrase: LinkChange{LinkedSecretID: trimmedID(input.SSHPassphraseSecretID)},
+	})
 	response.Created(w, repo)
 }
 
@@ -104,13 +166,20 @@ func (h *Handler) HandleUpdateRepo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	repo, err := h.service.UpdateRepo(r.Context(), id, input)
+	repo, changes, err := h.service.UpdateRepo(r.Context(), actingUserID(r), id, input)
+	if errors.Is(err, ErrRepoNotFound) {
+		response.NotFoundCode(w, r, ErrGitNotFound)
+		return
+	}
 	if code, ok := accessCode(err); ok {
 		response.BadRequestCause(w, r, code, err)
 		return
 	}
 	if err != nil {
 		h.app.Logger.Error("git: update repo error", "error", err, "id", id)
+		if h.respondLinkError(w, r, err) {
+			return
+		}
 		response.InternalErrorCause(w, r, ErrGitUpdateFailed, err)
 		return
 	}
@@ -118,6 +187,7 @@ func (h *Handler) HandleUpdateRepo(w http.ResponseWriter, r *http.Request) {
 		response.NotFoundCode(w, r, ErrGitNotFound)
 		return
 	}
+	h.auditLinkChanges(r, repo, changes)
 
 	response.OK(w, repo)
 }
@@ -128,7 +198,11 @@ func (h *Handler) HandleDeleteRepo(w http.ResponseWriter, r *http.Request) {
 
 	if err := h.service.DeleteRepo(r.Context(), id); err != nil {
 		h.app.Logger.Error("git: delete repo error", "error", err, "id", id)
-		response.NotFoundCause(w, r, ErrGitNotFound, err)
+		if errors.Is(err, ErrRepoNotFound) {
+			response.NotFoundCause(w, r, ErrGitNotFound, err)
+			return
+		}
+		response.InternalErrorCause(w, r, ErrGitFailed, err)
 		return
 	}
 
@@ -160,6 +234,9 @@ func (h *Handler) HandleSync(w http.ResponseWriter, r *http.Request) {
 		}
 		if _, depErr := h.service.CreateDeployment(r.Context(), id, "", repo.Branch, DeploymentFailure, "Sync failed"); depErr != nil {
 			h.app.Logger.Error("git: create deployment error", "error", depErr, "repoId", id)
+		}
+		if h.respondLinkError(w, r, syncErr) {
+			return
 		}
 		if code, ok := accessCode(syncErr); ok {
 			response.BadRequestCause(w, r, code, syncErr)

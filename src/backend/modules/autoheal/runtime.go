@@ -16,6 +16,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/inapp"
 	corenotify "github.com/therealmcsparrow/mcharbor/core/notify"
 	"github.com/therealmcsparrow/mcharbor/core/quiesce"
+	coresecrets "github.com/therealmcsparrow/mcharbor/core/secrets"
 )
 
 const (
@@ -62,7 +63,7 @@ type engineCoordinator interface {
 
 // NewEngine creates a background autoheal engine.
 func NewEngine(db *sql.DB, enc *encryption.Service, logger *slog.Logger, svc *Service, auditLog *audit.Logger) *Engine {
-	dispatcher := corenotify.NewDispatcher(db, enc)
+	dispatcher := corenotify.NewDispatcher(db, enc, coresecrets.NewChannelLinkResolver(db, enc))
 	return &Engine{
 		db:          db,
 		logger:      logger,

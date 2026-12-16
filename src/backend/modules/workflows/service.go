@@ -6265,14 +6265,14 @@ func (s *Service) resolveConfiguredRegistry(ctx context.Context, registryID stri
 	var row *sql.Row
 	if strings.TrimSpace(registryID) != "" {
 		row = s.db.QueryRowContext(ctx,
-			`SELECT id, name, url, username, password
+			`SELECT id, name, url, username, password, password_secret_id
 			 FROM registries
 			 WHERE id = ?
 			 LIMIT 1`, registryID,
 		)
 	} else {
 		row = s.db.QueryRowContext(ctx,
-			`SELECT id, name, url, username, password
+			`SELECT id, name, url, username, password, password_secret_id
 			 FROM registries
 			 WHERE is_default = 1
 			 ORDER BY name ASC
@@ -6281,8 +6281,8 @@ func (s *Service) resolveConfiguredRegistry(ctx context.Context, registryID stri
 	}
 
 	var reg configuredRegistry
-	var username, password sql.NullString
-	err := row.Scan(&reg.ID, &reg.Name, &reg.URL, &username, &password)
+	var username, password, pointer sql.NullString
+	err := row.Scan(&reg.ID, &reg.Name, &reg.URL, &username, &password, &pointer)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
@@ -6291,13 +6291,16 @@ func (s *Service) resolveConfiguredRegistry(ctx context.Context, registryID stri
 	}
 
 	reg.Username = username.String
-	if password.String != "" {
+	if password.String != "" || pointer.String != "" {
 		if s.enc == nil {
 			return nil, fmt.Errorf("encryption service is not configured")
 		}
-		plain, decErr := s.enc.Decrypt(password.String)
-		if decErr != nil {
-			return nil, fmt.Errorf("decrypting registry password: %w", decErr)
+		// A linked password lives in the vault and the column is empty, so the
+		// read follows the link; a deleted linked secret fails loudly here.
+		target := secrets.LinkTarget{Table: "registries", RowID: reg.ID, Field: "password", RowName: reg.Name}
+		plain, readErr := secrets.NewService(s.db, s.enc, nil).ReadCredential(ctx, target, pointer, password.String)
+		if readErr != nil {
+			return nil, fmt.Errorf("reading registry password: %w", readErr)
 		}
 		reg.Password = plain
 	}

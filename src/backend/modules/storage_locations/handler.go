@@ -30,11 +30,61 @@ type Handler struct {
 
 // NewHandler creates a new storage location handler.
 func NewHandler(app *router.AppDeps) *Handler {
+	svc := NewService(app.DB, app.Encryption)
+	if app.RBACService != nil {
+		svc.WithAuthorizer(app.RBACService)
+	}
 	return &Handler{
 		app:            app,
-		service:        NewService(app.DB, app.Encryption),
+		service:        svc,
 		backupMigrator: nil, // injected via SetBackupMigrator from main.go
 	}
+}
+
+// respondLinkError answers a link failure with its i18n code and reports
+// whether it was one; a 403 carries no cause, every other status does.
+func (h *Handler) respondLinkError(w http.ResponseWriter, r *http.Request, err error) bool {
+	code, status, ok := linkErrorStatus(err)
+	if !ok {
+		return false
+	}
+	switch status {
+	case http.StatusForbidden:
+		response.ForbiddenCode(w, r, code)
+	case http.StatusBadRequest:
+		response.BadRequestCause(w, r, code, err)
+	case http.StatusNotFound:
+		response.NotFoundCause(w, r, code, err)
+	default:
+		response.ConflictCause(w, r, code, err)
+	}
+	return true
+}
+
+// auditLinkChanges records each link or unlink a create or update carried.
+func (h *Handler) auditLinkChanges(r *http.Request, item *StorageLocation, changes LinkChanges) {
+	for _, f := range credFields {
+		change, ok := changes[f.column]
+		if !ok {
+			continue
+		}
+		if change.LinkedSecretID != "" {
+			h.auditLink(r, "storage_location.credential_linked", item, f.column, change.LinkedSecretID)
+		}
+		if change.Unlinked {
+			h.auditLink(r, "storage_location.credential_unlinked", item, f.column, "")
+		}
+	}
+}
+
+func (h *Handler) auditLink(r *http.Request, action string, item *StorageLocation, field, secretID string) {
+	h.app.AuditLog.Log(r, audit.Entry{
+		Action:     action,
+		EntityType: "storage_location",
+		EntityID:   item.ID,
+		EntityName: item.Name,
+		Details:    "field=" + field + " secret=" + secretID,
+	})
 }
 
 // SetBackupMigrator registers the runtime adapter that fulfils the
@@ -100,7 +150,8 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 
 // HandleCreate creates a storage location.
 func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
-	if user := auth.RequireAuth(r); user == nil {
+	user := auth.RequireAuth(r)
+	if user == nil {
 		response.UnauthorizedCode(w, r, i18n.ErrAuthRequired)
 		return
 	}
@@ -115,8 +166,11 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	item, err := h.service.Create(r.Context(), input)
+	item, changes, err := h.service.Create(r.Context(), user.ID, input)
 	if err != nil {
+		if h.respondLinkError(w, r, err) {
+			return
+		}
 		h.app.Logger.Error("storage locations: create error", "error", err)
 		response.InternalErrorCause(w, r, i18n.ErrSettingsUpdateFailed, err)
 		return
@@ -128,6 +182,7 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		EntityID:   item.ID,
 		EntityName: item.Name,
 	})
+	h.auditLinkChanges(r, item, changes)
 
 	response.Created(w, item)
 }
@@ -156,7 +211,8 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 
 // HandleUpdate updates a storage location.
 func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
-	if user := auth.RequireAuth(r); user == nil {
+	user := auth.RequireAuth(r)
+	if user == nil {
 		response.UnauthorizedCode(w, r, i18n.ErrAuthRequired)
 		return
 	}
@@ -180,10 +236,13 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	item, err := h.service.Update(r.Context(), id, input)
+	item, changes, err := h.service.Update(r.Context(), user.ID, id, input)
 	if err != nil {
 		if errors.Is(err, ErrLocalStorageProtected) {
 			response.ConflictCode(w, r, ErrStorageLocationProtected)
+			return
+		}
+		if h.respondLinkError(w, r, err) {
 			return
 		}
 		h.app.Logger.Error("storage locations: update error", "error", err, "id", id)
@@ -201,6 +260,7 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		EntityID:   item.ID,
 		EntityName: item.Name,
 	})
+	h.auditLinkChanges(r, item, changes)
 
 	response.OK(w, item)
 }
@@ -303,8 +363,11 @@ func (h *Handler) HandleGetSecrets(w http.ResponseWriter, r *http.Request) {
 	}
 
 	id := chi.URLParam(r, "id")
-	secrets, err := h.service.DecryptedSecrets(r.Context(), id)
+	secrets, err := h.service.EditableSecrets(r.Context(), id)
 	if err != nil {
+		if h.respondLinkError(w, r, err) {
+			return
+		}
 		h.app.Logger.Error("storage locations: get secrets error", "error", err, "id", id)
 		response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
 		return
@@ -331,6 +394,9 @@ func (h *Handler) HandleOAuthAuthorize(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	creds, err := h.service.OAuthCredentials(r.Context(), id)
 	if err != nil {
+		if h.respondLinkError(w, r, err) {
+			return
+		}
 		h.app.Logger.Error("storage locations: oauth credentials error", "error", err, "id", id)
 		response.InternalErrorCause(w, r, i18n.ErrSettingsFailed, err)
 		return
@@ -421,6 +487,9 @@ func (h *Handler) HandleTestConnection(w http.ResponseWriter, r *http.Request) {
 			response.NotFoundCode(w, r, i18n.ErrNotFound)
 			return
 		}
+		if h.respondLinkError(w, r, err) {
+			return
+		}
 		h.app.Logger.Error("storage location connection test failed", "id", id, "error", err)
 		response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
 		return
@@ -443,6 +512,9 @@ func (h *Handler) HandleUsage(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			response.NotFoundCode(w, r, i18n.ErrNotFound)
+			return
+		}
+		if h.respondLinkError(w, r, err) {
 			return
 		}
 		h.app.Logger.Error("storage location usage failed", "id", id, "error", err)
@@ -521,6 +593,9 @@ func (h *Handler) HandleOAuthCallback(w http.ResponseWriter, r *http.Request) {
 
 	creds, err := h.service.OAuthCredentials(r.Context(), state.LocationID)
 	if err != nil {
+		if h.respondLinkError(w, r, err) {
+			return
+		}
 		h.app.Logger.Error("storage locations: oauth credentials callback error", "error", err, "id", state.LocationID)
 		response.InternalErrorCause(w, r, i18n.ErrSettingsFailed, err)
 		return

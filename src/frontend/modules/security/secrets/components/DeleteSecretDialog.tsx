@@ -17,14 +17,27 @@ import { FormField } from '@resources/components/ui/FormField';
 import { Input } from '@resources/components/ui/Input';
 import { Spinner } from '@resources/components/ui/Spinner';
 import { PERM } from '@core/auth/permissionKeys';
-import { useDeleteSecret, useSecretReferences } from '@resources/hooks/useSecrets';
-import type { Secret } from '../types';
+import { SecretLinkedInUseError, useDeleteSecret, useSecretReferences } from '@resources/hooks/useSecrets';
+import type { Secret, SecretReference } from '../types';
+import { SecretReferenceList, isLinkReference } from './SecretReferenceList';
 
 type DeleteSecretDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   secret: Secret | null;
 };
+
+function LinkedUsers({ references }: { references: SecretReference[] }) {
+  const { t } = useTranslation('secrets');
+  return (
+    <div role="alert" className="space-y-2">
+      <Alert variant="destructive" title={t('delete.linkedTitle', { count: references.length })}>
+        {t('delete.linkedBody')}
+      </Alert>
+      <SecretReferenceList references={references} />
+    </div>
+  );
+}
 
 /**
  * Deleting a secret that something still references breaks that thing's next
@@ -47,11 +60,16 @@ export function DeleteSecretDialog({ open: isOpen, onOpenChange, secret }: Delet
     if (isOpen) reset();
   }, [isOpen, reset]);
 
-  const inUse = references.length > 0;
+  const linkedBy = deleteSecret.error instanceof SecretLinkedInUseError ? deleteSecret.error.usedBy : null;
+  // A credential link is never forced past by the server, so only the other references need the typed name.
+  const linkRefs = references.filter(isLinkReference);
+  const otherRefs = references.filter((reference) => !isLinkReference(reference));
+  const blockedByLinks = linkRefs.length > 0;
+  const inUse = otherRefs.length > 0;
   const confirmed = !inUse || typedName === secret?.name;
 
   const handleDelete = () => {
-    if (!secret || !confirmed) return;
+    if (!secret || !confirmed || blockedByLinks) return;
     deleteSecret.mutate({ id: secret.id, force: inUse }, { onSuccess: () => onOpenChange(false) });
   };
 
@@ -68,35 +86,35 @@ export function DeleteSecretDialog({ open: isOpen, onOpenChange, secret }: Delet
             <div className="flex justify-center py-4">
               <Spinner />
             </div>
-          ) : inUse ? (
-            <>
-              <Alert variant="destructive" title={t('delete.inUseTitle', { count: references.length })}>
-                {t('delete.inUseBody')}
-              </Alert>
-              <ul className="max-h-40 space-y-1 overflow-auto rounded border border-border p-2">
-                {references.map((reference) => (
-                  <li key={reference.id} className="font-mono text-xs text-muted-foreground">
-                    {reference.resourceType} / {reference.resourceId}
-                    {reference.field ? ` · ${reference.field}` : ''}
-                  </li>
-                ))}
-              </ul>
-              <FormField
-                label={t('delete.confirmLabel')}
-                description={t('delete.confirmHint', { name: secret?.name ?? '' })}
-              >
-                <Input
-                  variant="outline"
-                  value={typedName}
-                  onChange={(evt) => setTypedName(evt.target.value)}
-                  placeholder={secret?.name}
-                />
-              </FormField>
-            </>
           ) : (
-            <p className="text-sm text-muted-foreground">{t('delete.notReferenced')}</p>
+            <>
+              {blockedByLinks && <LinkedUsers references={linkRefs} />}
+              {inUse && (
+                <>
+                  <Alert variant="destructive" title={t('delete.inUseTitle', { count: otherRefs.length })}>
+                    {t('delete.inUseBody')}
+                  </Alert>
+                  <SecretReferenceList references={otherRefs} />
+                  <FormField
+                    label={t('delete.confirmLabel')}
+                    description={t('delete.confirmHint', { name: secret?.name ?? '' })}
+                  >
+                    <Input
+                      variant="outline"
+                      value={typedName}
+                      onChange={(evt) => setTypedName(evt.target.value)}
+                      placeholder={secret?.name}
+                    />
+                  </FormField>
+                </>
+              )}
+              {!blockedByLinks && !inUse && (
+                <p className="text-sm text-muted-foreground">{t('delete.notReferenced')}</p>
+              )}
+            </>
           )}
-          {deleteSecret.isError && (
+          {linkedBy && !blockedByLinks && <LinkedUsers references={linkedBy} />}
+          {deleteSecret.isError && !linkedBy && (
             <p
               role="alert"
               className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs break-words whitespace-pre-wrap text-destructive"
@@ -114,7 +132,7 @@ export function DeleteSecretDialog({ open: isOpen, onOpenChange, secret }: Delet
             permission={PERM.SECRETS_DELETE}
             variant="destructive"
             onClick={handleDelete}
-            disabled={!confirmed || deleteSecret.isPending || Boolean(secret?.system)}
+            disabled={!confirmed || blockedByLinks || deleteSecret.isPending || Boolean(secret?.system)}
           >
             {t('actions.delete', { ns: 'common' })}
           </Button>

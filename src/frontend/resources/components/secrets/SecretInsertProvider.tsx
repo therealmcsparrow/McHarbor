@@ -6,6 +6,8 @@ import { PERM } from '@core/auth/permissionKeys';
 import { usePermission } from '@core/auth/usePermission';
 import { InsertSecretDialog } from './InsertSecretDialog';
 import { asInsertTarget, insertSecretReference, type InsertTarget } from './insert-target';
+import { secretFieldFor, type LinkScope } from './secret-field-registry';
+import type { Secret } from '@core/types/secrets';
 
 /**
  * Shift + right-click a text or number field anywhere in McHarbor and pick a
@@ -33,6 +35,8 @@ import { asInsertTarget, insertSecretReference, type InsertTarget } from './inse
 export function SecretInsertProvider() {
   const canViewSecrets = usePermission(PERM.SECRETS_VIEW);
   const [isOpen, setOpen] = useState(false);
+  // Set only when the right-click landed on a <SecretField>; it narrows the list and the new-secret scopes.
+  const [fieldScopes, setFieldScopes] = useState<readonly LinkScope[] | null>(null);
 
   // The field the menu was opened on, held across the dialog's lifetime.
   // A ref rather than state: it is not rendered, and re-rendering the
@@ -51,6 +55,8 @@ export function SecretInsertProvider() {
 
       evt.preventDefault();
       targetRef.current = target;
+      const field = secretFieldFor(target);
+      setFieldScopes(field ? field.allowedScopes : null);
       setOpen(true);
     };
 
@@ -58,13 +64,20 @@ export function SecretInsertProvider() {
     return () => document.removeEventListener('contextmenu', onContextMenu);
   }, [canViewSecrets]);
 
-  const handleSelect = useCallback((reference: string) => {
+  const handleSelect = useCallback((reference: string, secret: Secret) => {
     const target = targetRef.current;
     if (!target) return;
     // The field may have been unmounted while the dialog was open — a tab
     // switch, a closing drawer. Writing to a detached node is harmless but
     // pointless, and focusing one throws in some browsers.
     if (!target.isConnected) return;
+    // A <SecretField> keeps a link, not text: the server resolves the link at
+    // use time, so the field's own handler decides how to store it.
+    const field = secretFieldFor(target);
+    if (field) {
+      field.link(secret);
+      return;
+    }
     insertSecretReference(target, reference);
   }, []);
 
@@ -75,5 +88,13 @@ export function SecretInsertProvider() {
 
   if (!canViewSecrets) return null;
 
-  return <InsertSecretDialog open={isOpen} onOpenChange={handleOpenChange} onSelect={handleSelect} />;
+  return (
+    <InsertSecretDialog
+      open={isOpen}
+      onOpenChange={handleOpenChange}
+      onSelect={handleSelect}
+      allowedScopes={fieldScopes ?? undefined}
+      linking={fieldScopes !== null}
+    />
+  );
 }

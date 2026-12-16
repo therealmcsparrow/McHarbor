@@ -118,7 +118,12 @@ func (s *Service) TestChannel(ctx context.Context, id string) (*TestChannelResul
 		return finishChannelTest(ch, startedAt, steps), nil
 	}
 
-	cfg := ch.Config
+	// A linked field whose secret is gone fails the request (409) rather than
+	// sending an empty credential the provider would reject for the wrong reason.
+	cfg, err := s.resolveChannelConfig(ctx, ch, ch.Config)
+	if err != nil {
+		return nil, err
+	}
 	if cfg == nil {
 		cfg = map[string]string{}
 	}

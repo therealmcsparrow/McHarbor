@@ -21,6 +21,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 	"github.com/therealmcsparrow/mcharbor/core/router"
+	coresecrets "github.com/therealmcsparrow/mcharbor/core/secrets"
 )
 
 // Handler holds dependencies for workflow HTTP handlers.
@@ -33,7 +34,7 @@ type Handler struct {
 
 // NewHandler creates a new workflows handler.
 func NewHandler(app *router.AppDeps, hub *Hub) *Handler {
-	dispatcher := corenotify.NewDispatcher(app.DB, app.Encryption).SetPluginRuntime(app.PluginAdapters)
+	dispatcher := corenotify.NewDispatcher(app.DB, app.Encryption, coresecrets.NewChannelLinkResolver(app.DB, app.Encryption)).SetPluginRuntime(app.PluginAdapters)
 	svc := NewService(app.DB, app.DockerPool, app.Logger, app.Encryption, dispatcher, app.Config.DataDir, app.BackupCrypto)
 	return &Handler{
 		app:         app,

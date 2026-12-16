@@ -568,6 +568,7 @@
     "caCertificateHint": "Optionales PEM-CA-Zertifikat zum Validieren des FTPS-Serverzertifikats.",
     "clientCertificateHint": "Optionales PEM-Client-Zertifikat für Server, die Mutual TLS verlangen.",
     "clientKeyHint": "Optionaler privater PEM-Schlüssel für das FTPS-Client-Zertifikat.",
+    "linkedCredentialsTitle": "Zugangsdaten mit dem Tresor verknüpfen",
     "secretHint": "Leer lassen, um das vorhandene Geheimnis zu behalten",
     "credentialsDescription": "Zugangsdaten werden verschlüsselt gespeichert und nach dem Speichern nicht erneut angezeigt.",
     "consentDescription": "Speichern Sie diesen Speicherort und verwenden Sie danach Verbinden, um die Kontozustimmung zu erteilen. McHarbor speichert die empfangenen Tokens verschlüsselt.",
@@ -1679,9 +1680,7 @@
       "name": "Mein Anbieter",
       "apiBaseUrl": "https://api.example.com/v1",
       "defaultModel": "model-name",
-      "apiKey": "API-Schlüssel eingeben",
       "oauthClientId": "Die Client-ID Ihrer OAuth-Anwendung",
-      "oauthClientSecret": "Nur wenn der Anbieter eines verlangt",
       "oauthScopes": "durch Leerzeichen getrennte Geltungsbereiche",
       "oauthDeviceUrl": "https://auth.example.com/oauth/device/code",
       "oauthTokenUrl": "https://auth.example.com/oauth/token"

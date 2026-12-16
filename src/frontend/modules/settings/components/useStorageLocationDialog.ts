@@ -11,14 +11,20 @@ import {
   useStorageLocationSecrets,
   useUpdateStorageLocation,
 } from '@resources/hooks/useStorageLocations';
+import { useSecretEdits } from '@resources/components/secrets/secret-field-request';
+import type { SecretFieldValue } from '@resources/components/secrets/SecretField';
+import type { StorageCredentialField } from '@resources/hooks/storageLocationTypes';
 import { useStorageAdapters } from '../hooks/useStorageAdapters';
 import { storageProvider, storageProviderOptionsWithPlugins } from './storage-location-options';
 import {
   DEFAULT_FORM,
+  blankCredential,
   cleanInput,
   formFromLocation,
+  routeReferenceCredentials,
   secretsToFormPatch,
   supportsConsent,
+  withoutOverriddenOwnValues,
 } from './storage-location-form';
 
 type Options = {
@@ -31,6 +37,7 @@ export function useStorageLocationDialog({ isOpen, onOpenChange, storageLocation
   const [step, setStep] = useState<'type' | 'config'>('type');
   const [form, setForm] = useState<StorageLocationInput>(DEFAULT_FORM);
   const [helpOpen, setHelpOpen] = useState(false);
+  const secretEdits = useSecretEdits<StorageCredentialField>();
   const createLocation = useCreateStorageLocation();
   const updateLocation = useUpdateStorageLocation();
   const authorizeLocation = useAuthorizeStorageLocation();
@@ -57,6 +64,7 @@ export function useStorageLocationDialog({ isOpen, onOpenChange, storageLocation
       setForm(formFromLocation(storageLocation));
       setStep(storageLocation ? 'config' : 'type');
       setHelpOpen(false);
+      secretEdits.reset();
     }
   }
 
@@ -77,11 +85,18 @@ export function useStorageLocationDialog({ isOpen, onOpenChange, storageLocation
     setForm((current) => ({ ...current, ...patch }));
   }
 
+  // Linking or unlinking a credential replaces its stored own value, so the plugin form shows it empty.
+  const onSecretChange = (field: StorageCredentialField) => (edit: SecretFieldValue) => {
+    secretEdits.onChange(field)(edit);
+    if (edit.secretId || edit.unlink) setForm((current) => blankCredential(current, field));
+  };
+
   function handleOpenChange(value: boolean) {
     if (!value) {
       setStep('type');
       setForm(DEFAULT_FORM);
       setHelpOpen(false);
+      secretEdits.reset();
     }
     onOpenChange(value);
   }
@@ -129,10 +144,15 @@ export function useStorageLocationDialog({ isOpen, onOpenChange, storageLocation
   }
 
   function handleSave(connectAfterSave = false) {
-    const body = cleanInput(form);
+    const body = routeReferenceCredentials(cleanInput(form));
     if (isEdit && storageLocation) {
       updateLocation.mutate(
-        { id: storageLocation.id, ...body },
+        // The link fields go last: an untouched credential adds nothing, so a save keeps its link.
+        {
+          id: storageLocation.id,
+          ...withoutOverriddenOwnValues(body, secretEdits.edits),
+          ...secretEdits.request,
+        },
         {
           onSuccess: (updated) => {
             if (connectAfterSave && supportsConsent(updated.locationType)) {
@@ -167,6 +187,7 @@ export function useStorageLocationDialog({ isOpen, onOpenChange, storageLocation
     helpOpen,
     setHelpOpen,
     isEdit,
+    onSecretChange,
     provider,
     providerOptions,
     update,

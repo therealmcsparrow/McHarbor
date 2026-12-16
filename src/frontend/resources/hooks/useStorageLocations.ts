@@ -18,6 +18,7 @@ import type {
   BackupEncryptionKeyStatus,
   InstallBackupKeyInput,
   StorageLocationUsage,
+  StorageCredentialRequest,
 } from './storageLocationTypes';
 
 export type {
@@ -82,7 +83,7 @@ export function useUpdateStorageLocation() {
   const { t } = useTranslation('settings');
 
   return useMutation({
-    mutationFn: ({ id, ...body }: { id: string } & Partial<StorageLocationInput>) =>
+    mutationFn: ({ id, ...body }: { id: string } & Partial<StorageLocationInput> & StorageCredentialRequest) =>
       api.put<StorageLocation>(`/storage-locations/${id}`, body).then(assertSuccess),
     meta: { success: () => t('toast.storageLocationUpdated') },
     onSuccess: () => {

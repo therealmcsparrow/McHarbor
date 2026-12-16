@@ -48,7 +48,7 @@ func TestCreateHonoursEnabled(t *testing.T) {
 		{"extra local honours it too", "local", &disabled, false},
 	}
 	for _, tc := range cases {
-		loc, err := svc.Create(context.Background(), CreateStorageLocationInput{
+		loc, _, err := svc.Create(context.Background(), "", CreateStorageLocationInput{
 			Name: "t-" + tc.name, LocationType: tc.locationType, Host: "sftp.invalid", BasePath: "/tmp/x", Enabled: tc.enabled,
 		})
 		if err != nil {
@@ -65,18 +65,18 @@ func TestCreateHonoursEnabled(t *testing.T) {
 func TestOnlyTheBuiltInLocalLocationIsProtected(t *testing.T) {
 	svc := newCreateTestService(t)
 	ctx := context.Background()
-	extra, err := svc.Create(ctx, CreateStorageLocationInput{Name: "extra", LocationType: "local", BasePath: "/mnt/extra"})
+	extra, _, err := svc.Create(ctx, "", CreateStorageLocationInput{Name: "extra", LocationType: "local", BasePath: "/mnt/extra"})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
 	off := false
-	if _, err := svc.Update(ctx, extra.ID, UpdateStorageLocationInput{Enabled: &off}); err != nil {
+	if _, _, err := svc.Update(ctx, "", extra.ID, UpdateStorageLocationInput{Enabled: &off}); err != nil {
 		t.Errorf("disabling an extra local location: %v", err)
 	}
 	if deleted, err := svc.Delete(ctx, extra.ID); err != nil || !deleted {
 		t.Errorf("deleting an extra local location: deleted=%v err=%v", deleted, err)
 	}
-	if _, err := svc.Update(ctx, DefaultLocalLocationID, UpdateStorageLocationInput{Enabled: &off}); !errors.Is(err, ErrLocalStorageProtected) {
+	if _, _, err := svc.Update(ctx, "", DefaultLocalLocationID, UpdateStorageLocationInput{Enabled: &off}); !errors.Is(err, ErrLocalStorageProtected) {
 		t.Errorf("disabling the built-in location: err = %v, want ErrLocalStorageProtected", err)
 	}
 	if _, err := svc.Delete(ctx, DefaultLocalLocationID); !errors.Is(err, ErrLocalStorageProtected) {

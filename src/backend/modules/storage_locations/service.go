@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"strconv"
 	"strings"
 	"time"
@@ -77,15 +78,6 @@ func NewService(database *sql.DB, enc *encryption.Service) *Service {
 	return svc
 }
 
-// readAdopted reads one adopted storage credential through the vault, falling
-// back to the legacy column. Excluded columns must not call it.
-func (s *Service) readAdopted(ctx context.Context, secretID sql.NullString, legacy string) (string, error) {
-	if s.vault == nil {
-		return s.enc.Decrypt(legacy)
-	}
-	return s.vault.ReadThrough(ctx, secretID, legacy)
-}
-
 // SetPluginRuntime injects the loaded plugin runtime into the service.
 // The runtime is held as `any` to avoid the import cycle; the
 // dispatcher does the type assertion to plugin.StorageAdapterSource.
@@ -95,11 +87,11 @@ func (s *Service) SetPluginRuntime(runtime any) {
 
 // List returns all configured storage locations.
 func (s *Service) List(ctx context.Context) ([]StorageLocation, error) {
-	rows, err := s.db.QueryContext(ctx, `
-		SELECT id, name, location_type, enabled, host, port, base_path, region, bucket,
+	rows, err := s.db.QueryContext(ctx, // SQL identifier: pointer columns come from the compiled-in credFields table
+		`SELECT id, name, location_type, enabled, host, port, base_path, region, bucket,
 		       endpoint, tenant_id, site_url, drive_id, share_name, domain, username,
 		       auth_method, tls_mode, passive_mode,
-		       created_at, updated_at
+		       created_at, updated_at, `+pointerSelect+`
 		FROM storage_locations
 		ORDER BY name ASC
 		LIMIT 1000`)
@@ -109,15 +101,22 @@ func (s *Service) List(ctx context.Context) ([]StorageLocation, error) {
 	defer func() { closeutil.Report(rows.Close(), "rows") }()
 
 	items := []StorageLocation{}
+	ptrs := []pointers{}
 	for rows.Next() {
-		item, err := scanStorageLocation(rows)
+		item, p, err := scanStorageLocation(rows)
 		if err != nil {
 			return nil, fmt.Errorf("scanning storage location: %w", err)
 		}
 		items = append(items, item)
+		ptrs = append(ptrs, p)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("iterating storage locations: %w", err)
+	}
+	for i := range items {
+		if err := s.attachLinks(ctx, &items[i], ptrs[i]); err != nil {
+			return nil, err
+		}
 	}
 
 	return items, nil
@@ -167,18 +166,43 @@ func (s *Service) ByID(ctx context.Context, id string) (*StorageLocation, error)
 	item.TLSMode = tlsMode.String
 	item.PassiveMode = passiveMode.Bool
 
+	ptrs, err := s.pointersOf(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.attachLinks(ctx, &item, ptrs); err != nil {
+		return nil, err
+	}
+
 	return &item, nil
 }
 
-// Create inserts a new storage location, encrypting credential fields.
-func (s *Service) Create(ctx context.Context, input CreateStorageLocationInput) (*StorageLocation, error) {
+// Create inserts a new storage location, encrypting credential fields. Every
+// link is checked before the row is written; the returned LinkChanges say which
+// secrets were linked, for the audit trail.
+func (s *Service) Create(ctx context.Context, userID string, input CreateStorageLocationInput) (*StorageLocation, LinkChanges, error) {
 	id := xid.New().String()
 	now := time.Now().UTC().Format(time.RFC3339)
+	reqs := createRequests(&input)
+	input.Config = maps.Clone(input.Config)
+	if err := s.convertConfigReferences(ctx, userID, input.Config, nil, reqs); err != nil {
+		return nil, nil, err
+	}
 	applyConfigToCreateInput(&input)
+	settleCreateOwn(&input, reqs)
+	if err := refuseCreateReferenceText(&input); err != nil {
+		return nil, nil, err
+	}
+	// The row does not exist yet, so the plan is checked with no row id and given the real one after.
+	plan, err := s.planLinks(ctx, userID, "", input.Name, pointers{}, reqs)
+	if err != nil {
+		return nil, nil, err
+	}
+	plan.setRowID(id)
 
 	configValue, err := s.encodeConfig(input.Config)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	secrets, err := s.encryptSecrets(storageSecrets{
@@ -196,7 +220,7 @@ func (s *Service) Create(ctx context.Context, input CreateStorageLocationInput) 
 		token:           input.Token,
 	})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	enabled := true
@@ -224,57 +248,98 @@ func (s *Service) Create(ctx context.Context, input CreateStorageLocationInput) 
 		nullStr(secrets.clientSecret), nullStr(secrets.refreshToken), nullStr(secrets.token), configValue, now, now,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("inserting storage location: %w", err)
+		return nil, nil, fmt.Errorf("inserting storage location: %w", err)
+	}
+	changes, err := s.linkNewRow(ctx, userID, id, plan)
+	if err != nil {
+		return nil, nil, err
 	}
 
-	return s.ByID(ctx, id)
+	item, err := s.ByID(ctx, id)
+	return item, changes, err
 }
 
-// Update applies partial updates to a storage location.
-func (s *Service) Update(ctx context.Context, id string, input UpdateStorageLocationInput) (*StorageLocation, error) {
-	var existsID, existingType string
-	if err := s.db.QueryRowContext(ctx, "SELECT id, location_type FROM storage_locations WHERE id = ?", id).Scan(&existsID, &existingType); errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
+// Update applies partial updates to a storage location. Every refusal, each
+// link's own checks included, runs before anything is written; an own value on
+// a linked field replaces the link in the same transaction and never touches
+// the user secret, and the returned LinkChanges say what happened to each link.
+func (s *Service) Update(ctx context.Context, userID, id string, input UpdateStorageLocationInput) (*StorageLocation, LinkChanges, error) {
+	var existsID, existingType, existingName string
+	if err := s.db.QueryRowContext(ctx, "SELECT id, location_type, name FROM storage_locations WHERE id = ?", id).Scan(&existsID, &existingType, &existingName); errors.Is(err, sql.ErrNoRows) {
+		return nil, nil, nil
 	} else if err != nil {
-		return nil, fmt.Errorf("checking storage location existence: %w", err)
+		return nil, nil, fmt.Errorf("checking storage location existence: %w", err)
 	}
 	if existsID == DefaultLocalLocationID {
 		if input.Enabled != nil && !*input.Enabled {
-			return nil, ErrLocalStorageProtected
+			return nil, nil, ErrLocalStorageProtected
 		}
 		if input.LocationType != nil && *input.LocationType != "local" {
-			return nil, ErrLocalStorageProtected
+			return nil, nil, ErrLocalStorageProtected
 		}
 	}
 
+	reqs := updateRequests(&input)
+	input.Config = maps.Clone(input.Config)
+	var storedCfg map[string]string
+	if configHasReference(input.Config) {
+		var err error
+		if storedCfg, err = s.storedConfigOf(ctx, id); err != nil {
+			return nil, nil, err
+		}
+	}
+	if err := s.convertConfigReferences(ctx, userID, input.Config, storedCfg, reqs); err != nil {
+		return nil, nil, err
+	}
 	applyConfigToUpdateInput(&input)
+	settleUpdateOwn(&input, reqs)
+	if err := refuseUpdateReferenceText(&input); err != nil {
+		return nil, nil, err
+	}
+	ptrs, err := s.pointersOf(ctx, id)
+	if err != nil {
+		return nil, nil, err
+	}
+	plan, err := s.planLinks(ctx, userID, id, existingName, ptrs, reqs)
+	if err != nil {
+		return nil, nil, err
+	}
+	// Whatever the request carries, a linked field keeps no copy in the config
+	// blob. This runs after config mirroring, so a stored copy is not mirrored back.
+	if linked := plan.linkedAfter(); input.Config != nil {
+		dropLinkedKeys(input.Config, linked)
+	} else if cleaned, changed, err := s.storedConfigWithout(ctx, id, linked); err != nil {
+		return nil, nil, err
+	} else if changed {
+		input.Config = cleaned
+	}
 
 	now := time.Now().UTC().Format(time.RFC3339)
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return nil, fmt.Errorf("beginning transaction: %w", err)
+		return nil, nil, fmt.Errorf("beginning transaction: %w", err)
 	}
 	defer closeutil.Rollback(tx)
 
 	if input.Config != nil {
 		configValue, err := s.encodeConfig(input.Config)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if _, err := tx.ExecContext(ctx, "UPDATE storage_locations SET config = ?, updated_at = ? WHERE id = ?", configValue, now, id); err != nil {
-			return nil, fmt.Errorf("updating storage location config: %w", err)
+			return nil, nil, fmt.Errorf("updating storage location config: %w", err)
 		}
 	}
 
 	if err := updateText(ctx, tx, id, "name", input.Name, now); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if err := updateText(ctx, tx, id, "location_type", input.LocationType, now); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if input.Enabled != nil {
 		if _, err := tx.ExecContext(ctx, "UPDATE storage_locations SET enabled = ?, updated_at = ? WHERE id = ?", *input.Enabled, now, id); err != nil {
-			return nil, fmt.Errorf("updating storage location enabled: %w", err)
+			return nil, nil, fmt.Errorf("updating storage location enabled: %w", err)
 		}
 	}
 	textFields := []struct {
@@ -289,17 +354,17 @@ func (s *Service) Update(ctx context.Context, id string, input UpdateStorageLoca
 	}
 	for _, field := range textFields {
 		if err := updateText(ctx, tx, id, field.column, field.value, now); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 	}
 	if input.Port != nil {
 		if _, err := tx.ExecContext(ctx, "UPDATE storage_locations SET port = ?, updated_at = ? WHERE id = ?", nullInt(*input.Port), now, id); err != nil {
-			return nil, fmt.Errorf("updating storage location port: %w", err)
+			return nil, nil, fmt.Errorf("updating storage location port: %w", err)
 		}
 	}
 	if input.PassiveMode != nil {
 		if _, err := tx.ExecContext(ctx, "UPDATE storage_locations SET passive_mode = ?, updated_at = ? WHERE id = ?", *input.PassiveMode, now, id); err != nil {
-			return nil, fmt.Errorf("updating storage location passive mode: %w", err)
+			return nil, nil, fmt.Errorf("updating storage location passive mode: %w", err)
 		}
 	}
 
@@ -327,18 +392,27 @@ func (s *Service) Update(ctx context.Context, id string, input UpdateStorageLoca
 		}
 		encrypted, err := s.enc.Encrypt(*field.value)
 		if err != nil {
-			return nil, fmt.Errorf("encrypting %s: %w", field.label, err)
+			return nil, nil, fmt.Errorf("encrypting %s: %w", field.label, err)
 		}
+		// The write nulls the vault pointer, which is what replaces a link.
 		if err := updateSecret(ctx, tx, id, field.column, encrypted, now); err != nil {
-			return nil, fmt.Errorf("updating storage location %s: %w", field.label, err)
+			return nil, nil, fmt.Errorf("updating storage location %s: %w", field.label, err)
+		}
+		if f := plan.byColumn(field.column); f != nil {
+			f.wrote = true
 		}
 	}
 
 	if err := tx.Commit(); err != nil {
-		return nil, fmt.Errorf("committing transaction: %w", err)
+		return nil, nil, fmt.Errorf("committing transaction: %w", err)
+	}
+	changes, err := s.applyPlan(ctx, userID, plan)
+	if err != nil {
+		return nil, changes, err
 	}
 
-	return s.ByID(ctx, id)
+	item, err := s.ByID(ctx, id)
+	return item, changes, err
 }
 
 // Delete removes a storage location.
@@ -353,6 +427,15 @@ func (s *Service) Delete(ctx context.Context, id string) (bool, error) {
 		return false, ErrLocalStorageProtected
 	}
 
+	// Link references go first, so a failure leaves a row that can be deleted
+	// again and a deleted location never keeps a vault secret undeletable.
+	ptrs, err := s.pointersOf(ctx, id)
+	if err != nil {
+		return false, err
+	}
+	if err := s.dropLinkReferences(ctx, id, ptrs); err != nil {
+		return false, err
+	}
 	result, err := s.db.ExecContext(ctx, "DELETE FROM storage_locations WHERE id = ?", id)
 	if err != nil {
 		return false, fmt.Errorf("deleting storage location %s: %w", id, err)
@@ -422,12 +505,13 @@ func (s *Service) DeleteOAuthState(ctx context.Context, state string) error {
 // OAuthCredentials decrypts the client credentials needed to start consent.
 func (s *Service) OAuthCredentials(ctx context.Context, locationID string) (*storageOAuthCredentials, error) {
 	var item storageOAuthCredentials
-	var tenantID, clientID, clientSecret, configJSON sql.NullString
+	var tenantID, clientID, clientSecret, clientSecretID, configJSON sql.NullString
+	var name string
 	err := s.db.QueryRowContext(ctx, `
-		SELECT id, location_type, tenant_id, client_id, client_secret, config
+		SELECT id, name, location_type, tenant_id, client_id, client_secret, client_secret_secret_id, config
 		FROM storage_locations
 		WHERE id = ?`, locationID,
-	).Scan(&item.LocationID, &item.LocationType, &tenantID, &clientID, &clientSecret, &configJSON)
+	).Scan(&item.LocationID, &name, &item.LocationType, &tenantID, &clientID, &clientSecret, &clientSecretID, &configJSON)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -444,10 +528,10 @@ func (s *Service) OAuthCredentials(ctx context.Context, locationID string) (*sto
 		}
 		item.ClientID = decrypted
 	}
-	if clientSecret.Valid {
-		decrypted, err := s.enc.Decrypt(clientSecret.String)
+	if clientSecret.Valid || clientSecretID.String != "" {
+		decrypted, err := s.readCredential(ctx, locationID, name, "client_secret", clientSecretID, clientSecret.String)
 		if err != nil {
-			return nil, fmt.Errorf("decrypting client secret: %w", err)
+			return nil, fmt.Errorf("reading client secret: %w", err)
 		}
 		item.ClientSecret = decrypted
 	}
@@ -495,11 +579,26 @@ func (s *Service) StoreOAuthToken(ctx context.Context, locationID, accessToken, 
 // The transport is HTTPS. The secrets stay encrypted at rest in
 // the database; the AES-256-GCM layer decrypts at the moment of
 // the API response.
+//
+// This is the send-out read: a linked credential comes back as the vault
+// secret's current value. The editor must use EditableSecrets instead.
 func (s *Service) DecryptedSecrets(ctx context.Context, locationID string) (*StorageLocationSecrets, error) {
+	return s.secretsFor(ctx, locationID, false)
+}
+
+// EditableSecrets is DecryptedSecrets for the editor dialog: a credential
+// linked to a vault secret is left empty, so revealing a location never
+// reveals a vault value to someone who only holds the storage permission.
+func (s *Service) EditableSecrets(ctx context.Context, locationID string) (*StorageLocationSecrets, error) {
+	return s.secretsFor(ctx, locationID, true)
+}
+
+func (s *Service) secretsFor(ctx context.Context, locationID string, forEditor bool) (*StorageLocationSecrets, error) {
 	if s.enc == nil {
 		return nil, fmt.Errorf("storage credential encryption service is not configured")
 	}
 
+	var name string
 	var clientID, clientSecret, refreshToken, token sql.NullString
 	var username, password, privateKey, passphrase sql.NullString
 	var accessKeyID, secretAccessKey sql.NullString
@@ -510,7 +609,7 @@ func (s *Service) DecryptedSecrets(ctx context.Context, locationID string) (*Sto
 	var clientSecretID, passwordID, privateKeyID, passphraseID sql.NullString
 	var accessKeyIDID, secretAccessKeyID sql.NullString
 	err := s.db.QueryRowContext(ctx, `
-		SELECT client_id, client_secret, refresh_token, token,
+		SELECT name, client_id, client_secret, refresh_token, token,
 		       username, password, private_key, passphrase,
 		       access_key_id, secret_access_key, config,
 		       client_secret_secret_id, password_secret_id, private_key_secret_id,
@@ -518,7 +617,7 @@ func (s *Service) DecryptedSecrets(ctx context.Context, locationID string) (*Sto
 		FROM storage_locations
 		WHERE id = ?`, locationID,
 	).Scan(
-		&clientID, &clientSecret, &refreshToken, &token,
+		&name, &clientID, &clientSecret, &refreshToken, &token,
 		&username, &password, &privateKey, &passphrase,
 		&accessKeyID, &secretAccessKey, &configJSON,
 		&clientSecretID, &passwordID, &privateKeyID,
@@ -529,6 +628,20 @@ func (s *Service) DecryptedSecrets(ctx context.Context, locationID string) (*Sto
 	}
 
 	out := &StorageLocationSecrets{}
+	// readLinkable follows a vault link; for the editor a link to a user secret
+	// yields an empty value, since the form shows the link instead.
+	readLinkable := func(column string, pointer sql.NullString, legacy string) (string, error) {
+		if forEditor {
+			linked, err := s.isUserLink(ctx, locationID, name, column, pointer)
+			if err != nil {
+				return "", err
+			}
+			if linked {
+				return "", nil
+			}
+		}
+		return s.readCredential(ctx, locationID, name, column, pointer, legacy)
+	}
 
 	if clientID.Valid && strings.TrimSpace(clientID.String) != "" {
 		d, err := s.enc.Decrypt(clientID.String)
@@ -538,7 +651,7 @@ func (s *Service) DecryptedSecrets(ctx context.Context, locationID string) (*Sto
 		out.ClientID = d
 	}
 	if (clientSecret.Valid && strings.TrimSpace(clientSecret.String) != "") || clientSecretID.String != "" {
-		d, err := s.readAdopted(ctx, clientSecretID, clientSecret.String)
+		d, err := readLinkable("client_secret", clientSecretID, clientSecret.String)
 		if err != nil {
 			return nil, fmt.Errorf("decrypting client secret: %w", err)
 		}
@@ -566,35 +679,35 @@ func (s *Service) DecryptedSecrets(ctx context.Context, locationID string) (*Sto
 		out.Username = d
 	}
 	if (password.Valid && strings.TrimSpace(password.String) != "") || passwordID.String != "" {
-		d, err := s.readAdopted(ctx, passwordID, password.String)
+		d, err := readLinkable("password", passwordID, password.String)
 		if err != nil {
 			return nil, fmt.Errorf("decrypting password: %w", err)
 		}
 		out.Password = d
 	}
 	if (privateKey.Valid && strings.TrimSpace(privateKey.String) != "") || privateKeyID.String != "" {
-		d, err := s.readAdopted(ctx, privateKeyID, privateKey.String)
+		d, err := readLinkable("private_key", privateKeyID, privateKey.String)
 		if err != nil {
 			return nil, fmt.Errorf("decrypting private key: %w", err)
 		}
 		out.PrivateKey = d
 	}
 	if (passphrase.Valid && strings.TrimSpace(passphrase.String) != "") || passphraseID.String != "" {
-		d, err := s.readAdopted(ctx, passphraseID, passphrase.String)
+		d, err := readLinkable("passphrase", passphraseID, passphrase.String)
 		if err != nil {
 			return nil, fmt.Errorf("decrypting passphrase: %w", err)
 		}
 		out.Passphrase = d
 	}
 	if (accessKeyID.Valid && strings.TrimSpace(accessKeyID.String) != "") || accessKeyIDID.String != "" {
-		d, err := s.readAdopted(ctx, accessKeyIDID, accessKeyID.String)
+		d, err := readLinkable("access_key_id", accessKeyIDID, accessKeyID.String)
 		if err != nil {
 			return nil, fmt.Errorf("decrypting access key id: %w", err)
 		}
 		out.AccessKeyID = d
 	}
 	if (secretAccessKey.Valid && strings.TrimSpace(secretAccessKey.String) != "") || secretAccessKeyID.String != "" {
-		d, err := s.readAdopted(ctx, secretAccessKeyID, secretAccessKey.String)
+		d, err := readLinkable("secret_access_key", secretAccessKeyID, secretAccessKey.String)
 		if err != nil {
 			return nil, fmt.Errorf("decrypting secret access key: %w", err)
 		}
@@ -607,6 +720,21 @@ func (s *Service) DecryptedSecrets(ctx context.Context, locationID string) (*Sto
 	extra, err := DecodeConfig(s.enc, configJSON.String)
 	if err != nil {
 		return nil, err
+	}
+	// A linked credential lives only in the vault; a stale blob copy must not
+	// reach the plugin or the editor, which would mirror it back and unlink.
+	ptrs, err := s.pointersOf(ctx, locationID)
+	if err != nil {
+		return nil, err
+	}
+	for _, f := range credFields {
+		linked, err := s.isUserLink(ctx, locationID, name, f.column, sql.NullString{String: ptrs[f.column], Valid: ptrs[f.column] != ""})
+		if err != nil {
+			return nil, err
+		}
+		if linked {
+			delete(extra, f.column)
+		}
 	}
 	if len(extra) > 0 {
 		out.Extra = extra
@@ -654,7 +782,7 @@ func (s *Service) encryptSecrets(input storageSecrets) (storageSecrets, error) {
 	return input, nil
 }
 
-func scanStorageLocation(rows *sql.Rows) (StorageLocation, error) {
+func scanStorageLocation(rows *sql.Rows) (StorageLocation, pointers, error) {
 	var item StorageLocation
 	var enabled sql.NullBool
 	var host, basePath, region, bucket, endpoint, tenantID, siteURL sql.NullString
@@ -663,11 +791,12 @@ func scanStorageLocation(rows *sql.Rows) (StorageLocation, error) {
 	var port sql.NullInt64
 	var passiveMode sql.NullBool
 
-	if err := rows.Scan(&item.ID, &item.Name, &item.LocationType, &enabled, &host, &port,
+	ptrs, err := scanPointers(rows.Scan, &item.ID, &item.Name, &item.LocationType, &enabled, &host, &port,
 		&basePath, &region, &bucket, &endpoint, &tenantID, &siteURL, &driveID,
 		&shareName, &domain, &username, &authMethod, &tlsMode, &passiveMode,
-		&item.CreatedAt, &item.UpdatedAt); err != nil {
-		return StorageLocation{}, err
+		&item.CreatedAt, &item.UpdatedAt)
+	if err != nil {
+		return StorageLocation{}, nil, err
 	}
 
 	item.Enabled = enabled.Bool
@@ -686,7 +815,7 @@ func scanStorageLocation(rows *sql.Rows) (StorageLocation, error) {
 	item.AuthMethod = authMethod.String
 	item.TLSMode = tlsMode.String
 	item.PassiveMode = passiveMode.Bool
-	return item, nil
+	return item, ptrs, nil
 }
 
 func updateText(ctx context.Context, tx *sql.Tx, id, column string, value *string, now string) error {

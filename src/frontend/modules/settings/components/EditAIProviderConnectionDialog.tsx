@@ -55,6 +55,8 @@ export function EditAIProviderConnectionDialog({
     setDefaultModel,
     apiKey,
     setApiKey,
+    clientSecret,
+    setClientSecret,
     enabled,
     setEnabled,
     isDefault,
@@ -115,16 +117,19 @@ export function EditAIProviderConnectionDialog({
             />
           </div>
           <AIProviderAuthFields
-            value={{ authMethod, apiKey, oauth }}
+            value={{ authMethod, apiKey, clientSecret, oauth }}
             onChange={(patch) => {
               if (patch.authMethod) setAuthMethod(patch.authMethod);
               if (patch.apiKey !== undefined) setApiKey(patch.apiKey);
+              if (patch.clientSecret !== undefined) setClientSecret(patch.clientSecret);
               if (patch.oauth) setOAuth(patch.oauth);
             }}
             idPrefix="edit-ai-provider"
-            apiKeyPlaceholder={connection.hasApiKey ? '••••••••' : t('aiProviders.placeholders.apiKey')}
+            apiKeyLink={connection.apiKeyLink}
+            clientSecretLink={connection.oauth?.clientSecretLink}
+            apiKeyStored={connection.hasApiKey && !connection.apiKeyLink}
+            clientSecretStored={Boolean(connection.oauth?.hasClientSecret) && !connection.oauth?.clientSecretLink}
             apiKeyHelp={t('aiProviders.help.apiKeyEdit')}
-            hasClientSecret={connection.oauth?.hasClientSecret}
           />
           {authMethod === 'oauth' && (
             <AIProviderOAuthPanel connectionId={connection.id} permission={AI_PROVIDER_MANAGE} />

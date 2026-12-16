@@ -3,21 +3,32 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { IconKey, IconSearch } from '@tabler/icons-react';
+import { IconArrowLeft, IconKey, IconPlus, IconSearch } from '@tabler/icons-react';
+import { Button } from '@resources/components/ui/Button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@resources/components/ui/Dialog';
 import { Input } from '@resources/components/ui/Input';
 import { Spinner } from '@resources/components/ui/Spinner';
 import { EmptyState } from '@resources/components/ui/EmptyState';
+import { useFirstMissingPermission } from '@resources/hooks/useFirstMissingPermission';
 import { useSecretsList } from '@resources/hooks/useSecretsList';
+import { PERM } from '@core/auth/permissionKeys';
 import { buildSecretTree } from './insert-secret-tree';
 import { InsertSecretTree } from './InsertSecretTree';
+import { NewSecretPane, narrowestScope } from './NewSecretPane';
+import type { LinkScope } from './secret-field-registry';
 import { secretReference, type Secret } from '@core/types/secrets';
+
+const TEXT_INSERT_SCOPES: readonly LinkScope[] = ['global', 'environment'];
 
 type InsertSecretDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Called with the `${secret:NAME}` reference, not the bare name. */
-  onSelect: (reference: string) => void;
+  /** Called with the `${secret:NAME}` reference and the chosen secret, so a linked field can use its id. */
+  onSelect: (reference: string, secret: Secret) => void;
+  /** Restricts both the list and the new-secret scopes; a text insert leaves it unset. */
+  allowedScopes?: readonly LinkScope[];
+  /** True when the choice becomes a link on a `<SecretField>`, which also needs secrets.use. */
+  linking?: boolean;
 };
 
 /**
@@ -33,24 +44,37 @@ type InsertSecretDialogProps = {
  * module, are not referenced by name, and would be noise in a list whose whole
  * job is "which of my secrets did I mean?".
  */
-export function InsertSecretDialog({ open: isOpen, onOpenChange, onSelect }: InsertSecretDialogProps) {
+export function InsertSecretDialog({
+  open: isOpen,
+  onOpenChange,
+  onSelect,
+  allowedScopes,
+  linking = false,
+}: InsertSecretDialogProps) {
   const { t } = useTranslation('secrets');
   const { data: secrets = [], isLoading } = useSecretsList();
   const [query, setQuery] = useState('');
   const [collapsed, setCollapsed] = useState<string[]>([]);
+  const [creating, setCreating] = useState(false);
+  const missing = useFirstMissingPermission([PERM.SECRETS_MANAGE, ...(linking ? [PERM.SECRETS_USE] : [])]);
+  const newScopes = allowedScopes ?? TEXT_INSERT_SCOPES;
 
-  if (!isOpen && query !== '') setQuery('');
+  if (!isOpen && (query !== '' || creating)) {
+    setQuery('');
+    setCreating(false);
+  }
 
   const matches = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (needle === '') return secrets;
-    return secrets.filter(
+    const inScope = secrets.filter((secret) => !allowedScopes || allowedScopes.includes(secret.scope as LinkScope));
+    if (needle === '') return inScope;
+    return inScope.filter(
       (secret) =>
         secret.name.toLowerCase().includes(needle) ||
         (secret.description ?? '').toLowerCase().includes(needle) ||
         (secret.stackName ?? '').toLowerCase().includes(needle),
     );
-  }, [secrets, query]);
+  }, [secrets, query, allowedScopes]);
 
   const tree = useMemo(() => buildSecretTree(matches), [matches]);
 
@@ -58,7 +82,7 @@ export function InsertSecretDialog({ open: isOpen, onOpenChange, onSelect }: Ins
     setCollapsed((current) => (current.includes(key) ? current.filter((entry) => entry !== key) : [...current, key]));
 
   const choose = (secret: Secret) => {
-    onSelect(secretReference(secret.name));
+    onSelect(secretReference(secret.name), secret);
     onOpenChange(false);
   };
 
@@ -70,41 +94,69 @@ export function InsertSecretDialog({ open: isOpen, onOpenChange, onSelect }: Ins
           <DialogDescription>{t('insert.description')}</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-3">
-          <div className="relative">
-            <IconSearch className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              variant="outline"
-              value={query}
-              onChange={(evt) => setQuery(evt.target.value)}
-              placeholder={t('insert.searchPlaceholder')}
-              className="pl-8"
-              aria-label={t('insert.searchPlaceholder')}
+        {creating ? (
+          <div className="space-y-3">
+            <Button type="button" variant="ghost" size="sm" onClick={() => setCreating(false)}>
+              <IconArrowLeft className="size-4" />
+              {t('insert.back')}
+            </Button>
+            <NewSecretPane
+              defaultScope={narrowestScope(newScopes)}
+              allowedScopes={newScopes}
+              needsUse={linking}
+              onCancel={() => setCreating(false)}
+              onCreated={choose}
             />
           </div>
-
-          {isLoading ? (
-            <div className="flex justify-center py-8">
-              <Spinner />
+        ) : (
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <div className="relative min-w-0 flex-1">
+                <IconSearch className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  variant="outline"
+                  value={query}
+                  onChange={(evt) => setQuery(evt.target.value)}
+                  placeholder={t('insert.searchPlaceholder')}
+                  className="pl-8"
+                  aria-label={t('insert.searchPlaceholder')}
+                />
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                permission={missing ?? PERM.SECRETS_MANAGE}
+                onClick={() => setCreating(true)}
+              >
+                <IconPlus className="size-4" />
+                {t('field.newSecret')}
+              </Button>
             </div>
-          ) : matches.length === 0 ? (
-            <EmptyState
-              icon={<IconKey className="size-5" />}
-              title={secrets.length === 0 ? t('insert.emptyTitle') : t('insert.noMatchTitle')}
-              description={secrets.length === 0 ? t('insert.emptyDescription') : t('insert.noMatchDescription')}
-            />
-          ) : (
-            <InsertSecretTree
-              nodes={tree}
-              collapsed={collapsed}
-              onToggle={toggle}
-              onSelect={choose}
-              forceExpanded={query.trim() !== ''}
-            />
-          )}
 
-          <p className="text-xs text-muted-foreground">{t('insert.hint')}</p>
-        </div>
+            {isLoading ? (
+              <div className="flex justify-center py-8">
+                <Spinner />
+              </div>
+            ) : matches.length === 0 ? (
+              <EmptyState
+                icon={<IconKey className="size-5" />}
+                title={secrets.length === 0 ? t('insert.emptyTitle') : t('insert.noMatchTitle')}
+                description={secrets.length === 0 ? t('insert.emptyDescription') : t('insert.noMatchDescription')}
+              />
+            ) : (
+              <InsertSecretTree
+                nodes={tree}
+                collapsed={collapsed}
+                onToggle={toggle}
+                onSelect={choose}
+                forceExpanded={query.trim() !== ''}
+                selectPermission={linking ? PERM.SECRETS_USE : undefined}
+              />
+            )}
+
+            <p className="text-xs text-muted-foreground">{t('insert.hint')}</p>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );

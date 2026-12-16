@@ -3,6 +3,8 @@
 
 package storage_locations
 
+import "github.com/therealmcsparrow/mcharbor/core/secrets"
+
 // StorageLocation represents a reusable external storage location.
 // Credential fields are encrypted at rest and are never returned in API responses.
 type StorageLocation struct {
@@ -27,6 +29,42 @@ type StorageLocation struct {
 	PassiveMode  bool   `json:"passiveMode"`
 	CreatedAt    string `json:"createdAt"`
 	UpdatedAt    string `json:"updatedAt"`
+
+	// The link of each linkable credential to a vault secret: null for an own
+	// value, never the value itself.
+	PasswordLink        *secrets.LinkView `json:"passwordLink"`
+	PrivateKeyLink      *secrets.LinkView `json:"privateKeyLink"`
+	PassphraseLink      *secrets.LinkView `json:"passphraseLink"`
+	CACertificateLink   *secrets.LinkView `json:"caCertificateLink"`
+	ClientCertLink      *secrets.LinkView `json:"clientCertificateLink"`
+	ClientKeyLink       *secrets.LinkView `json:"clientKeyLink"`
+	AccessKeyIDLink     *secrets.LinkView `json:"accessKeyIdLink"`
+	SecretAccessKeyLink *secrets.LinkView `json:"secretAccessKeyLink"`
+	ClientSecretLink    *secrets.LinkView `json:"clientSecretLink"`
+}
+
+// CredentialLinks is the vault-link part of a create or update body: per
+// linkable credential, a secret to link or a request to unlink. A value in the
+// credential's own field replaces a link; an omitted field leaves it alone.
+type CredentialLinks struct {
+	PasswordSecretID        string `json:"passwordSecretId,omitempty"`
+	PrivateKeySecretID      string `json:"privateKeySecretId,omitempty"`
+	PassphraseSecretID      string `json:"passphraseSecretId,omitempty"`
+	CACertificateSecretID   string `json:"caCertificateSecretId,omitempty"`
+	ClientCertSecretID      string `json:"clientCertificateSecretId,omitempty"`
+	ClientKeySecretID       string `json:"clientKeySecretId,omitempty"`
+	AccessKeyIDSecretID     string `json:"accessKeyIdSecretId,omitempty"`
+	SecretAccessKeySecretID string `json:"secretAccessKeySecretId,omitempty"`
+	ClientSecretSecretID    string `json:"clientSecretSecretId,omitempty"`
+	PasswordUnlink          bool   `json:"passwordUnlink,omitempty"`
+	PrivateKeyUnlink        bool   `json:"privateKeyUnlink,omitempty"`
+	PassphraseUnlink        bool   `json:"passphraseUnlink,omitempty"`
+	CACertificateUnlink     bool   `json:"caCertificateUnlink,omitempty"`
+	ClientCertUnlink        bool   `json:"clientCertificateUnlink,omitempty"`
+	ClientKeyUnlink         bool   `json:"clientKeyUnlink,omitempty"`
+	AccessKeyIDUnlink       bool   `json:"accessKeyIdUnlink,omitempty"`
+	SecretAccessKeyUnlink   bool   `json:"secretAccessKeyUnlink,omitempty"`
+	ClientSecretUnlink      bool   `json:"clientSecretUnlink,omitempty"`
 }
 
 // CreateStorageLocationInput is the request body for creating a storage location.
@@ -61,6 +99,7 @@ type CreateStorageLocationInput struct {
 	ClientSecret    string `json:"clientSecret"`
 	RefreshToken    string `json:"refreshToken"`
 	Token           string `json:"token"`
+	CredentialLinks
 	// Config carries plugin-owned fields the plugin's ConfigForm
 	// emits under its own (snake_case) keys. Persisted encrypted in
 	// storage_locations.config; well-known keys are also mirrored
@@ -100,6 +139,7 @@ type UpdateStorageLocationInput struct {
 	ClientSecret    *string `json:"clientSecret"`
 	RefreshToken    *string `json:"refreshToken"`
 	Token           *string `json:"token"`
+	CredentialLinks
 	// Config replaces the per-row plugin config map when non-nil.
 	Config map[string]string `json:"config,omitempty"`
 }

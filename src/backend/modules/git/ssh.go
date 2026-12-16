@@ -70,7 +70,11 @@ func (s *Service) sshAuthFor(ctx context.Context, repo *Repo) (*gitssh.Auth, err
 	if err != nil {
 		return nil, err
 	}
-	auth, err := gitssh.NewAuthWithPassphrase(repo.URL, s.credentialFor(ctx, repo.ID), passphrase, repo.HostKeys)
+	key, err := s.credentialFor(ctx, repo.ID)
+	if err != nil {
+		return nil, err
+	}
+	auth, err := gitssh.NewAuthWithPassphrase(repo.URL, key, passphrase, repo.HostKeys)
 	if err != nil {
 		return nil, fmt.Errorf("git: SSH access for %s: %w", repo.Name, err)
 	}

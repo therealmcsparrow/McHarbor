@@ -2,6 +2,8 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { useState } from 'react';
+import type { SecretFieldValue } from '@resources/components/secrets/SecretField';
+import { secretFieldRequest, trimmedEdit } from '@resources/components/secrets/secret-field-request';
 import {
   useUpdateAIProviderConnection,
   type AIProviderConnection,
@@ -12,9 +14,9 @@ import {
 /**
  * Edit-form state for one saved AI provider connection.
  *
- * Two fields carry "blank means keep" semantics - the API key and the OAuth
+ * Two fields carry "untouched means keep" semantics - the API key and the OAuth
  * client secret are never returned by the backend, so an untouched field must
- * not overwrite the stored value. Extracted from the dialog so that rule lives
+ * not overwrite the stored value or its vault link. Extracted from the dialog so that rule lives
  * in one place rather than inside a component's render.
  */
 export function useEditAIProviderForm(
@@ -27,9 +29,9 @@ export function useEditAIProviderForm(
   const [itemName, setName] = useState(connection.name);
   const [baseUrl, setBaseUrl] = useState(connection.baseUrl ?? '');
   const [defaultModel, setDefaultModel] = useState(connection.defaultModel ?? '');
-  // Empty string = "don't touch the existing API key". The backend
-  // treats *string == nil OR empty as "leave the column as-is".
-  const [apiKey, setApiKey] = useState('');
+  // Undefined = "don't touch the existing API key or its link": the request then carries no apiKey field.
+  const [apiKey, setApiKey] = useState<SecretFieldValue | undefined>(undefined);
+  const [clientSecret, setClientSecret] = useState<SecretFieldValue | undefined>(undefined);
   const [enabled, setEnabled] = useState(connection.enabled);
   const [isDefault, setIsDefault] = useState(connection.isDefault);
   const [authMethod, setAuthMethod] = useState<AIProviderAuthMethod>(connection.authMethod);
@@ -51,7 +53,8 @@ export function useEditAIProviderForm(
     setName(connection.name);
     setBaseUrl(connection.baseUrl ?? '');
     setDefaultModel(connection.defaultModel ?? '');
-    setApiKey('');
+    setApiKey(undefined);
+    setClientSecret(undefined);
     setEnabled(connection.enabled);
     setIsDefault(connection.isDefault);
     setAuthMethod(connection.authMethod);
@@ -67,16 +70,12 @@ export function useEditAIProviderForm(
       baseUrl: baseUrl.trim() || undefined,
       defaultModel: defaultModel.trim() || undefined,
     };
-    // Only send the api_key when the admin actually entered one;
-    // the backend uses "leave blank to keep" semantics so we
-    // forward an empty string as the explicit "don't touch" signal.
-    if (apiKey.trim()) {
-      input.apiKey = apiKey.trim();
-    }
+    // A credential the admin did not touch adds no field, so the stored key or link is kept.
+    Object.assign(input, secretFieldRequest('apiKey', trimmedEdit(apiKey)));
     input.authMethod = authMethod;
     // The endpoint config travels either way: an operator who flips
     // back to API-key auth should not lose the URLs they typed.
-    input.oauth = oauth;
+    input.oauth = { ...oauth, ...secretFieldRequest('clientSecret', clientSecret) };
     updateConnection.mutate(input, {
       onSuccess: () => onOpenChange(false),
     });
@@ -94,6 +93,8 @@ export function useEditAIProviderForm(
     setDefaultModel,
     apiKey,
     setApiKey,
+    clientSecret,
+    setClientSecret,
     enabled,
     setEnabled,
     isDefault,
@@ -111,7 +112,6 @@ export function useEditAIProviderForm(
 function storedOAuth(connection: AIProviderConnection): AIProviderOAuthInput {
   return {
     clientId: connection.oauth?.clientId ?? '',
-    clientSecret: '',
     deviceUrl: connection.oauth?.deviceUrl ?? '',
     tokenUrl: connection.oauth?.tokenUrl ?? '',
     scopes: connection.oauth?.scopes ?? '',

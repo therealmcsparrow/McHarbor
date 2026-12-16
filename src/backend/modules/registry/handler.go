@@ -9,38 +9,48 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/therealmcsparrow/mcharbor/core/audit"
+	"github.com/therealmcsparrow/mcharbor/core/auth"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 	"github.com/therealmcsparrow/mcharbor/core/router"
+	"github.com/therealmcsparrow/mcharbor/core/secrets"
 )
 
 // Registry represents a container registry configuration.
 type Registry struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	URL       string `json:"url"`
-	Username  string `json:"username"`
-	Password  string `json:"password,omitempty"` // encrypted at rest; omitted in list responses
-	IsDefault bool   `json:"isDefault"`
-	CreatedAt string `json:"createdAt"`
-	UpdatedAt string `json:"updatedAt"`
-}
-
-// CreateRegistryInput is the request body for adding a registry.
-type CreateRegistryInput struct {
+	ID       string `json:"id"`
 	Name     string `json:"name"`
 	URL      string `json:"url"`
 	Username string `json:"username"`
-	Password string `json:"password"`
+	Password string `json:"password,omitempty"` // encrypted at rest; omitted in list responses
+	// PasswordLink names the vault secret the password links, or is null for an own value.
+	PasswordLink *secrets.LinkView `json:"passwordLink"`
+	IsDefault    bool              `json:"isDefault"`
+	CreatedAt    string            `json:"createdAt"`
+	UpdatedAt    string            `json:"updatedAt"`
 }
 
-// UpdateRegistryInput is the request body for updating a registry.
+// CreateRegistryInput is the request body for adding a registry. Password is an
+// own value, PasswordSecretID links a vault secret instead; not both.
+type CreateRegistryInput struct {
+	Name             string `json:"name"`
+	URL              string `json:"url"`
+	Username         string `json:"username"`
+	Password         string `json:"password"`
+	PasswordSecretID string `json:"passwordSecretId,omitempty"`
+}
+
+// UpdateRegistryInput is the request body for updating a registry. An omitted
+// password keeps the current value or link; PasswordUnlink leaves it empty.
 type UpdateRegistryInput struct {
-	Name      *string `json:"name"`
-	URL       *string `json:"url"`
-	Username  *string `json:"username"`
-	Password  *string `json:"password"`
-	IsDefault *bool   `json:"isDefault"`
+	Name             *string `json:"name"`
+	URL              *string `json:"url"`
+	Username         *string `json:"username"`
+	Password         *string `json:"password"`
+	PasswordSecretID string  `json:"passwordSecretId,omitempty"`
+	PasswordUnlink   bool    `json:"passwordUnlink,omitempty"`
+	IsDefault        *bool   `json:"isDefault"`
 }
 
 // Handler holds dependencies for registry HTTP handlers.
@@ -52,7 +62,48 @@ type Handler struct {
 // NewHandler creates a new registry handler.
 func NewHandler(app *router.AppDeps) *Handler {
 	svc := NewService(app.DB, app.Encryption)
+	if app.RBACService != nil {
+		svc.WithAuthorizer(app.RBACService)
+	}
 	return &Handler{app: app, service: svc}
+}
+
+// respondLinkError answers a link failure with its i18n code and reports
+// whether it was one; a 403 carries no cause, every other status does.
+func (h *Handler) respondLinkError(w http.ResponseWriter, r *http.Request, err error) bool {
+	code, status, ok := linkErrorStatus(err)
+	if !ok {
+		return false
+	}
+	switch status {
+	case http.StatusForbidden:
+		response.ForbiddenCode(w, r, code)
+	case http.StatusBadRequest:
+		response.BadRequestCause(w, r, code, err)
+	case http.StatusNotFound:
+		response.NotFoundCause(w, r, code, err)
+	default:
+		response.ConflictCause(w, r, code, err)
+	}
+	return true
+}
+
+// auditLink records a password link or unlink against the registry row.
+func (h *Handler) auditLink(r *http.Request, action string, reg *Registry, secretID string) {
+	h.app.AuditLog.Log(r, audit.Entry{
+		Action:     action,
+		EntityType: "registry",
+		EntityID:   reg.ID,
+		EntityName: reg.Name,
+		Details:    "field=password secret=" + secretID,
+	})
+}
+
+func actingUserID(r *http.Request) string {
+	if u := auth.RequireAuth(r); u != nil {
+		return u.ID
+	}
+	return ""
 }
 
 // HandleList returns a paginated list of registries.
@@ -86,13 +137,19 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	reg, err := h.service.Create(r.Context(), input)
+	reg, err := h.service.Create(r.Context(), actingUserID(r), input)
 	if err != nil {
 		h.app.Logger.Error("registry: create error", "error", err)
+		if h.respondLinkError(w, r, err) {
+			return
+		}
 		response.InternalErrorCause(w, r, ErrRegistryCreateFailed, err)
 		return
 	}
 
+	if input.PasswordSecretID != "" {
+		h.auditLink(r, "link_registry_password", reg, input.PasswordSecretID)
+	}
 	response.Created(w, reg)
 }
 
@@ -124,15 +181,24 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	reg, err := h.service.Update(r.Context(), id, input)
+	reg, change, err := h.service.Update(r.Context(), actingUserID(r), id, input)
 	if err != nil {
 		h.app.Logger.Error("registry: update error", "error", err, "id", id)
+		if h.respondLinkError(w, r, err) {
+			return
+		}
 		response.InternalErrorCause(w, r, ErrRegistryUpdateFailed, err)
 		return
 	}
 	if reg == nil {
 		response.NotFoundCode(w, r, ErrRegistryNotFound)
 		return
+	}
+	if change.LinkedSecretID != "" {
+		h.auditLink(r, "link_registry_password", reg, change.LinkedSecretID)
+	}
+	if change.Unlinked {
+		h.auditLink(r, "unlink_registry_password", reg, "")
 	}
 
 	response.OK(w, reg)
@@ -163,6 +229,9 @@ func (h *Handler) HandleTestConnection(w http.ResponseWriter, r *http.Request) {
 	result, err := h.service.TestConnection(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("registry: test connection error", "error", err, "id", id)
+		if h.respondLinkError(w, r, err) {
+			return
+		}
 		response.InternalErrorCause(w, r, ErrRegistryFailed, err)
 		return
 	}

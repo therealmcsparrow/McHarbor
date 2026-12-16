@@ -3,10 +3,10 @@
 
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '@core/api/client';
+import { api, type ApiResponse } from '@core/api/client';
 import { useEnvironmentStore } from '@resources/stores/environment';
 import { SECRETS_QUERY_KEY } from '@resources/hooks/useSecretsList';
-import { assertSuccess } from '@resources/utils/api-mutation';
+import { assertSuccess, describeApiError } from '@resources/utils/api-mutation';
 import type {
   ApplySecretInput,
   CreateSecretInput,
@@ -128,13 +128,33 @@ export function useRotateSecret() {
   });
 }
 
+/** A delete the server refused because credential fields still link the secret; `usedBy` names them. */
+export class SecretLinkedInUseError extends Error {
+  constructor(
+    message: string,
+    readonly usedBy: SecretReference[],
+  ) {
+    super(message);
+    this.name = 'SecretLinkedInUseError';
+  }
+}
+
+/** Throws SecretLinkedInUseError when the refusal carries `data.usedBy`, otherwise what `assertSuccess` throws. */
+function refusalOf<T>(res: ApiResponse<T>): T {
+  const data = res.data as { usedBy?: unknown } | undefined;
+  if (!res.success && Array.isArray(data?.usedBy)) {
+    throw new SecretLinkedInUseError(describeApiError(res), data.usedBy as SecretReference[]);
+  }
+  return assertSuccess(res);
+}
+
 export function useDeleteSecret() {
   const { t } = useTranslation('secrets');
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: ({ id, force }: { id: string; force?: boolean }) =>
-      api.del(`/secrets/${id}`, force ? { force: 'true' } : undefined).then(assertSuccess),
+      api.del(`/secrets/${id}`, force ? { force: 'true' } : undefined).then(refusalOf),
     meta: { success: t('toast.deleted') },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [SECRETS_KEY] });

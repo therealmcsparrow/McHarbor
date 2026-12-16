@@ -1558,7 +1558,11 @@
                                         "installPing":  {
                                                             "title":  "Une installation sans clé de licence signale qu'elle existe",
                                                             "description":  "Tant qu'aucune clé de licence n'est définie, McHarbor envoie environ une fois par jour au serveur de licences un identifiant d'installation aléatoire, le type d'instance (server), la version et le build — jamais votre adresse IP ni votre nom d'hôte. Avec MCHARBOR_INSTALL_PING=false, rien n'est envoyé."
-                                                        }
+                                                        },
+                                        "vaultLinks":  {
+                                                           "title":  "Liez des champs d'identifiants à un secret du coffre",
+                                                           "description":  "Utilisez le bouton Depuis le coffre sur les identifiants des registres, de git, du stockage, des fournisseurs d'IA et d'identité, et le bloc Lier les paramètres au coffre dans les boîtes de dialogue des canaux et des fournisseurs d'identité. Faites pivoter le secret et chaque magasin suit. La liaison demande la nouvelle permission secrets.use."
+                                                       }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

@@ -20,6 +20,7 @@ import (
 	corenotify "github.com/therealmcsparrow/mcharbor/core/notify"
 	"github.com/therealmcsparrow/mcharbor/core/plugin/specs/alerting"
 	"github.com/therealmcsparrow/mcharbor/core/quiesce"
+	coresecrets "github.com/therealmcsparrow/mcharbor/core/secrets"
 )
 
 const (
@@ -599,7 +600,7 @@ type notifier struct {
 
 func newNotifier(db *sql.DB, enc *encryption.Service, logger *slog.Logger) *notifier {
 	return &notifier{
-		dispatcher: corenotify.NewDispatcher(db, enc),
+		dispatcher: corenotify.NewDispatcher(db, enc, coresecrets.NewChannelLinkResolver(db, enc)),
 		sendInApp: func(record inapp.Record) error {
 			return inapp.CreateBroadcast(db, record)
 		},

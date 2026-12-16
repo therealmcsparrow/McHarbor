@@ -32,14 +32,19 @@ type Repo struct {
 	HostKeys string `json:"hostKeys"`
 	// APITokenSet and SSHPassphraseSet say whether the write-only forge API token and key
 	// passphrase are stored; neither value is ever returned.
-	APITokenSet      bool   `json:"apiTokenSet"`
-	SSHPassphraseSet bool   `json:"sshPassphraseSet"`
-	AutoSync         bool   `json:"autoSync"`
-	SyncInterval     int    `json:"syncInterval"` // seconds between syncs
-	LastSyncAt       string `json:"lastSyncAt"`
-	LastSyncError    string `json:"lastSyncError"`
-	CreatedAt        string `json:"createdAt"`
-	UpdatedAt        string `json:"updatedAt"`
+	APITokenSet      bool `json:"apiTokenSet"`
+	SSHPassphraseSet bool `json:"sshPassphraseSet"`
+	// The Link fields name the vault secret a credential links, or are null for an own value;
+	// they never carry a value.
+	CredentialRefLink *secrets.LinkView `json:"credentialRefLink"`
+	APITokenLink      *secrets.LinkView `json:"apiTokenLink"`
+	SSHPassphraseLink *secrets.LinkView `json:"sshPassphraseLink"`
+	AutoSync          bool              `json:"autoSync"`
+	SyncInterval      int               `json:"syncInterval"` // seconds between syncs
+	LastSyncAt        string            `json:"lastSyncAt"`
+	LastSyncError     string            `json:"lastSyncError"`
+	CreatedAt         string            `json:"createdAt"`
+	UpdatedAt         string            `json:"updatedAt"`
 	// EnvironmentName, LastDeployStatus and LastDeployCommit are joined in
 	// ListRepos only — RepoByID leaves them nil.
 	EnvironmentName  *string `json:"environmentName,omitempty"`
@@ -72,8 +77,13 @@ type CreateRepoInput struct {
 	// post comments, since its deploy key cannot. SSHPassphrase opens an encrypted key.
 	APIToken      string `json:"apiToken"`
 	SSHPassphrase string `json:"sshPassphrase"`
-	AutoSync      bool   `json:"autoSync"`
-	SyncInterval  int    `json:"syncInterval"`
+	// The SecretID fields link the credential, API token or passphrase to a vault secret
+	// instead of storing an own value; a field takes one or the other.
+	CredentialRefSecretID string `json:"credentialRefSecretId"`
+	APITokenSecretID      string `json:"apiTokenSecretId"`
+	SSHPassphraseSecretID string `json:"sshPassphraseSecretId"`
+	AutoSync              bool   `json:"autoSync"`
+	SyncInterval          int    `json:"syncInterval"`
 }
 
 // UpdateRepoInput is the request body for updating a repository.
@@ -88,8 +98,16 @@ type UpdateRepoInput struct {
 	// APIToken and SSHPassphrase are kept when absent and cleared by an empty string.
 	APIToken      *string `json:"apiToken"`
 	SSHPassphrase *string `json:"sshPassphrase"`
-	AutoSync      *bool   `json:"autoSync"`
-	SyncInterval  *int    `json:"syncInterval"`
+	// SecretID links a field to a vault secret; Unlink drops a link. An empty own value on a
+	// linked field leaves the link alone, so a form that did not touch it cannot unlink it.
+	CredentialRefSecretID string `json:"credentialRefSecretId"`
+	APITokenSecretID      string `json:"apiTokenSecretId"`
+	SSHPassphraseSecretID string `json:"sshPassphraseSecretId"`
+	CredentialRefUnlink   bool   `json:"credentialRefUnlink"`
+	APITokenUnlink        bool   `json:"apiTokenUnlink"`
+	SSHPassphraseUnlink   bool   `json:"sshPassphraseUnlink"`
+	AutoSync              *bool  `json:"autoSync"`
+	SyncInterval          *int   `json:"syncInterval"`
 }
 
 // Service handles git repository database operations.
@@ -128,6 +146,7 @@ func (s *Service) ListReposContext(ctx context.Context, page, perPage int) ([]Re
 		        g.api_token, g.ssh_passphrase, g.auto_sync,
 		        g.sync_interval, g.last_sync_at, g.last_sync_error, g.created_at, g.updated_at,
 		        ge.name,
+		        COALESCE(g.credential_secret_id, ''), COALESCE(g.api_token_secret_id, ''), COALESCE(g.ssh_passphrase_secret_id, ''),
 		        (SELECT d.status FROM git_deployments d WHERE d.repo_id = g.id ORDER BY d.created_at DESC, d.id DESC LIMIT 1),
 		        (SELECT d.commit_sha FROM git_deployments d WHERE d.repo_id = g.id ORDER BY d.created_at DESC, d.id DESC LIMIT 1)
 		 FROM git_repos g
@@ -141,6 +160,7 @@ func (s *Service) ListReposContext(ctx context.Context, page, perPage int) ([]Re
 	defer closeRows(rows)
 
 	var items []Repo
+	var pointers []repoPointers
 	for rows.Next() {
 		var r Repo
 		var branch, path, authType, credRef, lastSyncAt, lastSyncError sql.NullString
@@ -148,9 +168,10 @@ func (s *Service) ListReposContext(ctx context.Context, page, perPage int) ([]Re
 		var autoSync sql.NullBool
 		var syncInterval sql.NullInt64
 		var envName, lastDeployStatus, lastDeployCommit sql.NullString
+		var ptr repoPointers
 		if err := rows.Scan(&r.ID, &r.Name, &r.URL, &branch, &path, &authType, &credRef, &r.HostKeys,
 			&apiToken, &passphrase, &autoSync, &syncInterval, &lastSyncAt, &lastSyncError, &r.CreatedAt, &r.UpdatedAt,
-			&envName, &lastDeployStatus, &lastDeployCommit); err != nil {
+			&envName, &ptr.credential, &ptr.apiToken, &ptr.passphrase, &lastDeployStatus, &lastDeployCommit); err != nil {
 			return nil, 0, fmt.Errorf("scanning git repo: %w", err)
 		}
 		r.Branch = branch.String
@@ -179,9 +200,17 @@ func (s *Service) ListReposContext(ctx context.Context, page, perPage int) ([]Re
 			r.LastDeployCommit = &v
 		}
 		items = append(items, r)
+		pointers = append(pointers, ptr)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, 0, fmt.Errorf("iterating git repos: %w", err)
+	}
+	closeRows(rows)
+	// Link views read other rows, so they wait until this result set is released.
+	for i := range items {
+		if err := s.attachLinks(ctx, &items[i], pointers[i]); err != nil {
+			return nil, 0, err
+		}
 	}
 
 	if items == nil {
@@ -198,13 +227,16 @@ func (s *Service) RepoByID(ctx context.Context, id string) (*Repo, error) {
 	var apiToken, passphrase sql.NullString
 	var autoSync sql.NullBool
 	var syncInterval sql.NullInt64
+	var ptr repoPointers
 
 	err := s.db.QueryRowContext(ctx,
 		`SELECT id, name, url, branch, path, auth_type, credential_ref, host_keys, api_token, ssh_passphrase,
-		        auto_sync, sync_interval, last_sync_at, last_sync_error, created_at, updated_at
+		        auto_sync, sync_interval, last_sync_at, last_sync_error, created_at, updated_at,
+		        COALESCE(credential_secret_id, ''), COALESCE(api_token_secret_id, ''), COALESCE(ssh_passphrase_secret_id, '')
 		 FROM git_repos WHERE id = ?`, id,
 	).Scan(&r.ID, &r.Name, &r.URL, &branch, &path, &authType, &credRef, &r.HostKeys, &apiToken, &passphrase,
-		&autoSync, &syncInterval, &lastSyncAt, &lastSyncError, &r.CreatedAt, &r.UpdatedAt)
+		&autoSync, &syncInterval, &lastSyncAt, &lastSyncError, &r.CreatedAt, &r.UpdatedAt,
+		&ptr.credential, &ptr.apiToken, &ptr.passphrase)
 
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
@@ -226,12 +258,17 @@ func (s *Service) RepoByID(ctx context.Context, id string) (*Repo, error) {
 	r.SyncInterval = int(syncInterval.Int64)
 	r.LastSyncAt = lastSyncAt.String
 	r.LastSyncError = lastSyncError.String
+	if err := s.attachLinks(ctx, &r, ptr); err != nil {
+		return nil, err
+	}
 
 	return &r, nil
 }
 
-// CreateRepo inserts a new git repo.
-func (s *Service) CreateRepo(ctx context.Context, input CreateRepoInput) (*Repo, error) {
+// CreateRepo inserts a new git repo. Every refusal, including each link's own
+// checks, runs before the row is written; a link that still fails afterwards
+// removes the row again.
+func (s *Service) CreateRepo(ctx context.Context, userID string, input CreateRepoInput) (*Repo, error) {
 	id := xid.New().String()
 	now := time.Now().UTC().Format(time.RFC3339)
 
@@ -241,12 +278,34 @@ func (s *Service) CreateRepo(ctx context.Context, input CreateRepoInput) (*Repo,
 	if input.AuthType == "" {
 		input.AuthType = "none"
 	}
+	if err := refuseReferenceText(input.CredentialRef, input.APIToken, input.SSHPassphrase); err != nil {
+		return nil, err
+	}
 	input.HostKeys = trimmedHostKeys(input.HostKeys)
+	input.CredentialRefSecretID = trimmedID(input.CredentialRefSecretID)
+	input.APITokenSecretID = trimmedID(input.APITokenSecretID)
+	input.SSHPassphraseSecretID = trimmedID(input.SSHPassphraseSecretID)
+	// The row does not exist yet, so the plan is checked with no row id and given the real one after.
+	plan, err := s.planLinks(ctx, userID, "", input.Name, input.AuthType, repoPointers{}, planRequest{
+		credSecretID: input.CredentialRefSecretID, tokenSecretID: input.APITokenSecretID, passSecretID: input.SSHPassphraseSecretID,
+		credOwn: input.CredentialRef != "", tokenOwn: input.APIToken != "", passOwn: input.SSHPassphrase != "",
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, f := range plan.fields() {
+		f.target.RowID = id
+	}
 	if input.AuthType != "ssh_key" {
 		// The token and passphrase exist only beside a deploy key; any other auth carries its own.
 		input.APIToken, input.SSHPassphrase = "", ""
 	}
-	if err := validateRepoAccess(input.URL, input.AuthType, input.HostKeys, &input.CredentialRef, input.SSHPassphrase); err != nil {
+	// A linked key or passphrase is not readable here, so the key is checked at its first sync.
+	var keyToCheck *string
+	if input.CredentialRefSecretID == "" && input.SSHPassphraseSecretID == "" {
+		keyToCheck = &input.CredentialRef
+	}
+	if err := validateRepoAccess(input.URL, input.AuthType, input.HostKeys, keyToCheck, input.SSHPassphrase); err != nil {
 		return nil, err
 	}
 	apiToken, err := s.encryptOptional(input.APIToken)
@@ -277,18 +336,31 @@ func (s *Service) CreateRepo(ctx context.Context, input CreateRepoInput) (*Repo,
 	if err != nil {
 		return nil, fmt.Errorf("inserting git repo: %w", err)
 	}
+	if s.vault != nil {
+		if _, err := s.linkNewRow(ctx, userID, plan); err != nil {
+			return nil, err
+		}
+	}
 
 	return s.RepoByID(ctx, id)
 }
 
-// UpdateRepo modifies an existing git repo.
-func (s *Service) UpdateRepo(ctx context.Context, id string, input UpdateRepoInput) (*Repo, error) {
+// UpdateRepo modifies an existing git repo. Every refusal, including each
+// link's own checks, runs before anything is written; an own value on a linked
+// field replaces the link in the same transaction and never touches the user
+// secret, and the returned LinkChanges say what happened to each link.
+func (s *Service) UpdateRepo(ctx context.Context, userID, id string, input UpdateRepoInput) (*Repo, LinkChanges, error) {
+	var changes LinkChanges
 	existing, err := s.RepoByID(ctx, id)
 	if err != nil {
-		return nil, err
+		return nil, changes, err
 	}
 	if existing == nil {
-		return nil, nil
+		return nil, changes, nil
+	}
+	ptr, err := s.pointersOf(ctx, id)
+	if err != nil {
+		return nil, changes, err
 	}
 
 	now := time.Now().UTC().Format(time.RFC3339)
@@ -317,25 +389,48 @@ func (s *Service) UpdateRepo(ctx context.Context, id string, input UpdateRepoInp
 	if input.HostKeys != nil {
 		hostKeys = trimmedHostKeys(*input.HostKeys)
 	}
+	if err := refuseReferenceText(valueOf(input.CredentialRef), valueOf(input.APIToken), valueOf(input.SSHPassphrase)); err != nil {
+		return nil, changes, err
+	}
 	// RepoByID returns the credential masked, so an update that sends no new one (or
 	// sends the mask back) keeps the stored ciphertext rather than encrypting the mask.
-	newCred := input.CredentialRef != nil && *input.CredentialRef != credentialMask
+	input.CredentialRefSecretID = trimmedID(input.CredentialRefSecretID)
+	input.APITokenSecretID = trimmedID(input.APITokenSecretID)
+	input.SSHPassphraseSecretID = trimmedID(input.SSHPassphraseSecretID)
+	req := planRequest{
+		credSecretID: input.CredentialRefSecretID, tokenSecretID: input.APITokenSecretID, passSecretID: input.SSHPassphraseSecretID,
+		credUnlink: input.CredentialRefUnlink, tokenUnlink: input.APITokenUnlink, passUnlink: input.SSHPassphraseUnlink,
+		credOwn:  input.CredentialRef != nil && *input.CredentialRef != "" && *input.CredentialRef != credentialMask,
+		tokenOwn: input.APIToken != nil && *input.APIToken != "",
+		passOwn:  input.SSHPassphrase != nil && *input.SSHPassphrase != "",
+	}
+	plan, err := s.planLinks(ctx, userID, id, existing.Name, authType, ptr, req)
+	if err != nil {
+		return nil, changes, err
+	}
+	// A linked credential keeps its link when the form sends it back empty or masked; a field
+	// that is not linked keeps its older meaning, where an empty credential or token clears it.
+	newCred := input.CredentialRef != nil && *input.CredentialRef != credentialMask &&
+		input.CredentialRefSecretID == "" && (req.credOwn || !plan.credential.linked)
 	var credRef string
 	if newCred {
 		credRef = *input.CredentialRef
 	}
-	want, err := s.resolveUpdateSecrets(ctx, id, authType, input, newCred, credRef)
+	want, err := s.resolveUpdateSecrets(ctx, id, authType, input, newCred, credRef, plan)
 	if err != nil {
-		return nil, err
+		return nil, changes, err
 	}
 	if err := validateRepoAccess(url, authType, hostKeys, want.keyToCheck, want.passphrase); err != nil {
-		return nil, err
+		return nil, changes, err
 	}
+	plan.credential.wrote = newCred
+	_, plan.apiToken.wrote = want.writes[secretAPIToken]
+	_, plan.passphrase.wrote = want.writes[secretPassphrase]
 	// Encrypt credential_ref before storage
 	if credRef != "" && !encryption.IsEncrypted(credRef) {
 		encrypted, encErr := s.enc.Encrypt(credRef)
 		if encErr != nil {
-			return nil, fmt.Errorf("encrypting credential ref: %w", encErr)
+			return nil, changes, fmt.Errorf("encrypting credential ref: %w", encErr)
 		}
 		credRef = encrypted
 	}
@@ -348,37 +443,80 @@ func (s *Service) UpdateRepo(ctx context.Context, id string, input UpdateRepoInp
 		syncInterval = *input.SyncInterval
 	}
 
+	// The row and its secrets are one transaction, so a refused write cannot leave a link
+	// dropped (the own-value write clears the pointer) beside a column that never changed.
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, changes, fmt.Errorf("beginning git repo update: %w", err)
+	}
+	defer db.RollbackTx(tx)
 	if newCred {
-		_, err = s.db.ExecContext(ctx,
+		_, err = tx.ExecContext(ctx,
 			`UPDATE git_repos SET name = ?, url = ?, branch = ?, path = ?, auth_type = ?,
 			 credential_ref = ?, credential_secret_id = NULL, host_keys = ?, auto_sync = ?, sync_interval = ?, updated_at = ? WHERE id = ?`,
 			name, url, branch, repoPath, authType, credRef, hostKeys, autoSync, syncInterval, now, id,
 		)
 	} else {
-		_, err = s.db.ExecContext(ctx,
+		_, err = tx.ExecContext(ctx,
 			`UPDATE git_repos SET name = ?, url = ?, branch = ?, path = ?, auth_type = ?,
 			 host_keys = ?, auto_sync = ?, sync_interval = ?, updated_at = ? WHERE id = ?`,
 			name, url, branch, repoPath, authType, hostKeys, autoSync, syncInterval, now, id,
 		)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("updating git repo: %w", err)
+		return nil, changes, fmt.Errorf("updating git repo: %w", err)
 	}
-	if err := s.storeUpdateSecrets(ctx, id, want); err != nil {
-		return nil, err
+	if err := storeUpdateSecrets(ctx, tx, id, want); err != nil {
+		return nil, changes, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, changes, fmt.Errorf("committing git repo update: %w", err)
 	}
 
-	return s.RepoByID(ctx, id)
+	changes, err = s.applyPlan(ctx, userID, plan)
+	if err != nil {
+		return nil, changes, err
+	}
+	repo, err := s.RepoByID(ctx, id)
+	return repo, changes, err
 }
 
-// DeleteRepo removes a git repo.
+// ErrRepoNotFound means no repository has the requested id.
+var ErrRepoNotFound = errors.New("git repo not found")
+
+// pointersOf reads the three vault pointer columns of one repository.
+func (s *Service) pointersOf(ctx context.Context, id string) (repoPointers, error) {
+	var p repoPointers
+	err := s.db.QueryRowContext(ctx,
+		`SELECT COALESCE(credential_secret_id, ''), COALESCE(api_token_secret_id, ''), COALESCE(ssh_passphrase_secret_id, '')
+		 FROM git_repos WHERE id = ?`, id,
+	).Scan(&p.credential, &p.apiToken, &p.passphrase)
+	if errors.Is(err, sql.ErrNoRows) {
+		return p, ErrRepoNotFound
+	}
+	if err != nil {
+		return p, fmt.Errorf("reading git repo pointers: %w", err)
+	}
+	return p, nil
+}
+
+// DeleteRepo removes a git repo. Its link references go first, so a failure
+// leaves a row that can be deleted again, and a deleted repository never keeps
+// a vault secret undeletable.
 func (s *Service) DeleteRepo(ctx context.Context, id string) error {
+	ptr, err := s.pointersOf(ctx, id)
+	if err != nil {
+		return err
+	}
+	if err := s.dropLinkReferences(ctx, id, ptr); err != nil {
+		return err
+	}
 	result, err := s.db.ExecContext(ctx, "DELETE FROM git_repos WHERE id = ?", id)
 	if err != nil {
 		return fmt.Errorf("deleting git repo: %w", err)
 	}
 	if db.RowsAffected(result) == 0 {
-		return fmt.Errorf("git repo not found")
+		return ErrRepoNotFound
 	}
 	return nil
 }
@@ -454,37 +592,6 @@ func (s *Service) CreateDeployment(ctx context.Context, repoID, commitSHA, branc
 		ID: id, RepoID: repoID, CommitSHA: commitSHA, Branch: branch,
 		Status: status, Message: message, CreatedAt: now, UpdatedAt: now,
 	}, nil
-}
-
-// decryptField decrypts a value if it is encrypted, logging on failure.
-//
-// The credential_ref read-through lives in decryptCredential below; this
-// helper stays for the callers that hold only the ciphertext.
-func (s *Service) decryptField(val string) string {
-	if val == "" {
-		return val
-	}
-	decrypted, err := s.enc.Decrypt(val)
-	if err != nil {
-		slog.Warn("git: failed to decrypt credential ref", "error", err)
-		return val
-	}
-	return decrypted
-}
-
-// decryptCredential reads a repository's credential through the vault when
-// Phase 5b's backfill has adopted it, and falls back to the legacy
-// credential_ref column when it has not. A half-migrated database works.
-func (s *Service) decryptCredential(ctx context.Context, secretID sql.NullString, legacy string) string {
-	if s.vault == nil {
-		return s.decryptField(legacy)
-	}
-	value, err := s.vault.ReadThrough(ctx, secretID, legacy)
-	if err != nil {
-		slog.Warn("git: failed to read credential", "error", err)
-		return legacy
-	}
-	return value
 }
 
 // closeRows releases a result set and logs a failed Close, which a deferred call cannot return.

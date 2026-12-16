@@ -315,6 +315,10 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 
 	force := r.URL.Query().Get("force") == "true"
 	if err := h.service.Delete(r.Context(), id, force); err != nil {
+		if errors.Is(err, coresecrets.ErrLinkedInUse) {
+			h.respondLinkedInUse(w, r, id)
+			return
+		}
 		h.respondServiceError(w, r, "delete", err, ErrSecretDeleteFailed)
 		return
 	}
@@ -328,6 +332,17 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 	})
 
 	response.OKMsg(w, r, MsgSecretDeleted)
+}
+
+// respondLinkedInUse answers a refused delete with the fields that still link
+// the secret, so the operator can unlink them; the rows carry names, never values.
+func (h *Handler) respondLinkedInUse(w http.ResponseWriter, r *http.Request, id string) {
+	usedBy, err := h.service.LinkReferences(r.Context(), id)
+	if err != nil {
+		h.respondServiceError(w, r, "delete", err, ErrSecretDeleteFailed)
+		return
+	}
+	response.ErrCodeWithData(w, r, http.StatusConflict, ErrSecretLinkedInUse, map[string]any{"usedBy": usedBy})
 }
 
 // HandleGenerate mints a value without storing it, so a client can show the

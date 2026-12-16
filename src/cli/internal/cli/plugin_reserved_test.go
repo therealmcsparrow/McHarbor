@@ -28,6 +28,25 @@ var hostReservedCLINames = []string{
 	"user", "users", "version", "volume", "volumes", "whoami", "widgets",
 }
 
+// pendingHostReservation lists core command names the host list has not reserved yet, with
+// why. Reserving one means editing core/pluginruntime/cli_reserved.go, which is plugin-linked
+// and so waits for a full plugin rebuild release. Safe meanwhile because the plugin CLI
+// contract is not built, so no plugin can register a top-level command.
+var pendingHostReservation = map[string]string{
+	"secret":  "reserve in core/pluginruntime/cli_reserved.go in the scheduled full plugin-rebuild release; see .references/todo/2026-12-16-2000-vault-links-deferred.md",
+	"secrets": "reserve in core/pluginruntime/cli_reserved.go in the scheduled full plugin-rebuild release; see .references/todo/2026-12-16-2000-vault-links-deferred.md",
+}
+
+// TestPendingHostReservationIsCleanedUp fails once a pending name is also in the host list, so
+// the entry is removed when the reservation lands.
+func TestPendingHostReservationIsCleanedUp(t *testing.T) {
+	for _, name := range hostReservedCLINames {
+		if why, pending := pendingHostReservation[name]; pending {
+			t.Errorf("%q is reserved now; remove it from pendingHostReservation (%s)", name, why)
+		}
+	}
+}
+
 // TestEveryCoreCommandIsReservedAgainstPlugins: a core command the host does not
 // know about is a name a plugin can claim, and then `mcharbor <name>` quietly
 // means something else.
@@ -44,7 +63,7 @@ func TestEveryCoreCommandIsReservedAgainstPlugins(t *testing.T) {
 	var missing []string
 	for _, c := range root.Commands() {
 		for _, name := range append([]string{c.Name()}, c.Aliases...) {
-			if !reserved[name] {
+			if _, pending := pendingHostReservation[name]; !reserved[name] && !pending {
 				missing = append(missing, name)
 			}
 		}

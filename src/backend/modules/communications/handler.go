@@ -13,10 +13,12 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/therealmcsparrow/mcharbor/core/audit"
+	"github.com/therealmcsparrow/mcharbor/core/auth"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	corenotify "github.com/therealmcsparrow/mcharbor/core/notify"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 	"github.com/therealmcsparrow/mcharbor/core/router"
+	"github.com/therealmcsparrow/mcharbor/core/secrets"
 )
 
 // Handler holds dependencies for communication channel HTTP handlers.
@@ -29,10 +31,13 @@ type Handler struct {
 // NewHandler creates a new communication channel handler.
 func NewHandler(app *router.AppDeps) *Handler {
 	svc := NewService(app.DB, app.Encryption)
+	if app.RBACService != nil {
+		svc.WithAuthorizer(app.RBACService)
+	}
 	return &Handler{
 		app:        app,
 		service:    svc,
-		dispatcher: corenotify.NewDispatcher(app.DB, app.Encryption).SetPluginRuntime(app.PluginAdapters),
+		dispatcher: corenotify.NewDispatcher(app.DB, app.Encryption, secrets.NewChannelLinkResolver(app.DB, app.Encryption)).SetPluginRuntime(app.PluginAdapters),
 	}
 }
 
@@ -84,8 +89,14 @@ func (h *Handler) HandleAdapterCapabilities(w http.ResponseWriter, r *http.Reque
 
 // HandleCreate creates a new communication channel.
 func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
+	user := auth.RequireAuth(r)
+	if user == nil {
+		response.UnauthorizedCode(w, r, i18n.ErrAuthRequired)
+		return
+	}
 	var input CreateChannelInput
-	if err := response.DecodeBody(r, &input); err != nil || hasReservedKey(input.Config) {
+	if err := response.DecodeBody(r, &input); err != nil || hasReservedKey(input.Config) ||
+		hasReservedKey(input.ConfigLinks) || hasReservedName(input.ConfigUnlinks) {
 		response.BadRequestCode(w, r, i18n.ErrInvalidBody)
 		return
 	}
@@ -99,9 +110,12 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ch, err := h.service.Create(r.Context(), input)
+	ch, changes, err := h.service.Create(r.Context(), user.ID, input)
 	if err != nil {
 		h.app.Logger.Error("communications: create error", "error", err)
+		if h.respondLinkError(w, r, err) {
+			return
+		}
 		response.InternalErrorCause(w, r, ErrCommChannelCreateFailed, err)
 		return
 	}
@@ -112,8 +126,52 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		EntityID:   ch.ID,
 		EntityName: ch.Name,
 	})
+	h.auditLinkChanges(r, ch, changes)
 
 	response.Created(w, ch)
+}
+
+// respondLinkError answers a vault-link failure with its i18n code and reports
+// whether it was one; a 403 carries no cause, every other status does.
+func (h *Handler) respondLinkError(w http.ResponseWriter, r *http.Request, err error) bool {
+	code, status, ok := linkErrorStatus(err)
+	if !ok {
+		return false
+	}
+	switch status {
+	case http.StatusForbidden:
+		response.ForbiddenCode(w, r, code)
+	case http.StatusBadRequest:
+		response.BadRequestCause(w, r, code, err)
+	case http.StatusNotFound:
+		response.NotFoundCause(w, r, code, err)
+	default:
+		response.ConflictCause(w, r, code, err)
+	}
+	return true
+}
+
+// auditLinkChanges records each config field a save linked or unlinked,
+// including the implicit unlink of a typed value replacing a link.
+func (h *Handler) auditLinkChanges(r *http.Request, ch *CommunicationChannel, changes []secrets.ConfigLinkChange) {
+	for _, c := range changes {
+		if c.UnlinkedSecretID != "" {
+			h.auditLink(r, "communication_channel.config_unlinked", ch, c.Field, c.UnlinkedSecretID)
+		}
+		if c.LinkedSecretID != "" {
+			h.auditLink(r, "communication_channel.config_linked", ch, c.Field, c.LinkedSecretID)
+		}
+	}
+}
+
+func (h *Handler) auditLink(r *http.Request, action string, ch *CommunicationChannel, field, secretID string) {
+	h.app.AuditLog.Log(r, audit.Entry{
+		Action:     action,
+		EntityType: "communication_channel",
+		EntityID:   ch.ID,
+		EntityName: ch.Name,
+		Details:    "field=" + field + " secret=" + secretID,
+	})
 }
 
 // HandleGet returns a single communication channel.
@@ -137,16 +195,25 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 // HandleUpdate updates an existing communication channel.
 func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
+	user := auth.RequireAuth(r)
+	if user == nil {
+		response.UnauthorizedCode(w, r, i18n.ErrAuthRequired)
+		return
+	}
 
 	var input UpdateChannelInput
-	if err := response.DecodeBody(r, &input); err != nil || hasReservedKey(input.Config) {
+	if err := response.DecodeBody(r, &input); err != nil || hasReservedKey(input.Config) ||
+		hasReservedKey(input.ConfigLinks) || hasReservedName(input.ConfigUnlinks) {
 		response.BadRequestCode(w, r, i18n.ErrInvalidBody)
 		return
 	}
 
-	ch, err := h.service.Update(r.Context(), id, input)
+	ch, changes, err := h.service.Update(r.Context(), user.ID, id, input)
 	if err != nil {
 		h.app.Logger.Error("communications: update error", "error", err, "id", id)
+		if h.respondLinkError(w, r, err) {
+			return
+		}
 		response.InternalErrorCause(w, r, ErrCommChannelUpdateFailed, err)
 		return
 	}
@@ -161,6 +228,7 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		EntityID:   ch.ID,
 		EntityName: ch.Name,
 	})
+	h.auditLinkChanges(r, ch, changes)
 
 	response.OK(w, ch)
 }
@@ -247,6 +315,9 @@ func (h *Handler) HandleTest(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("communications: test error", "error", err, "id", id)
+		if h.respondLinkError(w, r, err) {
+			return
+		}
 		response.InternalErrorCause(w, r, ErrCommChannelTestFailed, err)
 		return
 	}
@@ -290,6 +361,17 @@ func auditStatusSeverity(status string) string {
 func hasReservedKey(cfg map[string]string) bool {
 	for k := range cfg {
 		if strings.HasPrefix(strings.TrimSpace(k), "_") {
+			return true
+		}
+	}
+	return false
+}
+
+// hasReservedName is hasReservedKey for a list of field names, so configUnlinks
+// cannot name the host's own keys either.
+func hasReservedName(fields []string) bool {
+	for _, f := range fields {
+		if strings.HasPrefix(strings.TrimSpace(f), "_") {
 			return true
 		}
 	}

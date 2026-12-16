@@ -568,6 +568,7 @@
     "caCertificateHint": "Certificat d'AC PEM facultatif servant à valider le certificat du serveur FTPS.",
     "clientCertificateHint": "Certificat client PEM facultatif pour les serveurs exigeant le TLS mutuel.",
     "clientKeyHint": "Clé privée PEM facultative pour le certificat client FTPS.",
+    "linkedCredentialsTitle": "Lier les identifiants au coffre",
     "secretHint": "Laisser vide pour conserver le secret existant",
     "credentialsDescription": "Les champs d'identifiants sont chiffrés au repos et ne sont plus affichés après l'enregistrement.",
     "consentDescription": "Enregistrez cet emplacement, puis utilisez Connecter pour accorder le consentement du compte. McHarbor stocke les jetons retournés sous forme chiffrée.",
@@ -1679,9 +1680,7 @@
       "name": "Mon fournisseur",
       "apiBaseUrl": "https://api.example.com/v1",
       "defaultModel": "nom-du-modèle",
-      "apiKey": "Saisissez la clé d'API",
       "oauthClientId": "L'ID client de votre application OAuth",
-      "oauthClientSecret": "Uniquement si le fournisseur en exige un",
       "oauthScopes": "portées séparées par des espaces",
       "oauthDeviceUrl": "https://auth.example.com/oauth/device/code",
       "oauthTokenUrl": "https://auth.example.com/oauth/token"

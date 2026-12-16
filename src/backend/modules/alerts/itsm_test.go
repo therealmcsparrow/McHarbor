@@ -55,7 +55,7 @@ func TestDeliverRoutesIncidentChannels(t *testing.T) {
 	if err := coredb.Migrate(database, coredb.DriverSQLite); err != nil {
 		t.Fatal(err)
 	}
-	n := &notifier{dispatcher: corenotify.NewDispatcher(database, nil), logger: slog.New(slog.NewTextHandler(io.Discard, nil)), incidents: route}
+	n := &notifier{dispatcher: corenotify.NewDispatcher(database, nil, nil), logger: slog.New(slog.NewTextHandler(io.Discard, nil)), incidents: route}
 	rule := Alert{ID: "a1", Name: "CPU", Severity: "critical", Destinations: []AlertDestination{{ChannelID: "itsm"}, {ChannelID: "chat"}}}
 	got := n.deliver(context.Background(), rule, deliveryInput{
 		Title: "t", Message: "m", State: EventStateFiring, StateKey: "a1:e1:c1",

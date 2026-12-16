@@ -15,14 +15,15 @@ import {
 import { Input } from '@resources/components/ui/Input';
 import { Label } from '@resources/components/ui/Label';
 import { Select } from '@resources/components/ui/Select';
-import { Textarea } from '@resources/components/ui/Textarea';
 import type { UseMutationResult } from '@tanstack/react-query';
 import { PERM } from '@core/auth/permissionKeys';
 import type { CreateRepoInput } from '@resources/hooks/useGitRepos';
+import { SecretField } from '@resources/components/secrets/SecretField';
+import { secretEditsRequest, trimmedEdit, useSecretEdits } from '@resources/components/secrets/secret-field-request';
 import { HostKeyField } from './HostKeyField';
 
 const REPO_URL_PLACEHOLDER = 'https://github.com/user/repo.git';
-const SSH_KEY_PLACEHOLDER = '-----BEGIN OPENSSH PRIVATE KEY-----';
+const GLOBAL_ONLY: ['global'] = ['global'];
 
 type AuthType = 'none' | 'token' | 'basic' | 'ssh_key';
 
@@ -38,26 +39,36 @@ export function CreateRepoDialog({ open: isOpen, onOpenChange, createRepo }: Cre
   const [repoUrl, setRepoUrl] = useState('');
   const [repoBranch, setRepoBranch] = useState('main');
   const [authType, setAuthType] = useState<AuthType>('none');
-  const [credential, setCredential] = useState('');
   const [hostKeys, setHostKeys] = useState('');
-  const [passphrase, setPassphrase] = useState('');
-  const [apiToken, setApiToken] = useState('');
+  const [resetKey, setResetKey] = useState(0);
+  const secretEdits = useSecretEdits<'credentialRef' | 'sshPassphrase' | 'apiToken'>();
+
+  // A field's edit is meaningless once its input is gone, so it is dropped with the input.
+  const forgetSecrets = () => {
+    secretEdits.reset();
+    setResetKey((key) => key + 1);
+  };
 
   const reset = () => {
     setRepoName('');
     setRepoUrl('');
     setRepoBranch('main');
     setAuthType('none');
-    setCredential('');
     setHostKeys('');
-    setPassphrase('');
-    setApiToken('');
+    forgetSecrets();
+  };
+
+  const handleOpenChange = (next: boolean) => {
+    if (!next) forgetSecrets();
+    onOpenChange(next);
   };
 
   const isSSH = authType === 'ssh_key';
+  const credentialEdit = secretEdits.edits.credentialRef;
+  const hasCredential = Boolean(credentialEdit?.secretId || credentialEdit?.value?.trim());
   // gitssh refuses to dial a repository with no pinned host key (ErrHostKeyNotPinned),
   // so an SSH repository saved without one could never sync.
-  const missingSSH = isSSH && (!credential.trim() || !hostKeys.trim());
+  const missingSSH = isSSH && (!hasCredential || !hostKeys.trim());
 
   const handleCreate = () => {
     if (!repoName.trim() || !repoUrl.trim() || missingSSH) return;
@@ -67,12 +78,8 @@ export function CreateRepoDialog({ open: isOpen, onOpenChange, createRepo }: Cre
         url: repoUrl.trim(),
         branch: repoBranch.trim() || 'main',
         authType,
-        ...(authType !== 'none' ? { credentialRef: credential } : {}),
+        ...secretEditsRequest({ ...secretEdits.edits, apiToken: trimmedEdit(secretEdits.edits.apiToken) }),
         ...(isSSH ? { hostKeys } : {}),
-        ...(isSSH && passphrase ? { sshPassphrase: passphrase } : {}),
-        // A deploy key cannot open pull requests or post comments on the forge, so an
-        // ssh_key repository carries a separate API token for that.
-        ...(isSSH && apiToken.trim() ? { apiToken: apiToken.trim() } : {}),
       },
       {
         onSuccess: () => {
@@ -91,7 +98,7 @@ export function CreateRepoDialog({ open: isOpen, onOpenChange, createRepo }: Cre
   ];
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('git.addTitle')}</DialogTitle>
@@ -129,66 +136,53 @@ export function CreateRepoDialog({ open: isOpen, onOpenChange, createRepo }: Cre
             <Label className="mb-2">{t('git.auth.label')}</Label>
             <Select
               value={authType}
-              onChange={(v) => setAuthType(v as AuthType)}
+              onChange={(v) => {
+                setAuthType(v as AuthType);
+                forgetSecrets();
+              }}
               options={authOptions}
               ariaLabel={t('git.auth.label')}
             />
           </div>
           {(authType === 'token' || authType === 'basic') && (
-            <div>
-              <Label className="mb-2" htmlFor="git-credential">
-                {authType === 'token' ? t('git.auth.tokenLabel') : t('git.auth.basicLabel')}
-              </Label>
-              <Input
-                id="git-credential"
-                type="password"
-                autoComplete="off"
-                value={credential}
-                onChange={(e) => setCredential(e.target.value)}
-              />
-            </div>
+            <SecretField
+              label={authType === 'token' ? t('git.auth.tokenLabel') : t('git.auth.basicLabel')}
+              link={null}
+              onChange={secretEdits.onChange('credentialRef')}
+              allowedScopes={GLOBAL_ONLY}
+              resetKey={resetKey}
+            />
           )}
           {isSSH && (
             <>
               <div>
-                <Label className="mb-2" htmlFor="git-ssh-key">
-                  {t('git.ssh.keyLabel')}
-                </Label>
-                <Textarea
-                  id="git-ssh-key"
-                  value={credential}
-                  onChange={(e) => setCredential(e.target.value)}
-                  placeholder={SSH_KEY_PLACEHOLDER}
-                  className="font-mono text-xs"
-                  rows={4}
-                  spellCheck={false}
-                  autoComplete="off"
+                <SecretField
+                  label={t('git.ssh.keyLabel')}
+                  link={null}
+                  onChange={secretEdits.onChange('credentialRef')}
+                  allowedScopes={GLOBAL_ONLY}
+                  resetKey={resetKey}
+                  multiline
                 />
                 <p className="mt-1 text-xs text-muted-foreground">{t('git.ssh.keyHint')}</p>
               </div>
               <div>
-                <Label className="mb-2" htmlFor="git-ssh-passphrase">
-                  {t('git.ssh.passphraseLabel')}
-                </Label>
-                <Input
-                  id="git-ssh-passphrase"
-                  type="password"
-                  autoComplete="off"
-                  value={passphrase}
-                  onChange={(ev) => setPassphrase(ev.target.value)}
+                <SecretField
+                  label={t('git.ssh.passphraseLabel')}
+                  link={null}
+                  onChange={secretEdits.onChange('sshPassphrase')}
+                  allowedScopes={GLOBAL_ONLY}
+                  resetKey={resetKey}
                 />
                 <p className="mt-1 text-xs text-muted-foreground">{t('git.ssh.passphraseHint')}</p>
               </div>
               <div>
-                <Label className="mb-2" htmlFor="git-api-token">
-                  {t('git.ssh.apiTokenLabel')}
-                </Label>
-                <Input
-                  id="git-api-token"
-                  type="password"
-                  autoComplete="off"
-                  value={apiToken}
-                  onChange={(ev) => setApiToken(ev.target.value)}
+                <SecretField
+                  label={t('git.ssh.apiTokenLabel')}
+                  link={null}
+                  onChange={secretEdits.onChange('apiToken')}
+                  allowedScopes={GLOBAL_ONLY}
+                  resetKey={resetKey}
                 />
                 <p className="mt-1 text-xs text-muted-foreground">{t('git.ssh.apiTokenHint')}</p>
               </div>
@@ -197,7 +191,7 @@ export function CreateRepoDialog({ open: isOpen, onOpenChange, createRepo }: Cre
           )}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" onClick={() => handleOpenChange(false)}>
             {t('actions.cancel')}
           </Button>
           <Button

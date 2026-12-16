@@ -568,6 +568,7 @@
     "caCertificateHint": "Optional PEM CA certificate used to validate the FTPS server certificate.",
     "clientCertificateHint": "Optional PEM client certificate for servers requiring mutual TLS.",
     "clientKeyHint": "Optional PEM private key for the FTPS client certificate.",
+    "linkedCredentialsTitle": "Link credentials to the vault",
     "secretHint": "Leave blank to keep existing secret",
     "credentialsDescription": "Credential fields are encrypted at rest and are not shown again after saving.",
     "consentDescription": "Save this location, then use Connect to grant account consent. McHarbor stores the returned tokens encrypted.",
@@ -1679,9 +1680,7 @@
       "name": "My provider",
       "apiBaseUrl": "https://api.example.com/v1",
       "defaultModel": "model-name",
-      "apiKey": "Enter API key",
       "oauthClientId": "Your OAuth application client ID",
-      "oauthClientSecret": "Only if the provider requires one",
       "oauthScopes": "space-separated scopes",
       "oauthDeviceUrl": "https://auth.example.com/oauth/device/code",
       "oauthTokenUrl": "https://auth.example.com/oauth/token"

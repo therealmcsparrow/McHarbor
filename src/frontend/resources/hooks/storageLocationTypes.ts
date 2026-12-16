@@ -1,6 +1,8 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
+import type { SecretLink } from '@resources/components/secrets/SecretField';
+
 // StorageLocationType is the union of location types the host
 // manages directly. The host only ships the `local` built-in
 // provider; every other location type (cloud drives, object
@@ -18,6 +20,25 @@ export type StorageLocationType =
   // opaque strings — the storage adapter map and the
   // storageProvider() helper resolve display names and icons.
   | (string & {});
+
+/** The credential columns that can link a vault secret, in module JSON casing. */
+export const STORAGE_CREDENTIAL_FIELDS = [
+  'password',
+  'privateKey',
+  'passphrase',
+  'caCertificate',
+  'clientCertificate',
+  'clientKey',
+  'accessKeyId',
+  'secretAccessKey',
+  'clientSecret',
+] as const;
+
+export type StorageCredentialField = (typeof STORAGE_CREDENTIAL_FIELDS)[number];
+
+/** The link half of a save: a secret to link, or a request to drop a link, per credential. */
+export type StorageCredentialRequest = Partial<Record<`${StorageCredentialField}SecretId`, string>> &
+  Partial<Record<`${StorageCredentialField}Unlink`, boolean>>;
 
 export type StorageLocation = {
   id: string;
@@ -41,6 +62,9 @@ export type StorageLocation = {
   passiveMode: boolean;
   createdAt: string;
   updatedAt: string;
+} & {
+  /** The vault secret each credential links, or null for an own value; never a value. */
+  [Field in StorageCredentialField as `${Field}Link`]?: SecretLink | null;
 };
 
 export type StorageLocationInput = {

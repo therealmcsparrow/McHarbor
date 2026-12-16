@@ -22,6 +22,14 @@ const (
 	ErrAIProviderOAuthRejected      i18n.MsgCode = "err.ai_provider.oauth_rejected"
 	ErrAIProviderOAuthFailed        i18n.MsgCode = "err.ai_provider.oauth_failed"
 	MsgAIProviderOAuthDisconnected  i18n.MsgCode = "msg.ai_provider.oauth_disconnected"
+
+	// Vault links on the API key and the OAuth client secret.
+	ErrAIProviderLinkScopeDenied     i18n.MsgCode = "err.ai_provider.link_scope_denied"
+	ErrAIProviderLinkInvalid         i18n.MsgCode = "err.ai_provider.link_invalid"
+	ErrAIProviderLinkAndValue        i18n.MsgCode = "err.ai_provider.link_and_value"
+	ErrAIProviderReferenceText       i18n.MsgCode = "err.ai_provider.reference_text"
+	ErrAIProviderSecretNotFound      i18n.MsgCode = "err.ai_provider.secret_not_found"
+	ErrAIProviderLinkedSecretMissing i18n.MsgCode = "err.ai_provider.linked_secret_missing"
 )
 
 // ai_providersMessages holds the six translations of every code above.
@@ -40,6 +48,13 @@ var ai_providersMessages = i18n.Messages{
 		ErrAIProviderOAuthRejected:      "The sign-in request expired or was declined; please try again",
 		ErrAIProviderOAuthFailed:        "Signing in to the AI provider failed",
 		MsgAIProviderOAuthDisconnected:  "AI provider sign-in disconnected",
+
+		ErrAIProviderLinkScopeDenied:     "You may not link this secret to an AI provider connection",
+		ErrAIProviderLinkInvalid:         "This secret cannot be linked to an AI provider credential",
+		ErrAIProviderLinkAndValue:        "Provide a value or a linked secret, not both",
+		ErrAIProviderReferenceText:       "A ${secret:NAME} reference cannot be saved as an API key or client secret. Link the secret from the vault instead",
+		ErrAIProviderSecretNotFound:      "Secret not found",
+		ErrAIProviderLinkedSecretMissing: "A secret linked to this AI provider connection no longer exists",
 	},
 	i18n.NL: {
 		ErrAIProviderListFailed:         "Ophalen van AI-providerverbindingen mislukt",
@@ -55,6 +70,13 @@ var ai_providersMessages = i18n.Messages{
 		ErrAIProviderOAuthRejected:      "Het aanmeldverzoek is verlopen of geweigerd; probeer het opnieuw",
 		ErrAIProviderOAuthFailed:        "Aanmelden bij de AI-provider is mislukt",
 		MsgAIProviderOAuthDisconnected:  "Aanmelding bij AI-provider losgekoppeld",
+
+		ErrAIProviderLinkScopeDenied:     "U mag dit geheim niet aan een AI-providerverbinding koppelen",
+		ErrAIProviderLinkInvalid:         "Dit geheim kan niet aan een AI-provider-inloggegeven worden gekoppeld",
+		ErrAIProviderLinkAndValue:        "Geef een waarde of een gekoppeld geheim op, niet beide",
+		ErrAIProviderReferenceText:       "Een ${secret:NAME}-verwijzing kan niet als API-sleutel of clientgeheim worden opgeslagen. Koppel het geheim in plaats daarvan vanuit de kluis",
+		ErrAIProviderSecretNotFound:      "Geheim niet gevonden",
+		ErrAIProviderLinkedSecretMissing: "Een geheim dat aan deze AI-providerverbinding is gekoppeld bestaat niet meer",
 	},
 	i18n.DE: {
 		ErrAIProviderListFailed:         "Abrufen der KI-Anbieterverbindungen fehlgeschlagen",
@@ -70,6 +92,13 @@ var ai_providersMessages = i18n.Messages{
 		ErrAIProviderOAuthRejected:      "Die Anmeldeanfrage ist abgelaufen oder wurde abgelehnt; bitte erneut versuchen",
 		ErrAIProviderOAuthFailed:        "Die Anmeldung beim KI-Anbieter ist fehlgeschlagen",
 		MsgAIProviderOAuthDisconnected:  "Anmeldung beim KI-Anbieter getrennt",
+
+		ErrAIProviderLinkScopeDenied:     "Sie dürfen dieses Secret nicht mit einer KI-Anbieter-Verbindung verknüpfen",
+		ErrAIProviderLinkInvalid:         "Dieses Secret kann nicht mit einer KI-Anbieter-Zugangsdaten verknüpft werden",
+		ErrAIProviderLinkAndValue:        "Geben Sie einen Wert oder ein verknüpftes Secret an, nicht beides",
+		ErrAIProviderReferenceText:       "Ein ${secret:NAME}-Verweis kann nicht als API-Schlüssel oder Client-Secret gespeichert werden. Verknüpfen Sie stattdessen das Secret aus dem Tresor",
+		ErrAIProviderSecretNotFound:      "Secret nicht gefunden",
+		ErrAIProviderLinkedSecretMissing: "Ein mit dieser KI-Anbieter-Verbindung verknüpftes Secret existiert nicht mehr",
 	},
 	i18n.ES: {
 		ErrAIProviderListFailed:         "No se pudieron listar las conexiones de proveedores de IA",
@@ -85,6 +114,13 @@ var ai_providersMessages = i18n.Messages{
 		ErrAIProviderOAuthRejected:      "La solicitud de inicio de sesión caducó o fue rechazada; inténtalo de nuevo",
 		ErrAIProviderOAuthFailed:        "No se pudo iniciar sesión en el proveedor de IA",
 		MsgAIProviderOAuthDisconnected:  "Sesión del proveedor de IA desconectada",
+
+		ErrAIProviderLinkScopeDenied:     "No puede vincular este secreto a una conexión de proveedor de IA",
+		ErrAIProviderLinkInvalid:         "Este secreto no se puede vincular a una credencial de proveedor de IA",
+		ErrAIProviderLinkAndValue:        "Indique un valor o un secreto vinculado, no ambos",
+		ErrAIProviderReferenceText:       "Una referencia ${secret:NAME} no se puede guardar como clave de API o secreto de cliente. Vincule en su lugar el secreto desde la bóveda",
+		ErrAIProviderSecretNotFound:      "Secreto no encontrado",
+		ErrAIProviderLinkedSecretMissing: "Un secreto vinculado a esta conexión de proveedor de IA ya no existe",
 	},
 	i18n.FR: {
 		ErrAIProviderListFailed:         "Échec du listage des connexions aux fournisseurs d'IA",
@@ -100,6 +136,13 @@ var ai_providersMessages = i18n.Messages{
 		ErrAIProviderOAuthRejected:      "La demande de connexion a expiré ou a été refusée ; veuillez réessayer",
 		ErrAIProviderOAuthFailed:        "La connexion au fournisseur d'IA a échoué",
 		MsgAIProviderOAuthDisconnected:  "Connexion au fournisseur d'IA déconnectée",
+
+		ErrAIProviderLinkScopeDenied:     "Vous ne pouvez pas lier ce secret à une connexion de fournisseur d'IA",
+		ErrAIProviderLinkInvalid:         "Ce secret ne peut pas être lié à un identifiant de fournisseur d'IA",
+		ErrAIProviderLinkAndValue:        "Indiquez une valeur ou un secret lié, pas les deux",
+		ErrAIProviderReferenceText:       "Une référence ${secret:NAME} ne peut pas être enregistrée comme clé d'API ou secret client. Liez plutôt le secret depuis le coffre",
+		ErrAIProviderSecretNotFound:      "Secret introuvable",
+		ErrAIProviderLinkedSecretMissing: "Un secret lié à cette connexion de fournisseur d'IA n'existe plus",
 	},
 	i18n.PT: {
 		ErrAIProviderListFailed:         "Falha ao listar as ligações a fornecedores de IA",
@@ -115,6 +158,13 @@ var ai_providersMessages = i18n.Messages{
 		ErrAIProviderOAuthRejected:      "O pedido de início de sessão expirou ou foi recusado; tente novamente",
 		ErrAIProviderOAuthFailed:        "Falha ao iniciar sessão no fornecedor de IA",
 		MsgAIProviderOAuthDisconnected:  "Sessão do fornecedor de IA desligada",
+
+		ErrAIProviderLinkScopeDenied:     "Não pode ligar este segredo a uma ligação a fornecedor de IA",
+		ErrAIProviderLinkInvalid:         "Este segredo não pode ser ligado a uma credencial de fornecedor de IA",
+		ErrAIProviderLinkAndValue:        "Indique um valor ou um segredo ligado, não ambos",
+		ErrAIProviderReferenceText:       "Uma referência ${secret:NAME} não pode ser guardada como chave de API ou segredo de cliente. Ligue o segredo do cofre em vez disso",
+		ErrAIProviderSecretNotFound:      "Segredo não encontrado",
+		ErrAIProviderLinkedSecretMissing: "Um segredo ligado a esta ligação a fornecedor de IA já não existe",
 	},
 }
 

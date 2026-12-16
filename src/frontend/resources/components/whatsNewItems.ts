@@ -56,6 +56,10 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
         titleKey: 'whatsNew.2026_12_02.installPing.title',
         descriptionKey: 'whatsNew.2026_12_02.installPing.description',
       },
+      {
+        titleKey: 'whatsNew.2026_12_02.vaultLinks.title',
+        descriptionKey: 'whatsNew.2026_12_02.vaultLinks.description',
+      },
     ];
   }
   if (version === '2026.12.01' || version === '2026.12.01-rc.1') {

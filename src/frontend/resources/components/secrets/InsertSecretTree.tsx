@@ -16,9 +16,18 @@ type InsertSecretTreeProps = {
   onToggle: (key: string) => void;
   onSelect: (secret: Secret) => void;
   forceExpanded: boolean;
+  /** Gates choosing a secret, so a picker that links shows names it will not let the user use. */
+  selectPermission?: string;
 };
 
-export function InsertSecretTree({ nodes, collapsed, onToggle, onSelect, forceExpanded }: InsertSecretTreeProps) {
+export function InsertSecretTree({
+  nodes,
+  collapsed,
+  onToggle,
+  onSelect,
+  forceExpanded,
+  selectPermission,
+}: InsertSecretTreeProps) {
   const { t } = useTranslation('secrets');
   // While a search is active every branch opens, or a match under a collapsed group would look like no match.
   const isOpen = (key: string) => forceExpanded || !collapsed.includes(key);
@@ -60,6 +69,7 @@ export function InsertSecretTree({ nodes, collapsed, onToggle, onSelect, forceEx
                         type="button"
                         role="treeitem"
                         aria-selected={false}
+                        permission={selectPermission}
                         onClick={() => onSelect(secret)}
                         className="h-auto w-full flex-col items-start gap-0.5 rounded-md border border-transparent px-3 py-1.5 text-left font-normal hover:border-border hover:bg-muted/50 focus:border-border focus:bg-muted/50"
                       >

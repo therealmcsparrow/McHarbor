@@ -5,12 +5,15 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, type PaginatedData } from '@core/api/client';
 import { assertSuccess } from '@resources/utils/api-mutation';
+import type { SecretLink } from '@resources/components/secrets/SecretField';
 
 export type Registry = {
   id: string;
   name: string;
   url: string;
   username: string;
+  /** The vault secret the password links, or null for an own value; never the value. */
+  passwordLink?: SecretLink | null;
   isDefault: boolean;
   createdAt: string;
   updatedAt: string;
@@ -20,7 +23,8 @@ export type CreateRegistryInput = {
   name: string;
   url: string;
   username: string;
-  password: string;
+  password?: string;
+  passwordSecretId?: string;
 };
 
 export type UpdateRegistryInput = {
@@ -28,6 +32,8 @@ export type UpdateRegistryInput = {
   url?: string;
   username?: string;
   password?: string;
+  passwordSecretId?: string;
+  passwordUnlink?: boolean;
   isDefault?: boolean;
 };
 

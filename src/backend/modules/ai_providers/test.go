@@ -8,6 +8,8 @@ import (
 	"errors"
 	"fmt"
 	"time"
+
+	"github.com/therealmcsparrow/mcharbor/core/secrets"
 )
 
 // TestStep is a single named phase of the AI provider connection
@@ -112,6 +114,11 @@ func (s *Service) TestConnection(ctx context.Context, id string) (*TestConnectio
 	decryptStart := newStep("decrypt")
 	cfg, err := s.PlaintextConfig(ctx, row)
 	if err != nil {
+		// A deleted linked secret is not a decryption failure either: the
+		// caller reports it by name instead of a generic step.
+		if errors.Is(err, secrets.ErrLinkedSecretMissing) {
+			return nil, err
+		}
 		// An OAuth connection with no token is not a decryption
 		// failure -- the operator simply has not signed in yet, and
 		// saying so is the difference between one click and a support

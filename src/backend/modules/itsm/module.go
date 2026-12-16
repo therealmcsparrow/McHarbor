@@ -12,6 +12,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	corenotify "github.com/therealmcsparrow/mcharbor/core/notify"
 	"github.com/therealmcsparrow/mcharbor/core/router"
+	coresecrets "github.com/therealmcsparrow/mcharbor/core/secrets"
 )
 
 // ServiceKey names the ITSM service, for maintenance change tickets and the workflow ITSM
@@ -48,7 +49,7 @@ func init() {
 			if err != nil {
 				return err
 			}
-			svc = NewService(app.DB, corenotify.NewDispatcher(app.DB, app.Encryption, runtime), app.Encryption, app.Logger,
+			svc = NewService(app.DB, corenotify.NewDispatcher(app.DB, app.Encryption, coresecrets.NewChannelLinkResolver(app.DB, app.Encryption), runtime), app.Encryption, app.Logger,
 				WithBus(r.Hooks()), WithAcknowledgedHook(ack))
 			Mount(app, svc)
 			route.Provide(svc)
