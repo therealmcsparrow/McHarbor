@@ -31,7 +31,7 @@ func init() {
 			atrestCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 			atrest.Run(atrestCtx, app.DB, app.Encryption, app.Logger)
 			cancel()
-			if err := coresecrets.NewService(app.DB, app.Encryption, app.RBACService).AdoptAll(ctx); err != nil {
+			if err := coresecrets.NewService(app.DB, app.Encryption, app.RBACService).BootAdopt(ctx); err != nil {
 				app.Logger.Error("adopting module credentials into the secrets vault failed", "error", err)
 			}
 			return nil

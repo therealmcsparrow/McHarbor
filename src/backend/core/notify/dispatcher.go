@@ -23,12 +23,29 @@ import (
 var (
 	// ErrChannelTargetNotFound indicates that no enabled communication channel could be resolved.
 	ErrChannelTargetNotFound = errors.New("communication channel target not found")
+	// ErrConfigLinksUnresolvable means a channel's config links vault secrets but the
+	// dispatcher was built without a resolver; the send is refused rather than made
+	// with the linked credentials missing.
+	ErrConfigLinksUnresolvable = errors.New("channel config links vault secrets but no link resolver is configured")
 )
+
+// ConfigLinksKey is the reserved config key a channel keeps its vault links under.
+// It must equal secrets.ConfigLinksKey; a test outside this package asserts that,
+// because this package may not import core/secrets (same layer, sideways).
+const ConfigLinksKey = "__vault_links"
+
+// ConfigLinkResolver is the port a dispatcher resolves a channel's vault links
+// through: it returns the config with each linked field filled in and the reserved
+// key removed, or an error (a deleted secret above all) that fails the send.
+type ConfigLinkResolver interface {
+	ResolveConfigLinks(ctx context.Context, channelID, channelName string, cfg map[string]string) (map[string]string, error)
+}
 
 // Dispatcher resolves canonical communication channels and sends messages through them.
 type Dispatcher struct {
 	db            *sql.DB
 	enc           *encryption.Service
+	links         ConfigLinkResolver
 	pluginRuntime any
 }
 
@@ -111,9 +128,10 @@ type channelTarget struct {
 }
 
 // NewDispatcher creates a notification dispatcher over the canonical transport tables.
+// links resolves vault-linked config fields; nil refuses any channel that has links.
 // runtime, when given, enables plugin-owned channel dispatch (SetPluginRuntime).
-func NewDispatcher(db *sql.DB, enc *encryption.Service, runtime ...any) *Dispatcher {
-	d := &Dispatcher{db: db, enc: enc}
+func NewDispatcher(db *sql.DB, enc *encryption.Service, links ConfigLinkResolver, runtime ...any) *Dispatcher {
+	d := &Dispatcher{db: db, enc: enc, links: links}
 	if len(runtime) > 0 {
 		d.pluginRuntime = runtime[0]
 	}
@@ -392,6 +410,10 @@ func (d *Dispatcher) resolveChannelTarget(ctx context.Context, channelID, channe
 	if err != nil {
 		return nil, fmt.Errorf("decrypting communication config: %w", err)
 	}
+	cfg, err = d.resolveConfigLinks(ctx, &target, cfg)
+	if err != nil {
+		return nil, err
+	}
 	target.WebhookURL = cfg["webhook_url"]
 	target.ServerURL = cfg["server_url"]
 	target.Token = cfg["token"]
@@ -436,6 +458,22 @@ func normalizeRequestedChannelType(channelType string) string {
 	default:
 		return normalized
 	}
+}
+
+// resolveConfigLinks fills a channel's vault-linked fields. It fails closed: with
+// links and no resolver, or a resolver error, nothing is sent at all.
+func (d *Dispatcher) resolveConfigLinks(ctx context.Context, target *channelTarget, cfg map[string]string) (map[string]string, error) {
+	if _, linked := cfg[ConfigLinksKey]; !linked {
+		return cfg, nil
+	}
+	if d.links == nil {
+		return nil, fmt.Errorf("%w: channel %q (%s)", ErrConfigLinksUnresolvable, target.Name, target.ID)
+	}
+	resolved, err := d.links.ResolveConfigLinks(ctx, target.ID, target.Name, cfg)
+	if err != nil {
+		return nil, fmt.Errorf("resolving vault links of channel %q: %w", target.Name, err)
+	}
+	return resolved, nil
 }
 
 func (d *Dispatcher) decryptConfig(configEnc sql.NullString) (map[string]string, error) {

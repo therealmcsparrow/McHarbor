@@ -98,7 +98,7 @@ func ConfigSyncSetup(app *router.AppDeps, alertsSvc *alerts.Service, stackSvc *s
 		Environments: envSvc,
 		Channels:     communications.NewService(app.DB, app.Encryption),
 		Workflows: workflows.NewService(app.DB, app.DockerPool, app.Logger, app.Encryption,
-			corenotify.NewDispatcher(app.DB, app.Encryption), app.Config.DataDir, app.BackupCrypto),
+			corenotify.NewDispatcher(app.DB, app.Encryption, secrets.NewChannelLinkResolver(app.DB, app.Encryption)), app.Config.DataDir, app.BackupCrypto),
 		Policies:    rbac.NewPolicyService(app.DB),
 		PolicyFacts: configsync.NewSQLPolicyFacts(app.DB),
 		Secrets:     vault,

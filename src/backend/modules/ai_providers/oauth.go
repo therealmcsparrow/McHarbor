@@ -111,12 +111,17 @@ var oauthEndpointDefaults = map[string]AIProviderOAuthInput{
 // Secrets stay ciphertext in the struct; the accessors below are the
 // only places that decrypt.
 type oauthRow struct {
+	id           string
+	name         string
 	providerType string
 	clientID     string
 	clientSecret string // ciphertext
-	deviceURL    string
-	tokenURL     string
-	scopes       string
+	// clientSecretPointer is the vault link column; a linked secret is read
+	// through it, never from clientSecret.
+	clientSecretPointer string
+	deviceURL           string
+	tokenURL            string
+	scopes              string
 
 	accessToken  string // ciphertext
 	refreshToken string // ciphertext
@@ -143,12 +148,13 @@ func (s *Service) loadOAuthRow(ctx context.Context, id string) (*oauthRow, error
 		        oauth_scopes, oauth_access_token, oauth_refresh_token, oauth_token_type,
 		        oauth_expires_at, oauth_account_label, oauth_pending_device_code,
 		        oauth_pending_user_code, oauth_pending_verification_uri,
-		        oauth_pending_expires_at, oauth_pending_interval
+		        oauth_pending_expires_at, oauth_pending_interval,
+		        name, oauth_client_secret_secret_id
 		 FROM ai_provider_connections WHERE id = ?`, id,
 	).Scan(&out.providerType, &row.clientID, &row.clientSecret, &row.deviceURL, &row.tokenURL, &row.scopes,
 		&row.accessToken, &row.refreshToken, &row.tokenType, &row.expiresAt, &row.accountLabel,
 		&out.pendingDeviceCode, &out.pendingUserCode, &out.pendingVerificationURI,
-		&out.pendingExpiresAt, &out.pendingInterval)
+		&out.pendingExpiresAt, &out.pendingInterval, &out.name, &row.clientSecretPointer)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -156,6 +162,8 @@ func (s *Service) loadOAuthRow(ctx context.Context, id string) (*oauthRow, error
 		return nil, fmt.Errorf("reading OAuth config for connection %s: %w", id, err)
 	}
 
+	out.id = id
+	out.clientSecretPointer = row.clientSecretPointer.String
 	out.clientID = row.clientID.String
 	out.clientSecret = row.clientSecret.String
 	out.deviceURL = row.deviceURL.String
@@ -218,16 +226,17 @@ func (s *Service) applyOAuthDefaults(row *oauthRow) {
 // The pending_* columns are NOT NULL in the schema and scan straight
 // into strings, so they are absent here.
 type oauthNullableColumns struct {
-	clientID     sql.NullString
-	clientSecret sql.NullString
-	deviceURL    sql.NullString
-	tokenURL     sql.NullString
-	scopes       sql.NullString
-	accessToken  sql.NullString
-	refreshToken sql.NullString
-	tokenType    sql.NullString
-	expiresAt    sql.NullString
-	accountLabel sql.NullString
+	clientID            sql.NullString
+	clientSecret        sql.NullString
+	clientSecretPointer sql.NullString
+	deviceURL           sql.NullString
+	tokenURL            sql.NullString
+	scopes              sql.NullString
+	accessToken         sql.NullString
+	refreshToken        sql.NullString
+	tokenType           sql.NullString
+	expiresAt           sql.NullString
+	accountLabel        sql.NullString
 }
 
 // view turns the stored row into the client-visible shape: config
@@ -240,7 +249,7 @@ func (r *oauthRow) view() *AIProviderOAuth {
 		DeviceURL:       r.deviceURL,
 		TokenURL:        r.tokenURL,
 		Scopes:          r.scopes,
-		HasClientSecret: r.clientSecret != "",
+		HasClientSecret: r.clientSecret != "" || r.clientSecretPointer != "",
 		Connected:       r.accessToken != "",
 		AccountLabel:    r.accountLabel,
 		ExpiresAt:       r.expiresAt,
@@ -306,7 +315,7 @@ func (s *Service) OAuthBegin(ctx context.Context, id string) (*AIProviderOAuth, 
 		return nil, err
 	}
 
-	secret, err := s.decryptOptional(row.clientSecret, "OAuth client secret")
+	secret, err := s.readClientSecret(ctx, row)
 	if err != nil {
 		return nil, err
 	}
@@ -378,7 +387,7 @@ func (s *Service) OAuthPoll(ctx context.Context, id string) (*AIProviderOAuth, e
 	if err != nil {
 		return nil, fmt.Errorf("decrypting device code: %w", err)
 	}
-	secret, err := s.decryptOptional(row.clientSecret, "OAuth client secret")
+	secret, err := s.readClientSecret(ctx, row)
 	if err != nil {
 		return nil, err
 	}
@@ -468,7 +477,7 @@ func (s *Service) refreshAccessToken(ctx context.Context, id string, row *oauthR
 	if err != nil {
 		return "", fmt.Errorf("decrypting OAuth refresh token: %w", err)
 	}
-	secret, err := s.decryptOptional(row.clientSecret, "OAuth client secret")
+	secret, err := s.readClientSecret(ctx, row)
 	if err != nil {
 		return "", err
 	}
@@ -554,19 +563,6 @@ func (s *Service) clearPendingFlow(ctx context.Context, id string) error {
 		return fmt.Errorf("clearing pending OAuth flow: %w", err)
 	}
 	return nil
-}
-
-// decryptOptional decrypts a ciphertext column that is allowed to be
-// empty. Unlike a bare Decrypt it never turns "" into an error.
-func (s *Service) decryptOptional(cipher, label string) (string, error) {
-	if cipher == "" {
-		return "", nil
-	}
-	plain, err := s.enc.Decrypt(cipher)
-	if err != nil {
-		return "", fmt.Errorf("decrypting %s: %w", label, err)
-	}
-	return plain, nil
 }
 
 // oauthTokenExpired reports whether an RFC3339 expiry has passed. A

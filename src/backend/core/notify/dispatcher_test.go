@@ -26,7 +26,7 @@ func TestDispatcherCapabilitiesUsesCanonicalTables(t *testing.T) {
 	insertCommunicationChannel(t, db, "channel-2", "Teams", "teams", false, false)
 	insertCommunicationChannel(t, db, "channel-3", "Telegram", "telegram", false, true)
 
-	dispatcher := NewDispatcher(db, enc)
+	dispatcher := NewDispatcher(db, enc, nil)
 
 	capabilities, err := dispatcher.Capabilities(context.Background())
 	if err != nil {
@@ -54,7 +54,7 @@ func TestResolveChannelTargetSupportsTypeOverrideAndDefaultFallback(t *testing.T
 	insertCommunicationChannelWithConfig(t, db, enc, "channel-slack", "Slack", "slack", false, true,
 		map[string]string{"webhook_url": "https://hooks.slack.test"})
 
-	dispatcher := NewDispatcher(db, enc)
+	dispatcher := NewDispatcher(db, enc, nil)
 
 	defaultTarget, err := dispatcher.resolveChannelTarget(context.Background(), "", "")
 	if err != nil {
@@ -87,7 +87,7 @@ func TestResolveChannelTargetSupportsTypeOverrideAndDefaultFallback(t *testing.T
 func TestSendChannelCreatesInternalNotification(t *testing.T) {
 	db, enc := openDispatcherTestDB(t)
 
-	dispatcher := NewDispatcher(db, enc)
+	dispatcher := NewDispatcher(db, enc, nil)
 
 	delivery, err := dispatcher.SendChannel(context.Background(), ChannelRequest{
 		ChannelType: "internal",

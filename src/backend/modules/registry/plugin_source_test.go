@@ -40,7 +40,7 @@ func newPluginSourceFixture(t *testing.T) (*PluginSource, *Service, *sql.DB) {
 
 func TestPluginSourceReadsTheRowAndDecryptsOnlyOnRequest(t *testing.T) {
 	src, svc, _ := newPluginSourceFixture(t)
-	reg, err := svc.Create(t.Context(), CreateRegistryInput{Name: "GitHub", URL: "https://ghcr.io", Username: "bot", Password: "s3cret"})
+	reg, err := svc.Create(t.Context(), "", CreateRegistryInput{Name: "GitHub", URL: "https://ghcr.io", Username: "bot", Password: "s3cret"})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -63,20 +63,23 @@ type runtimeProvider struct {
 	ProviderType          string
 	ClientID              string
 	EncryptedClientSecret string
-	TenantID              sql.NullString
-	Domain                sql.NullString
-	IssuerURL             sql.NullString
-	MetadataURL           sql.NullString
-	EntityID              sql.NullString
-	EncryptedSPCert       sql.NullString
-	EncryptedSPKey        sql.NullString
-	Scopes                string
-	Enabled               bool
-	AutoProvision         bool
-	DefaultRoleID         sql.NullString
-	GroupMappingEnabled   bool
-	GroupMappingsJSON     string
-	AutoImportGroups      bool
+	// ClientSecretPointer is the vault secret the client secret reads from, when
+	// it links or adopts one; the legacy column is empty for a linked secret.
+	ClientSecretPointer sql.NullString
+	TenantID            sql.NullString
+	Domain              sql.NullString
+	IssuerURL           sql.NullString
+	MetadataURL         sql.NullString
+	EntityID            sql.NullString
+	EncryptedSPCert     sql.NullString
+	EncryptedSPKey      sql.NullString
+	Scopes              string
+	Enabled             bool
+	AutoProvision       bool
+	DefaultRoleID       sql.NullString
+	GroupMappingEnabled bool
+	GroupMappingsJSON   string
+	AutoImportGroups    bool
 
 	// ConfigJSON is the raw identity_providers.config column: the
 	// plugin-owned field map, secrets still encrypted. Decoded and
@@ -115,6 +118,9 @@ type Service struct {
 	// service, and a service built without it would quietly read the legacy
 	// column forever.
 	vault *secrets.Service
+	// lookupAdapter replaces the plugin runtime's adapter lookup; tests set it,
+	// because the runtime's adapter registry cannot be filled from outside it.
+	lookupAdapter func(providerType string) (plugin.IdentityAdapterClient, plugin.IdentityAdapterSpec, bool)
 }
 
 // NewService constructs an identity Service. The runtime handle may
@@ -126,25 +132,6 @@ func NewService(db *sql.DB, enc *encryption.Service, authSvc *auth.Service, runt
 		svc.vault = secrets.NewService(db, enc, nil)
 	}
 	return svc
-}
-
-// readClientSecret reads a provider's OIDC/SAML client secret through the
-// vault when Phase 5b has adopted it, falling back to the legacy
-// client_secret column until then. The rotating access and refresh tokens
-// beside it are deliberately not adopted, so they keep their own path.
-func (s *Service) readClientSecret(ctx context.Context, providerID, legacy string) (string, error) {
-	if s.vault == nil {
-		return s.encryption.Decrypt(legacy)
-	}
-	var secretID sql.NullString
-	if err := s.db.QueryRowContext(ctx,
-		"SELECT client_secret_secret_id FROM identity_providers WHERE id = ?", providerID,
-	).Scan(&secretID); err != nil {
-		// The row may be gone, or this may be a provider assembled in memory.
-		// Either way the legacy ciphertext in hand is still good.
-		return s.encryption.Decrypt(legacy)
-	}
-	return s.vault.ReadThrough(ctx, secretID, legacy)
 }
 
 // List returns all identity providers with secrets redacted.
@@ -171,10 +158,20 @@ func (s *Service) List(ctx context.Context) ([]Provider, error) {
 		}
 		providers = append(providers, p)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("reading identity providers: %w", err)
+	}
+	// Release the connection before the per-row link lookups need one.
+	closeRows(rows)
+	for i := range providers {
+		if err := s.attachLink(ctx, &providers[i]); err != nil {
+			return nil, err
+		}
+	}
 	if providers == nil {
 		providers = []Provider{}
 	}
-	return providers, rows.Err()
+	return providers, nil
 }
 
 // ByID returns a single identity provider by ID (secret redacted).
@@ -193,6 +190,9 @@ func (s *Service) ByID(ctx context.Context, id string) (*Provider, error) {
 	if err != nil {
 		return nil, fmt.Errorf("querying identity provider: %w", err)
 	}
+	if err := s.attachLink(ctx, &p); err != nil {
+		return nil, err
+	}
 	return &p, nil
 }
 
@@ -205,11 +205,47 @@ func (s *Service) ByID(ctx context.Context, id string) (*Provider, error) {
 // group_mappings) populate the typed columns. The pre-port typed
 // fields on CreateProviderInput are kept as fallbacks for callers
 // that haven't migrated.
-func (s *Service) Create(ctx context.Context, input CreateProviderInput) (*Provider, error) {
+//
+// A ClientSecretSecretID links the client secret to a vault secret on userID's
+// authority instead of storing an own value; naming both is ErrLinkAndValue.
+func (s *Service) Create(ctx context.Context, userID string, input CreateProviderInput) (*Provider, error) {
 	id := xid.New().String()
 	now := time.Now().UTC().Format(time.RFC3339)
 
+	linkID, err := s.configReferenceLink(ctx, userID, input.ClientSecret, input.ClientSecretSecretID, input.Config, nil)
+	if err != nil {
+		return nil, err
+	}
+	if linkID != "" {
+		input.ClientSecretSecretID = linkID
+		input.Config = withoutKey(input.Config, fieldClientSecret)
+	}
+	if err := refuseReferenceText(input.ClientSecret, input.Config[fieldClientSecret]); err != nil {
+		return nil, err
+	}
+	secretID := strings.TrimSpace(input.ClientSecretSecretID)
+	if err := s.checkCreateLink(ctx, userID, id, input.Name, secretID, input); err != nil {
+		return nil, err
+	}
+
 	cfg := input.Config
+	if secretID != "" {
+		cfg = withoutKey(cfg, fieldClientSecret)
+	}
+	linkReq, err := configLinkRequest(input.ConfigLinks, nil)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkReservedConfig(cfg); err != nil {
+		return nil, err
+	}
+	owner := configOwner(id, input.Name)
+	// Every config-link check runs here, before the row exists, so a refused
+	// link leaves nothing behind.
+	linkedCfg, err := s.applyConfigLinks(ctx, userID, owner, input.ProviderType, cfg, nil, linkReq)
+	if err != nil {
+		return nil, err
+	}
 
 	clientID := pickConfig(cfg, "client_id", input.ClientID)
 	clientSecret := pickConfig(cfg, "client_secret", input.ClientSecret)
@@ -291,15 +327,21 @@ func (s *Service) Create(ctx context.Context, input CreateProviderInput) (*Provi
 	// The full plugin map is persisted alongside the typed columns, so
 	// keys the host has no column for survive. Secrets inside it are
 	// encrypted per key; see encodeConfig.
-	configJSON, err := s.encodeConfig(input.ProviderType, cfg)
+	configJSON, err := s.encodeConfig(input.ProviderType, linkedCfg)
 	if err != nil {
 		return nil, err
 	}
 
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, fmt.Errorf("beginning transaction: %w", err)
+	}
+	defer db.RollbackTx(tx)
+
 	// 22 named columns → 22 value slots: 19 placeholders plus the three
 	// literals (enabled=0, sp_certificate=NULL, sp_private_key=NULL).
 	// The 19 arguments below must stay in column order.
-	_, err = s.db.ExecContext(ctx,
+	_, err = tx.ExecContext(ctx,
 		`INSERT INTO identity_providers
 		 (id, name, provider_type, enabled, client_id, client_secret, tenant_id, domain, issuer_url,
 		  metadata_url, entity_id, sp_certificate, sp_private_key, scopes, auto_provision,
@@ -314,18 +356,78 @@ func (s *Service) Create(ctx context.Context, input CreateProviderInput) (*Provi
 	if err != nil {
 		return nil, fmt.Errorf("inserting identity provider: %w", err)
 	}
+	if _, err := s.syncConfigLinks(ctx, tx, owner, nil, linkedCfg); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, fmt.Errorf("committing identity provider: %w", err)
+	}
 
+	if secretID != "" {
+		if err := s.linkNewRow(ctx, userID, id, input.Name, secretID); err != nil {
+			if derr := s.dropReferencesOf(ctx, id, linkedCfg); derr != nil {
+				slog.Error("dropping config link references of a provider whose link failed", "id", id, "error", derr)
+			}
+			return nil, err
+		}
+	}
 	return s.ByID(ctx, id)
 }
 
 // Update partially updates an identity provider.
-func (s *Service) Update(ctx context.Context, id string, input UpdateProviderInput) (*Provider, error) {
+//
+// The client secret follows the vault-link request shape: a ClientSecret value
+// replaces a link, ClientSecretSecretID links, ClientSecretUnlink drops the link,
+// and omitting all three leaves it as it is. UserID is the caller linking.
+func (s *Service) Update(ctx context.Context, userID, id string, input UpdateProviderInput) (*Provider, LinkChange, error) {
 	existing, err := s.ByID(ctx, id)
 	if err != nil {
-		return nil, err
+		return nil, LinkChange{}, err
 	}
 	if existing == nil {
-		return nil, nil
+		return nil, LinkChange{}, nil
+	}
+	if secrets.IsReferenceText(input.Config[fieldClientSecret]) {
+		storedCfg, err := s.storedConfig(ctx, id)
+		if err != nil {
+			return nil, LinkChange{}, err
+		}
+		storedPlain, err := s.decryptConfigValues(storedCfg)
+		if err != nil {
+			return nil, LinkChange{}, err
+		}
+		typed := ""
+		if input.ClientSecret != nil {
+			typed = *input.ClientSecret
+		}
+		linkID, err := s.configReferenceLink(ctx, userID, typed, input.ClientSecretSecretID, input.Config, storedPlain)
+		if err != nil {
+			return nil, LinkChange{}, err
+		}
+		if linkID != "" {
+			input.ClientSecretSecretID = linkID
+			input.Config = withoutKey(input.Config, fieldClientSecret)
+		}
+	}
+	plan, err := s.planUpdate(ctx, userID, existing, input)
+	if err != nil {
+		return nil, LinkChange{}, err
+	}
+	linkReq, err := configLinkRequest(input.ConfigLinks, input.ConfigUnlinks)
+	if err != nil {
+		return nil, LinkChange{}, err
+	}
+	if err := checkReservedConfig(input.Config); err != nil {
+		return nil, LinkChange{}, err
+	}
+	owner := configOwner(id, existing.Name)
+	hasLinkReq := len(linkReq.Link) > 0 || len(linkReq.Unlink) > 0
+	var cfgBefore, cfgAfter map[string]string
+	syncConfig := false
+	if plan.configValue != "" {
+		// A value typed into the plugin form replaces the link like a top-level one.
+		value := plan.configValue
+		input.ClientSecret = &value
 	}
 
 	now := time.Now().UTC().Format(time.RFC3339)
@@ -344,10 +446,10 @@ func (s *Service) Update(ctx context.Context, id string, input UpdateProviderInp
 		sets = append(sets, "client_id = ?")
 		args = append(args, *input.ClientID)
 	}
-	if input.ClientSecret != nil {
+	if plan.writesOwnValue(input) {
 		enc, err := s.encryption.Encrypt(*input.ClientSecret)
 		if err != nil {
-			return nil, fmt.Errorf("encrypting client secret: %w", err)
+			return nil, LinkChange{}, fmt.Errorf("encrypting client secret: %w", err)
 		}
 		// Clearing the pointer alongside the value is what keeps the adopted
 		// copy from shadowing a freshly rotated client secret.
@@ -393,7 +495,7 @@ func (s *Service) Update(ctx context.Context, id string, input UpdateProviderInp
 	if input.GroupMappings != nil {
 		m, err := json.Marshal(input.GroupMappings)
 		if err != nil {
-			return nil, fmt.Errorf("marshaling group mappings: %w", err)
+			return nil, LinkChange{}, fmt.Errorf("marshaling group mappings: %w", err)
 		}
 		sets = append(sets, "group_mappings = ?")
 		args = append(args, string(m))
@@ -408,25 +510,42 @@ func (s *Service) Update(ctx context.Context, id string, input UpdateProviderInp
 	// existing value. Known keys are mirrored into their typed
 	// columns as well, but only where the caller did not already set
 	// that column through the legacy typed field above.
-	if input.Config != nil {
+	if input.Config != nil || hasLinkReq {
 		// Without the adapter the secret keys are unknown, so a merge would store
 		// every submitted secret as plaintext.
 		if _, _, ok := s.identityAdapter(existing.ProviderType); !ok {
-			return nil, ErrIdentityAdapterUnavailable
+			return nil, LinkChange{}, ErrIdentityAdapterUnavailable
 		}
 		storedConfig, err := s.storedConfig(ctx, id)
 		if err != nil {
-			return nil, err
+			return nil, LinkChange{}, err
 		}
-		merged := s.mergeConfig(existing.ProviderType, storedConfig, input.Config)
-		encoded, err := s.encodeConfig(existing.ProviderType, merged)
+		incoming := input.Config
+		if plan.stripConfigCopy {
+			incoming = withoutKey(incoming, fieldClientSecret)
+		}
+		merged := s.mergeConfig(existing.ProviderType, storedConfig, incoming)
+		if plan.stripConfigCopy {
+			merged = withoutKey(merged, fieldClientSecret)
+		}
+		// Links are checked here, before anything is written; the references are
+		// synced in the same transaction as the config below.
+		linked, err := s.applyConfigLinks(ctx, userID, owner, existing.ProviderType, merged, storedConfig, linkReq)
 		if err != nil {
-			return nil, err
+			return nil, LinkChange{}, err
+		}
+		cfgBefore, cfgAfter, syncConfig = storedConfig, linked, true
+		encoded, err := s.encodeConfig(existing.ProviderType, linked)
+		if err != nil {
+			return nil, LinkChange{}, err
 		}
 		sets = append(sets, "config = ?")
 		args = append(args, encoded)
 
 		for _, mirror := range configColumnMirrors(input) {
+			if mirror.key == fieldClientSecret && plan.stripConfigCopy {
+				continue
+			}
 			value, ok := input.Config[mirror.key]
 			if !ok || strings.TrimSpace(value) == "" {
 				continue
@@ -434,26 +553,71 @@ func (s *Service) Update(ctx context.Context, id string, input UpdateProviderInp
 			if mirror.encrypt {
 				enc, err := s.encryption.Encrypt(value)
 				if err != nil {
-					return nil, fmt.Errorf("encrypting %s: %w", mirror.key, err)
+					return nil, LinkChange{}, fmt.Errorf("encrypting %s: %w", mirror.key, err)
 				}
 				value = enc
 			}
 			sets = append(sets, mirror.column+" = ?")
 			args = append(args, value)
+			if mirror.key == fieldClientSecret {
+				// An own value must not stay shadowed by an adopted pointer.
+				sets = append(sets, "client_secret_secret_id = NULL")
+			}
+		}
+	} else if plan.stripConfigCopy {
+		stored, err := s.storedConfig(ctx, id)
+		if err != nil {
+			return nil, LinkChange{}, err
+		}
+		if _, has := stored[fieldClientSecret]; has {
+			encoded, err := s.encodeConfig(existing.ProviderType, withoutKey(stored, fieldClientSecret))
+			if err != nil {
+				return nil, LinkChange{}, err
+			}
+			sets = append(sets, "config = ?")
+			args = append(args, encoded)
 		}
 	}
 
 	args = append(args, id)
 	query := "UPDATE identity_providers SET " + strings.Join(sets, ", ") + " WHERE id = ?" // SQL identifier: sets holds only constant column assignments and configColumnMirrors names
-	if _, err := s.db.ExecContext(ctx, query, args...); err != nil {
-		return nil, fmt.Errorf("updating identity provider: %w", err)
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, LinkChange{}, fmt.Errorf("beginning transaction: %w", err)
+	}
+	defer db.RollbackTx(tx)
+	if _, err := tx.ExecContext(ctx, query, args...); err != nil {
+		return nil, LinkChange{}, fmt.Errorf("updating identity provider: %w", err)
+	}
+	var cfgChanges []secrets.ConfigLinkChange
+	if syncConfig {
+		cfgChanges, err = s.syncConfigLinks(ctx, tx, owner, cfgBefore, cfgAfter)
+		if err != nil {
+			return nil, LinkChange{}, err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, LinkChange{}, fmt.Errorf("committing identity provider update: %w", err)
 	}
 
-	return s.ByID(ctx, id)
+	change, err := s.applyPlan(ctx, userID, plan)
+	change.Config = cfgChanges
+	if err != nil {
+		return nil, change, err
+	}
+	provider, err := s.ByID(ctx, id)
+	return provider, change, err
 }
 
-// Delete removes an identity provider.
+// Delete removes an identity provider, dropping its client-secret link
+// reference first so a failure leaves a row that can be deleted again.
 func (s *Service) Delete(ctx context.Context, id string) error {
+	if err := s.dropLinkReference(ctx, id); err != nil {
+		return err
+	}
+	if err := s.dropConfigLinkReferences(ctx, id); err != nil {
+		return err
+	}
 	result, err := s.db.ExecContext(ctx, "DELETE FROM identity_providers WHERE id = ?", id)
 	if err != nil {
 		return fmt.Errorf("deleting identity provider: %w", err)
@@ -832,7 +996,7 @@ func (s *Service) createSessionForUser(ctx context.Context, user *auth.User) (st
 func (s *Service) loadRuntimeProvider(ctx context.Context, providerID string) (runtimeProvider, error) {
 	var provider runtimeProvider
 	err := s.db.QueryRowContext(ctx,
-		`SELECT id, name, provider_type, client_id, client_secret, tenant_id, domain, issuer_url,
+		`SELECT id, name, provider_type, client_id, client_secret, client_secret_secret_id, tenant_id, domain, issuer_url,
 		        metadata_url, entity_id, sp_certificate, sp_private_key, scopes, enabled,
 		        auto_provision, default_role_id, group_mapping_enabled, group_mappings,
 		        auto_import_groups, config
@@ -844,6 +1008,7 @@ func (s *Service) loadRuntimeProvider(ctx context.Context, providerID string) (r
 		&provider.ProviderType,
 		&provider.ClientID,
 		&provider.EncryptedClientSecret,
+		&provider.ClientSecretPointer,
 		&provider.TenantID,
 		&provider.Domain,
 		&provider.IssuerURL,
@@ -900,14 +1065,18 @@ func (s *Service) providerToConfigMap(ctx context.Context, provider runtimeProvi
 		"auto_import":    boolStr(provider.AutoImportGroups),
 	}
 
-	if provider.EncryptedClientSecret != "" {
-		// The OIDC/SAML *client* secret is adopted; the rotating access and
-		// refresh tokens at :390 and :1383 deliberately are not.
-		dec, err := s.readClientSecret(ctx, provider.ID, provider.EncryptedClientSecret)
+	// A linked client secret has an empty legacy column, so the pointer is what
+	// says there is one to read.
+	if provider.EncryptedClientSecret != "" || provider.ClientSecretPointer.String != "" {
+		dec, err := s.readClientSecret(ctx, provider)
 		if err != nil {
-			return nil, fmt.Errorf("decrypting client secret: %w", err)
+			return nil, fmt.Errorf("reading client secret: %w", err)
 		}
 		cfg["client_secret"] = dec
+	}
+	linked, err := s.clientSecretLinked(ctx, provider)
+	if err != nil {
+		return nil, err
 	}
 
 	if provider.EncryptedSPCert.Valid && provider.EncryptedSPCert.String != "" {
@@ -929,7 +1098,18 @@ func (s *Service) providerToConfigMap(ctx context.Context, provider runtimeProvi
 	if err != nil {
 		return nil, fmt.Errorf("decrypting provider config: %w", err)
 	}
+	// A linked field's value lives in the vault; a missing secret fails the whole
+	// send-out rather than handing the plugin an empty credential.
+	pluginCfg, err = s.resolveConfigLinks(ctx, provider, pluginCfg)
+	if err != nil {
+		return nil, err
+	}
 	for key, value := range pluginCfg {
+		// The vault link is the one source of a linked client secret; a copy
+		// the plugin config kept must never override it.
+		if linked && key == fieldClientSecret {
+			continue
+		}
 		// An empty stored value must not blank a typed column that
 		// still holds something — the config map is an overlay, not a
 		// replacement.
@@ -947,6 +1127,9 @@ func (s *Service) providerToConfigMap(ctx context.Context, provider runtimeProvi
 // identityAdapter returns the plugin that owns providerType, or ok=false
 // when no plugin registered for that type (e.g. plugin disabled).
 func (s *Service) identityAdapter(providerType string) (plugin.IdentityAdapterClient, plugin.IdentityAdapterSpec, bool) {
+	if s.lookupAdapter != nil {
+		return s.lookupAdapter(providerType)
+	}
 	if s.runtime == nil {
 		return nil, plugin.IdentityAdapterSpec{}, false
 	}
@@ -1315,7 +1498,9 @@ func scanProviderFrom(sc rowScanner, extra ...any) (Provider, error) {
 		p.DefaultRoleID = &defaultRoleID.String
 	}
 
-	p.Config = redactConfigValues(decodeConfig(configJSON))
+	rawConfig := decodeConfig(configJSON)
+	p.configLinksRaw = rawConfig[secrets.ConfigLinksKey]
+	p.Config = redactConfigValues(rawConfig)
 
 	if err := json.Unmarshal([]byte(mappingsJSON), &p.GroupMappings); err != nil {
 		p.GroupMappings = []GroupMapping{}
@@ -1432,7 +1617,7 @@ func (s *Service) configSecretKeys(providerType string) map[string]bool {
 		return out
 	}
 	for _, field := range spec.ConfigSchema {
-		if strings.EqualFold(field.Type, "secret") {
+		if field.Secret || strings.EqualFold(field.Type, "secret") {
 			out[field.Key] = true
 		}
 	}
@@ -1521,7 +1706,7 @@ func (s *Service) decryptConfigValues(cfg map[string]string) (map[string]string,
 func redactConfigValues(cfg map[string]string) map[string]string {
 	out := make(map[string]string, len(cfg))
 	for key, value := range cfg {
-		if strings.HasPrefix(value, encPrefix) {
+		if key == secrets.ConfigLinksKey || strings.HasPrefix(value, encPrefix) {
 			continue
 		}
 		out[key] = value

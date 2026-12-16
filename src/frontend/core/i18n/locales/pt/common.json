@@ -1558,7 +1558,11 @@
                                         "installPing":  {
                                                             "title":  "Uma instalação sem chave de licença informa que existe",
                                                             "description":  "Enquanto não houver chave de licença, o McHarbor envia ao servidor de licenças, cerca de uma vez por dia, um id de instalação aleatório, o tipo de instância (server), a versão e a build — nunca o seu endereço IP nem o nome do host. Defina MCHARBOR_INSTALL_PING=false para não enviar nada."
-                                                        }
+                                                        },
+                                        "vaultLinks":  {
+                                                           "title":  "Ligue campos de credenciais a um segredo do cofre",
+                                                           "description":  "Use o botão Do cofre nas credenciais de registos, git, armazenamento, fornecedores de IA e de identidade, e o bloco Associar definições ao cofre nas caixas de diálogo de canais e de fornecedores de identidade. Rode o segredo e cada armazenamento acompanha. Ligar exige a nova permissão secrets.use."
+                                                       }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

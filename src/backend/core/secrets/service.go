@@ -319,7 +319,8 @@ const GroupUngrouped = "__ungrouped__"
 const listVaultHead = `SELECT ` + vaultSelectList + `,
 		(SELECT COUNT(*) FROM secret_references r WHERE r.secret_id = s.id),
 		(SELECT COUNT(*) FROM secret_references r
-		  WHERE r.secret_id = s.id AND r.applied_version < s.version),
+		  WHERE r.secret_id = s.id AND r.applied_version < s.version
+		    AND r.resource_type NOT LIKE 'link:%'),
 		cu.username, se.name
 		FROM secrets s
 		LEFT JOIN users cu ON cu.id = s.created_by
@@ -444,7 +445,7 @@ func (s *Service) ByID(ctx context.Context, id string) (*Secret, error) {
 		return nil, fmt.Errorf("loading secret: %w", err)
 	}
 	if err := s.db.QueryRowContext(ctx, `
-		SELECT COUNT(*), COALESCE(SUM(CASE WHEN applied_version < ? THEN 1 ELSE 0 END), 0)
+		SELECT COUNT(*), COALESCE(SUM(CASE WHEN applied_version < ? AND resource_type NOT LIKE 'link:%' THEN 1 ELSE 0 END), 0)
 		FROM secret_references WHERE secret_id = ?
 	`, sec.Version, id).Scan(&sec.ReferenceCount, &sec.StaleCount); err != nil {
 		return nil, fmt.Errorf("counting secret references: %w", err)
@@ -843,10 +844,9 @@ func (s *Service) Rollback(ctx context.Context, userID, envID, id string, versio
 	return s.ByID(ctx, id)
 }
 
-// Delete removes a secret. A referenced secret is a 409 unless force is set,
-// and a system secret is never deletable through this path at all — it is
-// owned by a host module, and removing it would break that module with no
-// route back.
+// Delete removes a secret. A secret a credential field links is refused even
+// with force, a resolver-referenced one is a 409 unless force is set, and a
+// system secret is never deletable here — a host module owns it.
 func (s *Service) Delete(ctx context.Context, id string, force bool) error {
 	sec, err := s.ByID(ctx, id)
 	if err != nil {
@@ -854,6 +854,21 @@ func (s *Service) Delete(ctx context.Context, id string, force bool) error {
 	}
 	if sec.System {
 		return ErrSystemImmutable
+	}
+	linked, err := s.LinkReferences(ctx, id)
+	if err != nil {
+		return err
+	}
+	if len(linked) > 0 {
+		return ErrLinkedInUse
+	}
+	// Every link left is an orphan, and its dead row would otherwise count as a use.
+	pruned, err := s.pruneOrphanedLinks(ctx, id)
+	if err != nil {
+		return err
+	}
+	if pruned > 0 {
+		sec.ReferenceCount -= pruned
 	}
 	if sec.ReferenceCount > 0 && !force {
 		return ErrInUse
@@ -873,9 +888,19 @@ func (s *Service) Delete(ctx context.Context, id string, force bool) error {
 // ref_key: re-resolving the same field on every deploy updates one row rather
 // than accumulating one per deploy.
 func (s *Service) TouchReference(ctx context.Context, ref SecretReference) error {
+	return touchReference(ctx, s.db, ref)
+}
+
+// execer is what both *sql.DB and *sql.Tx offer, so a reference row can be
+// written inside a link's transaction through the same upsert.
+type execer interface {
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+}
+
+func touchReference(ctx context.Context, db execer, ref SecretReference) error {
 	key := refKey(ref.SecretID, ref.ResourceType, ref.ResourceID, ref.Field)
 	now := time.Now().UTC().Format(time.RFC3339)
-	_, err := s.db.ExecContext(ctx, `
+	_, err := db.ExecContext(ctx, `
 		INSERT INTO secret_references (id, secret_id, resource_type, resource_id,
 			resource_name, environment_id, field, applied_version, ref_key, created_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -1009,9 +1034,9 @@ func isUniqueViolation(err error) bool {
 // encryption.Decrypt.
 //
 // §8 of the secrets plan requires that the decrypt paths be countable. They
-// are: three named callers — the deploy resolver (`lookup`), the reveal
-// handler (`Reveal`), and the module read-through (`SystemValue`) — all
-// through this one function. `grep -n "enc.Decrypt" modules/secrets/` returns
+// are: four named callers — the deploy resolver (`lookup`), the reveal
+// handler (`Reveal`), the module read-through (`SystemValue`) and the linked
+// credential read (`ReadCredential`) — all through this one function. `grep -n "enc.Decrypt" modules/secrets/` returns
 // exactly one line, and if it ever returns two, something has grown a cache
 // or an export path that needs a very hard look.
 func (s *Service) decryptValue(ciphertext, secretID string) (string, error) {

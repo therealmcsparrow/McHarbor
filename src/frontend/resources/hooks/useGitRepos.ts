@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, type PaginatedData } from '@core/api/client';
 import { assertSuccess } from '@resources/utils/api-mutation';
 import { useEnvironmentStore } from '@resources/stores/environment';
+import type { SecretLink } from '@resources/components/secrets/SecretField';
 
 export type GitRepo = {
   id: string;
@@ -20,6 +21,10 @@ export type GitRepo = {
   /** The API token and key passphrase are write-only; the server only says whether each is stored. */
   apiTokenSet?: boolean;
   sshPassphraseSet?: boolean;
+  /** The vault secret each credential links, or null for an own value; never a value. */
+  credentialRefLink?: SecretLink | null;
+  apiTokenLink?: SecretLink | null;
+  sshPassphraseLink?: SecretLink | null;
   syncInterval?: number;
   updatedAt?: string;
   environmentName?: string;
@@ -59,6 +64,9 @@ export type CreateRepoInput = {
   hostKeys?: string;
   apiToken?: string;
   sshPassphrase?: string;
+  credentialRefSecretId?: string;
+  apiTokenSecretId?: string;
+  sshPassphraseSecretId?: string;
 };
 
 export function useCreateRepo(t: (key: string) => string) {

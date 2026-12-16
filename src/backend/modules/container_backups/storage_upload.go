@@ -22,6 +22,7 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/core/plugin/services"
+	"github.com/therealmcsparrow/mcharbor/core/secrets"
 )
 
 const (
@@ -565,13 +566,15 @@ func (s *Service) backupStorageDestination(ctx context.Context, id string) (*bac
 	var basePath, host, username, password, shareName, driveID, tenantID sql.NullString
 	var clientID, clientSecret, refreshToken, token, accessKeyID, secretAccessKey, configJSON sql.NullString
 	var port sql.NullInt64
+	var passwordID, clientSecretID, accessKeyIDID, secretAccessKeyID sql.NullString
 	err := s.db.QueryRowContext(ctx, `
 		SELECT id, name, location_type, enabled,
 		       COALESCE(base_path, ''), COALESCE(host, ''), COALESCE(port, 0),
 		       COALESCE(username, ''), COALESCE(password, ''), COALESCE(share_name, ''),
 		       COALESCE(drive_id, ''), COALESCE(tenant_id, ''),
 		       client_id, client_secret, refresh_token, token,
-		       access_key_id, secret_access_key, config
+		       access_key_id, secret_access_key, config,
+		       password_secret_id, client_secret_secret_id, access_key_id_secret_id, secret_access_key_secret_id
 		FROM storage_locations
 		WHERE id = ?`, id,
 	).Scan(
@@ -579,6 +582,7 @@ func (s *Service) backupStorageDestination(ctx context.Context, id string) (*bac
 		&basePath, &host, &port, &username, &password, &shareName,
 		&driveID, &tenantID, &clientID, &clientSecret, &refreshToken, &token,
 		&accessKeyID, &secretAccessKey, &configJSON,
+		&passwordID, &clientSecretID, &accessKeyIDID, &secretAccessKeyID,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
@@ -602,12 +606,19 @@ func (s *Service) backupStorageDestination(ctx context.Context, id string) (*bac
 	item.Config = cfg
 	// Decrypt every secret column. We never store plaintext for
 	// anything that could be a credential.
-	if password.Valid && strings.TrimSpace(password.String) != "" {
-		decrypted, err := s.enc.Decrypt(password.String)
-		if err != nil {
-			return nil, fmt.Errorf("decrypting storage password: %w", err)
+	// A credential linked to a vault secret is read through the link every
+	// time, so a rotation reaches the next upload; a gone secret fails loudly.
+	vault := secrets.NewService(s.db, s.enc, nil)
+	read := func(column string, pointer sql.NullString, legacy sql.NullString) (string, error) {
+		if strings.TrimSpace(legacy.String) == "" && pointer.String == "" {
+			return "", nil
 		}
-		item.Password = decrypted
+		target := secrets.LinkTarget{Table: "storage_locations", RowID: item.ID, Field: column, RowName: item.Name}
+		return vault.ReadCredential(ctx, target, pointer, legacy.String)
+	}
+	var readErr error
+	if item.Password, readErr = read("password", passwordID, password); readErr != nil {
+		return nil, fmt.Errorf("reading storage password: %w", readErr)
 	}
 	if clientID.Valid && strings.TrimSpace(clientID.String) != "" {
 		decrypted, err := s.enc.Decrypt(clientID.String)
@@ -616,12 +627,8 @@ func (s *Service) backupStorageDestination(ctx context.Context, id string) (*bac
 		}
 		item.ClientID = decrypted
 	}
-	if clientSecret.Valid && strings.TrimSpace(clientSecret.String) != "" {
-		decrypted, err := s.enc.Decrypt(clientSecret.String)
-		if err != nil {
-			return nil, fmt.Errorf("decrypting storage client secret: %w", err)
-		}
-		item.ClientSecret = decrypted
+	if item.ClientSecret, readErr = read("client_secret", clientSecretID, clientSecret); readErr != nil {
+		return nil, fmt.Errorf("reading storage client secret: %w", readErr)
 	}
 	if refreshToken.Valid && strings.TrimSpace(refreshToken.String) != "" {
 		decrypted, err := s.enc.Decrypt(refreshToken.String)
@@ -637,19 +644,11 @@ func (s *Service) backupStorageDestination(ctx context.Context, id string) (*bac
 		}
 		item.Token = decrypted
 	}
-	if accessKeyID.Valid && strings.TrimSpace(accessKeyID.String) != "" {
-		decrypted, err := s.enc.Decrypt(accessKeyID.String)
-		if err != nil {
-			return nil, fmt.Errorf("decrypting storage access key: %w", err)
-		}
-		item.AccessKeyID = decrypted
+	if item.AccessKeyID, readErr = read("access_key_id", accessKeyIDID, accessKeyID); readErr != nil {
+		return nil, fmt.Errorf("reading storage access key: %w", readErr)
 	}
-	if secretAccessKey.Valid && strings.TrimSpace(secretAccessKey.String) != "" {
-		decrypted, err := s.enc.Decrypt(secretAccessKey.String)
-		if err != nil {
-			return nil, fmt.Errorf("decrypting storage secret key: %w", err)
-		}
-		item.SecretAccessKey = decrypted
+	if item.SecretAccessKey, readErr = read("secret_access_key", secretAccessKeyID, secretAccessKey); readErr != nil {
+		return nil, fmt.Errorf("reading storage secret key: %w", readErr)
 	}
 	return &item, nil
 }

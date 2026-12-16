@@ -47,6 +47,12 @@ type LegacyColumn struct {
 	// environments. Appended to the WHERE clause with AND; it must not
 	// reference user input.
 	Where string
+	// Linkable marks a column an operator may point at a user vault secret
+	// instead of holding an own value; Service.Link refuses every other column.
+	Linkable bool
+	// EnvScoped marks a column on the environments table itself: the row id is
+	// the environment id, so the row may also link that environment's secrets.
+	EnvScoped bool
 }
 
 // nameSanitiser strips everything a secret name may not contain.

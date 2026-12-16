@@ -12,6 +12,7 @@ const (
 	ErrSecretNameInvalid       i18n.MsgCode = "err.secret.name_invalid"
 	ErrSecretDuplicate         i18n.MsgCode = "err.secret.duplicate"
 	ErrSecretInUse             i18n.MsgCode = "err.secret.in_use"
+	ErrSecretLinkedInUse       i18n.MsgCode = "err.secret.linked_in_use"
 	ErrSecretSystemImmutable   i18n.MsgCode = "err.secret.system_immutable"
 	ErrSecretGlobalDenied      i18n.MsgCode = "err.secret.global_denied"
 	ErrSecretCreateFailed      i18n.MsgCode = "err.secret.create_failed"
@@ -36,6 +37,7 @@ var vaultMessages = i18n.Messages{
 		ErrSecretNameInvalid:       "Secret names must be uppercase letters, digits and underscores, starting with a letter",
 		ErrSecretDuplicate:         "A secret with that name already exists at this scope",
 		ErrSecretInUse:             "This secret is still referenced; remove the references or force the deletion",
+		ErrSecretLinkedInUse:       "This secret is linked by a credential field; unlink it there first. Forcing does not apply",
 		ErrSecretSystemImmutable:   "This secret is managed by McHarbor and cannot be changed here",
 		ErrSecretGlobalDenied:      "Creating or changing a global secret requires the secrets.manage_global permission",
 		ErrSecretCreateFailed:      "Failed to create secret",
@@ -57,6 +59,7 @@ var vaultMessages = i18n.Messages{
 		ErrSecretNameInvalid:       "Secretnamen bestaan uit hoofdletters, cijfers en underscores en beginnen met een letter",
 		ErrSecretDuplicate:         "Er bestaat al een secret met die naam binnen dit bereik",
 		ErrSecretInUse:             "Dit secret wordt nog gebruikt; verwijder de verwijzingen of forceer het verwijderen",
+		ErrSecretLinkedInUse:       "Dit secret is gekoppeld aan een inlogveld; ontkoppel het daar eerst. Forceren is hier niet mogelijk",
 		ErrSecretSystemImmutable:   "Dit secret wordt door McHarbor beheerd en kan hier niet worden gewijzigd",
 		ErrSecretGlobalDenied:      "Een globaal secret aanmaken of wijzigen vereist de rechten secrets.manage_global",
 		ErrSecretCreateFailed:      "Kan secret niet aanmaken",
@@ -78,6 +81,7 @@ var vaultMessages = i18n.Messages{
 		ErrSecretNameInvalid:       "Secret-Namen bestehen aus Großbuchstaben, Ziffern und Unterstrichen und beginnen mit einem Buchstaben",
 		ErrSecretDuplicate:         "Ein Secret mit diesem Namen existiert in diesem Gültigkeitsbereich bereits",
 		ErrSecretInUse:             "Dieses Secret wird noch referenziert; entfernen Sie die Referenzen oder erzwingen Sie das Löschen",
+		ErrSecretLinkedInUse:       "Dieses Secret ist mit einem Zugangsdatenfeld verknüpft; lösen Sie die Verknüpfung dort zuerst. Erzwingen ist hier nicht möglich",
 		ErrSecretSystemImmutable:   "Dieses Secret wird von McHarbor verwaltet und kann hier nicht geändert werden",
 		ErrSecretGlobalDenied:      "Das Anlegen oder Ändern eines globalen Secrets erfordert die Berechtigung secrets.manage_global",
 		ErrSecretCreateFailed:      "Secret konnte nicht angelegt werden",
@@ -99,6 +103,7 @@ var vaultMessages = i18n.Messages{
 		ErrSecretNameInvalid:       "Los nombres de secreto deben usar mayúsculas, dígitos y guiones bajos, empezando por una letra",
 		ErrSecretDuplicate:         "Ya existe un secreto con ese nombre en este ámbito",
 		ErrSecretInUse:             "Este secreto todavía está referenciado; elimine las referencias o fuerce el borrado",
+		ErrSecretLinkedInUse:       "Este secreto está vinculado a un campo de credenciales; desvincúlelo allí primero. Forzar no se aplica",
 		ErrSecretSystemImmutable:   "Este secreto lo gestiona McHarbor y no se puede cambiar aquí",
 		ErrSecretGlobalDenied:      "Crear o cambiar un secreto global requiere el permiso secrets.manage_global",
 		ErrSecretCreateFailed:      "No se pudo crear el secreto",
@@ -120,6 +125,7 @@ var vaultMessages = i18n.Messages{
 		ErrSecretNameInvalid:       "Les noms de secret doivent être en majuscules, chiffres et tirets bas, en commençant par une lettre",
 		ErrSecretDuplicate:         "Un secret portant ce nom existe déjà dans cette portée",
 		ErrSecretInUse:             "Ce secret est encore référencé ; supprimez les références ou forcez la suppression",
+		ErrSecretLinkedInUse:       "Ce secret est lié à un champ d'identifiants ; déliez-le d'abord à cet endroit. Le forçage ne s'applique pas",
 		ErrSecretSystemImmutable:   "Ce secret est géré par McHarbor et ne peut pas être modifié ici",
 		ErrSecretGlobalDenied:      "Créer ou modifier un secret global nécessite la permission secrets.manage_global",
 		ErrSecretCreateFailed:      "Échec de la création du secret",
@@ -141,6 +147,7 @@ var vaultMessages = i18n.Messages{
 		ErrSecretNameInvalid:       "Os nomes de segredo devem usar maiúsculas, dígitos e sublinhados, começando por uma letra",
 		ErrSecretDuplicate:         "Já existe um segredo com esse nome neste âmbito",
 		ErrSecretInUse:             "Este segredo ainda está referenciado; remova as referências ou force a eliminação",
+		ErrSecretLinkedInUse:       "Este segredo está associado a um campo de credenciais; desassocie-o primeiro nesse local. Forçar não se aplica",
 		ErrSecretSystemImmutable:   "Este segredo é gerido pelo McHarbor e não pode ser alterado aqui",
 		ErrSecretGlobalDenied:      "Criar ou alterar um segredo global requer a permissão secrets.manage_global",
 		ErrSecretCreateFailed:      "Falha ao criar o segredo",

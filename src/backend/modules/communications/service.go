@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -69,15 +70,25 @@ func (s *Service) List(ctx context.Context) ([]CommunicationChannel, error) {
 	defer func() { db.CloseRows(rows) }()
 
 	var items []CommunicationChannel
+	var configs []map[string]string
 	for rows.Next() {
-		ch, err := s.scanChannel(ctx, rows, false)
+		ch, cfg, err := s.scanChannel(ctx, rows, false)
 		if err != nil {
 			return nil, fmt.Errorf("scanning communication channel row: %w", err)
 		}
 		items = append(items, ch)
+		configs = append(configs, cfg)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("iterating communication channel rows: %w", err)
+	}
+	db.CloseRows(rows)
+
+	// Links are read once the cursor is closed, so no query runs inside it.
+	for i := range items {
+		if err := s.attachConfigLinks(ctx, &items[i], configs[i]); err != nil {
+			return nil, err
+		}
 	}
 
 	if items == nil {
@@ -117,30 +128,40 @@ func (s *Service) byID(ctx context.Context, id string, includeSecrets bool) (*Co
 		return nil, fmt.Errorf("decrypting communication channel config: %w", err)
 	}
 	applyChannelConfig(&ch, cfg, includeSecrets, s.schemaSecretKeys(ch.ChannelType))
+	if err := s.attachConfigLinks(ctx, &ch, cfg); err != nil {
+		return nil, err
+	}
 
 	return &ch, nil
 }
 
-// Create inserts a new communication channel, encrypting sensitive fields.
-func (s *Service) Create(ctx context.Context, input CreateChannelInput) (*CommunicationChannel, error) {
+// Create inserts a new communication channel, encrypting sensitive fields. Every
+// vault link the request carries is checked before the row is written, and the
+// link reference rows go in the same transaction; changes feed the audit.
+func (s *Service) Create(ctx context.Context, userID string, input CreateChannelInput) (*CommunicationChannel, []secrets.ConfigLinkChange, error) {
 	id := xid.New().String()
 	now := time.Now().UTC().Format(time.RFC3339)
+	owner := channelOwner(id, input.Name)
 
-	config := channelConfigFromInput(input)
+	config, err := s.applyLinks(ctx, userID, owner, input.ChannelType,
+		channelConfigFromInput(input), nil, linkRequest(input.ConfigLinks, input.ConfigUnlinks))
+	if err != nil {
+		return nil, nil, err
+	}
 	configEnc, err := s.encryptConfig(config)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return nil, fmt.Errorf("beginning transaction: %w", err)
+		return nil, nil, fmt.Errorf("beginning transaction: %w", err)
 	}
 	defer db.RollbackTx(tx)
 
 	if input.IsDefault {
 		if _, err := tx.ExecContext(ctx, "UPDATE communication_channels SET is_default = 0, updated_at = ? WHERE is_default = 1", now); err != nil {
-			return nil, fmt.Errorf("clearing existing default: %w", err)
+			return nil, nil, fmt.Errorf("clearing existing default: %w", err)
 		}
 	}
 
@@ -150,14 +171,18 @@ func (s *Service) Create(ctx context.Context, input CreateChannelInput) (*Commun
 		id, input.Name, input.ChannelType, input.Method, input.IsDefault, configEnc, now, now,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("inserting communication channel: %w", err)
+		return nil, nil, fmt.Errorf("inserting communication channel: %w", err)
+	}
+	changes, err := s.vault.SyncConfigLinkReferences(ctx, tx, owner, nil, config)
+	if err != nil {
+		return nil, nil, fmt.Errorf("recording vault links: %w", err)
 	}
 
 	if err := tx.Commit(); err != nil {
-		return nil, fmt.Errorf("committing transaction: %w", err)
+		return nil, nil, fmt.Errorf("committing transaction: %w", err)
 	}
 
-	return &CommunicationChannel{
+	ch := &CommunicationChannel{
 		ID:             id,
 		Name:           input.Name,
 		ChannelType:    input.ChannelType,
@@ -176,78 +201,111 @@ func (s *Service) Create(ctx context.Context, input CreateChannelInput) (*Commun
 		Config:         redactConfig(config, s.schemaSecretKeys(input.ChannelType)),
 		CreatedAt:      now,
 		UpdatedAt:      now,
-	}, nil
+	}
+	// The row is committed: a failed link read must not report the create as failed.
+	if err := s.attachConfigLinks(ctx, ch, config); err != nil {
+		slog.Warn("communications: reading vault links after create", "channel_id", id, "error", err)
+	}
+	return ch, changes, nil
 }
 
-// Update applies partial updates to a communication channel.
-func (s *Service) Update(ctx context.Context, id string, input UpdateChannelInput) (*CommunicationChannel, error) {
+// Update applies partial updates to a communication channel. Vault links are
+// checked before anything is written; an omitted or empty secret field keeps
+// its link, a typed value replaces it. Changes are the link edits, for the audit.
+func (s *Service) Update(ctx context.Context, userID, id string, input UpdateChannelInput) (*CommunicationChannel, []secrets.ConfigLinkChange, error) {
 	ch, err := s.byID(ctx, id, true)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
+		return nil, nil, nil
 	} else if err != nil {
-		return nil, fmt.Errorf("checking communication channel existence: %w", err)
+		return nil, nil, fmt.Errorf("checking communication channel existence: %w", err)
 	}
 	if ch == nil {
-		return nil, nil
+		return nil, nil, nil
 	}
 
 	now := time.Now().UTC().Format(time.RFC3339)
-	config := make(map[string]string, len(ch.Config)+len(input.Config)+12)
-	for k, v := range ch.Config {
+	stored := ch.Config
+	config := make(map[string]string, len(stored)+len(input.Config)+12)
+	for k, v := range stored {
 		config[k] = v
 	}
 	mergeChannelConfigUpdate(config, input)
+	name := ch.Name
+	if input.Name != nil {
+		name = *input.Name
+	}
+	owner := channelOwner(id, name)
+	config, err = s.applyLinks(ctx, userID, owner, ch.ChannelType, config, stored,
+		linkRequest(input.ConfigLinks, input.ConfigUnlinks))
+	if err != nil {
+		return nil, nil, err
+	}
 	configEnc, err := s.encryptConfig(config)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return nil, fmt.Errorf("beginning transaction: %w", err)
+		return nil, nil, fmt.Errorf("beginning transaction: %w", err)
 	}
 	defer db.RollbackTx(tx)
 
 	if input.Name != nil {
 		if _, err := tx.ExecContext(ctx, "UPDATE communication_channels SET name = ?, updated_at = ? WHERE id = ?", *input.Name, now, id); err != nil {
-			return nil, fmt.Errorf("updating channel name: %w", err)
+			return nil, nil, fmt.Errorf("updating channel name: %w", err)
 		}
 	}
 	if input.Method != nil {
 		if _, err := tx.ExecContext(ctx, "UPDATE communication_channels SET method = ?, updated_at = ? WHERE id = ?", *input.Method, now, id); err != nil {
-			return nil, fmt.Errorf("updating channel method: %w", err)
+			return nil, nil, fmt.Errorf("updating channel method: %w", err)
 		}
 	}
 	if input.Enabled != nil {
 		if _, err := tx.ExecContext(ctx, "UPDATE communication_channels SET enabled = ?, updated_at = ? WHERE id = ?", *input.Enabled, now, id); err != nil {
-			return nil, fmt.Errorf("updating channel enabled: %w", err)
+			return nil, nil, fmt.Errorf("updating channel enabled: %w", err)
 		}
 	}
 	if input.IsDefault != nil && *input.IsDefault {
 		if _, err := tx.ExecContext(ctx, "UPDATE communication_channels SET is_default = 0, updated_at = ? WHERE is_default = 1", now); err != nil {
-			return nil, fmt.Errorf("clearing existing default: %w", err)
+			return nil, nil, fmt.Errorf("clearing existing default: %w", err)
 		}
 		if _, err := tx.ExecContext(ctx, "UPDATE communication_channels SET is_default = 1, updated_at = ? WHERE id = ?", now, id); err != nil {
-			return nil, fmt.Errorf("setting new default: %w", err)
+			return nil, nil, fmt.Errorf("setting new default: %w", err)
 		}
 	} else if input.IsDefault != nil {
 		if _, err := tx.ExecContext(ctx, "UPDATE communication_channels SET is_default = 0, updated_at = ? WHERE id = ?", now, id); err != nil {
-			return nil, fmt.Errorf("clearing default flag: %w", err)
+			return nil, nil, fmt.Errorf("clearing default flag: %w", err)
 		}
 	}
 	if _, err := tx.ExecContext(ctx, "UPDATE communication_channels SET config_enc = ?, config_secret_id = NULL, updated_at = ? WHERE id = ?", configEnc, now, id); err != nil {
-		return nil, fmt.Errorf("updating channel config: %w", err)
+		return nil, nil, fmt.Errorf("updating channel config: %w", err)
+	}
+	changes, err := s.vault.SyncConfigLinkReferences(ctx, tx, owner, stored, config)
+	if err != nil {
+		return nil, nil, fmt.Errorf("recording vault links: %w", err)
 	}
 
 	if err := tx.Commit(); err != nil {
-		return nil, fmt.Errorf("committing transaction: %w", err)
+		return nil, nil, fmt.Errorf("committing transaction: %w", err)
 	}
 
-	return s.ByID(ctx, id)
+	updated, err := s.ByID(ctx, id)
+	if err != nil {
+		return nil, nil, err
+	}
+	return updated, changes, nil
 }
 
 // Delete removes a communication channel by ID. Returns true if a row was deleted.
+// Its vault link references go first, so a failure leaves a row that can be
+// deleted again rather than a reference that blocks its secret forever.
 func (s *Service) Delete(ctx context.Context, id string) (bool, error) {
+	if s.vault != nil {
+		if err := s.vault.ClearReferences(ctx, linkResourceType, id); err != nil {
+			return false, fmt.Errorf("removing vault links of channel %s: %w", id, err)
+		}
+	}
 	result, err := s.db.ExecContext(ctx, "DELETE FROM communication_channels WHERE id = ?", id)
 	if err != nil {
 		return false, fmt.Errorf("deleting communication channel %s: %w", id, err)
@@ -283,25 +341,27 @@ func (s *Service) SetDefault(ctx context.Context, id string) error {
 	return tx.Commit()
 }
 
-func (s *Service) scanChannel(ctx context.Context, rows *sql.Rows, includeSecrets bool) (CommunicationChannel, error) {
+// scanChannel also returns the stored config, so the caller can read its vault
+// links once the cursor is closed.
+func (s *Service) scanChannel(ctx context.Context, rows *sql.Rows, includeSecrets bool) (CommunicationChannel, map[string]string, error) {
 	var ch CommunicationChannel
 	var isDefault, enabled sql.NullBool
 	var configEnc sql.NullString
 
 	if err := rows.Scan(&ch.ID, &ch.Name, &ch.ChannelType, &ch.Method, &isDefault, &enabled,
 		&configEnc, &ch.CreatedAt, &ch.UpdatedAt); err != nil {
-		return CommunicationChannel{}, err
+		return CommunicationChannel{}, nil, err
 	}
 
 	ch.IsDefault = isDefault.Bool
 	ch.Enabled = enabled.Bool
 	cfg, err := s.decryptConfig(ctx, configEnc)
 	if err != nil {
-		return CommunicationChannel{}, err
+		return CommunicationChannel{}, nil, err
 	}
 	applyChannelConfig(&ch, cfg, includeSecrets, s.schemaSecretKeys(ch.ChannelType))
 
-	return ch, nil
+	return ch, cfg, nil
 }
 
 func (s *Service) encryptConfig(config map[string]string) (sql.NullString, error) {
@@ -515,7 +575,7 @@ func (s *Service) schemaSecretKeys(channelType string) map[string]bool {
 func redactConfig(config map[string]string, secretKeys map[string]bool) map[string]string {
 	safe := map[string]string{}
 	for k, v := range config {
-		if isSecretConfigKey(k) || secretKeys[k] {
+		if k == secrets.ConfigLinksKey || isSecretConfigKey(k) || secretKeys[k] {
 			continue
 		}
 		safe[k] = v

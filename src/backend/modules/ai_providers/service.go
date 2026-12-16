@@ -77,13 +77,10 @@ func NewService(database *sql.DB, enc *encryption.Service, pluginRuntime any) *S
 	return svc
 }
 
-// readAPIKey reads a connection's API key through the vault when Phase 5b has
-// adopted it, falling back to the legacy api_key column until then.
-func (s *Service) readAPIKey(ctx context.Context, secretID sql.NullString, legacy string) (string, error) {
-	if s.vault == nil {
-		return s.enc.Decrypt(legacy)
-	}
-	return s.vault.ReadThrough(ctx, secretID, legacy)
+// readAPIKey reads a connection's API key through its vault link, or from the
+// legacy api_key column when the field holds an own value.
+func (s *Service) readAPIKey(ctx context.Context, id, name string, secretID sql.NullString, legacy string) (string, error) {
+	return s.readLinked(ctx, id, name, fieldAPIKey, secretID, legacy)
 }
 
 // List returns all AI provider connections (secrets excluded).
@@ -111,9 +108,18 @@ func (s *Service) List(ctx context.Context) ([]AIProviderConnection, error) {
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("iterating AI provider connection rows: %w", err)
 	}
+	// Released before the link lookups so a single-connection pool cannot stall on them.
+	if err := rows.Close(); err != nil {
+		slog.Warn("closing sql rows failed", "error", err)
+	}
 
 	if items == nil {
 		items = []AIProviderConnection{}
+	}
+	for i := range items {
+		if err := s.attachLinks(ctx, &items[i]); err != nil {
+			return nil, err
+		}
 	}
 	return items, nil
 }
@@ -128,6 +134,9 @@ func (s *Service) ByID(ctx context.Context, id string) (*AIProviderConnection, e
 	}
 	if err != nil {
 		return nil, fmt.Errorf("getting AI provider connection %s: %w", id, err)
+	}
+	if err := s.attachLinks(ctx, &conn); err != nil {
+		return nil, err
 	}
 	return &conn, nil
 }
@@ -144,13 +153,25 @@ func (s *Service) Default(ctx context.Context) (*AIProviderConnection, error) {
 	if err != nil {
 		return nil, fmt.Errorf("getting default AI provider connection: %w", err)
 	}
+	if err := s.attachLinks(ctx, &conn); err != nil {
+		return nil, err
+	}
 	return &conn, nil
 }
 
 // Create inserts a new AI provider connection, encrypting the API key
 // before insert. If isDefault is true, clears any existing default
-// within the same transaction.
-func (s *Service) Create(ctx context.Context, input CreateAIProviderInput) (*AIProviderConnection, error) {
+// within the same transaction. A secret ID on a credential field links it after
+// the insert, and a failed link removes the row again.
+func (s *Service) Create(ctx context.Context, userID string, input CreateAIProviderInput) (*AIProviderConnection, error) {
+	if err := validateCredentialInput(input.APIKey, input.APIKeySecretID); err != nil {
+		return nil, err
+	}
+	if input.OAuth != nil {
+		if err := validateCredentialInput(strings.TrimSpace(input.OAuth.ClientSecret), strings.TrimSpace(input.OAuth.ClientSecretSecretID)); err != nil {
+			return nil, err
+		}
+	}
 	input.Name = strings.TrimSpace(input.Name)
 	input.ProviderType = strings.TrimSpace(input.ProviderType)
 	input.BaseURL = strings.TrimSpace(input.BaseURL)
@@ -205,13 +226,19 @@ func (s *Service) Create(ctx context.Context, input CreateAIProviderInput) (*AIP
 		return nil, fmt.Errorf("%w: default connection must be enabled", ErrInvalidConnection)
 	}
 
+	linkAPIKey := input.APIKeySecretID != ""
+	linkClientSecret := oauthCfg != nil && oauthCfg.ClientSecretSecretID != ""
+	// A linked row is inserted as a non-default and promoted once its links
+	// held, so a refused link never costs the current default its place.
+	deferDefault := input.IsDefault && (linkAPIKey || linkClientSecret)
+
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, fmt.Errorf("beginning transaction: %w", err)
 	}
 	defer db.RollbackTx(tx)
 
-	if input.IsDefault {
+	if input.IsDefault && !deferDefault {
 		if _, err := tx.ExecContext(ctx,
 			`UPDATE ai_provider_connections SET is_default = 0, updated_at = ? WHERE is_default = 1`,
 			now); err != nil {
@@ -225,7 +252,7 @@ func (s *Service) Create(ctx context.Context, input CreateAIProviderInput) (*AIP
 		 oauth_client_id, oauth_client_secret, oauth_device_url, oauth_token_url, oauth_scopes,
 		 created_at, updated_at)
 		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		id, input.Name, input.ProviderType, input.IsDefault, enabled,
+		id, input.Name, input.ProviderType, input.IsDefault && !deferDefault, enabled,
 		nullStr(input.BaseURL), nullStr(input.DefaultModel),
 		nullStr(encAPIKey), authMethod,
 		nullStr(oauthField(oauthCfg, func(o *AIProviderOAuthInput) string { return o.ClientID })),
@@ -241,6 +268,18 @@ func (s *Service) Create(ctx context.Context, input CreateAIProviderInput) (*AIP
 
 	if err := tx.Commit(); err != nil {
 		return nil, fmt.Errorf("committing transaction: %w", err)
+	}
+
+	if linkAPIKey || linkClientSecret {
+		if err := s.linkNewRow(ctx, userID, id, input.Name, input.APIKeySecretID, oauthCfg); err != nil {
+			return nil, err
+		}
+		if deferDefault {
+			if err := s.promoteDefault(ctx, id); err != nil {
+				return nil, err
+			}
+		}
+		return s.ByID(ctx, id)
 	}
 
 	created := &AIProviderConnection{
@@ -271,7 +310,33 @@ func (s *Service) Create(ctx context.Context, input CreateAIProviderInput) (*AIP
 // Update applies partial updates to an AI provider connection.
 // Empty-string *APIKey means "do not touch"; non-empty triggers
 // re-encryption. Sets/clears is_default atomically.
-func (s *Service) Update(ctx context.Context, id string, input UpdateAIProviderInput) (*AIProviderConnection, error) {
+//
+// Every check that can refuse the request, the link checks included, runs
+// before anything is written. The column writes then share one transaction and
+// the link, unlink and replaced-link steps follow the commit (Link and Unlink
+// open their own transaction and SQLite has one writer), so a refusal can never
+// cost a request's other changes or an existing link. The returned
+// UpdateLinkChanges says what happened to each link, for the audit trail.
+func (s *Service) Update(ctx context.Context, userID, id string, input UpdateAIProviderInput) (*AIProviderConnection, UpdateLinkChanges, error) {
+	plan, err := s.planUpdate(ctx, userID, id, input)
+	if err != nil || plan == nil {
+		return nil, UpdateLinkChanges{}, err
+	}
+	conn, err := s.updateRow(ctx, id, input)
+	if err != nil || conn == nil {
+		return nil, UpdateLinkChanges{}, err
+	}
+	changes, err := s.applyPlan(ctx, userID, plan)
+	if err != nil {
+		return nil, changes, err
+	}
+	conn, err = s.ByID(ctx, id)
+	return conn, changes, err
+}
+
+// updateRow writes the column changes of an update in one transaction and
+// returns the refreshed row, or nil when the row does not exist.
+func (s *Service) updateRow(ctx context.Context, id string, input UpdateAIProviderInput) (*AIProviderConnection, error) {
 	if input.Name != nil {
 		trimmed := strings.TrimSpace(*input.Name)
 		if trimmed == "" || len(trimmed) > 120 {
@@ -452,6 +517,30 @@ func (s *Service) Update(ctx context.Context, id string, input UpdateAIProviderI
 // Delete removes an AI provider connection by ID. Returns true if a
 // row was deleted.
 func (s *Service) Delete(ctx context.Context, id string) (bool, error) {
+	// The row's link references go first: they would otherwise keep the linked
+	// secrets undeletable for good, and a failure here leaves the row and its
+	// links untouched.
+	var name string
+	var keyPointer, secretPointer sql.NullString
+	if err := s.db.QueryRowContext(ctx,
+		`SELECT name, api_key_secret_id, oauth_client_secret_secret_id
+		 FROM ai_provider_connections WHERE id = ?`, id,
+	).Scan(&name, &keyPointer, &secretPointer); errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	} else if err != nil {
+		return false, fmt.Errorf("reading AI provider connection %s: %w", id, err)
+	}
+	if s.vault != nil {
+		for field, pointer := range map[string]sql.NullString{fieldAPIKey: keyPointer, fieldClientSecret: secretPointer} {
+			if pointer.String == "" {
+				continue
+			}
+			if err := s.vault.DeleteReference(ctx, pointer.String, resourceLinkPrefix+connectionsTable, id, field); err != nil {
+				return false, fmt.Errorf("removing %s link reference of connection %s: %w", field, name, err)
+			}
+		}
+	}
+
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return false, fmt.Errorf("beginning transaction: %w", err)
@@ -593,7 +682,7 @@ func (s *Service) PlaintextConfig(ctx context.Context, row *AIProviderConnection
 		// to the legacy api_key column until then. The OAuth access and
 		// refresh tokens beside it are deliberately NOT adopted — they rotate
 		// hourly — so oauth.go keeps decrypting them directly.
-		plain, err := s.readAPIKey(ctx, keySecretID, encKey.String)
+		plain, err := s.readAPIKey(ctx, row.ID, row.Name, keySecretID, encKey.String)
 		if err != nil {
 			return nil, fmt.Errorf("decrypting API key: %w", err)
 		}
@@ -775,11 +864,13 @@ func normalizeOAuthInput(authMethod string, in *AIProviderOAuthInput, pluginProv
 	}
 
 	cfg := AIProviderOAuthInput{
-		ClientID:     strings.TrimSpace(in.ClientID),
-		ClientSecret: strings.TrimSpace(in.ClientSecret),
-		DeviceURL:    strings.TrimSpace(in.DeviceURL),
-		TokenURL:     strings.TrimSpace(in.TokenURL),
-		Scopes:       strings.TrimSpace(in.Scopes),
+		ClientID:             strings.TrimSpace(in.ClientID),
+		ClientSecret:         strings.TrimSpace(in.ClientSecret),
+		ClientSecretSecretID: strings.TrimSpace(in.ClientSecretSecretID),
+		ClientSecretUnlink:   in.ClientSecretUnlink,
+		DeviceURL:            strings.TrimSpace(in.DeviceURL),
+		TokenURL:             strings.TrimSpace(in.TokenURL),
+		Scopes:               strings.TrimSpace(in.Scopes),
 	}
 	if authMethod == AuthMethodOAuth && !pluginProvides {
 		if cfg.ClientID == "" {
@@ -844,17 +935,18 @@ func validateBaseURL(raw string) error {
 // leaves the database on a list or get. Only PlaintextConfig and the
 // OAuth flow read the real values.
 const connectionColumns = `id, name, provider_type, is_default, enabled, base_url, default_model,
-	        CASE WHEN COALESCE(api_key, '') <> '' THEN 1 ELSE 0 END,
+	        CASE WHEN COALESCE(api_key, '') <> '' OR COALESCE(api_key_secret_id, '') <> '' THEN 1 ELSE 0 END,
 	        COALESCE(auth_method, 'api_key'),
 	        oauth_client_id,
-	        CASE WHEN COALESCE(oauth_client_secret, '') <> '' THEN '1' ELSE '' END,
+	        CASE WHEN COALESCE(oauth_client_secret, '') <> '' OR COALESCE(oauth_client_secret_secret_id, '') <> '' THEN '1' ELSE '' END,
 	        oauth_device_url, oauth_token_url, oauth_scopes,
 	        CASE WHEN COALESCE(oauth_access_token, '') <> '' THEN '1' ELSE '' END,
 	        oauth_expires_at, oauth_account_label,
 	        CASE WHEN COALESCE(oauth_pending_device_code, '') <> '' THEN '1' ELSE '' END,
 	        oauth_pending_user_code, oauth_pending_verification_uri,
 	        oauth_pending_expires_at, oauth_pending_interval,
-	        created_at, updated_at`
+	        created_at, updated_at,
+	        COALESCE(api_key_secret_id, ''), COALESCE(oauth_client_secret_secret_id, '')`
 
 // rowScanner is satisfied by both *sql.Row and *sql.Rows, so the list
 // and the single-row reads share one scan path instead of drifting
@@ -880,7 +972,8 @@ func scanConnection(sc rowScanner) (AIProviderConnection, error) {
 		&oa.accessToken, &expiresAt, &accountLabel,
 		&oa.pendingDeviceCode, &oa.pendingUserCode, &oa.pendingVerificationURI,
 		&oa.pendingExpiresAt, &oa.pendingInterval,
-		&conn.CreatedAt, &conn.UpdatedAt); err != nil {
+		&conn.CreatedAt, &conn.UpdatedAt,
+		&conn.apiKeyPointer, &conn.clientSecretPointer); err != nil {
 		return AIProviderConnection{}, err
 	}
 
@@ -902,7 +995,7 @@ func scanConnection(sc rowScanner) (AIProviderConnection, error) {
 	// Surface the OAuth block whenever there is something to show --
 	// an operator who switches a configured connection back to API-key
 	// auth should still see (and be able to reuse) their endpoints.
-	if conn.AuthMethod == AuthMethodOAuth || oa.clientID != "" || oa.accessToken != "" {
+	if conn.AuthMethod == AuthMethodOAuth || oa.clientID != "" || oa.accessToken != "" || oa.clientSecret != "" {
 		conn.OAuth = oa.view()
 	}
 	return conn, nil

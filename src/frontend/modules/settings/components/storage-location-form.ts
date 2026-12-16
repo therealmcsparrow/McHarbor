@@ -1,12 +1,14 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
+import type { SecretFieldValue } from '@resources/components/secrets/SecretField';
 import type {
   StorageLocation,
   StorageLocationInput,
   StorageLocationSecrets,
   StorageLocationType,
 } from '@resources/hooks/useStorageLocations';
+import { STORAGE_CREDENTIAL_FIELDS, type StorageCredentialField } from '@resources/hooks/storageLocationTypes';
 
 export const DEFAULT_FORM: StorageLocationInput = {
   name: '',
@@ -64,6 +66,53 @@ export function cleanInput(input: StorageLocationInput): StorageLocationInput {
     cleaned.config = cleanConfig;
   }
   return cleaned;
+}
+
+const SECRET_REFERENCE = /^\$\{secret:[^}]+\}$/;
+
+const snakeCase = (field: string) => field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+
+// routeReferenceCredentials sends a credential whose whole value is a `${secret:NAME}` reference
+// under config[<snake_case column>], where the server turns it into a vault link. At the top
+// level the server refuses it. The form keeps the typed text, so the plugin's input still shows it.
+export function routeReferenceCredentials(input: StorageLocationInput): StorageLocationInput {
+  const next: Record<string, unknown> = { ...input };
+  const config: Record<string, string> = { ...input.config };
+  for (const field of STORAGE_CREDENTIAL_FIELDS) {
+    const value = input[field];
+    if (typeof value === 'string' && SECRET_REFERENCE.test(value.trim())) {
+      delete next[field];
+      config[snakeCase(field)] = value;
+    }
+  }
+  if (Object.keys(config).length > 0) next.config = config;
+  return next as StorageLocationInput;
+}
+
+// withoutOverriddenOwnValues drops the stored own value of every credential the operator linked or
+// unlinked from the host block. The editor loads the decrypted value into the form, and posting it
+// beside a SecretId would be refused as a value plus a link.
+export function withoutOverriddenOwnValues(
+  input: StorageLocationInput,
+  edits: Partial<Record<StorageCredentialField, SecretFieldValue>>,
+): StorageLocationInput {
+  const next: Record<string, unknown> = { ...input };
+  const config: Record<string, string> = { ...input.config };
+  for (const field of STORAGE_CREDENTIAL_FIELDS) {
+    const edit = edits[field];
+    if (!edit?.secretId && !edit?.unlink) continue;
+    delete next[field];
+    delete config[snakeCase(field)];
+  }
+  if (Object.keys(config).length > 0) next.config = config;
+  else delete next.config;
+  return next as StorageLocationInput;
+}
+
+// blankCredential empties one credential in the form, both its typed key and its config mirror.
+export function blankCredential(form: StorageLocationInput, field: StorageCredentialField): StorageLocationInput {
+  const config = Object.fromEntries(Object.entries(form.config ?? {}).filter(([key]) => key !== snakeCase(field)));
+  return { ...form, [field]: '', config };
 }
 
 // HOST_FORM_KEYS is the set of typed StorageLocationInput keys. A

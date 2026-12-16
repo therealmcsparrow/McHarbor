@@ -782,6 +782,12 @@
           "clientSecret": {
             "type": "string"
           },
+          "clientSecretSecretId": {
+            "type": "string"
+          },
+          "clientSecretUnlink": {
+            "type": "boolean"
+          },
           "deviceUrl": {
             "type": "string"
           },
@@ -804,6 +810,9 @@
       "AiProviders.CreateAIProviderInput": {
         "properties": {
           "apiKey": {
+            "type": "string"
+          },
+          "apiKeySecretId": {
             "type": "string"
           },
           "authMethod": {
@@ -846,6 +855,12 @@
         "properties": {
           "apiKey": {
             "type": "string"
+          },
+          "apiKeySecretId": {
+            "type": "string"
+          },
+          "apiKeyUnlink": {
+            "type": "boolean"
           },
           "authMethod": {
             "type": "string"
@@ -3892,6 +3907,18 @@
             },
             "type": "object"
           },
+          "configLinks": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "configUnlinks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "isDefault": {
             "type": "boolean"
           },
@@ -3966,6 +3993,18 @@
               "type": "string"
             },
             "type": "object"
+          },
+          "configLinks": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "configUnlinks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "enabled": {
             "type": "boolean"
@@ -9170,6 +9209,9 @@
           "apiToken": {
             "type": "string"
           },
+          "apiTokenSecretId": {
+            "type": "string"
+          },
           "authType": {
             "type": "string"
           },
@@ -9182,6 +9224,9 @@
           "credentialRef": {
             "type": "string"
           },
+          "credentialRefSecretId": {
+            "type": "string"
+          },
           "hostKeys": {
             "type": "string"
           },
@@ -9192,6 +9237,9 @@
             "type": "string"
           },
           "sshPassphrase": {
+            "type": "string"
+          },
+          "sshPassphraseSecretId": {
             "type": "string"
           },
           "syncInterval": {
@@ -9211,6 +9259,9 @@
           "hostKeys",
           "apiToken",
           "sshPassphrase",
+          "credentialRefSecretId",
+          "apiTokenSecretId",
+          "sshPassphraseSecretId",
           "autoSync",
           "syncInterval"
         ],
@@ -9250,6 +9301,12 @@
           "apiToken": {
             "type": "string"
           },
+          "apiTokenSecretId": {
+            "type": "string"
+          },
+          "apiTokenUnlink": {
+            "type": "boolean"
+          },
           "authType": {
             "type": "string"
           },
@@ -9261,6 +9318,12 @@
           },
           "credentialRef": {
             "type": "string"
+          },
+          "credentialRefSecretId": {
+            "type": "string"
+          },
+          "credentialRefUnlink": {
+            "type": "boolean"
           },
           "hostKeys": {
             "type": "string"
@@ -9274,6 +9337,12 @@
           "sshPassphrase": {
             "type": "string"
           },
+          "sshPassphraseSecretId": {
+            "type": "string"
+          },
+          "sshPassphraseUnlink": {
+            "type": "boolean"
+          },
           "syncInterval": {
             "type": "integer"
           },
@@ -9281,6 +9350,14 @@
             "type": "string"
           }
         },
+        "required": [
+          "credentialRefSecretId",
+          "apiTokenSecretId",
+          "sshPassphraseSecretId",
+          "credentialRefUnlink",
+          "apiTokenUnlink",
+          "sshPassphraseUnlink"
+        ],
         "type": "object"
       },
       "Gitops.Approval": {
@@ -10464,7 +10541,16 @@
           "clientSecret": {
             "type": "string"
           },
+          "clientSecretSecretId": {
+            "type": "string"
+          },
           "config": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "configLinks": {
             "additionalProperties": {
               "type": "string"
             },
@@ -10878,11 +10964,29 @@
           "clientSecret": {
             "type": "string"
           },
+          "clientSecretSecretId": {
+            "type": "string"
+          },
+          "clientSecretUnlink": {
+            "type": "boolean"
+          },
           "config": {
             "additionalProperties": {
               "type": "string"
             },
             "type": "object"
+          },
+          "configLinks": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "configUnlinks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "defaultRoleID": {
             "type": "string"
@@ -16616,6 +16720,9 @@
           "password": {
             "type": "string"
           },
+          "passwordSecretId": {
+            "type": "string"
+          },
           "url": {
             "type": "string"
           },
@@ -16641,6 +16748,12 @@
           },
           "password": {
             "type": "string"
+          },
+          "passwordSecretId": {
+            "type": "string"
+          },
+          "passwordUnlink": {
+            "type": "boolean"
           },
           "url": {
             "type": "string"
@@ -18419,6 +18532,29 @@
         ],
         "type": "object"
       },
+      "Secrets.LinkView": {
+        "properties": {
+          "missing": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "secretId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "secretId"
+        ],
+        "type": "object"
+      },
       "Secrets.PatchRequest": {
         "properties": {
           "autoApply": {
@@ -19577,6 +19713,12 @@
           "accessKeyId": {
             "type": "string"
           },
+          "accessKeyIdSecretId": {
+            "type": "string"
+          },
+          "accessKeyIdUnlink": {
+            "type": "boolean"
+          },
           "authMethod": {
             "type": "string"
           },
@@ -19589,8 +19731,20 @@
           "caCertificate": {
             "type": "string"
           },
+          "caCertificateSecretId": {
+            "type": "string"
+          },
+          "caCertificateUnlink": {
+            "type": "boolean"
+          },
           "clientCertificate": {
             "type": "string"
+          },
+          "clientCertificateSecretId": {
+            "type": "string"
+          },
+          "clientCertificateUnlink": {
+            "type": "boolean"
           },
           "clientId": {
             "type": "string"
@@ -19598,8 +19752,20 @@
           "clientKey": {
             "type": "string"
           },
+          "clientKeySecretId": {
+            "type": "string"
+          },
+          "clientKeyUnlink": {
+            "type": "boolean"
+          },
           "clientSecret": {
             "type": "string"
+          },
+          "clientSecretSecretId": {
+            "type": "string"
+          },
+          "clientSecretUnlink": {
+            "type": "boolean"
           },
           "config": {
             "additionalProperties": {
@@ -19634,14 +19800,32 @@
           "passphrase": {
             "type": "string"
           },
+          "passphraseSecretId": {
+            "type": "string"
+          },
+          "passphraseUnlink": {
+            "type": "boolean"
+          },
           "password": {
             "type": "string"
+          },
+          "passwordSecretId": {
+            "type": "string"
+          },
+          "passwordUnlink": {
+            "type": "boolean"
           },
           "port": {
             "type": "integer"
           },
           "privateKey": {
             "type": "string"
+          },
+          "privateKeySecretId": {
+            "type": "string"
+          },
+          "privateKeyUnlink": {
+            "type": "boolean"
           },
           "refreshToken": {
             "type": "string"
@@ -19651,6 +19835,12 @@
           },
           "secretAccessKey": {
             "type": "string"
+          },
+          "secretAccessKeySecretId": {
+            "type": "string"
+          },
+          "secretAccessKeyUnlink": {
+            "type": "boolean"
           },
           "shareName": {
             "type": "string"
@@ -19706,6 +19896,9 @@
       },
       "StorageLocations.StorageLocation": {
         "properties": {
+          "accessKeyIdLink": {
+            "$ref": "#/components/schemas/Secrets.LinkView"
+          },
           "authMethod": {
             "type": "string"
           },
@@ -19714,6 +19907,18 @@
           },
           "bucket": {
             "type": "string"
+          },
+          "caCertificateLink": {
+            "$ref": "#/components/schemas/Secrets.LinkView"
+          },
+          "clientCertificateLink": {
+            "$ref": "#/components/schemas/Secrets.LinkView"
+          },
+          "clientKeyLink": {
+            "$ref": "#/components/schemas/Secrets.LinkView"
+          },
+          "clientSecretLink": {
+            "$ref": "#/components/schemas/Secrets.LinkView"
           },
           "createdAt": {
             "type": "string"
@@ -19745,11 +19950,23 @@
           "passiveMode": {
             "type": "boolean"
           },
+          "passphraseLink": {
+            "$ref": "#/components/schemas/Secrets.LinkView"
+          },
+          "passwordLink": {
+            "$ref": "#/components/schemas/Secrets.LinkView"
+          },
           "port": {
             "type": "integer"
           },
+          "privateKeyLink": {
+            "$ref": "#/components/schemas/Secrets.LinkView"
+          },
           "region": {
             "type": "string"
+          },
+          "secretAccessKeyLink": {
+            "$ref": "#/components/schemas/Secrets.LinkView"
           },
           "shareName": {
             "type": "string"
@@ -19786,6 +20003,12 @@
           "accessKeyId": {
             "type": "string"
           },
+          "accessKeyIdSecretId": {
+            "type": "string"
+          },
+          "accessKeyIdUnlink": {
+            "type": "boolean"
+          },
           "authMethod": {
             "type": "string"
           },
@@ -19798,8 +20021,20 @@
           "caCertificate": {
             "type": "string"
           },
+          "caCertificateSecretId": {
+            "type": "string"
+          },
+          "caCertificateUnlink": {
+            "type": "boolean"
+          },
           "clientCertificate": {
             "type": "string"
+          },
+          "clientCertificateSecretId": {
+            "type": "string"
+          },
+          "clientCertificateUnlink": {
+            "type": "boolean"
           },
           "clientId": {
             "type": "string"
@@ -19807,8 +20042,20 @@
           "clientKey": {
             "type": "string"
           },
+          "clientKeySecretId": {
+            "type": "string"
+          },
+          "clientKeyUnlink": {
+            "type": "boolean"
+          },
           "clientSecret": {
             "type": "string"
+          },
+          "clientSecretSecretId": {
+            "type": "string"
+          },
+          "clientSecretUnlink": {
+            "type": "boolean"
           },
           "config": {
             "additionalProperties": {
@@ -19843,14 +20090,32 @@
           "passphrase": {
             "type": "string"
           },
+          "passphraseSecretId": {
+            "type": "string"
+          },
+          "passphraseUnlink": {
+            "type": "boolean"
+          },
           "password": {
             "type": "string"
+          },
+          "passwordSecretId": {
+            "type": "string"
+          },
+          "passwordUnlink": {
+            "type": "boolean"
           },
           "port": {
             "type": "integer"
           },
           "privateKey": {
             "type": "string"
+          },
+          "privateKeySecretId": {
+            "type": "string"
+          },
+          "privateKeyUnlink": {
+            "type": "boolean"
           },
           "refreshToken": {
             "type": "string"
@@ -19860,6 +20125,12 @@
           },
           "secretAccessKey": {
             "type": "string"
+          },
+          "secretAccessKeySecretId": {
+            "type": "string"
+          },
+          "secretAccessKeyUnlink": {
+            "type": "boolean"
           },
           "shareName": {
             "type": "string"

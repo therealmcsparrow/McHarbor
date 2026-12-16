@@ -4,21 +4,26 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconKey, IconLogin2 } from '@tabler/icons-react';
-import { Input } from '@resources/components/ui/Input';
+import { SecretField, type SecretFieldValue, type SecretLink } from '@resources/components/secrets/SecretField';
 import { cn } from '@resources/utils/cn';
 import type { AIProviderAuthMethod, AIProviderOAuthInput } from '../hooks/useAIProviderConnections';
 import { RadioCard } from './RadioCard';
-import { AIProviderOAuthConfigFields } from './AIProviderOAuthConfigFields';
+import { AIProviderOAuthConfigFields, type AIProviderOAuthTextKey } from './AIProviderOAuthConfigFields';
+
+const GLOBAL_ONLY: ['global'] = ['global'];
+const STORED_PLACEHOLDER = '••••••••';
 
 export type AIProviderAuthDraft = {
   authMethod: AIProviderAuthMethod;
-  apiKey: string;
+  /** What the operator did to the API key field; undefined when untouched. */
+  apiKey?: SecretFieldValue;
+  /** What the operator did to the OAuth client secret field; undefined when untouched. */
+  clientSecret?: SecretFieldValue;
   oauth: AIProviderOAuthInput;
 };
 
 export const emptyOAuthDraft: AIProviderOAuthInput = {
   clientId: '',
-  clientSecret: '',
   deviceUrl: '',
   tokenUrl: '',
   scopes: '',
@@ -34,12 +39,16 @@ type AIProviderAuthFieldsProps = {
   /** Prefix for input ids — the create and edit dialogs render these
    *  same fields, and two matching `htmlFor`s would break both. */
   idPrefix: string;
-  /** Shown in the API key box when a key is already stored. */
-  apiKeyPlaceholder?: string;
+  /** The vault secrets the stored API key and client secret link, when the connection has them. */
+  apiKeyLink?: SecretLink | null;
+  clientSecretLink?: SecretLink | null;
+  /** An own API key or client secret is already stored (not a link): the empty input then shows bullets. */
+  apiKeyStored?: boolean;
+  clientSecretStored?: boolean;
   /** Explains the "leave blank to keep" rule in the edit dialog. */
   apiKeyHelp?: string;
-  /** A client secret is already stored for this connection. */
-  hasClientSecret?: boolean;
+  /** Changes when the parent resets its draft, so the fields drop what was typed. */
+  resetKey?: number;
   /** The provider's plugin ships a complete OAuth config, so the
    *  operator enters nothing: the editable config fields are replaced
    *  by a note and Sign in works immediately. */
@@ -64,16 +73,19 @@ export function AIProviderAuthFields({
   value,
   onChange,
   idPrefix,
-  apiKeyPlaceholder,
+  apiKeyLink,
+  clientSecretLink,
+  apiKeyStored,
+  clientSecretStored,
   apiKeyHelp,
-  hasClientSecret,
+  resetKey,
   oauthPreconfigured,
 }: AIProviderAuthFieldsProps) {
   const { t } = useTranslation('settings');
   const groupName = useId();
   const isOAuth = value.authMethod === 'oauth';
 
-  function setOAuth(key: keyof AIProviderOAuthInput, next: string) {
+  function setOAuth(key: AIProviderOAuthTextKey, next: string) {
     onChange({ oauth: { ...value.oauth, [key]: next } });
   }
 
@@ -127,16 +139,13 @@ export function AIProviderAuthFields({
 
       {!isOAuth && (
         <div>
-          <label htmlFor={`${idPrefix}-api-key`} className="text-xs font-medium text-foreground">
-            {t('aiProviders.fields.apiKeyCreate')}
-          </label>
-          <Input
-            id={`${idPrefix}-api-key`}
-            type="password"
-            value={value.apiKey}
-            onChange={(e) => onChange({ apiKey: e.target.value })}
-            placeholder={apiKeyPlaceholder ?? t('aiProviders.placeholders.apiKey')}
-            className="mt-1"
+          <SecretField
+            label={t('aiProviders.fields.apiKeyCreate')}
+            link={apiKeyLink ?? null}
+            onChange={(edit) => onChange({ apiKey: edit })}
+            placeholder={apiKeyStored ? STORED_PLACEHOLDER : undefined}
+            allowedScopes={GLOBAL_ONLY}
+            resetKey={resetKey}
           />
           {apiKeyHelp && <p className="mt-1 text-[11px] text-muted-foreground">{apiKeyHelp}</p>}
         </div>
@@ -153,7 +162,10 @@ export function AIProviderAuthFields({
           value={value.oauth}
           onChange={setOAuth}
           idPrefix={idPrefix}
-          hasClientSecret={hasClientSecret}
+          clientSecretLink={clientSecretLink}
+          clientSecretPlaceholder={clientSecretStored ? STORED_PLACEHOLDER : undefined}
+          onClientSecretChange={(edit) => onChange({ clientSecret: edit })}
+          resetKey={resetKey}
         />
       )}
     </div>

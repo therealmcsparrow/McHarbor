@@ -176,6 +176,35 @@ To write a literal `${secret:NAME}` that should *not* be substituted, escape it 
 **A missing reference fails the deploy.** McHarbor will not substitute an empty string;
 that is how a database ends up running with a blank root password.
 
+### Link a secret to a credential field
+
+A credential field can point at a vault secret instead of holding its own value. These fields take a link:
+
+- Registry: password.
+- Git repository: credential, API token and SSH key passphrase.
+- Storage location: password, private key, passphrase, CA certificate, client certificate, client key, access key id, secret access key and client secret.
+- AI provider: API key and OAuth client secret.
+- Identity provider: client secret.
+- Plugin settings: the secret fields of communication channels and identity providers, such as an SMTP password or an LDAP bind password.
+
+To link a field:
+
+1. Press **From vault** on the field and pick a secret. Once linked, the field shows `NAME · vN` and an **Unlink** button.
+2. To make a new secret on the spot, press **New secret** in the picker. It creates the secret and links it in one step. The Shift + right-click picker has the same button and inserts the new secret.
+3. Save the form.
+
+A row with no environment links **global** secrets only.
+
+For plugin settings, open the edit dialog of the channel or identity provider and use the **Link settings to the vault** block. Typing stays in the plugin's own form: there, Shift + right-click a field and choose a secret. That inserts `${secret:NAME}`, and McHarbor turns it into a link when you save. A storage location's edit dialog has a **Link credentials to the vault** block for its credentials.
+
+A linked field always uses the secret's current value. Rotate the secret and every store follows. Registry pulls, git, backups, notification sends and sign-in read the vault each time they run, and nothing is cached. If the linked secret is missing, the action fails with an error that names the secret and the store. It never sends an empty credential.
+
+Typing `${secret:NAME}` into a credential field is refused: link it instead. Text saved that way before 2026.12.02 is converted into a link once, at start-up. Only a value that is exactly one reference and matches exactly one allowed secret is converted. McHarbor leaves the others as they are and logs them.
+
+Linking needs `secrets.use`, checked at the linked secret's scope: a global secret needs a global grant, while the key itself is environment-scoped in the role editor. It was added to every role and role preset that already holds `secrets.manage`.
+
+**Not linkable yet.** Environment TLS certificates and keys, and environment SSH keys, cannot be linked. The create dialogs for channels and identity providers have no **Link settings to the vault** block: use Shift + right-click in the plugin form, or link after you create the row. Both are planned for a later release.
+
 ### Groups
 
 A secret can carry an optional **group**: a free-text label such as `Databases`,
@@ -407,6 +436,11 @@ Deleting a secret that something still references will fail the next deploy of e
 that uses it, so the delete dialog shows the reference list and makes you type the name to
 force past it.
 
+The dialog shows where the secret is used: store, row and field. A secret that a credential
+field links to cannot be deleted, not even with force, until you remove those links. The
+dialog lists them. To see the same list from a terminal, run `mcharbor secrets used-by <name>`
+(options `--id`, `--scope`, plus the global `--env`). It needs `secrets.view`.
+
 ## Back up your encryption key
 
 > **This is the most important line on this page.**
@@ -428,6 +462,7 @@ force past it.
 | `secrets.manage` | Create and rotate environment- and stack-scoped secrets | environment |
 | `secrets.manage_global` | Create and rotate secrets every environment can read | global |
 | `secrets.delete` | Remove secrets | environment |
+| `secrets.use` | Link a vault secret to a credential field, checked at the secret's scope | environment |
 | `secrets.reveal` | Read a stored value in plaintext, and browse `/run/secrets` in a container's Files tab | environment |
 | `secrets.apply` | Recreate containers and redeploy stacks so they pick up a rotated secret | environment |
 

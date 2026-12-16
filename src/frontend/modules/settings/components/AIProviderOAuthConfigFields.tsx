@@ -3,15 +3,23 @@
 
 import { useTranslation } from 'react-i18next';
 import { Input } from '@resources/components/ui/Input';
+import { SecretField, type SecretFieldValue, type SecretLink } from '@resources/components/secrets/SecretField';
 import type { AIProviderOAuthInput } from '../hooks/useAIProviderConnections';
+
+const GLOBAL_ONLY: ['global'] = ['global'];
+
+/** The plain-text half of the device-flow config; the client secret is a `<SecretField>`. */
+export type AIProviderOAuthTextKey = 'clientId' | 'deviceUrl' | 'tokenUrl' | 'scopes';
 
 type AIProviderOAuthConfigFieldsProps = {
   value: AIProviderOAuthInput;
-  onChange: (key: keyof AIProviderOAuthInput, next: string) => void;
+  onChange: (key: AIProviderOAuthTextKey, next: string) => void;
   idPrefix: string;
-  /** A client secret is already stored — the field then means
-   *  "leave blank to keep it", like the API key box. */
-  hasClientSecret?: boolean;
+  /** The vault secret the stored client secret links, if any. */
+  clientSecretLink?: SecretLink | null;
+  clientSecretPlaceholder?: string;
+  onClientSecretChange: (edit: SecretFieldValue) => void;
+  resetKey?: number;
 };
 
 /**
@@ -27,7 +35,10 @@ export function AIProviderOAuthConfigFields({
   value,
   onChange,
   idPrefix,
-  hasClientSecret,
+  clientSecretLink,
+  clientSecretPlaceholder,
+  onClientSecretChange,
+  resetKey,
 }: AIProviderOAuthConfigFieldsProps) {
   const { t } = useTranslation('settings');
 
@@ -41,15 +52,17 @@ export function AIProviderOAuthConfigFields({
         onChange={(next) => onChange('clientId', next)}
         placeholder={t('aiProviders.placeholders.oauthClientId')}
       />
-      <OAuthField
-        id={`${idPrefix}-oauth-client-secret`}
-        label={t('aiProviders.fields.oauthClientSecret')}
-        value={value.clientSecret}
-        onChange={(next) => onChange('clientSecret', next)}
-        placeholder={hasClientSecret ? '••••••••' : t('aiProviders.placeholders.oauthClientSecret')}
-        type="password"
-        help={t('aiProviders.help.oauthClientSecret')}
-      />
+      <div>
+        <SecretField
+          label={t('aiProviders.fields.oauthClientSecret')}
+          link={clientSecretLink ?? null}
+          onChange={onClientSecretChange}
+          placeholder={clientSecretPlaceholder}
+          allowedScopes={GLOBAL_ONLY}
+          resetKey={resetKey}
+        />
+        <p className="mt-1 text-[11px] text-muted-foreground">{t('aiProviders.help.oauthClientSecret')}</p>
+      </div>
       <OAuthField
         id={`${idPrefix}-oauth-device-url`}
         label={t('aiProviders.fields.oauthDeviceUrl')}

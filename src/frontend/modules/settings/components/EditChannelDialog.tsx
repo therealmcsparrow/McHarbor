@@ -18,6 +18,9 @@ import { SetupGuidePanel } from '@resources/components/SetupGuidePanel';
 import { useUpdateChannel, type CommunicationChannel } from '../hooks/useNotificationChannels';
 import { PERM } from '@core/auth/permissionKeys';
 import { useItsmChannels } from '../hooks/useItsm';
+import { useNotificationAdapters } from '../hooks/useCommunicationAdapters';
+import { ConfigLinksBlock } from '@resources/components/secrets/ConfigLinksBlock';
+import { configWithoutLinkEdits, useConfigLinkEdits } from '@resources/components/secrets/config-links-request';
 import { ChannelWebhookPanel } from './ChannelWebhookPanel';
 
 type EditChannelDialogProps = {
@@ -33,6 +36,9 @@ export function EditChannelDialog({ open: isOpen, onOpenChange, channel }: EditC
   const [helpOpen, setHelpOpen] = useState(false);
   const [pluginConfig, setPluginConfig] = useState<Record<string, string>>({});
   const [pluginErrors, setPluginErrors] = useState<Record<string, string>>({});
+  const adapters = useNotificationAdapters();
+  const linkEdits = useConfigLinkEdits();
+  const { reset: resetLinkEdits } = linkEdits;
 
   const [seededFor, setSeededFor] = useState<{ isOpen: boolean; channel: CommunicationChannel | null }>({
     isOpen: false,
@@ -46,6 +52,7 @@ export function EditChannelDialog({ open: isOpen, onOpenChange, channel }: EditC
   function seedFromChannel() {
     setHelpOpen(false);
     setPluginErrors({});
+    resetLinkEdits();
     // The host returns non-secret config keys in `config` and promotes a
     // few well-known ones to top-level fields; seed the snake_case key
     // from the top-level field when `config` lacks it so plugin forms
@@ -78,7 +85,16 @@ export function EditChannelDialog({ open: isOpen, onOpenChange, channel }: EditC
     if (!cleanConfig.password) {
       delete cleanConfig.password;
     }
-    updateChannel.mutate({ ...base, name: channelName, config: cleanConfig }, { onSuccess: () => onOpenChange(false) });
+    // A value typed beside a link for the same field is refused, so the link edit wins.
+    updateChannel.mutate(
+      {
+        ...base,
+        name: channelName,
+        config: configWithoutLinkEdits(cleanConfig, linkEdits.request),
+        ...linkEdits.request,
+      },
+      { onSuccess: () => onOpenChange(false) },
+    );
   }
 
   const typeLabel = channel.channelType;
@@ -131,6 +147,13 @@ export function EditChannelDialog({ open: isOpen, onOpenChange, channel }: EditC
             onError={handlePluginError}
             mode="edit"
             i18nPrefix="commSmtp"
+          />
+
+          <ConfigLinksBlock
+            schema={adapters.data?.[channel.channelType]?.ConfigSchema}
+            links={channel.configLinks}
+            onChange={linkEdits.onChange}
+            loading={adapters.isLoading}
           />
 
           {helpOpen && renderGuidePanel()}

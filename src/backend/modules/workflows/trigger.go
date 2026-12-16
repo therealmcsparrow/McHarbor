@@ -25,6 +25,7 @@ import (
 	corenotify "github.com/therealmcsparrow/mcharbor/core/notify"
 	"github.com/therealmcsparrow/mcharbor/core/quiesce"
 	"github.com/therealmcsparrow/mcharbor/core/router"
+	coresecrets "github.com/therealmcsparrow/mcharbor/core/secrets"
 	"github.com/therealmcsparrow/mcharbor/core/telemetry"
 )
 
@@ -134,7 +135,7 @@ func (ts *TriggerService) SetStorageObjectRuntime(r StorageObjectOperator) {
 // NewTriggerService creates a new background trigger service. A nil coord makes
 // this node evaluate every trigger, the single-node behaviour.
 func NewTriggerService(app *router.AppDeps, hub *Hub, coord coordc.Leader) *TriggerService {
-	dispatcher := corenotify.NewDispatcher(app.DB, app.Encryption).SetPluginRuntime(app.PluginAdapters)
+	dispatcher := corenotify.NewDispatcher(app.DB, app.Encryption, coresecrets.NewChannelLinkResolver(app.DB, app.Encryption)).SetPluginRuntime(app.PluginAdapters)
 	svc := NewService(app.DB, app.DockerPool, app.Logger, app.Encryption, dispatcher, app.Config.DataDir, app.BackupCrypto)
 	ts := &TriggerService{
 		app:     app,

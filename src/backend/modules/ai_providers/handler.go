@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 
@@ -16,6 +17,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 	"github.com/therealmcsparrow/mcharbor/core/router"
+	"github.com/therealmcsparrow/mcharbor/core/secrets"
 )
 
 // Handler holds dependencies for AI provider connection HTTP handlers.
@@ -26,10 +28,59 @@ type Handler struct {
 
 // NewHandler creates a new AI provider connection handler.
 func NewHandler(app *router.AppDeps) *Handler {
-	return &Handler{
-		app: app,
-		svc: NewService(app.DB, app.Encryption, app.PluginAdapters),
+	svc := NewService(app.DB, app.Encryption, app.PluginAdapters)
+	if app.RBACService != nil {
+		svc.WithAuthorizer(app.RBACService)
 	}
+	return &Handler{app: app, svc: svc}
+}
+
+// respondLinkError answers a link failure with its i18n code and reports
+// whether it was one; a 403 carries no cause, every other status does.
+func (h *Handler) respondLinkError(w http.ResponseWriter, r *http.Request, err error) bool {
+	code, status, ok := linkErrorStatus(err)
+	if !ok {
+		return false
+	}
+	switch status {
+	case http.StatusForbidden:
+		response.ForbiddenCode(w, r, code)
+	case http.StatusBadRequest:
+		response.BadRequestCause(w, r, code, err)
+	case http.StatusNotFound:
+		response.NotFoundCause(w, r, code, err)
+	default:
+		response.ConflictCause(w, r, code, err)
+	}
+	return true
+}
+
+// auditLinks records the link and unlink steps a create or update carried.
+func (h *Handler) auditLinks(r *http.Request, conn *AIProviderConnection, changes UpdateLinkChanges) {
+	record := func(action, field, secretID string) {
+		h.app.AuditLog.Log(r, audit.Entry{
+			Action:     action,
+			EntityType: "ai_provider_connection",
+			EntityID:   conn.ID,
+			EntityName: conn.Name,
+			Details:    "field=" + field + " secret=" + secretID,
+		})
+	}
+	for field, change := range map[string]LinkChange{fieldAPIKey: changes.APIKey, fieldClientSecret: changes.ClientSecret} {
+		if change.LinkedSecretID != "" {
+			record("ai_provider.credential_linked", field, change.LinkedSecretID)
+		}
+		if change.Unlinked {
+			record("ai_provider.credential_unlinked", field, "")
+		}
+	}
+}
+
+func actingUserID(r *http.Request) string {
+	if u := auth.RequireAuth(r); u != nil {
+		return u.ID
+	}
+	return ""
 }
 
 // HandleList returns all AI provider connections.
@@ -87,13 +138,16 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	conn, err := h.svc.Create(r.Context(), input)
+	conn, err := h.svc.Create(r.Context(), actingUserID(r), input)
 	if err != nil {
 		if errors.Is(err, ErrInvalidConnection) || errors.Is(err, ErrPluginNotLoaded) {
 			response.BadRequestCode(w, r, i18n.ErrInvalidBody)
 			return
 		}
 		h.app.Logger.Error("ai providers: create error", "error", err)
+		if h.respondLinkError(w, r, err) {
+			return
+		}
 		response.InternalErrorCause(w, r, ErrAIProviderCreateFailed, err)
 		return
 	}
@@ -104,6 +158,11 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		EntityID:   conn.ID,
 		EntityName: conn.Name,
 	})
+	created := UpdateLinkChanges{APIKey: LinkChange{LinkedSecretID: input.APIKeySecretID}}
+	if input.OAuth != nil {
+		created.ClientSecret.LinkedSecretID = strings.TrimSpace(input.OAuth.ClientSecretSecretID)
+	}
+	h.auditLinks(r, conn, created)
 	response.Created(w, conn)
 }
 
@@ -120,13 +179,16 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	conn, err := h.svc.Update(r.Context(), id, input)
+	conn, changes, err := h.svc.Update(r.Context(), actingUserID(r), id, input)
 	if err != nil {
 		if errors.Is(err, ErrInvalidConnection) || errors.Is(err, ErrPluginNotLoaded) {
 			response.BadRequestCode(w, r, i18n.ErrInvalidBody)
 			return
 		}
 		h.app.Logger.Error("ai providers: update error", "error", err, "id", id)
+		if h.respondLinkError(w, r, err) {
+			return
+		}
 		response.InternalErrorCause(w, r, ErrAIProviderUpdateFailed, err)
 		return
 	}
@@ -141,6 +203,7 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		EntityID:   conn.ID,
 		EntityName: conn.Name,
 	})
+	h.auditLinks(r, conn, changes)
 	response.OK(w, conn)
 }
 
@@ -224,6 +287,9 @@ func (h *Handler) HandleTest(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.app.Logger.Error("ai providers: test error", "error", err, "id", id)
+		if h.respondLinkError(w, r, err) {
+			return
+		}
 		response.InternalErrorCause(w, r, ErrAIProviderTestFailed, err)
 		return
 	}
@@ -419,6 +485,9 @@ func (h *Handler) respondOAuthError(w http.ResponseWriter, r *http.Request, id, 
 	switch {
 	case errors.Is(err, ErrConnectionNotFound):
 		response.NotFoundCode(w, r, ErrAIProviderNotFound)
+	case errors.Is(err, secrets.ErrLinkedSecretMissing):
+		h.app.Logger.Error("ai providers: linked secret missing", "error", err, "id", id, "step", step)
+		response.ConflictCause(w, r, ErrAIProviderLinkedSecretMissing, err)
 	case errors.Is(err, ErrOAuthNotConfigured), errors.Is(err, ErrOAuthNoPendingFlow):
 		response.BadRequestCode(w, r, ErrAIProviderOAuthNotConfigured)
 	case errors.Is(err, ErrOAuthRejected):

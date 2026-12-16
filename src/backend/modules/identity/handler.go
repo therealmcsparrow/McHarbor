@@ -8,6 +8,8 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"sort"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 
@@ -19,6 +21,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/pluginruntime"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 	"github.com/therealmcsparrow/mcharbor/core/router"
+	"github.com/therealmcsparrow/mcharbor/core/secrets"
 )
 
 // Handler holds dependencies for identity provider HTTP handlers.
@@ -46,10 +49,98 @@ func NewHandlerWithRuntime(app *router.AppDeps, adapters any) *Handler {
 	if rt, ok := adapters.(*pluginruntime.Runtime); ok {
 		runtime = rt
 	}
-	return &Handler{
-		app:     app,
-		service: NewService(app.DB, app.Encryption, app.AuthService, runtime),
+	svc := NewService(app.DB, app.Encryption, app.AuthService, runtime)
+	if app.RBACService != nil {
+		svc.WithAuthorizer(app.RBACService)
 	}
+	return &Handler{app: app, service: svc}
+}
+
+// respondLinkError answers a link failure with its i18n code and reports
+// whether it was one; a 403 carries no cause, every other status does.
+func (h *Handler) respondLinkError(w http.ResponseWriter, r *http.Request, err error) bool {
+	code, status, ok := linkErrorStatus(err)
+	if !ok {
+		return false
+	}
+	switch status {
+	case http.StatusForbidden:
+		response.ForbiddenCode(w, r, code)
+	case http.StatusBadRequest:
+		response.BadRequestCause(w, r, code, err)
+	case http.StatusNotFound:
+		response.NotFoundCause(w, r, code, err)
+	default:
+		response.ConflictCause(w, r, code, err)
+	}
+	return true
+}
+
+// auditLink records the link or unlink step a create or update carried.
+func (h *Handler) auditLink(r *http.Request, p *Provider, change LinkChange) {
+	record := func(action, secretID string) {
+		h.app.AuditLog.Log(r, audit.Entry{
+			Action:     action,
+			EntityType: "identity_provider",
+			EntityID:   p.ID,
+			EntityName: p.Name,
+			Details:    "field=" + fieldClientSecret + " secret=" + secretID,
+		})
+	}
+	if change.LinkedSecretID != "" {
+		record("identity_provider.credential_linked", change.LinkedSecretID)
+	}
+	if change.Unlinked {
+		record("identity_provider.credential_unlinked", change.UnlinkedSecretID)
+	}
+}
+
+// auditConfigLinks records one entry per plugin config field whose link a save
+// changed, the implicit unlink of a replaced link included.
+func (h *Handler) auditConfigLinks(r *http.Request, p *Provider, changes []secrets.ConfigLinkChange) {
+	record := func(action, field, secretID string) {
+		h.app.AuditLog.Log(r, audit.Entry{
+			Action:     action,
+			EntityType: "identity_provider",
+			EntityID:   p.ID,
+			EntityName: p.Name,
+			Details:    "field=" + field + " secret=" + secretID,
+		})
+	}
+	for _, c := range changes {
+		if c.UnlinkedSecretID != "" {
+			record("identity_provider.config_unlinked", c.Field, c.UnlinkedSecretID)
+		}
+		if c.LinkedSecretID != "" {
+			record("identity_provider.config_linked", c.Field, c.LinkedSecretID)
+		}
+	}
+}
+
+// configLinkChanges lists a provider's current config links as changes: every
+// field newly linked (a create) or, with unlink set, dropped (a delete).
+func configLinkChanges(p *Provider, unlink bool) []secrets.ConfigLinkChange {
+	fields := make([]string, 0, len(p.ConfigLinks))
+	for f := range p.ConfigLinks {
+		fields = append(fields, f)
+	}
+	sort.Strings(fields)
+	out := make([]secrets.ConfigLinkChange, 0, len(fields))
+	for _, f := range fields {
+		c := secrets.ConfigLinkChange{Field: f, LinkedSecretID: p.ConfigLinks[f].SecretID}
+		if unlink {
+			c = secrets.ConfigLinkChange{Field: f, UnlinkedSecretID: p.ConfigLinks[f].SecretID}
+		}
+		out = append(out, c)
+	}
+	return out
+}
+
+func actingUserID(r *http.Request) string {
+	if u := auth.RequireAuth(r); u != nil {
+		return u.ID
+	}
+	return ""
 }
 
 // HandleList returns all identity providers.
@@ -99,9 +190,12 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	provider, err := h.service.Create(r.Context(), input)
+	provider, err := h.service.Create(r.Context(), actingUserID(r), input)
 	if err != nil {
 		h.app.Logger.Error("failed to create identity provider", "error", err)
+		if h.respondLinkError(w, r, err) {
+			return
+		}
 		response.InternalErrorCause(w, r, ErrIdentityCreateFailed, err)
 		return
 	}
@@ -112,6 +206,13 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		EntityID:   provider.ID,
 		EntityName: provider.Name,
 	})
+	linkedID := strings.TrimSpace(input.ClientSecretSecretID)
+	if linkedID == "" && provider.ClientSecretLink != nil {
+		// A `${secret:NAME}` in the plugin form's config was converted to this link.
+		linkedID = provider.ClientSecretLink.SecretID
+	}
+	h.auditLink(r, provider, LinkChange{LinkedSecretID: linkedID})
+	h.auditConfigLinks(r, provider, configLinkChanges(provider, false))
 
 	response.Created(w, provider)
 }
@@ -126,7 +227,7 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	provider, err := h.service.Update(r.Context(), id, input)
+	provider, change, err := h.service.Update(r.Context(), actingUserID(r), id, input)
 	if errors.Is(err, ErrIdentityAdapterUnavailable) {
 		h.app.Logger.Warn("identity provider config change refused: adapter not loaded", "id", id)
 		response.BadRequestCode(w, r, ErrIdentityInvalidType)
@@ -134,6 +235,9 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		h.app.Logger.Error("failed to update identity provider", "error", err, "id", id)
+		if h.respondLinkError(w, r, err) {
+			return
+		}
 		response.InternalErrorCause(w, r, ErrIdentityUpdateFailed, err)
 		return
 	}
@@ -148,6 +252,8 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		EntityID:   provider.ID,
 		EntityName: provider.Name,
 	})
+	h.auditLink(r, provider, change)
+	h.auditConfigLinks(r, provider, change.Config)
 
 	response.OK(w, provider)
 }
@@ -169,6 +275,9 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		h.app.Logger.Error("failed to delete identity provider", "error", err, "id", id)
+		if h.respondLinkError(w, r, err) {
+			return
+		}
 		response.InternalErrorCause(w, r, ErrIdentityRemoveFailed, err)
 		return
 	}
@@ -184,6 +293,9 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 		EntityID:   id,
 		EntityName: name,
 	})
+	if provider != nil {
+		h.auditConfigLinks(r, provider, configLinkChanges(provider, true))
+	}
 
 	response.OKMsg(w, r, MsgIdentityRemoved)
 }
@@ -210,6 +322,9 @@ func (h *Handler) HandleTest(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		h.auditTest(r, id, provider, "fail")
 		h.app.Logger.Error("identity provider test failed", "error", err, "id", id)
+		if h.respondLinkError(w, r, err) {
+			return
+		}
 		response.InternalErrorCause(w, r, ErrIdentityTestFailed, err)
 		return
 	}
@@ -254,6 +369,9 @@ func (h *Handler) HandleFetchGroups(w http.ResponseWriter, r *http.Request) {
 	groups, err := h.service.FetchProviderGroups(r.Context(), id)
 	if err != nil {
 		h.app.Logger.Error("failed to fetch provider groups", "error", err, "id", id)
+		if h.respondLinkError(w, r, err) {
+			return
+		}
 		response.InternalErrorCause(w, r, ErrIdentityFetchGroupsFailed, err)
 		return
 	}

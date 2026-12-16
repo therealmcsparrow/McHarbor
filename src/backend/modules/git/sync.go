@@ -177,7 +177,10 @@ func (s *Service) authFor(ctx context.Context, repo *Repo) (transport.AuthMethod
 	case "", "none":
 		return nil, nil
 	case "token":
-		token := s.credentialFor(ctx, repo.ID)
+		token, err := s.credentialFor(ctx, repo.ID)
+		if err != nil {
+			return nil, err
+		}
 		if token == "" {
 			return nil, fmt.Errorf("git: no token stored for %s", repo.Name)
 		}
@@ -185,7 +188,10 @@ func (s *Service) authFor(ctx context.Context, repo *Repo) (transport.AuthMethod
 		// auth, but go-git rejects an empty one.
 		return &http.BasicAuth{Username: "git", Password: token}, nil
 	case "basic":
-		cred := s.credentialFor(ctx, repo.ID)
+		cred, err := s.credentialFor(ctx, repo.ID)
+		if err != nil {
+			return nil, err
+		}
 		user, pass, ok := splitBasic(cred)
 		if !ok {
 			return nil, fmt.Errorf("git: basic credential for %s is not user:password", repo.Name)
@@ -202,18 +208,26 @@ func (s *Service) authFor(ctx context.Context, repo *Repo) (transport.AuthMethod
 	}
 }
 
-// credentialFor reads the repository credential through the vault, falling
-// back to the legacy column on a half-migrated database.
-func (s *Service) credentialFor(ctx context.Context, repoID string) string {
-	var secretID sql.NullString
-	var legacy sql.NullString
+// credentialFor reads the repository credential through its vault link, or
+// the legacy column for an own value. A linked secret that is gone is an
+// error naming it, never an empty credential; an unknown repository has none.
+func (s *Service) credentialFor(ctx context.Context, repoID string) (string, error) {
+	var name string
+	var secretID, legacy sql.NullString
 	err := s.db.QueryRowContext(ctx,
-		`SELECT credential_secret_id, credential_ref FROM git_repos WHERE id = ?`, repoID,
-	).Scan(&secretID, &legacy)
-	if err != nil {
-		return ""
+		`SELECT name, credential_secret_id, credential_ref FROM git_repos WHERE id = ?`, repoID,
+	).Scan(&name, &secretID, &legacy)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
 	}
-	return s.decryptCredential(ctx, secretID, legacy.String)
+	if err != nil {
+		return "", fmt.Errorf("git: reading repository credential: %w", err)
+	}
+	value, err := s.readLinked(ctx, repoID, name, fieldCredential, secretID, legacy.String)
+	if err != nil {
+		return "", fmt.Errorf("git: reading repository credential: %w", err)
+	}
+	return value, nil
 }
 
 // splitBasic splits a stored "user:password" credential. Only the first

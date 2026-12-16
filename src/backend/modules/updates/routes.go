@@ -13,6 +13,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/notify"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
+	coresecrets "github.com/therealmcsparrow/mcharbor/core/secrets"
 	"github.com/therealmcsparrow/mcharbor/core/updatechannel"
 	"github.com/therealmcsparrow/mcharbor/modules/agentreleases"
 )
@@ -22,7 +23,7 @@ import (
 // scheduled check. main passes the returned handler to AttachContainerRunner.
 func Mount(app *router.AppDeps, bins AgentBinaries, coord coordc.Leader) *Handler {
 	h := NewHandler(app)
-	dispatcher := notify.NewDispatcher(app.DB, app.Encryption)
+	dispatcher := notify.NewDispatcher(app.DB, app.Encryption, coresecrets.NewChannelLinkResolver(app.DB, app.Encryption))
 	checker := NewSelfUpdateChecker(app.DB, dispatcher, app.Logger)
 	if coord != nil {
 		checker = NewSelfUpdateCheckerWithCoordinator(app.DB, dispatcher, app.Logger, coord, coord.NodeID())

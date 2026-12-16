@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log/slog"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 )
@@ -248,6 +249,12 @@ func (s *Service) Impact(ctx context.Context, reg *ApplierRegistry, secretID str
 
 	for i := range out.Resources {
 		resource := &out.Resources[i]
+		// A link reads the live value on every use, so it is never stale, and no
+		// prober's verdict may mark it gone or have a prune delete it.
+		if strings.HasPrefix(resource.ResourceType, linkResourcePrefix) {
+			resource.Stale, resource.Missing, resource.SupersededIDs = false, false, nil
+			continue
+		}
 		// Missing beats stale. There is nothing left to bring up to date, and
 		// counting it would keep the badge lit on a container that is gone.
 		resource.Stale = !resource.Missing && resource.AppliedVersion < sec.Version
@@ -473,6 +480,9 @@ func (s *Service) PruneReferences(
 	for _, resource := range impact.Resources {
 		key := resource.ResourceType + "\x1f" + resource.ResourceID
 		if len(wanted) > 0 && !wanted[key] {
+			continue
+		}
+		if strings.HasPrefix(resource.ResourceType, linkResourcePrefix) {
 			continue
 		}
 

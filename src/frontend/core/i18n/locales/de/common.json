@@ -1558,7 +1558,11 @@
                                         "installPing":  {
                                                             "title":  "Eine Installation ohne Lizenzschlüssel meldet, dass es sie gibt",
                                                             "description":  "Solange kein Lizenzschlüssel gesetzt ist, sendet McHarbor etwa einmal am Tag eine zufällige Installations-ID, den Instanztyp (server), die Version und den Build an den Lizenzserver — nie Ihre IP-Adresse oder Ihren Hostnamen. Mit MCHARBOR_INSTALL_PING=false wird nichts gesendet."
-                                                        }
+                                                        },
+                                        "vaultLinks":  {
+                                                           "title":  "Zugangsdaten mit einem Tresor-Geheimnis verknüpfen",
+                                                           "description":  "Nutzen Sie die Schaltfläche Aus dem Tresor bei Zugangsdaten von Registries, Git, Speicher, KI-Anbietern und Identitätsanbietern sowie den Block Einstellungen mit dem Tresor verknüpfen in den Dialogen von Kanälen und Identitätsanbietern. Rotieren Sie das Geheimnis, folgt jeder Speicher. Verknüpfen braucht die neue Berechtigung secrets.use."
+                                                       }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

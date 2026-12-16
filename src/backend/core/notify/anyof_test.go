@@ -17,7 +17,7 @@ func TestResolveChannelTargetAnyOfNeverFallsBackToAnotherType(t *testing.T) {
 	insertCommunicationChannel(t, db, "chat-default", "Chat", "chat", true, true)
 	insertCommunicationChannel(t, db, "mail-b", "B mail", "pigeon", false, true)
 	insertCommunicationChannel(t, db, "mail-a", "A mail", "raven", false, true)
-	dispatcher := NewDispatcher(db, enc)
+	dispatcher := NewDispatcher(db, enc, nil)
 
 	target, err := dispatcher.resolveChannelTarget(context.Background(), "", "", "pigeon", "raven")
 	if err != nil || target.ID != "mail-a" {

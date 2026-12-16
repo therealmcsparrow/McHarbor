@@ -5,6 +5,7 @@ package identity
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"sort"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"github.com/therealmcsparrow/mcharbor/core/plugin"
+	"github.com/therealmcsparrow/mcharbor/core/secrets"
 )
 
 // TestStep is a single named phase of the identity provider connection
@@ -141,8 +143,16 @@ func (s *Service) TestConnectionSteps(ctx context.Context, providerID string) (*
 	cfg, err := s.providerToConfigMap(ctx, provider)
 	if err != nil {
 		s.logTestError("building provider config", providerID, err)
-		steps = configStart.finish(steps, "fail",
-			"stored configuration could not be decrypted; check the server log")
+		detail := "stored configuration could not be decrypted; check the server log"
+		if errors.Is(err, secrets.ErrLinkedSecretMissing) {
+			if id := s.missingLinkedSecretID(ctx, provider); id != "" {
+				detail = fmt.Sprintf("the client secret links to vault secret %s, which no longer exists; link another secret or enter a value", id)
+			} else {
+				// The message names the secret, field and provider, never a value.
+				detail = "a linked configuration field is broken: " + err.Error() + "; link another secret or enter a value"
+			}
+		}
+		steps = configStart.finish(steps, "fail", detail)
 		return finishTestConnection(provider, startedAt, steps), nil
 	}
 	if missing := missingRequiredKeys(spec.ConfigSchema, cfg); len(missing) > 0 {

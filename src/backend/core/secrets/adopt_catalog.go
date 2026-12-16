@@ -49,6 +49,7 @@ func LegacyCatalog() []LegacyColumn {
 			Table: "registries", IDColumn: "id", LabelColumn: "name",
 			ValueColumn: "password", SecretIDColumn: "password_secret_id",
 			NamePrefix: "REGISTRY", Module: "registry", Kind: KindPassword,
+			Linkable: true,
 		},
 
 		// 5b.3 — git credentials.
@@ -56,17 +57,20 @@ func LegacyCatalog() []LegacyColumn {
 			Table: "git_repos", IDColumn: "id", LabelColumn: "name",
 			ValueColumn: "credential_ref", SecretIDColumn: "credential_secret_id",
 			NamePrefix: "GIT", Module: "git", Kind: KindToken,
+			Linkable: true,
 		},
 		// The forge API token and key passphrase beside an SSH deploy key (migration 153).
 		{ //nolint:gosec // column name, not a credential
 			Table: "git_repos", IDColumn: "id", LabelColumn: "name",
 			ValueColumn: "api_token", SecretIDColumn: "api_token_secret_id",
 			NamePrefix: "GIT_API", Module: "git", Kind: KindToken,
+			Linkable: true,
 		},
 		{ //nolint:gosec // column name, not a credential
 			Table: "git_repos", IDColumn: "id", LabelColumn: "name",
 			ValueColumn: "ssh_passphrase", SecretIDColumn: "ssh_passphrase_secret_id",
 			NamePrefix: "GIT_PASS", Module: "git", Kind: KindPassword,
+			Linkable: true,
 		},
 
 		// 5b.4 — workflow node credential values. The whole `variables` blob is
@@ -81,31 +85,31 @@ func LegacyCatalog() []LegacyColumn {
 		// OAuth token columns beside them are excluded, see the doc comment.
 		{Table: "storage_locations", IDColumn: "id", LabelColumn: "name",
 			ValueColumn: "password", SecretIDColumn: "password_secret_id",
-			NamePrefix: "STORAGE_PW", Module: "storage_locations", Kind: KindPassword},
+			NamePrefix: "STORAGE_PW", Module: "storage_locations", Kind: KindPassword, Linkable: true},
 		{Table: "storage_locations", IDColumn: "id", LabelColumn: "name",
 			ValueColumn: "private_key", SecretIDColumn: "private_key_secret_id",
-			NamePrefix: "STORAGE_KEY", Module: "storage_locations", Kind: KindPrivateKey},
+			NamePrefix: "STORAGE_KEY", Module: "storage_locations", Kind: KindPrivateKey, Linkable: true},
 		{Table: "storage_locations", IDColumn: "id", LabelColumn: "name",
 			ValueColumn: "passphrase", SecretIDColumn: "passphrase_secret_id",
-			NamePrefix: "STORAGE_PASS", Module: "storage_locations", Kind: KindPassword},
+			NamePrefix: "STORAGE_PASS", Module: "storage_locations", Kind: KindPassword, Linkable: true},
 		{Table: "storage_locations", IDColumn: "id", LabelColumn: "name",
 			ValueColumn: "ca_certificate", SecretIDColumn: "ca_certificate_secret_id",
-			NamePrefix: "STORAGE_CA", Module: "storage_locations", Kind: KindCert},
+			NamePrefix: "STORAGE_CA", Module: "storage_locations", Kind: KindCert, Linkable: true},
 		{Table: "storage_locations", IDColumn: "id", LabelColumn: "name",
 			ValueColumn: "client_certificate", SecretIDColumn: "client_certificate_secret_id",
-			NamePrefix: "STORAGE_CERT", Module: "storage_locations", Kind: KindCert},
+			NamePrefix: "STORAGE_CERT", Module: "storage_locations", Kind: KindCert, Linkable: true},
 		{Table: "storage_locations", IDColumn: "id", LabelColumn: "name", //nolint:gosec // column name, not a credential
 			ValueColumn: "client_key", SecretIDColumn: "client_key_secret_id",
-			NamePrefix: "STORAGE_CLIENTKEY", Module: "storage_locations", Kind: KindPrivateKey},
+			NamePrefix: "STORAGE_CLIENTKEY", Module: "storage_locations", Kind: KindPrivateKey, Linkable: true},
 		{Table: "storage_locations", IDColumn: "id", LabelColumn: "name", //nolint:gosec // column name, not a credential
 			ValueColumn: "access_key_id", SecretIDColumn: "access_key_id_secret_id",
-			NamePrefix: "STORAGE_AKID", Module: "storage_locations", Kind: KindToken},
+			NamePrefix: "STORAGE_AKID", Module: "storage_locations", Kind: KindToken, Linkable: true},
 		{Table: "storage_locations", IDColumn: "id", LabelColumn: "name",
 			ValueColumn: "secret_access_key", SecretIDColumn: "secret_access_key_secret_id",
-			NamePrefix: "STORAGE_SAK", Module: "storage_locations", Kind: KindToken},
+			NamePrefix: "STORAGE_SAK", Module: "storage_locations", Kind: KindToken, Linkable: true},
 		{Table: "storage_locations", IDColumn: "id", LabelColumn: "name",
 			ValueColumn: "client_secret", SecretIDColumn: "client_secret_secret_id",
-			NamePrefix: "STORAGE_CLIENTSECRET", Module: "storage_locations", Kind: KindToken},
+			NamePrefix: "STORAGE_CLIENTSECRET", Module: "storage_locations", Kind: KindToken, Linkable: true},
 
 		// 5b.6 — communications. SMTP and transport credentials live inside one
 		// encrypted JSON config blob.
@@ -121,11 +125,13 @@ func LegacyCatalog() []LegacyColumn {
 			Table: "ai_provider_connections", IDColumn: "id", LabelColumn: "name",
 			ValueColumn: "api_key", SecretIDColumn: "api_key_secret_id",
 			NamePrefix: "AI_APIKEY", Module: "ai_providers", Kind: KindToken,
+			Linkable: true,
 		},
 		{ //nolint:gosec // column name, not a credential
 			Table: "ai_provider_connections", IDColumn: "id", LabelColumn: "name",
 			ValueColumn: "oauth_client_secret", SecretIDColumn: "oauth_client_secret_secret_id",
 			NamePrefix: "AI_OAUTH", Module: "ai_providers", Kind: KindToken,
+			Linkable: true,
 		},
 
 		// 5b.8 — the TLS certificate and private key. First multi-KB values in
@@ -146,19 +152,21 @@ func LegacyCatalog() []LegacyColumn {
 
 		// 5b.9 — environment TLS and SSH material. Kubernetes moved to a plugin
 		// in migration 077, so the kubeconfig and bearer-token columns §5.11
-		// names no longer exist here.
+		// names no longer exist here. Not Linkable yet: core/docker/connection.go
+		// reads these columns directly and is plugin-linked, so linking them waits
+		// for a planned plugin rebuild.
 		{Table: "environments", IDColumn: "id", LabelColumn: "name", //nolint:gosec // column name, not a credential
 			ValueColumn: "tls_ca", SecretIDColumn: "tls_ca_secret_id",
-			NamePrefix: "ENV_CA", Module: "environments", Kind: KindCert},
+			NamePrefix: "ENV_CA", Module: "environments", Kind: KindCert, EnvScoped: true},
 		{Table: "environments", IDColumn: "id", LabelColumn: "name", //nolint:gosec // column name, not a credential
 			ValueColumn: "tls_cert", SecretIDColumn: "tls_cert_secret_id",
-			NamePrefix: "ENV_CERT", Module: "environments", Kind: KindCert},
+			NamePrefix: "ENV_CERT", Module: "environments", Kind: KindCert, EnvScoped: true},
 		{Table: "environments", IDColumn: "id", LabelColumn: "name",
 			ValueColumn: "tls_key", SecretIDColumn: "tls_key_secret_id",
-			NamePrefix: "ENV_TLSKEY", Module: "environments", Kind: KindPrivateKey},
+			NamePrefix: "ENV_TLSKEY", Module: "environments", Kind: KindPrivateKey, EnvScoped: true},
 		{Table: "environments", IDColumn: "id", LabelColumn: "name", //nolint:gosec // column name, not a credential
 			ValueColumn: "ssh_key", SecretIDColumn: "ssh_key_secret_id",
-			NamePrefix: "ENV_SSHKEY", Module: "environments", Kind: KindSSHKey},
+			NamePrefix: "ENV_SSHKEY", Module: "environments", Kind: KindSSHKey, EnvScoped: true},
 
 		// 5b.10 — the OIDC/SAML client secret. The rotating tokens beside it
 		// stay put.
@@ -166,6 +174,7 @@ func LegacyCatalog() []LegacyColumn {
 			Table: "identity_providers", IDColumn: "id", LabelColumn: "name",
 			ValueColumn: "client_secret", SecretIDColumn: "client_secret_secret_id",
 			NamePrefix: "IDP", Module: "identity", Kind: KindToken,
+			Linkable: true,
 		},
 
 		// 5b.11 — the agent enrolment token. Last, because a mistake here
@@ -194,6 +203,9 @@ func (s *Service) AdoptAll(ctx context.Context) error {
 	adoptErr := s.AdoptLegacyColumns(ctx, catalog...)
 	if _, err := s.PruneOrphanedSystemSecrets(ctx, catalog); err != nil {
 		slog.Warn("pruning orphaned adopted credentials failed", "error", err)
+	}
+	if _, err := s.PruneOrphanedLinkReferences(ctx); err != nil {
+		slog.Warn("pruning orphaned link references failed", "error", err)
 	}
 	return adoptErr
 }

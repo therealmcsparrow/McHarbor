@@ -88,7 +88,7 @@ McHarbor is built for the work that happens after deployment.
 - **Approvals, Break-Glass, and a Policy Simulator**: Hold destructive actions until someone else approves them, give a designated operator time-boxed emergency access, behind a password step-up, that pages every account admin, and ask the simulator whether a user may do something and why.
 - **Effective Access and Previewed SCIM**: See every permission a user holds in an environment and where it comes from, and run a SCIM sync as a dry run before it links, updates or disables anyone.
 - **Support Bundle and Diagnostics**: Build a redacted support bundle, run diagnostics with remediation, list what lives in the data directory, and check an install before upgrading it.
-- **Secrets Vault**: Store a credential once, reference it as `${secret:NAME}` from a stack, a container, or a workflow, and let McHarbor substitute it server-side at the moment it calls Docker. Encrypted at rest, gated by its own permissions, revealed only behind a step-up re-authentication, and — in file mode — delivered through `/run/secrets` so the value never reaches the container environment at all.
+- **Secrets Vault**: Store a credential once, reference it as `${secret:NAME}` from a stack, a container, or a workflow, link it to a credential field in a registry, git, storage or provider form, and let McHarbor substitute it server-side at the moment it calls Docker. Encrypted at rest, gated by its own permissions, revealed only behind a step-up re-authentication, and — in file mode — delivered through `/run/secrets` so the value never reaches the container environment at all.
 - **Custom Branding**: Upload your own wordmark and icon, each with a light and a dark variant, and McHarbor uses them on the login page, in the sidebar, and on generated reports.
 - **Licensing That Never Switches Anything Off**: An expired, over-used, suspended, or unreachable licence changes what the banner says and nothing about what runs.
 - **Identity Plugins, MFA, and SCIM**: Start with local auth, then add Entra ID, generic OIDC, Google, LDAP, or SAML through identity plugins. Multi-factor authentication — which can be required for administrators or for everyone — password policies, idle logout, and SCIM provisioning are built in.
@@ -110,6 +110,7 @@ McHarbor 2026.12.02 adds a data root per environment, a safe move of existing wo
 - **Move existing data**: Copy the workloads you tick to the new root, verify the copy, switch over and restart, with a rollback on failure and a grace period before the old copy is deleted. It needs the `data_root.move` permission.
 - **Podman and Compute follow the root**: Podman pods and quadlets move with it, and Compute keeps VM, container-disk and image folders under `<root>/compute`.
 - **CLI**: `mcharbor env data-root get|validate|set` and `mcharbor env data-root move plan|status|keep`.
+- **Vault links**: Credential fields in registries, git, storage locations, AI providers, identity providers and plugin settings link to a vault secret with From vault, and follow it when you rotate it. Linking needs `secrets.use`; `mcharbor secrets used-by <name>` lists where a secret is used. Environment TLS and SSH keys cannot be linked yet.
 
 ## What's New in 2026.12.01
 

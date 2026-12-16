@@ -3,6 +3,8 @@
 
 package ai_providers
 
+import "github.com/therealmcsparrow/mcharbor/core/secrets"
+
 // AuthMethod values for AIProviderConnection.AuthMethod. A connection
 // authenticates either with a pasted API key or with an OAuth device-flow
 // login; both are first-class and selectable per connection.
@@ -34,6 +36,14 @@ type AIProviderConnection struct {
 	HasAPIKey    bool   `json:"hasApiKey"`
 	APIKey       string `json:"-"` // never serialized
 
+	// APIKeyLink names the vault secret the API key links, or is null for an own value.
+	APIKeyLink *secrets.LinkView `json:"apiKeyLink"`
+
+	// apiKeyPointer and clientSecretPointer are the raw link columns, kept so a
+	// read can resolve the link views after its rows are closed.
+	apiKeyPointer       string
+	clientSecretPointer string
+
 	// AuthMethod is AuthMethodAPIKey or AuthMethodOAuth. Rows written
 	// before the OAuth flow existed read back as AuthMethodAPIKey.
 	AuthMethod string `json:"authMethod"`
@@ -61,6 +71,10 @@ type AIProviderOAuth struct {
 	// revealing it — the same "leave blank to keep" convention the
 	// API key field uses.
 	HasClientSecret bool `json:"hasClientSecret"`
+
+	// ClientSecretLink names the vault secret the client secret links, or is
+	// null for an own value.
+	ClientSecretLink *secrets.LinkView `json:"clientSecretLink"`
 
 	// Connected is true once a device flow has produced an access token.
 	Connected    bool   `json:"connected"`
@@ -101,9 +115,13 @@ type AIProviderOAuthDefault struct {
 type AIProviderOAuthInput struct {
 	ClientID     string `json:"clientId"`
 	ClientSecret string `json:"clientSecret"`
-	DeviceURL    string `json:"deviceUrl"`
-	TokenURL     string `json:"tokenUrl"`
-	Scopes       string `json:"scopes"`
+	// ClientSecretSecretID links a vault secret instead of an own value;
+	// ClientSecretUnlink drops the link and leaves the field empty.
+	ClientSecretSecretID string `json:"clientSecretSecretId,omitempty"`
+	ClientSecretUnlink   bool   `json:"clientSecretUnlink,omitempty"`
+	DeviceURL            string `json:"deviceUrl"`
+	TokenURL             string `json:"tokenUrl"`
+	Scopes               string `json:"scopes"`
 }
 
 // CreateAIProviderInput is the request body for POST /api/ai-providers.
@@ -112,27 +130,33 @@ type AIProviderOAuthInput struct {
 // all — the operator signs in afterwards through the oauth/begin +
 // oauth/poll pair, which is what stores the token.
 type CreateAIProviderInput struct {
-	Name         string                `json:"name"`
-	ProviderType string                `json:"providerType"`
-	IsDefault    bool                  `json:"isDefault"`
-	Enabled      *bool                 `json:"enabled"`
-	BaseURL      string                `json:"baseUrl"`
-	DefaultModel string                `json:"defaultModel"`
-	APIKey       string                `json:"apiKey"`
-	AuthMethod   string                `json:"authMethod"`
-	OAuth        *AIProviderOAuthInput `json:"oauth"`
+	Name         string `json:"name"`
+	ProviderType string `json:"providerType"`
+	IsDefault    bool   `json:"isDefault"`
+	Enabled      *bool  `json:"enabled"`
+	BaseURL      string `json:"baseUrl"`
+	DefaultModel string `json:"defaultModel"`
+	APIKey       string `json:"apiKey"`
+	// APIKeySecretID links a vault secret instead of an own APIKey.
+	APIKeySecretID string                `json:"apiKeySecretId,omitempty"`
+	AuthMethod     string                `json:"authMethod"`
+	OAuth          *AIProviderOAuthInput `json:"oauth"`
 }
 
 // UpdateAIProviderInput is the request body for PUT /api/ai-providers/{id}.
 // Pointer fields enable partial updates. Empty-string `*APIKey` means
 // "do not touch the stored value" (same convention as storage_locations).
 type UpdateAIProviderInput struct {
-	Name         *string               `json:"name"`
-	IsDefault    *bool                 `json:"isDefault"`
-	Enabled      *bool                 `json:"enabled"`
-	BaseURL      *string               `json:"baseUrl"`
-	DefaultModel *string               `json:"defaultModel"`
-	APIKey       *string               `json:"apiKey"`
-	AuthMethod   *string               `json:"authMethod"`
-	OAuth        *AIProviderOAuthInput `json:"oauth"`
+	Name         *string `json:"name"`
+	IsDefault    *bool   `json:"isDefault"`
+	Enabled      *bool   `json:"enabled"`
+	BaseURL      *string `json:"baseUrl"`
+	DefaultModel *string `json:"defaultModel"`
+	APIKey       *string `json:"apiKey"`
+	// APIKeySecretID links a vault secret; APIKeyUnlink drops a link and
+	// leaves the key empty.
+	APIKeySecretID string                `json:"apiKeySecretId,omitempty"`
+	APIKeyUnlink   bool                  `json:"apiKeyUnlink,omitempty"`
+	AuthMethod     *string               `json:"authMethod"`
+	OAuth          *AIProviderOAuthInput `json:"oauth"`
 }

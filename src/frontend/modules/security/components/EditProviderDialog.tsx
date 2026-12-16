@@ -48,6 +48,14 @@ import { ProviderEndpointUrls } from './identity/ProviderEndpointUrls';
 import { MappingPreviewPanel } from './identity/MappingPreviewPanel';
 import { MappingImpactConfirmDialog } from './identity/MappingImpactConfirmDialog';
 import { PERM } from '@core/auth/permissionKeys';
+import { SecretField, type SecretFieldValue } from '@resources/components/secrets/SecretField';
+import { secretFieldRequest } from '@resources/components/secrets/secret-field-request';
+import { declaredSecretFields } from '@resources/components/secrets/schema-secret-fields';
+import { ConfigLinksBlock } from '@resources/components/secrets/ConfigLinksBlock';
+import { configWithoutLinkEdits, useConfigLinkEdits } from '@resources/components/secrets/config-links-request';
+
+const GLOBAL_ONLY: ['global'] = ['global'];
+const CLIENT_SECRET_FIELD = ['clientSecret'] as const;
 
 type EditProviderDialogProps = {
   open: boolean;
@@ -83,11 +91,23 @@ export function EditProviderDialog({ open: isOpen, onOpenChange, provider }: Edi
   const [groupMappingEnabled, setGroupMappingEnabled] = useState(provider.groupMappingEnabled);
   const [groupMappings, setGroupMappings] = useState<GroupMapping[]>(provider.groupMappings ?? []);
   const [helpOpen, setHelpOpen] = useState(false);
+  // What the operator did to a linked client secret; undefined keeps the link on save.
+  const [clientSecretEdit, setClientSecretEdit] = useState<SecretFieldValue | undefined>(undefined);
+  const configLinkEdits = useConfigLinkEdits();
   const updateProvider = useUpdateProvider();
   const { data: adapters } = useIdentityAdapters();
 
   const spec = adapters?.[provider.providerType];
   const capabilities = spec?.Capabilities;
+  // Typing the secret belongs to the plugin form; this control only links. It shows when the plugin's
+  // schema declares a client secret or one is linked, and when the type declares no schema, whenever
+  // the response carries a clientSecretLink key. While the catalog loads only a saved link shows.
+  const declaredSecret = adapters ? declaredSecretFields(spec?.ConfigSchema, CLIENT_SECRET_FIELD) : [];
+  const showClientSecretLink = provider.clientSecretLink
+    ? true
+    : declaredSecret
+      ? declaredSecret.length > 0
+      : 'clientSecretLink' in provider;
   const [confirmOpen, setConfirmOpen] = useState(false);
   const mappingConfig = { groupMappingEnabled, groupMappings, autoImportGroups, autoProvision };
   const mappingChanged =
@@ -112,7 +132,9 @@ export function EditProviderDialog({ open: isOpen, onOpenChange, provider }: Edi
     input.groupMappings = groupMappings;
     // Always sent: the host merges rather than replaces, so an
     // untouched secret keeps its stored value.
-    input.config = config;
+    // A value typed beside a link for the same field is refused, so the link edit wins.
+    input.config = configWithoutLinkEdits(config, configLinkEdits.request);
+    Object.assign(input, configLinkEdits.request, secretFieldRequest('clientSecret', clientSecretEdit));
 
     updateProvider.mutate(input, { onSuccess: () => onOpenChange(false) });
   }
@@ -140,6 +162,24 @@ export function EditProviderDialog({ open: isOpen, onOpenChange, provider }: Edi
             value={config}
             onChange={setConfig}
             i18nPrefix="plugin"
+          />
+
+          {showClientSecretLink && (
+            <SecretField
+              label={t('identity.clientSecret')}
+              link={provider.clientSecretLink ?? null}
+              onChange={setClientSecretEdit}
+              allowedScopes={GLOBAL_ONLY}
+              linkOnly
+            />
+          )}
+
+          <ConfigLinksBlock
+            schema={spec?.ConfigSchema}
+            links={provider.configLinks}
+            onChange={configLinkEdits.onChange}
+            exclude={CLIENT_SECRET_FIELD}
+            loading={!adapters}
           />
 
           <p className="text-xs text-muted-foreground">{t('identity.secretsBlankHint')}</p>

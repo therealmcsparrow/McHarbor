@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@core/api/client';
 import { assertSuccess } from '@resources/utils/api-mutation';
+import type { SecretLink } from '@resources/components/secrets/SecretField';
 
 export type ChannelType = string;
 
@@ -25,6 +26,8 @@ export type CommunicationChannel = {
   username?: string;
   priority?: string;
   config?: Record<string, string>;
+  /** Config fields linked to a vault secret; their values are absent from `config`. */
+  configLinks?: Record<string, SecretLink>;
   createdAt: string;
   updatedAt: string;
 };
@@ -67,6 +70,9 @@ export type UpdateChannelInput = {
   password?: string;
   priority?: string;
   config?: Record<string, string>;
+  /** Links config fields to vault secrets (field to secret id); never sent with a value for the same field. */
+  configLinks?: Record<string, string>;
+  configUnlinks?: string[];
 };
 
 export function useNotificationChannels() {

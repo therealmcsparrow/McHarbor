@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@core/api/client';
 import { assertSuccess } from '@resources/utils/api-mutation';
+import type { SecretLink } from '@resources/components/secrets/SecretField';
 
 export type IdentityProvider = {
   id: string;
@@ -27,6 +28,10 @@ export type IdentityProvider = {
   groupMappingEnabled: boolean;
   groupMappings: GroupMapping[];
   autoImportGroups: boolean;
+  /** The vault secret the client secret links, or null for an own value; never the value. */
+  clientSecretLink?: SecretLink | null;
+  /** Plugin config fields linked to a vault secret; their values are absent from `config`. */
+  configLinks?: Record<string, SecretLink>;
   /** Plugin-owned field map from identity_providers.config, with
    * every encrypted value redacted out by the API. Seeds the edit
    * dialog's ConfigForm; a missing secret means 'unchanged'. */
@@ -94,6 +99,12 @@ export type UpdateProviderInput = {
   config?: Record<string, string>;
   clientId?: string;
   clientSecret?: string;
+  /** Links the client secret to a vault secret, or drops the link; never sent with `clientSecret`. */
+  clientSecretSecretId?: string;
+  clientSecretUnlink?: boolean;
+  /** Links plugin config fields to vault secrets (field to secret id); never sent with a value for the same field. */
+  configLinks?: Record<string, string>;
+  configUnlinks?: string[];
   tenantId?: string;
   domain?: string;
   issuerUrl?: string;

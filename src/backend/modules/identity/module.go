@@ -8,6 +8,7 @@ import (
 
 	pluginsc "github.com/therealmcsparrow/mcharbor/core/contracts/plugins"
 	"github.com/therealmcsparrow/mcharbor/core/module"
+	"github.com/therealmcsparrow/mcharbor/core/pluginruntime"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
 
@@ -16,7 +17,7 @@ func init() {
 	module.Register(module.New("identity", func(r module.Registrar) error {
 		module.Require(r, router.AppKey)
 		module.Require(r, pluginsc.Key)
-		r.OnMount(func(_ context.Context, s *module.Scope) error {
+		r.OnMount(func(ctx context.Context, s *module.Scope) error {
 			var err error
 			app := module.Need(s, router.AppKey, &err)
 			runtime := module.Need(s, pluginsc.Key, &err)
@@ -24,6 +25,17 @@ func init() {
 				return err
 			}
 			MountWithRuntime(app, runtime)
+			// The plugin runtime is provided only once the plugins have loaded, so this is
+			// the first point where each provider's secret fields are known.
+			var rt *pluginruntime.Runtime
+			if loaded, ok := runtime.(*pluginruntime.Runtime); ok {
+				rt = loaded
+			}
+			if n, err := NewService(app.DB, app.Encryption, app.AuthService, rt).ConvertReferenceText(ctx); err != nil {
+				app.Logger.Error("converting stored secret references in identity provider configs failed", "error", err)
+			} else if n > 0 {
+				app.Logger.Info("identity provider secret references converted into vault links", "providers", n)
+			}
 			return nil
 		})
 		return nil

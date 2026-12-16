@@ -3,6 +3,7 @@
 
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { secretFieldRequest, trimmedEdit } from '@resources/components/secrets/secret-field-request';
 import { aiAdapterQueryKey } from './useAIProviderAdapters';
 import { useCreateAIProviderConnection } from './useAIProviderConnections';
 import { useAIProviderOAuthDefaults } from './useAIProviderOAuth';
@@ -14,7 +15,6 @@ const emptyDraft: AIProviderConnectionDraft = {
   name: '',
   baseUrl: '',
   defaultModel: '',
-  apiKey: '',
   authMethod: 'api_key',
   oauth: emptyOAuthDraft,
   isDefault: true,
@@ -78,8 +78,11 @@ export function useCreateAIProviderForm(onOpenChange: (open: boolean) => void) {
     // client ID and endpoints at sign-in time (and pick up later plugin
     // updates). Otherwise prefill the published endpoints; the client ID
     // stays empty because the operator brings their own registered app.
+    // The credential fields remount empty on this step, so what was typed into them goes too.
     setDraft((d) => ({
       ...d,
+      apiKey: undefined,
+      clientSecret: undefined,
       oauth:
         defaults && !defaults.pluginProvided
           ? {
@@ -103,9 +106,9 @@ export function useCreateAIProviderForm(onOpenChange: (open: boolean) => void) {
         providerType,
         baseUrl: draft.baseUrl.trim() || undefined,
         defaultModel: draft.defaultModel.trim() || undefined,
-        apiKey: isOAuth ? undefined : draft.apiKey.trim() || undefined,
+        ...(isOAuth ? {} : secretFieldRequest('apiKey', trimmedEdit(draft.apiKey))),
         authMethod: draft.authMethod,
-        oauth: isOAuth ? draft.oauth : undefined,
+        oauth: isOAuth ? { ...draft.oauth, ...secretFieldRequest('clientSecret', draft.clientSecret) } : undefined,
         isDefault: draft.isDefault,
         enabled: true,
       },

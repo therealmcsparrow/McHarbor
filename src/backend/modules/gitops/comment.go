@@ -56,10 +56,12 @@ func (s *Service) forgeCredential(ctx context.Context, repoID string) (repoURL, 
 	if err := forgeReachable(); err != nil {
 		return "", "", err
 	}
-	var authType, credRef, apiToken sql.NullString
+	var repoName string
+	var authType, credRef, apiToken, credPointer, tokenPointer sql.NullString
 	err = s.db.QueryRowContext(ctx,
-		`SELECT url, auth_type, credential_ref, api_token FROM git_repos WHERE id = ?`, repoID,
-	).Scan(&repoURL, &authType, &credRef, &apiToken)
+		`SELECT name, url, auth_type, credential_ref, api_token, credential_secret_id, api_token_secret_id
+		 FROM git_repos WHERE id = ?`, repoID,
+	).Scan(&repoName, &repoURL, &authType, &credRef, &apiToken, &credPointer, &tokenPointer)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", "", fmt.Errorf("gitops: repository %s not found", repoID)
 	}
@@ -69,7 +71,7 @@ func (s *Service) forgeCredential(ctx context.Context, repoID string) (repoURL, 
 	if authType.String == "ssh_key" {
 		// The stored credential is a private key; it must never travel as an API token,
 		// so only the separate token stored beside it is used.
-		token, err = s.decryptOptional(apiToken.String)
+		token, err = s.readRepoCredential(ctx, repoID, repoName, "api_token", tokenPointer, apiToken.String)
 		if err != nil {
 			return "", "", fmt.Errorf("gitops: decrypting the API token for %s: %w", repoID, err)
 		}
@@ -78,13 +80,9 @@ func (s *Service) forgeCredential(ctx context.Context, repoID string) (repoURL, 
 		}
 		return repoURL, token, nil
 	}
-	token = credRef.String
-	if s.enc != nil && token != "" {
-		plain, decErr := s.enc.Decrypt(token)
-		if decErr != nil {
-			return "", "", fmt.Errorf("gitops: decrypting the credential for %s: %w", repoID, decErr)
-		}
-		token = plain
+	token, err = s.readRepoCredential(ctx, repoID, repoName, "credential_ref", credPointer, credRef.String)
+	if err != nil {
+		return "", "", fmt.Errorf("gitops: reading the credential for %s: %w", repoID, err)
 	}
 	if authType.String == "basic" {
 		if idx := strings.IndexByte(token, ':'); idx >= 0 {

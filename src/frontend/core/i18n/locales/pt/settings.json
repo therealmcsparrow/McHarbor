@@ -568,6 +568,7 @@
     "caCertificateHint": "Certificado de AC em PEM, opcional, usado para validar o certificado do servidor FTPS.",
     "clientCertificateHint": "Certificado de cliente em PEM, opcional, para servidores que exigem TLS mútuo.",
     "clientKeyHint": "Chave privada em PEM, opcional, para o certificado de cliente FTPS.",
+    "linkedCredentialsTitle": "Vincular credenciais ao cofre",
     "secretHint": "Deixe em branco para manter o segredo existente",
     "credentialsDescription": "Os campos de credenciais são criptografados em repouso e não são exibidos novamente após salvar.",
     "consentDescription": "Salve este local e depois use Conectar para conceder consentimento da conta. O McHarbor armazena os tokens retornados criptografados.",
@@ -1679,9 +1680,7 @@
       "name": "Meu provedor",
       "apiBaseUrl": "https://api.example.com/v1",
       "defaultModel": "nome-do-modelo",
-      "apiKey": "Informe a chave de API",
       "oauthClientId": "O ID de cliente do seu aplicativo OAuth",
-      "oauthClientSecret": "Apenas se o provedor exigir um",
       "oauthScopes": "escopos separados por espaços",
       "oauthDeviceUrl": "https://auth.exemplo.com/oauth/device/code",
       "oauthTokenUrl": "https://auth.exemplo.com/oauth/token"

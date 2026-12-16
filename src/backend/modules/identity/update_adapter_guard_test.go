@@ -16,7 +16,7 @@ func TestUpdateRefusesConfigWithoutAdapter(t *testing.T) {
 	mustExec(t, database, `INSERT INTO identity_providers (id, name, provider_type, enabled, client_id, client_secret, config)
 		VALUES ('p-gone', 'Gone', 'oidc_plugin_gone', 1, '', '', '{}')`)
 
-	_, err := svc.Update(t.Context(), "p-gone", UpdateProviderInput{Config: map[string]string{"client_secret": "plain-secret"}})
+	_, _, err := svc.Update(t.Context(), "user1", "p-gone", UpdateProviderInput{Config: map[string]string{"client_secret": "plain-secret"}})
 	if !errors.Is(err, ErrIdentityAdapterUnavailable) {
 		t.Fatalf("config update without an adapter = %v, want ErrIdentityAdapterUnavailable", err)
 	}
@@ -29,7 +29,7 @@ func TestUpdateRefusesConfigWithoutAdapter(t *testing.T) {
 	}
 
 	name := "Renamed"
-	if _, err := svc.Update(t.Context(), "p-gone", UpdateProviderInput{Name: &name}); err != nil {
+	if _, _, err := svc.Update(t.Context(), "user1", "p-gone", UpdateProviderInput{Name: &name}); err != nil {
 		t.Fatalf("an update that leaves config alone was refused: %v", err)
 	}
 }

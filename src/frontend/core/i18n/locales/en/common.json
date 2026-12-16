@@ -1558,7 +1558,11 @@
                                         "installPing":  {
                                                             "title":  "An install without a licence key says it exists",
                                                             "description":  "While no licence key is set, McHarbor sends the licence server a random install id, the instance type (server), the version and the build about once a day — never your IP address or hostname. Set MCHARBOR_INSTALL_PING=false to send nothing."
-                                                        }
+                                                        },
+                                        "vaultLinks":  {
+                                                           "title":  "Link credential fields to a vault secret",
+                                                           "description":  "Use the From vault button on registry, git, storage, AI provider and identity provider credentials, and the Link settings to the vault block in channel and identity provider dialogs. Rotate the secret and every store follows. Linking needs the new secrets.use permission."
+                                                       }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

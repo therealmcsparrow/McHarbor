@@ -145,6 +145,7 @@ export const PERM = {
   SCIM_VIEW: 'scim.view',
   SCIM_MANAGE: 'scim.manage',
   SECRETS_APPLY: 'secrets.apply',
+  SECRETS_USE: 'secrets.use',
   STATUS_PAGES_VIEW: 'status_pages.view',
   STATUS_PAGES_MANAGE: 'status_pages.manage',
   STORAGE_LOCATIONS_VIEW: 'storage_locations.view',

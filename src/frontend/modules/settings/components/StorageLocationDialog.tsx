@@ -16,6 +16,7 @@ import { Input } from '@resources/components/ui/Input';
 import { Label } from '@resources/components/ui/Label';
 import { ProviderFormOutlet } from '@core/plugins/ProviderFormOutlet';
 import type { StorageLocation } from '@resources/hooks/useStorageLocations';
+import { StorageLinkedCredentials } from './StorageLinkedCredentials';
 import { StorageLocationFormFields } from './StorageLocationFormFields';
 import { StorageLocationSetupGuide } from './StorageLocationSetupGuide';
 import { SetupGuidePanel } from '@resources/components/SetupGuidePanel';
@@ -41,6 +42,7 @@ export function StorageLocationDialog({
     helpOpen,
     setHelpOpen,
     isEdit,
+    onSecretChange,
     provider,
     providerOptions,
     update,
@@ -135,6 +137,10 @@ export function StorageLocationDialog({
               >
                 <StorageLocationFormFields data={form} isEdit={isEdit} onChange={update} />
               </ProviderFormOutlet>
+
+              {isEdit && storageLocation && (
+                <StorageLinkedCredentials storageLocation={storageLocation} onChange={onSecretChange} />
+              )}
 
               {helpOpen && (
                 <ProviderFormOutlet

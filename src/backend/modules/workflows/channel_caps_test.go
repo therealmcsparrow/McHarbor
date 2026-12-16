@@ -36,7 +36,7 @@ func channelTestService(t *testing.T) (*Service, *bytes.Buffer) {
 	seedChannels(t, database)
 	logs := &bytes.Buffer{}
 	return &Service{db: database, logger: slog.New(slog.NewTextHandler(logs, nil)),
-		notifier: corenotify.NewDispatcher(database, nil)}, logs
+		notifier: corenotify.NewDispatcher(database, nil, nil)}, logs
 }
 
 // TestAStoredPerProviderSendRunsOnTheClaimingPluginsChannel: a canvas saved while the

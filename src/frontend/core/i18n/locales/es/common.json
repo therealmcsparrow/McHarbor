@@ -1558,7 +1558,11 @@
                                         "installPing":  {
                                                             "title":  "Una instalación sin clave de licencia avisa de que existe",
                                                             "description":  "Mientras no haya clave de licencia, McHarbor envía al servidor de licencias un id de instalación aleatorio, el tipo de instancia (server), la versión y la build una vez al día aproximadamente — nunca tu dirección IP ni tu nombre de host. Con MCHARBOR_INSTALL_PING=false no se envía nada."
-                                                        }
+                                                        },
+                                        "vaultLinks":  {
+                                                           "title":  "Vincula campos de credenciales a un secreto de la bóveda",
+                                                           "description":  "Usa el botón Desde la bóveda en las credenciales de registros, git, almacenamiento, proveedores de IA y proveedores de identidad, y el bloque Vincular ajustes con la bóveda en los diálogos de canales y proveedores de identidad. Rota el secreto y cada almacén lo sigue. Vincular requiere el nuevo permiso secrets.use."
+                                                       }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

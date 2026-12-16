@@ -9,11 +9,13 @@ import "github.com/therealmcsparrow/mcharbor/core/rbac"
 // rbac.ModulePermissions, so deleting this module removes them from the catalog too.
 const (
 	PermSecretsApply rbac.Permission = "secrets.apply"
+	PermSecretsUse   rbac.Permission = "secrets.use"
 )
 
 // permissionEntries is the catalog half of the constants above.
 var permissionEntries = []rbac.PermissionEntry{
 	{Key: PermSecretsApply, Category: "secrets", Action: "apply", Description: "Recreate containers and redeploy stacks so they pick up a rotated secret", Scope: "environment"},
+	{Key: PermSecretsUse, Category: "secrets", Action: "use", Description: "Link a vault secret to a credential field", Scope: "environment"},
 }
 
 func init() {

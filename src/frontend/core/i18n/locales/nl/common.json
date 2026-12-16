@@ -1558,7 +1558,11 @@
                                         "installPing":  {
                                                             "title":  "Een installatie zonder licentiesleutel meldt dat ze bestaat",
                                                             "description":  "Zolang er geen licentiesleutel is ingesteld, stuurt McHarbor ongeveer eens per dag een willekeurige installatie-id, het instantietype (server), de versie en de build naar de licentieserver — nooit je IP-adres of hostnaam. Zet MCHARBOR_INSTALL_PING=false om niets te sturen."
-                                                        }
+                                                        },
+                                        "vaultLinks":  {
+                                                           "title":  "Koppel inloggegevens aan een kluisgeheim",
+                                                           "description":  "Gebruik de knop Uit de kluis bij inloggegevens van registries, git, opslag, AI-providers en identiteitsproviders, en het blok Instellingen aan de kluis koppelen in de dialogen van kanalen en identiteitsproviders. Roteer het geheim en elke opslag volgt. Koppelen vraagt de nieuwe permissie secrets.use."
+                                                       }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

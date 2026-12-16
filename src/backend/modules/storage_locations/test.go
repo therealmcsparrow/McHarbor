@@ -192,19 +192,22 @@ func (s *Service) loadLocationForTest(
 	var clientID, clientSecret, refreshToken, token, configJSON sql.NullString
 	var port sql.NullInt64
 	var enabledInt int
+	var passwordID, accessKeyIDID, secretAccessKeyID, clientSecretID sql.NullString
 	if err := s.db.QueryRowContext(ctx, `
 		SELECT id, name, location_type, enabled, COALESCE(base_path, ''),
 		       COALESCE(host, ''), port, COALESCE(region, ''), COALESCE(bucket, ''),
 		       COALESCE(endpoint, ''), client_id, client_secret, refresh_token, token,
 		       COALESCE(tenant_id, ''), COALESCE(site_url, ''), COALESCE(drive_id, ''),
 		       COALESCE(share_name, ''), username, password, access_key_id, secret_access_key,
-		       config
+		       config, password_secret_id, access_key_id_secret_id, secret_access_key_secret_id,
+		       client_secret_secret_id
 		FROM storage_locations WHERE id = ?`, id,
 	).Scan(
 		&loc.ID, &loc.Name, &loc.LocationType, &enabledInt, &basePath, &host, &port,
 		&region, &bucket, &endpoint, &clientID, &clientSecret, &refreshToken, &token,
 		&tenantID, &siteURL, &driveID, &shareName, &username, &password,
 		&accessKeyID, &secretAccessKey, &configJSON,
+		&passwordID, &accessKeyIDID, &secretAccessKeyID, &clientSecretID,
 	); err != nil {
 		return nil, err
 	}
@@ -233,10 +236,10 @@ func (s *Service) loadLocationForTest(
 		}
 		loc.ClientID = d
 	}
-	if clientSecret.Valid && strings.TrimSpace(clientSecret.String) != "" {
-		d, err := s.enc.Decrypt(clientSecret.String)
+	if (clientSecret.Valid && strings.TrimSpace(clientSecret.String) != "") || clientSecretID.String != "" {
+		d, err := s.readCredential(ctx, loc.ID, loc.Name, "client_secret", clientSecretID, clientSecret.String)
 		if err != nil {
-			return nil, fmt.Errorf("decrypting storage client secret: %w", err)
+			return nil, fmt.Errorf("reading storage client secret: %w", err)
 		}
 		loc.ClientSecret = d
 	}
@@ -254,17 +257,17 @@ func (s *Service) loadLocationForTest(
 		}
 		loc.Token = d
 	}
-	if accessKeyID.Valid && strings.TrimSpace(accessKeyID.String) != "" {
-		d, err := s.enc.Decrypt(accessKeyID.String)
+	if (accessKeyID.Valid && strings.TrimSpace(accessKeyID.String) != "") || accessKeyIDID.String != "" {
+		d, err := s.readCredential(ctx, loc.ID, loc.Name, "access_key_id", accessKeyIDID, accessKeyID.String)
 		if err != nil {
-			return nil, fmt.Errorf("decrypting storage access key: %w", err)
+			return nil, fmt.Errorf("reading storage access key: %w", err)
 		}
 		loc.AccessKeyID = d
 	}
-	if secretAccessKey.Valid && strings.TrimSpace(secretAccessKey.String) != "" {
-		d, err := s.enc.Decrypt(secretAccessKey.String)
+	if (secretAccessKey.Valid && strings.TrimSpace(secretAccessKey.String) != "") || secretAccessKeyID.String != "" {
+		d, err := s.readCredential(ctx, loc.ID, loc.Name, "secret_access_key", secretAccessKeyID, secretAccessKey.String)
 		if err != nil {
-			return nil, fmt.Errorf("decrypting storage secret key: %w", err)
+			return nil, fmt.Errorf("reading storage secret key: %w", err)
 		}
 		loc.SecretAccessKey = d
 	}
@@ -275,10 +278,10 @@ func (s *Service) loadLocationForTest(
 		}
 		loc.Username = d
 	}
-	if password.Valid && strings.TrimSpace(password.String) != "" {
-		d, err := s.enc.Decrypt(password.String)
+	if (password.Valid && strings.TrimSpace(password.String) != "") || passwordID.String != "" {
+		d, err := s.readCredential(ctx, loc.ID, loc.Name, "password", passwordID, password.String)
 		if err != nil {
-			return nil, fmt.Errorf("decrypting storage password: %w", err)
+			return nil, fmt.Errorf("reading storage password: %w", err)
 		}
 		loc.Password = d
 	}
