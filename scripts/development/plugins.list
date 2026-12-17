@@ -60,6 +60,7 @@ scanner-grype
 scanner-trivy
 snapshot-synology
 snapshot-truenas
+storage-azure-blob
 storage-box
 storage-dropbox
 storage-ftp

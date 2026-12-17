@@ -59,6 +59,7 @@ use (
 	./src/plugins/Plugins/scanner-trivy
 	./src/plugins/Plugins/snapshot-synology
 	./src/plugins/Plugins/snapshot-truenas
+	./src/plugins/Plugins/storage-azure-blob
 	./src/plugins/Plugins/storage-box
 	./src/plugins/Plugins/storage-dropbox
 	./src/plugins/Plugins/storage-ftp
