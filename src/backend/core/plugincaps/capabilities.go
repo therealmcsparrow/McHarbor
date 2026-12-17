@@ -79,6 +79,9 @@ const (
 	// KindDataRootParticipant names the plugin's own gated routes through which a data-root move
 	// stops, repoints and restarts its workloads (lifecycle) or hands the move to it (delegate).
 	KindDataRootParticipant Kind = "data-root-participant"
+	// KindAvailabilitySource claims a subject type the plugin records availability spans for
+	// through the host's recorder, with its label and the plugin's own key that gates reading them.
+	KindAvailabilitySource Kind = "availability-source"
 )
 
 // Kinds lists every known kind, for validation messages and documentation.
@@ -87,7 +90,7 @@ func Kinds() []Kind {
 		KindLifecycleSubject, KindDocumentExport, KindLoginEndpoint, KindPickerSource,
 		KindWorkflowNodeAlias, KindEmailChannel, KindConsoleSubject, KindAgentRPC, KindRebootDrain,
 		KindSearchSource, KindSearchAction, KindMaintenanceDrain, KindHostnameProvider, KindServiceLinkSource,
-		KindApprovalSource, KindHookSubscriber, KindDataRootParticipant}
+		KindApprovalSource, KindHookSubscriber, KindDataRootParticipant, KindAvailabilitySource}
 }
 
 // Capability is one declared fact. Only the fields its Kind uses are set; Validate
@@ -204,7 +207,7 @@ func Parse(slug string, manifestYAML []byte) ([]Capability, error) {
 			caps[i].Picker = resolvePicker(&doc, caps[i].Target)
 		}
 		resolveSearch(&doc, &caps[i])
-		if caps[i].Kind == KindBackupRowActions || caps[i].Kind == KindEstateSource || caps[i].Kind == KindMaintenanceDrain || caps[i].Kind == KindServiceLinkSource || caps[i].Kind == KindDataRootParticipant {
+		if caps[i].Kind == KindBackupRowActions || caps[i].Kind == KindEstateSource || caps[i].Kind == KindMaintenanceDrain || caps[i].Kind == KindServiceLinkSource || caps[i].Kind == KindDataRootParticipant || caps[i].Kind == KindAvailabilitySource {
 			caps[i].LabelNS = caps[i].I18nNS
 		}
 		id := string(caps[i].Kind) + "/" + caps[i].discriminator()
@@ -235,7 +238,7 @@ func (c Capability) discriminator() string {
 		return c.Alias
 	case KindEmailChannel:
 		return c.ChannelType
-	case KindConsoleSubject, KindRebootDrain, KindMaintenanceDrain, KindApprovalSource:
+	case KindConsoleSubject, KindRebootDrain, KindMaintenanceDrain, KindApprovalSource, KindAvailabilitySource:
 		return c.SubjectType
 	case KindServiceLinkSource:
 		return c.Path
@@ -312,6 +315,7 @@ var kindFields = map[Kind][]string{
 	KindSearchAction:        {"i18n_ns", "actions"},
 	KindHookSubscriber:      {"events"},
 	KindDataRootParticipant: {"mode", "i18n_ns", "label_key", "routes"},
+	KindAvailabilitySource:  {"subject_type", "label_key", "i18n_ns", "permission"},
 }
 
 // kindOptional names the fields a kind may carry without being required to.
@@ -409,6 +413,8 @@ func validate(doc *manifestDoc, c Capability) error {
 		return validateHookSubscriber(c)
 	case KindDataRootParticipant:
 		return validateDataRootParticipant(doc, c)
+	case KindAvailabilitySource:
+		return validateAvailabilitySource(doc, c)
 	}
 	return nil
 }

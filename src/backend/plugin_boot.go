@@ -18,6 +18,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
+	availabilityc "github.com/therealmcsparrow/mcharbor/core/contracts/availability"
 	mfac "github.com/therealmcsparrow/mcharbor/core/contracts/mfa"
 	pluginsc "github.com/therealmcsparrow/mcharbor/core/contracts/plugins"
 	"github.com/therealmcsparrow/mcharbor/core/contracts/signin"
@@ -82,6 +83,8 @@ func init() {
 		// Optional, so a directory or plugin-minted sign-in reaches the sign-in history and its notices.
 		module.Optional(r, signin.Key)
 		module.Optional(r, usernotice.Key)
+		// Optional, so plugins reach the availability recorder when that module is loaded.
+		module.Optional(r, availabilityc.RecorderKey)
 		module.Provide(r, modAppstore.PluginStoreKey)
 		module.Provide(r, pluginsc.Key)
 		var (
@@ -221,7 +224,11 @@ func (p *platform) bootPlugins(s *module.Scope, catalogSvc *catalogs.Service, ve
 	// Synchronous, before router.New, so the very first /plugins/loader/* request sees
 	// populated registries. A panic in one plugin's dlopen is caught per plugin in
 	// core/pluginruntime; bootPluginRuntime's own recover is the safety net.
-	bootPluginRuntime(app, database, p.dockerPool, p.enc, p.auditLog, p.rbacSvc, p.authSvc, verifier, enrollment, logger, cfg.DataDir, p.workflowBridge, p.agentBridge, p.bus, listeners, signIns, notices)
+	var availability availabilityc.PluginRecorder
+	if rec, ok := module.Lookup(s, availabilityc.RecorderKey); ok {
+		availability = rec
+	}
+	bootPluginRuntime(app, database, p.dockerPool, p.enc, p.auditLog, p.rbacSvc, p.authSvc, verifier, enrollment, logger, cfg.DataDir, p.workflowBridge, p.agentBridge, p.bus, listeners, signIns, notices, availability)
 	if rt, ok := app.PluginAdapters.(*pluginruntime.Runtime); ok && !coredemo.Active() {
 		results := make(map[string]string)
 		for slug, l := range rt.Loaded() {
@@ -368,6 +375,7 @@ func bootPluginRuntime(
 	listeners []pluginruntime.PluginListener,
 	signIns signin.Recorder,
 	notices usernotice.Notifier,
+	availability availabilityc.PluginRecorder,
 ) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -392,6 +400,9 @@ func bootPluginRuntime(
 			// virtual machines, storage pools — could only be audited, and the
 			// page that answers "what happened to this guest" never saw them.
 			Lifecycle: lifecycle.NewHostBridge(database),
+			// The availability spans a plugin reports for the subject type it declares,
+			// reached through a second interface on its Lifecycle handle.
+			Availability: availability,
 			// The Backups page's log. A backup provider writes here rather
 			// than keeping its own table, so the feed stays one query with
 			// one pagination.

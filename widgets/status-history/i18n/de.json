@@ -1,0 +1,20 @@
+{
+  "widgets": {
+    "statusHistory": {
+      "label": "Statusverlauf",
+      "description": "Wie verfügbar jeder Container und jedes Plugin-Objekt in der letzten Woche war"
+    }
+  },
+  "statusHistoryWidget": {
+    "title": "Statusverlauf",
+    "environment": "Diese Umgebung, letzte 7 Tage",
+    "downCount": "{{count}} ausgefallen",
+    "downCount_other": "{{count}} ausgefallen",
+    "more": "{{count}} weitere",
+    "percent7d": "{{percent}} % 7 T",
+    "noFigure": "keine Daten",
+    "noData": "Noch kein Verfügbarkeitsverlauf",
+    "noDataHint": "Der Verlauf beginnt innerhalb einer Minute nach dem ersten Abgleich.",
+    "loadFailed": "Der Verfügbarkeitsverlauf konnte nicht geladen werden"
+  }
+}

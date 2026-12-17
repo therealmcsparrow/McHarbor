@@ -663,6 +663,49 @@
     }
   },
   {
+    "key": "status-history",
+    "label": "Status History",
+    "category": "monitoring",
+    "description": "How available each container and plugin subject was over the last week",
+    "icon": "IconTimeline",
+    "source": "builtin",
+    "component": "StatusHistoryWidget",
+    "defaultSize": {
+      "w": 4,
+      "h": 3
+    },
+    "minSize": {
+      "w": 3,
+      "h": 2
+    },
+    "translations": {
+      "en": {
+        "label": "Status History",
+        "description": "How available each container and plugin subject was over the last week"
+      },
+      "nl": {
+        "label": "Statusgeschiedenis",
+        "description": "Hoe beschikbaar elke container en elk pluginonderwerp de afgelopen week was"
+      },
+      "de": {
+        "label": "Statusverlauf",
+        "description": "Wie verfügbar jeder Container und jedes Plugin-Objekt in der letzten Woche war"
+      },
+      "es": {
+        "label": "Historial de estado",
+        "description": "Qué tan disponible estuvo cada contenedor y sujeto de plugin la última semana"
+      },
+      "fr": {
+        "label": "Historique d'état",
+        "description": "Disponibilité de chaque conteneur et sujet de plugin au cours de la dernière semaine"
+      },
+      "pt": {
+        "label": "Histórico de estado",
+        "description": "Quão disponível esteve cada contentor e sujeito de plugin na última semana"
+      }
+    }
+  },
+  {
     "key": "port-map",
     "label": "Port Map",
     "category": "resources",

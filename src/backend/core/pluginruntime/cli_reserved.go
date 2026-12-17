@@ -16,7 +16,7 @@ import "sort"
 // list from drifting as core commands are added.
 var reservedCLINames = map[string]bool{
 	"agent": true, "ai": true, "alert": true, "alerts": true, "api-key": true, "api-keys": true, "app": true,
-	"apps": true, "approvals": true, "audit": true, "backup": true, "backups": true, "build": true, "builds": true, "capacity": true, "catalog": true,
+	"apps": true, "approvals": true, "audit": true, "availability": true, "backup": true, "backups": true, "build": true, "builds": true, "capacity": true, "catalog": true,
 	"catalogs": true, "cluster": true, "compliance": true, "completion": true, "config": true, "container": true, "containers": true,
 	"context": true, "ctr": true, "docs": true, "doctor": true, "elevation": true,
 	"elevations": true, "env": true, "environment": true, "explain": true, "gitops": true, "group": true,

@@ -1,0 +1,20 @@
+{
+  "widgets": {
+    "statusHistory": {
+      "label": "Histórico de estado",
+      "description": "Quão disponível esteve cada contentor e sujeito de plugin na última semana"
+    }
+  },
+  "statusHistoryWidget": {
+    "title": "Histórico de estado",
+    "environment": "Este ambiente, últimos 7 dias",
+    "downCount": "{{count}} em baixo",
+    "downCount_other": "{{count}} em baixo",
+    "more": "mais {{count}}",
+    "percent7d": "{{percent}} % 7 d",
+    "noFigure": "sem dados",
+    "noData": "Ainda não há histórico de disponibilidade",
+    "noDataHint": "O histórico começa um minuto após a primeira reconciliação.",
+    "loadFailed": "Não foi possível carregar o histórico de disponibilidade"
+  }
+}

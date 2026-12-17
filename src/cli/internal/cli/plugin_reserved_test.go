@@ -18,7 +18,7 @@ import (
 // without updating the host list would let a plugin claim its name.
 var hostReservedCLINames = []string{
 	"agent", "ai", "alert", "alerts", "api-key", "api-keys", "app", "apps", "approvals",
-	"audit", "backup", "backups", "build", "builds", "capacity", "catalog", "catalogs", "cluster",
+	"audit", "availability", "backup", "backups", "build", "builds", "capacity", "catalog", "catalogs", "cluster",
 	"compliance", "completion", "config", "container", "containers", "context", "ctr", "docs",
 	"doctor", "elevation", "elevations", "env", "environment", "explain", "gitops",
 	"group", "groups", "help", "host", "identity", "image", "images",

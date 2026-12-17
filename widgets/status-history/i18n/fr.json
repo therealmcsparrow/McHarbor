@@ -1,0 +1,20 @@
+{
+  "widgets": {
+    "statusHistory": {
+      "label": "Historique d'état",
+      "description": "Disponibilité de chaque conteneur et sujet de plugin au cours de la dernière semaine"
+    }
+  },
+  "statusHistoryWidget": {
+    "title": "Historique d'état",
+    "environment": "Cet environnement, 7 derniers jours",
+    "downCount": "{{count}} en panne",
+    "downCount_other": "{{count}} en panne",
+    "more": "{{count}} de plus",
+    "percent7d": "{{percent}} % 7 j",
+    "noFigure": "aucune donnée",
+    "noData": "Pas encore d'historique de disponibilité",
+    "noDataHint": "L'historique commence dans la minute qui suit le premier rapprochement.",
+    "loadFailed": "Impossible de charger l'historique de disponibilité"
+  }
+}

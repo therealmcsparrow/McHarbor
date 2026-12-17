@@ -2324,6 +2324,58 @@ cases:
     capabilities: |
       - kind: hook-subscriber
         events: [environment.data_root_changed]
+  - name: availability source declared
+    error: ""
+    capabilities: |
+      - kind: availability-source
+        subject_type: demo_guest
+        label_key: availability.guest
+        i18n_ns: demo
+        permission: demo.view
+  - name: availability source gated on a consumed host key
+    error: is not in adds_permissions
+    capabilities: |
+      - kind: availability-source
+        subject_type: demo_guest
+        label_key: availability.guest
+        i18n_ns: demo
+        permission: compute.view
+  - name: availability source with a malformed subject type
+    error: must match
+    capabilities: |
+      - kind: availability-source
+        subject_type: "Demo Guest"
+        label_key: availability.guest
+        i18n_ns: demo
+        permission: demo.view
+  - name: availability source without a label
+    error: field label_key is required
+    capabilities: |
+      - kind: availability-source
+        subject_type: demo_guest
+        i18n_ns: demo
+        permission: demo.view
+  - name: availability source with a malformed label key
+    error: is not an i18n key
+    capabilities: |
+      - kind: availability-source
+        subject_type: demo_guest
+        label_key: "guest label"
+        i18n_ns: demo
+        permission: demo.view
+  - name: availability source declared twice
+    error: declared twice
+    capabilities: |
+      - kind: availability-source
+        subject_type: demo_guest
+        label_key: availability.guest
+        i18n_ns: demo
+        permission: demo.view
+      - kind: availability-source
+        subject_type: demo_guest
+        label_key: availability.other
+        i18n_ns: demo
+        permission: demo.view
   - name: data-root participant whose plugin does not consume data_root.move
     error: consumes_permissions must include data_root.move
     manifest: |

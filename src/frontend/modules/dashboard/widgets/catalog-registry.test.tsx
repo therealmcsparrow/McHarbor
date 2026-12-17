@@ -18,7 +18,7 @@ describe('dashboard widget catalog', () => {
     const ids = Object.keys(BUILTIN_WIDGET_META) as WidgetTypeId[];
     const categoryIds = new Set(WIDGET_CATEGORIES.map((category) => category.id));
 
-    expect(ids).toHaveLength(39);
+    expect(ids).toHaveLength(40);
     expect(BUILTIN_WIDGET_DEFINITIONS.map((definition) => definition.id).sort()).toEqual(ids.sort());
 
     for (const definition of BUILTIN_WIDGET_DEFINITIONS) {

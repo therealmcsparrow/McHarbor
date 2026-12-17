@@ -1,0 +1,60 @@
+{
+  "card": {
+    "containerTitle": "Historique de disponibilité",
+    "environmentTitle": "Disponibilité de l'environnement",
+    "windowLabel": "Période",
+    "availability": "Disponible",
+    "health": "Sain",
+    "noData": "Aucun historique de disponibilité enregistré pour l'instant",
+    "firstSeen": "Enregistré depuis le {{date}}",
+    "loadFailed": "Impossible de charger l'historique de disponibilité",
+    "stripLabel": "État sur les dernières {{window}}, le plus ancien à gauche",
+    "notObserved": "Le temps pendant lequel McHarbor n'observait pas est exclu des deux chiffres."
+  },
+  "window": {
+    "24h": "24 heures",
+    "7d": "7 jours",
+    "30d": "30 jours",
+    "90d": "90 jours"
+  },
+  "status": {
+    "up": "Actif",
+    "degraded": "Dégradé",
+    "down": "En panne",
+    "unknown": "Non observé",
+    "none": "Aucune donnée",
+    "gone": "Supprimé"
+  },
+  "detail": {
+    "running": "En cours d'exécution",
+    "unhealthy": "Défaillant",
+    "stopped": "Arrêté",
+    "paused": "En pause",
+    "restarting": "Redémarrage",
+    "online": "En ligne",
+    "offline": "Agent hors ligne",
+    "never_connected": "Agent jamais connecté",
+    "agent_stale": "Keepalive de l'agent en retard",
+    "agent_slow": "Liaison de l'agent lente",
+    "docker_unreachable": "Docker ne répond pas",
+    "unreachable": "Injoignable",
+    "environment_unreachable": "Environnement injoignable",
+    "monitoring_gap": "McHarbor ne tournait pas"
+  },
+  "bucket": "{{from}} à {{to}} : {{status}}",
+  "bucketDetail": "{{from}} à {{to}} : {{status}} ({{detail}})",
+  "percent": "{{percent}} %",
+  "subjectTypes": {
+    "container": "Conteneur",
+    "environment": "Environnement"
+  },
+  "retention": {
+    "title": "Historique de disponibilité",
+    "description": "Durée de conservation de l'historique actif, dégradé et en panne des conteneurs, environnements et sujets de plugins. Une période encore ouverte n'est jamais supprimée.",
+    "days": "Conserver l'historique",
+    "daysHint": "Entre 7 et 730 jours.",
+    "daysSuffix": "jours",
+    "save": "Enregistrer",
+    "saved": "Conservation de la disponibilité enregistrée"
+  }
+}

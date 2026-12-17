@@ -1,0 +1,20 @@
+{
+  "widgets": {
+    "statusHistory": {
+      "label": "Statusgeschiedenis",
+      "description": "Hoe beschikbaar elke container en elk pluginonderwerp de afgelopen week was"
+    }
+  },
+  "statusHistoryWidget": {
+    "title": "Statusgeschiedenis",
+    "environment": "Deze omgeving, laatste 7 dagen",
+    "downCount": "{{count}} uitgevallen",
+    "downCount_other": "{{count}} uitgevallen",
+    "more": "nog {{count}}",
+    "percent7d": "{{percent}}% 7 d",
+    "noFigure": "geen gegevens",
+    "noData": "Nog geen beschikbaarheidsgeschiedenis",
+    "noDataHint": "De geschiedenis begint binnen een minuut na de eerste afstemming.",
+    "loadFailed": "De beschikbaarheidsgeschiedenis kon niet worden geladen"
+  }
+}

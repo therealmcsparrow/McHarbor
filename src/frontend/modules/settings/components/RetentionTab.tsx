@@ -4,6 +4,7 @@
 import { MetricsScrapeCard } from './MetricsScrapeCard';
 import { RetentionSettingsCard } from './RetentionSettingsCard';
 import { BackupLogRetentionCard } from '@resources/components/settings/BackupLogRetentionCard';
+import { Slot } from '@core/module/Slot';
 
 /**
  * Settings → Data retention.
@@ -30,6 +31,7 @@ export function RetentionTab() {
       <RetentionSettingsCard />
       <BackupLogRetentionCard />
       <MetricsScrapeCard />
+      <Slot name="settings.retention" />
     </div>
   );
 }

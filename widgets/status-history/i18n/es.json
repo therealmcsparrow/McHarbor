@@ -1,0 +1,20 @@
+{
+  "widgets": {
+    "statusHistory": {
+      "label": "Historial de estado",
+      "description": "Qué tan disponible estuvo cada contenedor y sujeto de plugin la última semana"
+    }
+  },
+  "statusHistoryWidget": {
+    "title": "Historial de estado",
+    "environment": "Este entorno, últimos 7 días",
+    "downCount": "{{count}} caído",
+    "downCount_other": "{{count}} caídos",
+    "more": "{{count}} más",
+    "percent7d": "{{percent}} % 7 d",
+    "noFigure": "sin datos",
+    "noData": "Aún no hay historial de disponibilidad",
+    "noDataHint": "El historial empieza un minuto después de la primera conciliación.",
+    "loadFailed": "No se pudo cargar el historial de disponibilidad"
+  }
+}

@@ -85,6 +85,7 @@ var pluginCapKindFields = map[string][]string{
 	"search-action":         {"i18n_ns", "actions"},
 	"hook-subscriber":       {"events"},
 	"data-root-participant": {"mode", "i18n_ns", "label_key", "routes"},
+	"availability-source":   {"subject_type", "label_key", "i18n_ns", "permission"},
 }
 
 // pluginCapKindOptional names the fields a kind may carry without needing them, copied
@@ -140,7 +141,7 @@ func (c pluginCapDecl) discriminator() string {
 		return c.Alias
 	case "email-channel":
 		return c.ChannelType
-	case "console-subject", "reboot-drain", "maintenance-drain", "approval-source":
+	case "console-subject", "reboot-drain", "maintenance-drain", "approval-source", "availability-source":
 		return c.SubjectType
 	case "service-link-source":
 		return c.Path
@@ -261,6 +262,8 @@ func validateCapDecl(slug string, m pluginManifest, c pluginCapDecl) error {
 		return validateCapHookSubscriber(c)
 	case "data-root-participant":
 		return validateCapDataRoot(m, c)
+	case "availability-source":
+		return validateCapAvailability(m, c)
 	}
 	return nil
 }
@@ -473,6 +476,28 @@ func validateCapConsole(m pluginManifest, c pluginCapDecl) error {
 			return fmt.Errorf("consoles: %q is listed twice", kind)
 		}
 		seen[kind] = true
+	}
+	if !rePermissionKey.MatchString(c.Permission) {
+		return fmt.Errorf("permission %q is not a permission key", c.Permission)
+	}
+	for _, p := range m.AddsPerms {
+		if p.Key == c.Permission {
+			return nil
+		}
+	}
+	return fmt.Errorf("permission %q is not in adds_permissions", c.Permission)
+}
+
+// validateCapAvailability mirrors the host's plugincaps.validateAvailabilitySource.
+func validateCapAvailability(m pluginManifest, c pluginCapDecl) error {
+	if err := capToken("subject_type", c.SubjectType); err != nil {
+		return err
+	}
+	if !rePluginRunbookI18nKey.MatchString(c.LabelKey) {
+		return fmt.Errorf("label_key %q is not an i18n key", c.LabelKey)
+	}
+	if !rePluginRunbookNS.MatchString(c.I18nNS) {
+		return fmt.Errorf("i18n_ns %q must match %s", c.I18nNS, rePluginRunbookNS)
 	}
 	if !rePermissionKey.MatchString(c.Permission) {
 		return fmt.Errorf("permission %q is not a permission key", c.Permission)

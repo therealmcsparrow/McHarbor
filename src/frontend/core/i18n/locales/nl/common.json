@@ -1585,7 +1585,11 @@
                                         "signInHistory":  {
                                                               "title":  "Aanmeldgeschiedenis en meldingen bij een nieuwe locatie",
                                                               "description":  "Profiel → Beveiliging toont nu je recente aanmeldingen met adres, browser en resultaat, en de sessielijst noemt het adres en de browser van elke sessie. Een aanmelding vanaf een adres en browser die je in 90 dagen niet hebt gebruikt, zet een melding in je inbox. Beheerders zien dezelfde geschiedenis op het tabblad Sessies van een gebruiker en stellen onder Beveiliging → Wachtwoord in hoe lang die bewaard blijft."
-                                                          }
+                                                          },
+                                        "availabilityHistory":  {
+                                                                "title":  "Beschikbaarheidsgeschiedenis en uptime",
+                                                                "description":  "McHarbor legt nu vast wanneer elke container, omgeving en Kubernetes-pod actief, verminderd of uitgevallen was. Het Overzicht van een container en van een omgeving tonen de strook en de uptime over 24 uur, 7 dagen of 30 dagen, de widget Statusgeschiedenis zet de minst beschikbare bovenaan, en mcharbor availability uptime en timeline geven antwoord vanaf de CLI. Lezen vraagt availability.view, dat elke rol krijgt die containers mag bekijken."
+                                                            }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

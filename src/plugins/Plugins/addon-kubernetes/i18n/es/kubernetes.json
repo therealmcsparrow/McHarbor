@@ -1,4 +1,7 @@
 {
+  "availability": {
+    "pod": "Pods de Kubernetes"
+  },
   "estate": {
     "clusters": "Clústeres de Kubernetes"
   },

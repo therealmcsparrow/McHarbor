@@ -10,6 +10,33 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-17 23:29 — McHarbor 2026.12.02 — Availability history: removed clusters, paging, stale spans
+
+### Changed
+- `observability/availability/README.md` — pods listed page by page; deleted, unlinked and relinked clusters' pods closed; the 10-minute `stale` sweep; `ReconcileAvailabilityScopes`; whole-second rows ordered by time.
+- `reporting/integrations/README.md` — a failed page and the environment cap are stated, not shown as the subject cap.
+- `kubernetes/README.md` — removed clusters and paging.
+
+## 2026-12-17 22:35 — McHarbor 2026.12.02 — Availability history review fixes
+
+### Changed
+- `observability/availability/README.md` — nanosecond span boundaries and how out-of-order and equal-instant reports are handled; a non-fatal `kill`; the cluster behaviour (one lease holder reconciles, agents held by another node are read through the agent lease, plugin reports only on the lease holder); pod ids `<cluster id>/<pod uid>` and per-cluster reconcile; `cluster_unreachable`, `cluster_inactive` and `source_unavailable`; the four-method recorder interface with `scope`; `availability types`.
+- `cli/README.md` — `availability types`, and plugin types read from the server rather than named.
+- `reporting/integrations/README.md` — the source reads every page, up to 5 000 subjects per environment, and says when it stopped.
+- `kubernetes/README.md` — unreachable and switched-off clusters, and leader-only polling.
+
+## 2026-12-17 21:50 — McHarbor 2026.12.02 — Availability history
+
+### Added
+- `observability/availability/README.md` — the four statuses per subject type and their detail words, how the available and healthy figures and the strip buckets are computed, the three feeds (container events, the leader-only reconcile, plugins), the gap handling, `availability.view` and the retention (90 days, 7 to 730), the `/api/availability/*` routes, the `availability-source` capability with the recorder interface, and what goes wrong.
+
+### Changed
+- `observability/README.md` — index row for availability history.
+- `cli/README.md` — the `availability uptime` and `availability timeline` row.
+- `development/contracts/capabilities.md` — the `availability-source` kind and its validation.
+- `reporting/integrations/README.md` — the `int_availability` source, its **Measured availability** section and its route key.
+- `kubernetes/README.md` — pods reported to the availability history.
+
 ## 2026-12-17 23:30 — McHarbor 2026.12.02 — Scan digest review fixes
 
 ### Changed

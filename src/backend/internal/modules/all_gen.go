@@ -21,6 +21,7 @@ import (
 	_ "github.com/therealmcsparrow/mcharbor/modules/audit"
 	_ "github.com/therealmcsparrow/mcharbor/modules/auth"
 	_ "github.com/therealmcsparrow/mcharbor/modules/autoheal"
+	_ "github.com/therealmcsparrow/mcharbor/modules/availability"
 	_ "github.com/therealmcsparrow/mcharbor/modules/backup_log"
 	_ "github.com/therealmcsparrow/mcharbor/modules/builds"
 	_ "github.com/therealmcsparrow/mcharbor/modules/catalogs"

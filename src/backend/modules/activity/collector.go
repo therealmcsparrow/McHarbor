@@ -540,6 +540,7 @@ func (c *Collector) persistEvent(ctx context.Context, envID string, event events
 		}
 	}
 	c.notifyContainerListener(ctx, envPtr, event)
+	c.notifyStatusListener(ctx, envPtr, event)
 	c.notifyImageListener(ctx, envPtr, event)
 
 	subjectName := event.Actor.Attributes["name"]
@@ -628,6 +629,33 @@ func (c *Collector) notifyContainerListener(ctx context.Context, envPtr *string,
 	}
 	hooks.Publish(c.bus, containersc.StateChangedEvent, containersc.StateChanged{
 		EnvironmentID: *envPtr, ContainerID: event.Actor.ID, Name: name, Action: string(event.Action),
+	})
+}
+
+// notifyStatusListener forwards the container events that change whether a container
+// serves, so availability history rides this stream rather than opening its own.
+func (c *Collector) notifyStatusListener(_ context.Context, envPtr *string, event events.Message) {
+	if c.bus == nil || envPtr == nil || event.Type != events.ContainerEventType || event.Actor.ID == "" {
+		return
+	}
+	action := string(event.Action)
+	switch event.Action {
+	case events.ActionStart, events.ActionRestart, events.ActionUnPause, events.ActionDie,
+		events.ActionStop, events.ActionKill, events.ActionPause, events.ActionDestroy:
+	default:
+		if !strings.HasPrefix(action, "health_status") {
+			return
+		}
+	}
+	at := time.Now().UTC()
+	if event.TimeNano > 0 {
+		at = time.Unix(0, event.TimeNano).UTC()
+	}
+	hooks.Publish(c.bus, containersc.StatusChangedEvent, containersc.StatusChanged{
+		EnvironmentID: *envPtr, ContainerID: event.Actor.ID,
+		Name:    strings.TrimPrefix(event.Actor.Attributes["name"], "/"),
+		Project: event.Actor.Attributes["com.docker.compose.project"],
+		Action:  action, At: at,
 	})
 }
 

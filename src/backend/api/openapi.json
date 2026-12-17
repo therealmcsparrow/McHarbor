@@ -2735,6 +2735,137 @@
         ],
         "type": "object"
       },
+      "Availability.Settings": {
+        "properties": {
+          "retentionDays": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "retentionDays"
+        ],
+        "type": "object"
+      },
+      "Availability.SubjectType": {
+        "properties": {
+          "labelKey": {
+            "type": "string"
+          },
+          "labelNs": {
+            "type": "string"
+          },
+          "plugin": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "labelKey",
+          "labelNs"
+        ],
+        "type": "object"
+      },
+      "Availability.Timeline": {
+        "properties": {
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/Availability.TimelineBucket"
+            },
+            "type": "array"
+          },
+          "from": {
+            "type": "string"
+          },
+          "subjectId": {
+            "type": "string"
+          },
+          "subjectType": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "subjectType",
+          "subjectId",
+          "from",
+          "to",
+          "buckets"
+        ],
+        "type": "object"
+      },
+      "Availability.TimelineBucket": {
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "status"
+        ],
+        "type": "object"
+      },
+      "Availability.Uptime": {
+        "properties": {
+          "availabilityPercent": {
+            "format": "double",
+            "type": "number"
+          },
+          "degradedSeconds": {
+            "type": "integer"
+          },
+          "downSeconds": {
+            "type": "integer"
+          },
+          "firstSeen": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "healthPercent": {
+            "format": "double",
+            "type": "number"
+          },
+          "to": {
+            "type": "string"
+          },
+          "transitions": {
+            "type": "integer"
+          },
+          "unknownSeconds": {
+            "type": "integer"
+          },
+          "upSeconds": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "upSeconds",
+          "degradedSeconds",
+          "downSeconds",
+          "unknownSeconds",
+          "transitions"
+        ],
+        "type": "object"
+      },
       "BackupLog.RecordRequest": {
         "properties": {
           "action": {
@@ -32999,6 +33130,481 @@
               "autoheal.manage"
             ],
             "match": "any",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/availability/settings": {
+      "get": {
+        "operationId": "availabilityGetSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Availability.Settings"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get settings",
+        "tags": [
+          "availability"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "settings.view"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      },
+      "put": {
+        "operationId": "availabilityUpdateSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Availability.Settings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Update settings",
+        "tags": [
+          "availability"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "settings.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/availability/subject-types": {
+      "get": {
+        "operationId": "availabilitySubjectTypes",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Availability.SubjectType"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Subject types",
+        "tags": [
+          "availability"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "availability.view"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/availability/subjects": {
+      "get": {
+        "operationId": "availabilitySubjects",
+        "parameters": [
+          {
+            "description": "container, environment, or a type a loaded plugin declares.",
+            "in": "query",
+            "name": "subject_type",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "1-based page number.",
+            "example": "1",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Rows per page; default 25, maximum 1000.",
+            "example": "25",
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Subjects",
+        "tags": [
+          "availability"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "availability.view"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/availability/timeline": {
+      "get": {
+        "operationId": "availabilityTimeline",
+        "parameters": [
+          {
+            "description": "container, environment, or a type a loaded plugin declares.",
+            "in": "query",
+            "name": "subject_type",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subject_id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "24h, 7d, 30d or 90d; or give from and to (RFC 3339).",
+            "in": "query",
+            "name": "window",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "1 to 365, default 90.",
+            "in": "query",
+            "name": "buckets",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Availability.Timeline"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Timeline",
+        "tags": [
+          "availability"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "availability.view"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/availability/uptime": {
+      "get": {
+        "operationId": "availabilityUptime",
+        "parameters": [
+          {
+            "description": "container, environment, or a type a loaded plugin declares.",
+            "in": "query",
+            "name": "subject_type",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subject_id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "24h, 7d, 30d or 90d; or give from and to (RFC 3339).",
+            "in": "query",
+            "name": "window",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Availability.Uptime"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Uptime",
+        "tags": [
+          "availability"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "availability.view"
+            ],
+            "match": "all",
             "scope": "environment"
           }
         ]
@@ -89866,6 +90472,9 @@
     },
     {
       "name": "autoheal"
+    },
+    {
+      "name": "availability"
     },
     {
       "name": "backup_log"

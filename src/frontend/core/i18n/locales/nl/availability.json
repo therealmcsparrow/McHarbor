@@ -1,0 +1,60 @@
+{
+  "card": {
+    "containerTitle": "Beschikbaarheidsgeschiedenis",
+    "environmentTitle": "Beschikbaarheid van de omgeving",
+    "windowLabel": "Tijdvenster",
+    "availability": "Beschikbaar",
+    "health": "Gezond",
+    "noData": "Nog geen beschikbaarheidsgeschiedenis vastgelegd",
+    "firstSeen": "Vastgelegd sinds {{date}}",
+    "loadFailed": "De beschikbaarheidsgeschiedenis kon niet worden geladen",
+    "stripLabel": "Status over de laatste {{window}}, oudste links",
+    "notObserved": "Tijd waarin McHarbor niet meekeek, telt in geen van beide cijfers mee."
+  },
+  "window": {
+    "24h": "24 uur",
+    "7d": "7 dagen",
+    "30d": "30 dagen",
+    "90d": "90 dagen"
+  },
+  "status": {
+    "up": "Actief",
+    "degraded": "Verminderd",
+    "down": "Uitgevallen",
+    "unknown": "Niet waargenomen",
+    "none": "Geen gegevens",
+    "gone": "Verdwenen"
+  },
+  "detail": {
+    "running": "Draait",
+    "unhealthy": "Ongezond",
+    "stopped": "Gestopt",
+    "paused": "Gepauzeerd",
+    "restarting": "Herstart",
+    "online": "Verbonden",
+    "offline": "Agent niet verbonden",
+    "never_connected": "Agent nooit verbonden",
+    "agent_stale": "Keepalive van de agent te laat",
+    "agent_slow": "Verbinding met de agent traag",
+    "docker_unreachable": "Docker antwoordt niet",
+    "unreachable": "Onbereikbaar",
+    "environment_unreachable": "Omgeving onbereikbaar",
+    "monitoring_gap": "McHarbor draaide niet"
+  },
+  "bucket": "{{from}} tot {{to}}: {{status}}",
+  "bucketDetail": "{{from}} tot {{to}}: {{status}} ({{detail}})",
+  "percent": "{{percent}}%",
+  "subjectTypes": {
+    "container": "Container",
+    "environment": "Omgeving"
+  },
+  "retention": {
+    "title": "Beschikbaarheidsgeschiedenis",
+    "description": "Hoe lang de geschiedenis van actief, verminderd en uitgevallen van containers, omgevingen en pluginonderwerpen bewaard blijft. Een periode die nog loopt wordt nooit verwijderd.",
+    "days": "Geschiedenis bewaren",
+    "daysHint": "Tussen 7 en 730 dagen.",
+    "daysSuffix": "dagen",
+    "save": "Opslaan",
+    "saved": "Bewaartermijn voor beschikbaarheid opgeslagen"
+  }
+}

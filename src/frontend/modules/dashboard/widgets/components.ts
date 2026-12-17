@@ -24,6 +24,7 @@ const PortMapWidget = lazy(() => import('@widgets/port-map/PortMapWidget'));
 const ContainerAgeWidget = lazy(() => import('@widgets/container-age/ContainerAgeWidget'));
 const StorageBreakdownWidget = lazy(() => import('@widgets/storage-breakdown/StorageBreakdownWidget'));
 const CapacityHeadroomWidget = lazy(() => import('@widgets/capacity-headroom/CapacityHeadroomWidget'));
+const StatusHistoryWidget = lazy(() => import('@widgets/status-history/StatusHistoryWidget'));
 const WorkflowRunsWidget = lazy(() => import('@widgets/workflow-runs/WorkflowRunsWidget'));
 const QuickActionsWidget = lazy(() => import('@widgets/quick-actions/QuickActionsWidget'));
 const AlertSummaryWidget = lazy(() => import('@widgets/alert-summary/AlertSummaryWidget'));
@@ -54,6 +55,7 @@ const DASHBOARD_WIDGETS: WidgetDecl[] = [
   { ids: ['container-age'], component: ContainerAgeWidget },
   { ids: ['storage-breakdown'], component: StorageBreakdownWidget },
   { ids: ['capacity-headroom'], component: CapacityHeadroomWidget },
+  { ids: ['status-history'], component: StatusHistoryWidget },
   { ids: ['workflow-runs'], component: WorkflowRunsWidget },
   { ids: ['quick-actions'], component: QuickActionsWidget },
   { ids: ['alert-summary'], component: AlertSummaryWidget },

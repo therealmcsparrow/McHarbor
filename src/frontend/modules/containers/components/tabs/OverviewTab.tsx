@@ -20,6 +20,7 @@ import { OverviewHealthcheckCard } from './OverviewHealthcheckCard';
 import { OverviewDevicesLimitsCards } from './OverviewDevicesLimitsCards';
 import { useContainerHealthHistory } from '../../hooks/useContainerHealthHistory';
 import { StatusIndicator } from '@resources/components/ui/StatusIndicator';
+import { Slot } from '@core/module/Slot';
 
 const NO_RESTART_POLICY = 'no';
 
@@ -56,6 +57,8 @@ export function OverviewTab({ container, stats, onNavigate }: OverviewTabProps) 
         />
         <ContainerUptimeCard history={healthHistory} loading={healthLoading} />
       </div>
+
+      <Slot name="container.overview" props={{ containerName }} />
 
       {isRunning && (
         <ContainerStatsPanel

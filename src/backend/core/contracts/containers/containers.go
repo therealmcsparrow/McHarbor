@@ -8,7 +8,11 @@
 // Layer: platform.
 package containers
 
-import "github.com/therealmcsparrow/mcharbor/core/hooks"
+import (
+	"time"
+
+	"github.com/therealmcsparrow/mcharbor/core/hooks"
+)
 
 // StateChanged is a container event that can give a container a new id under an existing
 // name: Action is "create", "rename" or "start". EnvironmentID is never empty.
@@ -28,6 +32,21 @@ type ImagePulled struct {
 
 // StateChangedEvent is the container.state_changed domain event; the activity collector publishes it.
 var StateChangedEvent = hooks.NewEvent[StateChanged]("container.state_changed")
+
+// StatusChanged is a container event that can change whether the container serves: Action
+// is start, restart, unpause, die, stop, kill, pause, destroy or a health_status change.
+type StatusChanged struct {
+	EnvironmentID string
+	ContainerID   string
+	Name          string
+	Project       string
+	Action        string
+	At            time.Time
+}
+
+// StatusChangedEvent is the container.status_changed domain event; the activity collector
+// publishes it so availability history follows a container without a second event stream.
+var StatusChangedEvent = hooks.NewEvent[StatusChanged]("container.status_changed")
 
 // ImagePulledEvent is the image.pulled domain event; the activity collector publishes it.
 var ImagePulledEvent = hooks.NewEvent[ImagePulled]("image.pulled")
