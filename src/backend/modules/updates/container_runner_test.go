@@ -23,6 +23,12 @@ type fakeTargets struct {
 	tags    []string
 	applied []string
 	images  []string
+	opts    []ApplyOptions
+	// applyErr is what every Apply answers.
+	applyErr error
+	// ctxErrs and deadlines are what each Apply's context said when it was called.
+	ctxErrs   []error
+	deadlines []time.Duration
 }
 
 func (f *fakeTargets) Environments(context.Context) ([]TargetEnvironment, error) {
@@ -43,12 +49,25 @@ func (f *fakeTargets) Resolve(_ context.Context, _, image string) (string, error
 	return "sha256:" + strings.ReplaceAll(image, ":", "-"), nil
 }
 
-func (f *fakeTargets) Apply(_ context.Context, _, containerID, image string, _ bool) error {
+func (f *fakeTargets) Apply(ctx context.Context, _, containerID, image string, opts ApplyOptions) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.ctxErrs = append(f.ctxErrs, ctx.Err())
+	if d, ok := ctx.Deadline(); ok {
+		f.deadlines = append(f.deadlines, time.Until(d))
+	} else {
+		f.deadlines = append(f.deadlines, 0)
+	}
 	f.applied = append(f.applied, containerID)
 	f.images = append(f.images, image)
-	return nil
+	f.opts = append(f.opts, opts)
+	return f.applyErr
+}
+
+func (f *fakeTargets) appliedOptions() []ApplyOptions {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]ApplyOptions(nil), f.opts...)
 }
 
 func (f *fakeTargets) appliedIDs() []string {

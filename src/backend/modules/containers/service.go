@@ -720,7 +720,7 @@ func (s *Service) Rename(ctx context.Context, envID, id, name string, unlockProt
 
 // Recreate stops, renames, creates a new container with the same config, starts it, and removes the old one.
 func (s *Service) Recreate(ctx context.Context, envID, id string, req RecreateRequest) (container.CreateResponse, error) {
-	return s.recreate(ctx, envID, id, req, nil)
+	return s.recreate(ctx, envID, id, req, nil, nil)
 }
 
 // RecreateWithMounts is Recreate for the configuration editor, which may also replace the
@@ -731,15 +731,18 @@ func (s *Service) RecreateWithMounts(ctx context.Context, envID, id string, req 
 			return container.CreateResponse{}, err
 		}
 	}
-	return s.recreate(ctx, envID, id, req.RecreateRequest, req.Mounts)
+	return s.recreate(ctx, envID, id, req.RecreateRequest, req.Mounts, nil)
 }
 
-func (s *Service) recreate(ctx context.Context, envID, id string, req RecreateRequest, mounts *[]MountEdit) (container.CreateResponse, error) {
+func (s *Service) recreate(ctx context.Context, envID, id string, req RecreateRequest, mounts *[]MountEdit, gate *HealthGate) (container.CreateResponse, error) {
 	cli, err := s.getClient(ctx, envID)
 	if err != nil {
 		return container.CreateResponse{}, err
 	}
 
+	// The health wait runs on the caller's context: the 120 s below covers the replacement
+	// itself, and a gate of its own length must not eat into it.
+	parent := ctx
 	ctx, cancel := context.WithTimeout(ctx, 120*time.Second)
 	defer cancel()
 
@@ -945,6 +948,18 @@ func (s *Service) recreate(ctx context.Context, envID, id string, req RecreateRe
 		if _, err := cli.ContainerPause(ctx, newResp.ID, client.ContainerPauseOptions{}); err != nil {
 			return failRecreate("pausing replacement container", err, newResp.ID)
 		}
+	}
+
+	// Only a running service has a state worth protecting: a stopped container or a one-shot
+	// job exits by design, and a paused replacement runs no healthcheck.
+	if gate != nil && wasRunning && !wasPaused {
+		result := waitHealthy(parent, cli, newResp.ID, *gate)
+		if !result.Healthy() {
+			return container.CreateResponse{}, &HealthGateError{Result: result, RestoreErr: restoreOriginal(newResp.ID)}
+		}
+		var tailCancel context.CancelFunc
+		ctx, tailCancel = context.WithTimeout(context.WithoutCancel(parent), 2*docker.CallTimeout)
+		defer tailCancel()
 	}
 
 	// Remove old container

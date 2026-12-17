@@ -1566,6 +1566,10 @@
                                         "updatesWaiting":  {
                                                            "title":  "Soyez alerté quand des mises à jour attendent",
                                                            "description":  "La nouvelle condition d'alerte Mises à jour en attente se déclenche quand une politique de mise à jour a une mise à jour qu'elle n'applique pas, car un délai ou une barrière d'analyse la retient ou elle a été téléchargée sans redémarrage. Fixez un nombre d'heures minimal pour ignorer les attentes courtes."
+                                                       },
+                                        "updateRollback":  {
+                                                           "title":  "Les mises à jour restaurent l'ancien conteneur s'il est défaillant",
+                                                           "description":  "Une mise à jour par politique conserve désormais l'ancien conteneur jusqu'à ce que le nouveau soit signalé sain, ou reste en marche pendant le temps de stabilisation si l'image n'a pas de contrôle de santé, et restaure l'ancien sinon. C'est activé pour chaque politique ; désactivez-le ou modifiez les attentes dans Paramètres → Mises à jour → Conteneurs → Modifier la sécurité des mises à jour."
                                                        }
                                     },
                      "2026_12_01":  {

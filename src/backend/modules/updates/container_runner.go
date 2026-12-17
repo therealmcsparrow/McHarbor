@@ -55,9 +55,65 @@ type UpdateTargets interface {
 	Tags(ctx context.Context, repo string) ([]string, error)
 	// Resolve returns the registry digest image currently names.
 	Resolve(ctx context.Context, envID, image string) (string, error)
-	// Apply pulls image (the container's own tag when empty) and, when recreate is
-	// set, replaces the container from it with its configuration otherwise unchanged.
-	Apply(ctx context.Context, envID, containerID, image string, recreate bool) error
+	// Apply pulls image (the container's own tag when empty) and, when opts.Recreate is
+	// set, replaces the container from it with its configuration otherwise unchanged. A
+	// health-gated recreate that fails its wait answers a *RolledBackError.
+	Apply(ctx context.Context, envID, containerID, image string, opts ApplyOptions) error
+}
+
+// ApplyOptions is how Apply changes a container.
+type ApplyOptions struct {
+	Recreate bool
+	// Health, when set, keeps the old container until the new one passes it.
+	Health *HealthCheck
+}
+
+// HealthCheck is the wait a recreate makes before it removes the old container.
+type HealthCheck struct {
+	Timeout time.Duration
+	Settle  time.Duration
+}
+
+// RolledBackError is an update whose new container failed its health wait. Restored is
+// false when the old container could not be brought back, and RestoreError says why.
+type RolledBackError struct {
+	Outcome      string
+	Detail       string
+	Restored     bool
+	RestoreError string
+}
+
+// Error is the health result and, when it failed, the restore's own error.
+func (e *RolledBackError) Error() string {
+	msg := fmt.Sprintf("the new container failed its health check (%s): %s", e.Outcome, e.Detail)
+	if !e.Restored {
+		return msg + "; restoring the old container failed: " + e.RestoreError
+	}
+	return msg + "; the old container was restored"
+}
+
+// applyOptions is the Apply a policy asks for: a gated recreate when it rolls back.
+func applyOptions(p Policy) ApplyOptions {
+	opts := ApplyOptions{Recreate: p.AutoRestart}
+	if p.AutoRestart && p.RollbackOnUnhealthy {
+		g, err := normalizeGates(p.gates())
+		if err != nil {
+			g.HealthTimeoutSeconds, g.SettleSeconds = DefaultHealthTimeoutSeconds, DefaultSettleSeconds
+		}
+		opts.Health = &HealthCheck{
+			Timeout: time.Duration(g.HealthTimeoutSeconds) * time.Second,
+			Settle:  time.Duration(g.SettleSeconds) * time.Second,
+		}
+	}
+	return opts
+}
+
+// targetTimeout is one container's window: the pull and recreate, plus its health wait.
+func targetTimeout(opts ApplyOptions) time.Duration {
+	if opts.Health == nil {
+		return perTargetTimeout
+	}
+	return perTargetTimeout + opts.Health.Timeout
 }
 
 // ImageScanner is the scans module seen through the default scanner.
@@ -83,6 +139,8 @@ type HistoryDetail struct {
 	Error         string      `json:"error,omitempty"`
 	Actor         string      `json:"actor,omitempty"`
 	Trigger       string      `json:"trigger,omitempty"`
+	// Health is how the health wait ended on a rolled-back update.
+	Health string `json:"health,omitempty"`
 }
 
 // RunResult summarises one policy run.
@@ -99,6 +157,7 @@ var (
 	ErrNothingToApply  = errors.New("the container is already on the newest image or no longer exists")
 	ErrNotOverridable  = errors.New("only an update a gate held back can be applied anyway")
 	ErrRunnerNotWired  = errors.New("the container update runner is not wired on this server")
+	ErrRolledBack      = errors.New("the update was rolled back")
 	errHistoryNotFound = errors.New("update history row not found")
 )
 
@@ -238,7 +297,7 @@ func (r *ContainerRunner) RunPolicy(ctx context.Context, p Policy, trigger strin
 // runPolicy is RunPolicy over every matching container, or only those in scope.
 func (r *ContainerRunner) runPolicy(ctx context.Context, p Policy, trigger string, scope *ImageScope) (RunResult, error) {
 	var result RunResult
-	gates, err := normalizeGates(PolicyGates{MinImageAgeHours: p.MinImageAgeHours, ScanGate: p.ScanGate})
+	gates, err := normalizeGates(p.gates())
 	if err != nil {
 		return result, err
 	}
@@ -326,7 +385,8 @@ func (r *ContainerRunner) collect(ctx context.Context, p Policy, scope *ImageSco
 // processOne returns "success", "skipped", "failure", or "" when the container
 // is already current and nothing was recorded.
 func (r *ContainerRunner) processOne(ctx context.Context, p Policy, gates PolicyGates, t runTarget, trigger string) string {
-	ctx, cancel := context.WithTimeout(ctx, perTargetTimeout)
+	opts := applyOptions(p)
+	ctx, cancel := context.WithTimeout(ctx, targetTimeout(opts))
 	defer cancel()
 	detail := HistoryDetail{EnvironmentID: t.env.ID, EnvironmentName: t.env.Name, Trigger: trigger}
 	plan, err := r.plan(ctx, p, t.env.ID, t.ctr)
@@ -341,6 +401,14 @@ func (r *ContainerRunner) processOne(ctx context.Context, p Policy, gates Policy
 	oldRef, newRef := plan.oldRef, plan.newRef
 	detail.Image = plan.image
 	now := r.now()
+
+	// A digest that already failed its health wait here would fail it again every run. The
+	// hold belongs to the rollback setting: with it off the operator has accepted the risk.
+	if p.RollbackOnUnhealthy && r.rolledBackBefore(ctx, p.ID, t.ctr.Name, newRef) {
+		detail.Reason = ReasonRolledBackPreviously
+		r.record(ctx, p.ID, t.ctr.Name, oldRef, newRef, "skipped", detail)
+		return "skipped"
+	}
 
 	if gates.MinImageAgeHours > 0 {
 		firstSeen, err := r.svc.firstSeen(ctx, p.ID, t.ctr.Name, newRef)
@@ -373,7 +441,10 @@ func (r *ContainerRunner) processOne(ctx context.Context, p Policy, gates Policy
 		}
 	}
 
-	if err := r.targets.Apply(ctx, t.env.ID, t.ctr.ID, plan.image, p.AutoRestart); err != nil {
+	if err := r.targets.Apply(ctx, t.env.ID, t.ctr.ID, plan.image, opts); err != nil {
+		if r.recordRollback(ctx, p, t.env.ID, t.ctr.Name, oldRef, newRef, detail, err) {
+			return "failure"
+		}
 		detail.Reason, detail.Error = ReasonApplyFailed, redact.ErrorDetail(err.Error())
 		r.record(ctx, p.ID, t.ctr.Name, oldRef, newRef, "failure", detail)
 		return "failure"
@@ -385,6 +456,15 @@ func (r *ContainerRunner) processOne(ctx context.Context, p Policy, gates Policy
 	r.record(ctx, p.ID, t.ctr.Name, oldRef, newRef, "success", detail)
 	r.auditApply(ctx, "system", "system", p, t.env.ID, t.ctr.Name, newRef, "container_update.apply", "info")
 	return "success"
+}
+
+// rolledBackBefore is the service check, logged and treated as "no" when it cannot be read.
+func (r *ContainerRunner) rolledBackBefore(ctx context.Context, policyID, container, newRef string) bool {
+	rolledBack, err := r.svc.rolledBackBefore(ctx, policyID, container, newRef)
+	if err != nil {
+		r.logger.Warn("container updates: reading the last outcome failed", "policy", policyID, "error", err)
+	}
+	return rolledBack
 }
 
 // updatePlan is what a container would move to: oldRef and newRef are digest
@@ -446,6 +526,10 @@ func (r *ContainerRunner) scanPair(ctx context.Context, envID, oldRef, newRef st
 // ApplyOverride applies the update a gate held back in history row historyID,
 // bypassing every gate, on the operator's explicit request; the handler audits it.
 func (r *ContainerRunner) ApplyOverride(ctx context.Context, p Policy, historyID, username string) (*UpdateHistory, error) {
+	// A closed tab or a proxy timeout must not cancel the health wait: that would roll back a
+	// container that was about to pass. The override gets the same window a scheduled one has.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), targetTimeout(applyOptions(p)))
+	defer cancel()
 	row, err := r.svc.historyRow(ctx, p.ID, historyID)
 	if err != nil {
 		return nil, err
@@ -476,12 +560,15 @@ func (r *ContainerRunner) ApplyOverride(ctx context.Context, p Policy, historyID
 		return nil, ErrNothingToApply
 	}
 	oldRef, newRef := plan.oldRef, plan.newRef
-	if err := r.targets.Apply(ctx, envID, target.ID, plan.image, p.AutoRestart); err != nil {
-		return nil, fmt.Errorf("applying the update: %w", err)
-	}
 	detail := HistoryDetail{
 		EnvironmentID: envID, EnvironmentName: row.Detail.EnvironmentName,
 		Reason: ReasonOverride, Actor: username, Trigger: "override", Image: plan.image,
+	}
+	if err := r.targets.Apply(ctx, envID, target.ID, plan.image, applyOptions(p)); err != nil {
+		if r.recordRollback(ctx, p, envID, target.Name, oldRef, newRef, detail, err) {
+			return nil, fmt.Errorf("%w: %w", ErrRolledBack, err)
+		}
+		return nil, fmt.Errorf("applying the update: %w", err)
 	}
 	id := r.record(ctx, p.ID, target.Name, oldRef, newRef, "success", detail)
 	return r.svc.historyRow(ctx, p.ID, id)
@@ -517,13 +604,41 @@ func (r *ContainerRunner) markRun(ctx context.Context, policyID, status string) 
 }
 
 func (r *ContainerRunner) auditApply(ctx context.Context, userID, username string, p Policy, envID, container, newRef, action, severity string) {
+	r.auditEvent(ctx, userID, username, p, envID, container, action, severity,
+		fmt.Sprintf("policy %s (%s) moved %s to %s", p.Name, p.ID, container, newRef))
+}
+
+func (r *ContainerRunner) auditEvent(ctx context.Context, userID, username string, p Policy, envID, container, action, severity, details string) {
 	if r.audit == nil {
 		return
 	}
 	if err := r.audit.RecordContext(context.WithoutCancel(ctx), userID, username, audit.Entry{
 		Action: action, Severity: severity, EntityType: "container", EntityName: container,
-		Details: fmt.Sprintf("policy %s (%s) moved %s to %s", p.Name, p.ID, container, newRef), EnvironmentID: envID,
+		Details: details, EnvironmentID: envID,
 	}); err != nil {
 		r.logger.Warn("container updates: audit failed", "policy", p.ID, "error", err)
 	}
+}
+
+// recordRollback records and audits an update whose new container failed its health
+// wait, and reports whether err was one. A restore that failed too is a failure, not a
+// rollback: the container may be down, and the audit says so at critical.
+func (r *ContainerRunner) recordRollback(ctx context.Context, p Policy, envID, container, oldRef, newRef string, detail HistoryDetail, err error) bool {
+	var rb *RolledBackError
+	if !errors.As(err, &rb) {
+		return false
+	}
+	detail.Reason, detail.Health, detail.Error = ReasonHealthFailed, rb.Outcome, redact.ErrorDetail(rb.Error())
+	status, action, severity := "rolled_back", "container_update.rolled_back", "warning"
+	if !rb.Restored {
+		status, action, severity = "failure", "container_update.rollback_failed", "critical"
+	}
+	r.record(ctx, p.ID, container, oldRef, newRef, status, detail)
+	userID, username := "system", "system"
+	if detail.Actor != "" {
+		userID, username = "", detail.Actor
+	}
+	r.auditEvent(ctx, userID, username, p, envID, container, action, severity,
+		fmt.Sprintf("policy %s (%s) tried %s on %s, which was running %s: %s", p.Name, p.ID, newRef, container, oldRef, detail.Error))
+	return true
 }

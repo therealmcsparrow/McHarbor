@@ -21,13 +21,27 @@ func NormalizePolicyInput(in CreatePolicyInput) (CreatePolicyInput, i18n.MsgCode
 	if in.ImageMatch == "" {
 		in.ImageMatch = "*"
 	}
-	if code, ok := validatePolicyFields(&in.Schedule, &in.Strategy, &in.MinImageAgeHours, &in.ScanGate); !ok {
+	if code, ok := validatePolicyFields(policyFields{
+		schedule: &in.Schedule, strategy: &in.Strategy, minAge: &in.MinImageAgeHours, scanGate: &in.ScanGate,
+		healthTimeout: &in.HealthTimeoutSeconds, settle: &in.SettleSeconds,
+	}); !ok {
 		return in, code, false
 	}
-	gates, err := normalizeGates(PolicyGates{MinImageAgeHours: in.MinImageAgeHours, ScanGate: in.ScanGate})
+	gates, err := normalizeGates(PolicyGates{
+		MinImageAgeHours: in.MinImageAgeHours, ScanGate: in.ScanGate,
+		HealthTimeoutSeconds: in.HealthTimeoutSeconds, SettleSeconds: in.SettleSeconds,
+	})
 	if err != nil {
+		if code, ok := gateErrorCode(err); ok {
+			return in, code, false
+		}
 		return in, ErrUpdateInvalidScanGate, false
 	}
 	in.MinImageAgeHours, in.ScanGate = gates.MinImageAgeHours, gates.ScanGate
+	in.HealthTimeoutSeconds, in.SettleSeconds = gates.HealthTimeoutSeconds, gates.SettleSeconds
+	if in.RollbackOnUnhealthy == nil {
+		on := true
+		in.RollbackOnUnhealthy = &on
+	}
 	return in, "", true
 }

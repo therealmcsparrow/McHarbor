@@ -36,21 +36,58 @@ const (
 	containerUpdateGatePrefix = "container_update_gates:"
 )
 
+// The health wait after an update. The upper bound keeps one container's update inside a
+// run that other containers are queued behind; 0 in a stored or sent value means the default.
+const (
+	DefaultHealthTimeoutSeconds = 120
+	DefaultSettleSeconds        = 30
+	MinHealthTimeoutSeconds     = 10
+	MaxHealthTimeoutSeconds     = 900
+	MaxSettleSeconds            = 600
+)
+
 // ErrInvalidScanGate and ErrInvalidImageAge are the validation failures a policy
 // write can carry; the handler maps both to err.invalid_body with this text as cause.
 var (
-	ErrInvalidScanGate = errors.New("scanGate must be off, no_new_critical or no_new_high")
-	ErrInvalidImageAge = fmt.Errorf("minImageAgeHours must be between 0 and %d", MaxImageAgeHours)
+	ErrInvalidScanGate      = errors.New("scanGate must be off, no_new_critical or no_new_high")
+	ErrInvalidImageAge      = fmt.Errorf("minImageAgeHours must be between 0 and %d", MaxImageAgeHours)
+	ErrInvalidHealthTimeout = fmt.Errorf("healthTimeoutSeconds must be between %d and %d", MinHealthTimeoutSeconds, MaxHealthTimeoutSeconds)
+	ErrInvalidSettle        = fmt.Errorf("settleSeconds must be between 1 and %d and no longer than healthTimeoutSeconds", MaxSettleSeconds)
 )
 
-// PolicyGates are the safety checks a policy runs before it changes a container.
+// PolicyGates are the safety checks a policy runs before, and after, it changes a container.
 type PolicyGates struct {
 	MinImageAgeHours int    `json:"minImageAgeHours"`
 	ScanGate         string `json:"scanGate"`
+	// RollbackOnUnhealthy keeps the old container until the new one is healthy.
+	RollbackOnUnhealthy  bool `json:"rollbackOnUnhealthy"`
+	HealthTimeoutSeconds int  `json:"healthTimeoutSeconds"`
+	SettleSeconds        int  `json:"settleSeconds"`
+}
+
+// normalizeHealth fills the health-wait defaults and checks the pair together.
+func normalizeHealth(timeout, settle int) (int, int, error) {
+	if timeout == 0 {
+		timeout = DefaultHealthTimeoutSeconds
+	}
+	if settle == 0 {
+		settle = DefaultSettleSeconds
+	}
+	if timeout < MinHealthTimeoutSeconds || timeout > MaxHealthTimeoutSeconds {
+		return timeout, settle, ErrInvalidHealthTimeout
+	}
+	if settle < 1 || settle > MaxSettleSeconds || settle > timeout {
+		return timeout, settle, ErrInvalidSettle
+	}
+	return timeout, settle, nil
 }
 
 // normalizeGates fills the defaults and reports the first invalid field.
 func normalizeGates(g PolicyGates) (PolicyGates, error) {
+	var err error
+	if g.HealthTimeoutSeconds, g.SettleSeconds, err = normalizeHealth(g.HealthTimeoutSeconds, g.SettleSeconds); err != nil {
+		return g, err
+	}
 	g.ScanGate = strings.TrimSpace(g.ScanGate)
 	if g.ScanGate == "" {
 		g.ScanGate = ScanGateOff

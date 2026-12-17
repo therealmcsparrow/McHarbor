@@ -12,7 +12,7 @@ import { StatusError } from '@resources/components/ui/StatusError';
 import { formatDate } from '@resources/utils/format';
 import { PERM } from '@core/auth/permissionKeys';
 import { useApplyHeldUpdate, useUpdatePolicyHistory } from '../hooks/useContainerUpdateRunner';
-import type { UpdateHistoryRow } from '../hooks/useUpdates';
+import type { UpdateHealthOutcome, UpdateHistoryRow } from '../hooks/useUpdates';
 
 const STATUS_VARIANT: Record<UpdateHistoryRow['status'], 'default' | 'secondary' | 'destructive'> = {
   success: 'default',
@@ -20,6 +20,21 @@ const STATUS_VARIANT: Record<UpdateHistoryRow['status'], 'default' | 'secondary'
   failure: 'destructive',
   rolled_back: 'destructive',
 };
+
+function healthOutcomeText(outcome: UpdateHealthOutcome, t: TFunction<'settings'>): string {
+  switch (outcome) {
+    case 'unhealthy':
+      return t('updates.history.health.unhealthy');
+    case 'exited':
+      return t('updates.history.health.exited');
+    case 'restarting':
+      return t('updates.history.health.restarting');
+    case 'timeout':
+      return t('updates.history.health.timeout');
+    case 'cancelled':
+      return t('updates.history.health.cancelled');
+  }
+}
 
 function reasonText(row: UpdateHistoryRow, t: TFunction<'settings'>): string {
   const d = row.detail;
@@ -39,6 +54,10 @@ function reasonText(row: UpdateHistoryRow, t: TFunction<'settings'>): string {
       return d.image ? t('updates.history.reason.moved', { image: d.image }) : t(`updates.history.reason.${d.reason}`);
     case 'override':
       return t('updates.history.reason.override', { actor: d.actor ?? '' });
+    case 'health_failed':
+      return d.health
+        ? t('updates.history.reason.health_failed_outcome', { outcome: healthOutcomeText(d.health, t) })
+        : t('updates.history.reason.health_failed');
     default:
       return t(`updates.history.reason.${d.reason}`);
   }

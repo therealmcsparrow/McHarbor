@@ -47,12 +47,30 @@ func TestContainerUpdatesSetSendsOnlyTheFlagsGiven(t *testing.T) {
 	}
 }
 
+func TestContainerUpdatesSetSendsTheRollbackSettings(t *testing.T) {
+	f := containerUpdatesServer(t)
+	if code, _, stderr := run(t, f, goodKey, "container", "updates", "set", "p1",
+		"--rollback", "off", "--health-timeout", "300", "--settle", "45"); code != ExitOK {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	var body map[string]any
+	if err := json.Unmarshal([]byte(f.bodies["PUT /api/updates/p1"]), &body); err != nil {
+		t.Fatal(err)
+	}
+	if len(body) != 3 || body["rollbackOnUnhealthy"] != false || body["healthTimeoutSeconds"] != float64(300) || body["settleSeconds"] != float64(45) {
+		t.Fatalf("body = %v", body)
+	}
+}
+
 func TestContainerUpdatesSetRefusesBadInputBeforeAnyRequest(t *testing.T) {
 	f := containerUpdatesServer(t)
 	for _, args := range [][]string{
 		{"container", "updates", "set", "p1"},
 		{"container", "updates", "set", "p1", "--scan-gate", "maybe"},
 		{"container", "updates", "set", "p1", "--min-age", "721"},
+		{"container", "updates", "set", "p1", "--rollback", "maybe"},
+		{"container", "updates", "set", "p1", "--health-timeout", "5"},
+		{"container", "updates", "set", "p1", "--settle", "601"},
 		{"container", "updates", "set", "p1", "--strategy", "newest"},
 		{"container", "updates", "set", "../x", "--min-age", "1"},
 	} {

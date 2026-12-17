@@ -20947,6 +20947,9 @@
           "containerMatch": {
             "type": "string"
           },
+          "healthTimeoutSeconds": {
+            "type": "integer"
+          },
           "imageMatch": {
             "type": "string"
           },
@@ -20956,11 +20959,17 @@
           "name": {
             "type": "string"
           },
+          "rollbackOnUnhealthy": {
+            "type": "boolean"
+          },
           "scanGate": {
             "type": "string"
           },
           "schedule": {
             "type": "string"
+          },
+          "settleSeconds": {
+            "type": "integer"
           },
           "strategy": {
             "type": "string"
@@ -21036,6 +21045,9 @@
           "error": {
             "type": "string"
           },
+          "health": {
+            "type": "string"
+          },
           "image": {
             "type": "string"
           },
@@ -21068,6 +21080,9 @@
           "enabled": {
             "type": "boolean"
           },
+          "healthTimeoutSeconds": {
+            "type": "integer"
+          },
           "id": {
             "type": "string"
           },
@@ -21086,11 +21101,17 @@
           "name": {
             "type": "string"
           },
+          "rollbackOnUnhealthy": {
+            "type": "boolean"
+          },
           "scanGate": {
             "type": "string"
           },
           "schedule": {
             "type": "string"
+          },
+          "settleSeconds": {
+            "type": "integer"
           },
           "strategy": {
             "type": "string"
@@ -21113,7 +21134,10 @@
           "createdAt",
           "updatedAt",
           "minImageAgeHours",
-          "scanGate"
+          "scanGate",
+          "rollbackOnUnhealthy",
+          "healthTimeoutSeconds",
+          "settleSeconds"
         ],
         "type": "object"
       },
@@ -21267,6 +21291,9 @@
           "enabled": {
             "type": "boolean"
           },
+          "healthTimeoutSeconds": {
+            "type": "integer"
+          },
           "imageMatch": {
             "type": "string"
           },
@@ -21276,11 +21303,17 @@
           "name": {
             "type": "string"
           },
+          "rollbackOnUnhealthy": {
+            "type": "boolean"
+          },
           "scanGate": {
             "type": "string"
           },
           "schedule": {
             "type": "string"
+          },
+          "settleSeconds": {
+            "type": "integer"
           },
           "strategy": {
             "type": "string"

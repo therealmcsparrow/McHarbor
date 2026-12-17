@@ -1003,7 +1003,14 @@
       "dialogTitle": "Segurança de atualização de {{name}}",
       "dialogDescription": "Estas verificações são executadas antes de a política alterar um contêiner.",
       "ageBadge_one": "Retida {{count}} hora",
-      "ageBadge_other": "Retida {{count}} horas"
+      "ageBadge_other": "Retida {{count}} horas",
+      "rollbackLabel": "Reverter se o novo contêiner não estiver saudável",
+      "rollbackHint": "O contêiner anterior é mantido até o novo informar que está saudável ou, sem verificação de saúde, continuar em execução pelo tempo de estabilização. Caso contrário, o contêiner anterior é restaurado.",
+      "healthTimeoutLabel": "Espera de saúde (segundos)",
+      "healthTimeoutHint": "Quanto tempo o novo contêiner tem para ficar saudável, de 10 a 900 segundos.",
+      "settleLabel": "Tempo de estabilização (segundos)",
+      "settleHint": "Para imagens sem verificação de saúde: quanto tempo o novo contêiner deve continuar em execução, de 1 segundo até a espera de saúde.",
+      "rollbackOffBadge": "Sem reversão"
     },
     "history": {
       "title": "Histórico de execuções",
@@ -1028,7 +1035,17 @@
         "scan_failed": "Retida porque a análise de vulnerabilidades falhou",
         "check_failed": "A verificação do registro falhou",
         "apply_failed": "Falha ao aplicar a atualização",
-        "moved": "Mudado para {{image}}"
+        "moved": "Mudado para {{image}}",
+        "health_failed": "O novo contêiner falhou na verificação de saúde",
+        "health_failed_outcome": "O novo contêiner falhou na verificação de saúde: {{outcome}}",
+        "rolled_back_previously": "Retida: esta imagem já foi revertida aqui e não é tentada de novo"
+      },
+      "health": {
+        "unhealthy": "a verificação de saúde indicou que não está saudável",
+        "exited": "ele parou",
+        "restarting": "ele reiniciava sem parar",
+        "timeout": "não ficou saudável a tempo",
+        "cancelled": "a espera foi cancelada antes de terminar"
       }
     }
   },

@@ -62,6 +62,24 @@ func (s *Service) firstSeen(ctx context.Context, policyID, container, candidate 
 	return t.UTC(), nil
 }
 
+// rolledBackBefore reports whether the newest outcome this policy recorded for container and
+// candidate was a rollback. The skips it writes for that digest are passed over, so the hold
+// lasts until an operator applies it or a newer digest replaces it.
+func (s *Service) rolledBackBefore(ctx context.Context, policyID, container, candidate string) (bool, error) {
+	var status string
+	err := s.db.QueryRowContext(ctx,
+		`SELECT status FROM update_history WHERE policy_id = ? AND container = ? AND new_image = ?
+		 AND COALESCE(reason, '') <> ? ORDER BY executed_at DESC, id DESC LIMIT 1`,
+		policyID, container, candidate, ReasonRolledBackPreviously).Scan(&status)
+	if errNoRows(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("reading the last outcome of %s: %w", candidate, err)
+	}
+	return status == "rolled_back", nil
+}
+
 // historyRow returns one history row of policyID.
 func (s *Service) historyRow(ctx context.Context, policyID, historyID string) (*UpdateHistory, error) {
 	rows, err := s.db.QueryContext(ctx,

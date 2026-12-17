@@ -134,8 +134,10 @@ list or glob, image by glob) and handles up to four at a time. For each one it:
 3. **Applies the update.** With auto-restart on, the container is recreated from the new
    image with its configuration unchanged. With it off, the image is only pulled, and the
    history says *New image pulled; the container was not restarted*.
+4. **Waits for the new container to be healthy** before the old one is removed, and puts the
+   old one back when it is not ([Rollback on an unhealthy update](#rollback-on-an-unhealthy-update)).
 
-Each container is bounded to five minutes. An environment whose containers cannot be listed
+Each container is bounded to five minutes plus the policy's health wait. An environment whose containers cannot be listed
 is logged and passed over; it does not fail the run. A run is recorded as `failure` when any
 container failed.
 
@@ -185,6 +187,67 @@ update too**, and so does having no scanner, rather than letting it through.
 A held update is recorded as *Held back*, does not count as a failure, and is looked at
 again on the next run.
 
+## Rollback on an unhealthy update
+
+A recreate stops the old container and renames it to `<name>-old-<unix time>` before it
+starts the new one under the original name. With **Roll back if the new container is
+unhealthy** on, the old container is kept, stopped, until the new one proves itself:
+
+| The new container | Outcome |
+|---|---|
+| Has a healthcheck and reports `healthy` | Kept; the old container is removed |
+| Has no healthcheck and is still running after the **settle time** | Kept; the old container is removed |
+| Reports `unhealthy` | Rolled back |
+| Exits, is restarting, or has restarted at all | Rolled back |
+| Is neither healthy nor settled when the **health wait** runs out | Rolled back |
+| Its wait is cancelled (the server is shutting down) | Rolled back; the result reads *the wait was cancelled before it finished* |
+
+Only a container that was **running** is waited on. A stopped container or a one-shot job
+that exits by design is recreated as before, with no wait and no rollback.
+
+When the image's healthcheck declares a **start period** longer than the health wait, the
+wait is extended to that start period plus 30 seconds (and logged), because Docker reports
+the container as *starting* until the start period ends.
+
+A rollback removes the new container and starts the old one under its original name, on
+its own image, in the state it was in. The history row reads *Rolled back* with the reason
+*The new container failed its health check* and what the wait saw (*its healthcheck
+reported unhealthy*, *it exited*, *it kept restarting*, *it did not become healthy in
+time*). The full result, including the healthcheck's last output, is behind the row's error
+icon. The **Update failed** alert counts a rolled-back update as active. If the old
+container cannot be restored either, the row reads *Failed* with the restore's own error,
+and the audit row is `container_update.rollback_failed` at critical.
+
+The settings live with the gates under **Edit update safety** (`updates.manage`):
+
+| Setting | Field | Default | Range |
+|---|---|---|---|
+| **Roll back if the new container is unhealthy** | `rollbackOnUnhealthy` | On, also for policies created before this setting existed | on or off |
+| **Health wait (seconds)** | `healthTimeoutSeconds` | 120 | 10 to 900 |
+| **Settle time (seconds)** | `settleSeconds` | 30 | 1 to 600, and no longer than the health wait |
+
+Every status read during the wait is its own Docker call with its own deadline, so an agent
+environment whose transport stops answering ends in a rollback at the end of the health
+wait rather than a run that never finishes.
+
+What it does not cover: a policy with auto-restart off only pulls, so there is nothing to
+roll back. A paused container is recreated paused and is not waited on. With rollback off,
+the old container is removed as soon as the new one starts, as before. Self update, agent
+updates, stacks and the app store use their own paths.
+
+**A rolled-back digest is not retried.** On later runs the same container and the same
+image digest are recorded as *Held back* with the reason *Held back: this image was rolled
+back here before and is not retried*. A newer digest of the tag is a new candidate and is
+tried as usual. **Apply anyway** on the held row installs it on purpose, still behind the
+health wait. The hold applies only while rollback is on: with rollback off the digest is
+applied, and turned back on, a digest whose newest outcome is still *Rolled back* is held again.
+
+**Warning: data on volumes is not rolled back.** Only the container is restored. If the new
+image migrated data on a volume or bind mount (a database schema upgrade, for example)
+before it failed its health wait, the old image comes back on top of the migrated data and
+may refuse to start or misread it. For such images, keep a backup before updating, or turn
+rollback off for that policy and handle a failed update by hand.
+
 ## History and Apply anyway
 
 Each policy has a **Run history**: environment, container, old and new image digests, a
@@ -201,13 +264,20 @@ status (*Applied*, *Failed*, *Held back*, *Rolled back*) and a reason.
 | Applying the update failed | The pull or recreate failed |
 | Moved to `<image>` | A semver tag move |
 | Applied past the checks by `<user>` | An override |
+| The new container failed its health check: `<what the wait saw>` | Rolled back, or failed when the restore failed too |
+| Held back: this image was rolled back here before and is not retried | The same digest already failed its health wait on this container |
 
 On a *Held back* row, **Apply anyway** (`updates.manage`, after a confirmation) installs the
 container's newest image **past every gate**, recreating the container if the policy
-restarts containers. It is audited at warning (`container_update.override`) with the user
-as actor. It answers 409 when the row was not held back (*Only an update a check held back
-can be applied anyway*), or when the container is already current or no longer exists (*The
-container is already on the newest image or no longer exists*).
+restarts containers. The health wait still applies: it is the gate that protects a running
+service, not one that judges the image. The override keeps running when the request goes
+away (a closed tab, a proxy timeout), bounded by the same window as a scheduled update, so
+a healthy container is not rolled back because the browser left. It is audited at warning (`container_update.override`)
+with the user as actor. It answers 409 when the row was not held back (*Only an update a check
+held back can be applied anyway*), when the container is already current or no longer exists
+(*The container is already on the newest image or no longer exists*), or when the new
+container failed its health check and the old one was restored (*The new container failed its
+health check, so the old container was restored*), with the health result as the detail.
 
 ## Audit
 
@@ -217,6 +287,8 @@ container is already on the newest image or no longer exists*).
 | `container_update.run` | info | Run now started a run |
 | `container_update.apply` | info | A run applied an update (actor `system`) |
 | `container_update.override` | warning | Apply anyway |
+| `container_update.rolled_back` | warning | The new container failed its health wait and the old one was restored; names both images and the result (actor `system`, or the user for Apply anyway) |
+| `container_update.rollback_failed` | critical | As above, but the old container could not be restored either |
 | `container_update.webhook_create`, `container_update.webhook_rotate`, `container_update.webhook_delete` | warning | A registry webhook was created, its secret rotated, or it was removed |
 
 ## CLI
@@ -226,8 +298,8 @@ everything else needs `updates.manage`.
 
 | Command | Notes |
 |---|---|
-| `list` | Policies with hold time, scan gate, last run and status |
-| `set <policy-id> [--min-age H] [--scan-gate S] [--strategy S]` | Sends only the flags passed. Gate is `off`, `no_new_critical` or `no_new_high`; strategy is `latest`, `digest` or `semver` |
+| `list` | Policies with hold time, scan gate, rollback, health wait, settle time, last run and status |
+| `set <policy-id> [--min-age H] [--scan-gate S] [--strategy S] [--rollback on\|off] [--health-timeout S] [--settle S]` | Sends only the flags passed. Gate is `off`, `no_new_critical` or `no_new_high`; strategy is `latest`, `digest` or `semver`; health timeout 10 to 900 seconds, settle 1 to 600 |
 | `run <policy-id>` | Run now; disruptive, asks unless `--yes` |
 | `history <policy-id>` | Recorded outcomes, newest first |
 | `apply <policy-id> <history-id>` | Apply anyway; disruptive, asks unless `--yes` |

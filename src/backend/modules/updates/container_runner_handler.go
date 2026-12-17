@@ -6,6 +6,7 @@ package updates
 import (
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -106,8 +107,16 @@ func (h *Handler) HandleApplyOverride(w http.ResponseWriter, r *http.Request) {
 	if u := auth.UserFromContext(r.Context()); u != nil {
 		username = u.Username
 	}
+	// The pull, recreate and health wait can outlast the server's write timeout.
+	deadline := time.Now().Add(targetTimeout(applyOptions(*policy)) + time.Minute)
+	if err := http.NewResponseController(w).SetWriteDeadline(deadline); err != nil && !errors.Is(err, http.ErrNotSupported) {
+		h.app.Logger.Warn("updates: extending the override's write deadline failed", "error", err)
+	}
 	row, err := h.runner.ApplyOverride(r.Context(), *policy, historyID, username)
 	switch {
+	case errors.Is(err, ErrRolledBack):
+		h.app.Logger.Warn("updates: override rolled back", "error", err, "policy", id, "history", historyID)
+		response.ConflictCause(w, r, ErrUpdateRolledBack, err)
 	case errors.Is(err, errHistoryNotFound):
 		response.NotFoundCode(w, r, ErrUpdateHistoryNotFound)
 	case errors.Is(err, ErrNotOverridable):

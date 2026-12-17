@@ -30,7 +30,8 @@ func NewService(db *sql.DB) *Service {
 
 // policyColumns is the SELECT list scanPolicy reads, in its order.
 const policyColumns = `id, name, container_match, image_match, schedule, strategy, auto_restart,
-	enabled, last_run_at, last_run_status, created_at, updated_at, min_image_age_hours, scan_gate`
+	enabled, last_run_at, last_run_status, created_at, updated_at, min_image_age_hours, scan_gate,
+	rollback_on_unhealthy, health_timeout_seconds, settle_seconds`
 
 // historyColumns is the SELECT list scanHistory reads, in its order.
 const historyColumns = `id, policy_id, container, old_image, new_image, status, message, executed_at,
@@ -101,7 +102,11 @@ func (s *Service) Create(ctx context.Context, input CreatePolicyInput) (*Policy,
 	if input.ImageMatch == "" {
 		input.ImageMatch = "*"
 	}
-	gates, err := normalizeGates(PolicyGates{MinImageAgeHours: input.MinImageAgeHours, ScanGate: input.ScanGate})
+	rollback := input.RollbackOnUnhealthy == nil || *input.RollbackOnUnhealthy
+	gates, err := normalizeGates(PolicyGates{
+		MinImageAgeHours: input.MinImageAgeHours, ScanGate: input.ScanGate,
+		HealthTimeoutSeconds: input.HealthTimeoutSeconds, SettleSeconds: input.SettleSeconds,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -110,10 +115,12 @@ func (s *Service) Create(ctx context.Context, input CreatePolicyInput) (*Policy,
 	now := time.Now().UTC().Format(time.RFC3339)
 	if _, err := s.db.ExecContext(ctx,
 		`INSERT INTO update_policies (id, name, container_match, image_match, schedule, strategy,
-		 auto_restart, enabled, min_image_age_hours, scan_gate, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
+		 auto_restart, enabled, min_image_age_hours, scan_gate, rollback_on_unhealthy, health_timeout_seconds,
+		 settle_seconds, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)`,
 		id, input.Name, input.ContainerMatch, input.ImageMatch, input.Schedule,
-		input.Strategy, input.AutoRestart, gates.MinImageAgeHours, gates.ScanGate, now, now,
+		input.Strategy, input.AutoRestart, gates.MinImageAgeHours, gates.ScanGate,
+		rollback, gates.HealthTimeoutSeconds, gates.SettleSeconds, now, now,
 	); err != nil {
 		return nil, fmt.Errorf("inserting update policy: %w", err)
 	}
@@ -122,7 +129,8 @@ func (s *Service) Create(ctx context.Context, input CreatePolicyInput) (*Policy,
 		ID: id, Name: input.Name, ContainerMatch: input.ContainerMatch,
 		ImageMatch: input.ImageMatch, Schedule: input.Schedule, Strategy: input.Strategy,
 		AutoRestart: input.AutoRestart, Enabled: true, CreatedAt: now, UpdatedAt: now,
-		MinImageAgeHours: gates.MinImageAgeHours, ScanGate: gates.ScanGate,
+		MinImageAgeHours: gates.MinImageAgeHours, ScanGate: gates.ScanGate, RollbackOnUnhealthy: rollback,
+		HealthTimeoutSeconds: gates.HealthTimeoutSeconds, SettleSeconds: gates.SettleSeconds,
 	}, nil
 }
 
@@ -161,7 +169,16 @@ func (s *Service) Update(ctx context.Context, id string, input UpdatePolicyInput
 	if input.ScanGate != nil {
 		next.ScanGate = *input.ScanGate
 	}
-	gates, err := normalizeGates(PolicyGates{MinImageAgeHours: next.MinImageAgeHours, ScanGate: next.ScanGate})
+	if input.RollbackOnUnhealthy != nil {
+		next.RollbackOnUnhealthy = *input.RollbackOnUnhealthy
+	}
+	if input.HealthTimeoutSeconds != nil {
+		next.HealthTimeoutSeconds = *input.HealthTimeoutSeconds
+	}
+	if input.SettleSeconds != nil {
+		next.SettleSeconds = *input.SettleSeconds
+	}
+	gates, err := normalizeGates(next.gates())
 	if err != nil {
 		return nil, err
 	}
@@ -169,9 +186,11 @@ func (s *Service) Update(ctx context.Context, id string, input UpdatePolicyInput
 	now := time.Now().UTC().Format(time.RFC3339)
 	if _, err := s.db.ExecContext(ctx,
 		`UPDATE update_policies SET name = ?, container_match = ?, image_match = ?, schedule = ?, strategy = ?,
-		 auto_restart = ?, enabled = ?, min_image_age_hours = ?, scan_gate = ?, updated_at = ? WHERE id = ?`,
+		 auto_restart = ?, enabled = ?, min_image_age_hours = ?, scan_gate = ?, rollback_on_unhealthy = ?,
+		 health_timeout_seconds = ?, settle_seconds = ?, updated_at = ? WHERE id = ?`,
 		next.Name, next.ContainerMatch, next.ImageMatch, next.Schedule, next.Strategy,
-		next.AutoRestart, next.Enabled, gates.MinImageAgeHours, gates.ScanGate, now, id,
+		next.AutoRestart, next.Enabled, gates.MinImageAgeHours, gates.ScanGate, next.RollbackOnUnhealthy,
+		gates.HealthTimeoutSeconds, gates.SettleSeconds, now, id,
 	); err != nil {
 		return nil, fmt.Errorf("updating update policy %s: %w", id, err)
 	}
@@ -238,13 +257,21 @@ func (s *Service) History(ctx context.Context, policyID string, page, perPage in
 func scanPolicy(rows *sql.Rows) (Policy, error) {
 	var p Policy
 	var containerMatch, imageMatch, schedule, strategy, lastRunAt, lastRunStatus, scanGate sql.NullString
-	var autoRestart, enabled sql.NullBool
-	var minAge sql.NullInt64
+	var autoRestart, enabled, rollback sql.NullBool
+	var minAge, healthTimeout, settle sql.NullInt64
 
 	if err := rows.Scan(&p.ID, &p.Name, &containerMatch, &imageMatch, &schedule,
 		&strategy, &autoRestart, &enabled, &lastRunAt, &lastRunStatus,
-		&p.CreatedAt, &p.UpdatedAt, &minAge, &scanGate); err != nil {
+		&p.CreatedAt, &p.UpdatedAt, &minAge, &scanGate, &rollback, &healthTimeout, &settle); err != nil {
 		return Policy{}, err
+	}
+	p.RollbackOnUnhealthy = !rollback.Valid || rollback.Bool
+	p.HealthTimeoutSeconds, p.SettleSeconds = int(healthTimeout.Int64), int(settle.Int64)
+	if p.HealthTimeoutSeconds == 0 {
+		p.HealthTimeoutSeconds = DefaultHealthTimeoutSeconds
+	}
+	if p.SettleSeconds == 0 {
+		p.SettleSeconds = DefaultSettleSeconds
 	}
 	p.ContainerMatch = containerMatch.String
 	p.ImageMatch = imageMatch.String

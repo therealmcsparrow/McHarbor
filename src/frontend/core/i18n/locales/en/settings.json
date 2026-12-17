@@ -1003,7 +1003,14 @@
       "dialogTitle": "Update safety for {{name}}",
       "dialogDescription": "These checks run before the policy changes any container.",
       "ageBadge_one": "Held {{count}} hour",
-      "ageBadge_other": "Held {{count}} hours"
+      "ageBadge_other": "Held {{count}} hours",
+      "rollbackLabel": "Roll back if the new container is unhealthy",
+      "rollbackHint": "The old container is kept until the new one reports healthy, or, without a healthcheck, keeps running for the settle time. If it does not, the old container is restored.",
+      "healthTimeoutLabel": "Health wait (seconds)",
+      "healthTimeoutHint": "How long the new container has to become healthy, from 10 to 900 seconds.",
+      "settleLabel": "Settle time (seconds)",
+      "settleHint": "For images without a healthcheck: how long the new container must keep running, from 1 second up to the health wait.",
+      "rollbackOffBadge": "No rollback"
     },
     "history": {
       "title": "Run history",
@@ -1028,7 +1035,17 @@
         "scan_failed": "Held back because the vulnerability scan failed",
         "check_failed": "The registry check failed",
         "apply_failed": "Applying the update failed",
-        "moved": "Moved to {{image}}"
+        "moved": "Moved to {{image}}",
+        "health_failed": "The new container failed its health check",
+        "health_failed_outcome": "The new container failed its health check: {{outcome}}",
+        "rolled_back_previously": "Held back: this image was rolled back here before and is not retried"
+      },
+      "health": {
+        "unhealthy": "its healthcheck reported unhealthy",
+        "exited": "it exited",
+        "restarting": "it kept restarting",
+        "timeout": "it did not become healthy in time",
+        "cancelled": "the wait was cancelled before it finished"
       }
     }
   },

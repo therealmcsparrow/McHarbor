@@ -64,6 +64,10 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
         titleKey: 'whatsNew.2026_12_02.updatesWaiting.title',
         descriptionKey: 'whatsNew.2026_12_02.updatesWaiting.description',
       },
+      {
+        titleKey: 'whatsNew.2026_12_02.updateRollback.title',
+        descriptionKey: 'whatsNew.2026_12_02.updateRollback.description',
+      },
     ];
   }
   if (version === '2026.12.01' || version === '2026.12.01-rc.1') {

@@ -1566,6 +1566,10 @@
                                         "updatesWaiting":  {
                                                            "title":  "Seja avisado quando houver atualizações pendentes",
                                                            "description":  "A nova condição de alerta Atualizações pendentes dispara quando uma política de atualização tem uma atualização que não aplica, porque um período de espera ou uma barreira de análise a retém ou foi baixada sem reinício. Defina um mínimo de horas para ignorar esperas curtas."
+                                                       },
+                                        "updateRollback":  {
+                                                           "title":  "As atualizações revertem um contêiner que não está saudável",
+                                                           "description":  "Uma atualização de política mantém agora o contêiner anterior até o novo informar que está saudável, ou continuar em execução pelo tempo de estabilização se a imagem não tiver verificação de saúde, e restaura o anterior caso contrário. Está ativo em todas as políticas; desative-o ou altere as esperas em Configurações → Atualizações → Contêineres → Editar a segurança de atualização."
                                                        }
                                     },
                      "2026_12_01":  {

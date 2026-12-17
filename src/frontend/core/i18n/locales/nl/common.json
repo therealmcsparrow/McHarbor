@@ -1566,6 +1566,10 @@
                                         "updatesWaiting":  {
                                                            "title":  "Krijg een melding als updates wachten",
                                                            "description":  "De nieuwe waarschuwingsconditie Updates in afwachting gaat af als een updatebeleid een update heeft die het niet toepast, omdat een wachttijd of scanpoort hem tegenhoudt of hij is opgehaald maar niet herstart. Stel een minimum aantal uren in om korte onderbrekingen te negeren."
+                                                       },
+                                        "updateRollback":  {
+                                                           "title":  "Containerupdates draaien een ongezonde container terug",
+                                                           "description":  "Een beleidsupdate bewaart de oude container nu tot de nieuwe gezond meldt, of zonder gezondheidscontrole de stabilisatietijd blijft draaien, en zet de oude terug als dat niet lukt. Het staat aan voor elk beleid; zet het uit of wijzig de wachttijden onder Instellingen → Updates → Containers → Updateveiligheid bewerken."
                                                        }
                                     },
                      "2026_12_01":  {

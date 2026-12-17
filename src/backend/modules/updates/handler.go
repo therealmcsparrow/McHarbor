@@ -5,6 +5,7 @@ package updates
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -39,6 +40,20 @@ type Policy struct {
 	MinImageAgeHours int `json:"minImageAgeHours"`
 	// ScanGate refuses an image whose scan adds vulnerabilities at that level.
 	ScanGate string `json:"scanGate"`
+	// RollbackOnUnhealthy restores the old container when the new one fails its health wait.
+	RollbackOnUnhealthy bool `json:"rollbackOnUnhealthy"`
+	// HealthTimeoutSeconds is how long the new container has to become healthy.
+	HealthTimeoutSeconds int `json:"healthTimeoutSeconds"`
+	// SettleSeconds is how long a container without a healthcheck must stay running.
+	SettleSeconds int `json:"settleSeconds"`
+}
+
+// gates is the policy's safety settings as the runner reads them.
+func (p Policy) gates() PolicyGates {
+	return PolicyGates{
+		MinImageAgeHours: p.MinImageAgeHours, ScanGate: p.ScanGate, RollbackOnUnhealthy: p.RollbackOnUnhealthy,
+		HealthTimeoutSeconds: p.HealthTimeoutSeconds, SettleSeconds: p.SettleSeconds,
+	}
 }
 
 // UpdateHistory represents a single update execution record.
@@ -65,19 +80,26 @@ type CreatePolicyInput struct {
 	AutoRestart      bool   `json:"autoRestart"`
 	MinImageAgeHours int    `json:"minImageAgeHours"`
 	ScanGate         string `json:"scanGate"`
+	// RollbackOnUnhealthy defaults to true when left out; the two waits default when 0.
+	RollbackOnUnhealthy  *bool `json:"rollbackOnUnhealthy,omitempty"`
+	HealthTimeoutSeconds int   `json:"healthTimeoutSeconds,omitempty"`
+	SettleSeconds        int   `json:"settleSeconds,omitempty"`
 }
 
 // UpdatePolicyInput is the request body for updating a policy.
 type UpdatePolicyInput struct {
-	Name             *string `json:"name"`
-	ContainerMatch   *string `json:"containerMatch"`
-	ImageMatch       *string `json:"imageMatch"`
-	Schedule         *string `json:"schedule"`
-	Strategy         *string `json:"strategy"`
-	AutoRestart      *bool   `json:"autoRestart"`
-	Enabled          *bool   `json:"enabled"`
-	MinImageAgeHours *int    `json:"minImageAgeHours"`
-	ScanGate         *string `json:"scanGate"`
+	Name                 *string `json:"name"`
+	ContainerMatch       *string `json:"containerMatch"`
+	ImageMatch           *string `json:"imageMatch"`
+	Schedule             *string `json:"schedule"`
+	Strategy             *string `json:"strategy"`
+	AutoRestart          *bool   `json:"autoRestart"`
+	Enabled              *bool   `json:"enabled"`
+	MinImageAgeHours     *int    `json:"minImageAgeHours"`
+	ScanGate             *string `json:"scanGate"`
+	RollbackOnUnhealthy  *bool   `json:"rollbackOnUnhealthy"`
+	HealthTimeoutSeconds *int    `json:"healthTimeoutSeconds"`
+	SettleSeconds        *int    `json:"settleSeconds"`
 }
 
 // Handler holds dependencies for update HTTP handlers.
@@ -128,12 +150,19 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		response.BadRequestCode(w, r, ErrUpdateNameRequired)
 		return
 	}
-	if code, ok := validatePolicyFields(&input.Schedule, &input.Strategy, &input.MinImageAgeHours, &input.ScanGate); !ok {
+	if code, ok := validatePolicyFields(policyFields{
+		schedule: &input.Schedule, strategy: &input.Strategy, minAge: &input.MinImageAgeHours, scanGate: &input.ScanGate,
+		healthTimeout: &input.HealthTimeoutSeconds, settle: &input.SettleSeconds,
+	}); !ok {
 		response.BadRequestCode(w, r, code)
 		return
 	}
 
 	policy, err := h.service.Create(r.Context(), input)
+	if code, ok := gateErrorCode(err); ok {
+		response.BadRequestCode(w, r, code)
+		return
+	}
 	if err != nil {
 		h.app.Logger.Error("updates: create error", "error", err)
 		response.InternalErrorCause(w, r, ErrUpdateCreateFailed, err)
@@ -170,12 +199,19 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		response.BadRequestCause(w, r, i18n.ErrInvalidBody, err)
 		return
 	}
-	if code, ok := validatePolicyFields(input.Schedule, input.Strategy, input.MinImageAgeHours, input.ScanGate); !ok {
+	if code, ok := validatePolicyFields(policyFields{
+		schedule: input.Schedule, strategy: input.Strategy, minAge: input.MinImageAgeHours, scanGate: input.ScanGate,
+		healthTimeout: input.HealthTimeoutSeconds, settle: input.SettleSeconds,
+	}); !ok {
 		response.BadRequestCode(w, r, code)
 		return
 	}
 
 	policy, err := h.service.Update(r.Context(), id, input)
+	if code, ok := gateErrorCode(err); ok {
+		response.BadRequestCode(w, r, code)
+		return
+	}
 	if err != nil {
 		h.app.Logger.Error("updates: update error", "error", err, "id", id)
 		response.InternalErrorCause(w, r, ErrUpdateCreateFailed, err)
@@ -542,22 +578,53 @@ func (h *Handler) policyEnvironment(r *http.Request) (string, bool, error) {
 	return envID, found, err
 }
 
-// validatePolicyFields checks the fields a create or update may carry; a nil
-// pointer is a field the request left alone.
-func validatePolicyFields(schedule, strategy *string, minAge *int, scanGate *string) (i18n.MsgCode, bool) {
-	if schedule != nil && !validCron(*schedule) {
+// policyFields are the fields a create or update may carry; a nil pointer is a
+// field the request left alone.
+type policyFields struct {
+	schedule, strategy    *string
+	minAge                *int
+	scanGate              *string
+	healthTimeout, settle *int
+}
+
+// validatePolicyFields checks each field on its own; settle against the timeout is
+// judged once both are known, by normalizeGates in the service.
+func validatePolicyFields(f policyFields) (i18n.MsgCode, bool) {
+	if f.schedule != nil && !validCron(*f.schedule) {
 		return ErrUpdateInvalidSchedule, false
 	}
-	if strategy != nil && !validStrategy(*strategy) {
+	if f.strategy != nil && !validStrategy(*f.strategy) {
 		return ErrUpdateStrategyUnsupported, false
 	}
-	if minAge != nil && (*minAge < 0 || *minAge > MaxImageAgeHours) {
+	if f.minAge != nil && (*f.minAge < 0 || *f.minAge > MaxImageAgeHours) {
 		return ErrUpdateInvalidImageAge, false
 	}
-	if scanGate != nil {
-		if _, err := normalizeGates(PolicyGates{ScanGate: *scanGate}); err != nil {
+	if f.scanGate != nil {
+		if _, err := normalizeGates(PolicyGates{ScanGate: *f.scanGate}); err != nil {
 			return ErrUpdateInvalidScanGate, false
 		}
 	}
+	if f.healthTimeout != nil && *f.healthTimeout != 0 &&
+		(*f.healthTimeout < MinHealthTimeoutSeconds || *f.healthTimeout > MaxHealthTimeoutSeconds) {
+		return ErrUpdateInvalidHealthTimeout, false
+	}
+	if f.settle != nil && (*f.settle < 0 || *f.settle > MaxSettleSeconds) {
+		return ErrUpdateInvalidSettle, false
+	}
 	return "", true
+}
+
+// gateErrorCode maps a gate validation failure from the service to its code.
+func gateErrorCode(err error) (i18n.MsgCode, bool) {
+	switch {
+	case errors.Is(err, ErrInvalidHealthTimeout):
+		return ErrUpdateInvalidHealthTimeout, true
+	case errors.Is(err, ErrInvalidSettle):
+		return ErrUpdateInvalidSettle, true
+	case errors.Is(err, ErrInvalidScanGate):
+		return ErrUpdateInvalidScanGate, true
+	case errors.Is(err, ErrInvalidImageAge):
+		return ErrUpdateInvalidImageAge, true
+	}
+	return "", false
 }

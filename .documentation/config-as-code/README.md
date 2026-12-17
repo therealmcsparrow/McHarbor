@@ -60,6 +60,9 @@ spec:
   enabled: true
   minImageAgeHours: 24
   scanGate: no_new_critical
+  rollbackOnUnhealthy: true
+  healthTimeoutSeconds: 120
+  settleSeconds: 30
 ```
 
 - `apiVersion` must be `mcharbor.io/v1`; unknown top-level fields are refused.
@@ -69,7 +72,8 @@ spec:
   existing resources share this name*); two documents of one name too (*The files define
   this resource more than once*).
 - A spec is checked against the kind's own rules, with unknown fields refused. Optional
-  switches left out (such as `enabled`) take the default the form would.
+  switches left out (such as `enabled`, or an update policy's `rollbackOnUnhealthy`,
+  `healthTimeoutSeconds` and `settleSeconds`) take the default the form would.
 - A name that does not resolve to an environment or channel (`id:<id>` is accepted for an
   object that no longer has a name) is invalid: *No single environment has this name* or
   *No single communication channel has this name*.

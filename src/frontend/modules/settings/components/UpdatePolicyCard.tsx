@@ -80,6 +80,9 @@ export function UpdatePolicyCard({
                   : t('updates.safety.gateNoNewCritical')}
               </Badge>
             )}
+            {policy.autoRestart && !policy.rollbackOnUnhealthy && (
+              <Badge variant="outline">{t('updates.safety.rollbackOffBadge')}</Badge>
+            )}
             {policy.lastRunStatus && (
               <Badge variant={policy.lastRunStatus === 'success' ? 'default' : 'destructive'}>
                 {policy.lastRunStatus}
