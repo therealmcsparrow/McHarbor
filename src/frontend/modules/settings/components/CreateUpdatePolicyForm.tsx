@@ -14,7 +14,7 @@ import { Switch } from '@resources/components/ui/Switch';
 import { PERM } from '@core/auth/permissionKeys';
 import type { CreatePolicyInput } from '../hooks/useUpdates';
 import { ALL_CONTAINERS, PolicyContainersDialog, parseContainerMatch } from './PolicyContainersDialog';
-import { PolicySafetyFields } from './PolicySafetyFields';
+import { HEALTH_TIMEOUT_SECONDS, PolicySafetyFields, SETTLE_SECONDS } from './PolicySafetyFields';
 
 const SUMMARY_LIMIT = 6;
 
@@ -27,6 +27,9 @@ const EMPTY_FORM: CreatePolicyInput = {
   autoRestart: true,
   minImageAgeHours: 0,
   scanGate: 'off',
+  rollbackOnUnhealthy: true,
+  healthTimeoutSeconds: HEALTH_TIMEOUT_SECONDS.default,
+  settleSeconds: SETTLE_SECONDS.default,
 };
 
 type Props = {
@@ -136,7 +139,13 @@ export function CreateUpdatePolicyForm({ creating, onCreate, onCancel }: Props) 
       </div>
 
       <PolicySafetyFields
-        value={{ minImageAgeHours: form.minImageAgeHours, scanGate: form.scanGate }}
+        value={{
+          minImageAgeHours: form.minImageAgeHours,
+          scanGate: form.scanGate,
+          rollbackOnUnhealthy: form.rollbackOnUnhealthy,
+          healthTimeoutSeconds: form.healthTimeoutSeconds,
+          settleSeconds: form.settleSeconds,
+        }}
         onChange={(safety) => setForm({ ...form, ...safety })}
       />
 

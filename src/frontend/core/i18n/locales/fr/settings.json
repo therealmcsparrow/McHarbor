@@ -1003,7 +1003,14 @@
       "dialogTitle": "Sécurité des mises à jour pour {{name}}",
       "dialogDescription": "Ces contrôles s’exécutent avant que la politique ne modifie un conteneur.",
       "ageBadge_one": "Retenue {{count}} heure",
-      "ageBadge_other": "Retenue {{count}} heures"
+      "ageBadge_other": "Retenue {{count}} heures",
+      "rollbackLabel": "Revenir en arrière si le nouveau conteneur est défaillant",
+      "rollbackHint": "L’ancien conteneur est conservé jusqu’à ce que le nouveau soit signalé sain ou, sans contrôle de santé, reste en marche pendant le temps de stabilisation. Sinon, l’ancien conteneur est restauré.",
+      "healthTimeoutLabel": "Attente de santé (secondes)",
+      "healthTimeoutHint": "Délai accordé au nouveau conteneur pour devenir sain, de 10 à 900 secondes.",
+      "settleLabel": "Temps de stabilisation (secondes)",
+      "settleHint": "Pour les images sans contrôle de santé : durée pendant laquelle le nouveau conteneur doit rester en marche, de 1 seconde jusqu’à l’attente de santé.",
+      "rollbackOffBadge": "Sans retour arrière"
     },
     "history": {
       "title": "Historique des exécutions",
@@ -1028,7 +1035,17 @@
         "scan_failed": "Retenue car l’analyse des vulnérabilités a échoué",
         "check_failed": "La vérification du registre a échoué",
         "apply_failed": "L’application de la mise à jour a échoué",
-        "moved": "Passé à {{image}}"
+        "moved": "Passé à {{image}}",
+        "health_failed": "Le nouveau conteneur a échoué au contrôle de santé",
+        "health_failed_outcome": "Le nouveau conteneur a échoué au contrôle de santé : {{outcome}}",
+        "rolled_back_previously": "Retenue : cette image a déjà été annulée ici et n’est pas réessayée"
+      },
+      "health": {
+        "unhealthy": "son contrôle de santé l’a signalé défaillant",
+        "exited": "il s’est arrêté",
+        "restarting": "il redémarrait sans cesse",
+        "timeout": "il n’est pas devenu sain à temps",
+        "cancelled": "l’attente a été annulée avant la fin"
       }
     }
   },

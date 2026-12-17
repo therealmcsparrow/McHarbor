@@ -370,6 +370,10 @@ type policySpec struct {
 	Enabled          *bool  `json:"enabled,omitempty"`
 	MinImageAgeHours int    `json:"minImageAgeHours"`
 	ScanGate         string `json:"scanGate"`
+	// The health wait after an update; a file without them gets the defaults (on, 120, 30).
+	RollbackOnUnhealthy  *bool `json:"rollbackOnUnhealthy,omitempty"`
+	HealthTimeoutSeconds int   `json:"healthTimeoutSeconds,omitempty"`
+	SettleSeconds        int   `json:"settleSeconds,omitempty"`
 }
 
 func (policyKind) Name() string        { return "UpdatePolicy" }
@@ -390,6 +394,7 @@ func (k policyKind) Current(ctx context.Context) ([]configsync.Resource, error) 
 		spec, err := configsync.SpecFrom(policySpec{
 			ContainerMatch: p.ContainerMatch, ImageMatch: p.ImageMatch, Schedule: p.Schedule, Strategy: p.Strategy,
 			AutoRestart: p.AutoRestart, Enabled: ptr(p.Enabled), MinImageAgeHours: p.MinImageAgeHours, ScanGate: p.ScanGate,
+			RollbackOnUnhealthy: ptr(p.RollbackOnUnhealthy), HealthTimeoutSeconds: p.HealthTimeoutSeconds, SettleSeconds: p.SettleSeconds,
 		})
 		if err != nil {
 			return nil, err
@@ -408,6 +413,7 @@ func (policyKind) normalize(name string, spec map[string]any) (updates.CreatePol
 	in, code, ok := updates.NormalizePolicyInput(updates.CreatePolicyInput{
 		Name: name, ContainerMatch: s.ContainerMatch, ImageMatch: s.ImageMatch, Schedule: s.Schedule,
 		Strategy: s.Strategy, AutoRestart: s.AutoRestart, MinImageAgeHours: s.MinImageAgeHours, ScanGate: s.ScanGate,
+		RollbackOnUnhealthy: s.RollbackOnUnhealthy, HealthTimeoutSeconds: s.HealthTimeoutSeconds, SettleSeconds: s.SettleSeconds,
 	})
 	if !ok {
 		return in, false, configsync.Invalid(configsync.ReasonInvalidSpec, "spec", string(code))
@@ -423,6 +429,7 @@ func (k policyKind) Prepare(_ context.Context, name string, spec map[string]any)
 	out, err := configsync.SpecFrom(policySpec{
 		ContainerMatch: in.ContainerMatch, ImageMatch: in.ImageMatch, Schedule: in.Schedule, Strategy: in.Strategy,
 		AutoRestart: in.AutoRestart, Enabled: ptr(enabled), MinImageAgeHours: in.MinImageAgeHours, ScanGate: in.ScanGate,
+		RollbackOnUnhealthy: in.RollbackOnUnhealthy, HealthTimeoutSeconds: in.HealthTimeoutSeconds, SettleSeconds: in.SettleSeconds,
 	})
 	return configsync.Prepared{Spec: out}, err
 }
@@ -451,6 +458,7 @@ func (k policyKind) Apply(ctx context.Context, op configsync.Operation) (string,
 		Name: ptr(in.Name), ContainerMatch: ptr(in.ContainerMatch), ImageMatch: ptr(in.ImageMatch),
 		Schedule: ptr(in.Schedule), Strategy: ptr(in.Strategy), AutoRestart: ptr(in.AutoRestart),
 		Enabled: ptr(enabled), MinImageAgeHours: ptr(in.MinImageAgeHours), ScanGate: ptr(in.ScanGate),
+		RollbackOnUnhealthy: in.RollbackOnUnhealthy, HealthTimeoutSeconds: ptr(in.HealthTimeoutSeconds), SettleSeconds: ptr(in.SettleSeconds),
 	})
 	if err != nil {
 		return id, err

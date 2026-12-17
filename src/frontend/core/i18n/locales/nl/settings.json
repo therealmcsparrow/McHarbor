@@ -1003,7 +1003,14 @@
       "dialogTitle": "Updateveiligheid voor {{name}}",
       "dialogDescription": "Deze controles lopen voordat het beleid een container wijzigt.",
       "ageBadge_one": "{{count}} uur vastgehouden",
-      "ageBadge_other": "{{count}} uur vastgehouden"
+      "ageBadge_other": "{{count}} uur vastgehouden",
+      "rollbackLabel": "Terugdraaien als de nieuwe container ongezond is",
+      "rollbackHint": "De oude container blijft bewaard tot de nieuwe gezond meldt, of zonder gezondheidscontrole de stabilisatietijd blijft draaien. Lukt dat niet, dan wordt de oude container teruggezet.",
+      "healthTimeoutLabel": "Wachttijd gezondheid (seconden)",
+      "healthTimeoutHint": "Hoe lang de nieuwe container heeft om gezond te worden, van 10 tot 900 seconden.",
+      "settleLabel": "Stabilisatietijd (seconden)",
+      "settleHint": "Voor images zonder gezondheidscontrole: hoe lang de nieuwe container moet blijven draaien, van 1 seconde tot de wachttijd.",
+      "rollbackOffBadge": "Niet terugdraaien"
     },
     "history": {
       "title": "Uitvoeringsgeschiedenis",
@@ -1028,7 +1035,17 @@
         "scan_failed": "Tegengehouden omdat de kwetsbaarheidsscan mislukte",
         "check_failed": "De registercontrole is mislukt",
         "apply_failed": "Het toepassen van de update is mislukt",
-        "moved": "Overgezet naar {{image}}"
+        "moved": "Overgezet naar {{image}}",
+        "health_failed": "De nieuwe container slaagde niet voor de gezondheidscontrole",
+        "health_failed_outcome": "De nieuwe container slaagde niet voor de gezondheidscontrole: {{outcome}}",
+        "rolled_back_previously": "Tegengehouden: dit image is hier eerder teruggedraaid en wordt niet opnieuw geprobeerd"
+      },
+      "health": {
+        "unhealthy": "de gezondheidscontrole meldde ongezond",
+        "exited": "hij is gestopt",
+        "restarting": "hij bleef herstarten",
+        "timeout": "hij werd niet op tijd gezond",
+        "cancelled": "het wachten werd afgebroken voordat het klaar was"
       }
     }
   },

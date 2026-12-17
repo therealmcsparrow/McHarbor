@@ -1566,6 +1566,10 @@
                                         "updatesWaiting":  {
                                                            "title":  "Benachrichtigung bei wartenden Updates",
                                                            "description":  "Die neue Alarmbedingung Wartende Updates löst aus, wenn eine Update-Richtlinie ein Update nicht anwendet, weil eine Wartezeit oder ein Scan-Gate es zurückhält oder es geladen, aber nicht neu gestartet wurde. Legen Sie eine Mindestzahl an Stunden fest, um kurze Wartezeiten zu ignorieren."
+                                                       },
+                                        "updateRollback":  {
+                                                           "title":  "Container-Updates setzen einen fehlerhaften Container zurück",
+                                                           "description":  "Ein Richtlinien-Update behält den alten Container jetzt, bis der neue als gesund gemeldet wird oder ohne Zustandsprüfung die Beruhigungszeit lang läuft, und stellt sonst den alten wieder her. Es ist für jede Richtlinie aktiv; schalten Sie es aus oder ändern Sie die Wartezeiten unter Einstellungen → Updates → Container → Update-Sicherheit bearbeiten."
                                                        }
                                     },
                      "2026_12_01":  {

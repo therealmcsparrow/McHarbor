@@ -97,10 +97,16 @@ func (t containerUpdateTargets) Candidate(ctx context.Context, envID, containerI
 	return updates.ImageCandidate{CurrentDigest: r.CurrentDigest, RemoteDigest: r.RemoteDigest, UpdateAvailable: r.UpdateAvailable}, nil
 }
 
-func (t containerUpdateTargets) Apply(ctx context.Context, envID, containerID, image string, recreate bool) error {
-	if recreate {
-		_, err := t.containers.Recreate(ctx, envID, containerID, docker.RecreateRequest{Image: image, PullImage: true})
-		return err
+func (t containerUpdateTargets) Apply(ctx context.Context, envID, containerID, image string, opts updates.ApplyOptions) error {
+	if opts.Recreate {
+		req := docker.RecreateRequest{Image: image, PullImage: true}
+		if opts.Health == nil {
+			_, err := t.containers.Recreate(ctx, envID, containerID, req)
+			return err
+		}
+		_, err := t.containers.RecreateWithHealthGate(ctx, envID, containerID, req,
+			containers.HealthGate{Timeout: opts.Health.Timeout, Settle: opts.Health.Settle})
+		return rolledBack(err)
 	}
 	if image == "" {
 		info, err := t.containers.Inspect(ctx, envID, containerID)
@@ -114,6 +120,22 @@ func (t containerUpdateTargets) Apply(ctx context.Context, envID, containerID, i
 	}
 	_, err := t.images.Pull(ctx, envID, images.PullRequest{Image: image})
 	return err
+}
+
+// rolledBack turns the containers module's health-gate refusal into the runner's own error
+// type, so neither module imports the other; any other error passes through unchanged.
+func rolledBack(err error) error {
+	var gateErr *containers.HealthGateError
+	if !errors.As(err, &gateErr) {
+		return err
+	}
+	out := &updates.RolledBackError{
+		Outcome: string(gateErr.Result.Outcome), Detail: gateErr.Result.Detail, Restored: gateErr.RolledBack(),
+	}
+	if gateErr.RestoreErr != nil {
+		out.RestoreError = gateErr.RestoreErr.Error()
+	}
+	return out
 }
 
 // credentials finds the stored registry for repo's host; anonymous when none matches.

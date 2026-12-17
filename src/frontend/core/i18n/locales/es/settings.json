@@ -1003,7 +1003,14 @@
       "dialogTitle": "Seguridad de actualización de {{name}}",
       "dialogDescription": "Estas comprobaciones se ejecutan antes de que la política cambie un contenedor.",
       "ageBadge_one": "Retenida {{count}} hora",
-      "ageBadge_other": "Retenida {{count}} horas"
+      "ageBadge_other": "Retenida {{count}} horas",
+      "rollbackLabel": "Revertir si el nuevo contenedor no está sano",
+      "rollbackHint": "El contenedor anterior se conserva hasta que el nuevo informe que está sano o, sin comprobación de salud, siga en ejecución durante el tiempo de estabilización. Si no, se restaura el contenedor anterior.",
+      "healthTimeoutLabel": "Espera de salud (segundos)",
+      "healthTimeoutHint": "Cuánto tiempo tiene el nuevo contenedor para estar sano, de 10 a 900 segundos.",
+      "settleLabel": "Tiempo de estabilización (segundos)",
+      "settleHint": "Para imágenes sin comprobación de salud: cuánto tiempo debe seguir en ejecución el nuevo contenedor, desde 1 segundo hasta la espera de salud.",
+      "rollbackOffBadge": "Sin reversión"
     },
     "history": {
       "title": "Historial de ejecuciones",
@@ -1028,7 +1035,17 @@
         "scan_failed": "Retenida porque falló el análisis de vulnerabilidades",
         "check_failed": "Falló la comprobación del registro",
         "apply_failed": "Falló la aplicación de la actualización",
-        "moved": "Cambiado a {{image}}"
+        "moved": "Cambiado a {{image}}",
+        "health_failed": "El nuevo contenedor no superó la comprobación de salud",
+        "health_failed_outcome": "El nuevo contenedor no superó la comprobación de salud: {{outcome}}",
+        "rolled_back_previously": "Retenida: esta imagen ya se revirtió aquí y no se vuelve a intentar"
+      },
+      "health": {
+        "unhealthy": "su comprobación de salud indicó que no está sano",
+        "exited": "se detuvo",
+        "restarting": "se reiniciaba una y otra vez",
+        "timeout": "no estuvo sano a tiempo",
+        "cancelled": "la espera se canceló antes de terminar"
       }
     }
   },

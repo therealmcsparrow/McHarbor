@@ -62,6 +62,51 @@ describe('UpdatePolicyHistory', () => {
     expect(screen.getAllByRole('button', { name: 'Apply anyway' })).toHaveLength(1);
   });
 
+  it('names a rolled-back update and keeps the health result behind the error icon', async () => {
+    const message =
+      'the new container failed its health check (unhealthy): the healthcheck reports unhealthy: 502; the old container was restored';
+    const rolledBack = {
+      ...held,
+      id: 'h4',
+      status: 'rolled_back',
+      message,
+      detail: { env: 'env1', envName: 'prod', reason: 'health_failed', health: 'unhealthy', error: message },
+    };
+    server.use(
+      http.get('*/api/updates/p1/history', () =>
+        HttpResponse.json({ success: true, data: { items: [rolledBack], total: 1, page: 1, perPage: 50 } }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<UpdatePolicyHistory policyId="p1" />);
+    expect(await screen.findByText('Rolled back')).toBeInTheDocument();
+    expect(
+      screen.getByText('The new container failed its health check: its healthcheck reported unhealthy'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Apply anyway' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'View the error' }));
+    expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+
+  it('says why a rolled-back digest is held and still offers Apply anyway', async () => {
+    const heldAgain = {
+      ...held,
+      id: 'h5',
+      detail: { env: 'env1', envName: 'prod', reason: 'rolled_back_previously' },
+    };
+    server.use(
+      http.get('*/api/updates/p1/history', () =>
+        HttpResponse.json({ success: true, data: { items: [heldAgain], total: 1, page: 1, perPage: 50 } }),
+      ),
+    );
+    renderWithProviders(<UpdatePolicyHistory policyId="p1" />);
+    expect(
+      await screen.findByText('Held back: this image was rolled back here before and is not retried'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Apply anyway' })).toBeInTheDocument();
+  });
+
   it('applies nothing without confirmation', async () => {
     const user = userEvent.setup();
     renderWithProviders(<UpdatePolicyHistory policyId="p1" />);

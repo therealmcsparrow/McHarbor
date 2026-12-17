@@ -10,6 +10,25 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-17 17:15 — McHarbor 2026.12.02 — Rolled-back hold follows the rollback setting
+
+### Changed
+- `settings/updates/containers/README.md` — the rolled-back hold applies only while rollback is on, and what happens when it is turned back on.
+
+## 2026-12-17 16:30 — McHarbor 2026.12.02 — Update auto-rollback review fixes
+
+### Changed
+- `settings/updates/containers/README.md` — only running containers are waited on; a cancelled wait; the healthcheck start period extends the wait; a rolled-back digest is not retried (new reason) and Apply anyway still installs it; the override survives its request going away; a warning that volume data a new image migrated is not rolled back.
+- `settings/updates/containers/reference.md` — troubleshooting rows for the held digest and for migrated volume data.
+- `cli/README.md` — the `rolled_back_previously` reason.
+
+## 2026-12-17 15:00 — McHarbor 2026.12.02 — Update auto-rollback
+
+### Changed
+- `settings/updates/containers/README.md` — new section "Rollback on an unhealthy update" (when the new container is kept or rolled back, the three settings and their defaults, the agent transport, what it does not cover); step 4 of "What a run does"; the `health_failed` history reason; Apply anyway is health-gated and answers 409 on a rollback; `container_update.rolled_back` and `container_update.rollback_failed` in the audit table; the new `set` flags and `list` columns.
+- `settings/updates/containers/reference.md` — `rollbackOnUnhealthy`, `healthTimeoutSeconds`, `settleSeconds` with defaults and ranges, their validation messages, and two troubleshooting rows.
+- `cli/README.md` — `container updates set --rollback/--health-timeout/--settle` and the `health_failed` reason.
+- `config-as-code/README.md` — the three fields in the UpdatePolicy example and their defaults when left out.
 ## 2026-12-17 15:45 — McHarbor 2026.12.02 — Updates waiting alert
 
 ### Changed

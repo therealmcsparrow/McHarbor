@@ -40,7 +40,7 @@ McHarbor is built for the work that happens after deployment.
 - **Stack Configuration Backup To Git**: A plan writes every managed stack's configuration to a Git repository on a schedule, with a run history in the interface and `mcharbor backup stack-git runs`. A plan can be limited to one environment, so a role on that environment manages it.
 - **Scoped Update Webhooks**: Limit a registry webhook to chosen update policies and environments. A generic sender signs a timestamp with the body, and a delivery older than 12 hours is refused.
 - **Environment Public Host**: Give an environment the host name or address people reach it by, and its service links use it instead of the address of your browser.
-- **Safe Container Updates**: Update policies now run: a policy follows new digests or, with the semver strategy, the highest tag of the same shape in the same major version. A minimum image age and a scan gate hold an update back, every run keeps its reason in a history, and **Apply anyway** overrides a hold.
+- **Safe Container Updates**: Update policies now run: a policy follows new digests or, with the semver strategy, the highest tag of the same shape in the same major version. A minimum image age and a scan gate hold an update back, a new container that does not become healthy is rolled back to the old one, every run keeps its reason in a history, and **Apply anyway** overrides a hold.
 - **Images From Git**: Build an image from a repository on a chosen environment by hand, on a schedule or from a webhook, with the run log kept and registry credentials and build secrets taken from the vault as `${secret:NAME}`.
 - **Two-Way GitOps**: Commit the Compose and environment edits of a linked stack back to its repository, directly or through a pull request on GitHub, GitLab or Gitea. A moved remote is refused with the difference, and McHarbor never force-pushes.
 - **SBOM Per Image**: Generate a software bill of materials with Trivy or Grype, keep it by image digest, export it as CycloneDX or SPDX and search every package across the fleet.
@@ -111,6 +111,7 @@ McHarbor 2026.12.02 adds a data root per environment, a safe move of existing wo
 - **Podman and Compute follow the root**: Podman pods and quadlets move with it, and Compute keeps VM, container-disk and image folders under `<root>/compute`.
 - **CLI**: `mcharbor env data-root get|validate|set` and `mcharbor env data-root move plan|status|keep`.
 - **Vault links**: Credential fields in registries, git, storage locations, AI providers, identity providers and plugin settings link to a vault secret with From vault, and follow it when you rotate it. Linking needs `secrets.use`; `mcharbor secrets used-by <name>` lists where a secret is used. Environment TLS and SSH keys cannot be linked yet.
+- **Update auto-rollback**: A container update keeps the old container until the new one reports healthy, or keeps running for the settle time without a healthcheck, and restores it if not. On for every policy; change it under Settings → Updates → Containers → Edit update safety.
 
 ## What's New in 2026.12.01
 

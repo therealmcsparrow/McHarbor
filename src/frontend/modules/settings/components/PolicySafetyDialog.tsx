@@ -34,6 +34,9 @@ function SafetyForm({
   const [draft, setDraft] = useState<PolicySafety>({
     minImageAgeHours: policy.minImageAgeHours,
     scanGate: policy.scanGate,
+    rollbackOnUnhealthy: policy.rollbackOnUnhealthy,
+    healthTimeoutSeconds: policy.healthTimeoutSeconds,
+    settleSeconds: policy.settleSeconds,
   });
   return (
     <>

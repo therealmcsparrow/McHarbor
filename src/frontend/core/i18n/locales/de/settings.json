@@ -1003,7 +1003,14 @@
       "dialogTitle": "Update-Sicherheit für {{name}}",
       "dialogDescription": "Diese Prüfungen laufen, bevor die Richtlinie einen Container ändert.",
       "ageBadge_one": "{{count}} Stunde zurückgehalten",
-      "ageBadge_other": "{{count}} Stunden zurückgehalten"
+      "ageBadge_other": "{{count}} Stunden zurückgehalten",
+      "rollbackLabel": "Zurücksetzen, wenn der neue Container fehlerhaft ist",
+      "rollbackHint": "Der alte Container bleibt erhalten, bis der neue als gesund gemeldet wird oder ohne Zustandsprüfung die Beruhigungszeit lang läuft. Andernfalls wird der alte Container wiederhergestellt.",
+      "healthTimeoutLabel": "Wartezeit Zustandsprüfung (Sekunden)",
+      "healthTimeoutHint": "Wie lange der neue Container Zeit hat, gesund zu werden, von 10 bis 900 Sekunden.",
+      "settleLabel": "Beruhigungszeit (Sekunden)",
+      "settleHint": "Für Images ohne Zustandsprüfung: wie lange der neue Container laufen muss, von 1 Sekunde bis zur Wartezeit.",
+      "rollbackOffBadge": "Kein Zurücksetzen"
     },
     "history": {
       "title": "Laufverlauf",
@@ -1028,7 +1035,17 @@
         "scan_failed": "Zurückgehalten, weil der Schwachstellenscan fehlgeschlagen ist",
         "check_failed": "Die Registry-Prüfung ist fehlgeschlagen",
         "apply_failed": "Das Anwenden des Updates ist fehlgeschlagen",
-        "moved": "Gewechselt zu {{image}}"
+        "moved": "Gewechselt zu {{image}}",
+        "health_failed": "Der neue Container hat die Zustandsprüfung nicht bestanden",
+        "health_failed_outcome": "Der neue Container hat die Zustandsprüfung nicht bestanden: {{outcome}}",
+        "rolled_back_previously": "Zurückgehalten: Dieses Image wurde hier schon einmal zurückgesetzt und wird nicht erneut versucht"
+      },
+      "health": {
+        "unhealthy": "die Zustandsprüfung meldete fehlerhaft",
+        "exited": "er wurde beendet",
+        "restarting": "er startete immer wieder neu",
+        "timeout": "er wurde nicht rechtzeitig gesund",
+        "cancelled": "das Warten wurde abgebrochen, bevor es fertig war"
       }
     }
   },

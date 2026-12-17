@@ -24,6 +24,10 @@ const (
 	ReasonScanFailed  = "scan_failed"
 	ReasonCheckFailed = "check_failed"
 	ReasonApplyFailed = "apply_failed"
+	// ReasonHealthFailed is an update whose new container failed its health wait.
+	ReasonHealthFailed = "health_failed"
+	// ReasonRolledBackPreviously holds a digest this policy already rolled back on the container.
+	ReasonRolledBackPreviously = "rolled_back_previously"
 )
 
 // VulnCounts is the part of a scan a gate compares.

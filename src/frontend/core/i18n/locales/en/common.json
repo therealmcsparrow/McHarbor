@@ -1566,6 +1566,10 @@
                                         "updatesWaiting":  {
                                                            "title":  "Get alerted when updates are waiting",
                                                            "description":  "The new Updates waiting alert condition fires when an update policy has an update it is not applying, because a cooldown or scan gate holds it or it was pulled but not restarted. Set a minimum number of hours to ignore short holds."
+                                                       },
+                                        "updateRollback":  {
+                                                           "title":  "Container updates roll back an unhealthy container",
+                                                           "description":  "A policy update now keeps the old container until the new one reports healthy, or keeps running for the settle time when the image has no healthcheck, and restores the old one if it does not. It is on for every policy; turn it off or change the waits under Settings → Updates → Containers → Edit update safety."
                                                        }
                                     },
                      "2026_12_01":  {

@@ -52,6 +52,9 @@ func containerUpdatesCommand(g *globals) *cobra.Command {
 				{Header: "IMAGES", Path: "imageMatch"},
 				{Header: "HOLD (H)", Path: "minImageAgeHours"},
 				{Header: "SCAN GATE", Path: "scanGate"},
+				{Header: "ROLLBACK", Path: "rollbackOnUnhealthy"},
+				{Header: "HEALTH (S)", Path: "healthTimeoutSeconds"},
+				{Header: "SETTLE (S)", Path: "settleSeconds"},
 				{Header: "LAST RUN", Path: "lastRunAt", Format: age},
 				{Header: "STATUS", Path: "lastRunStatus"},
 			})
@@ -59,11 +62,14 @@ func containerUpdatesCommand(g *globals) *cobra.Command {
 	}
 
 	set := &cobra.Command{
-		Use: "set <policy-id>", Short: "Change a policy's hold time, vulnerability gate or strategy", Args: cobra.ExactArgs(1),
+		Use: "set <policy-id>", Short: "Change a policy's hold time, vulnerability gate, strategy or rollback", Args: cobra.ExactArgs(1),
 		Long: "Sends only the flags you pass. --min-age is the hours a new image is held after\n" +
 			"McHarbor first sees it (0 to 720); --scan-gate is off, no_new_critical or\n" +
-			"no_new_high. A failed scan holds the update back as well.",
-		Example: "  mcharbor container updates set d4kq2 --min-age 24 --scan-gate no_new_critical",
+			"no_new_high. A failed scan holds the update back as well. --rollback on keeps the\n" +
+			"old container until the new one reports healthy (or, with no healthcheck, stays\n" +
+			"running for --settle seconds) within --health-timeout seconds, and restores it if not.",
+		Example: "  mcharbor container updates set d4kq2 --min-age 24 --scan-gate no_new_critical\n" +
+			"  mcharbor container updates set d4kq2 --rollback on --health-timeout 300 --settle 60",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := updateIDArg(args[0])
 			if err != nil {
@@ -100,8 +106,11 @@ func containerUpdatesCommand(g *globals) *cobra.Command {
 				}
 				body["strategy"] = strategy
 			}
+			if err := rollbackFlags(cmd, body); err != nil {
+				return err
+			}
 			if len(body) == 0 {
-				return usageError("nothing to change: pass --min-age, --scan-gate or --strategy")
+				return usageError("nothing to change: pass --min-age, --scan-gate, --strategy, --rollback, --health-timeout or --settle")
 			}
 			payload, err := json.Marshal(body)
 			if err != nil {
@@ -115,6 +124,9 @@ func containerUpdatesCommand(g *globals) *cobra.Command {
 	set.Flags().Int("min-age", 0, "hours a new image is held before it is applied (0 to 720)")
 	set.Flags().String("scan-gate", "", "off, no_new_critical or no_new_high")
 	set.Flags().String("strategy", "", "latest or digest follow new builds of the tag; semver also moves to the newest tag of the same major")
+	set.Flags().String("rollback", "", "on or off: restore the old container when the new one fails its health check")
+	set.Flags().Int("health-timeout", 0, "seconds the new container has to report healthy (10 to 900)")
+	set.Flags().Int("settle", 0, "seconds a container without a healthcheck must stay running (1 to 600)")
 
 	runNow := &cobra.Command{
 		Use: "run <policy-id>", Short: "Run a policy now (disruptive: recreates matching containers)", Args: cobra.ExactArgs(1),
@@ -208,6 +220,46 @@ func containerUpdatesCommand(g *globals) *cobra.Command {
 
 	up.AddCommand(list, set, runNow, history, apply, runner, updateWebhookCommand(g))
 	return up
+}
+
+// rollbackFlags adds the health-wait flags the caller passed to body, checking each
+// against the bounds the server enforces; settle against the timeout is the server's call.
+func rollbackFlags(cmd *cobra.Command, body map[string]any) error {
+	if cmd.Flags().Changed("rollback") {
+		v, err := cmd.Flags().GetString("rollback")
+		if err != nil {
+			return err
+		}
+		switch v {
+		case "on":
+			body["rollbackOnUnhealthy"] = true
+		case "off":
+			body["rollbackOnUnhealthy"] = false
+		default:
+			return usageError("--rollback must be on or off")
+		}
+	}
+	if cmd.Flags().Changed("health-timeout") {
+		v, err := cmd.Flags().GetInt("health-timeout")
+		if err != nil {
+			return err
+		}
+		if v < 10 || v > 900 {
+			return usageError("--health-timeout must be between 10 and 900 seconds")
+		}
+		body["healthTimeoutSeconds"] = v
+	}
+	if cmd.Flags().Changed("settle") {
+		v, err := cmd.Flags().GetInt("settle")
+		if err != nil {
+			return err
+		}
+		if v < 1 || v > 600 {
+			return usageError("--settle must be between 1 and 600 seconds")
+		}
+		body["settleSeconds"] = v
+	}
+	return nil
 }
 
 func updateIDArg(raw string) (string, error) {

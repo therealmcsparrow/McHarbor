@@ -74,6 +74,9 @@ export type UpdatePolicy = {
   updatedAt: string;
   minImageAgeHours: number;
   scanGate: ScanGate;
+  rollbackOnUnhealthy: boolean;
+  healthTimeoutSeconds: number;
+  settleSeconds: number;
 };
 
 /** `no_new_high` also refuses a new critical; see scanGateRefuses in modules/updates/container_decide.go. */
@@ -88,6 +91,9 @@ export type CreatePolicyInput = {
   autoRestart: boolean;
   minImageAgeHours: number;
   scanGate: ScanGate;
+  rollbackOnUnhealthy: boolean;
+  healthTimeoutSeconds: number;
+  settleSeconds: number;
 };
 
 /** Must match `RunnerSettings` in modules/updates/container_gates.go. */
@@ -104,7 +110,12 @@ export type UpdateHistoryReason =
   | 'scan_gate'
   | 'scan_failed'
   | 'check_failed'
-  | 'apply_failed';
+  | 'apply_failed'
+  | 'health_failed'
+  | 'rolled_back_previously';
+
+/** How the health wait ended on a rolled-back update; `Health*` in modules/containers/health_gate.go. */
+export type UpdateHealthOutcome = 'unhealthy' | 'exited' | 'restarting' | 'timeout' | 'cancelled';
 
 /** Must match `HistoryDetail` in modules/updates/container_runner.go. */
 export type UpdateHistoryDetail = {
@@ -118,6 +129,7 @@ export type UpdateHistoryDetail = {
   error?: string;
   actor?: string;
   trigger?: string;
+  health?: UpdateHealthOutcome;
 };
 
 export type UpdateHistoryRow = {
@@ -147,6 +159,9 @@ export type UpdatePolicyInput = {
   enabled?: boolean;
   minImageAgeHours?: number;
   scanGate?: ScanGate;
+  rollbackOnUnhealthy?: boolean;
+  healthTimeoutSeconds?: number;
+  settleSeconds?: number;
 };
 
 export type FactoryResetResponse = {
