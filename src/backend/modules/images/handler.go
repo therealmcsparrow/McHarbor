@@ -24,15 +24,17 @@ import (
 
 // Handler holds dependencies for image HTTP handlers.
 type Handler struct {
-	svc *Service
-	app *router.AppDeps
+	svc       *Service
+	schedules *ScheduleStore
+	app       *router.AppDeps
 }
 
 // NewHandler creates a new image handler.
 func NewHandler(app *router.AppDeps) *Handler {
 	return &Handler{
-		svc: NewService(app.DockerPool),
-		app: app,
+		svc:       NewService(app.DockerPool),
+		schedules: NewScheduleStore(app.DB),
+		app:       app,
 	}
 }
 
@@ -259,7 +261,8 @@ func (h *Handler) HandleHistory(w http.ResponseWriter, r *http.Request) {
 	response.OK(w, history)
 }
 
-// HandlePrune removes unused images.
+// HandlePrune removes the unused images its optional body allows, or with dryRun lists them.
+// An empty body keeps the original behaviour: every image no container uses.
 // POST /images/prune
 func (h *Handler) HandlePrune(w http.ResponseWriter, r *http.Request) {
 	if user := auth.RequireAuth(r); user == nil {
@@ -269,20 +272,35 @@ func (h *Handler) HandlePrune(w http.ResponseWriter, r *http.Request) {
 
 	envID := response.ParseEnvID(r)
 
-	report, err := h.svc.Prune(r.Context(), envID)
+	var opts PruneOptions
+	if err := response.DecodeBody(r, &opts); err != nil && !errors.Is(err, io.EOF) {
+		response.BadRequestCause(w, r, i18n.ErrInvalidBody, err)
+		return
+	}
+
+	outcome, err := h.svc.Prune(r.Context(), envID, opts)
 	if err != nil {
+		if errors.Is(err, ErrInvalidPruneOptions) {
+			response.BadRequestCause(w, r, ErrImagePruneOptionsInvalid, err)
+			return
+		}
 		h.app.Logger.Error("prune images failed", "env", envID, "error", err)
 		response.InternalErrorCause(w, r, ErrImagePruneFailed, err)
 		return
 	}
 
+	action, verb := "prune", "removed"
+	if opts.DryRun {
+		action, verb = "prune_preview", "would remove"
+	}
 	h.app.AuditLog.Log(r, audit.Entry{
-		Action:        "prune",
+		Action:        action,
 		EntityType:    "image",
+		Details:       fmt.Sprintf("%s %d images, %d bytes, %d refused", verb, len(outcome.Candidates), outcome.SpaceReclaimed, len(outcome.Errors)),
 		EnvironmentID: envID,
 	})
 
-	response.OK(w, report)
+	response.OK(w, outcome)
 }
 
 // HandleExport streams an image as a tar archive download.

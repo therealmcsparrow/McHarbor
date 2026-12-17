@@ -6,7 +6,7 @@
 package permissions
 
 // SpecVersion is the McHarbor version whose API this CLI was generated from.
-const SpecVersion = "2026.12.01"
+const SpecVersion = "2026.12.02"
 
 var byOperation = map[string][]string{
 	"accessreviewCatalogExport":                []string{"permissions.view"},
@@ -287,6 +287,7 @@ var byOperation = map[string][]string{
 	"databaseStartCheck":                       []string{"database.manage"},
 	"databaseStartMigration":                   []string{"database.manage"},
 	"databaseTest":                             []string{"database.manage"},
+	"datarootBrowse":                           []string{"data_root.browse"},
 	"datarootDeleteItemNow":                    []string{"data_root.move"},
 	"datarootGet":                              []string{"environments.view"},
 	"datarootGetMove":                          []string{"environments.manage"},
@@ -397,13 +398,16 @@ var byOperation = map[string][]string{
 	"identityMetadataImport":                   []string{"settings.manage", "identity_providers.manage"},
 	"identityTest":                             []string{"settings.manage", "identity_providers.manage"},
 	"identityUpdate":                           []string{"settings.manage", "identity_providers.manage"},
+	"imagesDeleteSchedule":                     []string{"images.manage"},
 	"imagesExport":                             []string{"images.manage"},
+	"imagesGetSchedule":                        []string{"images.view"},
 	"imagesHistory":                            []string{"images.view"},
 	"imagesImport":                             []string{"images.manage"},
 	"imagesInspect":                            []string{"images.view"},
 	"imagesList":                               []string{"images.view"},
 	"imagesPrune":                              []string{"images.manage"},
 	"imagesPull":                               []string{"images.manage"},
+	"imagesPutSchedule":                        []string{"images.manage"},
 	"imagesRemove":                             []string{"images.delete"},
 	"imagesTag":                                []string{"images.manage"},
 	"inAppNotificationsCounts":                 []string{"in_app_notifications.view"},
@@ -613,6 +617,8 @@ var byOperation = map[string][]string{
 	"secretsRotate":                            []string{"secrets.manage"},
 	"secretsVersions":                          []string{"secrets.view"},
 	"settingsBulkUpdate":                       []string{"settings.manage"},
+	"settingsCompleteTLSChain":                 []string{"settings.manage"},
+	"settingsConvertTLS":                       []string{"settings.manage"},
 	"settingsDownloadCA":                       []string{"settings.view"},
 	"settingsGenerateBackupKey":                []string{"settings.manage"},
 	"settingsGetAgentSettings":                 []string{"settings.view"},

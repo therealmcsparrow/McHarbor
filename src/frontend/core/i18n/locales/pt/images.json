@@ -8,6 +8,68 @@
   "notFound": "Imagem não encontrada.",
   "pruneUnused": "Podar não utilizado",
   "pruneDescription": "Remova imagens não utilizadas que não são referenciadas por contêineres.",
+  "cleanup": {
+    "title": "Agendamento de limpeza",
+    "description": "Remove automaticamente as imagens sem uso deste ambiente. Uma imagem que um contêiner usa nunca é removida.",
+    "none": "Este ambiente não tem agendamento de limpeza.",
+    "enabled": "Executar conforme o agendamento",
+    "scheduleLabel": "Agendamento",
+    "scheduleHint": "Escolha quando a limpeza é executada ou mude para avançado para inserir uma expressão cron.",
+    "olderThanDays": "Apenas imagens com mais de (dias)",
+    "olderThanHint": "As imagens criadas mais recentemente são mantidas. 0 significa qualquer idade.",
+    "keepLabels": "Manter imagens com estes rótulos",
+    "keepLabelsPlaceholder": "keep, tier=gold",
+    "keepLabelsHint": "Separados por vírgulas. Um nome de rótulo mantém toda imagem que o tenha; nome=valor mantém apenas esse valor.",
+    "danglingOnly": "Apenas imagens órfãs",
+    "danglingOnlyHint": "Remove apenas imagens sem tag.",
+    "save": "Guardar agendamento",
+    "cancel": "Cancelar",
+    "refused": {
+      "title_one": "{{count}} imagem não pôde ser removida",
+      "title_other": "{{count}} imagens não puderam ser removidas",
+      "details": "Detalhes"
+    },
+    "skipped": {
+      "maintenance": "Ignorado: o ambiente estava em manutenção"
+    },
+    "summary": {
+      "schedule": "Executa",
+      "disabled": "Desativado",
+      "nextRun": "Próxima execução",
+      "lastRun": "Última execução",
+      "never": "Nunca executou",
+      "lastResult_one": "{{count}} imagem removida, {{size}} libertados",
+      "lastResult_other": "{{count}} imagens removidas, {{size}} libertados",
+      "errorTitle": "Imagens que a limpeza não conseguiu remover"
+    },
+    "preview": {
+      "button": "Pré-visualizar",
+      "empty": "Nada seria removido com estas definições.",
+      "summary_one": "{{count}} imagem seria removida, libertando {{size}}.",
+      "summary_other": "{{count}} imagens seriam removidas, libertando {{size}}.",
+      "image": "Imagem",
+      "size": "Tamanho",
+      "age": "Idade",
+      "reason": "Motivo",
+      "days_one": "{{count}} dia",
+      "days_other": "{{count}} dias"
+    },
+    "reason": {
+      "unused": "Nenhum contêiner a usa",
+      "older_than": "Sem uso e acima do limite de idade",
+      "dangling": "Órfã, nenhum contêiner a usa"
+    },
+    "delete": {
+      "button": "Eliminar agendamento",
+      "title": "Eliminar o agendamento de limpeza",
+      "description": "As imagens deixam de ser removidas automaticamente neste ambiente. As já removidas continuam removidas.",
+      "confirm": "Eliminar agendamento"
+    },
+    "toast": {
+      "saved": "Agendamento de limpeza guardado",
+      "deleted": "Agendamento de limpeza eliminado"
+    }
+  },
   "columns": {
     "allTags": "Todas as tags",
     "digests": "Digests",

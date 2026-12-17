@@ -8,6 +8,68 @@
   "notFound": "Imagen no encontrada.",
   "pruneUnused": "Podar sin usar",
   "pruneDescription": "Elimine las imágenes no utilizadas a las que no hacen referencia los contenedores.",
+  "cleanup": {
+    "title": "Programación de limpieza",
+    "description": "Elimina automáticamente las imágenes sin uso de este entorno. Una imagen que usa un contenedor nunca se elimina.",
+    "none": "Este entorno no tiene programación de limpieza.",
+    "enabled": "Ejecutar según la programación",
+    "scheduleLabel": "Programación",
+    "scheduleHint": "Elija cuándo se ejecuta la limpieza o cambie a avanzado para escribir una expresión cron.",
+    "olderThanDays": "Solo imágenes con más de (días)",
+    "olderThanHint": "Las imágenes creadas más recientemente se conservan. 0 significa cualquier antigüedad.",
+    "keepLabels": "Conservar imágenes con estas etiquetas",
+    "keepLabelsPlaceholder": "keep, tier=gold",
+    "keepLabelsHint": "Separadas por comas. Un nombre de etiqueta conserva toda imagen que lo tenga; nombre=valor conserva solo ese valor.",
+    "danglingOnly": "Solo imágenes huérfanas",
+    "danglingOnlyHint": "Elimina solo las imágenes sin etiqueta de nombre.",
+    "save": "Guardar programación",
+    "cancel": "Cancelar",
+    "refused": {
+      "title_one": "No se pudo eliminar {{count}} imagen",
+      "title_other": "No se pudieron eliminar {{count}} imágenes",
+      "details": "Detalles"
+    },
+    "skipped": {
+      "maintenance": "Omitida: el entorno estaba en mantenimiento"
+    },
+    "summary": {
+      "schedule": "Se ejecuta",
+      "disabled": "Desactivada",
+      "nextRun": "Próxima ejecución",
+      "lastRun": "Última ejecución",
+      "never": "Nunca se ejecutó",
+      "lastResult_one": "{{count}} imagen eliminada, {{size}} liberados",
+      "lastResult_other": "{{count}} imágenes eliminadas, {{size}} liberados",
+      "errorTitle": "Imágenes que la limpieza no pudo eliminar"
+    },
+    "preview": {
+      "button": "Vista previa",
+      "empty": "Con estos ajustes no se eliminaría nada.",
+      "summary_one": "Se eliminaría {{count}} imagen y se liberarían {{size}}.",
+      "summary_other": "Se eliminarían {{count}} imágenes y se liberarían {{size}}.",
+      "image": "Imagen",
+      "size": "Tamaño",
+      "age": "Antigüedad",
+      "reason": "Motivo",
+      "days_one": "{{count}} día",
+      "days_other": "{{count}} días"
+    },
+    "reason": {
+      "unused": "Ningún contenedor la usa",
+      "older_than": "Sin uso y por encima del límite de antigüedad",
+      "dangling": "Huérfana, ningún contenedor la usa"
+    },
+    "delete": {
+      "button": "Eliminar programación",
+      "title": "Eliminar la programación de limpieza",
+      "description": "Las imágenes dejan de eliminarse automáticamente en este entorno. Las ya eliminadas siguen eliminadas.",
+      "confirm": "Eliminar programación"
+    },
+    "toast": {
+      "saved": "Programación de limpieza guardada",
+      "deleted": "Programación de limpieza eliminada"
+    }
+  },
   "columns": {
     "allTags": "Todas las etiquetas",
     "digests": "Digests",

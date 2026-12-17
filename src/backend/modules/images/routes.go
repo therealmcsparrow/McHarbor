@@ -18,7 +18,10 @@ func Mount(app *router.AppDeps) {
 		r.Route("/images", func(r *apispec.Router) {
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermImagesView)).Get("/", h.HandleList, apispec.Scoped(), apispec.Query("all", ""))
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermImagesManage)).Post("/", h.HandlePull, apispec.Scoped(), apispec.Request(PullRequest{}))
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermImagesManage)).Post("/prune", h.HandlePrune, apispec.Scoped())
+			r.With(rbac.RequirePermission(app.RBACService, rbac.PermImagesManage)).Post("/prune", h.HandlePrune, apispec.Scoped(), apispec.Request(PruneOptions{}))
+			r.With(rbac.RequirePermission(app.RBACService, rbac.PermImagesView)).Get("/cleanup-schedule", h.HandleGetSchedule, apispec.Scoped())
+			r.With(rbac.RequirePermission(app.RBACService, rbac.PermImagesManage)).Put("/cleanup-schedule", h.HandlePutSchedule, apispec.Scoped(), apispec.Request(ScheduleInput{}))
+			r.With(rbac.RequirePermission(app.RBACService, rbac.PermImagesManage)).Delete("/cleanup-schedule", h.HandleDeleteSchedule, apispec.Scoped())
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermImagesManage), middleware.LiftBodyCap).Post("/import", h.HandleImport, apispec.Scoped())
 
 			r.Route("/{id}", func(r *apispec.Router) {

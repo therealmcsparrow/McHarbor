@@ -10,6 +10,19 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-17 23:10 — McHarbor 2026.12.02 — Scheduled image cleanup
+
+### Added
+- `cli/reference/mcharbor_image_prune.md`, `mcharbor_image_cleanup-schedule.md` and its `get`, `set` and `delete` pages — the new `image prune` and `image cleanup-schedule` commands.
+
+### Changed
+- `screens/images/actions.md` — the prune filters and Preview, a new "Cleanup schedule" section (runner, audit actions, CLI).
+- `screens/images/fields.md` — the age, keep-label, dangling and schedule fields.
+- `screens/images/README.md` — `images.manage` also covers the schedule; the cleanup schedule in "What it shows".
+- `screens/images/troubleshooting.md` — two rows for a schedule that did not run and one that reports errors.
+- `api/endpoints/images.md` — the prune body and answer, and the three `/api/images/cleanup-schedule` routes.
+- `cli/README.md` — row for `image prune` and `image cleanup-schedule`.
+- `cli/reference/mcharbor_image.md` — the two new subcommands in the list.
 ## 2026-12-17 17:15 — McHarbor 2026.12.02 — Rolled-back hold follows the rollback setting
 
 ### Changed

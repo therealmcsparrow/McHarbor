@@ -31,8 +31,10 @@ mcharbor image [flags]
 ### SEE ALSO
 
 * [mcharbor](mcharbor.md)	 - Operate McHarbor from a terminal or a CI job
+* [mcharbor image cleanup-schedule](mcharbor_image_cleanup-schedule.md)	 - The scheduled cleanup of unused images in the selected environment
 * [mcharbor image get](mcharbor_image_get.md)	 - Show one image
 * [mcharbor image list](mcharbor_image_list.md)	 - List images
+* [mcharbor image prune](mcharbor_image_prune.md)	 - Remove unused images, optionally only old or unlabelled ones (irreversible)
 * [mcharbor image pull](mcharbor_image_pull.md)	 - Pull an image, such as nginx:1.27
 * [mcharbor image remove](mcharbor_image_remove.md)	 - Remove an image (irreversible)
 

@@ -1570,7 +1570,11 @@
                                         "updateRollback":  {
                                                            "title":  "Containerupdates draaien een ongezonde container terug",
                                                            "description":  "Een beleidsupdate bewaart de oude container nu tot de nieuwe gezond meldt, of zonder gezondheidscontrole de stabilisatietijd blijft draaien, en zet de oude terug als dat niet lukt. Het staat aan voor elk beleid; zet het uit of wijzig de wachttijden onder Instellingen → Updates → Containers → Updateveiligheid bewerken."
-                                                       }
+                                                       },
+                                        "imageCleanup":  {
+                                                             "title":  "Ongebruikte images volgens schema verwijderen",
+                                                             "description":  "Images → Opschoonschema verwijdert ongebruikte images ouder dan N dagen, bewaart images met een label naar keuze en kan zich beperken tot dangling images. Ongebruikte opschonen heeft nu dezelfde filters en een voorbeeld. mcharbor image prune en mcharbor image cleanup-schedule doen hetzelfde vanuit een terminal."
+                                                         }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

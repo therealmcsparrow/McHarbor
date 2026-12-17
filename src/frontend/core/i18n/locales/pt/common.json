@@ -1570,7 +1570,11 @@
                                         "updateRollback":  {
                                                            "title":  "As atualizações revertem um contêiner que não está saudável",
                                                            "description":  "Uma atualização de política mantém agora o contêiner anterior até o novo informar que está saudável, ou continuar em execução pelo tempo de estabilização se a imagem não tiver verificação de saúde, e restaura o anterior caso contrário. Está ativo em todas as políticas; desative-o ou altere as esperas em Configurações → Atualizações → Contêineres → Editar a segurança de atualização."
-                                                       }
+                                                       },
+                                        "imageCleanup":  {
+                                                             "title":  "Remova imagens sem uso com um agendamento",
+                                                             "description":  "Imagens → Agendamento de limpeza remove as imagens sem uso com mais de N dias, mantém as que tenham um rótulo à sua escolha e pode limitar-se às órfãs. Podar não utilizado tem agora os mesmos filtros e uma pré-visualização. mcharbor image prune e mcharbor image cleanup-schedule fazem o mesmo a partir de um terminal."
+                                                         }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

@@ -11085,6 +11085,32 @@
         ],
         "type": "object"
       },
+      "Images.PruneOptions": {
+        "properties": {
+          "danglingOnly": {
+            "type": "boolean"
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "keepLabels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "olderThanDays": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "olderThanDays",
+          "keepLabels",
+          "danglingOnly",
+          "dryRun"
+        ],
+        "type": "object"
+      },
       "Images.PullRequest": {
         "properties": {
           "image": {
@@ -11096,6 +11122,36 @@
         },
         "required": [
           "image"
+        ],
+        "type": "object"
+      },
+      "Images.ScheduleInput": {
+        "properties": {
+          "cron": {
+            "type": "string"
+          },
+          "danglingOnly": {
+            "type": "boolean"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "keepLabels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "olderThanDays": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "cron",
+          "olderThanDays",
+          "keepLabels",
+          "danglingOnly"
         ],
         "type": "object"
       },
@@ -54496,6 +54552,225 @@
         ]
       }
     },
+    "/api/images/cleanup-schedule": {
+      "delete": {
+        "operationId": "imagesDeleteSchedule",
+        "parameters": [
+          {
+            "description": "Environment id the request applies to.",
+            "in": "query",
+            "name": "env",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete schedule",
+        "tags": [
+          "images"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "images.manage"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      },
+      "get": {
+        "operationId": "imagesGetSchedule",
+        "parameters": [
+          {
+            "description": "Environment id the request applies to.",
+            "in": "query",
+            "name": "env",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get schedule",
+        "tags": [
+          "images"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "images.view"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      },
+      "put": {
+        "operationId": "imagesPutSchedule",
+        "parameters": [
+          {
+            "description": "Environment id the request applies to.",
+            "in": "query",
+            "name": "env",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Images.ScheduleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Put schedule",
+        "tags": [
+          "images"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "images.manage"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
     "/api/images/import": {
       "post": {
         "operationId": "imagesImport",
@@ -54580,6 +54855,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Images.PruneOptions"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "content": {
