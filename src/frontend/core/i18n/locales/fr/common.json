@@ -1562,6 +1562,10 @@
                                         "vaultLinks":  {
                                                            "title":  "Liez des champs d'identifiants à un secret du coffre",
                                                            "description":  "Utilisez le bouton Depuis le coffre sur les identifiants des registres, de git, du stockage, des fournisseurs d'IA et d'identité, et le bloc Lier les paramètres au coffre dans les boîtes de dialogue des canaux et des fournisseurs d'identité. Faites pivoter le secret et chaque magasin suit. La liaison demande la nouvelle permission secrets.use."
+                                                       },
+                                        "updatesWaiting":  {
+                                                           "title":  "Soyez alerté quand des mises à jour attendent",
+                                                           "description":  "La nouvelle condition d'alerte Mises à jour en attente se déclenche quand une politique de mise à jour a une mise à jour qu'elle n'applique pas, car un délai ou une barrière d'analyse la retient ou elle a été téléchargée sans redémarrage. Fixez un nombre d'heures minimal pour ignorer les attentes courtes."
                                                        }
                                     },
                      "2026_12_01":  {

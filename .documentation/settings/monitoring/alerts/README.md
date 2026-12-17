@@ -17,7 +17,7 @@ opening onto an empty panel.
 
 ## What it governs
 
-- What to watch: CPU, memory, disk, container down, or image update, plus any condition a plugin contributes.
+- What to watch: CPU, memory, disk, container down, image update, or updates an update policy is not applying, plus any condition a plugin contributes.
 - How long it must hold before firing, and how often the rule may speak.
 - Where a triggered alert goes: the in-app inbox, and any configured communication channel.
 

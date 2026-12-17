@@ -721,6 +721,20 @@
     "conditionPickerPlaceholder": "Select what to watch",
     "conditionPickerHint": "Pick the signal this rule watches.",
     "conditionFromPlugin": "Provided by the {{plugin}} plugin.",
+    "condition": {
+      "platform": {
+        "updates_waiting": {
+          "label": "Updates waiting",
+          "description": "An enabled update policy has an update it is not applying: a cooldown or scan gate holds it, or it was pulled but not restarted. Resolves when every target is updated.",
+          "fields": {
+            "min_hours": {
+              "label": "Waiting for at least (hours)",
+              "help": "Only alert once an update has waited this many hours. 0 alerts immediately."
+            }
+          }
+        }
+      }
+    },
     "operatorLabel": "Operator",
     "thresholdLabel": "Threshold",
     "windowLabel": "Evaluation window",

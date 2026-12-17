@@ -721,6 +721,20 @@
     "conditionPickerPlaceholder": "Kies wat je wilt bewaken",
     "conditionPickerHint": "Kies het signaal dat deze regel bewaakt.",
     "conditionFromPlugin": "Geleverd door de plugin {{plugin}}.",
+    "condition": {
+      "platform": {
+        "updates_waiting": {
+          "label": "Updates in afwachting",
+          "description": "Een ingeschakeld updatebeleid heeft een update die het niet toepast: een wachttijd of scanpoort houdt hem tegen, of hij is opgehaald maar niet herstart. Wordt opgelost zodra elk doel is bijgewerkt.",
+          "fields": {
+            "min_hours": {
+              "label": "Wachtend gedurende minimaal (uren)",
+              "help": "Waarschuw pas als een update zoveel uur wacht. Bij 0 direct."
+            }
+          }
+        }
+      }
+    },
     "operatorLabel": "Operator",
     "thresholdLabel": "Drempel",
     "windowLabel": "Evaluatievenster",

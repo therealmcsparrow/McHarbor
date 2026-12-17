@@ -5,6 +5,8 @@
 | **Rule name** | — | Your label, such as "High CPU usage" |
 | **Severity** | — | Critical, Warning or Info. Carried through to delivery |
 | **Alert type** | — | CPU usage, Memory usage, Disk usage, Container down, Image update |
+| **Updates waiting** (Platform condition) | — | Fires per enabled update policy that has an update it is not applying: a cooldown or scan gate holds it, or it was pulled but not restarted (a policy with auto-restart off). Resolves when every target is updated or the policy is disabled. Reads what the update runner already recorded, so it makes no registry call. A hold whose last record is older than 30 days (the container was deleted or renamed, or the policy no longer matches it) stops counting |
+| **Waiting for at least (hours)** | `0` | Only for Updates waiting. A held update counts once it has waited this many hours; `0` alerts at the next check (every 5 minutes) |
 | **Condition** | — | The signal being watched. Plugin-contributed conditions are labelled "Provided by the *X* plugin" |
 | **Operator** and **Threshold** | — | `> 80`, and so on |
 | **Evaluation window** | — | How much history is averaged before the comparison |
@@ -50,7 +52,8 @@ preview names it: "Not recognised, sent as written".
 
 **Condition values** (the **Condition** tab) are `{{ctx.<key>}}` placeholders the chosen
 condition fills in: `{{ctx.used_bytes}}` for Docker disk usage, `{{ctx.remote_digest}}` for an
-image update, `{{ctx.ip}}` for failed logins, `{{ctx.error}}` for a failed instance backup.
+image update, `{{ctx.ip}}` for failed logins, `{{ctx.error}}` for a failed instance backup, `{{ctx.waiting}}`, `{{ctx.reasons}}` and
+`{{ctx.containers}}` for updates waiting.
 Plugin conditions declare no list, so the tab shows the keys McHarbor has seen them produce
 since the last restart, marked "Seen on this condition's recent evaluations".
 

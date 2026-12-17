@@ -721,6 +721,20 @@
     "conditionPickerPlaceholder": "Seleccione qué vigilar",
     "conditionPickerHint": "Elija la señal que vigila esta regla.",
     "conditionFromPlugin": "Aportado por el plugin {{plugin}}.",
+    "condition": {
+      "platform": {
+        "updates_waiting": {
+          "label": "Actualizaciones pendientes",
+          "description": "Una política de actualización activa tiene una actualización que no aplica: un período de espera o una puerta de análisis la retiene, o se descargó pero no se reinició. Se resuelve cuando cada destino está actualizado.",
+          "fields": {
+            "min_hours": {
+              "label": "Pendiente durante al menos (horas)",
+              "help": "Avisa solo cuando una actualización lleva esas horas pendiente. Con 0 avisa de inmediato."
+            }
+          }
+        }
+      }
+    },
     "operatorLabel": "Operador",
     "thresholdLabel": "Umbral",
     "windowLabel": "Ventana de evaluación",

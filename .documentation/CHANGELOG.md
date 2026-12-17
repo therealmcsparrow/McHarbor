@@ -10,6 +10,12 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-17 15:45 — McHarbor 2026.12.02 — Updates waiting alert
+
+### Changed
+- `settings/monitoring/alerts/reference.md` — rows for the Updates waiting condition and its "Waiting for at least (hours)" field, and its `{{ctx.*}}` keys.
+- `settings/monitoring/alerts/README.md` — "What it governs" names updates an update policy is not applying.
+
 ## 2026-12-17 15:30 — McHarbor 2026.12.02 — Comparison page
 
 ### Added

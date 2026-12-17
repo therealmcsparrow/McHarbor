@@ -236,6 +236,7 @@ const FLOOR: Record<string, number> = {
   'resources/components/security/PoliciesSection.grant.test.tsx': 1,
   'modules/security/components/ElevationsTab.test.tsx': 2,
   'modules/settings/components/AlertTemplateField.test.tsx': 4,
+  'modules/settings/components/AlertConditionTuning.test.tsx': 3,
   'resources/layout/PageActionsSlot.test.tsx': 2,
   'modules/incidents/components/PluginIncidents.test.tsx': 1,
   'modules/incidents/components/NarrationRefusalLink.test.tsx': 5,
