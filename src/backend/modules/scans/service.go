@@ -41,9 +41,17 @@ func NewService(database *sql.DB, configs *ConfigService, logger *slog.Logger) *
 // List returns a paginated list of scans and the total count, optionally
 // filtered by environment, status, and a substring match (case-sensitive,
 // SQLite's default for LIKE on ASCII) against the image reference or scanner.
-func (s *Service) List(ctx context.Context, envID string, page, perPage int, status, search string) ([]Scan, int64, error) {
+//
+// A non-nil fixable keeps only scans that have at least one finding with (true) or without (false)
+// a fix, and recounts the severity columns over those findings.
+func (s *Service) List(ctx context.Context, envID string, page, perPage int, status, search string, fixable *bool) ([]Scan, int64, error) {
 	conds := []string{"1=1"}
 	args := []any{}
+	counts := `sc.total_vulns, sc.critical_count, sc.high_count, sc.medium_count, sc.low_count`
+	if cond := fixableCond("fv.fixed_version", fixable); cond != "" {
+		conds = append(conds, "EXISTS (SELECT 1 FROM scan_vulnerabilities fv WHERE fv.scan_id = sc.id AND "+cond+")")
+		counts = fixableCounts(cond)
+	}
 	if envID != "" {
 		conds = append(conds, "sc.environment_id = ?")
 		args = append(args, envID)
@@ -67,8 +75,8 @@ func (s *Service) List(ctx context.Context, envID string, page, perPage int, sta
 	offset := (page - 1) * perPage
 	//nolint:gosec // G202: where joins fixed condition fragments, every value is bound
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT sc.id, sc.image_ref, sc.scanner, sc.status, sc.severity, sc.total_vulns, sc.critical_count,
-		        sc.high_count, sc.medium_count, sc.low_count, sc.environment_id, sc.started_at, sc.completed_at,
+		`SELECT sc.id, sc.image_ref, sc.scanner, sc.status, sc.severity, `+counts+`,
+		        sc.environment_id, sc.started_at, sc.completed_at,
 		        sc.created_at, sc.updated_at, se.name
 		 FROM scans sc
 		 LEFT JOIN environments se ON se.id = sc.environment_id
@@ -98,6 +106,30 @@ func (s *Service) List(ctx context.Context, envID string, page, perPage int, sta
 	}
 
 	return items, total, nil
+}
+
+// fixableCond is the SQL condition the fix filter adds on the fixed-version column col, or ""
+// when fixable is nil. Only the constant column name is spliced in; no caller value is.
+func fixableCond(col string, fixable *bool) string {
+	switch {
+	case fixable == nil:
+		return ""
+	case *fixable:
+		return "(" + col + " IS NOT NULL AND " + col + " <> '')"
+	default:
+		return "(" + col + " IS NULL OR " + col + " = '')"
+	}
+}
+
+// fixableCounts is the list-query column set that recounts a scan's findings over cond, written
+// against the outer alias sc and the inner alias fv.
+func fixableCounts(cond string) string {
+	one := func(extra string) string {
+		return "(SELECT COUNT(*) FROM scan_vulnerabilities fv WHERE fv.scan_id = sc.id AND " + cond + extra + ")"
+	}
+	return one("") + ", " +
+		one(" AND fv.severity = 'critical'") + ", " + one(" AND fv.severity = 'high'") + ", " +
+		one(" AND fv.severity = 'medium'") + ", " + one(" AND fv.severity = 'low'")
 }
 
 // escapeLikePattern escapes SQLite LIKE metacharacters in a user-supplied
@@ -439,11 +471,16 @@ func (s *Service) insertVulnerabilities(ctx context.Context, scanID string, vuln
 	return nil
 }
 
-// ListVulnerabilities returns a paginated list of vulnerabilities for a scan.
-func (s *Service) ListVulnerabilities(ctx context.Context, scanID string, page, perPage int) ([]Vulnerability, int64, error) {
+// ListVulnerabilities returns a paginated list of vulnerabilities for a scan; a non-nil fixable
+// keeps only the findings that have (true) or lack (false) a fixed version, and the total follows.
+func (s *Service) ListVulnerabilities(ctx context.Context, scanID string, page, perPage int, fixable *bool) ([]Vulnerability, int64, error) {
+	extra := ""
+	if cond := fixableCond("fixed_version", fixable); cond != "" {
+		extra = " AND " + cond
+	}
 	var total int64
 	if err := s.db.QueryRowContext(ctx,
-		"SELECT COUNT(*) FROM scan_vulnerabilities WHERE scan_id = ?", scanID,
+		"SELECT COUNT(*) FROM scan_vulnerabilities WHERE scan_id = ?"+extra, scanID, // SQL identifier: extra is fixableCond output over a constant column
 	).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("counting vulnerabilities for scan %s: %w", scanID, err)
 	}
@@ -452,9 +489,9 @@ func (s *Service) ListVulnerabilities(ctx context.Context, scanID string, page, 
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, scan_id, vuln_id, pkg_name, pkg_version, fixed_version, severity,
 		        title, description, url
-		 FROM scan_vulnerabilities WHERE scan_id = ? ORDER BY
+		 FROM scan_vulnerabilities WHERE scan_id = ?`+extra+` ORDER BY
 		 CASE severity WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 WHEN 'low' THEN 4 ELSE 5 END
-		 LIMIT ? OFFSET ?`,
+		 LIMIT ? OFFSET ?`, // SQL identifier: extra is fixableCond output over a constant column
 		scanID, perPage, offset,
 	)
 	if err != nil {
@@ -482,7 +519,12 @@ func (s *Service) ListVulnerabilities(ctx context.Context, scanID string, page, 
 }
 
 // Summary returns aggregated vulnerability counts from the latest completed scan per image.
-func (s *Service) Summary(ctx context.Context, envID string) (ScanSummary, error) {
+//
+// A non-nil fixable counts only the findings that have (true) or lack (false) a fixed version.
+func (s *Service) Summary(ctx context.Context, envID string, fixable *bool) (ScanSummary, error) {
+	if cond := fixableCond("v.fixed_version", fixable); cond != "" {
+		return s.summaryOver(ctx, envID, cond)
+	}
 	var summary ScanSummary
 
 	query := `SELECT COALESCE(SUM(critical_count), 0), COALESCE(SUM(high_count), 0),
@@ -507,6 +549,34 @@ func (s *Service) Summary(ctx context.Context, envID string) (ScanSummary, error
 		return ScanSummary{}, fmt.Errorf("querying scan summary: %w", err)
 	}
 
+	return summary, nil
+}
+
+// summaryOver counts the findings of each image's latest completed scan that satisfy cond, a
+// fixableCond over v.fixed_version, by severity.
+func (s *Service) summaryOver(ctx context.Context, envID, cond string) (ScanSummary, error) {
+	latest := `SELECT id FROM (
+	             SELECT id, ROW_NUMBER() OVER (PARTITION BY image_ref ORDER BY completed_at DESC) AS rn
+	             FROM scans WHERE status = 'completed'`
+	args := []any{}
+	if envID != "" {
+		latest += ` AND environment_id = ?`
+		args = append(args, envID)
+	}
+	latest += `) WHERE rn = 1`
+	var summary ScanSummary
+	//nolint:gosec // G202: latest and cond are fixed fragments, the environment id is bound
+	err := s.db.QueryRowContext(ctx,
+		`SELECT COALESCE(SUM(CASE WHEN v.severity = 'critical' THEN 1 ELSE 0 END), 0),
+		        COALESCE(SUM(CASE WHEN v.severity = 'high' THEN 1 ELSE 0 END), 0),
+		        COALESCE(SUM(CASE WHEN v.severity = 'medium' THEN 1 ELSE 0 END), 0),
+		        COALESCE(SUM(CASE WHEN v.severity = 'low' THEN 1 ELSE 0 END), 0),
+		        COUNT(DISTINCT CASE WHEN v.severity IN ('critical', 'high') THEN v.scan_id END)
+		 FROM scan_vulnerabilities v WHERE v.scan_id IN (`+latest+`) AND `+cond, // SQL identifier: fixed fragments only
+		args...).Scan(&summary.Critical, &summary.High, &summary.Medium, &summary.Low, &summary.NeedsReview)
+	if err != nil {
+		return ScanSummary{}, fmt.Errorf("querying filtered scan summary: %w", err)
+	}
 	return summary, nil
 }
 

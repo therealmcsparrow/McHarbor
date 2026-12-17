@@ -260,6 +260,7 @@ func NewRoot(stdout, stderr io.Writer) (*cobra.Command, *globals) {
 	addConfigCommands(root, g)
 	// After addImageCommands: it attaches `image sbom` to that group.
 	addSBOMCommands(root, g)
+	addScanCommands(root, g)
 	addDocsCommand(root)
 	// Before strictGroups, so a plugin subtree inherits the same
 	// unknown-subcommand strictness that makes a typo exit non-zero.

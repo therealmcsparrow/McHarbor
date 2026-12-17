@@ -805,7 +805,88 @@
     "forceResetSent": "Passwortzurücksetzung bei der nächsten Anmeldung erforderlich",
     "passwordSet": "Passwort aktualisiert"
   },
+  "scanDigests": {
+    "title": "Scan-Zusammenfassungen",
+    "description": "Geplante Zusammenfassungen Ihrer Schwachstellen-Scans, gesendet an die Benachrichtigungskanäle Ihrer Wahl.",
+    "create": "Neue Zusammenfassung",
+    "emptyTitle": "Noch keine Scan-Zusammenfassungen",
+    "emptyDescription": "Eine Zusammenfassung sendet die neuesten Scan-Ergebnisse nach Zeitplan an einen Kanal, sodass niemand McHarbor öffnen muss, um sie zu sehen.",
+    "allEnvironments": "Alle Umgebungen",
+    "environmentCount_one": "{{count}} Umgebung",
+    "environmentCount_other": "{{count}} Umgebungen",
+    "channelsUnavailable": "Kanäle konnten nicht geladen werden",
+    "column": {
+      "name": "Name",
+      "schedule": "Zeitplan",
+      "scope": "Umfang",
+      "channels": "Kanäle",
+      "next": "Nächster Lauf",
+      "last": "Letzter Lauf"
+    },
+    "state": {
+      "off": "Aus"
+    },
+    "last": {
+      "never": "Noch nicht gelaufen",
+      "failed": "Fehlgeschlagen",
+      "nothing": "Nichts zu melden",
+      "sent_one": "An {{count}} Kanal gesendet",
+      "sent_other": "An {{count}} Kanäle gesendet"
+    },
+    "severity": {
+      "critical": "Nur kritisch",
+      "high": "Hoch und höher",
+      "medium": "Mittel und höher",
+      "low": "Niedrig und höher"
+    },
+    "action": {
+      "edit": "Bearbeiten",
+      "delete": "Zusammenfassung löschen"
+    },
+    "delete": {
+      "title": "{{name}} löschen?",
+      "description": "Die Zusammenfassung wird nicht mehr gesendet. Ergebnisse und Scans bleiben unberührt."
+    },
+    "dialog": {
+      "createTitle": "Neue Scan-Zusammenfassung",
+      "editTitle": "Scan-Zusammenfassung bearbeiten",
+      "description": "Legen Sie fest, was enthalten ist, wohin sie gesendet wird und wie oft."
+    },
+    "field": {
+      "name": "Name",
+      "environments": "Umgebungen",
+      "environmentsHint": "Leer lassen, um alle Umgebungen abzudecken.",
+      "channels": "Kanäle",
+      "channelsHint": "Wohin die Zusammenfassung gesendet wird. Kanäle verwalten Sie unter Einstellungen.",
+      "channelsPlaceholder": "Kanäle wählen",
+      "severityFloor": "Niedrigster Schweregrad",
+      "severityFloorHint": "Ergebnisse unterhalb dieses Schweregrads werden weggelassen.",
+      "topN": "Images in der Top-Liste",
+      "content": "Inhalt",
+      "includeNew": "Neu seit der letzten Zusammenfassung",
+      "includeTotals": "Summen je Schweregrad",
+      "includeTopImages": "Top-Images",
+      "fixableOnly": "Nur behebbare Ergebnisse",
+      "fixableOnlyHint": "Zählt nur Ergebnisse mit einer behobenen Version.",
+      "schedule": "Zeitplan",
+      "scheduleHint": "Stündlich, täglich oder wöchentlich; höchstens alle 15 Minuten.",
+      "sendWhenEmpty": "Auch senden, wenn nichts zu melden ist",
+      "sendWhenEmptyHint": "Sonst wird eine leere Zusammenfassung übersprungen und nur protokolliert.",
+      "enabled": "Zusammenfassung ist aktiv"
+    },
+    "problem": {
+      "name": "Geben Sie der Zusammenfassung einen Namen.",
+      "channel": "Wählen Sie mindestens einen Kanal.",
+      "section": "Aktivieren Sie mindestens einen Abschnitt der Zusammenfassung."
+    },
+    "toast": {
+      "saved": "Scan-Zusammenfassung gespeichert",
+      "deleted": "Scan-Zusammenfassung gelöscht"
+    }
+  },
   "scanHistory": {
+    "fixableOnly": "Nur behebbar",
+    "downloadSarif": "SARIF herunterladen",
     "title": "Sicherheitsscans",
     "description": "Alle Container-Schwachstellenscans in allen Umgebungen und Images einsehen.",
     "searchPlaceholder": "Image oder Scanner suchen",

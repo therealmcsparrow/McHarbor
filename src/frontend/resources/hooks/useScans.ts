@@ -50,10 +50,21 @@ export function useImageScans(imageRef: string) {
   });
 }
 
-export function useAllScans(opts: { page: number; perPage?: number; status?: string; search?: string } = { page: 1 }) {
+export function useAllScans(
+  opts: { page: number; perPage?: number; status?: string; search?: string; fixableOnly?: boolean } = { page: 1 },
+) {
   const envId = useEnvironmentStore((s) => s.currentId);
   return useQuery({
-    queryKey: ['scans', 'all', envId, opts.page, opts.perPage ?? 25, opts.status ?? '', opts.search ?? ''],
+    queryKey: [
+      'scans',
+      'all',
+      envId,
+      opts.page,
+      opts.perPage ?? 25,
+      opts.status ?? '',
+      opts.search ?? '',
+      opts.fixableOnly ?? false,
+    ],
     queryFn: () =>
       api
         .get<PaginatedData<Scan>>(
@@ -63,6 +74,7 @@ export function useAllScans(opts: { page: number; perPage?: number; status?: str
             per_page: String(opts.perPage ?? 25),
             ...(opts.status ? { status: opts.status } : {}),
             ...(opts.search ? { search: opts.search } : {}),
+            ...(opts.fixableOnly ? { fixable: 'true' } : {}),
           }),
         )
         .then(assertSuccess),
@@ -70,17 +82,23 @@ export function useAllScans(opts: { page: number; perPage?: number; status?: str
   });
 }
 
-export function useScanVulnerabilities(scanId: string | null) {
+export function useScanVulnerabilities(scanId: string | null, fixableOnly = false) {
   return useQuery({
-    queryKey: ['scans', scanId, 'vulnerabilities'],
+    queryKey: ['scans', scanId, 'vulnerabilities', fixableOnly],
     queryFn: () =>
       api
         .get<PaginatedData<ScanVulnerability>>(`/scans/${scanId}/vulnerabilities`, {
           per_page: '100',
+          ...(fixableOnly ? { fixable: 'true' } : {}),
         })
         .then(assertSuccess),
     enabled: !!scanId,
   });
+}
+
+/** The export route answers with the document itself, so a link downloads it with the session cookie. */
+export function scanSarifURL(scanId: string): string {
+  return `/api/scans/${encodeURIComponent(scanId)}/sarif`;
 }
 
 export function useStartScan() {

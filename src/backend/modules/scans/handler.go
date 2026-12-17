@@ -4,9 +4,11 @@
 package scans
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -40,6 +42,8 @@ type Handler struct {
 	configs *ConfigService
 	// sbom backs the /scans/sbom subtree: per-image SBOMs and fleet search.
 	sbom *SBOMService
+	// digests backs the /scans/digests subtree: scheduled scan summaries sent to channels.
+	digests *DigestStore
 }
 
 // HandleList returns a paginated list of scans, optionally filtered by
@@ -60,7 +64,13 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	items, total, err := h.service.List(r.Context(), envID, page, perPage, status, search)
+	fixable, ok := parseFixable(r)
+	if !ok {
+		response.BadRequestCode(w, r, i18n.ErrInvalidBody)
+		return
+	}
+
+	items, total, err := h.service.List(r.Context(), envID, page, perPage, status, search, fixable)
 	if err != nil {
 		h.app.Logger.Error("scans: list error", "error", err)
 		response.InternalErrorCause(w, r, ErrScanListFailed, err)
@@ -144,7 +154,13 @@ func (h *Handler) HandleGetVulnerabilities(w http.ResponseWriter, r *http.Reques
 	scanID := chi.URLParam(r, "id")
 	page, perPage := response.ParsePagination(r)
 
-	items, total, err := h.service.ListVulnerabilities(r.Context(), scanID, page, perPage)
+	fixable, ok := parseFixable(r)
+	if !ok {
+		response.BadRequestCode(w, r, i18n.ErrInvalidBody)
+		return
+	}
+
+	items, total, err := h.service.ListVulnerabilities(r.Context(), scanID, page, perPage, fixable)
 	if err != nil {
 		h.app.Logger.Error("scans: vuln list error", "error", err, "scanId", scanID)
 		response.InternalErrorCause(w, r, ErrScanFailed, err)
@@ -154,11 +170,61 @@ func (h *Handler) HandleGetVulnerabilities(w http.ResponseWriter, r *http.Reques
 	response.Paginated(w, items, total, page, perPage)
 }
 
+// parseFixable reads the optional ?fixable=true|false filter; ok is false for any other value.
+func parseFixable(r *http.Request) (fixable *bool, ok bool) {
+	switch r.URL.Query().Get("fixable") {
+	case "":
+		return nil, true
+	case "true":
+		v := true
+		return &v, true
+	case "false":
+		v := false
+		return &v, true
+	default:
+		return nil, false
+	}
+}
+
+// HandleSARIF downloads one scan as a SARIF 2.1.0 document.
+func (h *Handler) HandleSARIF(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	doc, found, err := h.service.SARIF(r.Context(), id)
+	if err != nil {
+		h.app.Logger.Error("scans: sarif export error", "error", err, "id", id)
+		response.InternalErrorCause(w, r, ErrScanFailed, err)
+		return
+	}
+	if !found {
+		response.NotFoundCode(w, r, ErrScanNotFound)
+		return
+	}
+	body, err := json.Marshal(doc)
+	if err != nil {
+		h.app.Logger.Error("scans: encoding sarif failed", "error", err, "id", id)
+		response.InternalErrorCause(w, r, ErrScanFailed, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/sarif+json")
+	w.Header().Set("Content-Disposition", `attachment; filename="scan-`+unsafeFilenameChars.ReplaceAllString(id, "_")+`.sarif"`)
+	w.Header().Set("Content-Length", strconv.Itoa(len(body)))
+	w.WriteHeader(http.StatusOK)
+	if _, err := w.Write(body); err != nil {
+		h.app.Logger.Warn("scans: writing sarif download failed", "error", err)
+	}
+}
+
 // HandleSummary returns aggregated vulnerability counts.
 func (h *Handler) HandleSummary(w http.ResponseWriter, r *http.Request) {
 	envID := response.ParseEnvID(r)
 
-	summary, err := h.service.Summary(r.Context(), envID)
+	fixable, ok := parseFixable(r)
+	if !ok {
+		response.BadRequestCode(w, r, i18n.ErrInvalidBody)
+		return
+	}
+
+	summary, err := h.service.Summary(r.Context(), envID, fixable)
 	if err != nil {
 		h.app.Logger.Error("scans: summary error", "error", err)
 		response.InternalErrorCause(w, r, ErrScanSummaryFailed, err)

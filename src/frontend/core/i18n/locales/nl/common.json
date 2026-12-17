@@ -57,6 +57,7 @@
                 "collapseSidebar":  "Zijbalk inklappen",
                 "expandSidebar":  "Zijbalk uitklappen",
                 "securityScans":  "Beveiligingsscans",
+                "scanDigests":  "Scansamenvattingen",
                 "sbomSearch":  "SBOM-zoeken",
                 "badges":  {
                                "containersRunning":  "{{count}} containers draaien",
@@ -1521,6 +1522,10 @@
                      "dismiss":  "Sluiten",
                      "gotIt":  "Begrepen",
                      "2026_12_02":  {
+                                        "scanExports":  {
+                                                           "title":  "Scan-exports, een filter op oplosbaar en scansamenvattingen",
+                                                           "description":  "Download elke scan als SARIF voor GitHub code scanning of DefectDojo, toon alleen de bevindingen waarvoor een oplossing bestaat, en stel onder Beveiliging een scansamenvatting in die volgens een schema een overzicht naar je kanalen stuurt."
+                                                       },
                                         "upgradeSteps":  {
                                                            "title":  "Werk plugins en agents bij",
                                                            "description":  "Werk eerst McHarbor bij, daarna de Podman-, Compute- en Swarm-plugins, die 2026.12.02 nodig hebben. Kopieer de nieuwe agent-build met de hand naar elke native host."

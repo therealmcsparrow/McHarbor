@@ -140,6 +140,7 @@ export const PERM = {
   RUNBOOKS_AUTOMATE: 'runbooks.automate',
   SCANS_VIEW: 'scans.view',
   SCANS_MANAGE: 'scans.manage',
+  SCANS_DIGESTS_MANAGE: 'scans.digests.manage',
   SCHEDULES_VIEW: 'schedules.view',
   SCHEDULES_DELETE: 'schedules.delete',
   SCIM_VIEW: 'scim.view',

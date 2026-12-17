@@ -47,13 +47,31 @@ func MountWithRuntime(app *router.AppDeps, runtime any) {
 	svc := NewService(app.DB, configs, app.Logger)
 	NewSBOMStore(app.DB).StartRetention(app.ContextOrBackground(), app.Logger)
 	startSyftSweep(app.ContextOrBackground(), app.DB, app.DockerPool, app.Logger)
-	h := &Handler{app: app, service: svc, configs: configs, sbom: NewSBOMService(app.DB, configs, app.DockerPool, app.Logger)}
+	h := &Handler{app: app, service: svc, configs: configs, sbom: NewSBOMService(app.DB, configs, app.DockerPool, app.Logger), digests: NewDigestStore(app.DB)}
+	registerRoutes(app, h)
+}
 
+// registerRoutes mounts the scan routes over an assembled handler, apart from MountWithRuntime so
+// a test can serve them without starting the retention and SBOM sweeps.
+func registerRoutes(app *router.AppDeps, h *Handler) {
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/scans", func(r *apispec.Router) {
-			r.With(rbac.RequirePermission(app.RBACService, PermScansView)).Get("/", h.HandleList, apispec.Scoped(), apispec.Paginated(), apispec.Query("search", ""), apispec.Query("status", ""))
+			r.With(rbac.RequirePermission(app.RBACService, PermScansView)).Get("/", h.HandleList, apispec.Scoped(), apispec.Paginated(), apispec.Query("search", ""), apispec.Query("status", ""), apispec.Query("fixable", "true keeps scans with a fixable finding, false those with an unfixable one"))
 			r.With(rbac.RequirePermission(app.RBACService, PermScansManage)).Post("/", h.HandleStartScan, apispec.Scoped(), apispec.Request(StartScanInput{}))
-			r.With(rbac.RequirePermission(app.RBACService, PermScansView)).Get("/summary", h.HandleSummary, apispec.Scoped())
+			r.With(rbac.RequirePermission(app.RBACService, PermScansView)).Get("/summary", h.HandleSummary, apispec.Scoped(), apispec.Query("fixable", "true or false"))
+
+			// Digests are declared before the /{id} subtree so the word is a route, not a scan id.
+			// A digest names environments and channels across the install, so reading the list and
+			// the channel picker take the same global scans.digests.manage as changing one.
+			r.Route("/digests", func(r *apispec.Router) {
+				r.With(rbac.RequireGlobalPermission(app.RBACService, PermScansDigestsManage)).Get("/", h.HandleListDigests, apispec.Response([]Digest{}))
+				r.With(rbac.RequireGlobalPermission(app.RBACService, PermScansDigestsManage)).Get("/channels", h.HandleListDigestChannels, apispec.Response([]DigestChannel{}))
+				r.With(rbac.RequireGlobalPermission(app.RBACService, PermScansDigestsManage)).Post("/", h.HandleCreateDigest, apispec.Request(DigestInput{}), apispec.Response(Digest{}))
+				r.Route("/{digestId}", func(r *apispec.Router) {
+					r.With(rbac.RequireGlobalPermission(app.RBACService, PermScansDigestsManage)).Put("/", h.HandleUpdateDigest, apispec.Request(DigestInput{}), apispec.Response(Digest{}))
+					r.With(rbac.RequireGlobalPermission(app.RBACService, PermScansDigestsManage)).Delete("/", h.HandleDeleteDigest)
+				})
+			})
 			r.With(rbac.RequirePermission(app.RBACService, PermScansView)).Get("/scanners", h.HandleAvailableScanners)
 			r.With(rbac.RequirePermission(app.RBACService, PermScansView)).Get("/by-image", h.HandleScanByImage, apispec.Scoped(), apispec.Paginated(), apispec.Query("image", ""))
 
@@ -108,7 +126,8 @@ func MountWithRuntime(app *router.AppDeps, runtime any) {
 				r.With(rbac.RequirePermission(app.RBACService, PermScansView)).Get("/{id}", h.HandleGetScan)
 				r.With(rbac.RequirePermission(app.RBACService, PermScansManage)).Delete("/{id}", h.HandleDelete)
 				r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSettingsManage)).Delete("/", h.HandlePurge, apispec.Query("vacuum", ""))
-				r.With(rbac.RequirePermission(app.RBACService, PermScansView)).Get("/{id}/vulnerabilities", h.HandleGetVulnerabilities, apispec.Paginated())
+				r.With(rbac.RequirePermission(app.RBACService, PermScansView)).Get("/{id}/vulnerabilities", h.HandleGetVulnerabilities, apispec.Paginated(), apispec.Query("fixable", "true or false"))
+				r.With(rbac.RequirePermission(app.RBACService, PermScansView)).Get("/{id}/sarif", h.HandleSARIF, apispec.Binary())
 			})
 		})
 	})

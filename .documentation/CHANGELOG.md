@@ -10,6 +10,24 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-17 23:30 — McHarbor 2026.12.02 — Scan digest review fixes
+
+### Changed
+- `screens/security/scan-digests.md` — the 1,900 character message cap and its closing line, the seven-day interval check, a failed run keeping its window, reading the list and channel picker needing `scans.digests.manage`, and the `scans.view` rule for the environments a digest covers.
+- `api/endpoints/security.md` — `GET /api/scans/digests` now needs `scans.digests.manage`; the new `GET /api/scans/digests/channels`; the `403` scope refusal; the GitHub-shaped SARIF (repository location, `%SRCROOT%`, fingerprints, the 25,000 result cap).
+- `cli/README.md` — `scan digest list` needs `scans.digests.manage`; the seven-day interval check.
+
+## 2026-12-17 22:00 — McHarbor 2026.12.02 — Scan exports, fix filter and scan digests
+
+### Added
+- `screens/security/scan-digests.md` — the Scan digests page: fields, schedule rules, what "new" means, how a digest is sent, permissions.
+
+### Changed
+- `api/endpoints/security.md` — `GET /api/scans/{id}/sarif`, the `fixable` filter on the scan list, summary and vulnerability list, the four `/api/scans/digests` routes and their request body, and `scans.digests.manage`.
+- `api/conventions/permissions.md` — the `scans.digests.manage` row.
+- `cli/README.md` — the "Scans and digests" row: `scan`, `scan sarif`, `scan digest list|set|delete`.
+- `screens/security/actions.md` and `screens/security/README.md` — Download SARIF, scan digests, and a link to the new page.
+
 ## 2026-12-17 21:15 — McHarbor 2026.12.02 — Azure Blob Storage plugin
 
 ### Added

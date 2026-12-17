@@ -1503,6 +1503,9 @@
     "empty": "Aucune vérification de mise à jour n'a été effectuée."
   },
   "scan": {
+    "downloadSarif": "Télécharger le SARIF",
+    "fixableOnly": "Corrigeables uniquement",
+    "noFixable": "Aucune vulnérabilité corrigeable trouvée",
     "severityBadge": {
       "critical": "C:{{count}}",
       "high": "H:{{count}}",

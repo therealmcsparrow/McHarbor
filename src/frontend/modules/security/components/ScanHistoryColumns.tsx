@@ -6,7 +6,7 @@
 
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { IconLoader2, IconTrash } from '@tabler/icons-react';
+import { IconDownload, IconLoader2, IconTrash } from '@tabler/icons-react';
 import type { ColumnDef } from '@resources/components/table-features';
 import { Badge } from '@resources/components/ui/Badge';
 import { Button } from '@resources/components/ui/Button';
@@ -18,7 +18,7 @@ import { severityStyle } from '@resources/utils/severity';
 import { cn } from '@resources/utils/cn';
 import type { TableColumnMeta } from '@resources/layout/table-page/types';
 import { textColumn, dateColumn } from '@resources/layout/table-page/optional-columns';
-import type { Scan } from '@resources/hooks/useScans';
+import { scanSarifURL, type Scan } from '@resources/hooks/useScans';
 import { PERM } from '@core/auth/permissionKeys';
 
 const DASH = '—';
@@ -185,6 +185,24 @@ export function useScanHistoryColumns({ deleting, onDelete }: UseScanHistoryColu
         } satisfies TableColumnMeta,
         cell: ({ row }) => (
           <div className="flex justify-end">
+            {row.original.status === 'completed' && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    asChild
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={t('scanHistory.downloadSarif')}
+                    permission={PERM.SCANS_VIEW}
+                  >
+                    <a href={scanSarifURL(row.original.id)} download>
+                      <IconDownload className="size-4" />
+                    </a>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{t('scanHistory.downloadSarif')}</TooltipContent>
+              </Tooltip>
+            )}
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button

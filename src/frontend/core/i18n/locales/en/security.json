@@ -805,7 +805,88 @@
     "forceResetSent": "Password reset required at next sign-in",
     "passwordSet": "Password updated"
   },
+  "scanDigests": {
+    "title": "Scan digests",
+    "description": "Scheduled summaries of your vulnerability scans, sent to the notification channels you choose.",
+    "create": "New digest",
+    "emptyTitle": "No scan digests yet",
+    "emptyDescription": "A digest sends the latest scan findings to a channel on a schedule, so nobody has to open McHarbor to see them.",
+    "allEnvironments": "All environments",
+    "environmentCount_one": "{{count}} environment",
+    "environmentCount_other": "{{count}} environments",
+    "channelsUnavailable": "Channels could not be loaded",
+    "column": {
+      "name": "Name",
+      "schedule": "Schedule",
+      "scope": "Scope",
+      "channels": "Channels",
+      "next": "Next run",
+      "last": "Last run"
+    },
+    "state": {
+      "off": "Off"
+    },
+    "last": {
+      "never": "Not run yet",
+      "failed": "Failed",
+      "nothing": "Nothing to report",
+      "sent_one": "Sent to {{count}} channel",
+      "sent_other": "Sent to {{count}} channels"
+    },
+    "severity": {
+      "critical": "Critical only",
+      "high": "High and above",
+      "medium": "Medium and above",
+      "low": "Low and above"
+    },
+    "action": {
+      "edit": "Edit",
+      "delete": "Delete digest"
+    },
+    "delete": {
+      "title": "Delete {{name}}?",
+      "description": "The digest stops being sent. Findings and scans are not affected."
+    },
+    "dialog": {
+      "createTitle": "New scan digest",
+      "editTitle": "Edit scan digest",
+      "description": "Choose what goes into the digest, where it is sent and how often."
+    },
+    "field": {
+      "name": "Name",
+      "environments": "Environments",
+      "environmentsHint": "Leave empty to cover every environment.",
+      "channels": "Channels",
+      "channelsHint": "Where the digest is sent. Manage channels under Settings.",
+      "channelsPlaceholder": "Choose channels",
+      "severityFloor": "Lowest severity",
+      "severityFloorHint": "Findings below this severity are left out.",
+      "topN": "Images in the top list",
+      "content": "Content",
+      "includeNew": "New since the last digest",
+      "includeTotals": "Totals per severity",
+      "includeTopImages": "Top images",
+      "fixableOnly": "Fixable findings only",
+      "fixableOnlyHint": "Count only findings that have a fixed version.",
+      "schedule": "Schedule",
+      "scheduleHint": "Hourly, daily or weekly; at most once every 15 minutes.",
+      "sendWhenEmpty": "Send even when there is nothing to report",
+      "sendWhenEmptyHint": "Otherwise an empty digest is skipped and only recorded.",
+      "enabled": "Digest is active"
+    },
+    "problem": {
+      "name": "Give the digest a name.",
+      "channel": "Choose at least one channel.",
+      "section": "Switch on at least one section of the digest."
+    },
+    "toast": {
+      "saved": "Scan digest saved",
+      "deleted": "Scan digest deleted"
+    }
+  },
   "scanHistory": {
+    "fixableOnly": "Fixable only",
+    "downloadSarif": "Download SARIF",
     "title": "Security scans",
     "description": "Inspect every container vulnerability scan across all environments and images.",
     "searchPlaceholder": "Search image or scanner",

@@ -10,12 +10,16 @@ import "github.com/therealmcsparrow/mcharbor/core/rbac"
 const (
 	PermScansView   rbac.Permission = "scans.view"
 	PermScansManage rbac.Permission = "scans.manage"
+	// PermScansDigestsManage gates creating, changing and deleting scan digests. It is global
+	// because a digest spans environments and delivers to organisation-wide channels.
+	PermScansDigestsManage rbac.Permission = "scans.digests.manage"
 )
 
 // permissionEntries is the catalog half of the constants above.
 var permissionEntries = []rbac.PermissionEntry{
 	{Key: PermScansView, Category: "scans", Action: "view", Description: "View vulnerability scan results", Scope: "environment"},
 	{Key: PermScansManage, Category: "scans", Action: "manage", Description: "Trigger scans, configure scanners", Scope: "environment"},
+	{Key: PermScansDigestsManage, Category: "scans", Action: "digests.manage", Description: "Create, change and delete scheduled scan digests", Scope: "global"},
 }
 
 func init() {

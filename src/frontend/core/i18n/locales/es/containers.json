@@ -1503,6 +1503,9 @@
     "empty": "Aún no se ha realizado ninguna comprobación de actualizaciones."
   },
   "scan": {
+    "downloadSarif": "Descargar SARIF",
+    "fixableOnly": "Solo corregibles",
+    "noFixable": "No se encontraron vulnerabilidades corregibles",
     "severityBadge": {
       "critical": "C:{{count}}",
       "high": "H:{{count}}",

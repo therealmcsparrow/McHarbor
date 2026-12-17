@@ -2,7 +2,7 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { lazy } from 'react';
-import { IconPackage, IconShield, IconShieldLock } from '@tabler/icons-react';
+import { IconMailForward, IconPackage, IconShield, IconShieldLock } from '@tabler/icons-react';
 import { PERM } from '@core/auth/permissionKeys';
 import { SCROLL } from '@core/contracts/routes';
 import { defineModule } from '@core/module/defineModule';
@@ -12,6 +12,7 @@ const UserDetailPage = lazy(() => import('./pages/UserDetailPage'));
 const GroupDetailPage = lazy(() => import('./pages/GroupDetailPage'));
 const APIKeyDetailPage = lazy(() => import('./pages/APIKeyDetailPage'));
 const ScanHistoryPage = lazy(() => import('./pages/ScanHistoryPage'));
+const ScanDigestsPage = lazy(() => import('./pages/ScanDigestsPage'));
 const SBOMSearchPage = lazy(() => import('./pages/SBOMSearchPage'));
 const DeviceApprovePage = lazy(() => import('./pages/DeviceApprovePage'));
 
@@ -35,6 +36,7 @@ export default defineModule({
     PERM.RBAC_POLICIES_VIEW,
     PERM.ROLES_MANAGE,
     PERM.ROLES_VIEW,
+    PERM.SCANS_DIGESTS_MANAGE,
     PERM.SCANS_MANAGE,
     PERM.SCANS_VIEW,
     PERM.SCIM_VIEW,
@@ -53,6 +55,13 @@ export default defineModule({
   ],
   commands: [
     { order: 200, to: '/security/scans', labelKey: 'nav.securityScans', icon: IconShield, permission: PERM.SCANS_VIEW },
+    {
+      order: 205,
+      to: '/security/scans/digests',
+      labelKey: 'nav.scanDigests',
+      icon: IconMailForward,
+      permission: PERM.SCANS_DIGESTS_MANAGE,
+    },
     { order: 320, to: '/security', labelKey: 'nav.security', icon: IconShield },
   ],
   routes: [
@@ -64,6 +73,7 @@ export default defineModule({
     { path: 'security/groups/:id', page: GroupDetailPage, handle: SCROLL.page },
     { path: 'security/api-keys/:id', page: APIKeyDetailPage, handle: SCROLL.page },
     { path: 'security/scans', page: ScanHistoryPage, handle: SCROLL.page },
+    { path: 'security/scans/digests', page: ScanDigestsPage, handle: SCROLL.page },
     { path: 'security/sbom', page: SBOMSearchPage, handle: SCROLL.page },
     // The CLI sends users to verificationPath from modules/deviceauth/service.go, so the two move together.
     { path: 'device', page: DeviceApprovePage, handle: { scroll: 'page', onPhone: true } },
@@ -76,6 +86,14 @@ export default defineModule({
       labelKey: 'nav.securityScans',
       icon: IconShield,
       permission: PERM.SCANS_VIEW,
+    },
+    {
+      section: 'govern',
+      order: 25,
+      to: '/security/scans/digests',
+      labelKey: 'nav.scanDigests',
+      icon: IconMailForward,
+      permission: PERM.SCANS_DIGESTS_MANAGE,
     },
     {
       section: 'govern',
