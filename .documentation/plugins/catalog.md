@@ -3,7 +3,7 @@
 Every plugin that ships with McHarbor, by family. Each one has a folder carrying four
 pages: what it is, its configuration, its troubleshooting table, and its developer notes.
 
-62 plugins across 8 families.
+63 plugins across 8 families.
 
 ## Add-ons
 
@@ -77,6 +77,7 @@ Store backup archives ([family overview](./storage/README.md))
 
 | Plugin | Slug | Version | What it is |
 |---|---|---|---|
+| [Azure Blob Storage](./storage/azure-blob/README.md) | `storage-azure-blob` | 2026.12.01 | Azure Blob Storage backup destination. Account key, SAS token or Entra ID service principal. |
 | [Box](./storage/box/README.md) | `storage-box` | 1.0.1 | Backup destination backed by Box (box.com). |
 | [Dropbox](./storage/dropbox/README.md) | `storage-dropbox` | 1.0.1 | Backup destination backed by Dropbox (Dropbox API v2). |
 | [FTP/FTPS](./storage/ftp/README.md) | `storage-ftp` | 1.0.1 | Backup destination backed by an FTP (RFC 959) or FTPS (RFC 4217) server. |
@@ -140,7 +141,7 @@ whose range does not match the running McHarbor.
 | Host range | Plugins |
 |---|---|
 | `>=2026.09.01` | 5: ai-provider-anthropic, ai-provider-minimax, ai-provider-mistral, ai-provider-ollama, … |
-| `>=2026.09.01` | 51: storage-box, storage-dropbox, storage-ftp, storage-google-drive, … |
+| `>=2026.09.01` | 52: storage-azure-blob, storage-box, storage-dropbox, storage-ftp, storage-google-drive, … |
 | `>=2026.09.01` | 2: snapshot-synology, snapshot-truenas |
 | `>=2026.09.01` | 3: addon-compute, addon-lxc, addon-kvm |
 

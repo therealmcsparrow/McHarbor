@@ -433,6 +433,7 @@ const FLOOR: Record<string, number> = {
   'modules/containers/hooks/useCreateContainer.dataRoot.test.tsx': 2,
   'modules/appstore/components/InstallStepVolumes.test.tsx': 5,
   'modules/appstore/installPaths.test.ts': 2,
+  '../plugins/Plugins/storage-azure-blob/frontend/src/ConfigForm.test.tsx': 4,
   'resources/components/SignInHistory.test.tsx': 4,
   'modules/security/components/SignInHistoryCard.test.tsx': 3,
   'modules/security/components/tabs/UserSessionsTab.test.tsx': 2,

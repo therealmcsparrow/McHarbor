@@ -34,14 +34,14 @@ They are still listed below and in the [catalog](./catalog.md).
 |---|---|---|
 | [Add-ons](./addons.md) | 6 | Owns a capability end to end: routes, pages, tables, widgets, nodes. **Each has its own section** |
 | [AI providers](./ai-providers/README.md) | 18 | Answers a chat completion |
-| [Storage destinations](./storage/README.md) | 14 | Stores backup archives; see [Backup](../backup/README.md) for what writes to them |
+| [Storage destinations](./storage/README.md) | 15 | Stores backup archives; see [Backup](../backup/README.md) for what writes to them |
 | [Communication channels](./communication/README.md) | 11 | Delivers a notification |
 | [Identity providers](./identity/README.md) | 5 | Signs a user in |
 | [Image scanners](./scanners/README.md) | 3 | Reports what is known to be wrong with an image |
 | [Audit log forwarders](./logging/README.md) | 2 | Ships the audit trail to a collector |
 | [Snapshot drivers](./snapshots/README.md) | 2 | Takes a consistent point in time to back up from; see [Backup](../backup/README.md) |
 
-62 plugins in total.
+63 plugins in total.
 
 ## What is in a plugin's folder
 

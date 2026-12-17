@@ -10,6 +10,15 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-17 21:15 — McHarbor 2026.12.02 — Azure Blob Storage plugin
+
+### Added
+- `plugins/storage/azure-blob/README.md`, `configuration.md` and `troubleshooting.md` — the new Azure Blob Storage destination: sign-in methods, every field, prefix, block upload, listing, delete and snapshots, endpoint override and the failures the test tells apart.
+- `development/plugins/storage/azure-blob.md` — the adapter, source layout, authentication, tests against Azurite, dependency rule and build steps.
+
+### Changed
+- `plugins/README.md`, `plugins/catalog.md`, `plugins/compatibility.md`, `plugins/storage/README.md` — the new plugin row and the plugin and storage counts.
+
 ## 2026-12-17 23:10 — McHarbor 2026.12.02 — Scheduled image cleanup
 
 ### Added

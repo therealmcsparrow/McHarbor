@@ -92,6 +92,7 @@ plugin's `backend/main.go`. Do not edit this page by hand — re-run the generat
 | `scanner-trivy` | Image scanner | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
 | `snapshot-synology` | Snapshot driver | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
 | `snapshot-truenas` | Snapshot driver | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `storage-azure-blob` | Storage | `2026.12.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
 | `storage-box` | Storage | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
 | `storage-dropbox` | Storage | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
 | `storage-ftp` | Storage | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |

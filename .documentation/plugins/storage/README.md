@@ -7,6 +7,7 @@ delete, list, and where the protocol needs it, an OAuth consent round-trip.
 
 | Plugin | Destination type | What it stores to |
 |---|---|---|
+| [Azure Blob Storage](./azure-blob/README.md) | `azure_blob` | Azure Blob Storage backup destination (account key, SAS token or Entra ID). |
 | [Box](./box/README.md) | `box` | Backup destination backed by Box (box.com). |
 | [Dropbox](./dropbox/README.md) | `dropbox` | Backup destination backed by Dropbox (Dropbox API v2). |
 | [FTP/FTPS](./ftp/README.md) | `ftp` | Backup destination backed by an FTP (RFC 959) or FTPS (RFC 4217) server. |

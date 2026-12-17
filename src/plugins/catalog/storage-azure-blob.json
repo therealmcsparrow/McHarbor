@@ -1,0 +1,16 @@
+{
+  "slug": "storage-azure-blob",
+  "name": "Azure Blob Storage",
+  "author": "McSparrow <support@mcsparrow.eu>",
+  "license": "Apache-2.0",
+  "homepage": "https://www.mcharbor.eu/docs/plugins",
+  "description": "Azure Blob Storage backup destination. Sign in with a storage account key, a SAS token or a Microsoft Entra ID service principal. Streams large backups in blocks and supports sovereign clouds and Azurite through an endpoint override.",
+  "category": "Storage destinations",
+  "icon": "IconCloud",
+  "versions": [
+    {
+      "version": "2026.12.01",
+      "download_url": "https://raw.githubusercontent.com/therealmcsparrow/McHarbor-Catalog/main/Plugins/files/storage-azure-blob-2026.12.01.tar.gz"
+    }
+  ]
+}

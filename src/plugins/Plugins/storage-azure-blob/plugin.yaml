@@ -1,0 +1,54 @@
+# Copyright (c) 2026 McSparrow. All rights reserved.
+# McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+# plugin.yaml: manifest for the storage-azure-blob plugin.
+#
+# Azure Blob Storage backup destination. Uploads are block blobs streamed in
+# chunks, so a backup larger than memory is never buffered whole.
+#
+# Sign-in methods (one per destination, cfg["auth_method"]):
+#   - account_key  Storage account access key.
+#   - sas_token    Shared access signature for the container.
+#   - entra_id     Microsoft Entra ID service principal
+#                  (tenant id, client id, client secret).
+#
+# RBAC is not extended: the host's storage location screen is already gated by
+# the storage_locations and settings permissions, so this plugin registers no
+# permission keys.
+
+schema: "mcharbor.plugin/v1"
+
+slug:     "storage-azure-blob"
+name:     "Azure Blob Storage"
+version:  "2026.12.01"
+author:   "McSparrow"
+email:    "support@mcsparrow.eu"
+license:  "Apache-2.0"
+homepage: "https://www.mcharbor.eu/docs/plugins"
+description: "Azure Blob Storage backup destination. Sign in with a storage account key, a SAS token or a Microsoft Entra ID service principal. Streams large backups in blocks, supports an endpoint override for sovereign clouds and Azurite, and reports credential, permission, container and network problems separately."
+
+mcharbor: ">=2026.12.01"
+go:       ">=1.23"
+
+permissions:
+  - storage.adapter.register
+  - audit.emit
+
+contributes:
+  routes: []
+  widgets: []
+  nodes: []
+  i18n_namespaces:
+    - "storage-azure-blob"
+  # Form slots this plugin owns. The host mounts the frontend bundle into them
+  # when an operator edits a storage location of type azure_blob.
+  forms:
+    - resource: "storage_location"
+      kind:     "config_form"
+      key:      "azure_blob"
+    - resource: "storage_location"
+      kind:     "setup_guide"
+      key:      "azure_blob"
+
+signature: ""
+checksum:  ""

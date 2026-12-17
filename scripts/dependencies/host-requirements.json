@@ -346,6 +346,14 @@
       ],
       "notes": ""
     },
+    "storage-azure-blob": {
+      "host": [],
+      "binaries": [],
+      "services": [
+        "An Azure storage account with a blob container (or Azurite)"
+      ],
+      "notes": ""
+    },
     "storage-box": {
       "host": [],
       "binaries": [],

@@ -7,6 +7,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `Plugins/storage-azure-blob/` 2026.12.01 — Azure Blob Storage backup destination: account key, SAS token
+  or Entra ID service principal, block-streamed uploads, prefix, paged listing, endpoint override and a
+  four-step test. Adds `azblob`, `azcore` and `azidentity` to its own `go.mod` only.
 - Initial bootstrap of the repo. See `.references/plugins/architecture.md`
   in the McHarbor checkout for the design.
 - `plugin-sdk/` vendored copy of the host's `core/plugin` package —
