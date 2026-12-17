@@ -36,6 +36,7 @@ end up needing them.
 | [Command-line client](./cli/README.md) | `mcharbor`: install, contexts and API keys, every command and the permission it needs, frozen exit codes, output formats, confirmation rules, the generated command reference |
 | [Terraform](./terraform/README.md) | The Terraform provider: environments, stacks, roles, role assignments and API keys as code, what lands in state, and the key each operation needs |
 | [Compliance](./compliance/README.md) | Compliance packs: evidence for the CIS Docker Benchmark, SOC 2 and ISO/IEC 27001, the checks McHarbor can run mechanically, and the controls it cannot see |
+| [McHarbor compared](./comparison/README.md) | McHarbor next to Arcane, Portainer and Dockhand as of the 2026-12-16 scan, and the licence FAQ: who is free, who needs a licence |
 | [Development](./development/README.md) | For people who change the code in `src/`: running and building it with `scripts/development/`, every extension hook point, the plugin contract and the contract tests, and the developer pages for plugins, add-ons and workflow nodes |
 
 ## Add-ons

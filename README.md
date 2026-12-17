@@ -364,11 +364,18 @@ The full path on the host is required, including the drive letter on Windows (e.
 - Small teams running Docker in production
 - Developers who want a cleaner self-hosted alternative to Portainer
 
+## How McHarbor Compares
+
+[McHarbor compared](.documentation/comparison/README.md) sets McHarbor beside Arcane, Portainer and Dockhand, feature by feature, with the date of each source and "not verified" where a point is unconfirmed.
+
 ## Licensing
 
-- Free for personal, homelab, and other non-commercial use
-- Commercial license required for business or revenue-generating environments
-- See [LICENSE](LICENSE) for the full terms
+- Free for personal and homelab use.
+- McHarbor is not open source: you can read the source, but use, copying and changes are limited by [LICENSE](LICENSE).
+- Commercial use needs a licence. Running McHarbor for clients, as a freelancer or small business, is providing a paid service or supporting commercial operations (LICENSE sections 1 and 2), so it needs a commercial licence.
+- Licensing never switches anything off.
+- If commercial use without a licence is found, LICENSE gives 30 days to buy one or stop.
+- Contact: info@mcsparrow.eu. The [licence FAQ](.documentation/comparison/README.md#licence-faq) answers the common cases.
 
 ## Quick Start
 

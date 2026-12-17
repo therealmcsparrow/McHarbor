@@ -10,6 +10,14 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-17 15:30 — McHarbor 2026.12.02 — Comparison page
+
+### Added
+- `comparison/README.md` — McHarbor against Arcane, Portainer and Dockhand (competitor cells dated to the 2026-12-16 scan, unconfirmed points marked "not verified") and the licence FAQ.
+
+### Changed
+- `README.md` — index row for the comparison page.
+
 ## 2026-12-16 21:00 — McHarbor 2026.12.02 — Vault links
 
 ### Changed
