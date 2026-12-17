@@ -596,6 +596,7 @@ var clusterRoles = []cluster.SingletonRole{
 	cluster.RoleEnvironmentFailsafe,
 	cluster.RoleCompliancePacks,
 	cluster.RoleRunbookAutomation,
+	cluster.RoleSignInHistoryPruner,
 }
 
 // buildCluster builds the cluster service, the heartbeat registry and the HA controller.

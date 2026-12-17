@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/therealmcsparrow/mcharbor/core/auth"
+	"github.com/therealmcsparrow/mcharbor/core/contracts/signin"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
 	"github.com/therealmcsparrow/mcharbor/core/httpx"
 	"github.com/therealmcsparrow/mcharbor/core/pluginruntime"
@@ -98,11 +99,18 @@ var errUserNotProvisioned = errors.New("identity: user not found and auto-provis
 // This type is wired into core/plugin.Boot from main.go.
 type HostSessionIssuer struct {
 	authSvc *auth.Service
+	// signIns records each plugin-minted session in the sign-in history; nil records nothing.
+	signIns signin.Recorder
 }
 
 // NewHostSessionIssuer constructs a HostSessionIssuer.
 func NewHostSessionIssuer(authSvc *auth.Service) *HostSessionIssuer {
-	return &HostSessionIssuer{authSvc: authSvc}
+	return NewHostSessionIssuerWithRecorder(authSvc, nil)
+}
+
+// NewHostSessionIssuerWithRecorder is NewHostSessionIssuer plus the sign-in recorder.
+func NewHostSessionIssuerWithRecorder(authSvc *auth.Service, rec signin.Recorder) *HostSessionIssuer {
+	return &HostSessionIssuer{authSvc: authSvc, signIns: rec}
 }
 
 // IssueSession implements pluginruntime.SessionIssuerSource.IssueSession.
@@ -114,6 +122,9 @@ func (h *HostSessionIssuer) IssueSession(userID string) (string, int, error) {
 	if err != nil {
 		return "", 0, fmt.Errorf("identity issue session: %w", err)
 	}
+	// The plugin ABI passes no request here, so the sign-in is recorded without an address or
+	// browser and raises no new-location notice.
+	signin.Record(context.Background(), h.signIns, signin.RequestInfo{}, signin.SignIn{UserID: userID, SessionID: sessionID})
 	return sessionID, int(auth.SessionDuration.Seconds()), nil
 }
 

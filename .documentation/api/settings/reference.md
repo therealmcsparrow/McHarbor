@@ -164,6 +164,7 @@ the reset page both need to state the rules while logged out.
 | `security.lockout_ip_lock_seconds` | seconds | `900` | How long a locked address stays locked. Fixed, no backoff |
 | `security.session_idle_timeout_seconds` | seconds | `600` | Automatic sign-out after inactivity. 60 to 86400; `0` disables. An out-of-range value is **clamped**, not ignored, so a bad row cannot lock everyone out |
 | `security.password_reset_ttl_minutes` | minutes | `60` | How long a reset link is valid. Accepted between 5 minutes and 7 days |
+| `security.signin_history_days` | days | `90` (no row) | How long sign-in attempts are kept; a daily job deletes older ones. Writes outside 7 to 365 are refused with `err.settings.signin_history_invalid`; a stored value outside them is clamped |
 | `security.password_reset_email_channel_id` | id | — | Which communication channel sends reset mail |
 | `security.password_reset_email_from` | string | — | The sender address |
 | `security.password_reset_email_subject` | string | built-in | Subject line |

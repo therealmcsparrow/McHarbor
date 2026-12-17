@@ -1388,7 +1388,9 @@
                                      "mfaTitle":  "Autenticação de dois fatores",
                                      "passwordDescription":  "Escolha uma senha de pelo menos 8 caracteres. Você continuará conectado neste dispositivo.",
                                      "sessionsTitle":  "Sessões ativas",
-                                     "sessionsDescription":  "Todos os dispositivos conectados à sua conta. Revogar uma sessão desconecta esse dispositivo imediatamente."
+                                     "sessionsDescription":  "Todos os dispositivos conectados à sua conta. Revogar uma sessão desconecta esse dispositivo imediatamente.",
+                                     "signInsTitle":  "Inícios de sessão recentes",
+                                     "signInsDescription":  "Cada início de sessão na sua conta e cada tentativa falhada, com o endereço e o navegador de origem. Um início de sessão a partir de um local novo também deixa um aviso na sua caixa de entrada."
                                  }
                 },
     "system":  {
@@ -1574,7 +1576,11 @@
                                         "imageCleanup":  {
                                                              "title":  "Remova imagens sem uso com um agendamento",
                                                              "description":  "Imagens → Agendamento de limpeza remove as imagens sem uso com mais de N dias, mantém as que tenham um rótulo à sua escolha e pode limitar-se às órfãs. Podar não utilizado tem agora os mesmos filtros e uma pré-visualização. mcharbor image prune e mcharbor image cleanup-schedule fazem o mesmo a partir de um terminal."
-                                                         }
+                                                         },
+                                        "signInHistory":  {
+                                                              "title":  "Histórico de inícios de sessão e avisos de nova localização",
+                                                              "description":  "Perfil → Segurança mostra agora os seus inícios de sessão recentes com endereço, navegador e resultado, e a lista de sessões indica o endereço e o navegador de cada sessão. Um início de sessão a partir de um endereço e navegador que não usou nos últimos 90 dias deixa um aviso na sua caixa de entrada. Os administradores veem o mesmo histórico no separador Sessões de um utilizador e definem em Segurança → Palavra-passe durante quanto tempo é mantido."
+                                                          }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

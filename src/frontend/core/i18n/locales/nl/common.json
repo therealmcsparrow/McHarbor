@@ -1388,7 +1388,9 @@
                                      "mfaTitle":  "Tweefactorauthenticatie",
                                      "passwordDescription":  "Kies een wachtwoord van minstens 8 tekens. Je blijft op dit apparaat ingelogd.",
                                      "sessionsTitle":  "Actieve sessies",
-                                     "sessionsDescription":  "Elk apparaat dat op je account is ingelogd. Een sessie intrekken meldt dat apparaat direct af."
+                                     "sessionsDescription":  "Elk apparaat dat op je account is ingelogd. Een sessie intrekken meldt dat apparaat direct af.",
+                                     "signInsTitle":  "Recente aanmeldingen",
+                                     "signInsDescription":  "Elke aanmelding op je account en elke mislukte poging, met het adres en de browser waar die vandaan kwam. Een aanmelding vanaf een nieuwe plek zet ook een melding in je inbox."
                                  }
                 },
     "system":  {
@@ -1574,7 +1576,11 @@
                                         "imageCleanup":  {
                                                              "title":  "Ongebruikte images volgens schema verwijderen",
                                                              "description":  "Images → Opschoonschema verwijdert ongebruikte images ouder dan N dagen, bewaart images met een label naar keuze en kan zich beperken tot dangling images. Ongebruikte opschonen heeft nu dezelfde filters en een voorbeeld. mcharbor image prune en mcharbor image cleanup-schedule doen hetzelfde vanuit een terminal."
-                                                         }
+                                                         },
+                                        "signInHistory":  {
+                                                              "title":  "Aanmeldgeschiedenis en meldingen bij een nieuwe locatie",
+                                                              "description":  "Profiel → Beveiliging toont nu je recente aanmeldingen met adres, browser en resultaat, en de sessielijst noemt het adres en de browser van elke sessie. Een aanmelding vanaf een adres en browser die je in 90 dagen niet hebt gebruikt, zet een melding in je inbox. Beheerders zien dezelfde geschiedenis op het tabblad Sessies van een gebruiker en stellen onder Beveiliging → Wachtwoord in hoe lang die bewaard blijft."
+                                                          }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

@@ -5,6 +5,7 @@ package auth
 
 import (
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
+	"github.com/therealmcsparrow/mcharbor/core/contracts/usernotice"
 	"github.com/therealmcsparrow/mcharbor/core/middleware"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
@@ -20,7 +21,15 @@ func Mount(app *router.AppDeps) {
 // MountWithMFA registers the module with the second-factor verifier and the
 // enrolment policy injected (see bridges.go). Used by main.go.
 func MountWithMFA(app *router.AppDeps, verifier MFAVerifier, enrollment MFAEnrollment) {
-	mountRoutes(app, NewHandlerWithMFA(app, verifier, enrollment))
+	MountWithNotices(app, verifier, enrollment, nil)
+}
+
+// MountWithNotices is MountWithMFA plus the per-user notifier a sign-in from a new location
+// reports through; nil sends no notice.
+func MountWithNotices(app *router.AppDeps, verifier MFAVerifier, enrollment MFAEnrollment, notices usernotice.Notifier) {
+	h := NewHandlerWithMFA(app, verifier, enrollment)
+	h.notices = notices
+	mountRoutes(app, h)
 }
 
 func mountRoutes(app *router.AppDeps, h *Handler) {

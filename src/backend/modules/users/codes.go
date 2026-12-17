@@ -32,6 +32,7 @@ const (
 	ErrCodeUserIdentityProviderLocked i18n.MsgCode = "err.user.identity_provider_locked"
 	ErrUserSessionListFailed          i18n.MsgCode = "err.user.session_list_failed"
 	ErrUserSessionRevokeFailed        i18n.MsgCode = "err.user.session_revoke_failed"
+	ErrUserSignInListFailed           i18n.MsgCode = "err.user.signin_list_failed"
 	MsgUserDisabled                   i18n.MsgCode = "msg.user.disabled"
 	MsgUserEnabled                    i18n.MsgCode = "msg.user.enabled"
 	MsgUserUnlocked                   i18n.MsgCode = "msg.user.unlocked"
@@ -66,6 +67,7 @@ var usersMessages = i18n.Messages{
 		ErrCodeUserIdentityProviderLocked: "This account is managed by an identity provider",
 		ErrUserSessionListFailed:          "Failed to list the sessions",
 		ErrUserSessionRevokeFailed:        "Failed to revoke the session",
+		ErrUserSignInListFailed:           "Failed to list the sign-in history",
 		MsgUserDisabled:                   "User disabled",
 		MsgUserEnabled:                    "User enabled",
 		MsgUserUnlocked:                   "User unlocked",
@@ -97,6 +99,7 @@ var usersMessages = i18n.Messages{
 		ErrCodeUserIdentityProviderLocked: "Dit account wordt beheerd door een identiteitsprovider",
 		ErrUserSessionListFailed:          "Ophalen van de sessies mislukt",
 		ErrUserSessionRevokeFailed:        "Intrekken van de sessie mislukt",
+		ErrUserSignInListFailed:           "Ophalen van de aanmeldgeschiedenis mislukt",
 		MsgUserDisabled:                   "Gebruiker uitgeschakeld",
 		MsgUserEnabled:                    "Gebruiker ingeschakeld",
 		MsgUserUnlocked:                   "Gebruiker ontgrendeld",
@@ -128,6 +131,7 @@ var usersMessages = i18n.Messages{
 		ErrCodeUserIdentityProviderLocked: "Dieses Konto wird von einem Identitätsanbieter verwaltet",
 		ErrUserSessionListFailed:          "Abrufen der Sitzungen fehlgeschlagen",
 		ErrUserSessionRevokeFailed:        "Widerrufen der Sitzung fehlgeschlagen",
+		ErrUserSignInListFailed:           "Abrufen des Anmeldeverlaufs fehlgeschlagen",
 		MsgUserDisabled:                   "Benutzer deaktiviert",
 		MsgUserEnabled:                    "Benutzer aktiviert",
 		MsgUserUnlocked:                   "Benutzer entsperrt",
@@ -159,6 +163,7 @@ var usersMessages = i18n.Messages{
 		ErrCodeUserIdentityProviderLocked: "Esta cuenta la gestiona un proveedor de identidad",
 		ErrUserSessionListFailed:          "No se pudieron listar las sesiones",
 		ErrUserSessionRevokeFailed:        "No se pudo revocar la sesión",
+		ErrUserSignInListFailed:           "No se pudo listar el historial de inicios de sesión",
 		MsgUserDisabled:                   "Usuario desactivado",
 		MsgUserEnabled:                    "Usuario activado",
 		MsgUserUnlocked:                   "Usuario desbloqueado",
@@ -190,6 +195,7 @@ var usersMessages = i18n.Messages{
 		ErrCodeUserIdentityProviderLocked: "Ce compte est géré par un fournisseur d’identité",
 		ErrUserSessionListFailed:          "Échec du listage des sessions",
 		ErrUserSessionRevokeFailed:        "Échec de la révocation de la session",
+		ErrUserSignInListFailed:           "Échec du listage de l'historique des connexions",
 		MsgUserDisabled:                   "Utilisateur désactivé",
 		MsgUserEnabled:                    "Utilisateur activé",
 		MsgUserUnlocked:                   "Utilisateur déverrouillé",
@@ -221,6 +227,7 @@ var usersMessages = i18n.Messages{
 		ErrCodeUserIdentityProviderLocked: "Esta conta é gerida por um fornecedor de identidade",
 		ErrUserSessionListFailed:          "Falha ao listar as sessões",
 		ErrUserSessionRevokeFailed:        "Falha ao revogar a sessão",
+		ErrUserSignInListFailed:           "Falha ao listar o histórico de inícios de sessão",
 		MsgUserDisabled:                   "Utilizador desativado",
 		MsgUserEnabled:                    "Utilizador ativado",
 		MsgUserUnlocked:                   "Utilizador desbloqueado",

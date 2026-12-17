@@ -1388,7 +1388,9 @@
                                      "mfaTitle":  "Authentification à deux facteurs",
                                      "passwordDescription":  "Choisissez un mot de passe d\u0027au moins 8 caractères. Vous resterez connecté sur cet appareil.",
                                      "sessionsTitle":  "Sessions actives",
-                                     "sessionsDescription":  "Chaque appareil connecté à votre compte. Révoquer une session déconnecte cet appareil immédiatement."
+                                     "sessionsDescription":  "Chaque appareil connecté à votre compte. Révoquer une session déconnecte cet appareil immédiatement.",
+                                     "signInsTitle":  "Connexions récentes",
+                                     "signInsDescription":  "Chaque connexion à votre compte et chaque tentative échouée, avec l'adresse et le navigateur d'origine. Une connexion depuis un nouvel endroit dépose aussi un avis dans votre boîte de réception."
                                  }
                 },
     "system":  {
@@ -1574,7 +1576,11 @@
                                         "imageCleanup":  {
                                                              "title":  "Supprimez les images inutilisées selon un calendrier",
                                                              "description":  "Images → Calendrier de nettoyage supprime les images inutilisées de plus de N jours, conserve celles qui portent une étiquette de votre choix et peut se limiter aux images orphelines. Tailler inutilisé a désormais les mêmes filtres et un aperçu. mcharbor image prune et mcharbor image cleanup-schedule font de même depuis un terminal."
-                                                         }
+                                                         },
+                                        "signInHistory":  {
+                                                              "title":  "Historique des connexions et avis de nouvel emplacement",
+                                                              "description":  "Profil → Sécurité liste désormais vos connexions récentes avec l'adresse, le navigateur et le résultat, et la liste des sessions indique l'adresse et le navigateur de chaque session. Une connexion depuis une adresse et un navigateur que vous n'avez pas utilisés depuis 90 jours dépose un avis dans votre boîte de réception. Les administrateurs voient le même historique dans l'onglet Sessions d'un utilisateur et règlent sa durée de conservation sous Sécurité → Mot de passe."
+                                                          }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

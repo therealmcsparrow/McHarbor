@@ -23,6 +23,23 @@ convention carry a date only.
 - `api/endpoints/images.md` — the prune body and answer, and the three `/api/images/cleanup-schedule` routes.
 - `cli/README.md` — row for `image prune` and `image cleanup-schedule`.
 - `cli/reference/mcharbor_image.md` — the two new subcommands in the list.
+## 2026-12-17 20:15 — McHarbor 2026.12.02 — Sign-in history review
+
+### Changed
+- `screens/security/sign-in-history/README.md` — OIDC, SAML and plugin-minted sessions are recorded (plugin sessions without an address); "first sign-in" no longer depends on the pruned history; the prune runs soon after a node takes the role; the administrator view needs `sessions.view`.
+- `api/endpoints/users.md`, `cli/README.md` — `GET /api/users/{id}/sign-ins` and `user sign-ins` need `sessions.view`.
+
+## 2026-12-17 19:20 — McHarbor 2026.12.02 — Sign-in history
+
+### Added
+- `screens/security/sign-in-history/README.md` — the sign-in history (own and per user), what each column and failure reason means, session address and browser, the new-location notice and when it is not sent, `security.signin_history_days` and the daily prune, routes and keys, `mcharbor user sign-ins`, and what goes wrong.
+
+### Changed
+- `screens/security/README.md` — index row for the sign-in history page.
+- `api/endpoints/auth.md` — `GET /api/auth/sign-ins`.
+- `api/endpoints/users.md` — `GET /api/users/{id}/sign-ins` under `sessions.view`.
+- `api/settings/reference.md` — `security.signin_history_days`.
+- `cli/README.md` — `user sign-ins` in the Users row.
 ## 2026-12-17 17:15 — McHarbor 2026.12.02 — Rolled-back hold follows the rollback setting
 
 ### Changed

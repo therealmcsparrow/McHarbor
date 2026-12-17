@@ -88,6 +88,7 @@ elevatable is refused with `err.permission_not_elevatable`.
 | `GET` | `/api/users/{id}/sessions` | `sessions.manage` | Returns the active + recent sessions for the target user | `{id}` |
 | `POST` | `/api/users/{id}/sessions/revoke-all` | `sessions.manage` | Revokes every session for the target user | `{id}`; `?includeSelf=` |
 | `DELETE` | `/api/users/{id}/sessions/{sessionId}` | `sessions.manage` | Revokes a single session | `{id}`, `{sessionId}` |
+| `GET` | `/api/users/{id}/sign-ins` | `sessions.view` | Lists the target user's sign-ins and failed attempts, newest first; 404 for an unknown user. `users.view` alone is refused: sign-in addresses are session data | `{id}`; `?page=`, `?per_page=` |
 | `POST` | `/api/users/{id}/unlock` | `account.manage` | Clears any active lockout and the failed-attempt counter for the target user | `{id}` |
 
 

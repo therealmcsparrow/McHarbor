@@ -19,6 +19,7 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/auth"
 	"github.com/therealmcsparrow/mcharbor/core/db"
+	"github.com/therealmcsparrow/mcharbor/core/useragent"
 	"github.com/therealmcsparrow/mcharbor/internal/closeutil"
 )
 
@@ -77,6 +78,7 @@ type SessionView struct {
 	Handle         string `json:"handle"`
 	IPAddress      string `json:"ipAddress"`
 	UserAgent      string `json:"userAgent"`
+	Browser        string `json:"browser"`
 	CreatedAt      string `json:"createdAt"`
 	ExpiresAt      string `json:"expiresAt"`
 	RevokedAt      string `json:"revokedAt,omitempty"`
@@ -298,6 +300,7 @@ func (s *Service) ListSessions(ctx context.Context, userID, currentID string) ([
 			return nil, fmt.Errorf("scanning session: %w", err)
 		}
 		sv.ID = id
+		sv.Browser = useragent.Browser(sv.UserAgent)
 		sv.Handle = id
 		if len(id) > 12 {
 			sv.Handle = id[:8] + "…" + id[len(id)-4:]

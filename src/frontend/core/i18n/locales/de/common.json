@@ -1388,7 +1388,9 @@
                                      "mfaTitle":  "Zwei-Faktor-Authentifizierung",
                                      "passwordDescription":  "Wählen Sie ein Passwort mit mindestens 8 Zeichen. Auf diesem Gerät bleiben Sie angemeldet.",
                                      "sessionsTitle":  "Aktive Sitzungen",
-                                     "sessionsDescription":  "Jedes Gerät, das bei Ihrem Konto angemeldet ist. Das Widerrufen einer Sitzung meldet dieses Gerät sofort ab."
+                                     "sessionsDescription":  "Jedes Gerät, das bei Ihrem Konto angemeldet ist. Das Widerrufen einer Sitzung meldet dieses Gerät sofort ab.",
+                                     "signInsTitle":  "Letzte Anmeldungen",
+                                     "signInsDescription":  "Jede Anmeldung bei Ihrem Konto und jeder fehlgeschlagene Versuch, mit der Adresse und dem Browser, von denen er kam. Eine Anmeldung von einem neuen Ort legt außerdem eine Benachrichtigung in Ihren Posteingang."
                                  }
                 },
     "system":  {
@@ -1574,7 +1576,11 @@
                                         "imageCleanup":  {
                                                              "title":  "Ungenutzte Images nach Zeitplan entfernen",
                                                              "description":  "Images → Bereinigungsplan entfernt ungenutzte Images, die älter als N Tage sind, behält Images mit einem gewählten Label und kann sich auf Dangling-Images beschränken. Ungenutzte bereinigen hat jetzt dieselben Filter und eine Vorschau. mcharbor image prune und mcharbor image cleanup-schedule leisten dasselbe im Terminal."
-                                                         }
+                                                         },
+                                        "signInHistory":  {
+                                                              "title":  "Anmeldeverlauf und Hinweise bei neuem Standort",
+                                                              "description":  "Profil → Sicherheit listet jetzt Ihre letzten Anmeldungen mit Adresse, Browser und Ergebnis, und die Sitzungsliste nennt Adresse und Browser jeder Sitzung. Eine Anmeldung von einer Adresse und einem Browser, die Sie seit 90 Tagen nicht genutzt haben, legt eine Benachrichtigung in Ihren Posteingang. Administratoren sehen denselben Verlauf im Reiter Sitzungen eines Benutzers und legen unter Sicherheit → Passwort fest, wie lange er aufbewahrt wird."
+                                                          }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

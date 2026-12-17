@@ -6964,6 +6964,17 @@ type UsersSetUserOverridesInput struct {
 	Overrides []UsersUserPermissionOverride `json:"overrides"`
 }
 
+// UsersSignInView defines model for Users.SignInView.
+type UsersSignInView struct {
+	Browser   string  `json:"browser"`
+	CreatedAt string  `json:"createdAt"`
+	Id        string  `json:"id"`
+	IpAddress string  `json:"ipAddress"`
+	Reason    *string `json:"reason,omitempty"`
+	Succeeded bool    `json:"succeeded"`
+	UserAgent string  `json:"userAgent"`
+}
+
 // UsersUpdateUserInput defines model for Users.UpdateUserInput.
 type UsersUpdateUserInput struct {
 	DisplayName *string `json:"displayName,omitempty"`
@@ -7476,6 +7487,15 @@ type AuditExportParams struct {
 
 	// Fields comma-separated column selection
 	Fields *string `form:"fields,omitempty" json:"fields,omitempty"`
+}
+
+// UsersMySignInsParams defines parameters for UsersMySignIns.
+type UsersMySignInsParams struct {
+	// Page 1-based page number.
+	Page *string `form:"page,omitempty" json:"page,omitempty"`
+
+	// PerPage Rows per page; default 25, maximum 1000.
+	PerPage *string `form:"per_page,omitempty" json:"per_page,omitempty"`
 }
 
 // AutohealGetPreferenceParams defines parameters for AutohealGetPreference.
@@ -9051,6 +9071,15 @@ type UsersRevokeAllSessionsParams struct {
 	IncludeSelf *string `form:"includeSelf,omitempty" json:"includeSelf,omitempty"`
 }
 
+// UsersUserSignInsParams defines parameters for UsersUserSignIns.
+type UsersUserSignInsParams struct {
+	// Page 1-based page number.
+	Page *string `form:"page,omitempty" json:"page,omitempty"`
+
+	// PerPage Rows per page; default 25, maximum 1000.
+	PerPage *string `form:"per_page,omitempty" json:"per_page,omitempty"`
+}
+
 // VolumesListParams defines parameters for VolumesList.
 type VolumesListParams struct {
 	// Env Environment id the request applies to.
@@ -10480,6 +10509,9 @@ type ClientInterface interface {
 	AuthSetupWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	AuthSetup(ctx context.Context, body AuthSetupJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UsersMySignIns request
+	UsersMySignIns(ctx context.Context, params *UsersMySignInsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// AuthStatus request
 	AuthStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -13181,6 +13213,9 @@ type ClientInterface interface {
 	// UsersRevokeSession request
 	UsersRevokeSession(ctx context.Context, id string, sessionId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// UsersUserSignIns request
+	UsersUserSignIns(ctx context.Context, id string, params *UsersUserSignInsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// UsersUnlock request
 	UsersUnlock(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -15441,6 +15476,18 @@ func (c *Client) AuthSetupWithBody(ctx context.Context, contentType string, body
 
 func (c *Client) AuthSetup(ctx context.Context, body AuthSetupJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewAuthSetupRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UsersMySignIns(ctx context.Context, params *UsersMySignInsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUsersMySignInsRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -27103,6 +27150,18 @@ func (c *Client) UsersRevokeSession(ctx context.Context, id string, sessionId st
 	return c.Client.Do(req)
 }
 
+func (c *Client) UsersUserSignIns(ctx context.Context, id string, params *UsersUserSignInsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUsersUserSignInsRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) UsersUnlock(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUsersUnlockRequest(c.Server, id)
 	if err != nil {
@@ -34161,6 +34220,71 @@ func NewAuthSetupRequestWithBody(server string, contentType string, body io.Read
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewUsersMySignInsRequest generates requests for UsersMySignIns
+func NewUsersMySignInsRequest(server string, params *UsersMySignInsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/auth/sign-ins")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Page != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "page", runtime.ParamLocationQuery, *params.Page); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.PerPage != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "per_page", runtime.ParamLocationQuery, *params.PerPage); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -67444,6 +67568,78 @@ func NewUsersRevokeSessionRequest(server string, id string, sessionId string) (*
 	return req, nil
 }
 
+// NewUsersUserSignInsRequest generates requests for UsersUserSignIns
+func NewUsersUserSignInsRequest(server string, id string, params *UsersUserSignInsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "id", runtime.ParamLocationPath, id)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/users/%s/sign-ins", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Page != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "page", runtime.ParamLocationQuery, *params.Page); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.PerPage != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "per_page", runtime.ParamLocationQuery, *params.PerPage); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewUsersUnlockRequest generates requests for UsersUnlock
 func NewUsersUnlockRequest(server string, id string) (*http.Request, error) {
 	var err error
@@ -69604,6 +69800,9 @@ type ClientWithResponsesInterface interface {
 	AuthSetupWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AuthSetupResponse, error)
 
 	AuthSetupWithResponse(ctx context.Context, body AuthSetupJSONRequestBody, reqEditors ...RequestEditorFn) (*AuthSetupResponse, error)
+
+	// UsersMySignInsWithResponse request
+	UsersMySignInsWithResponse(ctx context.Context, params *UsersMySignInsParams, reqEditors ...RequestEditorFn) (*UsersMySignInsResponse, error)
 
 	// AuthStatusWithResponse request
 	AuthStatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*AuthStatusResponse, error)
@@ -72304,6 +72503,9 @@ type ClientWithResponsesInterface interface {
 
 	// UsersRevokeSessionWithResponse request
 	UsersRevokeSessionWithResponse(ctx context.Context, id string, sessionId string, reqEditors ...RequestEditorFn) (*UsersRevokeSessionResponse, error)
+
+	// UsersUserSignInsWithResponse request
+	UsersUserSignInsWithResponse(ctx context.Context, id string, params *UsersUserSignInsParams, reqEditors ...RequestEditorFn) (*UsersUserSignInsResponse, error)
 
 	// UsersUnlockWithResponse request
 	UsersUnlockWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*UsersUnlockResponse, error)
@@ -76481,6 +76683,35 @@ func (r AuthSetupResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r AuthSetupResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type UsersMySignInsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *[]UsersSignInView `json:"data,omitempty"`
+		Message *string            `json:"message,omitempty"`
+		Success bool               `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r UsersMySignInsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UsersMySignInsResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -98542,6 +98773,36 @@ func (r UsersRevokeSessionResponse) StatusCode() int {
 	return 0
 }
 
+type UsersUserSignInsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *[]UsersSignInView `json:"data,omitempty"`
+		Message *string            `json:"message,omitempty"`
+		Success bool               `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r UsersUserSignInsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UsersUserSignInsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type UsersUnlockResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -101170,6 +101431,15 @@ func (c *ClientWithResponses) AuthSetupWithResponse(ctx context.Context, body Au
 		return nil, err
 	}
 	return ParseAuthSetupResponse(rsp)
+}
+
+// UsersMySignInsWithResponse request returning *UsersMySignInsResponse
+func (c *ClientWithResponses) UsersMySignInsWithResponse(ctx context.Context, params *UsersMySignInsParams, reqEditors ...RequestEditorFn) (*UsersMySignInsResponse, error) {
+	rsp, err := c.UsersMySignIns(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUsersMySignInsResponse(rsp)
 }
 
 // AuthStatusWithResponse request returning *AuthStatusResponse
@@ -109698,6 +109968,15 @@ func (c *ClientWithResponses) UsersRevokeSessionWithResponse(ctx context.Context
 	return ParseUsersRevokeSessionResponse(rsp)
 }
 
+// UsersUserSignInsWithResponse request returning *UsersUserSignInsResponse
+func (c *ClientWithResponses) UsersUserSignInsWithResponse(ctx context.Context, id string, params *UsersUserSignInsParams, reqEditors ...RequestEditorFn) (*UsersUserSignInsResponse, error) {
+	rsp, err := c.UsersUserSignIns(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUsersUserSignInsResponse(rsp)
+}
+
 // UsersUnlockWithResponse request returning *UsersUnlockResponse
 func (c *ClientWithResponses) UsersUnlockWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*UsersUnlockResponse, error) {
 	rsp, err := c.UsersUnlock(ctx, id, reqEditors...)
@@ -117802,6 +118081,57 @@ func ParseAuthSetupResponse(rsp *http.Response) (*AuthSetupResponse, error) {
 			return nil, err
 		}
 		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUsersMySignInsResponse parses an HTTP response from a UsersMySignInsWithResponse call
+func ParseUsersMySignInsResponse(rsp *http.Response) (*UsersMySignInsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UsersMySignInsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *[]UsersSignInView `json:"data,omitempty"`
+			Message *string            `json:"message,omitempty"`
+			Success bool               `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest ServerError
@@ -160113,6 +160443,64 @@ func ParseUsersRevokeSessionResponse(rsp *http.Response) (*UsersRevokeSessionRes
 		var dest struct {
 			Message *string `json:"message,omitempty"`
 			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUsersUserSignInsResponse parses an HTTP response from a UsersUserSignInsWithResponse call
+func ParseUsersUserSignInsResponse(rsp *http.Response) (*UsersUserSignInsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UsersUserSignInsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *[]UsersSignInView `json:"data,omitempty"`
+			Message *string            `json:"message,omitempty"`
+			Success bool               `json:"success"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err

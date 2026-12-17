@@ -1388,7 +1388,9 @@
                                      "mfaTitle":  "Verificación en dos pasos",
                                      "passwordDescription":  "Elija una contraseña de al menos 8 caracteres. Seguirá con la sesión iniciada en este dispositivo.",
                                      "sessionsTitle":  "Sesiones activas",
-                                     "sessionsDescription":  "Todos los dispositivos con sesión iniciada en su cuenta. Revocar una sesión cierra la sesión de ese dispositivo de inmediato."
+                                     "sessionsDescription":  "Todos los dispositivos con sesión iniciada en su cuenta. Revocar una sesión cierra la sesión de ese dispositivo de inmediato.",
+                                     "signInsTitle":  "Inicios de sesión recientes",
+                                     "signInsDescription":  "Cada inicio de sesión en su cuenta y cada intento fallido, con la dirección y el navegador de origen. Un inicio de sesión desde un lugar nuevo también deja un aviso en su bandeja de entrada."
                                  }
                 },
     "system":  {
@@ -1574,7 +1576,11 @@
                                         "imageCleanup":  {
                                                              "title":  "Elimina imágenes sin uso con una programación",
                                                              "description":  "Imágenes → Programación de limpieza elimina las imágenes sin uso con más de N días, conserva las que tengan una etiqueta que elijas y puede limitarse a las huérfanas. Podar sin usar tiene ahora los mismos filtros y una vista previa. mcharbor image prune y mcharbor image cleanup-schedule hacen lo mismo desde una terminal."
-                                                         }
+                                                         },
+                                        "signInHistory":  {
+                                                              "title":  "Historial de inicios de sesión y avisos de ubicación nueva",
+                                                              "description":  "Perfil → Seguridad muestra ahora sus inicios de sesión recientes con dirección, navegador y resultado, y la lista de sesiones indica la dirección y el navegador de cada sesión. Un inicio de sesión desde una dirección y un navegador que no ha usado en 90 días deja un aviso en su bandeja de entrada. Los administradores ven el mismo historial en la pestaña Sesiones de un usuario y fijan en Seguridad → Contraseña cuánto tiempo se conserva."
+                                                          }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

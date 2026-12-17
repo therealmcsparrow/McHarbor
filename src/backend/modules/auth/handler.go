@@ -15,6 +15,7 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
+	"github.com/therealmcsparrow/mcharbor/core/contracts/usernotice"
 	"github.com/therealmcsparrow/mcharbor/core/httpx"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/response"
@@ -31,6 +32,9 @@ type Handler struct {
 	mfa MFAVerifier
 	// enrollment raises the login and session flag for a user who owes MFA enrolment.
 	enrollment MFAEnrollment
+	// notices reaches the signing-in user's inbox for a new-location notice; nil when the
+	// in-app notifications module is not linked.
+	notices usernotice.Notifier
 }
 
 // NewHandler creates a new auth handler with no second-factor bridge: every
@@ -270,6 +274,7 @@ func (h *Handler) completeLogin(w http.ResponseWriter, r *http.Request, result *
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   int(auth.SessionDuration.Seconds()),
 	})
+	h.afterSignIn(r, SignIn{UserID: result.User.ID, Username: result.User.Username, SessionID: result.SessionID, Client: resolveLoginClient(h.app, r)})
 
 	h.app.AuditLog.LogWithUser(r, result.User.ID, result.User.Username, audit.Entry{
 		Action:     "login",
@@ -434,6 +439,7 @@ func (h *Handler) HandleLoginMFA(w http.ResponseWriter, r *http.Request) {
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   int(auth.SessionDuration.Seconds()),
 	})
+	h.afterSignIn(r, SignIn{UserID: user.ID, Username: user.Username, SessionID: sessionID, Client: resolveLoginClient(h.app, r)})
 
 	h.app.AuditLog.LogWithUser(r, user.ID, user.Username, audit.Entry{
 		Action:     "login",

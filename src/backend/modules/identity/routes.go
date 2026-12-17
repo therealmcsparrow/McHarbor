@@ -5,6 +5,7 @@ package identity
 
 import (
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
+	"github.com/therealmcsparrow/mcharbor/core/contracts/signin"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
@@ -23,7 +24,14 @@ func Mount(app *router.AppDeps) {
 // login flow. Mirrors communications.MountWithRuntime and
 // containerbackups.MountWithRuntime.
 func MountWithRuntime(app *router.AppDeps, adapters any) {
+	MountWithSignIns(app, adapters, nil)
+}
+
+// MountWithSignIns is MountWithRuntime plus the sign-in recorder an SSO sign-in reports to;
+// nil records nothing.
+func MountWithSignIns(app *router.AppDeps, adapters any, signIns signin.Recorder) {
 	h := NewHandlerWithRuntime(app, adapters)
+	h.signIns = signIns
 
 	// Public routes (no auth middleware) — for OIDC login flow
 	app.RegisterAuthRoutes(func(r *apispec.Router) {

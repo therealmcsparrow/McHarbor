@@ -26,6 +26,7 @@ const (
 	ErrSettingsComposeProjectMissing i18n.MsgCode = "err.settings.compose_project_missing"
 	ErrSettingsIdleTimeoutInvalid    i18n.MsgCode = "err.settings.idle_timeout_invalid"
 	ErrSettingsMFARequirementInvalid i18n.MsgCode = "err.settings.mfa_requirement_invalid"
+	ErrSettingsSignInHistoryInvalid  i18n.MsgCode = "err.settings.signin_history_invalid"
 	MsgAgentSettingsUpdated          i18n.MsgCode = "msg.agent_settings.updated"
 	ErrAgentSettingsInvalid          i18n.MsgCode = "err.agent_settings.invalid"
 	ErrRetentionSettingsInvalid      i18n.MsgCode = "err.retention_settings.invalid"
@@ -61,6 +62,7 @@ var settingsMessages = i18n.Messages{
 		ErrSettingsComposeProjectMissing: "McHarbor compose project path was not found; the mcharbor_backup_key install requires the Compose labels",
 		ErrSettingsIdleTimeoutInvalid:    "Automatic sign-out must be 0 (off) or between 60 and 86400 seconds",
 		ErrSettingsMFARequirementInvalid: "Two-factor requirement must be off, admins or all",
+		ErrSettingsSignInHistoryInvalid:  "Sign-in history must be kept between 7 and 365 days",
 		MsgAgentSettingsUpdated:          "Agent settings updated",
 		ErrAgentSettingsInvalid:          "Invalid agent settings",
 		ErrRetentionSettingsInvalid:      "Invalid retention settings",
@@ -93,6 +95,7 @@ var settingsMessages = i18n.Messages{
 		ErrSettingsComposeProjectMissing: "McHarbor compose-projectpad is niet gevonden; de installatie van mcharbor_backup_key vereist de Compose-labels",
 		ErrSettingsIdleTimeoutInvalid:    "Automatisch afmelden moet 0 (uit) zijn of tussen 60 en 86400 seconden liggen",
 		ErrSettingsMFARequirementInvalid: "Tweefactorvereiste moet off, admins of all zijn",
+		ErrSettingsSignInHistoryInvalid:  "De aanmeldgeschiedenis moet tussen 7 en 365 dagen bewaard worden",
 		MsgAgentSettingsUpdated:          "Agent-instellingen bijgewerkt",
 		ErrAgentSettingsInvalid:          "Ongeldige agent-instellingen",
 		ErrRetentionSettingsInvalid:      "Ongeldige bewaarinstellingen",
@@ -125,6 +128,7 @@ var settingsMessages = i18n.Messages{
 		ErrSettingsComposeProjectMissing: "McHarbor-Compose-Projektpfad wurde nicht gefunden; die Installation von mcharbor_backup_key erfordert die Compose-Labels",
 		ErrSettingsIdleTimeoutInvalid:    "Automatische Abmeldung muss 0 (aus) oder zwischen 60 und 86400 Sekunden betragen",
 		ErrSettingsMFARequirementInvalid: "Die Zwei-Faktor-Pflicht muss off, admins oder all sein",
+		ErrSettingsSignInHistoryInvalid:  "Der Anmeldeverlauf muss zwischen 7 und 365 Tagen aufbewahrt werden",
 		MsgAgentSettingsUpdated:          "Agent-Einstellungen aktualisiert",
 		ErrAgentSettingsInvalid:          "Ungültige Agent-Einstellungen",
 		ErrRetentionSettingsInvalid:      "Ungültige Aufbewahrungseinstellungen",
@@ -157,6 +161,7 @@ var settingsMessages = i18n.Messages{
 		ErrSettingsComposeProjectMissing: "No se encontró la ruta del proyecto Compose de McHarbor; la instalación de mcharbor_backup_key requiere las etiquetas de Compose",
 		ErrSettingsIdleTimeoutInvalid:    "El cierre de sesión automático debe ser 0 (desactivado) o estar entre 60 y 86400 segundos",
 		ErrSettingsMFARequirementInvalid: "El requisito de dos factores debe ser off, admins o all",
+		ErrSettingsSignInHistoryInvalid:  "El historial de inicios de sesión debe conservarse entre 7 y 365 días",
 		MsgAgentSettingsUpdated:          "Configuración del agente actualizada",
 		ErrAgentSettingsInvalid:          "Configuración de agente no válida",
 		ErrRetentionSettingsInvalid:      "Configuración de retención no válida",
@@ -189,6 +194,7 @@ var settingsMessages = i18n.Messages{
 		ErrSettingsComposeProjectMissing: "Le chemin du projet Compose de McHarbor n'a pas été trouvé ; l'installation de mcharbor_backup_key nécessite les labels Compose",
 		ErrSettingsIdleTimeoutInvalid:    "La déconnexion automatique doit valoir 0 (désactivée) ou être comprise entre 60 et 86400 secondes",
 		ErrSettingsMFARequirementInvalid: "L'exigence de double authentification doit valoir off, admins ou all",
+		ErrSettingsSignInHistoryInvalid:  "L'historique des connexions doit être conservé entre 7 et 365 jours",
 		MsgAgentSettingsUpdated:          "Paramètres de l'agent mis à jour",
 		ErrAgentSettingsInvalid:          "Paramètres d'agent non valides",
 		ErrRetentionSettingsInvalid:      "Paramètres de conservation non valides",
@@ -221,6 +227,7 @@ var settingsMessages = i18n.Messages{
 		ErrSettingsComposeProjectMissing: "Caminho do projeto Compose do McHarbor não encontrado; a instalação de mcharbor_backup_key requer os rótulos Compose",
 		ErrSettingsIdleTimeoutInvalid:    "O encerramento de sessão automático deve ser 0 (desativado) ou estar entre 60 e 86400 segundos",
 		ErrSettingsMFARequirementInvalid: "O requisito de dois fatores deve ser off, admins ou all",
+		ErrSettingsSignInHistoryInvalid:  "O histórico de inícios de sessão deve ser mantido entre 7 e 365 dias",
 		MsgAgentSettingsUpdated:          "Configurações do agente atualizadas",
 		ErrAgentSettingsInvalid:          "Configurações de agente inválidas",
 		ErrRetentionSettingsInvalid:      "Configurações de retenção inválidas",

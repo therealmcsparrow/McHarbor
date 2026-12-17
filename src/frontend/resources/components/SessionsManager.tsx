@@ -142,7 +142,9 @@ function SessionRow({ session, onRevoke }: SessionRowProps) {
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
           <span>{session.ipAddress || t('sessions.unknownIp')}</span>
-          <span className="truncate">{session.userAgent || t('sessions.unknownAgent')}</span>
+          <span className="truncate" title={session.userAgent || undefined}>
+            {session.browser || session.userAgent || t('sessions.unknownAgent')}
+          </span>
           <span>
             {t('sessions.created')} {timeAgo(session.createdAt)}
           </span>

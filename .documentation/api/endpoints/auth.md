@@ -74,6 +74,7 @@ account's password rather than a route-level permission doing it.
 | `GET` | `/api/auth/sessions` | — | Is a convenience endpoint for the current user to list their own sessions | — |
 | `POST` | `/api/auth/sessions/revoke-all` | — | Revokes all the user's other sessions (the current one is preserved) | — |
 | `DELETE` | `/api/auth/sessions/{sessionId}` | — | Is a convenience endpoint for the current user to revoke one of their own other sessions (use /auth/logout to end the current one) | `{sessionId}` |
+| `GET` | `/api/auth/sign-ins` | — | Lists the caller's own sign-ins and failed attempts, newest first: time, IP, browser, result, failure reason. Exempt: self-service, the user comes from the session | `?page=`, `?per_page=` |
 | `POST` | `/api/auth/setup` | setup token | Creates the initial admin user during first-run setup; needs the `X-McHarbor-Setup-Token` header | — |
 | `GET` | `/api/auth/status` | — | Returns public auth status (needsSetup, authDisabled, oidcProviders, defaultLanguage) | — |
 | `POST` | `/api/auth/sudo` | — | Re-verifies the caller and opens a five-minute step-up window for one scope on their own session. Exempt: grants nothing on its own | — |

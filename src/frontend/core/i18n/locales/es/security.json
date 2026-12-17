@@ -838,6 +838,13 @@
       "equivalent": "≈ {{minutes}} min de inactividad.",
       "invalid": "Introduzca un número entre {{min}} y {{max}} segundos."
     },
+    "signInHistory": {
+      "title": "Historial de inicios de sesión",
+      "description": "Cada inicio de sesión e intento fallido se guarda con su dirección y navegador, y se muestra en la pestaña Seguridad de cada usuario. Las entradas antiguas se eliminan una vez al día.",
+      "fieldLabel": "Conservar el historial de inicios de sesión (días)",
+      "hint": "Entre {{min}} y {{max}} días.",
+      "invalid": "Introduzca un número entre {{min}} y {{max}} días."
+    },
     "mfaRequirement": {
       "title": "Exigir autenticación de dos factores",
       "description": "Decida quién debe iniciar sesión con un segundo factor. Un usuario incluido que aún no se haya inscrito queda retenido en una pantalla de configuración tras su contraseña hasta que se inscriba; nada más en McHarbor le responde hasta entonces.",
@@ -1070,6 +1077,28 @@
     "created": "Creada",
     "revoke": "Revocar la sesión",
     "count": "{{count}} sesión"
+  },
+  "signIns": {
+    "title": "Inicios de sesión recientes",
+    "empty": "Aún no hay inicios de sesión registrados",
+    "loadFailed": "No se pudo cargar el historial de inicios de sesión",
+    "noPermission": "No tienes permiso para ver el historial de inicios de sesión de este usuario.",
+    "time": "Hora",
+    "ip": "Dirección IP",
+    "browser": "Navegador",
+    "result": "Resultado",
+    "succeeded": "Sesión iniciada",
+    "failed": "Fallido",
+    "reason": {
+      "invalid_credentials": "Usuario o contraseña incorrectos",
+      "disabled": "Cuenta desactivada",
+      "locked": "Cuenta bloqueada",
+      "ip_locked": "Dirección bloqueada tras demasiados intentos",
+      "service_principal": "Las cuentas de servicio no pueden iniciar sesión",
+      "not_provisioned": "Ninguna cuenta vinculada",
+      "directory_unavailable": "Directorio no disponible",
+      "other": "Rechazado"
+    }
   },
   "scan": {
     "severity": {

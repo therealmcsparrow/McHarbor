@@ -7,16 +7,19 @@ import (
 	"context"
 
 	pluginsc "github.com/therealmcsparrow/mcharbor/core/contracts/plugins"
+	"github.com/therealmcsparrow/mcharbor/core/contracts/signin"
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/pluginruntime"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
 
-// init registers the module; its adapters are plugins, so it mounts with the loaded runtime.
+// init registers the module; its adapters are plugins, so it mounts with the loaded runtime, and
+// it reports SSO sign-ins to the auth module's recorder when that module is linked.
 func init() {
 	module.Register(module.New("identity", func(r module.Registrar) error {
 		module.Require(r, router.AppKey)
 		module.Require(r, pluginsc.Key)
+		module.Optional(r, signin.Key)
 		r.OnMount(func(ctx context.Context, s *module.Scope) error {
 			var err error
 			app := module.Need(s, router.AppKey, &err)
@@ -24,7 +27,8 @@ func init() {
 			if err != nil {
 				return err
 			}
-			MountWithRuntime(app, runtime)
+			signIns, _ := module.Lookup(s, signin.Key)
+			MountWithSignIns(app, runtime, signIns)
 			// The plugin runtime is provided only once the plugins have loaded, so this is
 			// the first point where each provider's secret fields are known.
 			var rt *pluginruntime.Runtime

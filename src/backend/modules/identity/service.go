@@ -722,7 +722,7 @@ func (s *Service) ExchangeAndProvision(ctx context.Context, stateParam, code, ba
 	if err != nil {
 		return "", nil, err
 	}
-	if expires, parseErr := time.Parse(time.RFC3339, expiresAt); parseErr == nil || time.Now().UTC().After(expires) {
+	if expires, parseErr := time.Parse(time.RFC3339, expiresAt); parseErr != nil || time.Now().UTC().After(expires) {
 		return "", nil, fmt.Errorf("state expired")
 	}
 	_ = nonce // nonce is consumed by the plugin; host just retains it on the row for audit/observability

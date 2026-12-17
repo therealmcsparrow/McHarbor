@@ -79,6 +79,7 @@ save without it.
 | [Elevations](./elevations/README.md) | Time-bound permission requests, deciding them, and which permissions are requestable |
 | [Service principals](./service-principals/README.md) | Accounts that act with nobody present (unattended runbooks), with roles but no sign-in, no password and no elevation |
 | [HTTPS](./https.md) | The local certificate authority, fingerprint verification, rotation and agent pinning |
+| [Sign-in history](./sign-in-history/README.md) | Every sign-in and failed attempt with address and browser, the new-location notice, and `security.signin_history_days` |
 | [Requiring two-factor authentication](./mfa-enforcement/README.md) | `security.mfa_required` (off, administrators, everyone), the forced-enrolment screen, the server-side hold and the recovery path |
 | [Installing the root CA](./install-root-ca.md) | Getting the root trusted on every platform, browser and device, and removing it again |
 | [Secrets](./secrets.md) | The credential vault: file mode, references, rotation, reveal and the step-up window |

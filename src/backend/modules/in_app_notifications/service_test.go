@@ -206,9 +206,29 @@ CREATE UNIQUE INDEX idx_in_app_notification_reads_unique
 `); err != nil {
 		t.Fatalf("creating in-app notification tables: %v", err)
 	}
+	applyModuleMigrations(t, db)
 
 	if _, err := db.Exec(`INSERT INTO users (id, username) VALUES ('user-1', 'carlo')`); err != nil {
 		t.Fatalf("seeding users table: %v", err)
+	}
+}
+
+// applyModuleMigrations runs this module's embedded migrations over the hand-built tables, so
+// the queries are tested against the columns the module really adds.
+func applyModuleMigrations(t *testing.T, db *sql.DB) {
+	t.Helper()
+	entries, err := migrationFiles.ReadDir("migrations")
+	if err != nil {
+		t.Fatalf("reading embedded migrations: %v", err)
+	}
+	for _, e := range entries {
+		raw, err := migrationFiles.ReadFile("migrations/" + e.Name())
+		if err != nil {
+			t.Fatalf("reading %s: %v", e.Name(), err)
+		}
+		if _, err := db.Exec(string(raw)); err != nil {
+			t.Fatalf("applying %s: %v", e.Name(), err)
+		}
 	}
 }
 

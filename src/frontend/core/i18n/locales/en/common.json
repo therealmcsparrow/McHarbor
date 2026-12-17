@@ -1388,7 +1388,9 @@
                                      "mfaTitle":  "Two-factor authentication",
                                      "passwordDescription":  "Choose a password of at least 8 characters. You will stay signed in on this device.",
                                      "sessionsTitle":  "Active sessions",
-                                     "sessionsDescription":  "Every device signed in to your account. Revoking a session signs that device out immediately."
+                                     "sessionsDescription":  "Every device signed in to your account. Revoking a session signs that device out immediately.",
+                                     "signInsTitle":  "Recent sign-ins",
+                                     "signInsDescription":  "Every sign-in to your account and every failed attempt, with the address and browser it came from. A sign-in from somewhere new also puts a notice in your inbox."
                                  }
                 },
     "system":  {
@@ -1574,7 +1576,11 @@
                                         "imageCleanup":  {
                                                              "title":  "Remove unused images on a schedule",
                                                              "description":  "Images → Cleanup schedule removes unused images older than N days, keeps images with a label you choose and can limit itself to dangling images. Prune Unused now has the same filters and a Preview. mcharbor image prune and mcharbor image cleanup-schedule do the same from a terminal."
-                                                         }
+                                                         },
+                                        "signInHistory":  {
+                                                              "title":  "Sign-in history and new-location notices",
+                                                              "description":  "Profile → Security now lists your recent sign-ins with address, browser and result, and the session list names each session's address and browser. A sign-in from an address and browser you have not used in 90 days puts a notice in your inbox. Administrators see the same history on a user's Sessions tab and set how long it is kept under Security → Password."
+                                                          }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

@@ -10,6 +10,7 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
+	"github.com/therealmcsparrow/mcharbor/core/contracts/usernotice"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 	"github.com/therealmcsparrow/mcharbor/core/router"
@@ -60,7 +61,15 @@ type ExternalLogin struct {
 // NewExternalLogin builds the external-login host with the same second-factor
 // verifier and enrolment policy the password login uses.
 func NewExternalLogin(app *router.AppDeps, verifier MFAVerifier, enrollment MFAEnrollment, provisioner ExternalProvisioner) *ExternalLogin {
-	return &ExternalLogin{h: NewHandlerWithMFA(app, verifier, enrollment), provisioner: provisioner}
+	return NewExternalLoginWithNotices(app, verifier, enrollment, provisioner, nil)
+}
+
+// NewExternalLoginWithNotices is NewExternalLogin plus the per-user notifier, so a directory
+// sign-in from a new location raises the same notice a password sign-in does; nil sends none.
+func NewExternalLoginWithNotices(app *router.AppDeps, verifier MFAVerifier, enrollment MFAEnrollment, provisioner ExternalProvisioner, notices usernotice.Notifier) *ExternalLogin {
+	h := NewHandlerWithMFA(app, verifier, enrollment)
+	h.notices = notices
+	return &ExternalLogin{h: h, provisioner: provisioner}
 }
 
 // externalProviderType is the one directory type this host serves; OIDC and SAML

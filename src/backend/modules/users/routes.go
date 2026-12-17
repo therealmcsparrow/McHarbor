@@ -56,6 +56,7 @@ func mountRoutes(app *router.AppDeps, h *Handler) {
 			r.With(rbac.RequireSelfService(app.RBACService)).Delete("/{sessionId}", h.HandleRevokeMySession)
 			r.With(rbac.RequireSelfService(app.RBACService)).Post("/revoke-all", h.HandleRevokeAllMySessions)
 		})
+		r.Get("/auth/sign-ins", h.HandleMySignIns, apispec.Exempt("self-service: lists only the caller's own sign-ins"), apispec.Paginated(), apispec.Response([]SignInView{}))
 	})
 
 	// Break-glass emergency access. Activation and ending one's own session are
@@ -104,6 +105,9 @@ func mountRoutes(app *router.AppDeps, h *Handler) {
 				r.With(rbac.RequirePermission(app.RBACService, PermAccountPasswordReset)).Post("/force-reset-password", h.HandleForceResetPassword)
 				r.With(rbac.RequirePermission(app.RBACService, PermAccountPasswordReset)).Post("/password/admin", h.HandleAdminSetPassword, apispec.Request(AdminSetPasswordInput{}))
 
+				// sessions.view, not users.view: sign-in addresses are session data, and a viewer of
+				// the user list must not read an administrator's IP addresses.
+				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSessionsView)).Get("/sign-ins", h.HandleUserSignIns, apispec.Paginated(), apispec.Response([]SignInView{}))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermUsersView)).Get("/groups", h.HandleListGroups)
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermUsersView)).Get("/roles", h.HandleListRoles, apispec.Response([]UserRole{}))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermUsersManage)).Post("/roles", h.HandleAssignRole, apispec.Request(AssignRoleInput{}))

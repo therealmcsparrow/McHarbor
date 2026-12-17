@@ -68,6 +68,7 @@ layer core/storageconfig infra
 layer core/telemetry infra
 layer core/tlsconfig prims
 layer core/updatechannel infra
+layer core/useragent prims
 layer core/version prims
 layer core/versionorder prims
 layer core/widgetsig prims

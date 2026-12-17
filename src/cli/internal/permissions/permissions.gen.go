@@ -786,6 +786,7 @@ var byOperation = map[string][]string{
 	"usersUnassignRole":                        []string{"users.manage"},
 	"usersUnlock":                              []string{"account.manage"},
 	"usersUpdate":                              []string{"users.manage"},
+	"usersUserSignIns":                         []string{"sessions.view"},
 	"versionsSelfUpdate":                       []string{"system.manage"},
 	"volumesCreate":                            []string{"volumes.manage"},
 	"volumesInspect":                           []string{"volumes.view"},
