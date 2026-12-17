@@ -88,6 +88,7 @@ export const PERM = {
   AUDIT_EXPORT: 'audit.export',
   AUTOHEAL_VIEW: 'autoheal.view',
   AUTOHEAL_MANAGE: 'autoheal.manage',
+  AVAILABILITY_VIEW: 'availability.view',
   BACKUP_LOG_VIEW: 'backup_log.view',
   BUILDS_VIEW: 'builds.view',
   BUILDS_MANAGE: 'builds.manage',

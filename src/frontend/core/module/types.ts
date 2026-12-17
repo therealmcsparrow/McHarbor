@@ -26,6 +26,12 @@ export interface SlotMap {
   'page.pluginTab': { pageId: string; slug: string; tabKey: string; entityId?: string };
   /** One dashboard widget type: the contribution's id is the catalogue type id and its component renders the tile. */
   'dashboard.widget': WidgetProps;
+  /** Cards under the health cards on a container's Overview tab, for the container on screen. */
+  'container.overview': { containerName: string };
+  /** Cards on an environment's Overview, under its connection details. */
+  'environment.overview': { envId: string };
+  /** Retention groups on Settings → Data retention that a module owns. */
+  'settings.retention': Record<string, never>;
 }
 
 /** What a slot's contribution must say about itself beyond its component; the dashboard's catalogue reads it. */

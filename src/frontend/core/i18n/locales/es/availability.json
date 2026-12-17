@@ -1,0 +1,60 @@
+{
+  "card": {
+    "containerTitle": "Historial de disponibilidad",
+    "environmentTitle": "Disponibilidad del entorno",
+    "windowLabel": "Intervalo de tiempo",
+    "availability": "Disponible",
+    "health": "Sano",
+    "noData": "Aún no se ha registrado historial de disponibilidad",
+    "firstSeen": "Registrando desde {{date}}",
+    "loadFailed": "No se pudo cargar el historial de disponibilidad",
+    "stripLabel": "Estado en las últimas {{window}}, lo más antiguo a la izquierda",
+    "notObserved": "El tiempo en que McHarbor no observaba queda fuera de ambas cifras."
+  },
+  "window": {
+    "24h": "24 horas",
+    "7d": "7 días",
+    "30d": "30 días",
+    "90d": "90 días"
+  },
+  "status": {
+    "up": "Activo",
+    "degraded": "Degradado",
+    "down": "Caído",
+    "unknown": "No observado",
+    "none": "Sin datos",
+    "gone": "Eliminado"
+  },
+  "detail": {
+    "running": "En ejecución",
+    "unhealthy": "No saludable",
+    "stopped": "Detenido",
+    "paused": "En pausa",
+    "restarting": "Reiniciando",
+    "online": "En línea",
+    "offline": "Agente desconectado",
+    "never_connected": "El agente nunca se conectó",
+    "agent_stale": "Keepalive del agente atrasado",
+    "agent_slow": "Enlace del agente lento",
+    "docker_unreachable": "Docker no responde",
+    "unreachable": "Inaccesible",
+    "environment_unreachable": "Entorno inaccesible",
+    "monitoring_gap": "McHarbor no estaba en ejecución"
+  },
+  "bucket": "{{from}} a {{to}}: {{status}}",
+  "bucketDetail": "{{from}} a {{to}}: {{status}} ({{detail}})",
+  "percent": "{{percent}} %",
+  "subjectTypes": {
+    "container": "Contenedor",
+    "environment": "Entorno"
+  },
+  "retention": {
+    "title": "Historial de disponibilidad",
+    "description": "Cuánto tiempo se conserva el historial de activo, degradado y caído de contenedores, entornos y sujetos de plugins. Un periodo todavía abierto nunca se elimina.",
+    "days": "Conservar el historial",
+    "daysHint": "Entre 7 y 730 días.",
+    "daysSuffix": "días",
+    "save": "Guardar",
+    "saved": "Retención de disponibilidad guardada"
+  }
+}

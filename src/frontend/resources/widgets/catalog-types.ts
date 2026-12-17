@@ -30,6 +30,7 @@ export type WidgetTypeId =
   | 'container-age'
   | 'storage-breakdown'
   | 'capacity-headroom'
+  | 'status-history'
   | 'uptime'
   | 'workflow-runs'
   | 'quick-actions'

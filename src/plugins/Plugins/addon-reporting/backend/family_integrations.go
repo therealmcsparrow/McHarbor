@@ -43,6 +43,13 @@ type integrationsData struct {
 	Maintenance  []maintenanceRow
 	StatusPages  []statusPageUptimeRow
 	StackBackups []stackBackupRow
+	Availability []availabilityRow
+	// AvailabilityOmitted counts subjects past the per-environment cap that were not read,
+	// AvailabilityPageFailed the environments whose listing failed after its first page, and
+	// AvailabilityEnvsOmitted the environments past the environment cap.
+	AvailabilityOmitted     int
+	AvailabilityPageFailed  int
+	AvailabilityEnvsOmitted int
 
 	DebugLeftovers []debugLeftoverRow
 	UpdateHistory  []updateHistoryOpRow
@@ -228,6 +235,7 @@ func integrationJobs(ctx context.Context, api *hostAPI, snap *Snapshot, period P
 		srcMaintenance:     func() { collectMaintenance(ctx, api, d, period) },
 		srcStatusPages:     func() { collectStatusPages(ctx, api, d) },
 		srcStackGitBackups: func() { collectStackBackups(ctx, api, d, period) },
+		srcAvailability:    func() { collectAvailability(ctx, api, d) },
 	}
 	for k, j := range operationsJobs(ctx, api, d, period) {
 		jobs[k] = j
@@ -238,14 +246,14 @@ func integrationJobs(ctx context.Context, api *hostAPI, snap *Snapshot, period P
 // integrationEnvScoped lists the integration sources whose contents vary by ?env=.
 var integrationEnvScoped = map[string]bool{
 	srcBuildRuns: true, srcImageSBOM: true, srcStackWriteback: true, srcMaintenance: true,
-	srcDebugLeftovers: true, srcUpdateHistory: true,
+	srcDebugLeftovers: true, srcUpdateHistory: true, srcAvailability: true,
 }
 
 // integrationReportSources maps a built-in report type to the integration
 // sources it also collects and prints.
 var integrationReportSources = map[string][]string{
 	TypeChangeDelivery:   {srcBuildRuns},
-	TypeAvailability:     {srcMaintenance, srcStatusPages},
+	TypeAvailability:     {srcMaintenance, srcStatusPages, srcAvailability},
 	TypeBackupRecovery:   {srcStackGitBackups},
 	TypeDriftEnforcement: {srcStackWriteback, srcConfigSyncRuns},
 	TypeImageSupplyChain: {srcImageSBOM},
@@ -619,6 +627,7 @@ func integrationSourceCatalog() []sourceDescriptor {
 		{srcMaintenance, "Maintenance windows inside the period: when an environment was held in maintenance, why, who started and ended it and what the drain moved or failed to move", []string{"environment", "started_at", "ended_at", "duration_minutes", "reason", "started_by", "ended_by", "source", "drained", "moved", "failed"}},
 		{srcStatusPages, "Status pages: each published component's current state and its uptime over the page's own window", []string{"page", "published", "component", "state", "uptime_percent"}},
 		{srcStackGitBackups, "Stack configuration backups to Git: per plan, the schedule, last run and commit, and runs and failures inside the period", []string{"plan", "branch", "schedule", "enabled", "last_run_at", "last_status", "last_commit", "runs", "failed"}},
+		{srcAvailability, "Availability history: per container, environment or plugin subject (such as a pod), its current state and the share of time it was up over the last 24 hours, 7 days and 30 days, from recorded state changes", []string{"environment", "subject_type", "subject", "group", "status", "since", "uptime_24h", "uptime_7d", "uptime_30d"}},
 	}...)
 }
 
@@ -687,6 +696,8 @@ func projectIntegration(snap *Snapshot, key string, cap int) any {
 				break
 			}
 		}
+	case srcAvailability:
+		projectAvailability(&d, add)
 	case srcStatusPages:
 		for _, r := range d.StatusPages {
 			if !add(map[string]any{
@@ -815,7 +826,7 @@ func buildAvailabilityIntegrations(b *buildCtx) []Section {
 			table([]Column{{Label: "Page", Width: 2}, {Label: "Component", Width: 2}, {Label: "State", Width: 1}, {Label: "Uptime", Width: 1, Align: "right"}}, rows, "", ""))
 		out = append(out, sec)
 	}
-	return out
+	return append(out, buildAvailabilityHistory(b)...)
 }
 
 func buildBackupIntegrations(b *buildCtx) []Section {

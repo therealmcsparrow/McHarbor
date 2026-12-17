@@ -15,6 +15,7 @@ import {
   IconClock,
   IconGauge,
   IconDevices,
+  IconTimeline,
 } from '@tabler/icons-react';
 import type { WidgetDefinitionMeta, WidgetTypeId } from '@resources/widgets/catalog-types';
 
@@ -97,6 +98,15 @@ export const MONITORING_WIDGET_META: Partial<Record<WidgetTypeId, WidgetDefiniti
     descriptionKey: 'widgets.restartTracker.description',
     category: 'monitoring',
     icon: IconRefresh,
+    defaultSize: { w: 4, h: 3 },
+    minSize: { w: 3, h: 2 },
+  },
+  'status-history': {
+    id: 'status-history',
+    labelKey: 'widgets.statusHistory.label',
+    descriptionKey: 'widgets.statusHistory.description',
+    category: 'monitoring',
+    icon: IconTimeline,
     defaultSize: { w: 4, h: 3 },
     minSize: { w: 3, h: 2 },
   },

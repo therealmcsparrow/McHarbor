@@ -1585,7 +1585,11 @@
                                         "signInHistory":  {
                                                               "title":  "Histórico de inícios de sessão e avisos de nova localização",
                                                               "description":  "Perfil → Segurança mostra agora os seus inícios de sessão recentes com endereço, navegador e resultado, e a lista de sessões indica o endereço e o navegador de cada sessão. Um início de sessão a partir de um endereço e navegador que não usou nos últimos 90 dias deixa um aviso na sua caixa de entrada. Os administradores veem o mesmo histórico no separador Sessões de um utilizador e definem em Segurança → Palavra-passe durante quanto tempo é mantido."
-                                                          }
+                                                          },
+                                        "availabilityHistory":  {
+                                                                "title":  "Histórico de disponibilidade e tempo ativo",
+                                                                "description":  "O McHarbor regista agora quando cada contentor, ambiente e pod do Kubernetes esteve ativo, degradado ou em baixo. A vista geral de um contentor e a de um ambiente mostram a faixa e o tempo ativo em 24 horas, 7 dias ou 30 dias, o widget Histórico de estado coloca primeiro o menos disponível, e mcharbor availability uptime e timeline respondem na CLI. A leitura requer availability.view, atribuído a todas as funções que podem ver contentores."
+                                                            }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

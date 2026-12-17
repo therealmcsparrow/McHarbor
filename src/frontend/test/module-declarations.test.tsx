@@ -52,6 +52,7 @@ const HAND_LIST = [
   'demo',
   'workflows',
   'configsync',
+  'availability',
 ];
 
 describe('module declarations replace the hand lists', () => {

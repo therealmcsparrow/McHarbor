@@ -15,6 +15,7 @@ import { AgentUptimeCard } from './AgentUptimeCard';
 import { StatsPathNotice } from './StatsPathNotice';
 import { useAgentHealthHistory } from '../hooks/useAgentHealthHistory';
 import { CHART_COLORS } from '@resources/theme/chart-colors';
+import { Slot } from '@core/module/Slot';
 
 type EnvironmentOverviewPanelProps = {
   env: EnvironmentInfo;
@@ -80,6 +81,8 @@ export function EnvironmentOverviewPanel({
       {isAgent && <AgentInfoCard env={env} onRegenerateToken={onRegenerateToken} isRegenerating={isRegenerating} />}
 
       <StatsPathNotice envId={env.id} />
+
+      <Slot name="environment.overview" props={{ envId: env.id }} />
 
       {hostMetrics &&
         (() => {

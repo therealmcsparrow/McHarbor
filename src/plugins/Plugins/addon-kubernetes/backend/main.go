@@ -52,6 +52,9 @@ type KubernetesPlugin struct {
 	// watcher feeds the kubernetes-event trigger; nil until Init and
 	// after Shutdown, or when the host wired no workflow bridge.
 	watcher *k8sWatcher
+	// availability reports pod status to the host's availability history;
+	// nil until Init, after Shutdown, or on a host without the recorder.
+	availability *availabilityFeed
 }
 
 // Plugin is the symbol the host looks up after dlopen.
@@ -327,6 +330,7 @@ func (p *KubernetesPlugin) Init(ctx context.Context, host plugin.HostContext) er
 	p.pool = NewClientPool(p.store)
 	p.svc = NewService(p.pool, host.Logger)
 	p.startWatcher()
+	p.startAvailabilityFeed()
 
 	if host.Audit != nil {
 		_ = host.Audit.Emit("plugin.kubernetes.init", map[string]any{
@@ -342,6 +346,7 @@ func (p *KubernetesPlugin) Init(ctx context.Context, host plugin.HostContext) er
 
 func (p *KubernetesPlugin) Shutdown(_ context.Context) error {
 	p.stopWatcher()
+	p.stopAvailabilityFeed()
 	// Drop the cached clientsets first: each one holds an HTTP transport with
 	// live keep-alive connections to an API server, and leaving those open
 	// after the host has torn the plugin down leaks a socket per cluster.

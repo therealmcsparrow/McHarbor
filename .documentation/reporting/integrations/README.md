@@ -18,6 +18,7 @@ report never shows a user more than that feature's own page would.
 | `int_config_sync_runs` | Configuration-as-code applies inside the period | `drift-enforcement` | **Configuration-as-code runs** |
 | `int_maintenance` | Maintenance windows overlapping the period | `availability-slo` (Availability & Service Levels) | **Maintenance windows** |
 | `int_status_pages` | Each status page's components, state and uptime | `availability-slo` | **Status page uptime** |
+| `int_availability` | Each container's, environment's and plugin subject's current state and its 24 h, 7 d and 30 d availability | `availability-slo` | **Measured availability** |
 | `int_stack_git_backups` | Each stack backup plan and its runs inside the period | `backup-recovery` (Backup & Recovery) | **Stack configuration backups to Git** |
 
 The sections are appended after the type's own sections. A source that did not answer prints **no
@@ -74,6 +75,20 @@ own window**. Uptime shows good from 99.5 percent and warning from 98; a compone
 out when there are no pages. Unpublished pages are included, with `published: false` in the projection. See [Status pages](../../status-pages/README.md).
 Fields: `page`, `published`, `component`, `state`, `uptime_percent`.
 
+### Measured availability (`int_availability`)
+
+Reads every page of `GET /api/availability/subjects` (100 per page, up to 5 000 subjects per environment) for the
+report's environment, or for each environment from `GET /api/environments` (at most 50) when the report spans them all,
+since the route answers per environment. When it reads less than everything — subjects past the 5 000 cap, an
+environment whose listing failed after its first page (the rows read before it are kept), or environments past the
+first 50 — the section opens with **Not every subject was read** saying which, and the Methodology annex carries
+the same line. Rows are ordered by
+30-day availability, lowest first, and the first 40 are printed: environment, type, subject, current status, and availability over
+24 h, 7 d and 30 d, good from 99.5 percent and warning from 98. Figures: **Subjects** and **Below 99.5% over 30 days** (target 0).
+The figures are the history's own fixed windows, not the report period. Time McHarbor was not watching is left out of every figure.
+See [Availability history](../../observability/availability/README.md). Fields: `environment`, `subject_type`, `subject`, `group`,
+`status`, `since`, `uptime_24h`, `uptime_7d`, `uptime_30d`. Environment-scoped.
+
 ### Stack configuration backups to Git (`int_stack_git_backups`)
 
 Reads `GET /api/gitops/stack-backups`, then each plan's `/runs`. Columns: plan, branch, enabled or disabled, schedule, last result and
@@ -122,6 +137,7 @@ or API key. Nothing is read from a table directly, so every route enforces its o
 | `int_config_sync_runs` | `config_sync.view`, as a **global** grant |
 | `int_maintenance` | `environments.view`, filtered per environment inside the host |
 | `int_status_pages` | `status_pages.view` |
+| `int_availability` | `availability.view` per environment, and a plugin's own view key for its subjects (`kubernetes.view` for pods) |
 | `int_stack_git_backups` | `backups.view`, as a **global** grant (a plan covers every environment's stacks) |
 
 Reporting's own `reporting.generate` is needed in addition to open and run the report.

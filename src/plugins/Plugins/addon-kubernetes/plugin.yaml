@@ -251,6 +251,11 @@ contributes:
           icon: cloud-network
           link: "/plugins/addon-kubernetes/clusters?action=create"
           permission: kubernetes.clusters.manage
+    - kind: availability-source
+      subject_type: k8s_pod
+      label_key: availability.pod
+      i18n_ns: kubernetes
+      permission: kubernetes.view
   routes:
     # The cluster listing is gated on `view`, not `clusters.manage`, because
     # every page's cluster picker reads it. The response carries names and

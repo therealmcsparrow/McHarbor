@@ -13,6 +13,7 @@ container and host metrics shown inside McHarbor come from the separate
 | [Scrape configuration](./scrape-config.md) | Creating a scrape-only API key, the Prometheus job, TLS, and importing the Grafana dashboard |
 | [Tracing](./tracing.md) | Turning on OTLP trace export, what a span covers, and how a trace crosses the agent hop |
 | [Capacity forecasting](./capacity/README.md) | When each filesystem and storage destination runs out of space, when the forecast refuses to answer, the idle-resource list, and the trend alert condition |
+| [Availability history](./availability/README.md) | How long each container, environment and Kubernetes pod was up, degraded or down; uptime over 24 hours, 7 days and 30 days; retention; the API and the plugin capability |
 | [Troubleshooting](./troubleshooting.md) | 401 and 403 from the scrape, empty panels, a wedged agent, a mass plugin failure |
 
 ## The endpoint

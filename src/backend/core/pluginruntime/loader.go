@@ -53,6 +53,7 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/agentrpc"
 	"github.com/therealmcsparrow/mcharbor/core/audit"
+	availabilityc "github.com/therealmcsparrow/mcharbor/core/contracts/availability"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
 	"github.com/therealmcsparrow/mcharbor/core/plugin"
 	"github.com/therealmcsparrow/mcharbor/core/plugin/host"
@@ -148,6 +149,11 @@ type HostServices struct {
 	// plugin's own objects reach the Logging timeline the Docker collector
 	// used to be the only writer of.
 	Lifecycle LifecycleRecorder
+
+	// Availability stores the availability spans a plugin reports for the subject type
+	// it declares; the plugin reaches it through a second interface on its Lifecycle
+	// handle. nil when no availability module is loaded.
+	Availability availabilityc.PluginRecorder
 
 	// BackupLog is the host-side surface behind plugin.BackupLogHandle, so a
 	// plugin that backs something up writes into the same feed the Backups
@@ -1126,7 +1132,7 @@ func (r *Runtime) buildHostContext(slug, tablePrefix string, perms []string, age
 		DB:           &pluginDB{host: r.host.DB, slug: slug, prefix: pluginTablePrefix(slug, tablePrefix)},
 		Encryption:   encryptionAdapter{service: r.host.Encryption},
 		Audit:        &auditAdapter{log: r.host.AuditLog, slug: slug},
-		Lifecycle:    lifecycleHandleFor(r.host.Lifecycle, slug),
+		Lifecycle:    lifecycleHandleFor(r.host.Lifecycle, r.host.Availability, slug),
 		BackupLog:    backupLogHandleFor(r.host.BackupLog, slug),
 		Environments: environmentHandleFor(r.host.Environments),
 		AI:           &aiAdapter{source: r.host.AI, slug: slug},
@@ -3400,17 +3406,19 @@ type LifecycleRecord struct {
 
 // lifecycleHandleFor returns nil rather than a handle over a nil recorder, so
 // a plugin's `if host.Lifecycle != nil` reads true only when a row would land.
-func lifecycleHandleFor(source LifecycleRecorder, slug string) plugin.LifecycleHandle {
+func lifecycleHandleFor(source LifecycleRecorder, avail availabilityc.PluginRecorder, slug string) plugin.LifecycleHandle {
 	if source == nil {
 		return nil
 	}
-	return &lifecycleAdapter{source: source, slug: slug}
+	return &lifecycleAdapter{source: source, avail: avail, slug: slug}
 }
 
 // lifecycleAdapter wraps LifecycleRecorder to satisfy plugin.LifecycleHandle,
-// stamping every row with the emitting plugin's slug as its source.
+// stamping every row with the emitting plugin's slug as its source. It also
+// carries the availability recorder behind a second, asserted interface.
 type lifecycleAdapter struct {
 	source LifecycleRecorder
+	avail  availabilityc.PluginRecorder
 	slug   string
 }
 

@@ -30,6 +30,7 @@ Manages Kubernetes clusters from McHarbor: workloads, services and networking, s
 | Sidebar entries | 7 |
 | Dashboard widgets | `cluster-health`, `workloads`, `events` |
 | Workflow nodes | `kubernetes-scale-deployment`, `kubernetes-deployment-action`, `kubernetes-delete-pod`, `kubernetes-pod-logs`, `kubernetes-summary`, `kubernetes-event`. The deployment and pod fields are pick lists, and a typed name or `namespace/name` is still accepted |
+| Availability history | Every minute, each active cluster linked to an environment reports its pods as `k8s_pod` spans (Ready is up, Running but not Ready or in a crash loop is degraded, Pending, Failed or Terminating is down; an unreachable or switched-off cluster's pods are unknown; a deleted, unlinked or relinked cluster's pods are closed in the environment it left; pods are listed page by page, so any cluster size reconciles). Only the node holding the availability reconcile lease polls. Reading them needs `availability.view` and `kubernetes.view`. See [Availability history](../observability/availability/README.md) |
 | Migrations | `0001_init.sql` |
 | Backend | 14 Go files, ~5,745 lines |
 

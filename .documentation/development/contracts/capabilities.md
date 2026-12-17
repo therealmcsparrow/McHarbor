@@ -48,6 +48,7 @@ Each entry has a `kind` and the fields that kind uses. Any other field is refuse
 | `service-link-source` | `path`, `label_key`, `i18n_ns` | `path` | The launcher surfaces (`useLinkedContainers`, the Ctrl+K Apps group, the My apps widget, `mcharbor links list`). One plugin `GET` route, called with `?env=`, that returns `[{name, url, containerId?, environmentId?}]`. See [Service link source](#service-link-source). |
 | `hook-subscriber` | `events` | — (one per plugin) | The host event bus (`core/pluginhooks`). Lists the bus events the plugin's `SubscribeHooks` may subscribe to; each arrives as JSON. See [Hook subscriber](#hook-subscriber). |
 | `data-root-participant` | `mode`, `i18n_ns`, `label_key`, `routes` | — (one per plugin) | The data-root move (`modules/dataroot`). Makes the plugin's workloads, or its own mover, part of a move to a new data root. See [Data-root participant](#data-root-participant). |
+| `availability-source` | `subject_type`, `label_key`, `i18n_ns`, `permission` | `subject_type` | Availability history (`modules/availability`). The subject type the plugin reports spans for through the recorder on its Lifecycle handle, the label the history shows it under, and the plugin's own key that gates reading it. See [Availability history](../../observability/availability/README.md#for-plugin-authors). |
 | `search-source` | `i18n_ns`, `sources` | — (one per plugin) | The Ctrl+K palette (`GlobalSearch`). Lists the palette searches while open, one group per source. See [Search palette](./search/README.md). |
 | `search-action` | `i18n_ns`, `actions` | — (one per plugin) | The Ctrl+K palette's Actions group. Navigation-only entries into the plugin's own pages, each gated on a key the plugin owns or consumes. See [Search palette](./search/README.md). |
 
@@ -358,6 +359,7 @@ reboot calls).
 - A `search-source` names `GET` routes the plugin declares, without placeholders, each with a `requires_permission` the plugin adds or consumes; so does a source's optional `fan_out` list, which is exclusive with `env_scoped`. A `search-action` names a `permission` the plugin adds or consumes. Both link only into `/plugins/<own slug>` and use icons from `src/contracts/plugincaps/search_icons.yaml` (see [Search palette](./search/README.md)).
 - A `hook-subscriber` lists `events` from the closed set in [Hook subscriber](#hook-subscriber), each once, and carries no other field.
 - A `data-root-participant` is held to the rules in [Data-root participant](#data-root-participant): a mode, its exact set of routes, each declared, not public and gated by a key the plugin adds, and `data_root.move` under `consumes_permissions`.
+- An `availability-source` has a token `subject_type`, a `label_key` that is an i18n key, an `i18n_ns`, and a `permission` the plugin adds itself. The recorder also refuses the host's own types, `container` and `environment`, at report time.
 - A `workflow-node-alias` names a bare `alias` and exactly one of a `node` listed under
   `contributes.nodes` or a `channel_type`.
 - A `channel_type` (`email-channel`, channel-type alias) matches `^[a-z][a-z0-9_]{0,62}$` and is

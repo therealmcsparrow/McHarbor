@@ -1585,7 +1585,11 @@
                                         "signInHistory":  {
                                                               "title":  "Sign-in history and new-location notices",
                                                               "description":  "Profile → Security now lists your recent sign-ins with address, browser and result, and the session list names each session's address and browser. A sign-in from an address and browser you have not used in 90 days puts a notice in your inbox. Administrators see the same history on a user's Sessions tab and set how long it is kept under Security → Password."
-                                                          }
+                                                          },
+                                        "availabilityHistory":  {
+                                                                "title":  "Availability history and uptime",
+                                                                "description":  "McHarbor now records when each container, environment and Kubernetes pod was up, degraded or down. A container's Overview and an environment's Overview show the strip and the uptime over 24 hours, 7 days or 30 days, the Status History widget lists the least available first, and mcharbor availability uptime and timeline answer from the CLI. Reading it needs availability.view, given to every role that can view containers."
+                                                            }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

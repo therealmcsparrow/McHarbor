@@ -1,0 +1,20 @@
+{
+  "widgets": {
+    "statusHistory": {
+      "label": "Status History",
+      "description": "How available each container and plugin subject was over the last week"
+    }
+  },
+  "statusHistoryWidget": {
+    "title": "Status History",
+    "environment": "This environment, last 7 days",
+    "downCount": "{{count}} down",
+    "downCount_other": "{{count}} down",
+    "more": "{{count}} more",
+    "percent7d": "{{percent}}% 7 d",
+    "noFigure": "no data",
+    "noData": "No availability history yet",
+    "noDataHint": "History starts within a minute of the first reconcile.",
+    "loadFailed": "Could not load the availability history"
+  }
+}

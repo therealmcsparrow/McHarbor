@@ -1,0 +1,60 @@
+{
+  "card": {
+    "containerTitle": "Availability history",
+    "environmentTitle": "Environment availability",
+    "windowLabel": "Time window",
+    "availability": "Available",
+    "health": "Healthy",
+    "noData": "No availability history recorded yet",
+    "firstSeen": "Recording since {{date}}",
+    "loadFailed": "Could not load the availability history",
+    "stripLabel": "Status over the last {{window}}, oldest on the left",
+    "notObserved": "Time McHarbor was not watching is left out of both figures."
+  },
+  "window": {
+    "24h": "24 hours",
+    "7d": "7 days",
+    "30d": "30 days",
+    "90d": "90 days"
+  },
+  "status": {
+    "up": "Up",
+    "degraded": "Degraded",
+    "down": "Down",
+    "unknown": "Not observed",
+    "none": "No data",
+    "gone": "Gone"
+  },
+  "detail": {
+    "running": "Running",
+    "unhealthy": "Unhealthy",
+    "stopped": "Stopped",
+    "paused": "Paused",
+    "restarting": "Restarting",
+    "online": "Online",
+    "offline": "Agent offline",
+    "never_connected": "Agent never connected",
+    "agent_stale": "Agent keepalive overdue",
+    "agent_slow": "Agent link slow",
+    "docker_unreachable": "Docker not answering",
+    "unreachable": "Unreachable",
+    "environment_unreachable": "Environment unreachable",
+    "monitoring_gap": "McHarbor was not running"
+  },
+  "bucket": "{{from}} to {{to}}: {{status}}",
+  "bucketDetail": "{{from}} to {{to}}: {{status}} ({{detail}})",
+  "percent": "{{percent}}%",
+  "subjectTypes": {
+    "container": "Container",
+    "environment": "Environment"
+  },
+  "retention": {
+    "title": "Availability history",
+    "description": "How long the up, degraded and down history of containers, environments and plugin subjects is kept. A span still open is never deleted.",
+    "days": "Keep history for",
+    "daysHint": "Between 7 and 730 days.",
+    "daysSuffix": "days",
+    "save": "Save",
+    "saved": "Availability retention saved"
+  }
+}

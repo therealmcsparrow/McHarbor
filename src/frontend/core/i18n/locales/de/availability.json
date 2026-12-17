@@ -1,0 +1,60 @@
+{
+  "card": {
+    "containerTitle": "Verfügbarkeitsverlauf",
+    "environmentTitle": "Verfügbarkeit der Umgebung",
+    "windowLabel": "Zeitfenster",
+    "availability": "Verfügbar",
+    "health": "Gesund",
+    "noData": "Noch kein Verfügbarkeitsverlauf aufgezeichnet",
+    "firstSeen": "Aufgezeichnet seit {{date}}",
+    "loadFailed": "Der Verfügbarkeitsverlauf konnte nicht geladen werden",
+    "stripLabel": "Status der letzten {{window}}, älteste links",
+    "notObserved": "Zeit, in der McHarbor nicht beobachtet hat, zählt in keiner der beiden Zahlen."
+  },
+  "window": {
+    "24h": "24 Stunden",
+    "7d": "7 Tage",
+    "30d": "30 Tage",
+    "90d": "90 Tage"
+  },
+  "status": {
+    "up": "Aktiv",
+    "degraded": "Beeinträchtigt",
+    "down": "Ausgefallen",
+    "unknown": "Nicht beobachtet",
+    "none": "Keine Daten",
+    "gone": "Entfernt"
+  },
+  "detail": {
+    "running": "Läuft",
+    "unhealthy": "Ungesund",
+    "stopped": "Gestoppt",
+    "paused": "Pausiert",
+    "restarting": "Startet neu",
+    "online": "Verbunden",
+    "offline": "Agent nicht verbunden",
+    "never_connected": "Agent nie verbunden",
+    "agent_stale": "Keepalive des Agents überfällig",
+    "agent_slow": "Verbindung zum Agent langsam",
+    "docker_unreachable": "Docker antwortet nicht",
+    "unreachable": "Nicht erreichbar",
+    "environment_unreachable": "Umgebung nicht erreichbar",
+    "monitoring_gap": "McHarbor lief nicht"
+  },
+  "bucket": "{{from}} bis {{to}}: {{status}}",
+  "bucketDetail": "{{from}} bis {{to}}: {{status}} ({{detail}})",
+  "percent": "{{percent}} %",
+  "subjectTypes": {
+    "container": "Container",
+    "environment": "Umgebung"
+  },
+  "retention": {
+    "title": "Verfügbarkeitsverlauf",
+    "description": "Wie lange der Verlauf von aktiv, beeinträchtigt und ausgefallen für Container, Umgebungen und Plugin-Objekte aufbewahrt wird. Ein noch offener Zeitraum wird nie gelöscht.",
+    "days": "Verlauf aufbewahren",
+    "daysHint": "Zwischen 7 und 730 Tagen.",
+    "daysSuffix": "Tage",
+    "save": "Speichern",
+    "saved": "Aufbewahrung der Verfügbarkeit gespeichert"
+  }
+}

@@ -1585,7 +1585,11 @@
                                         "signInHistory":  {
                                                               "title":  "Historique des connexions et avis de nouvel emplacement",
                                                               "description":  "Profil → Sécurité liste désormais vos connexions récentes avec l'adresse, le navigateur et le résultat, et la liste des sessions indique l'adresse et le navigateur de chaque session. Une connexion depuis une adresse et un navigateur que vous n'avez pas utilisés depuis 90 jours dépose un avis dans votre boîte de réception. Les administrateurs voient le même historique dans l'onglet Sessions d'un utilisateur et règlent sa durée de conservation sous Sécurité → Mot de passe."
-                                                          }
+                                                          },
+                                        "availabilityHistory":  {
+                                                                "title":  "Historique de disponibilité et temps de fonctionnement",
+                                                                "description":  "McHarbor enregistre désormais quand chaque conteneur, environnement et pod Kubernetes était actif, dégradé ou en panne. La vue d'ensemble d'un conteneur et celle d'un environnement affichent la bande et le temps de fonctionnement sur 24 heures, 7 jours ou 30 jours, le widget Historique d'état place en tête les moins disponibles, et mcharbor availability uptime et timeline répondent en CLI. La lecture demande availability.view, accordé à chaque rôle qui peut voir les conteneurs."
+                                                            }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

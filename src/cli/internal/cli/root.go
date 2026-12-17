@@ -234,6 +234,7 @@ func NewRoot(stdout, stderr io.Writer) (*cobra.Command, *globals) {
 	addPlatformCommands(root, g)
 	addClusterHACommands(root, g)
 	addCapacityCommands(root, g)
+	addAvailabilityCommands(root, g)
 	addModuleCommands(root, g)
 	addRunbookCommands(root, g)
 	addComplianceCommands(root, g)

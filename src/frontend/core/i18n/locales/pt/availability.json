@@ -1,0 +1,60 @@
+{
+  "card": {
+    "containerTitle": "Histórico de disponibilidade",
+    "environmentTitle": "Disponibilidade do ambiente",
+    "windowLabel": "Intervalo de tempo",
+    "availability": "Disponível",
+    "health": "Saudável",
+    "noData": "Ainda não foi registado histórico de disponibilidade",
+    "firstSeen": "A registar desde {{date}}",
+    "loadFailed": "Não foi possível carregar o histórico de disponibilidade",
+    "stripLabel": "Estado nas últimas {{window}}, o mais antigo à esquerda",
+    "notObserved": "O tempo em que o McHarbor não estava a observar fica fora de ambos os valores."
+  },
+  "window": {
+    "24h": "24 horas",
+    "7d": "7 dias",
+    "30d": "30 dias",
+    "90d": "90 dias"
+  },
+  "status": {
+    "up": "Ativo",
+    "degraded": "Degradado",
+    "down": "Em baixo",
+    "unknown": "Não observado",
+    "none": "Sem dados",
+    "gone": "Removido"
+  },
+  "detail": {
+    "running": "Em execução",
+    "unhealthy": "Não saudável",
+    "stopped": "Parado",
+    "paused": "Em pausa",
+    "restarting": "A reiniciar",
+    "online": "Ligado",
+    "offline": "Agente offline",
+    "never_connected": "O agente nunca se ligou",
+    "agent_stale": "Keepalive do agente em atraso",
+    "agent_slow": "Ligação ao agente lenta",
+    "docker_unreachable": "O Docker não responde",
+    "unreachable": "Inacessível",
+    "environment_unreachable": "Ambiente inacessível",
+    "monitoring_gap": "O McHarbor não estava a correr"
+  },
+  "bucket": "{{from}} a {{to}}: {{status}}",
+  "bucketDetail": "{{from}} a {{to}}: {{status}} ({{detail}})",
+  "percent": "{{percent}} %",
+  "subjectTypes": {
+    "container": "Contentor",
+    "environment": "Ambiente"
+  },
+  "retention": {
+    "title": "Histórico de disponibilidade",
+    "description": "Durante quanto tempo é guardado o histórico de ativo, degradado e em baixo de contentores, ambientes e sujeitos de plugins. Um período ainda aberto nunca é eliminado.",
+    "days": "Guardar o histórico",
+    "daysHint": "Entre 7 e 730 dias.",
+    "daysSuffix": "dias",
+    "save": "Guardar",
+    "saved": "Retenção de disponibilidade guardada"
+  }
+}
