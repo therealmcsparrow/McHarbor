@@ -721,6 +721,20 @@
     "conditionPickerPlaceholder": "Selecione o que observar",
     "conditionPickerHint": "Escolha o sinal que esta regra observa.",
     "conditionFromPlugin": "Fornecido pelo plugin {{plugin}}.",
+    "condition": {
+      "platform": {
+        "updates_waiting": {
+          "label": "Atualizações pendentes",
+          "description": "Uma política de atualização ativa tem uma atualização que não aplica: um período de espera ou uma barreira de análise a retém, ou foi baixada mas não reiniciada. Resolve quando cada alvo está atualizado.",
+          "fields": {
+            "min_hours": {
+              "label": "Pendente há pelo menos (horas)",
+              "help": "Alertar só depois de a atualização esperar estas horas. Com 0, alerta de imediato."
+            }
+          }
+        }
+      }
+    },
     "operatorLabel": "Operador",
     "thresholdLabel": "Limite",
     "windowLabel": "Janela de avaliação",

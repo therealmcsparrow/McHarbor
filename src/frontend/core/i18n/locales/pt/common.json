@@ -1562,6 +1562,10 @@
                                         "vaultLinks":  {
                                                            "title":  "Ligue campos de credenciais a um segredo do cofre",
                                                            "description":  "Use o botão Do cofre nas credenciais de registos, git, armazenamento, fornecedores de IA e de identidade, e o bloco Associar definições ao cofre nas caixas de diálogo de canais e de fornecedores de identidade. Rode o segredo e cada armazenamento acompanha. Ligar exige a nova permissão secrets.use."
+                                                       },
+                                        "updatesWaiting":  {
+                                                           "title":  "Seja avisado quando houver atualizações pendentes",
+                                                           "description":  "A nova condição de alerta Atualizações pendentes dispara quando uma política de atualização tem uma atualização que não aplica, porque um período de espera ou uma barreira de análise a retém ou foi baixada sem reinício. Defina um mínimo de horas para ignorar esperas curtas."
                                                        }
                                     },
                      "2026_12_01":  {

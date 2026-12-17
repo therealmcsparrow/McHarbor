@@ -721,6 +721,20 @@
     "conditionPickerPlaceholder": "Sélectionnez ce qu'il faut surveiller",
     "conditionPickerHint": "Choisissez le signal surveillé par cette règle.",
     "conditionFromPlugin": "Fourni par le plugin {{plugin}}.",
+    "condition": {
+      "platform": {
+        "updates_waiting": {
+          "label": "Mises à jour en attente",
+          "description": "Une politique de mise à jour activée a une mise à jour qu'elle n'applique pas : un délai ou une barrière d'analyse la retient, ou elle a été téléchargée sans redémarrage. Se résout lorsque chaque cible est à jour.",
+          "fields": {
+            "min_hours": {
+              "label": "En attente depuis au moins (heures)",
+              "help": "N'alerter qu'après ce nombre d'heures d'attente. À 0, l'alerte est immédiate."
+            }
+          }
+        }
+      }
+    },
     "operatorLabel": "Opérateur",
     "thresholdLabel": "Seuil",
     "windowLabel": "Fenêtre d'évaluation",

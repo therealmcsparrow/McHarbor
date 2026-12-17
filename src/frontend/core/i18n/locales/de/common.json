@@ -1562,6 +1562,10 @@
                                         "vaultLinks":  {
                                                            "title":  "Zugangsdaten mit einem Tresor-Geheimnis verknüpfen",
                                                            "description":  "Nutzen Sie die Schaltfläche Aus dem Tresor bei Zugangsdaten von Registries, Git, Speicher, KI-Anbietern und Identitätsanbietern sowie den Block Einstellungen mit dem Tresor verknüpfen in den Dialogen von Kanälen und Identitätsanbietern. Rotieren Sie das Geheimnis, folgt jeder Speicher. Verknüpfen braucht die neue Berechtigung secrets.use."
+                                                       },
+                                        "updatesWaiting":  {
+                                                           "title":  "Benachrichtigung bei wartenden Updates",
+                                                           "description":  "Die neue Alarmbedingung Wartende Updates löst aus, wenn eine Update-Richtlinie ein Update nicht anwendet, weil eine Wartezeit oder ein Scan-Gate es zurückhält oder es geladen, aber nicht neu gestartet wurde. Legen Sie eine Mindestzahl an Stunden fest, um kurze Wartezeiten zu ignorieren."
                                                        }
                                     },
                      "2026_12_01":  {

@@ -42,6 +42,20 @@ func TestPreviewReportsUnknownAndContext(t *testing.T) {
 	}
 }
 
+// TestUpdatesWaitingContextKeysAreDeclared guards the template reference: the
+// keys the updates_waiting evaluator fills are listed for the editor.
+func TestUpdatesWaitingContextKeysAreDeclared(t *testing.T) {
+	declared := map[string]bool{}
+	for _, k := range ContextKeys(sourcePlatform, conditionUpdatesWaiting) {
+		declared[k.Key] = true
+	}
+	for _, want := range []string{"waiting", "reasons", "containers"} {
+		if !declared[want] {
+			t.Errorf("context key %q is not declared", want)
+		}
+	}
+}
+
 // TestLearnedContextKeys guards plugin conditions, which declare no keys: what
 // an observation carried becomes available in the reference.
 func TestLearnedContextKeys(t *testing.T) {

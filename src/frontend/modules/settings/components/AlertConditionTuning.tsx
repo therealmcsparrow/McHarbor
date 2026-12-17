@@ -41,6 +41,20 @@ export function AlertConditionTuning({
     onConditionChange({ ...condition, params: { ...condition.params, [key]: value } });
   }
 
+  // A built-in condition's field text lives in the host bundles; a plugin's
+  // arrives already localised, so it has no key and is shown as declared.
+  function fieldText(fieldKey: string, part: 'label' | 'help', declared: string): string {
+    const base = activeCondition?.i18nKey;
+    // eslint-disable-next-line mcharbor/no-restricted-syntax -- i18n-open-set: alert conditions are contributed by sources, which may ship no bundle
+    return base ? t(`${base}.fields.${fieldKey}.${part}`, { defaultValue: declared }) : declared;
+  }
+
+  const fields = (activeCondition?.fields ?? []).map((field) => ({
+    field,
+    label: fieldText(field.key, 'label', field.label),
+    help: field.help ? fieldText(field.key, 'help', field.help) : undefined,
+  }));
+
   const durationOptions = ALERT_DURATION_SECONDS.map((seconds) => ({
     value: String(seconds),
     label: seconds === 0 ? t('alerts.durationImmediate') : formatSeconds(seconds),
@@ -125,15 +139,15 @@ export function AlertConditionTuning({
         </div>
       ) : null}
 
-      {(activeCondition?.fields ?? []).map((field) => (
+      {fields.map(({ field, label, help }) => (
         <div key={field.key} className="space-y-2">
-          <Label>{field.label}</Label>
+          <Label>{label}</Label>
           <Input
             value={condition.params?.[field.key] ?? ''}
             onChange={(changeEvent) => updateParam(field.key, changeEvent.target.value)}
             placeholder={field.placeholder}
           />
-          {field.help ? <p className="text-xs text-muted-foreground">{field.help}</p> : null}
+          {help ? <p className="text-xs text-muted-foreground">{help}</p> : null}
         </div>
       ))}
     </>

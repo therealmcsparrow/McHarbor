@@ -106,6 +106,11 @@ var hostContextKeys = map[string][]TemplateContextKey{
 		{Key: "low", Description: "Low findings"},
 	},
 	sourcePlatform + "/" + conditionUpdateFailed: backupRunKeys,
+	sourcePlatform + "/" + conditionUpdatesWaiting: {
+		{Key: "waiting", Description: "Number of containers whose update is held or not applied"},
+		{Key: "reasons", Description: "Why they wait: cooldown, scan_gate, scan_failed or pulled"},
+		{Key: "containers", Description: "Names of the waiting containers"},
+	},
 	sourcePlatform + "/" + conditionFailedLogins: {{Key: "ip", Description: "Address of the last failed attempt"}},
 	sourcePlatform + "/" + conditionDesiredStateDrift: {
 		{Key: "kind", Description: "container, stack or environment"},

@@ -721,6 +721,20 @@
     "conditionPickerPlaceholder": "Wählen Sie, was überwacht wird",
     "conditionPickerHint": "Wählen Sie, was diese Regel überwacht.",
     "conditionFromPlugin": "Bereitgestellt vom Plugin {{plugin}}.",
+    "condition": {
+      "platform": {
+        "updates_waiting": {
+          "label": "Wartende Updates",
+          "description": "Eine aktive Update-Richtlinie hat ein Update, das sie nicht anwendet: Eine Wartezeit oder ein Scan-Gate hält es zurück, oder es wurde geladen, aber nicht neu gestartet. Wird behoben, sobald jedes Ziel aktualisiert ist.",
+          "fields": {
+            "min_hours": {
+              "label": "Wartet mindestens (Stunden)",
+              "help": "Erst melden, wenn ein Update so viele Stunden wartet. Bei 0 sofort."
+            }
+          }
+        }
+      }
+    },
     "operatorLabel": "Operator",
     "thresholdLabel": "Schwellenwert",
     "windowLabel": "Auswertungsfenster",

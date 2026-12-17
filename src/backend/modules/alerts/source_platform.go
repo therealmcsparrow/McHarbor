@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -29,6 +30,7 @@ const (
 	conditionScanFindings            = "scan_findings"
 	conditionWorkflowRunFailed       = "workflow_run_failed"
 	conditionUpdateFailed            = "update_failed"
+	conditionUpdatesWaiting          = "updates_waiting"
 	conditionFailedLogins            = "failed_logins"
 	conditionDesiredStateDrift       = "desired_state_drift"
 	conditionInstanceBackupOverdue   = "instance_backup_no_success_within"
@@ -144,6 +146,24 @@ func platformSourceSpec() alerting.AlertSourceAdapterSpec {
 				PollInterval: platformPollInterval,
 			},
 			{
+				Key:          conditionUpdatesWaiting,
+				DisplayName:  "Updates waiting",
+				Description:  "An enabled update policy has an update it is not applying: a cooldown or scan gate holds it, or it was pulled but not restarted. Resolves when every target is updated.",
+				Kind:         alerting.KindEvent,
+				TargetKind:   alerting.TargetNone,
+				PollInterval: platformPollInterval,
+				Fields: []types.ConfigFieldDecl{
+					{
+						Key:         "min_hours",
+						Type:        "string",
+						Label:       "Waiting for at least (hours)",
+						Default:     "0",
+						Help:        "Only alert once an update has waited this many hours. 0 alerts immediately.",
+						Placeholder: "0",
+					},
+				},
+			},
+			{
 				Key:          conditionDesiredStateDrift,
 				DisplayName:  "Desired state drifted",
 				Description:  "The reconciler has confirmed drift on a desired state: a container, a stack or an undeclared container in a watched environment. Resolves when the drift clears.",
@@ -222,6 +242,16 @@ func platformSourceSpec() alerting.AlertSourceAdapterSpec {
 // say?" and never writes back.
 type platformSource struct {
 	db *sql.DB
+	// now is the clock; nil means time.Now, a test sets it.
+	now func() time.Time
+}
+
+// clock returns the current time from the injected clock or the wall clock.
+func (s *platformSource) clock() time.Time {
+	if s.now != nil {
+		return s.now()
+	}
+	return time.Now()
 }
 
 func newPlatformSource(deps EngineDeps) *platformSource {
@@ -253,6 +283,8 @@ func (s *platformSource) Evaluate(ctx context.Context, req alerting.EvaluateRequ
 		return s.workflowRunFailed(ctx)
 	case conditionUpdateFailed:
 		return s.updateFailed(ctx)
+	case conditionUpdatesWaiting:
+		return s.updatesWaiting(ctx, req.Params["min_hours"])
 	case conditionFailedLogins:
 		return s.failedLogins(ctx, req.WindowSeconds)
 	case conditionDesiredStateDrift:
@@ -774,6 +806,216 @@ func (s *platformSource) updateFailed(ctx context.Context) ([]alerting.AlertObse
 	}
 
 	return out, rows.Err()
+}
+
+// updatesWaitingRowsPerTarget is how many of a target's newest history rows are
+// read. The cap is per target, never global, so no policy or target is dropped;
+// a hold longer than this many runs only under-reports how long it has lasted.
+const updatesWaitingRowsPerTarget = 50
+
+// updatesWaitingMaxAge is how old a target's newest waiting row may be and still
+// count. A container that was deleted or renamed, or a target a policy no longer
+// matches, never records another row, so without a cap its last hold would keep
+// the alert open forever.
+const updatesWaitingMaxAge = 30 * 24 * time.Hour
+
+// parseUpdateTime reads an update_history timestamp: RFC 3339 as the runner
+// writes it, or the SQLite CURRENT_TIMESTAMP form the column defaults to.
+func parseUpdateTime(raw string) (time.Time, bool) {
+	for _, layout := range []string{time.RFC3339, "2006-01-02 15:04:05"} {
+		if at, err := time.Parse(layout, raw); err == nil {
+			return at, true
+		}
+	}
+	return time.Time{}, false
+}
+
+// holdReasons are the update_history reasons of a skipped row whose update
+// exists but is held back by a gate.
+var holdReasons = map[string]bool{"cooldown": true, "scan_gate": true, "scan_failed": true}
+
+// updatesWaiting reports, per enabled update policy, whether any target has an
+// update the policy is not applying. It reads what the update runner already
+// recorded, so it makes no registry call. minHours is the optional "waiting for
+// at least" parameter; a target counts once its streak of waiting rows began
+// that long ago, since each run records the hold again. A target whose newest
+// row is older than updatesWaitingMaxAge no longer counts.
+func (s *platformSource) updatesWaiting(ctx context.Context, minHours string) ([]alerting.AlertObservation, error) {
+	minWait := time.Duration(0)
+	if hours, err := strconv.ParseFloat(strings.TrimSpace(minHours), 64); err == nil && hours > 0 {
+		minWait = time.Duration(hours * float64(time.Hour))
+	}
+
+	// targetRun follows one container of a policy, newest row first: the first
+	// row says whether it waits now, and older waiting rows push back the moment
+	// the wait began until a row that did not wait ends the run.
+	type targetRun struct {
+		key, container string
+		waits, ended   bool
+		since          time.Time
+		reason         string
+	}
+	type policyState struct {
+		name       string
+		waiting    int
+		reasons    map[string]bool
+		containers []string
+		cur        *targetRun
+	}
+	now := s.clock()
+	states := map[string]*policyState{}
+	order := make([]string, 0, 16)
+
+	// Policies come first and on their own, so a policy with no history, or
+	// one the history window never reaches, still yields an observation and
+	// an open alert is never resolved by omission.
+	policies, err := s.db.QueryContext(ctx, // No LIMIT: every enabled policy needs an observation, or its open alert resolves
+		`SELECT id, name, auto_restart FROM update_policies WHERE enabled = 1 ORDER BY id`)
+	if err != nil {
+		return nil, fmt.Errorf("listing update policies: %w", err)
+	}
+	defer func() {
+		if err := policies.Close(); err != nil {
+			slog.Warn("closing sql rows failed", "error", err)
+		}
+	}()
+	restarts := map[string]bool{}
+	for policies.Next() {
+		var id, name string
+		var autoRestart bool
+		if err := policies.Scan(&id, &name, &autoRestart); err != nil {
+			return nil, fmt.Errorf("scanning update policies: %w", err)
+		}
+		states[id] = &policyState{name: name, reasons: map[string]bool{}}
+		restarts[id] = autoRestart
+		order = append(order, id)
+	}
+	if err := policies.Err(); err != nil {
+		return nil, err
+	}
+
+	// The newest rows of each target, numbered per target: the window caps the
+	// read per policy, environment and container rather than across the table.
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT policy_id, environment_id, container, status, reason, executed_at
+		  FROM (SELECT h.policy_id,
+		               COALESCE(h.environment_id, '') AS environment_id,
+		               h.container,
+		               h.status,
+		               COALESCE(h.reason, '') AS reason,
+		               h.executed_at,
+		               ROW_NUMBER() OVER (
+		                   PARTITION BY h.policy_id, COALESCE(h.environment_id, ''), h.container
+		                   ORDER BY h.executed_at DESC, h.id DESC) AS rn
+		          FROM update_history h
+		          JOIN update_policies p ON p.id = h.policy_id
+		         WHERE p.enabled = 1) ranked
+		 WHERE rn <= ?
+		 ORDER BY policy_id, environment_id, container, rn`, updatesWaitingRowsPerTarget) // bounded by updatesWaitingRowsPerTarget per target
+	if err != nil {
+		return nil, fmt.Errorf("listing update history: %w", err)
+	}
+	defer func() {
+		if err := rows.Close(); err != nil {
+			slog.Warn("closing sql rows failed", "error", err)
+		}
+	}()
+
+	// finish counts the policy's current target once it has waited minWait.
+	finish := func(st *policyState) {
+		cur := st.cur
+		st.cur = nil
+		if cur == nil || !cur.waits || now.Sub(cur.since) < minWait {
+			return
+		}
+		st.waiting++
+		st.reasons[cur.reason] = true
+		st.containers = append(st.containers, cur.container)
+	}
+
+	for rows.Next() {
+		var id, env, container, status, reason, executedAt string
+		if err := rows.Scan(&id, &env, &container, &status, &reason, &executedAt); err != nil {
+			return nil, fmt.Errorf("scanning update history: %w", err)
+		}
+		st, ok := states[id]
+		if !ok {
+			continue
+		}
+		at, parsed := parseUpdateTime(executedAt)
+		if !parsed {
+			slog.Warn("updates waiting: skipping a history row with an unreadable timestamp", "policy", id)
+			continue
+		}
+		key := env + "/" + container
+		waits := updateRowWaits(status, reason, restarts[id])
+		if st.cur == nil || st.cur.key != key {
+			finish(st)
+			// The newest row of a target that is too old is a target nothing
+			// records any more; it no longer waits.
+			fresh := now.Sub(at) <= updatesWaitingMaxAge
+			st.cur = &targetRun{key: key, container: container, waits: waits && fresh, ended: !waits || !fresh, since: at, reason: waitReason(status, reason)}
+			continue
+		}
+		if st.cur.ended {
+			continue
+		}
+		if waits {
+			st.cur.since = at
+		} else {
+			st.cur.ended = true
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for _, st := range states {
+		finish(st)
+	}
+
+	out := make([]alerting.AlertObservation, 0, len(order))
+	for _, id := range order {
+		st := states[id]
+		reasons := make([]string, 0, len(st.reasons))
+		for r := range st.reasons {
+			reasons = append(reasons, r)
+		}
+		sort.Strings(reasons)
+		sort.Strings(st.containers)
+		out = append(out, alerting.AlertObservation{
+			SubjectID:   id,
+			SubjectName: st.name,
+			Value:       float64(st.waiting),
+			ValueLabel:  strconv.Itoa(st.waiting) + " waiting",
+			Active:      st.waiting > 0,
+			Context: map[string]string{
+				"waiting":    strconv.Itoa(st.waiting),
+				"reasons":    strings.Join(reasons, ", "),
+				"containers": strings.Join(st.containers, ", "),
+			},
+		})
+	}
+	return out, nil
+}
+
+// updateRowWaits reports whether a history row means an update exists that the
+// policy did not apply: a gate held it, or it was pulled but not restarted.
+func updateRowWaits(status, reason string, autoRestart bool) bool {
+	switch status {
+	case "skipped":
+		return holdReasons[reason]
+	case "success":
+		return reason == "pulled" && !autoRestart
+	}
+	return false
+}
+
+// waitReason is the reason an updateRowWaits row is reported under.
+func waitReason(status, reason string) string {
+	if status == "success" {
+		return "pulled"
+	}
+	return reason
 }
 
 // failedLogins counts failed sign-ins per account inside the window.
