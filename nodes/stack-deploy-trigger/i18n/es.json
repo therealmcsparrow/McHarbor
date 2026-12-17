@@ -1,0 +1,16 @@
+{
+  "label": "Despliegue de stack",
+  "description": "Se inicia cuando un despliegue de stack comienza, tiene éxito o falla",
+  "config": {
+    "phase": "Fase",
+    "stack": "Nombre del stack",
+    "environment": "Entorno"
+  },
+  "options": {
+    "phase": {
+      "started": "Iniciado",
+      "deployed": "Desplegado",
+      "failed": "Fallido"
+    }
+  }
+}

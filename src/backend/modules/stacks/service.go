@@ -34,6 +34,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	dr "github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
+	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
 	mdb "github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/core/docker"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
@@ -98,6 +99,10 @@ type Service struct {
 	pinned []string
 	// dataRoot answers an environment's data root; nil means no module provides one.
 	dataRoot dr.Resolver
+	// perms answers whether the caller holds the permission a hook workflow's run needs.
+	perms PermissionChecker
+	// hub is what every Service of the process shares for deploy events, hooks and busy flags.
+	hub *DeployHub
 	// composeChecked runs between the host-access check and the compose run, and
 	// composeRunner runs the compose command; both are test seams, nil in production.
 	composeChecked func()
@@ -112,10 +117,16 @@ type Service struct {
 // `${secret:NAME}` to a container as a literal string. There are seven
 // construction sites across main.go and internal/bootstrap; an injection
 // point one of them forgot is exactly the bug this avoids.
-func NewService(db *sql.DB, dockerPool *docker.ClientPool, dataDir string, enc *encryption.Service) *Service {
+//
+// Every call site in the composition root passes WithDeployHub with the one hub the process
+// builds; without it the service deploys with no hooks and publishes no events.
+func NewService(db *sql.DB, dockerPool *docker.ClientPool, dataDir string, enc *encryption.Service, opts ...ServiceOption) *Service {
 	svc := &Service{db: db, dockerPool: dockerPool, dataDir: dataDir, enc: enc}
 	if db != nil && enc != nil {
 		svc.resolver = secrets.NewService(db, enc, nil)
+	}
+	for _, opt := range opts {
+		opt(svc)
 	}
 	return svc
 }
@@ -670,7 +681,14 @@ func (s *Service) Create(ctx context.Context, req CreateRequest) (*Stack, error)
 
 	// Auto-start if requested
 	if req.AutoStart {
-		if res := s.runDockerCompose(ctx, []string{"up", "-d"}, projectPath, req.EnvVars, envID); res.Refusal != nil {
+		tgt := deployTarget{StackID: id, Name: safeName, EnvironmentID: envID, Action: stacksc.ActionCreate, ComposeHash: composeHashOf([]byte(req.Compose))}
+		res := s.runDeploy(ctx, tgt, func(c context.Context) *ComposeResult {
+			return s.runDockerCompose(c, []string{"up", "-d"}, projectPath, req.EnvVars, envID)
+		})
+		if res.HookRefusal != nil {
+			return nil, res.HookRefusal
+		}
+		if res.Refusal != nil {
 			// The stack is recorded but not started; the caller learns why instead of
 			// finding a stopped stack.
 			return nil, res.Refusal
@@ -913,7 +931,19 @@ func (s *Service) Up(ctx context.Context, name string) *ComposeResult {
 	if err != nil {
 		return &ComposeResult{Success: false, Error: "Reading stack environment failed"}
 	}
-	return s.runDockerCompose(ctx, []string{"up", "-d"}, st.ProjectPath, envVars, envID)
+	return s.runDeploy(ctx, s.targetOf(st, envID, stacksc.ActionUp), func(c context.Context) *ComposeResult {
+		return s.runDockerCompose(c, []string{"up", "-d"}, st.ProjectPath, envVars, envID)
+	})
+}
+
+// targetOf describes a recorded stack's deploy, hashing the compose file it will run.
+func (s *Service) targetOf(st *Stack, envID string, action stacksc.DeployAction) deployTarget {
+	content, err := os.ReadFile(filepath.Join(st.ProjectPath, st.ComposeFile))
+	hash := ""
+	if err == nil {
+		hash = composeHashOf(content)
+	}
+	return deployTarget{StackID: st.ID, Name: st.Name, EnvironmentID: envID, Action: action, ComposeHash: hash}
 }
 
 // Down stops the stack with docker compose down.
@@ -937,8 +967,7 @@ func (s *Service) Down(name string, removeVolumes bool) *ComposeResult {
 }
 
 // Restart restarts the stack (down + up).
-func (s *Service) Restart(name string) *ComposeResult {
-	ctx := context.TODO()
+func (s *Service) Restart(ctx context.Context, name string) *ComposeResult {
 	st, err := s.byName(ctx, name)
 	if err != nil || st == nil {
 		return &ComposeResult{Success: false, Error: "Stack not found"}
@@ -953,12 +982,13 @@ func (s *Service) Restart(name string) *ComposeResult {
 		return &ComposeResult{Success: false, Error: "Reading stack environment failed"}
 	}
 
-	res := s.runDockerCompose(ctx, []string{"down", "--remove-orphans"}, st.ProjectPath, envVars, envID)
-	if !res.Success {
-		return res
-	}
-
-	return s.runDockerCompose(ctx, []string{"up", "-d"}, st.ProjectPath, envVars, envID)
+	return s.runDeploy(ctx, s.targetOf(st, envID, stacksc.ActionRestart), func(c context.Context) *ComposeResult {
+		res := s.runDockerCompose(c, []string{"down", "--remove-orphans"}, st.ProjectPath, envVars, envID)
+		if !res.Success {
+			return res
+		}
+		return s.runDockerCompose(c, []string{"up", "-d"}, st.ProjectPath, envVars, envID)
+	})
 }
 
 // UpdateManagedStack pulls latest images and redeploys a managed stack.
@@ -974,17 +1004,17 @@ func (s *Service) UpdateManagedStack(ctx context.Context, name string) (*Compose
 	if err != nil {
 		return nil, err
 	}
-	if selfTarget {
-		return s.runDetachedSelfUpdateHelper(ctx, envID, "update"), nil
-	}
-
-	pullResult := s.runDockerCompose(ctx, []string{"pull"}, st.ProjectPath, envVars, envID)
-	if !pullResult.Success {
-		return pullResult, nil
-	}
-
-	upResult := s.runDockerCompose(ctx, []string{"up", "-d"}, st.ProjectPath, envVars, envID)
-	return mergeComposeResults(pullResult, upResult), nil
+	return s.runDeploy(ctx, s.targetOf(st, envID, stacksc.ActionUpdate), func(c context.Context) *ComposeResult {
+		if selfTarget {
+			return s.runDetachedSelfUpdateHelper(c, envID, "update")
+		}
+		pullResult := s.runDockerCompose(c, []string{"pull"}, st.ProjectPath, envVars, envID)
+		if !pullResult.Success {
+			return pullResult
+		}
+		upResult := s.runDockerCompose(c, []string{"up", "-d"}, st.ProjectPath, envVars, envID)
+		return mergeComposeResults(pullResult, upResult)
+	}), nil
 }
 
 // ReinstallManagedStack force recreates a managed stack without pulling new images.
@@ -1000,11 +1030,12 @@ func (s *Service) ReinstallManagedStack(ctx context.Context, name string) (*Comp
 	if err != nil {
 		return nil, err
 	}
-	if selfTarget {
-		return s.runDetachedSelfUpdateHelper(ctx, envID, "reinstall"), nil
-	}
-
-	return s.runDockerCompose(ctx, []string{"up", "-d", "--force-recreate"}, st.ProjectPath, envVars, envID), nil
+	return s.runDeploy(ctx, s.targetOf(st, envID, stacksc.ActionReinstall), func(c context.Context) *ComposeResult {
+		if selfTarget {
+			return s.runDetachedSelfUpdateHelper(c, envID, "reinstall")
+		}
+		return s.runDockerCompose(c, []string{"up", "-d", "--force-recreate"}, st.ProjectPath, envVars, envID)
+	}), nil
 }
 
 // ComposeContent reads and returns the compose file content.
@@ -1096,6 +1127,47 @@ func (s *Service) StopStack(ctx context.Context, envID, name string) error {
 
 // RestartStack restarts all containers in a stack via Docker SDK.
 func (s *Service) RestartStack(ctx context.Context, envID, name string) error {
+	st := s.managedIn(ctx, name, envID)
+	if st == nil {
+		// A stack McHarbor only discovered, or one of that name in another environment, has no
+		// record in this environment to hang hooks on.
+		return s.restartStackContainers(ctx, envID, name)
+	}
+	var restartErr error
+	res := s.runDeploy(ctx, s.targetOf(st, envID, stacksc.ActionRestart), func(c context.Context) *ComposeResult {
+		if restartErr = s.restartStackContainers(c, envID, name); restartErr != nil {
+			return &ComposeResult{Success: false, Error: "stack restart failed"}
+		}
+		return &ComposeResult{Success: true}
+	})
+	if res.HookRefusal != nil {
+		return res.HookRefusal
+	}
+	if restartErr == nil && !res.Success {
+		return errors.New(res.Error)
+	}
+	return restartErr
+}
+
+// managedIn returns the managed stack called name when it lives in envID (any environment when
+// envID is empty), and nil otherwise, so a hook never acts on a same-named stack elsewhere.
+func (s *Service) managedIn(ctx context.Context, name, envID string) *Stack {
+	st, err := s.byName(ctx, name)
+	if err != nil || st == nil {
+		return nil
+	}
+	stackEnv := ""
+	if st.EnvironmentID != nil {
+		stackEnv = *st.EnvironmentID
+	}
+	if envID != "" && stackEnv != envID {
+		return nil
+	}
+	return st
+}
+
+// restartStackContainers restarts every container of the stack through the Docker SDK.
+func (s *Service) restartStackContainers(ctx context.Context, envID, name string) error {
 	containers, err := s.StackContainers(ctx, envID, name)
 	if err != nil {
 		return err

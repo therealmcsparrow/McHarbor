@@ -1,6 +1,6 @@
 # Stacks
 
-29 endpoints. A stack is a Compose project McHarbor manages: the file, the deployment, the
+32 endpoints. A stack is a Compose project McHarbor manages: the file, the deployment, the
 containers it produced, and the webhooks that redeploy it.
 
 Stacks are addressed by **name**, not by id. That is also why they get their own permission
@@ -11,6 +11,7 @@ be granted on one stack rather than the whole environment.
 |---|---|
 | `stacks.view` | List, inspect, compose file, containers, logs, env vars, webhooks |
 | `stacks.manage` | Create, update, deploy, stop, restart, prune, adopt, link, webhooks |
+| `stacks.hooks.manage` | Set the workflows a stack runs before and after it deploys (also needs `workflows.view` and `workflows.run`) |
 | `stacks.delete` | Remove the stack entirely |
 | `users.manage` | Reassign a stack's owner. This is deliberately an admin key, not a stack key |
 
@@ -57,6 +58,9 @@ McHarbor, for instance). `GET`/`POST /api/stacks/links` and
 | `GET` | `/api/stacks/{name}/compose` | `stacks.view` | Returns the raw compose file content | `{name}` |
 | `GET` | `/api/stacks/{name}/containers` | `stacks.view` | Returns container details for all containers in a stack | `{name}` |
 | `POST` | `/api/stacks/{name}/down` | `stacks.manage` | Stops and removes all containers in a stack | `{name}` |
+| `GET` | `/api/stacks/{name}/deploys` | `stacks.view` | Returns the stack's latest deploys with their hook runs | `{name}` |
+| `GET` | `/api/stacks/{name}/hooks` | `stacks.view` | Returns the stack's before and after deploy hooks and whether hooks are available | `{name}` |
+| `PUT` | `/api/stacks/{name}/hooks` | `stacks.hooks.manage`, `workflows.view`, `workflows.run` | Replaces the stack's deploy hooks; the timeout is 1 to 3600 seconds | `{name}` |
 | `GET` | `/api/stacks/{name}/env-vars` | `stacks.view` | Returns stored environment variables for a managed stack | `{name}` |
 | `PUT` | `/api/stacks/{name}/env-vars` | `stacks.manage` | Updates environment variables for a managed stack | `{name}` |
 | `GET` | `/api/stacks/{name}/logs` | `stacks.view` | Returns combined logs from all containers in a stack | `{name}`; `?tail=` |

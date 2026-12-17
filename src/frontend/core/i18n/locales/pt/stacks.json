@@ -131,10 +131,86 @@
     "loadingLayers": "Carregando camadas...",
     "webhooks": "Webhooks",
     "git": "Git",
+    "hooks": "Hooks de implantação",
     "editMode": "Editar",
     "descriptionPlaceholder": "Descrição da pilha...",
     "tabs": {
       "ariaLabel": "Seções do stack"
+    }
+  },
+  "hooks": {
+    "title": "Hooks de implantação",
+    "description": "Execute um workflow antes ou depois da implantação desta stack. Um hook anterior à implantação pode interrompê-la.",
+    "unavailable": "Os hooks de implantação precisam do módulo de workflows, que não está disponível aqui.",
+    "needsWorkflowsRun": "Escolher um workflow exige as permissões workflows.view e workflows.run.",
+    "none": "Nenhum workflow",
+    "save": "Salvar hooks",
+    "saved": "Hooks de implantação salvos",
+    "before": {
+      "title": "Antes da implantação",
+      "description": "A implantação espera este workflow terminar.",
+      "workflow": "Fluxo de trabalho",
+      "timeout": "Tempo limite (minutos)",
+      "timeoutHelp": "Padrão 5, no máximo 60.",
+      "onFailure": "Se o workflow falhar ou exceder o tempo limite",
+      "refuse": "Recusar a implantação",
+      "warn": "Avisar e continuar"
+    },
+    "after": {
+      "title": "Depois da implantação",
+      "description": "Inicia em segundo plano; a implantação não espera por ele.",
+      "workflow": "Fluxo de trabalho",
+      "when": "Iniciar quando",
+      "success": "A implantação for bem-sucedida",
+      "failure": "A implantação falhar",
+      "always": "Sempre"
+    },
+    "history": {
+      "title": "Histórico de implantações",
+      "empty": "Nenhuma implantação registrada ainda.",
+      "when": "Quando",
+      "action": "Ação",
+      "actor": "Autor",
+      "status": "Estado",
+      "beforeHook": "Hook anterior",
+      "afterHook": "Hook posterior",
+      "none": "Nenhum",
+      "viewRun": "Ver as execuções de {{name}}",
+      "warning": "O hook anterior à implantação falhou, e a implantação continuou porque o hook está em modo de aviso.",
+      "statusLabel": {
+        "before_hook": "Executando o hook anterior à implantação",
+        "deploying": "Implantando",
+        "succeeded": "Concluída",
+        "failed": "Falhou",
+        "refused": "Recusada pelo hook"
+      },
+      "actions": {
+        "create": "Criar",
+        "up": "Iniciar",
+        "update": "Atualizar",
+        "reinstall": "Reinstalar",
+        "restart": "Reiniciar",
+        "git_redeploy": "Reimplantação via Git",
+        "webhook_redeploy": "Reimplantação via webhook"
+      },
+      "outcome": {
+        "ok": "Aprovado",
+        "failed": "Falhou",
+        "timeout": "Tempo esgotado",
+        "error": "Não foi possível executar"
+      }
+    },
+    "progress": {
+      "running": "Executando o hook anterior à implantação…",
+      "accepted": "Implantação iniciada. Ela aguarda o hook anterior à implantação; o andamento aparece nesta página."
+    },
+    "refused": {
+      "title": "Implantação recusada por um hook",
+      "summary": "O workflow \"{{workflow}}\" do hook anterior à implantação terminou assim: {{outcome}}. A implantação não foi executada (execução {{run}}).",
+      "recursion": "A implantação foi recusada para interromper um ciclo: o workflow de um hook tentou implantar a própria stack, ou workflows de hooks e de eventos de implantação a implantaram vezes demais em 10 minutos.",
+      "inProgress": "Outra implantação desta stack já aguardava o hook anterior à implantação.",
+      "failedTitle": "Implantação falhou",
+      "viewRuns": "Ver as execuções do workflow"
     }
   },
   "webhooks": {

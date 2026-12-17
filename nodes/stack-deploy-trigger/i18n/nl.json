@@ -1,0 +1,16 @@
+{
+  "label": "Stack-uitrol",
+  "description": "Start wanneer een stack-uitrol begint, slaagt of mislukt",
+  "config": {
+    "phase": "Fase",
+    "stack": "Stacknaam",
+    "environment": "Omgeving"
+  },
+  "options": {
+    "phase": {
+      "started": "Gestart",
+      "deployed": "Uitgerold",
+      "failed": "Mislukt"
+    }
+  }
+}

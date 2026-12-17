@@ -5,3 +5,4 @@ export * from './stacks/types';
 export * from './stacks/core';
 export * from './stacks/detail';
 export * from './stacks/pruneWebhooks';
+export * from './stacks/deployHooks';

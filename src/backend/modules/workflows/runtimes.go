@@ -10,6 +10,7 @@ import (
 	"maps"
 
 	itsmc "github.com/therealmcsparrow/mcharbor/core/contracts/itsm"
+	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
 	"github.com/therealmcsparrow/mcharbor/core/hooks"
 )
 
@@ -23,10 +24,13 @@ type CustomNodeBridge interface {
 // by the composition root. A nil field leaves its nodes refusing, as on a host without
 // the providing module.
 type Runtimes struct {
-	ImageScanner     ImageScanner
-	SBOM             SBOMGenerator
-	ContainerBackup  ContainerBackupRunner
-	StackLinker      StackContainerLinker
+	ImageScanner    ImageScanner
+	SBOM            SBOMGenerator
+	ContainerBackup ContainerBackupRunner
+	StackLinker     StackContainerLinker
+	// StackDeployer is what the stack-deploy node deploys through, so a workflow's deploy fires
+	// the stack's events and hooks like any other.
+	StackDeployer    stacksc.WorkflowDeployer
 	StorageLocations StorageLocationReader
 	StorageObjects   StorageObjectOperator
 	Custom           CustomNodeBridge
@@ -48,6 +52,9 @@ func (ts *TriggerService) attach(rt Runtimes) {
 	}
 	if rt.StackLinker != nil {
 		ts.SetStackContainerLinkerRuntime(rt.StackLinker)
+	}
+	if rt.StackDeployer != nil {
+		ts.SetStackDeployerRuntime(rt.StackDeployer)
 	}
 	if rt.StorageLocations != nil {
 		ts.SetStorageLocationRuntime(rt.StorageLocations)

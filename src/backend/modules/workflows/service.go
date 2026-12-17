@@ -47,6 +47,7 @@ import (
 	"github.com/rs/xid"
 	"github.com/therealmcsparrow/mcharbor/core/apppaths"
 	"github.com/therealmcsparrow/mcharbor/core/backupcrypto"
+	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
 	"github.com/therealmcsparrow/mcharbor/core/db"
 
 	"github.com/therealmcsparrow/mcharbor/core/docker"
@@ -135,6 +136,7 @@ type Service struct {
 	secretResolver SecretResolver
 	backupRunner   ContainerBackupRunner
 	stackLinker    StackContainerLinker
+	stackDeployer  stacksc.WorkflowDeployer
 	storageReader  StorageLocationReader
 	storageObjects StorageObjectOperator
 }
@@ -205,6 +207,12 @@ func (s *Service) SetContainerBackupRuntime(r ContainerBackupRunner) {
 // that fulfils stack-link / stack-unlink workflow nodes.
 func (s *Service) SetStackContainerLinkerRuntime(r StackContainerLinker) {
 	s.stackLinker = r
+}
+
+// SetStackDeployerRuntime registers the stacks module's deployer the stack-deploy node
+// deploys through, so deploy events, hooks and loop guards apply to it.
+func (s *Service) SetStackDeployerRuntime(d stacksc.WorkflowDeployer) {
+	s.stackDeployer = d
 }
 
 // SetStorageLocationRuntime registers the runtime adapter that
@@ -1147,6 +1155,10 @@ func (s *Service) ExecuteNode(ctx context.Context, node *CanvasNode, msg Msg, fl
 	case NodeITSMStatus:
 		out := NewMsg(map[string]interface{}{})
 		out["topic"] = NodeITSMStatus
+		return "output", out, nil
+	case NodeStackDeploy:
+		out := NewMsg(map[string]interface{}{})
+		out["topic"] = NodeStackDeploy
 		return "output", out, nil
 
 	// Consolidated nodes (routers live in merged_nodes.go)

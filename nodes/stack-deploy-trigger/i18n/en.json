@@ -1,0 +1,16 @@
+{
+  "label": "Stack Deploy",
+  "description": "Start when a stack deploy starts, succeeds or fails",
+  "config": {
+    "phase": "Phase",
+    "stack": "Stack name",
+    "environment": "Environment"
+  },
+  "options": {
+    "phase": {
+      "started": "Started",
+      "deployed": "Deployed",
+      "failed": "Failed"
+    }
+  }
+}

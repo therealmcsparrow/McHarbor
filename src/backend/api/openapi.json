@@ -19617,6 +19617,151 @@
         ],
         "type": "object"
       },
+      "Stacks.DeployHooks": {
+        "properties": {
+          "afterWhen": {
+            "type": "string"
+          },
+          "afterWorkflowId": {
+            "type": "string"
+          },
+          "beforeOnFailure": {
+            "type": "string"
+          },
+          "beforeTimeoutSeconds": {
+            "type": "integer"
+          },
+          "beforeWorkflowId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "beforeWorkflowId",
+          "beforeTimeoutSeconds",
+          "beforeOnFailure",
+          "afterWorkflowId",
+          "afterWhen"
+        ],
+        "type": "object"
+      },
+      "Stacks.DeployHooksView": {
+        "properties": {
+          "afterWhen": {
+            "type": "string"
+          },
+          "afterWorkflowId": {
+            "type": "string"
+          },
+          "afterWorkflowName": {
+            "type": "string"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "beforeOnFailure": {
+            "type": "string"
+          },
+          "beforeTimeoutSeconds": {
+            "type": "integer"
+          },
+          "beforeWorkflowId": {
+            "type": "string"
+          },
+          "beforeWorkflowName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "beforeWorkflowId",
+          "beforeTimeoutSeconds",
+          "beforeOnFailure",
+          "afterWorkflowId",
+          "afterWhen",
+          "beforeWorkflowName",
+          "afterWorkflowName",
+          "available"
+        ],
+        "type": "object"
+      },
+      "Stacks.DeployRecord": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "afterRunId": {
+            "type": "string"
+          },
+          "afterWorkflowId": {
+            "type": "string"
+          },
+          "afterWorkflowName": {
+            "type": "string"
+          },
+          "beforeOutcome": {
+            "type": "string"
+          },
+          "beforeRunId": {
+            "type": "string"
+          },
+          "beforeWorkflowId": {
+            "type": "string"
+          },
+          "beforeWorkflowName": {
+            "type": "string"
+          },
+          "composeHash": {
+            "type": "string"
+          },
+          "errorCode": {
+            "type": "string"
+          },
+          "errorDetail": {
+            "type": "string"
+          },
+          "finishedAt": {
+            "type": "string"
+          },
+          "hookWarning": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "actor",
+          "status",
+          "errorCode",
+          "errorDetail",
+          "origin",
+          "composeHash",
+          "beforeWorkflowId",
+          "beforeWorkflowName",
+          "beforeRunId",
+          "beforeOutcome",
+          "hookWarning",
+          "afterWorkflowId",
+          "afterWorkflowName",
+          "afterRunId",
+          "startedAt",
+          "finishedAt"
+        ],
+        "type": "object"
+      },
       "Stacks.LinkContainerRequest": {
         "properties": {
           "containerId": {
@@ -77878,6 +78023,84 @@
         }
       ]
     },
+    "/api/stacks/{name}/deploys": {
+      "get": {
+        "operationId": "stacksDeployHistory",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Stacks.DeployRecord"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Deploy history",
+        "tags": [
+          "stacks"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "env_param": "resource",
+            "keys": [
+              "stacks.view"
+            ],
+            "match": "all",
+            "scope": "stack"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
     "/api/stacks/{name}/down": {
       "parameters": [
         {
@@ -78117,6 +78340,170 @@
             ],
             "match": "all",
             "scope": "stack"
+          }
+        ]
+      }
+    },
+    "/api/stacks/{name}/hooks": {
+      "get": {
+        "operationId": "stacksGetDeployHooks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Stacks.DeployHooksView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get deploy hooks",
+        "tags": [
+          "stacks"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "env_param": "resource",
+            "keys": [
+              "stacks.view"
+            ],
+            "match": "all",
+            "scope": "stack"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "put": {
+        "operationId": "stacksPutDeployHooks",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Stacks.DeployHooks"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Stacks.DeployHooksView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Put deploy hooks",
+        "tags": [
+          "stacks"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "env_param": "resource",
+            "keys": [
+              "stacks.hooks.manage"
+            ],
+            "match": "all",
+            "scope": "stack"
+          },
+          {
+            "env_param": "resource",
+            "keys": [
+              "workflows.view"
+            ],
+            "match": "all",
+            "scope": "environment"
+          },
+          {
+            "env_param": "resource",
+            "keys": [
+              "workflows.run"
+            ],
+            "match": "all",
+            "scope": "environment"
           }
         ]
       }
@@ -78386,7 +78773,7 @@
         }
       ],
       "post": {
-        "operationId": "stacksReinstall",
+        "operationId": "stacks1",
         "responses": {
           "201": {
             "content": {
@@ -78430,7 +78817,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Reinstall",
+        "summary": "1",
         "tags": [
           "stacks"
         ],
@@ -78458,7 +78845,7 @@
         }
       ],
       "post": {
-        "operationId": "stacksRestart",
+        "operationId": "stacks1Post",
         "parameters": [
           {
             "description": "Environment id the request applies to.",
@@ -78512,7 +78899,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Restart",
+        "summary": "1",
         "tags": [
           "stacks"
         ],
@@ -78622,7 +79009,7 @@
         }
       ],
       "post": {
-        "operationId": "stacksUp",
+        "operationId": "stacks1Post",
         "parameters": [
           {
             "description": "Environment id the request applies to.",
@@ -78676,7 +79063,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Up",
+        "summary": "1",
         "tags": [
           "stacks"
         ],
@@ -78704,7 +79091,7 @@
         }
       ],
       "post": {
-        "operationId": "stacksManagedUpdate",
+        "operationId": "stacks1Post",
         "responses": {
           "201": {
             "content": {
@@ -78748,7 +79135,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Managed update",
+        "summary": "1",
         "tags": [
           "stacks"
         ],

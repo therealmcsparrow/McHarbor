@@ -386,6 +386,8 @@ Deploy, start, stop or remove a compose stack
   - Compose Path (`compose_path`): text; shown when `{"action":"deploy","compose_source":"file"}`
   - Remove Volumes (`remove_volumes`): toggle, default `false`; shown when `{"action":["down","remove"]}`
 
+`deploy` hands the compose file to the stacks module, so the stack is recorded as managed by workflows, the deploy fires the Stack Deploy trigger and the stack's hooks, and a stack that an operator manages under the same name in the same environment is refused instead of overwritten. Stack names are unique across environments: a name that already exists in another environment is refused, naming that environment, and nothing is created or taken down; remove the stack from its environment first to move it.
+
 ### Get Storage Location (`storage-location-get`)
 
 Read one configured storage location without secret values

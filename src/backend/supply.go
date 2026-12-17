@@ -105,7 +105,7 @@ func (p *platform) supply(h *module.Host) error {
 			instanceBackupStorage{bridge: storagelocations.NewHostBridge(app, storagelocations.NewService(database, enc))}),
 		module.Supply[updates.AgentBinaries](h, updates.BinariesKey, modAgent.Binaries{}),
 		module.Supply[users.APIKeyArchiver](h, users.ArchiverKey, apikeys.NewService(database, p.rbacSvc)),
-		module.Supply(h, appstore.ServiceKey, appstore.NewServiceWithStacks(database, stacks.NewAppInstaller(stacks.NewService(database, p.dockerPool, p.cfg.DataDir, enc)),
+		module.Supply(h, appstore.ServiceKey, appstore.NewServiceWithStacks(database, stacks.NewAppInstaller(stacks.NewService(database, p.dockerPool, p.cfg.DataDir, enc, stacks.WithDeployHub(p.deployHub))),
 			scans.NewInstallScanner(database, enc, p.logger, func() any { return app.PluginAdapters }), p.logger, appstore.NewCatalogResolver(database))),
 		module.Supply(h, plugin_runtime.ReloadKey, p.rescanPlugins),
 		module.Supply[plugin_runtime.BuiltinSnapshotSpecs](h, plugin_runtime.SnapshotsKey, snapshotdrivers.Specs),

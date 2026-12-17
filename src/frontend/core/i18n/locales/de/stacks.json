@@ -131,10 +131,86 @@
     "loadingLayers": "Schichten werden geladen...",
     "webhooks": "Webhooks",
     "git": "Git",
+    "hooks": "Deploy-Hooks",
     "editMode": "Bearbeiten",
     "descriptionPlaceholder": "Stack-Beschreibung...",
     "tabs": {
       "ariaLabel": "Stack-Abschnitte"
+    }
+  },
+  "hooks": {
+    "title": "Deploy-Hooks",
+    "description": "Führen Sie vor oder nach dem Deployment dieses Stacks einen Workflow aus. Ein Hook vor dem Deployment kann das Deployment stoppen.",
+    "unavailable": "Deploy-Hooks benötigen das Workflows-Modul, das hier nicht verfügbar ist.",
+    "needsWorkflowsRun": "Zum Auswählen eines Workflows sind die Berechtigungen workflows.view und workflows.run nötig.",
+    "none": "Kein Workflow",
+    "save": "Hooks speichern",
+    "saved": "Deploy-Hooks gespeichert",
+    "before": {
+      "title": "Vor dem Deployment",
+      "description": "Das Deployment wartet, bis dieser Workflow beendet ist.",
+      "workflow": "Workflow",
+      "timeout": "Zeitlimit (Minuten)",
+      "timeoutHelp": "Standard 5, höchstens 60.",
+      "onFailure": "Wenn der Workflow fehlschlägt oder das Zeitlimit überschreitet",
+      "refuse": "Deployment ablehnen",
+      "warn": "Warnen und fortfahren"
+    },
+    "after": {
+      "title": "Nach dem Deployment",
+      "description": "Startet im Hintergrund; das Deployment wartet nicht darauf.",
+      "workflow": "Workflow",
+      "when": "Starten, wenn",
+      "success": "das Deployment erfolgreich ist",
+      "failure": "das Deployment fehlschlägt",
+      "always": "Immer"
+    },
+    "history": {
+      "title": "Deployment-Verlauf",
+      "empty": "Noch keine Deployments aufgezeichnet.",
+      "when": "Wann",
+      "action": "Aktion",
+      "actor": "Auslöser",
+      "status": "Status",
+      "beforeHook": "Hook davor",
+      "afterHook": "Hook danach",
+      "none": "Keiner",
+      "viewRun": "Läufe von {{name}} ansehen",
+      "warning": "Der Hook vor dem Deployment ist fehlgeschlagen, und das Deployment lief weiter, weil der Hook auf Warnen steht.",
+      "statusLabel": {
+        "before_hook": "Hook vor dem Deployment läuft",
+        "deploying": "Wird bereitgestellt",
+        "succeeded": "Erfolgreich",
+        "failed": "Fehlgeschlagen",
+        "refused": "Vom Hook abgelehnt"
+      },
+      "actions": {
+        "create": "Erstellen",
+        "up": "Starten",
+        "update": "Aktualisieren",
+        "reinstall": "Neu installieren",
+        "restart": "Neustarten",
+        "git_redeploy": "Git-Redeployment",
+        "webhook_redeploy": "Webhook-Redeployment"
+      },
+      "outcome": {
+        "ok": "Bestanden",
+        "failed": "Fehlgeschlagen",
+        "timeout": "Zeitüberschreitung",
+        "error": "Konnte nicht laufen"
+      }
+    },
+    "progress": {
+      "running": "Hook vor dem Deployment läuft…",
+      "accepted": "Deployment gestartet. Es wartet auf seinen Hook vor dem Deployment; der Fortschritt erscheint auf dieser Seite."
+    },
+    "refused": {
+      "title": "Deployment von einem Hook abgelehnt",
+      "summary": "Der Workflow \"{{workflow}}\" des Hooks vor dem Deployment endete mit: {{outcome}}. Das Deployment wurde nicht ausgeführt (Lauf {{run}}).",
+      "recursion": "Das Deployment wurde abgelehnt, um eine Schleife zu stoppen: Ein Hook-Workflow wollte seinen eigenen Stack bereitstellen, oder Hook- und Deploy-Ereignis-Workflows haben ihn in 10 Minuten zu oft bereitgestellt.",
+      "inProgress": "Ein anderes Deployment dieses Stacks wartete bereits auf seinen Hook vor dem Deployment.",
+      "failedTitle": "Deployment fehlgeschlagen",
+      "viewRuns": "Workflow-Läufe ansehen"
     }
   },
   "webhooks": {

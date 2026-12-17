@@ -1,0 +1,16 @@
+{
+  "label": "Déploiement de stack",
+  "description": "Démarre quand un déploiement de stack commence, réussit ou échoue",
+  "config": {
+    "phase": "Phase",
+    "stack": "Nom de la stack",
+    "environment": "Environnement"
+  },
+  "options": {
+    "phase": {
+      "started": "Démarré",
+      "deployed": "Déployé",
+      "failed": "Échoué"
+    }
+  }
+}

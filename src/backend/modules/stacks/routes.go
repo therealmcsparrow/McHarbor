@@ -5,14 +5,15 @@ package stacks
 
 import (
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
+	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
 
 // Mount registers stack module routes (all protected) and returns the service,
 // which main passes to GitOps, compose conversion and config-as-code.
-func Mount(app *router.AppDeps) *Service {
-	h := NewHandler(app)
+func Mount(app *router.AppDeps, opts ...ServiceOption) *Service {
+	h := NewHandler(app, opts...)
 
 	// Tells the vault how to make a stack run with a rotated value. The
 	// registry is on AppDeps because core/secrets cannot import this package.
@@ -37,12 +38,12 @@ func Mount(app *router.AppDeps) *Service {
 				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksView, "name")).Get("/", h.HandleGetDetail, apispec.Scoped(), apispec.Response(Stack{}))
 				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksManage, "name")).Put("/", h.HandleUpdate, apispec.Request(UpdateRequest{}), apispec.Response(Stack{}))
 				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksDelete, "name")).Delete("/", h.HandleDelete, apispec.Scoped())
-				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksManage, "name")).Post("/up", h.HandleUp, apispec.Scoped())
+				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksManage, "name")).Post("/up", h.deployAsync(stacksc.ActionUp, "up", h.HandleUp), apispec.Scoped())
 				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksManage, "name")).Post("/stop", h.HandleStop, apispec.Scoped())
 				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksManage, "name")).Post("/down", h.HandleDown, apispec.Scoped())
-				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksManage, "name")).Post("/restart", h.HandleRestart, apispec.Scoped())
-				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksManage, "name")).Post("/update", h.HandleManagedUpdate)
-				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksManage, "name")).Post("/reinstall", h.HandleReinstall)
+				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksManage, "name")).Post("/restart", h.deployAsync(stacksc.ActionRestart, "restart", h.HandleRestart), apispec.Scoped())
+				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksManage, "name")).Post("/update", h.deployAsync(stacksc.ActionUpdate, "managed_update", h.HandleManagedUpdate))
+				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksManage, "name")).Post("/reinstall", h.deployAsync(stacksc.ActionReinstall, "reinstall", h.HandleReinstall))
 
 				// Phase 4 of the RBAC roadmap: assign owner to a stack.
 				// Gated by users.manage (the broader admin right) since
@@ -55,6 +56,12 @@ func Mount(app *router.AppDeps) *Service {
 				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksView, "name")).Get("/env-vars", h.HandleGetEnvVars, apispec.Response(map[string]string{}), apispec.Query("reveal", "Return masked values in the clear; requires stacks.manage on the stack and is audit-logged."))
 				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksManage, "name")).Put("/env-vars", h.HandleUpdateEnvVars, apispec.Request(map[string]string{}))
 				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksManage, "name")).Post("/prune", h.HandlePrune, apispec.Scoped())
+
+				// Deploy hooks: setting one runs a workflow as the system on every deploy, so it
+				// needs its own key, and workflows.view because it picks from the workflow list.
+				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksView, "name")).Get("/hooks", h.HandleGetDeployHooks, apispec.Response(DeployHooksView{}))
+				r.With(deployHooksWriteGates(app.RBACService)...).Put("/hooks", h.HandlePutDeployHooks, apispec.Request(DeployHooks{}), apispec.Response(DeployHooksView{}))
+				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksView, "name")).Get("/deploys", h.HandleDeployHistory, apispec.Response([]DeployRecord{}))
 
 				// Webhooks
 				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksView, "name")).Get("/webhooks", h.HandleListWebhooks)

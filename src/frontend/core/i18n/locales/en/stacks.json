@@ -131,10 +131,86 @@
     "loadingLayers": "Loading layers...",
     "webhooks": "Webhooks",
     "git": "Git",
+    "hooks": "Deploy hooks",
     "editMode": "Edit",
     "descriptionPlaceholder": "Stack description...",
     "tabs": {
       "ariaLabel": "Stack sections"
+    }
+  },
+  "hooks": {
+    "title": "Deploy hooks",
+    "description": "Run a workflow before or after this stack deploys. A before-deploy hook can stop the deploy.",
+    "unavailable": "Deploy hooks need the workflows module, which is not available here.",
+    "needsWorkflowsRun": "Choosing a workflow needs the workflows.view and workflows.run permissions.",
+    "none": "No workflow",
+    "save": "Save hooks",
+    "saved": "Deploy hooks saved",
+    "before": {
+      "title": "Before deploy",
+      "description": "The deploy waits for this workflow to finish.",
+      "workflow": "Workflow",
+      "timeout": "Timeout (minutes)",
+      "timeoutHelp": "Default 5, at most 60.",
+      "onFailure": "If the workflow fails or times out",
+      "refuse": "Refuse the deploy",
+      "warn": "Warn and continue"
+    },
+    "after": {
+      "title": "After deploy",
+      "description": "Starts in the background; the deploy does not wait for it.",
+      "workflow": "Workflow",
+      "when": "Start when",
+      "success": "The deploy succeeds",
+      "failure": "The deploy fails",
+      "always": "Always"
+    },
+    "history": {
+      "title": "Deploy history",
+      "empty": "No deploys recorded yet.",
+      "when": "When",
+      "action": "Action",
+      "actor": "Actor",
+      "status": "Status",
+      "beforeHook": "Before hook",
+      "afterHook": "After hook",
+      "none": "None",
+      "viewRun": "View runs of {{name}}",
+      "warning": "The before-deploy hook failed, and the deploy went ahead because the hook is set to warn.",
+      "statusLabel": {
+        "before_hook": "Running before-deploy hook",
+        "deploying": "Deploying",
+        "succeeded": "Succeeded",
+        "failed": "Failed",
+        "refused": "Refused by hook"
+      },
+      "actions": {
+        "create": "Create",
+        "up": "Up",
+        "update": "Update",
+        "reinstall": "Reinstall",
+        "restart": "Restart",
+        "git_redeploy": "Git redeploy",
+        "webhook_redeploy": "Webhook redeploy"
+      },
+      "outcome": {
+        "ok": "Passed",
+        "failed": "Failed",
+        "timeout": "Timed out",
+        "error": "Could not run"
+      }
+    },
+    "progress": {
+      "running": "Running before-deploy hook…",
+      "accepted": "Deploy started. It is waiting on its before-deploy hook; its progress shows on this page."
+    },
+    "refused": {
+      "title": "Deploy refused by a hook",
+      "summary": "The before-deploy hook workflow \"{{workflow}}\" ended as: {{outcome}}. The deploy did not run (run {{run}}).",
+      "recursion": "The deploy was refused to stop a loop: a hook workflow tried to deploy its own stack, or hook and deploy-event workflows deployed it too often in 10 minutes.",
+      "inProgress": "Another deploy of this stack was already waiting on its before-deploy hook.",
+      "failedTitle": "Deploy failed",
+      "viewRuns": "View workflow runs"
     }
   },
   "webhooks": {

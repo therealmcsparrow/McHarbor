@@ -8,6 +8,7 @@ import (
 
 	dr "github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
 	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
+	wfc "github.com/therealmcsparrow/mcharbor/core/contracts/workflows"
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
@@ -16,11 +17,16 @@ import (
 // must share its secret resolver and pinned values (configuration as code, GitOps backup).
 var ServiceKey = module.NewKey[*Service]("stacks.service")
 
+// HubKey names the DeployHub the composition root shares between every stacks Service.
+var HubKey = module.NewKey[*DeployHub]("stacks.deploy_hub")
+
 // init registers the module and its boot-time maintenance of stacks at rest.
 func init() {
 	module.Register(module.New("stacks", func(r module.Registrar) error {
 		module.Require(r, router.AppKey)
 		module.Optional(r, dr.Key)
+		module.Optional(r, wfc.Key)
+		module.Optional(r, HubKey)
 		module.Provide(r, ServiceKey)
 		module.Provide(r, stacksc.Key)
 		module.Provide(r, stacksc.ComposeKey)
@@ -30,10 +36,18 @@ func init() {
 			if err != nil {
 				return err
 			}
-			svc := Mount(app)
+			// The composition root builds the one hub every stacks Service shares; a host that
+			// supplies none (a module test) gets a hub of its own.
+			hub, ok := module.Lookup(s, HubKey)
+			if !ok {
+				hub = NewDeployHub()
+			}
+			svc := Mount(app, WithDeployHub(hub))
 			if res, ok := module.Lookup(s, dr.Key); ok {
 				svc.SetDataRoot(res)
 			}
+			runner, _ := module.Lookup(s, wfc.Key)
+			hub.Attach(r.Hooks(), runner, app.AuditLog)
 			if err := module.Set(s, ServiceKey, svc); err != nil {
 				return err
 			}

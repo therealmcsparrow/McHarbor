@@ -16,6 +16,7 @@ one worth knowing: deleting a service from the Compose file leaves its container
 | **Prune services** | `stacks.manage` | Remove containers for services no longer in the Compose file |
 | **Add webhook** | `stacks.manage` | URL, optional HMAC secret, and the events that fire it |
 | **Test webhook** | `stacks.manage` | Delivers a real request and reports success or failure |
+| **Save deploy hooks** | `stacks.hooks.manage`, `workflows.view` and `workflows.run` | The workflow to run before a deploy (with its timeout and what a failure means) and the one to start after. See [Deploy hooks](./deploy-hooks.md) |
 
 ## Prune services is the one to know about
 

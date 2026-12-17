@@ -10,6 +10,42 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-18 03:00 — McHarbor 2026.12.02 — Stack names stay unique across environments
+
+### Added
+- `gitops/promotions/README.md` — "Moving a stack to another environment": a stage whose target environment was edited is refused until the stack is removed from the old environment.
+
+### Changed
+- `screens/stacks/deploy-hooks.md`, `workflows/nodes/actions/README.md` — the Stack Manage node refuses a name that lives in another environment, naming it; the earlier "side by side" wording is gone.
+- `cli/README.md` — `stack rm` is an alias of `stack remove`.
+
+## 2026-12-18 01:30 — McHarbor 2026.12.02 — Stack deploy hooks: review fixes, round 2
+
+### Changed
+- `screens/stacks/deploy-hooks.md` — the Stack Manage node finds a stack by name and environment (operator-managed stack refused in its own environment, same name elsewhere deployed beside it), and the loop cap fails closed with `err.stack.deploy_loop_check_failed`.
+- `workflows/nodes/actions/README.md` — the same for the `deploy` action.
+
+## 2026-12-18 00:10 — McHarbor 2026.12.02 — Stack deploy hooks: review fixes
+
+### Changed
+- `screens/stacks/deploy-hooks.md` — setting a hook also needs `workflows.run` and the grant migration needs both `stacks.manage` and `workflows.run`; a stack with a before-deploy hook deploys in the background (202, history row, banner); the timeout is typed in minutes; the in-progress refusal, the cap on deploys by hook and deploy-event workflows, and the Stack Manage node going through the stacks module.
+- `screens/stacks/actions.md`, `screens/stacks/troubleshooting.md`, `api/endpoints/stacks.md` — the extra permission and four new troubleshooting rows.
+- `cli/README.md`, `cli/reference/mcharbor_stack_up.md`, `mcharbor_stack_restart.md` — `--no-wait` and following a background deploy.
+
+## 2026-12-17 22:40 — McHarbor 2026.12.02 — Stack deploy hooks
+
+### Added
+- `screens/stacks/deploy-hooks.md` — the Deploy hooks tab: which actions count as a deploy, the before-deploy hook (timeout, refuse or warn), the after-deploy hook, what the workflow receives, the recursion refusal, the deploy history, permissions and audit entries.
+- `cli/reference/mcharbor_stack_hooks.md`, `mcharbor_stack_hooks_get.md`, `mcharbor_stack_hooks_set.md` — the `stack hooks` commands.
+
+### Changed
+- `screens/stacks/README.md` — the Deploy hooks tab and the new page in the folder table.
+- `screens/stacks/actions.md` — Save deploy hooks and its two permissions.
+- `screens/stacks/troubleshooting.md` — a refused deploy, the recursion refusal and unavailable hooks.
+- `api/endpoints/stacks.md` — `GET` and `PUT /stacks/{name}/hooks`, `GET /stacks/{name}/deploys` and the `stacks.hooks.manage` key.
+- `workflows/nodes/triggers/README.md` — the Stack Deploy trigger node.
+- `cli/README.md` and `cli/reference/mcharbor_stack.md` — `stack hooks get|set`.
+
 ## 2026-12-17 23:29 — McHarbor 2026.12.02 — Availability history: removed clusters, paging, stale spans
 
 ### Changed

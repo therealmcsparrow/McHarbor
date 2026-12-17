@@ -92,6 +92,10 @@ type platform struct {
 	auditLog     *audit.Logger
 	rbacSvc      *rbac.Service
 	app          *router.AppDeps
+	// deployHub is the one DeployHub every stacks.Service of this process takes part in, so a
+	// deploy through the module, a build, the App Store, the reconciler or a workflow node
+	// fires the same events and hooks.
+	deployHub *stacks.DeployHub
 
 	statsHub           *statshub.Hub
 	metricsCollector   *metrics.Collector
@@ -165,7 +169,7 @@ func (p *platform) close() {
 // configuration and builds the platform. On error the returned platform is still closed by
 // the caller, so whatever started before the failure stops.
 func newPlatform() (*platform, error) {
-	p := &platform{restartRequested: make(chan struct{}, 1)}
+	p := &platform{restartRequested: make(chan struct{}, 1), deployHub: stacks.NewDeployHub()}
 	if err := p.prepare(); err != nil {
 		return p, err
 	}
@@ -505,10 +509,10 @@ func (p *platform) buildSecurity() error {
 	// Drift loop: records drift on desired states and audits each change. Rows in propose
 	// or enforce mode are answered through the shared responder; the API mounts the same
 	// one so an approval and enforcement take one path.
-	reconcileStacks := stacks.NewService(database, p.dockerPool, cfg.DataDir, enc)
+	reconcileStacks := stacks.NewService(database, p.dockerPool, cfg.DataDir, enc, stacks.WithDeployHub(p.deployHub))
 	p.reconcileResponder = reconciler.NewResponder(database, enc, p.dockerPool, reconcileStacks.ComposeContent,
 		reconciler.NewActuator(containers.NewReconcileActuator(containers.NewService(p.dockerPool, database, cfg.DataDir, enc)), stacks.NewReconcileStacks(reconcileStacks)), p.auditLog, logger)
-	reconcileLoop := reconciler.NewLoop(p.reconcileResponder.Service, p.dockerPool, stacks.NewService(database, p.dockerPool, cfg.DataDir, enc).ComposeContent, p.auditLog, logger, coord, cfg.ReconcileInterval,
+	reconcileLoop := reconciler.NewLoop(p.reconcileResponder.Service, p.dockerPool, stacks.NewService(database, p.dockerPool, cfg.DataDir, enc, stacks.WithDeployHub(p.deployHub)).ComposeContent, p.auditLog, logger, coord, cfg.ReconcileInterval,
 		reconciler.WithResponder(p.reconcileResponder), reconciler.WithSources(reconciler.NewSourceSyncer(database, enc, git.NewService(database, enc), p.auditLog, logger)))
 	p.addJob(reconciler.DriftLoopJobKey, withCtx(reconcileLoop.Start, reconcileLoop.Stop))
 

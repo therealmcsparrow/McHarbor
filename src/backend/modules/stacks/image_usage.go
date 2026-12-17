@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
 )
 
 // ErrStackTargetsSelf reports a stack that runs McHarbor itself; a build never
@@ -100,12 +102,15 @@ func (s *Service) RedeployForBuild(ctx context.Context, envID, name string) erro
 	if self {
 		return ErrStackTargetsSelf
 	}
-	res, err := s.UpdateManagedStack(ctx, name)
+	res, err := s.UpdateManagedStack(withDeployAction(ctx, stacksc.ActionWebhookRedeploy), name)
 	if err != nil {
 		return err
 	}
 	if res == nil {
 		return fmt.Errorf("%w: %q", ErrStackNotFound, name)
+	}
+	if res.HookRefusal != nil {
+		return res.HookRefusal
 	}
 	if !res.Success {
 		return errors.New(strings.TrimSpace(res.Error))

@@ -54,6 +54,13 @@ func wiring(name string, declare func(module.Registrar), build func(*module.Scop
 }
 
 func init() {
+	// Every stacks Service takes part in one hub, so its events, hooks and busy flags are shared.
+	wiring("stack_deploy_hub", func(r module.Registrar) {
+		module.Provide(r, stacks.HubKey)
+	}, func(s *module.Scope, p *platform) error {
+		return module.Set(s, stacks.HubKey, p.deployHub)
+	})
+
 	// The assistant's tools reach the other modules' services; the workflow service
 	// inside reads the loaded plugin runtime.
 	wiring("ai_tools", func(r module.Registrar) {
@@ -65,7 +72,7 @@ func init() {
 			Images:       images.NewService(p.dockerPool),
 			Volumes:      volumes.NewService(p.dockerPool),
 			Networks:     networks.NewService(p.dockerPool, p.agentPool),
-			Stacks:       stacks.NewService(p.database, p.dockerPool, p.cfg.DataDir, p.enc),
+			Stacks:       stacks.NewService(p.database, p.dockerPool, p.cfg.DataDir, p.enc, stacks.WithDeployHub(p.deployHub)),
 			Environments: environments.NewService(p.database, p.dockerPool, p.agentPool, p.enc),
 			Users:        users.NewService(p.database, p.rbacSvc, p.authSvc),
 			Workflows: workflows.NewService(p.database, p.dockerPool, p.logger, p.enc,
@@ -97,6 +104,7 @@ func init() {
 			SBOM:             scans.NewWorkflowSBOM(p.database, p.enc, p.dockerPool, p.logger, adapters),
 			ContainerBackup:  containerbackups.NewWorkflowRunner(p.database, p.dockerPool, p.cfg.DataDir, app.BackupCrypto, app.Encryption, p.logger, adapters),
 			StackLinker:      stacks.NewContainerLinker(p.database, p.dockerPool, p.cfg.DataDir, p.enc),
+			StackDeployer:    stacks.NewWorkflowDeployer(stacks.NewService(p.database, p.dockerPool, p.cfg.DataDir, p.enc, stacks.WithDeployHub(p.deployHub))),
 			StorageLocations: storagelocations.NewLocationReader(p.database, app.Encryption),
 			StorageObjects:   storagelocations.NewObjectOperator(p.database, app.Encryption, adapters),
 			Custom:           customnodes.NewBridge(executor),
@@ -116,7 +124,7 @@ func init() {
 			Secrets:    builds.NewVaultSecretResolver(p.database, p.enc, p.rbacSvc),
 			Registries: registry.NewService(p.database, p.enc),
 			Post: builds.PostBuild{SBOM: sbom, SPDX: sbom,
-				Redeployer: stacks.NewBuildRedeployer(p.database, stacks.NewService(p.database, p.dockerPool, p.cfg.DataDir, p.enc), p.rbacSvc)},
+				Redeployer: stacks.NewBuildRedeployer(p.database, stacks.NewService(p.database, p.dockerPool, p.cfg.DataDir, p.enc, stacks.WithDeployHub(p.deployHub)), p.rbacSvc)},
 		})
 	})
 

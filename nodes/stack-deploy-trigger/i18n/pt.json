@@ -1,0 +1,16 @@
+{
+  "label": "Implantação de stack",
+  "description": "Inicia quando uma implantação de stack começa, é concluída ou falha",
+  "config": {
+    "phase": "Fase",
+    "stack": "Nome da stack",
+    "environment": "Ambiente"
+  },
+  "options": {
+    "phase": {
+      "started": "Iniciada",
+      "deployed": "Implantada",
+      "failed": "Falhou"
+    }
+  }
+}

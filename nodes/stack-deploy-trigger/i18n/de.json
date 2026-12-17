@@ -1,0 +1,16 @@
+{
+  "label": "Stack-Deployment",
+  "description": "Startet, wenn ein Stack-Deployment beginnt, erfolgreich ist oder fehlschlägt",
+  "config": {
+    "phase": "Phase",
+    "stack": "Stack-Name",
+    "environment": "Umgebung"
+  },
+  "options": {
+    "phase": {
+      "started": "Gestartet",
+      "deployed": "Bereitgestellt",
+      "failed": "Fehlgeschlagen"
+    }
+  }
+}

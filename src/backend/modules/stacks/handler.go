@@ -33,9 +33,10 @@ type Handler struct {
 }
 
 // NewHandler creates a new stacks handler.
-func NewHandler(app *router.AppDeps) *Handler {
-	svc := NewService(app.DB, app.DockerPool, app.Config.DataDir, app.Encryption)
+func NewHandler(app *router.AppDeps, opts ...ServiceOption) *Handler {
+	svc := NewService(app.DB, app.DockerPool, app.Config.DataDir, app.Encryption, opts...)
 	svc.SetPinnedSecrets(stackPinned(app))
+	svc.SetPermissionChecker(app.RBACService)
 	return &Handler{app: app, service: svc}
 }
 
@@ -144,7 +145,7 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 
 	st, err := h.service.Create(r.Context(), req)
 	if err != nil {
-		if writeRefusalError(w, r, err) {
+		if writeHookRefusalError(w, r, err) || writeRefusalError(w, r, err) {
 			return
 		}
 		if writeComposeMaskError(w, r, err) {
@@ -333,7 +334,7 @@ func (h *Handler) HandleUp(w http.ResponseWriter, r *http.Request) {
 
 	h.app.Logger.Info("stack up", "name", name, "success", result.Success, "user", user.Username)
 	if !result.Success {
-		if writeComposeRefusal(w, r, result) {
+		if writeComposeHookRefusal(w, r, result) || writeComposeRefusal(w, r, result) {
 			return
 		}
 		if result.Error == coredocker.ErrProtectedResource.Error() {
@@ -449,7 +450,7 @@ func (h *Handler) HandleRestart(w http.ResponseWriter, r *http.Request) {
 	envID := response.ParseEnvID(r)
 
 	if err := h.service.RestartStack(r.Context(), envID, name); err != nil {
-		if writeProtectedError(w, r, err) {
+		if writeHookRefusalError(w, r, err) || writeProtectedError(w, r, err) {
 			return
 		}
 		h.app.Logger.Error("failed to restart stack", "name", name, "error", err)
@@ -498,7 +499,7 @@ func (h *Handler) HandleManagedUpdate(w http.ResponseWriter, r *http.Request) {
 		response.NotFoundCode(w, r, ErrCodeStackNotFound)
 		return
 	}
-	if writeComposeRefusal(w, r, result) {
+	if writeComposeHookRefusal(w, r, result) || writeComposeRefusal(w, r, result) {
 		return
 	}
 	if !result.Success {
@@ -548,7 +549,7 @@ func (h *Handler) HandleReinstall(w http.ResponseWriter, r *http.Request) {
 		response.NotFoundCode(w, r, ErrCodeStackNotFound)
 		return
 	}
-	if writeComposeRefusal(w, r, result) {
+	if writeComposeHookRefusal(w, r, result) || writeComposeRefusal(w, r, result) {
 		return
 	}
 	if !result.Success {

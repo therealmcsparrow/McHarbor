@@ -7,6 +7,17 @@ with the reason on the row.
 
 Permission keys on this page: `gitops.view`, `gitops.manage`, `gitops.approve`.
 
+## Moving a stack to another environment
+
+Stack names are unique across environments. When a stage's target environment is edited, the
+stack the earlier promotions deployed is still running in the old one, so the next promotion is
+refused: it fails with `err.stack.in_other_environment` and a reason that names the environment
+where the stack lives, shown on the row in the deployment history, and nothing is taken down or
+created. To move a stack to another environment, **remove it from the old environment first**
+(Stacks → Delete, or `mcharbor stack rm <name>`), then promote again. Earlier versions took the
+old copy down for you; they no longer do, because a promotion must never stop a stack in an
+environment it was not asked to deploy to.
+
 ## What starts a promotion
 
 | Trigger | Route or source | Key |

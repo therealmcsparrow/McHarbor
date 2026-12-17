@@ -58,12 +58,14 @@ What McHarbor will not do is pretend to own a file it never had.
 | **Environment** | Stack variables, values hidden until revealed. A credential-looking value (by the stored secret flag or by the shared classifier described in [Containers → Environment values](../containers/fields.md#environment-values)) arrives as `••••••••`; showing it calls `GET /api/stacks/{name}/env-vars?reveal=true`, which needs `stacks.manage` on the stack and writes a `reveal_env_vars` audit entry. A value that contains McHarbor's own secret, encryption key, database DSN or backup key stays masked for everyone. Saving a row that still shows `••••••••` keeps its stored value |
 | **Layers** | Image layers across the stack, and the total size |
 | **Webhooks** | Per-stack webhooks |
+| **Deploy hooks** | Managed stacks only. The workflows run before and after each deploy, the deploy history and the hook runs ([Deploy hooks](./deploy-hooks.md)) |
 
 ## In this folder
 
 | Page | What it covers |
 |---|---|
 | [Actions](./actions.md) | Everything you can do here, what gates it, and what it really does |
+| [Deploy hooks](./deploy-hooks.md) | The workflows a stack runs before and after it deploys, and how a before-hook can refuse a deploy |
 | [Fields](./fields.md) | Every column, filter and form field the screen exposes |
 | [Troubleshooting](./troubleshooting.md) | Symptom, cause and fix |
 

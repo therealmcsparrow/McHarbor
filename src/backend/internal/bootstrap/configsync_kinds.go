@@ -75,11 +75,9 @@ func NewConfigSyncKinds(d ConfigSyncDeps) []configsync.Kind {
 
 // ConfigSyncSetup builds the configuration-as-code wiring over the owning modules'
 // services. stackSvc is the one stacks.Mount returned, so the secret resolver and
-// pinned values it was mounted with apply to an import too.
+// pinned values it was mounted with apply to an import too, and its deploys fire the stack
+// deploy events and hooks. It is required: a second service built here would not.
 func ConfigSyncSetup(app *router.AppDeps, alertsSvc *alerts.Service, stackSvc *stacks.Service) configsync.Setup {
-	if stackSvc == nil {
-		stackSvc = stacks.NewService(app.DB, app.DockerPool, app.Config.DataDir, app.Encryption)
-	}
 	var extra []string
 	if app.BackupCrypto != nil {
 		extra = append(extra, app.BackupCrypto.KeyMaterialBase64())
@@ -881,11 +879,9 @@ const StackKindName = "Stack"
 // NewStackConfigEngine returns a config-as-code engine holding only the Stack kind, for
 // the GitOps stack backup, which exports and restores stacks and nothing else through the
 // same exporter and redaction (secrets become ${secret:NAME}) the Configuration as code
-// page uses. stackSvc is the one stacks.Mount returned; nil builds a fresh one.
+// page uses. stackSvc is the one stacks.Mount returned, and is required, so a restore deploys
+// through the service that fires the stack deploy events and hooks.
 func NewStackConfigEngine(app *router.AppDeps, stackSvc *stacks.Service) *configsync.Service {
-	if stackSvc == nil {
-		stackSvc = stacks.NewService(app.DB, app.DockerPool, app.Config.DataDir, app.Encryption)
-	}
 	var extra []string
 	if app.BackupCrypto != nil {
 		extra = append(extra, app.BackupCrypto.KeyMaterialBase64())

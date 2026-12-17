@@ -35,6 +35,7 @@ mcharbor stack [flags]
 * [mcharbor stack down](mcharbor_stack_down.md)	 - Stop and remove a stack's containers; the stack definition stays
 * [mcharbor stack env](mcharbor_stack_env.md)	 - Show a stack's environment variables, or change them with set and unset
 * [mcharbor stack get](mcharbor_stack_get.md)	 - Show one stack
+* [mcharbor stack hooks](mcharbor_stack_hooks.md)	 - Workflows a stack runs before and after it deploys
 * [mcharbor stack list](mcharbor_stack_list.md)	 - List stacks
 * [mcharbor stack remove](mcharbor_stack_remove.md)	 - Delete a stack from McHarbor (irreversible)
 * [mcharbor stack restart](mcharbor_stack_restart.md)	 - Restart a stack's containers
