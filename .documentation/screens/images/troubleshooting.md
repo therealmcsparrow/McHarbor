@@ -6,7 +6,9 @@ it), and two are configuration, in Docker → Registries and Security → Scanne
 
 | Symptom | Usual cause | Fix |
 |---|---|---|
-| Prune removed an image you wanted | Nothing referenced it at that moment | Pull it again; prune only removes unreferenced images, including dangling ones |
+| Prune removed an image you wanted | Nothing referenced it at that moment | Pull it again; prune only removes unreferenced images, including dangling ones. Give such images a label and list it under Keep images with these labels |
+| The cleanup schedule did not run | It is turned off, the cron has no match, or another node is the leader | Open Cleanup schedule: Next run is empty for a disabled schedule; a cluster runs it on one node only |
+| The last cleanup run shows an error icon | Docker refused to remove some images, or the daemon was unreachable | Open the icon: each line is the daemon's message for one image |
 | A pull fails with unauthorized | No registry credential, or the wrong default registry | Add or fix the registry under Docker → Registries |
 | An image will not remove | A container still references it | Remove the container first, or remove the image with the container |
 | Scan does nothing | No scanner plugin installed or configured | Install one and configure it under Security → Scanners |

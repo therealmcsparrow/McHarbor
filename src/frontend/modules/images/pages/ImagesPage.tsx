@@ -4,7 +4,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { IconDownload, IconFilterOff, IconLayoutGrid, IconLayoutList } from '@tabler/icons-react';
+import { IconCalendarTime, IconDownload, IconFilterOff, IconLayoutGrid, IconLayoutList } from '@tabler/icons-react';
 import { Button } from '@resources/components/ui/Button';
 import { TablePage } from '@resources/layout/TablePage';
 import { createSearchMatcher, matchesSearchFields, type SearchMode } from '@resources/utils/search-filter';
@@ -14,6 +14,7 @@ import { useExportImage, useImages, useImportImage, usePullImage, useRemoveImage
 import { useImagesPageConfig } from '../hooks/useImagesPageConfig';
 import { useImagesViewStore } from '../stores/images-view';
 import { ImageCardGrid } from '../components/ImageCardGrid';
+import { ImageCleanupScheduleDialog } from '../components/ImageCleanupScheduleDialog';
 import { ImageImportDialog } from '../components/ImageImportDialog';
 import { PruneImagesDialog } from '../components/PruneImagesDialog';
 import { RemoveImageDialog } from '../components/RemoveImageDialog';
@@ -31,6 +32,7 @@ export default function ImagesPage() {
   const [importOpen, setImportOpen] = useState(false);
   const [confirmTarget, setConfirmTarget] = useState<string | null>(null);
   const [pruneConfirmOpen, setPruneConfirmOpen] = useState(false);
+  const [cleanupOpen, setCleanupOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [searchMode, setSearchMode] = useState<SearchMode>('contains');
 
@@ -114,6 +116,9 @@ export default function ImagesPage() {
               <Button permission={PERM.IMAGES_MANAGE} variant="outline" onClick={() => setPruneConfirmOpen(true)}>
                 <IconFilterOff className="h-4 w-4" /> {t('pruneUnused')}
               </Button>
+              <Button variant="outline" permission={PERM.IMAGES_VIEW} onClick={() => setCleanupOpen(true)}>
+                <IconCalendarTime className="h-4 w-4" /> {t('cleanup.title')}
+              </Button>
             </>
           ),
         }}
@@ -163,6 +168,7 @@ export default function ImagesPage() {
       />
 
       <PruneImagesDialog open={pruneConfirmOpen} onOpenChange={setPruneConfirmOpen} />
+      <ImageCleanupScheduleDialog open={cleanupOpen} onOpenChange={setCleanupOpen} />
     </>
   );
 }

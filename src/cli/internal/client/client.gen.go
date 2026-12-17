@@ -235,36 +235,41 @@ type AiAssistantRPCResponse struct {
 
 // AiProvidersAIProviderOAuthInput defines model for AiProviders.AIProviderOAuthInput.
 type AiProvidersAIProviderOAuthInput struct {
-	ClientId     string `json:"clientId"`
-	ClientSecret string `json:"clientSecret"`
-	DeviceUrl    string `json:"deviceUrl"`
-	Scopes       string `json:"scopes"`
-	TokenUrl     string `json:"tokenUrl"`
+	ClientId             string  `json:"clientId"`
+	ClientSecret         string  `json:"clientSecret"`
+	ClientSecretSecretId *string `json:"clientSecretSecretId,omitempty"`
+	ClientSecretUnlink   *bool   `json:"clientSecretUnlink,omitempty"`
+	DeviceUrl            string  `json:"deviceUrl"`
+	Scopes               string  `json:"scopes"`
+	TokenUrl             string  `json:"tokenUrl"`
 }
 
 // AiProvidersCreateAIProviderInput defines model for AiProviders.CreateAIProviderInput.
 type AiProvidersCreateAIProviderInput struct {
-	ApiKey       string                           `json:"apiKey"`
-	AuthMethod   string                           `json:"authMethod"`
-	BaseUrl      string                           `json:"baseUrl"`
-	DefaultModel string                           `json:"defaultModel"`
-	Enabled      *bool                            `json:"enabled,omitempty"`
-	IsDefault    bool                             `json:"isDefault"`
-	Name         string                           `json:"name"`
-	Oauth        *AiProvidersAIProviderOAuthInput `json:"oauth,omitempty"`
-	ProviderType string                           `json:"providerType"`
+	ApiKey         string                           `json:"apiKey"`
+	ApiKeySecretId *string                          `json:"apiKeySecretId,omitempty"`
+	AuthMethod     string                           `json:"authMethod"`
+	BaseUrl        string                           `json:"baseUrl"`
+	DefaultModel   string                           `json:"defaultModel"`
+	Enabled        *bool                            `json:"enabled,omitempty"`
+	IsDefault      bool                             `json:"isDefault"`
+	Name           string                           `json:"name"`
+	Oauth          *AiProvidersAIProviderOAuthInput `json:"oauth,omitempty"`
+	ProviderType   string                           `json:"providerType"`
 }
 
 // AiProvidersUpdateAIProviderInput defines model for AiProviders.UpdateAIProviderInput.
 type AiProvidersUpdateAIProviderInput struct {
-	ApiKey       *string                          `json:"apiKey,omitempty"`
-	AuthMethod   *string                          `json:"authMethod,omitempty"`
-	BaseUrl      *string                          `json:"baseUrl,omitempty"`
-	DefaultModel *string                          `json:"defaultModel,omitempty"`
-	Enabled      *bool                            `json:"enabled,omitempty"`
-	IsDefault    *bool                            `json:"isDefault,omitempty"`
-	Name         *string                          `json:"name,omitempty"`
-	Oauth        *AiProvidersAIProviderOAuthInput `json:"oauth,omitempty"`
+	ApiKey         *string                          `json:"apiKey,omitempty"`
+	ApiKeySecretId *string                          `json:"apiKeySecretId,omitempty"`
+	ApiKeyUnlink   *bool                            `json:"apiKeyUnlink,omitempty"`
+	AuthMethod     *string                          `json:"authMethod,omitempty"`
+	BaseUrl        *string                          `json:"baseUrl,omitempty"`
+	DefaultModel   *string                          `json:"defaultModel,omitempty"`
+	Enabled        *bool                            `json:"enabled,omitempty"`
+	IsDefault      *bool                            `json:"isDefault,omitempty"`
+	Name           *string                          `json:"name,omitempty"`
+	Oauth          *AiProvidersAIProviderOAuthInput `json:"oauth,omitempty"`
 }
 
 // AiexplainRequest defines model for Aiexplain.Request.
@@ -1192,44 +1197,48 @@ type ClusterDbStatus struct {
 
 // CommunicationsCreateChannelInput defines model for Communications.CreateChannelInput.
 type CommunicationsCreateChannelInput struct {
-	ChannelType    string            `json:"channelType"`
-	ChatId         string            `json:"chatId"`
-	Config         map[string]string `json:"config"`
-	IsDefault      bool              `json:"isDefault"`
-	Method         string            `json:"method"`
-	Name           string            `json:"name"`
-	Password       string            `json:"password"`
-	PhoneNumberId  string            `json:"phoneNumberId"`
-	Priority       string            `json:"priority"`
-	RecipientPhone string            `json:"recipientPhone"`
-	Recipients     string            `json:"recipients"`
-	SenderNumber   string            `json:"senderNumber"`
-	ServerUrl      string            `json:"serverUrl"`
-	Token          string            `json:"token"`
-	Topic          string            `json:"topic"`
-	Username       string            `json:"username"`
-	WebhookUrl     string            `json:"webhookUrl"`
+	ChannelType    string             `json:"channelType"`
+	ChatId         string             `json:"chatId"`
+	Config         map[string]string  `json:"config"`
+	ConfigLinks    *map[string]string `json:"configLinks,omitempty"`
+	ConfigUnlinks  *[]string          `json:"configUnlinks,omitempty"`
+	IsDefault      bool               `json:"isDefault"`
+	Method         string             `json:"method"`
+	Name           string             `json:"name"`
+	Password       string             `json:"password"`
+	PhoneNumberId  string             `json:"phoneNumberId"`
+	Priority       string             `json:"priority"`
+	RecipientPhone string             `json:"recipientPhone"`
+	Recipients     string             `json:"recipients"`
+	SenderNumber   string             `json:"senderNumber"`
+	ServerUrl      string             `json:"serverUrl"`
+	Token          string             `json:"token"`
+	Topic          string             `json:"topic"`
+	Username       string             `json:"username"`
+	WebhookUrl     string             `json:"webhookUrl"`
 }
 
 // CommunicationsUpdateChannelInput defines model for Communications.UpdateChannelInput.
 type CommunicationsUpdateChannelInput struct {
-	ChatId         *string           `json:"chatId,omitempty"`
-	Config         map[string]string `json:"config"`
-	Enabled        *bool             `json:"enabled,omitempty"`
-	IsDefault      *bool             `json:"isDefault,omitempty"`
-	Method         *string           `json:"method,omitempty"`
-	Name           *string           `json:"name,omitempty"`
-	Password       *string           `json:"password,omitempty"`
-	PhoneNumberId  *string           `json:"phoneNumberId,omitempty"`
-	Priority       *string           `json:"priority,omitempty"`
-	RecipientPhone *string           `json:"recipientPhone,omitempty"`
-	Recipients     *string           `json:"recipients,omitempty"`
-	SenderNumber   *string           `json:"senderNumber,omitempty"`
-	ServerUrl      *string           `json:"serverUrl,omitempty"`
-	Token          *string           `json:"token,omitempty"`
-	Topic          *string           `json:"topic,omitempty"`
-	Username       *string           `json:"username,omitempty"`
-	WebhookUrl     *string           `json:"webhookUrl,omitempty"`
+	ChatId         *string            `json:"chatId,omitempty"`
+	Config         map[string]string  `json:"config"`
+	ConfigLinks    *map[string]string `json:"configLinks,omitempty"`
+	ConfigUnlinks  *[]string          `json:"configUnlinks,omitempty"`
+	Enabled        *bool              `json:"enabled,omitempty"`
+	IsDefault      *bool              `json:"isDefault,omitempty"`
+	Method         *string            `json:"method,omitempty"`
+	Name           *string            `json:"name,omitempty"`
+	Password       *string            `json:"password,omitempty"`
+	PhoneNumberId  *string            `json:"phoneNumberId,omitempty"`
+	Priority       *string            `json:"priority,omitempty"`
+	RecipientPhone *string            `json:"recipientPhone,omitempty"`
+	Recipients     *string            `json:"recipients,omitempty"`
+	SenderNumber   *string            `json:"senderNumber,omitempty"`
+	ServerUrl      *string            `json:"serverUrl,omitempty"`
+	Token          *string            `json:"token,omitempty"`
+	Topic          *string            `json:"topic,omitempty"`
+	Username       *string            `json:"username,omitempty"`
+	WebhookUrl     *string            `json:"webhookUrl,omitempty"`
 }
 
 // ComplianceFact defines model for Compliance.Fact.
@@ -2195,6 +2204,21 @@ type DatabaseMigrationRequest struct {
 	Target       DatabaseConnectionInput `json:"target"`
 }
 
+// DatarootBrowseEntry defines model for Dataroot.BrowseEntry.
+type DatarootBrowseEntry struct {
+	Link *bool  `json:"link,omitempty"`
+	Name string `json:"name"`
+}
+
+// DatarootBrowseResult defines model for Dataroot.BrowseResult.
+type DatarootBrowseResult struct {
+	ContainerView bool                  `json:"containerView"`
+	Entries       []DatarootBrowseEntry `json:"entries"`
+	Parent        string                `json:"parent"`
+	Path          string                `json:"path"`
+	Truncated     bool                  `json:"truncated"`
+}
+
 // DatarootCandidate defines model for Dataroot.Candidate.
 type DatarootCandidate struct {
 	DataRoot string `json:"dataRoot"`
@@ -2794,17 +2818,20 @@ type ExplainEvidenceItem struct {
 
 // GitCreateRepoInput defines model for Git.CreateRepoInput.
 type GitCreateRepoInput struct {
-	ApiToken      string `json:"apiToken"`
-	AuthType      string `json:"authType"`
-	AutoSync      bool   `json:"autoSync"`
-	Branch        string `json:"branch"`
-	CredentialRef string `json:"credentialRef"`
-	HostKeys      string `json:"hostKeys"`
-	Name          string `json:"name"`
-	Path          string `json:"path"`
-	SshPassphrase string `json:"sshPassphrase"`
-	SyncInterval  int    `json:"syncInterval"`
-	Url           string `json:"url"`
+	ApiToken              string `json:"apiToken"`
+	ApiTokenSecretId      string `json:"apiTokenSecretId"`
+	AuthType              string `json:"authType"`
+	AutoSync              bool   `json:"autoSync"`
+	Branch                string `json:"branch"`
+	CredentialRef         string `json:"credentialRef"`
+	CredentialRefSecretId string `json:"credentialRefSecretId"`
+	HostKeys              string `json:"hostKeys"`
+	Name                  string `json:"name"`
+	Path                  string `json:"path"`
+	SshPassphrase         string `json:"sshPassphrase"`
+	SshPassphraseSecretId string `json:"sshPassphraseSecretId"`
+	SyncInterval          int    `json:"syncInterval"`
+	Url                   string `json:"url"`
 }
 
 // GitFetchHostKeyInput defines model for Git.FetchHostKeyInput.
@@ -2820,17 +2847,23 @@ type GitFetchHostKeyResult struct {
 
 // GitUpdateRepoInput defines model for Git.UpdateRepoInput.
 type GitUpdateRepoInput struct {
-	ApiToken      *string `json:"apiToken,omitempty"`
-	AuthType      *string `json:"authType,omitempty"`
-	AutoSync      *bool   `json:"autoSync,omitempty"`
-	Branch        *string `json:"branch,omitempty"`
-	CredentialRef *string `json:"credentialRef,omitempty"`
-	HostKeys      *string `json:"hostKeys,omitempty"`
-	Name          *string `json:"name,omitempty"`
-	Path          *string `json:"path,omitempty"`
-	SshPassphrase *string `json:"sshPassphrase,omitempty"`
-	SyncInterval  *int    `json:"syncInterval,omitempty"`
-	Url           *string `json:"url,omitempty"`
+	ApiToken              *string `json:"apiToken,omitempty"`
+	ApiTokenSecretId      string  `json:"apiTokenSecretId"`
+	ApiTokenUnlink        bool    `json:"apiTokenUnlink"`
+	AuthType              *string `json:"authType,omitempty"`
+	AutoSync              *bool   `json:"autoSync,omitempty"`
+	Branch                *string `json:"branch,omitempty"`
+	CredentialRef         *string `json:"credentialRef,omitempty"`
+	CredentialRefSecretId string  `json:"credentialRefSecretId"`
+	CredentialRefUnlink   bool    `json:"credentialRefUnlink"`
+	HostKeys              *string `json:"hostKeys,omitempty"`
+	Name                  *string `json:"name,omitempty"`
+	Path                  *string `json:"path,omitempty"`
+	SshPassphrase         *string `json:"sshPassphrase,omitempty"`
+	SshPassphraseSecretId string  `json:"sshPassphraseSecretId"`
+	SshPassphraseUnlink   bool    `json:"sshPassphraseUnlink"`
+	SyncInterval          *int    `json:"syncInterval,omitempty"`
+	Url                   *string `json:"url,omitempty"`
 }
 
 // GitopsApproval defines model for Gitops.Approval.
@@ -3230,22 +3263,24 @@ type HostservicesUnitList struct {
 
 // IdentityCreateProviderInput defines model for Identity.CreateProviderInput.
 type IdentityCreateProviderInput struct {
-	AutoImportGroups    *bool                   `json:"autoImportGroups,omitempty"`
-	AutoProvision       *bool                   `json:"autoProvision,omitempty"`
-	ClientId            string                  `json:"clientId"`
-	ClientSecret        string                  `json:"clientSecret"`
-	Config              *map[string]string      `json:"config,omitempty"`
-	DefaultRoleId       *string                 `json:"defaultRoleId,omitempty"`
-	Domain              *string                 `json:"domain,omitempty"`
-	EntityId            *string                 `json:"entityId,omitempty"`
-	GroupMappingEnabled *bool                   `json:"groupMappingEnabled,omitempty"`
-	GroupMappings       *[]IdentityGroupMapping `json:"groupMappings,omitempty"`
-	IssuerUrl           *string                 `json:"issuerUrl,omitempty"`
-	MetadataUrl         *string                 `json:"metadataUrl,omitempty"`
-	Name                string                  `json:"name"`
-	ProviderType        string                  `json:"providerType"`
-	Scopes              *string                 `json:"scopes,omitempty"`
-	TenantId            *string                 `json:"tenantId,omitempty"`
+	AutoImportGroups     *bool                   `json:"autoImportGroups,omitempty"`
+	AutoProvision        *bool                   `json:"autoProvision,omitempty"`
+	ClientId             string                  `json:"clientId"`
+	ClientSecret         string                  `json:"clientSecret"`
+	ClientSecretSecretId *string                 `json:"clientSecretSecretId,omitempty"`
+	Config               *map[string]string      `json:"config,omitempty"`
+	ConfigLinks          *map[string]string      `json:"configLinks,omitempty"`
+	DefaultRoleId        *string                 `json:"defaultRoleId,omitempty"`
+	Domain               *string                 `json:"domain,omitempty"`
+	EntityId             *string                 `json:"entityId,omitempty"`
+	GroupMappingEnabled  *bool                   `json:"groupMappingEnabled,omitempty"`
+	GroupMappings        *[]IdentityGroupMapping `json:"groupMappings,omitempty"`
+	IssuerUrl            *string                 `json:"issuerUrl,omitempty"`
+	MetadataUrl          *string                 `json:"metadataUrl,omitempty"`
+	Name                 string                  `json:"name"`
+	ProviderType         string                  `json:"providerType"`
+	Scopes               *string                 `json:"scopes,omitempty"`
+	TenantId             *string                 `json:"tenantId,omitempty"`
 }
 
 // IdentityGroupMapping defines model for Identity.GroupMapping.
@@ -3366,22 +3401,26 @@ type IdentitySamplePreview struct {
 
 // IdentityUpdateProviderInput defines model for Identity.UpdateProviderInput.
 type IdentityUpdateProviderInput struct {
-	AutoImportGroups    *bool                   `json:"autoImportGroups,omitempty"`
-	AutoProvision       *bool                   `json:"autoProvision,omitempty"`
-	ClientId            *string                 `json:"clientId,omitempty"`
-	ClientSecret        *string                 `json:"clientSecret,omitempty"`
-	Config              *map[string]string      `json:"config,omitempty"`
-	DefaultRoleID       *string                 `json:"defaultRoleID,omitempty"`
-	Domain              *string                 `json:"domain,omitempty"`
-	Enabled             *bool                   `json:"enabled,omitempty"`
-	EntityId            *string                 `json:"entityId,omitempty"`
-	GroupMappingEnabled *bool                   `json:"groupMappingEnabled,omitempty"`
-	GroupMappings       *[]IdentityGroupMapping `json:"groupMappings,omitempty"`
-	IssuerUrl           *string                 `json:"issuerUrl,omitempty"`
-	MetadataUrl         *string                 `json:"metadataUrl,omitempty"`
-	Name                *string                 `json:"name,omitempty"`
-	Scopes              *string                 `json:"scopes,omitempty"`
-	TenantId            *string                 `json:"tenantId,omitempty"`
+	AutoImportGroups     *bool                   `json:"autoImportGroups,omitempty"`
+	AutoProvision        *bool                   `json:"autoProvision,omitempty"`
+	ClientId             *string                 `json:"clientId,omitempty"`
+	ClientSecret         *string                 `json:"clientSecret,omitempty"`
+	ClientSecretSecretId *string                 `json:"clientSecretSecretId,omitempty"`
+	ClientSecretUnlink   *bool                   `json:"clientSecretUnlink,omitempty"`
+	Config               *map[string]string      `json:"config,omitempty"`
+	ConfigLinks          *map[string]string      `json:"configLinks,omitempty"`
+	ConfigUnlinks        *[]string               `json:"configUnlinks,omitempty"`
+	DefaultRoleID        *string                 `json:"defaultRoleID,omitempty"`
+	Domain               *string                 `json:"domain,omitempty"`
+	Enabled              *bool                   `json:"enabled,omitempty"`
+	EntityId             *string                 `json:"entityId,omitempty"`
+	GroupMappingEnabled  *bool                   `json:"groupMappingEnabled,omitempty"`
+	GroupMappings        *[]IdentityGroupMapping `json:"groupMappings,omitempty"`
+	IssuerUrl            *string                 `json:"issuerUrl,omitempty"`
+	MetadataUrl          *string                 `json:"metadataUrl,omitempty"`
+	Name                 *string                 `json:"name,omitempty"`
+	Scopes               *string                 `json:"scopes,omitempty"`
+	TenantId             *string                 `json:"tenantId,omitempty"`
 }
 
 // IdentityUserImpact defines model for Identity.UserImpact.
@@ -3400,10 +3439,27 @@ type IdentityUserSummary struct {
 	Username string `json:"username"`
 }
 
+// ImagesPruneOptions defines model for Images.PruneOptions.
+type ImagesPruneOptions struct {
+	DanglingOnly  bool     `json:"danglingOnly"`
+	DryRun        bool     `json:"dryRun"`
+	KeepLabels    []string `json:"keepLabels"`
+	OlderThanDays int      `json:"olderThanDays"`
+}
+
 // ImagesPullRequest defines model for Images.PullRequest.
 type ImagesPullRequest struct {
 	Image string  `json:"image"`
 	Tag   *string `json:"tag,omitempty"`
+}
+
+// ImagesScheduleInput defines model for Images.ScheduleInput.
+type ImagesScheduleInput struct {
+	Cron          string   `json:"cron"`
+	DanglingOnly  bool     `json:"danglingOnly"`
+	Enabled       bool     `json:"enabled"`
+	KeepLabels    []string `json:"keepLabels"`
+	OlderThanDays int      `json:"olderThanDays"`
 }
 
 // ImagesTagRequest defines model for Images.TagRequest.
@@ -5215,19 +5271,22 @@ type ReconcilerUpdateDesiredStateInput struct {
 
 // RegistryCreateRegistryInput defines model for Registry.CreateRegistryInput.
 type RegistryCreateRegistryInput struct {
-	Name     string `json:"name"`
-	Password string `json:"password"`
-	Url      string `json:"url"`
-	Username string `json:"username"`
+	Name             string  `json:"name"`
+	Password         string  `json:"password"`
+	PasswordSecretId *string `json:"passwordSecretId,omitempty"`
+	Url              string  `json:"url"`
+	Username         string  `json:"username"`
 }
 
 // RegistryUpdateRegistryInput defines model for Registry.UpdateRegistryInput.
 type RegistryUpdateRegistryInput struct {
-	IsDefault *bool   `json:"isDefault,omitempty"`
-	Name      *string `json:"name,omitempty"`
-	Password  *string `json:"password,omitempty"`
-	Url       *string `json:"url,omitempty"`
-	Username  *string `json:"username,omitempty"`
+	IsDefault        *bool   `json:"isDefault,omitempty"`
+	Name             *string `json:"name,omitempty"`
+	Password         *string `json:"password,omitempty"`
+	PasswordSecretId *string `json:"passwordSecretId,omitempty"`
+	PasswordUnlink   *bool   `json:"passwordUnlink,omitempty"`
+	Url              *string `json:"url,omitempty"`
+	Username         *string `json:"username,omitempty"`
 }
 
 // RolesCreateRoleInput defines model for Roles.CreateRoleInput.
@@ -5787,6 +5846,15 @@ type SecretsGenerateRequest struct {
 	Length int `json:"length"`
 }
 
+// SecretsLinkView defines model for Secrets.LinkView.
+type SecretsLinkView struct {
+	Missing  *bool   `json:"missing,omitempty"`
+	Name     *string `json:"name,omitempty"`
+	Scope    *string `json:"scope,omitempty"`
+	SecretId string  `json:"secretId"`
+	Version  *int    `json:"version,omitempty"`
+}
+
 // SecretsPatchRequest defines model for Secrets.PatchRequest.
 type SecretsPatchRequest struct {
 	AutoApply     *bool   `json:"autoApply,omitempty"`
@@ -5881,6 +5949,17 @@ type SettingsBulkUpdateInput struct {
 	Settings []SettingsSettingInput `json:"settings"`
 }
 
+// SettingsCertInfo defines model for Settings.CertInfo.
+type SettingsCertInfo struct {
+	DnsNames     []string `json:"dnsNames"`
+	Fingerprint  *string  `json:"fingerprint,omitempty"`
+	Issuer       string   `json:"issuer"`
+	NotAfter     string   `json:"notAfter"`
+	NotBefore    string   `json:"notBefore"`
+	SerialNumber string   `json:"serialNumber"`
+	Subject      string   `json:"subject"`
+}
+
 // SettingsPostureFinding defines model for Settings.PostureFinding.
 type SettingsPostureFinding struct {
 	EnvVar   string `json:"envVar"`
@@ -5924,9 +6003,39 @@ type SettingsSettingInput struct {
 	Value    string `json:"value"`
 }
 
+// SettingsTLSConvertRequest defines model for Settings.TLSConvertRequest.
+type SettingsTLSConvertRequest struct {
+	File     string  `json:"file"`
+	Password *string `json:"password,omitempty"`
+}
+
+// SettingsTLSConvertResult defines model for Settings.TLSConvertResult.
+type SettingsTLSConvertResult struct {
+	Cert  string `json:"cert"`
+	Chain string `json:"chain"`
+	Key   string `json:"key"`
+}
+
+// SettingsTLSStatus defines model for Settings.TLSStatus.
+type SettingsTLSStatus struct {
+	CaFingerprint *string           `json:"caFingerprint,omitempty"`
+	CaNotAfter    *string           `json:"caNotAfter,omitempty"`
+	CertInfo      *SettingsCertInfo `json:"certInfo,omitempty"`
+	CertSource    *string           `json:"certSource,omitempty"`
+	ChainStatus   *string           `json:"chainStatus,omitempty"`
+	Enabled       bool              `json:"enabled"`
+	ForceHttps    bool              `json:"forceHttps"`
+	HasCa         bool              `json:"hasCa"`
+	HasCert       bool              `json:"hasCert"`
+	HstsMaxAge    *int              `json:"hstsMaxAge,omitempty"`
+	TlsMinVersion *int              `json:"tlsMinVersion,omitempty"`
+	TransferPort  *int              `json:"transferPort,omitempty"`
+}
+
 // SettingsTLSUpdateRequest defines model for Settings.TLSUpdateRequest.
 type SettingsTLSUpdateRequest struct {
 	Cert       *string `json:"cert,omitempty"`
+	Chain      *string `json:"chain,omitempty"`
 	Enabled    *bool   `json:"enabled,omitempty"`
 	ForceHttps *bool   `json:"forceHttps,omitempty"`
 	Key        *string `json:"key,omitempty"`
@@ -6145,97 +6254,142 @@ type StatuspagesPublishInput struct {
 
 // StorageLocationsCreateStorageLocationInput defines model for StorageLocations.CreateStorageLocationInput.
 type StorageLocationsCreateStorageLocationInput struct {
-	AccessKeyId       string             `json:"accessKeyId"`
-	AuthMethod        string             `json:"authMethod"`
-	BasePath          string             `json:"basePath"`
-	Bucket            string             `json:"bucket"`
-	CaCertificate     string             `json:"caCertificate"`
-	ClientCertificate string             `json:"clientCertificate"`
-	ClientId          string             `json:"clientId"`
-	ClientKey         string             `json:"clientKey"`
-	ClientSecret      string             `json:"clientSecret"`
-	Config            *map[string]string `json:"config,omitempty"`
-	Domain            string             `json:"domain"`
-	DriveId           string             `json:"driveId"`
-	Enabled           *bool              `json:"enabled,omitempty"`
-	Endpoint          string             `json:"endpoint"`
-	Host              string             `json:"host"`
-	LocationType      string             `json:"locationType"`
-	Name              string             `json:"name"`
-	PassiveMode       bool               `json:"passiveMode"`
-	Passphrase        string             `json:"passphrase"`
-	Password          string             `json:"password"`
-	Port              int                `json:"port"`
-	PrivateKey        string             `json:"privateKey"`
-	RefreshToken      string             `json:"refreshToken"`
-	Region            string             `json:"region"`
-	SecretAccessKey   string             `json:"secretAccessKey"`
-	ShareName         string             `json:"shareName"`
-	SiteUrl           string             `json:"siteUrl"`
-	TenantId          string             `json:"tenantId"`
-	TlsMode           string             `json:"tlsMode"`
-	Token             string             `json:"token"`
-	Username          string             `json:"username"`
+	AccessKeyId               string             `json:"accessKeyId"`
+	AccessKeyIdSecretId       *string            `json:"accessKeyIdSecretId,omitempty"`
+	AccessKeyIdUnlink         *bool              `json:"accessKeyIdUnlink,omitempty"`
+	AuthMethod                string             `json:"authMethod"`
+	BasePath                  string             `json:"basePath"`
+	Bucket                    string             `json:"bucket"`
+	CaCertificate             string             `json:"caCertificate"`
+	CaCertificateSecretId     *string            `json:"caCertificateSecretId,omitempty"`
+	CaCertificateUnlink       *bool              `json:"caCertificateUnlink,omitempty"`
+	ClientCertificate         string             `json:"clientCertificate"`
+	ClientCertificateSecretId *string            `json:"clientCertificateSecretId,omitempty"`
+	ClientCertificateUnlink   *bool              `json:"clientCertificateUnlink,omitempty"`
+	ClientId                  string             `json:"clientId"`
+	ClientKey                 string             `json:"clientKey"`
+	ClientKeySecretId         *string            `json:"clientKeySecretId,omitempty"`
+	ClientKeyUnlink           *bool              `json:"clientKeyUnlink,omitempty"`
+	ClientSecret              string             `json:"clientSecret"`
+	ClientSecretSecretId      *string            `json:"clientSecretSecretId,omitempty"`
+	ClientSecretUnlink        *bool              `json:"clientSecretUnlink,omitempty"`
+	Config                    *map[string]string `json:"config,omitempty"`
+	Domain                    string             `json:"domain"`
+	DriveId                   string             `json:"driveId"`
+	Enabled                   *bool              `json:"enabled,omitempty"`
+	Endpoint                  string             `json:"endpoint"`
+	Host                      string             `json:"host"`
+	LocationType              string             `json:"locationType"`
+	Name                      string             `json:"name"`
+	PassiveMode               bool               `json:"passiveMode"`
+	Passphrase                string             `json:"passphrase"`
+	PassphraseSecretId        *string            `json:"passphraseSecretId,omitempty"`
+	PassphraseUnlink          *bool              `json:"passphraseUnlink,omitempty"`
+	Password                  string             `json:"password"`
+	PasswordSecretId          *string            `json:"passwordSecretId,omitempty"`
+	PasswordUnlink            *bool              `json:"passwordUnlink,omitempty"`
+	Port                      int                `json:"port"`
+	PrivateKey                string             `json:"privateKey"`
+	PrivateKeySecretId        *string            `json:"privateKeySecretId,omitempty"`
+	PrivateKeyUnlink          *bool              `json:"privateKeyUnlink,omitempty"`
+	RefreshToken              string             `json:"refreshToken"`
+	Region                    string             `json:"region"`
+	SecretAccessKey           string             `json:"secretAccessKey"`
+	SecretAccessKeySecretId   *string            `json:"secretAccessKeySecretId,omitempty"`
+	SecretAccessKeyUnlink     *bool              `json:"secretAccessKeyUnlink,omitempty"`
+	ShareName                 string             `json:"shareName"`
+	SiteUrl                   string             `json:"siteUrl"`
+	TenantId                  string             `json:"tenantId"`
+	TlsMode                   string             `json:"tlsMode"`
+	Token                     string             `json:"token"`
+	Username                  string             `json:"username"`
 }
 
 // StorageLocationsStorageLocation defines model for StorageLocations.StorageLocation.
 type StorageLocationsStorageLocation struct {
-	AuthMethod   *string `json:"authMethod,omitempty"`
-	BasePath     *string `json:"basePath,omitempty"`
-	Bucket       *string `json:"bucket,omitempty"`
-	CreatedAt    string  `json:"createdAt"`
-	Domain       *string `json:"domain,omitempty"`
-	DriveId      *string `json:"driveId,omitempty"`
-	Enabled      bool    `json:"enabled"`
-	Endpoint     *string `json:"endpoint,omitempty"`
-	Host         *string `json:"host,omitempty"`
-	Id           string  `json:"id"`
-	LocationType string  `json:"locationType"`
-	Name         string  `json:"name"`
-	PassiveMode  bool    `json:"passiveMode"`
-	Port         *int    `json:"port,omitempty"`
-	Region       *string `json:"region,omitempty"`
-	ShareName    *string `json:"shareName,omitempty"`
-	SiteUrl      *string `json:"siteUrl,omitempty"`
-	TenantId     *string `json:"tenantId,omitempty"`
-	TlsMode      *string `json:"tlsMode,omitempty"`
-	UpdatedAt    string  `json:"updatedAt"`
-	Username     *string `json:"username,omitempty"`
+	AccessKeyIdLink       *SecretsLinkView `json:"accessKeyIdLink,omitempty"`
+	AuthMethod            *string          `json:"authMethod,omitempty"`
+	BasePath              *string          `json:"basePath,omitempty"`
+	Bucket                *string          `json:"bucket,omitempty"`
+	CaCertificateLink     *SecretsLinkView `json:"caCertificateLink,omitempty"`
+	ClientCertificateLink *SecretsLinkView `json:"clientCertificateLink,omitempty"`
+	ClientKeyLink         *SecretsLinkView `json:"clientKeyLink,omitempty"`
+	ClientSecretLink      *SecretsLinkView `json:"clientSecretLink,omitempty"`
+	CreatedAt             string           `json:"createdAt"`
+	Domain                *string          `json:"domain,omitempty"`
+	DriveId               *string          `json:"driveId,omitempty"`
+	Enabled               bool             `json:"enabled"`
+	Endpoint              *string          `json:"endpoint,omitempty"`
+	Host                  *string          `json:"host,omitempty"`
+	Id                    string           `json:"id"`
+	LocationType          string           `json:"locationType"`
+	Name                  string           `json:"name"`
+	PassiveMode           bool             `json:"passiveMode"`
+	PassphraseLink        *SecretsLinkView `json:"passphraseLink,omitempty"`
+	PasswordLink          *SecretsLinkView `json:"passwordLink,omitempty"`
+	Port                  *int             `json:"port,omitempty"`
+	PrivateKeyLink        *SecretsLinkView `json:"privateKeyLink,omitempty"`
+	Region                *string          `json:"region,omitempty"`
+	SecretAccessKeyLink   *SecretsLinkView `json:"secretAccessKeyLink,omitempty"`
+	ShareName             *string          `json:"shareName,omitempty"`
+	SiteUrl               *string          `json:"siteUrl,omitempty"`
+	TenantId              *string          `json:"tenantId,omitempty"`
+	TlsMode               *string          `json:"tlsMode,omitempty"`
+	UpdatedAt             string           `json:"updatedAt"`
+	Username              *string          `json:"username,omitempty"`
 }
 
 // StorageLocationsUpdateStorageLocationInput defines model for StorageLocations.UpdateStorageLocationInput.
 type StorageLocationsUpdateStorageLocationInput struct {
-	AccessKeyId       *string            `json:"accessKeyId,omitempty"`
-	AuthMethod        *string            `json:"authMethod,omitempty"`
-	BasePath          *string            `json:"basePath,omitempty"`
-	Bucket            *string            `json:"bucket,omitempty"`
-	CaCertificate     *string            `json:"caCertificate,omitempty"`
-	ClientCertificate *string            `json:"clientCertificate,omitempty"`
-	ClientId          *string            `json:"clientId,omitempty"`
-	ClientKey         *string            `json:"clientKey,omitempty"`
-	ClientSecret      *string            `json:"clientSecret,omitempty"`
-	Config            *map[string]string `json:"config,omitempty"`
-	Domain            *string            `json:"domain,omitempty"`
-	DriveId           *string            `json:"driveId,omitempty"`
-	Enabled           *bool              `json:"enabled,omitempty"`
-	Endpoint          *string            `json:"endpoint,omitempty"`
-	Host              *string            `json:"host,omitempty"`
-	LocationType      *string            `json:"locationType,omitempty"`
-	Name              *string            `json:"name,omitempty"`
-	PassiveMode       *bool              `json:"passiveMode,omitempty"`
-	Passphrase        *string            `json:"passphrase,omitempty"`
-	Password          *string            `json:"password,omitempty"`
-	Port              *int               `json:"port,omitempty"`
-	PrivateKey        *string            `json:"privateKey,omitempty"`
-	RefreshToken      *string            `json:"refreshToken,omitempty"`
-	Region            *string            `json:"region,omitempty"`
-	SecretAccessKey   *string            `json:"secretAccessKey,omitempty"`
-	ShareName         *string            `json:"shareName,omitempty"`
-	SiteUrl           *string            `json:"siteUrl,omitempty"`
-	TenantId          *string            `json:"tenantId,omitempty"`
-	TlsMode           *string            `json:"tlsMode,omitempty"`
-	Token             *string            `json:"token,omitempty"`
-	Username          *string            `json:"username,omitempty"`
+	AccessKeyId               *string            `json:"accessKeyId,omitempty"`
+	AccessKeyIdSecretId       *string            `json:"accessKeyIdSecretId,omitempty"`
+	AccessKeyIdUnlink         *bool              `json:"accessKeyIdUnlink,omitempty"`
+	AuthMethod                *string            `json:"authMethod,omitempty"`
+	BasePath                  *string            `json:"basePath,omitempty"`
+	Bucket                    *string            `json:"bucket,omitempty"`
+	CaCertificate             *string            `json:"caCertificate,omitempty"`
+	CaCertificateSecretId     *string            `json:"caCertificateSecretId,omitempty"`
+	CaCertificateUnlink       *bool              `json:"caCertificateUnlink,omitempty"`
+	ClientCertificate         *string            `json:"clientCertificate,omitempty"`
+	ClientCertificateSecretId *string            `json:"clientCertificateSecretId,omitempty"`
+	ClientCertificateUnlink   *bool              `json:"clientCertificateUnlink,omitempty"`
+	ClientId                  *string            `json:"clientId,omitempty"`
+	ClientKey                 *string            `json:"clientKey,omitempty"`
+	ClientKeySecretId         *string            `json:"clientKeySecretId,omitempty"`
+	ClientKeyUnlink           *bool              `json:"clientKeyUnlink,omitempty"`
+	ClientSecret              *string            `json:"clientSecret,omitempty"`
+	ClientSecretSecretId      *string            `json:"clientSecretSecretId,omitempty"`
+	ClientSecretUnlink        *bool              `json:"clientSecretUnlink,omitempty"`
+	Config                    *map[string]string `json:"config,omitempty"`
+	Domain                    *string            `json:"domain,omitempty"`
+	DriveId                   *string            `json:"driveId,omitempty"`
+	Enabled                   *bool              `json:"enabled,omitempty"`
+	Endpoint                  *string            `json:"endpoint,omitempty"`
+	Host                      *string            `json:"host,omitempty"`
+	LocationType              *string            `json:"locationType,omitempty"`
+	Name                      *string            `json:"name,omitempty"`
+	PassiveMode               *bool              `json:"passiveMode,omitempty"`
+	Passphrase                *string            `json:"passphrase,omitempty"`
+	PassphraseSecretId        *string            `json:"passphraseSecretId,omitempty"`
+	PassphraseUnlink          *bool              `json:"passphraseUnlink,omitempty"`
+	Password                  *string            `json:"password,omitempty"`
+	PasswordSecretId          *string            `json:"passwordSecretId,omitempty"`
+	PasswordUnlink            *bool              `json:"passwordUnlink,omitempty"`
+	Port                      *int               `json:"port,omitempty"`
+	PrivateKey                *string            `json:"privateKey,omitempty"`
+	PrivateKeySecretId        *string            `json:"privateKeySecretId,omitempty"`
+	PrivateKeyUnlink          *bool              `json:"privateKeyUnlink,omitempty"`
+	RefreshToken              *string            `json:"refreshToken,omitempty"`
+	Region                    *string            `json:"region,omitempty"`
+	SecretAccessKey           *string            `json:"secretAccessKey,omitempty"`
+	SecretAccessKeySecretId   *string            `json:"secretAccessKeySecretId,omitempty"`
+	SecretAccessKeyUnlink     *bool              `json:"secretAccessKeyUnlink,omitempty"`
+	ShareName                 *string            `json:"shareName,omitempty"`
+	SiteUrl                   *string            `json:"siteUrl,omitempty"`
+	TenantId                  *string            `json:"tenantId,omitempty"`
+	TlsMode                   *string            `json:"tlsMode,omitempty"`
+	Token                     *string            `json:"token,omitempty"`
+	Username                  *string            `json:"username,omitempty"`
 }
 
 // SupportBundle defines model for Support.Bundle.
@@ -7851,6 +8005,15 @@ type DashboardStatsParams struct {
 	Env *string `form:"env,omitempty" json:"env,omitempty"`
 }
 
+// DatarootBrowseParams defines parameters for DatarootBrowse.
+type DatarootBrowseParams struct {
+	// Path Absolute folder to list; empty opens the data root
+	Path *string `form:"path,omitempty" json:"path,omitempty"`
+
+	// Env Environment id the request applies to.
+	Env *string `form:"env,omitempty" json:"env,omitempty"`
+}
+
 // DockerInfoSystemInfoParams defines parameters for DockerInfoSystemInfo.
 type DockerInfoSystemInfoParams struct {
 	// Env Environment id the request applies to.
@@ -7982,6 +8145,24 @@ type ImagesListParams struct {
 
 // ImagesPullParams defines parameters for ImagesPull.
 type ImagesPullParams struct {
+	// Env Environment id the request applies to.
+	Env *string `form:"env,omitempty" json:"env,omitempty"`
+}
+
+// ImagesDeleteScheduleParams defines parameters for ImagesDeleteSchedule.
+type ImagesDeleteScheduleParams struct {
+	// Env Environment id the request applies to.
+	Env *string `form:"env,omitempty" json:"env,omitempty"`
+}
+
+// ImagesGetScheduleParams defines parameters for ImagesGetSchedule.
+type ImagesGetScheduleParams struct {
+	// Env Environment id the request applies to.
+	Env *string `form:"env,omitempty" json:"env,omitempty"`
+}
+
+// ImagesPutScheduleParams defines parameters for ImagesPutSchedule.
+type ImagesPutScheduleParams struct {
 	// Env Environment id the request applies to.
 	Env *string `form:"env,omitempty" json:"env,omitempty"`
 }
@@ -9334,6 +9515,12 @@ type IdentityUpdateJSONRequestBody = IdentityUpdateProviderInput
 // ImagesPullJSONRequestBody defines body for ImagesPull for application/json ContentType.
 type ImagesPullJSONRequestBody = ImagesPullRequest
 
+// ImagesPutScheduleJSONRequestBody defines body for ImagesPutSchedule for application/json ContentType.
+type ImagesPutScheduleJSONRequestBody = ImagesScheduleInput
+
+// ImagesPruneJSONRequestBody defines body for ImagesPrune for application/json ContentType.
+type ImagesPruneJSONRequestBody = ImagesPruneOptions
+
 // ImagesTagJSONRequestBody defines body for ImagesTag for application/json ContentType.
 type ImagesTagJSONRequestBody = ImagesTagRequest
 
@@ -9546,6 +9733,9 @@ type SettingsUpdateTimezoneJSONRequestBody = SettingsTimezoneInput
 
 // SettingsUpdateTLSJSONRequestBody defines body for SettingsUpdateTLS for application/json ContentType.
 type SettingsUpdateTLSJSONRequestBody = SettingsTLSUpdateRequest
+
+// SettingsConvertTLSJSONRequestBody defines body for SettingsConvertTLS for application/json ContentType.
+type SettingsConvertTLSJSONRequestBody = SettingsTLSConvertRequest
 
 // SettingsUpdateToastSettingsJSONRequestBody defines body for SettingsUpdateToastSettings for application/json ContentType.
 type SettingsUpdateToastSettingsJSONRequestBody = SettingsToastSettingsInput
@@ -10896,6 +11086,9 @@ type ClientInterface interface {
 
 	DatarootPut(ctx context.Context, envId string, body DatarootPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// DatarootBrowse request
+	DatarootBrowse(ctx context.Context, envId string, params *DatarootBrowseParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// DatarootMovePlanWithBody request with any body
 	DatarootMovePlanWithBody(ctx context.Context, envId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -11393,11 +11586,24 @@ type ClientInterface interface {
 
 	ImagesPull(ctx context.Context, params *ImagesPullParams, body ImagesPullJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ImagesDeleteSchedule request
+	ImagesDeleteSchedule(ctx context.Context, params *ImagesDeleteScheduleParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ImagesGetSchedule request
+	ImagesGetSchedule(ctx context.Context, params *ImagesGetScheduleParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ImagesPutScheduleWithBody request with any body
+	ImagesPutScheduleWithBody(ctx context.Context, params *ImagesPutScheduleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	ImagesPutSchedule(ctx context.Context, params *ImagesPutScheduleParams, body ImagesPutScheduleJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ImagesImport request
 	ImagesImport(ctx context.Context, params *ImagesImportParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// ImagesPrune request
-	ImagesPrune(ctx context.Context, params *ImagesPruneParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// ImagesPruneWithBody request with any body
+	ImagesPruneWithBody(ctx context.Context, params *ImagesPruneParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	ImagesPrune(ctx context.Context, params *ImagesPruneParams, body ImagesPruneJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ImagesRemove request
 	ImagesRemove(ctx context.Context, id string, params *ImagesRemoveParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -12401,6 +12607,14 @@ type ClientInterface interface {
 
 	// SettingsDownloadCA request
 	SettingsDownloadCA(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SettingsCompleteTLSChain request
+	SettingsCompleteTLSChain(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SettingsConvertTLSWithBody request with any body
+	SettingsConvertTLSWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	SettingsConvertTLS(ctx context.Context, body SettingsConvertTLSJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SettingsRegenerateTLS request
 	SettingsRegenerateTLS(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -17841,6 +18055,18 @@ func (c *Client) DatarootPut(ctx context.Context, envId string, body DatarootPut
 	return c.Client.Do(req)
 }
 
+func (c *Client) DatarootBrowse(ctx context.Context, envId string, params *DatarootBrowseParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDatarootBrowseRequest(c.Server, envId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) DatarootMovePlanWithBody(ctx context.Context, envId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDatarootMovePlanRequestWithBody(c.Server, envId, contentType, body)
 	if err != nil {
@@ -20013,6 +20239,54 @@ func (c *Client) ImagesPull(ctx context.Context, params *ImagesPullParams, body 
 	return c.Client.Do(req)
 }
 
+func (c *Client) ImagesDeleteSchedule(ctx context.Context, params *ImagesDeleteScheduleParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewImagesDeleteScheduleRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ImagesGetSchedule(ctx context.Context, params *ImagesGetScheduleParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewImagesGetScheduleRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ImagesPutScheduleWithBody(ctx context.Context, params *ImagesPutScheduleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewImagesPutScheduleRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ImagesPutSchedule(ctx context.Context, params *ImagesPutScheduleParams, body ImagesPutScheduleJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewImagesPutScheduleRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) ImagesImport(ctx context.Context, params *ImagesImportParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewImagesImportRequest(c.Server, params)
 	if err != nil {
@@ -20025,8 +20299,20 @@ func (c *Client) ImagesImport(ctx context.Context, params *ImagesImportParams, r
 	return c.Client.Do(req)
 }
 
-func (c *Client) ImagesPrune(ctx context.Context, params *ImagesPruneParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewImagesPruneRequest(c.Server, params)
+func (c *Client) ImagesPruneWithBody(ctx context.Context, params *ImagesPruneParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewImagesPruneRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ImagesPrune(ctx context.Context, params *ImagesPruneParams, body ImagesPruneJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewImagesPruneRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -24323,6 +24609,42 @@ func (c *Client) SettingsUpdateTLS(ctx context.Context, body SettingsUpdateTLSJS
 
 func (c *Client) SettingsDownloadCA(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSettingsDownloadCARequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SettingsCompleteTLSChain(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSettingsCompleteTLSChainRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SettingsConvertTLSWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSettingsConvertTLSRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SettingsConvertTLS(ctx context.Context, body SettingsConvertTLSJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSettingsConvertTLSRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -42143,6 +42465,78 @@ func NewDatarootPutRequestWithBody(server string, envId string, contentType stri
 	return req, nil
 }
 
+// NewDatarootBrowseRequest generates requests for DatarootBrowse
+func NewDatarootBrowseRequest(server string, envId string, params *DatarootBrowseParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "envId", runtime.ParamLocationPath, envId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/data-root/%s/browse", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Path != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "path", runtime.ParamLocationQuery, *params.Path); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Env != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "env", runtime.ParamLocationQuery, *params.Env); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewDatarootMovePlanRequest calls the generic DatarootMovePlan builder with application/json body
 func NewDatarootMovePlanRequest(server string, envId string, body DatarootMovePlanJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -47564,6 +47958,166 @@ func NewImagesPullRequestWithBody(server string, params *ImagesPullParams, conte
 	return req, nil
 }
 
+// NewImagesDeleteScheduleRequest generates requests for ImagesDeleteSchedule
+func NewImagesDeleteScheduleRequest(server string, params *ImagesDeleteScheduleParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/images/cleanup-schedule")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Env != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "env", runtime.ParamLocationQuery, *params.Env); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewImagesGetScheduleRequest generates requests for ImagesGetSchedule
+func NewImagesGetScheduleRequest(server string, params *ImagesGetScheduleParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/images/cleanup-schedule")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Env != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "env", runtime.ParamLocationQuery, *params.Env); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewImagesPutScheduleRequest calls the generic ImagesPutSchedule builder with application/json body
+func NewImagesPutScheduleRequest(server string, params *ImagesPutScheduleParams, body ImagesPutScheduleJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewImagesPutScheduleRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewImagesPutScheduleRequestWithBody generates requests for ImagesPutSchedule with any type of body
+func NewImagesPutScheduleRequestWithBody(server string, params *ImagesPutScheduleParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/images/cleanup-schedule")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Env != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "env", runtime.ParamLocationQuery, *params.Env); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("PUT", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewImagesImportRequest generates requests for ImagesImport
 func NewImagesImportRequest(server string, params *ImagesImportParams) (*http.Request, error) {
 	var err error
@@ -47613,8 +48167,19 @@ func NewImagesImportRequest(server string, params *ImagesImportParams) (*http.Re
 	return req, nil
 }
 
-// NewImagesPruneRequest generates requests for ImagesPrune
-func NewImagesPruneRequest(server string, params *ImagesPruneParams) (*http.Request, error) {
+// NewImagesPruneRequest calls the generic ImagesPrune builder with application/json body
+func NewImagesPruneRequest(server string, params *ImagesPruneParams, body ImagesPruneJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewImagesPruneRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewImagesPruneRequestWithBody generates requests for ImagesPrune with any type of body
+func NewImagesPruneRequestWithBody(server string, params *ImagesPruneParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -47654,10 +48219,12 @@ func NewImagesPruneRequest(server string, params *ImagesPruneParams) (*http.Requ
 		queryURL.RawQuery = queryValues.Encode()
 	}
 
-	req, err := http.NewRequest("POST", queryURL.String(), nil)
+	req, err := http.NewRequest("POST", queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -60095,6 +60662,73 @@ func NewSettingsDownloadCARequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewSettingsCompleteTLSChainRequest generates requests for SettingsCompleteTLSChain
+func NewSettingsCompleteTLSChainRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/settings/tls/chain/complete")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSettingsConvertTLSRequest calls the generic SettingsConvertTLS builder with application/json body
+func NewSettingsConvertTLSRequest(server string, body SettingsConvertTLSJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSettingsConvertTLSRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewSettingsConvertTLSRequestWithBody generates requests for SettingsConvertTLS with any type of body
+func NewSettingsConvertTLSRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/settings/tls/convert")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewSettingsRegenerateTLSRequest generates requests for SettingsRegenerateTLS
 func NewSettingsRegenerateTLSRequest(server string) (*http.Request, error) {
 	var err error
@@ -69576,6 +70210,9 @@ type ClientWithResponsesInterface interface {
 
 	DatarootPutWithResponse(ctx context.Context, envId string, body DatarootPutJSONRequestBody, reqEditors ...RequestEditorFn) (*DatarootPutResponse, error)
 
+	// DatarootBrowseWithResponse request
+	DatarootBrowseWithResponse(ctx context.Context, envId string, params *DatarootBrowseParams, reqEditors ...RequestEditorFn) (*DatarootBrowseResponse, error)
+
 	// DatarootMovePlanWithBodyWithResponse request with any body
 	DatarootMovePlanWithBodyWithResponse(ctx context.Context, envId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DatarootMovePlanResponse, error)
 
@@ -70073,11 +70710,24 @@ type ClientWithResponsesInterface interface {
 
 	ImagesPullWithResponse(ctx context.Context, params *ImagesPullParams, body ImagesPullJSONRequestBody, reqEditors ...RequestEditorFn) (*ImagesPullResponse, error)
 
+	// ImagesDeleteScheduleWithResponse request
+	ImagesDeleteScheduleWithResponse(ctx context.Context, params *ImagesDeleteScheduleParams, reqEditors ...RequestEditorFn) (*ImagesDeleteScheduleResponse, error)
+
+	// ImagesGetScheduleWithResponse request
+	ImagesGetScheduleWithResponse(ctx context.Context, params *ImagesGetScheduleParams, reqEditors ...RequestEditorFn) (*ImagesGetScheduleResponse, error)
+
+	// ImagesPutScheduleWithBodyWithResponse request with any body
+	ImagesPutScheduleWithBodyWithResponse(ctx context.Context, params *ImagesPutScheduleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ImagesPutScheduleResponse, error)
+
+	ImagesPutScheduleWithResponse(ctx context.Context, params *ImagesPutScheduleParams, body ImagesPutScheduleJSONRequestBody, reqEditors ...RequestEditorFn) (*ImagesPutScheduleResponse, error)
+
 	// ImagesImportWithResponse request
 	ImagesImportWithResponse(ctx context.Context, params *ImagesImportParams, reqEditors ...RequestEditorFn) (*ImagesImportResponse, error)
 
-	// ImagesPruneWithResponse request
-	ImagesPruneWithResponse(ctx context.Context, params *ImagesPruneParams, reqEditors ...RequestEditorFn) (*ImagesPruneResponse, error)
+	// ImagesPruneWithBodyWithResponse request with any body
+	ImagesPruneWithBodyWithResponse(ctx context.Context, params *ImagesPruneParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ImagesPruneResponse, error)
+
+	ImagesPruneWithResponse(ctx context.Context, params *ImagesPruneParams, body ImagesPruneJSONRequestBody, reqEditors ...RequestEditorFn) (*ImagesPruneResponse, error)
 
 	// ImagesRemoveWithResponse request
 	ImagesRemoveWithResponse(ctx context.Context, id string, params *ImagesRemoveParams, reqEditors ...RequestEditorFn) (*ImagesRemoveResponse, error)
@@ -71081,6 +71731,14 @@ type ClientWithResponsesInterface interface {
 
 	// SettingsDownloadCAWithResponse request
 	SettingsDownloadCAWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SettingsDownloadCAResponse, error)
+
+	// SettingsCompleteTLSChainWithResponse request
+	SettingsCompleteTLSChainWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SettingsCompleteTLSChainResponse, error)
+
+	// SettingsConvertTLSWithBodyWithResponse request with any body
+	SettingsConvertTLSWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SettingsConvertTLSResponse, error)
+
+	SettingsConvertTLSWithResponse(ctx context.Context, body SettingsConvertTLSJSONRequestBody, reqEditors ...RequestEditorFn) (*SettingsConvertTLSResponse, error)
 
 	// SettingsRegenerateTLSWithResponse request
 	SettingsRegenerateTLSWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SettingsRegenerateTLSResponse, error)
@@ -80803,6 +81461,36 @@ func (r DatarootPutResponse) StatusCode() int {
 	return 0
 }
 
+type DatarootBrowseResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *DatarootBrowseResult `json:"data,omitempty"`
+		Message *string               `json:"message,omitempty"`
+		Success bool                  `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r DatarootBrowseResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DatarootBrowseResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type DatarootMovePlanResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -84730,6 +85418,93 @@ func (r ImagesPullResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r ImagesPullResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ImagesDeleteScheduleResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r ImagesDeleteScheduleResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ImagesDeleteScheduleResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ImagesGetScheduleResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r ImagesGetScheduleResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ImagesGetScheduleResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ImagesPutScheduleResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r ImagesPutScheduleResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ImagesPutScheduleResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -93116,6 +93891,66 @@ func (r SettingsDownloadCAResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r SettingsDownloadCAResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type SettingsCompleteTLSChainResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *SettingsTLSStatus `json:"data,omitempty"`
+		Message *string            `json:"message,omitempty"`
+		Success bool               `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r SettingsCompleteTLSChainResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SettingsCompleteTLSChainResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type SettingsConvertTLSResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *SettingsTLSConvertResult `json:"data,omitempty"`
+		Message *string                   `json:"message,omitempty"`
+		Success bool                      `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r SettingsConvertTLSResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SettingsConvertTLSResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -102244,6 +103079,15 @@ func (c *ClientWithResponses) DatarootPutWithResponse(ctx context.Context, envId
 	return ParseDatarootPutResponse(rsp)
 }
 
+// DatarootBrowseWithResponse request returning *DatarootBrowseResponse
+func (c *ClientWithResponses) DatarootBrowseWithResponse(ctx context.Context, envId string, params *DatarootBrowseParams, reqEditors ...RequestEditorFn) (*DatarootBrowseResponse, error) {
+	rsp, err := c.DatarootBrowse(ctx, envId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDatarootBrowseResponse(rsp)
+}
+
 // DatarootMovePlanWithBodyWithResponse request with arbitrary body returning *DatarootMovePlanResponse
 func (c *ClientWithResponses) DatarootMovePlanWithBodyWithResponse(ctx context.Context, envId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DatarootMovePlanResponse, error) {
 	rsp, err := c.DatarootMovePlanWithBody(ctx, envId, contentType, body, reqEditors...)
@@ -103827,6 +104671,41 @@ func (c *ClientWithResponses) ImagesPullWithResponse(ctx context.Context, params
 	return ParseImagesPullResponse(rsp)
 }
 
+// ImagesDeleteScheduleWithResponse request returning *ImagesDeleteScheduleResponse
+func (c *ClientWithResponses) ImagesDeleteScheduleWithResponse(ctx context.Context, params *ImagesDeleteScheduleParams, reqEditors ...RequestEditorFn) (*ImagesDeleteScheduleResponse, error) {
+	rsp, err := c.ImagesDeleteSchedule(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseImagesDeleteScheduleResponse(rsp)
+}
+
+// ImagesGetScheduleWithResponse request returning *ImagesGetScheduleResponse
+func (c *ClientWithResponses) ImagesGetScheduleWithResponse(ctx context.Context, params *ImagesGetScheduleParams, reqEditors ...RequestEditorFn) (*ImagesGetScheduleResponse, error) {
+	rsp, err := c.ImagesGetSchedule(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseImagesGetScheduleResponse(rsp)
+}
+
+// ImagesPutScheduleWithBodyWithResponse request with arbitrary body returning *ImagesPutScheduleResponse
+func (c *ClientWithResponses) ImagesPutScheduleWithBodyWithResponse(ctx context.Context, params *ImagesPutScheduleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ImagesPutScheduleResponse, error) {
+	rsp, err := c.ImagesPutScheduleWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseImagesPutScheduleResponse(rsp)
+}
+
+func (c *ClientWithResponses) ImagesPutScheduleWithResponse(ctx context.Context, params *ImagesPutScheduleParams, body ImagesPutScheduleJSONRequestBody, reqEditors ...RequestEditorFn) (*ImagesPutScheduleResponse, error) {
+	rsp, err := c.ImagesPutSchedule(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseImagesPutScheduleResponse(rsp)
+}
+
 // ImagesImportWithResponse request returning *ImagesImportResponse
 func (c *ClientWithResponses) ImagesImportWithResponse(ctx context.Context, params *ImagesImportParams, reqEditors ...RequestEditorFn) (*ImagesImportResponse, error) {
 	rsp, err := c.ImagesImport(ctx, params, reqEditors...)
@@ -103836,9 +104715,17 @@ func (c *ClientWithResponses) ImagesImportWithResponse(ctx context.Context, para
 	return ParseImagesImportResponse(rsp)
 }
 
-// ImagesPruneWithResponse request returning *ImagesPruneResponse
-func (c *ClientWithResponses) ImagesPruneWithResponse(ctx context.Context, params *ImagesPruneParams, reqEditors ...RequestEditorFn) (*ImagesPruneResponse, error) {
-	rsp, err := c.ImagesPrune(ctx, params, reqEditors...)
+// ImagesPruneWithBodyWithResponse request with arbitrary body returning *ImagesPruneResponse
+func (c *ClientWithResponses) ImagesPruneWithBodyWithResponse(ctx context.Context, params *ImagesPruneParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ImagesPruneResponse, error) {
+	rsp, err := c.ImagesPruneWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseImagesPruneResponse(rsp)
+}
+
+func (c *ClientWithResponses) ImagesPruneWithResponse(ctx context.Context, params *ImagesPruneParams, body ImagesPruneJSONRequestBody, reqEditors ...RequestEditorFn) (*ImagesPruneResponse, error) {
+	rsp, err := c.ImagesPrune(ctx, params, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -106994,6 +107881,32 @@ func (c *ClientWithResponses) SettingsDownloadCAWithResponse(ctx context.Context
 		return nil, err
 	}
 	return ParseSettingsDownloadCAResponse(rsp)
+}
+
+// SettingsCompleteTLSChainWithResponse request returning *SettingsCompleteTLSChainResponse
+func (c *ClientWithResponses) SettingsCompleteTLSChainWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SettingsCompleteTLSChainResponse, error) {
+	rsp, err := c.SettingsCompleteTLSChain(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSettingsCompleteTLSChainResponse(rsp)
+}
+
+// SettingsConvertTLSWithBodyWithResponse request with arbitrary body returning *SettingsConvertTLSResponse
+func (c *ClientWithResponses) SettingsConvertTLSWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SettingsConvertTLSResponse, error) {
+	rsp, err := c.SettingsConvertTLSWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSettingsConvertTLSResponse(rsp)
+}
+
+func (c *ClientWithResponses) SettingsConvertTLSWithResponse(ctx context.Context, body SettingsConvertTLSJSONRequestBody, reqEditors ...RequestEditorFn) (*SettingsConvertTLSResponse, error) {
+	rsp, err := c.SettingsConvertTLS(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSettingsConvertTLSResponse(rsp)
 }
 
 // SettingsRegenerateTLSWithResponse request returning *SettingsRegenerateTLSResponse
@@ -126490,6 +127403,64 @@ func ParseDatarootPutResponse(rsp *http.Response) (*DatarootPutResponse, error) 
 	return response, nil
 }
 
+// ParseDatarootBrowseResponse parses an HTTP response from a DatarootBrowseWithResponse call
+func ParseDatarootBrowseResponse(rsp *http.Response) (*DatarootBrowseResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DatarootBrowseResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *DatarootBrowseResult `json:"data,omitempty"`
+			Message *string               `json:"message,omitempty"`
+			Success bool                  `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseDatarootMovePlanResponse parses an HTTP response from a DatarootMovePlanWithResponse call
 func ParseDatarootMovePlanResponse(rsp *http.Response) (*DatarootMovePlanResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -133983,6 +134954,177 @@ func ParseImagesPullResponse(rsp *http.Response) (*ImagesPullResponse, error) {
 			return nil, err
 		}
 		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseImagesDeleteScheduleResponse parses an HTTP response from a ImagesDeleteScheduleWithResponse call
+func ParseImagesDeleteScheduleResponse(rsp *http.Response) (*ImagesDeleteScheduleResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ImagesDeleteScheduleResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseImagesGetScheduleResponse parses an HTTP response from a ImagesGetScheduleWithResponse call
+func ParseImagesGetScheduleResponse(rsp *http.Response) (*ImagesGetScheduleResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ImagesGetScheduleResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseImagesPutScheduleResponse parses an HTTP response from a ImagesPutScheduleWithResponse call
+func ParseImagesPutScheduleResponse(rsp *http.Response) (*ImagesPutScheduleResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ImagesPutScheduleResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest BadRequest
@@ -149969,6 +151111,122 @@ func ParseSettingsDownloadCAResponse(rsp *http.Response) (*SettingsDownloadCARes
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSettingsCompleteTLSChainResponse parses an HTTP response from a SettingsCompleteTLSChainWithResponse call
+func ParseSettingsCompleteTLSChainResponse(rsp *http.Response) (*SettingsCompleteTLSChainResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SettingsCompleteTLSChainResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *SettingsTLSStatus `json:"data,omitempty"`
+			Message *string            `json:"message,omitempty"`
+			Success bool               `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSettingsConvertTLSResponse parses an HTTP response from a SettingsConvertTLSWithResponse call
+func ParseSettingsConvertTLSResponse(rsp *http.Response) (*SettingsConvertTLSResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SettingsConvertTLSResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *SettingsTLSConvertResult `json:"data,omitempty"`
+			Message *string                   `json:"message,omitempty"`
+			Success bool                      `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest BadRequest

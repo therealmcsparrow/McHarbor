@@ -39,7 +39,10 @@ Sending `password` on an update replaces it; omitting the field leaves it alone.
 | `GET` | `/api/images` | `images.view` | Returns all images | `?all=` |
 | `POST` | `/api/images` | `images.manage` | Pulls an image from a registry | — |
 | `POST` | `/api/images/import` | `images.manage` | Loads an image from an uploaded tar archive | multipart: `file` |
-| `POST` | `/api/images/prune` | `images.manage` | Removes unused images | — |
+| `POST` | `/api/images/prune` | `images.manage` | Removes unused images the optional body allows; with `dryRun` lists them and removes nothing | — |
+| `GET` | `/api/images/cleanup-schedule` | `images.view` | Returns the environment's cleanup schedule, or `null` | `?env=` |
+| `PUT` | `/api/images/cleanup-schedule` | `images.manage` | Creates or replaces the environment's cleanup schedule | `?env=` |
+| `DELETE` | `/api/images/cleanup-schedule` | `images.manage` | Deletes the environment's cleanup schedule | `?env=` |
 | `DELETE` | `/api/images/{id}` | `images.delete` | Removes an image | `?force=`, `?noprune=` |
 | `GET` | `/api/images/{id}` | `images.view` | Returns detailed image information, credential-looking env values masked | `?reveal=` (`images.manage`) |
 | `GET` | `/api/images/{id}/export` | `images.manage` | Streams an image as a tar archive download | — |
@@ -58,6 +61,10 @@ Sending `password` on an update replaces it; omitting the field leaves it alone.
 **`POST` `/api/images`**: `image`, `tag`?
 
 **`POST` `/api/images/{id}/tag`**: `repo`, `tag`
+
+**`POST` `/api/images/prune`**: `olderThanDays`?, `keepLabels`?, `danglingOnly`?, `dryRun`?. An empty body keeps the original behaviour: every image no container uses. `olderThanDays` is 0 to 3650 (0 means any age); `keepLabels` holds `key` or `key=value` rules, at most 50. The answer carries `candidates` (`id`, `name`, `size`, `ageDays`, `reason` of `unused`, `older_than` or `dangling`), `SpaceReclaimed`, `ImagesDeleted` and `errors`, the daemon's message for each image it refused. An invalid option answers `400` with `err.image.prune_options_invalid`.
+
+**`PUT` `/api/images/cleanup-schedule`**: `enabled`, `cron`, `olderThanDays`? (0 saves 14), `keepLabels`?, `danglingOnly`?. The cron is five fields in the server's time zone; an invalid one answers `400` with `err.image.cleanup_cron_invalid`, an unknown environment (including a Kubernetes cluster id) `400` with `err.image.cleanup_env_required`, and a schedule that runs more often than every 15 minutes `400` with `err.image.cleanup_interval_too_short`. A run held back by environment maintenance is stored as `lastResult.skipped = "maintenance"`. The schedule carries `nextRunAt`, `lastRunAt` and `lastResult` (`removed`, `bytesFreed`, `errors`, `error`). Each scheduled run is audited as `images.prune_scheduled` by the system actor.
 
 **`POST` `/api/registries`**: `name`, `url`, `username`, `password`
 

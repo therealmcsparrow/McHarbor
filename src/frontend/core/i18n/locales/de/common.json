@@ -1570,7 +1570,11 @@
                                         "updateRollback":  {
                                                            "title":  "Container-Updates setzen einen fehlerhaften Container zurück",
                                                            "description":  "Ein Richtlinien-Update behält den alten Container jetzt, bis der neue als gesund gemeldet wird oder ohne Zustandsprüfung die Beruhigungszeit lang läuft, und stellt sonst den alten wieder her. Es ist für jede Richtlinie aktiv; schalten Sie es aus oder ändern Sie die Wartezeiten unter Einstellungen → Updates → Container → Update-Sicherheit bearbeiten."
-                                                       }
+                                                       },
+                                        "imageCleanup":  {
+                                                             "title":  "Ungenutzte Images nach Zeitplan entfernen",
+                                                             "description":  "Images → Bereinigungsplan entfernt ungenutzte Images, die älter als N Tage sind, behält Images mit einem gewählten Label und kann sich auf Dangling-Images beschränken. Ungenutzte bereinigen hat jetzt dieselben Filter und eine Vorschau. mcharbor image prune und mcharbor image cleanup-schedule leisten dasselbe im Terminal."
+                                                         }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

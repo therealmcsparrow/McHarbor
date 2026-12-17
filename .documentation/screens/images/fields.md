@@ -28,6 +28,11 @@ pull or import asks for, and what an open image holds, down to its layer history
 |---|---|---|
 | Image name | text | For a pull, e.g. `nginx:latest` |
 | Registry / File | tabs | Import from a registry, or upload a `.tar` archive |
+| Only images older than (days) | number | Prune dialog and Cleanup schedule: 0 to 3650; the dialog starts at 0 (any age), a schedule starts at 14 and saves 14 when left at 0 |
+| Keep images with these labels | text | Comma-separated `key` or `key=value`; at most 50 |
+| Dangling images only | switch | Only images without a tag |
+| Run on schedule | switch | Cleanup schedule: turns the schedule on or off |
+| Schedule | readable schedule | Cleanup schedule: when the cleanup runs; advanced mode takes a five-field cron |
 
 ## Detail tabs
 

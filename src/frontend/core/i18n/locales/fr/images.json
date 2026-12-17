@@ -8,6 +8,68 @@
   "notFound": "Image introuvable.",
   "pruneUnused": "Tailler inutilisé",
   "pruneDescription": "Supprimez les images inutilisées qui ne sont pas référencées par les conteneurs.",
+  "cleanup": {
+    "title": "Calendrier de nettoyage",
+    "description": "Supprime automatiquement les images inutilisées de cet environnement. Une image qu'un conteneur utilise n'est jamais supprimée.",
+    "none": "Aucun calendrier de nettoyage n'est défini sur cet environnement.",
+    "enabled": "Exécuter selon le calendrier",
+    "scheduleLabel": "Calendrier",
+    "scheduleHint": "Choisissez quand le nettoyage s'exécute, ou passez en mode avancé pour saisir une expression cron.",
+    "olderThanDays": "Uniquement les images de plus de (jours)",
+    "olderThanHint": "Les images créées plus récemment sont conservées. 0 signifie tout âge.",
+    "keepLabels": "Conserver les images avec ces étiquettes",
+    "keepLabelsPlaceholder": "keep, tier=gold",
+    "keepLabelsHint": "Séparées par des virgules. Un nom d'étiquette conserve toute image qui le porte ; nom=valeur ne conserve que cette valeur.",
+    "danglingOnly": "Images orphelines uniquement",
+    "danglingOnlyHint": "Ne supprime que les images sans tag.",
+    "save": "Enregistrer le calendrier",
+    "cancel": "Annuler",
+    "refused": {
+      "title_one": "{{count}} image n'a pas pu être supprimée",
+      "title_other": "{{count}} images n'ont pas pu être supprimées",
+      "details": "Détails"
+    },
+    "skipped": {
+      "maintenance": "Ignorée : l'environnement était en maintenance"
+    },
+    "summary": {
+      "schedule": "S'exécute",
+      "disabled": "Désactivé",
+      "nextRun": "Prochaine exécution",
+      "lastRun": "Dernière exécution",
+      "never": "Jamais exécuté",
+      "lastResult_one": "{{count}} image supprimée, {{size}} libérés",
+      "lastResult_other": "{{count}} images supprimées, {{size}} libérés",
+      "errorTitle": "Images que le nettoyage n'a pas pu supprimer"
+    },
+    "preview": {
+      "button": "Aperçu",
+      "empty": "Rien ne serait supprimé avec ces réglages.",
+      "summary_one": "{{count}} image serait supprimée, libérant {{size}}.",
+      "summary_other": "{{count}} images seraient supprimées, libérant {{size}}.",
+      "image": "Image",
+      "size": "Taille",
+      "age": "Âge",
+      "reason": "Motif",
+      "days_one": "{{count}} jour",
+      "days_other": "{{count}} jours"
+    },
+    "reason": {
+      "unused": "Utilisée par aucun conteneur",
+      "older_than": "Inutilisée et au-delà de la limite d'âge",
+      "dangling": "Orpheline, utilisée par aucun conteneur"
+    },
+    "delete": {
+      "button": "Supprimer le calendrier",
+      "title": "Supprimer le calendrier de nettoyage",
+      "description": "Les images ne sont plus supprimées automatiquement sur cet environnement. Les images déjà supprimées le restent.",
+      "confirm": "Supprimer le calendrier"
+    },
+    "toast": {
+      "saved": "Calendrier de nettoyage enregistré",
+      "deleted": "Calendrier de nettoyage supprimé"
+    }
+  },
   "columns": {
     "allTags": "Tous les tags",
     "digests": "Digests",

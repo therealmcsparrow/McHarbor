@@ -1570,7 +1570,11 @@
                                         "updateRollback":  {
                                                            "title":  "Les mises à jour restaurent l'ancien conteneur s'il est défaillant",
                                                            "description":  "Une mise à jour par politique conserve désormais l'ancien conteneur jusqu'à ce que le nouveau soit signalé sain, ou reste en marche pendant le temps de stabilisation si l'image n'a pas de contrôle de santé, et restaure l'ancien sinon. C'est activé pour chaque politique ; désactivez-le ou modifiez les attentes dans Paramètres → Mises à jour → Conteneurs → Modifier la sécurité des mises à jour."
-                                                       }
+                                                       },
+                                        "imageCleanup":  {
+                                                             "title":  "Supprimez les images inutilisées selon un calendrier",
+                                                             "description":  "Images → Calendrier de nettoyage supprime les images inutilisées de plus de N jours, conserve celles qui portent une étiquette de votre choix et peut se limiter aux images orphelines. Tailler inutilisé a désormais les mêmes filtres et un aperçu. mcharbor image prune et mcharbor image cleanup-schedule font de même depuis un terminal."
+                                                         }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

@@ -8,6 +8,68 @@
   "notFound": "Image not found.",
   "pruneUnused": "Prune Unused",
   "pruneDescription": "Remove unused images that are not referenced by containers.",
+  "cleanup": {
+    "title": "Cleanup schedule",
+    "description": "Remove unused images on this environment automatically. An image a container uses is never removed.",
+    "none": "No cleanup schedule is set on this environment.",
+    "enabled": "Run on schedule",
+    "scheduleLabel": "Schedule",
+    "scheduleHint": "Pick when the cleanup runs, or switch to advanced to enter a cron expression.",
+    "olderThanDays": "Only images older than (days)",
+    "olderThanHint": "Images created more recently than this are kept. 0 means any age.",
+    "keepLabels": "Keep images with these labels",
+    "keepLabelsPlaceholder": "keep, tier=gold",
+    "keepLabelsHint": "Comma-separated. A label name keeps every image that has it; name=value keeps only that value.",
+    "danglingOnly": "Dangling images only",
+    "danglingOnlyHint": "Remove only images without a tag.",
+    "save": "Save schedule",
+    "cancel": "Cancel",
+    "refused": {
+      "title_one": "{{count}} image could not be removed",
+      "title_other": "{{count}} images could not be removed",
+      "details": "Details"
+    },
+    "skipped": {
+      "maintenance": "Skipped: the environment was in maintenance"
+    },
+    "summary": {
+      "schedule": "Runs",
+      "disabled": "Turned off",
+      "nextRun": "Next run",
+      "lastRun": "Last run",
+      "never": "Never ran",
+      "lastResult_one": "removed {{count}} image, freed {{size}}",
+      "lastResult_other": "removed {{count}} images, freed {{size}}",
+      "errorTitle": "Images the cleanup could not remove"
+    },
+    "preview": {
+      "button": "Preview",
+      "empty": "Nothing would be removed with these settings.",
+      "summary_one": "{{count}} image would be removed, freeing {{size}}.",
+      "summary_other": "{{count}} images would be removed, freeing {{size}}.",
+      "image": "Image",
+      "size": "Size",
+      "age": "Age",
+      "reason": "Reason",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days"
+    },
+    "reason": {
+      "unused": "Not used by any container",
+      "older_than": "Unused and past the age limit",
+      "dangling": "Dangling, not used by any container"
+    },
+    "delete": {
+      "button": "Delete schedule",
+      "title": "Delete cleanup schedule",
+      "description": "Images are no longer removed automatically on this environment. Images already removed stay removed.",
+      "confirm": "Delete schedule"
+    },
+    "toast": {
+      "saved": "Cleanup schedule saved",
+      "deleted": "Cleanup schedule deleted"
+    }
+  },
   "columns": {
     "allTags": "All tags",
     "digests": "Digests",

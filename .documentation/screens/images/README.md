@@ -9,7 +9,7 @@ Docker images on the selected environment, and what is inside each one.
 | Key | What it unlocks |
 |---|---|
 | `images.view` | See images and their detail |
-| `images.manage` | Pull, tag, import, export, prune |
+| `images.manage` | Pull, tag, import, export, prune, and save or delete the cleanup schedule |
 | `images.delete` | Remove an image |
 | `scans.view` / `scans.manage` | Read and run vulnerability scans |
 
@@ -22,6 +22,8 @@ entry you cannot use is hidden, because a dead-end page is not informative.
 - Table or card view of every image, with an **in use** or **unused** badge per row.
 - A detail page with four tabs: Overview, Config, Labels and History.
 - Layer history: the instruction that created each layer, its size and when.
+- **Cleanup schedule**: removes unused images on a schedule, with an age limit, labels to keep and a
+  dangling-only option. See [Actions](./actions.md#cleanup-schedule).
 
 ## Why layer history matters
 

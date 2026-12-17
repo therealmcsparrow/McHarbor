@@ -21,6 +21,15 @@ const (
 	ErrImageExportFailed  i18n.MsgCode = "err.image.export_failed"
 	ErrImageImportFailed  i18n.MsgCode = "err.image.import_failed"
 	MsgImageTagged        i18n.MsgCode = "msg.image.tagged"
+
+	ErrImagePruneOptionsInvalid     i18n.MsgCode = "err.image.prune_options_invalid"
+	ErrImageCleanupCronInvalid      i18n.MsgCode = "err.image.cleanup_cron_invalid"
+	ErrImageCleanupEnvRequired      i18n.MsgCode = "err.image.cleanup_env_required"
+	ErrImageCleanupFailed           i18n.MsgCode = "err.image.cleanup_schedule_failed"
+	ErrImageCleanupNotFound         i18n.MsgCode = "err.image.cleanup_schedule_not_found"
+	ErrImageCleanupIntervalTooShort i18n.MsgCode = "err.image.cleanup_interval_too_short"
+	MsgImageCleanupSaved            i18n.MsgCode = "msg.image.cleanup_schedule_saved"
+	MsgImageCleanupDeleted          i18n.MsgCode = "msg.image.cleanup_schedule_deleted"
 )
 
 // imagesMessages holds the six translations of every code above.
@@ -39,6 +48,15 @@ var imagesMessages = i18n.Messages{
 		ErrImageExportFailed:  "Failed to export image",
 		ErrImageImportFailed:  "Failed to import image",
 		MsgImageTagged:        "Image tagged",
+
+		ErrImagePruneOptionsInvalid:     "The prune options are not valid",
+		ErrImageCleanupCronInvalid:      "The cleanup schedule is not a valid cron expression",
+		ErrImageCleanupEnvRequired:      "Choose an environment for the cleanup schedule",
+		ErrImageCleanupFailed:           "Failed to save the cleanup schedule",
+		ErrImageCleanupNotFound:         "This environment has no cleanup schedule",
+		ErrImageCleanupIntervalTooShort: "A cleanup schedule must run at most once every 15 minutes",
+		MsgImageCleanupSaved:            "Cleanup schedule saved",
+		MsgImageCleanupDeleted:          "Cleanup schedule deleted",
 	},
 	i18n.NL: {
 		ErrImageNotFound:      "Image niet gevonden",
@@ -54,6 +72,15 @@ var imagesMessages = i18n.Messages{
 		ErrImageExportFailed:  "Kan image niet exporteren",
 		ErrImageImportFailed:  "Kan image niet importeren",
 		MsgImageTagged:        "Image getagd",
+
+		ErrImagePruneOptionsInvalid:     "De opschoonopties zijn ongeldig",
+		ErrImageCleanupCronInvalid:      "Het opschoonschema is geen geldige cron-expressie",
+		ErrImageCleanupEnvRequired:      "Kies een omgeving voor het opschoonschema",
+		ErrImageCleanupFailed:           "Kan het opschoonschema niet opslaan",
+		ErrImageCleanupNotFound:         "Deze omgeving heeft geen opschoonschema",
+		ErrImageCleanupIntervalTooShort: "Een opschoonschema mag hooguit elke 15 minuten draaien",
+		MsgImageCleanupSaved:            "Opschoonschema opgeslagen",
+		MsgImageCleanupDeleted:          "Opschoonschema verwijderd",
 	},
 	i18n.DE: {
 		ErrImageNotFound:      "Image nicht gefunden",
@@ -69,6 +96,15 @@ var imagesMessages = i18n.Messages{
 		ErrImageExportFailed:  "Image konnte nicht exportiert werden",
 		ErrImageImportFailed:  "Image konnte nicht importiert werden",
 		MsgImageTagged:        "Image getaggt",
+
+		ErrImagePruneOptionsInvalid:     "Die Bereinigungsoptionen sind ungültig",
+		ErrImageCleanupCronInvalid:      "Der Bereinigungsplan ist kein gültiger Cron-Ausdruck",
+		ErrImageCleanupEnvRequired:      "Wählen Sie eine Umgebung für den Bereinigungsplan",
+		ErrImageCleanupFailed:           "Der Bereinigungsplan konnte nicht gespeichert werden",
+		ErrImageCleanupNotFound:         "Diese Umgebung hat keinen Bereinigungsplan",
+		ErrImageCleanupIntervalTooShort: "Ein Bereinigungsplan darf höchstens alle 15 Minuten laufen",
+		MsgImageCleanupSaved:            "Bereinigungsplan gespeichert",
+		MsgImageCleanupDeleted:          "Bereinigungsplan gelöscht",
 	},
 	i18n.ES: {
 		ErrImageNotFound:      "Imagen no encontrada",
@@ -84,6 +120,15 @@ var imagesMessages = i18n.Messages{
 		ErrImageExportFailed:  "No se pudo exportar la imagen",
 		ErrImageImportFailed:  "No se pudo importar la imagen",
 		MsgImageTagged:        "Imagen etiquetada",
+
+		ErrImagePruneOptionsInvalid:     "Las opciones de poda no son válidas",
+		ErrImageCleanupCronInvalid:      "La programación de limpieza no es una expresión cron válida",
+		ErrImageCleanupEnvRequired:      "Elija un entorno para la programación de limpieza",
+		ErrImageCleanupFailed:           "No se pudo guardar la programación de limpieza",
+		ErrImageCleanupNotFound:         "Este entorno no tiene programación de limpieza",
+		ErrImageCleanupIntervalTooShort: "Una programación de limpieza debe ejecutarse como máximo cada 15 minutos",
+		MsgImageCleanupSaved:            "Programación de limpieza guardada",
+		MsgImageCleanupDeleted:          "Programación de limpieza eliminada",
 	},
 	i18n.FR: {
 		ErrImageNotFound:      "Image introuvable",
@@ -99,6 +144,15 @@ var imagesMessages = i18n.Messages{
 		ErrImageExportFailed:  "Échec de l'exportation de l'image",
 		ErrImageImportFailed:  "Échec de l'importation de l'image",
 		MsgImageTagged:        "Image taguée",
+
+		ErrImagePruneOptionsInvalid:     "Les options d'élagage ne sont pas valides",
+		ErrImageCleanupCronInvalid:      "Le calendrier de nettoyage n'est pas une expression cron valide",
+		ErrImageCleanupEnvRequired:      "Choisissez un environnement pour le calendrier de nettoyage",
+		ErrImageCleanupFailed:           "Échec de l'enregistrement du calendrier de nettoyage",
+		ErrImageCleanupNotFound:         "Cet environnement n'a pas de calendrier de nettoyage",
+		ErrImageCleanupIntervalTooShort: "Un calendrier de nettoyage ne peut pas s'exécuter plus d'une fois toutes les 15 minutes",
+		MsgImageCleanupSaved:            "Calendrier de nettoyage enregistré",
+		MsgImageCleanupDeleted:          "Calendrier de nettoyage supprimé",
 	},
 	i18n.PT: {
 		ErrImageNotFound:      "Imagem não encontrada",
@@ -114,6 +168,15 @@ var imagesMessages = i18n.Messages{
 		ErrImageExportFailed:  "Falha ao exportar imagem",
 		ErrImageImportFailed:  "Falha ao importar imagem",
 		MsgImageTagged:        "Imagem marcada",
+
+		ErrImagePruneOptionsInvalid:     "As opções de limpeza não são válidas",
+		ErrImageCleanupCronInvalid:      "O agendamento de limpeza não é uma expressão cron válida",
+		ErrImageCleanupEnvRequired:      "Escolha um ambiente para o agendamento de limpeza",
+		ErrImageCleanupFailed:           "Falha ao guardar o agendamento de limpeza",
+		ErrImageCleanupNotFound:         "Este ambiente não tem agendamento de limpeza",
+		ErrImageCleanupIntervalTooShort: "Um agendamento de limpeza deve executar no máximo a cada 15 minutos",
+		MsgImageCleanupSaved:            "Agendamento de limpeza guardado",
+		MsgImageCleanupDeleted:          "Agendamento de limpeza eliminado",
 	},
 }
 

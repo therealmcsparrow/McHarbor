@@ -1570,7 +1570,11 @@
                                         "updateRollback":  {
                                                            "title":  "Las actualizaciones revierten un contenedor que no está sano",
                                                            "description":  "Una actualización de política conserva ahora el contenedor anterior hasta que el nuevo informe que está sano, o siga en ejecución durante el tiempo de estabilización si la imagen no tiene comprobación de salud, y restaura el anterior si no. Está activado en todas las políticas; desactívalo o cambia las esperas en Ajustes → Actualizaciones → Contenedores → Editar la seguridad de actualización."
-                                                       }
+                                                       },
+                                        "imageCleanup":  {
+                                                             "title":  "Elimina imágenes sin uso con una programación",
+                                                             "description":  "Imágenes → Programación de limpieza elimina las imágenes sin uso con más de N días, conserva las que tengan una etiqueta que elijas y puede limitarse a las huérfanas. Podar sin usar tiene ahora los mismos filtros y una vista previa. mcharbor image prune y mcharbor image cleanup-schedule hacen lo mismo desde una terminal."
+                                                         }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

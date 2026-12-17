@@ -5,8 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@core/api/client';
 import { useEnvironmentStore } from '@resources/stores/environment';
-import { assertSuccess } from '@resources/utils/api-mutation';
+import { assertSuccess, type ErrorDetails } from '@resources/utils/api-mutation';
+import { appToast } from '@resources/utils/toast';
+import { useErrorDetails } from '@resources/stores/errorDetails';
 import type { ImageInfo, ImageInspect, ImageHistoryItem } from '@core/types/docker';
+import type { PruneOptions, PruneOutcome } from './useImageCleanup';
 
 export function useImages() {
   const envId = useEnvironmentStore((s) => s.currentId);
@@ -114,10 +117,29 @@ export function usePruneImages() {
   const envId = useEnvironmentStore((s) => s.currentId);
 
   return useMutation({
-    mutationFn: () => api.post(`/images/prune${envId ? `?env=${envId}` : ''}`, {}).then(assertSuccess),
+    // Without options (the dashboard quick action) the server removes every unused image, as it always did.
+    mutationFn: (options: PruneOptions | undefined) =>
+      api.post<PruneOutcome>(`/images/prune${envId ? `?env=${envId}` : ''}`, options ?? {}).then(assertSuccess),
     meta: { success: t('toast.pruned') },
-    onSuccess: () => {
+    onSuccess: (outcome) => {
       void queryClient.invalidateQueries({ queryKey: ['images'] });
+      // A prune carries on past an image Docker refuses; say which ones stayed, with the daemon's words.
+      const refused = outcome?.errors ?? [];
+      if (refused.length === 0) return;
+      const details: ErrorDetails = {
+        summary: t('cleanup.refused.title', { count: refused.length }),
+        detail: refused.join('\n'),
+        operation: t('cleanup.refused.title', { count: refused.length }),
+        at: new Date().toISOString(),
+      };
+      appToast.warning(details.summary, {
+        description: refused.join('\n'),
+        classNames: { description: 'line-clamp-4 break-words whitespace-pre-line' },
+        action: {
+          label: t('cleanup.refused.details'),
+          onClick: () => useErrorDetails.getState().show(details),
+        },
+      });
     },
   });
 }

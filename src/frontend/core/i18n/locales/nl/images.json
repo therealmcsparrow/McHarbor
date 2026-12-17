@@ -8,6 +8,68 @@
   "notFound": "Image niet gevonden.",
   "pruneUnused": "Ongebruikte opschonen",
   "pruneDescription": "Verwijder ongebruikte images die niet door containers worden gebruikt.",
+  "cleanup": {
+    "title": "Opschoonschema",
+    "description": "Verwijder ongebruikte images in deze omgeving automatisch. Een image die een container gebruikt wordt nooit verwijderd.",
+    "none": "Voor deze omgeving is geen opschoonschema ingesteld.",
+    "enabled": "Volgens schema uitvoeren",
+    "scheduleLabel": "Schema",
+    "scheduleHint": "Kies wanneer het opschonen draait, of schakel over naar geavanceerd om een cron-expressie in te voeren.",
+    "olderThanDays": "Alleen images ouder dan (dagen)",
+    "olderThanHint": "Images die recenter zijn gemaakt blijven staan. 0 betekent elke leeftijd.",
+    "keepLabels": "Images met deze labels bewaren",
+    "keepLabelsPlaceholder": "keep, tier=gold",
+    "keepLabelsHint": "Kommagescheiden. Een labelnaam bewaart elke image die het heeft; naam=waarde bewaart alleen die waarde.",
+    "danglingOnly": "Alleen dangling images",
+    "danglingOnlyHint": "Verwijder alleen images zonder tag.",
+    "save": "Schema opslaan",
+    "cancel": "Annuleren",
+    "refused": {
+      "title_one": "{{count}} image kon niet worden verwijderd",
+      "title_other": "{{count}} images konden niet worden verwijderd",
+      "details": "Details"
+    },
+    "skipped": {
+      "maintenance": "Overgeslagen: de omgeving stond in onderhoud"
+    },
+    "summary": {
+      "schedule": "Draait",
+      "disabled": "Uitgeschakeld",
+      "nextRun": "Volgende run",
+      "lastRun": "Laatste run",
+      "never": "Nog niet gedraaid",
+      "lastResult_one": "{{count}} image verwijderd, {{size}} vrijgemaakt",
+      "lastResult_other": "{{count}} images verwijderd, {{size}} vrijgemaakt",
+      "errorTitle": "Images die het opschonen niet kon verwijderen"
+    },
+    "preview": {
+      "button": "Voorbeeld",
+      "empty": "Met deze instellingen wordt niets verwijderd.",
+      "summary_one": "{{count}} image wordt verwijderd, {{size}} komt vrij.",
+      "summary_other": "{{count}} images worden verwijderd, {{size}} komt vrij.",
+      "image": "Image",
+      "size": "Grootte",
+      "age": "Leeftijd",
+      "reason": "Reden",
+      "days_one": "{{count}} dag",
+      "days_other": "{{count}} dagen"
+    },
+    "reason": {
+      "unused": "Door geen enkele container gebruikt",
+      "older_than": "Ongebruikt en over de leeftijdsgrens",
+      "dangling": "Dangling, door geen enkele container gebruikt"
+    },
+    "delete": {
+      "button": "Schema verwijderen",
+      "title": "Opschoonschema verwijderen",
+      "description": "Images worden in deze omgeving niet meer automatisch verwijderd. Al verwijderde images blijven verwijderd.",
+      "confirm": "Schema verwijderen"
+    },
+    "toast": {
+      "saved": "Opschoonschema opgeslagen",
+      "deleted": "Opschoonschema verwijderd"
+    }
+  },
   "columns": {
     "allTags": "Alle tags",
     "digests": "Digests",

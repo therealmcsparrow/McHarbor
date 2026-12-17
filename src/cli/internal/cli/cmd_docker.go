@@ -75,6 +75,7 @@ func addImageCommands(root *cobra.Command, g *globals) {
 	}
 	rm.Flags().BoolVarP(&force, "force", "f", false, "remove it even when containers use it")
 	img.AddCommand(rm)
+	img.AddCommand(imagePruneCommand(g), imageCleanupScheduleCommand(g))
 	root.AddCommand(img)
 }
 

@@ -37,6 +37,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/modules/containers"
 	"github.com/therealmcsparrow/mcharbor/modules/git"
 	"github.com/therealmcsparrow/mcharbor/modules/hostservices"
+	"github.com/therealmcsparrow/mcharbor/modules/images"
 	modInstanceBackup "github.com/therealmcsparrow/mcharbor/modules/instancebackup"
 	"github.com/therealmcsparrow/mcharbor/modules/itsm"
 	"github.com/therealmcsparrow/mcharbor/modules/maintenance"
@@ -110,7 +111,7 @@ func (p *platform) supply(h *module.Host) error {
 		module.Supply[plugin_runtime.BuiltinSnapshotSpecs](h, plugin_runtime.SnapshotsKey, snapshotdrivers.Specs),
 		module.Supply(h, itsm.AckHookKey, alerts.NoteAcknowledged),
 		// Maintenance pauses alerts, auto-heal and container update policies per environment.
-		module.Supply(h, maintenance.GatesKey, []func(maintc.Gate){alerts.SetMaintenanceGate, autoheal.SetMaintenanceGate, updates.SetMaintenanceGate}),
+		module.Supply(h, maintenance.GatesKey, []func(maintc.Gate){alerts.SetMaintenanceGate, autoheal.SetMaintenanceGate, updates.SetMaintenanceGate, images.SetMaintenanceGate}),
 		module.Supply(h, containerbackups.ServiceKey, p.containerBackupSvc),
 		module.Supply[containerbackups.ContainerRecreator](h, containerbackups.RecreatorKey, containers.NewRecreator(p.dockerPool, database, p.cfg.DataDir, enc)),
 		module.Supply(h, modAudit.LoggingKey, p.auditLoggingSvc),

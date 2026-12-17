@@ -8,6 +8,68 @@
   "notFound": "Image nicht gefunden.",
   "pruneUnused": "Ungenutzte bereinigen",
   "pruneDescription": "Entfernt ungenutzte Images, die von keinen Containern referenziert werden.",
+  "cleanup": {
+    "title": "Bereinigungsplan",
+    "description": "Entfernt ungenutzte Images in dieser Umgebung automatisch. Ein Image, das ein Container verwendet, wird nie entfernt.",
+    "none": "Für diese Umgebung ist kein Bereinigungsplan festgelegt.",
+    "enabled": "Nach Plan ausführen",
+    "scheduleLabel": "Zeitplan",
+    "scheduleHint": "Wählen Sie, wann die Bereinigung läuft, oder wechseln Sie zu Erweitert, um einen Cron-Ausdruck einzugeben.",
+    "olderThanDays": "Nur Images älter als (Tage)",
+    "olderThanHint": "Images, die jünger sind, bleiben erhalten. 0 bedeutet jedes Alter.",
+    "keepLabels": "Images mit diesen Labels behalten",
+    "keepLabelsPlaceholder": "keep, tier=gold",
+    "keepLabelsHint": "Kommagetrennt. Ein Labelname behält jedes Image, das ihn trägt; name=wert behält nur diesen Wert.",
+    "danglingOnly": "Nur Dangling-Images",
+    "danglingOnlyHint": "Entfernt nur Images ohne Tag.",
+    "save": "Plan speichern",
+    "cancel": "Abbrechen",
+    "refused": {
+      "title_one": "{{count}} Image konnte nicht entfernt werden",
+      "title_other": "{{count}} Images konnten nicht entfernt werden",
+      "details": "Details"
+    },
+    "skipped": {
+      "maintenance": "Übersprungen: Die Umgebung war in Wartung"
+    },
+    "summary": {
+      "schedule": "Läuft",
+      "disabled": "Ausgeschaltet",
+      "nextRun": "Nächster Lauf",
+      "lastRun": "Letzter Lauf",
+      "never": "Noch nie gelaufen",
+      "lastResult_one": "{{count}} Image entfernt, {{size}} freigegeben",
+      "lastResult_other": "{{count}} Images entfernt, {{size}} freigegeben",
+      "errorTitle": "Images, die die Bereinigung nicht entfernen konnte"
+    },
+    "preview": {
+      "button": "Vorschau",
+      "empty": "Mit diesen Einstellungen würde nichts entfernt.",
+      "summary_one": "{{count}} Image würde entfernt, {{size}} würden frei.",
+      "summary_other": "{{count}} Images würden entfernt, {{size}} würden frei.",
+      "image": "Image",
+      "size": "Größe",
+      "age": "Alter",
+      "reason": "Grund",
+      "days_one": "{{count}} Tag",
+      "days_other": "{{count}} Tage"
+    },
+    "reason": {
+      "unused": "Von keinem Container verwendet",
+      "older_than": "Ungenutzt und über der Altersgrenze",
+      "dangling": "Dangling, von keinem Container verwendet"
+    },
+    "delete": {
+      "button": "Plan löschen",
+      "title": "Bereinigungsplan löschen",
+      "description": "Images werden in dieser Umgebung nicht mehr automatisch entfernt. Bereits entfernte Images bleiben entfernt.",
+      "confirm": "Plan löschen"
+    },
+    "toast": {
+      "saved": "Bereinigungsplan gespeichert",
+      "deleted": "Bereinigungsplan gelöscht"
+    }
+  },
   "columns": {
     "allTags": "Alle Tags",
     "digests": "Digests",
