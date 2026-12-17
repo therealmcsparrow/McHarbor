@@ -19,6 +19,7 @@ import { PasswordPolicyCard } from '@resources/components/settings/PasswordPolic
 import { PasswordResetEmailCard } from './PasswordResetEmailCard';
 import { AutoLogoutCard } from './AutoLogoutCard';
 import { MFARequirementCard } from './MFARequirementCard';
+import { SignInHistoryCard } from './SignInHistoryCard';
 
 type SettingRow = {
   id: string;
@@ -178,6 +179,10 @@ export function PasswordSettingsSection() {
       <hr className="border-border" />
 
       <MFARequirementCard />
+
+      <hr className="border-border" />
+
+      <SignInHistoryCard />
     </div>
   );
 }

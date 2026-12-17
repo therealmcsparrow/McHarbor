@@ -20,6 +20,8 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/auth"
 	mfac "github.com/therealmcsparrow/mcharbor/core/contracts/mfa"
 	pluginsc "github.com/therealmcsparrow/mcharbor/core/contracts/plugins"
+	"github.com/therealmcsparrow/mcharbor/core/contracts/signin"
+	"github.com/therealmcsparrow/mcharbor/core/contracts/usernotice"
 	coredemo "github.com/therealmcsparrow/mcharbor/core/demo"
 	"github.com/therealmcsparrow/mcharbor/core/docker"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
@@ -77,6 +79,9 @@ func init() {
 		module.Require(r, mfac.EnrollmentKey)
 		// Optional, so the data-root module mounts first and its replayer hears every plugin load.
 		module.Optional(r, dataroot.ReplayerKey)
+		// Optional, so a directory or plugin-minted sign-in reaches the sign-in history and its notices.
+		module.Optional(r, signin.Key)
+		module.Optional(r, usernotice.Key)
 		module.Provide(r, modAppstore.PluginStoreKey)
 		module.Provide(r, pluginsc.Key)
 		var (
@@ -133,6 +138,8 @@ func init() {
 // package sync when this node shares packages with others, nil when it keeps them local.
 func (p *platform) bootPlugins(s *module.Scope, catalogSvc *catalogs.Service, verifier mfac.Verifier, enrollment mfac.EnrollmentPolicy, listeners []pluginruntime.PluginListener) (func(context.Context), error) {
 	cfg, logger, database, app := p.cfg, p.logger, p.database, p.app
+	signIns, _ := module.Lookup(s, signin.Key)
+	notices, _ := module.Lookup(s, usernotice.Key)
 	// Plugin store (/api/appstore/plugins/*): reads settings_catalogs for the plugin kind
 	// via the resolver, surfaces dev /mnt/plugins when configured. The installer
 	// re-projects plugin-declared catalog sources after every install and uninstall, so
@@ -214,7 +221,7 @@ func (p *platform) bootPlugins(s *module.Scope, catalogSvc *catalogs.Service, ve
 	// Synchronous, before router.New, so the very first /plugins/loader/* request sees
 	// populated registries. A panic in one plugin's dlopen is caught per plugin in
 	// core/pluginruntime; bootPluginRuntime's own recover is the safety net.
-	bootPluginRuntime(app, database, p.dockerPool, p.enc, p.auditLog, p.rbacSvc, p.authSvc, verifier, enrollment, logger, cfg.DataDir, p.workflowBridge, p.agentBridge, p.bus, listeners)
+	bootPluginRuntime(app, database, p.dockerPool, p.enc, p.auditLog, p.rbacSvc, p.authSvc, verifier, enrollment, logger, cfg.DataDir, p.workflowBridge, p.agentBridge, p.bus, listeners, signIns, notices)
 	if rt, ok := app.PluginAdapters.(*pluginruntime.Runtime); ok && !coredemo.Active() {
 		results := make(map[string]string)
 		for slug, l := range rt.Loaded() {
@@ -359,6 +366,8 @@ func bootPluginRuntime(
 	agentBridge *agentrpc.Bridge,
 	bus *hooks.Bus,
 	listeners []pluginruntime.PluginListener,
+	signIns signin.Recorder,
+	notices usernotice.Notifier,
 ) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -409,8 +418,8 @@ func bootPluginRuntime(
 			Identity:   provisioner,
 			// A directory sign-in the LDAP plugin checks itself still gets the
 			// password login's lockout, MFA, enrolment gate and session.
-			ExternalLogin: modAuth.NewExternalLogin(app, mfaVerifier, mfaEnrollment, provisioner),
-			Sessions:      identity.NewHostSessionIssuer(authSvc),
+			ExternalLogin: modAuth.NewExternalLoginWithNotices(app, mfaVerifier, mfaEnrollment, provisioner, notices),
+			Sessions:      identity.NewHostSessionIssuerWithRecorder(authSvc, signIns),
 			AI:            aiproviders.NewHostBridge(app),
 			// Delivery bridges. Both read app.PluginAdapters lazily at
 			// call time rather than capturing it here: the runtime is

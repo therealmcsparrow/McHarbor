@@ -838,6 +838,13 @@
       "equivalent": "≈ {{minutes}} Min. Inaktivität.",
       "invalid": "Geben Sie eine Zahl zwischen {{min}} und {{max}} Sekunden ein."
     },
+    "signInHistory": {
+      "title": "Anmeldeverlauf",
+      "description": "Jede Anmeldung und jeder fehlgeschlagene Versuch wird mit Adresse und Browser gespeichert und im Reiter Sicherheit jedes Benutzers angezeigt. Ältere Einträge werden einmal täglich gelöscht.",
+      "fieldLabel": "Anmeldeverlauf aufbewahren (Tage)",
+      "hint": "Zwischen {{min}} und {{max}} Tagen.",
+      "invalid": "Geben Sie eine Zahl zwischen {{min}} und {{max}} Tagen ein."
+    },
     "mfaRequirement": {
       "title": "Zwei-Faktor-Authentifizierung verlangen",
       "description": "Legen Sie fest, wer sich mit einem zweiten Faktor anmelden muss. Ein betroffener Benutzer, der sich noch nicht registriert hat, wird nach dem Passwort auf einem Einrichtungsbildschirm festgehalten, bis er sich registriert; bis dahin antwortet ihm nichts anderes in McHarbor.",
@@ -1070,6 +1077,28 @@
     "created": "Erstellt",
     "revoke": "Sitzung widerrufen",
     "count": "{{count}} Sitzung"
+  },
+  "signIns": {
+    "title": "Letzte Anmeldungen",
+    "empty": "Noch keine Anmeldungen erfasst",
+    "loadFailed": "Der Anmeldeverlauf konnte nicht geladen werden",
+    "noPermission": "Sie haben keine Berechtigung, den Anmeldeverlauf dieses Benutzers anzuzeigen.",
+    "time": "Zeitpunkt",
+    "ip": "IP-Adresse",
+    "browser": "Webbrowser",
+    "result": "Ergebnis",
+    "succeeded": "Angemeldet",
+    "failed": "Fehlgeschlagen",
+    "reason": {
+      "invalid_credentials": "Falscher Benutzername oder falsches Passwort",
+      "disabled": "Konto deaktiviert",
+      "locked": "Konto gesperrt",
+      "ip_locked": "Adresse nach zu vielen Versuchen gesperrt",
+      "service_principal": "Dienstkonten können sich nicht anmelden",
+      "not_provisioned": "Kein verknüpftes Konto",
+      "directory_unavailable": "Verzeichnis nicht erreichbar",
+      "other": "Abgelehnt"
+    }
   },
   "scan": {
     "severity": {

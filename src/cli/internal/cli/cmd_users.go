@@ -6,6 +6,7 @@ package cli
 import (
 	"context"
 	"net/http"
+	"strconv"
 
 	"github.com/spf13/cobra"
 
@@ -85,6 +86,24 @@ func addUserCommands(root *cobra.Command, g *globals) {
 			})
 		},
 	})
+	var signInLimit int
+	signIns := &cobra.Command{
+		Use: "sign-ins <id>", Short: "List a user's recent sign-ins and failed attempts: time, address, browser, result", Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if signInLimit < 1 || signInLimit > 1000 {
+				return usageError("--limit must be between 1 and 1000")
+			}
+			perPage := strconv.Itoa(signInLimit)
+			return g.runList(cmd, "usersUserSignIns", func(ctx context.Context, a *API) (*http.Response, error) {
+				return a.c.UsersUserSignIns(ctx, args[0], &client.UsersUserSignInsParams{PerPage: &perPage})
+			}, []Column{
+				{Header: "TIME", Path: "createdAt"}, {Header: "IP", Path: "ipAddress"}, {Header: "BROWSER", Path: "browser"},
+				{Header: "SUCCEEDED", Path: "succeeded"}, {Header: "REASON", Path: "reason"},
+			})
+		},
+	}
+	signIns.Flags().IntVar(&signInLimit, "limit", 25, "newest sign-ins to show (1-1000)")
+	u.AddCommand(signIns)
 	var env, stack string
 	assign := &cobra.Command{
 		Use: "assign-role <user-id> <role-id>", Short: "Give a user a role, globally or scoped to an environment or stack", Args: cobra.ExactArgs(2),

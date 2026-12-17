@@ -21990,6 +21990,40 @@
         ],
         "type": "object"
       },
+      "Users.SignInView": {
+        "properties": {
+          "browser": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "ipAddress": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "succeeded": {
+            "type": "boolean"
+          },
+          "userAgent": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "ipAddress",
+          "browser",
+          "userAgent",
+          "succeeded"
+        ],
+        "type": "object"
+      },
       "Users.UpdateUserInput": {
         "properties": {
           "displayName": {
@@ -32422,6 +32456,82 @@
           "auth"
         ],
         "x-mcharbor-exempt": "first-run: refuses once any account exists"
+      }
+    },
+    "/api/auth/sign-ins": {
+      "get": {
+        "operationId": "usersMySignIns",
+        "parameters": [
+          {
+            "description": "1-based page number.",
+            "example": "1",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Rows per page; default 25, maximum 1000.",
+            "example": "25",
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Users.SignInView"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "My sign ins",
+        "tags": [
+          "users"
+        ],
+        "x-mcharbor-exempt": "self-service: lists only the caller's own sign-ins"
       }
     },
     "/api/auth/status": {
@@ -86372,6 +86482,103 @@
         {
           "in": "path",
           "name": "sessionId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/users/{id}/sign-ins": {
+      "get": {
+        "operationId": "usersUserSignIns",
+        "parameters": [
+          {
+            "description": "1-based page number.",
+            "example": "1",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Rows per page; default 25, maximum 1000.",
+            "example": "25",
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Users.SignInView"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "User sign ins",
+        "tags": [
+          "users"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "sessions.view"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
           "required": true,
           "schema": {
             "type": "string"

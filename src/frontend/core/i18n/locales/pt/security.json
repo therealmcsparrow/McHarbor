@@ -838,6 +838,13 @@
       "equivalent": "≈ {{minutes}} min de inatividade.",
       "invalid": "Informe um número entre {{min}} e {{max}} segundos."
     },
+    "signInHistory": {
+      "title": "Histórico de inícios de sessão",
+      "description": "Cada início de sessão e cada tentativa falhada é guardado com o endereço e o navegador, e mostrado no separador Segurança de cada utilizador. As entradas mais antigas são eliminadas uma vez por dia.",
+      "fieldLabel": "Manter o histórico de inícios de sessão (dias)",
+      "hint": "Entre {{min}} e {{max}} dias.",
+      "invalid": "Informe um número entre {{min}} e {{max}} dias."
+    },
     "mfaRequirement": {
       "title": "Exigir autenticação de dois fatores",
       "description": "Defina quem deve entrar com um segundo fator. Um usuário abrangido que ainda não se cadastrou fica retido em uma tela de configuração após a senha até se cadastrar; nada mais no McHarbor responde a ele até lá.",
@@ -1070,6 +1077,28 @@
     "created": "Criada",
     "revoke": "Revogar a sessão",
     "count": "{{count}} sessão"
+  },
+  "signIns": {
+    "title": "Inícios de sessão recentes",
+    "empty": "Ainda não há inícios de sessão registados",
+    "loadFailed": "Não foi possível carregar o histórico de inícios de sessão",
+    "noPermission": "Você não tem permissão para ver o histórico de inícios de sessão deste usuário.",
+    "time": "Hora",
+    "ip": "Endereço IP",
+    "browser": "Navegador",
+    "result": "Resultado",
+    "succeeded": "Sessão iniciada",
+    "failed": "Falhou",
+    "reason": {
+      "invalid_credentials": "Nome de utilizador ou palavra-passe incorretos",
+      "disabled": "Conta desativada",
+      "locked": "Conta bloqueada",
+      "ip_locked": "Endereço bloqueado após demasiadas tentativas",
+      "service_principal": "As contas de serviço não podem iniciar sessão",
+      "not_provisioned": "Nenhuma conta associada",
+      "directory_unavailable": "Diretório indisponível",
+      "other": "Recusado"
+    }
   },
   "scan": {
     "severity": {

@@ -838,6 +838,13 @@
       "equivalent": "≈ {{minutes}} min of inactivity.",
       "invalid": "Enter a number between {{min}} and {{max}} seconds."
     },
+    "signInHistory": {
+      "title": "Sign-in history",
+      "description": "Every sign-in and failed attempt is kept with its address and browser, and shown on each user's Security tab. Older entries are deleted once a day.",
+      "fieldLabel": "Keep sign-in history (days)",
+      "hint": "Between {{min}} and {{max}} days.",
+      "invalid": "Enter a number between {{min}} and {{max}} days."
+    },
     "mfaRequirement": {
       "title": "Require two-factor authentication",
       "description": "Decide who must sign in with a second factor. A user who is covered and has not enrolled yet is held on a setup screen after their password until they enrol; nothing else in McHarbor answers them until then.",
@@ -1070,6 +1077,28 @@
     "created": "Created",
     "revoke": "Revoke session",
     "count": "{{count}} session"
+  },
+  "signIns": {
+    "title": "Recent sign-ins",
+    "empty": "No sign-ins recorded yet",
+    "loadFailed": "Could not load the sign-in history",
+    "noPermission": "You do not have permission to view this user's sign-in history.",
+    "time": "Time",
+    "ip": "IP address",
+    "browser": "Browser",
+    "result": "Result",
+    "succeeded": "Signed in",
+    "failed": "Failed",
+    "reason": {
+      "invalid_credentials": "Wrong username or password",
+      "disabled": "Account disabled",
+      "locked": "Account locked",
+      "ip_locked": "Address locked after too many attempts",
+      "service_principal": "Service accounts cannot sign in",
+      "not_provisioned": "No linked account",
+      "directory_unavailable": "Directory unavailable",
+      "other": "Refused"
+    }
   },
   "scan": {
     "severity": {

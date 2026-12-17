@@ -838,6 +838,13 @@
       "equivalent": "≈ {{minutes}} min inactiviteit.",
       "invalid": "Voer een getal in tussen {{min}} en {{max}} seconden."
     },
+    "signInHistory": {
+      "title": "Aanmeldgeschiedenis",
+      "description": "Elke aanmelding en mislukte poging wordt bewaard met het adres en de browser, en getoond op het tabblad Beveiliging van elke gebruiker. Oudere items worden eenmaal per dag verwijderd.",
+      "fieldLabel": "Aanmeldgeschiedenis bewaren (dagen)",
+      "hint": "Tussen {{min}} en {{max}} dagen.",
+      "invalid": "Voer een getal in tussen {{min}} en {{max}} dagen."
+    },
     "mfaRequirement": {
       "title": "Tweefactorauthenticatie verplicht stellen",
       "description": "Bepaal wie met een tweede factor moet inloggen. Een gebruiker die hieronder valt en zich nog niet heeft aangemeld, blijft na het wachtwoord op een installatiescherm staan totdat hij zich aanmeldt; verder reageert McHarbor tot dan nergens op.",
@@ -1070,6 +1077,28 @@
     "created": "Aangemaakt",
     "revoke": "Sessie intrekken",
     "count": "{{count}} sessie"
+  },
+  "signIns": {
+    "title": "Recente aanmeldingen",
+    "empty": "Nog geen aanmeldingen vastgelegd",
+    "loadFailed": "De aanmeldgeschiedenis kon niet worden geladen",
+    "noPermission": "Je hebt geen rechten om de aanmeldgeschiedenis van deze gebruiker te bekijken.",
+    "time": "Tijdstip",
+    "ip": "IP-adres",
+    "browser": "Webbrowser",
+    "result": "Resultaat",
+    "succeeded": "Aangemeld",
+    "failed": "Mislukt",
+    "reason": {
+      "invalid_credentials": "Verkeerde gebruikersnaam of wachtwoord",
+      "disabled": "Account uitgeschakeld",
+      "locked": "Account vergrendeld",
+      "ip_locked": "Adres vergrendeld na te veel pogingen",
+      "service_principal": "Serviceaccounts kunnen zich niet aanmelden",
+      "not_provisioned": "Geen gekoppeld account",
+      "directory_unavailable": "Directory niet bereikbaar",
+      "other": "Geweigerd"
+    }
   },
   "scan": {
     "severity": {

@@ -64,8 +64,8 @@ func (s *Service) ListForUser(ctx context.Context, userID string, page, perPage 
 	where := ` FROM in_app_notifications n
 		 LEFT JOIN in_app_notification_reads r
 		   ON r.notification_id = n.id AND r.user_id = ?` + notifyprefs.VisibilityJoins + `
-		 WHERE r.deleted_at IS NULL` + notifyprefs.VisibilityCondition
-	args := []any{userID, userID}
+		 WHERE r.deleted_at IS NULL` + notifyprefs.VisibilityCondition + recipientCondition
+	args := []any{userID, userID, userID}
 	switch f.Status {
 	case "unread":
 		where += " AND r.read_at IS NULL"
@@ -167,13 +167,13 @@ const countsSQL = `SELECT n.level, COUNT(*), SUM(CASE WHEN r.read_at IS NULL THE
 	 FROM in_app_notifications n
 	 LEFT JOIN in_app_notification_reads r
 	   ON r.notification_id = n.id AND r.user_id = ?` + notifyprefs.VisibilityJoins + `
-	 WHERE r.deleted_at IS NULL` + notifyprefs.VisibilityCondition + `
+	 WHERE r.deleted_at IS NULL` + notifyprefs.VisibilityCondition + recipientCondition + `
 	 GROUP BY n.level`
 
 // CountsForUser returns the user's notification counts for the filter chips.
 func (s *Service) CountsForUser(ctx context.Context, userID string) (Counts, error) {
 	out := Counts{ByLevel: map[string]int64{}}
-	rows, err := s.db.QueryContext(ctx, countsSQL, userID, userID)
+	rows, err := s.db.QueryContext(ctx, countsSQL, userID, userID, userID)
 	if err != nil {
 		return out, fmt.Errorf("counting in-app notifications: %w", err)
 	}
@@ -201,7 +201,8 @@ func (s *Service) UnreadCount(ctx context.Context, userID string) (int64, error)
 		 LEFT JOIN in_app_notification_reads r
 		   ON r.notification_id = n.id AND r.user_id = ?`+notifyprefs.VisibilityJoins+`
 		 WHERE r.deleted_at IS NULL
-		   AND r.read_at IS NULL`+notifyprefs.VisibilityCondition,
+		   AND r.read_at IS NULL`+notifyprefs.VisibilityCondition+recipientCondition,
+		userID,
 		userID,
 		userID,
 	).Scan(&count); err != nil {
@@ -211,11 +212,14 @@ func (s *Service) UnreadCount(ctx context.Context, userID string) (int64, error)
 	return count, nil
 }
 
+// visibleSQL finds a notification the user may act on: a broadcast or their own personal one.
+const visibleSQL = "SELECT n.id FROM in_app_notifications n WHERE n.id = ?" + recipientCondition
+
 // MarkRead marks a single notification as read for the user.
-// Returns false when the notification does not exist.
+// Returns false when the notification does not exist or belongs to another user.
 func (s *Service) MarkRead(ctx context.Context, notificationID, userID string) (bool, error) {
 	var exists string
-	if err := s.db.QueryRowContext(ctx, "SELECT id FROM in_app_notifications WHERE id = ?", notificationID).Scan(&exists); err == sql.ErrNoRows {
+	if err := s.db.QueryRowContext(ctx, visibleSQL, notificationID, userID).Scan(&exists); err == sql.ErrNoRows {
 		return false, nil
 	} else if err != nil {
 		return false, fmt.Errorf("checking in-app notification existence: %w", err)
@@ -245,10 +249,10 @@ func (s *Service) MarkRead(ctx context.Context, notificationID, userID string) (
 }
 
 // DeleteForUser hides a single notification from the current user's inbox.
-// Returns false when the notification does not exist.
+// Returns false when the notification does not exist or belongs to another user.
 func (s *Service) DeleteForUser(ctx context.Context, notificationID, userID string) (bool, error) {
 	var exists string
-	if err := s.db.QueryRowContext(ctx, "SELECT id FROM in_app_notifications WHERE id = ?", notificationID).Scan(&exists); err == sql.ErrNoRows {
+	if err := s.db.QueryRowContext(ctx, visibleSQL, notificationID, userID).Scan(&exists); err == sql.ErrNoRows {
 		return false, nil
 	} else if err != nil {
 		return false, fmt.Errorf("checking in-app notification existence: %w", err)
@@ -333,7 +337,7 @@ const unreadIDsSQL = `SELECT n.id
 	 LEFT JOIN in_app_notification_reads r
 	   ON r.notification_id = n.id AND r.user_id = ?` + notifyprefs.VisibilityJoins + `
 	 WHERE r.deleted_at IS NULL
-	   AND r.read_at IS NULL` + notifyprefs.VisibilityCondition + `
+	   AND r.read_at IS NULL` + notifyprefs.VisibilityCondition + recipientCondition + `
 	 ORDER BY n.created_at DESC
 	 LIMIT ?`
 
@@ -341,6 +345,7 @@ func (s *Service) unreadIDs(ctx context.Context, userID string, limit int) ([]st
 	rows, err := s.db.QueryContext(
 		ctx,
 		unreadIDsSQL,
+		userID,
 		userID,
 		userID,
 		limit,

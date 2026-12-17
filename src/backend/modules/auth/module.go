@@ -7,17 +7,23 @@ import (
 	"context"
 
 	mfac "github.com/therealmcsparrow/mcharbor/core/contracts/mfa"
+	"github.com/therealmcsparrow/mcharbor/core/contracts/signin"
+	"github.com/therealmcsparrow/mcharbor/core/contracts/usernotice"
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
 
 // init registers the module; the login flow verifies second factors through the mfa
-// module's contracts, so it mounts after that module.
+// module's contracts, so it mounts after that module, and tells a user about a sign-in from a
+// new location through the in-app notifier when that module is linked. It provides the sign-in
+// recorder every other sign-in path (SSO, plugins) reports through.
 func init() {
 	module.Register(module.New("auth", func(r module.Registrar) error {
 		module.Require(r, router.AppKey)
 		module.Require(r, mfac.Key)
 		module.Require(r, mfac.EnrollmentKey)
+		module.Optional(r, usernotice.Key)
+		module.Provide(r, signin.Key)
 		r.OnMount(func(_ context.Context, s *module.Scope) error {
 			var err error
 			app := module.Need(s, router.AppKey, &err)
@@ -26,8 +32,9 @@ func init() {
 			if err != nil {
 				return err
 			}
-			MountWithMFA(app, verifier, enrollment)
-			return nil
+			notices, _ := module.Lookup(s, usernotice.Key)
+			MountWithNotices(app, verifier, enrollment, notices)
+			return module.Set(s, signin.Key, signin.Recorder(NewSignInRecorder(app, notices)))
 		})
 		return nil
 	}))

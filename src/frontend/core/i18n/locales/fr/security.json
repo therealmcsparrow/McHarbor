@@ -838,6 +838,13 @@
       "equivalent": "≈ {{minutes}} min d'inactivité.",
       "invalid": "Saisissez un nombre entre {{min}} et {{max}} secondes."
     },
+    "signInHistory": {
+      "title": "Historique des connexions",
+      "description": "Chaque connexion et chaque tentative échouée est conservée avec son adresse et son navigateur, et affichée dans l'onglet Sécurité de chaque utilisateur. Les entrées plus anciennes sont supprimées une fois par jour.",
+      "fieldLabel": "Conserver l'historique des connexions (jours)",
+      "hint": "Entre {{min}} et {{max}} jours.",
+      "invalid": "Saisissez un nombre entre {{min}} et {{max}} jours."
+    },
     "mfaRequirement": {
       "title": "Exiger l'authentification à deux facteurs",
       "description": "Décidez qui doit se connecter avec un second facteur. Un utilisateur concerné qui ne s'est pas encore inscrit est retenu sur un écran de configuration après son mot de passe jusqu'à son inscription ; rien d'autre dans McHarbor ne lui répond d'ici là.",
@@ -1070,6 +1077,28 @@
     "created": "Créée",
     "revoke": "Révoquer la session",
     "count": "{{count}} session"
+  },
+  "signIns": {
+    "title": "Connexions récentes",
+    "empty": "Aucune connexion enregistrée pour l'instant",
+    "loadFailed": "Impossible de charger l'historique des connexions",
+    "noPermission": "Vous n'avez pas la permission de consulter l'historique des connexions de cet utilisateur.",
+    "time": "Heure",
+    "ip": "Adresse IP",
+    "browser": "Navigateur",
+    "result": "Résultat",
+    "succeeded": "Connecté",
+    "failed": "Échec",
+    "reason": {
+      "invalid_credentials": "Nom d'utilisateur ou mot de passe incorrect",
+      "disabled": "Compte désactivé",
+      "locked": "Compte verrouillé",
+      "ip_locked": "Adresse verrouillée après trop de tentatives",
+      "service_principal": "Les comptes de service ne peuvent pas se connecter",
+      "not_provisioned": "Aucun compte lié",
+      "directory_unavailable": "Annuaire indisponible",
+      "other": "Refusé"
+    }
   },
   "scan": {
     "severity": {

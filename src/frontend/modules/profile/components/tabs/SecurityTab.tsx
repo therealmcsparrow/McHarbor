@@ -14,6 +14,7 @@ import { usePasswordPolicy } from '@core/auth/usePasswordPolicy';
 import { isPasswordValid } from '@core/auth/passwordPolicy';
 import { MFASettingsPanel } from '../MFASettingsPanel';
 import { SessionsManager } from '@resources/components/SessionsManager';
+import { SignInHistory } from '@resources/components/SignInHistory';
 import { useChangeOwnPassword } from '../../hooks/useChangeOwnPassword';
 
 type SecurityTabProps = {
@@ -80,6 +81,15 @@ export function SecurityTab({ identityProviderLocked }: SecurityTabProps) {
           <p className="mt-1 text-sm text-muted-foreground">{t('profile.security.sessionsDescription')}</p>
         </div>
         <SessionsManager userId={null} />
+      </section>
+      <section className="mc-glass rounded-lg p-6">
+        <div className="mb-4">
+          <h3 className="text-sm font-semibold tracking-wider text-muted-foreground uppercase">
+            {t('profile.security.signInsTitle')}
+          </h3>
+          <p className="mt-1 text-sm text-muted-foreground">{t('profile.security.signInsDescription')}</p>
+        </div>
+        <SignInHistory userId={null} />
       </section>
       <section className="mc-glass rounded-lg p-6">
         <div className="mb-4">

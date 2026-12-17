@@ -124,9 +124,23 @@ func validateSettingValue(key, value string) (i18n.MsgCode, bool) {
 		if _, ok := rbac.ParseMFARequirement(value); !ok {
 			return ErrSettingsMFARequirementInvalid, false
 		}
+	case settingSignInHistoryDays:
+		// Too short erases the trail an incident needs; too long keeps personal data past its use.
+		days, err := strconv.Atoi(strings.TrimSpace(value))
+		if err != nil || days < minSignInHistoryDays || days > maxSignInHistoryDays {
+			return ErrSettingsSignInHistoryInvalid, false
+		}
 	}
 	return "", true
 }
+
+// settingSignInHistoryDays and its bounds mirror users.SettingSignInHistoryDays; spelled here
+// because settings imports no sibling module.
+const (
+	settingSignInHistoryDays = "security.signin_history_days"
+	minSignInHistoryDays     = 7
+	maxSignInHistoryDays     = 365
+)
 
 // BulkUpdateInput is the request body for bulk-updating settings.
 type BulkUpdateInput struct {

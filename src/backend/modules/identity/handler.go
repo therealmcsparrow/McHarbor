@@ -15,6 +15,7 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
+	"github.com/therealmcsparrow/mcharbor/core/contracts/signin"
 	"github.com/therealmcsparrow/mcharbor/core/httpx"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/middleware"
@@ -28,6 +29,8 @@ import (
 type Handler struct {
 	app     *router.AppDeps
 	service *Service
+	// signIns records an SSO sign-in in the sign-in history; nil when the auth module is not linked.
+	signIns signin.Recorder
 }
 
 // NewHandler creates a new identity handler using whatever plugin
@@ -463,6 +466,7 @@ func (h *Handler) HandleCallback(w http.ResponseWriter, r *http.Request) {
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   int(auth.SessionDuration.Seconds()),
 	})
+	signin.Record(r.Context(), h.signIns, signin.RequestInfo{Request: r}, signin.SignIn{UserID: user.ID, Username: user.Username, SessionID: sessionID})
 
 	h.app.AuditLog.LogWithUser(r, user.ID, user.Username, audit.Entry{
 		Action:     "oidc_login",
@@ -516,6 +520,7 @@ func (h *Handler) HandleSAMLACS(w http.ResponseWriter, r *http.Request) {
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   int(auth.SessionDuration.Seconds()),
 	})
+	signin.Record(r.Context(), h.signIns, signin.RequestInfo{Request: r}, signin.SignIn{UserID: user.ID, Username: user.Username, SessionID: sessionID})
 
 	h.app.AuditLog.LogWithUser(r, user.ID, user.Username, audit.Entry{
 		Action:     "saml_login",

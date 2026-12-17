@@ -16,6 +16,8 @@ export type SessionView = {
   handle: string;
   ipAddress: string;
   userAgent: string;
+  /** Short browser family the server derived from userAgent ("Firefox"); empty when unknown. */
+  browser?: string;
   createdAt: string;
   expiresAt: string;
   revokedAt?: string;

@@ -101,6 +101,8 @@ const (
 	// RoleRunbookAutomation starts scheduled and alert-triggered runbook runs as
 	// their service principal, once per cluster.
 	RoleRunbookAutomation SingletonRole = "runbook-automation"
+	// RoleSignInHistoryPruner is the daily sign-in history retention sweep.
+	RoleSignInHistoryPruner SingletonRole = "signin-history-pruner"
 )
 
 // Status is the JSON shape returned by /api/cluster/status.
