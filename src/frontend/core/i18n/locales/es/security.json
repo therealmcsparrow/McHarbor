@@ -805,7 +805,88 @@
     "forceResetSent": "Se exigirá restablecer la contraseña en el próximo inicio de sesión",
     "passwordSet": "Contraseña actualizada"
   },
+  "scanDigests": {
+    "title": "Resúmenes de escaneos",
+    "description": "Resúmenes programados de tus escaneos de vulnerabilidades, enviados a los canales de notificación que elijas.",
+    "create": "Nuevo resumen",
+    "emptyTitle": "Aún no hay resúmenes de escaneos",
+    "emptyDescription": "Un resumen envía los últimos hallazgos de los escaneos a un canal según una programación, para que nadie tenga que abrir McHarbor para verlos.",
+    "allEnvironments": "Todos los entornos",
+    "environmentCount_one": "{{count}} entorno",
+    "environmentCount_other": "{{count}} entornos",
+    "channelsUnavailable": "No se pudieron cargar los canales",
+    "column": {
+      "name": "Nombre",
+      "schedule": "Programación",
+      "scope": "Alcance",
+      "channels": "Canales",
+      "next": "Próxima ejecución",
+      "last": "Última ejecución"
+    },
+    "state": {
+      "off": "Apagado"
+    },
+    "last": {
+      "never": "Aún no se ha ejecutado",
+      "failed": "Fallido",
+      "nothing": "Nada que informar",
+      "sent_one": "Enviado a {{count}} canal",
+      "sent_other": "Enviado a {{count}} canales"
+    },
+    "severity": {
+      "critical": "Solo crítica",
+      "high": "Alta o superior",
+      "medium": "Media o superior",
+      "low": "Baja o superior"
+    },
+    "action": {
+      "edit": "Editar",
+      "delete": "Eliminar resumen"
+    },
+    "delete": {
+      "title": "¿Eliminar {{name}}?",
+      "description": "El resumen deja de enviarse. Los hallazgos y los escaneos no se ven afectados."
+    },
+    "dialog": {
+      "createTitle": "Nuevo resumen de escaneos",
+      "editTitle": "Editar resumen de escaneos",
+      "description": "Elige qué incluye el resumen, adónde se envía y con qué frecuencia."
+    },
+    "field": {
+      "name": "Nombre",
+      "environments": "Entornos",
+      "environmentsHint": "Déjalo vacío para cubrir todos los entornos.",
+      "channels": "Canales",
+      "channelsHint": "Adónde se envía el resumen. Gestiona los canales en Ajustes.",
+      "channelsPlaceholder": "Elige canales",
+      "severityFloor": "Gravedad mínima",
+      "severityFloorHint": "Se omiten los hallazgos por debajo de esta gravedad.",
+      "topN": "Imágenes en la lista principal",
+      "content": "Contenido",
+      "includeNew": "Novedades desde el último resumen",
+      "includeTotals": "Totales por gravedad",
+      "includeTopImages": "Imágenes principales",
+      "fixableOnly": "Solo hallazgos corregibles",
+      "fixableOnlyHint": "Cuenta solo los hallazgos que tienen una versión corregida.",
+      "schedule": "Programación",
+      "scheduleHint": "Cada hora, a diario o cada semana; como máximo una vez cada 15 minutos.",
+      "sendWhenEmpty": "Enviar aunque no haya nada que informar",
+      "sendWhenEmptyHint": "Si no, un resumen vacío se omite y solo se registra.",
+      "enabled": "El resumen está activo"
+    },
+    "problem": {
+      "name": "Ponle un nombre al resumen.",
+      "channel": "Elige al menos un canal.",
+      "section": "Activa al menos una sección del resumen."
+    },
+    "toast": {
+      "saved": "Resumen de escaneos guardado",
+      "deleted": "Resumen de escaneos eliminado"
+    }
+  },
   "scanHistory": {
+    "fixableOnly": "Solo corregibles",
+    "downloadSarif": "Descargar SARIF",
     "title": "Escaneos de seguridad",
     "description": "Inspecciona cada escaneo de vulnerabilidades de contenedores en todos los entornos e imágenes.",
     "searchPlaceholder": "Buscar imagen o escáner",

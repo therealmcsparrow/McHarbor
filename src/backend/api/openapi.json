@@ -17761,6 +17761,204 @@
         ],
         "type": "object"
       },
+      "Scans.Digest": {
+        "properties": {
+          "channels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "cron": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "environments": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "fixableOnly": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "includeNew": {
+            "type": "boolean"
+          },
+          "includeTopImages": {
+            "type": "boolean"
+          },
+          "includeTotals": {
+            "type": "boolean"
+          },
+          "lastResult": {
+            "$ref": "#/components/schemas/Scans.DigestResult"
+          },
+          "lastRunAt": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nextRunAt": {
+            "type": "string"
+          },
+          "sendWhenEmpty": {
+            "type": "boolean"
+          },
+          "severityFloor": {
+            "type": "string"
+          },
+          "topN": {
+            "type": "integer"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "enabled",
+          "environments",
+          "channels",
+          "severityFloor",
+          "includeNew",
+          "fixableOnly",
+          "includeTotals",
+          "includeTopImages",
+          "topN",
+          "sendWhenEmpty",
+          "cron",
+          "lastRunAt",
+          "nextRunAt",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "Scans.DigestChannel": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type"
+        ],
+        "type": "object"
+      },
+      "Scans.DigestInput": {
+        "properties": {
+          "channels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "cron": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "environments": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "fixableOnly": {
+            "type": "boolean"
+          },
+          "includeNew": {
+            "type": "boolean"
+          },
+          "includeTopImages": {
+            "type": "boolean"
+          },
+          "includeTotals": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sendWhenEmpty": {
+            "type": "boolean"
+          },
+          "severityFloor": {
+            "type": "string"
+          },
+          "topN": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "enabled",
+          "environments",
+          "channels",
+          "severityFloor",
+          "includeNew",
+          "fixableOnly",
+          "includeTotals",
+          "includeTopImages",
+          "topN",
+          "sendWhenEmpty",
+          "cron"
+        ],
+        "type": "object"
+      },
+      "Scans.DigestResult": {
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "failed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "new": {
+            "type": "integer"
+          },
+          "sent": {
+            "type": "integer"
+          },
+          "skipped": {
+            "type": "string"
+          },
+          "vulnerabilities": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sent",
+          "vulnerabilities",
+          "new"
+        ],
+        "type": "object"
+      },
       "Scans.GenerateSBOMInput": {
         "properties": {
           "format": {
@@ -69723,6 +69921,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "true keeps scans with a fixable finding, false those with an unfixable one",
+            "in": "query",
+            "name": "fixable",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -70374,6 +70580,355 @@
         ]
       }
     },
+    "/api/scans/digests": {
+      "get": {
+        "operationId": "scansListDigests",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Scans.Digest"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List digests",
+        "tags": [
+          "scans"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "scans.digests.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      },
+      "post": {
+        "operationId": "scansCreateDigest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Scans.DigestInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Scans.Digest"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Create digest",
+        "tags": [
+          "scans"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "scans.digests.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/scans/digests/channels": {
+      "get": {
+        "operationId": "scansListDigestChannels",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Scans.DigestChannel"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List digest channels",
+        "tags": [
+          "scans"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "scans.digests.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/scans/digests/{digestId}": {
+      "delete": {
+        "operationId": "scansDeleteDigest",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete digest",
+        "tags": [
+          "scans"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "scans.digests.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "digestId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "put": {
+        "operationId": "scansUpdateDigest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Scans.DigestInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Scans.Digest"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Update digest",
+        "tags": [
+          "scans"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "scans.digests.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
     "/api/scans/sbom": {
       "post": {
         "operationId": "scansGenerateSBOM",
@@ -70944,6 +71499,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "true or false",
+            "in": "query",
+            "name": "fixable",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -71136,6 +71699,69 @@
         }
       ]
     },
+    "/api/scans/{id}/sarif": {
+      "get": {
+        "operationId": "scansSARIF",
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "S a r i f",
+        "tags": [
+          "scans"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "env_param": "resource",
+            "keys": [
+              "scans.view"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ],
+        "x-mcharbor-stream": "binary"
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
     "/api/scans/{id}/vulnerabilities": {
       "get": {
         "operationId": "scansGetVulnerabilities",
@@ -71154,6 +71780,14 @@
             "example": "25",
             "in": "query",
             "name": "per_page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "true or false",
+            "in": "query",
+            "name": "fixable",
             "schema": {
               "type": "string"
             }

@@ -1503,6 +1503,9 @@
     "empty": "Es wurde noch keine Update-Prüfung durchgeführt."
   },
   "scan": {
+    "downloadSarif": "SARIF herunterladen",
+    "fixableOnly": "Nur behebbar",
+    "noFixable": "Keine behebbaren Schwachstellen gefunden",
     "severityBadge": {
       "critical": "C:{{count}}",
       "high": "H:{{count}}",

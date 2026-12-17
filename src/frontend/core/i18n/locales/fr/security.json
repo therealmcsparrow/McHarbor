@@ -805,7 +805,88 @@
     "forceResetSent": "Réinitialisation du mot de passe requise à la prochaine connexion",
     "passwordSet": "Mot de passe mis à jour"
   },
+  "scanDigests": {
+    "title": "Résumés d'analyses",
+    "description": "Résumés planifiés de vos analyses de vulnérabilités, envoyés aux canaux de notification de votre choix.",
+    "create": "Nouveau résumé",
+    "emptyTitle": "Aucun résumé d'analyses pour l'instant",
+    "emptyDescription": "Un résumé envoie les derniers résultats d'analyse à un canal selon une planification, pour que personne n'ait besoin d'ouvrir McHarbor pour les voir.",
+    "allEnvironments": "Tous les environnements",
+    "environmentCount_one": "{{count}} environnement",
+    "environmentCount_other": "{{count}} environnements",
+    "channelsUnavailable": "Impossible de charger les canaux",
+    "column": {
+      "name": "Nom",
+      "schedule": "Planification",
+      "scope": "Périmètre",
+      "channels": "Canaux",
+      "next": "Prochaine exécution",
+      "last": "Dernière exécution"
+    },
+    "state": {
+      "off": "Désactivé"
+    },
+    "last": {
+      "never": "Pas encore exécuté",
+      "failed": "Échec",
+      "nothing": "Rien à signaler",
+      "sent_one": "Envoyé à {{count}} canal",
+      "sent_other": "Envoyé à {{count}} canaux"
+    },
+    "severity": {
+      "critical": "Critique uniquement",
+      "high": "Élevée et plus",
+      "medium": "Moyenne et plus",
+      "low": "Faible et plus"
+    },
+    "action": {
+      "edit": "Modifier",
+      "delete": "Supprimer le résumé"
+    },
+    "delete": {
+      "title": "Supprimer {{name}} ?",
+      "description": "Le résumé n'est plus envoyé. Les résultats et les analyses ne sont pas touchés."
+    },
+    "dialog": {
+      "createTitle": "Nouveau résumé d'analyses",
+      "editTitle": "Modifier le résumé d'analyses",
+      "description": "Choisissez son contenu, sa destination et sa fréquence."
+    },
+    "field": {
+      "name": "Nom",
+      "environments": "Environnements",
+      "environmentsHint": "Laissez vide pour couvrir tous les environnements.",
+      "channels": "Canaux",
+      "channelsHint": "Destination du résumé. Gérez les canaux dans les Paramètres.",
+      "channelsPlaceholder": "Choisir des canaux",
+      "severityFloor": "Gravité minimale",
+      "severityFloorHint": "Les résultats sous cette gravité sont omis.",
+      "topN": "Images dans le classement",
+      "content": "Contenu",
+      "includeNew": "Nouveautés depuis le dernier résumé",
+      "includeTotals": "Totaux par gravité",
+      "includeTopImages": "Images principales",
+      "fixableOnly": "Résultats corrigeables uniquement",
+      "fixableOnlyHint": "Ne compte que les résultats qui ont une version corrigée.",
+      "schedule": "Planification",
+      "scheduleHint": "Toutes les heures, tous les jours ou toutes les semaines ; au plus une fois toutes les 15 minutes.",
+      "sendWhenEmpty": "Envoyer même s'il n'y a rien à signaler",
+      "sendWhenEmptyHint": "Sinon, un résumé vide est ignoré et seulement consigné.",
+      "enabled": "Le résumé est actif"
+    },
+    "problem": {
+      "name": "Donnez un nom au résumé.",
+      "channel": "Choisissez au moins un canal.",
+      "section": "Activez au moins une section du résumé."
+    },
+    "toast": {
+      "saved": "Résumé d'analyses enregistré",
+      "deleted": "Résumé d'analyses supprimé"
+    }
+  },
   "scanHistory": {
+    "fixableOnly": "Corrigeables uniquement",
+    "downloadSarif": "Télécharger le SARIF",
     "title": "Analyses de sécurité",
     "description": "Inspectez chaque analyse de vulnérabilités de conteneurs dans tous les environnements et images.",
     "searchPlaceholder": "Rechercher une image ou un scanner",

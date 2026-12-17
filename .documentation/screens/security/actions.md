@@ -25,6 +25,8 @@ change, which waits for a container restart.
 | **Delete revoked key** | `api_keys.manage` | Removes the record; its audit history stays |
 | **Add identity provider** | `identity_providers.manage` | Needs an identity plugin installed |
 | **Configure scanner** | `scans.manage` | Needs a scanner plugin installed |
+| **Download SARIF** | `scans.view` | One scan as SARIF 2.1.0, from the scan history or a container's scan list, for GitHub code scanning or DefectDojo |
+| **Create, change or delete a scan digest** | `scans.digests.manage` (global) | A scheduled summary sent to channels; see [Scan digests](scan-digests.md) |
 
 ## Confirmation
 

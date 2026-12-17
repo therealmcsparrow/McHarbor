@@ -1503,6 +1503,9 @@
     "empty": "No update check has been run yet."
   },
   "scan": {
+    "downloadSarif": "Download SARIF",
+    "fixableOnly": "Fixable only",
+    "noFixable": "No fixable vulnerabilities found",
     "severityBadge": {
       "critical": "C:{{count}}",
       "high": "H:{{count}}",

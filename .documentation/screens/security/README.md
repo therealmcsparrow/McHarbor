@@ -89,6 +89,7 @@ save without it.
 | [Effective access](./access-review/README.md) | A user's permissions by environment and stack with their sources, and the catalog export |
 | [Actions](./actions.md) | Everything you can do here, what gates it, and what it really does |
 | [Fields](./fields.md) | Every column, filter and form field the screen exposes |
+| [Scan digests](./scan-digests.md) | Scheduled scan summaries sent to notification channels; the fixable filter and SARIF export live on the scan history |
 | [Troubleshooting](./troubleshooting.md) | Symptom, cause and fix |
 
 ## Related

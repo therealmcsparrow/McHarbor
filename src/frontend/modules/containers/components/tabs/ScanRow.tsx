@@ -2,11 +2,12 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { useTranslation } from 'react-i18next';
-import { IconTrash } from '@tabler/icons-react';
+import { IconDownload, IconTrash } from '@tabler/icons-react';
+import { PERM } from '@core/auth/permissionKeys';
 import { Button } from '@resources/components/ui/Button';
 import { Badge } from '@resources/components/ui/Badge';
 import { formatDate } from '@resources/utils/format';
-import type { Scan } from '../../hooks/useScans';
+import { scanSarifURL, type Scan } from '../../hooks/useScans';
 
 const STATUS_VARIANT: Record<string, 'success' | 'default' | 'warning' | 'destructive'> = {
   completed: 'success',
@@ -68,6 +69,20 @@ export function ScanRow({ scan, selected, onSelect, onDelete }: ScanRowProps) {
           {scan.completedAt ? formatDate(scan.completedAt) : formatDate(scan.startedAt)}
         </span>
       </Button>
+      {scan.status === 'completed' && (
+        <Button
+          asChild
+          variant="ghost"
+          size="icon"
+          aria-label={t('scan.downloadSarif')}
+          className="ml-2 size-6"
+          permission={PERM.SCANS_VIEW}
+        >
+          <a href={scanSarifURL(scan.id)} download title={t('scan.downloadSarif')}>
+            <IconDownload className="size-3.5" />
+          </a>
+        </Button>
+      )}
       <Button
         variant="ghost"
         size="icon"

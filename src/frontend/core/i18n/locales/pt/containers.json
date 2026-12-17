@@ -1503,6 +1503,9 @@
     "empty": "Nenhuma verificação de atualização foi executada."
   },
   "scan": {
+    "downloadSarif": "Transferir SARIF",
+    "fixableOnly": "Apenas corrigíveis",
+    "noFixable": "Não foram encontradas vulnerabilidades corrigíveis",
     "severityBadge": {
       "critical": "C:{{count}}",
       "high": "H:{{count}}",

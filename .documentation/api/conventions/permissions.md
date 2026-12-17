@@ -147,6 +147,7 @@ returns the same list at runtime, with any keys plugins have added.
 | `roles.manage` | global | Create, edit, remove roles |
 | `scans.view` | environment | View vulnerability scan results |
 | `scans.manage` | environment | Trigger scans, configure scanners |
+| `scans.digests.manage` | global | Create, change and delete scheduled scan digests |
 | `host.view` | environment | View host metrics and Docker daemon |
 | `host.manage` | environment | Prune, restart daemon, manage host |
 | `system.manage` | global | Self-management actions on McHarbor |

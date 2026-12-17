@@ -4,7 +4,9 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconBug } from '@tabler/icons-react';
+import { Label } from '@resources/components/ui/Label';
 import { Select } from '@resources/components/ui/Select';
+import { Switch } from '@resources/components/ui/Switch';
 import { TablePage } from '@resources/layout/TablePage';
 import { useDeleteScan, useAllScans } from '@resources/hooks/useScans';
 import { useScanHistoryColumns } from '../components/ScanHistoryColumns';
@@ -26,6 +28,7 @@ export default function ScanHistoryPage() {
   const [statusValue, setStatus] = useState('');
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
+  const [fixableOnly, setFixableOnly] = useState(false);
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -40,6 +43,7 @@ export default function ScanHistoryPage() {
     perPage: PER_PAGE,
     status: statusValue,
     search,
+    fixableOnly,
   });
   const deleteScan = useDeleteScan();
 
@@ -70,29 +74,43 @@ export default function ScanHistoryPage() {
         placeholder: t('scanHistory.searchPlaceholder'),
       }}
       savedFilters={{
-        state: { status: statusValue, search },
+        state: { status: statusValue, search, fixable: fixableOnly },
         onRestore: (s) => {
           const nextStatus = typeof s.status === 'string' ? s.status : '';
           const nextSearch = typeof s.search === 'string' ? s.search : '';
           setStatus(nextStatus);
           setSearchInput(nextSearch);
           setSearch(nextSearch);
+          setFixableOnly(s.fixable === true);
           setPage(1);
         },
-        pristine: statusValue === '' && search === '',
-        defaults: { status: '', search: '' },
+        pristine: statusValue === '' && search === '' && !fixableOnly,
+        defaults: { status: '', search: '', fixable: false },
       }}
       filters={
-        <Select
-          value={statusValue}
-          onChange={(value) => {
-            setStatus(value);
-            setPage(1);
-          }}
-          options={STATUS_OPTIONS.map((opt) => ({ value: opt.value, label: t(opt.key) }))}
-          ariaLabel={t('scanHistory.status.all')}
-          className="w-48"
-        />
+        <>
+          <Select
+            value={statusValue}
+            onChange={(value) => {
+              setStatus(value);
+              setPage(1);
+            }}
+            options={STATUS_OPTIONS.map((opt) => ({ value: opt.value, label: t(opt.key) }))}
+            ariaLabel={t('scanHistory.status.all')}
+            className="w-48"
+          />
+          <Label className="flex items-center gap-2 text-sm font-normal text-muted-foreground">
+            <Switch
+              checked={fixableOnly}
+              onCheckedChange={(next) => {
+                setFixableOnly(next);
+                setPage(1);
+              }}
+              aria-label={t('scanHistory.fixableOnly')}
+            />
+            {t('scanHistory.fixableOnly')}
+          </Label>
+        </>
       }
       toolbar={{
         columns: true,
@@ -100,20 +118,35 @@ export default function ScanHistoryPage() {
         refresh: { onRefresh: () => void refetch(), isFetching },
         export: { filename: 'mcharbor-scan-history' },
         chips: {
-          items: statusValue
-            ? [
-                {
-                  id: 'status',
-                  label: t(STATUS_OPTIONS.find((opt) => opt.value === statusValue)?.key ?? statusValue),
-                  onRemove: () => {
-                    setStatus('');
-                    setPage(1);
+          items: [
+            ...(statusValue
+              ? [
+                  {
+                    id: 'status',
+                    label: t(STATUS_OPTIONS.find((opt) => opt.value === statusValue)?.key ?? statusValue),
+                    onRemove: () => {
+                      setStatus('');
+                      setPage(1);
+                    },
                   },
-                },
-              ]
-            : [],
+                ]
+              : []),
+            ...(fixableOnly
+              ? [
+                  {
+                    id: 'fixable',
+                    label: t('scanHistory.fixableOnly'),
+                    onRemove: () => {
+                      setFixableOnly(false);
+                      setPage(1);
+                    },
+                  },
+                ]
+              : []),
+          ],
           onClear: () => {
             setStatus('');
+            setFixableOnly(false);
             setSearchInput('');
             setSearch('');
             setPage(1);

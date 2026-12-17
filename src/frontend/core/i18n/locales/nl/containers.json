@@ -1503,6 +1503,9 @@
     "empty": "Er is nog geen updatecontrole uitgevoerd."
   },
   "scan": {
+    "downloadSarif": "SARIF downloaden",
+    "fixableOnly": "Alleen oplosbaar",
+    "noFixable": "Geen oplosbare kwetsbaarheden gevonden",
     "severityBadge": {
       "critical": "C:{{count}}",
       "high": "H:{{count}}",

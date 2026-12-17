@@ -57,6 +57,7 @@
                 "collapseSidebar":  "Recolher barra lateral",
                 "expandSidebar":  "Expandir barra lateral",
                 "securityScans":  "Verificações de segurança",
+                "scanDigests":  "Resumos de análises",
                 "sbomSearch":  "Pesquisa em SBOM",
                 "badges":  {
                                "containersRunning":  "{{count}} contêineres em execução",
@@ -1521,6 +1522,10 @@
                      "dismiss":  "Dispensar",
                      "gotIt":  "Entendi",
                      "2026_12_02":  {
+                                        "scanExports":  {
+                                                           "title":  "Exportação de análises, filtro de corrigíveis e resumos de análises",
+                                                           "description":  "Transfira qualquer análise como SARIF para o GitHub code scanning ou o DefectDojo, mostre apenas os resultados que têm correção e configure em Segurança um resumo de análises que envia um relatório para os seus canais segundo um agendamento."
+                                                       },
                                         "upgradeSteps":  {
                                                            "title":  "Atualize plugins e agentes",
                                                            "description":  "Atualize primeiro o McHarbor e depois os plugins Podman, Compute e Swarm, que exigem 2026.12.02. Copie manualmente o novo build do agente para cada host nativo."

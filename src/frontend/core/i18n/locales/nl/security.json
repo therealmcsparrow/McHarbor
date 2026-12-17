@@ -805,7 +805,88 @@
     "forceResetSent": "Wachtwoord opnieuw instellen vereist bij de volgende aanmelding",
     "passwordSet": "Wachtwoord bijgewerkt"
   },
+  "scanDigests": {
+    "title": "Scansamenvattingen",
+    "description": "Geplande samenvattingen van je kwetsbaarheidsscans, verstuurd naar de meldingskanalen die je kiest.",
+    "create": "Nieuwe samenvatting",
+    "emptyTitle": "Nog geen scansamenvattingen",
+    "emptyDescription": "Een samenvatting stuurt de laatste scanresultaten volgens een schema naar een kanaal, zodat niemand McHarbor hoeft te openen om ze te zien.",
+    "allEnvironments": "Alle omgevingen",
+    "environmentCount_one": "{{count}} omgeving",
+    "environmentCount_other": "{{count}} omgevingen",
+    "channelsUnavailable": "Kanalen konden niet worden geladen",
+    "column": {
+      "name": "Naam",
+      "schedule": "Schema",
+      "scope": "Bereik",
+      "channels": "Kanalen",
+      "next": "Volgende run",
+      "last": "Laatste run"
+    },
+    "state": {
+      "off": "Uit"
+    },
+    "last": {
+      "never": "Nog niet gedraaid",
+      "failed": "Mislukt",
+      "nothing": "Niets te melden",
+      "sent_one": "Verstuurd naar {{count}} kanaal",
+      "sent_other": "Verstuurd naar {{count}} kanalen"
+    },
+    "severity": {
+      "critical": "Alleen kritiek",
+      "high": "Hoog en hoger",
+      "medium": "Gemiddeld en hoger",
+      "low": "Laag en hoger"
+    },
+    "action": {
+      "edit": "Bewerken",
+      "delete": "Samenvatting verwijderen"
+    },
+    "delete": {
+      "title": "{{name}} verwijderen?",
+      "description": "De samenvatting wordt niet meer verstuurd. Bevindingen en scans blijven ongewijzigd."
+    },
+    "dialog": {
+      "createTitle": "Nieuwe scansamenvatting",
+      "editTitle": "Scansamenvatting bewerken",
+      "description": "Kies wat erin komt, waar de samenvatting naartoe gaat en hoe vaak."
+    },
+    "field": {
+      "name": "Naam",
+      "environments": "Omgevingen",
+      "environmentsHint": "Laat leeg om alle omgevingen te dekken.",
+      "channels": "Kanalen",
+      "channelsHint": "Waar de samenvatting naartoe gaat. Beheer kanalen onder Instellingen.",
+      "channelsPlaceholder": "Kies kanalen",
+      "severityFloor": "Laagste ernst",
+      "severityFloorHint": "Bevindingen onder deze ernst worden weggelaten.",
+      "topN": "Images in de toplijst",
+      "content": "Inhoud",
+      "includeNew": "Nieuw sinds de vorige samenvatting",
+      "includeTotals": "Totalen per ernst",
+      "includeTopImages": "Top-images",
+      "fixableOnly": "Alleen oplosbare bevindingen",
+      "fixableOnlyHint": "Telt alleen bevindingen met een opgeloste versie.",
+      "schedule": "Schema",
+      "scheduleHint": "Elk uur, dagelijks of wekelijks; hooguit elke 15 minuten.",
+      "sendWhenEmpty": "Ook versturen als er niets te melden is",
+      "sendWhenEmptyHint": "Anders wordt een lege samenvatting overgeslagen en alleen vastgelegd.",
+      "enabled": "Samenvatting is actief"
+    },
+    "problem": {
+      "name": "Geef de samenvatting een naam.",
+      "channel": "Kies minstens één kanaal.",
+      "section": "Zet minstens één onderdeel van de samenvatting aan."
+    },
+    "toast": {
+      "saved": "Scansamenvatting opgeslagen",
+      "deleted": "Scansamenvatting verwijderd"
+    }
+  },
   "scanHistory": {
+    "fixableOnly": "Alleen oplosbaar",
+    "downloadSarif": "SARIF downloaden",
     "title": "Beveiligingsscans",
     "description": "Bekijk elke kwetsbaarhedenscan van containers in alle omgevingen en images.",
     "searchPlaceholder": "Image of scanner zoeken",

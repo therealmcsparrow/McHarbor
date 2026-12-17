@@ -737,6 +737,16 @@
         {
           "errorElement": false,
           "element": {
+            "page": "lazy(modules/security/pages/ScanDigestsPage#default)"
+          },
+          "path": "security/scans/digests",
+          "handle": {
+            "scroll": "page"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
             "page": "lazy(modules/security/pages/SBOMSearchPage#default)"
           },
           "path": "security/sbom",
@@ -866,6 +876,7 @@
     "/security/groups/p-id": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/groups/:id={\"page\":\"lazy(modules/security/pages/GroupDetailPage#default)\"}",
     "/security/policies": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/policies={\"page\":\"lazy(modules/abac/pages/PoliciesPage#default)\"}",
     "/security/sbom": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/sbom={\"page\":\"lazy(modules/security/pages/SBOMSearchPage#default)\"}",
+    "/security/scans/digests": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/scans/digests={\"page\":\"lazy(modules/security/pages/ScanDigestsPage#default)\"}",
     "/security/scans": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/scans={\"page\":\"lazy(modules/security/pages/ScanHistoryPage#default)\"}",
     "/security/users": "",
     "/security/users/p-id": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/users/:id={\"page\":\"lazy(modules/security/pages/UserDetailPage#default)\"}",
@@ -1037,6 +1048,13 @@
             "labelKey": "nav.securityScans",
             "icon": "Shield",
             "permission": "scans.view",
+            "matchPaths": null
+          },
+          {
+            "to": "/security/scans/digests",
+            "labelKey": "nav.scanDigests",
+            "icon": "MailForward",
+            "permission": "scans.digests.manage",
             "matchPaths": null
           },
           {
@@ -1304,6 +1322,13 @@
         "labelKey": "nav.securityScans",
         "icon": "Shield",
         "permission": "scans.view",
+        "matchPaths": null
+      },
+      {
+        "to": "/security/scans/digests",
+        "labelKey": "nav.scanDigests",
+        "icon": "MailForward",
+        "permission": "scans.digests.manage",
         "matchPaths": null
       },
       {

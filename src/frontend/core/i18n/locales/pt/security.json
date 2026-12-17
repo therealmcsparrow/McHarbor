@@ -805,7 +805,88 @@
     "forceResetSent": "Redefinição de senha exigida no próximo login",
     "passwordSet": "Senha atualizada"
   },
+  "scanDigests": {
+    "title": "Resumos de análises",
+    "description": "Resumos agendados das suas análises de vulnerabilidades, enviados para os canais de notificação que escolher.",
+    "create": "Novo resumo",
+    "emptyTitle": "Ainda não há resumos de análises",
+    "emptyDescription": "Um resumo envia os últimos resultados das análises para um canal segundo um agendamento, para que ninguém tenha de abrir o McHarbor para os ver.",
+    "allEnvironments": "Todos os ambientes",
+    "environmentCount_one": "{{count}} ambiente",
+    "environmentCount_other": "{{count}} ambientes",
+    "channelsUnavailable": "Não foi possível carregar os canais",
+    "column": {
+      "name": "Nome",
+      "schedule": "Agendamento",
+      "scope": "Âmbito",
+      "channels": "Canais",
+      "next": "Próxima execução",
+      "last": "Última execução"
+    },
+    "state": {
+      "off": "Desligado"
+    },
+    "last": {
+      "never": "Ainda não executado",
+      "failed": "Falhou",
+      "nothing": "Nada a reportar",
+      "sent_one": "Enviado para {{count}} canal",
+      "sent_other": "Enviado para {{count}} canais"
+    },
+    "severity": {
+      "critical": "Apenas crítica",
+      "high": "Alta e superior",
+      "medium": "Média e superior",
+      "low": "Baixa e superior"
+    },
+    "action": {
+      "edit": "Editar",
+      "delete": "Eliminar resumo"
+    },
+    "delete": {
+      "title": "Eliminar {{name}}?",
+      "description": "O resumo deixa de ser enviado. Os resultados e as análises não são afetados."
+    },
+    "dialog": {
+      "createTitle": "Novo resumo de análises",
+      "editTitle": "Editar resumo de análises",
+      "description": "Escolha o que inclui, para onde é enviado e com que frequência."
+    },
+    "field": {
+      "name": "Nome",
+      "environments": "Ambientes",
+      "environmentsHint": "Deixe vazio para abranger todos os ambientes.",
+      "channels": "Canais",
+      "channelsHint": "Para onde o resumo é enviado. Gira os canais em Definições.",
+      "channelsPlaceholder": "Escolher canais",
+      "severityFloor": "Gravidade mínima",
+      "severityFloorHint": "Os resultados abaixo desta gravidade são omitidos.",
+      "topN": "Imagens na lista principal",
+      "content": "Conteúdo",
+      "includeNew": "Novidades desde o último resumo",
+      "includeTotals": "Totais por gravidade",
+      "includeTopImages": "Imagens principais",
+      "fixableOnly": "Apenas resultados corrigíveis",
+      "fixableOnlyHint": "Conta apenas os resultados que têm uma versão corrigida.",
+      "schedule": "Agendamento",
+      "scheduleHint": "De hora a hora, diariamente ou semanalmente; no máximo uma vez a cada 15 minutos.",
+      "sendWhenEmpty": "Enviar mesmo quando não há nada a reportar",
+      "sendWhenEmptyHint": "Caso contrário, um resumo vazio é ignorado e apenas registado.",
+      "enabled": "O resumo está ativo"
+    },
+    "problem": {
+      "name": "Dê um nome ao resumo.",
+      "channel": "Escolha pelo menos um canal.",
+      "section": "Ative pelo menos uma secção do resumo."
+    },
+    "toast": {
+      "saved": "Resumo de análises guardado",
+      "deleted": "Resumo de análises eliminado"
+    }
+  },
   "scanHistory": {
+    "fixableOnly": "Apenas corrigíveis",
+    "downloadSarif": "Transferir SARIF",
     "title": "Análises de segurança",
     "description": "Inspecione cada análise de vulnerabilidades de contentores em todos os ambientes e imagens.",
     "searchPlaceholder": "Pesquisar imagem ou scanner",
