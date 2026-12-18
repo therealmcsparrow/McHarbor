@@ -9,7 +9,10 @@
     "firstSeen": "Recording since {{date}}",
     "loadFailed": "Could not load the availability history",
     "stripLabel": "Status over the last {{window}}, oldest on the left",
-    "notObserved": "Time McHarbor was not watching is left out of both figures."
+    "notObserved": "Time McHarbor was not watching is left out of both figures.",
+    "ofObserved": "(of observed time)",
+    "trackingSince": "Tracking since {{date}}",
+    "coverage": "The figures cover {{percent}}% of the last {{window}}; the rest was not tracked yet."
   },
   "window": {
     "24h": "24 hours",
@@ -23,10 +26,13 @@
     "down": "Down",
     "unknown": "Not observed",
     "none": "No data",
+    "untracked": "Not tracked yet",
     "gone": "Gone"
   },
   "detail": {
     "running": "Running",
+    "healthy": "Healthy",
+    "starting": "Starting",
     "unhealthy": "Unhealthy",
     "stopped": "Stopped",
     "paused": "Paused",

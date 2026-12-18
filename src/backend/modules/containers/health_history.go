@@ -103,6 +103,8 @@ func (s *Service) healthHistory(ctx context.Context, envID, containerID string, 
 		limit = 30
 	}
 
+	// Resolved before connecting, so the daemon read and the rows written name the same environment.
+	envID = s.historyEnvID(ctx, envID)
 	cli, err := s.getClient(ctx, envID)
 	if err != nil {
 		return nil, err
@@ -412,6 +414,21 @@ func nullableEnv(envID string) any {
 		return nil
 	}
 	return envID
+}
+
+// historyEnvID is the environment a history row is written and read under. The local
+// alias ("" or "default") becomes the environment localAliasSQL picks, the same one the
+// re-home migration uses, so a request without ?env= and the collector meet on one
+// series; "" stays only when no environment exists.
+func (s *Service) historyEnvID(ctx context.Context, envID string) string {
+	if (envID != "" && envID != "default") || s.db == nil {
+		return envID
+	}
+	resolved, err := localAliasEnv(ctx, s.db)
+	if err != nil {
+		return ""
+	}
+	return resolved
 }
 
 // currentSampleBucket returns now snapped to the uptime sampling grid.

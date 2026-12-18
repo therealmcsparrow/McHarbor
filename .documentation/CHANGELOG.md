@@ -10,6 +10,12 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-18 12:05 — McHarbor 2026.12.02 — Uptime and health history: correct environment and untracked time
+
+### Changed
+- `observability/availability/README.md` — `healthy` and `starting` details on up spans; untracked time (dashed **Not tracked yet** buckets, **Tracking since**, coverage line, figures of observed time); compose recreate renames ignored; first span from `State.StartedAt` as plain running, current health from now; `observedSeconds`, `untrackedSeconds`, `trackedSince` (unknown spans count as tracked) on `GET /api/availability/uptime`.
+- `api/endpoints/containers.md` — `GET /api/containers/{id}/health/history` reads by stable identity across a recreate; without `?env=` reads the default (else oldest) environment's series; an inactive environment's socket is not sampled; rows written before any environment existed move to the first socket environment.
+
 ## 2026-12-18 06:05 — McHarbor 2026.12.02 — Redeploy on push: failed dispatch
 
 ### Changed

@@ -101,12 +101,16 @@ func spanBounds(sp Span, now time.Time) (time.Time, time.Time, bool) {
 
 // computeUptime sums the seconds each status covers inside [from, to), clipping every
 // span to the window and running an open one to now. Unknown time is counted but
-// excluded from both percentages, which are nil when nothing was observed.
+// excluded from both percentages, which are nil when nothing was observed. The elapsed
+// window no span covers is reported as untracked, so a strip with three hours of history
+// never reads as thirty clean days.
 func computeUptime(spans []Span, from, to, now time.Time) Uptime {
 	u := Uptime{From: formatTime(from), To: formatTime(to)}
 	if now.Before(to) {
 		to = now
 	}
+	var tracked int64
+	var since time.Time
 	for _, sp := range spans {
 		start, end, ok := spanBounds(sp, now)
 		if !ok {
@@ -125,6 +129,10 @@ func computeUptime(spans []Span, from, to, now time.Time) Uptime {
 			continue
 		}
 		secs := int64(end.Sub(start) / time.Second)
+		tracked += secs
+		if since.IsZero() || start.Before(since) {
+			since = start
+		}
 		switch sp.Status {
 		case StatusUp:
 			u.UpSeconds += secs
@@ -137,6 +145,13 @@ func computeUptime(spans []Span, from, to, now time.Time) Uptime {
 		}
 	}
 	observed := u.UpSeconds + u.DegradedSeconds + u.DownSeconds
+	u.ObservedSeconds = observed
+	if elapsed := int64(to.Sub(from) / time.Second); elapsed > tracked {
+		u.UntrackedSeconds = elapsed - tracked
+	}
+	if !since.IsZero() {
+		u.TrackedSince = formatTime(since)
+	}
 	if observed > 0 {
 		avail := float64(u.UpSeconds+u.DegradedSeconds) / float64(observed) * 100
 		health := float64(u.UpSeconds) / float64(observed) * 100

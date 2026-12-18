@@ -12,12 +12,14 @@ import { cn } from '@resources/utils/cn';
  *   warn  a half-height block   — degraded but not down (starting, unhealthy
  *                                 while still running)
  *   idle  a faint full block    — no observation for this slot yet
+ *   none  a dashed outline      — before tracking began: nothing was watched,
+ *                                 which is not the same as "watched, unknown"
  *
  * Failures are drawn as a squat bar rather than a red block on purpose: the
  * silhouette alone marks them out, so the strip stays readable for anyone who
  * cannot separate the red from the green.
  */
-export type StripTone = 'pass' | 'fail' | 'warn' | 'idle';
+export type StripTone = 'pass' | 'fail' | 'warn' | 'idle' | 'none';
 
 export type StripBlock = {
   key: string;
@@ -43,6 +45,7 @@ const TONE_CLASSES: Record<StripTone, string> = {
   fail: 'bg-destructive',
   warn: 'bg-warning',
   idle: 'bg-muted',
+  none: 'border border-dashed border-border bg-transparent',
 };
 
 export function StatusStrip({ blocks, slots = 30, ariaLabel, className }: StatusStripProps) {

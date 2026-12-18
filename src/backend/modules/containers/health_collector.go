@@ -7,6 +7,7 @@ import (
 	"context"
 	"database/sql"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -45,6 +46,9 @@ type HealthCollector struct {
 	coordinator healthCoordinator
 	nodeID      string
 	hasCoord    bool
+	// sweptLocal and rehomeChecked are read and written by the collector goroutine only.
+	sweptLocal    bool
+	rehomeChecked bool
 }
 
 // healthCoordinator is the subset of the cluster coordinator the collector
@@ -127,7 +131,7 @@ func (c *HealthCollector) tick(ctx context.Context) {
 	// Read-only: the collector lists and inspects, it never creates or
 	// recreates, so it needs no secret resolver.
 	svc := NewService(c.dockerPool, c.db, "", nil)
-	for _, envID := range c.environmentIDs(ctx) {
+	for _, envID := range c.prepareSweep(ctx) {
 		if c.dockerPool.IsAgentEnvContext(ctx, envID) {
 			continue
 		}
@@ -142,12 +146,35 @@ func (c *HealthCollector) leaderFor(ctx context.Context) bool {
 	return c.coordinator.LeaderOf(ctx, "container-health-collector")
 }
 
-// environmentIDs returns the active Docker environments to sweep, plus the
-// implicit local environment ("").
+// prepareSweep returns the environments to sweep this tick and re-homes the
+// NULL-environment history first when the local alias gained an environment: on the
+// first tick, and on the tick an environment appears after "" was being swept. Without
+// it, rows written while no environment existed would hide once one is created.
+func (c *HealthCollector) prepareSweep(ctx context.Context) []string {
+	ids := c.environmentIDs(ctx)
+	sweepsLocal := slices.Contains(ids, "")
+	if !sweepsLocal && (!c.rehomeChecked || c.sweptLocal) {
+		if err := rehomeLocalHistory(ctx, c.db); err != nil {
+			c.logger.Error("container health collector: re-homing local history failed", "error", err)
+		} else {
+			c.rehomeChecked = true
+		}
+	}
+	c.sweptLocal = sweepsLocal
+	return ids
+}
+
+// environmentIDs returns the active Docker environments to sweep. The implicit local
+// environment ("") is swept only when no environment exists: the pool answers "" with
+// the default environment, so sweeping both wrote every sample twice and the
+// NULL-environment copy won the env-agnostic unique index, hiding it from every reader.
 func (c *HealthCollector) environmentIDs(ctx context.Context) []string {
-	ids := []string{""}
 	if c.db == nil {
-		return ids
+		return []string{""}
+	}
+	var ids []string
+	if local, err := localAliasEnv(ctx, c.db); err != nil || local == "" {
+		ids = append(ids, "")
 	}
 
 	rows, err := c.db.QueryContext(ctx, `
@@ -203,6 +230,9 @@ func (c *HealthCollector) collectEnv(ctx context.Context, svc *Service, envID st
 
 	for _, summary := range summaries {
 		name := summaryName(summary)
+		if isRecreateRename(name, summary.ID) {
+			continue
+		}
 		sample := UptimeSample{
 			SampledAt: bucket,
 			State:     string(summary.State),
@@ -303,6 +333,13 @@ func healthFromStatus(status string) string {
 	default:
 		return ""
 	}
+}
+
+// isRecreateRename reports a container compose renamed to "<first 12 of its id>_<name>"
+// while it recreates the service. It still carries the service's compose labels, so
+// sampling it would interleave the dying container's rows into its successor's strip.
+func isRecreateRename(name, id string) bool {
+	return len(id) >= 12 && strings.HasPrefix(name, id[:12]+"_")
 }
 
 func summaryName(summary container.Summary) string {

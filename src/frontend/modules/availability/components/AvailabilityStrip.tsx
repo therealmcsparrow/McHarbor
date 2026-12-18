@@ -11,7 +11,7 @@ const TONE: Record<AvailabilityBucket['status'], StripTone> = {
   degraded: 'warn',
   down: 'fail',
   unknown: 'idle',
-  '': 'idle',
+  '': 'none',
 };
 
 type AvailabilityStripProps = {
@@ -21,9 +21,9 @@ type AvailabilityStripProps = {
 };
 
 /**
- * One block per bucket, each the worst status seen inside it. Unknown and
- * before-history share the faint idle block; the hover text tells them apart,
- * so a gap in watching never reads as a clean stretch.
+ * One block per bucket, each the worst status seen inside it. Unknown (watched
+ * but unreadable) is the faint idle block; before tracking began is a dashed
+ * outline, so neither ever reads as a clean stretch or as each other.
  */
 export function AvailabilityStrip({ buckets, range, className }: AvailabilityStripProps) {
   const { t, i18n } = useTranslation('availability');
@@ -47,7 +47,7 @@ type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 /** Builds one block's hover text; a detail the UI knows is translated, a plugin's own word is shown as given. */
 export function bucketLabel(t: Translate, has: (key: string) => boolean, b: AvailabilityBucket): string {
-  const label = t(`status.${b.status || 'none'}`);
+  const label = t(`status.${b.status || 'untracked'}`);
   const from = formatDate(b.from);
   const to = formatDate(b.to);
   if (!b.detail) return t('bucket', { from, to, status: label });

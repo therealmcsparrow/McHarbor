@@ -9,7 +9,10 @@
     "firstSeen": "Aufgezeichnet seit {{date}}",
     "loadFailed": "Der Verfügbarkeitsverlauf konnte nicht geladen werden",
     "stripLabel": "Status der letzten {{window}}, älteste links",
-    "notObserved": "Zeit, in der McHarbor nicht beobachtet hat, zählt in keiner der beiden Zahlen."
+    "notObserved": "Zeit, in der McHarbor nicht beobachtet hat, zählt in keiner der beiden Zahlen.",
+    "ofObserved": "(der beobachteten Zeit)",
+    "trackingSince": "Erfasst seit {{date}}",
+    "coverage": "Die Zahlen decken {{percent}}% der letzten {{window}} ab; der Rest wurde noch nicht erfasst."
   },
   "window": {
     "24h": "24 Stunden",
@@ -23,10 +26,13 @@
     "down": "Ausgefallen",
     "unknown": "Nicht beobachtet",
     "none": "Keine Daten",
+    "untracked": "Noch nicht erfasst",
     "gone": "Entfernt"
   },
   "detail": {
     "running": "Läuft",
+    "healthy": "Gesund",
+    "starting": "Startet",
     "unhealthy": "Ungesund",
     "stopped": "Gestoppt",
     "paused": "Pausiert",

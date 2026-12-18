@@ -24,8 +24,8 @@ func TestContainerEventMapping(t *testing.T) {
 		{"stop", StatusDown, "stopped", false, true},
 		{"pause", StatusDown, "paused", false, true},
 		{"health_status: unhealthy", StatusDegraded, "unhealthy", false, true},
-		{"health_status: healthy", StatusUp, "running", false, true},
-		{"health_status: starting", StatusUp, "running", false, true},
+		{"health_status: healthy", StatusUp, "healthy", false, true},
+		{"health_status: starting", StatusUp, "starting", false, true},
 		{"destroy", "", "", true, true},
 		{"exec_start: sh", "", "", false, false},
 	}
@@ -42,7 +42,8 @@ func TestContainerStateMapping(t *testing.T) {
 	cases := []struct{ state, status, want, detail string }{
 		{"running", "Up 3 hours", StatusUp, "running"},
 		{"running", "Up 3 hours (unhealthy)", StatusDegraded, "unhealthy"},
-		{"running", "Up 2 seconds (health: starting)", StatusUp, "running"},
+		{"running", "Up 2 seconds (health: starting)", StatusUp, "starting"},
+		{"running", "Up 3 hours (healthy)", StatusUp, "healthy"},
 		{"restarting", "Restarting (1) 2 seconds ago", StatusDown, "restarting"},
 		{"paused", "Up 1 hour (Paused)", StatusDown, "paused"},
 		{"exited", "Exited (137) 1 minute ago", StatusDown, "stopped"},
@@ -68,10 +69,10 @@ func TestReconcileContainers(t *testing.T) {
 		{ID: "2", Name: "db", Project: "shop", State: "exited", Status: "Exited (0)"},
 	}
 	at := t0.Add(time.Hour)
-	if err := reconcileContainers(t.Context(), s, "e1", list, at); err != nil {
+	if err := reconcileContainers(t.Context(), s, "e1", list, at, nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := reconcileContainers(t.Context(), s, "e1", list, at.Add(time.Minute)); err != nil {
+	if err := reconcileContainers(t.Context(), s, "e1", list, at.Add(time.Minute), nil); err != nil {
 		t.Fatal(err)
 	}
 	if n := countRows(t, database, "1=1"); n != 3 {

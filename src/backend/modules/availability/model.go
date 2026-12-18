@@ -58,6 +58,11 @@ type Span struct {
 
 // Uptime is the time a subject spent in each status inside a window, and the two
 // percentages derived from it. Unknown time is excluded from both denominators.
+//
+// ObservedSeconds is the up, degraded and down time the percentages are a share of;
+// UntrackedSeconds is the elapsed window no span covers (before history began, or a
+// renamed subject), and TrackedSince is where the window's history starts, an unknown
+// span included: tracked means a span covers it, observed means its status was read.
 type Uptime struct {
 	From                string   `json:"from"`
 	To                  string   `json:"to"`
@@ -67,6 +72,9 @@ type Uptime struct {
 	DegradedSeconds     int64    `json:"degradedSeconds"`
 	DownSeconds         int64    `json:"downSeconds"`
 	UnknownSeconds      int64    `json:"unknownSeconds"`
+	ObservedSeconds     int64    `json:"observedSeconds"`
+	UntrackedSeconds    int64    `json:"untrackedSeconds"`
+	TrackedSince        string   `json:"trackedSince,omitempty"`
 	Transitions         int      `json:"transitions"`
 	FirstSeen           string   `json:"firstSeen,omitempty"`
 }

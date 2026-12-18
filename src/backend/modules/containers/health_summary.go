@@ -157,6 +157,7 @@ func (s *Service) healthSummary(ctx context.Context, envID string, from, to time
 	if to.Before(from) {
 		from, to = to, from
 	}
+	envID = s.historyEnvID(ctx, envID)
 
 	out := &HealthSummary{
 		WindowStart:           from.UTC().Format(time.RFC3339),

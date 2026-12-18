@@ -9,7 +9,10 @@
     "firstSeen": "Enregistré depuis le {{date}}",
     "loadFailed": "Impossible de charger l'historique de disponibilité",
     "stripLabel": "État sur les dernières {{window}}, le plus ancien à gauche",
-    "notObserved": "Le temps pendant lequel McHarbor n'observait pas est exclu des deux chiffres."
+    "notObserved": "Le temps pendant lequel McHarbor n'observait pas est exclu des deux chiffres.",
+    "ofObserved": "(du temps observé)",
+    "trackingSince": "Suivi depuis le {{date}}",
+    "coverage": "Les chiffres couvrent {{percent}}% des derniers {{window}} ; le reste n'était pas encore suivi."
   },
   "window": {
     "24h": "24 heures",
@@ -23,10 +26,13 @@
     "down": "En panne",
     "unknown": "Non observé",
     "none": "Aucune donnée",
+    "untracked": "Pas encore suivi",
     "gone": "Supprimé"
   },
   "detail": {
     "running": "En cours d'exécution",
+    "healthy": "Sain",
+    "starting": "Démarrage",
     "unhealthy": "Défaillant",
     "stopped": "Arrêté",
     "paused": "En pause",
