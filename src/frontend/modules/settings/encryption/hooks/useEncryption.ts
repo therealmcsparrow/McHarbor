@@ -37,6 +37,14 @@ export type PreviousMaster = {
   reencryptAvailable: boolean;
 };
 
+/** Mirrors `LocationCopy` in core/contracts/instancebackup: one storage location's copy of the backup. */
+export type BackupCopy = {
+  locationId: string;
+  name: string;
+  ok: boolean;
+  error?: string;
+};
+
 export type SwitchJob = {
   id: string;
   status: string;
@@ -44,6 +52,8 @@ export type SwitchJob = {
   backupId?: string;
   alreadySwitched?: boolean;
   backupNotPreSwitch?: boolean;
+  copies?: BackupCopy[];
+  keptLocal?: boolean;
   code?: string;
   startedAt: string;
   finishedAt?: string;
@@ -82,7 +92,11 @@ export function useEncryptionStatus() {
     queryFn: () => api.get<EncryptionStatus>('/encryption/status').then(assertSuccess),
     // A run or a switch moves on its own, so the page follows it; idle it only catches another node's change.
     refetchInterval: (query) =>
-      query.state.data?.runActive || query.state.data?.switch?.status === 'running' ? BUSY_REFRESH_MS : IDLE_REFRESH_MS,
+      query.state.data?.runActive ||
+      query.state.data?.switch?.status === 'running' ||
+      query.state.data?.switch?.status === 'copying'
+        ? BUSY_REFRESH_MS
+        : IDLE_REFRESH_MS,
   });
 }
 

@@ -139,10 +139,18 @@
   "job": {
     "title": "Mudança para o anel de chaves",
     "running": "Mudando para o anel de chaves. Um backup é escrito primeiro, se foi pedido.",
+    "copying": "O anel de chaves está ativo. Copiando o backup {{id}} para os seus locais de armazenamento.",
     "done": "O anel de chaves está ativo.",
     "doneBackup": "O anel de chaves está ativo. O backup {{id}} está em Configurações, Backup da instância.",
     "alreadySwitched": "Outro nó criou o anel de chaves primeiro; este nó já o usa.",
     "backupNotPreSwitch": "Este backup não é uma cópia anterior à mudança: o anel de chaves apareceu enquanto ele era escrito, então ele pode já conter valores no formato novo.",
+    "keptLocal": "O backup fica apenas neste host: nenhum agendamento de backup de instância ativado tem um local de armazenamento para onde o copiar. Copie-o você mesmo para fora deste host.",
+    "copies": {
+      "label": "Para onde o backup anterior à mudança foi copiado",
+      "ok": "Copiado para {{name}}",
+      "failed": "A cópia para {{name}} falhou",
+      "errorTitle": "Por que a cópia para {{name}} falhou"
+    },
     "failed": "A mudança falhou. Nada foi mudado.",
     "failure": {
       "generic": "Não foi possível concluir a mudança.",

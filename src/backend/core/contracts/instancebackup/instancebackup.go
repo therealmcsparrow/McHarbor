@@ -14,12 +14,32 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/module"
 )
 
+// LocationCopy is one storage location's outcome for a copied backup; Error is set when it failed.
+type LocationCopy struct {
+	LocationID string `json:"locationId"`
+	Name       string `json:"name"`
+	OK         bool   `json:"ok"`
+	Error      string `json:"error,omitempty"`
+}
+
+// UpgradeBackup is a finished pre-upgrade backup. ScheduleID names the schedule whose storage locations
+// it goes to ("" for none); Copies and KeptLocal are filled by CopyUpgradeBackup.
+type UpgradeBackup struct {
+	ExportID   string         `json:"exportId"`
+	ScheduleID string         `json:"scheduleId,omitempty"`
+	Copies     []LocationCopy `json:"copies,omitempty"`
+	KeptLocal  bool           `json:"keptLocal"`
+}
+
 // PreUpgrade takes an instance backup and waits for it, so the caller acts only once it exists.
 type PreUpgrade interface {
-	// BackupBeforeUpgrade runs one instance backup to completion with the existing export path and
-	// returns its export id; a non-empty passphrase seals it, otherwise a schedule's stored key does.
-	// Any error means no usable backup was written.
-	BackupBeforeUpgrade(ctx context.Context, createdBy, note, passphrase string) (exportID string, err error)
+	// BackupBeforeUpgrade runs one local instance backup to completion with the existing export path; a
+	// non-empty passphrase seals it, otherwise a schedule's stored key does. Any error means no usable
+	// backup was written. It does not copy the backup off the host; CopyUpgradeBackup does.
+	BackupBeforeUpgrade(ctx context.Context, createdBy, note, passphrase string) (UpgradeBackup, error)
+	// CopyUpgradeBackup copies a finished backup to its schedule's storage locations through the scheduled
+	// run's upload path and returns it with one redacted result per location; it never fails as a whole.
+	CopyUpgradeBackup(ctx context.Context, b UpgradeBackup) UpgradeBackup
 	// CheckUpgradeKey reports, without writing anything, whether BackupBeforeUpgrade with passphrase
 	// has a key to seal with: nil, ErrNoBackupKey or ErrPassphraseInvalid.
 	CheckUpgradeKey(ctx context.Context, passphrase string) error

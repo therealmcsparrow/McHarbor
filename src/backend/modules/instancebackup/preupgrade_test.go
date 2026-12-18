@@ -18,8 +18,8 @@ import (
 func TestBackupBeforeUpgradeNeedsAScheduleKey(t *testing.T) {
 	svc, _ := newTestService(t)
 	ctx := context.Background()
-	if id, err := svc.BackupBeforeUpgrade(ctx, "user-1", "pre-key-ring upgrade", ""); !errors.Is(err, ibc.ErrNoBackupKey) || id != "" {
-		t.Fatalf("with no schedule = %q, %v; want ErrNoBackupKey", id, err)
+	if res, err := svc.BackupBeforeUpgrade(ctx, "user-1", "pre-key-ring upgrade", ""); !errors.Is(err, ibc.ErrNoBackupKey) || res.ExportID != "" {
+		t.Fatalf("with no schedule = %+v, %v; want ErrNoBackupKey", res, err)
 	}
 	if err := svc.CheckUpgradeKey(ctx, ""); !errors.Is(err, ibc.ErrNoBackupKey) {
 		t.Fatalf("CheckUpgradeKey with no schedule = %v; want ErrNoBackupKey", err)
@@ -36,18 +36,21 @@ func TestBackupBeforeUpgradeNeedsAScheduleKey(t *testing.T) {
 	if err := svc.CheckUpgradeKey(ctx, ""); err != nil {
 		t.Fatalf("CheckUpgradeKey with a schedule key = %v", err)
 	}
-	id, err := svc.BackupBeforeUpgrade(ctx, "user-1", "pre-key-ring upgrade", "")
+	p := NewPreUpgrade(svc, &fakeUploader{})
+	res, err := p.BackupBeforeUpgrade(ctx, "user-1", "pre-key-ring upgrade", "")
 	if err != nil {
 		t.Fatalf("BackupBeforeUpgrade: %v", err)
 	}
-	e, err := svc.Get(ctx, id)
+	if res = p.CopyUpgradeBackup(ctx, res); !res.KeptLocal || len(res.Copies) != 0 {
+		t.Fatalf("a schedule with no storage location: %+v; want kept local", res)
+	}
+	e, err := svc.Get(ctx, res.ExportID)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if e.Status != StatusCompleted || e.Note != "pre-key-ring upgrade" || e.ScheduleID != nil || e.FileName == "" || e.CreatedBy != "user-1" {
 		t.Fatalf("export row: %+v", e)
 	}
-	var _ ibc.PreUpgrade = svc
 }
 
 // assertOpensWith rehearses export id with passphrase and fails unless the restore rehearsal passes,
@@ -71,8 +74,8 @@ func TestBackupBeforeUpgradeWithOperatorPassphrase(t *testing.T) {
 	if err := svc.CheckUpgradeKey(ctx, "short"); !errors.Is(err, ibc.ErrPassphraseInvalid) {
 		t.Fatalf("CheckUpgradeKey(short) = %v; want ErrPassphraseInvalid", err)
 	}
-	if id, err := svc.BackupBeforeUpgrade(ctx, "user-1", "pre-key-ring upgrade", "short"); !errors.Is(err, ibc.ErrPassphraseInvalid) || id != "" {
-		t.Fatalf("short passphrase = %q, %v; want ErrPassphraseInvalid", id, err)
+	if res, err := svc.BackupBeforeUpgrade(ctx, "user-1", "pre-key-ring upgrade", "short"); !errors.Is(err, ibc.ErrPassphraseInvalid) || res.ExportID != "" {
+		t.Fatalf("short passphrase = %+v, %v; want ErrPassphraseInvalid", res, err)
 	}
 	if _, total, err := svc.List(ctx, 1, 25); err != nil || total != 0 {
 		t.Fatalf("a refused backup left %d export rows (%v)", total, err)
@@ -81,11 +84,11 @@ func TestBackupBeforeUpgradeWithOperatorPassphrase(t *testing.T) {
 	if err := svc.CheckUpgradeKey(ctx, passphrase); err != nil {
 		t.Fatalf("CheckUpgradeKey(passphrase) = %v", err)
 	}
-	id, err := svc.BackupBeforeUpgrade(ctx, "user-1", "pre-key-ring upgrade", passphrase)
+	res, err := svc.BackupBeforeUpgrade(ctx, "user-1", "pre-key-ring upgrade", passphrase)
 	if err != nil {
 		t.Fatalf("BackupBeforeUpgrade with a passphrase: %v", err)
 	}
-	assertOpensWith(t, svc, id, passphrase)
+	assertOpensWith(t, svc, res.ExportID, passphrase)
 }
 
 // TestBackupBeforeUpgradeTriesEverySchedule guards the fallback: the first schedule's stored key no
@@ -111,9 +114,9 @@ func TestBackupBeforeUpgradeTriesEverySchedule(t *testing.T) {
 	if err := svc.CheckUpgradeKey(ctx, ""); err != nil {
 		t.Fatalf("CheckUpgradeKey with one usable schedule = %v", err)
 	}
-	id, err := svc.BackupBeforeUpgrade(ctx, "user-1", "pre-key-ring upgrade", "")
+	res, err := svc.BackupBeforeUpgrade(ctx, "user-1", "pre-key-ring upgrade", "")
 	if err != nil {
 		t.Fatalf("BackupBeforeUpgrade: %v", err)
 	}
-	assertOpensWith(t, svc, id, "second schedule passphrase")
+	assertOpensWith(t, svc, res.ExportID, "second schedule passphrase")
 }

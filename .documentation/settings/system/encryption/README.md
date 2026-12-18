@@ -59,8 +59,35 @@ An existing install offers two choices. Both need `encryption.rotate`.
   - When no schedule key works, the dialog asks for a backup passphrase, twice, at least 12
     characters. McHarbor does not store it. Keep it: without it the backup cannot be opened.
   - The backup lands in the normal instance-backup list with trigger `manual` and no
-    schedule, so no retention rule deletes it.
+    schedule, so no retention rule deletes it, on this host or at a storage location.
 - **Switch without a backup**. A confirmation says that a downgrade then has no way back.
+
+### Where the pre-switch backup is
+
+The local copy is always in the instance-backup list (Settings → System → Instance backup),
+in the export directory under the data directory. Once the local backup succeeded and the key
+ring was created, the switch job copies it off the host as a separate step (the switch card
+reads "Copying the backup … to its storage locations" meanwhile), through the same upload a
+scheduled backup uses:
+
+| The backup was sealed with | It is copied to |
+|---|---|
+| A schedule's stored key | Every storage location of that schedule |
+| Your passphrase | Every storage location of the oldest enabled schedule |
+| Your passphrase, and no enabled schedule has a storage location | Nowhere: it stays on this host only, and the panel says so |
+
+The remote object is `mcharbor-instance/<file name>`, the same key a scheduled copy uses. A
+failed copy never undoes or blocks the switch: the key ring already exists. The switch card
+lists each location as **Copied to …** or **Copy to … failed**, with the reason behind the
+error icon; `mcharbor encryption status` shows the same in its **BACKUP COPIES** column. The
+switch itself is audited as `encryption.switch` when the ring is created, and the copy as a
+second entry, `encryption.switch_backup_copy`, when the copy step finishes (at warning
+severity when a location refused it). A node that lost the race to create the ring still
+copies and audits its backup. The export's row in the instance-backup list shows the
+per-location result too. A storage location's error is stored with credentials and tokens cut
+out and every URL query string replaced by `?[REDACTED]` (a presigned URL signs there), here and
+for scheduled backups alike; the host, path and status stay readable. A backup that stayed local, or whose copies failed, should be copied off the host
+by hand before you rely on it for a downgrade.
 
 The switch runs as a job on the node you used. If you restart McHarbor in the middle, the
 job's state is lost, but the ring either exists or it does not, so you can run the switch
@@ -241,6 +268,7 @@ Every action below is audited at warning severity, except a switch with a backup
 | `encryption.rotate` | A data key was rotated |
 | `encryption.reencrypt` | A run was started, and when a run finished (with counts) |
 | `encryption.switch` | The install switched to the key ring |
+| `encryption.switch_backup_copy` | Where the pre-switch backup was copied, per storage location (warning when a location refused it) |
 | `encryption.master_rewrap` | The data keys were re-wrapped with a new master key |
 | `encryption.master_change` | The first ring was created during a master-key change |
 

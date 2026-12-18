@@ -10,11 +10,13 @@ import (
 	"database/sql"
 	"fmt"
 	"os"
+	"regexp"
 	"strings"
 
 	"github.com/rs/xid"
 
 	coredb "github.com/therealmcsparrow/mcharbor/core/db"
+	"github.com/therealmcsparrow/mcharbor/core/redact"
 )
 
 // Destination statuses. The column's CHECK accepts only these three.
@@ -142,6 +144,16 @@ func (s *Service) locationLabel(ctx context.Context, id string) (string, string)
 	return name, kind
 }
 
+// urlQueryRegex matches a URL's query string. A presigned storage URL signs in parameters whose names
+// carry no credential word (X-Amz-Signature, sig), which core/redact cannot recognise, so it is cut whole.
+var urlQueryRegex = regexp.MustCompile(`(https?://[^\s"'?]+)\?[^\s"']*`)
+
+// redactUploadError is the text a destination row stores for a failed copy: every URL query string cut,
+// then core/redact applied; host, path and status stay readable.
+func redactUploadError(s string) string {
+	return redact.ErrorDetail(urlQueryRegex.ReplaceAllString(s, "$1?[REDACTED]"))
+}
+
 // copyToLocations sends a finished export to every destination and records one
 // row per destination.
 //
@@ -170,14 +182,17 @@ func (s *Service) copyToLocations(ctx context.Context, e *Export, path string, i
 
 		f, err := os.Open(path)
 		if err != nil {
-			status, message = DestFailure, err.Error()
+			status, message = DestFailure, redactUploadError(err.Error())
 		} else {
 			_, upErr := uploader.Upload(ctx, id, key, f, e.SizeBytes)
 			if closeErr := f.Close(); closeErr != nil && upErr == nil {
 				upErr = closeErr
 			}
 			if upErr != nil {
-				status, message = DestFailure, upErr.Error()
+				// The row is shown to operators (export list, schedule error, switch job and its audit),
+				// and a storage client's error can echo a URL with credentials, so it is stored redacted.
+				s.logger.Warn("instance backup: a storage location refused the export", "export", e.ID, "location", id, "error", upErr)
+				status, message = DestFailure, redactUploadError(upErr.Error())
 			}
 		}
 		if status == DestSuccess {

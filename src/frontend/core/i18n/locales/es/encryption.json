@@ -139,10 +139,18 @@
   "job": {
     "title": "Cambio al anillo de claves",
     "running": "Cambiando al anillo de claves. Si se pidió una copia, se escribe primero.",
+    "copying": "El anillo de claves está activo. Copiando la copia de seguridad {{id}} a sus ubicaciones de almacenamiento.",
     "done": "El anillo de claves está activo.",
     "doneBackup": "El anillo de claves está activo. La copia {{id}} aparece en Ajustes, Copia de seguridad de la instancia.",
     "alreadySwitched": "Otro nodo creó antes el anillo de claves; este nodo ya lo usa.",
     "backupNotPreSwitch": "Esta copia no es una copia previa al cambio: el anillo de claves apareció mientras se escribía, así que puede contener ya valores en el formato nuevo.",
+    "keptLocal": "La copia de seguridad solo está en este host: ninguna programación de copia de instancia activada tiene una ubicación de almacenamiento a la que copiarla. Cópiela usted fuera de este host.",
+    "copies": {
+      "label": "Dónde se copió la copia de seguridad previa al cambio",
+      "ok": "Copiada a {{name}}",
+      "failed": "La copia a {{name}} falló",
+      "errorTitle": "Por qué falló la copia a {{name}}"
+    },
     "failed": "El cambio falló. No se cambió nada.",
     "failure": {
       "generic": "No se pudo completar el cambio.",

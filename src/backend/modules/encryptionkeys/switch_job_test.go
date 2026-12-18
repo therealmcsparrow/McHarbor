@@ -6,6 +6,8 @@ package encryptionkeys
 import (
 	"context"
 	"errors"
+	"fmt"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -18,7 +20,7 @@ func waitJob(t *testing.T, sw *Switcher) *SwitchJob {
 	t.Helper()
 	deadline := time.Now().Add(20 * time.Second)
 	for time.Now().Before(deadline) {
-		if j := sw.Job(); j != nil && j.Status != SwitchRunning {
+		if j := sw.Job(); j != nil && j.Status != SwitchRunning && j.Status != SwitchCopying {
 			return j
 		}
 		time.Sleep(10 * time.Millisecond)
@@ -146,6 +148,131 @@ func TestSwitchPreflightDoesNotBlockStatus(t *testing.T) {
 	waitJob(t, s.sw)
 }
 
+// copyAudits returns the encryption.switch_backup_copy rows as "severity|details".
+func (s *switchEnv) copyAudits() []string {
+	s.t.Helper()
+	return s.column(`SELECT severity || '|' || COALESCE(details, '') FROM audit_logs WHERE action = '` + ActionSwitchBackupCopy + `' ORDER BY created_at, id`)
+}
+
+// TestSwitchJobReportsBackupCopies: a storage location refusing the pre-switch backup does not block the
+// switch; the job lists every location's outcome, the switch is audited once, and the copy is audited
+// as its own entry naming where it went and where it failed, at warning severity.
+func TestSwitchJobReportsBackupCopies(t *testing.T) {
+	s := pendingInstall(t, newEnc(t, masterA), nil)
+	s.backup.copies = []ibc.LocationCopy{
+		{LocationID: "loc-nas", Name: "Office NAS", OK: true},
+		{LocationID: "loc-s3", Name: "Offsite bucket", Error: "connection refused"},
+	}
+	if _, err := s.sw.StartSwitch(context.Background(), "user-1", SwitchInput{WithBackup: true}); err != nil {
+		t.Fatal(err)
+	}
+	done := waitJob(t, s.sw)
+	if done.Status != SwitchDone || len(done.Copies) != 2 || done.KeptLocal || !done.Copies[0].OK || done.Copies[1].Error != "connection refused" {
+		t.Fatalf("job %+v; want done with both copy outcomes", done)
+	}
+	if rowCount(t, s.db) != 2 || !s.ring.State().Loaded {
+		t.Fatal("a failed copy blocked the switch")
+	}
+	if got := s.switchAudits(); len(got) != 1 || !strings.HasPrefix(got[0], "info|") || !strings.Contains(got[0], "export-1") {
+		t.Fatalf("switch audit %v; want one info entry naming the backup", got)
+	}
+	got := s.copyAudits()
+	if len(got) != 1 || !strings.HasPrefix(got[0], "warning|") || !strings.Contains(got[0], "copied to Office NAS") ||
+		!strings.Contains(got[0], "failed for Offsite bucket: connection refused") {
+		t.Fatalf("copy audit %v; want the copy outcome at warning", got)
+	}
+}
+
+// TestSwitchJobSaysTheBackupStayedLocal: with no storage location to copy to, the job and the copy
+// audit say the backup is on this host only.
+func TestSwitchJobSaysTheBackupStayedLocal(t *testing.T) {
+	s := pendingInstall(t, newEnc(t, masterA), nil)
+	if _, err := s.sw.StartSwitch(context.Background(), "user-1", SwitchInput{WithBackup: true, Passphrase: "operator chosen passphrase"}); err != nil {
+		t.Fatal(err)
+	}
+	done := waitJob(t, s.sw)
+	if done.Status != SwitchDone || !done.KeptLocal || len(done.Copies) != 0 {
+		t.Fatalf("job %+v; want kept local", done)
+	}
+	if got := s.copyAudits(); len(got) != 1 || !strings.HasPrefix(got[0], "info|") || !strings.Contains(got[0], "kept on this host only") {
+		t.Fatalf("copy audit %v", got)
+	}
+}
+
+// TestBackupCopyErrorsCarryNoSecrets: a storage error that echoes a basic-auth URL and secret query
+// parameters reaches neither the switch job, nor the status API, nor the audit trail with them.
+func TestBackupCopyErrorsCarryNoSecrets(t *testing.T) {
+	s := pendingInstall(t, newEnc(t, masterA), nil)
+	n := newRouteNode(s.rekeyEnv, s.ring)
+	n.backup.copies = []ibc.LocationCopy{
+		{LocationID: "loc-s3", Name: "Offsite bucket",
+			Error: `Put "https://backup:hunter2pass@s3.example/b/x.mchx?token=s3cr3ttokenvalue&access_key=AKIAEXAMPLEKEY99": 403 Forbidden`},
+		{LocationID: "loc-presigned", Name: "Presigned bucket",
+			Error: `Put "https://bucket.s3.amazonaws.com/b/x.mchx?X-Amz-Signature=9f8e7d6c5b4a39281706f5e4d3c2b1a0&sig=azuresigvalue123": 403 Forbidden`},
+	}
+	if _, err := n.sw.StartSwitch(context.Background(), "user-1", SwitchInput{WithBackup: true}); err != nil {
+		t.Fatal(err)
+	}
+	done := waitJob(t, n.sw)
+	rec, _ := n.do(http.MethodGet, "/api/encryption/status", "")
+	audits := strings.Join(s.copyAudits(), "\n")
+	for _, secret := range []string{"hunter2pass", "s3cr3ttokenvalue", "AKIAEXAMPLEKEY99", "9f8e7d6c5b4a39281706f5e4d3c2b1a0", "azuresigvalue123"} {
+		for where, text := range map[string]string{"job": fmt.Sprintf("%+v", done.Copies), "status API": rec.Body.String(), "audit": audits} {
+			if strings.Contains(text, secret) {
+				t.Fatalf("the %s carries %q: %s", where, secret, text)
+			}
+		}
+	}
+	if !strings.Contains(audits, "403 Forbidden") || !strings.Contains(rec.Body.String(), "403 Forbidden") ||
+		!strings.Contains(audits, "bucket.s3.amazonaws.com/b/x.mchx?[REDACTED]") {
+		t.Fatalf("the readable part of the refusal was lost: %s / %s", audits, rec.Body.String())
+	}
+}
+
+// TestSwitchCopiesAfterTheRingWithoutTheSwitchLock: the off-site copy starts only once the ring exists,
+// the job reads "copying" meanwhile, and the switch lock is free during the upload (a second switch
+// call answers at once instead of waiting for it).
+func TestSwitchCopiesAfterTheRingWithoutTheSwitchLock(t *testing.T) {
+	s := pendingInstall(t, newEnc(t, masterA), nil)
+	s.backup.copyGate = make(chan struct{})
+	if _, err := s.sw.StartSwitch(context.Background(), "user-1", SwitchInput{WithBackup: true}); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(20 * time.Second)
+	for time.Now().Before(deadline) {
+		if j := s.sw.Job(); j != nil && j.Status == SwitchCopying {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if j := s.sw.Job(); j == nil || j.Status != SwitchCopying || j.BackupID != "export-1" {
+		close(s.backup.copyGate)
+		t.Fatalf("job %+v; want copying with the backup named", j)
+	}
+	if rowCount(t, s.db) != 2 || !s.ring.State().Loaded {
+		close(s.backup.copyGate)
+		t.Fatal("the copy started before the ring existed")
+	}
+	answered := make(chan error, 1)
+	go func() {
+		_, err := s.sw.SwitchToKeyRing(context.Background(), "user-2", false, "")
+		answered <- err
+	}()
+	select {
+	case err := <-answered:
+		if !errors.Is(err, ErrAlreadySwitched) {
+			t.Errorf("a switch during the copy = %v; want ErrAlreadySwitched", err)
+		}
+	case <-time.After(2 * time.Second):
+		close(s.backup.copyGate)
+		t.Fatal("the switch lock was held during the upload")
+	}
+	close(s.backup.copyGate)
+	if done := waitJob(t, s.sw); done.Status != SwitchDone || s.backup.copied != 1 {
+		t.Fatalf("job %+v, copies %d", done, s.backup.copied)
+	}
+}
+
 // TestSwitchJobReportsARaceLostAfterTheBackup guards the cluster race: another node creates the ring
 // while this node's backup runs, so the backup may already hold the new format; the job says so.
 func TestSwitchJobReportsARaceLostAfterTheBackup(t *testing.T) {
@@ -164,5 +291,9 @@ func TestSwitchJobReportsARaceLostAfterTheBackup(t *testing.T) {
 	}
 	if got := s.switchAudits(); len(got) != 0 {
 		t.Fatalf("the losing node audited a switch: %v", got)
+	}
+	// Its backup still exists, so it is still copied off the host and that copy is audited.
+	if got := s.copyAudits(); len(got) != 1 || s.backup.copied != 1 {
+		t.Fatalf("copy audits %v, copies %d; want the losing node's backup copied", got, s.backup.copied)
 	}
 }

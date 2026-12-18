@@ -35,6 +35,17 @@ convention carry a date only.
 - `screens/stacks/deploy-hooks.md` — the Stack Manage node finds a stack by name and environment (operator-managed stack refused in its own environment, same name elsewhere deployed beside it), and the loop cap fails closed with `err.stack.deploy_loop_check_failed`.
 - `workflows/nodes/actions/README.md` — the same for the `deploy` action.
 
+## 2026-12-18 09:40 — McHarbor 2026.12.02 — Pre-switch backup copy after the ring
+
+### Changed
+- `settings/system/encryption/README.md` — the off-site copy runs after the key ring is created, as its own step ("copying"); it is audited as `encryption.switch_backup_copy` (new row in the audit action table); storage errors are stored redacted; `encryption status` shows the copies.
+- `cli/README.md` — the `encryption status` row names the `BACKUP COPIES` column.
+
+## 2026-12-18 08:45 — McHarbor 2026.12.02 — Pre-switch backup off-site
+
+### Changed
+- `settings/system/encryption/README.md` — new "Where the pre-switch backup is": the local copy, the copy to the sealing schedule's storage locations (or the oldest enabled schedule's for a passphrase), what a failed copy does, and that retention never deletes it.
+
 ## 2026-12-18 00:35 — McHarbor 2026.12.02 — Encryption key ring fixes
 
 ### Changed

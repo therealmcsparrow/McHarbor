@@ -191,6 +191,7 @@ const FLOOR: Record<string, number> = {
   'modules/settings/encryption/components/SwitchBackupDialog.test.tsx': 6,
   'modules/settings/encryption/components/EncryptionPanel.test.tsx': 16,
   'modules/settings/encryption/components/EncryptionFailureSurface.test.tsx': 3,
+  'modules/settings/encryption/components/SwitchJobCard.test.tsx': 4,
   'resources/utils/hostMutationCache.test.ts': 3,
   'modules/settings/components/AgentReleasePullPicker.test.tsx': 7,
   'modules/containers/pages/ContainerEditHeader.test.tsx': 6,

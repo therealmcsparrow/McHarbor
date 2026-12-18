@@ -139,10 +139,18 @@
   "job": {
     "title": "Wechsel zum Schlüsselring",
     "running": "Der Wechsel zum Schlüsselring läuft. Ein Backup wird zuerst geschrieben, wenn eines angefordert wurde.",
+    "copying": "Der Schlüsselring ist aktiv. Das Backup {{id}} wird in seine Speicherorte kopiert.",
     "done": "Der Schlüsselring ist aktiv.",
     "doneBackup": "Der Schlüsselring ist aktiv. Das Backup {{id}} finden Sie unter Einstellungen, Instanz-Backup.",
     "alreadySwitched": "Ein anderer Knoten hat den Schlüsselring zuerst angelegt; dieser Knoten nutzt ihn jetzt.",
     "backupNotPreSwitch": "Dieses Backup ist keine Kopie vor dem Wechsel: Der Schlüsselring entstand, während es geschrieben wurde, es kann also schon Werte im neuen Format enthalten.",
+    "keptLocal": "Das Backup liegt nur auf diesem Host: Kein aktivierter Instanz-Backup-Zeitplan hat einen Speicherort, in den es kopiert werden kann. Kopieren Sie es selbst von diesem Host weg.",
+    "copies": {
+      "label": "Wohin das Backup vor dem Wechsel kopiert wurde",
+      "ok": "Nach {{name}} kopiert",
+      "failed": "Kopieren nach {{name}} fehlgeschlagen",
+      "errorTitle": "Warum das Kopieren nach {{name}} fehlschlug"
+    },
     "failed": "Der Wechsel ist fehlgeschlagen. Es wurde nichts umgestellt.",
     "failure": {
       "generic": "Der Wechsel konnte nicht abgeschlossen werden.",

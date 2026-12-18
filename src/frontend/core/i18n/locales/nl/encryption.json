@@ -139,10 +139,18 @@
   "job": {
     "title": "Overschakelen op de sleutelring",
     "running": "Bezig met overschakelen op de sleutelring. Een back-up wordt eerst geschreven als daarom is gevraagd.",
+    "copying": "De sleutelring is actief. De back-up {{id}} wordt naar zijn opslaglocaties gekopieerd.",
     "done": "De sleutelring is actief.",
     "doneBackup": "De sleutelring is actief. De back-up {{id}} staat onder Instellingen, Instantieback-up.",
     "alreadySwitched": "Een andere node heeft de sleutelring eerst aangemaakt; deze node gebruikt die nu.",
     "backupNotPreSwitch": "Deze back-up is geen kopie van vóór het overschakelen: de sleutelring verscheen terwijl de back-up werd geschreven, dus hij kan al waarden in het nieuwe formaat bevatten.",
+    "keptLocal": "De back-up staat alleen op deze host: geen ingeschakeld instance-back-upschema heeft een opslaglocatie om hem naartoe te kopiëren. Kopieer hem zelf van deze host af.",
+    "copies": {
+      "label": "Waar de back-up van vóór het overschakelen naartoe is gekopieerd",
+      "ok": "Gekopieerd naar {{name}}",
+      "failed": "Kopiëren naar {{name}} mislukt",
+      "errorTitle": "Waarom kopiëren naar {{name}} mislukte"
+    },
     "failed": "Het overschakelen is mislukt. Er is niets omgeschakeld.",
     "failure": {
       "generic": "Het overschakelen kon niet worden voltooid.",

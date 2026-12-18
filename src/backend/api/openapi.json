@@ -9056,12 +9056,21 @@
           "code": {
             "type": "string"
           },
+          "copies": {
+            "items": {
+              "$ref": "#/components/schemas/Instancebackup.LocationCopy"
+            },
+            "type": "array"
+          },
           "finishedAt": {
             "format": "date-time",
             "type": "string"
           },
           "id": {
             "type": "string"
+          },
+          "keptLocal": {
+            "type": "boolean"
           },
           "startedAt": {
             "format": "date-time",
@@ -12837,6 +12846,28 @@
         "required": [
           "at",
           "phase"
+        ],
+        "type": "object"
+      },
+      "Instancebackup.LocationCopy": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "locationId",
+          "name",
+          "ok"
         ],
         "type": "object"
       },

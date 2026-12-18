@@ -47,14 +47,19 @@ type fakeBackup struct {
 	during func()
 	// checkGate, when set, holds CheckUpgradeKey (the preflight's slow decrypt) until it is closed.
 	checkGate chan struct{}
+	// copies is what the copy step reports about the storage locations; none means it stayed local.
+	copies []ibc.LocationCopy
+	// copyGate, when set, holds the copy step until it is closed; copied counts copy steps.
+	copyGate chan struct{}
+	copied   int
 }
 
-func (f *fakeBackup) BackupBeforeUpgrade(ctx context.Context, createdBy, note, passphrase string) (string, error) {
+func (f *fakeBackup) BackupBeforeUpgrade(ctx context.Context, createdBy, note, passphrase string) (ibc.UpgradeBackup, error) {
 	if f.gate != nil {
 		select {
 		case <-f.gate:
 		case <-ctx.Done():
-			return "", ctx.Err()
+			return ibc.UpgradeBackup{}, ctx.Err()
 		}
 	}
 	f.mu.Lock()
@@ -62,15 +67,29 @@ func (f *fakeBackup) BackupBeforeUpgrade(ctx context.Context, createdBy, note, p
 	f.calls++
 	f.note, f.createdBy, f.passphrase = note, createdBy, passphrase
 	if err := f.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM encryption_keys`).Scan(&f.ringRows); err != nil {
-		return "", err
+		return ibc.UpgradeBackup{}, err
 	}
 	if f.during != nil {
 		f.during()
 	}
 	if f.err != nil {
-		return "", f.err
+		return ibc.UpgradeBackup{}, f.err
 	}
-	return "export-1", nil
+	return ibc.UpgradeBackup{ExportID: "export-1"}, nil
+}
+
+func (f *fakeBackup) CopyUpgradeBackup(ctx context.Context, b ibc.UpgradeBackup) ibc.UpgradeBackup {
+	if f.copyGate != nil {
+		select {
+		case <-f.copyGate:
+		case <-ctx.Done():
+		}
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.copied++
+	b.Copies, b.KeptLocal = f.copies, len(f.copies) == 0
+	return b
 }
 
 func (f *fakeBackup) CheckUpgradeKey(ctx context.Context, _ string) error {
@@ -192,9 +211,9 @@ func TestFreshInstallCreatesRing(t *testing.T) {
 // exists, and only then is the ring created, the key check re-run (digest move) and the switch audited.
 func TestSwitchWithBackupBacksUpFirst(t *testing.T) {
 	s := pendingInstall(t, newEnc(t, masterA), nil)
-	id, err := s.sw.SwitchToKeyRing(context.Background(), "user-1", true, "")
-	if err != nil || id != "export-1" {
-		t.Fatalf("SwitchToKeyRing = %q, %v", id, err)
+	b, err := s.sw.SwitchToKeyRing(context.Background(), "user-1", true, "")
+	if err != nil || b.ExportID != "export-1" {
+		t.Fatalf("SwitchToKeyRing = %+v, %v", b, err)
 	}
 	if s.backup.calls != 1 || s.backup.ringRows != 0 || s.backup.note != BackupNote || s.backup.createdBy != "user-1" {
 		t.Fatalf("backup calls %d, ring rows at backup %d, note %q, by %q", s.backup.calls, s.backup.ringRows, s.backup.note, s.backup.createdBy)
@@ -243,9 +262,9 @@ func TestSwitchBackupFailureChangesNothing(t *testing.T) {
 // created, the switch is audited at warning, and a second switch is refused as already done.
 func TestSwitchWithoutBackup(t *testing.T) {
 	s := pendingInstall(t, newEnc(t, masterA), nil)
-	id, err := s.sw.SwitchToKeyRing(context.Background(), "user-1", false, "")
-	if err != nil || id != "" || s.backup.calls != 0 {
-		t.Fatalf("SwitchToKeyRing = %q, %v; backup calls %d", id, err, s.backup.calls)
+	b, err := s.sw.SwitchToKeyRing(context.Background(), "user-1", false, "")
+	if err != nil || b.ExportID != "" || s.backup.calls != 0 {
+		t.Fatalf("SwitchToKeyRing = %+v, %v; backup calls %d", b, err, s.backup.calls)
 	}
 	if rowCount(t, s.db) != 2 || activeCount(t, s.db, encryption.KindData) != 1 || !s.ring.State().Loaded {
 		t.Fatalf("rows %d, state %+v", rowCount(t, s.db), s.ring.State())

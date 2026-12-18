@@ -19,6 +19,44 @@ import (
 const switchConfirmTarget = "key-ring"
 
 // sumCounts renders a {column: count} map as its total, so the table shows one number.
+// backupCopies renders where the switch job's pre-switch backup went: "copying", "kept on this host
+// only", or "copied to A; failed for B: reason"; the reasons were redacted by the server.
+func backupCopies(v any) string {
+	job, ok := v.(map[string]any)
+	if !ok || job["backupId"] == nil || job["backupId"] == "" {
+		return ""
+	}
+	if job["status"] == "copying" {
+		return "copying"
+	}
+	if kept, _ := job["keptLocal"].(bool); kept {
+		return "kept on this host only"
+	}
+	copies, _ := job["copies"].([]any)
+	var copied, failed []string
+	for _, c := range copies {
+		m, ok := c.(map[string]any)
+		if !ok {
+			continue
+		}
+		name, _ := m["name"].(string)
+		if done, _ := m["ok"].(bool); done {
+			copied = append(copied, name)
+			continue
+		}
+		reason, _ := m["error"].(string)
+		failed = append(failed, name+": "+reason)
+	}
+	var parts []string
+	if len(copied) > 0 {
+		parts = append(parts, "copied to "+strings.Join(copied, ", "))
+	}
+	if len(failed) > 0 {
+		parts = append(parts, "failed for "+strings.Join(failed, "; "))
+	}
+	return strings.Join(parts, "; ")
+}
+
 func sumCounts(v any) string {
 	m, ok := v.(map[string]any)
 	if !ok {
@@ -62,6 +100,7 @@ func addEncryptionCommands(root *cobra.Command, g *globals) {
 				{Header: "PREVIOUS KEY NEEDED", Path: "previousMaster.needed"},
 				{Header: "BLOCKING COLUMN", Path: "previousMaster.blockingColumn"},
 				{Header: "SWITCH", Path: "switch.status"},
+				{Header: "BACKUP COPIES", Path: "switch", Format: backupCopies},
 			})
 		},
 	})

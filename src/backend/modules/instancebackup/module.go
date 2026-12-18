@@ -54,7 +54,7 @@ func init() {
 			if err := svc.FailInterrupted(ctx); err != nil {
 				app.Logger.Warn("instance backup: marking interrupted exports", "error", err)
 			}
-			if err := module.Set(s, ibc.Key, ibc.PreUpgrade(svc)); err != nil {
+			if err := module.Set(s, ibc.Key, NewPreUpgrade(svc, uploader)); err != nil {
 				return err
 			}
 			Mount(app, svc, uploader)

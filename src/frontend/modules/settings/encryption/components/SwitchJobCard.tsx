@@ -1,10 +1,12 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
+import { IconAlertTriangle, IconCircleCheck } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@resources/components/ui/Alert';
 import { Spinner } from '@resources/components/ui/Spinner';
-import type { SwitchJob } from '../hooks/useEncryption';
+import { StatusError } from '@resources/components/ui/StatusError';
+import type { BackupCopy, SwitchJob } from '../hooks/useEncryption';
 
 function failureText(code: string | undefined, t: ReturnType<typeof useTranslation<'encryption'>>['t']): string {
   switch (code) {
@@ -37,6 +39,14 @@ export function SwitchJobCard({ job }: { job: SwitchJob }) {
       </output>
     );
   }
+  if (job.status === 'copying') {
+    return (
+      <output className="flex items-center gap-2 text-sm text-foreground">
+        <Spinner size="sm" decorative />
+        {t('job.copying', { id: job.backupId ?? '' })}
+      </output>
+    );
+  }
   if (job.status === 'failed') {
     return (
       <Alert variant="destructive" title={t('job.failed')}>
@@ -44,11 +54,33 @@ export function SwitchJobCard({ job }: { job: SwitchJob }) {
       </Alert>
     );
   }
+  const copies = job.backupId ? (job.copies ?? []) : [];
   return (
     <div className="space-y-2">
       <Alert variant="success">{job.backupId ? t('job.doneBackup', { id: job.backupId }) : t('job.done')}</Alert>
+      {job.backupId && job.keptLocal && <Alert variant="warning">{t('job.keptLocal')}</Alert>}
+      {copies.length > 0 && <BackupCopies copies={copies} />}
       {job.alreadySwitched && <Alert variant="info">{t('job.alreadySwitched')}</Alert>}
       {job.backupNotPreSwitch && <Alert variant="warning">{t('job.backupNotPreSwitch')}</Alert>}
     </div>
+  );
+}
+
+function BackupCopies({ copies }: { copies: BackupCopy[] }) {
+  const { t } = useTranslation('encryption');
+  return (
+    <ul aria-label={t('job.copies.label')} className="space-y-1 text-sm text-foreground">
+      {copies.map((copy) => (
+        <li key={copy.locationId} className="flex items-center gap-2">
+          {copy.ok ? (
+            <IconCircleCheck className="size-4 text-success" aria-hidden="true" />
+          ) : (
+            <IconAlertTriangle className="size-4 text-destructive" aria-hidden="true" />
+          )}
+          <span>{copy.ok ? t('job.copies.ok', { name: copy.name }) : t('job.copies.failed', { name: copy.name })}</span>
+          {!copy.ok && <StatusError error={copy.error} title={t('job.copies.errorTitle', { name: copy.name })} />}
+        </li>
+      ))}
+    </ul>
   );
 }

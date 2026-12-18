@@ -139,10 +139,18 @@
   "job": {
     "title": "Passage à l'anneau de clés",
     "running": "Passage à l'anneau de clés en cours. Une sauvegarde est d'abord écrite si elle a été demandée.",
+    "copying": "L'anneau de clés est actif. Copie de la sauvegarde {{id}} vers ses emplacements de stockage.",
     "done": "L'anneau de clés est actif.",
     "doneBackup": "L'anneau de clés est actif. La sauvegarde {{id}} figure sous Paramètres, Sauvegarde de l'instance.",
     "alreadySwitched": "Un autre nœud a créé l'anneau de clés en premier ; ce nœud l'utilise maintenant.",
     "backupNotPreSwitch": "Cette sauvegarde n'est pas une copie d'avant le passage : l'anneau de clés est apparu pendant son écriture, elle peut donc déjà contenir des valeurs au nouveau format.",
+    "keptLocal": "La sauvegarde reste uniquement sur cet hôte : aucune planification de sauvegarde d'instance activée n'a d'emplacement de stockage où la copier. Copiez-la vous-même hors de cet hôte.",
+    "copies": {
+      "label": "Où la sauvegarde d'avant le passage a été copiée",
+      "ok": "Copiée vers {{name}}",
+      "failed": "La copie vers {{name}} a échoué",
+      "errorTitle": "Pourquoi la copie vers {{name}} a échoué"
+    },
     "failed": "Le passage a échoué. Rien n'a été changé.",
     "failure": {
       "generic": "Le passage n'a pas pu être mené à bien.",

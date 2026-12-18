@@ -38,6 +38,10 @@ func encryptionServer(t *testing.T) (*fakeServer, *[]string) {
 				"legacyFingerprints": map[string]int{"environments.agent_token_hash": 2},
 				"previousMaster":     map[string]any{"configured": false, "needed": false, "reasons": []string{}},
 				"keys":               []map[string]any{{"kid": "kid-active", "kind": "data", "state": "active", "createdAt": "2026-12-17T09:00:00Z"}},
+				"switch": map[string]any{"id": "job-1", "status": "done", "withBackup": true, "backupId": "exp-1", "copies": []map[string]any{
+					{"locationId": "loc-nas", "name": "Office NAS", "ok": true},
+					{"locationId": "loc-s3", "name": "Offsite bucket", "ok": false, "error": "403 Forbidden"},
+				}},
 			})
 		case "POST /api/encryption/rotate":
 			ok(w, map[string]any{"kid": "kid-new", "complete": true})
@@ -61,9 +65,26 @@ func TestEncryptionStatusShowsTheRing(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d stderr %q", code, stderr)
 	}
-	for _, want := range []string{"kid-active", "env", "2"} {
+	for _, want := range []string{"kid-active", "env", "2", "copied to Office NAS", "failed for Offsite bucket: 403 Forbidden"} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("stdout missing %q:\n%s", want, stdout)
+		}
+	}
+}
+
+// TestBackupCopiesColumn renders the switch job's off-site copy step in one cell.
+func TestBackupCopiesColumn(t *testing.T) {
+	cases := map[string]any{
+		"":                       nil,
+		"copying":                map[string]any{"status": "copying", "backupId": "exp-1"},
+		"kept on this host only": map[string]any{"status": "done", "backupId": "exp-1", "keptLocal": true},
+		"copied to A; failed for B: refused": map[string]any{"status": "done", "backupId": "exp-1", "copies": []any{
+			map[string]any{"name": "A", "ok": true}, map[string]any{"name": "B", "ok": false, "error": "refused"},
+		}},
+	}
+	for want, job := range cases {
+		if got := backupCopies(job); got != want {
+			t.Errorf("backupCopies(%v) = %q, want %q", job, got, want)
 		}
 	}
 }

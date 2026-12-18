@@ -139,10 +139,18 @@
   "job": {
     "title": "Switch to the key ring",
     "running": "Switching to the key ring. A backup is written first when one was requested.",
+    "copying": "The key ring is active. Copying the backup {{id}} to its storage locations.",
     "done": "The key ring is active.",
     "doneBackup": "The key ring is active. The backup {{id}} is listed under Settings, Instance backup.",
     "alreadySwitched": "Another node created the key ring first; this node now uses it.",
     "backupNotPreSwitch": "This backup is not a pre-switch copy: the key ring appeared while it was being written, so it may already hold values in the new format.",
+    "keptLocal": "The backup stays on this host only: no enabled instance-backup schedule has a storage location to copy it to. Copy it off this host yourself.",
+    "copies": {
+      "label": "Where the pre-switch backup was copied",
+      "ok": "Copied to {{name}}",
+      "failed": "Copy to {{name}} failed",
+      "errorTitle": "Why the copy to {{name}} failed"
+    },
     "failed": "The switch failed. Nothing was switched.",
     "failure": {
       "generic": "The switch could not be completed.",
