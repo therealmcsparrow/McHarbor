@@ -1586,6 +1586,10 @@
                                                            "title":  "Run a workflow before or after a stack deploys",
                                                            "description":  "Open a managed stack's Deploy hooks tab to pick a workflow to wait for before each deploy, which can refuse the deploy or only warn if it fails or times out (5 minutes by default, 60 at most), and one to start afterwards. The new Stack Deploy trigger node fires when any stack deploy starts, succeeds or fails. A stack with a before-deploy hook now deploys in the background and shows its progress on the stack page. Setting hooks needs the new stacks.hooks.manage permission and workflows.run, and the new key was added to every role that holds both stacks.manage and workflows.run. mcharbor stack hooks does the same from a terminal."
                                                        },
+                                        "autoscaling":  {
+                                                           "title":  "Scale a service automatically by load",
+                                                           "description":  "Open a managed stack's Autoscaling tab to keep a service between a minimum and a maximum number of replicas by CPU, memory and request rate. It is off until you turn it on, and a service with container_name or a fixed host port is refused."
+                                                       },
                                         "updateRollback":  {
                                                            "title":  "Container updates roll back an unhealthy container",
                                                            "description":  "A policy update now keeps the old container until the new one reports healthy, or keeps running for the settle time when the image has no healthcheck, and restores the old one if it does not. It is on for every policy; turn it off or change the waits under Settings → Updates → Containers → Edit update safety."

@@ -86,6 +86,7 @@ var pluginCapKindFields = map[string][]string{
 	"hook-subscriber":       {"events"},
 	"data-root-participant": {"mode", "i18n_ns", "label_key", "routes"},
 	"availability-source":   {"subject_type", "label_key", "i18n_ns", "permission"},
+	"ingress-metrics":       {"routes"},
 }
 
 // pluginCapKindOptional names the fields a kind may carry without needing them, copied
@@ -252,6 +253,8 @@ func validateCapDecl(slug string, m pluginManifest, c pluginCapDecl) error {
 		return validateCapApprovalSource(m, c)
 	case "hostname-provider":
 		return validateCapHostnameProvider(m, c)
+	case "ingress-metrics":
+		return validateCapIngressMetrics(m, c)
 	case "service-link-source":
 		return validateCapServiceLinkSource(m, c)
 	case "search-source":
@@ -361,6 +364,37 @@ func validateCapHostnameProvider(m pluginManifest, c pluginCapDecl) error {
 		}
 		if route.Requires == "" {
 			return fmt.Errorf("routes.%s: %s %s declares no requires_permission, so nothing gates the hostname", k, route.Method, path)
+		}
+		if err := capOwnPermission(m, route.Requires); err != nil {
+			return fmt.Errorf("routes.%s: %w", k, err)
+		}
+	}
+	return nil
+}
+
+// pluginIngressMetricsRoutes mirrors the host's plugincaps.IngressMetricsRoutes.
+var pluginIngressMetricsRoutes = map[string]string{"metrics": "GET", "upstream": "POST"}
+
+// validateCapIngressMetrics mirrors the host's plugincaps.validateIngressMetrics.
+func validateCapIngressMetrics(m pluginManifest, c pluginCapDecl) error {
+	keys := []string{"metrics", "upstream"}
+	if err := capExactKeys("routes", c.Routes, keys); err != nil {
+		return err
+	}
+	for _, k := range keys {
+		path := c.Routes[k]
+		if strings.Contains(path, "{") {
+			return fmt.Errorf("routes.%s: path %q must not carry placeholders; the host passes the environment as ?env= and the rest in the body or query", k, path)
+		}
+		route, err := capFindRoute(m, pluginIngressMetricsRoutes[k], path, false)
+		if err != nil {
+			return fmt.Errorf("routes.%s: %w", k, err)
+		}
+		if route.Public {
+			return fmt.Errorf("routes.%s: %s %s is public; an ingress route must carry the caller's identity", k, route.Method, path)
+		}
+		if route.Requires == "" {
+			return fmt.Errorf("routes.%s: %s %s declares no requires_permission, so nothing gates the proxy", k, route.Method, path)
 		}
 		if err := capOwnPermission(m, route.Requires); err != nil {
 			return fmt.Errorf("routes.%s: %w", k, err)

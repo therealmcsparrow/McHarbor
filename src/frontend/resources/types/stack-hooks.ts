@@ -56,6 +56,8 @@ export type DeployRecord = {
   afterRunId: string;
   startedAt: string;
   finishedAt: string;
+  /** The note of a scale: the service, its replica change and why. Empty for a deploy. */
+  detail?: string;
 };
 
 /** A workflow a hook can be pointed at. */

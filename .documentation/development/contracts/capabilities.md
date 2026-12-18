@@ -46,6 +46,7 @@ Each entry has a `kind` and the fields that kind uses. Any other field is refuse
 | `approval-source` | `subject_type`, `routes` {`pending`, `decided`} | `subject_type` | The approvals queue (`modules/approvals`). Two plugin routes through which the plugin's own proposed actions appear in the queue and it is told each verdict. See [Approval source](#approval-source). |
 | `hostname-provider` | `routes` {`request`, `status`, `release`} | none | Status pages (`modules/statuspages`). Three plugin routes that publish a public hostname proxied to McHarbor, report its provisioning state and give it back. See [Hostname provider](#hostname-provider). |
 | `service-link-source` | `path`, `label_key`, `i18n_ns` | `path` | The launcher surfaces (`useLinkedContainers`, the Ctrl+K Apps group, the My apps widget, `mcharbor links list`). One plugin `GET` route, called with `?env=`, that returns `[{name, url, containerId?, environmentId?}]`. See [Service link source](#service-link-source). |
+| `ingress-metrics` | `routes` {`metrics`, `upstream`} | none | Compose autoscaling (`modules/autoscaler`). A `GET` of the proxy's request counters per hostname and a `POST` that puts the replicas of one compose service behind a single upstream name. See [Ingress metrics](#ingress-metrics). |
 | `hook-subscriber` | `events` | — (one per plugin) | The host event bus (`core/pluginhooks`). Lists the bus events the plugin's `SubscribeHooks` may subscribe to; each arrives as JSON. See [Hook subscriber](#hook-subscriber). |
 | `data-root-participant` | `mode`, `i18n_ns`, `label_key`, `routes` | — (one per plugin) | The data-root move (`modules/dataroot`). Makes the plugin's workloads, or its own mover, part of a move to a new data root. See [Data-root participant](#data-root-participant). |
 | `availability-source` | `subject_type`, `label_key`, `i18n_ns`, `permission` | `subject_type` | Availability history (`modules/availability`). The subject type the plugin reports spans for through the recorder on its Lifecycle handle, the label the history shows it under, and the plugin's own key that gates reading it. See [Availability history](../../observability/availability/README.md#for-plugin-authors). |
@@ -354,6 +355,7 @@ reboot calls).
 - An `agent-rpc` lists `send` types inside the host ceiling and `observe` types the host can observe, each once.
 - A `hostname-provider` names a `POST` `request`, a `GET` `status` and a `DELETE` `release` route the plugin declares, with no placeholders, not public, each with a `requires_permission` the plugin adds or consumes.
 - A `service-link-source` names a `GET` `path` the plugin declares, without placeholders, not public, with a `requires_permission` the plugin adds or consumes, plus `label_key` and `i18n_ns` together.
+- An `ingress-metrics` names a `GET` `metrics` and a `POST` `upstream` route the plugin declares, with no placeholders, not public, each with a `requires_permission` the plugin adds or consumes.
 - An `approval-source` names a `GET` `pending` route gated on `approvals.view` and a `POST` `decided` route gated on `approvals.decide`, no placeholders, not public, both keys listed under the plugin's `consumes_permissions`.
 - A `reboot-drain` names a `GET` `running` route and a `POST` `stop` route the plugin declares, with no placeholders, not public, each with a `requires_permission` the plugin adds or consumes.
 - A `search-source` names `GET` routes the plugin declares, without placeholders, each with a `requires_permission` the plugin adds or consumes; so does a source's optional `fan_out` list, which is exclusive with `env_scoped`. A `search-action` names a `permission` the plugin adds or consumes. Both link only into `/plugins/<own slug>` and use icons from `src/contracts/plugincaps/search_icons.yaml` (see [Search palette](./search/README.md)).
@@ -540,6 +542,25 @@ environment McHarbor's own container runs on.
 `status` is `pending`, `active` or `failed`; `detail` is shown to the operator verbatim after
 redaction. A `request` for a hostname the plugin already serves to a different upstream must be
 refused, never overwritten.
+
+## Ingress metrics
+
+An `ingress-metrics` lets a reverse-proxy plugin give the host the request counters of its proxy and a way to put the replicas of one compose service behind a single upstream name, so the autoscaler (`modules/autoscaler`) can scale by request rate without naming the plugin.
+
+```yaml
+capabilities:
+  - kind: ingress-metrics
+    routes:
+      metrics: "/api/ingress/metrics"
+      upstream: "/api/ingress/upstreams"
+```
+
+`routes` has exactly the keys `metrics` (a `GET`) and `upstream` (a `POST`). Each names a route the plugin declares, with no placeholders, not public, with a `requires_permission` the plugin owns. The host calls them in-process, with `?env=`, as the operator who last saved an autoscaling policy, so the plugin's own permission middleware judges each call; only the first loaded plugin that declares the kind is used.
+
+- `metrics` answers `{ running, hosts: [{ host, requests, targets }] }`. `requests` is a cumulative counter, so the host differences two reads for a rate and treats a drop as a restart; `targets` are the upstream names the host's routes use. A plugin with no proxy installed answers `running: false`.
+- `upstream` takes `{ project, service }` and answers `{ alias, replicas, routes }`. The host remembers the `alias` and matches it against `targets`; it never builds the name itself.
+
+Validation lives in `core/plugincaps/ingress_metrics.go`, is mirrored in `plugin dev validate`, and runs the shared cases in `src/contracts/plugincaps/cases.yaml`. Older hosts reject the unknown kind, so a plugin that declares it needs a host from this release.
 
 ## Service link source
 

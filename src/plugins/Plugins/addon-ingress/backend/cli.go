@@ -128,5 +128,15 @@ func ingressCLICommands() []plugin.CLICommand {
 			Short: "Re-apply the stored routes to the controller",
 			Long:  "Rewrites the Caddy configuration from the stored routes; a rejected configuration leaves the previous one running.",
 		},
+		{
+			Path: []string{"controller", "upgrade"}, Kind: plugin.CLIAction,
+			Method: http.MethodPost, Route: "/api/ingress/controller/upgrade",
+			Needs: "ingress.manage", Risk: plugin.RiskDisruptive, EnvScoped: true,
+			Short: "Recreate the controller on the current Caddy image",
+			Long: "Recreates the proxy container on the pinned Caddy image, keeping routes and certificates, and applies the routes again; " +
+				"connections drop for a moment. If the new controller does not come up, the previous one is restored. " +
+				"Controllers installed before the pin need this for request-rate autoscaling.",
+			Flags: []plugin.CLIFlag{{Name: "confirm", Type: plugin.FlagBool, Target: plugin.TargetBody, Field: "confirm", Help: "confirm the proxy is recreated", Required: true}},
+		},
 	}
 }

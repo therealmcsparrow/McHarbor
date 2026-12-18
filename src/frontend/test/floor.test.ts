@@ -329,6 +329,7 @@ const FLOOR: Record<string, number> = {
   'modules/stacks/components/tabs/ComposeTab.reveal.test.tsx': 2,
   'modules/stacks/components/tabs/GitSourceTab.test.tsx': 8,
   'modules/stacks/components/tabs/DeployHooksTab.test.tsx': 11,
+  'modules/stacks/components/tabs/AutoscalingTab.test.tsx': 9,
   'resources/hooks/stacks/acceptedDeploy.test.tsx': 3,
   'modules/gitops/components/PushWebhookPanel.test.tsx': 5,
   'modules/stacks/components/tabs/UnlinkGitSourceDialog.test.tsx': 5,

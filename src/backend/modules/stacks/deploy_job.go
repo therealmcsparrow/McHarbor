@@ -190,6 +190,13 @@ func (j *deployJob) run(ctx context.Context, run func(context.Context) *ComposeR
 	// A deploy a hook workflow starts must not pick this job up from the context it inherits.
 	ctx = context.WithValue(ctx, jobKey{}, (*deployJob)(nil))
 	defer j.release()
+	// A scale of the same stack is exclusive: the deploy is refused rather than run beside it.
+	if !s.hub.beginDeploy(d.StackID) {
+		ref := &HookRefusal{Code: ErrStackDeployInProgress, Outcome: "in_progress"}
+		s.finishRefused(ctx, d, ref)
+		return refusalResult(ref)
+	}
+	defer s.hub.endDeploy(d.StackID)
 	// The history row is written even when ctx has ended, or it would stay in flight for ever.
 	store := context.WithoutCancel(ctx)
 

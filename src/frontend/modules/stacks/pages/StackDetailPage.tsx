@@ -49,7 +49,7 @@ export default function StackDetailPage() {
     () =>
       stack?.type === 'managed'
         ? DETAIL_TAB_IDS
-        : DETAIL_TAB_IDS.filter((id) => id !== 'environment' && id !== 'git' && id !== 'hooks'),
+        : DETAIL_TAB_IDS.filter((id) => id !== 'environment' && id !== 'git' && id !== 'hooks' && id !== 'autoscaling'),
     [stack?.type],
   );
   const [activeTab, setActiveTab] = useTabFromUrl<DetailTabId>(stackTabIds, 'overview', {

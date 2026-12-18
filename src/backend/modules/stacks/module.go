@@ -30,6 +30,7 @@ func init() {
 		module.Provide(r, ServiceKey)
 		module.Provide(r, stacksc.Key)
 		module.Provide(r, stacksc.ComposeKey)
+		module.Provide(r, stacksc.ScalerKey)
 		module.Provide(r, dr.StacksParticipantKey)
 		r.OnMount(func(ctx context.Context, s *module.Scope) error {
 			app, err := module.Get(s, router.AppKey)
@@ -55,6 +56,9 @@ func init() {
 				return err
 			}
 			if err := module.Set(s, stacksc.ComposeKey, NewComposeDeployer(svc)); err != nil {
+				return err
+			}
+			if err := module.Set[stacksc.Scaler](s, stacksc.ScalerKey, svc); err != nil {
 				return err
 			}
 			if err := module.Set(s, dr.StacksParticipantKey, NewDataRootParticipant(svc)); err != nil {

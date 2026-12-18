@@ -319,6 +319,12 @@
   },
   {
     "slug": "addon-ingress",
+    "method": "POST",
+    "path": "/api/ingress/controller/upgrade",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
     "method": "GET",
     "path": "/api/ingress/routes",
     "public": false
@@ -351,6 +357,18 @@
     "slug": "addon-ingress",
     "method": "GET",
     "path": "/api/ingress/links",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "GET",
+    "path": "/api/ingress/metrics",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "POST",
+    "path": "/api/ingress/upstreams",
     "public": false
   },
   {

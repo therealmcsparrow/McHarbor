@@ -10,6 +10,26 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-18 13:05 — McHarbor 2026.12.02 — Compose autoscaling: controller upgrade
+
+### Added
+- `ingress/README.md` — Upgrading the controller: the action, its rollback, the new route, CLI command and audit action; `upgradeAvailable` and `upgradeRequired`.
+
+### Changed
+- `screens/stacks/autoscaling.md` — the "Request-rate metrics need a controller upgrade" warning on the card.
+
+## 2026-12-18 11:45 — McHarbor 2026.12.02 — Compose autoscaling
+
+### Added
+- `screens/stacks/autoscaling.md` — the Autoscaling tab: the policy, how the loop decides, which services are refused, why a scale is not a deploy, and load balancing through the ingress proxy.
+
+### Changed
+- `screens/stacks/autoscaling.md`, `ingress/README.md` — review fixes: re-attachment of the shared name after a deploy, release when a policy is turned off, scale and deploy never overlapping, a pinned Caddy image, requests counted once, a tolerance band, readings after the last scale, and proxy sync errors on the card.
+- `screens/stacks/README.md`, `screens/stacks/actions.md` — the Autoscaling tab and its Save policy action.
+- `api/endpoints/stacks.md`, `api/conventions/permissions.md` — the three `/api/autoscaler/stacks/{name}` routes and the `stacks.autoscale.manage` key.
+- `cli/README.md` — `stack autoscale get|set`.
+- `ingress/README.md` — the `ingress-metrics` routes, per-host metrics and the service alias.
+- `development/contracts/capabilities.md` — the `ingress-metrics` kind.
 ## 2026-12-18 21:00 — McHarbor 2026.12.02 — Buildpacks: plan variables and reserved arguments
 
 ### Changed

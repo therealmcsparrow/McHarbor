@@ -132,10 +132,61 @@
     "webhooks": "Webhooks",
     "git": "Git",
     "hooks": "Deploy hooks",
+    "autoscaling": "Autoscaling",
     "editMode": "Edit",
     "descriptionPlaceholder": "Stack description...",
     "tabs": {
       "ariaLabel": "Stack sections"
+    }
+  },
+  "autoscaling": {
+    "title": "Autoscaling",
+    "description": "Keeps each service between a minimum and a maximum number of replicas by CPU, memory and request rate. It is off until you turn it on for a service. A service scales up when any target is exceeded, and down only when every target is below its limit, after the cooldown.",
+    "enabled": "Autoscaling",
+    "enabledFor": "Autoscale {{service}}",
+    "min": "Minimum replicas",
+    "max": "Maximum replicas",
+    "cpu": "CPU target (% per replica)",
+    "cpuHelp": "Docker's figure, where 100 is one fully used core. 0 leaves CPU out.",
+    "memory": "Memory target (% of limit)",
+    "memoryHelp": "Percent of the container's memory limit. 0 leaves memory out.",
+    "rps": "Requests per second per replica",
+    "rpsHelp": "Read from the ingress proxy. 0 leaves requests out.",
+    "upCooldown": "Scale-up cooldown (minutes)",
+    "downCooldown": "Scale-down cooldown (minutes)",
+    "cooldownHelp": "How long to wait after any scale before scaling again.",
+    "save": "Save policy",
+    "saved": "Autoscaling policy saved",
+    "lastScaled": "Last scaled {{when}}",
+    "lastDecision": "Last decision",
+    "lastDecisionIs": "Last decision: {{decision}}",
+    "ingressError": "The proxy could not be told about the replicas",
+    "notice": {
+      "controller_upgrade": "Request-rate metrics need a controller upgrade. Upgrade the ingress controller on this environment; until then the request rate cannot be read and this target is ignored for scaling up."
+    },
+    "decision": {
+      "deploy_in_progress": "A deploy is running; the scale is tried again on the next check",
+      "refused_container_name": "Refused: the service sets container_name",
+      "refused_fixed_ports": "Refused: the service publishes a fixed host port",
+      "refused_self": "Refused: the stack runs McHarbor itself",
+      "scale_failed": "The last scale failed; the server log has the cause",
+      "service_missing": "The service is no longer in the compose file",
+      "no_running_replicas": "No running replicas; a stopped stack is never started"
+    },
+    "refusal": {
+      "container_name": "This service sets container_name, so it can only run one container. Remove container_name from the compose file to autoscale it.",
+      "fixed_ports": "This service publishes a fixed host port, which only one replica can hold. Publish only the container port, or put the service behind the ingress proxy.",
+      "self": "This stack runs McHarbor itself and cannot be autoscaled."
+    },
+    "problem": {
+      "bounds": "The minimum must be at least 1 and not above the maximum, which is at most 50.",
+      "targets": "An enabled policy needs a CPU, memory or request-rate target."
+    },
+    "history": {
+      "title": "Scaling history",
+      "empty": "This stack has not been scaled yet.",
+      "change": "Change",
+      "failedTitle": "Scale failed"
     }
   },
   "hooks": {
@@ -191,7 +242,8 @@
         "reinstall": "Reinstall",
         "restart": "Restart",
         "git_redeploy": "Git redeploy",
-        "webhook_redeploy": "Webhook redeploy"
+        "webhook_redeploy": "Webhook redeploy",
+        "scale": "Scale"
       },
       "outcome": {
         "ok": "Passed",

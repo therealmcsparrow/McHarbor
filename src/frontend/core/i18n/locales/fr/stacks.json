@@ -132,10 +132,61 @@
     "webhooks": "Webhooks",
     "git": "Git",
     "hooks": "Hooks de déploiement",
+    "autoscaling": "Mise à l'échelle auto",
     "editMode": "Modifier",
     "descriptionPlaceholder": "Description de la pile...",
     "tabs": {
       "ariaLabel": "Sections du stack"
+    }
+  },
+  "autoscaling": {
+    "title": "Mise à l'échelle automatique",
+    "description": "Maintient chaque service entre un minimum et un maximum de répliques selon le CPU, la mémoire et le débit de requêtes. Elle est désactivée tant que vous ne l'activez pas pour un service. Un service monte en charge dès qu'une cible est dépassée, et ne redescend que lorsque toutes les cibles sont sous leur limite, après le délai d'attente.",
+    "enabled": "Mise à l'échelle automatique",
+    "enabledFor": "Mettre {{service}} à l'échelle automatiquement",
+    "min": "Répliques minimum",
+    "max": "Répliques maximum",
+    "cpu": "Cible CPU (% par réplique)",
+    "cpuHelp": "La valeur de Docker, où 100 correspond à un cœur entièrement utilisé. 0 écarte le CPU.",
+    "memory": "Cible mémoire (% de la limite)",
+    "memoryHelp": "Pourcentage de la limite mémoire du conteneur. 0 écarte la mémoire.",
+    "rps": "Requêtes par seconde par réplique",
+    "rpsHelp": "Lu depuis le proxy d'ingress. 0 écarte les requêtes.",
+    "upCooldown": "Délai avant nouvelle montée (minutes)",
+    "downCooldown": "Délai avant nouvelle descente (minutes)",
+    "cooldownHelp": "Combien de temps attendre après une mise à l'échelle avant d'en faire une autre.",
+    "save": "Enregistrer la politique",
+    "saved": "Politique d'autoscaling enregistrée",
+    "lastScaled": "Dernière mise à l'échelle {{when}}",
+    "lastDecision": "Dernière décision",
+    "lastDecisionIs": "Dernière décision : {{decision}}",
+    "ingressError": "Le proxy n'a pas pu être informé des répliques",
+    "notice": {
+      "controller_upgrade": "Les métriques de débit de requêtes nécessitent une mise à niveau du contrôleur. Mettez à niveau le contrôleur d'ingress de cet environnement ; d'ici là le débit ne peut pas être lu et cette cible ne compte pas pour monter en charge."
+    },
+    "decision": {
+      "deploy_in_progress": "Un déploiement est en cours ; la mise à l'échelle sera retentée à la prochaine vérification",
+      "refused_container_name": "Refusé : le service définit container_name",
+      "refused_fixed_ports": "Refusé : le service publie un port fixe de l'hôte",
+      "refused_self": "Refusé : la pile exécute McHarbor lui-même",
+      "scale_failed": "La dernière mise à l'échelle a échoué ; le journal du serveur indique la cause",
+      "service_missing": "Le service n'est plus dans le fichier compose",
+      "no_running_replicas": "Aucune réplique en cours d'exécution ; une pile arrêtée n'est jamais démarrée"
+    },
+    "refusal": {
+      "container_name": "Ce service définit container_name et ne peut donc exécuter qu'un seul conteneur. Retirez container_name du fichier compose pour l'autoscaler.",
+      "fixed_ports": "Ce service publie un port fixe de l'hôte, qu'une seule réplique peut occuper. Publiez seulement le port du conteneur ou placez le service derrière le proxy d'ingress.",
+      "self": "Cette pile exécute McHarbor lui-même et ne peut pas être autoscalée."
+    },
+    "problem": {
+      "bounds": "Le minimum doit valoir au moins 1 sans dépasser le maximum, qui est au plus de 50.",
+      "targets": "Une politique activée a besoin d'une cible CPU, mémoire ou débit de requêtes."
+    },
+    "history": {
+      "title": "Historique des mises à l'échelle",
+      "empty": "Cette pile n'a pas encore été mise à l'échelle.",
+      "change": "Changement",
+      "failedTitle": "La mise à l'échelle a échoué"
     }
   },
   "hooks": {
@@ -191,7 +242,8 @@
         "reinstall": "Réinstaller",
         "restart": "Redémarrer",
         "git_redeploy": "Redéploiement Git",
-        "webhook_redeploy": "Redéploiement par webhook"
+        "webhook_redeploy": "Redéploiement par webhook",
+        "scale": "Mise à l'échelle"
       },
       "outcome": {
         "ok": "Réussi",

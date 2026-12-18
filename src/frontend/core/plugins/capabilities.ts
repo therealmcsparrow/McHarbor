@@ -23,7 +23,8 @@ export type PluginCapabilityKind =
   | 'email-channel'
   | 'search-source'
   | 'search-action'
-  | 'service-link-source';
+  | 'service-link-source'
+  | 'ingress-metrics';
 
 /** The field each kind is looked up by, mirroring `discriminator()` on the backend. */
 const KEY_FIELD: Partial<Record<PluginCapabilityKind, keyof PluginCapability>> = {
