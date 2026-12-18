@@ -19,6 +19,7 @@ import { useEffect, useState } from 'react';
 import { setSelectedCluster } from './cluster-store';
 import { PluginNavProvider } from './nav-context';
 import { ClustersPage } from './pages/ClustersPage';
+import { GitOpsPage } from './pages/GitOpsPage';
 import { KubernetesPage } from './pages/KubernetesPage';
 import type { PluginNavContext } from './index';
 
@@ -42,7 +43,9 @@ export function App({ initial, subscribe }: Props) {
   // `clusters` is the connection admin page and shares nothing with the
   // resource browser — different data, different permission, its own table.
   // Everything else is the browser, which reads its tab out of the splat.
-  const isClusterAdmin = ctx.splat.split('/')[0] === 'clusters';
+  const section = ctx.splat.split('/')[0];
+  const page =
+    section === 'clusters' ? <ClustersPage /> : section === 'gitops' ? <GitOpsPage /> : <KubernetesPage />;
 
-  return <PluginNavProvider value={ctx}>{isClusterAdmin ? <ClustersPage /> : <KubernetesPage />}</PluginNavProvider>;
+  return <PluginNavProvider value={ctx}>{page}</PluginNavProvider>;
 }

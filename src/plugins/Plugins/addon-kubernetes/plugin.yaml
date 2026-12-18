@@ -9,7 +9,7 @@ slug:     "addon-kubernetes"
 # uninstall still finds them.
 table_prefix: "plugin_kubernetes_"
 name:     "Kubernetes"
-version:  "2026.11.01"
+version:  "2026.12.01"
 author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"
@@ -85,6 +85,14 @@ adds_permissions:
     category: "Plugins"
     label:    "Manage Kubernetes clusters"
     description: "Allows adding, editing and removing cluster connections, including their kubeconfig and bearer-token credentials."
+  # Separate from kubernetes.manage: a role that may scale a deployment does not
+  # thereby get to push Git's state onto a cluster or stop reconciliation.
+  - key:      "kubernetes.gitops.manage"
+    presets:      [operator]
+    scope:    "env"
+    category: "Plugins"
+    label:    "Manage Argo CD and Flux"
+    description: "Allows syncing and refreshing Argo CD applications and reconciling, suspending and resuming Flux Kustomizations and HelmReleases. A sync with prune also needs kubernetes.delete."
 
 consumes_permissions: []
 
@@ -121,7 +129,50 @@ contributes:
             kind: k8s_workload
             label_key: runbook.attach.k8s_workload
             subject_targets: [k8s_pod, k8s_deployment]
+        - kind: k8s_argocd_app
+          label_key: runbook.targets.k8s_argocd_app
+          path: "/api/kubernetes/gitops/argocd/applications"
+          query: {cluster: "cluster"}
+          items: applications
+          id_join: [namespace, name]
+          name: [name]
+          detail: [namespace, syncStatus]
+        - kind: k8s_flux_object
+          label_key: runbook.targets.k8s_flux_object
+          path: "/api/kubernetes/gitops/flux"
+          query: {cluster: "cluster"}
+          items: items
+          id_join: [namespace, name]
+          name: [name]
+          detail: [kind, namespace]
       steps:
+        # Without a body the sync takes the cluster's default path and prune stays off.
+        - key: k8s.argocd.sync
+          description_key: runbook.steps.k8s_argocd_sync
+          kind: action
+          target: k8s_argocd_app
+          destructive: true
+          permissions: [kubernetes.gitops.manage]
+          params:
+            - {name: cluster, type: target, target: k8s_cluster}
+            - {name: app, type: target, target: k8s_argocd_app}
+          call:
+            method: POST
+            path: "/api/kubernetes/gitops/argocd/applications/{app.namespace}/{app.name}/sync"
+            query: {cluster: "cluster"}
+        - key: k8s.flux.reconcile
+          description_key: runbook.steps.k8s_flux_reconcile
+          kind: action
+          target: k8s_flux_object
+          permissions: [kubernetes.gitops.manage]
+          params:
+            - {name: cluster, type: target, target: k8s_cluster}
+            - {name: object, type: target, target: k8s_flux_object}
+            - {name: kind, type: enum, options: [kustomizations, helmreleases], required: true}
+          call:
+            method: POST
+            path: "/api/kubernetes/gitops/flux/{kind}/{object.namespace}/{object.name}/reconcile"
+            query: {cluster: "cluster"}
         - key: k8s.deployment.restart
           description_key: runbook.steps.k8s_deployment_restart
           kind: action
@@ -234,6 +285,20 @@ contributes:
             id: id
             param: cluster
             label: name
+        - key: argocd_app
+          label_key: search.group.argocdApps
+          path: "/api/kubernetes/gitops/argocd/applications"
+          items: applications
+          id: name
+          name: [name]
+          detail: [namespace, syncStatus]
+          link: "/plugins/addon-kubernetes/gitops/argocd/{namespace}/{name}?cluster={cluster}"
+          icon: rocket
+          fan_out:
+            path: "/api/kubernetes/clusters"
+            id: id
+            param: cluster
+            label: name
     - kind: estate-source
       metric: kubernetes_clusters
       path: "/api/kubernetes/clusters"
@@ -330,6 +395,69 @@ contributes:
       audit_action: "plugin.kubernetes.deployment.deleted"
       audit_entity_type: "kubernetes_deployment"
 
+    # GitOps view (backend/gitops_handler.go). Reads ride on kubernetes.view; every
+    # action needs kubernetes.gitops.manage, and a sync with prune also needs
+    # kubernetes.delete, checked in the handler. The Argo CD API token is
+    # write-only: the settings GET returns hasToken, never the token.
+    - method: GET
+      path: "/api/kubernetes/gitops/argocd/applications"
+      requires_permission: "kubernetes.view"
+    - method: GET
+      path: "/api/kubernetes/gitops/argocd/applications/{namespace}/{name}"
+      requires_permission: "kubernetes.view"
+    - method: GET
+      path: "/api/kubernetes/gitops/argocd/applications/{namespace}/{name}/diff"
+      requires_permission: "kubernetes.view"
+    - method: POST
+      path: "/api/kubernetes/gitops/argocd/applications/{namespace}/{name}/sync"
+      requires_permission: "kubernetes.gitops.manage"
+      audit_required: true
+      audit_action: "plugin.kubernetes.argocd.synced"
+      audit_entity_type: "kubernetes_argocd_application"
+    - method: POST
+      path: "/api/kubernetes/gitops/argocd/applications/{namespace}/{name}/refresh"
+      requires_permission: "kubernetes.gitops.manage"
+      audit_required: true
+      audit_action: "plugin.kubernetes.argocd.refreshed"
+      audit_entity_type: "kubernetes_argocd_application"
+    - method: GET
+      path: "/api/kubernetes/gitops/argocd/settings"
+      requires_permission: "kubernetes.view"
+    - method: PUT
+      path: "/api/kubernetes/gitops/argocd/settings"
+      requires_permission: "kubernetes.clusters.manage"
+      audit_required: true
+      audit_action: "plugin.kubernetes.argocd.settings_updated"
+      audit_entity_type: "kubernetes_cluster"
+    - method: DELETE
+      path: "/api/kubernetes/gitops/argocd/settings"
+      requires_permission: "kubernetes.clusters.manage"
+      audit_required: true
+      audit_action: "plugin.kubernetes.argocd.settings_removed"
+      audit_entity_type: "kubernetes_cluster"
+    - method: GET
+      path: "/api/kubernetes/gitops/flux"
+      requires_permission: "kubernetes.view"
+    - method: POST
+      path: "/api/kubernetes/gitops/flux/{kind}/{namespace}/{name}/reconcile"
+      requires_permission: "kubernetes.gitops.manage"
+      audit_required: true
+      audit_action: "plugin.kubernetes.flux.reconciled"
+      audit_entity_type: "kubernetes_flux_object"
+    - method: POST
+      path: "/api/kubernetes/gitops/flux/{kind}/{namespace}/{name}/suspend"
+      requires_permission: "kubernetes.gitops.manage"
+      audit_required: true
+      audit_action: "plugin.kubernetes.flux.suspended"
+      audit_entity_type: "kubernetes_flux_object"
+      audit_severity: "warning"
+    - method: POST
+      path: "/api/kubernetes/gitops/flux/{kind}/{namespace}/{name}/resume"
+      requires_permission: "kubernetes.gitops.manage"
+      audit_required: true
+      audit_action: "plugin.kubernetes.flux.resumed"
+      audit_entity_type: "kubernetes_flux_object"
+
   # `parent` is the sidebar section id, so all seven entries render as one
   # "Kubernetes" section rather than seven loose entries under Plugins. The
   # section label resolves from this plugin's namespace as
@@ -381,6 +509,12 @@ contributes:
       required_permission: "kubernetes.view"
     - parent: "kubernetes"
       label_ns: "kubernetes"
+      label_key: "nav.gitops"
+      path: "/plugins/addon-kubernetes/gitops"
+      icon: "IconGitBranch"
+      required_permission: "kubernetes.view"
+    - parent: "kubernetes"
+      label_ns: "kubernetes"
       label_key: "nav.clusters"
       path: "/plugins/addon-kubernetes/clusters"
       icon: "IconCloudNetwork"
@@ -404,6 +538,7 @@ contributes:
 
   migrations:
     - "migrations/0001_init.sql"
+    - "migrations/0002_argocd.sql"
 
   i18n_namespaces:
     - "kubernetes"

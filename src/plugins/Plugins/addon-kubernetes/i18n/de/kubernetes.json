@@ -189,7 +189,8 @@
     "storage": "Speicher",
     "config": "Konfiguration",
     "cluster": "Cluster",
-    "clusters": "Verbindungen"
+    "clusters": "Verbindungen",
+    "gitops": "GitOps"
   },
   "clusters": {
     "title": "Cluster-Verbindungen",
@@ -400,7 +401,9 @@
     "targets": {
       "k8s_cluster": "Kubernetes-Cluster",
       "k8s_pod": "Pod",
-      "k8s_deployment": "Deployment"
+      "k8s_deployment": "Deployment",
+      "k8s_argocd_app": "Argo-CD-Anwendung",
+      "k8s_flux_object": "Flux-Kustomization oder -HelmRelease"
     },
     "steps": {
       "k8s_deployment_restart": "Startet die Pods des Deployments nacheinander neu, wie kubectl rollout restart",
@@ -408,13 +411,16 @@
       "k8s_pod_delete": "Löscht den Pod, damit sein Controller ihn ersetzt",
       "k8s_pod_state": "Phase, Container und Neustarts des Pods",
       "k8s_pod_logs": "Die letzten 150 Zeilen des Pod-Protokolls",
-      "k8s_deployment_state": "Replikas, Rollout und Bedingungen des Deployments"
+      "k8s_deployment_state": "Replikas, Rollout und Bedingungen des Deployments",
+      "k8s_argocd_sync": "Eine Argo-CD-Anwendung synchronisieren (Standardweg des Clusters, Bereinigen aus)",
+      "k8s_flux_reconcile": "Flux bitten, eine Kustomization oder ein HelmRelease jetzt abzugleichen"
     }
   },
   "search": {
     "group": {
       "deployments": "Kubernetes-Deployments",
-      "pods": "Kubernetes-Pods"
+      "pods": "Kubernetes-Pods",
+      "argocdApps": "Argo-CD-Anwendungen"
     },
     "action": {
       "addCluster": "Kubernetes-Cluster hinzufügen",

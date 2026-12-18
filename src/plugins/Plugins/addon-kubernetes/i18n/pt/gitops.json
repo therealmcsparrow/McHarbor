@@ -1,0 +1,178 @@
+{
+  "gitops": {
+    "title": "GitOps",
+    "description": "Se o que o Git diz é o que está em execução: aplicações do Argo CD e Kustomizations e HelmReleases do Flux neste cluster.",
+    "tabs": {
+      "label": "Controladores GitOps",
+      "argocd": "Argo CD",
+      "flux": "Flux"
+    },
+    "columns": {
+      "name": "Nome",
+      "namespace": "Namespace",
+      "kind": "Tipo",
+      "source": "Origem",
+      "revision": "Revisão",
+      "sync": "Estado de sincronização",
+      "health": "Saúde",
+      "ready": "Pronto",
+      "drift": "Desvio",
+      "lastOperation": "Última operação",
+      "actions": "Ações"
+    },
+    "empty": {
+      "argocdTitle": "O Argo CD não está instalado neste cluster",
+      "argocdDescription": "Nenhum recurso applications.argoproj.io é servido aqui. Instale o Argo CD ou escolha outro cluster.",
+      "fluxTitle": "O Flux não está instalado neste cluster",
+      "fluxDescription": "Nem Kustomizations nem HelmReleases são servidos aqui. Instale o Flux ou escolha outro cluster.",
+      "noApplications": "O Argo CD está instalado, mas ainda não tem aplicações.",
+      "noFluxObjects": "O Flux está instalado, mas ainda não tem Kustomizations nem HelmReleases."
+    },
+    "denied": {
+      "title": "A credencial do cluster não pode ler isto",
+      "description": "A credencial do cluster não pode fazer {{verb}} em {{resource}}. Conceda isso no RBAC do cluster; o McHarbor não tenta de novo com outra coisa."
+    },
+    "errors": {
+      "loadFailed": "Não foi possível ler os objetos GitOps",
+      "detailFailed": "Não foi possível ler a aplicação",
+      "diffFailed": "Não foi possível ler as diferenças de campos no Argo CD"
+    },
+    "status": {
+      "inSync": "Sincronizado",
+      "outOfSync": "{{count}} fora de sincronia",
+      "toPrune": "{{count}} para remover",
+      "suspended": "Suspenso",
+      "operationRunning": "Operação em curso",
+      "autoSync": "Sincronização automática",
+      "deleting": "A ser excluído",
+      "reconciling": "Em reconciliação",
+      "unknown": "Desconhecido",
+      "notReady": "Não pronto",
+      "ready": "Pronto",
+      "sources": "+{{count}} origens"
+    },
+    "reasons": {
+      "not_ready": "Não pronto",
+      "revision_behind": "A revisão aplicada está atrás da origem",
+      "helm_drifted": "Desvio do Helm detetado"
+    },
+    "kinds": {
+      "kustomization": "Kustomization",
+      "helmRelease": "HelmRelease"
+    },
+    "actions": {
+      "sync": "Sincronizar",
+      "refresh": "Atualizar",
+      "hardRefresh": "Atualização completa",
+      "details": "Recursos fora de sincronia",
+      "reconcile": "Reconciliar",
+      "suspend": "Suspender",
+      "resume": "Retomar",
+      "settings": "Conexão do Argo CD",
+      "rowActions": "Ações para {{name}}"
+    },
+    "drawer": {
+      "title": "{{name}}: recursos fora de sincronia",
+      "description": "Recursos que o Argo CD indica como fora de sincronia, e recursos que só existem em execução e que uma limpeza excluiria. Os hooks não são listados.",
+      "empty": "Todos os recursos correspondem ao Git.",
+      "prune": "Seria removido",
+      "showDiff": "Mostrar diferenças de campos",
+      "hideDiff": "Ocultar diferenças de campos",
+      "diffUnavailable": "Adicione um token da API do Argo CD à conexão do Argo CD deste cluster para ver quais campos diferem. Sem ele, só os recursos são listados.",
+      "diffEmpty": "O Argo CD não indica diferenças de campos.",
+      "redacted": "Isto é um Secret: os seus valores nunca são mostrados.",
+      "missing": "Ausente do cluster",
+      "extra": "Não está no Git",
+      "notSet": "(não definido)",
+      "valueHidden": "(valor do Helm alterado, conteúdo oculto)",
+      "target": "Git",
+      "live": "Em execução",
+      "truncated": "Existem mais diferenças do que as listadas."
+    },
+    "sync": {
+      "title": "Sincronizar {{name}}",
+      "description": "Aplique ao cluster o que o Git contém para {{namespace}}/{{name}}.",
+      "via": "Sincronizar através de",
+      "viaArgocd": "A API do Argo CD",
+      "viaKubernetes": "A API do Kubernetes",
+      "viaArgocdHint": "Usa o token do Argo CD deste cluster. Aplicam-se o RBAC, as janelas de sincronização e as verificações de origem do Argo CD, e o Argo CD pode recusar a sincronização.",
+      "viaKubernetesHint": "Usa apenas as permissões do McHarbor. Isto contorna as janelas de sincronização e o RBAC do Argo CD: a sincronização é pedida mesmo onde o próprio Argo CD a recusaria.",
+      "noToken": "Só a API do Kubernetes está disponível, porque este cluster não tem token da API do Argo CD.",
+      "revision": "Revisão",
+      "revisionPlaceholder": "A revisão para a qual a aplicação aponta",
+      "revisionHint": "Opcional: um branch, tag, commit ou versão de chart.",
+      "multiSourceHint": "Esta aplicação tem várias origens, por isso cada uma sincroniza na sua própria revisão de destino.",
+      "prune": "Limpar",
+      "pruneHint": "Excluir recursos em execução que o Git já não lista. Desligado por padrão.",
+      "confirm": "Sincronizar"
+    },
+    "suspend": {
+      "title": "Suspender {{name}}",
+      "description": "O Flux deixa de aplicar novas revisões a {{namespace}}/{{name}} e de corrigir desvios até ser retomado. O objeto aparece como suspenso em todo o lado.",
+      "confirm": "Suspender"
+    },
+    "settings": {
+      "title": "Conexão do Argo CD",
+      "description": "Opcional. Com um token da API do Argo CD, o painel de detalhe mostra diferenças por campo e uma sincronização pode passar pela API do Argo CD.",
+      "serverUrl": "URL do servidor do Argo CD",
+      "serverUrlHint": "O endereço https do servidor da API do Argo CD, por exemplo https://argocd.example.com.",
+      "token": "Token de API",
+      "tokenHint": "Um token de API de uma conta local ou um token de função de projeto com get nas aplicações (e sync para sincronizar através do Argo CD). Utilizadores com início de sessão único não conseguem criar um pelo login do Argo CD. Guardado cifrado e nunca mais mostrado.",
+      "tokenStored": "Há um token guardado. Deixe vazio para o manter.",
+      "caCert": "Certificado de CA",
+      "caCertHint": "PEM. Deixe vazio para confiar nas autoridades de certificação do sistema. A conexão é sempre verificada.",
+      "caStored": "Há um certificado de CA guardado. Deixe vazio para o manter.",
+      "defaultVia": "Via de sincronização padrão",
+      "save": "Guardar",
+      "remove": "Remover conexão",
+      "removeTitle": "Remover a conexão do Argo CD?",
+      "removeDescription": "O token e o certificado de CA guardados são excluídos. As diferenças de campos e as sincronizações pela API do Argo CD param até ser guardado um novo token.",
+      "needsToken": "Guarde um token para tornar a API do Argo CD a via padrão.",
+      "hostChangeClearsToken": "É outro servidor, por isso guardar remove o token guardado. Introduza um token para o novo servidor para continuar a usar a API do Argo CD."
+    },
+    "toast": {
+      "synced": "Sincronização pedida",
+      "refreshed": "Atualização pedida",
+      "reconciled": "Reconciliação pedida",
+      "suspended": "Reconciliação suspensa",
+      "resumed": "Reconciliação retomada",
+      "settingsSaved": "Conexão do Argo CD guardada",
+      "settingsRemoved": "Conexão do Argo CD removida"
+    }
+  },
+  "err": {
+    "kubernetes": {
+      "gitops_invalid_name": "Não é um namespace ou nome do Kubernetes válido.",
+      "gitops_invalid_kind": "O tipo tem de ser kustomizations ou helmreleases.",
+      "gitops_invalid_revision": "Não é um branch, tag, commit ou versão de chart válido.",
+      "gitops_invalid_revisions": "Uma aplicação com várias origens recebe uma revisão por origem, e uma com uma só origem recebe uma revisão.",
+      "gitops_invalid_via": "Uma sincronização passa pela API do Argo CD ou pela API do Kubernetes.",
+      "gitops_not_installed": "Este controlador GitOps não está instalado no cluster.",
+      "gitops_cluster_forbidden": "A credencial do cluster não pode fazer isto.",
+      "gitops_operation_running": "O Argo CD já está a executar uma operação nesta aplicação. Aguarde que termine.",
+      "gitops_conflict": "A aplicação mudou enquanto a sincronização era pedida. Tente de novo.",
+      "gitops_deleting": "A aplicação está a ser excluída.",
+      "gitops_prune_forbidden": "Uma sincronização com limpeza também precisa da permissão kubernetes.delete.",
+      "gitops_read_failed": "Não foi possível ler os objetos GitOps do cluster.",
+      "gitops_action_failed": "A ação GitOps falhou.",
+      "argocd_not_configured": "Este cluster não tem token da API do Argo CD, por isso só a via da API do Kubernetes está disponível.",
+      "argocd_unauthorized": "O Argo CD não aceitou o token guardado. Guarde um novo.",
+      "argocd_denied": "O RBAC do Argo CD não permite isto ao token guardado.",
+      "argocd_not_found": "O Argo CD não conhece esta aplicação.",
+      "argocd_refused": "O Argo CD recusou o pedido.",
+      "argocd_unreachable": "Não foi possível contactar o Argo CD por uma conexão verificada.",
+      "argocd_settings_invalid": "A conexão do Argo CD não é válida.",
+      "argocd_settings_failed": "Não foi possível guardar a conexão do Argo CD."
+    }
+  },
+  "msg": {
+    "kubernetes": {
+      "argocd_synced": "Sincronização pedida.",
+      "argocd_refreshed": "Atualização pedida.",
+      "flux_reconciled": "Reconciliação pedida.",
+      "flux_suspended": "Reconciliação suspensa.",
+      "flux_resumed": "Reconciliação retomada.",
+      "argocd_settings_removed": "Conexão do Argo CD removida."
+    }
+  }
+}

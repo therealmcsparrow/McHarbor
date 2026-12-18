@@ -134,7 +134,7 @@ func TestShippedSearchDeclarations(t *testing.T) {
 		"addon-kvm":        {[]string{"vm"}, []string{"vm.create", "vm.import"}},
 		"addon-lxc":        {[]string{"ct"}, []string{"ct.create"}},
 		"addon-compute":    {[]string{"host", "pool", "image"}, []string{"compute.host.setup", "compute.pool.create", "compute.image.upload"}},
-		"addon-kubernetes": {[]string{"deployment", "pod"}, []string{"k8s.cluster.add"}},
+		"addon-kubernetes": {[]string{"deployment", "pod", "argocd_app"}, []string{"k8s.cluster.add"}},
 		"addon-swarm":      {[]string{"service"}, []string{"swarm.stack.deploy"}},
 	}
 	for slug, w := range want {
@@ -227,7 +227,7 @@ func TestKubernetesSearchFansOutPerCluster(t *testing.T) {
 			}
 		}
 	}
-	if seen != 2 {
-		t.Fatalf("%d Kubernetes sources, want 2", seen)
+	if seen != 3 {
+		t.Fatalf("%d Kubernetes sources, want 3", seen)
 	}
 }

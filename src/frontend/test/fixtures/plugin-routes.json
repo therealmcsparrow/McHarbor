@@ -474,6 +474,78 @@
     "public": false
   },
   {
+    "slug": "addon-kubernetes",
+    "method": "GET",
+    "path": "/api/kubernetes/gitops/argocd/applications",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "GET",
+    "path": "/api/kubernetes/gitops/argocd/applications/{namespace}/{name}",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "GET",
+    "path": "/api/kubernetes/gitops/argocd/applications/{namespace}/{name}/diff",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "POST",
+    "path": "/api/kubernetes/gitops/argocd/applications/{namespace}/{name}/sync",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "POST",
+    "path": "/api/kubernetes/gitops/argocd/applications/{namespace}/{name}/refresh",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "GET",
+    "path": "/api/kubernetes/gitops/argocd/settings",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "PUT",
+    "path": "/api/kubernetes/gitops/argocd/settings",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "DELETE",
+    "path": "/api/kubernetes/gitops/argocd/settings",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "GET",
+    "path": "/api/kubernetes/gitops/flux",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "POST",
+    "path": "/api/kubernetes/gitops/flux/{kind}/{namespace}/{name}/reconcile",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "POST",
+    "path": "/api/kubernetes/gitops/flux/{kind}/{namespace}/{name}/suspend",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "POST",
+    "path": "/api/kubernetes/gitops/flux/{kind}/{namespace}/{name}/resume",
+    "public": false
+  },
+  {
     "slug": "addon-kvm",
     "method": "GET",
     "path": "/api/vm-balancing/groups",
