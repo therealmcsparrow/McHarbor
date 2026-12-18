@@ -1570,6 +1570,10 @@
                                                            "title":  "Koppel inloggegevens aan een kluisgeheim",
                                                            "description":  "Gebruik de knop Uit de kluis bij inloggegevens van registries, git, opslag, AI-providers en identiteitsproviders, en het blok Instellingen aan de kluis koppelen in de dialogen van kanalen en identiteitsproviders. Roteer het geheim en elke opslag volgt. Koppelen vraagt de nieuwe permissie secrets.use."
                                                        },
+                                        "envImport":  {
+                                                           "title":  "Een .env-bestand in een stack importeren",
+                                                           "description":  "Plak of upload .env-tekst op het tabblad Omgeving van een stack, bekijk wat er verandert en voeg samen of vervang. Waarden die op een wachtwoord of token lijken worden aan de kluis aangeboden, standaard aangevinkt, en de stack bewaart een verwijzing. mcharbor stack env import doet hetzelfde vanuit een terminal."
+                                                       },
                                         "updatesWaiting":  {
                                                            "title":  "Krijg een melding als updates wachten",
                                                            "description":  "De nieuwe waarschuwingsconditie Updates in afwachting gaat af als een updatebeleid een update heeft die het niet toepast, omdat een wachttijd of scanpoort hem tegenhoudt of hij is opgehaald maar niet herstart. Stel een minimum aantal uren in om korte onderbrekingen te negeren."

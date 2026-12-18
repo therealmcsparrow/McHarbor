@@ -3,6 +3,9 @@
 
 import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { IconFileImport } from '@tabler/icons-react';
+import { Button } from '@resources/components/ui/Button';
+import { PERM } from '@core/auth/permissionKeys';
 import { Spinner } from '@resources/components/ui/Spinner';
 import {
   useStack,
@@ -14,6 +17,7 @@ import {
 import { PromoteToSecretDialog } from '@resources/components/secrets/PromoteToSecretDialog';
 import { EnvironmentVarRow } from './EnvironmentVarRow';
 import { EnvironmentTabEditor } from './EnvironmentTabEditor';
+import { EnvImportDialog } from './EnvImportDialog';
 import { isRedactedValue } from '@resources/utils/env-redaction';
 import { useWritebackAfterSave } from '../../hooks/useWritebackAfterSave';
 import { GitCommitField, GitWritebackConflict } from './GitCommitField';
@@ -40,6 +44,7 @@ export function EnvironmentTab({ stackName, editing, readOnly = false }: Environ
   // "Promote to secret" needs the plaintext to store, so the row has to be
   // revealed first — which is why the action is only offered on a visible row.
   const [promoteTarget, setPromoteTarget] = useState<{ key: string; value: string } | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
   const [editEntries, setEditEntries] = useState<Array<{ key: string; value: string }>>([]);
   const [seededFrom, setSeededFrom] = useState<{ envVars: typeof envVars; editing: boolean | undefined }>({
     envVars: undefined,
@@ -106,59 +111,79 @@ export function EnvironmentTab({ stackName, editing, readOnly = false }: Environ
 
   const entries = Object.entries(envVars ?? {}).sort(([a], [b]) => a.localeCompare(b));
 
+  const importControls = readOnly ? null : (
+    <>
+      <div className="mb-3 flex justify-end">
+        <Button permission={PERM.STACKS_MANAGE} variant="outline" size="sm" onClick={() => setImportOpen(true)}>
+          <IconFileImport className="mr-1 size-3.5" />
+          {t('envImport.button')}
+        </Button>
+      </div>
+      <EnvImportDialog stackName={stackName} open={importOpen} onOpenChange={setImportOpen} />
+    </>
+  );
+
   if (entries.length === 0) {
-    return <div className="py-12 text-center text-sm text-muted-foreground">{t('detail.noEnvVars')}</div>;
+    return (
+      <div>
+        {importControls}
+        <div className="py-12 text-center text-sm text-muted-foreground">{t('detail.noEnvVars')}</div>
+      </div>
+    );
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border">
-      <table className="w-full text-sm">
-        <thead className="bg-muted">
-          <tr className="border-b border-border bg-muted/50">
-            <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('detail.key')}</th>
-            <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('detail.value')}</th>
-            <th className="w-12 px-2 py-2.5">
-              <span className="sr-only">{t('columns.actions')}</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {entries.map(([key, value]) => (
-            <EnvironmentVarRow
-              key={key}
-              envKey={key}
-              maskedValue={value}
-              revealedValue={revealedVars?.[key]}
-              visible={visibleKeys.has(key)}
-              onToggleVisibility={toggleVisibility}
-              onPromote={(promoteKey, promoteValue) => setPromoteTarget({ key: promoteKey, value: promoteValue })}
-            />
-          ))}
-        </tbody>
-      </table>
+    <div>
+      {importControls}
+      <div className="overflow-hidden rounded-lg border border-border">
+        <table className="w-full text-sm">
+          <thead className="bg-muted">
+            <tr className="border-b border-border bg-muted/50">
+              <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('detail.key')}</th>
+              <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('detail.value')}</th>
+              <th className="w-12 px-2 py-2.5">
+                <span className="sr-only">{t('columns.actions')}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {entries.map(([key, value]) => (
+              <EnvironmentVarRow
+                key={key}
+                envKey={key}
+                maskedValue={value}
+                revealedValue={revealedVars?.[key]}
+                visible={visibleKeys.has(key)}
+                onToggleVisibility={toggleVisibility}
+                onPromote={(promoteKey, promoteValue) => setPromoteTarget({ key: promoteKey, value: promoteValue })}
+              />
+            ))}
+          </tbody>
+        </table>
 
-      {promoteTarget && (
-        <PromoteToSecretDialog
-          open
-          onOpenChange={(next) => !next && setPromoteTarget(null)}
-          envKey={promoteTarget.key}
-          value={promoteTarget.value}
-          stackName={stackName}
-          onPromoted={(reference) => {
-            // Write the reference straight back so the editor shows what the
-            // deploy will actually resolve.
-            updateEnvVars.mutate({
-              name: stackName,
-              envVars: Object.fromEntries(
-                entries.map(([entryKey, entryValue]) =>
-                  entryKey === promoteTarget.key ? [entryKey, reference] : [entryKey, entryValue],
+        {promoteTarget && (
+          <PromoteToSecretDialog
+            open
+            onOpenChange={(next) => !next && setPromoteTarget(null)}
+            envKey={promoteTarget.key}
+            value={promoteTarget.value}
+            stackName={stackName}
+            onPromoted={(reference) => {
+              // Write the reference straight back so the editor shows what the
+              // deploy will actually resolve.
+              updateEnvVars.mutate({
+                name: stackName,
+                envVars: Object.fromEntries(
+                  entries.map(([entryKey, entryValue]) =>
+                    entryKey === promoteTarget.key ? [entryKey, reference] : [entryKey, entryValue],
+                  ),
                 ),
-              ),
-            });
-            setPromoteTarget(null);
-          }}
-        />
-      )}
+              });
+              setPromoteTarget(null);
+            }}
+          />
+        )}
+      </div>
     </div>
   );
 }

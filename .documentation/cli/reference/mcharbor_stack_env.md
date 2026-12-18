@@ -39,6 +39,7 @@ mcharbor stack env <name> [flags]
 ### SEE ALSO
 
 * [mcharbor stack](mcharbor_stack.md)	 - Compose stacks in the selected environment
+* [mcharbor stack env import](mcharbor_stack_env_import.md)	 - Import a .env file into a stack's environment, optionally storing credentials in the vault
 * [mcharbor stack env set](mcharbor_stack_env_set.md)	 - Set one or more environment variables on a stack
 * [mcharbor stack env unset](mcharbor_stack_env_unset.md)	 - Remove one or more environment variables from a stack
 

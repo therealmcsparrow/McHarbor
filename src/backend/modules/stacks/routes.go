@@ -55,6 +55,8 @@ func Mount(app *router.AppDeps, opts ...ServiceOption) *Service {
 				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksView, "name")).Get("/containers", h.HandleGetContainers, apispec.Scoped())
 				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksView, "name")).Get("/env-vars", h.HandleGetEnvVars, apispec.Response(map[string]string{}), apispec.Query("reveal", "Return masked values in the clear; requires stacks.manage on the stack and is audit-logged."))
 				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksManage, "name")).Put("/env-vars", h.HandleUpdateEnvVars, apispec.Request(map[string]string{}))
+				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksManage, "name")).Post("/env-vars/import/preview", h.HandlePreviewEnvImport, apispec.Request(EnvImportRequest{}), apispec.Response(EnvImportPreview{}), apispec.Describe("Parses pasted or uploaded .env text (JSON body, or multipart with a file part) and returns each row against the stack. Secret-looking values come back masked."))
+				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksManage, "name")).Post("/env-vars/import", h.HandleImportEnv, apispec.Request(EnvImportRequest{}), apispec.Response(EnvImportResult{}), apispec.Describe("Applies a .env import in merge or replace mode. Vault rows also need secrets.manage and secrets.use; created secrets are removed again if the stack save fails."))
 				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksManage, "name")).Post("/prune", h.HandlePrune, apispec.Scoped())
 
 				// Deploy hooks: setting one runs a workflow as the system on every deploy, so it

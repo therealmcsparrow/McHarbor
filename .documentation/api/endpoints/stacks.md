@@ -63,6 +63,8 @@ McHarbor, for instance). `GET`/`POST /api/stacks/links` and
 | `PUT` | `/api/stacks/{name}/hooks` | `stacks.hooks.manage`, `workflows.view`, `workflows.run` | Replaces the stack's deploy hooks; the timeout is 1 to 3600 seconds | `{name}` |
 | `GET` | `/api/stacks/{name}/env-vars` | `stacks.view` | Returns stored environment variables for a managed stack | `{name}` |
 | `PUT` | `/api/stacks/{name}/env-vars` | `stacks.manage` | Updates environment variables for a managed stack | `{name}` |
+| `POST` | `/api/stacks/{name}/env-vars/import` | `stacks.manage` (vault rows also `secrets.manage` and `secrets.use`) | Imports .env text in merge or replace mode; vault rows create secrets and store `${secret:NAME}`, all or nothing. Audited as `stack.env_import` | `{name}` |
+| `POST` | `/api/stacks/{name}/env-vars/import/preview` | `stacks.manage` | Parses .env text (JSON body, or multipart with a `file` part) and returns each row against the stack; credential-looking values come back masked | `{name}` |
 | `GET` | `/api/stacks/{name}/logs` | `stacks.view` | Returns combined logs from all containers in a stack | `{name}`; `?tail=` |
 | `PATCH` | `/api/stacks/{name}/owner` | `users.manage` | Updates the owner of a stack | `{name}` |
 | `POST` | `/api/stacks/{name}/prune` | `stacks.manage` | Removes containers for services no longer in the compose file | `{name}` |
@@ -89,6 +91,8 @@ McHarbor, for instance). `GET`/`POST /api/stacks/links` and
 **`POST` `/api/stacks/links`**: `containerId`, `stackName`, `serviceName`?
 
 **`PUT` `/api/stacks/{name}`**: `compose`?, `description`?, `envVars`?, `name`?
+
+**`POST` `/api/stacks/{name}/env-vars/import`** and **`/import/preview`**: `text`, `mode`? (`merge` default, or `replace`), `vaultScope`? (`stack` default, or `environment`), `vault`? (rows of `key`, `name`, `link`). Text is capped at 1 MiB and 2,000 variables; a refused line comes back as `400` naming its line number. A vault name that exists answers `409` unless the row has `link: true`.
 
 **`POST` `/api/stacks/{name}/webhooks`**: `url`, `secret`?, `events`
 

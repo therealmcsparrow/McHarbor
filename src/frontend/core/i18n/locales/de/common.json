@@ -1570,6 +1570,10 @@
                                                            "title":  "Zugangsdaten mit einem Tresor-Geheimnis verknüpfen",
                                                            "description":  "Nutzen Sie die Schaltfläche Aus dem Tresor bei Zugangsdaten von Registries, Git, Speicher, KI-Anbietern und Identitätsanbietern sowie den Block Einstellungen mit dem Tresor verknüpfen in den Dialogen von Kanälen und Identitätsanbietern. Rotieren Sie das Geheimnis, folgt jeder Speicher. Verknüpfen braucht die neue Berechtigung secrets.use."
                                                        },
+                                        "envImport":  {
+                                                           "title":  "Eine .env-Datei in einen Stack importieren",
+                                                           "description":  "Fügen Sie .env-Text auf dem Tab Umgebung eines Stacks ein oder laden Sie ihn hoch, prüfen Sie die Änderungen und führen Sie zusammen oder ersetzen Sie. Werte, die wie Zugangsdaten aussehen, werden dem Tresor angeboten, standardmäßig angehakt, und der Stack behält stattdessen eine Referenz. mcharbor stack env import macht dasselbe im Terminal."
+                                                       },
                                         "updatesWaiting":  {
                                                            "title":  "Benachrichtigung bei wartenden Updates",
                                                            "description":  "Die neue Alarmbedingung Wartende Updates löst aus, wenn eine Update-Richtlinie ein Update nicht anwendet, weil eine Wartezeit oder ein Scan-Gate es zurückhält oder es geladen, aber nicht neu gestartet wurde. Legen Sie eine Mindestzahl an Stunden fest, um kurze Wartezeiten zu ignorieren."

@@ -1570,6 +1570,10 @@
                                                            "title":  "Link credential fields to a vault secret",
                                                            "description":  "Use the From vault button on registry, git, storage, AI provider and identity provider credentials, and the Link settings to the vault block in channel and identity provider dialogs. Rotate the secret and every store follows. Linking needs the new secrets.use permission."
                                                        },
+                                        "envImport":  {
+                                                           "title":  "Import a .env file into a stack",
+                                                           "description":  "Paste or upload .env text on a stack's Environment tab, review what changes, then merge or replace. Credential-looking values are offered to the vault, ticked by default, and the stack keeps a reference instead. mcharbor stack env import does the same from a terminal."
+                                                       },
                                         "updatesWaiting":  {
                                                            "title":  "Get alerted when updates are waiting",
                                                            "description":  "The new Updates waiting alert condition fires when an update policy has an update it is not applying, because a cooldown or scan gate holds it or it was pulled but not restarted. Set a minimum number of hours to ignore short holds."

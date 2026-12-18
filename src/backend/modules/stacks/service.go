@@ -94,6 +94,8 @@ type Service struct {
 	dataDir    string
 	enc        *encryption.Service
 	resolver   SecretResolver
+	// vault is where a .env import stores vaulted values; nil refuses vault rows.
+	vault SecretVault
 	// pinned are the root-of-trust values McHarbor runs with; an adopt preview never shows
 	// a container value that carries one.
 	pinned []string
@@ -123,7 +125,9 @@ type Service struct {
 func NewService(db *sql.DB, dockerPool *docker.ClientPool, dataDir string, enc *encryption.Service, opts ...ServiceOption) *Service {
 	svc := &Service{db: db, dockerPool: dockerPool, dataDir: dataDir, enc: enc}
 	if db != nil && enc != nil {
-		svc.resolver = secrets.NewService(db, enc, nil)
+		vault := secrets.NewService(db, enc, nil)
+		svc.resolver = vault
+		svc.vault = vault
 	}
 	for _, opt := range opts {
 		opt(svc)
@@ -2179,12 +2183,64 @@ func (s *Service) writeEnvFile(projectPath string, envVars map[string]string) er
 	return writeStackFile(filepath.Join(projectPath, ".env"), []byte(renderEnvFile(envVars)), 0o600)
 }
 
+// renderEnvFile renders KEY=value lines in key order. A value Compose would misread as
+// written (a line break, a leading or trailing space, a leading quote or #, or " #") is
+// double-quoted with \\, \" and line breaks escaped; every other value is written as it
+// always was, so an ordinary file does not change.
 func renderEnvFile(envVars map[string]string) string {
-	var lines []string
-	for k, v := range envVars {
-		lines = append(lines, fmt.Sprintf("%s=%s", k, v))
+	keys := make([]string, 0, len(envVars))
+	for k := range envVars {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	lines := make([]string, 0, len(keys))
+	for _, k := range keys {
+		lines = append(lines, k+"="+envFileValue(envVars[k]))
 	}
 	return strings.Join(lines, "\n") + "\n"
+}
+
+// envFileValue quotes a value only when the unquoted form would not read back unchanged.
+func envFileValue(v string) string {
+	if !envValueNeedsQuotes(v) {
+		return v
+	}
+	var b strings.Builder
+	b.WriteByte('"')
+	for i := 0; i < len(v); i++ {
+		switch c := v[i]; c {
+		case '\\':
+			b.WriteString(`\\`)
+		case '"':
+			b.WriteString(`\"`)
+		case '\n':
+			b.WriteString(`\n`)
+		case '\r':
+			b.WriteString(`\r`)
+		default:
+			b.WriteByte(c)
+		}
+	}
+	b.WriteByte('"')
+	return b.String()
+}
+
+func envValueNeedsQuotes(v string) bool {
+	if v == "" {
+		return false
+	}
+	if strings.ContainsAny(v, "\n\r") {
+		return true
+	}
+	switch v[0] {
+	case ' ', '\t', '"', '\'', '#':
+		return true
+	}
+	switch v[len(v)-1] {
+	case ' ', '\t':
+		return true
+	}
+	return strings.Contains(v, " #") || strings.Contains(v, "\t#")
 }
 
 // saveEnvVars persists environment variables in the stack_environment_variables table.
