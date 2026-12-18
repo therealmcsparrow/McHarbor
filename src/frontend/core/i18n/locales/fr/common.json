@@ -1609,7 +1609,11 @@
                                         "keyRingUpgrade":  {
                                                            "title":  "Passez au nouveau format de clés",
                                                            "description":  "Une installation existante reste dans l'ancien format de clés jusqu'à ce qu'un administrateur choisisse Sauvegarder et passer dans Paramètres → Système → Sécurité. Une version plus ancienne ne peut pas lire le nouveau format. Mettez à jour tous les nœuds du cluster ensemble."
-                                                       }
+                                                       },
+                                        "volumeFiles":  {
+                                                            "title":  "Fichiers dans les volumes",
+                                                            "description":  "Volumes → un volume → Fichiers liste, télécharge et envoie les fichiers d'un volume Docker, modifie les fichiers texte jusqu'à 1 Mio, et renomme, supprime et crée des dossiers. Il faut les nouvelles permissions volumes.browse et volumes.write, accordées à la mise à jour aux rôles qui avaient volumes.view et volumes.manage."
+                                                        }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

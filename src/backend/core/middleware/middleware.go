@@ -72,6 +72,11 @@ func recoverPanic(logger *slog.Logger, w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		return
 	}
+	if err == http.ErrAbortHandler { //nolint:errorlint // recover() yields the exact sentinel
+		// A handler that already sent its status aborts a broken stream this way; net/http then
+		// drops the connection, so the client sees an error instead of a short body.
+		panic(err) // panic-ok: re-raises the abort sentinel for net/http, as chi's Recoverer does
+	}
 	ctx := r.Context()
 	logger.ErrorContext(ctx, "panic recovered",
 		"error", err,

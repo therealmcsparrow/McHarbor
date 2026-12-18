@@ -55,7 +55,8 @@
       "ariaLabel": "Seções do volume",
       "overview": "Visão geral",
       "containers": "Contêineres",
-      "configuration": "Configuração"
+      "configuration": "Configuração",
+      "files": "Arquivos"
     },
     "notFound": "Volume não encontrado",
     "backToVolumes": "Voltar aos volumes",
@@ -84,5 +85,53 @@
     "noConfiguration": "Este volume não tem opções nem rótulos personalizados.",
     "protectedCannotRemove": "Este volume está protegido e não pode ser removido.",
     "inUseCannotRemove": "Um contêiner ainda monta este volume. Remova-o ou pare-o primeiro."
+  },
+  "files": {
+    "root": "Raiz do volume",
+    "breadcrumb": "Caminho da pasta",
+    "up": "Subir uma pasta",
+    "refresh": "Recarregar esta pasta",
+    "upload": "Enviar",
+    "newFolder": "Nova pasta",
+    "download": "Baixar",
+    "rename": "Renomear",
+    "columns": {
+      "name": "Nome",
+      "size": "Tamanho",
+      "modified": "Modificado",
+      "mode": "Permissões",
+      "actions": "Ações"
+    },
+    "empty": "Esta pasta está vazia.",
+    "loadFailed": "Não foi possível abrir esta pasta",
+    "truncated": "Somente as primeiras {{count}} entradas desta pasta são mostradas.",
+    "symlink": "Link simbólico: listado, nunca seguido",
+    "editUnavailable": "Somente arquivos de texto UTF-8 de 1 MiB ou menos abrem no editor; baixe os outros arquivos.",
+    "runningWarning": "Contêineres em execução usam este volume: {{names}}. Alterar arquivos sob um contêiner em execução pode quebrá-lo.",
+    "newFolderTitle": "Nova pasta",
+    "folderName": "Nome da pasta",
+    "renameTitle": "Renomear {{name}}",
+    "newName": "Novo nome",
+    "deleteTitle": "Excluir {{name}}?",
+    "deleteDescription": "{{path}} é excluído do volume, com todo o conteúdo se for uma pasta. Isso não pode ser desfeito.",
+    "editTitle": "Editar {{name}}",
+    "editLoadFailed": "Não foi possível abrir o arquivo",
+    "uploadTitle": "Enviar arquivos",
+    "uploadDescription": "Os arquivos vão para {{path}}. Um envio contém no máximo 512 MiB e 1.000 arquivos.",
+    "uploadPick": "Arquivos para enviar",
+    "overwrite": "Substituir arquivos existentes",
+    "uploading": "Enviando: {{progress}}%",
+    "toast": {
+      "saved": "Arquivo salvo",
+      "saveFailed": "Falha ao salvar o arquivo",
+      "folderCreated": "Pasta criada",
+      "folderFailed": "Falha ao criar a pasta",
+      "renamed": "Renomeado",
+      "renameFailed": "Falha ao renomear",
+      "deleted": "Excluído",
+      "uploaded_one": "{{count}} arquivo enviado",
+      "uploaded_other": "{{count}} arquivos enviados",
+      "uploadFailed": "Falha ao enviar"
+    }
   }
 }

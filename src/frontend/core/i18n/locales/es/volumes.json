@@ -55,7 +55,8 @@
       "ariaLabel": "Secciones del volumen",
       "overview": "Resumen",
       "containers": "Contenedores",
-      "configuration": "Configuración"
+      "configuration": "Configuración",
+      "files": "Archivos"
     },
     "notFound": "Volumen no encontrado",
     "backToVolumes": "Volver a los volúmenes",
@@ -84,5 +85,53 @@
     "noConfiguration": "Este volumen no tiene opciones ni etiquetas propias.",
     "protectedCannotRemove": "Este volumen está protegido y no se puede eliminar.",
     "inUseCannotRemove": "Un contenedor todavía monta este volumen. Elimínelo o deténgalo primero."
+  },
+  "files": {
+    "root": "Raíz del volumen",
+    "breadcrumb": "Ruta de la carpeta",
+    "up": "Subir una carpeta",
+    "refresh": "Volver a cargar esta carpeta",
+    "upload": "Subir",
+    "newFolder": "Nueva carpeta",
+    "download": "Descargar",
+    "rename": "Renombrar",
+    "columns": {
+      "name": "Nombre",
+      "size": "Tamaño",
+      "modified": "Modificado",
+      "mode": "Permisos",
+      "actions": "Acciones"
+    },
+    "empty": "Esta carpeta está vacía.",
+    "loadFailed": "No se pudo abrir esta carpeta",
+    "truncated": "Solo se muestran las primeras {{count}} entradas de esta carpeta.",
+    "symlink": "Enlace simbólico: se muestra, nunca se sigue",
+    "editUnavailable": "Solo los archivos de texto UTF-8 de 1 MiB o menos se abren en el editor; descargue los demás.",
+    "runningWarning": "Contenedores en ejecución usan este volumen: {{names}}. Cambiar archivos bajo un contenedor en ejecución puede romperlo.",
+    "newFolderTitle": "Nueva carpeta",
+    "folderName": "Nombre de la carpeta",
+    "renameTitle": "Renombrar {{name}}",
+    "newName": "Nuevo nombre",
+    "deleteTitle": "¿Eliminar {{name}}?",
+    "deleteDescription": "{{path}} se elimina del volumen, con todo su contenido si es una carpeta. Esto no se puede deshacer.",
+    "editTitle": "Editar {{name}}",
+    "editLoadFailed": "No se pudo abrir el archivo",
+    "uploadTitle": "Subir archivos",
+    "uploadDescription": "Los archivos van a {{path}}. Una subida contiene como máximo 512 MiB y 1.000 archivos.",
+    "uploadPick": "Archivos para subir",
+    "overwrite": "Reemplazar los archivos existentes",
+    "uploading": "Subiendo: {{progress}} %",
+    "toast": {
+      "saved": "Archivo guardado",
+      "saveFailed": "No se pudo guardar el archivo",
+      "folderCreated": "Carpeta creada",
+      "folderFailed": "No se pudo crear la carpeta",
+      "renamed": "Renombrado",
+      "renameFailed": "No se pudo renombrar",
+      "deleted": "Eliminado",
+      "uploaded_one": "{{count}} archivo subido",
+      "uploaded_other": "{{count}} archivos subidos",
+      "uploadFailed": "No se pudo subir"
+    }
   }
 }

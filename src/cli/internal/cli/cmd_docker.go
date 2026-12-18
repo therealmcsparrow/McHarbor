@@ -132,6 +132,7 @@ func addVolumeCommands(root *cobra.Command, g *globals) {
 	}
 	rm.Flags().BoolVarP(&force, "force", "f", false, "remove it even when it is in use")
 	vol.AddCommand(rm)
+	vol.AddCommand(volumeFilesCommand(g))
 	root.AddCommand(vol)
 }
 

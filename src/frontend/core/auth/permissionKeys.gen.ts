@@ -164,6 +164,8 @@ export const PERM = {
   ACCOUNT_PASSWORD_RESET: 'account.password.reset',
   PERMISSIONS_ASSIGN: 'permissions.assign',
   SESSIONS_MANAGE: 'sessions.manage',
+  VOLUMES_BROWSE: 'volumes.browse',
+  VOLUMES_WRITE: 'volumes.write',
   WEBHOOKS_VIEW: 'webhooks.view',
   WEBHOOKS_MANAGE: 'webhooks.manage',
   WEBHOOKS_DELETE: 'webhooks.delete',

@@ -51,6 +51,25 @@ func TestRecovery(t *testing.T) {
 		}
 	})
 
+	// A handler that has already sent its status aborts a broken stream with http.ErrAbortHandler;
+	// swallowing it would let the server end the response cleanly and the client would keep a
+	// truncated body as if it were whole.
+	t.Run("abort passes through", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		defer func() {
+			if got := recover(); got != http.ErrAbortHandler { //nolint:errorlint // recover() yields the exact sentinel
+				t.Fatalf("recovered %v, want http.ErrAbortHandler re-panicked", got)
+			}
+			if strings.Contains(rec.Body.String(), string(i18n.ErrPanicRecovery)) {
+				t.Fatal("an aborted stream got a 500 envelope appended")
+			}
+		}()
+		Recovery(logger)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusOK)
+			panic(http.ErrAbortHandler)
+		})).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/stream", nil))
+	})
+
 	t.Run("panic", func(t *testing.T) {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodGet, "/panic", nil)

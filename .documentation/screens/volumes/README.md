@@ -11,6 +11,8 @@ Docker volumes on the selected environment, what mounts them, and what is safe t
 | `volumes.view` | See volumes and their detail |
 | `volumes.manage` | Create and prune |
 | `volumes.delete` | Remove a volume |
+| `volumes.browse` | Open the Files tab: list folders, download, open a file in the editor |
+| `volumes.write` | Upload, edit, rename and delete files, create folders |
 
 Everywhere except navigation, a control you lack the key for renders **disabled with a
 tooltip naming it**, rather than disappearing. Navigation is the exception: a sidebar
@@ -19,7 +21,8 @@ entry you cannot use is hidden, because a dead-end page is not informative.
 ## What it shows
 
 - Table or card view with an **in use** or **unused** badge per row.
-- A detail page with three tabs: Overview, Containers and Configuration.
+- A detail page with four tabs: Overview, Containers, Files and Configuration.
+- The files inside the volume, one folder at a time ([Files](./files/README.md)).
 - Which containers mount the volume, at which path, read-write or read-only.
 
 ## Size is often "Not reported"
@@ -40,6 +43,7 @@ anonymous volume holding a database that no container currently mounts is unrefe
 
 | Page | What it covers |
 |---|---|
+| [Files](./files/README.md) | The Files tab: browsing, downloading, uploading and editing files inside a volume, its limits and its helper container |
 | [Actions](./actions.md) | Everything you can do here, what gates it, and what it really does |
 | [Fields](./fields.md) | Every column, filter and form field the screen exposes |
 | [Troubleshooting](./troubleshooting.md) | Symptom, cause and fix |

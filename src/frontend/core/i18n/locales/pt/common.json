@@ -1609,7 +1609,11 @@
                                         "keyRingUpgrade":  {
                                                            "title":  "Mude para o novo formato de chaves",
                                                            "description":  "Uma instalação existente fica no formato de chaves antigo até um administrador escolher Fazer backup e mudar em Definições → Sistema → Segurança. Uma versão anterior não consegue ler o formato novo. Atualize todos os nós do cluster em conjunto."
-                                                       }
+                                                       },
+                                        "volumeFiles":  {
+                                                            "title":  "Arquivos dentro dos volumes",
+                                                            "description":  "Volumes → um volume → Arquivos lista, baixa e envia os arquivos de um volume Docker, edita arquivos de texto de até 1 MiB e renomeia, exclui e cria pastas. Requer as novas permissões volumes.browse e volumes.write, concedidas na atualização às funções que tinham volumes.view e volumes.manage."
+                                                        }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

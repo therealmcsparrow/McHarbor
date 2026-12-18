@@ -55,7 +55,8 @@
       "ariaLabel": "Volume-Abschnitte",
       "overview": "Übersicht",
       "containers": "Container",
-      "configuration": "Konfiguration"
+      "configuration": "Konfiguration",
+      "files": "Dateien"
     },
     "notFound": "Volume nicht gefunden",
     "backToVolumes": "Zurück zu den Volumes",
@@ -84,5 +85,53 @@
     "noConfiguration": "Dieses Volume trägt keine eigenen Optionen oder Labels.",
     "protectedCannotRemove": "Dieses Volume ist geschützt und kann nicht entfernt werden.",
     "inUseCannotRemove": "Ein Container hängt dieses Volume noch ein. Entfernen oder stoppen Sie ihn zuerst."
+  },
+  "files": {
+    "root": "Stammverzeichnis des Volumes",
+    "breadcrumb": "Ordnerpfad",
+    "up": "Einen Ordner nach oben",
+    "refresh": "Diesen Ordner neu laden",
+    "upload": "Hochladen",
+    "newFolder": "Neuer Ordner",
+    "download": "Herunterladen",
+    "rename": "Umbenennen",
+    "columns": {
+      "name": "Dateiname",
+      "size": "Größe",
+      "modified": "Geändert",
+      "mode": "Rechte",
+      "actions": "Aktionen"
+    },
+    "empty": "Dieser Ordner ist leer.",
+    "loadFailed": "Dieser Ordner konnte nicht geöffnet werden",
+    "truncated": "Nur die ersten {{count}} Einträge dieses Ordners werden angezeigt.",
+    "symlink": "Symbolischer Link: angezeigt, nie verfolgt",
+    "editUnavailable": "Nur UTF-8-Textdateien bis 1 MiB öffnen sich im Editor; laden Sie andere Dateien herunter.",
+    "runningWarning": "Laufende Container verwenden dieses Volume: {{names}}. Dateien unter einem laufenden Container zu ändern, kann ihn beschädigen.",
+    "newFolderTitle": "Neuer Ordner",
+    "folderName": "Ordnername",
+    "renameTitle": "{{name}} umbenennen",
+    "newName": "Neuer Name",
+    "deleteTitle": "{{name}} löschen?",
+    "deleteDescription": "{{path}} wird aus dem Volume gelöscht, bei einem Ordner mit seinem gesamten Inhalt. Dies kann nicht rückgängig gemacht werden.",
+    "editTitle": "{{name}} bearbeiten",
+    "editLoadFailed": "Die Datei konnte nicht geöffnet werden",
+    "uploadTitle": "Dateien hochladen",
+    "uploadDescription": "Die Dateien landen in {{path}}. Ein Upload enthält höchstens 512 MiB und 1.000 Dateien.",
+    "uploadPick": "Hochzuladende Dateien",
+    "overwrite": "Vorhandene Dateien ersetzen",
+    "uploading": "Wird hochgeladen: {{progress}} %",
+    "toast": {
+      "saved": "Datei gespeichert",
+      "saveFailed": "Speichern der Datei fehlgeschlagen",
+      "folderCreated": "Ordner erstellt",
+      "folderFailed": "Erstellen des Ordners fehlgeschlagen",
+      "renamed": "Umbenannt",
+      "renameFailed": "Umbenennen fehlgeschlagen",
+      "deleted": "Gelöscht",
+      "uploaded_one": "{{count}} Datei hochgeladen",
+      "uploaded_other": "{{count}} Dateien hochgeladen",
+      "uploadFailed": "Hochladen fehlgeschlagen"
+    }
   }
 }

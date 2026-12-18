@@ -1609,7 +1609,11 @@
                                         "keyRingUpgrade":  {
                                                            "title":  "Overschakelen naar het nieuwe sleutelformaat",
                                                            "description":  "Een bestaande installatie blijft in het oude sleutelformaat tot een beheerder in Instellingen → Systeem → Beveiliging Back-up maken en overschakelen kiest. Een oudere versie kan het nieuwe formaat niet lezen. Werk alle clusternodes tegelijk bij."
-                                                       }
+                                                       },
+                                        "volumeFiles":  {
+                                                            "title":  "Bestanden in volumes",
+                                                            "description":  "Volumes → een volume → Bestanden toont, downloadt en uploadt de bestanden in een Docker-volume, bewerkt tekstbestanden tot 1 MiB en hernoemt, verwijdert en maakt mappen. Het vraagt de nieuwe rechten volumes.browse en volumes.write, die rollen met volumes.view en volumes.manage bij de upgrade kregen."
+                                                        }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

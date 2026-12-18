@@ -12,6 +12,7 @@ import { formatBytes, formatDate } from '@resources/utils/format';
 import type { VolumeInfo } from '@core/types/docker';
 import type { VolumeTabId } from './VolumeDetailTabs';
 import { ConfigurationPanel, ContainersPanel } from './VolumeDetailPanels';
+import { VolumeFilesPanel } from './VolumeFilesPanel';
 
 /** One container's use of this volume, flattened from its mount entry. */
 export type VolumeMount = {
@@ -37,6 +38,10 @@ export function VolumeDetailTabContent({ activeTab, volume, mounts, t, onContain
 
   if (activeTab === 'configuration') {
     return <ConfigurationPanel volume={volume} t={t} />;
+  }
+
+  if (activeTab === 'files') {
+    return <VolumeFilesPanel volumeName={volume.Name} />;
   }
 
   return <OverviewPanel volume={volume} mountCount={mounts.length} t={t} />;

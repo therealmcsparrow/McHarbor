@@ -1609,7 +1609,11 @@
                                         "keyRingUpgrade":  {
                                                            "title":  "Cambia al nuevo formato de claves",
                                                            "description":  "Una instalación existente sigue en el formato de claves antiguo hasta que un administrador elige Copiar y cambiar en Ajustes → Sistema → Seguridad. Una versión anterior no puede leer el formato nuevo. Actualiza todos los nodos del clúster a la vez."
-                                                       }
+                                                       },
+                                        "volumeFiles":  {
+                                                            "title":  "Archivos dentro de los volúmenes",
+                                                            "description":  "Volúmenes → un volumen → Archivos lista, descarga y sube los archivos de un volumen de Docker, edita archivos de texto de hasta 1 MiB y renombra, elimina y crea carpetas. Necesita los nuevos permisos volumes.browse y volumes.write, que recibieron en la actualización los roles con volumes.view y volumes.manage."
+                                                        }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

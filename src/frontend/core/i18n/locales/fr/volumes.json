@@ -55,7 +55,8 @@
       "ariaLabel": "Sections du volume",
       "overview": "Aperçu",
       "containers": "Conteneurs",
-      "configuration": "Configuration"
+      "configuration": "Configuration",
+      "files": "Fichiers"
     },
     "notFound": "Volume introuvable",
     "backToVolumes": "Retour aux volumes",
@@ -84,5 +85,53 @@
     "noConfiguration": "Ce volume ne porte aucune option ni aucun libellé personnalisé.",
     "protectedCannotRemove": "Ce volume est protégé et ne peut pas être supprimé.",
     "inUseCannotRemove": "Un conteneur monte encore ce volume. Supprimez-le ou arrêtez-le d'abord."
+  },
+  "files": {
+    "root": "Racine du volume",
+    "breadcrumb": "Chemin du dossier",
+    "up": "Remonter d'un dossier",
+    "refresh": "Recharger ce dossier",
+    "upload": "Envoyer",
+    "newFolder": "Nouveau dossier",
+    "download": "Télécharger",
+    "rename": "Renommer",
+    "columns": {
+      "name": "Nom",
+      "size": "Taille",
+      "modified": "Modifié",
+      "mode": "Droits",
+      "actions": "Actions"
+    },
+    "empty": "Ce dossier est vide.",
+    "loadFailed": "Impossible d'ouvrir ce dossier",
+    "truncated": "Seules les {{count}} premières entrées de ce dossier sont affichées.",
+    "symlink": "Lien symbolique : affiché, jamais suivi",
+    "editUnavailable": "Seuls les fichiers texte UTF-8 de 1 Mio ou moins s'ouvrent dans l'éditeur ; téléchargez les autres fichiers.",
+    "runningWarning": "Des conteneurs en cours d'exécution utilisent ce volume : {{names}}. Modifier des fichiers sous un conteneur en cours d'exécution peut le casser.",
+    "newFolderTitle": "Nouveau dossier",
+    "folderName": "Nom du dossier",
+    "renameTitle": "Renommer {{name}}",
+    "newName": "Nouveau nom",
+    "deleteTitle": "Supprimer {{name}} ?",
+    "deleteDescription": "{{path}} est supprimé du volume, avec tout son contenu s'il s'agit d'un dossier. Cette action est irréversible.",
+    "editTitle": "Modifier {{name}}",
+    "editLoadFailed": "Impossible d'ouvrir le fichier",
+    "uploadTitle": "Envoyer des fichiers",
+    "uploadDescription": "Les fichiers vont dans {{path}}. Un envoi contient au plus 512 Mio et 1 000 fichiers.",
+    "uploadPick": "Fichiers à envoyer",
+    "overwrite": "Remplacer les fichiers existants",
+    "uploading": "Envoi en cours : {{progress}} %",
+    "toast": {
+      "saved": "Fichier enregistré",
+      "saveFailed": "Échec de l'enregistrement du fichier",
+      "folderCreated": "Dossier créé",
+      "folderFailed": "Échec de la création du dossier",
+      "renamed": "Renommé",
+      "renameFailed": "Échec du renommage",
+      "deleted": "Supprimé",
+      "uploaded_one": "{{count}} fichier envoyé",
+      "uploaded_other": "{{count}} fichiers envoyés",
+      "uploadFailed": "Échec de l'envoi"
+    }
   }
 }
