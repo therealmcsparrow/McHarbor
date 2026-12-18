@@ -23,8 +23,8 @@ import {
   type EnvImportResult,
 } from '@resources/hooks/useStacks';
 import { PERM } from '@core/auth/permissionKeys';
-import { EnvImportReview } from './EnvImportReview';
-import { blocker, buildRequest, initialChoices, type VaultChoices } from './envImportDraft';
+import { EnvImportReview } from '@resources/components/env-import/EnvImportReview';
+import { blocker, buildRequest, initialChoices, type VaultChoices } from '@resources/components/env-import/envImportDraft';
 
 const MAX_TEXT_BYTES = 1 << 20;
 

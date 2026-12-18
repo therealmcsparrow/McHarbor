@@ -112,6 +112,34 @@ type Spec struct {
 	// Tmpfs mounts memory-backed folders (path -> options) over a read-only root, for a tool that
 	// insists on writing below /tmp.
 	Tmpfs map[string]string
+	// Binds mounts host folders, for the importer reading a stacks folder whose tool is gone and
+	// copying a stack's data; Volume may then be empty. Only a bind marked Writable is read-write.
+	Binds []Bind
+}
+
+// Bind is one host folder a helper mounts.
+type Bind struct {
+	Source   string
+	Target   string
+	Writable bool
+}
+
+// mounts returns the volume mount, when Spec names one, followed by every host bind.
+func (spec Spec) mounts() []mount.Mount {
+	var out []mount.Mount
+	if spec.Volume != "" {
+		out = append(out, mount.Mount{
+			Type:          mount.TypeVolume,
+			Source:        spec.Volume,
+			Target:        spec.Target,
+			ReadOnly:      spec.ReadOnly,
+			VolumeOptions: &mount.VolumeOptions{NoCopy: true},
+		})
+	}
+	for _, b := range spec.Binds {
+		out = append(out, mount.Mount{Type: mount.TypeBind, Source: b.Source, Target: b.Target, ReadOnly: !b.Writable})
+	}
+	return out
 }
 
 // EnsureImage makes sure ref (a digest-pinned reference) is on the daemon, pulling it when it is
@@ -219,13 +247,7 @@ func createOptions(spec Spec, cmd []string) client.ContainerCreateOptions {
 	return client.ContainerCreateOptions{
 		Config: cfg,
 		HostConfig: &container.HostConfig{
-			Mounts: []mount.Mount{{
-				Type:          mount.TypeVolume,
-				Source:        spec.Volume,
-				Target:        spec.Target,
-				ReadOnly:      spec.ReadOnly,
-				VolumeOptions: &mount.VolumeOptions{NoCopy: true},
-			}},
+			Mounts:         spec.mounts(),
 			NetworkMode:    container.NetworkMode(network),
 			ReadonlyRootfs: true,
 			Tmpfs:          spec.Tmpfs,

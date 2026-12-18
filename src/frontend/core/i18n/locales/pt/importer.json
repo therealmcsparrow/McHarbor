@@ -1,0 +1,232 @@
+{
+  "title": "Importar stacks",
+  "description": "Traga stacks do Portainer, Dockge ou Arcane para o McHarbor. Cada stack é mostrada para revisão, as credenciais vão para o cofre e nada arranca até que a implemente.",
+  "steps": {
+    "source": "Origem",
+    "connect": "Ligar",
+    "review": "Rever",
+    "apply": "Aplicar"
+  },
+  "sources": {
+    "dockge": {
+      "label": "Dockge",
+      "hint": "Lê a pasta de stacks de um contentor Dockge 1.x num ambiente."
+    },
+    "arcane": {
+      "label": "Arcane",
+      "hint": "Lê as pastas de projetos de um contentor Arcane 2.x ou 3.x num ambiente."
+    },
+    "portainer": {
+      "label": "API do Portainer",
+      "hint": "Lê um Portainer 2.x em execução com um token de acesso, também um remoto."
+    },
+    "portainer-backup": {
+      "label": "Cópia de segurança do Portainer",
+      "hint": "Lê um ficheiro de cópia de segurança do Portainer carregado quando a API não está acessível."
+    }
+  },
+  "connect": {
+    "environment": "Ambiente",
+    "detecting": "A procurar o contentor…",
+    "notFound": "Não foi encontrado nenhum contentor desta ferramenta no ambiente. Indique a pasta das stacks abaixo.",
+    "found": "{{container}} encontrado ({{image}})",
+    "version": "Versão {{version}}",
+    "versionUnknown": "Não foi possível ler a versão a partir da imagem",
+    "running": "Ainda em execução: a pasta continua partilhada com ele até o remover.",
+    "stopped": "Parado.",
+    "unsupported": "A versão {{version}} não é suportada. A importação lê Dockge 1.x e Arcane 2.x e 3.x.",
+    "roots": "Pastas de stacks no anfitrião",
+    "rootsHint": "Um caminho absoluto por linha. Deixe vazio para ler as pastas encontradas acima.",
+    "hostFolder": "Ler a pasta diretamente (o contentor da ferramenta já não existe)",
+    "hostFolderHint": "A leitura de uma pasta do anfitrião fica registada com o caminho no registo de auditoria.",
+    "depth": "Profundidade dos projetos",
+    "depthHint": "A que profundidade estão as pastas de projeto abaixo de uma raiz (1 a 5).",
+    "url": "Endereço do Portainer",
+    "urlPlaceholder": "https://portainer.exemplo:9443",
+    "token": "Token de acesso",
+    "tokenHint": "Usado apenas nesta análise e nunca guardado. Crie um em A minha conta → Tokens de acesso no Portainer.",
+    "caPem": "Certificado da CA (opcional)",
+    "caPemHint": "PEM da CA que assinou o certificado do Portainer, para uma CA privada. Os certificados são sempre verificados.",
+    "registriesNote": "A API do Portainer nunca devolve as palavras-passe dos registos, por isso cada registo pede a sua palavra-passe na revisão.",
+    "file": "Ficheiro de cópia de segurança",
+    "password": "Palavra-passe da cópia de segurança",
+    "passwordHint": "Apenas para uma cópia cifrada. Usada uma vez e nunca guardada.",
+    "secretKey": "Chave secreta do Portainer (opcional)",
+    "secretKeyHint": "Apenas para uma cópia de uma base de dados do Portainer cifrada (portainer.edb): cole o conteúdo do ficheiro secreto com que o Portainer foi iniciado. Usada uma vez e nunca guardada.",
+    "scan": "Analisar",
+    "scanning": "A analisar…",
+    "back": "Voltar"
+  },
+  "sessions": {
+    "title": "Sessões de importação",
+    "empty": "Ainda não há importações.",
+    "open": "Rever",
+    "expires": "Expira {{date}}",
+    "columns": {
+      "source": "Origem",
+      "label": "De",
+      "version": "Versão",
+      "items": "Itens",
+      "status": "Estado"
+    },
+    "status": {
+      "staged": "Em revisão",
+      "applied": "Aplicada",
+      "discarded": "Descartada",
+      "expired": "Expirada"
+    }
+  },
+  "review": {
+    "back": "Todas as importações",
+    "from": "De {{label}}",
+    "toolRunning": "A ferramenta antiga ainda está em execução neste ambiente. As pastas mantidas no lugar continuam partilhadas com ela.",
+    "warningsTitle": "Sobre esta origem",
+    "columns": {
+      "include": "Importar",
+      "name": "Nome",
+      "kind": "Tipo",
+      "target": "Ambiente de destino",
+      "state": "Estado",
+      "actions": "Ações"
+    },
+    "kind": {
+      "stack": "Pilha",
+      "registry": "Registo"
+    },
+    "stackType": {
+      "compose": "Compose",
+      "swarm": "Swarm",
+      "kubernetes": "Kubernetes"
+    },
+    "state": {
+      "ready": "Pronto",
+      "warning": "Aviso",
+      "blocked": "Bloqueado",
+      "skipped": "Ignorado",
+      "applied": "Importado",
+      "failed": "Falhou"
+    },
+    "include": "Importar {{name}}",
+    "details": "Rever",
+    "detailsLabel": "Rever {{name}}",
+    "noTarget": "Não escolhido",
+    "apply": "Importar os itens aprovados",
+    "applyHint": "Cria as stacks paradas e os registos, com as credenciais no cofre. Nada é iniciado.",
+    "applied": "{{count}} itens importados",
+    "applyFailed": "{{count}} itens não foram importados",
+    "failedTitle": "A importação falhou",
+    "discard": "Descartar importação",
+    "discardTitle": "Descartar esta importação?",
+    "discardDescription": "Os ficheiros e as credenciais preparados desta sessão são apagados. As stacks já importadas ficam.",
+    "deploy": "Implementar",
+    "deployLabel": "Implementar {{name}}",
+    "deployAll": "Implementar todas as stacks importadas",
+    "deployTitle": "Implementar {{name}}?",
+    "deployDescription": "Executa compose up para a stack no ambiente de destino. Com o nome de projeto original, o compose adota os contentores que a ferramenta antiga iniciou.",
+    "deployAllTitle": "Implementar {{count}} stacks importadas?",
+    "deployAllDescription": "Executa compose up para cada stack importada no ambiente de destino, uma após a outra.",
+    "deployed": "Implementação iniciada",
+    "openStack": "Abrir stack",
+    "readOnly": "Esta sessão está {{status}} e já não pode ser alterada."
+  },
+  "item": {
+    "title": "Rever {{name}}",
+    "name": "Nome da stack",
+    "nameHint": "Manter o nome original permite ao compose adotar os contentores em execução e mantém os volumes com nome (<project>_data).",
+    "target": "Ambiente de destino",
+    "endpoint": "Ambiente do Portainer: {{name}}",
+    "findings": "Constatações",
+    "noFindings": "Nada a assinalar.",
+    "compose": "Ficheiro Compose",
+    "overrides": "Ficheiros override fundidos: {{names}}",
+    "env": "Variáveis de ambiente",
+    "noEnv": "Esta stack não define variáveis.",
+    "sharedEnv": "Variáveis partilhadas tiradas da pasta das stacks: {{keys}}",
+    "save": "Guardar revisão",
+    "saved": "Revisão guardada",
+    "close": "Fechar"
+  },
+  "mounts": {
+    "title": "Montagens bind",
+    "hint": "Um bind relativo aponta para a pasta da stack, por isso uma pasta nova estaria vazia. Escolha em cada montagem onde ficam os dados.",
+    "keep": "Manter na pasta original",
+    "keepHint": "Os dados ficam onde estão. A pasta continua partilhada com a ferramenta antiga até a remover lá.",
+    "copy": "Copiar para a raiz de dados",
+    "copyHint": "Copia os dados para a pasta da stack na raiz de dados do McHarbor. A stack antiga tem de estar parada antes.",
+    "fresh": "Começar vazio",
+    "freshHint": "A stack recebe uma pasta nova e vazia.",
+    "size": "{{size}}",
+    "sizeUnknown": "tamanho desconhecido",
+    "inUse": "{{count}} contentores em execução da stack antiga usam-na",
+    "notInUse": "não é usada por nenhum contentor em execução",
+    "choiceLabel": "Onde ficam os dados de {{source}}",
+    "copyBlocked": {
+      "copy_no_original": "Copiar precisa da pasta original, que esta origem não indica.",
+      "copy_outside_folder": "Copiar só aceita pastas dentro da pasta da stack.",
+      "copy_other_environment": "Copiar só funciona se a stack ficar no ambiente de onde foi lida.",
+      "copy_no_data_root": "Copiar precisa de uma raiz de dados no ambiente de destino (Ambientes → Raiz de dados)."
+    }
+  },
+  "git": {
+    "title": "Origem Git",
+    "repo": "Repositório",
+    "branch": "Referência",
+    "path": "Ficheiro Compose",
+    "plain": "Compose simples",
+    "plainHint": "O ficheiro atual é importado e o repositório, a referência e o caminho ficam registados na descrição da stack. As alterações posteriores no Git não são seguidas; edite a stack no McHarbor.",
+    "gitops": "Origem GitOps",
+    "gitopsHint": "Continuaria a seguir o repositório para que um push volte a implementar a stack. Indisponível nesta versão: configure o repositório em GitOps após a importação.",
+    "credentials": "O Portainer usava credenciais para este repositório. Não são importadas."
+  },
+  "registry": {
+    "url": "Endereço",
+    "username": "Utilizador",
+    "password": "Palavra-passe",
+    "passwordHint": "Guardada no cofre e ligada ao registo.",
+    "passwordSet": "Há uma palavra-passe preparada.",
+    "needsPassword": "O Portainer não entregou esta palavra-passe; introduza-a para importar o registo."
+  },
+  "warnings": {
+    "version_unknown": "Não foi possível ler a versão da ferramenta; a estrutura de pastas foi lida como uma versão suportada.",
+    "registry_passwords_api": "Os registos lidos pela API precisam que as palavras-passe sejam introduzidas de novo."
+  },
+  "findings": {
+    "invalid_compose": "Não é possível ler o ficheiro Compose.",
+    "container_name": "Define um nome de contentor fixo ({{detail}}), que entra em conflito se o contentor antigo ainda existir.",
+    "privileged": "Corre em modo privilegiado.",
+    "host_network": "Usa a rede do anfitrião.",
+    "build_context": "Constrói uma imagem a partir de uma pasta que não é importada.",
+    "unsupported_field": "Usa {{detail}}, que a importação não transporta.",
+    "host_port": "Publica a porta do anfitrião {{detail}}.",
+    "env_file_outside": "Lê {{detail}} de fora da pasta da stack; esse ficheiro não é importado.",
+    "env_file_extra": "Lê {{detail}}; só .env é importado.",
+    "relative_bind": "Monta {{detail}} relativamente à pasta da stack.",
+    "home_bind": "Monta {{detail}} a partir de uma pasta pessoal.",
+    "named_volume_prefix": "Mudar o nome altera o prefixo dos volumes com nome ({{detail}}), por isso os dados existentes dos volumes não acompanham.",
+    "external_file": "Refere {{detail}}, que não é importado.",
+    "compose_file_env": "COMPOSE_FILE no .env escolhe os ficheiros ({{detail}}).",
+    "override_merged": "Os ficheiros override foram fundidos no ficheiro Compose ({{detail}}).",
+    "override_unreadable": "Não foi possível fundir os ficheiros override ({{detail}}).",
+    "shared_env": "Usa variáveis partilhadas de {{detail}}.",
+    "in_use": "{{detail}} contentores em execução da stack antiga.",
+    "stack_type_not_supported": "As stacks {{detail}} são listadas mas não importadas nesta versão: para as importar, o plugin {{detail}} teria de aceitar uma stack.",
+    "file_missing": "O ficheiro Compose não foi encontrado na origem.",
+    "git_unsaved_changes": "O Portainer tem alterações por guardar para esta stack Git, por isso não devolveu o ficheiro.",
+    "file_too_large": "O ficheiro Compose tem mais de 1 MiB.",
+    "additional_files": "Usa ficheiros adicionais ({{detail}}) que não são importados.",
+    "git_credentials": "O Portainer usava credenciais para o repositório; não são importadas.",
+    "no_target_environment": "Escolha um ambiente de destino.",
+    "invalid_name": "O nome {{detail}} não é um nome de stack válido.",
+    "name_collision": "O McHarbor já gere uma stack com este nome. Mude-lhe o nome ou ignore-a.",
+    "gitops_unavailable": "Uma importação não pode criar uma origem GitOps nesta versão.",
+    "keep_not_allowed": "{{detail}} não pode ficar na pasta original.",
+    "copy_no_original": "{{detail}} não pode ser copiado: a pasta original é desconhecida.",
+    "copy_outside_folder": "{{detail}} não pode ser copiado: fica fora da pasta da stack.",
+    "copy_other_environment": "{{detail}} não pode ser copiado para outro ambiente.",
+    "copy_no_data_root": "{{detail}} não pode ser copiado: o destino não tem raiz de dados.",
+    "copy_needs_stop": "Copiar {{detail}} exige a stack antiga parada.",
+    "registries_unavailable": "Não é possível criar registos neste anfitrião.",
+    "registry_exists": "Já existe um registo chamado {{detail}}.",
+    "needs_password": "Introduza a palavra-passe do registo."
+  }
+}

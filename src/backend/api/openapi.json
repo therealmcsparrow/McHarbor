@@ -12122,6 +12122,709 @@
         ],
         "type": "object"
       },
+      "Importer.ApplyItemResult": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "itemId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "secrets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "stack": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "itemId",
+          "name",
+          "kind",
+          "ok",
+          "secrets"
+        ],
+        "type": "object"
+      },
+      "Importer.ApplyRequest": {
+        "properties": {
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "Importer.ApplyResult": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/Importer.ApplyItemResult"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "type": "object"
+      },
+      "Importer.BindMount": {
+        "properties": {
+          "choice": {
+            "type": "string"
+          },
+          "copyAllowed": {
+            "type": "boolean"
+          },
+          "copyBlocked": {
+            "type": "string"
+          },
+          "hostPath": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "inUse": {
+            "type": "integer"
+          },
+          "keepAllowed": {
+            "type": "boolean"
+          },
+          "service": {
+            "type": "string"
+          },
+          "sizeKiB": {
+            "type": "integer"
+          },
+          "source": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "service",
+          "source",
+          "target",
+          "sizeKiB",
+          "inUse",
+          "choice",
+          "keepAllowed",
+          "copyAllowed"
+        ],
+        "type": "object"
+      },
+      "Importer.Choices": {
+        "properties": {
+          "gitMode": {
+            "type": "string"
+          },
+          "mounts": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "vault": {
+            "items": {
+              "$ref": "#/components/schemas/Importer.VaultRow"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "vault",
+          "mounts",
+          "gitMode"
+        ],
+        "type": "object"
+      },
+      "Importer.Detection": {
+        "properties": {
+          "container": {
+            "type": "string"
+          },
+          "depth": {
+            "type": "integer"
+          },
+          "found": {
+            "type": "boolean"
+          },
+          "image": {
+            "type": "string"
+          },
+          "roots": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "running": {
+            "type": "boolean"
+          },
+          "unsupported": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "found",
+          "running",
+          "roots",
+          "depth"
+        ],
+        "type": "object"
+      },
+      "Importer.Endpoint": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "Importer.EnvRow": {
+        "properties": {
+          "empty": {
+            "type": "boolean"
+          },
+          "key": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer"
+          },
+          "masked": {
+            "type": "boolean"
+          },
+          "reference": {
+            "type": "boolean"
+          },
+          "secret": {
+            "type": "boolean"
+          },
+          "shared": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "suggestedName": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "vaultExists": {
+            "type": "boolean"
+          },
+          "vaultExistsLinkable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "line",
+          "status",
+          "secret",
+          "masked",
+          "value",
+          "suggestedName",
+          "reference",
+          "empty",
+          "vaultExists",
+          "vaultExistsLinkable",
+          "shared"
+        ],
+        "type": "object"
+      },
+      "Importer.Finding": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "severity"
+        ],
+        "type": "object"
+      },
+      "Importer.GitSource": {
+        "properties": {
+          "branch": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string"
+          },
+          "hasCredentials": {
+            "type": "boolean"
+          },
+          "path": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "branch",
+          "path",
+          "hasCredentials"
+        ],
+        "type": "object"
+      },
+      "Importer.Item": {
+        "properties": {
+          "choices": {
+            "$ref": "#/components/schemas/Importer.Choices"
+          },
+          "compose": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "env": {
+            "items": {
+              "$ref": "#/components/schemas/Importer.EnvRow"
+            },
+            "type": "array"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/Importer.Finding"
+            },
+            "type": "array"
+          },
+          "hasPassword": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "lastError": {
+            "type": "string"
+          },
+          "lastErrorDetail": {
+            "type": "string"
+          },
+          "lastErrorMessage": {
+            "type": "string"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Importer.ItemMeta"
+          },
+          "name": {
+            "type": "string"
+          },
+          "overrides": {
+            "items": {
+              "$ref": "#/components/schemas/Importer.NamedFile"
+            },
+            "type": "array"
+          },
+          "portainerEndpoint": {
+            "type": "string"
+          },
+          "resultSecrets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "resultStack": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "sourceRef": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "targetEnvironmentId": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "vaultAllowed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "sessionId",
+          "kind",
+          "sourceRef",
+          "name",
+          "targetEnvironmentId",
+          "decision",
+          "state",
+          "findings",
+          "meta",
+          "choices",
+          "env",
+          "vaultAllowed",
+          "resultSecrets",
+          "hasPassword",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "Importer.ItemMeta": {
+        "properties": {
+          "git": {
+            "$ref": "#/components/schemas/Importer.GitSource"
+          },
+          "globalEnvKeys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "mounts": {
+            "items": {
+              "$ref": "#/components/schemas/Importer.BindMount"
+            },
+            "type": "array"
+          },
+          "originalDir": {
+            "type": "string"
+          },
+          "overrideNames": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "registry": {
+            "$ref": "#/components/schemas/Importer.RegistryData"
+          },
+          "skipReason": {
+            "type": "string"
+          },
+          "stackType": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "stackType",
+          "mounts"
+        ],
+        "type": "object"
+      },
+      "Importer.ItemUpdate": {
+        "properties": {
+          "decision": {
+            "type": "string"
+          },
+          "gitMode": {
+            "type": "string"
+          },
+          "mounts": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          },
+          "registryPassword": {
+            "type": "string"
+          },
+          "targetEnvironmentId": {
+            "type": "string"
+          },
+          "vault": {
+            "items": {
+              "$ref": "#/components/schemas/Importer.VaultRow"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "Importer.NamedFile": {
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "content"
+        ],
+        "type": "object"
+      },
+      "Importer.RegistryData": {
+        "properties": {
+          "needsPassword": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "username",
+          "needsPassword"
+        ],
+        "type": "object"
+      },
+      "Importer.ScanRequest": {
+        "properties": {
+          "caPem": {
+            "type": "string"
+          },
+          "depth": {
+            "type": "integer"
+          },
+          "hostFolder": {
+            "type": "boolean"
+          },
+          "roots": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "token": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Importer.Session": {
+        "properties": {
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "endpoints": {
+            "items": {
+              "$ref": "#/components/schemas/Importer.Endpoint"
+            },
+            "type": "array"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "itemCount": {
+            "type": "integer"
+          },
+          "sourceEnvironmentId": {
+            "type": "string"
+          },
+          "sourceKind": {
+            "type": "string"
+          },
+          "sourceLabel": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "toolRunning": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/Importer.Finding"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "sourceKind",
+          "sourceLabel",
+          "version",
+          "warnings",
+          "toolRunning",
+          "endpoints",
+          "createdBy",
+          "status",
+          "expiresAt",
+          "createdAt",
+          "updatedAt",
+          "itemCount"
+        ],
+        "type": "object"
+      },
+      "Importer.SessionDetail": {
+        "properties": {
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "endpoints": {
+            "items": {
+              "$ref": "#/components/schemas/Importer.Endpoint"
+            },
+            "type": "array"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "itemCount": {
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Importer.Item"
+            },
+            "type": "array"
+          },
+          "sourceEnvironmentId": {
+            "type": "string"
+          },
+          "sourceKind": {
+            "type": "string"
+          },
+          "sourceLabel": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "toolRunning": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/Importer.Finding"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "sourceKind",
+          "sourceLabel",
+          "version",
+          "warnings",
+          "toolRunning",
+          "endpoints",
+          "createdBy",
+          "status",
+          "expiresAt",
+          "createdAt",
+          "updatedAt",
+          "itemCount",
+          "items"
+        ],
+        "type": "object"
+      },
+      "Importer.VaultRow": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "link": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "link"
+        ],
+        "type": "object"
+      },
       "InAppNotifications.Counts": {
         "properties": {
           "byLevel": {
@@ -58811,6 +59514,704 @@
         ]
       }
     },
+    "/api/imports": {
+      "get": {
+        "description": "Lists import sessions, newest first. A session expires 24 hours after its last change.",
+        "operationId": "importerList",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Importer.Session"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List",
+        "tags": [
+          "importer"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "imports.manage"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/imports/detect/{kind}": {
+      "get": {
+        "description": "Finds the Dockge or Arcane container on the environment and reports its version and the host folders its stacks live in, for the operator to confirm before a scan.",
+        "operationId": "importerDetect",
+        "parameters": [
+          {
+            "description": "Environment id the request applies to.",
+            "in": "query",
+            "name": "env",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Importer.Detection"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Detect",
+        "tags": [
+          "importer"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "imports.manage"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "kind",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/imports/scan/portainer": {
+      "post": {
+        "description": "Reads stacks, endpoints and registries from a Portainer 2.x API with an access token used for this scan only. Registries arrive needing their password, because the API never returns one.",
+        "operationId": "importerScanPortainer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Importer.ScanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Importer.Session"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Scan portainer",
+        "tags": [
+          "importer"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "imports.manage"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/imports/scan/portainer-backup": {
+      "post": {
+        "description": "Reads an uploaded Portainer backup (multipart: file, password, secretKey) as a stream, never extracted: 256 MiB upload, 1 GiB unpacked, 50,000 entries, 30 s. An encrypted portainer.edb needs the Portainer secret key.",
+        "operationId": "importerScanPortainerBackup",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Importer.Session"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Scan portainer backup",
+        "tags": [
+          "importer"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "imports.manage"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/imports/scan/{kind}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "kind",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "description": "Reads the Dockge or Arcane stacks folders on the environment through read-only helpers. Given roots are read directly and audited as a host-path read.",
+        "operationId": "importerScanFolder",
+        "parameters": [
+          {
+            "description": "Environment id the request applies to.",
+            "in": "query",
+            "name": "env",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Importer.ScanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Importer.Session"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Scan folder",
+        "tags": [
+          "importer"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "imports.manage"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/imports/{id}": {
+      "delete": {
+        "description": "Discards a session and purges its staged files and credentials.",
+        "operationId": "importerDiscard",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Discard",
+        "tags": [
+          "importer"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "imports.manage"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      },
+      "get": {
+        "description": "Returns a session with every stack and registry, its findings and choices. Credential-looking values are masked and registry passwords are never returned.",
+        "operationId": "importerGet",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Importer.SessionDetail"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get",
+        "tags": [
+          "importer"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "imports.manage"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/imports/{id}/apply": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "description": "Creates the approved stacks (stopped) and registries. Each item re-checks stacks.manage, secrets.manage and secrets.use, or registry.manage, and each stack is all or nothing. Nothing is deployed.",
+        "operationId": "importerApply",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Importer.ApplyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Importer.ApplyResult"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Apply",
+        "tags": [
+          "importer"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "imports.manage"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/imports/{id}/items/{itemId}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "path",
+          "name": "itemId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "put": {
+        "description": "Saves one item's review: decision, target environment, name, vault rows, mount choices, Git mode, or a registry's password.",
+        "operationId": "importerUpdateItem",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Importer.ItemUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Update item",
+        "tags": [
+          "importer"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "imports.manage"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
     "/api/in-app-notifications": {
       "get": {
         "operationId": "inAppNotificationsList",
@@ -95343,6 +96744,9 @@
     },
     {
       "name": "images"
+    },
+    {
+      "name": "importer"
     },
     {
       "name": "in_app_notifications"

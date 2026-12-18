@@ -1,0 +1,232 @@
+{
+  "title": "Importer des stacks",
+  "description": "Faites passer des stacks de Portainer, Dockge ou Arcane vers McHarbor. Chaque stack est présentée pour vérification, les identifiants vont dans le coffre et rien ne démarre avant que vous ne le déployiez.",
+  "steps": {
+    "source": "Origine",
+    "connect": "Connexion",
+    "review": "Vérification",
+    "apply": "Application"
+  },
+  "sources": {
+    "dockge": {
+      "label": "Dockge",
+      "hint": "Lit le dossier des stacks d'un conteneur Dockge 1.x dans un environnement."
+    },
+    "arcane": {
+      "label": "Arcane",
+      "hint": "Lit les dossiers de projets d'un conteneur Arcane 2.x ou 3.x dans un environnement."
+    },
+    "portainer": {
+      "label": "API Portainer",
+      "hint": "Lit un Portainer 2.x en marche avec un jeton d'accès, y compris distant."
+    },
+    "portainer-backup": {
+      "label": "Sauvegarde Portainer",
+      "hint": "Lit un fichier de sauvegarde Portainer téléversé quand l'API est injoignable."
+    }
+  },
+  "connect": {
+    "environment": "Environnement",
+    "detecting": "Recherche du conteneur…",
+    "notFound": "Aucun conteneur de cet outil n'a été trouvé dans l'environnement. Indiquez son dossier de stacks ci-dessous.",
+    "found": "{{container}} trouvé ({{image}})",
+    "version": "Mouture {{version}}",
+    "versionUnknown": "La version n'a pas pu être lue dans l'image",
+    "running": "Toujours en marche : le dossier reste partagé avec lui jusqu'à ce que vous le supprimiez.",
+    "stopped": "À l'arrêt.",
+    "unsupported": "La version {{version}} n'est pas prise en charge. L'import lit Dockge 1.x et Arcane 2.x et 3.x.",
+    "roots": "Dossiers de stacks sur l'hôte",
+    "rootsHint": "Un chemin absolu par ligne. Laissez vide pour lire les dossiers trouvés ci-dessus.",
+    "hostFolder": "Lire le dossier directement (le conteneur de l'outil n'existe plus)",
+    "hostFolderHint": "La lecture d'un dossier de l'hôte est consignée avec le chemin dans le journal d'audit.",
+    "depth": "Profondeur des projets",
+    "depthHint": "À quelle profondeur se trouvent les dossiers de projets sous une racine (de 1 à 5).",
+    "url": "Adresse de Portainer",
+    "urlPlaceholder": "https://portainer.exemple:9443",
+    "token": "Jeton d'accès",
+    "tokenHint": "Utilisé pour cette analyse seulement et jamais conservé. Créez-en un sous Mon compte → Jetons d'accès dans Portainer.",
+    "caPem": "Certificat de l'AC (facultatif)",
+    "caPemHint": "PEM de l'AC qui a signé le certificat de Portainer, pour une AC privée. Les certificats sont toujours vérifiés.",
+    "registriesNote": "L'API de Portainer ne renvoie jamais les mots de passe des registres : chaque registre demande donc son mot de passe lors de la vérification.",
+    "file": "Fichier de sauvegarde",
+    "password": "Mot de passe de la sauvegarde",
+    "passwordHint": "Seulement pour une sauvegarde chiffrée. Utilisé une fois et jamais conservé.",
+    "secretKey": "Clé secrète de Portainer (facultatif)",
+    "secretKeyHint": "Seulement pour la sauvegarde d'une base de données Portainer chiffrée (portainer.edb) : collez le contenu du fichier secret avec lequel Portainer a été démarré. Utilisée une fois et jamais conservée.",
+    "scan": "Analyser",
+    "scanning": "Analyse en cours…",
+    "back": "Retour"
+  },
+  "sessions": {
+    "title": "Sessions d'import",
+    "empty": "Aucun import pour l'instant.",
+    "open": "Vérifier",
+    "expires": "Expire {{date}}",
+    "columns": {
+      "source": "Origine",
+      "label": "Depuis",
+      "version": "Mouture",
+      "items": "Éléments",
+      "status": "État"
+    },
+    "status": {
+      "staged": "En vérification",
+      "applied": "Appliqué",
+      "discarded": "Abandonné",
+      "expired": "Expiré"
+    }
+  },
+  "review": {
+    "back": "Tous les imports",
+    "from": "Depuis {{label}}",
+    "toolRunning": "L'ancien outil tourne encore dans cet environnement. Les dossiers conservés sur place restent partagés avec lui.",
+    "warningsTitle": "À propos de cette origine",
+    "columns": {
+      "include": "Importer",
+      "name": "Nom",
+      "kind": "Genre",
+      "target": "Environnement cible",
+      "state": "État",
+      "actions": "Opérations"
+    },
+    "kind": {
+      "stack": "Pile",
+      "registry": "Registre"
+    },
+    "stackType": {
+      "compose": "Compose",
+      "swarm": "Swarm",
+      "kubernetes": "Kubernetes"
+    },
+    "state": {
+      "ready": "Prêt",
+      "warning": "Avertissement",
+      "blocked": "Bloqué",
+      "skipped": "Ignoré",
+      "applied": "Importé",
+      "failed": "Échec"
+    },
+    "include": "Importer {{name}}",
+    "details": "Vérifier",
+    "detailsLabel": "Vérifier {{name}}",
+    "noTarget": "Non choisi",
+    "apply": "Importer les éléments approuvés",
+    "applyHint": "Crée les stacks arrêtées et les registres, avec les identifiants dans le coffre. Rien n'est démarré.",
+    "applied": "{{count}} éléments importés",
+    "applyFailed": "{{count}} éléments n'ont pas été importés",
+    "failedTitle": "Échec de l'import",
+    "discard": "Abandonner l'import",
+    "discardTitle": "Abandonner cet import ?",
+    "discardDescription": "Les fichiers et identifiants préparés de cette session sont supprimés. Les stacks déjà importées restent.",
+    "deploy": "Déployer",
+    "deployLabel": "Déployer {{name}}",
+    "deployAll": "Déployer toutes les stacks importées",
+    "deployTitle": "Déployer {{name}} ?",
+    "deployDescription": "Lance compose up pour la stack dans son environnement cible. Avec le nom de projet d'origine, compose reprend les conteneurs démarrés par l'ancien outil.",
+    "deployAllTitle": "Déployer {{count}} stacks importées ?",
+    "deployAllDescription": "Lance compose up pour chaque stack importée dans son environnement cible, l'une après l'autre.",
+    "deployed": "Déploiement lancé",
+    "openStack": "Ouvrir la stack",
+    "readOnly": "Cette session est {{status}} et ne peut plus être modifiée."
+  },
+  "item": {
+    "title": "Vérifier {{name}}",
+    "name": "Nom de la stack",
+    "nameHint": "Garder le nom d'origine permet à compose de reprendre les conteneurs en marche et conserve les volumes nommés (<project>_data).",
+    "target": "Environnement cible",
+    "endpoint": "Environnement Portainer : {{name}}",
+    "findings": "Constats",
+    "noFindings": "Rien à signaler.",
+    "compose": "Fichier Compose",
+    "overrides": "Fichiers override fusionnés : {{names}}",
+    "env": "Variables d'environnement",
+    "noEnv": "Cette stack ne définit aucune variable.",
+    "sharedEnv": "Variables partagées reprises du dossier des stacks : {{keys}}",
+    "save": "Enregistrer la vérification",
+    "saved": "Vérification enregistrée",
+    "close": "Fermer"
+  },
+  "mounts": {
+    "title": "Montages bind",
+    "hint": "Un bind relatif pointe vers le dossier de la stack, un nouveau dossier serait donc vide. Choisissez pour chaque montage où se trouvent les données.",
+    "keep": "Garder au dossier d'origine",
+    "keepHint": "Les données restent où elles sont. Le dossier reste partagé avec l'ancien outil jusqu'à ce que vous l'y supprimiez.",
+    "copy": "Copier vers la racine de données",
+    "copyHint": "Copie les données dans le dossier de la stack sous la racine de données de McHarbor. L'ancienne stack doit d'abord être arrêtée.",
+    "fresh": "Partir de zéro",
+    "freshHint": "La stack reçoit un nouveau dossier vide.",
+    "size": "{{size}}",
+    "sizeUnknown": "taille inconnue",
+    "inUse": "{{count}} conteneurs en marche de l'ancienne stack l'utilisent",
+    "notInUse": "utilisé par aucun conteneur en marche",
+    "choiceLabel": "Où se trouvent les données de {{source}}",
+    "copyBlocked": {
+      "copy_no_original": "La copie a besoin du dossier d'origine, que cette source n'indique pas.",
+      "copy_outside_folder": "La copie n'accepte que des dossiers à l'intérieur du dossier de la stack.",
+      "copy_other_environment": "La copie ne fonctionne que si la stack reste dans l'environnement où elle a été lue.",
+      "copy_no_data_root": "La copie a besoin d'une racine de données dans l'environnement cible (Environnements → Racine de données)."
+    }
+  },
+  "git": {
+    "title": "Source Git",
+    "repo": "Dépôt",
+    "branch": "Référence",
+    "path": "Fichier Compose",
+    "plain": "Compose simple",
+    "plainHint": "Le fichier actuel est importé et le dépôt, la référence et le chemin sont consignés dans la description de la stack. Les changements ultérieurs dans Git ne sont pas suivis ; modifiez la stack dans McHarbor.",
+    "gitops": "Source GitOps",
+    "gitopsHint": "Continuerait de suivre le dépôt pour qu'un push redéploie la stack. Indisponible dans cette version : configurez le dépôt sous GitOps après l'import.",
+    "credentials": "Portainer utilisait des identifiants pour ce dépôt. Ils ne sont pas importés."
+  },
+  "registry": {
+    "url": "Adresse",
+    "username": "Utilisateur",
+    "password": "Mot de passe",
+    "passwordHint": "Stocké dans le coffre et lié au registre.",
+    "passwordSet": "Un mot de passe est préparé.",
+    "needsPassword": "Portainer n'a pas transmis ce mot de passe ; saisissez-le pour importer le registre."
+  },
+  "warnings": {
+    "version_unknown": "La version de l'outil n'a pas pu être lue ; la structure des dossiers a été lue comme une version prise en charge.",
+    "registry_passwords_api": "Les registres lus par l'API demandent à nouveau leur mot de passe."
+  },
+  "findings": {
+    "invalid_compose": "Le fichier Compose ne peut pas être lu.",
+    "container_name": "Fixe un nom de conteneur ({{detail}}), qui entre en conflit si l'ancien conteneur existe encore.",
+    "privileged": "S'exécute en mode privilégié.",
+    "host_network": "Utilise le réseau de l'hôte.",
+    "build_context": "Construit une image à partir d'un dossier qui n'est pas importé.",
+    "unsupported_field": "Utilise {{detail}}, que l'import ne reprend pas.",
+    "host_port": "Publie le port hôte {{detail}}.",
+    "env_file_outside": "Lit {{detail}} en dehors du dossier de la stack ; ce fichier n'est pas importé.",
+    "env_file_extra": "Lit {{detail}} ; seul .env est importé.",
+    "relative_bind": "Monte {{detail}} relativement au dossier de la stack.",
+    "home_bind": "Monte {{detail}} depuis un dossier personnel.",
+    "named_volume_prefix": "Renommer change le préfixe des volumes nommés ({{detail}}), les données existantes des volumes ne suivent donc pas.",
+    "external_file": "Fait référence à {{detail}}, qui n'est pas importé.",
+    "compose_file_env": "COMPOSE_FILE dans .env choisit les fichiers ({{detail}}).",
+    "override_merged": "Les fichiers override ont été fusionnés dans le fichier Compose ({{detail}}).",
+    "override_unreadable": "Les fichiers override n'ont pas pu être fusionnés ({{detail}}).",
+    "shared_env": "Reprend des variables partagées depuis {{detail}}.",
+    "in_use": "{{detail}} conteneurs en marche de l'ancienne stack.",
+    "stack_type_not_supported": "Les stacks {{detail}} sont listées mais pas importées dans cette version : il faudrait que le plugin {{detail}} accepte une stack.",
+    "file_missing": "Le fichier Compose est introuvable dans la source.",
+    "git_unsaved_changes": "Portainer garde des changements non enregistrés pour cette stack Git, il n'a donc pas renvoyé le fichier.",
+    "file_too_large": "Le fichier Compose dépasse 1 Mio.",
+    "additional_files": "Utilise des fichiers supplémentaires ({{detail}}) qui ne sont pas importés.",
+    "git_credentials": "Portainer utilisait des identifiants pour le dépôt ; ils ne sont pas importés.",
+    "no_target_environment": "Choisissez un environnement cible.",
+    "invalid_name": "Le nom {{detail}} n'est pas un nom de stack valide.",
+    "name_collision": "McHarbor gère déjà une stack de ce nom. Renommez-la ou ignorez-la.",
+    "gitops_unavailable": "Un import ne peut pas créer de source GitOps dans cette version.",
+    "keep_not_allowed": "{{detail}} ne peut pas rester à son dossier d'origine.",
+    "copy_no_original": "{{detail}} ne peut pas être copié : le dossier d'origine est inconnu.",
+    "copy_outside_folder": "{{detail}} ne peut pas être copié : il se trouve hors du dossier de la stack.",
+    "copy_other_environment": "{{detail}} ne peut pas être copié vers un autre environnement.",
+    "copy_no_data_root": "{{detail}} ne peut pas être copié : la cible n'a pas de racine de données.",
+    "copy_needs_stop": "Copier {{detail}} nécessite que l'ancienne stack soit arrêtée.",
+    "registries_unavailable": "Aucun registre ne peut être créé sur cet hôte.",
+    "registry_exists": "Un registre nommé {{detail}} existe déjà.",
+    "needs_password": "Saisissez le mot de passe du registre."
+  }
+}

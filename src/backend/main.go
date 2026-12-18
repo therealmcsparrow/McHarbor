@@ -18,6 +18,7 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
 	"github.com/therealmcsparrow/mcharbor/core/docker"
+	"github.com/therealmcsparrow/mcharbor/core/helpermode"
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 	// Blank import: keeps the third-party SDKs plugins compile against pinned
@@ -54,6 +55,10 @@ func runSubcommand(name string, args []string) (int, bool) {
 	case "restore-local":
 		return runRestoreLocal(args, os.Stdin, os.Stdout, os.Stderr), true
 	default:
+		// A module's child-process entry (helpermode.Prefix names), registered from its init().
+		if fn, ok := helpermode.Lookup(name); ok {
+			return fn(args, os.Stdin, os.Stdout, os.Stderr), true
+		}
 		return 0, false
 	}
 	if err := run(context.Background()); err != nil {

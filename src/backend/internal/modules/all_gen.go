@@ -56,6 +56,7 @@ import (
 	_ "github.com/therealmcsparrow/mcharbor/modules/hostservices"
 	_ "github.com/therealmcsparrow/mcharbor/modules/identity"
 	_ "github.com/therealmcsparrow/mcharbor/modules/images"
+	_ "github.com/therealmcsparrow/mcharbor/modules/importer"
 	_ "github.com/therealmcsparrow/mcharbor/modules/in_app_notifications"
 	_ "github.com/therealmcsparrow/mcharbor/modules/incidents"
 	_ "github.com/therealmcsparrow/mcharbor/modules/instancebackup"

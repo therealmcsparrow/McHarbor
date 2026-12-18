@@ -24,6 +24,7 @@
                 "volumes":  "Volumes",
                 "networks":  "Réseaux",
                 "stacks":  "Stacks",
+                "importStacks":  "Importer des stacks",
                 "terminal":  "Terminal",
                 "backups":  "Sauvegardes",
                 "logging":  "Journal du cycle de vie",
@@ -1535,6 +1536,10 @@
                      "dismiss":  "Ignorer",
                      "gotIt":  "Compris",
                      "2026_12_02":  {
+                                        "importers":  {
+                                                          "title":  "Importer depuis Portainer, Dockge et Arcane",
+                                                          "description":  "Docker → Importer des stacks lit un Portainer (par son API ou un fichier de sauvegarde), Dockge ou Arcane, montre chaque stack à vérifier avec ses montages, ports et identifiants, déplace les identifiants dans le coffre et crée les stacks arrêtées. Déployez chacune quand vous êtes prêt. Depuis un terminal : mcharbor import scan."
+                                                      },
                                         "buildpacks":  {
                                                            "title":  "Construire sans Dockerfile",
                                                            "description":  "Ouvrez un build d\u0027image et choisissez Construire avec : Railpack ou Nixpacks. Ils d\u00e9tectent le langage du d\u00e9p\u00f4t et g\u00e9n\u00e8rent le build, aucun Dockerfile n\u0027est n\u00e9cessaire. Le journal de l\u0027ex\u00e9cution indique ce qui a \u00e9t\u00e9 d\u00e9tect\u00e9. Depuis un terminal : mcharbor build set \u003cid\u003e --builder railpack."

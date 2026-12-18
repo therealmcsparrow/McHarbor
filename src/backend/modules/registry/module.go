@@ -4,9 +4,31 @@
 package registry
 
 import (
+	"context"
+
+	regc "github.com/therealmcsparrow/mcharbor/core/contracts/registries"
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
 
-// init registers the module; it needs nothing but the shared AppDeps, so Mount is its whole mount.
-func init() { module.Register(module.Legacy("registry", router.AppKey, Mount)) }
+// init registers the module; it mounts the registry routes and offers the registry creator the
+// importer brings Portainer registries across through.
+func init() {
+	module.Register(module.New("registry", func(r module.Registrar) error {
+		module.Require(r, router.AppKey)
+		module.Provide(r, regc.Key)
+		r.OnMount(func(_ context.Context, s *module.Scope) error {
+			app, err := module.Get(s, router.AppKey)
+			if err != nil {
+				return err
+			}
+			Mount(app)
+			svc := NewService(app.DB, app.Encryption)
+			if app.RBACService != nil {
+				svc.WithAuthorizer(app.RBACService)
+			}
+			return module.Set(s, regc.Key, NewCreator(svc))
+		})
+		return nil
+	}))
+}

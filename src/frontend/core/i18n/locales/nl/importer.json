@@ -1,0 +1,232 @@
+{
+  "title": "Stacks importeren",
+  "description": "Verplaats stacks uit Portainer, Dockge of Arcane naar McHarbor. Elke stack wordt ter controle getoond, inloggegevens gaan naar de kluis en niets start voordat u het uitrolt.",
+  "steps": {
+    "source": "Bron",
+    "connect": "Verbinden",
+    "review": "Controleren",
+    "apply": "Toepassen"
+  },
+  "sources": {
+    "dockge": {
+      "label": "Dockge",
+      "hint": "Leest de stackmap van een Dockge 1.x-container in een omgeving."
+    },
+    "arcane": {
+      "label": "Arcane",
+      "hint": "Leest de projectmappen van een Arcane 2.x- of 3.x-container in een omgeving."
+    },
+    "portainer": {
+      "label": "Portainer-API",
+      "hint": "Leest een draaiende Portainer 2.x met een toegangstoken, ook op afstand."
+    },
+    "portainer-backup": {
+      "label": "Portainer-back-up",
+      "hint": "Leest een geüpload Portainer-back-upbestand wanneer de API niet bereikbaar is."
+    }
+  },
+  "connect": {
+    "environment": "Omgeving",
+    "detecting": "Container zoeken…",
+    "notFound": "Er is geen container van deze tool gevonden in de omgeving. Geef hieronder de stackmap op.",
+    "found": "{{container}} gevonden ({{image}})",
+    "version": "Versie {{version}}",
+    "versionUnknown": "De versie kon niet uit de image worden gelezen",
+    "running": "Draait nog: de map blijft gedeeld totdat u de tool verwijdert.",
+    "stopped": "Draait niet.",
+    "unsupported": "Versie {{version}} wordt niet ondersteund. De import leest Dockge 1.x en Arcane 2.x en 3.x.",
+    "roots": "Stackmappen op de host",
+    "rootsHint": "Eén absoluut pad per regel. Laat leeg om de hierboven gevonden mappen te lezen.",
+    "hostFolder": "De map rechtstreeks lezen (de container van de tool is weg)",
+    "hostFolderHint": "Het lezen van een hostmap wordt met het pad vastgelegd in het auditlogboek.",
+    "depth": "Projectdiepte",
+    "depthHint": "Hoe diep projectmappen onder een hoofdmap liggen (1 tot 5).",
+    "url": "Portainer-adres",
+    "urlPlaceholder": "https://portainer.voorbeeld:9443",
+    "token": "Toegangstoken",
+    "tokenHint": "Alleen voor deze scan gebruikt en nooit opgeslagen. Maak er een aan onder Mijn account → Toegangstokens in Portainer.",
+    "caPem": "CA-certificaat (optioneel)",
+    "caPemHint": "PEM van de CA die het certificaat van Portainer ondertekende, voor een eigen CA. Certificaten worden altijd gecontroleerd.",
+    "registriesNote": "De API van Portainer geeft nooit registerwachtwoorden terug, dus elk register vraagt in de controle om zijn wachtwoord.",
+    "file": "Back-upbestand",
+    "password": "Back-upwachtwoord",
+    "passwordHint": "Alleen voor een versleutelde back-up. Eén keer gebruikt en nooit opgeslagen.",
+    "secretKey": "Geheime sleutel van Portainer (optioneel)",
+    "secretKeyHint": "Alleen voor een back-up van een versleutelde Portainer-database (portainer.edb): plak de inhoud van het geheime bestand waarmee Portainer werd gestart. Eén keer gebruikt en nooit opgeslagen.",
+    "scan": "Scannen",
+    "scanning": "Bezig met scannen…",
+    "back": "Terug"
+  },
+  "sessions": {
+    "title": "Importsessies",
+    "empty": "Nog geen import.",
+    "open": "Controleren",
+    "expires": "Verloopt {{date}}",
+    "columns": {
+      "source": "Bron",
+      "label": "Van",
+      "version": "Versie",
+      "items": "Onderdelen",
+      "status": "Toestand"
+    },
+    "status": {
+      "staged": "In controle",
+      "applied": "Toegepast",
+      "discarded": "Verworpen",
+      "expired": "Verlopen"
+    }
+  },
+  "review": {
+    "back": "Alle imports",
+    "from": "Van {{label}}",
+    "toolRunning": "De oude tool draait nog in deze omgeving. Mappen die op hun plek blijven, blijven met de tool gedeeld.",
+    "warningsTitle": "Over deze bron",
+    "columns": {
+      "include": "Importeren",
+      "name": "Naam",
+      "kind": "Soort",
+      "target": "Doelomgeving",
+      "state": "Staat",
+      "actions": "Acties"
+    },
+    "kind": {
+      "stack": "Stack",
+      "registry": "Register"
+    },
+    "stackType": {
+      "compose": "Compose",
+      "swarm": "Swarm",
+      "kubernetes": "Kubernetes"
+    },
+    "state": {
+      "ready": "Klaar",
+      "warning": "Waarschuwing",
+      "blocked": "Geblokkeerd",
+      "skipped": "Overgeslagen",
+      "applied": "Geïmporteerd",
+      "failed": "Mislukt"
+    },
+    "include": "{{name}} importeren",
+    "details": "Controleren",
+    "detailsLabel": "{{name}} controleren",
+    "noTarget": "Niet gekozen",
+    "apply": "Goedgekeurde items importeren",
+    "applyHint": "Maakt de stacks gestopt aan en de registers, met inloggegevens in de kluis. Er wordt niets gestart.",
+    "applied": "{{count}} items geïmporteerd",
+    "applyFailed": "{{count}} items zijn niet geïmporteerd",
+    "failedTitle": "Import mislukt",
+    "discard": "Import verwerpen",
+    "discardTitle": "Deze import verwerpen?",
+    "discardDescription": "De klaargezette bestanden en inloggegevens van deze sessie worden verwijderd. Al geïmporteerde stacks blijven.",
+    "deploy": "Uitrollen",
+    "deployLabel": "{{name}} uitrollen",
+    "deployAll": "Alle geïmporteerde stacks uitrollen",
+    "deployTitle": "{{name}} uitrollen?",
+    "deployDescription": "Dit voert compose up uit voor de stack in zijn doelomgeving. Met de oorspronkelijke projectnaam neemt compose de containers over die de oude tool startte.",
+    "deployAllTitle": "{{count}} geïmporteerde stacks uitrollen?",
+    "deployAllDescription": "Dit voert compose up uit voor elke geïmporteerde stack in zijn doelomgeving, één voor één.",
+    "deployed": "Uitrol gestart",
+    "openStack": "Stack openen",
+    "readOnly": "Deze sessie is {{status}} en kan niet meer worden gewijzigd."
+  },
+  "item": {
+    "title": "{{name}} controleren",
+    "name": "Stacknaam",
+    "nameHint": "Met de oorspronkelijke naam neemt compose de draaiende containers over en blijven benoemde volumes (<project>_data) behouden.",
+    "target": "Doelomgeving",
+    "endpoint": "Portainer-omgeving: {{name}}",
+    "findings": "Bevindingen",
+    "noFindings": "Niets te melden.",
+    "compose": "Compose-bestand",
+    "overrides": "Samengevoegde override-bestanden: {{names}}",
+    "env": "Omgevingsvariabelen",
+    "noEnv": "Deze stack zet geen variabelen.",
+    "sharedEnv": "Gedeelde variabelen uit de stackmap: {{keys}}",
+    "save": "Controle opslaan",
+    "saved": "Controle opgeslagen",
+    "close": "Sluiten"
+  },
+  "mounts": {
+    "title": "Bind-mounts",
+    "hint": "Een relatieve bind verwijst naar de stackmap, dus een nieuwe map zou leeg zijn. Kies per mount waar de gegevens staan.",
+    "keep": "Op de oorspronkelijke map houden",
+    "keepHint": "De gegevens blijven waar ze zijn. De map blijft gedeeld met de oude tool totdat u ze daar verwijdert.",
+    "copy": "Naar de data-root kopiëren",
+    "copyHint": "Kopieert de gegevens naar de map van de stack onder de data-root van McHarbor. De oude stack moet eerst gestopt zijn.",
+    "fresh": "Leeg beginnen",
+    "freshHint": "De stack krijgt een nieuwe, lege map.",
+    "size": "{{size}}",
+    "sizeUnknown": "grootte onbekend",
+    "inUse": "{{count}} draaiende containers van de oude stack gebruiken het",
+    "notInUse": "niet in gebruik door een draaiende container",
+    "choiceLabel": "Waar de gegevens van {{source}} staan",
+    "copyBlocked": {
+      "copy_no_original": "Kopiëren vereist de oorspronkelijke map, die deze bron niet noemt.",
+      "copy_outside_folder": "Kopiëren neemt alleen mappen binnen de stackmap.",
+      "copy_other_environment": "Kopiëren werkt alleen als de stack in de omgeving blijft waaruit hij is gelezen.",
+      "copy_no_data_root": "Kopiëren vereist een data-root in de doelomgeving (Omgevingen → Data-root)."
+    }
+  },
+  "git": {
+    "title": "Git-bron",
+    "repo": "Opslagplaats",
+    "branch": "Referentie",
+    "path": "Compose-bestand",
+    "plain": "Gewone compose",
+    "plainHint": "Het huidige bestand wordt geïmporteerd en de repository, referentie en het pad worden in de stackbeschrijving vastgelegd. Latere wijzigingen in Git worden niet gevolgd; bewerk de stack in McHarbor.",
+    "gitops": "GitOps-bron",
+    "gitopsHint": "Zou de repository blijven volgen zodat een push de stack opnieuw uitrolt. Niet beschikbaar in deze release: stel de repository na de import in onder GitOps.",
+    "credentials": "Portainer gebruikte inloggegevens voor deze repository. Ze worden niet geïmporteerd."
+  },
+  "registry": {
+    "url": "Adres",
+    "username": "Gebruiker",
+    "password": "Wachtwoord",
+    "passwordHint": "Opgeslagen in de kluis en aan het register gekoppeld.",
+    "passwordSet": "Er staat een wachtwoord klaar.",
+    "needsPassword": "Portainer gaf dit wachtwoord niet mee; voer het in om het register te importeren."
+  },
+  "warnings": {
+    "version_unknown": "De versie van de tool kon niet worden gelezen; de mapindeling is gelezen als een ondersteunde versie.",
+    "registry_passwords_api": "Via de API gelezen registers hebben hun wachtwoord opnieuw nodig."
+  },
+  "findings": {
+    "invalid_compose": "Het compose-bestand kan niet worden gelezen.",
+    "container_name": "Zet een vaste containernaam ({{detail}}), die botst als de oude container nog bestaat.",
+    "privileged": "Draait met verhoogde rechten (privileged).",
+    "host_network": "Gebruikt het hostnetwerk.",
+    "build_context": "Bouwt een image uit een map die niet wordt geïmporteerd.",
+    "unsupported_field": "Gebruikt {{detail}}, wat de import niet overneemt.",
+    "host_port": "Publiceert hostpoort {{detail}}.",
+    "env_file_outside": "Leest {{detail}} van buiten de stackmap; dat bestand wordt niet geïmporteerd.",
+    "env_file_extra": "Leest {{detail}}; alleen .env wordt geïmporteerd.",
+    "relative_bind": "Koppelt {{detail}} relatief aan de stackmap.",
+    "home_bind": "Koppelt {{detail}} uit een thuismap.",
+    "named_volume_prefix": "Hernoemen verandert het voorvoegsel van benoemde volumes ({{detail}}), dus bestaande volumegegevens gaan niet mee.",
+    "external_file": "Verwijst naar {{detail}}, wat niet wordt geïmporteerd.",
+    "compose_file_env": "COMPOSE_FILE in .env kiest de bestanden ({{detail}}).",
+    "override_merged": "Override-bestanden zijn in het compose-bestand samengevoegd ({{detail}}).",
+    "override_unreadable": "Override-bestanden konden niet worden samengevoegd ({{detail}}).",
+    "shared_env": "Neemt gedeelde variabelen uit {{detail}}.",
+    "in_use": "{{detail}} draaiende containers van de oude stack.",
+    "stack_type_not_supported": "{{detail}}-stacks worden getoond maar niet geïmporteerd in deze release: daarvoor moet de {{detail}}-plug-in een stack kunnen aannemen.",
+    "file_missing": "Het compose-bestand is niet in de bron gevonden.",
+    "git_unsaved_changes": "Portainer heeft niet-opgeslagen wijzigingen voor deze Git-stack en gaf het bestand daarom niet terug.",
+    "file_too_large": "Het compose-bestand is groter dan 1 MiB.",
+    "additional_files": "Gebruikt extra bestanden ({{detail}}) die niet worden geïmporteerd.",
+    "git_credentials": "Portainer gebruikte inloggegevens voor de repository; die worden niet geïmporteerd.",
+    "no_target_environment": "Kies een doelomgeving.",
+    "invalid_name": "De naam {{detail}} is geen geldige stacknaam.",
+    "name_collision": "McHarbor beheert al een stack met deze naam. Hernoem of sla hem over.",
+    "gitops_unavailable": "Een import kan in deze release geen GitOps-bron aanmaken.",
+    "keep_not_allowed": "{{detail}} kan niet op de oorspronkelijke map blijven.",
+    "copy_no_original": "{{detail}} kan niet worden gekopieerd: de oorspronkelijke map is onbekend.",
+    "copy_outside_folder": "{{detail}} kan niet worden gekopieerd: het ligt buiten de stackmap.",
+    "copy_other_environment": "{{detail}} kan niet naar een andere omgeving worden gekopieerd.",
+    "copy_no_data_root": "{{detail}} kan niet worden gekopieerd: het doel heeft geen data-root.",
+    "copy_needs_stop": "Voor het kopiëren van {{detail}} moet de oude stack gestopt zijn.",
+    "registries_unavailable": "Op deze host kunnen geen registers worden aangemaakt.",
+    "registry_exists": "Er bestaat al een register met de naam {{detail}}.",
+    "needs_password": "Voer het registerwachtwoord in."
+  }
+}

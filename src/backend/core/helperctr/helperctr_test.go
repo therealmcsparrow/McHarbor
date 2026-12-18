@@ -387,3 +387,26 @@ func TestEnsureImagePullsOnlyWhatIsMissing(t *testing.T) {
 		t.Fatalf("failed pull: %v", err)
 	}
 }
+
+// TestBindsAreReadOnlyUnlessMarkedWritable: a host bind is read-only by default, a spec with
+// no volume mounts none, and only a bind marked Writable is read-write.
+func TestBindsAreReadOnlyUnlessMarkedWritable(t *testing.T) {
+	opts := createOptions(Spec{Purpose: "import", Binds: []Bind{
+		{Source: "/opt/stacks", Target: "/src"},
+		{Source: "/data/root/web", Target: "/dst", Writable: true},
+	}}, nil)
+	m := opts.HostConfig.Mounts
+	if len(m) != 2 {
+		t.Fatalf("want two bind mounts and no volume, got %+v", m)
+	}
+	if m[0].Type != mount.TypeBind || m[0].Source != "/opt/stacks" || !m[0].ReadOnly {
+		t.Fatalf("the source bind must be read-only: %+v", m[0])
+	}
+	if m[1].ReadOnly || m[1].Target != "/dst" {
+		t.Fatalf("only the writable bind is read-write: %+v", m[1])
+	}
+	vol := createOptions(spec, nil).HostConfig.Mounts
+	if len(vol) != 1 || vol[0].Type != mount.TypeVolume {
+		t.Fatalf("a volume spec keeps exactly its volume mount: %+v", vol)
+	}
+}

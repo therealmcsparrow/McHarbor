@@ -104,7 +104,8 @@ type EnvImportReviewProps = {
   choices: VaultChoices;
   onChoices: (next: VaultChoices) => void;
   mode: EnvImportMode;
-  onMode: (mode: EnvImportMode) => void;
+  /** Omitted where there is nothing to merge into, such as a stack an import is about to create. */
+  onMode?: (mode: EnvImportMode) => void;
 };
 
 /** The preview a person approves: the parsed rows, the merge or replace choice, and which rows go to the vault. */
@@ -126,21 +127,23 @@ export function EnvImportReview({ preview, choices, onChoices, mode, onMode }: E
         title={t('envImport.warningsTitle')}
       />
 
-      <fieldset className="flex flex-wrap gap-2 border-0 p-0">
-        <legend className="sr-only">{t('envImport.modeLabel')}</legend>
-        {MODES.map((value) => (
-          <Button
-            key={value}
-            size="sm"
-            variant={mode === value ? 'default' : 'outline'}
-            aria-pressed={mode === value}
-            onClick={() => onMode(value)}
-          >
-            {t(MODE_LABEL[value])}
-          </Button>
-        ))}
-        <p className="self-center text-xs text-muted-foreground">{t(MODE_HINT[mode])}</p>
-      </fieldset>
+      {onMode && (
+        <fieldset className="flex flex-wrap gap-2 border-0 p-0">
+          <legend className="sr-only">{t('envImport.modeLabel')}</legend>
+          {MODES.map((value) => (
+            <Button
+              key={value}
+              size="sm"
+              variant={mode === value ? 'default' : 'outline'}
+              aria-pressed={mode === value}
+              onClick={() => onMode(value)}
+            >
+              {t(MODE_LABEL[value])}
+            </Button>
+          ))}
+          <p className="self-center text-xs text-muted-foreground">{t(MODE_HINT[mode])}</p>
+        </fieldset>
+      )}
 
       {!preview.vaultAllowed && offered && (
         <Alert variant="info" description={t('envImport.vaultDenied')} />
