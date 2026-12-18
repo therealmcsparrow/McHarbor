@@ -5,9 +5,13 @@ package apikeys
 
 import (
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
+	"github.com/therealmcsparrow/mcharbor/core/middleware"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
+
+// exchangesPerMinute caps key exchanges per client address; a CI job needs one or two.
+const exchangesPerMinute = 30
 
 // Mount registers API key management module routes.
 //
@@ -48,6 +52,11 @@ func Mount(app *router.AppDeps) {
 			// Rotation revokes the old secret and issues a new one with the same
 			// grants; it is a change to the key, so manage is the right key.
 			r.With(manage).Post("/{id}/rotate", h.HandleRotate, apispec.Response(CreateAPIKeyResult{}))
+			// Exchange needs no permission key: a CI key rarely holds api_keys.manage, and the
+			// child it mints can never exceed the calling key. Throttled per client address.
+			r.With(middleware.RateLimit(exchangesPerMinute, app.ClientKey)).Post("/exchange", h.HandleExchange,
+				apispec.Request(ExchangeAPIKeyInput{}), apispec.Response(CreateAPIKeyResult{}),
+				apispec.Exempt("self-service: mints a short-lived child of the calling API key, never wider than it"))
 		})
 	})
 }

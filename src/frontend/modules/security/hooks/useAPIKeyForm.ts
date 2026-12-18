@@ -12,6 +12,8 @@ export type APIKeyFormState = {
   roleIds: string[];
   environmentIds: string[];
   selection: PermissionSelection;
+  /** IP allow-list as typed: one entry per line. The server validates and canonicalises. */
+  allowList: string;
 };
 
 const EMPTY: APIKeyFormState = {
@@ -20,7 +22,25 @@ const EMPTY: APIKeyFormState = {
   roleIds: [],
   environmentIds: [],
   selection: { overrides: {}, wildcard: false },
+  allowList: '',
 };
+
+/** Mirrors the backend's MaxAllowedCIDRs. */
+export const MAX_ALLOWED_CIDRS = 32;
+
+/** Split the typed allow-list on lines, commas and spaces, dropping blanks and repeats. */
+export function parseAllowList(text: string): string[] {
+  const entries = text
+    .split(/[\s,]+/)
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+  return [...new Set(entries)];
+}
+
+/** True when an entry matches every IPv4 or every IPv6 address, which lifts the restriction for that family. */
+export function allowsEveryAddress(entries: string[]): boolean {
+  return entries.some((entry) => entry === '0.0.0.0/0' || entry === '::/0');
+}
 
 /** Flatten the editor selection to explicit grant keys. Deny entries are not offered for keys. */
 export function scopesFromSelection(selection: PermissionSelection): string[] {
@@ -45,6 +65,7 @@ function stateFromKey(key: APIKey | null): APIKeyFormState {
     roleIds: key.roles.map((role) => role.id),
     environmentIds: [...key.environmentIds],
     selection: selectionFromScopes(key.scopes),
+    allowList: (key.allowedCidrs ?? []).join('\n'),
   };
 }
 
@@ -65,16 +86,23 @@ export function useAPIKeyForm(existing: APIKey | null, isOpen: boolean) {
   const resolveExpiresAt = () =>
     state.expiry ? new Date(Date.now() + parseInt(state.expiry, 10) * 86_400_000).toISOString() : undefined;
 
+  const allowedCidrs = useMemo(() => parseAllowList(state.allowList), [state.allowList]);
+  const allowListTooLong = allowedCidrs.length > MAX_ALLOWED_CIDRS;
+  const allowListOpen = allowsEveryAddress(allowedCidrs);
+
   const grants: APIKeyGrantInput = {
     roleIds: state.roleIds,
     scopes,
     environmentIds: state.environmentIds,
+    allowedCidrs,
   };
 
   return {
     state,
     scopes,
     hasGrants,
+    allowListTooLong,
+    allowListOpen,
     resolveExpiresAt,
     grants,
     setName: (itemName: string) => setState((s) => ({ ...s, name: itemName })),
@@ -82,5 +110,6 @@ export function useAPIKeyForm(existing: APIKey | null, isOpen: boolean) {
     setRoleIds: (roleIds: string[]) => setState((s) => ({ ...s, roleIds })),
     setEnvironmentIds: (environmentIds: string[]) => setState((s) => ({ ...s, environmentIds })),
     setSelection: (selection: PermissionSelection) => setState((s) => ({ ...s, selection })),
+    setAllowList: (allowList: string) => setState((s) => ({ ...s, allowList })),
   };
 }

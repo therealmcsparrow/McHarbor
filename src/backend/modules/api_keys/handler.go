@@ -80,6 +80,10 @@ func (h *Handler) HandleRotate(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if key.Ephemeral {
+		response.ConflictCode(w, r, ErrAPIKeyEphemeralImmutable)
+		return
+	}
 	result, err := h.svc.Rotate(r.Context(), key)
 	if errors.Is(err, ErrNotRotatable) {
 		response.ErrCodeWithData(w, r, http.StatusConflict, ErrAPIKeyRevokeFailed, map[string]string{"reason": "not_rotatable"})
@@ -152,8 +156,10 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 
 	result, err := h.svc.Create(r.Context(), user.ID, &input)
 	if err != nil {
-		h.app.Logger.Error("api_keys: create error", "error", err)
-		response.InternalErrorCause(w, r, ErrAPIKeyCreateFailed, err)
+		if !h.writeKeyError(w, r, err) {
+			h.app.Logger.Error("api_keys: create error", "error", err)
+			response.InternalErrorCause(w, r, ErrAPIKeyCreateFailed, err)
+		}
 		return
 	}
 
@@ -178,6 +184,10 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	existing, ok := h.loadAccessible(w, r, user, id)
 	if !ok {
+		return
+	}
+	if existing.Ephemeral {
+		response.ConflictCode(w, r, ErrAPIKeyEphemeralImmutable)
 		return
 	}
 
@@ -222,8 +232,10 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 
 	updated, err := h.svc.Update(r.Context(), id, &input)
 	if err != nil {
-		h.app.Logger.Error("api_keys: update error", "error", err, "id", id)
-		response.InternalErrorCause(w, r, ErrAPIKeyUpdateFailed, err)
+		if !h.writeKeyError(w, r, err) {
+			h.app.Logger.Error("api_keys: update error", "error", err, "id", id)
+			response.InternalErrorCause(w, r, ErrAPIKeyUpdateFailed, err)
+		}
 		return
 	}
 	if updated == nil {

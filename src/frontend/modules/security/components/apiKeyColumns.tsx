@@ -40,7 +40,14 @@ export function useAPIKeyColumns({ onView, onEdit, onRevoke, onDelete, onRotate 
         meta: { wrap: true } satisfies TableColumnMeta,
         cell: ({ row }) => (
           <div>
-            <div className="font-medium">{row.original.name}</div>
+            <div className="flex items-center gap-1.5 font-medium">
+              {row.original.name}
+              {row.original.ephemeral && (
+                <Badge variant="info" title={t('apiKeys.ephemeralHint')}>
+                  {t('apiKeys.ephemeral')}
+                </Badge>
+              )}
+            </div>
             <div className="text-xs text-muted-foreground">{row.original.username}</div>
           </div>
         ),
@@ -159,6 +166,8 @@ export function useAPIKeyColumns({ onView, onEdit, onRevoke, onDelete, onRotate 
                   size="icon-sm"
                   onClick={() => onEdit(row.original)}
                   aria-label={t('apiKeys.editKey')}
+                  disabled={row.original.ephemeral}
+                  title={row.original.ephemeral ? t('apiKeys.ephemeralHint') : undefined}
                 >
                   <IconPencil className="size-3.5" />
                 </Button>
@@ -168,6 +177,8 @@ export function useAPIKeyColumns({ onView, onEdit, onRevoke, onDelete, onRotate 
                   size="icon-sm"
                   onClick={() => onRotate(row.original)}
                   aria-label={t('governance.apiKeys.rotate')}
+                  disabled={row.original.ephemeral}
+                  title={row.original.ephemeral ? t('apiKeys.ephemeralHint') : undefined}
                 >
                   <IconRefresh className="size-3.5" />
                 </Button>

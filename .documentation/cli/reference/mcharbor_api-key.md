@@ -35,4 +35,5 @@ mcharbor api-key [flags]
 * [mcharbor api-key get](mcharbor_api-key_get.md)	 - Show an API key's grants and usage
 * [mcharbor api-key list](mcharbor_api-key_list.md)	 - List API keys; the key material is never returned
 * [mcharbor api-key revoke](mcharbor_api-key_revoke.md)	 - Revoke an API key; anything using it stops working at once
+* [mcharbor api-key update](mcharbor_api-key_update.md)	 - Rename an API key or replace its IP allow-list
 

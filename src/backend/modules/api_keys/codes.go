@@ -117,8 +117,98 @@ var apikeysMessages = i18n.Messages{
 	},
 }
 
+// Codes of the IP allow-list and the key exchange.
+const (
+	ErrAPIKeyIPDenied              i18n.MsgCode = "err.api_key.ip_denied"
+	ErrAPIKeyCIDRInvalid           i18n.MsgCode = "err.api_key.cidr_invalid"
+	ErrAPIKeyCIDRTooMany           i18n.MsgCode = "err.api_key.cidr_too_many"
+	ErrAPIKeyExchangeNeedsKey      i18n.MsgCode = "err.api_key.exchange_needs_key"
+	ErrAPIKeyExchangeNotAllowed    i18n.MsgCode = "err.api_key.exchange_not_allowed"
+	ErrAPIKeyExchangeTTL           i18n.MsgCode = "err.api_key.exchange_ttl"
+	ErrAPIKeyExchangeExceedsParent i18n.MsgCode = "err.api_key.exchange_exceeds_parent"
+	ErrAPIKeyEphemeralImmutable    i18n.MsgCode = "err.api_key.ephemeral_immutable"
+	ErrAPIKeyExchangeFailed        i18n.MsgCode = "err.api_key.exchange_failed"
+	ErrAPIKeyExchangeTooMany       i18n.MsgCode = "err.api_key.exchange_too_many"
+)
+
+// exchangeMessages holds the six translations of the codes above.
+var exchangeMessages = i18n.Messages{
+	i18n.EN: {
+		ErrAPIKeyIPDenied:              "This API key may not be used from your network address",
+		ErrAPIKeyCIDRInvalid:           "An IP allow-list entry is not a valid IP address or CIDR",
+		ErrAPIKeyCIDRTooMany:           "An IP allow-list can hold at most 32 entries",
+		ErrAPIKeyExchangeNeedsKey:      "Exchange must be called with an API key",
+		ErrAPIKeyExchangeNotAllowed:    "Only an active, non-exchanged API key can be exchanged",
+		ErrAPIKeyExchangeTTL:           "A short-lived key lasts 1 to 60 minutes",
+		ErrAPIKeyExchangeExceedsParent: "A short-lived key cannot have more access than the key it was exchanged from",
+		ErrAPIKeyEphemeralImmutable:    "A short-lived key cannot be edited or rotated",
+		ErrAPIKeyExchangeFailed:        "Failed to exchange the API key",
+		ErrAPIKeyExchangeTooMany:       "This API key already has 50 live short-lived keys; wait for one to expire or revoke them",
+	},
+	i18n.NL: {
+		ErrAPIKeyIPDenied:              "Deze API-sleutel mag niet vanaf uw netwerkadres worden gebruikt",
+		ErrAPIKeyCIDRInvalid:           "Een item in de IP-toegangslijst is geen geldig IP-adres of CIDR",
+		ErrAPIKeyCIDRTooMany:           "Een IP-toegangslijst bevat maximaal 32 items",
+		ErrAPIKeyExchangeNeedsKey:      "Inwisselen moet met een API-sleutel worden aangeroepen",
+		ErrAPIKeyExchangeNotAllowed:    "Alleen een actieve, niet-ingewisselde API-sleutel kan worden ingewisseld",
+		ErrAPIKeyExchangeTTL:           "Een kortlevende sleutel is 1 tot 60 minuten geldig",
+		ErrAPIKeyExchangeExceedsParent: "Een kortlevende sleutel kan niet meer toegang hebben dan de sleutel waaruit hij is ingewisseld",
+		ErrAPIKeyEphemeralImmutable:    "Een kortlevende sleutel kan niet worden bewerkt of geroteerd",
+		ErrAPIKeyExchangeFailed:        "Kan API-sleutel niet inwisselen",
+		ErrAPIKeyExchangeTooMany:       "Deze API-sleutel heeft al 50 actieve kortlevende sleutels; wacht tot er een verloopt of trek ze in",
+	},
+	i18n.DE: {
+		ErrAPIKeyIPDenied:              "Dieser API-Schlüssel darf von Ihrer Netzwerkadresse aus nicht verwendet werden",
+		ErrAPIKeyCIDRInvalid:           "Ein Eintrag der IP-Zulassungsliste ist keine gültige IP-Adresse oder CIDR",
+		ErrAPIKeyCIDRTooMany:           "Eine IP-Zulassungsliste kann höchstens 32 Einträge enthalten",
+		ErrAPIKeyExchangeNeedsKey:      "Der Austausch muss mit einem API-Schlüssel aufgerufen werden",
+		ErrAPIKeyExchangeNotAllowed:    "Nur ein aktiver, nicht ausgetauschter API-Schlüssel kann ausgetauscht werden",
+		ErrAPIKeyExchangeTTL:           "Ein kurzlebiger Schlüssel gilt 1 bis 60 Minuten",
+		ErrAPIKeyExchangeExceedsParent: "Ein kurzlebiger Schlüssel kann nicht mehr Zugriff haben als der Schlüssel, aus dem er ausgetauscht wurde",
+		ErrAPIKeyEphemeralImmutable:    "Ein kurzlebiger Schlüssel kann nicht bearbeitet oder rotiert werden",
+		ErrAPIKeyExchangeFailed:        "API-Schlüssel konnte nicht ausgetauscht werden",
+		ErrAPIKeyExchangeTooMany:       "Dieser API-Schlüssel hat bereits 50 aktive kurzlebige Schlüssel; warten Sie, bis einer abläuft, oder widerrufen Sie sie",
+	},
+	i18n.ES: {
+		ErrAPIKeyIPDenied:              "Esta clave API no se puede usar desde su dirección de red",
+		ErrAPIKeyCIDRInvalid:           "Una entrada de la lista de IP permitidas no es una dirección IP o CIDR válida",
+		ErrAPIKeyCIDRTooMany:           "Una lista de IP permitidas admite como máximo 32 entradas",
+		ErrAPIKeyExchangeNeedsKey:      "El intercambio debe llamarse con una clave API",
+		ErrAPIKeyExchangeNotAllowed:    "Solo se puede intercambiar una clave API activa y no intercambiada",
+		ErrAPIKeyExchangeTTL:           "Una clave de corta duración dura de 1 a 60 minutos",
+		ErrAPIKeyExchangeExceedsParent: "Una clave de corta duración no puede tener más acceso que la clave de la que se intercambió",
+		ErrAPIKeyEphemeralImmutable:    "Una clave de corta duración no se puede editar ni rotar",
+		ErrAPIKeyExchangeFailed:        "No se pudo intercambiar la clave API",
+		ErrAPIKeyExchangeTooMany:       "Esta clave API ya tiene 50 claves de corta duración activas; espere a que caduque una o revóquelas",
+	},
+	i18n.FR: {
+		ErrAPIKeyIPDenied:              "Cette clé API ne peut pas être utilisée depuis votre adresse réseau",
+		ErrAPIKeyCIDRInvalid:           "Une entrée de la liste d'adresses IP autorisées n'est pas une adresse IP ou un CIDR valide",
+		ErrAPIKeyCIDRTooMany:           "Une liste d'adresses IP autorisées contient au plus 32 entrées",
+		ErrAPIKeyExchangeNeedsKey:      "L'échange doit être appelé avec une clé API",
+		ErrAPIKeyExchangeNotAllowed:    "Seule une clé API active et non échangée peut être échangée",
+		ErrAPIKeyExchangeTTL:           "Une clé à courte durée de vie est valable de 1 à 60 minutes",
+		ErrAPIKeyExchangeExceedsParent: "Une clé à courte durée de vie ne peut pas avoir plus d'accès que la clé dont elle est issue",
+		ErrAPIKeyEphemeralImmutable:    "Une clé à courte durée de vie ne peut être ni modifiée ni renouvelée",
+		ErrAPIKeyExchangeFailed:        "Impossible d'échanger la clé API",
+		ErrAPIKeyExchangeTooMany:       "Cette clé API a déjà 50 clés à courte durée de vie actives ; attendez qu'une expire ou révoquez-les",
+	},
+	i18n.PT: {
+		ErrAPIKeyIPDenied:              "Esta chave API não pode ser utilizada a partir do seu endereço de rede",
+		ErrAPIKeyCIDRInvalid:           "Uma entrada da lista de IP permitidos não é um endereço IP ou CIDR válido",
+		ErrAPIKeyCIDRTooMany:           "Uma lista de IP permitidos aceita no máximo 32 entradas",
+		ErrAPIKeyExchangeNeedsKey:      "A troca tem de ser chamada com uma chave API",
+		ErrAPIKeyExchangeNotAllowed:    "Só uma chave API ativa e não trocada pode ser trocada",
+		ErrAPIKeyExchangeTTL:           "Uma chave de curta duração dura de 1 a 60 minutos",
+		ErrAPIKeyExchangeExceedsParent: "Uma chave de curta duração não pode ter mais acesso do que a chave de onde foi trocada",
+		ErrAPIKeyEphemeralImmutable:    "Uma chave de curta duração não pode ser editada nem rodada",
+		ErrAPIKeyExchangeFailed:        "Não foi possível trocar a chave API",
+		ErrAPIKeyExchangeTooMany:       "Esta chave API já tem 50 chaves de curta duração ativas; aguarde que uma expire ou revogue-as",
+	},
+}
+
 func init() {
-	if err := i18n.ModuleMessages.RegisterModule("api_keys", apikeysMessages); err != nil {
+	if err := i18n.ModuleMessages.RegisterModule("api_keys", apikeysMessages, exchangeMessages); err != nil {
 		panic(err) // panic-ok: a code two owners claim, or one missing a language, must abort start-up
 	}
 }

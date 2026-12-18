@@ -13,11 +13,12 @@ mcharbor api-key create <name> [flags]
 ### Options
 
 ```
-      --env-scope stringArray   limit the key to this environment id; repeat for more
-      --expires-in duration     lifetime such as 720h; no expiry when omitted
-  -h, --help                    help for create
-      --role stringArray        role id whose permissions the key may use; repeat for more
-      --scope stringArray       permission key the key may use; repeat for more
+      --allow-cidr stringArray   only accept the key from this IPv4/IPv6 address or CIDR; repeat for more, up to 32
+      --env-scope stringArray    limit the key to this environment id; repeat for more
+      --expires-in duration      lifetime such as 720h; no expiry when omitted
+  -h, --help                     help for create
+      --role stringArray         role id whose permissions the key may use; repeat for more
+      --scope stringArray        permission key the key may use; repeat for more
 ```
 
 ### Options inherited from parent commands

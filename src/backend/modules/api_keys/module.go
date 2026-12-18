@@ -35,7 +35,10 @@ func init() {
 				return err
 			}
 			Mount(app)
-			return nil
+			// The Bearer middleware lives in core and never reads this module's columns; it
+			// runs the allow-list and parent checks through this registration instead.
+			admit := NewService(app.DB, app.RBACService).Admission(clientIPFor(app))
+			return app.RBACService.APIKeyAdmissions().Register(admissionName, admit)
 		})
 		r.OnStart(func(boot context.Context) error {
 			var ctx context.Context
@@ -52,13 +55,19 @@ func init() {
 	}))
 }
 
-// pruneUsage applies the usage retention on startup and every hour after, on the leader only.
+// pruneUsage applies the usage retention, and deletes exchanged keys expired over 24 hours,
+// on startup and every hour after, on the leader only. Neither step's failure skips the other.
 func pruneUsage(ctx context.Context, app *router.AppDeps, coord coordc.Leader) {
 	svc := NewService(app.DB, app.RBACService)
 	once := func(when string) {
 		if !coord.LeaderOf(ctx, usagePruneRole) {
 			app.Logger.Debug("api key usage pruner: not leader "+when+"; skipping", "node", app.Config.NodeID)
 			return
+		}
+		if purged, err := svc.PurgeEphemeral(ctx, time.Now().UTC()); err != nil {
+			app.Logger.Error("api key ephemeral purge failed", "error", err)
+		} else if purged > 0 {
+			app.Logger.Info("expired exchanged api keys deleted", "count", purged)
 		}
 		result, err := svc.PurgeUsageByRetention(ctx)
 		if err != nil {

@@ -211,6 +211,7 @@ func (s *Service) tombstoneDetail(ctx context.Context, id string) (*APIKeyDetail
 	detail.RoleDetails = decodeJSON[[]APIKeyRoleDetail](rolesJSON, []APIKeyRoleDetail{})
 	detail.Environments = decodeJSON[[]APIKeyEnvironmentDetail](envJSON, []APIKeyEnvironmentDetail{})
 	detail.Scopes = decodeJSON[[]string](scopesJSON, []string{})
+	detail.AllowedCIDRs = []string{}
 	detail.ConfiguredPermissions = decodeJSON[[]string](configuredJSON, []string{})
 	detail.EffectivePermissions = decodeJSON[[]string](effectiveJSON, []string{})
 
@@ -270,6 +271,7 @@ func (s *Service) ListTombstones(ctx context.Context, userID string) ([]APIKey, 
 		key.Scopes = decodeJSON[[]string](scopesJSON, []string{})
 		key.EnvironmentIDs = []string{}
 		key.EnvironmentNames = []string{}
+		key.AllowedCIDRs = []string{}
 		for _, env := range decodeJSON[[]APIKeyEnvironmentDetail](envJSON, []APIKeyEnvironmentDetail{}) {
 			key.EnvironmentIDs = append(key.EnvironmentIDs, env.ID)
 			if env.Name != "" {

@@ -36,13 +36,17 @@ type Service struct {
 	deniedAudit DeniedAuditHook
 	deniedAlert DeniedAlertHook
 	abacDenied  ABACDeniedHook
+
+	// admissions holds the module checks the Bearer middleware runs after the expiry check.
+	admissions *APIKeyAdmissionRegistry
 }
 
 // NewService creates a new RBAC service; opts install the denial hooks.
 func NewService(db *sql.DB, opts ...ServiceOption) *Service {
 	s := &Service{
-		db:    db,
-		cache: make(map[string][]Permission),
+		db:         db,
+		cache:      make(map[string][]Permission),
+		admissions: NewAPIKeyAdmissionRegistry(),
 	}
 	for _, opt := range opts {
 		opt(s)

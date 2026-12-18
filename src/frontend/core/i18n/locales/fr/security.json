@@ -311,6 +311,15 @@
     "additionalPermissionsHint": "Accordez des permissions individuelles en plus des rôles sélectionnés. Vous ne pouvez accorder que ce que vous détenez.",
     "editKey": "Modifier la clé API",
     "grantsRequired": "Sélectionnez au moins un rôle ou une permission.",
+    "allowList": {
+      "label": "Liste d'adresses IP autorisées",
+      "help": "Une adresse IPv4 ou IPv6 ou un CIDR par ligne, 32 au maximum. Laissez vide pour autoriser toute adresse. Derrière un proxy inverse, l'adresse du client n'est prise en compte que si le proxy figure dans MCHARBOR_TRUSTED_PROXY_CIDRS.",
+      "placeholder": "203.0.113.0/24",
+      "tooMany": "Une liste d'adresses IP autorisées contient au plus 32 entrées.",
+      "anyAddress": "0.0.0.0/0 ou ::/0 couvre toutes les adresses : pour cette famille d'adresses, cette clé fonctionne depuis n'importe où."
+    },
+    "ephemeral": "Courte durée",
+    "ephemeralHint": "Échangée à partir d'une autre clé. Elle expire en moins d'une heure et ne peut être ni modifiée ni renouvelée.",
     "cannotGrant": "Vous ne détenez pas toutes les permissions de ce rôle",
     "grantsCount_one": "{{count}} permission",
     "grantsCount_other": "{{count}} permissions",
@@ -416,7 +425,8 @@
         "accepted": "Acceptée",
         "revoked": "Révoquée",
         "expired": "Expirée",
-        "owner_invalid": "Propriétaire invalide"
+        "owner_invalid": "Propriétaire invalide",
+        "ip_denied": "IP non autorisée"
       }
     },
     "deleted": "Supprimée"
@@ -1467,6 +1477,7 @@
       "rotate": "Renouveler la clé",
       "rotateTitle": "Renouveler cette clé d'API ?",
       "rotateDescription": "{{name}} obtient un nouveau secret avec les mêmes attributions et la même durée de vie. Le secret actuel cesse de fonctionner immédiatement ; le nouveau n'est affiché qu'une seule fois.",
+      "rotateKeepsAllowList": "Sa liste d'adresses IP autorisées est conservée, et les clés à courte durée de vie échangées à partir d'elle cessent de fonctionner.",
       "rotated": "Clé d'API renouvelée",
       "rotationDue": "Renouveler",
       "rotationDueHint_one": "Créée il y a {{count}} jour",

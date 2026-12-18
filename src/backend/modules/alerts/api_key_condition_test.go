@@ -29,6 +29,7 @@ func TestAPIKeyRotationConditions(t *testing.T) {
 	if err := coredb.Migrate(database, coredb.DriverSQLite); err != nil {
 		t.Fatal(err)
 	}
+	addAPIKeysModuleColumns(t, database)
 	now := time.Now().UTC()
 	stamp := func(d time.Duration) string { return now.Add(d).Format(time.RFC3339) }
 	for _, q := range []struct {

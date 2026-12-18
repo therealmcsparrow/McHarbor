@@ -59,6 +59,7 @@ mcharbor is the command-line client for McHarbor. It is an API client with the s
 * [mcharbor stack](mcharbor_stack.md)	 - Compose stacks in the selected environment
 * [mcharbor status](mcharbor_status.md)	 - Check the server: health, version, identity, cluster and the selected environment
 * [mcharbor support](mcharbor_support.md)	 - Diagnostics, inventory, pre-upgrade checks and support bundles
+* [mcharbor token](mcharbor_token.md)	 - Short-lived API keys for CI jobs
 * [mcharbor tui](mcharbor_tui.md)	 - Browse and operate the current environment's containers on one screen
 * [mcharbor user](mcharbor_user.md)	 - User accounts
 * [mcharbor version](mcharbor_version.md)	 - Show the CLI version, the server version, and whether they are compatible

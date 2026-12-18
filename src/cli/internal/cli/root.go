@@ -231,6 +231,7 @@ func NewRoot(stdout, stderr io.Writer) (*cobra.Command, *globals) {
 	addGitopsCommands(root, g)
 	addUserCommands(root, g)
 	addAccessCommands(root, g)
+	addTokenCommands(root, g)
 	addPlatformCommands(root, g)
 	addClusterHACommands(root, g)
 	addCapacityCommands(root, g)
