@@ -460,6 +460,7 @@ const FLOOR: Record<string, number> = {
   'modules/security/components/tabs/UserSessionsTab.test.tsx': 2,
   'modules/stacks/components/tabs/EnvImportDialog.test.tsx': 9,
   'modules/stacks/components/tabs/EnvironmentTab.import.test.tsx': 3,
+  'modules/gitops/components/PreviewRouting.test.tsx': 7,
 };
 
 function countTests(source: string): number {

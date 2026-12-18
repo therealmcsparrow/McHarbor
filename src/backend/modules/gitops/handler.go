@@ -81,6 +81,11 @@ func (h *Handler) HandleCreatePipeline(w http.ResponseWriter, r *http.Request) {
 	pipeline, err := h.service.CreatePipeline(r.Context(), auth.RequireAuth(r).ID, in)
 	if err != nil {
 		h.app.Logger.Error("gitops: create pipeline error", "error", err)
+		var routeErr *ErrRouteConfig
+		if errors.As(err, &routeErr) {
+			response.BadRequestCause(w, r, ErrGitOpsRouteInvalid, routeErr)
+			return
+		}
 		switch err.Error() {
 		case "pipeline name is required":
 			response.BadRequestCode(w, r, ErrGitOpsNameRequired)
@@ -114,6 +119,11 @@ func (h *Handler) HandleUpdatePipeline(w http.ResponseWriter, r *http.Request) {
 	pipeline, err := h.service.UpdatePipeline(r.Context(), auth.RequireAuth(r).ID, id, in)
 	if err != nil {
 		h.app.Logger.Error("gitops: update pipeline error", "error", err, "id", id)
+		var routeErr *ErrRouteConfig
+		if errors.As(err, &routeErr) {
+			response.BadRequestCause(w, r, ErrGitOpsRouteInvalid, routeErr)
+			return
+		}
 		response.InternalErrorCause(w, r, ErrGitOpsUpdateFailed, err)
 		return
 	}
@@ -133,6 +143,11 @@ func (h *Handler) HandleDeletePipeline(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	if err := h.service.DeletePipeline(r.Context(), id); err != nil {
 		h.app.Logger.Error("gitops: delete pipeline error", "error", err, "id", id)
+		var held *ErrRoutesHeld
+		if errors.As(err, &held) {
+			response.ConflictCause(w, r, ErrGitOpsRoutesHeld, held)
+			return
+		}
 		if err.Error() == "sql: no rows in result set" {
 			response.NotFoundCode(w, r, ErrGitOpsPipelineNotFound)
 			return
@@ -391,6 +406,16 @@ func (h *Handler) HandleDestroyPreview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	response.OK(w, updated)
+}
+
+// HandleListHostnameProviders lists the installed plugins that can publish a preview's hostname,
+// for the preview settings to offer as the choice.
+func (h *Handler) HandleListHostnameProviders(w http.ResponseWriter, r *http.Request) {
+	if user := auth.RequireAuth(r); user == nil {
+		response.UnauthorizedCode(w, r, i18n.ErrAuthRequired)
+		return
+	}
+	response.OK(w, h.service.HostnameProviders())
 }
 
 // HandleWebhookSecretStatus reports whether a repository can accept a delivery.

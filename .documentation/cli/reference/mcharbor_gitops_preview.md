@@ -33,4 +33,6 @@ mcharbor gitops preview [flags]
 * [mcharbor gitops](mcharbor_gitops.md)	 - GitOps pipelines and promotions
 * [mcharbor gitops preview destroy](mcharbor_gitops_preview_destroy.md)	 - Destroy a preview environment now, before its TTL
 * [mcharbor gitops preview list](mcharbor_gitops_preview_list.md)	 - List pull-request previews
+* [mcharbor gitops preview providers](mcharbor_gitops_preview_providers.md)	 - List the hostname providers a pipeline's previews can be routed through
+* [mcharbor gitops preview route](mcharbor_gitops_preview_route.md)	 - Choose the hostname provider that publishes a pipeline's preview URLs
 

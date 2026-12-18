@@ -1602,6 +1602,10 @@
                                                                 "title":  "Reimplantar uma stack a cada push",
                                                                 "description":  "A origem Git de uma stack agora tem a chave Reimplantar no push. Aponte seu webhook do GitHub, GitLab ou Gitea para a URL em GitOps → Webhook de push, e um push reimplanta só as stacks que ativaram a opção e cujo arquivo compose, arquivo env ou pasta mudou. Ali também ficam as últimas 50 entregas, e mcharbor gitops push-deliveries e mcharbor stack git cobrem isso na CLI. Ativar exige stacks.manage e gitops.manage."
                                                             },
+                                        "previewRouting":  {
+                                                                "title":  "URL de pré-visualizações através de um fornecedor de nomes de host",
+                                                                "description":  "Nas definições de pré-visualização de PR de um pipeline, passa a escolher um fornecedor de nomes de host entre os plugins instalados. Cada pré-visualização recebe então um nome de host público publicado pelo fornecedor, mostrado como o seu URL, e devolvido quando a pré-visualização é fechada, desmontada ou expira. Sem fornecedor, o URL continua informativo. A partir de um terminal: mcharbor gitops preview route."
+                                                            },
                                         "availabilityHistory":  {
                                                                 "title":  "Histórico de disponibilidade e tempo ativo",
                                                                 "description":  "O McHarbor regista agora quando cada contentor, ambiente e pod do Kubernetes esteve ativo, degradado ou em baixo. A vista geral de um contentor e a de um ambiente mostram a faixa e o tempo ativo em 24 horas, 7 dias ou 30 dias, o widget Histórico de estado coloca primeiro o menos disponível, e mcharbor availability uptime e timeline respondem na CLI. A leitura requer availability.view, atribuído a todas as funções que podem ver contentores."

@@ -228,7 +228,8 @@ request was opened. A stack watch is not expressible (`409 data.reason: "not_exp
 | `PUT` | `/api/gitops/pipelines/{id}` | `gitops.manage` | Updates a pipeline | `{id}` |
 | `POST` | `/api/gitops/pipelines/{id}/promote` | `gitops.manage` | Executes a promotion to a stage | `{id}` |
 | `GET` | `/api/gitops/pipelines/{id}/promotions` | `gitops.view` | Returns recent promotions for a pipeline | `{id}` |
-| `GET` | `/api/gitops/previews` | `gitops.view` | Returns recent PR preview environments | `?pipelineId=` |
+| `GET` | `/api/gitops/previews` | `gitops.view` | Returns recent PR preview environments, each with `routeProvider`, `routeHostname`, `routeStatus` and `routeWarning` | `?pipelineId=` |
+| `GET` | `/api/gitops/hostname-providers` | `gitops.view` | Lists the installed plugins that can publish a preview's hostname (`[{plugin}]`); `PUT /api/gitops/pipelines/{id}` takes one as `preview.routeProvider` with `routeEnvironmentId`, `routeTarget` and `routePort` and refuses a name not on this list | none |
 | `GET` | `/api/reconciler` | `reconciler.view` | Returns a paginated list of desired states | — |
 | `POST` | `/api/reconciler` | `reconciler.manage` | Creates a new desired state | — |
 | `DELETE` | `/api/reconciler/{id}` | `reconciler.manage` | Removes a desired state | `{id}` |

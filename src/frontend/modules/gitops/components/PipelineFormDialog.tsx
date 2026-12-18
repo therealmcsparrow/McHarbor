@@ -17,6 +17,7 @@ import {
   DialogFooter,
 } from '@resources/components/ui/Dialog';
 import { StageEditorRow } from './StageEditorRow';
+import { PreviewRoutingFields, type PreviewRouteForm } from './PreviewRoutingFields';
 import { useCreatePipeline, useUpdatePipeline } from '../hooks/useGitOps';
 import type { CreatePipelineInput, GitOpsPipeline, StageInput, TriggerType } from '../types';
 import { PERM } from '@core/auth/permissionKeys';
@@ -69,6 +70,15 @@ export function PipelineFormDialog({
     })) ?? [defaultStage(0)],
   );
   const stageKeys = useStableListKeys(stages, (s) => s.stageName);
+  const [route, setRoute] = useState<PreviewRouteForm>({
+    baseDomain: pipeline?.previewBaseDomain ?? '',
+    hostnameTemplate: pipeline?.previewHostnameTemplate ?? '',
+    ownerUserId: pipeline?.previewOwnerUserId ?? '',
+    provider: pipeline?.previewRouteProvider ?? '',
+    environmentId: pipeline?.previewRouteEnvironmentId ?? '',
+    target: pipeline?.previewRouteTarget ?? '',
+    port: pipeline?.previewRoutePort ? pipeline.previewRoutePort : null,
+  });
 
   const handleAddStage = () => {
     setStages((prev) => [...prev, defaultStage(prev.length)]);
@@ -91,6 +101,17 @@ export function PipelineFormDialog({
       description,
       triggerType,
       stages,
+      ...(triggerType === 'pr_preview' && {
+        preview: {
+          baseDomain: route.baseDomain.trim(),
+          hostnameTemplate: route.hostnameTemplate.trim(),
+          ownerUserId: route.ownerUserId,
+          routeProvider: route.provider,
+          routeEnvironmentId: route.environmentId,
+          routeTarget: route.target.trim(),
+          routePort: route.port ?? 0,
+        },
+      }),
     };
     if (pipeline) {
       update.mutate({ id: pipeline.id, input }, { onSuccess: () => onOpenChange(false) });
@@ -145,6 +166,14 @@ export function PipelineFormDialog({
               ]}
             />
           </div>
+
+          {triggerType === 'pr_preview' && (
+            <PreviewRoutingFields
+              value={route}
+              onChange={(patch) => setRoute((prev) => ({ ...prev, ...patch }))}
+              environments={environments}
+            />
+          )}
 
           <div>
             <div className="mb-2 flex items-center justify-between">

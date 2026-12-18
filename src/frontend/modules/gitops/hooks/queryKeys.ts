@@ -7,4 +7,5 @@ export const gitopsKeys = {
   promotions: (pipelineId: string | undefined) => ['gitops-promotions', pipelineId] as const,
   approvals: ['gitops-approvals'] as const,
   previews: ['gitops-previews'] as const,
+  hostnameProviders: ['gitops-hostname-providers'] as const,
 };

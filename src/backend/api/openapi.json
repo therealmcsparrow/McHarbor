@@ -10241,6 +10241,21 @@
           "repoId": {
             "type": "string"
           },
+          "routeEnvironmentId": {
+            "type": "string"
+          },
+          "routeHostname": {
+            "type": "string"
+          },
+          "routeProvider": {
+            "type": "string"
+          },
+          "routeStatus": {
+            "type": "string"
+          },
+          "routeWarning": {
+            "type": "string"
+          },
           "sourceBranch": {
             "type": "string"
           },
@@ -10278,7 +10293,12 @@
           "lastError",
           "commentError",
           "openedAt",
-          "closedAt"
+          "closedAt",
+          "routeProvider",
+          "routeEnvironmentId",
+          "routeHostname",
+          "routeStatus",
+          "routeWarning"
         ],
         "type": "object"
       },
@@ -10297,6 +10317,18 @@
             "type": "integer"
           },
           "ownerUserId": {
+            "type": "string"
+          },
+          "routeEnvironmentId": {
+            "type": "string"
+          },
+          "routePort": {
+            "type": "integer"
+          },
+          "routeProvider": {
+            "type": "string"
+          },
+          "routeTarget": {
             "type": "string"
           },
           "ttlHours": {
@@ -11009,6 +11041,17 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "Hostnames.Provider": {
+        "properties": {
+          "plugin": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "plugin"
+        ],
         "type": "object"
       },
       "Hostservices.ActionResult": {
@@ -52066,6 +52109,73 @@
           {
             "keys": [
               "gitops.approve"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/gitops/hostname-providers": {
+      "get": {
+        "operationId": "gitopsListHostnameProviders",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Hostnames.Provider"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List hostname providers",
+        "tags": [
+          "gitops"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "gitops.view"
             ],
             "match": "all",
             "scope": "environment"

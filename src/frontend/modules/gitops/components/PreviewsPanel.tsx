@@ -98,6 +98,10 @@ export function PreviewsPanel({ previews }: PreviewsPanelProps) {
               )}
               {preview.tornDownBy && <span>{t('previewRow.tornDownBy', { reason: preview.tornDownBy })}</span>}
               {preview.commentError && <span>{t('previewRow.commentFailed')}</span>}
+              {preview.routeProvider && preview.routeHostname && (
+                <span>{t('previewRow.routedVia', { provider: preview.routeProvider })}</span>
+              )}
+              <StatusError error={preview.routeWarning} title={t('previewRow.routeWarning')} />
             </div>
           </div>
         ))}

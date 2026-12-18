@@ -56,7 +56,28 @@
     "noUrl": "Sem URL: nenhum domínio de pré-visualização está configurado neste pipeline",
     "expires": "Expira {{at}} (faltam {{remaining}})",
     "tornDownBy": "Desmontado: {{reason}}",
-    "commentFailed": "Não foi possível postar o comentário no pull request"
+    "commentFailed": "Não foi possível postar o comentário no pull request",
+    "routedVia": "Roteado por {{provider}}",
+    "routeWarning": "Problema com a rota da pré-visualização"
+  },
+  "previewRouting": {
+    "title": "Roteamento de pré-visualizações",
+    "description": "Publica o URL de cada pré-visualização através de um fornecedor de nomes de host. Sem fornecedor, o URL é apenas informativo e aponta o seu próprio DNS para ele.",
+    "provider": "Fornecedor de nomes de host",
+    "providerNone": "Nenhum (URL informativo)",
+    "noProviders": "Nenhum plugin instalado fornece nomes de host",
+    "environment": "Ambiente do fornecedor",
+    "selectEnvironment": "Selecione um ambiente",
+    "target": "Contentor para o qual redirecionar",
+    "targetHint": "Use {stack} para o nome da stack da pré-visualização e {number} para o número do pull request.",
+    "port": "Porta do contentor",
+    "baseDomain": "Domínio base",
+    "hostnameTemplate": "Modelo de nome de host (opcional)",
+    "owner": "Proprietário da pré-visualização",
+    "ownerHint": "As rotas do fornecedor correm como este utilizador, por isso ele precisa da permissão própria do fornecedor além de environments.manage.",
+    "selectOwner": "Selecione um utilizador",
+    "targetPlaceholder": "{stack}-web-1",
+    "baseDomainPlaceholder": "preview.example.com"
   },
   "destroyPreview": {
     "title": "Destruir a pré-visualização do PR #{{pr}}",

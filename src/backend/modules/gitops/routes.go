@@ -10,9 +10,12 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
 	coordc "github.com/therealmcsparrow/mcharbor/core/contracts/coordinator"
 	envc "github.com/therealmcsparrow/mcharbor/core/contracts/environments"
+	hostnamesc "github.com/therealmcsparrow/mcharbor/core/contracts/hostnames"
 	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
 	coredemo "github.com/therealmcsparrow/mcharbor/core/demo"
 	"github.com/therealmcsparrow/mcharbor/core/middleware"
+	"github.com/therealmcsparrow/mcharbor/core/plugincaps"
+	"github.com/therealmcsparrow/mcharbor/core/pluginhostnames"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
@@ -47,6 +50,13 @@ func Mount(app *router.AppDeps, coord coordc.Leader, envs envc.EphemeralProvisio
 	if app.Config != nil {
 		h.service.SetDataDir(app.Config.DataDir)
 	}
+	// A preview publishes its URL through whichever installed plugin declares a hostname
+	// provider; the nil guard keeps an absent router from becoming a typed-nil interface.
+	var pluginRoutes pluginhostnames.RouteServer
+	if app.PluginRoutes != nil {
+		pluginRoutes = app.PluginRoutes
+	}
+	h.service.SetHostnames(pluginhostnames.New(pluginRoutes, plugincaps.Default.HostnameProviders))
 	h.service.SetBackgroundContext(app.ContextOrBackground())
 	h.service.PurgeStaleCheckouts()
 
@@ -82,6 +92,7 @@ func Mount(app *router.AppDeps, coord coordc.Leader, envs envc.EphemeralProvisio
 				r.With(rbac.RequirePermission(app.RBACService, PermGitopsApprove)).Post("/reject", h.HandleReject, apispec.Request(ApprovalInput{}), apispec.Response(Approval{}))
 			})
 
+			r.With(rbac.RequirePermission(app.RBACService, PermGitopsView)).Get("/hostname-providers", h.HandleListHostnameProviders, apispec.Response([]hostnamesc.Provider{}))
 			r.With(rbac.RequirePermission(app.RBACService, PermGitopsView)).Get("/previews", h.HandleListPRPreviews, apispec.Query("pipelineId", ""))
 			// Destroying a preview deletes an environment, so it is a delete
 			// rather than a manage.

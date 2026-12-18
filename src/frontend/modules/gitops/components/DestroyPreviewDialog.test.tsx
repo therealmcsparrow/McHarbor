@@ -30,6 +30,11 @@ const preview: GitOpsPRPreview = {
   commentError: '',
   openedAt: '2026-09-27T00:00:00Z',
   closedAt: '',
+  routeProvider: '',
+  routeEnvironmentId: '',
+  routeHostname: '',
+  routeStatus: '',
+  routeWarning: '',
 };
 
 describe('DestroyPreviewDialog', () => {

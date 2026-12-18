@@ -16,7 +16,6 @@ import (
 	"github.com/rs/xid"
 
 	"github.com/therealmcsparrow/mcharbor/core/audit"
-	"github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 )
 
@@ -380,6 +379,11 @@ func (s *Service) provisionPreview(ctx context.Context, pipeline *Pipeline, prev
 		slog.Warn("gitops: recording preview environment failed", "preview", preview.ID, "error", err)
 	}
 
+	// The route is asked for once the environment exists, so a preview that cannot be
+	// stood up never holds a hostname. A provider that cannot publish it leaves the
+	// informational URL above and a warning on the row.
+	s.acquireRoute(ctx, pipeline, preview)
+
 	s.recordAudit(ctx, owner, audit.Entry{
 		Action:        "gitops.preview.created",
 		Severity:      "info",
@@ -525,6 +529,13 @@ func (s *Service) TeardownPreview(ctx context.Context, previewID, reason, actorU
 		}
 	}
 
+	// The hostname is given back first, so nothing keeps publishing a preview that is going
+	// away. A provider that cannot release it now keeps the lease on the row, and the
+	// reaper retries; the teardown itself carries on.
+	if err := s.releaseRoute(ctx, preview); err != nil {
+		slog.Warn("gitops: releasing the preview hostname failed, the reaper will retry", "preview", previewID, "error", err)
+	}
+
 	// The stack comes down before the environment goes. stacks.environment_id
 	// cascades, so deleting the environment first would drop the stack's row and
 	// leave its containers running on the host with nothing pointing at them.
@@ -653,14 +664,17 @@ const previewColumns = `id, pipeline_id, COALESCE(repo_id, ''), pr_number, COALE
 	source_branch, target_branch, commit_sha, COALESCE(preview_environment_id, ''), status,
 	COALESCE(url, ''), COALESCE(expires_at, ''), COALESCE(torn_down_by, ''),
 	COALESCE(last_error, ''), COALESCE(comment_error, ''), opened_at, COALESCE(closed_at, ''),
-	COALESCE(stack_name, '')`
+	COALESCE(stack_name, ''), COALESCE(route_provider, ''), COALESCE(route_environment_id, ''),
+	COALESCE(route_hostname, ''), COALESCE(route_status, ''), COALESCE(route_warning, ''),
+	COALESCE(route_owner_user_id, '')`
 
 func scanPreview(row interface{ Scan(...any) error }) (*PRPreview, error) {
 	var p PRPreview
 	if err := row.Scan(&p.ID, &p.PipelineID, &p.RepoID, &p.PRNumber, &p.PRTitle,
 		&p.SourceBranch, &p.TargetBranch, &p.CommitSHA, &p.PreviewEnvironmentID, &p.Status,
 		&p.URL, &p.ExpiresAt, &p.TornDownBy, &p.LastError, &p.CommentError,
-		&p.OpenedAt, &p.ClosedAt, &p.StackName); err != nil {
+		&p.OpenedAt, &p.ClosedAt, &p.StackName, &p.RouteProvider, &p.RouteEnvironmentID,
+		&p.RouteHostname, &p.RouteStatus, &p.RouteWarning, &p.RouteOwnerUserID); err != nil {
 		return nil, err
 	}
 	return &p, nil
@@ -700,19 +714,6 @@ func (s *Service) PreviewByID(ctx context.Context, id string) (*PRPreview, error
 	return s.previewByID(ctx, id)
 }
 
-// DeletePreviewRow removes a preview row once its environment is gone. Used by
-// the manual destroy path so a demolished row can be cleared from the list.
-func (s *Service) DeletePreviewRow(ctx context.Context, id string) error {
-	result, err := s.db.ExecContext(ctx, `DELETE FROM gitops_pr_previews WHERE id = ?`, id)
-	if err != nil {
-		return fmt.Errorf("gitops: deleting preview row: %w", err)
-	}
-	if db.RowsAffected(result) == 0 {
-		return sql.ErrNoRows
-	}
-	return nil
-}
-
 // --- Naming and URLs ---
 
 // hostLabelUnsafe matches everything a DNS label and a container name both
@@ -750,6 +751,16 @@ func previewEnvironmentName(pipeline *Pipeline, preview *PRPreview) string {
 // wildcard record already resolves, and an unconfigured pipeline simply has no
 // URL rather than a broken one.
 func previewURL(pipeline *Pipeline, preview *PRPreview) string {
+	host := previewHost(pipeline, preview)
+	if host == "" {
+		return ""
+	}
+	return "https://" + host
+}
+
+// previewHost resolves the pipeline's hostname template to a bare host, or "" when the
+// pipeline names no domain or leaves a placeholder unresolved.
+func previewHost(pipeline *Pipeline, preview *PRPreview) string {
 	domain := strings.Trim(strings.TrimSpace(pipeline.PreviewBaseDomain), ".")
 	template := strings.TrimSpace(pipeline.PreviewHostnameTemplate)
 	if template == "" {
@@ -767,7 +778,7 @@ func previewURL(pipeline *Pipeline, preview *PRPreview) string {
 	if host == "" || strings.Contains(host, "{") {
 		return ""
 	}
-	return "https://" + host
+	return host
 }
 
 // previewExpiry stamps the moment a preview stops being wanted, clamped to the

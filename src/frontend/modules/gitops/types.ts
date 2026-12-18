@@ -32,6 +32,13 @@ export type GitOpsPipeline = {
   stages: GitOpsStage[];
   createdAt: string;
   updatedAt: string;
+  previewBaseDomain: string;
+  previewHostnameTemplate: string;
+  previewOwnerUserId: string;
+  previewRouteProvider: string;
+  previewRouteEnvironmentId: string;
+  previewRouteTarget: string;
+  previewRoutePort: number;
 };
 
 export type GitOpsPromotion = {
@@ -89,6 +96,25 @@ export type GitOpsPRPreview = {
   commentError: string;
   openedAt: string;
   closedAt: string;
+  routeProvider: string;
+  routeEnvironmentId: string;
+  routeHostname: string;
+  routeStatus: string;
+  routeWarning: string;
+};
+
+export type HostnameProvider = {
+  plugin: string;
+};
+
+export type PreviewPolicyInput = {
+  baseDomain?: string;
+  hostnameTemplate?: string;
+  ownerUserId?: string;
+  routeProvider?: string;
+  routeEnvironmentId?: string;
+  routeTarget?: string;
+  routePort?: number;
 };
 
 export type StageInput = {
@@ -107,6 +133,7 @@ export type CreatePipelineInput = {
   description: string;
   triggerType: TriggerType;
   stages: StageInput[];
+  preview?: PreviewPolicyInput;
 };
 
 export type UpdatePipelineInput = {
@@ -116,6 +143,7 @@ export type UpdatePipelineInput = {
   triggerType?: TriggerType;
   // When present, UpdatePipeline deletes every stage and reinserts these with fresh ids.
   stages?: StageInput[];
+  preview?: PreviewPolicyInput;
 };
 
 export type PromoteInput = {
