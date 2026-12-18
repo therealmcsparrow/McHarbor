@@ -21,6 +21,12 @@ export type AvailabilityUptime = {
   degradedSeconds: number;
   downSeconds: number;
   unknownSeconds: number;
+  /** Up, degraded and down time: what both percentages are a share of. */
+  observedSeconds: number;
+  /** Elapsed window no span covers, before history began. */
+  untrackedSeconds: number;
+  /** First moment a span covers in the window, an unknown span included. */
+  trackedSince?: string;
   transitions: number;
   firstSeen?: string;
 };

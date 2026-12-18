@@ -12,7 +12,25 @@ import { BUCKETS_FOR_WINDOW } from '../hooks/useAvailability';
 
 type Seen = { path: string; params: URLSearchParams };
 
-function serve(opts: { failUptime?: boolean; firstSeen?: string } = {}) {
+type UptimeOverride = Partial<{
+  upSeconds: number;
+  degradedSeconds: number;
+  downSeconds: number;
+  observedSeconds: number;
+  untrackedSeconds: number;
+  trackedSince: string;
+}>;
+
+type TimelineBucketFixture = { from: string; to: string; status: string; detail?: string };
+
+function serve(
+  opts: {
+    failUptime?: boolean;
+    firstSeen?: string;
+    uptime?: UptimeOverride;
+    buckets?: TimelineBucketFixture[];
+  } = {},
+) {
   const seen: Seen[] = [];
   server.use(
     http.get('*/api/availability/uptime', ({ request }) => {
@@ -35,8 +53,12 @@ function serve(opts: { failUptime?: boolean; firstSeen?: string } = {}) {
           degradedSeconds: 2,
           downSeconds: 1,
           unknownSeconds: 0,
+          observedSeconds: 103,
+          untrackedSeconds: 0,
+          trackedSince: '2026-12-01T00:00:00Z',
           transitions: 2,
           firstSeen: opts.firstSeen ?? '2026-12-01T00:00:00Z',
+          ...opts.uptime,
         },
       });
     }),
@@ -50,7 +72,7 @@ function serve(opts: { failUptime?: boolean; firstSeen?: string } = {}) {
           subjectId: 'web',
           from: '',
           to: '',
-          buckets: [
+          buckets: opts.buckets ?? [
             { from: '2026-12-01T00:00:00Z', to: '2026-12-02T00:00:00Z', status: 'up' },
             { from: '2026-12-02T00:00:00Z', to: '2026-12-03T00:00:00Z', status: 'down', detail: 'stopped' },
             {
@@ -76,7 +98,8 @@ describe('subject availability card', () => {
     renderWithProviders(
       <SubjectAvailabilityCard envId="env-1" subjectType="container" subjectId="web" titleKey="card.containerTitle" />,
     );
-    expect(await screen.findByText('Available: 99.12% · Healthy: 97.5%')).toBeInTheDocument();
+    expect(await screen.findByText('Available: 99.12% · Healthy: 97.5% (of observed time)')).toBeInTheDocument();
+    expect(screen.queryByText(/Tracking since/)).not.toBeInTheDocument();
     const timeline = seen.find((s) => s.path.endsWith('/timeline'));
     expect(timeline?.params.get('env')).toBe('env-1');
     expect(timeline?.params.get('subject_type')).toBe('container');
@@ -119,6 +142,35 @@ describe('subject availability card', () => {
     await waitFor(() =>
       expect(screen.getAllByText(/Could not read the availability history/).length).toBeGreaterThan(0),
     );
+  });
+
+  it('says when tracking began and draws untracked time apart from unknown time', async () => {
+    grantPermissions(['availability.view']);
+    serve({
+      uptime: {
+        upSeconds: 100,
+        degradedSeconds: 0,
+        downSeconds: 0,
+        observedSeconds: 100,
+        untrackedSeconds: 300,
+        trackedSince: '2026-12-18T07:21:11Z',
+      },
+      buckets: [
+        { from: '2026-12-16T00:00:00Z', to: '2026-12-17T00:00:00Z', status: '' },
+        { from: '2026-12-17T00:00:00Z', to: '2026-12-18T00:00:00Z', status: 'unknown', detail: 'monitoring_gap' },
+        { from: '2026-12-18T00:00:00Z', to: '2026-12-19T00:00:00Z', status: 'up', detail: 'healthy' },
+      ],
+    });
+    renderWithProviders(
+      <SubjectAvailabilityCard envId="env-1" subjectType="container" subjectId="web" titleKey="card.containerTitle" />,
+    );
+    expect(await screen.findByText(/Tracking since/)).toBeInTheDocument();
+    expect(screen.getByText('The figures cover 25% of the last 30 days; the rest was not tracked yet.')).toBeInTheDocument();
+    const untracked = document.querySelector('[title*="Not tracked yet"]');
+    const unknown = document.querySelector('[title*="Not observed"]');
+    expect(untracked?.querySelector('.border-dashed')).not.toBeNull();
+    expect(unknown?.querySelector('.border-dashed')).toBeNull();
+    expect(document.querySelector('[title*="Healthy"]')).not.toBeNull();
   });
 
   it('says so when a subject has no history yet, rather than drawing an empty strip', async () => {

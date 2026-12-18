@@ -127,7 +127,7 @@ affected.
 | `POST` | `/api/containers/{id}/files/directory` | `containers.manage` | Creates a directory inside a container | `{id}`; `?path=` |
 | `POST` | `/api/containers/{id}/files/rename` | `containers.manage` | Renames a file or directory inside a container | `{id}` |
 | `POST` | `/api/containers/{id}/files/upload` | `containers.manage` | Uploads a file to a container directory via multipart form | `{id}`; `?path=` |
-| `GET` | `/api/containers/{id}/health/history` | `containers.view` | Returns the persisted healthcheck probe series and the run-state samples behind the Overview tab's Health and Uptime cards | `{id}`; `?limit=` |
+| `GET` | `/api/containers/{id}/health/history` | `containers.view` | Returns the persisted healthcheck probe series and the run-state samples behind the Overview tab's Health and Uptime cards, read by the container's stable identity (compose service, swarm slot or name), so a recreate keeps its history; without `?env=` it reads the series of the default environment, else the oldest (no environment: the implicit local socket). The collector samples active environments only, so the local socket is not sampled while its environment is inactive. Rows written while no environment existed move to the socket environment created later, at the collector's next tick | `{id}`; `?limit=` |
 | `POST` | `/api/containers/{id}/kill` | `containers.manage` | Sends a signal to a container | `{id}`; `?signal=` |
 | `GET` | `/api/containers/{id}/logs` | `containers.view` | Returns container logs | `{id}`; `?since=`, `?stderr=`, `?stdout=`, `?tail=` |
 | `POST` | `/api/containers/{id}/move` | `containers.manage` | Moves a container to another Docker environment | `{id}` |

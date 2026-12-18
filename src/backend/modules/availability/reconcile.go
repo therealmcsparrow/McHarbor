@@ -109,6 +109,8 @@ type Reconciler struct {
 	caps *plugincaps.Registry
 	// list lists an environment's containers, forwarded to the node holding its agent.
 	list func(ctx context.Context, envID string) ([]containerObs, error)
+	// started reads a container's State.StartedAt, to open a first span when it began.
+	started func(ctx context.Context, envID, containerID string) (time.Time, bool)
 
 	lastPrune time.Time
 	mu        sync.Mutex
@@ -136,7 +138,33 @@ func NewReconciler(svc *Service, pool *docker.ClientPool, caps *plugincaps.Regis
 	r.list = func(ctx context.Context, envID string) ([]containerObs, error) {
 		return listContainers(ctx, pool, envID)
 	}
+	r.started = func(ctx context.Context, envID, containerID string) (time.Time, bool) {
+		return containerStartedAt(ctx, pool, envID, containerID)
+	}
 	return r
+}
+
+// containerStartedAt inspects one container for State.StartedAt; ok is false when the
+// pool, the inspect or the timestamp cannot say.
+func containerStartedAt(ctx context.Context, pool *docker.ClientPool, envID, containerID string) (time.Time, bool) {
+	if pool == nil {
+		return time.Time{}, false
+	}
+	inspectCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	cli, err := pool.GetContext(inspectCtx, envID)
+	if err != nil {
+		return time.Time{}, false
+	}
+	res, err := cli.ContainerInspect(inspectCtx, containerID, client.ContainerInspectOptions{})
+	if err != nil || res.Container.State == nil {
+		return time.Time{}, false
+	}
+	t, err := time.Parse(time.RFC3339Nano, res.Container.State.StartedAt)
+	if err != nil || t.IsZero() || t.Year() < 2000 {
+		return time.Time{}, false
+	}
+	return t, true
 }
 
 type envRow struct {
@@ -258,7 +286,13 @@ func (r *Reconciler) reconcileEnvironment(ctx context.Context, e envRow, ping ti
 	}
 	var err error
 	if listed {
-		err = reconcileContainers(ctx, r.store, e.id, list, now)
+		var started startedFunc
+		if r.started != nil {
+			started = func(ctx context.Context, containerID string) (time.Time, bool) {
+				return r.started(ctx, e.id, containerID)
+			}
+		}
+		err = reconcileContainers(ctx, r.store, e.id, list, now, started)
 	} else {
 		err = r.store.MarkUnknown(ctx, e.id, SubjectContainer, "environment_unreachable", now)
 	}

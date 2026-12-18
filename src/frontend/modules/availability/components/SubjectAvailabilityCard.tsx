@@ -36,6 +36,13 @@ function percentLabel(value: number | null | undefined): string | null {
   return String(Math.round(value * 100) / 100);
 }
 
+/** The share of the elapsed window any span covers, or null when all of it was tracked. */
+function coveragePercent(u: AvailabilityUptime): number | null {
+  if (!u.untrackedSeconds || u.untrackedSeconds <= 0) return null;
+  const tracked = u.observedSeconds + u.unknownSeconds;
+  return Math.round((tracked / (tracked + u.untrackedSeconds)) * 100);
+}
+
 function badgeVariant(u: AvailabilityUptime | undefined): 'success' | 'warning' | 'destructive' | 'secondary' {
   const p = u?.availabilityPercent;
   if (p === null || p === undefined) return 'secondary';
@@ -66,6 +73,7 @@ export function SubjectAvailabilityCard({
   const options = AVAILABILITY_WINDOWS.map((w) => ({ value: w, label: t(`window.${w}`) }));
   const availability = percentLabel(uptime.data?.availabilityPercent);
   const health = percentLabel(uptime.data?.healthPercent);
+  const coverage = uptime.data ? coveragePercent(uptime.data) : null;
   const loading = (uptime.isLoading || timeline.isLoading) && gate.allowed;
   const failed = uptime.isError || timeline.isError;
 
@@ -113,11 +121,19 @@ export function SubjectAvailabilityCard({
               {availability !== null ? t('percent', { percent: availability }) : t('status.none')}
               {' · '}
               {t('card.health')}: {health !== null ? t('percent', { percent: health }) : t('status.none')}
+              {availability !== null && ` ${t('card.ofObserved')}`}
             </BodyText>
             <BodyText tone="muted" size="xs">
-              {t('card.firstSeen', { date: formatDate(uptime.data.firstSeen) })}
+              {coverage !== null && uptime.data.trackedSince
+                ? t('card.trackingSince', { date: formatDate(uptime.data.trackedSince) })
+                : t('card.firstSeen', { date: formatDate(uptime.data.firstSeen) })}
             </BodyText>
           </Flex>
+          {coverage !== null && (
+            <BodyText tone="muted" size="xs">
+              {t('card.coverage', { percent: coverage, window: t(`window.${range}`) })}
+            </BodyText>
+          )}
           {uptime.data.unknownSeconds > 0 && (
             <BodyText tone="muted" size="xs">
               {t('card.notObserved')}

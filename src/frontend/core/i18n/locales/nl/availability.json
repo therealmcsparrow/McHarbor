@@ -9,7 +9,10 @@
     "firstSeen": "Vastgelegd sinds {{date}}",
     "loadFailed": "De beschikbaarheidsgeschiedenis kon niet worden geladen",
     "stripLabel": "Status over de laatste {{window}}, oudste links",
-    "notObserved": "Tijd waarin McHarbor niet meekeek, telt in geen van beide cijfers mee."
+    "notObserved": "Tijd waarin McHarbor niet meekeek, telt in geen van beide cijfers mee.",
+    "ofObserved": "(van de waargenomen tijd)",
+    "trackingSince": "Gevolgd sinds {{date}}",
+    "coverage": "De cijfers dekken {{percent}}% van de laatste {{window}}; de rest werd nog niet gevolgd."
   },
   "window": {
     "24h": "24 uur",
@@ -23,10 +26,13 @@
     "down": "Uitgevallen",
     "unknown": "Niet waargenomen",
     "none": "Geen gegevens",
+    "untracked": "Nog niet gevolgd",
     "gone": "Verdwenen"
   },
   "detail": {
     "running": "Draait",
+    "healthy": "Gezond",
+    "starting": "Start op",
     "unhealthy": "Ongezond",
     "stopped": "Gestopt",
     "paused": "Gepauzeerd",

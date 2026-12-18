@@ -412,7 +412,7 @@ const FLOOR: Record<string, number> = {
   'modules/dashboard/widgets/my-apps.test.tsx': 3,
   'modules/dashboard/widgets/site-map.test.tsx': 6,
   'modules/dashboard/widgets/status-history.test.tsx': 3,
-  'modules/availability/components/SubjectAvailabilityCard.test.tsx': 4,
+  'modules/availability/components/SubjectAvailabilityCard.test.tsx': 5,
   'modules/availability/components/AvailabilityRetentionCard.test.tsx': 3,
   'modules/environments/components/EnvironmentLocationFields.test.tsx': 2,
   'modules/builds/components/DeleteBuildDialog.test.tsx': 5,

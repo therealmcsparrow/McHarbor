@@ -592,6 +592,35 @@ func (s *Store) latestSpan(ctx context.Context, envID, subjType, subjID string) 
 	return spans[len(spans)-1], nil
 }
 
+// SeedFloor says whether a subject's next span may start earlier than now, and no earlier
+// than what: ok is false while a known span is open (its history already stands); the
+// floor is the open unknown span's start, the last closed span's end, or zero when the
+// subject has no history.
+func (s *Store) SeedFloor(ctx context.Context, envID, subjType, subjID string) (time.Time, bool, error) {
+	latest, err := s.latestSpan(ctx, envID, subjType, subjID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return time.Time{}, true, nil
+	}
+	if err != nil {
+		return time.Time{}, false, err
+	}
+	if latest.EndedAt == nil {
+		if latest.Status != StatusUnknown {
+			return time.Time{}, false, nil
+		}
+		start, err := parseTime(latest.StartedAt)
+		if err != nil {
+			return time.Time{}, false, fmt.Errorf("parsing span start %q: %w", latest.StartedAt, err)
+		}
+		return start, true, nil
+	}
+	end, err := parseTime(*latest.EndedAt)
+	if err != nil {
+		return time.Time{}, false, fmt.Errorf("parsing span end %q: %w", *latest.EndedAt, err)
+	}
+	return end, true, nil
+}
+
 // subjectKey is one subject of an environment and when its history began.
 type subjectKey struct{ typ, id, first string }
 

@@ -2941,13 +2941,22 @@
             "format": "double",
             "type": "number"
           },
+          "observedSeconds": {
+            "type": "integer"
+          },
           "to": {
+            "type": "string"
+          },
+          "trackedSince": {
             "type": "string"
           },
           "transitions": {
             "type": "integer"
           },
           "unknownSeconds": {
+            "type": "integer"
+          },
+          "untrackedSeconds": {
             "type": "integer"
           },
           "upSeconds": {
@@ -2961,6 +2970,8 @@
           "degradedSeconds",
           "downSeconds",
           "unknownSeconds",
+          "observedSeconds",
+          "untrackedSeconds",
           "transitions"
         ],
         "type": "object"

@@ -18,7 +18,7 @@ one state — so a container that stays up writes one row, not one per minute.
 
 | Status | Container | Environment | Kubernetes pod |
 |---|---|---|---|
-| `up` | Running, healthy or with no healthcheck; `health: starting` counts as up | Direct: the daemon answered the reconcile's list. Agent: connected, keepalive fresh, round trip under 2 s | Running and Ready |
+| `up` | Running: `healthy` with a passing healthcheck, `starting` during its start period, `running` with no healthcheck; all three count as up | Direct: the daemon answered the reconcile's list. Agent: connected, keepalive fresh, round trip under 2 s | Running and Ready |
 | `degraded` | Running but `unhealthy` | Agent connected but the keepalive is overdue (`agent_stale`), the link is slow (`agent_slow`) or Docker did not answer through it (`docker_unreachable`) | Running but not Ready (`NotReady`), or a container in `CrashLoopBackOff` |
 | `down` | Stopped, exited, paused or restarting | Direct: the daemon did not answer (`unreachable`). Agent: no node of the cluster holds its connection, after it had connected (`offline`) | Pending, Failed or Terminating |
 | `unknown` | McHarbor was not running (`monitoring_gap`), or its environment could not be listed (`environment_unreachable`) | An agent that has never connected (`never_connected`) | The pod's phase is Unknown; its cluster cannot be read (`cluster_unreachable`) or is switched off (`cluster_inactive`); or the plugin is disabled or uninstalled (`source_unavailable`) |
@@ -40,10 +40,24 @@ opened, so it shows as **Gone** in the subjects list.
 - A span still open runs to now.
 - The strip cuts the window into equal buckets (24 for a day, 28 for a week, 30 for a month,
   45 for 90 days). A bucket shows the **worst** status inside it: `down`, then `degraded`,
-  then `unknown`, then `up`. A bucket before the subject's history began is drawn faint.
+  then `unknown`, then `up`. `unknown` is drawn faint; a bucket before the subject's history
+  began is a dashed outline and reads **Not tracked yet**.
+- Time before the subject's history began is **untracked**: neither observed nor unknown. When
+  part of the window is untracked, the card says **Tracking since** with the first moment of
+  history in the window, and how much of the window the figures cover. Both figures are a share
+  of observed time only.
 
 A container is tracked by its **name**, not its id, so a compose recreate continues the same
-history. A late event about the container a recreate replaced is ignored.
+history. A late event about the container a recreate replaced is ignored, and so is the
+container compose renames to `<first 12 characters of its id>_<name>` while it recreates: it
+opens no subject, and a span it opened earlier is closed by the next reconcile.
+
+A container's first span starts when Docker started it (`State.StartedAt`), not when McHarbor
+first listed it, as long as that start lies after the subject's last recorded span. The same
+holds when a container comes back running after an `unknown` stretch: the unknown span ends at
+its start. The back-dated stretch is plain `running`: McHarbor did not see the health then, so
+the health the list reports now (`healthy`, `starting`, `unhealthy`) is recorded from now on. A
+subject whose history already has an open known span is never back-dated.
 
 Every span boundary is stored to the nanosecond (rows written before that, with whole seconds,
 are read and ordered by their time, not their text), and events can arrive out of order. A report
@@ -112,7 +126,7 @@ Every read needs `?env=` and answers for that environment only.
 
 | Route | Parameters | Returns |
 |---|---|---|
-| `GET /api/availability/uptime` | `subject_type`, `subject_id`, `window` (`24h`, `7d`, `30d`, `90d`) or `from` and `to` (RFC 3339, at most a year) | `availabilityPercent`, `healthPercent`, seconds per status, `transitions`, `firstSeen` |
+| `GET /api/availability/uptime` | `subject_type`, `subject_id`, `window` (`24h`, `7d`, `30d`, `90d`) or `from` and `to` (RFC 3339, at most a year) | `availabilityPercent`, `healthPercent`, seconds per status, `observedSeconds` (up, degraded and down: what the percentages are a share of), `untrackedSeconds` (the elapsed window no span covers), `trackedSince` (the first moment a span covers in the window; an `unknown` span counts as tracked, not as observed), `transitions`, `firstSeen` |
 | `GET /api/availability/timeline` | the same, plus `buckets` (1 to 365, default 90) | `buckets[]` with `from`, `to`, `status`, `detail` |
 | `GET /api/availability/subjects` | optional `subject_type`, `page`, `per_page` (at most 100) | Each subject's current status and its 24 h, 7 d and 30 d availability |
 | `GET /api/availability/subject-types` | — | The types the caller may read here, with the label a plugin declared |
