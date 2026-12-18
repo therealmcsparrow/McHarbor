@@ -1,0 +1,35 @@
+{
+  "transport": {
+    "allowInsecureHttp": "HTTP sin cifrar",
+    "allowLoopback": "Este host (loopback)",
+    "off": "No permitido",
+    "on": "Permitido",
+    "insecureWarning": "HTTP sin cifrar envía el inicio de sesión en claro. Permítalo solo en una red de confianza.",
+    "loopbackHelp": "Desactivado por defecto: una fuente no puede llegar a servicios del propio host de McHarbor."
+  },
+  "source": {
+    "label": "Secretos de Infisical"
+  },
+  "fields": {
+    "site_url": "Dirección del sitio",
+    "project_id": "ID del proyecto",
+    "environment": "Código del entorno",
+    "secret_path": "Carpeta base"
+  },
+  "placeholders": {
+    "site_url": "Por defecto: https://app.infisical.com",
+    "project_id": "El ID del proyecto, en sus ajustes",
+    "environment": "produccion",
+    "secret_path": "/"
+  },
+  "help": {
+    "site_url": "Déjelo vacío para Infisical Cloud (EE. UU.). Use https://eu.infisical.com para la región UE o su propia dirección.",
+    "project_id": "Infisical lo llama ID del proyecto o del espacio de trabajo.",
+    "environment": "El código del entorno, como dev, staging o prod.",
+    "secret_path": "Carpeta donde empiezan las rutas de referencia. Una referencia ext://fuente/backend/DB_PASSWORD lee DB_PASSWORD en <base>/backend.",
+    "credentials": "El secreto de credenciales contiene la universal auth de la identidad de máquina como JSON: {\"client_id\": \"...\", \"client_secret\": \"...\"}."
+  },
+  "errors": {
+    "required": "Este campo es obligatorio."
+  }
+}

@@ -646,6 +646,12 @@ func (s *Service) Create(ctx context.Context, req CreateRequest) (*Stack, error)
 		projectPath = dataDir
 	}
 
+	// An external reference the creator may not approve refuses the create before anything is written.
+	id := xid.New().String()
+	if err := s.approveExternalIn(ctx, id, envID, req.EnvVars); err != nil {
+		return nil, err
+	}
+
 	// Create project directory
 	if err := os.MkdirAll(projectPath, 0o755); err != nil {
 		return nil, fmt.Errorf("creating project directory: %w", err)
@@ -665,7 +671,6 @@ func (s *Service) Create(ctx context.Context, req CreateRequest) (*Stack, error)
 	}
 
 	// Insert DB record
-	id := xid.New().String()
 	now := time.Now().UTC().Format(time.RFC3339)
 
 	_, err = s.db.ExecContext(ctx, `
@@ -866,6 +871,7 @@ func (s *Service) Delete(ctx context.Context, name string, down bool) error {
 	if err != nil {
 		return fmt.Errorf("deleting stack: %w", err)
 	}
+	s.forgetExternal(ctx, st.ID)
 
 	s.releaseDataDir(ctx, envID, dataDir)
 	// A stack folder under the data root holds the operator's data and is never deleted.
@@ -1416,6 +1422,7 @@ func (s *Service) removeStackRecord(ctx context.Context, name string) error {
 		if _, err := s.db.ExecContext(ctx, "DELETE FROM stacks WHERE id = ?", st.ID); err != nil {
 			return fmt.Errorf("deleting stack record: %w", err)
 		}
+		s.forgetExternal(ctx, st.ID)
 		envID := ""
 		if st.EnvironmentID != nil {
 			envID = *st.EnvironmentID
@@ -2243,9 +2250,63 @@ func envValueNeedsQuotes(v string) bool {
 	return strings.Contains(v, " #") || strings.Contains(v, "\t#")
 }
 
+// externalApprover is the vault's save-time check for `${secret:ext://...}`; the vault Service
+// satisfies it, and a resolver without it leaves external references to fail at deploy.
+type externalApprover interface {
+	ApproveExternalReferences(ctx context.Context, res secrets.ExternalResource, values ...string) error
+}
+
+// approveExternal approves every external reference in envVars for the stack, as the person
+// saving: without secrets.use on the source the save is refused, so a reference nobody with that
+// key approved can never be fetched later by a background deploy.
+func (s *Service) approveExternal(ctx context.Context, stackID string, envVars map[string]string) error {
+	if _, ok := s.resolver.(externalApprover); !ok || len(envVars) == 0 {
+		return nil
+	}
+	var envID sql.NullString
+	if err := s.db.QueryRowContext(ctx, "SELECT environment_id FROM stacks WHERE id = ? LIMIT 1", stackID).Scan(&envID); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return fmt.Errorf("reading the stack's environment: %w", err)
+	}
+	return s.approveExternalIn(ctx, stackID, envID.String, envVars)
+}
+
+// externalForgetter drops a deleted resource's external approvals; the vault Service satisfies it.
+type externalForgetter interface {
+	ForgetExternalApprovals(ctx context.Context, resourceType, resourceID string) error
+}
+
+// forgetExternal drops a deleted stack's external approvals. A failure is logged, not returned:
+// the stack is already gone, and its id is never issued again.
+func (s *Service) forgetExternal(ctx context.Context, stackID string) {
+	f, ok := s.resolver.(externalForgetter)
+	if !ok || stackID == "" {
+		return
+	}
+	if err := f.ForgetExternalApprovals(ctx, "stack", stackID); err != nil {
+		slog.Warn("stacks: dropping external secret approvals failed", "stack", stackID, "error", err)
+	}
+}
+
+// approveExternalIn is approveExternal with the environment already known, for a stack whose row
+// does not exist yet.
+func (s *Service) approveExternalIn(ctx context.Context, stackID, envID string, envVars map[string]string) error {
+	a, ok := s.resolver.(externalApprover)
+	if !ok || len(envVars) == 0 {
+		return nil
+	}
+	values := make([]string, 0, len(envVars))
+	for _, v := range envVars {
+		values = append(values, v)
+	}
+	return a.ApproveExternalReferences(ctx, secrets.ExternalResource{Type: "stack", ID: stackID, EnvironmentID: envID}, values...)
+}
+
 // saveEnvVars persists environment variables in the stack_environment_variables table.
 // Uses a single DELETE followed by a batch INSERT with a prepared statement to avoid N+1 queries.
 func (s *Service) saveEnvVars(ctx context.Context, stackID string, envVars map[string]string) error {
+	if err := s.approveExternal(ctx, stackID, envVars); err != nil {
+		return err
+	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("beginning env vars transaction: %w", err)
@@ -3328,6 +3389,11 @@ func composeSecretError(err error) string {
 	var unresolved *secrets.ErrUnresolved
 	if errors.As(err, &unresolved) {
 		return unresolved.Error()
+	}
+	// An external fetch error names the reference and a fixed reason, never the provider's text.
+	var external *secrets.ExternalError
+	if errors.As(err, &external) {
+		return external.Error()
 	}
 	return "resolving stack secrets failed"
 }

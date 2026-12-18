@@ -5,6 +5,7 @@ package stacks
 
 import (
 	"context"
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -108,6 +109,16 @@ func TestResolveSecretsFailsTheDeployOnAMiss(t *testing.T) {
 	msg := composeSecretError(err)
 	if !strings.Contains(msg, "NOT_THERE") {
 		t.Errorf("the operator-facing message must name the reference, got %q", msg)
+	}
+}
+
+// TestComposeSecretErrorNamesAnExternalReference proves a failed or timed-out external fetch
+// reaches the operator naming the reference, wrapped however the deploy path wraps it.
+func TestComposeSecretErrorNamesAnExternalReference(t *testing.T) {
+	err := fmt.Errorf("deploying: %w", &secrets.ExternalError{Ref: "ext://bao/db#pw", Reason: secrets.ReasonTimeout})
+	msg := composeSecretError(err)
+	if !strings.Contains(msg, "ext://bao/db#pw") {
+		t.Errorf("the operator-facing message must name the external reference, got %q", msg)
 	}
 }
 

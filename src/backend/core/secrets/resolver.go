@@ -38,6 +38,9 @@ type ResolveScope struct {
 	// recognises their database from a 64-character digest. Optional; the id
 	// stands in when it is empty.
 	ResourceName string
+	// ApprovalID, when set, is the id external references were approved under in place of
+	// ResourceID: a container's name can be reused, so its approvals hang off an id that cannot.
+	ApprovalID string
 }
 
 // ErrUnresolved names a reference that matched nothing. It is deliberately
@@ -95,7 +98,7 @@ func parseReferences(value string) ([]string, string) {
 		end += start
 
 		name := value[start+len(referencePrefix) : end]
-		if !nameRe.MatchString(name) {
+		if !isReferenceName(name) {
 			// Not a well-formed reference — pass it through untouched.
 			out.WriteString(value[i : end+1])
 			i = end + 1
@@ -168,6 +171,11 @@ type lookupCandidate struct {
 
 // lookupCandidates lists the queries lookup tries, narrowest scope first.
 func lookupCandidates(name string, scope ResolveScope) []lookupCandidate {
+	// An external reference is a reference, but never a vault row: no scope of the vault may
+	// answer for it, so a vault secret can never be named like one and stand in for it.
+	if strings.HasPrefix(name, externalScheme) {
+		return nil
+	}
 	type candidate = lookupCandidate
 	candidates := make([]candidate, 0, 4)
 
@@ -214,6 +222,14 @@ func (s *Service) ResolveValue(ctx context.Context, value string, scope ResolveS
 
 	resolved := literal
 	for _, name := range names {
+		if strings.HasPrefix(name, externalScheme) {
+			plaintext, err := s.resolveExternal(ctx, name, scope)
+			if err != nil {
+				return "", err
+			}
+			resolved = strings.ReplaceAll(resolved, referencePrefix+name+"}", plaintext)
+			continue
+		}
 		id, plaintext, version, err := s.lookup(ctx, name, scope)
 		if err != nil {
 			return "", err

@@ -1,0 +1,32 @@
+{
+  "transport": {
+    "allowInsecureHttp": "HTTP sin cifrar",
+    "allowLoopback": "Este host (loopback)",
+    "off": "No permitido",
+    "on": "Permitido",
+    "insecureWarning": "HTTP sin cifrar envía el inicio de sesión en claro. Permítalo solo en una red de confianza.",
+    "loopbackHelp": "Desactivado por defecto: una fuente no puede llegar a servicios del propio host de McHarbor."
+  },
+  "source": {
+    "label": "Bóvedas de 1Password"
+  },
+  "fields": {
+    "mode": "Conectar mediante",
+    "connect_url": "Dirección del servidor Connect"
+  },
+  "modes": {
+    "service_account": "Cuenta de servicio",
+    "connect": "Servidor 1Password Connect"
+  },
+  "placeholders": {
+    "connect_url": "https://op-connect.ejemplo.es:8080"
+  },
+  "help": {
+    "service_account": "El secreto de credenciales contiene el token de la cuenta de servicio (ops_...). La cuenta necesita lectura sobre las bóvedas referenciadas.",
+    "connect": "El secreto de credenciales contiene un token de acceso de Connect con lectura sobre las bóvedas referenciadas.",
+    "reference": "Refiérase a un campo como ${secret:ext://<fuente>/<bóveda>/<elemento>#<campo>}, o añada una sección: <bóveda>/<elemento>/<sección>. El campo por defecto es password."
+  },
+  "errors": {
+    "connectUrl": "Introduzca la dirección http o https del servidor Connect."
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "transport": {
+    "allowInsecureHttp": "HTTP sem cifra",
+    "allowLoopback": "Este anfitrião (loopback)",
+    "off": "Não permitido",
+    "on": "Permitido",
+    "insecureWarning": "O HTTP sem cifra envia o início de sessão às claras. Permita-o só numa rede de confiança.",
+    "loopbackHelp": "Desligado por predefinição: uma origem não pode chegar a serviços do próprio anfitrião McHarbor."
+  },
+  "source": {
+    "label": "Cofres do 1Password"
+  },
+  "fields": {
+    "mode": "Ligar através de",
+    "connect_url": "Endereço do servidor Connect"
+  },
+  "modes": {
+    "service_account": "Conta de serviço",
+    "connect": "Servidor 1Password Connect"
+  },
+  "placeholders": {
+    "connect_url": "https://op-connect.exemplo.pt:8080"
+  },
+  "help": {
+    "service_account": "O segredo de credenciais contém o token da conta de serviço (ops_...). A conta precisa de leitura nos cofres referenciados.",
+    "connect": "O segredo de credenciais contém um token de acesso Connect com leitura nos cofres referenciados.",
+    "reference": "Referencie um campo como ${secret:ext://<origem>/<cofre>/<item>#<campo>}, ou acrescente uma secção: <cofre>/<item>/<secção>. O campo predefinido é password."
+  },
+  "errors": {
+    "connectUrl": "Introduza o endereço http ou https do servidor Connect."
+  }
+}

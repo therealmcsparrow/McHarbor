@@ -27,7 +27,7 @@ import type { ReactElement } from 'react';
  */
 
 type ProviderFormOutletProps = {
-  resource: 'channel' | 'email_server' | 'identity_provider' | 'storage_location' | 'ai_provider';
+  resource: 'channel' | 'email_server' | 'identity_provider' | 'storage_location' | 'ai_provider' | 'secret_source';
   kind: 'config_form' | 'setup_guide' | 'selector';
   /** Match against plugin_forms.key (e.g. "slack", "s3", "smtp"). */
   keyName: string;

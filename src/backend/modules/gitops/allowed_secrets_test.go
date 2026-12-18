@@ -17,6 +17,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/therealmcsparrow/mcharbor/core/audit"
+	"github.com/therealmcsparrow/mcharbor/core/auth"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/secrets"
@@ -156,18 +157,144 @@ func TestAnExternalReferenceOnTheListPasses(t *testing.T) {
 	}
 }
 
-func TestListingAnExternalReferenceNeedsTheGlobalSecretsUse(t *testing.T) {
+// listingCaller is the secrets module behind the vault for these tests: it records what is
+// approved, and approves only for a person holding secrets.use on the source (approve), the way
+// the real per-source check does; anyone else only re-saves an approval that exists.
+type listingCaller struct {
+	approve bool
+	// only, when set, limits approve to these references: the source of any other one refuses.
+	only     map[string]bool
+	approved map[listingKey]bool
+}
+
+// listingKey is one approval: a reference on a resource.
+type listingKey struct {
+	res secrets.ExternalResource
+	ref string
+}
+
+func newListingCaller() *listingCaller { return &listingCaller{approved: map[listingKey]bool{}} }
+
+func (c *listingCaller) has(res secrets.ExternalResource, ref string) bool {
+	return c.approved[listingKey{res, ref}]
+}
+
+func (c *listingCaller) ExternalApproved(_ context.Context, ref secrets.ExternalRef, res secrets.ExternalResource) (bool, error) {
+	return c.has(res, ref.Raw), nil
+}
+
+func (c *listingCaller) RevokeExternal(_ context.Context, ref secrets.ExternalRef, res secrets.ExternalResource) error {
+	delete(c.approved, listingKey{res, ref.Raw})
+	return nil
+}
+
+func (c *listingCaller) FetchExternal(_ context.Context, ref secrets.ExternalRef, _ secrets.ResolveScope) (string, error) {
+	return "", &secrets.ExternalError{Ref: ref.Raw, Reason: secrets.ReasonNotApproved}
+}
+
+func (c *listingCaller) ApproveExternal(ctx context.Context, ref secrets.ExternalRef, res secrets.ExternalResource) error {
+	if u := auth.UserFromContext(ctx); u != nil && c.approve && (c.only == nil || c.only[ref.Raw]) {
+		c.approved[listingKey{res, ref.Raw}] = true
+		return nil
+	}
+	if c.has(res, ref.Raw) {
+		return nil
+	}
+	return &secrets.ExternalError{Ref: ref.Raw, Reason: secrets.ReasonDenied}
+}
+
+func (c *listingCaller) SourceEnvironment(context.Context, string) (string, bool, error) {
+	return "", true, nil
+}
+
+func (c *listingCaller) RebindExternal(context.Context, string, string, string) error { return nil }
+
+func (c *listingCaller) ForgetExternal(context.Context, string, string) error { return nil }
+
+// TestListingAnExternalReferenceApprovesItForTheStack: the allow-list no longer takes a global
+// secrets.use stand-in for an `ext://` name; listing one is its source's per-source approval for
+// this stack (its id, in its environment), refused to someone the source does not let use it.
+func TestListingAnExternalReferenceApprovesItForTheStack(t *testing.T) {
 	r, ph, _ := allowListHarness(t)
-	ph.svc.SetPermissionChecker(secretsUseOn{"env-1": true})
-	if rec := doAs(r, http.MethodPut, "/gitops/stacks/web/allowed-secrets", `{"secrets":["ext://vault/prod#root"]}`); rec.Code != http.StatusForbidden {
-		t.Fatalf("without the global grant: %d %s, want 403", rec.Code, rec.Body)
-	}
+	caller := withListingCaller(t, ph)
+	// A global secrets.use grant alone is not enough any more: the source decides.
 	ph.svc.SetPermissionChecker(secretsUseOn{"": true})
-	if rec := doAs(r, http.MethodPut, "/gitops/stacks/web/allowed-secrets", `{"secrets":["ext://vault/prod#root"]}`); rec.Code != http.StatusOK {
-		t.Fatalf("with the global grant: %d %s, want 200", rec.Code, rec.Body)
+	if rec := doAs(r, http.MethodPut, "/gitops/stacks/web/allowed-secrets", `{"secrets":["ext://vault/prod#root"]}`); rec.Code != http.StatusForbidden {
+		t.Fatalf("without secrets.use on the source: %d %s, want 403", rec.Code, rec.Body)
 	}
-	if rec := doAs(r, http.MethodPut, "/gitops/stacks/web/allowed-secrets", `{"secrets":["ext://"]}`); rec.Code != http.StatusBadRequest {
-		t.Fatalf("a malformed external reference: %d, want 400", rec.Code)
+	if len(caller.approved) != 0 || len(storedList(t, ph.db)) != 0 {
+		t.Fatalf("a refused listing approved %v or stored %v", caller.approved, storedList(t, ph.db))
+	}
+	caller.approve = true
+	if rec := doAs(r, http.MethodPut, "/gitops/stacks/web/allowed-secrets", `{"secrets":["ext://vault/prod#root"]}`); rec.Code != http.StatusOK {
+		t.Fatalf("with secrets.use on the source: %d %s, want 200", rec.Code, rec.Body)
+	}
+	if !caller.has(webStack, "ext://vault/prod#root") {
+		t.Fatalf("approved %v, want the reference on %+v (the resource a deploy resolves under)", caller.approved, webStack)
+	}
+	for _, bad := range []string{"ext://", "ext://Vault/prod", "ext://vault/../prod"} {
+		if rec := doAs(r, http.MethodPut, "/gitops/stacks/web/allowed-secrets", `{"secrets":["`+bad+`"]}`); rec.Code != http.StatusBadRequest {
+			t.Fatalf("a malformed external reference %q: %d, want 400", bad, rec.Code)
+		}
+	}
+}
+
+// webStack is the resource the allow-list harness's stack resolves under.
+var webStack = secrets.ExternalResource{Type: "stack", ID: "id-web", EnvironmentID: "env-1"}
+
+func withListingCaller(t *testing.T, ph *pushHarness) *listingCaller {
+	t.Helper()
+	caller := newListingCaller()
+	reg := secrets.NewCallerRegistry()
+	if err := reg.Register(caller); err != nil {
+		t.Fatal(err)
+	}
+	ph.svc.vault = secrets.NewServiceWithCallers(ph.db, nil, grantAll{}, reg)
+	return caller
+}
+
+// TestAllowListChangeIsAllOrNothing: one refused `ext://` name, or a list that cannot be saved,
+// leaves no approval behind from the same change, while an approval that existed before stays.
+func TestAllowListChangeIsAllOrNothing(t *testing.T) {
+	r, ph, _ := allowListHarness(t)
+	caller := withListingCaller(t, ph)
+	caller.approve = true
+	caller.only = map[string]bool{"ext://vault/a": true}
+	caller.approved[listingKey{webStack, "ext://vault/kept"}] = true
+
+	body := `{"secrets":["ext://vault/a","ext://vault/b","ext://vault/kept"]}`
+	if rec := doAs(r, http.MethodPut, "/gitops/stacks/web/allowed-secrets", body); rec.Code != http.StatusForbidden {
+		t.Fatalf("a change with one refused name: %d %s, want 403", rec.Code, rec.Body)
+	}
+	if caller.has(webStack, "ext://vault/a") || !caller.has(webStack, "ext://vault/kept") || len(storedList(t, ph.db)) != 0 {
+		t.Fatalf("a refused change must undo only its own approvals: %v, list %v", caller.approved, storedList(t, ph.db))
+	}
+
+	// Every name is approved, but the list cannot be saved: the new approval is undone too.
+	caller.only = nil
+	mustExec(t, ph.db, `CREATE TRIGGER refuse_list BEFORE UPDATE ON gitops_stack_sources BEGIN SELECT RAISE(ABORT, 'disk full'); END`)
+	if rec := doAs(r, http.MethodPut, "/gitops/stacks/web/allowed-secrets", `{"secrets":["ext://vault/a"]}`); rec.Code == http.StatusOK {
+		t.Fatal("a list that could not be saved was reported saved")
+	}
+	if caller.has(webStack, "ext://vault/a") {
+		t.Fatalf("an approval survived a list that was not saved: %v", caller.approved)
+	}
+}
+
+// TestRemovingAnExternalNameRevokesItsApproval: taking an `ext://` name off the list withdraws
+// the stack's approval, so a value pushed earlier stops resolving; a vault name grants nothing to undo.
+func TestRemovingAnExternalNameRevokesItsApproval(t *testing.T) {
+	r, ph, _ := allowListHarness(t)
+	caller := withListingCaller(t, ph)
+	caller.approve = true
+	if rec := doAs(r, http.MethodPut, "/gitops/stacks/web/allowed-secrets", `{"secrets":["ext://vault/a","ext://vault/b"]}`); rec.Code != http.StatusOK {
+		t.Fatalf("listing: %d %s", rec.Code, rec.Body)
+	}
+	if rec := doAs(r, http.MethodPut, "/gitops/stacks/web/allowed-secrets", `{"secrets":["ext://vault/b"]}`); rec.Code != http.StatusOK {
+		t.Fatalf("removing one: %d %s", rec.Code, rec.Body)
+	}
+	if caller.has(webStack, "ext://vault/a") || !caller.has(webStack, "ext://vault/b") {
+		t.Fatalf("after removing ext://vault/a: %v", caller.approved)
 	}
 }
 

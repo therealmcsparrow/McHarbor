@@ -190,9 +190,17 @@ func TestCreateNeedsSecretsUseForEveryReference(t *testing.T) {
 	if _, made := d.snapshot()[hgNewID]; made {
 		t.Fatal("a refused create made a container")
 	}
+	// An external reference is decided by its source's approval, not the vault link rules: with no
+	// source to approve it, the create fails naming the reference, and makes nothing.
 	ext := CreateRequest{Name: "api", Image: "nginx:1.27", Env: []string{"T=${secret:ext://vault/app#token}"}}
 	_, err = svc.Create(asUser(context.Background()), "envA", ext)
-	assertUnlinked(t, err, "T")
+	var extErr *secrets.ExternalError
+	if !errors.As(err, &extErr) || extErr.Ref != "ext://vault/app#token" {
+		t.Fatalf("an unapproved external reference: %v", err)
+	}
+	if _, made := d.snapshot()[hgNewID]; made {
+		t.Fatal("a refused create made a container")
+	}
 }
 
 // TestAPermittedCreateRecordsItsLink: the links a create makes are what a later recreate relies on,
@@ -217,27 +225,26 @@ func TestAPermittedCreateRecordsItsLink(t *testing.T) {
 	}
 }
 
-// TestAnExternalReferenceNeedsTheGlobalSecretsUse: an external reference has no vault row to scope
-// it, so linking one takes the global grant.
-func TestAnExternalReferenceNeedsTheGlobalSecretsUse(t *testing.T) {
-	svc, _ := newLinkService(t, newHGDaemon(nil))
-	reader, ok := svc.resolver.(secretLinkReader)
-	if !ok {
-		t.Fatal("the resolver cannot read links")
-	}
+// TestAnExternalReferenceIsLeftToItsSourcesApproval: the vault link rules, and their global
+// secrets.use stand-in, no longer judge an `ext://` reference; its source's per-source approval
+// does, under the container's id. A malformed external reference is still refused outright.
+func TestAnExternalReferenceIsLeftToItsSourcesApproval(t *testing.T) {
 	var asked []string
+	svc, _ := newLinkService(t, newHGDaemon(nil))
 	svc.SetSecretUsePermission(func(_ context.Context, _, envID string) (bool, error) {
 		asked = append(asked, envID)
-		return envID == "", nil
+		return true, nil
 	})
-	if err := svc.requireSecretUse(asUser(context.Background()), reader, "envA", "T", []string{"ext://vault/app#token"}); err != nil {
-		t.Fatalf("with the global grant: %v", err)
+	if err := svc.checkCreateSecrets(asUser(context.Background()), "envA", []string{"T=${secret:ext://vault/app#token}"}); err != nil {
+		t.Fatalf("an external reference was judged by the vault link rules: %v", err)
 	}
-	if !slices.Equal(asked, []string{""}) {
-		t.Fatalf("asked at %v, want the global grant", asked)
+	if len(asked) != 0 {
+		t.Fatalf("secrets.use was asked at %v for an external reference; its source decides", asked)
 	}
-	if err := svc.requireSecretUse(asUser(context.Background()), reader, "envA", "T", []string{"ext://"}); err == nil {
-		t.Fatal("a malformed external reference was accepted")
+	for _, bad := range []string{"T=${secret:ext://}", "T=${secret:ext://Vault/app}", "T=${secret:ext://vault/../app}"} {
+		if err := svc.checkCreateSecrets(asUser(context.Background()), "envA", []string{bad}); err == nil {
+			t.Fatalf("a malformed external reference was accepted: %s", bad)
+		}
 	}
 }
 

@@ -1,0 +1,42 @@
+{
+  "transport": {
+    "allowInsecureHttp": "HTTP non chiffré",
+    "allowLoopback": "Cet hôte (loopback)",
+    "off": "Non autorisé",
+    "on": "Autorisé",
+    "insecureWarning": "Le HTTP non chiffré envoie l'identifiant en clair. Ne l'autorisez que sur un réseau de confiance.",
+    "loopbackHelp": "Désactivé par défaut : une source ne peut pas joindre les services de l'hôte McHarbor lui-même."
+  },
+  "source": {
+    "label": "HashiCorp Vault et OpenBao"
+  },
+  "fields": {
+    "address": "Adresse du serveur",
+    "namespace": "Espace de noms",
+    "mount": "Point de montage KV v2",
+    "authMethod": "Méthode de connexion",
+    "approleMount": "Point de montage AppRole"
+  },
+  "placeholders": {
+    "address": "https://vault.exemple.fr:8200",
+    "namespace": "Facultatif, espace de noms Vault Enterprise ou OpenBao",
+    "mount": "secret (par défaut)",
+    "approleMount": "approle (par défaut)"
+  },
+  "help": {
+    "address": "L'adresse de base du serveur. Utilisez https hors d'un réseau de confiance.",
+    "namespace": "Laissez vide sauf si les secrets sont dans un espace de noms.",
+    "mount": "Le chemin où le moteur KV version 2 est monté. Les références nomment le chemin en dessous.",
+    "auth": {
+      "token": "Le secret d'identification contient un jeton avec lecture sur les chemins référencés.",
+      "approle": "Le secret d'identification contient du JSON : {\"role_id\": \"...\", \"secret_id\": \"...\"}."
+    }
+  },
+  "auth": {
+    "token": "Jeton d'accès",
+    "approle": "Connexion AppRole"
+  },
+  "errors": {
+    "address": "Saisissez une adresse http ou https."
+  }
+}

@@ -20,7 +20,7 @@ func TestReferencesInSeesEveryForm(t *testing.T) {
 		{"vault names in order without repeats", "${secret:B} ${secret:A} ${secret:B}", []string{"B", "A"}},
 		// Compose turns $$ into $, so an "escaped" reference reaches the container as a live one.
 		{"an escaped reference still counts", "$${secret:LIT} ${secret:LIVE}", []string{"LIT", "LIVE"}},
-		{"a form the resolver may learn later is still seen", "${secret:ext://vault/db#password}", []string{"ext://vault/db#password"}},
+		{"an external reference is a reference", "${secret:ext://vault/db#password}", []string{"ext://vault/db#password"}},
 		{"a malformed name is seen, so the gate refuses it", "${secret:lower}", []string{"lower"}},
 		{"an unterminated reference is not one", "${secret:OPEN", nil},
 		{"an empty reference is not one", "${secret:}", nil},
@@ -52,12 +52,15 @@ func TestCheckAllowedNamesTheFirstUnlistedReference(t *testing.T) {
 }
 
 func TestListableNameTakesVaultNamesAndExternalReferences(t *testing.T) {
-	for _, ok := range []string{"DB_PASSWORD", "ext://vault/db", "ext://vault-1/kv/app/db#password", "ext://op.main/Vault Item#field"} {
+	for _, ok := range []string{"DB_PASSWORD", "ext://vault/db", "ext://vault-1/kv/app/db#password", "ext://op/Vault/Item#field"} {
 		if !ListableName(ok) {
 			t.Errorf("%q refused", ok)
 		}
 	}
-	for _, bad := range []string{"", "lower", "ext://", "ext://src", "ext://src/", "ext:///path", "ext://src/p#", "ext://src/p#a#b", "ext://src/${x}", "ext://s/p\nq"} {
+	// One grammar with the resolver: an uppercase or dotted source, a `.`/`..` segment and a space
+	// are refused here exactly as the resolver refuses them.
+	for _, bad := range []string{"", "lower", "ext://", "ext://src", "ext://src/", "ext:///path", "ext://src/p#", "ext://src/p#a#b",
+		"ext://src/${x}", "ext://s/p\nq", "ext://Vault/db", "ext://op.main/item", "ext://src/../db", "ext://src/a/./b", "ext://op/Vault Item#field"} {
 		if ListableName(bad) {
 			t.Errorf("%q accepted", bad)
 		}

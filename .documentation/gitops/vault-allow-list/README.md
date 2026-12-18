@@ -69,8 +69,12 @@ may not use are refused alike (`403`, `err.gitops.allowed_secrets.denied`), so t
 names exist. A list holds at most 100 names.
 
 An external reference, `ext://<source>/<path>` with an optional `#field`, can be listed too (type it into the
-picker). It has no vault row to scope it, so adding one needs the global `secrets.use` grant; external secret sources
-add their own approval per source.
+picker). Listing one is its source's approval for this stack: it needs `secrets.use` where the source lives (its
+environment, or installation-wide for a global source) and records the approval under the stack's id and environment.
+A push that brings the reference in passes only because of that approval. Removing it from the list revokes
+the approval, so a value pushed earlier stops resolving until someone with `secrets.use` on the source saves it
+again. A change to the list is all or nothing: if one name is refused or the list cannot be saved, the approvals that
+change added are withdrawn again. See [External secret managers](../../plugins/secret-managers/README.md).
 
 The list stays when you change the branch or paths of the Git source. Pointing the source at another repository
 empties it, because it was approved for the old one. Unlinking the source deletes it; a new link starts with an empty
@@ -81,7 +85,8 @@ list.
 A reference that reaches a container literally, from any source, is never resolved later behind the operator's back:
 
 - **Creating a container** with a `${secret:...}` in its environment links it, so it needs `secrets.use` where each
-  secret lives (the global grant for an external reference), not only `containers.manage`.
+  secret lives, not only `containers.manage`. An external reference is approved for the container by its source
+  instead (`secrets.use` where the source lives), and a recreate resolves it only when approved for that container's id.
 - **Recreating a container** (the container editor, an update with auto-rollback, the reconciler) resolves the
   references McHarbor itself recorded resolving for that container, per variable. A reference the caller types into
   the editor is a new link and needs `secrets.use` where the secret lives. A variable with no recorded reference at

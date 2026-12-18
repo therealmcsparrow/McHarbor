@@ -98,6 +98,35 @@ convention carry a date only.
 - `observability/availability/README.md` — `healthy` and `starting` details on up spans; untracked time (dashed **Not tracked yet** buckets, **Tracking since**, coverage line, figures of observed time); compose recreate renames ignored; first span from `State.StartedAt` as plain running, current health from now; `observedSeconds`, `untrackedSeconds`, `trackedSince` (unknown spans count as tracked) on `GET /api/availability/uptime`.
 - `api/endpoints/containers.md` — `GET /api/containers/{id}/health/history` reads by stable identity across a recreate; without `?env=` reads the default (else oldest) environment's series; an inactive environment's socket is not sampled; rows written before any environment existed move to the first socket environment.
 
+## 2026-12-18 14:50 — McHarbor 2026.12.02 — External secret managers: GitOps allow-list reconciled
+
+### Changed
+- `plugins/secret-managers/README.md`: listing an `ext://` reference on a stack's allowed vault secrets is that stack's per-source approval; push-delivered values pass only with it; one `ext://` grammar shared by the allow-list, link checks and resolver; McHarbor's own container parks and claims its approvals across a self-recreate.
+- `gitops/vault-allow-list/README.md`: an `ext://` reference is listed through its source's per-source approval instead of the global `secrets.use` grant, removing it revokes that approval, a list change is all or nothing, and containers defer external references to that approval.
+
+## 2026-12-18 13:50 — McHarbor 2026.12.02 — External secret managers: approvals bound to one resource
+
+### Changed
+- `plugins/secret-managers/README.md`: approvals are bound to one resource in one environment, a container's approval follows its Docker id rather than its name, approvals are deleted with their resource, and a resource with no environment reaches installation-wide sources only. Also: testing a source checks its own scope, the list is filtered per environment, a build fetches each value once, and the copy mode is renamed "Keep a sealed copy".
+- `api/endpoints/secrets.md`: the source list is filtered by `secrets.view` where each source lives, and the test is checked in the source's own scope.
+- `screens/security/secrets.md`: the `secrets.use` description now covers external sources.
+
+## 2026-12-18 13:30 — McHarbor 2026.12.02 — External secret managers: approval at save time
+
+### Changed
+- `plugins/secret-managers/README.md` — environment-scoped sources, approval at save time and refusal of unapproved references at deploy, copies sealed outside the vault, sync on `secrets.manage_global`, the plain-HTTP and loopback opt-ins, build-log masking, what cannot be approved yet, and 1Password client reuse.
+- `api/endpoints/secrets.md` — `environmentId` on a source, sync on `secrets.manage_global` answering `{ref}`, copies and approvals removed with a source.
+
+## 2026-12-18 12:30 — McHarbor 2026.12.02 — External secret managers
+
+### Added
+- `plugins/secret-managers/README.md` — the `secrets-*` plugin family: `${secret:ext://...}` references, sources, the three modes, audit, the 10-second fetch bound, who a fetch runs as, the vault picker's External tab, the CLI, and why LastPass is not offered.
+
+### Changed
+- `plugins/README.md`, `plugins/catalog.md` — the Secret managers family and its five plugins.
+- `development/contracts/capabilities.md` — the `secret-source` capability: fields, validation and the in-process call.
+- `api/endpoints/secrets.md` — the six `/api/secrets/sources` routes and their keys.
+
 ## 2026-12-18 06:05 — McHarbor 2026.12.02 — Redeploy on push: failed dispatch
 
 ### Changed

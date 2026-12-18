@@ -1,0 +1,9 @@
+{
+  "source": {
+    "label": "Gestionnaire de secrets Keeper"
+  },
+  "help": {
+    "credentials": "Dans la Keeper Admin Console, ouvrez l'application Secrets Manager, ajoutez un appareil et choisissez une configuration en base64. Enregistrez-la comme secret d'identification ; elle contient le serveur et les clés, rien d'autre n'est nécessaire ici.",
+    "reference": "Référencez un champ d'enregistrement par ${secret:ext://<source>/<uid-enregistrement>#<champ>} ; le champ par défaut est password. Pour un champ personnalisé : ${secret:ext://<source>/<uid-enregistrement>/custom_field#<libellé>}."
+  }
+}

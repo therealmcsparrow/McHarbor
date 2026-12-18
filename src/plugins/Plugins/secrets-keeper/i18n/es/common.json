@@ -1,0 +1,9 @@
+{
+  "source": {
+    "label": "Gestor de secretos de Keeper"
+  },
+  "help": {
+    "credentials": "En la Keeper Admin Console, abra la aplicación de Secrets Manager, añada un dispositivo y elija una configuración en base64. Guárdela como secreto de credenciales; contiene el servidor y las claves, así que aquí no hace falta nada más.",
+    "reference": "Refiérase a un campo de registro como ${secret:ext://<fuente>/<uid-del-registro>#<campo>}; el campo por defecto es password. Para un campo personalizado: ${secret:ext://<fuente>/<uid-del-registro>/custom_field#<etiqueta>}."
+  }
+}

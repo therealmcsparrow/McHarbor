@@ -1,0 +1,35 @@
+{
+  "transport": {
+    "allowInsecureHttp": "Gewone HTTP",
+    "allowLoopback": "Deze host (loopback)",
+    "off": "Niet toegestaan",
+    "on": "Toegestaan",
+    "insecureWarning": "Gewone HTTP verstuurt de aanmelding onversleuteld. Sta het alleen toe op een netwerk dat u vertrouwt.",
+    "loopbackHelp": "Standaard uit: een bron mag geen diensten op de McHarbor-host zelf bereiken."
+  },
+  "source": {
+    "label": "Infisical-geheimen"
+  },
+  "fields": {
+    "site_url": "Siteadres",
+    "project_id": "Project-ID",
+    "environment": "Omgevingscode",
+    "secret_path": "Basismap"
+  },
+  "placeholders": {
+    "site_url": "Standaard https://app.infisical.com",
+    "project_id": "De ID van het project uit de instellingen",
+    "environment": "productie",
+    "secret_path": "/"
+  },
+  "help": {
+    "site_url": "Laat leeg voor Infisical Cloud (VS). Gebruik https://eu.infisical.com voor de EU-regio of uw eigen adres.",
+    "project_id": "Infisical noemt dit de project- of werkruimte-ID.",
+    "environment": "De code van de omgeving, zoals dev, staging of prod.",
+    "secret_path": "Map waar verwijzingspaden beginnen. Een verwijzing ext://bron/backend/DB_PASSWORD leest DB_PASSWORD in <basis>/backend.",
+    "credentials": "Het geheim met inloggegevens bevat de universal auth van de machine-identiteit als JSON: {\"client_id\": \"...\", \"client_secret\": \"...\"}."
+  },
+  "errors": {
+    "required": "Dit veld is verplicht."
+  }
+}

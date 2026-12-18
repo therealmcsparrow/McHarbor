@@ -68,7 +68,14 @@ type Service struct {
 	dataRoot dr.Resolver
 	// canUseSecret answers secrets.use for a reference newly typed into a recreate.
 	canUseSecret func(ctx context.Context, userID, envID string) (bool, error)
+	// scheduleSelfUpdate starts the detached helper that recreates McHarbor's own container;
+	// nil means docker.ScheduleDetachedSelfUpdateHelperForImageWithEnvChanges. Tests replace it.
+	scheduleSelfUpdate selfUpdateScheduler
 }
+
+// selfUpdateScheduler is the signature of docker.ScheduleDetachedSelfUpdateHelperForImageWithEnvChanges.
+type selfUpdateScheduler func(ctx context.Context, cli *client.Client, current container.InspectResponse,
+	dataDir, dockerHost, operation, targetImage string, replacementEnv map[string]string, removeEnv []string) (string, error)
 
 // SetStatsHub makes BulkStats read the shared cache instead of sweeping every
 // container per request — per open tab, every five seconds.
@@ -288,7 +295,16 @@ func (s *Service) Create(ctx context.Context, envID string, req CreateRequest) (
 	if secretOwner == "" {
 		secretOwner = "pending-" + xid.New().String()
 	}
-	resolvedEnv, secretMount, err := s.prepareSecrets(ctx, cli, envID, secretOwner, req.Image, req.Env, req.SecretFileMode)
+	// External references are approved under a one-off id until Docker assigns the real one, so
+	// a container that later takes this name inherits nothing; a failed create drops them.
+	approvalID := newApprovalID()
+	created := false
+	defer func() {
+		if !created {
+			s.forgetExternalApprovals(context.WithoutCancel(ctx), approvalID)
+		}
+	}()
+	resolvedEnv, secretMount, err := s.prepareSecrets(ctx, cli, envID, secretOwner, approvalID, req.Image, req.Env, req.SecretFileMode)
 	if err != nil {
 		return container.CreateResponse{}, err
 	}
@@ -361,7 +377,8 @@ func (s *Service) Create(ctx context.Context, envID string, req CreateRequest) (
 	// The references were written against the name a moment ago, because the
 	// id did not exist yet. Move them now, so a later rename does not orphan
 	// them and the impact list can address this container directly.
-	s.bindSecretReferences(ctx, secretOwner, resp.ID, "")
+	created = true
+	s.bindSecretReferences(ctx, secretOwner, resp.ID, "", approvalID)
 	if req.Name == "" {
 		s.nameSecretReferences(ctx, resp.ID)
 	}
@@ -420,6 +437,11 @@ func (s *Service) Remove(ctx context.Context, envID, id string, force, removeVol
 	// behind would have the impact list asking to restart something that no
 	// longer exists, which is how a useful list becomes one people dismiss.
 	s.clearSecretReferences(ctx, id, strings.TrimPrefix(info.Name, "/"))
+	// Its external approvals go with it, under the full id and the id the caller named.
+	s.forgetExternalApprovals(ctx, info.ID)
+	if id != info.ID {
+		s.forgetExternalApprovals(ctx, id)
+	}
 
 	return nil
 }
@@ -819,7 +841,14 @@ func (s *Service) recreate(ctx context.Context, envID, id string, req RecreateRe
 		if err := s.checkSecretLinks(ctx, envID, info, req.Env, secretEnv); err != nil {
 			return container.CreateResponse{}, err
 		}
-		resolvedEnv, m, resolveErr := s.prepareSecrets(ctx, cli, envID, secretOwner, imageName, secretEnv, fileMode)
+		// This process's own container first claims what its last self-recreate parked, since the
+		// helper that created it could not move the approvals onto its id. Another McHarbor-looking
+		// container never does: only the one this process runs in.
+		if s.isOwnContainer(ctx, envID, info.ID) {
+			s.bindExternalApprovals(ctx, selfApprovalID(envID), info.ID)
+		}
+		// The container being replaced holds the approvals; they move to the new id below.
+		resolvedEnv, m, resolveErr := s.prepareSecrets(ctx, cli, envID, secretOwner, info.ID, imageName, secretEnv, fileMode)
 		if resolveErr != nil {
 			return container.CreateResponse{}, resolveErr
 		}
@@ -995,7 +1024,7 @@ func (s *Service) recreate(ctx context.Context, envID, id string, req RecreateRe
 		}
 	}
 
-	s.bindSecretReferences(ctx, originalName, newResp.ID, info.ID)
+	s.bindSecretReferences(ctx, originalName, newResp.ID, info.ID, info.ID)
 
 	return container.CreateResponse{ID: newResp.ID, Warnings: newResp.Warnings}, nil
 }
@@ -1097,7 +1126,16 @@ func (s *Service) recreateSelfContainer(ctx context.Context, envID string, cli *
 	// cloneSelfContainerConfig.
 	replacementEnv, removeEnv := selfRecreateEnvChanges(info, req)
 
-	if _, err := docker.ScheduleDetachedSelfUpdateHelperForImageWithEnvChanges(ctx, cli, info, s.dataDir, dockerHost, selfRecreateOperation(req), targetImage, replacementEnv, removeEnv); err != nil {
+	// The helper creates the replacement after this process stops, so its id is never seen here.
+	// The approvals move to McHarbor's own parking key, which only McHarbor's own container
+	// claims, on its next recreate; a schedule that fails puts them back.
+	s.bindExternalApprovals(ctx, info.ID, selfApprovalID(envID))
+	schedule := s.scheduleSelfUpdate
+	if schedule == nil {
+		schedule = docker.ScheduleDetachedSelfUpdateHelperForImageWithEnvChanges
+	}
+	if _, err := schedule(ctx, cli, info, s.dataDir, dockerHost, selfRecreateOperation(req), targetImage, replacementEnv, removeEnv); err != nil {
+		s.bindExternalApprovals(context.WithoutCancel(ctx), selfApprovalID(envID), info.ID)
 		return container.CreateResponse{}, fmt.Errorf("scheduling self container recreate: %w", err)
 	}
 
@@ -3311,7 +3349,7 @@ const secretFileModeLabel = "com.mcharbor.secret-files" //nolint:gosec // G101 f
 func (s *Service) prepareSecrets(
 	ctx context.Context,
 	cli *client.Client,
-	envID, owner, image string,
+	envID, owner, approvalID, image string,
 	env []string,
 	fileMode bool,
 ) ([]string, *mount.Mount, error) {
@@ -3324,6 +3362,18 @@ func (s *Service) prepareSecrets(
 		ResourceType:  "container",
 		ResourceID:    owner,
 		ResourceName:  owner,
+		ApprovalID:    approvalID,
+	}
+
+	// Creating a container is saving its environment, so its external references are approved
+	// here, as the person creating it, under approvalID: a create's one-off id or, on a recreate,
+	// the id of the container being replaced. Never the name, which another container can take.
+	// A recreate with no person behind it passes only references already approved for that id.
+	if a, ok := s.resolver.(externalApprover); ok {
+		res := secrets.ExternalResource{Type: "container", ID: approvalID, EnvironmentID: envID}
+		if err := a.ApproveExternalReferences(ctx, res, env...); err != nil {
+			return nil, nil, err
+		}
 	}
 
 	if !fileMode {
@@ -3363,6 +3413,12 @@ func (s *Service) prepareSecrets(
 
 	m := docker.SecretVolumeMount(volumeName, secrets.SecretMountPath)
 	return resolvedEnv, &m, nil
+}
+
+// externalApprover is the vault's save-time check for `${secret:ext://...}`; a resolver without
+// it leaves external references to be refused when they resolve.
+type externalApprover interface {
+	ApproveExternalReferences(ctx context.Context, res secrets.ExternalResource, values ...string) error
 }
 
 // secretFilePlanner is the half of the vault that file mode needs, declared

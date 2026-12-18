@@ -161,7 +161,8 @@
     "all": "All",
     "addons": "Add-ons",
     "logging": "Audit log forwarders",
-    "scanners": "Vulnerability scanners"
+    "scanners": "Vulnerability scanners",
+    "secrets": "Secret managers"
   },
   "updates": {
     "empty": "All installed plugins are up to date.",
@@ -183,7 +184,8 @@
     "storage": "Storage",
     "snapshots": "Snapshot providers",
     "other": "Other",
-    "scanners": "Vulnerability scanners"
+    "scanners": "Vulnerability scanners",
+    "secrets": "Secret managers"
   },
   "plugins": {
     "catalog": {

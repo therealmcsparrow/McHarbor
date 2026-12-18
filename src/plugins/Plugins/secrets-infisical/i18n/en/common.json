@@ -1,0 +1,35 @@
+{
+  "transport": {
+    "allowInsecureHttp": "Plain HTTP",
+    "allowLoopback": "This host (loopback)",
+    "off": "Not allowed",
+    "on": "Allowed",
+    "insecureWarning": "Plain HTTP sends the login unencrypted. Allow it only on a network you trust.",
+    "loopbackHelp": "Off by default: a source may not reach services on the McHarbor host itself."
+  },
+  "source": {
+    "label": "Infisical"
+  },
+  "fields": {
+    "site_url": "Site address",
+    "project_id": "Project ID",
+    "environment": "Environment slug",
+    "secret_path": "Base folder"
+  },
+  "placeholders": {
+    "site_url": "https://app.infisical.com",
+    "project_id": "The project's ID from its settings",
+    "environment": "prod",
+    "secret_path": "/"
+  },
+  "help": {
+    "site_url": "Leave empty for Infisical Cloud (US). Use https://eu.infisical.com for the EU region or your own address.",
+    "project_id": "Infisical calls this the project or workspace ID.",
+    "environment": "The environment's slug, such as dev, staging or prod.",
+    "secret_path": "Folder that reference paths start from. A reference ext://source/backend/DB_PASSWORD reads DB_PASSWORD in <base>/backend.",
+    "credentials": "The credentials secret holds the machine identity's universal auth as JSON: {\"client_id\": \"...\", \"client_secret\": \"...\"}."
+  },
+  "errors": {
+    "required": "This field is required."
+  }
+}

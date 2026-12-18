@@ -2,6 +2,7 @@
   "title": "Segurança",
   "description": "Gerencie usuários, grupos, funções e chaves de API",
   "tabs": {
+    "secretSources": "Origens externas",
     "users": "Usuários",
     "groups": "Grupos",
     "roles": "Funções",
@@ -1095,7 +1096,8 @@
     "sections": "Seções de segurança"
   },
   "sectionDescription": {
-    "scim": "Endpoints SCIM 2.0 para provisionamento pelo provedor de identidade e histórico de sincronização",
+    "secretSources": "Leia segredos do Vault, OpenBao, Infisical, Bitwarden, 1Password ou Keeper e referencie-os como ${secret:ext://origem/caminho#campo}.",
+    "scim":"Endpoints SCIM 2.0 para provisionamento pelo provedor de identidade e histórico de sincronização",
     "password": "Regras da política de senhas e validade dos links de redefinição",
     "secrets": "Guarde uma credencial uma vez, referencie-a como ${secret:NAME} e deixe o McHarbor substituí-la ao implementar.",
     "access": "Veja o que qualquer usuário pode fazer, por ambiente e stack, e de onde vem cada permissão. Exporte o catálogo de permissões para uma revisão de segurança."

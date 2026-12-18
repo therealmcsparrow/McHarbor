@@ -1,0 +1,32 @@
+{
+  "transport": {
+    "allowInsecureHttp": "Unverschlüsseltes HTTP",
+    "allowLoopback": "Dieser Host (Loopback)",
+    "off": "Nicht erlaubt",
+    "on": "Erlaubt",
+    "insecureWarning": "Unverschlüsseltes HTTP sendet die Anmeldung im Klartext. Nur in einem vertrauenswürdigen Netz erlauben.",
+    "loopbackHelp": "Standardmäßig aus: Eine Quelle darf keine Dienste auf dem McHarbor-Host selbst erreichen."
+  },
+  "source": {
+    "label": "1Password-Tresore"
+  },
+  "fields": {
+    "mode": "Verbinden über",
+    "connect_url": "Adresse des Connect-Servers"
+  },
+  "modes": {
+    "service_account": "Dienstkonto",
+    "connect": "1Password-Connect-Server"
+  },
+  "placeholders": {
+    "connect_url": "https://op-connect.beispiel.de:8080"
+  },
+  "help": {
+    "service_account": "Das Anmelde-Geheimnis enthält das Token des Dienstkontos (ops_...). Das Konto braucht Leserechte auf die referenzierten Tresore.",
+    "connect": "Das Anmelde-Geheimnis enthält ein Connect-Zugriffstoken mit Leserechten auf die referenzierten Tresore.",
+    "reference": "Verweisen Sie auf ein Feld mit ${secret:ext://<quelle>/<tresor>/<eintrag>#<feld>} oder mit Abschnitt: <tresor>/<eintrag>/<abschnitt>. Standardfeld ist password."
+  },
+  "errors": {
+    "connectUrl": "Geben Sie die http- oder https-Adresse des Connect-Servers ein."
+  }
+}

@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/therealmcsparrow/mcharbor/core/audit"
+	"github.com/therealmcsparrow/mcharbor/core/auth"
 	"github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
@@ -162,6 +163,12 @@ func cleanAllowedSecrets(names []string) ([]string, error) {
 // SetAllowedSecrets replaces the allow-list of the stack called name. Each name not already on
 // the list must resolve, for this stack, to a user secret the caller holds secrets.use on at that
 // secret's scope; removing a name grants nothing and needs no key. The caller checks stacks.manage.
+//
+// An `ext://` name is listed by approving it for the stack and unlisted by revoking that approval.
+// The approvals live with the secrets module, so the change is made all-or-nothing by undoing:
+// if any approval is refused or the list cannot be saved, every approval this call added is
+// revoked again (one that existed before is left alone). A revocation for a removed name is not
+// undone if the save then fails; that fails closed, the name merely stops resolving.
 func (s *Service) SetAllowedSecrets(ctx context.Context, name, userID string, names []string) (*StackSource, []string, []string, error) {
 	clean, err := cleanAllowedSecrets(names)
 	if err != nil {
@@ -186,15 +193,47 @@ func (s *Service) SetAllowedSecrets(ctx context.Context, name, userID string, na
 	if err := s.db.QueryRowContext(ctx, `SELECT COALESCE(environment_id, '') FROM stacks WHERE id = ?`, src.StackID).Scan(&envID); err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return nil, nil, nil, fmt.Errorf("gitops: reading the environment of stack %s: %w", name, err)
 	}
+	stackRes := secrets.ExternalResource{Type: "stack", ID: src.StackID, EnvironmentID: envID}
+	var granted []string
+	undo := func() {
+		for _, n := range granted {
+			if err := s.vault.RevokeExternalApproval(context.WithoutCancel(ctx), stackRes, n); err != nil {
+				slog.Error("gitops: undoing an external approval failed", "stack", name, "ref", n, "error", err)
+			}
+		}
+	}
 	for _, n := range added {
-		if err := s.requireSecretUse(ctx, userID, n, envID, name); err != nil {
+		existed := false
+		if secrets.ExternalReference(n) && s.vault != nil {
+			ok, err := s.vault.ExternalApproved(ctx, stackRes, n)
+			if err != nil {
+				undo()
+				return nil, nil, nil, fmt.Errorf("gitops: reading the approval of %s: %w", n, err)
+			}
+			existed = ok
+		}
+		if err := s.requireSecretUse(ctx, userID, n, envID, name, src.StackID); err != nil {
+			undo()
 			return nil, nil, nil, err
+		}
+		if secrets.ExternalReference(n) && !existed {
+			granted = append(granted, n)
+		}
+	}
+	for _, n := range removed {
+		if !secrets.ExternalReference(n) || s.vault == nil {
+			continue
+		}
+		if err := s.vault.RevokeExternalApproval(ctx, stackRes, n); err != nil {
+			undo()
+			return nil, nil, nil, fmt.Errorf("gitops: revoking %s for stack %s: %w", n, name, err)
 		}
 	}
 	now := s.writebackNow().UTC().Format(time.RFC3339)
 	if _, err := s.db.ExecContext(ctx,
 		`UPDATE gitops_stack_sources SET allowed_secrets = ?, allowed_secrets_seed = 0, updated_by = ?, updated_at = ? WHERE stack_id = ?`,
 		encodeStringList(clean), userID, now, src.StackID); err != nil {
+		undo()
 		return nil, nil, nil, fmt.Errorf("gitops: saving the allowed vault secrets of stack %s: %w", name, err)
 	}
 	out, err := s.loadStackSource(ctx, src.StackID, name)
@@ -204,22 +243,13 @@ func (s *Service) SetAllowedSecrets(ctx context.Context, name, userID string, na
 // requireSecretUse refuses name unless it resolves, at the stack's scope, to a user secret the
 // caller holds secrets.use on where it lives. A missing secret and a denied one look the same,
 // so the route cannot be used to probe which names exist.
-func (s *Service) requireSecretUse(ctx context.Context, userID, name, envID, stack string) error {
+func (s *Service) requireSecretUse(ctx context.Context, userID, name, envID, stack, stackID string) error {
+	if secrets.ExternalReference(name) {
+		return s.approveListedExternal(ctx, userID, name, envID, stackID)
+	}
 	checker := s.rbac()
 	if checker == nil {
 		return &AllowedSecretDeniedError{Secret: name}
-	}
-	// An external reference has no vault row to scope it; until the external-secrets feature adds
-	// its own per-source approval, listing one takes the global secrets.use grant.
-	if secrets.ExternalReference(name) {
-		ok, err := checker.HasPermission(ctx, userID, "", permSecretsUse)
-		if err != nil {
-			return fmt.Errorf("gitops: checking secrets.use on %s: %w", name, err)
-		}
-		if !ok {
-			return &AllowedSecretDeniedError{Secret: name}
-		}
-		return nil
 	}
 	if s.vault == nil {
 		return &AllowedSecretDeniedError{Secret: name}
@@ -241,6 +271,31 @@ func (s *Service) requireSecretUse(ctx context.Context, userID, name, envID, sta
 	}
 	if !ok {
 		return &AllowedSecretDeniedError{Secret: name}
+	}
+	return nil
+}
+
+// approveListedExternal lists an `ext://` reference by approving it for the stack, as the person
+// listing it: the same per-source approval, on the same resource (the stack's id, in its
+// environment), that a save of the stack's variables records and a deploy requires. Without
+// secrets.use on the source it is refused, unless that stack already holds the approval. A push
+// that later brings the reference in is saved with no person behind it, so it passes only
+// because of this approval; anything never approved is refused before it is fetched.
+func (s *Service) approveListedExternal(ctx context.Context, userID, name, envID, stackID string) error {
+	if s.vault == nil || userID == "" || stackID == "" {
+		return &AllowedSecretDeniedError{Secret: name}
+	}
+	if u := auth.UserFromContext(ctx); u == nil || u.ID != userID {
+		ctx = context.WithValue(ctx, auth.UserContextKey, &auth.User{ID: userID})
+	}
+	res := secrets.ExternalResource{Type: "stack", ID: stackID, EnvironmentID: envID}
+	err := s.vault.ApproveExternalReferences(ctx, res, "${secret:"+name+"}")
+	var ext *secrets.ExternalError
+	switch {
+	case errors.As(err, &ext):
+		return &AllowedSecretDeniedError{Secret: name}
+	case err != nil:
+		return fmt.Errorf("gitops: approving %s for stack %s: %w", name, stackID, err)
 	}
 	return nil
 }

@@ -162,7 +162,18 @@ func (s *Service) Create(ctx context.Context, in DefinitionInput, createdByID, c
 	if err != nil {
 		return nil, err
 	}
-	return s.store.CreateDefinition(ctx, in, createdByID, createdBy)
+	d, err := s.store.CreateDefinition(ctx, in, createdByID, createdBy)
+	if err != nil {
+		return nil, err
+	}
+	// The id exists only once the row does, so a refused approval removes the new definition again.
+	if err := s.approveExternal(ctx, d.ID, in); err != nil {
+		if derr := s.store.DeleteDefinition(ctx, d.ID); derr != nil {
+			return nil, fmt.Errorf("%w (removing the refused definition also failed: %w)", err, derr)
+		}
+		return nil, err
+	}
+	return d, nil
 }
 
 // Update validates and replaces a definition.
@@ -171,7 +182,35 @@ func (s *Service) Update(ctx context.Context, id string, in DefinitionInput) (*D
 	if err != nil {
 		return nil, err
 	}
+	if err := s.approveExternal(ctx, id, in); err != nil {
+		return nil, err
+	}
 	return s.store.UpdateDefinition(ctx, id, in)
+}
+
+// externalSourceScope reports which environment an external reference's source belongs to.
+type externalSourceScope interface {
+	ExternalSourceEnvironment(ctx context.Context, name string) (string, bool, error)
+}
+
+// externalApprover is the vault's save-time check for `${secret:ext://...}`.
+type externalApprover interface {
+	ApproveExternalReferences(ctx context.Context, res secrets.ExternalResource, values ...string) error
+}
+
+// approveExternal approves the definition's external references for its builds, as the person
+// saving; it uses the same resource a run resolves under, so only these approvals let a build fetch.
+func (s *Service) approveExternal(ctx context.Context, id string, in DefinitionInput) error {
+	a, ok := s.secrets.(externalApprover)
+	if !ok {
+		return nil
+	}
+	values := []string{in.GitTokenRef}
+	for _, v := range in.BuildArgs {
+		values = append(values, v)
+	}
+	return a.ApproveExternalReferences(ctx, secrets.ExternalResource{Type: "module", ID: "builds:" + id,
+		EnvironmentID: in.BuilderEnvironmentID}, values...)
 }
 
 // Get returns one definition.
@@ -199,7 +238,17 @@ func (s *Service) Delete(ctx context.Context, id string) (*Definition, error) {
 	if err := s.store.DeleteDefinition(ctx, id); err != nil {
 		return nil, err
 	}
+	if f, ok := s.secrets.(externalForgetter); ok {
+		if err := f.ForgetExternalApprovals(ctx, "module", "builds:"+id); err != nil {
+			slog.Warn("builds: dropping external secret approvals failed", "definition", id, "error", err)
+		}
+	}
 	return &d.Definition, nil
+}
+
+// externalForgetter drops a deleted definition's external approvals.
+type externalForgetter interface {
+	ForgetExternalApprovals(ctx context.Context, resourceType, resourceID string) error
 }
 
 // GenerateWebhookSecret mints, encrypts and stores a definition's secret and

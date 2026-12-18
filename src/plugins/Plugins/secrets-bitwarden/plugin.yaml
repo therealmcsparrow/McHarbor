@@ -1,0 +1,55 @@
+# Copyright (c) 2026 McSparrow. All rights reserved.
+# McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+schema: "mcharbor.plugin/v1"
+
+slug:     "secrets-bitwarden"
+name:     "Bitwarden Secrets Manager"
+version:  "1.0.0"
+author:   "McSparrow"
+license:  "McHarbor"
+description: >-
+  Reads secrets from Bitwarden Secrets Manager (US or EU cloud, or self-hosted) with a machine
+  account's access token and decrypts them in the plugin, so a compose file can reference them as
+  ${secret:ext://<source>/<secret-id>}.
+
+mcharbor: ">=2026.12.02"
+go:       ">=1.23"
+
+permissions:
+  - i18n.namespace.add:secrets_bitwarden
+  - audit.emit
+
+consumes_permissions:
+  - "secrets.use"
+
+contributes:
+  routes:
+    - method: POST
+      path: "/api/secrets-bitwarden/get"
+      requires_permission: "secrets.use"
+      audit_required: false
+    - method: POST
+      path: "/api/secrets-bitwarden/test"
+      requires_permission: "secrets.use"
+      audit_required: false
+  menu: []
+  widgets: []
+  nodes: []
+  i18n_namespaces:
+    - "secrets_bitwarden"
+  forms:
+    - resource: "secret_source"
+      kind:     "config_form"
+      key:      "bitwarden"
+  capabilities:
+    - kind: secret-source
+      provider_type: bitwarden
+      i18n_ns: secrets_bitwarden
+      label_key: source.label
+      routes:
+        get: "/api/secrets-bitwarden/get"
+        test: "/api/secrets-bitwarden/test"
+
+signature: ""
+checksum:  ""
