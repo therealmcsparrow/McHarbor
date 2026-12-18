@@ -24,6 +24,7 @@
                 "volumes":  "Volumes",
                 "networks":  "Netwerken",
                 "stacks":  "Stacks",
+                "importStacks":  "Stacks importeren",
                 "terminal":  "Terminal",
                 "backups":  "Back-ups",
                 "logging":  "Levenscycluslogboek",
@@ -1535,6 +1536,10 @@
                      "dismiss":  "Sluiten",
                      "gotIt":  "Begrepen",
                      "2026_12_02":  {
+                                        "importers":  {
+                                                          "title":  "Importeren uit Portainer, Dockge en Arcane",
+                                                          "description":  "Docker → Stacks importeren leest een Portainer (via de API of een back-upbestand), Dockge of Arcane, toont elke stack ter controle met mounts, poorten en inloggegevens, verplaatst inloggegevens naar de kluis en maakt de stacks gestopt aan. Zet ze uit wanneer u klaar bent. Vanuit een terminal: mcharbor import scan."
+                                                      },
                                         "buildpacks":  {
                                                            "title":  "Bouwen zonder Dockerfile",
                                                            "description":  "Open een image-build en kies Bouwen met: Railpack of Nixpacks. Ze herkennen de taal van de repository en genereren de build, dus een Dockerfile is niet nodig. Het runlogboek noemt wat is herkend. Vanuit een terminal: mcharbor build set \u003cid\u003e --builder railpack."

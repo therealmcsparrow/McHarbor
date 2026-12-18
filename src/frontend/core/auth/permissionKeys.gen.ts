@@ -120,6 +120,7 @@ export const PERM = {
   HOST_SERVICES_MANAGE: 'host_services.manage',
   IDENTITY_PROVIDERS_VIEW: 'identity_providers.view',
   IDENTITY_PROVIDERS_MANAGE: 'identity_providers.manage',
+  IMPORTS_MANAGE: 'imports.manage',
   IN_APP_NOTIFICATIONS_VIEW: 'in_app_notifications.view',
   INCIDENTS_VIEW: 'incidents.view',
   INCIDENTS_MANAGE: 'incidents.manage',

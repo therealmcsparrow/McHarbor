@@ -45,6 +45,8 @@ type StackCreate struct {
 	EnvVars        map[string]string
 	EnvironmentID  string
 	SecretFileMode bool
+	// Description is shown on the stack page; an import records where the stack came from in it.
+	Description string
 }
 
 // AppRemovalProgress reports stack cleanup progress to the App Store.

@@ -1,0 +1,232 @@
+{
+  "title": "Import stacks",
+  "description": "Move stacks from Portainer, Dockge or Arcane into McHarbor. Every stack is shown for review, credentials go to the vault, and nothing starts until you deploy it.",
+  "steps": {
+    "source": "Source",
+    "connect": "Connect",
+    "review": "Review",
+    "apply": "Apply"
+  },
+  "sources": {
+    "dockge": {
+      "label": "Dockge",
+      "hint": "Reads the stacks folder of a Dockge 1.x container on an environment."
+    },
+    "arcane": {
+      "label": "Arcane",
+      "hint": "Reads the projects folders of an Arcane 2.x or 3.x container on an environment."
+    },
+    "portainer": {
+      "label": "Portainer API",
+      "hint": "Reads a running Portainer 2.x with an access token, also a remote one."
+    },
+    "portainer-backup": {
+      "label": "Portainer backup",
+      "hint": "Reads an uploaded Portainer backup file when the API cannot be reached."
+    }
+  },
+  "connect": {
+    "environment": "Environment",
+    "detecting": "Looking for the container…",
+    "notFound": "No container of this tool was found on the environment. Give its stacks folder below.",
+    "found": "Found {{container}} ({{image}})",
+    "version": "Version {{version}}",
+    "versionUnknown": "Version could not be read from the image",
+    "running": "Still running: the folder stays shared with it until you remove it.",
+    "stopped": "Not running.",
+    "unsupported": "Version {{version}} is not supported. The import reads Dockge 1.x and Arcane 2.x and 3.x.",
+    "roots": "Stacks folders on the host",
+    "rootsHint": "One absolute path per line. Leave empty to read the folders found above.",
+    "hostFolder": "Read the folder directly (the tool's container is gone)",
+    "hostFolderHint": "Reading a host folder is recorded in the audit log with the path.",
+    "depth": "Project depth",
+    "depthHint": "How deep project folders sit below a root (1 to 5).",
+    "url": "Portainer address",
+    "urlPlaceholder": "https://portainer.example:9443",
+    "token": "Access token",
+    "tokenHint": "Used for this scan only and never stored. Create one under My account → Access tokens in Portainer.",
+    "caPem": "CA certificate (optional)",
+    "caPemHint": "PEM of the CA that signed Portainer's certificate, for a private CA. Certificates are always verified.",
+    "registriesNote": "Portainer's API never returns registry passwords, so each registry asks for its password in the review.",
+    "file": "Backup file",
+    "password": "Backup password",
+    "passwordHint": "Only for an encrypted backup. Used once and never stored.",
+    "secretKey": "Portainer secret key (optional)",
+    "secretKeyHint": "Only for a backup of an encrypted Portainer database (portainer.edb): paste the content of the secret file Portainer was started with. Used once and never stored.",
+    "scan": "Scan",
+    "scanning": "Scanning…",
+    "back": "Back"
+  },
+  "sessions": {
+    "title": "Import sessions",
+    "empty": "No import yet.",
+    "open": "Review",
+    "expires": "Expires {{date}}",
+    "columns": {
+      "source": "Source",
+      "label": "From",
+      "version": "Version",
+      "items": "Items",
+      "status": "Status"
+    },
+    "status": {
+      "staged": "In review",
+      "applied": "Applied",
+      "discarded": "Discarded",
+      "expired": "Expired"
+    }
+  },
+  "review": {
+    "back": "All imports",
+    "from": "From {{label}}",
+    "toolRunning": "The old tool still runs on this environment. Folders kept in place stay shared with it.",
+    "warningsTitle": "About this source",
+    "columns": {
+      "include": "Import",
+      "name": "Name",
+      "kind": "Kind",
+      "target": "Target environment",
+      "state": "State",
+      "actions": "Actions"
+    },
+    "kind": {
+      "stack": "Stack",
+      "registry": "Registry"
+    },
+    "stackType": {
+      "compose": "Compose",
+      "swarm": "Swarm",
+      "kubernetes": "Kubernetes"
+    },
+    "state": {
+      "ready": "Ready",
+      "warning": "Warning",
+      "blocked": "Blocked",
+      "skipped": "Skipped",
+      "applied": "Imported",
+      "failed": "Failed"
+    },
+    "include": "Import {{name}}",
+    "details": "Review",
+    "detailsLabel": "Review {{name}}",
+    "noTarget": "Not chosen",
+    "apply": "Import approved items",
+    "applyHint": "Creates the stacks stopped and the registries, with credentials in the vault. Nothing is started.",
+    "applied": "{{count}} items imported",
+    "applyFailed": "{{count}} items were not imported",
+    "failedTitle": "Import failed",
+    "discard": "Discard import",
+    "discardTitle": "Discard this import?",
+    "discardDescription": "The staged files and credentials of this session are deleted. Stacks already imported stay.",
+    "deploy": "Deploy",
+    "deployLabel": "Deploy {{name}}",
+    "deployAll": "Deploy all imported stacks",
+    "deployTitle": "Deploy {{name}}?",
+    "deployDescription": "This runs compose up for the stack on its target environment. With the original project name, compose adopts the containers the old tool started.",
+    "deployAllTitle": "Deploy {{count}} imported stacks?",
+    "deployAllDescription": "This runs compose up for every imported stack on its target environment, one after the other.",
+    "deployed": "Deploy started",
+    "openStack": "Open stack",
+    "readOnly": "This session is {{status}} and can no longer be changed."
+  },
+  "item": {
+    "title": "Review {{name}}",
+    "name": "Stack name",
+    "nameHint": "Keeping the original name lets compose adopt the running containers and keeps named volumes (<project>_data).",
+    "target": "Target environment",
+    "endpoint": "Portainer environment: {{name}}",
+    "findings": "Findings",
+    "noFindings": "Nothing to note.",
+    "compose": "Compose file",
+    "overrides": "Merged override files: {{names}}",
+    "env": "Environment",
+    "noEnv": "This stack sets no variables.",
+    "sharedEnv": "Shared variables taken from the stacks folder: {{keys}}",
+    "save": "Save review",
+    "saved": "Review saved",
+    "close": "Close"
+  },
+  "mounts": {
+    "title": "Bind mounts",
+    "hint": "A relative bind resolves against the stack folder, so a new folder would be empty. Choose per mount where the data lives.",
+    "keep": "Keep at the original folder",
+    "keepHint": "The data stays where it is. The folder stays shared with the old tool until you remove it there.",
+    "copy": "Copy into the data root",
+    "copyHint": "Copies the data into the stack's folder under McHarbor's data root. The old stack must be stopped first.",
+    "fresh": "Start empty",
+    "freshHint": "The stack gets a new, empty folder.",
+    "size": "{{size}}",
+    "sizeUnknown": "size unknown",
+    "inUse": "{{count}} running containers of the old stack use it",
+    "notInUse": "not used by a running container",
+    "choiceLabel": "Where the data of {{source}} lives",
+    "copyBlocked": {
+      "copy_no_original": "Copy needs the original folder, which this source does not name.",
+      "copy_outside_folder": "Copy only takes folders inside the stack folder.",
+      "copy_other_environment": "Copy only works when the stack stays on the environment it was read from.",
+      "copy_no_data_root": "Copy needs a data root on the target environment (Environments → Data root)."
+    }
+  },
+  "git": {
+    "title": "Git source",
+    "repo": "Repository",
+    "branch": "Reference",
+    "path": "Compose file",
+    "plain": "Plain compose",
+    "plainHint": "The current file is imported and the repository, reference and path are recorded in the stack description. Later changes in Git are not followed; edit the stack in McHarbor.",
+    "gitops": "GitOps source",
+    "gitopsHint": "Would keep following the repository so a push redeploys the stack. Not available in this release: set up the repository under GitOps after the import.",
+    "credentials": "Portainer used credentials for this repository. They are not imported."
+  },
+  "registry": {
+    "url": "Address",
+    "username": "User",
+    "password": "Password",
+    "passwordHint": "Stored in the vault and linked to the registry.",
+    "passwordSet": "A password is staged.",
+    "needsPassword": "Portainer did not hand over this password; enter it to import the registry."
+  },
+  "warnings": {
+    "version_unknown": "The tool's version could not be read; its folder layout was read as a supported version.",
+    "registry_passwords_api": "Registries read through the API need their passwords entered again."
+  },
+  "findings": {
+    "invalid_compose": "The compose file cannot be read.",
+    "container_name": "Sets a fixed container name ({{detail}}), which clashes if the old container still exists.",
+    "privileged": "Runs privileged.",
+    "host_network": "Uses the host network.",
+    "build_context": "Builds an image from a folder that is not imported.",
+    "unsupported_field": "Uses {{detail}}, which the import does not carry over.",
+    "host_port": "Publishes host port {{detail}}.",
+    "env_file_outside": "Reads {{detail}} from outside the stack folder; that file is not imported.",
+    "env_file_extra": "Reads {{detail}}; only .env is imported.",
+    "relative_bind": "Mounts {{detail}} relative to the stack folder.",
+    "home_bind": "Mounts {{detail}} from a home folder.",
+    "named_volume_prefix": "Renaming changes the named-volume prefix ({{detail}}), so existing volume data does not follow.",
+    "external_file": "References {{detail}}, which is not imported.",
+    "compose_file_env": "COMPOSE_FILE in .env selects the files ({{detail}}).",
+    "override_merged": "Override files were merged into the compose file ({{detail}}).",
+    "override_unreadable": "Override files could not be merged ({{detail}}).",
+    "shared_env": "Takes shared variables from {{detail}}.",
+    "in_use": "{{detail}} running containers of the old stack.",
+    "stack_type_not_supported": "{{detail}} stacks are listed but not imported in this release: importing one needs the {{detail}} plugin to accept a stack.",
+    "file_missing": "The compose file was not found in the source.",
+    "git_unsaved_changes": "Portainer holds unsaved redeploy changes for this Git stack, so it did not return the file.",
+    "file_too_large": "The compose file is larger than 1 MiB.",
+    "additional_files": "Uses additional files ({{detail}}) that are not imported.",
+    "git_credentials": "Portainer used credentials for the repository; they are not imported.",
+    "no_target_environment": "Choose a target environment.",
+    "invalid_name": "The name {{detail}} is not a valid stack name.",
+    "name_collision": "McHarbor already manages a stack of this name. Rename or skip it.",
+    "gitops_unavailable": "A GitOps source cannot be created by an import in this release.",
+    "keep_not_allowed": "{{detail}} cannot be kept at its original folder.",
+    "copy_no_original": "{{detail}} cannot be copied: the original folder is unknown.",
+    "copy_outside_folder": "{{detail}} cannot be copied: it lies outside the stack folder.",
+    "copy_other_environment": "{{detail}} cannot be copied to another environment.",
+    "copy_no_data_root": "{{detail}} cannot be copied: the target has no data root.",
+    "copy_needs_stop": "Copying {{detail}} needs the old stack stopped.",
+    "registries_unavailable": "Registries cannot be created on this host.",
+    "registry_exists": "A registry named {{detail}} already exists.",
+    "needs_password": "Enter the registry password."
+  }
+}

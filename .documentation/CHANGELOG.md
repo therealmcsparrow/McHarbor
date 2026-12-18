@@ -10,6 +10,29 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-18 18:08 — McHarbor 2026.12.02 — Importers: third review
+
+### Changed
+- `importers/README.md` — the database check chooses the page size and meta pages the way bbolt does; it is described as a filter, with the child process as the safety net.
+
+## 2026-12-18 17:50 — McHarbor 2026.12.02 — Importers: second review
+
+### Changed
+- `importers/README.md` — the database check covers both meta pages, a work budget and branch keys; at most two readers run at once (`err.importer.busy`).
+
+## 2026-12-18 17:11 — McHarbor 2026.12.02 — Importers: review fixes
+
+### Changed
+- `importers/README.md` — the Portainer database is read in an isolated child process; sessions are pinned to the environment they were read from; every folder scan is audited with its paths; redirects may not change scheme; nested copied binds get their parent folders; the CLI takes `--env` for session commands.
+
+## 2026-12-18 16:22 — McHarbor 2026.12.02 — Importers
+
+### Added
+- `importers/README.md` — importing from Portainer (API and backup), Dockge and Arcane: sources and versions, the review (mounts, Git source, vault, registries), apply and deploy, permission keys, routes, audit actions, limits, encrypted backups and error codes.
+
+### Changed
+- `README.md` — index row for Importers.
+- `cli/README.md` — the `mcharbor import` command row with its permission keys.
 ## 2026-12-18 17:52 — McHarbor 2026.12.02 — Loki log store: shared tenants
 
 ### Changed

@@ -34,6 +34,7 @@ var hostReservedCLINames = []string{
 // contract is not built, so no plugin can register a top-level command.
 var pendingHostReservation = map[string]string{
 	"encryption": "reserve in core/pluginruntime/cli_reserved.go in the scheduled full plugin-rebuild release; see .references/todo/2026-12-17-1300-encryption-key-ring-deferred.md",
+	"import":     "reserve in core/pluginruntime/cli_reserved.go in the scheduled full plugin-rebuild release; see .references/todo/2026-12-18-1527-importer-followups.md",
 	"secret":     "reserve in core/pluginruntime/cli_reserved.go in the scheduled full plugin-rebuild release; see .references/todo/2026-12-16-2000-vault-links-deferred.md",
 	"secrets":    "reserve in core/pluginruntime/cli_reserved.go in the scheduled full plugin-rebuild release; see .references/todo/2026-12-16-2000-vault-links-deferred.md",
 	"token":      "reserve in core/pluginruntime/cli_reserved.go in the scheduled full plugin-rebuild release; see .references/todo/2026-12-18-0815-oidc-workload-identity.md",

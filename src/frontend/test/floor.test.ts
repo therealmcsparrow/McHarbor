@@ -471,6 +471,8 @@ const FLOOR: Record<string, number> = {
   'modules/security/components/SignInHistoryCard.test.tsx': 3,
   'modules/security/components/tabs/UserSessionsTab.test.tsx': 2,
   'modules/stacks/components/tabs/EnvImportDialog.test.tsx': 9,
+  'modules/importer/components/ImportActions.test.tsx': 10,
+  'modules/importer/pages/ImportReviewPage.test.tsx': 3,
   'modules/stacks/components/tabs/EnvironmentTab.import.test.tsx': 3,
   'modules/gitops/components/PreviewRouting.test.tsx': 7,
   '../plugins/Plugins/addon-kubernetes/frontend/src/components/gitops/ArgoSyncDialog.test.tsx': 5,

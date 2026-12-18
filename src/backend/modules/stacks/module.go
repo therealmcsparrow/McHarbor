@@ -30,6 +30,7 @@ func init() {
 		module.Provide(r, ServiceKey)
 		module.Provide(r, stacksc.Key)
 		module.Provide(r, stacksc.ComposeKey)
+		module.Provide(r, stacksc.EnvImporterKey)
 		module.Provide(r, stacksc.ScalerKey)
 		module.Provide(r, stacksc.SleeperKey)
 		module.Provide(r, dr.StacksParticipantKey)
@@ -57,6 +58,9 @@ func init() {
 				return err
 			}
 			if err := module.Set(s, stacksc.ComposeKey, NewComposeDeployer(svc)); err != nil {
+				return err
+			}
+			if err := module.Set(s, stacksc.EnvImporterKey, NewEnvImporter(svc)); err != nil {
 				return err
 			}
 			if err := module.Set[stacksc.Scaler](s, stacksc.ScalerKey, svc); err != nil {

@@ -27,6 +27,23 @@ McHarbor before its plugins.
 
 ### Added
 
+- **Import stacks from Portainer, Dockge and Arcane.** Docker → Import stacks (`/stacks/import`) reads a
+  Dockge 1.x or Arcane 2.x/3.x stacks folder on an environment, a Portainer 2.x through its API with an access
+  token, or an uploaded Portainer backup (plain or password-encrypted in all three formats; an encrypted
+  `portainer.edb` needs the Portainer secret key). Every stack is staged for review with its findings: name
+  collisions, relative bind mounts with their size and whether the old stack still uses them, host ports,
+  `container_name`, privileged and host-network services, override files and `COMPOSE_FILE`. You choose per
+  mount whether the data stays in the original folder, is copied into the data root, or starts empty.
+  Credential-looking variables go to the vault through the stack `.env` import, registries arrive with their
+  password as a vault secret, and stacks are created stopped: nothing deploys until you press Deploy. Swarm
+  and Kubernetes stacks are listed with the reason they are skipped. The new key `imports.manage` is granted
+  by no role preset; applying also checks `stacks.manage`, `secrets.manage` and `secrets.use`, or
+  `registry.manage`; a session is visible only to holders of `imports.manage` on the environment it was read
+  from. Uploads are read as a stream and never extracted, the Portainer database is parsed in a short-lived
+  child process rather than in the server, the token, password and key are used
+  once and never stored, and staged files are encrypted and deleted after 24 hours. CLI: `mcharbor import
+  scan|list|show|apply|discard`. Adds the dependency `go.etcd.io/bbolt` v1.5.1 (MIT) to read Portainer
+  databases; no module a plugin links moved.
 - **Loki log store plugin (`logging-loki`) and a Stored mode on the Logs page.** Logs now outlive their containers.
   The plugin either deploys Grafana Loki on one environment or connects to a Loki you run; in both cases McHarbor
   runs an nginx gateway on that environment, over TLS with a self-signed certificate it pins (fingerprint shown),

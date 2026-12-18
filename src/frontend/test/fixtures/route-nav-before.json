@@ -328,6 +328,26 @@
         {
           "errorElement": false,
           "element": {
+            "page": "lazy(modules/importer/pages/ImportPage#default)"
+          },
+          "path": "stacks/import",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/importer/pages/ImportReviewPage#default)"
+          },
+          "path": "stacks/import/:id",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
             "page": "lazy(modules/terminal/pages/TerminalPage#default)"
           },
           "path": "terminal",
@@ -884,6 +904,8 @@
     "/setup": "(layout)={\"component\":\"AuthLayout\"} > /setup={\"page\":\"lazy(core/auth/SetupPage#default)\"}",
     "/setup/database": "(layout)={\"component\":\"AuthLayout\"} > /setup/database={\"page\":\"lazy(modules/settings/database/pages/DatabaseSetupPage#default)\"}",
     "/stacks": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > stacks={\"page\":\"lazy(modules/stacks/pages/StacksPage#default)\"}",
+    "/stacks/import": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > stacks/import={\"page\":\"lazy(modules/importer/pages/ImportPage#default)\"}",
+    "/stacks/import/p-id": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > stacks/import/:id={\"page\":\"lazy(modules/importer/pages/ImportReviewPage#default)\"}",
     "/stacks/p-name": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > stacks/:name={\"page\":\"lazy(modules/stacks/pages/StackDetailPage#default)\"}",
     "/status-pages": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > status-pages={\"page\":\"lazy(modules/statuspages/pages/StatusPagesPage#default)\"}",
     "/status/p-slug": "/status/:slug={\"page\":\"lazy(modules/statuspages/pages/PublicStatusPage#default)\"}",
@@ -929,6 +951,13 @@
             "labelKey": "nav.stacks",
             "icon": "Stack2",
             "permission": "stacks.view",
+            "matchPaths": null
+          },
+          {
+            "to": "/stacks/import",
+            "labelKey": "nav.importStacks",
+            "icon": "FileImport",
+            "permission": "imports.manage",
             "matchPaths": null
           },
           {
@@ -1223,6 +1252,13 @@
         "to": "/stacks",
         "labelKey": "nav.stacks",
         "icon": "Stack2",
+        "permission": null,
+        "matchPaths": null
+      },
+      {
+        "to": "/stacks/import",
+        "labelKey": "nav.importStacks",
+        "icon": "FileImport",
         "permission": null,
         "matchPaths": null
       },

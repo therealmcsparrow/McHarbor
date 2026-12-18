@@ -17,6 +17,10 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
   if (version === '2026.12.02') {
     return [
       {
+        titleKey: 'whatsNew.2026_12_02.importers.title',
+        descriptionKey: 'whatsNew.2026_12_02.importers.description',
+      },
+      {
         titleKey: 'whatsNew.2026_12_02.upgradeSteps.title',
         descriptionKey: 'whatsNew.2026_12_02.upgradeSteps.description',
       },

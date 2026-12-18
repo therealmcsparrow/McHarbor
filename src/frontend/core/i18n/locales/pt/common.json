@@ -24,6 +24,7 @@
                 "volumes":  "Volumes",
                 "networks":  "Redes",
                 "stacks":  "Stacks",
+                "importStacks":  "Importar stacks",
                 "terminal":  "Terminal",
                 "backups":  "Backups",
                 "logging":  "Registro de ciclo de vida",
@@ -1535,6 +1536,10 @@
                      "dismiss":  "Dispensar",
                      "gotIt":  "Entendi",
                      "2026_12_02":  {
+                                        "importers":  {
+                                                          "title":  "Importar do Portainer, Dockge e Arcane",
+                                                          "description":  "Docker → Importar stacks lê um Portainer (pela API ou por um ficheiro de cópia de segurança), Dockge ou Arcane, mostra cada stack para revisão com montagens, portas e credenciais, move as credenciais para o cofre e cria as stacks paradas. Implemente cada uma quando estiver pronto. A partir de um terminal: mcharbor import scan."
+                                                      },
                                         "buildpacks":  {
                                                            "title":  "Compilar sem Dockerfile",
                                                            "description":  "Abra uma compila\u00e7\u00e3o de imagem e escolha Compilar com: Railpack ou Nixpacks. Detetam a linguagem do reposit\u00f3rio e geram a compila\u00e7\u00e3o, por isso n\u00e3o \u00e9 preciso um Dockerfile. O registo da execu\u00e7\u00e3o indica o que foi detetado. A partir de um terminal: mcharbor build set \u003cid\u003e --builder railpack."

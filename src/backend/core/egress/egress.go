@@ -7,6 +7,7 @@ package egress
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"net"
@@ -160,6 +161,9 @@ type Options struct {
 	// Timeout bounds the whole request, as http.Client.Timeout does; zero means none.
 	Timeout time.Duration
 	Policy  Policy
+	// TLS replaces the default TLS settings, for a destination with a private CA; verification
+	// stays on unless the caller itself turns it off.
+	TLS *tls.Config
 }
 
 // maxRedirects bounds a redirect chain; a CDN alias needs one or two.
@@ -185,6 +189,7 @@ func newClient(o Options, resolver lookuper, proxy func(*http.Request) (*url.URL
 			}
 			return dialGuarded(ctx, o.Policy, resolver, choice.url, network, address)
 		},
+		TLSClientConfig:       o.TLS,
 		ForceAttemptHTTP2:     true,
 		MaxIdleConns:          10,
 		IdleConnTimeout:       90 * time.Second,
