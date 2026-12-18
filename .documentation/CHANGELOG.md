@@ -10,6 +10,16 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-18 01:05 — McHarbor 2026.12.02 — Importing a .env file into a stack
+
+### Added
+- `screens/stacks/env-import.md` — the Environment tab's Import .env: permissions, preview, merge or replace, vault rows and linking, all-or-nothing rollback, what the parser accepts, the hidden-value placeholder and `${secret:}` reference rules, how the `.env` file is written, the `stack.env_import` audit entry.
+- `cli/reference/mcharbor_stack_env_import.md` — the new command.
+
+### Changed
+- `screens/stacks/README.md` — links the import page.
+- `api/endpoints/stacks.md` — the two import routes and their request body.
+- `cli/README.md`, `cli/reference/mcharbor_stack_env.md` — `stack env import`.
 ## 2026-12-18 03:00 — McHarbor 2026.12.02 — Stack names stay unique across environments
 
 ### Added

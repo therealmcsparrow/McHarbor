@@ -157,6 +157,7 @@ func addStackEnvCommands(st *cobra.Command, g *globals) {
 			})
 		},
 	})
+	addStackEnvImportCommand(envCmd, g)
 	st.AddCommand(envCmd)
 }
 

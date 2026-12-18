@@ -447,6 +447,8 @@ const FLOOR: Record<string, number> = {
   'resources/components/SignInHistory.test.tsx': 4,
   'modules/security/components/SignInHistoryCard.test.tsx': 3,
   'modules/security/components/tabs/UserSessionsTab.test.tsx': 2,
+  'modules/stacks/components/tabs/EnvImportDialog.test.tsx': 9,
+  'modules/stacks/components/tabs/EnvironmentTab.import.test.tsx': 3,
 };
 
 function countTests(source: string): number {

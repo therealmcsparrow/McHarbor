@@ -19762,6 +19762,211 @@
         ],
         "type": "object"
       },
+      "Stacks.EnvDiagnostic": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "line",
+          "code"
+        ],
+        "type": "object"
+      },
+      "Stacks.EnvImportPreview": {
+        "properties": {
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/Stacks.EnvDiagnostic"
+            },
+            "type": "array"
+          },
+          "errorsTotal": {
+            "type": "integer"
+          },
+          "removed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/Stacks.EnvImportRow"
+            },
+            "type": "array"
+          },
+          "vaultAllowed": {
+            "type": "boolean"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/Stacks.EnvDiagnostic"
+            },
+            "type": "array"
+          },
+          "warningsTotal": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rows",
+          "warnings",
+          "errors",
+          "errorsTotal",
+          "warningsTotal",
+          "removed",
+          "vaultAllowed"
+        ],
+        "type": "object"
+      },
+      "Stacks.EnvImportRequest": {
+        "properties": {
+          "mode": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "vault": {
+            "items": {
+              "$ref": "#/components/schemas/Stacks.EnvImportVaultRow"
+            },
+            "type": "array"
+          },
+          "vaultScope": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "mode",
+          "vaultScope",
+          "vault"
+        ],
+        "type": "object"
+      },
+      "Stacks.EnvImportResult": {
+        "properties": {
+          "added": {
+            "type": "integer"
+          },
+          "changed": {
+            "type": "integer"
+          },
+          "linked": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "removed": {
+            "type": "integer"
+          },
+          "unchanged": {
+            "type": "integer"
+          },
+          "vaultScope": {
+            "type": "string"
+          },
+          "vaulted": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "mode",
+          "added",
+          "changed",
+          "unchanged",
+          "removed",
+          "vaulted",
+          "linked"
+        ],
+        "type": "object"
+      },
+      "Stacks.EnvImportRow": {
+        "properties": {
+          "empty": {
+            "type": "boolean"
+          },
+          "key": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer"
+          },
+          "masked": {
+            "type": "boolean"
+          },
+          "reference": {
+            "type": "boolean"
+          },
+          "secret": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "suggestedName": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "vaultExists": {
+            "type": "boolean"
+          },
+          "vaultExistsLinkable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "line",
+          "status",
+          "secret",
+          "masked",
+          "value",
+          "suggestedName",
+          "reference",
+          "empty",
+          "vaultExists",
+          "vaultExistsLinkable"
+        ],
+        "type": "object"
+      },
+      "Stacks.EnvImportVaultRow": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "link": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "link"
+        ],
+        "type": "object"
+      },
       "Stacks.LinkContainerRequest": {
         "properties": {
           "containerId": {
@@ -78329,6 +78534,178 @@
           }
         ],
         "summary": "Update env vars",
+        "tags": [
+          "stacks"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "env_param": "resource",
+            "keys": [
+              "stacks.manage"
+            ],
+            "match": "all",
+            "scope": "stack"
+          }
+        ]
+      }
+    },
+    "/api/stacks/{name}/env-vars/import": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "description": "Applies a .env import in merge or replace mode. Vault rows also need secrets.manage and secrets.use; created secrets are removed again if the stack save fails.",
+        "operationId": "stacksImportEnv",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Stacks.EnvImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Stacks.EnvImportResult"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Import env",
+        "tags": [
+          "stacks"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "env_param": "resource",
+            "keys": [
+              "stacks.manage"
+            ],
+            "match": "all",
+            "scope": "stack"
+          }
+        ]
+      }
+    },
+    "/api/stacks/{name}/env-vars/import/preview": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "description": "Parses pasted or uploaded .env text (JSON body, or multipart with a file part) and returns each row against the stack. Secret-looking values come back masked.",
+        "operationId": "stacksPreviewEnvImport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Stacks.EnvImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Stacks.EnvImportPreview"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Preview env import",
         "tags": [
           "stacks"
         ],
