@@ -54,6 +54,7 @@ identity-generic-oidc
 identity-google
 identity-ldap
 identity-saml
+logging-loki
 logging-siem
 logging-syslog
 scanner-clair

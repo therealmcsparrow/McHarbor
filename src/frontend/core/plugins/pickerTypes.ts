@@ -59,6 +59,16 @@ export type PluginCapability = {
   runningField?: string;
   runningValues?: string[];
   link?: string;
+  /** A log-store's label filters, each titled by `labelKey` in the capability's `labelNs`. */
+  filters?: PluginLogStoreFilter[];
+  /** A log-store's or kubernetes-apply's route keys, resolved from the manifest: route name to required key. */
+  routePermissions?: Record<string, string>;
+};
+
+/** One label a log store can filter stored lines on. */
+export type PluginLogStoreFilter = {
+  key: 'stack' | 'service' | 'container' | 'namespace' | 'pod';
+  labelKey: string;
 };
 
 /**

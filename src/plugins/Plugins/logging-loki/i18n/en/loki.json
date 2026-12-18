@@ -1,0 +1,137 @@
+{
+  "nav": {
+    "title": "Log store"
+  },
+  "capability": {
+    "label": "Loki"
+  },
+  "filters": {
+    "stack": "Stack",
+    "service": "Service",
+    "container": "Container",
+    "namespace": "Namespace",
+    "pod": "Pod"
+  },
+  "page": {
+    "title": "Log store",
+    "description": "Keep container and pod logs after their containers are gone. Search them on the Logs page under Stored."
+  },
+  "store": {
+    "title": "Store",
+    "notConfigured": "No log store yet. Deploy Loki on this environment, or connect to a Loki you already run.",
+    "deploy": "Deploy Loki",
+    "connect": "Connect to Loki",
+    "test": "Test connection",
+    "remove": "Remove store",
+    "mode": "Mode",
+    "modeDeploy": "Deployed by McHarbor",
+    "modeConnect": "Connected",
+    "status": "Status",
+    "url": "Address",
+    "environment": "Runs on",
+    "tenantMode": "Tenants",
+    "tenantPerEnvironment": "One per environment",
+    "tenantSingle": "One shared tenant",
+    "errorTitle": "Why the store failed",
+    "upstream": "Connected Loki",
+    "fingerprint": "Gateway certificate (SHA-256)",
+    "fingerprintHelp": "The gateway uses its own self-signed certificate. McHarbor and every shipper trust only this one; compare the fingerprint if you open the address yourself."
+  },
+  "status": {
+    "deploying": "Deploying",
+    "running": "Running",
+    "connected": "Connected",
+    "failed": "Failed",
+    "manifestIssued": "Manifest issued",
+    "unknown": "Unknown"
+  },
+  "setup": {
+    "deployTitle": "Deploy Loki on this environment",
+    "deployDescription": "McHarbor runs Loki and a gateway that checks a token on every request. Only the gateway publishes a port, and each environment can only write its own logs.",
+    "connectTitle": "Connect to an existing Loki",
+    "connectDescription": "McHarbor reads and ships logs with a credential from the vault. Retention stays set in that Loki.",
+    "url": "Address shippers and McHarbor use",
+    "urlHelp": "McHarbor's gateway on this environment, always https, for example https://192.168.1.20:3100. Every environment that ships logs must reach it.",
+    "upstreamUrl": "Address of your Loki",
+    "upstreamUrlHelp": "Use https. Plain http is accepted only for a private IP address such as http://10.0.0.5:3100. Its credential stays in the gateway and McHarbor; shippers never get it.",
+    "hostPort": "Gateway port on this host",
+    "authKind": "Authentication",
+    "authNone": "None",
+    "authBasic": "Basic (the vault secret holds user:password)",
+    "authBearer": "Bearer token",
+    "authSecret": "Vault secret",
+    "secretPlaceholder": "Choose a secret",
+    "enterManually": "Enter the name manually",
+    "noSecretAccess": "Listing vault secrets needs secrets.view and secrets.reveal. Type the secret's name instead.",
+    "tenantMode": "Tenants",
+    "submitDeploy": "Deploy",
+    "submitConnect": "Connect"
+  },
+  "shippers": {
+    "title": "Environments",
+    "empty": "No environment ships logs yet.",
+    "deploy": "Ship this environment's logs",
+    "searchPlaceholder": "Filter environments...",
+    "errorTitle": "Why the shipper failed",
+    "none": "No shipper"
+  },
+  "columns": {
+    "environment": "Environment",
+    "shipper": "Shipper",
+    "status": "Status",
+    "retention": "Retention"
+  },
+  "kind": {
+    "docker": "Docker",
+    "kubernetes": "Kubernetes"
+  },
+  "retention": {
+    "days": "{{count}} days",
+    "readOnly": "Set in the connected Loki",
+    "title": "Retention for {{name}}",
+    "description": "Loki deletes lines older than this. A change applies within a minute and never brings deleted lines back.",
+    "daysLabel": "Keep logs for (days, 1 to 400)",
+    "ingestLabel": "Ingest limit (MB/s, 1 to 100)",
+    "save": "Save"
+  },
+  "deployShipper": {
+    "title": "Ship this environment's logs",
+    "description": "A shipper sends every container's or pod's log lines to the store, labelled with this environment.",
+    "kind": "Where the logs come from",
+    "docker": "Docker containers on this environment",
+    "kubernetes": "Pods in a Kubernetes cluster",
+    "cluster": "Cluster",
+    "noClusters": "No cluster can be chosen here. Install a plugin that applies Kubernetes manifests, or deploy and then download the manifest.",
+    "submit": "Deploy shipper",
+    "sharedAck": "I understand that environments in this shared Loki can forge each other's log entries",
+    "sharedAckNote": "This Loki keeps every environment in one tenant. Entries are told apart only by a label each shipper sets, so any environment shipping here can write entries that look like another's.",
+    "socketNote": "The shipper reads Docker through a read-only socket proxy. It can still read container settings, environment variables included, like any tool with Docker read access."
+  },
+  "actions": {
+    "retention": "Set retention",
+    "manifest": "Download manifest",
+    "apply": "Apply to cluster",
+    "redeploy": "Redeploy shipper and rotate its token",
+    "removeShipper": "Remove shipper"
+  },
+  "removeStore": {
+    "title": "Remove the log store?",
+    "description": "A deployed store's containers and its data volume are deleted, and every stored log line with them. A connected Loki is only forgotten.",
+    "confirm": "Remove store"
+  },
+  "removeShipper": {
+    "title": "Remove the shipper of {{name}}?",
+    "description": "Its push token stops working. Lines already stored stay until retention deletes them. A Kubernetes shipper's objects stay in the cluster until you delete them.",
+    "confirm": "Remove shipper"
+  },
+  "toast": {
+    "storeDeployed": "The log store is running.",
+    "storeConnected": "The log store is connected.",
+    "storeRemoved": "The log store was removed.",
+    "storeReachable": "The log store answered.",
+    "shipperDeployed": "The shipper was deployed.",
+    "shipperRemoved": "The shipper was removed.",
+    "retentionSaved": "Retention saved.",
+    "shipperApplied": "The shipper was applied to the cluster."
+  }
+}

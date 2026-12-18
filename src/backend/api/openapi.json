@@ -14193,6 +14193,80 @@
         ],
         "type": "object"
       },
+      "Logs.ShipperTarget": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "Logs.StoredLabels": {
+        "properties": {
+          "labels": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "labels"
+        ],
+        "type": "object"
+      },
+      "Logs.StoredLine": {
+        "properties": {
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "line": {
+            "type": "string"
+          },
+          "ts": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ts",
+          "line"
+        ],
+        "type": "object"
+      },
+      "Logs.StoredPage": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/Logs.StoredLine"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": "string"
+          },
+          "shared": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "lines"
+        ],
+        "type": "object"
+      },
       "Maintenance.DrainItem": {
         "properties": {
           "id": {
@@ -15669,6 +15743,12 @@
           "exportPath": {
             "type": "string"
           },
+          "filters": {
+            "items": {
+              "$ref": "#/components/schemas/Plugincaps.LogStoreFilter"
+            },
+            "type": "array"
+          },
           "formats": {
             "items": {
               "type": "string"
@@ -15738,6 +15818,12 @@
           "providerType": {
             "type": "string"
           },
+          "routePermissions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
           "routes": {
             "additionalProperties": {
               "type": "string"
@@ -15778,6 +15864,21 @@
         "required": [
           "plugin",
           "kind"
+        ],
+        "type": "object"
+      },
+      "Plugincaps.LogStoreFilter": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "labelKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "labelKey"
         ],
         "type": "object"
       },
@@ -62873,6 +62974,374 @@
         "summary": "2",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/logs/stored": {
+      "get": {
+        "operationId": "logsStored",
+        "parameters": [
+          {
+            "description": "Environment id the request applies to.",
+            "in": "query",
+            "name": "env",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "RFC 3339 start of the range; an hour ago by default.",
+            "in": "query",
+            "name": "start",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "RFC 3339 end of the range, at most 30 days after start; now by default.",
+            "in": "query",
+            "name": "end",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Text to match in each line.",
+            "in": "query",
+            "name": "text",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "contains, exact or regex.",
+            "in": "query",
+            "name": "mode",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Lines per page, 1 to 1000; 500 by default.",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The nextCursor of the previous page, for older lines.",
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "A label filter the log store declares (stack, service, container, namespace, pod).",
+            "in": "query",
+            "name": "label.\u003ckey\u003e",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Logs.StoredPage"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Stored",
+        "tags": [
+          "logs"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "logs.view"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/logs/stored/labels": {
+      "get": {
+        "operationId": "logsStoredLabels",
+        "parameters": [
+          {
+            "description": "Environment id the request applies to.",
+            "in": "query",
+            "name": "env",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "RFC 3339 start of the range.",
+            "in": "query",
+            "name": "start",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "RFC 3339 end of the range.",
+            "in": "query",
+            "name": "end",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Logs.StoredLabels"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Stored labels",
+        "tags": [
+          "logs"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "logs.view"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/logs/stored/shipper/apply": {
+      "post": {
+        "operationId": "logsShipperApply",
+        "parameters": [
+          {
+            "description": "Environment id the request applies to.",
+            "in": "query",
+            "name": "env",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Shipper apply",
+        "tags": [
+          "logs"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "logs.view"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/logs/stored/shipper/targets": {
+      "get": {
+        "operationId": "logsShipperTargets",
+        "parameters": [
+          {
+            "description": "Environment id the request applies to.",
+            "in": "query",
+            "name": "env",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Logs.ShipperTarget"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Shipper targets",
+        "tags": [
+          "logs"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "logs.view"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
         ]
       }
     },

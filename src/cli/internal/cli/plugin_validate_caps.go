@@ -48,11 +48,12 @@ type pluginCapDecl struct {
 	RunningValues    []string          `yaml:"running_values"`
 	Link             string            `yaml:"link"`
 
-	I18nNS  string                `yaml:"i18n_ns"`
-	Targets []pluginRunbookTarget `yaml:"targets"`
-	Steps   []pluginRunbookStep   `yaml:"steps"`
-	Sources []pluginSearchSource  `yaml:"sources"`
-	Actions []pluginSearchAction  `yaml:"actions"`
+	I18nNS  string                 `yaml:"i18n_ns"`
+	Targets []pluginRunbookTarget  `yaml:"targets"`
+	Steps   []pluginRunbookStep    `yaml:"steps"`
+	Sources []pluginSearchSource   `yaml:"sources"`
+	Actions []pluginSearchAction   `yaml:"actions"`
+	Filters []pluginLogStoreFilter `yaml:"filters"`
 }
 
 var (
@@ -89,6 +90,8 @@ var pluginCapKindFields = map[string][]string{
 	"ingress-metrics":       {"routes"},
 	"secret-source":         {"provider_type", "i18n_ns", "label_key", "routes"},
 	"ingress-sleep":         {"routes"},
+	"log-store":             {"i18n_ns", "label_key", "routes", "filters"},
+	"kubernetes-apply":      {"routes"},
 }
 
 // pluginCapKindOptional names the fields a kind may carry without needing them, copied
@@ -175,6 +178,7 @@ func (c pluginCapDecl) fieldSet() []string {
 		{"label_key", c.LabelKey != ""},
 		{"icon", c.Icon != ""}, {"env_scoped", c.EnvScoped}, {"running_field", c.RunningField != ""},
 		{"running_values", len(c.RunningValues) > 0}, {"link", c.Link != ""},
+		{"filters", len(c.Filters) > 0},
 	} {
 		if f.set {
 			out = append(out, f.name)
@@ -273,6 +277,10 @@ func validateCapDecl(slug string, m pluginManifest, c pluginCapDecl) error {
 		return validateCapDataRoot(m, c)
 	case "availability-source":
 		return validateCapAvailability(m, c)
+	case "log-store":
+		return validateCapLogStore(m, c)
+	case "kubernetes-apply":
+		return validateCapKubernetesApply(m, c)
 	}
 	return nil
 }

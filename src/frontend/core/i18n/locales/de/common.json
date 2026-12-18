@@ -537,7 +537,20 @@
                  "live":  "Live",
                  "invalidRegex":  "Geben Sie einen gültigen regulären Ausdruck ein.",
                  "visibleLineCount":  "{{count}} Protokolleinträge werden angezeigt",
-                 "noMatchingLines":  "Keine übereinstimmenden Protokollzeilen."
+                 "noMatchingLines":  "Keine übereinstimmenden Protokollzeilen.",
+                 "sourceLabel":  "Protokollquelle",
+                 "sourceLive":  "Echtzeit",
+                 "sourceStored":  "Gespeichert",
+                 "storedSearchPlaceholder":  "Gespeicherte Protokollzeilen durchsuchen...",
+                 "storedRange1h":  "Letzte Stunde",
+                 "storedRange6h":  "Letzte 6 Stunden",
+                 "storedRange24h":  "Letzte 24 Stunden",
+                 "storedRange7d":  "Letzte 7 Tage",
+                 "storedRange30d":  "Letzte 30 Tage",
+                 "storedAnyLabel":  "Beliebig: {{label}}",
+                 "storedEmpty":  "Keine gespeicherten Protokollzeilen passen zu dieser Suche.",
+                 "storedLoadOlder":  "Ältere Zeilen laden",
+                 "storedShared":  "Gemeinsamer Speicher: Einträge können aus jeder verbundenen Umgebung stammen"
              },
     "activity":  {
                      "title":  "Aktivität",
@@ -1609,6 +1622,10 @@
                                         "apiKeyCiTokens":  {
                                                                 "title":  "IP-gebundene API-Schlüssel und kurzlebige CI-Schlüssel",
                                                                 "description":  "Sicherheit → API-Schlüssel nimmt jetzt pro Schlüssel eine IP-Zulassungsliste an, und ein Schlüssel, der von einer anderen Adresse verwendet wird, wird abgewiesen. Ein CI-Job kann seinen gespeicherten Schlüssel mit mcharbor token exchange gegen einen tauschen, der nach 15 bis 60 Minuten abläuft und nur weniger darf."
+                                                            },
+                                        "lokiLogStore":  {
+                                                                "title":  "Logs durchsuchen, nachdem ihre Container verschwunden sind",
+                                                                "description":  "Das neue Plugin Loki-Log-Speicher stellt Grafana Loki hinter einem tokenprüfenden Gateway bereit oder verbindet ein Loki, das Sie selbst betreiben, und versendet die Container- und Pod-Logs jeder Umgebung dorthin. Die Seite Logs erhält einen Modus Gespeichert mit einem Zeitraum von bis zu 30 Tagen, Filtern nach Stack, Dienst, Container, Namensraum und Pod sowie Textsuche. Jede Umgebung ist ein eigener Mandant mit eigener Aufbewahrung. Zum Lesen gespeicherter Logs ist loki.query nötig, das Bearbeiter und Operatoren haben."
                                                             },
                                         "vaultAllowList":  {
                                                                 "title":  "Festlegen, welche Tresor-Secrets ein Repository nutzen darf",

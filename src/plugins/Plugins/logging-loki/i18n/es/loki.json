@@ -1,0 +1,137 @@
+{
+  "nav": {
+    "title": "Almacén de registros"
+  },
+  "capability": {
+    "label": "Loki"
+  },
+  "filters": {
+    "stack": "Pila",
+    "service": "Servicio",
+    "container": "Contenedor",
+    "namespace": "Espacio de nombres",
+    "pod": "Pod"
+  },
+  "page": {
+    "title": "Almacén de registros",
+    "description": "Conserve los registros de contenedores y pods cuando sus contenedores ya no existen. Búsquelos en la página Registros, en Almacenados."
+  },
+  "store": {
+    "title": "Almacén",
+    "notConfigured": "Todavía no hay almacén de registros. Despliegue Loki en este entorno o conecte un Loki que ya tenga.",
+    "deploy": "Desplegar Loki",
+    "connect": "Conectar con Loki",
+    "test": "Probar la conexión",
+    "remove": "Eliminar el almacén",
+    "mode": "Modo",
+    "modeDeploy": "Desplegado por McHarbor",
+    "modeConnect": "Conectado",
+    "status": "Estado",
+    "url": "Dirección",
+    "environment": "Se ejecuta en",
+    "tenantMode": "Inquilinos",
+    "tenantPerEnvironment": "Uno por entorno",
+    "tenantSingle": "Un inquilino compartido",
+    "errorTitle": "Por qué falló el almacén",
+    "upstream": "Loki conectado",
+    "fingerprint": "Certificado de la pasarela (SHA-256)",
+    "fingerprintHelp": "La pasarela usa su propio certificado autofirmado. McHarbor y cada remitente confían solo en él; compare la huella si abre la dirección usted mismo."
+  },
+  "status": {
+    "deploying": "Desplegando",
+    "running": "En ejecución",
+    "connected": "Conectado",
+    "failed": "Fallido",
+    "manifestIssued": "Manifiesto emitido",
+    "unknown": "Desconocido"
+  },
+  "setup": {
+    "deployTitle": "Desplegar Loki en este entorno",
+    "deployDescription": "McHarbor ejecuta Loki y una pasarela que comprueba un token en cada solicitud. Solo la pasarela publica un puerto, y cada entorno solo puede escribir sus propios registros.",
+    "connectTitle": "Conectar con un Loki existente",
+    "connectDescription": "McHarbor lee y envía registros con una credencial de la bóveda. La retención sigue configurándose en ese Loki.",
+    "url": "Dirección que usan los remitentes y McHarbor",
+    "urlHelp": "La pasarela de McHarbor en este entorno, siempre https, por ejemplo https://192.168.1.20:3100. Todo entorno que envíe registros debe poder alcanzarla.",
+    "upstreamUrl": "Dirección de su Loki",
+    "upstreamUrlHelp": "Use https. Solo se acepta http sin cifrar para una dirección IP privada como http://10.0.0.5:3100. Su credencial queda en la pasarela y en McHarbor; los remitentes nunca la reciben.",
+    "hostPort": "Puerto de la pasarela en este host",
+    "authKind": "Autenticación",
+    "authNone": "Ninguna",
+    "authBasic": "Básica (el secreto de la bóveda contiene usuario:contraseña)",
+    "authBearer": "Token bearer",
+    "authSecret": "Secreto de la bóveda",
+    "secretPlaceholder": "Elija un secreto",
+    "enterManually": "Escribir el nombre a mano",
+    "noSecretAccess": "Listar secretos de la bóveda requiere secrets.view y secrets.reveal. Escriba el nombre del secreto.",
+    "tenantMode": "Inquilinos",
+    "submitDeploy": "Desplegar",
+    "submitConnect": "Conectar"
+  },
+  "shippers": {
+    "title": "Entornos",
+    "empty": "Ningún entorno envía registros todavía.",
+    "deploy": "Enviar los registros de este entorno",
+    "searchPlaceholder": "Filtrar entornos...",
+    "errorTitle": "Por qué falló el remitente",
+    "none": "Sin remitente"
+  },
+  "columns": {
+    "environment": "Entorno",
+    "shipper": "Remitente",
+    "status": "Estado",
+    "retention": "Retención"
+  },
+  "kind": {
+    "docker": "Docker",
+    "kubernetes": "Kubernetes"
+  },
+  "retention": {
+    "days": "{{count}} días",
+    "readOnly": "Configurada en el Loki conectado",
+    "title": "Retención de {{name}}",
+    "description": "Loki elimina las líneas más antiguas. Un cambio se aplica en menos de un minuto y nunca recupera líneas eliminadas.",
+    "daysLabel": "Conservar registros (días, de 1 a 400)",
+    "ingestLabel": "Límite de ingesta (MB/s, de 1 a 100)",
+    "save": "Guardar"
+  },
+  "deployShipper": {
+    "title": "Enviar los registros de este entorno",
+    "description": "Un remitente envía las líneas de registro de cada contenedor o pod al almacén, etiquetadas con este entorno.",
+    "kind": "De dónde vienen los registros",
+    "docker": "Contenedores Docker de este entorno",
+    "kubernetes": "Pods de un clúster de Kubernetes",
+    "cluster": "Clúster",
+    "noClusters": "Aquí no se puede elegir un clúster. Instale un plugin que aplique manifiestos de Kubernetes, o despliegue y luego descargue el manifiesto.",
+    "submit": "Desplegar remitente",
+    "sharedAck": "Entiendo que los entornos de este Loki compartido pueden falsificar los registros de los demás",
+    "sharedAckNote": "Este Loki guarda todos los entornos en un solo inquilino. Las entradas solo se distinguen por una etiqueta que pone cada remitente, así que cualquier entorno que envíe aquí puede escribir entradas que parezcan de otro.",
+    "socketNote": "El remitente lee Docker a través de un proxy de socket de solo lectura. Aun así puede leer la configuración de los contenedores, variables de entorno incluidas, como cualquier herramienta con acceso de lectura a Docker."
+  },
+  "actions": {
+    "retention": "Configurar retención",
+    "manifest": "Descargar manifiesto",
+    "apply": "Aplicar al clúster",
+    "redeploy": "Volver a desplegar el remitente y renovar su token",
+    "removeShipper": "Eliminar remitente"
+  },
+  "removeStore": {
+    "title": "¿Eliminar el almacén de registros?",
+    "description": "Se eliminan los contenedores y el volumen de datos de un almacén desplegado, y con ellos cada línea de registro almacenada. Un Loki conectado solo se olvida.",
+    "confirm": "Eliminar el almacén"
+  },
+  "removeShipper": {
+    "title": "¿Eliminar el remitente de {{name}}?",
+    "description": "Su token de envío deja de funcionar. Las líneas ya almacenadas se mantienen hasta que la retención las elimine. Los objetos de un remitente de Kubernetes quedan en el clúster hasta que los elimine.",
+    "confirm": "Eliminar remitente"
+  },
+  "toast": {
+    "storeDeployed": "El almacén de registros está en ejecución.",
+    "storeConnected": "El almacén de registros está conectado.",
+    "storeRemoved": "Se eliminó el almacén de registros.",
+    "storeReachable": "El almacén de registros respondió.",
+    "shipperDeployed": "Se desplegó el remitente.",
+    "shipperRemoved": "Se eliminó el remitente.",
+    "retentionSaved": "Retención guardada.",
+    "shipperApplied": "El remitente se aplicó al clúster."
+  }
+}

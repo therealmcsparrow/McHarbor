@@ -537,7 +537,20 @@
                  "live":  "En direct",
                  "invalidRegex":  "Saisissez une expression régulière valide.",
                  "visibleLineCount":  "{{count}} enregistrements de journal affichés",
-                 "noMatchingLines":  "Aucune ligne de journal correspondante."
+                 "noMatchingLines":  "Aucune ligne de journal correspondante.",
+                 "sourceLabel":  "Source des journaux",
+                 "sourceLive":  "En direct",
+                 "sourceStored":  "Stockés",
+                 "storedSearchPlaceholder":  "Rechercher dans les lignes de journal stockées...",
+                 "storedRange1h":  "Dernière heure",
+                 "storedRange6h":  "6 dernières heures",
+                 "storedRange24h":  "24 dernières heures",
+                 "storedRange7d":  "7 derniers jours",
+                 "storedRange30d":  "30 derniers jours",
+                 "storedAnyLabel":  "Tout {{label}}",
+                 "storedEmpty":  "Aucune ligne de journal stockée ne correspond à cette recherche.",
+                 "storedLoadOlder":  "Charger les lignes plus anciennes",
+                 "storedShared":  "Stockage partagé : les entrées peuvent venir de n'importe quel environnement connecté"
              },
     "activity":  {
                      "title":  "Activité",
@@ -1609,6 +1622,10 @@
                                         "apiKeyCiTokens":  {
                                                                 "title":  "Clés API limitées par IP et clés CI à courte durée de vie",
                                                                 "description":  "Sécurité → Clés API accepte désormais une liste d'adresses IP autorisées par clé, et une clé utilisée depuis une autre adresse est refusée. Un job CI peut échanger sa clé stockée contre une clé qui expire en 15 à 60 minutes et ne peut faire que moins, avec mcharbor token exchange."
+                                                            },
+                                        "lokiLogStore":  {
+                                                                "title":  "Recherchez les journaux après la disparition de leurs conteneurs",
+                                                                "description":  "Le nouveau plugin de stockage de journaux Loki déploie Grafana Loki derrière une passerelle qui vérifie des jetons, ou connecte un Loki que vous exploitez, et y expédie les journaux des conteneurs et des pods de chaque environnement. La page Journaux gagne un mode Stockés avec une période jusqu'à 30 jours, des filtres par stack, service, conteneur, espace de noms et pod, et une recherche de texte. Chaque environnement est son propre locataire avec sa propre rétention. Lire les journaux stockés nécessite loki.query, qu'ont les éditeurs et les opérateurs."
                                                             },
                                         "vaultAllowList":  {
                                                                 "title":  "Choisir les secrets du coffre qu'un dépôt peut utiliser",

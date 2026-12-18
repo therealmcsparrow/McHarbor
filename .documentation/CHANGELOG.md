@@ -10,6 +10,26 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-18 17:52 — McHarbor 2026.12.02 — Loki log store: shared tenants
+
+### Changed
+- `plugins/logging/loki/README.md` — a single-tenant connected store needs an acknowledgement before a second environment ships to it, and the Stored view marks it as shared; the Kubernetes applier also drops every capability, refuses profile annotations and role aggregation, and runs only `grafana/alloy` by digest.
+
+## 2026-12-18 17:07 — McHarbor 2026.12.02 — Loki log store: review fixes
+
+### Changed
+- `plugins/logging/loki/README.md` — the gateway runs in both modes, over TLS with a pinned self-signed certificate (https addresses only; connected Loki http only to a private IP); a connected credential stays in the gateway and McHarbor; the socket proxy is a GET path allow-list; the store is managed from its own environment with `containers.manage`; the list shows only viewable environments; the Kubernetes applier's allow-list; the Stored toggle needs `loki.query`.
+- `development/contracts/capabilities.md` — `routePermissions` resolved from the manifest and checked by the host before any plugin call.
+
+## 2026-12-18 16:18 — McHarbor 2026.12.02 — Loki log store
+
+### Added
+- `plugins/logging/loki/README.md` — the `logging-loki` plugin: deploy or connect, shippers on Docker and Kubernetes, tenants and tokens, retention, Stored search, permissions, audit events and known limits (socket-proxy reads, tokens in the gateway file, connect credential in every shipper).
+- `development/contracts/capabilities.md` — the `log-store` and `kubernetes-apply` kinds: fields, validation rules, the host routes that call them and their request and response shapes.
+
+### Changed
+- `plugins/catalog.md` — a Log stores section listing `logging-loki`.
+- `plugins/logging/README.md` — points at the log store as the plugin for workload logs.
 ## 2026-12-18 16:20 — McHarbor 2026.12.02 — Vault links: review nits
 
 ### Changed

@@ -1,0 +1,232 @@
+// Copyright (c) 2026 McSparrow. All rights reserved.
+// McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+package main
+
+import (
+	"fmt"
+	"net/url"
+	"regexp"
+	"sort"
+	"strings"
+)
+
+// lokiUpstream is a deployed Loki's address on the store's internal network. It publishes no port.
+const lokiUpstream = "http://mcharbor-loki:3100"
+
+// gatewayListen is the port nginx listens on (TLS) inside its container; the host port maps to it.
+const gatewayListen = 3100
+
+// Where the gateway's files live: one directory of its own, so copying them in never re-owns /etc/nginx.
+const (
+	gatewayDir      = "/etc/nginx/mcharbor"
+	gatewayConfPath = gatewayDir + "/nginx.conf"
+	gatewayCertPath = gatewayDir + "/tls.crt"
+	gatewayKeyPath  = gatewayDir + "/tls.key"
+	systemCABundle  = "/etc/ssl/certs/ca-certificates.crt"
+)
+
+var (
+	reUpstreamAuth = regexp.MustCompile(`^(Bearer|Basic) [A-Za-z0-9._~+/=-]+$`)
+	reUpstreamHost = regexp.MustCompile(`^[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?$|^\[[0-9A-Fa-f:.]{2,45}\](:[0-9]{1,5})?$`)
+)
+
+// gatewayConfig is everything the gateway decides on. Loki trusts X-Scope-OrgID, so this file is
+// the boundary: which bearer token may push, as which tenant, and which one token may read.
+type gatewayConfig struct {
+	// ReadToken lets McHarbor read through the gateway (deploy mode). Empty in connect mode, where
+	// McHarbor reads the connected Loki itself and the gateway only accepts pushes.
+	ReadToken string
+	// Push maps a push token to the one tenant (environment id) it may write as.
+	Push map[string]string
+	// Upstream is where accepted requests go: the deployed Loki, or the connected one.
+	Upstream string
+	// UpstreamAuth is the Authorization value the gateway adds towards a connected Loki. It lives
+	// only in this file inside the gateway; shippers never see it.
+	UpstreamAuth string
+	// SingleTenant sends no tenant header upstream (a single-tenant connected Loki).
+	SingleTenant bool
+}
+
+// checkUpstream accepts scheme://host[:port] with no path, credentials or query, so the value can
+// be written into proxy_pass without quoting.
+func checkUpstream(raw string) (string, bool, error) {
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || !reUpstreamHost.MatchString(u.Host) ||
+		u.User != nil || u.RawQuery != "" || u.Fragment != "" || (u.Path != "" && u.Path != "/") {
+		return "", false, fmt.Errorf("%w: upstream %q must be scheme://host[:port]", ErrInvalidInput, raw)
+	}
+	return u.Scheme + "://" + u.Host, u.Scheme == "https", nil
+}
+
+// renderGateway writes the nginx configuration for the official nginx image. Every token, tenant,
+// upstream and credential is validated first: a quote, space or semicolon would change the config.
+//
+// The rules, per the nginx docs (ngx_http_map_module, ngx_http_core_module limit_except,
+// ngx_http_proxy_module proxy_set_header and proxy_ssl_*, ngx_http_ssl_module):
+//   - TLS on the listening port with the store's self-signed, pinned certificate;
+//   - /loki/api/v1/push takes POST only, and only with a push token; the tenant header is set
+//     from the token, so a client's own X-Scope-OrgID is discarded;
+//   - the read paths (deploy mode only) take GET only, and only with the read token, for one
+//     well-formed tenant, so a multi-tenant "a|b" header is refused;
+//   - everything else is 404; the client's Authorization header never reaches Loki.
+func renderGateway(c gatewayConfig) (string, error) {
+	if c.ReadToken != "" && !reToken.MatchString(c.ReadToken) {
+		return "", fmt.Errorf("%w: read token", ErrInvalidInput)
+	}
+	upstream, upstreamTLS, err := checkUpstream(c.Upstream)
+	if err != nil {
+		return "", err
+	}
+	if c.UpstreamAuth != "" && (len(c.UpstreamAuth) > 4096 || !reUpstreamAuth.MatchString(c.UpstreamAuth)) {
+		return "", fmt.Errorf("%w: upstream credential", ErrInvalidInput)
+	}
+	tokens := make([]string, 0, len(c.Push))
+	for token, tenant := range c.Push {
+		if !reToken.MatchString(token) || token == c.ReadToken {
+			return "", fmt.Errorf("%w: push token", ErrInvalidInput)
+		}
+		if !validEnvID(tenant) {
+			return "", fmt.Errorf("%w: tenant %q", ErrInvalidInput, tenant)
+		}
+		tokens = append(tokens, token)
+	}
+	sort.Strings(tokens)
+
+	var b strings.Builder
+	w := func(format string, args ...any) { fmt.Fprintf(&b, format+"\n", args...) }
+	upstreamHeaders := func(tenantVar string) {
+		if c.SingleTenant {
+			w("            proxy_set_header X-Scope-OrgID \"\";")
+		} else {
+			w("            proxy_set_header X-Scope-OrgID %s;", tenantVar)
+		}
+		if c.UpstreamAuth != "" {
+			w("            proxy_set_header Authorization \"%s\";", c.UpstreamAuth)
+		} else {
+			w("            proxy_set_header Authorization \"\";")
+		}
+		if upstreamTLS {
+			w("            proxy_ssl_server_name on;")
+			w("            proxy_ssl_verify on;")
+			w("            proxy_ssl_verify_depth 4;")
+			w("            proxy_ssl_trusted_certificate %s;", systemCABundle)
+		}
+		w("            proxy_pass %s;", upstream)
+	}
+	w("# Generated by McHarbor (logging-loki). Edits are overwritten on the next shipper change.")
+	w("worker_processes 1;")
+	w("pid /tmp/nginx.pid;")
+	w("error_log /dev/stderr warn;")
+	w("events {")
+	w("    worker_connections 512;")
+	w("}")
+	w("http {")
+	w("    server_tokens off;")
+	w("    access_log off;")
+	w("    client_body_temp_path /tmp/nginx-client-body;")
+	w("    proxy_temp_path /tmp/nginx-proxy;")
+	w("    fastcgi_temp_path /tmp/nginx-fastcgi;")
+	w("    uwsgi_temp_path /tmp/nginx-uwsgi;")
+	w("    scgi_temp_path /tmp/nginx-scgi;")
+	w("    client_max_body_size 16m;")
+	w("    proxy_read_timeout 30s;")
+	w("    map $http_authorization $loki_push_tenant {")
+	w("        default \"\";")
+	for _, token := range tokens {
+		w("        \"Bearer %s\" \"%s\";", token, c.Push[token])
+	}
+	w("    }")
+	if c.ReadToken != "" {
+		w("    map $http_authorization $loki_reader {")
+		w("        default 0;")
+		w("        \"Bearer %s\" 1;", c.ReadToken)
+		w("    }")
+		w("    map $http_x_scope_orgid $loki_read_tenant {")
+		w("        default \"\";")
+		w("        \"~^[a-z0-9][a-z0-9_-]{0,63}$\" $http_x_scope_orgid;")
+		w("    }")
+	}
+	w("    server {")
+	w("        listen %d ssl;", gatewayListen)
+	w("        ssl_certificate %s;", gatewayCertPath)
+	w("        ssl_certificate_key %s;", gatewayKeyPath)
+	w("        ssl_protocols TLSv1.2 TLSv1.3;")
+	w("        location = /loki/api/v1/push {")
+	w("            limit_except POST {")
+	w("                deny all;")
+	w("            }")
+	w("            if ($loki_push_tenant = \"\") {")
+	w("                return 401;")
+	w("            }")
+	upstreamHeaders("$loki_push_tenant")
+	w("        }")
+	if c.ReadToken != "" {
+		w("        location ~ ^/loki/api/v1/(query_range|labels|label/[A-Za-z0-9_]+/values|index/volume)$ {")
+		w("            limit_except GET {")
+		w("                deny all;")
+		w("            }")
+		w("            if ($loki_reader = 0) {")
+		w("                return 401;")
+		w("            }")
+		w("            if ($loki_read_tenant = \"\") {")
+		w("                return 400;")
+		w("            }")
+		upstreamHeaders("$loki_read_tenant")
+		w("        }")
+	}
+	w("        location / {")
+	w("            return 404;")
+	w("        }")
+	w("    }")
+	w("}")
+	return b.String(), nil
+}
+
+// socketProxyConfPath is where the socket proxy's nginx configuration lives.
+const socketProxyConfPath = gatewayDir + "/socket-proxy.conf"
+
+// socketProxyPaths are the Docker API paths Alloy's discovery and log tailing read, with an
+// optional /v1.NN version prefix: ping, version, the container list, one container's inspect and
+// logs, and the network list. Archive, export, exec, attach, images, volumes and every write are
+// outside it.
+const socketProxyPaths = `^/(v[0-9]+\.[0-9]+/)?(_ping|version|containers/json|containers/[A-Za-z0-9_.-]+/json|containers/[A-Za-z0-9_.-]+/logs|networks)$`
+
+// renderSocketProxy is the shipper's read-only Docker API: the official nginx image proxying a
+// path allow-list to the socket. Container inspect stays readable (Alloy needs it), so the
+// shipper can still read container environment variables: the documented residual risk.
+func renderSocketProxy() string {
+	return `# Generated by McHarbor (logging-loki).
+user root root;
+worker_processes 1;
+pid /tmp/nginx.pid;
+error_log /dev/stderr warn;
+events {
+    worker_connections 256;
+}
+http {
+    server_tokens off;
+    access_log off;
+    client_body_temp_path /tmp/nginx-client-body;
+    proxy_temp_path /tmp/nginx-proxy;
+    fastcgi_temp_path /tmp/nginx-fastcgi;
+    uwsgi_temp_path /tmp/nginx-uwsgi;
+    scgi_temp_path /tmp/nginx-scgi;
+    server {
+        listen 2375;
+        location ~ ` + socketProxyPaths + ` {
+            limit_except GET {
+                deny all;
+            }
+            proxy_http_version 1.1;
+            proxy_buffering off;
+            proxy_read_timeout 1h;
+            proxy_pass http://unix:/var/run/docker.sock:;
+        }
+        location / {
+            return 403;
+        }
+    }
+}
+`
+}

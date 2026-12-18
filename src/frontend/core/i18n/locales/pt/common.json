@@ -537,7 +537,20 @@
                  "live":  "Ao vivo",
                  "invalidRegex":  "Informe uma expressão regular válida.",
                  "visibleLineCount":  "Mostrando {{count}} registros de log",
-                 "noMatchingLines":  "Nenhuma linha de log correspondente."
+                 "noMatchingLines":  "Nenhuma linha de log correspondente.",
+                 "sourceLabel":  "Origem dos logs",
+                 "sourceLive":  "Ao vivo",
+                 "sourceStored":  "Armazenados",
+                 "storedSearchPlaceholder":  "Pesquisar linhas de log armazenadas...",
+                 "storedRange1h":  "Última hora",
+                 "storedRange6h":  "Últimas 6 horas",
+                 "storedRange24h":  "Últimas 24 horas",
+                 "storedRange7d":  "Últimos 7 dias",
+                 "storedRange30d":  "Últimos 30 dias",
+                 "storedAnyLabel":  "Qualquer {{label}}",
+                 "storedEmpty":  "Nenhuma linha de log armazenada corresponde a esta pesquisa.",
+                 "storedLoadOlder":  "Carregar linhas mais antigas",
+                 "storedShared":  "Armazenamento partilhado: as entradas podem vir de qualquer ambiente ligado"
              },
     "activity":  {
                      "title":  "Atividade",
@@ -1609,6 +1622,10 @@
                                         "apiKeyCiTokens":  {
                                                                 "title":  "Chaves API limitadas por IP e chaves de CI de curta duração",
                                                                 "description":  "Segurança → Chaves API aceita agora uma lista de IP permitidos por chave, e uma chave usada a partir de outro endereço é recusada. Um trabalho de CI pode trocar a sua chave guardada por outra que expira em 15 a 60 minutos e só pode fazer menos, com mcharbor token exchange."
+                                                            },
+                                        "lokiLogStore":  {
+                                                                "title":  "Pesquise logs depois de os contêineres desaparecerem",
+                                                                "description":  "O novo plugin de armazenamento de logs Loki implanta o Grafana Loki atrás de um gateway que verifica tokens, ou liga um Loki que já tenha, e envia para ele os logs de contêineres e pods de cada ambiente. A página Logs ganha um modo Armazenados com um intervalo de até 30 dias, filtros por stack, serviço, contêiner, espaço de nomes e pod, e pesquisa de texto. Cada ambiente é o seu próprio inquilino com a sua própria retenção. Ler logs armazenados requer loki.query, que editores e operadores têm."
                                                             },
                                         "vaultAllowList":  {
                                                                 "title":  "Escolha quais segredos do cofre um repositório pode usar",

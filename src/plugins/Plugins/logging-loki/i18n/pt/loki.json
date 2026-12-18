@@ -1,0 +1,137 @@
+{
+  "nav": {
+    "title": "Armazenamento de logs"
+  },
+  "capability": {
+    "label": "Loki"
+  },
+  "filters": {
+    "stack": "Pilha",
+    "service": "Serviço",
+    "container": "Contêiner",
+    "namespace": "Espaço de nomes",
+    "pod": "Pod"
+  },
+  "page": {
+    "title": "Armazenamento de logs",
+    "description": "Guarde os logs de contêineres e pods depois de os contêineres desaparecerem. Pesquise-os na página Logs, em Armazenados."
+  },
+  "store": {
+    "title": "Armazenamento",
+    "notConfigured": "Ainda não há armazenamento de logs. Implante o Loki neste ambiente ou ligue um Loki que já tenha.",
+    "deploy": "Implantar o Loki",
+    "connect": "Ligar ao Loki",
+    "test": "Testar a ligação",
+    "remove": "Remover o armazenamento",
+    "mode": "Modo",
+    "modeDeploy": "Implantado pelo McHarbor",
+    "modeConnect": "Ligado",
+    "status": "Estado",
+    "url": "Endereço",
+    "environment": "Corre em",
+    "tenantMode": "Inquilinos",
+    "tenantPerEnvironment": "Um por ambiente",
+    "tenantSingle": "Um inquilino partilhado",
+    "errorTitle": "Porque falhou o armazenamento",
+    "upstream": "Loki ligado",
+    "fingerprint": "Certificado do gateway (SHA-256)",
+    "fingerprintHelp": "O gateway usa o seu próprio certificado autoassinado. O McHarbor e cada remetente confiam apenas neste; compare a impressão digital se abrir o endereço."
+  },
+  "status": {
+    "deploying": "A implantar",
+    "running": "Em execução",
+    "connected": "Ligado",
+    "failed": "Falhou",
+    "manifestIssued": "Manifesto emitido",
+    "unknown": "Desconhecido"
+  },
+  "setup": {
+    "deployTitle": "Implantar o Loki neste ambiente",
+    "deployDescription": "O McHarbor executa o Loki e um gateway que verifica um token em cada pedido. Só o gateway publica uma porta, e cada ambiente só pode escrever os seus próprios logs.",
+    "connectTitle": "Ligar a um Loki existente",
+    "connectDescription": "O McHarbor lê e envia logs com uma credencial do cofre. A retenção continua definida nesse Loki.",
+    "url": "Endereço usado pelos remetentes e pelo McHarbor",
+    "urlHelp": "O gateway do McHarbor neste ambiente, sempre https, por exemplo https://192.168.1.20:3100. Todos os ambientes que enviam logs têm de o alcançar.",
+    "upstreamUrl": "Endereço do seu Loki",
+    "upstreamUrlHelp": "Use https. O http simples só é aceite para um endereço IP privado como http://10.0.0.5:3100. A credencial fica no gateway e no McHarbor; os remetentes nunca a recebem.",
+    "hostPort": "Porta do gateway neste host",
+    "authKind": "Autenticação",
+    "authNone": "Nenhuma",
+    "authBasic": "Básica (o segredo do cofre contém utilizador:palavra-passe)",
+    "authBearer": "Token bearer",
+    "authSecret": "Segredo do cofre",
+    "secretPlaceholder": "Escolha um segredo",
+    "enterManually": "Introduzir o nome manualmente",
+    "noSecretAccess": "Listar segredos do cofre requer secrets.view e secrets.reveal. Escreva antes o nome do segredo.",
+    "tenantMode": "Inquilinos",
+    "submitDeploy": "Implantar",
+    "submitConnect": "Ligar"
+  },
+  "shippers": {
+    "title": "Ambientes",
+    "empty": "Ainda nenhum ambiente envia logs.",
+    "deploy": "Enviar os logs deste ambiente",
+    "searchPlaceholder": "Filtrar ambientes...",
+    "errorTitle": "Porque falhou o remetente",
+    "none": "Sem remetente"
+  },
+  "columns": {
+    "environment": "Ambiente",
+    "shipper": "Remetente",
+    "status": "Estado",
+    "retention": "Retenção"
+  },
+  "kind": {
+    "docker": "Docker",
+    "kubernetes": "Kubernetes"
+  },
+  "retention": {
+    "days": "{{count}} dias",
+    "readOnly": "Definida no Loki ligado",
+    "title": "Retenção de {{name}}",
+    "description": "O Loki elimina linhas mais antigas. Uma alteração aplica-se em menos de um minuto e nunca recupera linhas eliminadas.",
+    "daysLabel": "Guardar logs (dias, de 1 a 400)",
+    "ingestLabel": "Limite de ingestão (MB/s, de 1 a 100)",
+    "save": "Guardar"
+  },
+  "deployShipper": {
+    "title": "Enviar os logs deste ambiente",
+    "description": "Um remetente envia as linhas de log de cada contêiner ou pod para o armazenamento, etiquetadas com este ambiente.",
+    "kind": "De onde vêm os logs",
+    "docker": "Contêineres Docker deste ambiente",
+    "kubernetes": "Pods num cluster Kubernetes",
+    "cluster": "Cluster",
+    "noClusters": "Aqui não é possível escolher um cluster. Instale um plugin que aplique manifestos Kubernetes, ou implante e depois descarregue o manifesto.",
+    "submit": "Implantar remetente",
+    "sharedAck": "Compreendo que os ambientes deste Loki partilhado podem falsificar as entradas uns dos outros",
+    "sharedAckNote": "Este Loki mantém todos os ambientes num só inquilino. As entradas distinguem-se apenas por uma etiqueta que cada remetente define, por isso qualquer ambiente que envie para aqui pode escrever entradas que parecem de outro.",
+    "socketNote": "O remetente lê o Docker através de um proxy de socket só de leitura. Ainda assim pode ler as definições dos contêineres, variáveis de ambiente incluídas, como qualquer ferramenta com acesso de leitura ao Docker."
+  },
+  "actions": {
+    "retention": "Definir retenção",
+    "manifest": "Descarregar manifesto",
+    "apply": "Aplicar ao cluster",
+    "redeploy": "Reimplantar o remetente e renovar o token",
+    "removeShipper": "Remover remetente"
+  },
+  "removeStore": {
+    "title": "Remover o armazenamento de logs?",
+    "description": "Os contêineres e o volume de dados de um armazenamento implantado são eliminados, e com eles todas as linhas de log armazenadas. Um Loki ligado é apenas esquecido.",
+    "confirm": "Remover o armazenamento"
+  },
+  "removeShipper": {
+    "title": "Remover o remetente de {{name}}?",
+    "description": "O token de envio deixa de funcionar. As linhas já armazenadas ficam até a retenção as eliminar. Os objetos de um remetente Kubernetes ficam no cluster até os eliminar.",
+    "confirm": "Remover remetente"
+  },
+  "toast": {
+    "storeDeployed": "O armazenamento de logs está em execução.",
+    "storeConnected": "O armazenamento de logs está ligado.",
+    "storeRemoved": "O armazenamento de logs foi removido.",
+    "storeReachable": "O armazenamento de logs respondeu.",
+    "shipperDeployed": "O remetente foi implantado.",
+    "shipperRemoved": "O remetente foi removido.",
+    "retentionSaved": "Retenção guardada.",
+    "shipperApplied": "O remetente foi aplicado ao cluster."
+  }
+}

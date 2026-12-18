@@ -1,0 +1,137 @@
+{
+  "nav": {
+    "title": "Log-Speicher"
+  },
+  "capability": {
+    "label": "Loki"
+  },
+  "filters": {
+    "stack": "Stapel",
+    "service": "Dienst",
+    "container": "Container",
+    "namespace": "Namensraum",
+    "pod": "Pod"
+  },
+  "page": {
+    "title": "Log-Speicher",
+    "description": "Container- und Pod-Logs aufbewahren, nachdem ihre Container verschwunden sind. Durchsuchen Sie sie auf der Seite Logs unter Gespeichert."
+  },
+  "store": {
+    "title": "Speicher",
+    "notConfigured": "Noch kein Log-Speicher. Stellen Sie Loki in dieser Umgebung bereit oder verbinden Sie ein Loki, das Sie bereits betreiben.",
+    "deploy": "Loki bereitstellen",
+    "connect": "Mit Loki verbinden",
+    "test": "Verbindung testen",
+    "remove": "Speicher entfernen",
+    "mode": "Modus",
+    "modeDeploy": "Von McHarbor bereitgestellt",
+    "modeConnect": "Verbunden",
+    "status": "Zustand",
+    "url": "Adresse",
+    "environment": "Läuft auf",
+    "tenantMode": "Mandanten",
+    "tenantPerEnvironment": "Einer pro Umgebung",
+    "tenantSingle": "Ein gemeinsamer Mandant",
+    "errorTitle": "Warum der Speicher fehlschlug",
+    "upstream": "Verbundenes Loki",
+    "fingerprint": "Gateway-Zertifikat (SHA-256)",
+    "fingerprintHelp": "Das Gateway nutzt ein eigenes selbstsigniertes Zertifikat. McHarbor und jeder Versender vertrauen nur diesem; vergleichen Sie den Fingerabdruck, wenn Sie die Adresse selbst öffnen."
+  },
+  "status": {
+    "deploying": "Wird bereitgestellt",
+    "running": "Läuft",
+    "connected": "Verbunden",
+    "failed": "Fehlgeschlagen",
+    "manifestIssued": "Manifest ausgegeben",
+    "unknown": "Unbekannt"
+  },
+  "setup": {
+    "deployTitle": "Loki in dieser Umgebung bereitstellen",
+    "deployDescription": "McHarbor betreibt Loki und ein Gateway, das bei jeder Anfrage ein Token prüft. Nur das Gateway veröffentlicht einen Port, und jede Umgebung kann nur ihre eigenen Logs schreiben.",
+    "connectTitle": "Mit einem vorhandenen Loki verbinden",
+    "connectDescription": "McHarbor liest und versendet Logs mit einer Zugangsangabe aus dem Tresor. Die Aufbewahrung wird weiter in diesem Loki festgelegt.",
+    "url": "Adresse für Versender und McHarbor",
+    "urlHelp": "Das Gateway von McHarbor in dieser Umgebung, immer https, zum Beispiel https://192.168.1.20:3100. Jede Umgebung, die Logs versendet, muss es erreichen.",
+    "upstreamUrl": "Adresse Ihres Loki",
+    "upstreamUrlHelp": "Verwenden Sie https. Einfaches http wird nur für eine private IP-Adresse wie http://10.0.0.5:3100 akzeptiert. Die Zugangsangabe bleibt im Gateway und in McHarbor; Versender erhalten sie nie.",
+    "hostPort": "Gateway-Port auf diesem Host",
+    "authKind": "Authentifizierung",
+    "authNone": "Keine",
+    "authBasic": "Basic (das Tresor-Geheimnis enthält benutzer:passwort)",
+    "authBearer": "Bearer-Token",
+    "authSecret": "Tresor-Geheimnis",
+    "secretPlaceholder": "Geheimnis wählen",
+    "enterManually": "Namen von Hand eingeben",
+    "noSecretAccess": "Zum Auflisten von Tresor-Geheimnissen sind secrets.view und secrets.reveal nötig. Geben Sie stattdessen den Namen ein.",
+    "tenantMode": "Mandanten",
+    "submitDeploy": "Bereitstellen",
+    "submitConnect": "Verbinden"
+  },
+  "shippers": {
+    "title": "Umgebungen",
+    "empty": "Noch keine Umgebung versendet Logs.",
+    "deploy": "Logs dieser Umgebung versenden",
+    "searchPlaceholder": "Umgebungen filtern...",
+    "errorTitle": "Warum der Versender fehlschlug",
+    "none": "Kein Versender"
+  },
+  "columns": {
+    "environment": "Umgebung",
+    "shipper": "Versender",
+    "status": "Zustand",
+    "retention": "Aufbewahrung"
+  },
+  "kind": {
+    "docker": "Docker",
+    "kubernetes": "Kubernetes"
+  },
+  "retention": {
+    "days": "{{count}} Tage",
+    "readOnly": "Im verbundenen Loki festgelegt",
+    "title": "Aufbewahrung für {{name}}",
+    "description": "Loki löscht ältere Zeilen. Eine Änderung gilt innerhalb einer Minute und bringt gelöschte Zeilen nie zurück.",
+    "daysLabel": "Logs aufbewahren (Tage, 1 bis 400)",
+    "ingestLabel": "Aufnahmelimit (MB/s, 1 bis 100)",
+    "save": "Speichern"
+  },
+  "deployShipper": {
+    "title": "Logs dieser Umgebung versenden",
+    "description": "Ein Versender schickt die Logzeilen jedes Containers oder Pods an den Speicher, mit dieser Umgebung gekennzeichnet.",
+    "kind": "Woher die Logs kommen",
+    "docker": "Docker-Container in dieser Umgebung",
+    "kubernetes": "Pods in einem Kubernetes-Cluster",
+    "cluster": "Cluster",
+    "noClusters": "Hier lässt sich kein Cluster wählen. Installieren Sie ein Plugin, das Kubernetes-Manifeste anwendet, oder stellen Sie bereit und laden Sie dann das Manifest herunter.",
+    "submit": "Versender bereitstellen",
+    "sharedAck": "Ich verstehe, dass Umgebungen in diesem gemeinsamen Loki die Logeinträge der anderen fälschen können",
+    "sharedAckNote": "Dieses Loki hält alle Umgebungen in einem Mandanten. Einträge unterscheiden sich nur durch ein Label, das jeder Versender selbst setzt, daher kann jede hierher versendende Umgebung Einträge schreiben, die wie die einer anderen aussehen.",
+    "socketNote": "Der Versender liest Docker über einen schreibgeschützten Socket-Proxy. Er kann trotzdem Container-Einstellungen lesen, Umgebungsvariablen eingeschlossen, wie jedes Werkzeug mit Lesezugriff auf Docker."
+  },
+  "actions": {
+    "retention": "Aufbewahrung festlegen",
+    "manifest": "Manifest herunterladen",
+    "apply": "Auf Cluster anwenden",
+    "redeploy": "Versender neu bereitstellen und Token erneuern",
+    "removeShipper": "Versender entfernen"
+  },
+  "removeStore": {
+    "title": "Log-Speicher entfernen?",
+    "description": "Die Container und das Datenvolume eines bereitgestellten Speichers werden gelöscht und mit ihnen jede gespeicherte Logzeile. Ein verbundenes Loki wird nur vergessen.",
+    "confirm": "Speicher entfernen"
+  },
+  "removeShipper": {
+    "title": "Den Versender von {{name}} entfernen?",
+    "description": "Sein Push-Token funktioniert dann nicht mehr. Bereits gespeicherte Zeilen bleiben, bis die Aufbewahrung sie löscht. Die Objekte eines Kubernetes-Versenders bleiben im Cluster, bis Sie sie löschen.",
+    "confirm": "Versender entfernen"
+  },
+  "toast": {
+    "storeDeployed": "Der Log-Speicher läuft.",
+    "storeConnected": "Der Log-Speicher ist verbunden.",
+    "storeRemoved": "Der Log-Speicher wurde entfernt.",
+    "storeReachable": "Der Log-Speicher hat geantwortet.",
+    "shipperDeployed": "Der Versender wurde bereitgestellt.",
+    "shipperRemoved": "Der Versender wurde entfernt.",
+    "retentionSaved": "Aufbewahrung gespeichert.",
+    "shipperApplied": "Der Versender wurde auf den Cluster angewendet."
+  }
+}
