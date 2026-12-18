@@ -9,6 +9,7 @@ addon-lxc
 addon-podman
 addon-reporting
 addon-swarm
+addon-tunnel
 ai-provider-anthropic
 ai-provider-cohere
 ai-provider-deepseek

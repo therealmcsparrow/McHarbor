@@ -81,6 +81,21 @@
       ],
       "notes": "Certificates persist in the named volume `mcharbor-ingress-data`, which uninstall keeps unless the operator asks to purge it."
     },
+    "addon-tunnel": {
+      "host": [
+        "A Docker environment McHarbor can reach, local or through an agent; no host port is published and no host network is used",
+        "Outbound HTTPS from the connector to Cloudflare (Cloudflare Tunnel) or to the Tailscale control plane and relays (Tailscale)"
+      ],
+      "binaries": [
+        "Docker image `cloudflare/cloudflared`, pinned by digest, run as the managed container `mcharbor-tunnel-<id>` for a Cloudflare tunnel",
+        "Docker image `tailscale/tailscale`, pinned by digest, run in userspace-networking mode for a Tailscale tunnel"
+      ],
+      "services": [
+        "Cloudflare API (api.cloudflare.com) for tunnel ingress rules and DNS records",
+        "Tailscale coordination server for node registration"
+      ],
+      "notes": "Tokens are vault secrets copied into the connector as a file (the container's writable layer, not tmpfs). A connector joins exactly one network; an environment tunnel attaches published containers to its own network and needs the host's containers.manage. A Tailscale node keeps its state in the labelled volume `mcharbor-tunnel-<id>-state`, removed with the tunnel."
+    },
     "addon-podman": {
       "host": [
         "Podman 4.0 or later serving its REST API (`podman system service`, or the `podman.socket` systemd unit), reached by the environment as a unix socket or a plain TCP endpoint; the plugin calls `/v4.0.0/libpod/...` and treats a 404 on `/libpod/_ping` as \"not Podman\""

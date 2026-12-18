@@ -10,6 +10,13 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-18 11:40 — McHarbor 2026.12.02 — Tunnels plugin
+
+### Added
+- `tunnels/README.md` — the `addon-tunnel` plugin: Cloudflare Tunnel and Tailscale connectors, per environment or per stack, tokens from the vault, publishing hostnames, removal and orphan clean-up, the hostname-provider contract for PR previews, the `mcharbor tunnel` commands and the three permissions.
+
+### Changed
+- `plugins/addons.md` — a row for Tunnels in the add-on table.
 ## 2026-12-18 11:38 — McHarbor 2026.12.02 — PR previews: routing through a hostname provider
 
 ### Added

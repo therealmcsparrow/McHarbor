@@ -1,0 +1,155 @@
+# Copyright (c) 2026 McSparrow. All rights reserved.
+# McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+schema: "mcharbor.plugin/v1"
+
+slug:     "addon-tunnel"
+name:     "Tunnels"
+version:  "2026.12.01"
+author:   "McSparrow"
+license:  "McHarbor"
+description: >-
+  Publish services through a Cloudflare Tunnel or Tailscale without opening a port.
+  Runs a managed connector (cloudflared or tailscale) per environment or as a sidecar
+  on one stack's network, keeps its token in the secret vault, and publishes hostnames
+  through the Cloudflare API or a Tailscale serve configuration. Also a hostname
+  provider PR previews can use.
+
+mcharbor: ">=2026.12.01"
+go:       ">=1.23"
+
+permissions:
+  - docker.socket.read
+  - docker.socket.write
+  - menu.sidebar.add
+  - i18n.namespace.add:tunnel
+  - rbac.permission.register
+  - audit.emit
+  - db.migrations.run
+  # The secret vault, read as the user creating the tunnel: the connector token or auth key and the
+  # Cloudflare API token are taken by name. The host checks that user's secrets.view.
+  - secrets.read
+
+adds_permissions:
+  - key:      "tunnel.view"
+    presets:      [viewer, editor, operator]
+    scope:    "env"
+    category: "Plugins"
+    label:    "View tunnels"
+    description: "Allows viewing tunnels, their connector state and the services they publish."
+  - key:      "tunnel.manage"
+    presets:      [operator]
+    scope:    "env"
+    category: "Plugins"
+    label:    "Manage tunnels"
+    description: "Allows creating tunnels and publishing services and hostnames through them."
+  - key:      "tunnel.delete"
+    presets:      []
+    scope:    "env"
+    category: "Plugins"
+    label:    "Delete tunnels"
+    description: "Allows removing tunnels, unpublishing services and cleaning up orphaned connectors."
+
+consumes_permissions:
+  # A vault value is copied into the connector container, so the plugin requires both keys: the
+  # create dialog lists secret names with the first, and the second proves the user may reveal one.
+  - "secrets.view"
+  - "secrets.reveal"
+  # An environment-placed tunnel attaches each published container to its own network, so the
+  # plugin requires the host's container permission for the requesting user first.
+  - "containers.manage"
+
+contributes:
+  routes:
+    - method: GET
+      path: "/api/tunnel/tunnels"
+      requires_permission: "tunnel.view"
+      audit_required: false
+    - method: POST
+      path: "/api/tunnel/tunnels"
+      requires_permission: "tunnel.manage"
+      audit_required: true
+      audit_action: "plugin.tunnel.tunnel.created"
+      audit_entity_type: "tunnel"
+      audit_severity: "warning"
+    - method: DELETE
+      path: "/api/tunnel/tunnels/{id}"
+      requires_permission: "tunnel.delete"
+      audit_required: true
+      audit_action: "plugin.tunnel.tunnel.removed"
+      audit_entity_type: "tunnel"
+      audit_severity: "warning"
+    - method: GET
+      path: "/api/tunnel/tunnels/{id}/exposures"
+      requires_permission: "tunnel.view"
+      audit_required: false
+    - method: GET
+      path: "/api/tunnel/tunnels/{id}/targets"
+      requires_permission: "tunnel.view"
+      audit_required: false
+    - method: POST
+      path: "/api/tunnel/tunnels/{id}/exposures"
+      requires_permission: "tunnel.manage"
+      audit_required: true
+      audit_action: "plugin.tunnel.exposure.created"
+      audit_entity_type: "exposure"
+      audit_severity: "warning"
+    - method: DELETE
+      path: "/api/tunnel/tunnels/{id}/exposures/{exposureId}"
+      requires_permission: "tunnel.delete"
+      audit_required: true
+      audit_action: "plugin.tunnel.exposure.removed"
+      audit_entity_type: "exposure"
+      audit_severity: "warning"
+    - method: POST
+      path: "/api/tunnel/sweep"
+      requires_permission: "tunnel.delete"
+      audit_required: true
+      audit_action: "plugin.tunnel.connector.swept"
+      audit_entity_type: "connector"
+      audit_severity: "warning"
+    - method: POST
+      path: "/api/tunnel/hostnames"
+      requires_permission: "tunnel.manage"
+      audit_required: true
+      audit_action: "plugin.tunnel.hostname.requested"
+      audit_entity_type: "hostname"
+      audit_severity: "warning"
+    - method: GET
+      path: "/api/tunnel/hostnames"
+      requires_permission: "tunnel.view"
+      audit_required: false
+    - method: DELETE
+      path: "/api/tunnel/hostnames"
+      requires_permission: "tunnel.manage"
+      audit_required: true
+      audit_action: "plugin.tunnel.hostname.released"
+      audit_entity_type: "hostname"
+      audit_severity: "warning"
+
+  capabilities:
+    - kind: hostname-provider
+      routes:
+        request: "/api/tunnel/hostnames"
+        status: "/api/tunnel/hostnames"
+        release: "/api/tunnel/hostnames"
+
+  menu:
+    - parent: ""
+      label_ns: "tunnel"
+      label_key: "nav.title"
+      path: "/plugins/addon-tunnel"
+      icon: "IconServerBolt"
+      required_permission: "tunnel.view"
+
+  widgets: []
+  nodes: []
+
+  migrations:
+    - "migrations/0001_init.sql"
+
+  i18n_namespaces:
+    - "tunnel"
+
+signature: ""
+checksum:  ""

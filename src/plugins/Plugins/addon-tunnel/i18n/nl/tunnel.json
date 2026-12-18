@@ -1,0 +1,130 @@
+{
+  "nav": {
+    "title": "Tunnels"
+  },
+  "page": {
+    "title": "Tunnels",
+    "description": "{{count}} tunnels op deze omgeving."
+  },
+  "columns": {
+    "name": "Naam",
+    "provider": "Provider",
+    "placement": "Plaatsing",
+    "state": "Connector",
+    "exposed": "Gepubliceerd"
+  },
+  "provider": {
+    "cloudflare": "Cloudflare Tunnel",
+    "tailscale": "Tailscale"
+  },
+  "placement": {
+    "environment": "Eén per omgeving",
+    "stack": "Sidecar bij een stack"
+  },
+  "state": {
+    "running": "Actief",
+    "exited": "Gestopt",
+    "created": "Aangemaakt",
+    "restarting": "Herstart",
+    "paused": "Gepauzeerd",
+    "missing": "Ontbreekt",
+    "unknown": "Onbekend"
+  },
+  "tunnels": {
+    "add": "Tunnel toevoegen",
+    "empty": "Nog geen tunnels. Voeg er een toe om een service te publiceren zonder poort te openen.",
+    "searchPlaceholder": "Tunnels zoeken",
+    "sweep": "Verweesde opruimen",
+    "errorTitle": "Tunnelfout"
+  },
+  "create": {
+    "title": "Tunnel toevoegen",
+    "description": "Start een beheerde connectorcontainer. Het token blijft in de geheimenkluis en komt als bestand in de container terecht, nooit als omgevingsvariabele.",
+    "name": "Naam",
+    "provider": "Provider",
+    "placement": "Plaatsing",
+    "placementHelp": "Eén connector bedient de hele omgeving, of een sidecar sluit aan op het netwerk van één stack en ziet alleen die stack.",
+    "stack": "Stack (compose-project)",
+    "network": "Netwerk (optioneel)",
+    "networkHelp": "Standaard het standaardnetwerk van de stack.",
+    "tokenSecretCloudflare": "Geheim met tunneltoken",
+    "tokenSecretTailscale": "Geheim met auth-sleutel",
+    "tokenSecretHelp": "Kies het kluisgeheim met de waarde. Het wordt één keer gelezen, wanneer de connector start.",
+    "secretPlaceholder": "Kies een geheim",
+    "enterManually": "Naam handmatig invoeren",
+    "noSecretAccess": "Kluisgeheimen tonen vereist de machtigingen secrets.view en secrets.reveal.",
+    "apiTokenSecret": "Geheim met Cloudflare API-token",
+    "apiTokenHelp": "Vereist Account: Cloudflare Tunnel: Edit en Zone: DNS: Edit.",
+    "accountId": "Account-id",
+    "tunnelId": "Tunnel-id",
+    "zoneId": "Zone-id",
+    "zoneName": "Zonenaam",
+    "zoneNameHelp": "Bijvoorbeeld example.com. Hostnamen moeten binnen deze zone liggen.",
+    "nodeName": "Tailscale-hostnaam",
+    "nodeNameHelp": "De naam van de node op uw tailnet. Gepubliceerde hostnamen zijn deze naam plus uw tailnetdomein.",
+    "tailnetDomain": "Tailnetdomein",
+    "submit": "Tunnel aanmaken"
+  },
+  "expose": {
+    "title": "Een service publiceren via {{name}}",
+    "description": "Cloudflare schrijft de ingress-regel van de tunnel en een geproxyd DNS-record. Tailscale herschrijft de serve-configuratie van de node.",
+    "hostname": "Hostnaam",
+    "target": "Service of container",
+    "port": "Poort",
+    "listenPort": "Tailscale HTTPS-poort",
+    "listenPortHelp": "443, 8443 of 10000. Leeg laten voor de eerste vrije.",
+    "funnel": "Openstellen voor internet (Funnel)",
+    "submit": "Publiceren"
+  },
+  "publish": {
+    "title": "{{hostname}} publiceren?",
+    "descriptionCloudflare": "Hierdoor is {{target}}:{{port}} via Cloudflare bereikbaar op het openbare internet op {{hostname}}. Iedereen die het adres kent kan erbij, tenzij de service zichzelf beschermt.",
+    "descriptionTailnet": "Hierdoor is {{target}}:{{port}} op {{hostname}} bereikbaar voor elk apparaat op uw tailnet.",
+    "descriptionFunnel": "Hierdoor staat {{target}}:{{port}} via Tailscale Funnel op {{hostname}} open voor het hele internet, niet alleen voor uw tailnet. Iedereen die het adres kent kan erbij.",
+    "funnelAck": "Ik begrijp dat deze service bereikbaar wordt vanaf het hele internet",
+    "confirm": "Publiceren",
+    "hostnameTailnet": "De eigen naam van de node op uw tailnet. Tailscale geeft elke node één naam.",
+    "targetPlaceholder": "Kies een service",
+    "noTargets": "Geen draaiende container kan via deze tunnel worden gepubliceerd.",
+    "exposedPorts": "Poorten die deze container beschikbaar stelt: {{ports}}"
+  },
+  "exposures": {
+    "title": "Gepubliceerd via {{name}}",
+    "empty": "Via deze tunnel wordt niets gepubliceerd.",
+    "hostname": "Hostnaam",
+    "target": "Doel",
+    "managed": "Preview",
+    "funnel": "Funnel",
+    "errorTitle": "Publicatiefout",
+    "targetMissing": "Doel ontbreekt",
+    "targetMissingDetail": "{{container}} is gestopt of verdwenen. De hostnaam is opgeschort en hervat zodra dezelfde container terug is."
+  },
+  "removeTunnel": {
+    "title": "Tunnel {{name}} verwijderen?",
+    "description": "Elke gepubliceerde hostnaam wordt bij de provider ingetrokken, daarna worden de connectorcontainer en het netwerk en volume dat hij bezit verwijderd.",
+    "force": "Verwijderen ook als de provider het intrekken van een hostnaam weigert"
+  },
+  "removeExposure": {
+    "title": "Publiceren van {{hostname}} stoppen?",
+    "description": "De hostnaam bedient deze service niet meer."
+  },
+  "sweep": {
+    "title": "Verweesde connectors opruimen?",
+    "description": "Verwijdert connectors die deze plugin heeft gemaakt en waarvan de tunnel niet meer bestaat. Containers zonder het label van de plugin worden nooit aangeraakt."
+  },
+  "actions": {
+    "expose": "Een service publiceren",
+    "exposures": "Gepubliceerde services tonen",
+    "remove": "Verwijderen",
+    "unpublish": "Publiceren stoppen"
+  },
+  "toast": {
+    "created": "Tunnel aangemaakt",
+    "createFailed": "Het aanmaken van de tunnel is mislukt",
+    "exposed": "Service gepubliceerd",
+    "exposeFailed": "Het publiceren van de service is mislukt",
+    "unexposed": "Publicatie van de service gestopt",
+    "removed": "Tunnel verwijderd",
+    "swept": "Verweesde connectors verwijderd"
+  }
+}
