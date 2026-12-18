@@ -1597,7 +1597,15 @@
                                         "availabilityHistory":  {
                                                                 "title":  "Beschikbaarheidsgeschiedenis en uptime",
                                                                 "description":  "McHarbor legt nu vast wanneer elke container, omgeving en Kubernetes-pod actief, verminderd of uitgevallen was. Het Overzicht van een container en van een omgeving tonen de strook en de uptime over 24 uur, 7 dagen of 30 dagen, de widget Statusgeschiedenis zet de minst beschikbare bovenaan, en mcharbor availability uptime en timeline geven antwoord vanaf de CLI. Lezen vraagt availability.view, dat elke rol krijgt die containers mag bekijken."
-                                                            }
+                                                            },
+                                        "keyRing":  {
+                                                           "title":  "Roteer versleutelingssleutels",
+                                                           "description":  "Instellingen → Systeem → Beveiliging toont de sleutelring en een knop Datasleutel roteren die elk opgeslagen geheim op de achtergrond opnieuw versleutelt. Wijzig de hoofdsleutel met ENCRYPTION_KEY_PREVIOUS. Roteren vraagt de nieuwe permissie encryption.rotate."
+                                                       },
+                                        "keyRingUpgrade":  {
+                                                           "title":  "Overschakelen naar het nieuwe sleutelformaat",
+                                                           "description":  "Een bestaande installatie blijft in het oude sleutelformaat tot een beheerder in Instellingen → Systeem → Beveiliging Back-up maken en overschakelen kiest. Een oudere versie kan het nieuwe formaat niet lezen. Werk alle clusternodes tegelijk bij."
+                                                       }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

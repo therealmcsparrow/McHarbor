@@ -1,0 +1,166 @@
+{
+  "panel": {
+    "title": "Chaves de criptografia",
+    "intro": "Os segredos que o McHarbor guarda (tokens, valores do cofre, credenciais) são selados com uma chave de dados. A chave mestra só envolve as chaves de dados, então girar uma chave de dados recriptografa os valores guardados e nunca muda a chave mestra.",
+    "loadFailed": "Não foi possível carregar o estado da criptografia"
+  },
+  "status": {
+    "title": "Estado",
+    "ring": "Anel de chaves",
+    "ringActive": "Ativo",
+    "ringInactive": "Não carregado",
+    "activeKey": "Chave de dados ativa",
+    "noActiveKey": "Nenhuma",
+    "masterSource": "Origem da chave mestra"
+  },
+  "source": {
+    "env": "Variável de ambiente ENCRYPTION_KEY",
+    "file": "Arquivo de chave de ENCRYPTION_KEY_FILE",
+    "datadir": "Arquivo de chave no diretório de dados"
+  },
+  "ringReason": {
+    "pending_switch": "Esta instalação ainda usa o formato de chave antigo. Mude para o anel de chaves para poder girar chaves.",
+    "key_check_failed": "A chave mestra deste nó não corresponde à que selou o anel de chaves. Confira se ENCRYPTION_KEY ou ENCRYPTION_KEY_FILE é a chave usada pelos outros nós."
+  },
+  "keyFile": {
+    "title": "A chave mestra está no diretório de dados",
+    "body": "O arquivo de chave fica ao lado do banco de dados que ele protege, então uma cópia do diretório de dados é uma cópia dos dois. Quem a tiver pode ler qualquer valor selado.",
+    "how": "Para movê-la: copie o arquivo de chave para um local fora do diretório de dados (um segredo montado ou uma pasta legível só pelo root), defina ENCRYPTION_KEY_FILE com esse caminho, reinicie o McHarbor e depois apague o arquivo antigo."
+  },
+  "keys": {
+    "title": "Anel de chaves",
+    "empty": "Ainda não há chaves.",
+    "col": {
+      "kid": "ID da chave",
+      "kind": "Tipo",
+      "state": "Estado",
+      "created": "Criada",
+      "activated": "Ativada",
+      "retired": "Aposentada"
+    },
+    "kind": {
+      "data": "Chave de dados",
+      "hmac": "Chave de impressões digitais"
+    },
+    "state": {
+      "active": "Ativa",
+      "retiring": "Em aposentadoria",
+      "retired": "Aposentada"
+    }
+  },
+  "run": {
+    "title": "Recriptografia",
+    "none": "Nenhuma recriptografia foi executada ainda.",
+    "status": {
+      "running": "Em andamento",
+      "done": "Concluída",
+      "failed": "Falhou"
+    },
+    "reason": {
+      "rotation": "Após uma rotação",
+      "manual": "Iniciada por um operador",
+      "follow_up": "Passada de acompanhamento",
+      "master_change": "Após uma troca da chave mestra"
+    },
+    "progress": "{{done}} de {{total}} valores",
+    "started": "Iniciada {{when}}",
+    "finished": "Concluída {{when}}",
+    "failures": "{{count}} valores não puderam ser recriptografados",
+    "firstFailure": "Primeira falha: {{column}}",
+    "failureTitle": "Falha na recriptografia",
+    "failureDescription": "A primeira coluna que o McHarbor não conseguiu recriptografar. Corrija a causa e inicie a recriptografia de novo.",
+    "pluginUnconverted": "{{count}} valores de plugins ainda não foram convertidos",
+    "skippedTables": "{{count}} tabelas ignoradas"
+  },
+  "actions": {
+    "rotate": "Girar chave de dados",
+    "reencrypt": "Iniciar recriptografia"
+  },
+  "blocked": {
+    "pendingSwitch": "Mude primeiro para o anel de chaves.",
+    "runActive": "Há uma recriptografia em andamento. Aguarde o término.",
+    "noRing": "Nenhum anel de chaves está carregado neste nó."
+  },
+  "toast": {
+    "rotated": "Chave de dados girada; recriptografia iniciada",
+    "rotateFailed": "Não foi possível girar a chave de dados",
+    "reencryptStarted": "Recriptografia iniciada",
+    "reencryptFailed": "Não foi possível iniciar a recriptografia",
+    "switchStarted": "Mudança para o anel de chaves iniciada",
+    "switchFailed": "Não foi possível iniciar a mudança"
+  },
+  "rotate": {
+    "title": "Girar a chave de dados?",
+    "description": "Uma nova chave de dados passa a valer e cada segredo guardado é recriptografado com ela em segundo plano. A chave antiga permanece no anel até a recriptografia terminar. A rotação fica no log de auditoria e não pode ser desfeita.",
+    "confirm": "Girar chave"
+  },
+  "previous": {
+    "title": "Chave mestra anterior",
+    "configured": "ENCRYPTION_KEY_PREVIOUS está definida",
+    "notConfigured": "ENCRYPTION_KEY_PREVIOUS não está definida",
+    "needed": "Ainda é necessária. Mantenha ENCRYPTION_KEY_PREVIOUS até os motivos abaixo desaparecerem.",
+    "notNeeded": "Não é mais necessária. Você pode remover ENCRYPTION_KEY_PREVIOUS.",
+    "reason": {
+      "v1_values": "Alguns valores guardados ainda estão selados no formato antigo com a chave anterior",
+      "legacy_fingerprints": "Alguns tokens de agente ou SCIM ainda usam a impressão digital antiga",
+      "database_config": "A configuração do banco de dados ainda está selada com a chave anterior",
+      "key_ring": "O anel de chaves ainda está envolvido pela chave anterior"
+    },
+    "blockingTitle": "Valor que a chave anterior ainda abre",
+    "blockingDescription": "A primeira coluna com um valor que só a chave mestra anterior consegue abrir.",
+    "blocking": "Primeira coluna: {{column}}"
+  },
+  "legacy": {
+    "title": "Impressões digitais no estilo antigo",
+    "description": "Tokens que ainda são comparados com a impressão digital antiga. Passam para a nova na próxima vez em que forem usados.",
+    "none": "Nenhuma restante.",
+    "count": "{{count}} restantes"
+  },
+  "pending": {
+    "title": "Mudar para o novo formato de chaves",
+    "body": "Esta instalação ainda sela seus segredos no formato de chave antigo. A mudança cria o anel de chaves, depois do qual as chaves podem ser giradas. Não dá para desfazer: uma versão mais antiga do McHarbor não conseguirá mais ler os valores selados.",
+    "recommended": "Recomendado: faça antes um backup da instância, para poder voltar ao formato antigo restaurando-o.",
+    "backupAction": "Fazer backup e mudar",
+    "noBackupAction": "Mudar sem backup"
+  },
+  "switch": {
+    "backupTitle": "Fazer backup e mudar?",
+    "backupDescription": "O McHarbor escreve primeiro um backup da instância e depois cria o anel de chaves. Se o backup falhar, nada é mudado.",
+    "backupConfirm": "Fazer backup e mudar",
+    "passphraseNeeded": "Nenhum agendamento de backup salvo tem uma chave que o McHarbor possa usar. Informe uma frase secreta para proteger este backup. Ela não é guardada: mantenha-a, ou o backup não poderá ser aberto.",
+    "passphrase": "Frase secreta do backup",
+    "passphraseConfirm": "Repita a frase secreta",
+    "passphraseHint": "Pelo menos {{min}} caracteres.",
+    "passphraseMismatch": "As duas frases secretas não coincidem.",
+    "noBackupTitle": "Mudar sem backup?",
+    "noBackupDescription": "Nenhum backup é feito. Depois da mudança, uma versão mais antiga do McHarbor não consegue ler os valores selados e não há cópia para restaurar. Não dá para desfazer.",
+    "noBackupConfirm": "Mudar sem backup"
+  },
+  "job": {
+    "title": "Mudança para o anel de chaves",
+    "running": "Mudando para o anel de chaves. Um backup é escrito primeiro, se foi pedido.",
+    "copying": "O anel de chaves está ativo. Copiando o backup {{id}} para os seus locais de armazenamento.",
+    "done": "O anel de chaves está ativo.",
+    "doneBackup": "O anel de chaves está ativo. O backup {{id}} está em Configurações, Backup da instância.",
+    "alreadySwitched": "Outro nó criou o anel de chaves primeiro; este nó já o usa.",
+    "backupNotPreSwitch": "Este backup não é uma cópia anterior à mudança: o anel de chaves apareceu enquanto ele era escrito, então ele pode já conter valores no formato novo.",
+    "keptLocal": "O backup fica apenas neste host: nenhum agendamento de backup de instância ativado tem um local de armazenamento para onde o copiar. Copie-o você mesmo para fora deste host.",
+    "copies": {
+      "label": "Para onde o backup anterior à mudança foi copiado",
+      "ok": "Copiado para {{name}}",
+      "failed": "A cópia para {{name}} falhou",
+      "errorTitle": "Por que a cópia para {{name}} falhou"
+    },
+    "failed": "A mudança falhou. Nada foi mudado.",
+    "failure": {
+      "generic": "Não foi possível concluir a mudança.",
+      "not_pending_switch": "Não há nada para mudar: esta instalação não está esperando a mudança.",
+      "already_switched": "O anel de chaves já existe.",
+      "switch_running": "Já existe uma mudança em andamento.",
+      "backup_unavailable": "O backup da instância não está disponível, então nada foi mudado.",
+      "backup_passphrase_required": "É necessária uma frase secreta para o backup.",
+      "backup_passphrase_invalid": "A frase secreta do backup não foi aceita.",
+      "backup_failed": "O backup falhou, então nada foi mudado."
+    }
+  }
+}

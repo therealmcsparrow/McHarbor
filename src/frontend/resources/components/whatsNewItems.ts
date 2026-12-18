@@ -92,6 +92,14 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
         titleKey: 'whatsNew.2026_12_02.envImport.title',
         descriptionKey: 'whatsNew.2026_12_02.envImport.description',
       },
+      {
+        titleKey: 'whatsNew.2026_12_02.keyRing.title',
+        descriptionKey: 'whatsNew.2026_12_02.keyRing.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_02.keyRingUpgrade.title',
+        descriptionKey: 'whatsNew.2026_12_02.keyRingUpgrade.description',
+      },
     ];
   }
   if (version === '2026.12.01' || version === '2026.12.01-rc.1') {

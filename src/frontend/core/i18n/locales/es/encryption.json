@@ -1,0 +1,166 @@
+{
+  "panel": {
+    "title": "Claves de cifrado",
+    "intro": "Los secretos que guarda McHarbor (tokens, valores de la bóveda, credenciales) se sellan con una clave de datos. La clave maestra solo envuelve las claves de datos, así que rotar una clave de datos vuelve a cifrar los valores guardados y nunca cambia la clave maestra.",
+    "loadFailed": "No se pudo cargar el estado del cifrado"
+  },
+  "status": {
+    "title": "Estado",
+    "ring": "Anillo de claves",
+    "ringActive": "Activo",
+    "ringInactive": "No cargado",
+    "activeKey": "Clave de datos activa",
+    "noActiveKey": "Ninguna",
+    "masterSource": "Origen de la clave maestra"
+  },
+  "source": {
+    "env": "Variable de entorno ENCRYPTION_KEY",
+    "file": "Archivo de clave de ENCRYPTION_KEY_FILE",
+    "datadir": "Archivo de clave en el directorio de datos"
+  },
+  "ringReason": {
+    "pending_switch": "Esta instalación todavía usa el formato de clave antiguo. Cambia al anillo de claves para poder rotar claves.",
+    "key_check_failed": "La clave maestra de este nodo no coincide con la que selló el anillo de claves. Comprueba que ENCRYPTION_KEY o ENCRYPTION_KEY_FILE sea la clave que usan los demás nodos."
+  },
+  "keyFile": {
+    "title": "La clave maestra está en el directorio de datos",
+    "body": "El archivo de clave está junto a la base de datos que protege, así que una copia del directorio de datos es una copia de ambos. Quien la tenga puede leer cualquier valor sellado.",
+    "how": "Para moverla: copia el archivo de clave a un lugar fuera del directorio de datos (un secreto montado o una carpeta legible solo por root), define ENCRYPTION_KEY_FILE con esa ruta, reinicia McHarbor y borra después el archivo antiguo."
+  },
+  "keys": {
+    "title": "Anillo de claves",
+    "empty": "Todavía no hay claves.",
+    "col": {
+      "kid": "ID de clave",
+      "kind": "Tipo",
+      "state": "Estado",
+      "created": "Creada",
+      "activated": "Activada",
+      "retired": "Retirada"
+    },
+    "kind": {
+      "data": "Clave de datos",
+      "hmac": "Clave de huellas"
+    },
+    "state": {
+      "active": "Activa",
+      "retiring": "En retirada",
+      "retired": "Retirada"
+    }
+  },
+  "run": {
+    "title": "Recifrado",
+    "none": "Todavía no se ha ejecutado ningún recifrado.",
+    "status": {
+      "running": "En curso",
+      "done": "Terminado",
+      "failed": "Fallido"
+    },
+    "reason": {
+      "rotation": "Tras una rotación",
+      "manual": "Iniciado por un operador",
+      "follow_up": "Pasada de seguimiento",
+      "master_change": "Tras un cambio de clave maestra"
+    },
+    "progress": "{{done}} de {{total}} valores",
+    "started": "Iniciado {{when}}",
+    "finished": "Terminado {{when}}",
+    "failures": "{{count}} valores no se pudieron recifrar",
+    "firstFailure": "Primer fallo: {{column}}",
+    "failureTitle": "Fallo de recifrado",
+    "failureDescription": "La primera columna que McHarbor no pudo recifrar. Corrige la causa y vuelve a iniciar el recifrado.",
+    "pluginUnconverted": "{{count}} valores de plugins aún no están convertidos",
+    "skippedTables": "{{count}} tablas omitidas"
+  },
+  "actions": {
+    "rotate": "Rotar clave de datos",
+    "reencrypt": "Iniciar recifrado"
+  },
+  "blocked": {
+    "pendingSwitch": "Cambia primero al anillo de claves.",
+    "runActive": "Hay un recifrado en curso. Espera a que termine.",
+    "noRing": "No hay ningún anillo de claves cargado en este nodo."
+  },
+  "toast": {
+    "rotated": "Clave de datos rotada; recifrado iniciado",
+    "rotateFailed": "No se pudo rotar la clave de datos",
+    "reencryptStarted": "Recifrado iniciado",
+    "reencryptFailed": "No se pudo iniciar el recifrado",
+    "switchStarted": "Cambio al anillo de claves iniciado",
+    "switchFailed": "No se pudo iniciar el cambio"
+  },
+  "rotate": {
+    "title": "¿Rotar la clave de datos?",
+    "description": "Se activa una nueva clave de datos y cada secreto guardado se vuelve a cifrar con ella en segundo plano. La clave antigua sigue en el anillo hasta que termine el recifrado. La rotación queda en el registro de auditoría y no se puede deshacer.",
+    "confirm": "Rotar clave"
+  },
+  "previous": {
+    "title": "Clave maestra anterior",
+    "configured": "ENCRYPTION_KEY_PREVIOUS está definida",
+    "notConfigured": "ENCRYPTION_KEY_PREVIOUS no está definida",
+    "needed": "Aún es necesaria. Conserva ENCRYPTION_KEY_PREVIOUS hasta que desaparezcan los motivos siguientes.",
+    "notNeeded": "Ya no es necesaria. Puedes quitar ENCRYPTION_KEY_PREVIOUS.",
+    "reason": {
+      "v1_values": "Algunos valores guardados siguen sellados en el formato antiguo con la clave anterior",
+      "legacy_fingerprints": "Algunos tokens de agente o SCIM aún usan la huella antigua",
+      "database_config": "La configuración de la base de datos sigue sellada con la clave anterior",
+      "key_ring": "El anillo de claves sigue envuelto por la clave anterior"
+    },
+    "blockingTitle": "Valor que la clave anterior aún abre",
+    "blockingDescription": "La primera columna con un valor que solo la clave maestra anterior puede abrir.",
+    "blocking": "Primera columna: {{column}}"
+  },
+  "legacy": {
+    "title": "Huellas de estilo antiguo",
+    "description": "Tokens que aún se comparan con la huella antigua. Pasan a la nueva la próxima vez que se usen.",
+    "none": "No queda ninguna.",
+    "count": "{{count}} pendientes"
+  },
+  "pending": {
+    "title": "Cambiar al nuevo formato de claves",
+    "body": "Esta instalación todavía sella sus secretos en el formato de clave antiguo. El cambio crea el anillo de claves, tras lo cual se pueden rotar claves. No se puede deshacer: una versión anterior de McHarbor ya no podrá leer los valores sellados.",
+    "recommended": "Recomendado: haz antes una copia de seguridad de la instancia, para poder volver al formato antiguo restaurándola.",
+    "backupAction": "Copiar y cambiar",
+    "noBackupAction": "Cambiar sin copia"
+  },
+  "switch": {
+    "backupTitle": "¿Hacer copia y cambiar?",
+    "backupDescription": "McHarbor escribe primero una copia de seguridad de la instancia y después crea el anillo de claves. Si la copia falla, no se cambia nada.",
+    "backupConfirm": "Copiar y cambiar",
+    "passphraseNeeded": "Ninguna programación de copias guardada tiene una clave que McHarbor pueda usar. Introduce una frase de contraseña para proteger esta copia. No se guarda: consérvala o la copia no se podrá abrir.",
+    "passphrase": "Frase de contraseña de la copia",
+    "passphraseConfirm": "Repite la frase de contraseña",
+    "passphraseHint": "Al menos {{min}} caracteres.",
+    "passphraseMismatch": "Las dos frases de contraseña no coinciden.",
+    "noBackupTitle": "¿Cambiar sin copia?",
+    "noBackupDescription": "No se hace ninguna copia. Tras el cambio, una versión anterior de McHarbor no podrá leer los valores sellados y no habrá copia que restaurar. No se puede deshacer.",
+    "noBackupConfirm": "Cambiar sin copia"
+  },
+  "job": {
+    "title": "Cambio al anillo de claves",
+    "running": "Cambiando al anillo de claves. Si se pidió una copia, se escribe primero.",
+    "copying": "El anillo de claves está activo. Copiando la copia de seguridad {{id}} a sus ubicaciones de almacenamiento.",
+    "done": "El anillo de claves está activo.",
+    "doneBackup": "El anillo de claves está activo. La copia {{id}} aparece en Ajustes, Copia de seguridad de la instancia.",
+    "alreadySwitched": "Otro nodo creó antes el anillo de claves; este nodo ya lo usa.",
+    "backupNotPreSwitch": "Esta copia no es una copia previa al cambio: el anillo de claves apareció mientras se escribía, así que puede contener ya valores en el formato nuevo.",
+    "keptLocal": "La copia de seguridad solo está en este host: ninguna programación de copia de instancia activada tiene una ubicación de almacenamiento a la que copiarla. Cópiela usted fuera de este host.",
+    "copies": {
+      "label": "Dónde se copió la copia de seguridad previa al cambio",
+      "ok": "Copiada a {{name}}",
+      "failed": "La copia a {{name}} falló",
+      "errorTitle": "Por qué falló la copia a {{name}}"
+    },
+    "failed": "El cambio falló. No se cambió nada.",
+    "failure": {
+      "generic": "No se pudo completar el cambio.",
+      "not_pending_switch": "No hay nada que cambiar: esta instalación no está esperando el cambio.",
+      "already_switched": "El anillo de claves ya existe.",
+      "switch_running": "Ya hay un cambio en curso.",
+      "backup_unavailable": "La copia de seguridad de la instancia no está disponible, así que no se cambió nada.",
+      "backup_passphrase_required": "Se necesita una frase de contraseña para la copia.",
+      "backup_passphrase_invalid": "No se aceptó la frase de contraseña de la copia.",
+      "backup_failed": "La copia falló, así que no se cambió nada."
+    }
+  }
+}

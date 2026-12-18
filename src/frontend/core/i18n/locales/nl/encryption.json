@@ -1,0 +1,166 @@
+{
+  "panel": {
+    "title": "Versleutelingssleutels",
+    "intro": "Geheimen die McHarbor bewaart (tokens, kluiswaarden, inloggegevens) worden verzegeld met een datasleutel. De hoofdsleutel omhult alleen de datasleutels, dus een datasleutel roteren versleutelt de opgeslagen waarden opnieuw en verandert de hoofdsleutel nooit.",
+    "loadFailed": "De versleutelingsstatus kon niet worden geladen"
+  },
+  "status": {
+    "title": "Status",
+    "ring": "Sleutelring",
+    "ringActive": "Actief",
+    "ringInactive": "Niet geladen",
+    "activeKey": "Actieve datasleutel",
+    "noActiveKey": "Geen",
+    "masterSource": "Bron van de hoofdsleutel"
+  },
+  "source": {
+    "env": "Omgevingsvariabele ENCRYPTION_KEY",
+    "file": "Sleutelbestand uit ENCRYPTION_KEY_FILE",
+    "datadir": "Sleutelbestand in de datamap"
+  },
+  "ringReason": {
+    "pending_switch": "Deze installatie gebruikt nog het oude sleutelformaat. Schakel over op de sleutelring om sleutels te roteren.",
+    "key_check_failed": "De hoofdsleutel op deze node komt niet overeen met de sleutel die de sleutelring heeft verzegeld. Controleer of ENCRYPTION_KEY of ENCRYPTION_KEY_FILE de sleutel is die de andere nodes gebruiken."
+  },
+  "keyFile": {
+    "title": "De hoofdsleutel staat in de datamap",
+    "body": "Het sleutelbestand staat naast de database die het beschermt, dus een kopie van de datamap is een kopie van beide. Wie die heeft, kan elke verzegelde waarde lezen.",
+    "how": "Verplaatsen: kopieer het sleutelbestand naar een plek buiten de datamap (een gemounte secret of een map die alleen root kan lezen), zet ENCRYPTION_KEY_FILE op dat pad, herstart McHarbor en verwijder daarna het oude bestand."
+  },
+  "keys": {
+    "title": "Sleutelring",
+    "empty": "Er zijn nog geen sleutels.",
+    "col": {
+      "kid": "Sleutel-id",
+      "kind": "Soort",
+      "state": "Status",
+      "created": "Aangemaakt",
+      "activated": "Geactiveerd",
+      "retired": "Buiten gebruik"
+    },
+    "kind": {
+      "data": "Datasleutel",
+      "hmac": "Vingerafdruksleutel"
+    },
+    "state": {
+      "active": "Actief",
+      "retiring": "Wordt uitgefaseerd",
+      "retired": "Buiten gebruik"
+    }
+  },
+  "run": {
+    "title": "Opnieuw versleutelen",
+    "none": "Er is nog niet opnieuw versleuteld.",
+    "status": {
+      "running": "Bezig",
+      "done": "Voltooid",
+      "failed": "Mislukt"
+    },
+    "reason": {
+      "rotation": "Na een rotatie",
+      "manual": "Gestart door een beheerder",
+      "follow_up": "Vervolgronde",
+      "master_change": "Na een wijziging van de hoofdsleutel"
+    },
+    "progress": "{{done}} van {{total}} waarden",
+    "started": "Gestart {{when}}",
+    "finished": "Voltooid {{when}}",
+    "failures": "{{count}} waarden konden niet opnieuw worden versleuteld",
+    "firstFailure": "Eerste fout: {{column}}",
+    "failureTitle": "Fout bij opnieuw versleutelen",
+    "failureDescription": "De eerste kolom die McHarbor niet opnieuw kon versleutelen. Los de oorzaak op en start het opnieuw versleutelen daarna opnieuw.",
+    "pluginUnconverted": "{{count}} pluginwaarden zijn nog niet omgezet",
+    "skippedTables": "{{count}} tabellen overgeslagen"
+  },
+  "actions": {
+    "rotate": "Datasleutel roteren",
+    "reencrypt": "Opnieuw versleutelen starten"
+  },
+  "blocked": {
+    "pendingSwitch": "Schakel eerst over op de sleutelring.",
+    "runActive": "Er loopt een ronde van opnieuw versleutelen. Wacht tot die klaar is.",
+    "noRing": "Er is geen sleutelring geladen op deze node."
+  },
+  "toast": {
+    "rotated": "Datasleutel geroteerd; opnieuw versleutelen gestart",
+    "rotateFailed": "De datasleutel kon niet worden geroteerd",
+    "reencryptStarted": "Opnieuw versleutelen gestart",
+    "reencryptFailed": "Opnieuw versleutelen kon niet worden gestart",
+    "switchStarted": "Overschakelen op de sleutelring gestart",
+    "switchFailed": "Het overschakelen kon niet worden gestart"
+  },
+  "rotate": {
+    "title": "De datasleutel roteren?",
+    "description": "Er komt een nieuwe datasleutel en elk opgeslagen geheim wordt op de achtergrond opnieuw met die sleutel versleuteld. De oude sleutel blijft in de ring tot de ronde klaar is. De rotatie komt in het auditlogboek en kan niet ongedaan worden gemaakt.",
+    "confirm": "Sleutel roteren"
+  },
+  "previous": {
+    "title": "Vorige hoofdsleutel",
+    "configured": "ENCRYPTION_KEY_PREVIOUS is ingesteld",
+    "notConfigured": "ENCRYPTION_KEY_PREVIOUS is niet ingesteld",
+    "needed": "Nog nodig. Bewaar ENCRYPTION_KEY_PREVIOUS tot de onderstaande redenen weg zijn.",
+    "notNeeded": "Niet meer nodig. Je kunt ENCRYPTION_KEY_PREVIOUS verwijderen.",
+    "reason": {
+      "v1_values": "Sommige opgeslagen waarden zijn nog in het oude formaat met de vorige sleutel verzegeld",
+      "legacy_fingerprints": "Sommige agent- of SCIM-tokens gebruiken nog de oude vingerafdruk",
+      "database_config": "De databaseconfiguratie is nog met de vorige sleutel verzegeld",
+      "key_ring": "De sleutelring is nog door de vorige sleutel omhuld"
+    },
+    "blockingTitle": "Waarde die de vorige sleutel nog opent",
+    "blockingDescription": "De eerste kolom met een waarde die alleen de vorige hoofdsleutel kan openen.",
+    "blocking": "Eerste kolom: {{column}}"
+  },
+  "legacy": {
+    "title": "Vingerafdrukken in oude stijl",
+    "description": "Tokens die nog met de oude vingerafdruk worden vergeleken. Ze gaan over op de nieuwe zodra ze weer worden gebruikt.",
+    "none": "Geen meer over.",
+    "count": "{{count}} resterend"
+  },
+  "pending": {
+    "title": "Overschakelen op het nieuwe sleutelformaat",
+    "body": "Deze installatie verzegelt haar geheimen nog in het oude sleutelformaat. Bij het overschakelen wordt de sleutelring aangemaakt, waarna sleutels kunnen worden geroteerd. Dit kan niet ongedaan worden gemaakt: een oudere McHarbor-versie kan de verzegelde waarden daarna niet meer lezen.",
+    "recommended": "Aanbevolen: maak eerst een instantieback-up, zodat je door terugzetten naar het oude formaat kunt terugkeren.",
+    "backupAction": "Back-up maken en overschakelen",
+    "noBackupAction": "Overschakelen zonder back-up"
+  },
+  "switch": {
+    "backupTitle": "Back-up maken en overschakelen?",
+    "backupDescription": "McHarbor schrijft eerst een instantieback-up en maakt daarna de sleutelring aan. Mislukt de back-up, dan wordt er niets omgeschakeld.",
+    "backupConfirm": "Back-up maken en overschakelen",
+    "passphraseNeeded": "Geen opgeslagen back-upschema heeft een sleutel die McHarbor kan gebruiken. Voer een wachtwoordzin in om deze back-up te beschermen. Die wordt niet opgeslagen: bewaar hem, anders kan de back-up niet worden geopend.",
+    "passphrase": "Wachtwoordzin voor de back-up",
+    "passphraseConfirm": "Herhaal de wachtwoordzin",
+    "passphraseHint": "Minstens {{min}} tekens.",
+    "passphraseMismatch": "De twee wachtwoordzinnen komen niet overeen.",
+    "noBackupTitle": "Overschakelen zonder back-up?",
+    "noBackupDescription": "Er wordt geen back-up gemaakt. Na het overschakelen kan een oudere McHarbor-versie de verzegelde waarden niet lezen en is er geen kopie om terug te zetten. Dit kan niet ongedaan worden gemaakt.",
+    "noBackupConfirm": "Overschakelen zonder back-up"
+  },
+  "job": {
+    "title": "Overschakelen op de sleutelring",
+    "running": "Bezig met overschakelen op de sleutelring. Een back-up wordt eerst geschreven als daarom is gevraagd.",
+    "copying": "De sleutelring is actief. De back-up {{id}} wordt naar zijn opslaglocaties gekopieerd.",
+    "done": "De sleutelring is actief.",
+    "doneBackup": "De sleutelring is actief. De back-up {{id}} staat onder Instellingen, Instantieback-up.",
+    "alreadySwitched": "Een andere node heeft de sleutelring eerst aangemaakt; deze node gebruikt die nu.",
+    "backupNotPreSwitch": "Deze back-up is geen kopie van vóór het overschakelen: de sleutelring verscheen terwijl de back-up werd geschreven, dus hij kan al waarden in het nieuwe formaat bevatten.",
+    "keptLocal": "De back-up staat alleen op deze host: geen ingeschakeld instance-back-upschema heeft een opslaglocatie om hem naartoe te kopiëren. Kopieer hem zelf van deze host af.",
+    "copies": {
+      "label": "Waar de back-up van vóór het overschakelen naartoe is gekopieerd",
+      "ok": "Gekopieerd naar {{name}}",
+      "failed": "Kopiëren naar {{name}} mislukt",
+      "errorTitle": "Waarom kopiëren naar {{name}} mislukte"
+    },
+    "failed": "Het overschakelen is mislukt. Er is niets omgeschakeld.",
+    "failure": {
+      "generic": "Het overschakelen kon niet worden voltooid.",
+      "not_pending_switch": "Er valt niets om te schakelen: deze installatie wacht niet op het overschakelen.",
+      "already_switched": "De sleutelring bestaat al.",
+      "switch_running": "Er loopt al een overschakeling.",
+      "backup_unavailable": "De instantieback-up is niet beschikbaar, dus er is niets omgeschakeld.",
+      "backup_passphrase_required": "Een wachtwoordzin voor de back-up is vereist.",
+      "backup_passphrase_invalid": "De wachtwoordzin voor de back-up is niet geaccepteerd.",
+      "backup_failed": "De back-up is mislukt, dus er is niets omgeschakeld."
+    }
+  }
+}

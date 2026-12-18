@@ -15,6 +15,7 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
+	"github.com/therealmcsparrow/mcharbor/core/secrets"
 	"github.com/therealmcsparrow/mcharbor/internal/closeutil"
 )
 
@@ -38,6 +39,9 @@ type Column struct {
 	Where string
 	// Keep lists values the writer stores unencrypted on purpose, such as "{}".
 	Keep []string
+	// VaultAAD names the column holding the secret id a vault value is bound to; set, the
+	// value is sealed as vault data, since the vault refuses a plain v2 value.
+	VaultAAD string
 }
 
 // Columns is every column the matrix marks encrypted whose reader decrypts the whole
@@ -77,8 +81,8 @@ var Columns = []Column{
 	{Table: "storage_locations", ID: "id", Value: "config", Keep: []string{"{}"}},
 	{Table: "user_mfa", ID: "user_id", Value: "secret_encrypted"},
 	{Table: "user_mfa", ID: "user_id", Value: "recovery_codes_encrypted"},
-	{Table: "secrets", ID: "id", Value: "value"},
-	{Table: "secret_versions", ID: "id", Value: "value"},
+	{Table: "secrets", ID: "id", Value: "value", VaultAAD: "id"},
+	{Table: "secret_versions", ID: "id", Value: "value", VaultAAD: "secret_id"},
 	{Table: "ai_provider_connections", ID: "id", Value: "api_key"},
 	{Table: "ai_provider_connections", ID: "id", Value: "oauth_client_secret"},
 	{Table: "ai_provider_connections", ID: "id", Value: "oauth_access_token"},
@@ -165,8 +169,8 @@ func columnExists(ctx context.Context, database *sql.DB, table, column string) b
 	return false
 }
 
-// pendingRow is one plaintext value awaiting encryption.
-type pendingRow struct{ id, value string }
+// pendingRow is one plaintext value awaiting encryption; secretID is set for vault columns.
+type pendingRow struct{ id, value, secretID string }
 
 // pendingPage reads the next page of plaintext values after afterID and releases the
 // cursor before returning, so the caller can write on a single-connection database.
@@ -175,8 +179,12 @@ func pendingPage(ctx context.Context, database *sql.DB, col Column, afterID stri
 	if col.Where != "" {
 		where = " AND (" + col.Where + ")"
 	}
-	query := `SELECT ` + col.ID + `, ` + col.Value + ` FROM ` + col.Table + // SQL identifier: table, id and value columns are constants from Columns
-		` WHERE ` + col.Value + ` IS NOT NULL AND ` + col.Value + ` <> '' AND ` + col.Value + ` NOT LIKE 'enc:v1:%'` + // SQL identifier: constants from Columns
+	aadExpr := `''`
+	if col.VaultAAD != "" {
+		aadExpr = col.VaultAAD
+	}
+	query := `SELECT ` + col.ID + `, ` + col.Value + `, ` + aadExpr + ` FROM ` + col.Table + // SQL identifier: table, id, value and AAD columns are constants from Columns
+		` WHERE ` + col.Value + ` IS NOT NULL AND ` + col.Value + ` <> '' AND ` + col.Value + ` NOT LIKE 'enc:v1:%' AND ` + col.Value + ` NOT LIKE 'enc:v2:%' AND ` + col.Value + ` NOT LIKE 'enc:v2a:%'` + // SQL identifier: constants from Columns
 		` AND ` + col.ID + ` > ?` + where + ` ORDER BY ` + col.ID + ` LIMIT ?` // SQL identifier: constants from Columns
 	rows, err := database.QueryContext(ctx, query, afterID, batchSize)
 	if err != nil {
@@ -186,9 +194,11 @@ func pendingPage(ctx context.Context, database *sql.DB, col Column, afterID stri
 	var out []pendingRow
 	for rows.Next() {
 		var row pendingRow
-		if err := rows.Scan(&row.id, &row.value); err != nil {
+		var secretID sql.NullString
+		if err := rows.Scan(&row.id, &row.value, &secretID); err != nil {
 			return nil, fmt.Errorf("reading %s.%s: %w", col.Table, col.Value, err)
 		}
+		row.secretID = secretID.String
 		out = append(out, row)
 	}
 	return out, rows.Err()
@@ -202,6 +212,15 @@ func kept(col Column, value string) bool {
 		}
 	}
 	return false
+}
+
+// sealRow encrypts one plaintext value; a vault value is bound to its secret, so it opens
+// through the vault read path and nowhere else.
+func sealRow(enc *encryption.Service, col Column, row pendingRow) (string, error) {
+	if col.VaultAAD != "" {
+		return secrets.SealVaultValue(enc, row.value, row.secretID)
+	}
+	return enc.Encrypt(row.value)
 }
 
 // backfillColumn walks one column page by page, one transaction per page. Each write
@@ -245,7 +264,7 @@ func writePage(ctx context.Context, database *sql.DB, enc *encryption.Service, c
 			if kept(col, row.value) || encryption.IsEncrypted(row.value) {
 				continue
 			}
-			cipher, err := enc.Encrypt(row.value)
+			cipher, err := sealRow(enc, col, row)
 			if err != nil {
 				return fmt.Errorf("encrypting %s.%s %s: %w", col.Table, col.Value, row.id, err)
 			}

@@ -258,7 +258,7 @@ func (s *Service) storedReference(ctx context.Context, p pendingConversion) (str
 		if p.legacy == "" {
 			return "", false
 		}
-		value, err := s.decryptValue(p.legacy, "")
+		value, err := s.decryptLegacy(p.legacy, p.id) //nolint:contextcheck // encryption.Decrypt takes no context; its ring reload bounds its own timeout
 		if err != nil {
 			return "", false
 		}

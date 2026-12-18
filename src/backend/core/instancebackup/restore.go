@@ -23,7 +23,6 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	coredb "github.com/therealmcsparrow/mcharbor/core/db"
-	"github.com/therealmcsparrow/mcharbor/core/encryption"
 )
 
 // AnchorAction is the audit action of the row a restore writes into the
@@ -211,16 +210,36 @@ func writeDatabase(ctx context.Context, t Target, open func() (io.ReadCloser, er
 		if err != nil {
 			return res, fmt.Errorf("listing target tables: %w", err)
 		}
+		inArtifact := map[string]bool{}
+		for _, tbl := range plan.Manifest.Tables {
+			inArtifact[strings.ToLower(tbl.Name)] = true
+		}
+		keepRing, err := ringOpensWith(ctx, t, blobs[KeyEncryption])
+		if err != nil {
+			return res, err
+		}
 		for _, name := range all {
 			lower := strings.ToLower(name)
 			if NeverExported[lower] && lower != "schema_migrations" && lower != "_migrations" {
 				clearOnly = append(clearOnly, name)
 			}
+			// A pre-release export has no ring. The replaced instance's ring stays when it opens
+			// with the restored master key, so values in tables the export does not hold still
+			// open; one wrapped with the master key the restore swaps out could never load, so it goes.
+			if ringTables[lower] && !inArtifact[lower] && !keepRing {
+				clearOnly = append(clearOnly, name)
+			}
 		}
 	}
 	var reenc *reencrypter
-	if opts.Mode == ModeSelective && !plan.SameKey {
-		r, err := newReencrypter(blobs[KeyEncryption], t.EncryptionKey)
+	if opts.Mode == ModeSelective {
+		// Always, not only on a different master key: two instances sharing a master key still
+		// hold different rings, and the export's ring rows are never copied.
+		toRing, err := targetRing(ctx, t.DB, t.Driver)
+		if err != nil {
+			return res, err
+		}
+		r, err := newReencrypter(blobs[KeyEncryption], plan.backupRing, t.EncryptionKey, toRing)
 		if err != nil {
 			return res, err
 		}
@@ -406,27 +425,32 @@ func insertTable(ctx context.Context, tx *sql.Tx, driver coredb.Driver, a *Artif
 		if err != nil {
 			return n, err
 		}
-		values := make([]any, len(keep))
-		for i, idx := range keep {
-			v := row[idx]
-			if reenc != nil {
-				if s, ok := v.(string); ok && encryption.IsEncrypted(s) {
-					if v, err = reenc.convert(s); err != nil {
-						return n, fmt.Errorf("%s.%s: %w", e.Name, cols[i], err)
-					}
-				}
-			}
-			values[i] = forTarget(v, driver, tt.datetime[strings.ToLower(cols[i])])
-		}
+		// The keep-mode check runs before conversion, so a row that is skipped is never opened
+		// and a bad value in it cannot refuse the restore. Primary keys are never sealed.
 		if existsSQL != "" {
+			pk := forTarget(row[keep[pkIndex]], driver, tt.datetime[strings.ToLower(cols[pkIndex])])
 			var one int
-			err := tx.QueryRowContext(ctx, existsSQL, values[pkIndex]).Scan(&one)
+			err := tx.QueryRowContext(ctx, existsSQL, pk).Scan(&one)
 			if err == nil {
 				continue
 			}
 			if !errors.Is(err, sql.ErrNoRows) {
 				return n, fmt.Errorf("checking %s: %w", e.Name, err)
 			}
+		}
+		if reenc != nil {
+			if col, err := reenc.convertRow(e.Name, e.Columns, row); err != nil { //nolint:contextcheck // encryption.Service takes no context, and these two Services have no reloader to run
+				if !errors.Is(err, errUndecryptable) {
+					return n, fmt.Errorf("%s.%s: %w", e.Name, col, err)
+				}
+				slog.Warn("instance restore refused: a copied value does not open with the export's keys",
+					"table", e.Name, "column", col, "reason", undecryptableReason(err))
+				return n, fmt.Errorf("%s.%s: %w", e.Name, col, &RefusedError{Reasons: []string{RefuseUndecryptable}})
+			}
+		}
+		values := make([]any, len(keep))
+		for i, idx := range keep {
+			values[i] = forTarget(row[idx], driver, tt.datetime[strings.ToLower(cols[i])])
 		}
 		pending = append(pending, values...)
 		rows++
@@ -628,28 +652,6 @@ func mysqlDateColumns(ctx context.Context, database *sql.DB, table string) (map[
 		}
 	}
 	return out, rows.Err()
-}
-
-type reencrypter struct{ from, to *encryption.Service }
-
-func newReencrypter(from, to []byte) (*reencrypter, error) {
-	f, err := encryption.New("", base64.StdEncoding.EncodeToString(from))
-	if err != nil {
-		return nil, fmt.Errorf("loading the export's key: %w", err)
-	}
-	tgt, err := encryption.New("", base64.StdEncoding.EncodeToString(to))
-	if err != nil {
-		return nil, fmt.Errorf("loading this instance's key: %w", err)
-	}
-	return &reencrypter{from: f, to: tgt}, nil
-}
-
-func (r *reencrypter) convert(s string) (string, error) {
-	plain, err := r.from.Decrypt(s)
-	if err != nil {
-		return "", fmt.Errorf("decrypting with the export's key: %w", err)
-	}
-	return r.to.Encrypt(plain)
 }
 
 // logCleanup records a failed Close or removal, because the deferred and

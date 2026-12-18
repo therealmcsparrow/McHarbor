@@ -426,8 +426,9 @@ func (s *Service) UpdateRepo(ctx context.Context, userID, id string, input Updat
 	plan.credential.wrote = newCred
 	_, plan.apiToken.wrote = want.writes[secretAPIToken]
 	_, plan.passphrase.wrote = want.writes[secretPassphrase]
-	// Encrypt credential_ref before storage
-	if credRef != "" && !encryption.IsEncrypted(credRef) {
+	// Encrypt credential_ref before storage, always: the stored value is never sent back (only the
+	// mask is), so input that looks sealed is a paste and must not be stored to open as another value.
+	if credRef != "" {
 		encrypted, encErr := s.enc.Encrypt(credRef)
 		if encErr != nil {
 			return nil, changes, fmt.Errorf("encrypting credential ref: %w", encErr)

@@ -27,6 +27,8 @@ const (
 	ErrIdentitySecretNotFound      i18n.MsgCode = "err.identity.secret_not_found"
 	ErrIdentityLinkedSecretMissing i18n.MsgCode = "err.identity.linked_secret_missing"
 	ErrIdentityLinkUnresolved      i18n.MsgCode = "err.identity.link_unresolved"
+	// ErrIdentityConfigUndecryptable means a sealed config value did not open, so the provider was not called.
+	ErrIdentityConfigUndecryptable i18n.MsgCode = "err.identity.config_undecryptable"
 )
 
 // identityMessages holds the six translations of every code above.
@@ -50,6 +52,7 @@ var identityMessages = i18n.Messages{
 		ErrIdentitySecretNotFound:      "Secret not found",
 		ErrIdentityLinkedSecretMissing: "The secret linked to this identity provider no longer exists",
 		ErrIdentityLinkUnresolved:      "A secret reference in the provider configuration does not name exactly one linkable secret",
+		ErrIdentityConfigUndecryptable: "A stored secret of this identity provider could not be decrypted, so it was not used. Enter the secret again",
 	},
 	i18n.NL: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrIdentityNotFound:          "Identiteitsprovider niet gevonden",
@@ -70,6 +73,7 @@ var identityMessages = i18n.Messages{
 		ErrIdentitySecretNotFound:      "Geheim niet gevonden",
 		ErrIdentityLinkedSecretMissing: "Het geheim dat aan deze identiteitsprovider is gekoppeld bestaat niet meer",
 		ErrIdentityLinkUnresolved:      "Een geheimverwijzing in de providerconfiguratie wijst niet naar precies één koppelbaar geheim",
+		ErrIdentityConfigUndecryptable: "Een opgeslagen geheim van deze identiteitsprovider kon niet worden ontsleuteld en is daarom niet gebruikt. Voer het geheim opnieuw in",
 	},
 	i18n.DE: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrIdentityNotFound:          "Identitätsanbieter nicht gefunden",
@@ -90,6 +94,7 @@ var identityMessages = i18n.Messages{
 		ErrIdentitySecretNotFound:      "Secret nicht gefunden",
 		ErrIdentityLinkedSecretMissing: "Das mit diesem Identitätsanbieter verknüpfte Secret existiert nicht mehr",
 		ErrIdentityLinkUnresolved:      "Ein Secret-Verweis in der Anbieterkonfiguration benennt nicht genau ein verknüpfbares Secret",
+		ErrIdentityConfigUndecryptable: "Ein gespeichertes Secret dieses Identitätsanbieters konnte nicht entschlüsselt werden und wurde deshalb nicht verwendet. Geben Sie das Secret erneut ein",
 	},
 	i18n.ES: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrIdentityNotFound:          "Proveedor de identidad no encontrado",
@@ -110,6 +115,7 @@ var identityMessages = i18n.Messages{
 		ErrIdentitySecretNotFound:      "Secreto no encontrado",
 		ErrIdentityLinkedSecretMissing: "El secreto vinculado a este proveedor de identidad ya no existe",
 		ErrIdentityLinkUnresolved:      "Una referencia a un secreto en la configuración del proveedor no designa exactamente un secreto vinculable",
+		ErrIdentityConfigUndecryptable: "No se pudo descifrar un secreto guardado de este proveedor de identidad, por lo que no se usó. Vuelva a introducir el secreto",
 	},
 	i18n.FR: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrIdentityNotFound:          "Fournisseur d'identité introuvable",
@@ -130,6 +136,7 @@ var identityMessages = i18n.Messages{
 		ErrIdentitySecretNotFound:      "Secret introuvable",
 		ErrIdentityLinkedSecretMissing: "Le secret lié à ce fournisseur d'identité n'existe plus",
 		ErrIdentityLinkUnresolved:      "Une référence à un secret dans la configuration du fournisseur ne désigne pas exactement un secret liable",
+		ErrIdentityConfigUndecryptable: "Un secret enregistré de ce fournisseur d'identité n'a pas pu être déchiffré ; il n'a donc pas été utilisé. Saisissez de nouveau le secret",
 	},
 	i18n.PT: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrIdentityNotFound:          "Provedor de identidade não encontrado",
@@ -150,6 +157,7 @@ var identityMessages = i18n.Messages{
 		ErrIdentitySecretNotFound:      "Segredo não encontrado",
 		ErrIdentityLinkedSecretMissing: "O segredo ligado a este provedor de identidade já não existe",
 		ErrIdentityLinkUnresolved:      "Uma referência a um segredo na configuração do provedor não designa exatamente um segredo ligável",
+		ErrIdentityConfigUndecryptable: "Não foi possível decifrar um segredo guardado deste provedor de identidade, por isso não foi usado. Introduza o segredo novamente",
 	},
 }
 

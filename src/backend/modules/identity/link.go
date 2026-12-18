@@ -364,6 +364,8 @@ func linkErrorStatus(err error) (i18n.MsgCode, int, bool) {
 		return ErrIdentityLinkedSecretMissing, http.StatusConflict, true
 	case errors.Is(err, secrets.ErrNotFound):
 		return ErrIdentitySecretNotFound, http.StatusNotFound, true
+	case errors.Is(err, ErrConfigUndecryptable):
+		return ErrIdentityConfigUndecryptable, http.StatusConflict, true
 	}
 	return "", 0, false
 }

@@ -1,0 +1,166 @@
+{
+  "panel": {
+    "title": "Verschlüsselungsschlüssel",
+    "intro": "Von McHarbor gespeicherte Geheimnisse (Token, Tresorwerte, Zugangsdaten) werden mit einem Datenschlüssel versiegelt. Der Hauptschlüssel umhüllt nur die Datenschlüssel; eine Rotation verschlüsselt die gespeicherten Werte neu und ändert den Hauptschlüssel nie.",
+    "loadFailed": "Der Verschlüsselungsstatus konnte nicht geladen werden"
+  },
+  "status": {
+    "title": "Status",
+    "ring": "Schlüsselring",
+    "ringActive": "Aktiv",
+    "ringInactive": "Nicht geladen",
+    "activeKey": "Aktiver Datenschlüssel",
+    "noActiveKey": "Keiner",
+    "masterSource": "Quelle des Hauptschlüssels"
+  },
+  "source": {
+    "env": "Umgebungsvariable ENCRYPTION_KEY",
+    "file": "Schlüsseldatei aus ENCRYPTION_KEY_FILE",
+    "datadir": "Schlüsseldatei im Datenverzeichnis"
+  },
+  "ringReason": {
+    "pending_switch": "Diese Installation nutzt noch das alte Schlüsselformat. Wechseln Sie zum Schlüsselring, um Schlüssel zu rotieren.",
+    "key_check_failed": "Der Hauptschlüssel dieses Knotens passt nicht zu dem, der den Schlüsselring versiegelt hat. Prüfen Sie, ob ENCRYPTION_KEY oder ENCRYPTION_KEY_FILE der Schlüssel der anderen Knoten ist."
+  },
+  "keyFile": {
+    "title": "Der Hauptschlüssel liegt im Datenverzeichnis",
+    "body": "Die Schlüsseldatei liegt neben der Datenbank, die sie schützt; eine Kopie des Datenverzeichnisses ist also eine Kopie von beidem. Wer sie besitzt, kann jeden versiegelten Wert lesen.",
+    "how": "So verschieben Sie ihn: Kopieren Sie die Schlüsseldatei an einen Ort außerhalb des Datenverzeichnisses (ein eingebundenes Secret oder ein nur für root lesbarer Ordner), setzen Sie ENCRYPTION_KEY_FILE auf diesen Pfad, starten Sie McHarbor neu und löschen Sie danach die alte Datei."
+  },
+  "keys": {
+    "title": "Schlüsselring",
+    "empty": "Es gibt noch keine Schlüssel.",
+    "col": {
+      "kid": "Schlüssel-ID",
+      "kind": "Art",
+      "state": "Zustand",
+      "created": "Erstellt",
+      "activated": "Aktiviert",
+      "retired": "Außer Dienst"
+    },
+    "kind": {
+      "data": "Datenschlüssel",
+      "hmac": "Fingerabdruckschlüssel"
+    },
+    "state": {
+      "active": "Aktiv",
+      "retiring": "Wird abgelöst",
+      "retired": "Außer Dienst"
+    }
+  },
+  "run": {
+    "title": "Neu verschlüsseln",
+    "none": "Es gab noch keinen Lauf zum Neuverschlüsseln.",
+    "status": {
+      "running": "Läuft",
+      "done": "Abgeschlossen",
+      "failed": "Fehlgeschlagen"
+    },
+    "reason": {
+      "rotation": "Nach einer Rotation",
+      "manual": "Von einem Operator gestartet",
+      "follow_up": "Folgelauf",
+      "master_change": "Nach einem Wechsel des Hauptschlüssels"
+    },
+    "progress": "{{done}} von {{total}} Werten",
+    "started": "Gestartet {{when}}",
+    "finished": "Abgeschlossen {{when}}",
+    "failures": "{{count}} Werte konnten nicht neu verschlüsselt werden",
+    "firstFailure": "Erster Fehler: {{column}}",
+    "failureTitle": "Fehler beim Neuverschlüsseln",
+    "failureDescription": "Die erste Spalte, die McHarbor nicht neu verschlüsseln konnte. Beheben Sie die Ursache und starten Sie das Neuverschlüsseln erneut.",
+    "pluginUnconverted": "{{count}} Plugin-Werte sind noch nicht umgestellt",
+    "skippedTables": "{{count}} Tabellen übersprungen"
+  },
+  "actions": {
+    "rotate": "Datenschlüssel rotieren",
+    "reencrypt": "Neuverschlüsselung starten"
+  },
+  "blocked": {
+    "pendingSwitch": "Wechseln Sie zuerst zum Schlüsselring.",
+    "runActive": "Ein Lauf zum Neuverschlüsseln ist aktiv. Warten Sie, bis er fertig ist.",
+    "noRing": "Auf diesem Knoten ist kein Schlüsselring geladen."
+  },
+  "toast": {
+    "rotated": "Datenschlüssel rotiert; Neuverschlüsselung gestartet",
+    "rotateFailed": "Der Datenschlüssel konnte nicht rotiert werden",
+    "reencryptStarted": "Neuverschlüsselung gestartet",
+    "reencryptFailed": "Die Neuverschlüsselung konnte nicht gestartet werden",
+    "switchStarted": "Wechsel zum Schlüsselring gestartet",
+    "switchFailed": "Der Wechsel konnte nicht gestartet werden"
+  },
+  "rotate": {
+    "title": "Datenschlüssel rotieren?",
+    "description": "Ein neuer Datenschlüssel wird aktiv und jedes gespeicherte Geheimnis wird im Hintergrund damit neu verschlüsselt. Der alte Schlüssel bleibt im Ring, bis der Lauf beendet ist. Die Rotation wird im Audit-Log festgehalten und lässt sich nicht rückgängig machen.",
+    "confirm": "Schlüssel rotieren"
+  },
+  "previous": {
+    "title": "Vorheriger Hauptschlüssel",
+    "configured": "ENCRYPTION_KEY_PREVIOUS ist gesetzt",
+    "notConfigured": "ENCRYPTION_KEY_PREVIOUS ist nicht gesetzt",
+    "needed": "Noch nötig. Behalten Sie ENCRYPTION_KEY_PREVIOUS, bis die folgenden Gründe entfallen sind.",
+    "notNeeded": "Nicht mehr nötig. Sie können ENCRYPTION_KEY_PREVIOUS entfernen.",
+    "reason": {
+      "v1_values": "Einige gespeicherte Werte sind noch im alten Format mit dem vorherigen Schlüssel versiegelt",
+      "legacy_fingerprints": "Einige Agent- oder SCIM-Token nutzen noch den alten Fingerabdruck",
+      "database_config": "Die Datenbankkonfiguration ist noch mit dem vorherigen Schlüssel versiegelt",
+      "key_ring": "Der Schlüsselring ist noch vom vorherigen Schlüssel umhüllt"
+    },
+    "blockingTitle": "Wert, den der vorherige Schlüssel noch öffnet",
+    "blockingDescription": "Die erste Spalte mit einem Wert, den nur der vorherige Hauptschlüssel öffnen kann.",
+    "blocking": "Erste Spalte: {{column}}"
+  },
+  "legacy": {
+    "title": "Fingerabdrücke im alten Stil",
+    "description": "Token, die noch mit dem alten Fingerabdruck verglichen werden. Sie wechseln zum neuen, sobald sie das nächste Mal verwendet werden.",
+    "none": "Keine mehr übrig.",
+    "count": "{{count}} übrig"
+  },
+  "pending": {
+    "title": "Zum neuen Schlüsselformat wechseln",
+    "body": "Diese Installation versiegelt ihre Geheimnisse noch im alten Schlüsselformat. Der Wechsel legt den Schlüsselring an, danach lassen sich Schlüssel rotieren. Das lässt sich nicht rückgängig machen: Eine ältere McHarbor-Version kann die versiegelten Werte danach nicht mehr lesen.",
+    "recommended": "Empfohlen: Erstellen Sie zuerst ein Instanz-Backup, damit Sie durch Wiederherstellen zum alten Format zurückkehren können.",
+    "backupAction": "Sichern und wechseln",
+    "noBackupAction": "Ohne Backup wechseln"
+  },
+  "switch": {
+    "backupTitle": "Sichern und wechseln?",
+    "backupDescription": "McHarbor schreibt zuerst ein Instanz-Backup und legt dann den Schlüsselring an. Schlägt das Backup fehl, wird nichts umgestellt.",
+    "backupConfirm": "Sichern und wechseln",
+    "passphraseNeeded": "Kein gespeicherter Backup-Zeitplan hat einen Schlüssel, den McHarbor verwenden kann. Geben Sie eine Passphrase ein, die dieses Backup schützt. Sie wird nicht gespeichert: Bewahren Sie sie auf, sonst lässt sich das Backup nicht öffnen.",
+    "passphrase": "Backup-Passphrase",
+    "passphraseConfirm": "Passphrase wiederholen",
+    "passphraseHint": "Mindestens {{min}} Zeichen.",
+    "passphraseMismatch": "Die beiden Passphrasen stimmen nicht überein.",
+    "noBackupTitle": "Ohne Backup wechseln?",
+    "noBackupDescription": "Es wird kein Backup erstellt. Nach dem Wechsel kann eine ältere McHarbor-Version die versiegelten Werte nicht lesen und es gibt keine Kopie zum Wiederherstellen. Das lässt sich nicht rückgängig machen.",
+    "noBackupConfirm": "Ohne Backup wechseln"
+  },
+  "job": {
+    "title": "Wechsel zum Schlüsselring",
+    "running": "Der Wechsel zum Schlüsselring läuft. Ein Backup wird zuerst geschrieben, wenn eines angefordert wurde.",
+    "copying": "Der Schlüsselring ist aktiv. Das Backup {{id}} wird in seine Speicherorte kopiert.",
+    "done": "Der Schlüsselring ist aktiv.",
+    "doneBackup": "Der Schlüsselring ist aktiv. Das Backup {{id}} finden Sie unter Einstellungen, Instanz-Backup.",
+    "alreadySwitched": "Ein anderer Knoten hat den Schlüsselring zuerst angelegt; dieser Knoten nutzt ihn jetzt.",
+    "backupNotPreSwitch": "Dieses Backup ist keine Kopie vor dem Wechsel: Der Schlüsselring entstand, während es geschrieben wurde, es kann also schon Werte im neuen Format enthalten.",
+    "keptLocal": "Das Backup liegt nur auf diesem Host: Kein aktivierter Instanz-Backup-Zeitplan hat einen Speicherort, in den es kopiert werden kann. Kopieren Sie es selbst von diesem Host weg.",
+    "copies": {
+      "label": "Wohin das Backup vor dem Wechsel kopiert wurde",
+      "ok": "Nach {{name}} kopiert",
+      "failed": "Kopieren nach {{name}} fehlgeschlagen",
+      "errorTitle": "Warum das Kopieren nach {{name}} fehlschlug"
+    },
+    "failed": "Der Wechsel ist fehlgeschlagen. Es wurde nichts umgestellt.",
+    "failure": {
+      "generic": "Der Wechsel konnte nicht abgeschlossen werden.",
+      "not_pending_switch": "Es gibt nichts umzustellen: Diese Installation wartet nicht auf den Wechsel.",
+      "already_switched": "Der Schlüsselring existiert bereits.",
+      "switch_running": "Ein Wechsel läuft bereits.",
+      "backup_unavailable": "Das Instanz-Backup ist nicht verfügbar, daher wurde nichts umgestellt.",
+      "backup_passphrase_required": "Eine Backup-Passphrase ist erforderlich.",
+      "backup_passphrase_invalid": "Die Backup-Passphrase wurde nicht akzeptiert.",
+      "backup_failed": "Das Backup ist fehlgeschlagen, daher wurde nichts umgestellt."
+    }
+  }
+}

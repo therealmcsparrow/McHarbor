@@ -209,7 +209,7 @@ func insertVaultSecret(ctx context.Context, conn *sql.DB, enc *encryption.Servic
 	span := time.Duration(spec.createdDays) * 24 * time.Hour / time.Duration(spec.versions+1)
 	rotated := func(v int) time.Time { return created.Add(time.Duration(v-1) * span) }
 
-	value, err := enc.Encrypt(vaultValue(m, spec, spec.versions))
+	value, err := secrets.SealVaultValue(enc, vaultValue(m, spec, spec.versions), id)
 	if err != nil {
 		return "", 0, fmt.Errorf("encrypting demo secret %s: %w", spec.name, err)
 	}
@@ -228,7 +228,7 @@ func insertVaultSecret(ctx context.Context, conn *sql.DB, enc *encryption.Servic
 
 	versions := 0
 	for v := 1; v < spec.versions; v++ {
-		old, err := enc.Encrypt(vaultValue(m, spec, v))
+		old, err := secrets.SealVaultValue(enc, vaultValue(m, spec, v), id)
 		if err != nil {
 			return "", versions, fmt.Errorf("encrypting demo secret %s v%d: %w", spec.name, v, err)
 		}

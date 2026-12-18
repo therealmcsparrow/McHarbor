@@ -24,6 +24,7 @@ McHarbor is built for the work that happens after deployment.
 ## Named Features
 
 - **Self-Hosted Deployment**: Run McHarbor on your own infrastructure as a Docker container and keep your environments, credentials, and operational data under your control.
+- **Rotatable Encryption Keys**: The key you configure wraps data keys stored in the database, so a rotate button under Settings → System → Security re-seals every stored secret in the background without a moment when a value cannot be read. A resumable run, a vault value bound to its secret, a warning when the key sits in the data directory, a master-key change through `ENCRYPTION_KEY_PREVIOUS` and `mcharbor encryption` cover the rest. An existing install switches when an admin chooses, with a backup first if wanted.
 - **Instance Backup and Restore**: Export the whole control plane — roles, environments, secrets, and the certificate authority your agents trust — into one encrypted file on a schedule, rehearse restoring it, and bring the instance back after losing its host, onto new hardware or another database, or one category at a time. The command line can restore an instance whose interface will not start.
 - **Five Database Backends**: Run on the embedded, zero-config SQLite file by default, or point McHarbor at PostgreSQL, MySQL, MariaDB or Microsoft SQL Server when you need several nodes against one database. The whole migration set is translated at apply time and verified against every backend, and Settings → System → Database copies every row to another one without touching the old one.
 - **Plugin Commands in the Terminal**: A plugin contributes its own `mcharbor` command group, so virtual machines, system containers, Swarm services, compute pools, Kubernetes objects and reports are reachable from a script and not only from the interface — 228 commands across six roots. A plugin declares a command rather than handling it, so a destructive plugin command refuses `--yes` exactly as a core one does, and can never advertise a weaker permission than the route it calls enforces. The command tree is built from a cached spec, so `--help` works offline.
@@ -119,6 +120,8 @@ McHarbor 2026.12.02 adds a data root per environment, a safe move of existing wo
 - **Update auto-rollback**: A container update keeps the old container until the new one reports healthy, or keeps running for the settle time without a healthcheck, and restores it if not. On for every policy; change it under Settings → Updates → Containers → Edit update safety.
 
 - **Availability history**: See when each container, environment and Kubernetes pod was up, degraded or down, with uptime over 24 hours, 7 days and 30 days, on the container and environment Overview, in the Status History widget, with `mcharbor availability uptime|timeline` and in the Availability report. Reading it needs `availability.view`, given to every role that can view containers.
+
+- **Encryption key ring**: Rotate the data key from Settings → System → Security and change the master key through `ENCRYPTION_KEY_PREVIOUS`. An existing install stays in the old key format until an admin picks **Back up and switch** or **Switch without a backup**; upgrade every cluster node together. Rotating needs `encryption.rotate`; `mcharbor encryption status|rotate|reencrypt|switch`.
 
 ## What's New in 2026.12.01
 

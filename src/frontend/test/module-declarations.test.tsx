@@ -40,6 +40,7 @@ const HAND_LIST = [
   'oncall',
   'reconciler',
   'instancebackup',
+  'encryption',
   'incidents',
   'support',
   'compliance',

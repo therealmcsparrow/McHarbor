@@ -105,6 +105,7 @@ export const PERM = {
   DATABASE_MANAGE: 'database.manage',
   DATA_ROOT_MOVE: 'data_root.move',
   DATA_ROOT_BROWSE: 'data_root.browse',
+  ENCRYPTION_ROTATE: 'encryption.rotate',
   EVENTS_VIEW: 'events.view',
   GIT_VIEW: 'git.view',
   GIT_MANAGE: 'git.manage',

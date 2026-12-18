@@ -180,7 +180,9 @@
       "bad_conflict": "Kies hoe rijen die al bestaan worden behandeld.",
       "bad_mode": "Kies wat je wilt herstellen.",
       "approval_required": "Voor het herstellen van de auditgeschiedenis is een goedgekeurde verhoging voor instance_backup.restore_audit nodig. Vraag er een aan onder Beveiliging en probeer het opnieuw.",
-      "busy": "Er loopt al een herstel."
+      "busy": "Er loopt al een herstel.",
+      "cluster_nodes_alive": "Andere McHarbor-nodes in dit cluster draaien nog. Stop eerst de andere nodes en voer daarna het volledige herstel op deze node uit.",
+      "cluster_membership_unreadable": "McHarbor kon niet lezen welke clusternodes draaien en kan dus niet uitsluiten dat een andere node tijdens het herstel blijft schrijven. Herstel de clusterstatus, of stop alle nodes en herstel offline met mcharbor restore --local."
     }
   },
   "plan": {
@@ -204,12 +206,14 @@
       "secret_pinned": "MCHARBOR_SECRET is ingesteld in de omgeving van deze server, dus het auditgeheim uit de export kan niet in de plaats komen.",
       "nothing_selected": "Er zou niets worden hersteld. Kies minimaal één categorie.",
       "bad_mode": "Kies wat je wilt herstellen.",
-      "postgres_cascade": "Op PostgreSQL zonder superuser-rechten zou een selectieve vervanging doorwerken in andere categorieën. Kies in plaats daarvan om bestaande rijen te behouden."
+      "postgres_cascade": "Op PostgreSQL zonder superuser-rechten zou een selectieve vervanging doorwerken in andere categorieën. Kies in plaats daarvan om bestaande rijen te behouden.",
+      "undecryptable_values": "Sommige versleutelde waarden in deze export openen niet met de eigen sleutels van de export, dus ze kunnen niet naar de sleutels van deze instantie worden overgezet. Er is niets gewijzigd. Het serverlogboek noemt de tabel en kolom."
     },
     "warnings": {
       "different_key": "Deze export is gemaakt op een instantie met een andere sleutel. Versleutelde waarden worden bij het herstellen omgezet naar de sleutel van deze instantie.",
       "metrics_excluded": "De metricsgeschiedenis zit niet in deze export en begint opnieuw vanaf nul.",
-      "sessions_end": "Iedereen wordt uitgelogd."
+      "sessions_end": "Iedereen wordt uitgelogd.",
+      "fingerprints_reissue": "Sommige agenttokens of SCIM-bearertokens in deze export kunnen niet voor deze instantie opnieuw worden gesleuteld. Geef ze na het herstel opnieuw uit, anders kunnen die agents en SCIM-clients geen verbinding maken."
     }
   },
   "verify": {

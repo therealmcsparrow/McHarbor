@@ -584,12 +584,13 @@ func (s *Service) Create(ctx context.Context, userID, envID string, req CreateRe
 		return nil, "", ErrNameInvalid
 	}
 
-	ciphertext, err := s.enc.Encrypt(value)
+	// The id comes first: the value is sealed bound to it.
+	id := xid.New().String()
+	ciphertext, err := SealVaultValue(s.enc, value, id)
 	if err != nil {
 		return nil, "", fmt.Errorf("encrypting secret value: %w", err)
 	}
 
-	id := xid.New().String()
 	now := time.Now().UTC().Format(time.RFC3339)
 	generatedFlag := 0
 	if generated {
@@ -651,7 +652,7 @@ func (s *Service) Rotate(ctx context.Context, userID, envID, id string, req Rota
 		return nil, "", ErrNameInvalid
 	}
 
-	ciphertext, err := s.enc.Encrypt(value)
+	ciphertext, err := SealVaultValue(s.enc, value, sec.ID)
 	if err != nil {
 		return nil, "", fmt.Errorf("encrypting secret value: %w", err)
 	}
@@ -687,6 +688,8 @@ func (s *Service) archiveAndSet(ctx context.Context, userID string, sec *Secret,
 		return fmt.Errorf("reading current secret value: %w", err)
 	}
 
+	// Copied byte for byte: the AAD names the secret, not the version, so the
+	// archived ciphertext still opens as this secret's value.
 	now := time.Now().UTC().Format(time.RFC3339)
 	if _, err := tx.ExecContext(ctx, `
 		INSERT INTO secret_versions (id, secret_id, version, value, rotated_by, created_at)
@@ -1030,20 +1033,31 @@ func isUniqueViolation(err error) bool {
 		strings.Contains(msg, "duplicate entry") // MySQL / MariaDB
 }
 
-// decryptValue is the **only** place in this module that calls
-// encryption.Decrypt.
+// decryptValue is the **only** place in this module that opens a vault value.
 //
 // §8 of the secrets plan requires that the decrypt paths be countable. They
-// are: four named callers — the deploy resolver (`lookup`), the reveal
-// handler (`Reveal`), the module read-through (`SystemValue`) and the linked
-// credential read (`ReadCredential`) — all through this one function. `grep -n "enc.Decrypt" modules/secrets/` returns
-// exactly one line, and if it ever returns two, something has grown a cache
-// or an export path that needs a very hard look.
+// are: the deploy resolver (`lookup`), the reveal handler (`Reveal`), the
+// module read-through (`SystemValue`), the linked credential read
+// (`ReadCredential`), config links and reference conversion — all through this
+// one function, which binds the value to secretID (VaultAAD). If a second
+// opener appears, something has grown a cache or an export path that needs a
+// very hard look. A module's own legacy column goes through decryptLegacy.
 func (s *Service) decryptValue(ciphertext, secretID string) (string, error) {
-	plaintext, err := s.enc.Decrypt(ciphertext)
+	plaintext, err := OpenVaultValue(s.enc, ciphertext, secretID)
 	if err != nil {
 		slog.Error("decrypting secret failed", "secret_id", secretID, "error", err)
 		return "", fmt.Errorf("decrypting secret: %w", err)
+	}
+	return plaintext, nil
+}
+
+// decryptLegacy opens a module's own credential column (not vault data), which is v1 or v2
+// with no AAD; rowRef only names the row in the log.
+func (s *Service) decryptLegacy(ciphertext, rowRef string) (string, error) {
+	plaintext, err := s.enc.Decrypt(ciphertext)
+	if err != nil {
+		slog.Error("decrypting a legacy credential column failed", "row", rowRef, "error", err)
+		return "", fmt.Errorf("decrypting legacy credential: %w", err)
 	}
 	return plaintext, nil
 }

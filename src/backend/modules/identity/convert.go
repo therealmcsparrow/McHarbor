@@ -8,10 +8,10 @@ import (
 	"database/sql"
 	"fmt"
 	"log/slog"
-	"strings"
 	"time"
 
 	"github.com/therealmcsparrow/mcharbor/core/db"
+	"github.com/therealmcsparrow/mcharbor/core/encryption"
 	"github.com/therealmcsparrow/mcharbor/core/secrets"
 )
 
@@ -96,7 +96,7 @@ func (s *Service) storeConverted(
 ) error {
 	keep := make(map[string]string, len(next))
 	for k, v := range next {
-		if sv, ok := stored[k]; ok && strings.HasPrefix(sv, encPrefix) && plain[k] == v {
+		if sv, ok := stored[k]; ok && encryption.IsEncrypted(sv) && plain[k] == v {
 			keep[k] = sv
 			continue
 		}

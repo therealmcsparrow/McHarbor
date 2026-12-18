@@ -6,7 +6,6 @@ package scim
 import (
 	"context"
 	"crypto/rand"
-	"crypto/subtle"
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
@@ -271,37 +270,37 @@ func (s *Service) hashAndEncrypt(plaintext string) (hash, enc string, err error)
 
 // LookupByBearerToken returns the endpoint whose token_hash matches
 // the supplied bearer token (verified constant-time after decrypt).
-// Returns ErrEndpointNotFound when the token is not recognised.
+// Returns ErrEndpointNotFound when the token is not recognised. A bearer
+// fingerprinted before the key ring loaded is found by its raw-master digest,
+// verified the same way, and moved to the ring digest on this request.
 func (s *Service) LookupByBearerToken(ctx context.Context, bearer string) (*Endpoint, error) {
 	if bearer == "" {
 		return nil, ErrEndpointNotFound
 	}
 	hash := s.enc.StableHash(bearer)
-	rows, err := s.db.QueryContext(ctx, `
-		SELECT id, encrypted_token, token_hash FROM scim_endpoints
-		 WHERE token_hash = ? AND enabled = 1`, hash)
+	id, err := s.endpointByFingerprint(ctx, bearer, hash)
+	// The previous master's digest is tried too, for a bearer fingerprinted before a master change.
+	for _, legacy := range []string{s.enc.LegacyStableHash(bearer), s.enc.LegacyStableHashPrevious(bearer)} {
+		if !errors.Is(err, ErrEndpointNotFound) {
+			break
+		}
+		if legacy == "" || legacy == hash {
+			continue
+		}
+		id, err = s.endpointByFingerprint(ctx, bearer, legacy)
+		if err == nil {
+			s.refingerprintEndpoint(ctx, id, legacy, hash)
+		}
+	}
+	// A node still waiting for the switch fingerprints with the raw master; another node may have
+	// switched and issued this bearer under the ring's HMAC key. Load the ring (rate limited) and retry.
+	if errors.Is(err, ErrEndpointNotFound) && s.enc.LoadRingAfterMiss(ctx) {
+		return s.LookupByBearerToken(ctx, bearer)
+	}
 	if err != nil {
-		return nil, fmt.Errorf("looking up scim endpoint: %w", err)
-	}
-	defer func() { closeutil.Report(rows.Close(), "rows") }()
-	for rows.Next() {
-		var id, enc, storedHash string
-		if err := rows.Scan(&id, &enc, &storedHash); err != nil {
-			return nil, err
-		}
-		dec, err := s.enc.Decrypt(enc)
-		if err != nil {
-			continue
-		}
-		if subtle.ConstantTimeCompare([]byte(dec), []byte(bearer)) != 1 {
-			continue
-		}
-		return s.EndpointByID(ctx, id)
-	}
-	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	return nil, ErrEndpointNotFound
+	return s.EndpointByID(ctx, id)
 }
 
 // ErrTokenRotationUnsupported is returned when an endpoint does not use bearer

@@ -114,7 +114,7 @@ var (
 	urlUserinfo   = regexp.MustCompile(`([a-zA-Z][a-zA-Z0-9+.-]*://)[^/\s:@]*(:[^/\s@]*)?@`)
 	mysqlDSN      = regexp.MustCompile(`([A-Za-z0-9_.-]+):[^@\s/]+@(tcp|unix)\(`)
 	bearer        = envredact.BearerPattern
-	ciphertext    = regexp.MustCompile(`enc:v1:[A-Za-z0-9+/=]+`)
+	ciphertext    = regexp.MustCompile(`enc:(?:v1:|v2a?:[A-Za-z0-9_-]+:)[A-Za-z0-9+/=]+`)
 	keyValue      = envredact.KeyValuePattern
 	queryCredPart = envredact.QueryCredentialPattern
 	tokenShape    = envredact.TokenPattern

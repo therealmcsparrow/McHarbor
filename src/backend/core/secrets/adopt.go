@@ -169,7 +169,7 @@ func (s *Service) adoptColumn(ctx context.Context, spec LegacyColumn) (int, erro
 		// The legacy column may already hold plaintext on an install that
 		// predates that module's own encryption. Decrypt passes plaintext
 		// through unchanged, so this handles both.
-		plaintext, err := s.decryptValue(row.ciphertext, row.id)
+		plaintext, err := s.decryptLegacy(row.ciphertext, spec.Table+"/"+row.id) //nolint:contextcheck // encryption.Decrypt takes no context; its ring reload bounds its own timeout
 		if err != nil {
 			// One undecryptable row must not stop the rest. It keeps its
 			// legacy column and the read-through fallback keeps serving it.
@@ -209,7 +209,10 @@ func (s *Service) adoptColumn(ctx context.Context, spec LegacyColumn) (int, erro
 func (s *Service) insertSystemSecret(
 	ctx context.Context, spec LegacyColumn, label, rowID, plaintext string,
 ) (string, error) {
-	ciphertext, err := s.enc.Encrypt(plaintext)
+	// The id is fixed before sealing and kept across the name retry below, so
+	// the value is bound to the id the row is finally stored under.
+	id := xid.New().String()
+	ciphertext, err := SealVaultValue(s.enc, plaintext, id)
 	if err != nil {
 		return "", fmt.Errorf("re-encrypting adopted credential: %w", err)
 	}
@@ -229,7 +232,6 @@ func (s *Service) insertSystemSecret(
 			name = systemSecretName(spec.NamePrefix, label+"_"+rowID, rowID)
 		}
 
-		id := xid.New().String()
 		_, err := s.db.ExecContext(ctx, `
 			INSERT INTO secrets (id, name, description, kind, scope, scope_key, value,
 				version, generated, system, origin_module, created_at, updated_at)
@@ -292,7 +294,7 @@ func (s *Service) ReadThrough(ctx context.Context, secretID sql.NullString, lega
 	if legacyCiphertext == "" {
 		return "", nil
 	}
-	return s.decryptValue(legacyCiphertext, "")
+	return s.decryptLegacy(legacyCiphertext, "") //nolint:contextcheck // encryption.Decrypt takes no context; its ring reload bounds its own timeout
 }
 
 // SetSystemValue rotates an adopted credential in place, so a module's own
@@ -302,7 +304,7 @@ func (s *Service) SetSystemValue(ctx context.Context, secretID, plaintext string
 	if secretID == "" {
 		return ErrNotFound
 	}
-	ciphertext, err := s.enc.Encrypt(plaintext)
+	ciphertext, err := SealVaultValue(s.enc, plaintext, secretID)
 	if err != nil {
 		return fmt.Errorf("encrypting system secret: %w", err)
 	}

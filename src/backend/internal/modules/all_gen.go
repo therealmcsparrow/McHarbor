@@ -45,6 +45,7 @@ import (
 	_ "github.com/therealmcsparrow/mcharbor/modules/deviceauth"
 	_ "github.com/therealmcsparrow/mcharbor/modules/docker_info"
 	_ "github.com/therealmcsparrow/mcharbor/modules/elevations"
+	_ "github.com/therealmcsparrow/mcharbor/modules/encryptionkeys"
 	_ "github.com/therealmcsparrow/mcharbor/modules/environments"
 	_ "github.com/therealmcsparrow/mcharbor/modules/events"
 	_ "github.com/therealmcsparrow/mcharbor/modules/git"

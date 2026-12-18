@@ -180,7 +180,9 @@
       "bad_conflict": "Wählen Sie, wie bereits vorhandene Zeilen behandelt werden.",
       "bad_mode": "Wählen Sie, was wiederhergestellt werden soll.",
       "approval_required": "Für das Wiederherstellen des Audit-Verlaufs ist eine genehmigte Erhöhung für instance_backup.restore_audit erforderlich. Beantragen Sie eine unter Sicherheit und versuchen Sie es erneut.",
-      "busy": "Eine Wiederherstellung läuft bereits."
+      "busy": "Eine Wiederherstellung läuft bereits.",
+      "cluster_nodes_alive": "Andere McHarbor-Knoten in diesem Cluster laufen noch. Stoppen Sie zuerst die anderen Knoten und führen Sie dann die vollständige Wiederherstellung auf diesem Knoten aus.",
+      "cluster_membership_unreadable": "McHarbor konnte nicht lesen, welche Cluster-Knoten laufen, und kann daher nicht ausschließen, dass ein anderer Knoten während der Wiederherstellung weiter schreibt. Beheben Sie den Cluster-Status oder stoppen Sie alle Knoten und stellen Sie offline mit mcharbor restore --local wieder her."
     }
   },
   "plan": {
@@ -204,12 +206,14 @@
       "secret_pinned": "MCHARBOR_SECRET ist in der Umgebung dieses Servers gesetzt, daher kann das Audit-Geheimnis des Exports es nicht ersetzen.",
       "nothing_selected": "Es würde nichts wiederhergestellt. Wählen Sie mindestens eine Kategorie.",
       "bad_mode": "Wählen Sie, was wiederhergestellt werden soll.",
-      "postgres_cascade": "Unter PostgreSQL ohne Superuser-Rechte würde ein selektives Ersetzen auf andere Kategorien durchschlagen. Wählen Sie stattdessen, vorhandene Zeilen zu behalten."
+      "postgres_cascade": "Unter PostgreSQL ohne Superuser-Rechte würde ein selektives Ersetzen auf andere Kategorien durchschlagen. Wählen Sie stattdessen, vorhandene Zeilen zu behalten.",
+      "undecryptable_values": "Einige verschlüsselte Werte in diesem Export lassen sich nicht mit den eigenen Schlüsseln des Exports öffnen und können daher nicht auf die Schlüssel dieser Instanz übertragen werden. Es wurde nichts geändert. Das Serverprotokoll nennt Tabelle und Spalte."
     },
     "warnings": {
       "different_key": "Dieser Export wurde auf einer Instanz mit einem anderen Schlüssel erstellt. Verschlüsselte Werte werden beim Wiederherstellen in den Schlüssel dieser Instanz umgewandelt.",
       "metrics_excluded": "Der Metrikverlauf ist nicht in diesem Export enthalten und beginnt leer von vorn.",
-      "sessions_end": "Alle werden abgemeldet."
+      "sessions_end": "Alle werden abgemeldet.",
+      "fingerprints_reissue": "Einige Agent-Tokens oder SCIM-Bearer-Tokens in diesem Export können für diese Instanz nicht neu verschlüsselt werden. Stellen Sie sie nach der Wiederherstellung neu aus, sonst können sich diese Agents und SCIM-Clients nicht verbinden."
     }
   },
   "verify": {

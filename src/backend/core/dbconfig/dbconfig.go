@@ -171,7 +171,8 @@ func Save(dataDir string, enc *encryption.Service, s Stored) error {
 		if enc == nil {
 			return errors.New("cannot store a database DSN without an encryption service")
 		}
-		ciphertext, err := enc.Encrypt(s.DSN)
+		// Load runs before the database, and so the key ring, is open: the DSN stays on the master key.
+		ciphertext, err := enc.EncryptMaster(s.DSN)
 		if err != nil {
 			return fmt.Errorf("encrypting database DSN: %w", err)
 		}
@@ -221,6 +222,43 @@ func Save(dataDir string, enc *encryption.Service, s Stored) error {
 		return fmt.Errorf("installing database config: %w", err)
 	}
 	return nil
+}
+
+// SealedWithPrevious reports whether the stored DSN opens only with the previous master key, so the
+// status page keeps ENCRYPTION_KEY_PREVIOUS required until ResealPrevious has run.
+func SealedWithPrevious(dataDir string, enc *encryption.Service) (bool, error) {
+	raw, err := os.ReadFile(FilePath(dataDir))
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return false, nil
+		}
+		return false, fmt.Errorf("reading database config: %w", err)
+	}
+	var disk onDisk
+	if err := json.Unmarshal(raw, &disk); err != nil {
+		return false, fmt.Errorf("decoding database config: %w", err)
+	}
+	return enc != nil && disk.DSN != "" && enc.NeedsPreviousMaster(disk.DSN), nil
+}
+
+// ResealPrevious re-saves a DSN that opens only with the previous master under the current one,
+// through Save's atomic write, and reports whether it did; any other file is left untouched.
+func ResealPrevious(dataDir string, enc *encryption.Service) (bool, error) {
+	sealed, err := SealedWithPrevious(dataDir, enc)
+	if err != nil || !sealed {
+		return false, err
+	}
+	stored, err := Load(dataDir, enc)
+	if err != nil {
+		return false, err
+	}
+	if stored == nil {
+		return false, nil
+	}
+	if err := Save(dataDir, enc, *stored); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 // Remove deletes the connection secret. The next boot falls back to the

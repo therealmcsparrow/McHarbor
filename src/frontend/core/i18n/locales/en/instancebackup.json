@@ -180,7 +180,9 @@
       "bad_conflict": "Choose how to treat rows that already exist.",
       "bad_mode": "Choose what to restore.",
       "approval_required": "Restoring audit history needs an approved elevation for instance_backup.restore_audit. Request one under Security, then try again.",
-      "busy": "A restore is already running."
+      "busy": "A restore is already running.",
+      "cluster_nodes_alive": "Other McHarbor nodes in this cluster are still running. Stop the other nodes first, then run the full restore on this one.",
+      "cluster_membership_unreadable": "McHarbor could not read which cluster nodes are running, so it cannot rule out that another node would keep writing during the restore. Fix the cluster status, or stop every node and restore offline with mcharbor restore --local."
     }
   },
   "plan": {
@@ -204,12 +206,14 @@
       "secret_pinned": "MCHARBOR_SECRET is set in this server's environment, so the export's audit secret cannot take its place.",
       "nothing_selected": "Nothing would be restored. Choose at least one category.",
       "bad_mode": "Choose what to restore.",
-      "postgres_cascade": "On PostgreSQL without superuser rights a selective replace would cascade into other categories. Choose to keep existing rows instead."
+      "postgres_cascade": "On PostgreSQL without superuser rights a selective replace would cascade into other categories. Choose to keep existing rows instead.",
+      "undecryptable_values": "Some encrypted values in this export do not open with the export's own keys, so they cannot be moved to this instance's keys. Nothing was changed. The server log names the table and column."
     },
     "warnings": {
       "different_key": "This export was made on an instance with a different key. Encrypted values are converted to this instance's key as they are restored.",
       "metrics_excluded": "Metrics history is not in this export and starts again from empty.",
-      "sessions_end": "Everyone is signed out."
+      "sessions_end": "Everyone is signed out.",
+      "fingerprints_reissue": "Some agent tokens or SCIM bearer tokens in this export cannot be re-keyed for this instance. Issue them again after the restore, or those agents and SCIM clients cannot connect."
     }
   },
   "verify": {

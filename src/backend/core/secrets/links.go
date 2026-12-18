@@ -409,7 +409,7 @@ func (s *Service) readLegacy(legacyCiphertext string) (string, error) {
 	if legacyCiphertext == "" {
 		return "", nil
 	}
-	return s.decryptValue(legacyCiphertext, "")
+	return s.decryptLegacy(legacyCiphertext, "")
 }
 
 func missingLinked(t LinkTarget, secretID string) error {

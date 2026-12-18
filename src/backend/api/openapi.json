@@ -8835,6 +8835,262 @@
         ],
         "type": "object"
       },
+      "Encryptionkeys.KeyInfo": {
+        "properties": {
+          "activatedAt": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "kid": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "retiredAt": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kid",
+          "kind",
+          "state",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "Encryptionkeys.PreviousMasterStatus": {
+        "properties": {
+          "blockingColumn": {
+            "type": "string"
+          },
+          "configured": {
+            "type": "boolean"
+          },
+          "needed": {
+            "type": "boolean"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "reencryptAvailable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "configured",
+          "needed",
+          "reasons",
+          "reencryptAvailable"
+        ],
+        "type": "object"
+      },
+      "Encryptionkeys.RotateResult": {
+        "properties": {
+          "complete": {
+            "type": "boolean"
+          },
+          "kid": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kid",
+          "complete"
+        ],
+        "type": "object"
+      },
+      "Encryptionkeys.RunStatus": {
+        "properties": {
+          "done": {
+            "type": "integer"
+          },
+          "failed": {
+            "type": "integer"
+          },
+          "finishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "firstFailedColumn": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "pluginUnconverted": {
+            "type": "integer"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "skippedTables": {
+            "type": "integer"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "reason",
+          "total",
+          "done",
+          "failed",
+          "pluginUnconverted",
+          "skippedTables",
+          "startedAt"
+        ],
+        "type": "object"
+      },
+      "Encryptionkeys.Status": {
+        "properties": {
+          "activeKid": {
+            "type": "string"
+          },
+          "canReencrypt": {
+            "type": "boolean"
+          },
+          "canRotate": {
+            "type": "boolean"
+          },
+          "failedCount": {
+            "type": "integer"
+          },
+          "keys": {
+            "items": {
+              "$ref": "#/components/schemas/Encryptionkeys.KeyInfo"
+            },
+            "type": "array"
+          },
+          "latestRun": {
+            "$ref": "#/components/schemas/Encryptionkeys.RunStatus"
+          },
+          "legacyFingerprints": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "masterSource": {
+            "type": "string"
+          },
+          "pendingSwitch": {
+            "type": "boolean"
+          },
+          "pluginUnconverted": {
+            "type": "integer"
+          },
+          "previousMaster": {
+            "$ref": "#/components/schemas/Encryptionkeys.PreviousMasterStatus"
+          },
+          "ringLoaded": {
+            "type": "boolean"
+          },
+          "ringReason": {
+            "type": "string"
+          },
+          "runActive": {
+            "type": "boolean"
+          },
+          "switch": {
+            "$ref": "#/components/schemas/Encryptionkeys.SwitchJob"
+          }
+        },
+        "required": [
+          "ringLoaded",
+          "pendingSwitch",
+          "keys",
+          "masterSource",
+          "runActive",
+          "failedCount",
+          "pluginUnconverted",
+          "legacyFingerprints",
+          "previousMaster",
+          "canRotate",
+          "canReencrypt"
+        ],
+        "type": "object"
+      },
+      "Encryptionkeys.SwitchInput": {
+        "properties": {
+          "passphrase": {
+            "type": "string"
+          },
+          "withBackup": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "withBackup"
+        ],
+        "type": "object"
+      },
+      "Encryptionkeys.SwitchJob": {
+        "properties": {
+          "alreadySwitched": {
+            "type": "boolean"
+          },
+          "backupId": {
+            "type": "string"
+          },
+          "backupNotPreSwitch": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "string"
+          },
+          "copies": {
+            "items": {
+              "$ref": "#/components/schemas/Instancebackup.LocationCopy"
+            },
+            "type": "array"
+          },
+          "finishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "keptLocal": {
+            "type": "boolean"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "withBackup": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "withBackup",
+          "startedAt"
+        ],
+        "type": "object"
+      },
       "Environments.ConnectionMigrationRequest": {
         "properties": {
           "agentImage": {
@@ -12590,6 +12846,28 @@
         "required": [
           "at",
           "phase"
+        ],
+        "type": "object"
+      },
+      "Instancebackup.LocationCopy": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "locationId",
+          "name",
+          "ok"
         ],
         "type": "object"
       },
@@ -49200,6 +49478,272 @@
             ],
             "match": "all",
             "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/encryption/reencrypt": {
+      "post": {
+        "operationId": "encryptionkeysReencrypt",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Encryptionkeys.RunStatus"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Reencrypt",
+        "tags": [
+          "encryptionkeys"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "encryption.rotate"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/encryption/rotate": {
+      "post": {
+        "operationId": "encryptionkeysRotate",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Encryptionkeys.RotateResult"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Rotate",
+        "tags": [
+          "encryptionkeys"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "encryption.rotate"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/encryption/status": {
+      "get": {
+        "operationId": "encryptionkeysStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Encryptionkeys.Status"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Status",
+        "tags": [
+          "encryptionkeys"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "settings.view"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/encryption/switch": {
+      "post": {
+        "operationId": "encryptionkeysSwitch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Encryptionkeys.SwitchInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Encryptionkeys.SwitchJob"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Switch",
+        "tags": [
+          "encryptionkeys"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "encryption.rotate"
+            ],
+            "match": "all",
+            "scope": "global"
           }
         ]
       }
@@ -91305,6 +91849,9 @@
     },
     {
       "name": "elevations"
+    },
+    {
+      "name": "encryptionkeys"
     },
     {
       "name": "environments"
