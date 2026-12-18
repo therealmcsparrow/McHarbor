@@ -308,9 +308,13 @@ func (s *Service) build(ctx context.Context, d *storedDefinition, run *Run, logb
 	}
 	// A builder that lost buildx since the definition was saved is refused before the
 	// repository is fetched or a secret resolved.
-	if len(d.Platforms) > 1 {
-		if _, err := s.multiPlatformTarget(ctx, d.BuilderEnvironmentID); err != nil {
-			return err
+	if len(d.Platforms) > 1 || d.Builder == BuilderRailpack {
+		target, err := s.multiPlatformTarget(ctx, d.BuilderEnvironmentID)
+		if err != nil {
+			return railpackBuildxErr(d.Builder, err)
+		}
+		if d.Builder == BuilderRailpack && isAgentTarget(target) {
+			return ErrRailpackNeedsLocalBuilder
 		}
 	}
 	scope := secrets.ResolveScope{EnvironmentID: d.BuilderEnvironmentID, ResourceType: "module", ResourceID: "builds:" + d.ID, ResourceName: d.Name}
@@ -350,7 +354,12 @@ func (s *Service) build(ctx context.Context, d *storedDefinition, run *Run, logb
 	}
 	run.ImageRefs = refs
 
-	files, err := contextFiles(commit, d.ContextPath, d.DockerfilePath)
+	pack := d.Builder == BuilderRailpack || d.Builder == BuilderNixpacks
+	wantDockerfile := d.DockerfilePath
+	if pack {
+		wantDockerfile = ""
+	}
+	files, err := contextFiles(commit, d.ContextPath, wantDockerfile)
 	if err != nil {
 		return err
 	}
@@ -358,14 +367,42 @@ func (s *Service) build(ctx context.Context, d *storedDefinition, run *Run, logb
 	if err := writeTarFile(tarPath, files, commit.Committer.When); err != nil {
 		return err
 	}
-	if len(d.Platforms) > 1 {
+	var plan *buildpackPlan
+	if pack {
+		cli, err := s.clients(ctx, d.BuilderEnvironmentID)
+		if err != nil {
+			return err
+		}
+		helperDocker, ok := cli.(buildpackDocker)
+		if !ok {
+			return fmt.Errorf("the builder's Docker client cannot run a %s helper", d.Builder)
+		}
+		if plan, err = s.planBuildpack(ctx, helperDocker, d, run.ID, tarPath, logbuf); err != nil {
+			return err
+		}
+		files = withGenerated(files, plan.files)
+		if err := writeTarFile(tarPath, files, commit.Committer.When); err != nil {
+			return err
+		}
+		planned := *d
+		planned.DockerfilePath = plan.dockerfile
+		if plan.syntax != "" && len(planned.Platforms) == 0 {
+			planned.Platforms = []string{plan.platform}
+		}
+		d = &planned
+	}
+	// A Railpack plan is built by its BuildKit frontend, which needs a client session the daemon API
+	// only offers over a hijacked connection, so it goes through docker buildx like several platforms.
+	if len(d.Platforms) > 1 || (plan != nil && plan.syntax != "") {
 		plain := make(map[string]string, len(args))
 		for k, v := range args {
 			plain[k] = *v
 		}
-		return s.buildMulti(ctx, d, run, logbuf, buildxJob{
-			tarPath: tarPath, dockerfile: readDockerfile(files, d.DockerfilePath), refs: refs, revision: sha, args: plain,
-		})
+		job := buildxJob{tarPath: tarPath, dockerfile: readDockerfile(files, d.DockerfilePath), refs: refs, revision: sha, args: plain}
+		if plan != nil {
+			job.syntax = plan.syntax
+		}
+		return s.buildMulti(ctx, d, run, logbuf, job)
 	}
 	ctxFile, err := os.Open(tarPath) //nolint:gosec // the path is built from the run id under the data directory
 	if err != nil {

@@ -256,6 +256,10 @@
       "contextPath": "Ruta del contexto",
       "dockerfilePath": "Ruta del Dockerfile",
       "dockerfileHint": "Relativa a la ruta del contexto.",
+      "planNetwork": "Permitir red durante la planificación",
+      "planNetworkHint": "La planificación ejecuta la herramienta sobre los archivos de su repositorio en un contenedor auxiliar aislado y de raíz de solo lectura. Railpack descarga sus herramientas al planificar y necesita la red; Nixpacks planifica sin conexión. Use un entorno compilador dedicado: la planificación procesa entradas no confiables del repositorio con acceso de red saliente.",
+      "buildWith": "Compilar con",
+      "buildWithHint": "Un Dockerfile del repositorio, o Railpack o Nixpacks, que detectan el lenguaje y generan la compilación. Se ejecutan como contenedores auxiliares fijados en el compilador.",
       "target": "Etapa de compilación",
       "platform": "Plataforma de destino",
       "platformHint": "Opcional. Una plataforma usa el compilador clásico; dos o más crean una lista de manifiestos con docker buildx y deben publicarse. Vacío compila para la plataforma del propio compilador.",
@@ -273,7 +277,18 @@
       "schedule": "Programación",
       "scheduleHint": "Las compilaciones programadas solo se ejecutan en el líder del clúster."
     },
+    "builder": {
+      "railpackNeedsPush": "Las compilaciones de Railpack se publican en el registro: compilan con docker buildx, que no puede conservar la imagen en el compilador. Active Publicar.",
+      "planNetworkRequired": "Railpack descarga sus herramientas al planificar. Active Permitir red durante la planificación para compilar con él.",
+      "railpackLocalOnly": "Por ahora Railpack necesita un compilador en un socket Docker local; un compilador de agente aún no puede elegir su frontend BuildKit."
+    },
+    "builderKind": {
+      "dockerfile": "Dockerfile",
+      "railpack": "Railpack",
+      "nixpacks": "Nixpacks"
+    },
     "multiPlatform": {
+      "railpackSingle": "Railpack compila una plataforma a la vez. Deje como máximo una plataforma, o compile con Nixpacks o un Dockerfile.",
       "needsPush": "Una compilación para varias plataformas debe publicarse: solo un registro puede guardar una imagen multiplataforma. Active Publicar o deje una sola plataforma.",
       "unsupported": "Este compilador no puede compilar para varias plataformas. Necesita un agente 2026.12.01 o posterior con el plugin docker buildx en su host, o el socket propio de McHarbor.",
       "connection": "A este compilador se llega por TCP, TLS o SSH y compila una sola plataforma. Use un compilador con socket local o agente para varias."

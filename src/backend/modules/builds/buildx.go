@@ -64,6 +64,15 @@ func (a agentBuildx) ready(context.Context) error {
 
 func (agentBuildx) remote() bool { return true }
 
+// agent marks a target that runs on a remote agent, whose buildx reserves BUILDKIT_* build arguments.
+func (agentBuildx) agent() {}
+
+// isAgentTarget reports whether target runs on a remote agent.
+func isAgentTarget(target buildxTarget) bool {
+	_, ok := target.(interface{ agent() })
+	return ok
+}
+
 func (a agentBuildx) run(ctx context.Context, p coreagent.BuildxPayload, _ string, onOutput func(string)) (*coreagent.BuildxPayload, error) {
 	return a.transport.RunBuildx(ctx, p, onOutput)
 }
@@ -125,6 +134,9 @@ type buildxJob struct {
 	refs       []string
 	revision   string
 	args       map[string]string
+	// syntax is a BuildKit frontend image (Railpack) selected with the BUILDKIT_SYNTAX build
+	// argument; it is public text, so it is sent but never registered as a secret.
+	syntax string
 }
 
 // buildMulti runs a multi-platform build and pushes its manifest list. Cancellation is the
@@ -138,13 +150,26 @@ func (s *Service) buildMulti(ctx context.Context, d *storedDefinition, run *Run,
 	if err != nil {
 		return err
 	}
-	for _, v := range job.args {
+	// Argument values reach the docker process through its environment (buildxEnv), which keeps a
+	// secret out of argv and `ps`; so a stored definition is checked again here, and a reserved name
+	// (DOCKER_HOST, PATH, LD_PRELOAD ...) never gets there.
+	for k, v := range job.args {
+		if buildxArgReserved(k) {
+			return fmt.Errorf("%w: %q is reserved, because a buildx build passes argument values through the docker process environment", ErrInvalidArg, k)
+		}
 		logbuf.addSecret(v)
 	}
 	payload := coreagent.BuildxPayload{
 		Dockerfile: d.DockerfilePath, Target: d.Target, Platforms: d.Platforms, Tags: job.refs,
 		Labels:    map[string]string{"org.opencontainers.image.source": d.RepoURL, "org.opencontainers.image.revision": job.revision},
 		BuildArgs: job.args, Auths: auths, NoCache: d.NoCache, Push: true,
+	}
+	if job.syntax != "" {
+		payload.BuildArgs = make(map[string]string, len(job.args)+1)
+		for k, v := range job.args {
+			payload.BuildArgs[k] = v
+		}
+		payload.BuildArgs[buildkitSyntaxArg] = job.syntax
 	}
 	if deadline, ok := ctx.Deadline(); ok {
 		payload.DeadlineSeconds = max(int(time.Until(deadline).Seconds()), 1)

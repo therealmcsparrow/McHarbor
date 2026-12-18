@@ -29,7 +29,7 @@ func addBuildCommands(root *cobra.Command, g *globals) {
 		Use:     "build",
 		Aliases: []string{"builds"},
 		Short:   "Image builds from Git: list, run, history, logs, cancel, delete",
-		Long: "A build fetches a Git ref, builds its Dockerfile on a builder environment and\n" +
+		Long: "A build fetches a Git ref, builds it (its Dockerfile, or Railpack/Nixpacks) on a builder environment and\n" +
 			"pushes the tags to a registry. Definitions are created in the UI under Builds;\n" +
 			"these commands run and inspect them.",
 	}
@@ -119,6 +119,8 @@ func addBuildCommands(root *cobra.Command, g *globals) {
 
 	var redeployStacks bool
 	var platforms []string
+	var builder string
+	var planNetwork bool
 	set := &cobra.Command{
 		Use: "set <definition-id>", Short: "Change a build definition setting", Args: cobra.ExactArgs(1),
 		Long: "--redeploy-stacks=true makes a successful, pushed build pull and recreate every managed stack\n" +
@@ -126,8 +128,12 @@ func addBuildCommands(root *cobra.Command, g *globals) {
 			"may manage (stacks.manage). --redeploy-stacks=false turns it off.\n" +
 			"--platforms replaces the target platforms with a comma list. Two or more build one manifest list\n" +
 			"with docker buildx, need push on, and need a local-socket builder or an agent at 2026.12.01 or\n" +
-			"newer with docker buildx; the server refuses otherwise and names why. --platforms \"\" clears them.",
-		Example: "  mcharbor build set d4kq2 --redeploy-stacks=true\n  mcharbor build set d4kq2 --platforms linux/amd64,linux/arm64",
+			"newer with docker buildx; the server refuses otherwise and names why. --platforms \"\" clears them.\n" +
+			"--builder dockerfile|railpack|nixpacks picks how the image is built: railpack and nixpacks detect the\n" +
+			"language and need no Dockerfile. Railpack builds one platform, must push, needs a local-socket builder and\n" +
+			"--plan-network=true (it downloads its tooling while planning; planning runs repository files in an\n" +
+			"isolated helper container, so use a dedicated builder). The server names why it refuses a change.",
+		Example: "  mcharbor build set d4kq2 --redeploy-stacks=true\n  mcharbor build set d4kq2 --platforms linux/amd64,linux/arm64\n  mcharbor build set d4kq2 --builder railpack --plan-network=true",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := buildIDArg(args[0])
 			if err != nil {
@@ -144,8 +150,18 @@ func addBuildCommands(root *cobra.Command, g *globals) {
 				}
 				changes["platforms"] = list
 			}
+			if cmd.Flags().Changed("plan-network") {
+				changes["planNetwork"] = planNetwork
+			}
+			if cmd.Flags().Changed("builder") {
+				name, err := parseBuilder(builder)
+				if err != nil {
+					return err
+				}
+				changes["builder"] = name
+			}
 			if len(changes) == 0 {
-				return usageError("name the setting to change: --redeploy-stacks or --platforms")
+				return usageError("name the setting to change: --redeploy-stacks, --platforms, --builder or --plan-network")
 			}
 			return g.runAction(cmd, "buildsSet", Reversible, "update", id, func(ctx context.Context, a *API) (*http.Response, error) {
 				resp, err := a.rawGet(ctx, "/api/builds/"+id, url.Values{}, map[string]string{"Accept": jsonContent})
@@ -163,6 +179,8 @@ func addBuildCommands(root *cobra.Command, g *globals) {
 	}
 	set.Flags().BoolVar(&redeployStacks, "redeploy-stacks", false, "redeploy the stacks that use the pushed image after a successful build")
 	set.Flags().StringSliceVar(&platforms, "platforms", nil, "target platforms as a comma list, e.g. linux/amd64,linux/arm64")
+	set.Flags().StringVar(&builder, "builder", "", "how the image is built: dockerfile, railpack or nixpacks")
+	set.Flags().BoolVar(&planNetwork, "plan-network", false, "let the Railpack or Nixpacks planning container reach the network (Railpack needs it)")
 
 	b.AddCommand(list, run, history, logs, cancel, set, del)
 	root.AddCommand(b)
@@ -236,6 +254,17 @@ func parseBuildPlatforms(raw []string) ([]string, error) {
 	return out, nil
 }
 
+// parseBuilder checks a --builder value against the three the server accepts, so a typo is a
+// usage error before the round trip.
+func parseBuilder(raw string) (string, error) {
+	name := strings.TrimSpace(raw)
+	switch name {
+	case "dockerfile", "railpack", "nixpacks":
+		return name, nil
+	}
+	return "", usageError("%q is not a builder; use dockerfile, railpack or nixpacks", raw)
+}
+
 // buildUpdateBody turns a stored definition into the full update body, which
 // the API replaces field by field, with changes applied on top.
 func buildUpdateBody(stored []byte, changes map[string]any) ([]byte, error) {
@@ -244,7 +273,7 @@ func buildUpdateBody(stored []byte, changes map[string]any) ([]byte, error) {
 		return nil, &Error{Code: ExitRemote, Operation: "buildsGet", Message: "the build definition answer could not be read"}
 	}
 	body := map[string]json.RawMessage{}
-	for _, k := range []string{"name", "repoUrl", "ref", "gitUsername", "gitTokenRef", "contextPath", "dockerfilePath", "target",
+	for _, k := range []string{"name", "repoUrl", "ref", "gitUsername", "gitTokenRef", "contextPath", "dockerfilePath", "builder", "planNetwork", "target",
 		"buildArgs", "platforms", "tagTemplates", "repository", "push", "noCache", "builderEnvironmentId", "schedule", "scheduleEnabled", "redeployStacks"} {
 		if v, ok := def[k]; ok {
 			body[k] = v
@@ -300,6 +329,7 @@ var buildListColumns = []Column{
 	{Header: "NAME", Path: "name"},
 	{Header: "REPO", Path: "repoUrl"},
 	{Header: "REF", Path: "ref"},
+	{Header: "BUILDER", Path: "builder"},
 	{Header: "PLATFORMS", Path: "platforms", Format: commaList},
 	{Header: "DESTINATION", Path: "repository"},
 	{Header: "SCHEDULE", Path: "schedule"},

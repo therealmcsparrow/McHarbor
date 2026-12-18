@@ -10,6 +10,25 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-18 21:00 — McHarbor 2026.12.02 — Buildpacks: plan variables and reserved arguments
+
+### Changed
+- `builds/README.md` — Nixpacks plan variables are `ARG` defaults (reserved and unsafe ones dropped); buildx routes refuse reserved build-argument names; why user arguments use the process environment.
+- `builds/troubleshooting.md` — rows for Railpack without buildx and for a reserved argument name.
+
+## 2026-12-18 19:10 — McHarbor 2026.12.02 — Buildpacks: smoke-test corrections
+
+### Changed
+- `builds/README.md` — Railpack builds through docker buildx (push on, local-socket builder, one platform), the **Allow network during planning** switch and why Railpack needs it, Nixpacks plan variables as build arguments, the volume janitor, and `--plan-network`.
+- `builds/troubleshooting.md` — rows for the new refusals, Railpack's exit 75 and a stopped shared buildx builder.
+
+## 2026-12-18 16:40 — McHarbor 2026.12.02 — Buildpacks (Railpack and Nixpacks)
+
+### Added
+- `builds/README.md` — a Buildpacks section (how a run stages, plans and builds; pinned versions and digests; network needs; offline loading), a **Build with** row in the field table, and `--builder` in the CLI table.
+
+### Changed
+- `builds/README.md` — the Dockerfile path row now says it applies to Dockerfile builds only.
 ## 2026-12-18 11:40 — McHarbor 2026.12.02 — Tunnels plugin
 
 ### Added

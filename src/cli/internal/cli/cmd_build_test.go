@@ -93,3 +93,39 @@ func TestBuildPlatformsTakesACommaList(t *testing.T) {
 		t.Fatal("build list must show PLATFORMS")
 	}
 }
+
+// TestBuildSetBuilderValidatesAndRidesTheUpdateBody: --builder takes dockerfile, railpack or
+// nixpacks (anything else is a usage error before the round trip), the stored builder survives an
+// unrelated update, and the list shows a BUILDER column.
+func TestBuildSetBuilderValidatesAndRidesTheUpdateBody(t *testing.T) {
+	for _, ok := range []string{"dockerfile", "railpack", " nixpacks "} {
+		if _, err := parseBuilder(ok); err != nil {
+			t.Fatalf("%q: %v", ok, err)
+		}
+	}
+	if _, err := parseBuilder("pack"); err == nil {
+		t.Fatal("an unknown builder must be a usage error")
+	}
+	stored := []byte(`{"name":"app","builder":"nixpacks","planNetwork":true,"push":true}`)
+	out, err := buildUpdateBody(stored, map[string]any{"redeployStacks": true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got map[string]any
+	if err := json.Unmarshal(out, &got); err != nil || got["builder"] != "nixpacks" || got["planNetwork"] != true {
+		t.Fatalf("an unrelated update dropped the builder: %s %v", out, err)
+	}
+	if out, err = buildUpdateBody(stored, map[string]any{"builder": "railpack"}); err != nil || !json.Valid(out) {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(out, &got); err != nil || got["builder"] != "railpack" {
+		t.Fatalf("the change did not win: %s", out)
+	}
+	found := false
+	for _, c := range buildListColumns {
+		found = found || (c.Header == "BUILDER" && c.Path == "builder")
+	}
+	if !found {
+		t.Fatal("build list must show BUILDER")
+	}
+}

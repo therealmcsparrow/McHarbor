@@ -40,7 +40,7 @@ func now() string { return time.Now().UTC().Format(time.RFC3339) }
 
 const definitionColumns = `id, name, repo_url, git_ref, git_username, git_token_ref, context_path, dockerfile_path,
 	build_target, build_args, platforms, tag_templates, repository, push, no_cache, COALESCE(builder_env_id, ''),
-	schedule, schedule_enabled, webhook_secret, COALESCE(last_run_at, ''), last_status, created_by, created_at, updated_at, redeploy_stacks, created_by_id`
+	schedule, schedule_enabled, webhook_secret, COALESCE(last_run_at, ''), last_status, created_by, created_at, updated_at, redeploy_stacks, created_by_id, builder, plan_network`
 
 // storedDefinition is a definition plus the encrypted webhook secret, which
 // never leaves the service.
@@ -58,13 +58,14 @@ type storedDefinition struct {
 func scanDefinition(row interface{ Scan(...any) error }) (*storedDefinition, error) {
 	var d storedDefinition
 	var args, platforms, tags string
-	var push, noCache, schedEnabled, redeploy int
+	var push, noCache, schedEnabled, redeploy, planNetwork int
 	if err := row.Scan(&d.ID, &d.Name, &d.RepoURL, &d.Ref, &d.GitUsername, &d.GitTokenRef, &d.ContextPath, &d.DockerfilePath,
 		&d.Target, &args, &platforms, &tags, &d.Repository, &push, &noCache, &d.BuilderEnvironmentID,
-		&d.Schedule, &schedEnabled, &d.webhookSecret, &d.LastRunAt, &d.LastStatus, &d.CreatedBy, &d.CreatedAt, &d.UpdatedAt, &redeploy, &d.creatorID); err != nil {
+		&d.Schedule, &schedEnabled, &d.webhookSecret, &d.LastRunAt, &d.LastStatus, &d.CreatedBy, &d.CreatedAt, &d.UpdatedAt, &redeploy, &d.creatorID, &d.Builder, &planNetwork); err != nil {
 		return nil, err
 	}
 	d.Push, d.NoCache, d.ScheduleEnabled = push == 1, noCache == 1, schedEnabled == 1
+	d.PlanNetwork = planNetwork == 1
 	d.RedeployStacks = redeploy == 1
 	d.WebhookConfigured = d.webhookSecret != ""
 	d.BuildArgs = map[string]string{}
@@ -209,11 +210,11 @@ func (s *Store) CreateDefinition(ctx context.Context, in DefinitionInput, create
 	id, ts := xid.New().String(), now()
 	if _, err := s.db.ExecContext(ctx, `INSERT INTO build_definitions (id, name, repo_url, git_ref, git_username, git_token_ref,
 		context_path, dockerfile_path, build_target, build_args, platforms, tag_templates, repository, push, no_cache,
-		builder_env_id, schedule, schedule_enabled, redeploy_stacks, created_by, created_by_id, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		builder_env_id, schedule, schedule_enabled, redeploy_stacks, created_by, created_by_id, created_at, updated_at, builder, plan_network)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		id, in.Name, in.RepoURL, in.Ref, in.GitUsername, in.GitTokenRef, in.ContextPath, in.DockerfilePath, in.Target,
 		args, platforms, tags, in.Repository, boolInt(in.Push), boolInt(in.NoCache), in.BuilderEnvironmentID,
-		in.Schedule, boolInt(in.ScheduleEnabled), boolInt(in.RedeployStacks), createdBy, createdByID, ts, ts); err != nil {
+		in.Schedule, boolInt(in.ScheduleEnabled), boolInt(in.RedeployStacks), createdBy, createdByID, ts, ts, in.Builder, boolInt(in.PlanNetwork)); err != nil {
 		return nil, fmt.Errorf("creating build definition: %w", err)
 	}
 	d, err := s.definition(ctx, id)
@@ -239,10 +240,10 @@ func (s *Store) UpdateDefinition(ctx context.Context, id string, in DefinitionIn
 	res, err := s.db.ExecContext(ctx, `UPDATE build_definitions SET name = ?, repo_url = ?, git_ref = ?, git_username = ?,
 		git_token_ref = ?, context_path = ?, dockerfile_path = ?, build_target = ?, build_args = ?, platforms = ?,
 		tag_templates = ?, repository = ?, push = ?, no_cache = ?, builder_env_id = ?, schedule = ?, schedule_enabled = ?,
-		redeploy_stacks = ?, updated_at = ? WHERE id = ?`,
+		redeploy_stacks = ?, updated_at = ?, builder = ?, plan_network = ? WHERE id = ?`,
 		in.Name, in.RepoURL, in.Ref, in.GitUsername, in.GitTokenRef, in.ContextPath, in.DockerfilePath, in.Target,
 		args, platforms, tags, in.Repository, boolInt(in.Push), boolInt(in.NoCache), in.BuilderEnvironmentID,
-		in.Schedule, boolInt(in.ScheduleEnabled), boolInt(in.RedeployStacks), now(), id)
+		in.Schedule, boolInt(in.ScheduleEnabled), boolInt(in.RedeployStacks), now(), in.Builder, boolInt(in.PlanNetwork), id)
 	if err != nil {
 		return nil, fmt.Errorf("updating build definition: %w", err)
 	}
