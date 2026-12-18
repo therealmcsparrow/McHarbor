@@ -81,6 +81,33 @@ func ConfigLinksOf(cfg map[string]string) (map[string]string, error) {
 	return links, nil
 }
 
+// lenientConfigLinks is ConfigLinksOf for a read-only view: a field whose value
+// is not a string is returned as broken rather than failing the decode, and a
+// value that is not an object at all is reported as the reserved key itself.
+func lenientConfigLinks(cfg map[string]string) (links map[string]string, broken []string) {
+	links = map[string]string{}
+	raw := strings.TrimSpace(cfg[ConfigLinksKey])
+	if raw == "" {
+		return links, nil
+	}
+	var generic map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(raw), &generic); err != nil {
+		return links, []string{ConfigLinksKey}
+	}
+	for field, value := range generic {
+		var id string
+		if err := json.Unmarshal(value, &id); err != nil {
+			broken = append(broken, field)
+			continue
+		}
+		if strings.TrimSpace(field) != "" && strings.TrimSpace(id) != "" {
+			links[field] = id
+		}
+	}
+	sort.Strings(broken)
+	return links, broken
+}
+
 func setConfigLinks(cfg, links map[string]string) error {
 	if len(links) == 0 {
 		delete(cfg, ConfigLinksKey)
@@ -327,16 +354,18 @@ func (s *Service) ResolveConfigLinks(ctx context.Context, owner LinkTarget, cfg 
 
 // ConfigLinkInfo reports each linked field for a redacted view: the secret's
 // id, name, version and scope, or Missing for a deleted one. Never a value;
-// nil when the config links nothing.
+// nil when the config links nothing. A malformed entry shows that field as
+// Missing instead of failing the whole view, so the editor can still open and
+// the operator can link another secret.
 func (s *Service) ConfigLinkInfo(ctx context.Context, cfg map[string]string) (map[string]LinkView, error) {
-	links, err := ConfigLinksOf(cfg)
-	if err != nil {
-		return nil, err
-	}
-	if len(links) == 0 {
+	links, broken := lenientConfigLinks(cfg)
+	if len(links) == 0 && len(broken) == 0 {
 		return nil, nil
 	}
-	out := make(map[string]LinkView, len(links))
+	out := make(map[string]LinkView, len(links)+len(broken))
+	for _, field := range broken {
+		out[field] = LinkView{Missing: true}
+	}
 	for field, id := range links {
 		view := LinkView{SecretID: id}
 		err := s.db.QueryRowContext(ctx,

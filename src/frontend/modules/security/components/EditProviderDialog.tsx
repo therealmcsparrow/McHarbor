@@ -162,6 +162,7 @@ export function EditProviderDialog({ open: isOpen, onOpenChange, provider }: Edi
             value={config}
             onChange={setConfig}
             i18nPrefix="plugin"
+            mode="edit"
           />
 
           {showClientSecretLink && (

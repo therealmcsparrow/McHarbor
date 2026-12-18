@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"sort"
 	"strings"
@@ -70,9 +71,34 @@ func (s *Service) applyLinks(
 	incoming, stored map[string]string, req secrets.ConfigLinkRequest,
 ) (map[string]string, error) {
 	if s.vault == nil {
-		return nil, errVaultUnavailable
+		// Without a vault only a save that changes a link is refused; any other
+		// save keeps working on the plain config.
+		if len(req.Link) > 0 || len(req.Unlink) > 0 {
+			return nil, errVaultUnavailable
+		}
+		for _, key := range s.secretFieldKeys(channelType) {
+			if secrets.IsReferenceText(incoming[key]) {
+				return nil, errVaultUnavailable
+			}
+		}
+		// The reserved key is never taken from a request: with no vault to check
+		// it, a crafted value would be stored as if it were a recorded link.
+		out := maps.Clone(incoming)
+		delete(out, secrets.ConfigLinksKey)
+		return out, nil
 	}
 	return s.vault.ApplyConfigLinksWith(ctx, userID, owner, s.secretFieldKeys(channelType), incoming, stored, req)
+}
+
+// syncLinks records the link references of a save on its transaction; a service
+// without a vault has none to record.
+func (s *Service) syncLinks(
+	ctx context.Context, tx secrets.ConfigLinkDB, owner secrets.LinkTarget, before, after map[string]string,
+) ([]secrets.ConfigLinkChange, error) {
+	if s.vault == nil {
+		return nil, nil
+	}
+	return s.vault.SyncConfigLinkReferences(ctx, tx, owner, before, after)
 }
 
 // resolveChannelConfig is the config a plugin is handed: links replaced by the

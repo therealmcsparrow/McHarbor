@@ -184,6 +184,10 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	reg, change, err := h.service.Update(r.Context(), actingUserID(r), id, input)
 	if err != nil {
 		h.app.Logger.Error("registry: update error", "error", err, "id", id)
+		if reg != nil {
+			// A step failed after the link had committed: the link is still on record.
+			h.auditLinkChange(r, reg, change)
+		}
 		if h.respondLinkError(w, r, err) {
 			return
 		}
@@ -194,14 +198,19 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		response.NotFoundCode(w, r, ErrRegistryNotFound)
 		return
 	}
+	h.auditLinkChange(r, reg, change)
+
+	response.OK(w, reg)
+}
+
+// auditLinkChange records the link and unlink an update made.
+func (h *Handler) auditLinkChange(r *http.Request, reg *Registry, change LinkChange) {
 	if change.LinkedSecretID != "" {
 		h.auditLink(r, "link_registry_password", reg, change.LinkedSecretID)
 	}
 	if change.Unlinked {
 		h.auditLink(r, "unlink_registry_password", reg, "")
 	}
-
-	response.OK(w, reg)
 }
 
 // HandleDelete removes a registry.

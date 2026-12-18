@@ -89,8 +89,9 @@ type updateSecrets struct {
 // than at the next sync.
 //
 // A field that is linked keeps its link unless the request names an own value, a secret or an
-// unlink for it, so an empty value from an untouched form never clears it. A key or passphrase
-// that is newly linked cannot be read here, so that pair is checked at its first sync instead.
+// unlink for it, so an empty value from an untouched form never clears it. A newly linked key
+// cannot be read here, so a pair holding it is checked at its first sync; a newly linked
+// passphrase is read from its secret and checked against the key now.
 func (s *Service) resolveUpdateSecrets(
 	ctx context.Context, id, authType string, input UpdateRepoInput, newCred bool, credRef string, plan *linkPlan,
 ) (updateSecrets, error) {
@@ -108,8 +109,15 @@ func (s *Service) resolveUpdateSecrets(
 	switch {
 	case passWrite != nil:
 		out.passphrase = *passWrite
-	case plan.passphrase.secretID != "", unlinkedPass:
-		// A newly linked passphrase is unknown here; an unlinked one is empty.
+	case plan.passphrase.secretID != "":
+		// A newly linked passphrase is read from its secret, so the key is checked against it.
+		linked, err := s.linkedValue(ctx, plan.passphrase)
+		if err != nil {
+			return out, err
+		}
+		out.passphrase = linked
+	case unlinkedPass:
+		// An unlinked passphrase is empty.
 	default:
 		if newCred {
 			stored, err := s.passphraseFor(ctx, id)
@@ -119,8 +127,8 @@ func (s *Service) resolveUpdateSecrets(
 			out.passphrase = stored
 		}
 	}
-	passChanged := passWrite != nil || unlinkedPass
-	skipKey := plan.credential.secretID != "" || plan.passphrase.secretID != ""
+	passChanged := passWrite != nil || unlinkedPass || plan.passphrase.secretID != ""
+	skipKey := plan.credential.secretID != ""
 	switch {
 	case skipKey:
 	case newCred:

@@ -94,6 +94,46 @@ func TestSecretsUseInManagePresets(t *testing.T) {
 	}
 }
 
+// TestSecretsUseMigrationSkipsMalformedPresets pins that a preset row whose permissions are not
+// valid JSON no longer aborts the migration, and is left as it was.
+func TestSecretsUseMigrationSkipsMalformedPresets(t *testing.T) {
+	database, err := db.OpenSQLite(filepath.Join(t.TempDir(), "malformed.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := database.Close(); err != nil {
+			t.Errorf("closing test database: %v", err)
+		}
+	})
+	if err := db.Migrate(database, db.DriverSQLite); err != nil {
+		t.Fatal(err)
+	}
+	for id, raw := range map[string]string{"p_bad": `not json`, "p_obj": `{"secrets.manage":true}`} {
+		if _, err := database.Exec(
+			`INSERT INTO role_presets (id, key, name, permissions) VALUES (?, ?, ?, ?)`, id, id, id, raw,
+		); err != nil {
+			t.Fatal(err)
+		}
+	}
+	script, err := migrationFiles.ReadFile("migrations/180_secrets_use_presets.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := database.Exec(string(script)); err != nil {
+		t.Fatalf("a malformed preset aborted the migration: %v", err)
+	}
+	for id, want := range map[string]string{"p_bad": `not json`, "p_obj": `{"secrets.manage":true}`} {
+		var got string
+		if err := database.QueryRow(`SELECT permissions FROM role_presets WHERE id = ?`, id).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		if got != want {
+			t.Errorf("preset %s changed: %q -> %q", id, want, got)
+		}
+	}
+}
+
 // TestSecretsUseGrantedToExistingRoles pins that roles rows, which runtime authorization reads
 // instead of role_presets, gain secrets.use exactly once when they hold secrets.manage.
 func TestSecretsUseGrantedToExistingRoles(t *testing.T) {

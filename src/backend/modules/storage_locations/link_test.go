@@ -348,10 +348,11 @@ func TestStorageLocationsConfigFormSaveKeepsLink(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg := map[string]string{"drive_id": "d2"}
+	cfg := map[string]string{}
 	for k, v := range editor.Extra {
 		cfg[k] = v
 	}
+	cfg["drive_id"] = "d2"
 	if _, _, err := f.svc.Update(f.ctx, "user1", loc.ID, UpdateStorageLocationInput{Config: cfg}); err != nil {
 		t.Fatalf("form save: %v", err)
 	}

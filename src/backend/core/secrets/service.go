@@ -465,7 +465,11 @@ func (s *Service) ByID(ctx context.Context, id string) (*Secret, error) {
 // References lists what uses a secret, so a delete can warn and a rotation
 // can say which stacks need a redeploy.
 func (s *Service) References(ctx context.Context, secretID string) ([]SecretReference, error) {
-	rows, err := s.db.QueryContext(ctx, `
+	return referencesOf(ctx, s.db, secretID)
+}
+
+func referencesOf(ctx context.Context, q querier, secretID string) ([]SecretReference, error) {
+	rows, err := q.QueryContext(ctx, `
 		SELECT id, secret_id, resource_type, resource_id, resource_name,
 		       environment_id, field, applied_version, created_at
 		FROM secret_references WHERE secret_id = ?
@@ -867,7 +871,28 @@ func (s *Service) Delete(ctx context.Context, id string, force bool) error {
 	if sec.System {
 		return ErrSystemImmutable
 	}
-	linked, err := s.LinkReferences(ctx, id)
+	return coredb.RetryOnBusy(ctx, 5, func() error { return s.deleteOnce(ctx, id, force) })
+}
+
+// afterDeleteChecks is a test seam that runs between the checks and the DELETE,
+// where a concurrent writer lands.
+var afterDeleteChecks func()
+
+// deleteOnce is one attempt of Delete: the link check, the orphan prune, the
+// use count and the DELETE share one transaction. On SQLite a link committed
+// meanwhile fails the transaction with a busy-snapshot error instead of slipping
+// between check and delete, and Delete runs the attempt again. On the other
+// backends the transaction reads committed rows, which narrows the window but
+// does not close it: a link written after the check and before the commit can
+// still be missed, because nothing locks the reference rows.
+func (s *Service) deleteOnce(ctx context.Context, id string, force bool) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("beginning delete transaction: %w", err)
+	}
+	defer coredb.RollbackTx(tx)
+
+	linked, err := linkReferences(ctx, tx, id)
 	if err != nil {
 		return err
 	}
@@ -875,23 +900,31 @@ func (s *Service) Delete(ctx context.Context, id string, force bool) error {
 		return ErrLinkedInUse
 	}
 	// Every link left is an orphan, and its dead row would otherwise count as a use.
-	pruned, err := s.pruneOrphanedLinks(ctx, id)
-	if err != nil {
+	if _, err := pruneOrphanedLinks(ctx, tx, id); err != nil {
 		return err
 	}
-	if pruned > 0 {
-		sec.ReferenceCount -= pruned
+	var uses int
+	if err := tx.QueryRowContext(ctx,
+		"SELECT COUNT(*) FROM secret_references WHERE secret_id = ?", id,
+	).Scan(&uses); err != nil {
+		return fmt.Errorf("counting secret references: %w", err)
 	}
-	if sec.ReferenceCount > 0 && !force {
+	if uses > 0 && !force {
 		return ErrInUse
 	}
+	if afterDeleteChecks != nil {
+		afterDeleteChecks()
+	}
 
-	result, err := s.db.ExecContext(ctx, "DELETE FROM secrets WHERE id = ?", id)
+	result, err := tx.ExecContext(ctx, "DELETE FROM secrets WHERE id = ?", id)
 	if err != nil {
 		return fmt.Errorf("deleting secret: %w", err)
 	}
 	if coredb.RowsAffected(result) == 0 {
 		return ErrNotFound
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("committing secret delete: %w", err)
 	}
 	return nil
 }

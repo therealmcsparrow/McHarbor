@@ -226,6 +226,16 @@ func (s *Service) applyField(ctx context.Context, userID string, f fieldPlan) (L
 	return LinkChange{}, nil
 }
 
+// linkedValue reads the secret a request is about to link, so a key can be
+// checked against it before anything is written. planLinks has already run
+// CheckLink, so the caller's right to use the secret is settled.
+func (s *Service) linkedValue(ctx context.Context, f fieldPlan) (string, error) {
+	if s.vault == nil {
+		return "", secrets.ErrNotLinkable
+	}
+	return s.vault.ReadCredential(ctx, f.target, sql.NullString{String: f.secretID, Valid: true}, "")
+}
+
 // linkNewRow links the credential fields of a row CreateRepo just inserted.
 // Any failure unlinks what was linked and deletes the row, so no half-created
 // repository stays behind.

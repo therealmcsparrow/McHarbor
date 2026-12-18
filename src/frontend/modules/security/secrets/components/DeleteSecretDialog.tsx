@@ -1,7 +1,7 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@resources/components/ui/Alert';
 import { Button } from '@resources/components/ui/Button';
@@ -27,10 +27,11 @@ type DeleteSecretDialogProps = {
   secret: Secret | null;
 };
 
-function LinkedUsers({ references }: { references: SecretReference[] }) {
+function LinkedUsers({ references, id }: { references: SecretReference[]; id?: string }) {
   const { t } = useTranslation('secrets');
+  // The Alert is the one role="alert"; wrapping it in a second would announce twice.
   return (
-    <div role="alert" className="space-y-2">
+    <div id={id} className="space-y-2">
       <Alert variant="destructive" title={t('delete.linkedTitle', { count: references.length })}>
         {t('delete.linkedBody')}
       </Alert>
@@ -67,6 +68,11 @@ export function DeleteSecretDialog({ open: isOpen, onOpenChange, secret }: Delet
   const blockedByLinks = linkRefs.length > 0;
   const inUse = otherRefs.length > 0;
   const confirmed = !inUse || typedName === secret?.name;
+  // Links block the delete outright, so the typed name only matters when nothing links the secret.
+  const needsTypedName = inUse && !blockedByLinks;
+  const blockedId = useId();
+  const confirmId = useId();
+  const disabledReasonId = blockedByLinks ? blockedId : needsTypedName && !confirmed ? confirmId : undefined;
 
   const handleDelete = () => {
     if (!secret || !confirmed || blockedByLinks) return;
@@ -88,24 +94,28 @@ export function DeleteSecretDialog({ open: isOpen, onOpenChange, secret }: Delet
             </div>
           ) : (
             <>
-              {blockedByLinks && <LinkedUsers references={linkRefs} />}
+              {blockedByLinks && <LinkedUsers references={linkRefs} id={blockedId} />}
               {inUse && (
                 <>
                   <Alert variant="destructive" title={t('delete.inUseTitle', { count: otherRefs.length })}>
                     {t('delete.inUseBody')}
                   </Alert>
                   <SecretReferenceList references={otherRefs} />
-                  <FormField
-                    label={t('delete.confirmLabel')}
-                    description={t('delete.confirmHint', { name: secret?.name ?? '' })}
-                  >
-                    <Input
-                      variant="outline"
-                      value={typedName}
-                      onChange={(evt) => setTypedName(evt.target.value)}
-                      placeholder={secret?.name}
-                    />
-                  </FormField>
+                  {needsTypedName && (
+                    <div id={confirmId}>
+                      <FormField
+                        label={t('delete.confirmLabel')}
+                        description={t('delete.confirmHint', { name: secret?.name ?? '' })}
+                      >
+                        <Input
+                          variant="outline"
+                          value={typedName}
+                          onChange={(evt) => setTypedName(evt.target.value)}
+                          placeholder={secret?.name}
+                        />
+                      </FormField>
+                    </div>
+                  )}
                 </>
               )}
               {!blockedByLinks && !inUse && (
@@ -133,6 +143,7 @@ export function DeleteSecretDialog({ open: isOpen, onOpenChange, secret }: Delet
             variant="destructive"
             onClick={handleDelete}
             disabled={!confirmed || blockedByLinks || deleteSecret.isPending || Boolean(secret?.system)}
+            aria-describedby={disabledReasonId}
           >
             {t('actions.delete', { ns: 'common' })}
           </Button>
