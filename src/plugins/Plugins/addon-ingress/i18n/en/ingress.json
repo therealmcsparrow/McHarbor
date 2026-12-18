@@ -95,6 +95,101 @@
     "routeSaveFailed": "Saving the route failed",
     "routeDeleted": "Route deleted"
   },
+  "tabs": {
+    "label": "Ingress views",
+    "routes": "Routes",
+    "firewall": "Firewall"
+  },
+  "waf": {
+    "title": "Web application firewall",
+    "intro": "Runs the OWASP Core Rule Set in the proxy, per route: off, detect only, or block. Start in detect mode, read the events, exclude false positives, then switch to block.",
+    "notInstalled": "The ingress controller is not installed. Modes you set now are applied when it is installed.",
+    "imageUnavailable": "This release has no firewall image pinned yet, so the firewall cannot be enabled.",
+    "inactive": "The controller runs the standard Caddy image. The first route you put in detect or block mode moves it to the firewall image.",
+    "active": "Firewall image {{image}}",
+    "settings": {
+      "title": "Rule set",
+      "paranoia": "Paranoia level",
+      "paranoiaHelp": "Level 1 catches common attacks with few false positives. Each higher level adds stricter rules and more false positives.",
+      "threshold": "Inbound anomaly threshold",
+      "thresholdHelp": "A request is blocked when its anomaly score reaches this value. The OWASP default is 5.",
+      "bodyLimit": "Request body limit (MiB)",
+      "bodyLimitHelp": "How much of a request body the rule set reads, 1 to 1024 MiB. Past it, a route in block mode answers 413 and a route in detect mode is inspected only up to the limit. Responses are never buffered.",
+      "save": "Save"
+    },
+    "routes": {
+      "title": "Routes",
+      "address": "Address",
+      "mode": "Mode",
+      "exclusions": "Exclusions",
+      "none": "None",
+      "modeLabel": "Firewall mode for {{address}}",
+      "prefixConflict": "Shares its path with another route apart from case or a trailing slash. The proxy serves only one of them, and the firewall applies the strictest of their modes until you change one.",
+      "empty": "No routes yet."
+    },
+    "mode": {
+      "off": "Off",
+      "detect": "Detect only",
+      "block": "Block"
+    },
+    "confirm": {
+      "switchTitle": "Enable the firewall on this environment?",
+      "switchDescription": "The proxy container is recreated on the firewall image so {{address}} can run in {{mode}} mode. Connections drop for a moment. If the new proxy does not come up, the previous one is restored and the route stays off.",
+      "switchConfirm": "Enable firewall",
+      "downTitle": "Lower the firewall for {{address}}?",
+      "downDescription": "{{address}} goes from {{from}} to {{to}}. Requests the rule set would stop are let through, and the change is audited as a warning.",
+      "downConfirm": "Lower protection"
+    },
+    "exclusion": {
+      "rule": "Rule {{rule}}",
+      "target": "Rule {{rule}} on {{kind}} {{name}}",
+      "remove": "Remove exclusion {{label}}",
+      "removeTitle": "Remove this exclusion?",
+      "removeDescription": "{{label}} on {{address}} is inspected again. Requests it used to let through may now be blocked.",
+      "removeConfirm": "Remove",
+      "kind": {
+        "args": "parameter",
+        "header": "header",
+        "cookie": "cookie"
+      }
+    },
+    "events": {
+      "title": "Events",
+      "empty": "No firewall events yet.",
+      "time": "Time",
+      "host": "Host",
+      "path": "Path",
+      "rule": "Rule",
+      "message": "Message",
+      "action": "Action",
+      "detected": "Detected",
+      "blocked": "Blocked",
+      "route": "Route",
+      "allRoutes": "All routes",
+      "retention": "Events are kept for 30 days. Client addresses are cut to their network.",
+      "open": "Open event for rule {{rule}}"
+    },
+    "drawer": {
+      "title": "Rule {{rule}}",
+      "client": "Client network",
+      "severity": "Severity",
+      "excludeRule": "Exclude this rule for this route",
+      "excludeParam": "Exclude this parameter",
+      "paramKind": "Where",
+      "paramName": "Name",
+      "paramHelp": "Letters, digits and . _ - only, at most 64.",
+      "noRoute": "This event could not be tied to a route, so no exclusion can be made from it."
+    },
+    "toast": {
+      "settingsSaved": "Firewall settings saved",
+      "settingsFailed": "Saving the firewall settings failed",
+      "modeSaved": "Firewall mode changed",
+      "modeFailed": "Changing the firewall mode failed",
+      "exclusionAdded": "Exclusion added",
+      "exclusionFailed": "Adding the exclusion failed",
+      "exclusionRemoved": "Exclusion removed"
+    }
+  },
   "reporting": {
     "platform": {
       "label": "Ingress"

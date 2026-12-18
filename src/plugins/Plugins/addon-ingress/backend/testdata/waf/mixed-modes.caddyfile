@@ -1,0 +1,51 @@
+{
+	email ops@example.com
+	metrics {
+		per_host
+	}
+	order coraza_waf first
+}
+
+app.example.com {
+	coraza_waf {
+		load_owasp_crs
+		directives `
+			Include @coraza.conf-recommended
+			Include @crs-setup.conf.example
+			SecRuleEngine On
+			SecAuditEngine Off
+			SecRequestBodyAccess On
+			SecRequestBodyLimit 16777216
+			SecRequestBodyLimitAction ProcessPartial
+			SecResponseBodyAccess Off
+			SecAction "id:900000,phase:1,pass,nolog,t:none,setvar:tx.blocking_paranoia_level=2"
+			SecAction "id:900110,phase:1,pass,nolog,t:none,setvar:tx.inbound_anomaly_score_threshold=7"
+			SecAction "id:10000,phase:1,pass,nolog,setvar:'tx.mcharbor_route=r1app'"
+			SecRule REQUEST_FILENAME "@beginsWith /api" "id:10001,phase:1,pass,nolog,t:none,t:normalizePath,t:lowercase,setvar:'tx.mcharbor_route=r2api'"
+			SecRule REQUEST_FILENAME "@contains %" "id:10002,phase:1,pass,nolog,t:none,setvar:'tx.mcharbor_route=-'"
+			SecRule TX:MCHARBOR_ROUTE "@streq r1app" "id:10003,phase:1,pass,nolog,ctl:ruleEngine=DetectionOnly"
+			SecRule TX:MCHARBOR_ROUTE "@streq r2api" "id:10004,phase:1,pass,nolog,ctl:ruleEngine=On"
+			SecRule INBOUND_DATA_ERROR "@eq 1" "id:10005,phase:2,t:none,deny,status:413,log,msg:'request body over limit'"
+			Include @owasp_crs/*.conf
+			SecRule TX:MCHARBOR_ROUTE "@streq r1app" "id:10006,phase:5,pass,log,msg:'mcharbor route r1app',chain"
+				SecRule TX:BLOCKING_INBOUND_ANOMALY_SCORE "@gt 0" "t:none"
+			SecRule TX:MCHARBOR_ROUTE "@streq r2api" "id:10007,phase:5,pass,log,msg:'mcharbor route r2api',chain"
+				SecRule TX:BLOCKING_INBOUND_ANOMALY_SCORE "@gt 0" "t:none"
+		`
+	}
+	# route r2api
+	handle /api* {
+		reverse_proxy api:9000
+	}
+	# route r1app
+	handle {
+		reverse_proxy web:8080
+	}
+}
+
+other.example.com {
+	# route r3other
+	handle {
+		reverse_proxy other:80
+	}
+}

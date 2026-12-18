@@ -156,6 +156,10 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
         titleKey: 'whatsNew.2026_12_02.secretRefChecks.title',
         descriptionKey: 'whatsNew.2026_12_02.secretRefChecks.description',
       },
+      {
+        titleKey: 'whatsNew.2026_12_02.ingressWaf.title',
+        descriptionKey: 'whatsNew.2026_12_02.ingressWaf.description',
+      },
     ];
   }
   if (version === '2026.12.01' || version === '2026.12.01-rc.1') {

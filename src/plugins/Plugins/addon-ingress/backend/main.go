@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/therealmcsparrow/mcharbor/core/plugin"
 )
@@ -19,6 +20,7 @@ type IngressPlugin struct {
 	host     plugin.HostContext
 	handler  *Handler
 	svc      *Service
+	poller   *wafPoller
 }
 
 // Plugin is the symbol the host looks up after dlopen. The handler exists
@@ -32,7 +34,7 @@ var manifest = plugin.Manifest{
 	Schema:  "mcharbor.plugin/v1",
 	Slug:    "addon-ingress",
 	Name:    "Ingress and TLS",
-	Version: "2026.12.02",
+	Version: "2026.12.03",
 	Author:  "McSparrow",
 	License: "McHarbor",
 	Desc: "Publish containers under their own hostname with automatic HTTPS. Installs and manages a Caddy " +
@@ -41,6 +43,8 @@ var manifest = plugin.Manifest{
 		{Key: "ingress.view", Scope: "env", Category: "Plugins", Description: "Allows viewing the ingress controller, its routes and certificate expiry."},
 		{Key: "ingress.manage", Scope: "env", Category: "Plugins", Description: "Allows installing the ingress controller and creating, changing and reloading routes."},
 		{Key: "ingress.delete", Scope: "env", Category: "Plugins", Description: "Allows deleting routes and removing the ingress controller."},
+		{Key: "ingress.waf.view", Scope: "env", Category: "Plugins", Description: "Allows viewing the ingress firewall settings, per-route modes and events, which carry client networks and paths."},
+		{Key: "ingress.waf.manage", Scope: "env", Category: "Plugins", Description: "Allows changing the ingress firewall settings, per-route modes and rule exclusions."},
 	},
 }
 
@@ -67,6 +71,12 @@ func (p *IngressPlugin) RegisterRoutes(reg plugin.Registry) error {
 	reg.Protected(http.MethodPost, "/api/ingress/hostnames", h.HandleHostnameRequest)
 	reg.Protected(http.MethodGet, "/api/ingress/hostnames", h.HandleHostnameStatus)
 	reg.Protected(http.MethodDelete, "/api/ingress/hostnames", h.HandleHostnameRelease)
+	reg.Protected(http.MethodGet, "/api/ingress/waf", h.HandleWAF)
+	reg.Protected(http.MethodPut, "/api/ingress/waf", h.HandleWAFSettings)
+	reg.Protected(http.MethodGet, "/api/ingress/waf/events", h.HandleWAFEvents)
+	reg.Protected(http.MethodPut, "/api/ingress/routes/{id}/waf", h.HandleRouteWAFMode)
+	reg.Protected(http.MethodPost, "/api/ingress/routes/{id}/waf/exclusions", h.HandleWAFExclusionAdd)
+	reg.Protected(http.MethodDelete, "/api/ingress/routes/{id}/waf/exclusions/{exId}", h.HandleWAFExclusionRemove)
 	return nil
 }
 
@@ -97,8 +107,27 @@ func (p *IngressPlugin) RegisterAdapters(reg plugin.AdapterRegistry) error {
 	return nil
 }
 
+// warnPrefixConflicts logs routes saved before tied prefixes were refused. The firewall already gives
+// them the strictest mode of their tie; the log tells the operator which one to change.
+func (p *IngressPlugin) warnPrefixConflicts(ctx context.Context) {
+	if p.host.Logger == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	conflicts, err := p.svc.PrefixConflicts(ctx)
+	if err != nil {
+		p.host.Logger.Warn("ingress: checking for tied route prefixes failed", "error", err)
+		return
+	}
+	for envID, routes := range conflicts {
+		p.host.Logger.Warn("ingress: routes share a path prefix apart from case or a trailing slash; the strictest firewall mode applies to them until one is changed",
+			"env", envID, "routes", routes)
+	}
+}
+
 // Init attaches the host services to the handler created at load time.
-func (p *IngressPlugin) Init(_ context.Context, host plugin.HostContext) error {
+func (p *IngressPlugin) Init(ctx context.Context, host plugin.HostContext) error {
 	p.host = host
 	var pool dockerPool
 	if host.DockerPool != nil {
@@ -111,11 +140,22 @@ func (p *IngressPlugin) Init(_ context.Context, host plugin.HostContext) error {
 	}
 	p.svc = &Service{st: &store{db: host.DB}, eng: &moby{pool: pool}}
 	p.handler.attach(p.svc, host.Logger, host.Audit)
+	if host.RBAC != nil {
+		p.handler.rbac = host.RBAC
+	}
+	if host.DB != nil {
+		p.poller = startWAFPoller(p.svc, host.Logger)
+		p.warnPrefixConflicts(ctx)
+	}
 	if host.Logger != nil {
 		host.Logger.Info("ingress: ready")
 	}
 	return nil
 }
 
-// Shutdown has nothing to release: Docker clients belong to the host pool.
-func (p *IngressPlugin) Shutdown(_ context.Context) error { return nil }
+// Shutdown stops the firewall event poller; Docker clients belong to the host pool.
+func (p *IngressPlugin) Shutdown(_ context.Context) error {
+	p.poller.stop()
+	p.poller = nil
+	return nil
+}

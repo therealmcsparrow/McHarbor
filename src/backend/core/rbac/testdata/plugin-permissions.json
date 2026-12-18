@@ -39,6 +39,8 @@
   "ingress.delete",
   "ingress.manage",
   "ingress.view",
+  "ingress.waf.manage",
+  "ingress.waf.view",
   "kubernetes.apply",
   "kubernetes.clusters.manage",
   "kubernetes.delete",

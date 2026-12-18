@@ -10,6 +10,20 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-18 23:46 — McHarbor 2026.12.02 — Ingress firewall: tied prefixes and body limits per route
+
+### Changed
+- `ingress/README.md` — routes whose prefixes differ only in case or a trailing slash are refused (`ingress.route_prefix_taken`), existing ones are flagged and get the strictest mode of the tie; the 413 for an oversized body now comes from an `INBOUND_DATA_ERROR` rule that follows each route's mode, so detect routes only log it.
+
+## 2026-12-18 23:18 — McHarbor 2026.12.02 — Ingress web application firewall: route matching and body limits
+
+### Changed
+- `ingress/README.md` — route selection mirrors Caddy's path matcher (case-insensitive, dot segments and doubled slashes resolved) and an ambiguous path gets the hostname's strictest mode; request body limit setting with 413 on block sites and no response buffering; the first enable also needs `ingress.manage` (`ingress.waf.switch_needs_manage`); loosening settings is audited at warning. addon-ingress is now 2026.12.03.
+
+## 2026-12-18 22:58 — McHarbor 2026.12.02 — Ingress web application firewall
+
+### Changed
+- `ingress/README.md` — new **Web application firewall** section: the McHarbor Caddy+Coraza image and when an environment switches to it, what is written into the Caddyfile and in which order, paranoia level and threshold, per-route modes, structured exclusions, events (truncated client networks, no query strings, 30 days / 100,000 rows, cursor lease). Permissions (`ingress.waf.view`, `ingress.waf.manage`), routes, error codes, the exposure report's firewall mode and blocked count, and the upgrade path for a controller on the firewall image.
 ## 2026-12-19 00:40 — McHarbor 2026.12.02 — Kubernetes policy packs: review fixes
 
 ### Changed

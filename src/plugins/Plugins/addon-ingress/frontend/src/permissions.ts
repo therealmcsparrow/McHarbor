@@ -6,4 +6,6 @@ export const INGRESS_PERM = {
   VIEW: 'ingress.view',
   MANAGE: 'ingress.manage',
   DELETE: 'ingress.delete',
+  WAF_VIEW: 'ingress.waf.view',
+  WAF_MANAGE: 'ingress.waf.manage',
 } as const;

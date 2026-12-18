@@ -95,6 +95,101 @@
     "routeSaveFailed": "Opslaan van de route mislukt",
     "routeDeleted": "Route verwijderd"
   },
+  "tabs": {
+    "label": "Ingress-weergaven",
+    "routes": "Routes",
+    "firewall": "Firewall"
+  },
+  "waf": {
+    "title": "Webapplicatiefirewall",
+    "intro": "Voert de OWASP Core Rule Set uit in de proxy, per route: uit, alleen detecteren of blokkeren. Begin met detecteren, lees de gebeurtenissen, sluit valse meldingen uit en schakel dan over op blokkeren.",
+    "notInstalled": "De ingress-controller is niet geïnstalleerd. Modi die u nu instelt, worden toegepast zodra hij is geïnstalleerd.",
+    "imageUnavailable": "Deze release heeft nog geen vastgezet firewall-image, dus de firewall kan niet worden ingeschakeld.",
+    "inactive": "De controller draait het standaard Caddy-image. De eerste route die u op detecteren of blokkeren zet, zet hem over op het firewall-image.",
+    "active": "Firewall-image {{image}}",
+    "settings": {
+      "title": "Regelset",
+      "paranoia": "Paranoianiveau",
+      "paranoiaHelp": "Niveau 1 vangt veelvoorkomende aanvallen met weinig valse meldingen. Elk hoger niveau voegt strengere regels en meer valse meldingen toe.",
+      "threshold": "Drempel voor inkomende anomalieën",
+      "thresholdHelp": "Een verzoek wordt geblokkeerd zodra de anomaliescore deze waarde bereikt. De OWASP-standaard is 5.",
+      "bodyLimit": "Limiet voor de verzoekbody (MiB)",
+      "bodyLimitHelp": "Hoeveel van een verzoekbody de regelset leest, 1 tot 1024 MiB. Daarboven antwoordt een route in blokkeermodus met 413 en wordt een route in detectiemodus alleen tot de limiet gecontroleerd. Antwoorden worden nooit gebufferd.",
+      "save": "Opslaan"
+    },
+    "routes": {
+      "title": "Routes",
+      "address": "Adres",
+      "mode": "Modus",
+      "exclusions": "Uitzonderingen",
+      "none": "Geen",
+      "modeLabel": "Firewallmodus voor {{address}}",
+      "prefixConflict": "Deelt zijn pad met een andere route, op hoofdletters of een afsluitende slash na. De proxy bedient er maar één, en de firewall past de strengste van hun modi toe tot u er één wijzigt.",
+      "empty": "Nog geen routes."
+    },
+    "mode": {
+      "off": "Uit",
+      "detect": "Alleen detecteren",
+      "block": "Blokkeren"
+    },
+    "confirm": {
+      "switchTitle": "De firewall op deze omgeving inschakelen?",
+      "switchDescription": "De proxycontainer wordt opnieuw aangemaakt op het firewall-image zodat {{address}} in de modus {{mode}} kan draaien. Verbindingen vallen kort weg. Als de nieuwe proxy niet start, wordt de vorige hersteld en blijft de route uit.",
+      "switchConfirm": "Firewall inschakelen",
+      "downTitle": "De firewall voor {{address}} verlagen?",
+      "downDescription": "{{address}} gaat van {{from}} naar {{to}}. Verzoeken die de regelset zou tegenhouden, worden doorgelaten, en de wijziging wordt als waarschuwing gelogd.",
+      "downConfirm": "Bescherming verlagen"
+    },
+    "exclusion": {
+      "rule": "Regel {{rule}}",
+      "target": "Regel {{rule}} op {{kind}} {{name}}",
+      "remove": "Uitzondering {{label}} verwijderen",
+      "removeTitle": "Deze uitzondering verwijderen?",
+      "removeDescription": "{{label}} op {{address}} wordt weer gecontroleerd. Verzoeken die eerder werden doorgelaten, kunnen nu worden geblokkeerd.",
+      "removeConfirm": "Verwijderen",
+      "kind": {
+        "args": "parameter",
+        "header": "header",
+        "cookie": "cookie"
+      }
+    },
+    "events": {
+      "title": "Gebeurtenissen",
+      "empty": "Nog geen firewallgebeurtenissen.",
+      "time": "Tijd",
+      "host": "Host",
+      "path": "Pad",
+      "rule": "Regel",
+      "message": "Melding",
+      "action": "Actie",
+      "detected": "Gedetecteerd",
+      "blocked": "Geblokkeerd",
+      "route": "Route",
+      "allRoutes": "Alle routes",
+      "retention": "Gebeurtenissen worden 30 dagen bewaard. Clientadressen worden ingekort tot hun netwerk.",
+      "open": "Gebeurtenis voor regel {{rule}} openen"
+    },
+    "drawer": {
+      "title": "Regel {{rule}}",
+      "client": "Clientnetwerk",
+      "severity": "Ernst",
+      "excludeRule": "Deze regel uitzonderen voor deze route",
+      "excludeParam": "Deze parameter uitzonderen",
+      "paramKind": "Waar",
+      "paramName": "Naam",
+      "paramHelp": "Alleen letters, cijfers en . _ -, hoogstens 64.",
+      "noRoute": "Deze gebeurtenis kon niet aan een route worden gekoppeld, dus er kan geen uitzondering van worden gemaakt."
+    },
+    "toast": {
+      "settingsSaved": "Firewallinstellingen opgeslagen",
+      "settingsFailed": "Het opslaan van de firewallinstellingen is mislukt",
+      "modeSaved": "Firewallmodus gewijzigd",
+      "modeFailed": "Het wijzigen van de firewallmodus is mislukt",
+      "exclusionAdded": "Uitzondering toegevoegd",
+      "exclusionFailed": "Het toevoegen van de uitzondering is mislukt",
+      "exclusionRemoved": "Uitzondering verwijderd"
+    }
+  },
   "reporting": {
     "platform": {
       "label": "Ingress"

@@ -1,0 +1,252 @@
+# Copyright (c) 2026 McSparrow. All rights reserved.
+# McHarbor is licensed under the McHarbor License. See LICENSE for details.
+name: Caddy WAF image
+
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: The N of the 2.10.2-waf.N tag; a new number for every rebuild, never a reused one
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: caddy-waf-image
+  cancel-in-progress: false
+
+env:
+  CADDY_VERSION: 2.10.2
+  XCADDY_VERSION: v0.4.5
+  CORAZA_CADDY_VERSION: v2.1.0
+  CORERULESET_VERSION: v4.14.0
+  PLATFORMS: linux/amd64,linux/arm64,linux/arm/v7
+  TRIVY_IMAGE: aquasec/trivy@sha256:a22415a38938a56c379387a8163fcb0ce38b10ace73e593475d3658d578b2436
+
+jobs:
+  publish:
+    name: Build, test, scan, sign and publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Refuse unpinned base images
+        shell: bash
+        run: |
+          set -euo pipefail
+          file=docker/Dockerfile.caddy-waf
+          if grep -q 'PIN_' "$file"; then
+            echo "::error::$file still carries a digest placeholder. Resolve it with 'docker buildx imagetools inspect caddy:${CADDY_VERSION}-builder' and paste the index digest into the FROM line."
+            exit 1
+          fi
+          bad="$(grep -E '^FROM ' "$file" | grep -vE '@sha256:[0-9a-f]{64}( |$)' || true)"
+          if [ -n "$bad" ]; then
+            echo "::error::every FROM in $file must be pinned by a sha256 digest: $bad"
+            exit 1
+          fi
+
+      - name: Choose the tag
+        id: tag
+        shell: bash
+        env:
+          REVISION: ${{ inputs.revision }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$REVISION" =~ ^[1-9][0-9]{0,3}$ ]]; then
+            echo "::error::revision must be a positive whole number."
+            exit 1
+          fi
+          repo="ghcr.io/${OWNER,,}/mcharbor-caddy"
+          tag="${CADDY_VERSION}-waf.${REVISION}"
+          echo "repo=$repo" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GHCR_PAT || secrets.GITHUB_TOKEN }}
+
+      - name: Refuse a tag that already exists
+        shell: bash
+        env:
+          REF: ${{ steps.tag.outputs.repo }}:${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if docker buildx imagetools inspect "$REF" >/dev/null 2>&1; then
+            echo "::error::$REF already exists. A published WAF tag is never rebuilt; dispatch with a new revision."
+            exit 1
+          fi
+
+      - name: Build and push by digest
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
+        with:
+          context: .
+          file: docker/Dockerfile.caddy-waf
+          platforms: ${{ env.PLATFORMS }}
+          build-args: |
+            CADDY_VERSION=${{ env.CADDY_VERSION }}
+            XCADDY_VERSION=${{ env.XCADDY_VERSION }}
+            CORAZA_CADDY_VERSION=${{ env.CORAZA_CADDY_VERSION }}
+            CORERULESET_VERSION=${{ env.CORERULESET_VERSION }}
+          sbom: true
+          provenance: mode=max
+          outputs: type=image,name=${{ steps.tag.outputs.repo }},push-by-digest=true,name-canonical=true,push=true
+          labels: |
+            org.opencontainers.image.version=${{ steps.tag.outputs.tag }}
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+
+      - name: Check modules and pinned versions
+        shell: bash
+        env:
+          REF: ${{ steps.tag.outputs.repo }}@${{ steps.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          for platform in ${PLATFORMS//,/ }; do
+            modules="$(docker run --rm --platform "$platform" "$REF" caddy list-modules)"
+            grep -qx 'http.handlers.waf' <<< "$modules" || { echo "::error::$platform: http.handlers.waf is missing"; exit 1; }
+          done
+          info="$(docker run --rm --platform linux/amd64 "$REF" caddy build-info)"
+          grep -q "github.com/caddyserver/caddy/v2[[:space:]]*v${CADDY_VERSION}" <<< "$info" || { echo "::error::Caddy is not v${CADDY_VERSION}"; exit 1; }
+          grep -q "github.com/corazawaf/coraza-caddy/v2[[:space:]]*${CORAZA_CADDY_VERSION}" <<< "$info" || { echo "::error::coraza-caddy is not ${CORAZA_CADDY_VERSION}"; exit 1; }
+          grep -q "github.com/corazawaf/coraza-coreruleset/v4[[:space:]]*${CORERULESET_VERSION}" <<< "$info" || { echo "::error::coraza-coreruleset is not ${CORERULESET_VERSION}"; exit 1; }
+          echo "$info" > build-info.txt
+
+      - name: Validate the configurations the plugin renders
+        shell: bash
+        env:
+          REF: ${{ steps.tag.outputs.repo }}@${{ steps.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          for golden in src/plugins/Plugins/addon-ingress/backend/testdata/waf/*.caddyfile; do
+            echo "validating $golden"
+            docker run --rm --platform linux/amd64 -v "$PWD/$golden:/etc/caddy/Caddyfile:ro" "$REF" \
+              caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          done
+
+      - name: Smoke test blocking and the event log format
+        shell: bash
+        env:
+          REF: ${{ steps.tag.outputs.repo }}@${{ steps.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          docker run -d --name caddy-waf-smoke --platform linux/amd64 -p 127.0.0.1:18080:8080 \
+            -v "$PWD/docker/caddy-waf/smoke.Caddyfile:/etc/caddy/Caddyfile:ro" "$REF"
+          trap 'docker logs --timestamps caddy-waf-smoke > coraza-smoke.log 2>&1 || true; docker rm -f caddy-waf-smoke >/dev/null 2>&1 || true' EXIT
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18080/ >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          clean="$(curl -s -o /dev/null -w '%{http_code}' 'http://127.0.0.1:18080/?name=harbor')"
+          [ "$clean" = "200" ] || { echo "::error::a clean request got $clean"; exit 1; }
+          attack="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:18080/?q=1%27%20or%20%271%27%3D%271")"
+          [ "$attack" = "403" ] || { echo "::error::an SQL injection got $attack, want 403"; exit 1; }
+          head -c 2097152 /dev/zero | tr '\0' 'a' > big-body.txt
+          oversized="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: text/plain' --data-binary @big-body.txt http://127.0.0.1:18080/upload)"
+          [ "$oversized" = "413" ] || { echo "::error::a body over SecRequestBodyLimit on a block route got $oversized, want 413"; exit 1; }
+          sleep 1
+          docker logs --timestamps caddy-waf-smoke > before-detect.log 2>&1
+          before="$(grep -c 'request body over limit' before-detect.log || true)"
+          detected="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: text/plain' --data-binary @big-body.txt http://127.0.0.1:18080/d/upload)"
+          [ "$detected" = "200" ] || { echo "::error::a body over SecRequestBodyLimit on a detect route of the same host got $detected, want 200"; exit 1; }
+          sleep 1
+          docker logs --timestamps caddy-waf-smoke > after-detect.log 2>&1
+          after="$(grep -c 'request body over limit' after-detect.log || true)"
+          [ "$after" -gt "$before" ] || { echo "::error::the detect route's oversized body was not logged as an event"; exit 1; }
+          sleep 2
+          docker logs --timestamps caddy-waf-smoke > coraza-smoke.log 2>&1
+          grep -q '"logger":"http.handlers.waf"' coraza-smoke.log || { echo "::error::no http.handlers.waf log line"; exit 1; }
+          grep -q 'Coraza: Access denied' coraza-smoke.log || { echo "::error::no Access denied line"; exit 1; }
+          grep -q '\[id \\"949110\\"\]' coraza-smoke.log || { echo "::error::no 949110 line"; exit 1; }
+          grep -q 'mcharbor route smoke' coraza-smoke.log || { echo "::error::the per-route marker rule did not log"; exit 1; }
+          grep -q '\[unique_id \\"' coraza-smoke.log || { echo "::error::no unique_id field"; exit 1; }
+
+      - name: Keep the smoke log and build info as parser fixtures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: caddy-waf-${{ steps.tag.outputs.tag }}-fixtures
+          path: |
+            coraza-smoke.log
+            build-info.txt
+          if-no-files-found: ignore
+
+      - name: Scan the pushed digest
+        shell: bash
+        env:
+          REF: ${{ steps.tag.outputs.repo }}@${{ steps.build.outputs.digest }}
+          TRIVY_USERNAME: ${{ github.repository_owner }}
+          TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          for platform in ${PLATFORMS//,/ }; do
+            docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD "$TRIVY_IMAGE" image \
+              --platform "$platform" --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$REF"
+          done
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab
+        with:
+          cosign-release: v2.6.2
+
+      - name: Sign image (keyless)
+        shell: bash
+        env:
+          IMAGE: ${{ steps.tag.outputs.repo }}@${{ steps.build.outputs.digest }}
+        run: cosign sign --yes "$IMAGE"
+
+      - name: Tag the scanned and signed digest
+        shell: bash
+        env:
+          SRC: ${{ steps.tag.outputs.repo }}@${{ steps.build.outputs.digest }}
+          TAG: ${{ steps.tag.outputs.repo }}:${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          docker buildx imagetools create --tag "$TAG" "$SRC"
+          got="$(docker buildx imagetools inspect "$TAG" --format '{{.Manifest.Digest}}')"
+          if [ "$got" != "${SRC##*@}" ]; then
+            echo "::error::$TAG resolves to $got, not the scanned digest ${SRC##*@}."
+            exit 1
+          fi
+
+      - name: Write the pin for addon-ingress
+        shell: bash
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          REPO: ${{ steps.tag.outputs.repo }}
+        run: |
+          set -euo pipefail
+          {
+            echo "### Caddy WAF image published"
+            echo
+            echo "\`${REPO}:${TAG}@${DIGEST}\`"
+            echo
+            echo "Pin it in \`src/plugins/Plugins/addon-ingress/backend/caddy_image.go\` before the plugin is published:"
+            echo
+            echo '```go'
+            echo "caddyWAFImageTag    = \"${TAG}\""
+            echo "caddyWAFImageDigest = \"${DIGEST}\""
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

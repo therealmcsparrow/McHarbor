@@ -66,16 +66,43 @@ func (r *reportProvider) ContributeFacet(ctx context.Context, req plugin.ReportF
 	if err != nil {
 		return plugin.ReportFacetResult{Sources: src(false, "could not be read")}, nil
 	}
-	return plugin.ReportFacetResult{Exposure: exposureRows(req, routes), Sources: src(true, "")}, nil
+	sources := src(true, "")
+	// Blocked counts are firewall events, which ingress.waf.view guards; without it the rows keep the mode only.
+	var blocked map[string]int
+	if ok, err := host.RBAC.HasPermission(req.UserID, req.EnvironmentID, "ingress.waf.view"); err == nil && ok {
+		from, to := req.PeriodStart.UTC().Format(wafEventTimeLayout), req.PeriodEnd.UTC().Format(wafEventTimeLayout)
+		if blocked, err = r.plugin.svc.st.blockedCounts(ctx, req.EnvironmentID, from, to); err != nil {
+			blocked = nil
+			sources = append(sources, plugin.ReportSourceStatus{Key: "ingress.waf.events", Label: "Ingress firewall events", OK: false, Note: "could not be read"})
+		} else {
+			sources = append(sources, plugin.ReportSourceStatus{Key: "ingress.waf.events", Label: "Ingress firewall events", OK: true})
+		}
+	}
+	return plugin.ReportFacetResult{Exposure: exposureRows(req, routes, blocked), Sources: sources}, nil
 }
 
-func exposureRows(req plugin.ReportFacetRequest, routes []Route) []plugin.ReportExposureRow {
+// wafVia is the firewall part of an exposure row: the mode, and in the period's blocked count when the
+// reader may see firewall events (blocked is nil when they may not).
+func wafVia(rt Route, blocked map[string]int) string {
+	mode := rt.WAFMode
+	if mode == "" {
+		mode = WAFOff
+	}
+	out := "WAF " + string(mode)
+	if blocked != nil && mode != WAFOff {
+		out += fmt.Sprintf(", %d blocked", blocked[rt.ID])
+	}
+	return out
+}
+
+func exposureRows(req plugin.ReportFacetRequest, routes []Route, blocked map[string]int) []plugin.ReportExposureRow {
 	rows := make([]plugin.ReportExposureRow, 0, len(routes))
 	for _, rt := range routes {
 		tls := "no certificate yet"
 		if rt.Cert != nil {
 			tls = "TLS until " + rt.Cert.NotAfter[:10]
 		}
+		tls += "; " + wafVia(rt, blocked)
 		rows = append(rows, plugin.ReportExposureRow{
 			FacetIdentity: plugin.ReportFacetIdentity{
 				Platform: ingressPlatform, Kind: "route", ID: rt.ID, Name: rt.Host + rt.PathPrefix,

@@ -5,7 +5,7 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "addon-ingress"
 name:     "Ingress and TLS"
-version:  "2026.12.02"
+version:  "2026.12.03"
 author:   "McSparrow"
 license:  "McHarbor"
 description: >-
@@ -46,6 +46,18 @@ adds_permissions:
     category: "Plugins"
     label:    "Delete ingress routes"
     description: "Allows deleting routes and removing the ingress controller."
+  - key:      "ingress.waf.view"
+    presets:      [editor, operator]
+    scope:    "env"
+    category: "Plugins"
+    label:    "View ingress firewall"
+    description: "Allows viewing the ingress firewall settings, per-route modes and events, which carry client networks and paths."
+  - key:      "ingress.waf.manage"
+    presets:      [operator]
+    scope:    "env"
+    category: "Plugins"
+    label:    "Manage ingress firewall"
+    description: "Allows changing the ingress firewall settings, per-route modes and rule exclusions."
 
 contributes:
   routes:
@@ -146,6 +158,41 @@ contributes:
       audit_action: "plugin.ingress.hostname.released"
       audit_entity_type: "hostname"
       audit_severity: "warning"
+    - method: GET
+      path: "/api/ingress/waf"
+      requires_permission: "ingress.waf.view"
+      audit_required: false
+    - method: PUT
+      path: "/api/ingress/waf"
+      requires_permission: "ingress.waf.manage"
+      audit_required: true
+      audit_action: "plugin.ingress.waf.settings_changed"
+      audit_entity_type: "waf"
+    - method: GET
+      path: "/api/ingress/waf/events"
+      requires_permission: "ingress.waf.view"
+      audit_required: false
+    - method: PUT
+      path: "/api/ingress/routes/{id}/waf"
+      requires_permission: "ingress.waf.manage"
+      audit_required: true
+      audit_action: "plugin.ingress.waf.mode_changed"
+      audit_entity_type: "waf"
+      audit_severity: "warning"
+    - method: POST
+      path: "/api/ingress/routes/{id}/waf/exclusions"
+      requires_permission: "ingress.waf.manage"
+      audit_required: true
+      audit_action: "plugin.ingress.waf.exclusion_added"
+      audit_entity_type: "waf"
+      audit_severity: "warning"
+    - method: DELETE
+      path: "/api/ingress/routes/{id}/waf/exclusions/{exId}"
+      requires_permission: "ingress.waf.manage"
+      audit_required: true
+      audit_action: "plugin.ingress.waf.exclusion_removed"
+      audit_entity_type: "waf"
+      audit_severity: "warning"
 
   capabilities:
     - kind: hostname-provider
@@ -178,6 +225,9 @@ contributes:
 
   migrations:
     - "migrations/0001_init.sql"
+    - "migrations/0002_route_managed_by.sql"
+    - "migrations/0003_route_sleep.sql"
+    - "migrations/0004_waf.sql"
 
   i18n_namespaces:
     - "ingress"

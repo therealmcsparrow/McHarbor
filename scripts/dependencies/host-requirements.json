@@ -74,10 +74,12 @@
         "Outbound HTTPS to the ACME directory (Let's Encrypt) and inbound 80/443 from the internet for HTTP-01"
       ],
       "binaries": [
-        "Docker image `caddy:2` (official), pulled on first install and run as the managed container `mcharbor-ingress`; the plugin execs `caddy validate` and `caddy reload` inside it"
+        "Docker image `caddy:2.10.2` (official, pinned by digest), pulled on first install and run as the managed container `mcharbor-ingress`; the plugin execs `caddy validate` and `caddy reload` inside it",
+        "Docker image `ghcr.io/therealmcsparrow/mcharbor-caddy:2.10.2-waf.N` (McHarbor's Caddy with coraza-caddy and the OWASP CRS, built by .github/workflows/caddy-waf-image.yml, pinned by digest), pulled only when the firewall is first enabled on an environment"
       ],
       "services": [
-        "Let's Encrypt ACME (HTTP-01)"
+        "Let's Encrypt ACME (HTTP-01)",
+        "GitHub Container Registry (ghcr.io) for the firewall image"
       ],
       "notes": "Certificates persist in the named volume `mcharbor-ingress-data`, which uninstall keeps unless the operator asks to purge it."
     },
