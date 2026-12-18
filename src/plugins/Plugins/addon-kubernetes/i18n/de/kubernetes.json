@@ -190,7 +190,8 @@
     "config": "Konfiguration",
     "cluster": "Cluster",
     "clusters": "Verbindungen",
-    "gitops": "GitOps"
+    "gitops": "GitOps",
+    "policies": "Richtlinien"
   },
   "clusters": {
     "title": "Cluster-Verbindungen",
@@ -411,6 +412,7 @@
       "k8s_pod_delete": "Löscht den Pod, damit sein Controller ihn ersetzt",
       "k8s_pod_state": "Phase, Container und Neustarts des Pods",
       "k8s_pod_logs": "Die letzten 150 Zeilen des Pod-Protokolls",
+      "k8s_policy_check": "Pod-Security-Stufe, verstoßende Pods und Network-Policy-Abdeckung jedes Namespace prüfen",
       "k8s_deployment_state": "Replikas, Rollout und Bedingungen des Deployments",
       "k8s_argocd_sync": "Eine Argo-CD-Anwendung synchronisieren (Standardweg des Clusters, Bereinigen aus)",
       "k8s_flux_reconcile": "Flux bitten, eine Kustomization oder ein HelmRelease jetzt abzugleichen"

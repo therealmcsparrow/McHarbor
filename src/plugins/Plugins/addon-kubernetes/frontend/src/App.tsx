@@ -21,6 +21,7 @@ import { PluginNavProvider } from './nav-context';
 import { ClustersPage } from './pages/ClustersPage';
 import { GitOpsPage } from './pages/GitOpsPage';
 import { KubernetesPage } from './pages/KubernetesPage';
+import { PoliciesPage } from './pages/PoliciesPage';
 import type { PluginNavContext } from './index';
 
 type Props = {
@@ -44,8 +45,10 @@ export function App({ initial, subscribe }: Props) {
   // resource browser — different data, different permission, its own table.
   // Everything else is the browser, which reads its tab out of the splat.
   const section = ctx.splat.split('/')[0];
-  const page =
-    section === 'clusters' ? <ClustersPage /> : section === 'gitops' ? <GitOpsPage /> : <KubernetesPage />;
+  let page = <KubernetesPage />;
+  if (section === 'clusters') page = <ClustersPage />;
+  else if (section === 'gitops') page = <GitOpsPage />;
+  else if (section === 'policies') page = <PoliciesPage />;
 
   return <PluginNavProvider value={ctx}>{page}</PluginNavProvider>;
 }

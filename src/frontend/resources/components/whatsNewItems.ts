@@ -145,6 +145,10 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
         descriptionKey: 'whatsNew.2026_12_02.argoFlux.description',
       },
       {
+        titleKey: 'whatsNew.2026_12_02.policyPacks.title',
+        descriptionKey: 'whatsNew.2026_12_02.policyPacks.description',
+      },
+      {
         titleKey: 'whatsNew.2026_12_02.lokiLogStore.title',
         descriptionKey: 'whatsNew.2026_12_02.lokiLogStore.description',
       },

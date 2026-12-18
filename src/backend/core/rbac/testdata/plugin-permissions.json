@@ -45,6 +45,7 @@
   "kubernetes.gitops.manage",
   "kubernetes.logs",
   "kubernetes.manage",
+  "kubernetes.policy.manage",
   "kubernetes.view",
   "loki.delete",
   "loki.manage",

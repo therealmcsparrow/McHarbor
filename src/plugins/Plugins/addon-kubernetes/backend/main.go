@@ -57,6 +57,8 @@ type KubernetesPlugin struct {
 	availability *availabilityFeed
 	// gitops is the Argo CD / Flux view (gitops_handler.go); nil until Init.
 	gitops *gitopsRuntime
+	// policy is the Pod Security and network-policy packs (policy_handler.go); nil until Init.
+	policy *policyRuntime
 }
 
 // Plugin is the symbol the host looks up after dlopen.
@@ -142,6 +144,15 @@ var manifest = plugin.Manifest{
 			Description: "Allows syncing and refreshing Argo CD applications and reconciling, " +
 				"suspending and resuming Flux Kustomizations and HelmReleases. A sync with prune also needs kubernetes.delete.",
 		},
+		{
+			// Separate from kubernetes.manage: a pack changes what the cluster admits for
+			// every workload in a namespace, not one deployment.
+			Key:      permPolicyManage,
+			Scope:    "env",
+			Category: "Plugins",
+			Description: "Allows applying and reverting Pod Security and network-policy packs on a namespace: " +
+				"namespace Pod Security labels and McHarbor-labelled NetworkPolicies.",
+		},
 	},
 }
 
@@ -169,6 +180,7 @@ func (p *KubernetesPlugin) RegisterRoutes(reg plugin.Registry) error {
 	reg.Protected(http.MethodDelete, "/api/kubernetes/deployments/{namespace}/{name}", p.handleDeleteDeployment)
 
 	p.registerGitOpsRoutes(reg)
+	p.registerPolicyRoutes(reg)
 	reg.Protected(http.MethodPost, "/api/kubernetes/manifests/apply", p.handleApplyManifest)
 	return nil
 }
@@ -214,6 +226,10 @@ func (p *KubernetesPlugin) RegisterMenu(reg plugin.MenuRegistry) error {
 		{
 			Parent: "kubernetes", LabelNS: "kubernetes", LabelKey: "nav.gitops",
 			Path: "/plugins/addon-kubernetes/gitops", Icon: "IconGitBranch", Required: "kubernetes.view",
+		},
+		{
+			Parent: "kubernetes", LabelNS: "kubernetes", LabelKey: "nav.policies",
+			Path: "/plugins/addon-kubernetes/policies", Icon: "IconShieldLock", Required: "kubernetes.view",
 		},
 		{
 			Parent: "kubernetes", LabelNS: "kubernetes", LabelKey: "nav.clusters",
@@ -355,6 +371,9 @@ func (p *KubernetesPlugin) Init(ctx context.Context, host plugin.HostContext) er
 	p.pool = NewClientPool(p.store)
 	p.svc = NewService(p.pool, host.Logger)
 	if err := p.initGitOps(ctx); err != nil {
+		return err
+	}
+	if err := p.initPolicies(ctx); err != nil {
 		return err
 	}
 	p.startWatcher()

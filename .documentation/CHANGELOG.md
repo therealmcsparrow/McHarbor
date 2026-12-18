@@ -10,6 +10,18 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-19 00:40 — McHarbor 2026.12.02 — Kubernetes policy packs: review fixes
+
+### Changed
+- `kubernetes/policies.md` — applies are bound to their preview by a token; default-deny packs need the typed namespace and show what they cut, the affected pods and the network plugin caveat; past the pod bound an enforce needs the acknowledgement; the record is written as applying first, allow objects go before deny objects, a failed apply is rolled back and left revertable; revert selects only the objects the record renders; an unparseable `enforce` label is Restricted; API-server exemptions and NodeLocal DNSCache.
+
+## 2026-12-18 23:10 — McHarbor 2026.12.02 — Kubernetes: policy packs
+
+### Added
+- `kubernetes/policies.md` — the Policies view in addon-kubernetes 2026.12.01: per-namespace Pod Security level (upstream evaluator), violating pods now and at a target level, ingress and egress default-deny coverage and the always-shown network plugin caveat; the three Pod Security packs and four network-policy packs; preview by server-side dry run, apply with the `resourceVersion` precondition and the typed-namespace confirm for enforcing over violations, refusal on system and `mcharbor-*` namespaces, revert, drift and the `namespace_policy_drift` alert, the exposure facet rows and the `k8s.policy.check` runbook step; the `kubernetes.policy.manage` key, audit actions, the extra cluster verbs and the API.
+
+### Changed
+- `kubernetes/README.md` — 30 routes, 9 sidebar entries, migration `0003_policy_packs.sql`, the `kubernetes.policy.manage` key, the drift alert condition and a link to the new page.
 ## 2026-12-18 22:10 — McHarbor 2026.12.02 — Scale-to-zero and secret-reference nits
 
 ### Changed
