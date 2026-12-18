@@ -363,6 +363,7 @@ var byOperation = map[string][]string{
 	"gitopsListBackupCommits":                  []string{"restore.view"},
 	"gitopsListBackupPlans":                    []string{"backups.view"},
 	"gitopsListBackupRuns":                     []string{"backups.view"},
+	"gitopsListHostnameProviders":              []string{"gitops.view"},
 	"gitopsListPRPreviews":                     []string{"gitops.view"},
 	"gitopsListPipelines":                      []string{"gitops.view"},
 	"gitopsListPromotions":                     []string{"gitops.view"},

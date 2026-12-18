@@ -55,6 +55,66 @@ rest) return **200**, so the forge's delivery log stays clean.
 With no `baseDomain` and no template there is simply **no URL**, and the preview shows the
 environment rather than a hostname that does not resolve.
 
+## Routing a preview through a hostname provider
+
+By default the URL is informational: McHarbor names a host and your own wildcard record has
+to resolve it. A pipeline can instead pick a **hostname provider**, an installed plugin that
+declares it can publish a public hostname (a reverse proxy, a tunnel). Open the pipeline,
+set the trigger to **PR preview**, and use the **Preview routing** section:
+
+| Field | What it does |
+|---|---|
+| `preview.routeProvider` | The provider, chosen from `GET /api/gitops/hostname-providers` (`gitops.view`), which lists only plugins that are installed and declare the capability. Empty keeps the URL informational. Saving a name no installed plugin declares is refused. |
+| `preview.routeEnvironmentId` | The environment the provider publishes in (where its controller runs). |
+| `preview.routeTarget` | The container the hostname proxies to. It must start with `{stack}` and add only letters, digits, `-` or `_` (no `.`, `/` or `:`), so no suffix can name another host. `{stack}` is replaced by the preview's own stack name (`{number}` by the pull request number), so a route can only reach the preview's containers, never another stack's. |
+| `preview.routePort` | The container port. |
+
+Choosing a provider also needs a base domain or hostname template that resolves to a valid
+hostname, an environment, a target and a port; a save without them is refused with the missing
+piece named.
+
+**Who may publish.** Whoever changes the routing (provider, environment, target, port, base domain,
+template) becomes the pipeline's preview owner, and must hold `environments.manage` on the route
+environment. Only an administrator (`roles.manage`) may name a different owner, who must hold the
+same access. A save that leaves the routing alone keeps its owner. The owner's access is checked
+again each time a hostname is requested: an owner who was removed, disabled or lost the
+environment leaves the preview with its informational URL and a warning.
+
+- **Provision.** Once the preview's environment exists, McHarbor asks the provider for the
+  preview's hostname. The URL shown on the preview, and posted on the pull request, is the
+  one the provider answers with; its provisioning state (`pending`, `active`, `failed`) is
+  stored with it.
+- **Release.** The hostname is given back when the pull request closes or merges, on a manual
+  destroy, when the TTL runs out, and when the reaper tears the preview down for any other
+  reason, and before the pipeline itself is deleted.
+- **A release the provider cannot make** does not hold the teardown up. The preview ends
+  as usual, the hostname stays recorded on its row with a warning, and the reaper asks
+  again on every tick until the provider answers, so nothing stays published. A provider that
+  is no longer installed is retried for 24 hours, then the record is dropped. If the owner
+  lost the access the provider checks, the lease is marked **orphaned**: it stops being retried,
+  an audit entry `gitops.preview.route_orphaned` is written, and the warning behind the error
+  icon names the hostname to remove in the provider by hand.
+- **Deleting a pipeline** first releases the hostnames of every routed preview, however many.
+  If any cannot be released, including because the provider is briefly missing (a repair), the delete is refused (409) with the hostnames listed, and nothing is
+  removed; retry once the provider answers.
+- **Reopened preview.** A lease held under another provider, environment or hostname is released
+  before a new one is requested; if that release fails nothing new is requested.
+- **State.** A route that was `pending` or `failed` at provisioning is re-read from the provider
+  on each reaper tick while the preview is active.
+- **No provider, or one that cannot publish.** The preview is still created, with the
+  informational URL, and the reason sits behind the warning icon on the preview. A provider
+  that is not installed, refuses the hostname or is offline never fails a preview.
+
+The provider's routes run **as the pipeline's preview owner**, because a webhook or the
+reaper has no session. The provider's own permission middleware judges each call, so the
+owner needs that plugin's permission as well as `environments.manage`; without it the preview
+keeps its informational URL and shows the provider's refusal. Choosing a provider needs
+`gitops.manage`, the same key as the rest of the preview settings.
+
+From a terminal: `mcharbor gitops preview providers` and
+`mcharbor gitops preview route <pipeline-id> --provider <plugin> --environment <id> --target '{stack}-web-1' --port 8080`
+(`--off` turns routing off). `gitops preview list` shows each preview's route and warning.
+
 ## Quotas belong to the pipeline
 
 The concurrency cap is a property of the pipeline, not of the environment, so one busy
@@ -173,6 +233,8 @@ cannot tell "gone" from "not allowed to see". Those previews are collected by th
 | Preview is `failed` with "does not hold environments.manage" | `preview.ownerUserId` names a principal without the key |
 | Preview is `failed` with "no preview owner is configured" | The pipeline has no `preview.ownerUserId` |
 | Preview is `refused` | The pipeline's `preview.maxConcurrent` is already in use |
+| Preview keeps an informational URL with a route warning | The provider is not installed, refused the hostname (the warning carries its own message), or the preview owner lacks the provider's permission |
+| Preview ended but still shows "releasing … failed, it will be retried" | The provider could not release the hostname; the reaper retries each tick |
 | Preview has no URL | The pipeline has no `preview.baseDomain` and no hostname template |
 | The comment never appeared | The repository has no stored credential, or the forge refused it. This never fails the preview; the reason is on the row |
 

@@ -11,6 +11,7 @@ import type {
   GitOpsPipeline,
   GitOpsPRPreview,
   GitOpsPromotion,
+  HostnameProvider,
   PromoteInput,
   UpdatePipelineInput,
 } from '../types';
@@ -51,6 +52,13 @@ export function useGitOpsPRPreviews() {
     queryKey: gitopsKeys.previews,
     queryFn: () => api.get<GitOpsPRPreview[]>('/gitops/previews').then((r) => r.data ?? []),
     refetchInterval: 30_000,
+  });
+}
+
+export function useHostnameProviders() {
+  return useQuery({
+    queryKey: gitopsKeys.hostnameProviders,
+    queryFn: () => api.get<HostnameProvider[]>('/gitops/hostname-providers').then((r) => r.data ?? []),
   });
 }
 

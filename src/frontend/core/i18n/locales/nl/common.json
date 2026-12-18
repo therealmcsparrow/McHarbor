@@ -1602,6 +1602,10 @@
                                                                 "title":  "Een stack opnieuw uitrollen bij een push",
                                                                 "description":  "De Git-bron van een stack heeft nu een schakelaar Opnieuw uitrollen bij push. Wijs je GitHub-, GitLab- of Gitea-webhook naar de URL onder GitOps → Push-webhook, dan rolt een push alleen de stacks opnieuw uit die dit aan hebben staan en waarvan het compose-bestand, het env-bestand of de map is gewijzigd. Op dezelfde plek staan de laatste 50 afleveringen, en mcharbor gitops push-deliveries en mcharbor stack git doen het vanaf de CLI. Aanzetten vraagt stacks.manage en gitops.manage."
                                                             },
+                                        "previewRouting":  {
+                                                                "title":  "Preview-URL's via een hostnaamprovider",
+                                                                "description":  "In de PR-previewinstellingen van een pipeline kies je nu een hostnaamprovider uit de geïnstalleerde plug-ins. Elke preview krijgt dan een publieke hostnaam die de provider publiceert en als URL wordt getoond, en die wordt teruggegeven wanneer de preview wordt gesloten, afgebroken of verloopt. Zonder provider blijft de URL informatief. Vanaf een terminal: mcharbor gitops preview route."
+                                                            },
                                         "availabilityHistory":  {
                                                                 "title":  "Beschikbaarheidsgeschiedenis en uptime",
                                                                 "description":  "McHarbor legt nu vast wanneer elke container, omgeving en Kubernetes-pod actief, verminderd of uitgevallen was. Het Overzicht van een container en van een omgeving tonen de strook en de uptime over 24 uur, 7 dagen of 30 dagen, de widget Statusgeschiedenis zet de minst beschikbare bovenaan, en mcharbor availability uptime en timeline geven antwoord vanaf de CLI. Lezen vraagt availability.view, dat elke rol krijgt die containers mag bekijken."

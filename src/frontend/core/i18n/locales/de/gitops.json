@@ -56,7 +56,28 @@
     "noUrl": "Keine URL: In dieser Pipeline ist keine Vorschau-Domain konfiguriert",
     "expires": "Läuft ab {{at}} (noch {{remaining}})",
     "tornDownBy": "Abgebaut: {{reason}}",
-    "commentFailed": "Der Kommentar konnte nicht im Pull Request veröffentlicht werden"
+    "commentFailed": "Der Kommentar konnte nicht im Pull Request veröffentlicht werden",
+    "routedVia": "Geroutet über {{provider}}",
+    "routeWarning": "Problem mit der Vorschau-Route"
+  },
+  "previewRouting": {
+    "title": "Vorschau-Routing",
+    "description": "Veröffentlicht die URL jeder Vorschau über einen Hostnamen-Anbieter. Ohne Anbieter ist die URL nur informativ, und Sie richten Ihr eigenes DNS darauf aus.",
+    "provider": "Hostnamen-Anbieter",
+    "providerNone": "Keiner (informative URL)",
+    "noProviders": "Kein installiertes Plugin stellt Hostnamen bereit",
+    "environment": "Umgebung des Anbieters",
+    "selectEnvironment": "Umgebung auswählen",
+    "target": "Ziel-Container für die Weiterleitung",
+    "targetHint": "{stack} steht für den Stack-Namen der Vorschau, {number} für die Pull-Request-Nummer.",
+    "port": "Container-Port",
+    "baseDomain": "Basisdomain",
+    "hostnameTemplate": "Hostnamen-Vorlage (optional)",
+    "owner": "Vorschau-Eigentümer",
+    "ownerHint": "Die Routen des Anbieters laufen als dieser Benutzer. Er braucht daher neben environments.manage auch die eigene Berechtigung des Anbieters.",
+    "selectOwner": "Benutzer auswählen",
+    "targetPlaceholder": "{stack}-web-1",
+    "baseDomainPlaceholder": "preview.example.com"
   },
   "destroyPreview": {
     "title": "Die Vorschau für PR #{{pr}} zerstören",

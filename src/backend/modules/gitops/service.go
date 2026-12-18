@@ -11,12 +11,14 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/rs/xid"
 
 	"github.com/therealmcsparrow/mcharbor/core/audit"
+	hostnamesc "github.com/therealmcsparrow/mcharbor/core/contracts/hostnames"
 	"github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/core/egress"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
@@ -84,6 +86,14 @@ type Pipeline struct {
 	PreviewBaseDomain       string `json:"previewBaseDomain"`
 	PreviewOwnerUserID      string `json:"previewOwnerUserId"`
 	PreviewCommentEnabled   bool   `json:"previewCommentEnabled"`
+
+	// Preview routing: the hostname-provider plugin that publishes each preview's URL
+	// (empty keeps the URL informational), the environment that provider runs in, and the
+	// container and port the hostname proxies to. The target may carry {stack} and {number}.
+	PreviewRouteProvider      string `json:"previewRouteProvider"`
+	PreviewRouteEnvironmentID string `json:"previewRouteEnvironmentId"`
+	PreviewRouteTarget        string `json:"previewRouteTarget"`
+	PreviewRoutePort          int    `json:"previewRoutePort"`
 }
 
 // Stage is one environment in a pipeline.
@@ -163,6 +173,16 @@ type PRPreview struct {
 	CommentError         string `json:"commentError"`
 	OpenedAt             string `json:"openedAt"`
 	ClosedAt             string `json:"closedAt"`
+
+	// Route* describe the hostname a provider holds for this preview. RouteWarning is why the
+	// preview kept its informational URL, or why a release is still owed.
+	RouteProvider      string `json:"routeProvider"`
+	RouteEnvironmentID string `json:"routeEnvironmentId"`
+	RouteHostname      string `json:"routeHostname"`
+	RouteStatus        string `json:"routeStatus"`
+	RouteWarning       string `json:"routeWarning"`
+	// RouteOwnerUserID is the operator the route calls run as; it never leaves the server.
+	RouteOwnerUserID string `json:"-"`
 }
 
 // CreatePipelineInput is the request body for creating a pipeline.
@@ -185,6 +205,12 @@ type PreviewPolicyInput struct {
 	BaseDomain       *string `json:"baseDomain"`
 	OwnerUserID      *string `json:"ownerUserId"`
 	CommentEnabled   *bool   `json:"commentEnabled"`
+
+	// RouteProvider picks the hostname-provider plugin; an empty string turns routing off.
+	RouteProvider      *string `json:"routeProvider"`
+	RouteEnvironmentID *string `json:"routeEnvironmentId"`
+	RouteTarget        *string `json:"routeTarget"`
+	RoutePort          *int    `json:"routePort"`
 }
 
 // UpdatePipelineInput is the request body for updating a pipeline.
@@ -248,6 +274,8 @@ type Service struct {
 	rbacSvc             permissionChecker
 	auditLog            *audit.Logger
 	resolveEnvironments func() (EnvironmentProvisioner, bool)
+	// hostnames publishes a preview's URL through a hostname-provider plugin; nil keeps every URL informational.
+	hostnames hostnamesc.Port
 
 	// The deploy path: where checkouts live, how many fetches may run at once,
 	// the stacks seam, and the runner that owns every background deploy.
@@ -311,6 +339,8 @@ const pipelineColumns = `id, name, repo_id, description, enabled, trigger_type,
 	COALESCE(preview_ttl_hours, 72), COALESCE(preview_max_concurrent, 5),
 	COALESCE(preview_hostname_template, ''), COALESCE(preview_base_domain, ''),
 	COALESCE(preview_owner_user_id, ''), COALESCE(preview_comment_enabled, 1),
+	COALESCE(preview_route_provider, ''), COALESCE(preview_route_environment_id, ''),
+	COALESCE(preview_route_target, ''), COALESCE(preview_route_port, 0),
 	created_at, updated_at`
 
 // scanPipeline reads one pipeline row in the pipelineColumns order.
@@ -322,6 +352,7 @@ func scanPipeline(row interface{ Scan(...any) error }) (Pipeline, error) {
 	if err := row.Scan(&p.ID, &p.Name, &p.RepoID, &desc, &enabled, &triggerType,
 		&p.PreviewTTLHours, &p.PreviewMaxConcurrent, &p.PreviewHostnameTemplate,
 		&p.PreviewBaseDomain, &p.PreviewOwnerUserID, &p.PreviewCommentEnabled,
+		&p.PreviewRouteProvider, &p.PreviewRouteEnvironmentID, &p.PreviewRouteTarget, &p.PreviewRoutePort,
 		&p.CreatedAt, &p.UpdatedAt); err != nil {
 		return Pipeline{}, err
 	}
@@ -427,16 +458,24 @@ func (s *Service) CreatePipeline(ctx context.Context, userID string, in CreatePi
 
 	policy := defaultPreviewPolicy()
 	applyPreviewPolicy(&policy, in.Preview)
+	if err := s.authorizeRoute(ctx, userID, &Pipeline{}, &policy, in.Preview); err != nil {
+		return nil, err
+	}
+	if err := s.validatePreviewRoute(&policy); err != nil {
+		return nil, err
+	}
 
 	_, err = tx.ExecContext(ctx,
 		`INSERT INTO gitops_pipelines (id, name, repo_id, description, enabled, trigger_type,
 		        preview_ttl_hours, preview_max_concurrent, preview_hostname_template,
 		        preview_base_domain, preview_owner_user_id, preview_comment_enabled,
+		        preview_route_provider, preview_route_environment_id, preview_route_target, preview_route_port,
 		        created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		id, in.Name, in.RepoID, in.Description, true, string(triggerType),
 		policy.PreviewTTLHours, policy.PreviewMaxConcurrent, policy.PreviewHostnameTemplate,
 		policy.PreviewBaseDomain, policy.PreviewOwnerUserID, policy.PreviewCommentEnabled,
+		policy.PreviewRouteProvider, policy.PreviewRouteEnvironmentID, policy.PreviewRouteTarget, policy.PreviewRoutePort,
 		now, now,
 	)
 	if err != nil {
@@ -509,18 +548,31 @@ func (s *Service) UpdatePipeline(ctx context.Context, userID, id string, in Upda
 		PreviewBaseDomain:       existing.PreviewBaseDomain,
 		PreviewOwnerUserID:      existing.PreviewOwnerUserID,
 		PreviewCommentEnabled:   existing.PreviewCommentEnabled,
+
+		PreviewRouteProvider:      existing.PreviewRouteProvider,
+		PreviewRouteEnvironmentID: existing.PreviewRouteEnvironmentID,
+		PreviewRouteTarget:        existing.PreviewRouteTarget,
+		PreviewRoutePort:          existing.PreviewRoutePort,
 	}
 	applyPreviewPolicy(&policy, in.Preview)
+	if err := s.authorizeRoute(ctx, userID, existing, &policy, in.Preview); err != nil {
+		return nil, err
+	}
+	if err := s.validatePreviewRoute(&policy); err != nil {
+		return nil, err
+	}
 
 	_, err = tx.ExecContext(ctx,
 		`UPDATE gitops_pipelines SET name = ?, description = ?, enabled = ?, trigger_type = ?,
 		        preview_ttl_hours = ?, preview_max_concurrent = ?, preview_hostname_template = ?,
 		        preview_base_domain = ?, preview_owner_user_id = ?, preview_comment_enabled = ?,
-		        updated_at = ? WHERE id = ?`,
+		        preview_route_provider = ?, preview_route_environment_id = ?, preview_route_target = ?,
+		        preview_route_port = ?, updated_at = ? WHERE id = ?`,
 		name, desc, enabled, string(triggerType),
 		policy.PreviewTTLHours, policy.PreviewMaxConcurrent, policy.PreviewHostnameTemplate,
 		policy.PreviewBaseDomain, policy.PreviewOwnerUserID, policy.PreviewCommentEnabled,
-		now, id,
+		policy.PreviewRouteProvider, policy.PreviewRouteEnvironmentID, policy.PreviewRouteTarget,
+		policy.PreviewRoutePort, now, id,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("updating gitops pipeline: %w", err)
@@ -557,6 +609,11 @@ func (s *Service) UpdatePipeline(ctx context.Context, userID, id string, in Upda
 
 // DeletePipeline removes a pipeline and cascades its stages.
 func (s *Service) DeletePipeline(ctx context.Context, id string) error {
+	// Deleting the pipeline cascades its preview rows, which are the only record of the
+	// hostnames a provider holds, so those are given back first.
+	if err := s.releasePipelineRoutes(ctx, id); err != nil {
+		return err
+	}
 	result, err := s.db.ExecContext(ctx, `DELETE FROM gitops_pipelines WHERE id = ?`, id)
 	if err != nil {
 		return fmt.Errorf("deleting gitops pipeline: %w", err)
@@ -938,6 +995,18 @@ func applyPreviewPolicy(target *Pipeline, in *PreviewPolicyInput) {
 	}
 	if in.CommentEnabled != nil {
 		target.PreviewCommentEnabled = *in.CommentEnabled
+	}
+	if in.RouteProvider != nil {
+		target.PreviewRouteProvider = strings.TrimSpace(*in.RouteProvider)
+	}
+	if in.RouteEnvironmentID != nil {
+		target.PreviewRouteEnvironmentID = strings.TrimSpace(*in.RouteEnvironmentID)
+	}
+	if in.RouteTarget != nil {
+		target.PreviewRouteTarget = strings.TrimSpace(*in.RouteTarget)
+	}
+	if in.RoutePort != nil {
+		target.PreviewRoutePort = *in.RoutePort
 	}
 }
 

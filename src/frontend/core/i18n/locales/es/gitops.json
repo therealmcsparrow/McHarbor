@@ -56,7 +56,28 @@
     "noUrl": "Sin URL: no hay ningún dominio de vista previa configurado en este pipeline",
     "expires": "Caduca {{at}} (quedan {{remaining}})",
     "tornDownBy": "Desmontado: {{reason}}",
-    "commentFailed": "No se pudo publicar el comentario en la pull request"
+    "commentFailed": "No se pudo publicar el comentario en la pull request",
+    "routedVia": "Enrutado por {{provider}}",
+    "routeWarning": "Problema con la ruta de la vista previa"
+  },
+  "previewRouting": {
+    "title": "Enrutamiento de vistas previas",
+    "description": "Publica la URL de cada vista previa mediante un proveedor de nombres de host. Sin proveedor, la URL es solo informativa y tú apuntas tu propio DNS hacia ella.",
+    "provider": "Proveedor de nombres de host",
+    "providerNone": "Ninguno (URL informativa)",
+    "noProviders": "Ningún complemento instalado ofrece nombres de host",
+    "environment": "Entorno del proveedor",
+    "selectEnvironment": "Selecciona un entorno",
+    "target": "Contenedor al que se redirige",
+    "targetHint": "Usa {stack} para el nombre del stack de la vista previa y {number} para el número del pull request.",
+    "port": "Puerto del contenedor",
+    "baseDomain": "Dominio base",
+    "hostnameTemplate": "Plantilla de nombre de host (opcional)",
+    "owner": "Propietario de la vista previa",
+    "ownerHint": "Las rutas del proveedor se ejecutan como este usuario, así que necesita el permiso propio del proveedor además de environments.manage.",
+    "selectOwner": "Selecciona un usuario",
+    "targetPlaceholder": "{stack}-web-1",
+    "baseDomainPlaceholder": "preview.example.com"
   },
   "destroyPreview": {
     "title": "Destruir la vista previa de la PR #{{pr}}",

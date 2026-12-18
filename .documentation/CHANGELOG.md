@@ -10,6 +10,17 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-18 11:38 — McHarbor 2026.12.02 — PR previews: routing through a hostname provider
+
+### Added
+- `gitops/previews/README.md` — "Routing a preview through a hostname provider": the `preview.route*` fields, provision and release, a release the provider cannot make being retried by the reaper, and the informational fallback with a warning; two rows in "What goes wrong".
+- `cli/reference/mcharbor_gitops_preview_providers.md` and `cli/reference/mcharbor_gitops_preview_route.md`.
+
+### Changed
+- `gitops/previews/README.md` — who may publish a route (the saver becomes the owner, administrators may name another, the owner is re-checked at request time), orphaned leases, pipeline delete refused while hostnames are held, reopened previews and the state refresh.
+- `api/endpoints/gitops.md` — `GET /api/gitops/hostname-providers` and the route fields on previews and pipelines.
+- `cli/README.md` — the GitOps previews row lists `preview providers` and `preview route`.
+- `cli/reference/mcharbor_gitops_preview.md` — the two new subcommands.
 ## 2026-12-18 12:05 — McHarbor 2026.12.02 — Uptime and health history: correct environment and untracked time
 
 ### Changed

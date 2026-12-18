@@ -96,6 +96,11 @@ func (s *Service) ReapPreviews(ctx context.Context) error {
 	//    so a forge outage or an expired token can never delete a live preview.
 	note(s.probePreviews(ctx, now))
 
+	// 6. A hostname a provider could not release when its preview ended is asked for again,
+	//    so a provider outage delays the release and never leaks it.
+	note(s.retryRouteReleases(ctx))
+	s.refreshRoutes(ctx)
+
 	// A promotion whose runner died with the process would read 'pending'
 	// forever; it is recorded as interrupted instead.
 	note(s.failInterruptedPromotions(ctx, now))

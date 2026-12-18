@@ -56,7 +56,28 @@
     "noUrl": "No URL: no preview domain is configured on this pipeline",
     "expires": "Expires {{at}} ({{remaining}} left)",
     "tornDownBy": "Torn down: {{reason}}",
-    "commentFailed": "The comment could not be posted to the pull request"
+    "commentFailed": "The comment could not be posted to the pull request",
+    "routedVia": "Routed by {{provider}}",
+    "routeWarning": "Preview route problem"
+  },
+  "previewRouting": {
+    "title": "Preview routing",
+    "description": "Publish each preview's URL through a hostname provider. Without one the URL is informational and you point your own DNS at it.",
+    "provider": "Hostname provider",
+    "providerNone": "None (informational URL)",
+    "noProviders": "No installed plugin provides hostnames",
+    "environment": "Provider's environment",
+    "selectEnvironment": "Select an environment",
+    "target": "Container to proxy to",
+    "targetHint": "Use {stack} for the preview's stack name and {number} for the pull request number.",
+    "port": "Container port",
+    "baseDomain": "Base domain",
+    "hostnameTemplate": "Hostname template (optional)",
+    "owner": "Preview owner",
+    "ownerHint": "The provider's routes run as this user, so they need the provider's own permission as well as environments.manage.",
+    "selectOwner": "Select a user",
+    "targetPlaceholder": "{stack}-web-1",
+    "baseDomainPlaceholder": "preview.example.com"
   },
   "destroyPreview": {
     "title": "Destroy the preview for PR #{{pr}}",

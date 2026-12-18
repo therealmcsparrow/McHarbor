@@ -56,7 +56,28 @@
     "noUrl": "Geen URL: op deze pipeline is geen previewdomein geconfigureerd",
     "expires": "Verloopt {{at}} (nog {{remaining}})",
     "tornDownBy": "Afgebroken: {{reason}}",
-    "commentFailed": "De opmerking kon niet in de pull request worden geplaatst"
+    "commentFailed": "De opmerking kon niet in de pull request worden geplaatst",
+    "routedVia": "Gerouteerd via {{provider}}",
+    "routeWarning": "Probleem met de previewroute"
+  },
+  "previewRouting": {
+    "title": "Previewroutering",
+    "description": "Publiceer de URL van elke preview via een hostnaamprovider. Zonder provider is de URL informatief en wijs je je eigen DNS ernaar.",
+    "provider": "Hostnaamprovider",
+    "providerNone": "Geen (informatieve URL)",
+    "noProviders": "Er is geen geïnstalleerde plug-in die hostnamen levert",
+    "environment": "Omgeving van de provider",
+    "selectEnvironment": "Kies een omgeving",
+    "target": "Container om naar door te sturen",
+    "targetHint": "Gebruik {stack} voor de stacknaam van de preview en {number} voor het pull-requestnummer.",
+    "port": "Containerpoort",
+    "baseDomain": "Basisdomein",
+    "hostnameTemplate": "Hostnaamsjabloon (optioneel)",
+    "owner": "Preview-eigenaar",
+    "ownerHint": "De routes van de provider draaien als deze gebruiker, dus hij heeft naast environments.manage ook de eigen machtiging van de provider nodig.",
+    "selectOwner": "Kies een gebruiker",
+    "targetPlaceholder": "{stack}-web-1",
+    "baseDomainPlaceholder": "preview.example.com"
   },
   "destroyPreview": {
     "title": "De preview voor PR #{{pr}} vernietigen",
