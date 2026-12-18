@@ -129,6 +129,18 @@
     "revealHide": "Ocultar segredo",
     "revealCopy": "Copiar segredo"
   },
+  "allowList": {
+    "title": "Segredos do cofre permitidos",
+    "description": "Os segredos do cofre a que os arquivos compose e env deste repositório podem fazer referência. Uma implantação a partir do repositório, por push ou promoção, que faça referência a outro segredo é recusada e nada é implantado.",
+    "empty": "Nenhum segredo do cofre é permitido. Uma implantação a partir do repositório que faça referência a um é recusada.",
+    "pick": "Segredo do cofre a permitir",
+    "placeholder": "Escolha um segredo",
+    "save": "Salvar segredos permitidos",
+    "saved": "Segredos do cofre permitidos salvos",
+    "saveError": "Não foi possível salvar os segredos do cofre permitidos",
+    "needsKeys": "Alterar isto requer stacks.manage nesta stack, e secrets.use em cada segredo que você adicionar.",
+    "denied": "Você não pode permitir {{name}}: ele não existe para esta stack, ou você não tem secrets.use nele."
+  },
   "push": {
     "title": "Webhook de push",
     "description": "Aponte sua forge para a URL de um repositório e um push reimplanta as stacks que ativaram a opção e cujos arquivos mudaram.",

@@ -18,7 +18,8 @@ export type ManualReason =
   | 'protected'
   | 'stack_remove'
   | 'stack_stop'
-  | 'git_compose';
+  | 'git_compose'
+  | 'secret_reference';
 
 export type PlanStep = {
   action: StepAction;

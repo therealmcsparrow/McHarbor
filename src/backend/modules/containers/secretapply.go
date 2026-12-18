@@ -32,6 +32,18 @@ type secretReferenceBinder interface {
 	ClearReferences(ctx context.Context, resourceType, resourceID string) error
 }
 
+// nameSecretReferences replaces the placeholder name a nameless create resolved under with the
+// short id, so the vault's "used by" list shows something an operator can find.
+func (s *Service) nameSecretReferences(ctx context.Context, id string) {
+	binder, ok := s.resolver.(secretReferenceBinder)
+	if !ok || len(id) < 12 {
+		return
+	}
+	if err := binder.RebindReference(ctx, "container", id, id, id[:12]); err != nil {
+		slog.Warn("containers: naming secret references failed", "container", id, "error", err)
+	}
+}
+
 // bindSecretReferences moves the references just written under a container's
 // name onto the id Docker has now assigned, and drops the ones the container
 // it replaced left behind.
@@ -94,6 +106,10 @@ func (s *Service) RefreshContainerSecrets(ctx context.Context, envID, containerI
 	}
 
 	owner := strings.TrimPrefix(info.Name, "/")
+	// The refs label is any Docker client's to write, so only recorded links may be re-resolved.
+	if err := s.checkSecretLinks(ctx, envID, info, nil, restoreSecretRefs(info.Config.Env, refs)); err != nil {
+		return err
+	}
 	plan, _, err := planner.PlanFileModeSlice(ctx, restoreSecretRefs(info.Config.Env, refs), secrets.ResolveScope{
 		EnvironmentID: envID,
 		ResourceType:  "container",

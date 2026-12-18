@@ -1606,6 +1606,10 @@
                                                                 "title":  "Clés API limitées par IP et clés CI à courte durée de vie",
                                                                 "description":  "Sécurité → Clés API accepte désormais une liste d'adresses IP autorisées par clé, et une clé utilisée depuis une autre adresse est refusée. Un job CI peut échanger sa clé stockée contre une clé qui expire en 15 à 60 minutes et ne peut faire que moins, avec mcharbor token exchange."
                                                             },
+                                        "vaultAllowList":  {
+                                                                "title":  "Choisir les secrets du coffre qu'un dépôt peut utiliser",
+                                                                "description":  "L'onglet Git d'une stack a désormais Secrets du coffre autorisés. Un push, une promotion ou un aperçu dont le fichier Compose ou env fait référence à un autre ${secret:...} est refusé avant tout déploiement, avec le nom de la stack et du secret. Les stacks déjà liées à Git ont reçu une fois les références qu'elles utilisent aujourd'hui, donc rien de ce qui tournait ne casse. Ajouter un secret exige stacks.manage et secrets.use dessus ; en CLI : mcharbor stack git <stack> --allow-secret NAME."
+                                                            },
                                         "pushRedeploy":  {
                                                                 "title":  "Redéployer une stack à chaque push",
                                                                 "description":  "La source Git d'une stack a désormais un interrupteur Redéployer au push. Pointez votre webhook GitHub, GitLab ou Gitea vers l'URL sous GitOps → Webhook de push, et un push ne redéploie que les stacks qui l'ont activé et dont le fichier compose, le fichier env ou le dossier a changé. Les 50 dernières livraisons y sont listées, et mcharbor gitops push-deliveries et mcharbor stack git couvrent le sujet en CLI. L'activer exige stacks.manage et gitops.manage."

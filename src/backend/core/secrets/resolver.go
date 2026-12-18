@@ -131,10 +131,44 @@ func parseReferences(value string) ([]string, string) {
 // work, and it is why a stack can override a shared credential without
 // renaming anything.
 func (s *Service) lookup(ctx context.Context, name string, scope ResolveScope) (string, string, int, error) {
-	type candidate struct {
-		query string
-		args  []any
+	// Bounded at four candidates — stack, environment, global, application —
+	// so the per-iteration read is scope precedence, not an N+1 over a result
+	// set. Application is last deliberately: it can only ever resolve a name
+	// that resolves to nothing today.
+	for _, c := range lookupCandidates(name, scope) {
+		var (
+			id, ciphertext string
+			version        int
+		)
+		err := s.db.QueryRowContext(ctx, c.query, c.args...).Scan(&id, &ciphertext, &version)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return "", "", 0, fmt.Errorf("looking up secret %s: %w", name, err)
+		}
+
+		// One of three named callers of decryptValue, which is the single
+		// place this module calls encryption.Decrypt. See its comment.
+		plaintext, err := s.decryptValue(ciphertext, id)
+		if err != nil {
+			return "", "", 0, fmt.Errorf("decrypting secret %s: %w", name, err)
+		}
+		return id, plaintext, version, nil
 	}
+
+	return "", "", 0, &ErrUnresolved{Name: name}
+}
+
+// lookupCandidate is one scope's query, each selecting id, value and version.
+type lookupCandidate struct {
+	query string
+	args  []any
+}
+
+// lookupCandidates lists the queries lookup tries, narrowest scope first.
+func lookupCandidates(name string, scope ResolveScope) []lookupCandidate {
+	type candidate = lookupCandidate
 	candidates := make([]candidate, 0, 4)
 
 	if scope.StackName != "" {
@@ -164,34 +198,7 @@ func (s *Service) lookup(ctx context.Context, name string, scope ResolveScope) (
 		        WHERE name = ? AND scope = 'application' LIMIT 1`,
 		args: []any{name},
 	})
-
-	// Bounded at four candidates — stack, environment, global, application —
-	// so the per-iteration read is scope precedence, not an N+1 over a result
-	// set. Application is last deliberately: it can only ever resolve a name
-	// that resolves to nothing today.
-	for _, c := range candidates {
-		var (
-			id, ciphertext string
-			version        int
-		)
-		err := s.db.QueryRowContext(ctx, c.query, c.args...).Scan(&id, &ciphertext, &version)
-		if errors.Is(err, sql.ErrNoRows) {
-			continue
-		}
-		if err != nil {
-			return "", "", 0, fmt.Errorf("looking up secret %s: %w", name, err)
-		}
-
-		// One of three named callers of decryptValue, which is the single
-		// place this module calls encryption.Decrypt. See its comment.
-		plaintext, err := s.decryptValue(ciphertext, id)
-		if err != nil {
-			return "", "", 0, fmt.Errorf("decrypting secret %s: %w", name, err)
-		}
-		return id, plaintext, version, nil
-	}
-
-	return "", "", 0, &ErrUnresolved{Name: name}
+	return candidates
 }
 
 // ResolveValue substitutes every `${secret:NAME}` in one string.

@@ -299,6 +299,7 @@
       "gpuHelp": "Host-GPUs an den Container durchreichen. Erfordert ein GPU-Device-Plug-in auf dem Host."
     }
   },
+  "secretRefUnlinked": "Die Variable {{variable}} verweist auf ein Tresor-Secret, das nicht mit diesem Container verknüpft ist. Zum Verknüpfen ist die Berechtigung secrets.use nötig.",
   "toast": {
     "started": "Container gestartet",
     "stopped": "Container gestoppt",

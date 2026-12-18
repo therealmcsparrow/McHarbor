@@ -92,6 +92,52 @@ func TestStackGitRefusesBadInputWithoutARequest(t *testing.T) {
 	}
 }
 
+func allowServer(t *testing.T) *fakeServer {
+	t.Helper()
+	return groupServer(t, map[string]func(http.ResponseWriter, string){
+		"PUT /api/gitops/stacks/web/allowed-secrets": func(w http.ResponseWriter, body string) {
+			var in map[string]any
+			if err := json.Unmarshal([]byte(body), &in); err != nil {
+				fail(w, http.StatusBadRequest, "err.invalid_body", "bad body")
+				return
+			}
+			ok(w, map[string]any{"stackName": "web", "allowedSecrets": in["secrets"]})
+		},
+	})
+}
+
+func TestStackGitSetsTheAllowedVaultSecrets(t *testing.T) {
+	f := allowServer(t)
+	code, _, stderr := run(t, f, goodKey, "--yes", "stack", "git", "web", "--allow-secret", "DB_PASSWORD", "--allow-secret", "API_KEY")
+	if code != ExitOK {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	var got map[string]any
+	if err := json.Unmarshal([]byte(f.bodies["PUT /api/gitops/stacks/web/allowed-secrets"]), &got); err != nil {
+		t.Fatalf("no PUT body: %v", err)
+	}
+	if s, _ := got["secrets"].([]any); len(s) != 2 || s[0] != "DB_PASSWORD" || s[1] != "API_KEY" {
+		t.Fatalf("secrets = %v", got["secrets"])
+	}
+	if _, touched := f.bodies["PUT /api/gitops/stacks/web/source"]; touched {
+		t.Fatal("setting only the allow-list rewrote the Git source")
+	}
+
+	f = allowServer(t)
+	if code, _, stderr := run(t, f, goodKey, "--yes", "stack", "git", "web", "--clear-allowed-secrets"); code != ExitOK {
+		t.Fatalf("clear: exit %d: %s", code, stderr)
+	}
+	if err := json.Unmarshal([]byte(f.bodies["PUT /api/gitops/stacks/web/allowed-secrets"]), &got); err != nil {
+		t.Fatalf("no PUT body: %v", err)
+	}
+	if s, ok := got["secrets"].([]any); !ok || len(s) != 0 {
+		t.Fatalf("secrets = %v, want an empty list", got["secrets"])
+	}
+	if code, _, _ := run(t, f, goodKey, "stack", "git", "web", "--allow-secret", "A", "--clear-allowed-secrets"); code != ExitUsage {
+		t.Fatalf("--allow-secret with --clear-allowed-secrets exit %d, want %d", code, ExitUsage)
+	}
+}
+
 func TestGitopsPushDeliveriesShowsOutcomesAndFailures(t *testing.T) {
 	f := pushServer(t)
 	code, out, stderr := run(t, f, goodKey, "gitops", "push-deliveries", "r1")

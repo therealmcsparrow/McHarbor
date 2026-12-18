@@ -129,6 +129,18 @@
     "revealHide": "Hide secret",
     "revealCopy": "Copy secret"
   },
+  "allowList": {
+    "title": "Allowed vault secrets",
+    "description": "The vault secrets this repository's compose and env files may reference. A deploy from the repository, by push or promotion, that references any other secret is refused and nothing is deployed.",
+    "empty": "No vault secret is allowed. A deploy from the repository that references one is refused.",
+    "pick": "Vault secret to allow",
+    "placeholder": "Choose a secret",
+    "save": "Save allowed secrets",
+    "saved": "Allowed vault secrets saved",
+    "saveError": "Could not save the allowed vault secrets",
+    "needsKeys": "Changing this needs stacks.manage on this stack, and secrets.use on each secret you add.",
+    "denied": "You may not allow {{name}}: it does not exist for this stack, or you lack secrets.use on it."
+  },
   "push": {
     "title": "Push webhook",
     "description": "Point your forge at a repository's URL and a push redeploys the stacks that opted in and whose files changed.",

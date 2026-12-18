@@ -90,6 +90,11 @@ func writeAccepted(w http.ResponseWriter, r *http.Request, data any) {
 
 // requireStackManage answers 403 and reports false unless userID holds stacks.manage on the stack.
 func (h *Handler) requireStackManage(w http.ResponseWriter, r *http.Request, userID, name string) bool {
+	return h.requireStackManageFor(w, r, userID, name, ErrGitopsPushNeedsStacks)
+}
+
+// requireStackManageFor is requireStackManage answering denied with code.
+func (h *Handler) requireStackManageFor(w http.ResponseWriter, r *http.Request, userID, name string, denied i18n.MsgCode) bool {
 	allowed, err := h.service.CanManageStack(r.Context(), userID, name)
 	if err != nil {
 		h.app.Logger.Error("gitops: checking stacks.manage failed", "error", err, "stack", name)
@@ -97,7 +102,7 @@ func (h *Handler) requireStackManage(w http.ResponseWriter, r *http.Request, use
 		return false
 	}
 	if !allowed {
-		response.ForbiddenCode(w, r, ErrGitopsPushNeedsStacks)
+		response.ForbiddenCode(w, r, denied)
 		return false
 	}
 	return true

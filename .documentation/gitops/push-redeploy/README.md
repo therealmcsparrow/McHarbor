@@ -96,7 +96,10 @@ later write-back is not refused as a moved remote. The actor in the log and the 
   already stores is never stored either: anyone who can push could otherwise name any vault secret and have it
   resolved into the stack, so a vault link is made in McHarbor only. Each of these is listed on the result
   ("env variables not changed: ...", for example "vault reference from the repository ignored: link it in
-  McHarbor"), and the redeploy continues.
+  McHarbor"), and the redeploy continues when the reference is on the stack's allowed vault secrets (next point).
+- Every `${secret:NAME}` in the pushed Compose file, and in the env file when it is applied, must be on the stack's
+  [allowed vault secrets](../vault-allow-list/README.md). One that is not fails the redeploy before anything is saved,
+  naming the stack and the secret (`err.gitops.secret_not_allowed`), and the recorded commit does not move.
 
 ## Turning it on for a stack
 
@@ -161,11 +164,13 @@ Changing the toggle is recorded in `gitops.stack_source.set` as `redeployOnPush=
 mcharbor gitops push-deliveries <repo-id>
 mcharbor stack git web --redeploy-on-push=true --watch 'shared/**'
 mcharbor stack git web --redeploy-on-push=false --clear-watch
+mcharbor stack git web --allow-secret DB_PASSWORD
 ```
 
 `push-deliveries` needs `gitops.view` and prints a **FAILURES** column with each failed stack's message. `stack git`
 needs `gitops.manage` and `stacks.manage`, reads the stack's Git source, changes only the push settings and sends
-it back; the stack must already be linked (`stack writeback set`).
+it back; the stack must already be linked (`stack writeback set`). `--allow-secret` sets the stack's
+[allowed vault secrets](../vault-allow-list/README.md).
 
 ## API
 

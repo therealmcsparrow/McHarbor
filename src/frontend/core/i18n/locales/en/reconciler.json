@@ -138,7 +138,8 @@
     "protected": "This is a protected container (McHarbor or its agent) and is never changed automatically.",
     "stack_remove": "Removing a stack is never planned; take it down from the stack page.",
     "stack_stop": "Stopping a stack is never planned; stop it from the stack page.",
-    "git_compose": "The stack's compose file comes from Git; deploy it through its GitOps pipeline."
+    "git_compose": "The stack's compose file comes from Git; deploy it through its GitOps pipeline.",
+    "secret_reference": "The desired environment names a vault secret this container was not built with; link it in McHarbor rather than through the desired state."
   },
   "refusal": {
     "stale": "The drift changed since this plan was written. A fresh plan was written instead.",

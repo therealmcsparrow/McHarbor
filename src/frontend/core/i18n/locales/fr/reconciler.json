@@ -138,7 +138,8 @@
     "protected": "Il s'agit d'un conteneur protégé (McHarbor ou son agent) qui n'est jamais modifié automatiquement.",
     "stack_remove": "La suppression d'une stack n'est jamais planifiée ; arrêtez-la et retirez-la depuis la page de la stack.",
     "stack_stop": "L'arrêt d'une stack n'est jamais planifié ; arrêtez-la depuis la page de la stack.",
-    "git_compose": "Le fichier compose de la stack provient de Git ; déployez-la via son pipeline GitOps."
+    "git_compose": "Le fichier compose de la stack provient de Git ; déployez-la via son pipeline GitOps.",
+    "secret_reference": "L'environnement souhaité nomme un secret du coffre avec lequel ce conteneur n'a pas été créé ; liez-le dans McHarbor plutôt que par l'état souhaité."
   },
   "refusal": {
     "stale": "La dérive a changé depuis la rédaction de ce plan. Un nouveau plan a été rédigé à la place.",

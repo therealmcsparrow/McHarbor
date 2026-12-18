@@ -10066,6 +10066,20 @@
         ],
         "type": "object"
       },
+      "Gitops.AllowedSecretsInput": {
+        "properties": {
+          "secrets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "secrets"
+        ],
+        "type": "object"
+      },
       "Gitops.Approval": {
         "properties": {
           "commitSha": {
@@ -10826,6 +10840,12 @@
       },
       "Gitops.StackSource": {
         "properties": {
+          "allowedSecrets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "branch": {
             "type": "string"
           },
@@ -10892,7 +10912,8 @@
           "lastCommit",
           "updatedAt",
           "redeployOnPush",
-          "watchPaths"
+          "watchPaths",
+          "allowedSecrets"
         ],
         "type": "object"
       },
@@ -54245,6 +54266,90 @@
           }
         }
       ]
+    },
+    "/api/gitops/stacks/{name}/allowed-secrets": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "put": {
+        "operationId": "gitopsSetAllowedSecrets",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Gitops.AllowedSecretsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Gitops.StackSource"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Set allowed secrets",
+        "tags": [
+          "gitops"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "gitops.manage"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
     },
     "/api/gitops/stacks/{name}/pull-request/merge": {
       "parameters": [

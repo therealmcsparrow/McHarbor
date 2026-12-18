@@ -357,6 +357,7 @@ var byOperation = map[string][]string{
 	"gitopsPromoteStage":                       []string{"gitops.manage"},
 	"gitopsReject":                             []string{"gitops.approve"},
 	"gitopsRunBackupPlan":                      []string{"backups.manage"},
+	"gitopsSetAllowedSecrets":                  []string{"gitops.manage"},
 	"gitopsSetStackSource":                     []string{"gitops.manage"},
 	"gitopsStackWriteback":                     []string{"gitops.manage"},
 	"gitopsUpdateBackupPlan":                   []string{"backups.manage"},
