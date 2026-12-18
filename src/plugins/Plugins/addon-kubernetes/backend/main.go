@@ -120,6 +120,13 @@ var manifest = plugin.Manifest{
 			Description: "Allows deleting pods and deployments.",
 		},
 		{
+			Key:      "kubernetes.apply",
+			Scope:    "env",
+			Category: "Plugins",
+			Description: "Allows applying a manifest another plugin generated, such as a log shipper, to a cluster. " +
+				"Only labelled, read-only-RBAC objects in their own namespaces are accepted.",
+		},
+		{
 			Key:      "kubernetes.clusters.manage",
 			Scope:    "global",
 			Category: "Plugins",
@@ -162,6 +169,7 @@ func (p *KubernetesPlugin) RegisterRoutes(reg plugin.Registry) error {
 	reg.Protected(http.MethodDelete, "/api/kubernetes/deployments/{namespace}/{name}", p.handleDeleteDeployment)
 
 	p.registerGitOpsRoutes(reg)
+	reg.Protected(http.MethodPost, "/api/kubernetes/manifests/apply", p.handleApplyManifest)
 	return nil
 }
 

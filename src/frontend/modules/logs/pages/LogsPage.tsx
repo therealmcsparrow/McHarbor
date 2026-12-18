@@ -1,7 +1,7 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   IconFileText,
@@ -24,14 +24,60 @@ import { useUrlSearchState } from '@resources/hooks/useUrlSearchState';
 import { DegradedStateBanner } from '@resources/components/DegradedStateBanner';
 import { useContainers } from '@resources/hooks/useContainers';
 import { createSearchMatcher, type SearchMode } from '@resources/utils/search-filter';
+import { usePluginCapabilities } from '@core/plugins/capabilities';
+import { usePermissionGate } from '@resources/hooks/usePermissionGate';
+import { useEnvironmentStore } from '@resources/stores/environment';
 import { useContainerLogs } from '../hooks/useContainerLogs';
+import { StoredLogsPanel } from '../components/StoredLogsPanel';
 import { placeholderKeys } from '@resources/utils/listKeys';
 
 const LOG_SKELETON_IDS = placeholderKeys('log-skeleton', 14);
 
 const searchModes = ['contains', 'exact', 'regex'] as const;
+const logSources = ['live', 'stored'] as const;
 
 export default function LogsPage() {
+  const { t } = useTranslation('common');
+  const [declared] = usePluginCapabilities('log-store');
+  const envId = useEnvironmentStore((state) => state.currentId);
+  // Stored mode is offered only to someone holding the store's own query key in this environment.
+  const queryKey = declared?.routePermissions?.query;
+  const queryGate = usePermissionGate(queryKey, envId ?? undefined);
+  const store = declared && queryKey && queryGate.allowed ? declared : undefined;
+  const [source, setSource] = useUrlSearchState<(typeof logSources)[number]>('live', {
+    param: 'source',
+    allowed: logSources,
+  });
+  const header = <PageHeader title={t('logs.title')} description={t('logs.description')} headingLeaf />;
+  // The toggle exists only while a plugin declares a log store; without one the page is unchanged.
+  const toggle = store ? (
+    <fieldset aria-label={t('logs.sourceLabel')} className="m-0 flex gap-1 border-0 p-0">
+      {logSources.map((s) => (
+        <Button
+          key={s}
+          size="sm"
+          variant={source === s ? 'default' : 'outline'}
+          aria-pressed={source === s}
+          onClick={() => setSource(s)}
+        >
+          {s === 'live' ? t('logs.sourceLive') : t('logs.sourceStored')}
+        </Button>
+      ))}
+    </fieldset>
+  ) : null;
+  if (store && source === 'stored') {
+    return (
+      <div className="flex h-full flex-col space-y-4">
+        {header}
+        {toggle}
+        <StoredLogsPanel store={store} />
+      </div>
+    );
+  }
+  return <LiveLogs header={header} toggle={toggle} />;
+}
+
+function LiveLogs({ header, toggle }: { header: ReactNode; toggle: ReactNode }) {
   const { t } = useTranslation('common');
   const { data: containers = [] } = useContainers();
   const [selectedId, setSelectedId] = useUrlSearchState<string>('', { param: 'container' });
@@ -85,7 +131,8 @@ export default function LogsPage() {
 
   return (
     <div className="flex h-full flex-col space-y-4">
-      <PageHeader title={t('logs.title')} description={t('logs.description')} headingLeaf />
+      {header}
+      {toggle}
       <DegradedStateBanner
         error={error}
         failureCount={failureCount}

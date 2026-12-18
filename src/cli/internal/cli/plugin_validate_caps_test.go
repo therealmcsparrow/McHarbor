@@ -58,7 +58,7 @@ func TestCapabilitiesSharedCases(t *testing.T) {
 	if err := yaml.Unmarshal(raw, &set); err != nil {
 		t.Fatal(err)
 	}
-	if len(set.Cases) < 226 {
+	if len(set.Cases) < 260 {
 		t.Fatalf("shared fixtures shrank to %d cases; the parity guard only grows", len(set.Cases))
 	}
 	for _, c := range set.Cases {

@@ -537,7 +537,20 @@
                  "live":  "En vivo",
                  "invalidRegex":  "Introduzca una expresión regular válida.",
                  "visibleLineCount":  "Mostrando {{count}} registros",
-                 "noMatchingLines":  "No hay líneas de registro coincidentes."
+                 "noMatchingLines":  "No hay líneas de registro coincidentes.",
+                 "sourceLabel":  "Origen de los registros",
+                 "sourceLive":  "En vivo",
+                 "sourceStored":  "Almacenados",
+                 "storedSearchPlaceholder":  "Buscar en líneas de registro almacenadas...",
+                 "storedRange1h":  "Última hora",
+                 "storedRange6h":  "Últimas 6 horas",
+                 "storedRange24h":  "Últimas 24 horas",
+                 "storedRange7d":  "Últimos 7 días",
+                 "storedRange30d":  "Últimos 30 días",
+                 "storedAnyLabel":  "Cualquier {{label}}",
+                 "storedEmpty":  "Ninguna línea de registro almacenada coincide con esta búsqueda.",
+                 "storedLoadOlder":  "Cargar líneas anteriores",
+                 "storedShared":  "Almacén compartido: las entradas pueden venir de cualquier entorno conectado"
              },
     "activity":  {
                      "title":  "Actividad",
@@ -1609,6 +1622,10 @@
                                         "apiKeyCiTokens":  {
                                                                 "title":  "Claves API limitadas por IP y claves de CI de corta duración",
                                                                 "description":  "Seguridad → Claves API ahora admite una lista de IP permitidas por clave, y una clave usada desde otra dirección se rechaza. Un trabajo de CI puede cambiar su clave guardada por otra que caduca en 15 a 60 minutos y solo puede hacer menos, con mcharbor token exchange."
+                                                            },
+                                        "lokiLogStore":  {
+                                                                "title":  "Busque registros aunque sus contenedores ya no existan",
+                                                                "description":  "El nuevo plugin de almacén de registros Loki despliega Grafana Loki detrás de una pasarela que comprueba tokens, o conecta un Loki que usted ya tiene, y envía a él los registros de contenedores y pods de cada entorno. La página Registros gana un modo Almacenados con un intervalo de hasta 30 días, filtros por stack, servicio, contenedor, espacio de nombres y pod, y búsqueda de texto. Cada entorno es su propio inquilino con su propia retención. Leer registros almacenados requiere loki.query, que tienen los editores y operadores."
                                                             },
                                         "vaultAllowList":  {
                                                                 "title":  "Elija qué secretos de la bóveda puede usar un repositorio",

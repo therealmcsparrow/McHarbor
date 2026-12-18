@@ -21,7 +21,7 @@ description: >-
   connections are owned by the plugin and their kubeconfig and bearer-token
   credentials are encrypted at rest with the host's own key.
 
-mcharbor: ">=2026.12.01"
+mcharbor: ">=2026.12.03"
 go:       ">=1.23"
 
 permissions:
@@ -76,6 +76,12 @@ adds_permissions:
     category: "Plugins"
     label:    "Delete Kubernetes workloads"
     description: "Allows deleting pods and deployments."
+  - key:      "kubernetes.apply"
+    presets:      [operator]
+    scope:    "env"
+    category: "Plugins"
+    label:    "Apply generated Kubernetes manifests"
+    description: "Allows applying a manifest another plugin generated, such as a log shipper, to a cluster. Only labelled, read-only-RBAC objects in their own namespaces are accepted."
   # Global rather than env-scoped: this key governs the cluster records
   # themselves, so there is no environment to scope it to yet at the moment it
   # is exercised.
@@ -98,6 +104,10 @@ consumes_permissions: []
 
 contributes:
   capabilities:
+    - kind: kubernetes-apply
+      routes:
+        apply: "/api/kubernetes/manifests/apply"
+        targets: "/api/kubernetes/clusters"
     - kind: runbook-provider
       domain: k8s
       i18n_ns: kubernetes
@@ -394,6 +404,13 @@ contributes:
       audit_required: true
       audit_action: "plugin.kubernetes.deployment.deleted"
       audit_entity_type: "kubernetes_deployment"
+    - method: POST
+      path: "/api/kubernetes/manifests/apply"
+      requires_permission: "kubernetes.apply"
+      audit_required: true
+      audit_action: "plugin.kubernetes.manifest.applied"
+      audit_entity_type: "kubernetes_manifest"
+      audit_severity: "warning"
 
     # GitOps view (backend/gitops_handler.go). Reads ride on kubernetes.view; every
     # action needs kubernetes.gitops.manage, and a sync with prune also needs

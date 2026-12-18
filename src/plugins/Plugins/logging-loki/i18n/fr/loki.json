@@ -1,0 +1,137 @@
+{
+  "nav": {
+    "title": "Stockage de journaux"
+  },
+  "capability": {
+    "label": "Loki"
+  },
+  "filters": {
+    "stack": "Pile",
+    "service": "Service",
+    "container": "Conteneur",
+    "namespace": "Espace de noms",
+    "pod": "Pod"
+  },
+  "page": {
+    "title": "Stockage de journaux",
+    "description": "Conservez les journaux des conteneurs et des pods après la disparition de leurs conteneurs. Recherchez-les sur la page Journaux, sous Stockés."
+  },
+  "store": {
+    "title": "Stockage",
+    "notConfigured": "Pas encore de stockage de journaux. Déployez Loki sur cet environnement, ou connectez un Loki que vous exploitez déjà.",
+    "deploy": "Déployer Loki",
+    "connect": "Se connecter à Loki",
+    "test": "Tester la connexion",
+    "remove": "Supprimer le stockage",
+    "mode": "Mode",
+    "modeDeploy": "Déployé par McHarbor",
+    "modeConnect": "Connecté",
+    "status": "État",
+    "url": "Adresse",
+    "environment": "S'exécute sur",
+    "tenantMode": "Locataires",
+    "tenantPerEnvironment": "Un par environnement",
+    "tenantSingle": "Un locataire partagé",
+    "errorTitle": "Pourquoi le stockage a échoué",
+    "upstream": "Loki connecté",
+    "fingerprint": "Certificat de la passerelle (SHA-256)",
+    "fingerprintHelp": "La passerelle utilise son propre certificat auto-signé. McHarbor et chaque expéditeur ne font confiance qu'à celui-ci ; comparez l'empreinte si vous ouvrez l'adresse vous-même."
+  },
+  "status": {
+    "deploying": "Déploiement",
+    "running": "En cours",
+    "connected": "Connecté",
+    "failed": "Échec",
+    "manifestIssued": "Manifeste émis",
+    "unknown": "Inconnu"
+  },
+  "setup": {
+    "deployTitle": "Déployer Loki sur cet environnement",
+    "deployDescription": "McHarbor exécute Loki et une passerelle qui vérifie un jeton à chaque requête. Seule la passerelle publie un port, et chaque environnement ne peut écrire que ses propres journaux.",
+    "connectTitle": "Se connecter à un Loki existant",
+    "connectDescription": "McHarbor lit et expédie les journaux avec un identifiant du coffre. La rétention reste réglée dans ce Loki.",
+    "url": "Adresse utilisée par les expéditeurs et McHarbor",
+    "urlHelp": "La passerelle de McHarbor sur cet environnement, toujours en https, par exemple https://192.168.1.20:3100. Chaque environnement qui expédie des journaux doit pouvoir l'atteindre.",
+    "upstreamUrl": "Adresse de votre Loki",
+    "upstreamUrlHelp": "Utilisez https. Le http en clair n'est accepté que pour une adresse IP privée comme http://10.0.0.5:3100. Son identifiant reste dans la passerelle et dans McHarbor ; les expéditeurs ne le reçoivent jamais.",
+    "hostPort": "Port de la passerelle sur cet hôte",
+    "authKind": "Authentification",
+    "authNone": "Aucune",
+    "authBasic": "Basique (le secret du coffre contient utilisateur:mot de passe)",
+    "authBearer": "Jeton bearer",
+    "authSecret": "Secret du coffre",
+    "secretPlaceholder": "Choisir un secret",
+    "enterManually": "Saisir le nom à la main",
+    "noSecretAccess": "Lister les secrets du coffre nécessite secrets.view et secrets.reveal. Saisissez plutôt le nom du secret.",
+    "tenantMode": "Locataires",
+    "submitDeploy": "Déployer",
+    "submitConnect": "Connecter"
+  },
+  "shippers": {
+    "title": "Environnements",
+    "empty": "Aucun environnement n'expédie encore de journaux.",
+    "deploy": "Expédier les journaux de cet environnement",
+    "searchPlaceholder": "Filtrer les environnements...",
+    "errorTitle": "Pourquoi l'expéditeur a échoué",
+    "none": "Aucun expéditeur"
+  },
+  "columns": {
+    "environment": "Environnement",
+    "shipper": "Expéditeur",
+    "status": "État",
+    "retention": "Rétention"
+  },
+  "kind": {
+    "docker": "Docker",
+    "kubernetes": "Kubernetes"
+  },
+  "retention": {
+    "days": "{{count}} jours",
+    "readOnly": "Réglée dans le Loki connecté",
+    "title": "Rétention de {{name}}",
+    "description": "Loki supprime les lignes plus anciennes. Un changement s'applique en moins d'une minute et ne restaure jamais les lignes supprimées.",
+    "daysLabel": "Conserver les journaux (jours, de 1 à 400)",
+    "ingestLabel": "Limite d'ingestion (Mo/s, de 1 à 100)",
+    "save": "Enregistrer"
+  },
+  "deployShipper": {
+    "title": "Expédier les journaux de cet environnement",
+    "description": "Un expéditeur envoie les lignes de journal de chaque conteneur ou pod au stockage, étiquetées avec cet environnement.",
+    "kind": "D'où viennent les journaux",
+    "docker": "Conteneurs Docker de cet environnement",
+    "kubernetes": "Pods d'un cluster Kubernetes",
+    "cluster": "Cluster",
+    "noClusters": "Aucun cluster ne peut être choisi ici. Installez un plugin qui applique des manifestes Kubernetes, ou déployez puis téléchargez le manifeste.",
+    "submit": "Déployer l'expéditeur",
+    "sharedAck": "Je comprends que les environnements de ce Loki partagé peuvent falsifier les entrées des autres",
+    "sharedAckNote": "Ce Loki garde tous les environnements dans un seul locataire. Les entrées ne se distinguent que par une étiquette posée par chaque expéditeur : tout environnement qui expédie ici peut écrire des entrées qui ressemblent à celles d'un autre.",
+    "socketNote": "L'expéditeur lit Docker via un proxy de socket en lecture seule. Il peut tout de même lire les réglages des conteneurs, variables d'environnement comprises, comme tout outil ayant un accès en lecture à Docker."
+  },
+  "actions": {
+    "retention": "Régler la rétention",
+    "manifest": "Télécharger le manifeste",
+    "apply": "Appliquer au cluster",
+    "redeploy": "Redéployer l'expéditeur et renouveler son jeton",
+    "removeShipper": "Supprimer l'expéditeur"
+  },
+  "removeStore": {
+    "title": "Supprimer le stockage de journaux ?",
+    "description": "Les conteneurs et le volume de données d'un stockage déployé sont supprimés, et avec eux chaque ligne de journal stockée. Un Loki connecté est seulement oublié.",
+    "confirm": "Supprimer le stockage"
+  },
+  "removeShipper": {
+    "title": "Supprimer l'expéditeur de {{name}} ?",
+    "description": "Son jeton d'envoi cesse de fonctionner. Les lignes déjà stockées restent jusqu'à ce que la rétention les supprime. Les objets d'un expéditeur Kubernetes restent dans le cluster jusqu'à ce que vous les supprimiez.",
+    "confirm": "Supprimer l'expéditeur"
+  },
+  "toast": {
+    "storeDeployed": "Le stockage de journaux est en cours d'exécution.",
+    "storeConnected": "Le stockage de journaux est connecté.",
+    "storeRemoved": "Le stockage de journaux a été supprimé.",
+    "storeReachable": "Le stockage de journaux a répondu.",
+    "shipperDeployed": "L'expéditeur a été déployé.",
+    "shipperRemoved": "L'expéditeur a été supprimé.",
+    "retentionSaved": "Rétention enregistrée.",
+    "shipperApplied": "L'expéditeur a été appliqué au cluster."
+  }
+}

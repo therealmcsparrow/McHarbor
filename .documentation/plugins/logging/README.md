@@ -33,6 +33,11 @@ Use **SIEM** when the collector speaks HTTP and you want per-event integrity you
 verify. Use **Syslog** when the collector is a syslog daemon, and choose TLS over UDP
 there, because UDP cannot tell you it failed.
 
+## Storing workload logs
+
+The [Loki log store](./loki/README.md) is a different job: it keeps what containers and pods
+print, not the audit trail, and adds a Stored mode to the Logs page.
+
 ## Related
 
 - [Plugin catalog](../catalog.md): every shipped plugin in one table

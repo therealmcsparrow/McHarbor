@@ -2585,6 +2585,241 @@ cases:
         i18n_ns: demo
         label_key: secretSource.label
         routes: {get: "/api/demo/secret-source/get", test: "/api/demo/secret-source/test"}
+  - name: log-store with query, labels and manifest routes and five filters
+    error: ""
+    manifest: &logstore |
+      schema: "mcharbor.plugin/v1"
+      slug: addon-demo
+      adds_permissions:
+        - key: "demo.view"
+        - key: "demo.query"
+        - key: "demo.manage"
+      consumes_permissions:
+        - "logs.view"
+        - "compute.view"
+      contributes:
+        routes:
+          - method: POST
+            path: "/api/demo/logs/query"
+            requires_permission: "demo.query"
+          - method: GET
+            path: "/api/demo/logs/labels"
+            requires_permission: "demo.query"
+          - method: GET
+            path: "/api/demo/logs/manifest"
+            requires_permission: "demo.manage"
+          - method: POST
+            path: "/api/demo/logs/open"
+          - method: POST
+            path: "/api/demo/logs/public"
+            public: true
+          - method: POST
+            path: "/api/demo/logs/borrowed"
+            requires_permission: "compute.view"
+          - method: POST
+            path: "/api/demo/logs/{id}"
+            requires_permission: "demo.query"
+          - method: POST
+            path: "/api/demo/manifests/apply"
+            requires_permission: "demo.manage"
+          - method: GET
+            path: "/api/demo/clusters"
+            requires_permission: "demo.view"
+        capabilities:
+    capabilities: |
+      - kind: log-store
+        i18n_ns: demo
+        label_key: logStore.label
+        routes: {query: "/api/demo/logs/query", labels: "/api/demo/logs/labels", manifest: "/api/demo/logs/manifest"}
+        filters:
+          - {key: stack, label_key: filters.stack}
+          - {key: service, label_key: filters.service}
+          - {key: container, label_key: filters.container}
+          - {key: namespace, label_key: filters.namespace}
+          - {key: pod, label_key: filters.pod}
+  - name: log-store without the optional manifest route
+    error: ""
+    manifest: *logstore
+    capabilities: |
+      - kind: log-store
+        i18n_ns: demo
+        label_key: logStore.label
+        routes: {query: "/api/demo/logs/query", labels: "/api/demo/logs/labels"}
+        filters:
+          - {key: container, label_key: filters.container}
+  - name: log-store whose plugin does not consume logs.view
+    error: consumes_permissions must include logs.view
+    manifest: |
+      schema: "mcharbor.plugin/v1"
+      slug: addon-demo
+      adds_permissions:
+        - key: "demo.query"
+      contributes:
+        routes:
+          - method: POST
+            path: "/api/demo/logs/query"
+            requires_permission: "demo.query"
+          - method: GET
+            path: "/api/demo/logs/labels"
+            requires_permission: "demo.query"
+        capabilities:
+    capabilities: |
+      - kind: log-store
+        i18n_ns: demo
+        label_key: logStore.label
+        routes: {query: "/api/demo/logs/query", labels: "/api/demo/logs/labels"}
+        filters:
+          - {key: container, label_key: filters.container}
+  - name: log-store with a filter key the host does not offer
+    error: filters[0].key "image" must be one of
+    manifest: *logstore
+    capabilities: |
+      - kind: log-store
+        i18n_ns: demo
+        label_key: logStore.label
+        routes: {query: "/api/demo/logs/query", labels: "/api/demo/logs/labels"}
+        filters:
+          - {key: image, label_key: filters.image}
+  - name: log-store declaring one filter key twice
+    error: filters[1].key "stack" is declared twice
+    manifest: *logstore
+    capabilities: |
+      - kind: log-store
+        i18n_ns: demo
+        label_key: logStore.label
+        routes: {query: "/api/demo/logs/query", labels: "/api/demo/logs/labels"}
+        filters:
+          - {key: stack, label_key: filters.stack}
+          - {key: stack, label_key: filters.stack2}
+  - name: log-store with a filter label that is not an i18n key
+    error: filters[0].label_key "Stack!" is not an i18n key
+    manifest: *logstore
+    capabilities: |
+      - kind: log-store
+        i18n_ns: demo
+        label_key: logStore.label
+        routes: {query: "/api/demo/logs/query", labels: "/api/demo/logs/labels"}
+        filters:
+          - {key: stack, label_key: "Stack!"}
+  - name: log-store with no filters
+    error: field filters is required
+    manifest: *logstore
+    capabilities: |
+      - kind: log-store
+        i18n_ns: demo
+        label_key: logStore.label
+        routes: {query: "/api/demo/logs/query", labels: "/api/demo/logs/labels"}
+  - name: log-store missing its labels route
+    error: routes.labels is required
+    manifest: *logstore
+    capabilities: |
+      - kind: log-store
+        i18n_ns: demo
+        label_key: logStore.label
+        routes: {query: "/api/demo/logs/query"}
+        filters:
+          - {key: stack, label_key: filters.stack}
+  - name: log-store naming a route key the host does not call
+    error: routes.tail is not a known key
+    manifest: *logstore
+    capabilities: |
+      - kind: log-store
+        i18n_ns: demo
+        label_key: logStore.label
+        routes: {query: "/api/demo/logs/query", labels: "/api/demo/logs/labels", tail: "/api/demo/logs/labels"}
+        filters:
+          - {key: stack, label_key: filters.stack}
+  - name: log-store query route with a placeholder
+    error: "routes.query: path \"/api/demo/logs/{id}\" must not carry placeholders"
+    manifest: *logstore
+    capabilities: |
+      - kind: log-store
+        i18n_ns: demo
+        label_key: logStore.label
+        routes: {query: "/api/demo/logs/{id}", labels: "/api/demo/logs/labels"}
+        filters:
+          - {key: stack, label_key: filters.stack}
+  - name: log-store query route declared with the wrong method
+    error: "routes.query: POST /api/demo/logs/labels is not a route this plugin declares"
+    manifest: *logstore
+    capabilities: |
+      - kind: log-store
+        i18n_ns: demo
+        label_key: logStore.label
+        routes: {query: "/api/demo/logs/labels", labels: "/api/demo/logs/labels"}
+        filters:
+          - {key: stack, label_key: filters.stack}
+  - name: log-store naming a public route
+    error: "routes.query: POST /api/demo/logs/public is public; a log-store route must carry the caller's identity"
+    manifest: *logstore
+    capabilities: |
+      - kind: log-store
+        i18n_ns: demo
+        label_key: logStore.label
+        routes: {query: "/api/demo/logs/public", labels: "/api/demo/logs/labels"}
+        filters:
+          - {key: stack, label_key: filters.stack}
+  - name: log-store naming an ungated route
+    error: "routes.query: POST /api/demo/logs/open declares no requires_permission, so nothing gates the stored logs"
+    manifest: *logstore
+    capabilities: |
+      - kind: log-store
+        i18n_ns: demo
+        label_key: logStore.label
+        routes: {query: "/api/demo/logs/open", labels: "/api/demo/logs/labels"}
+        filters:
+          - {key: stack, label_key: filters.stack}
+  - name: log-store naming a route gated by a borrowed key
+    error: "routes.query: permission \"compute.view\" is not in adds_permissions"
+    manifest: *logstore
+    capabilities: |
+      - kind: log-store
+        i18n_ns: demo
+        label_key: logStore.label
+        routes: {query: "/api/demo/logs/borrowed", labels: "/api/demo/logs/labels"}
+        filters:
+          - {key: stack, label_key: filters.stack}
+  - name: log-store declared twice
+    error: log-store/ declared twice
+    manifest: *logstore
+    capabilities: |
+      - kind: log-store
+        i18n_ns: demo
+        label_key: logStore.label
+        routes: {query: "/api/demo/logs/query", labels: "/api/demo/logs/labels"}
+        filters:
+          - {key: stack, label_key: filters.stack}
+      - kind: log-store
+        i18n_ns: demo
+        label_key: logStore.other
+        routes: {query: "/api/demo/logs/query", labels: "/api/demo/logs/labels"}
+        filters:
+          - {key: pod, label_key: filters.pod}
+  - name: kubernetes-apply with its apply and targets routes
+    error: ""
+    manifest: *logstore
+    capabilities: |
+      - kind: kubernetes-apply
+        routes: {apply: "/api/demo/manifests/apply", targets: "/api/demo/clusters"}
+  - name: kubernetes-apply missing its targets route
+    error: routes.targets is required
+    manifest: *logstore
+    capabilities: |
+      - kind: kubernetes-apply
+        routes: {apply: "/api/demo/manifests/apply"}
+  - name: kubernetes-apply naming an ungated apply route
+    error: "routes.apply: POST /api/demo/logs/open declares no requires_permission, so nothing gates the apply"
+    manifest: *logstore
+    capabilities: |
+      - kind: kubernetes-apply
+        routes: {apply: "/api/demo/logs/open", targets: "/api/demo/clusters"}
+  - name: kubernetes-apply carrying a field of another kind
+    error: field i18n_ns does not apply to this kind
+    manifest: *logstore
+    capabilities: |
+      - kind: kubernetes-apply
+        i18n_ns: demo
+        routes: {apply: "/api/demo/manifests/apply", targets: "/api/demo/clusters"}
   - name: data-root participant whose plugin does not consume data_root.move
     error: consumes_permissions must include data_root.move
     manifest: |

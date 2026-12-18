@@ -537,7 +537,20 @@
                  "live":  "Live",
                  "invalidRegex":  "Enter a valid regular expression.",
                  "visibleLineCount":  "Showing {{count}} log records",
-                 "noMatchingLines":  "No matching log lines."
+                 "noMatchingLines":  "No matching log lines.",
+                 "sourceLabel":  "Log source",
+                 "sourceLive":  "Live",
+                 "sourceStored":  "Stored",
+                 "storedSearchPlaceholder":  "Search stored log lines...",
+                 "storedRange1h":  "Last hour",
+                 "storedRange6h":  "Last 6 hours",
+                 "storedRange24h":  "Last 24 hours",
+                 "storedRange7d":  "Last 7 days",
+                 "storedRange30d":  "Last 30 days",
+                 "storedAnyLabel":  "Any {{label}}",
+                 "storedEmpty":  "No stored log lines match this search.",
+                 "storedLoadOlder":  "Load older lines",
+                 "storedShared":  "Shared store: entries may come from any connected environment"
              },
     "activity":  {
                      "title":  "Activity",
@@ -1609,6 +1622,10 @@
                                         "apiKeyCiTokens":  {
                                                                 "title":  "IP-locked API keys and short-lived CI keys",
                                                                 "description":  "Security → API keys now takes an IP allow-list per key, and a key used from any other address is refused. A CI job can trade its stored key for one that expires within 15 to 60 minutes and can only do less, with mcharbor token exchange."
+                                                            },
+                                        "lokiLogStore":  {
+                                                                "title":  "Search logs after their containers are gone",
+                                                                "description":  "The new Loki log store plugin deploys Grafana Loki behind a token-checking gateway, or connects to one you run, and ships every environment's container and pod logs to it. The Logs page gains a Stored mode with a time range of up to 30 days, stack, service, container, namespace and pod filters, and text search. Each environment is its own tenant with its own retention. Reading stored logs needs loki.query, which editors and operators have."
                                                             },
                                         "vaultAllowList":  {
                                                                 "title":  "Choose which vault secrets a repository may use",

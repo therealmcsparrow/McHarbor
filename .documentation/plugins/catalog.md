@@ -124,6 +124,14 @@ Ship the audit trail to a collector ([family overview](./logging/README.md))
 | [SIEM](./logging/siem/README.md) | `logging-siem` | 1.0.0 | Forward McHarbor audit events to an HTTP SIEM collector (Splunk HEC, Microsoft Sentinel, Elastic, Datadog). |
 | [Syslog](./logging/syslog/README.md) | `logging-syslog` | 1.0.0 | Forward McHarbor audit events to a syslog collector (rsyslog, syslog-ng, QRadar, ArcSight) as RFC5424 messages over UDP, TCP, or TCP+TLS. |
 
+## Log stores
+
+Keep container and pod logs and search them from the Logs page
+
+| Plugin | Slug | Version | What it is |
+|---|---|---|---|
+| [Loki log store](./logging/loki/README.md) | `logging-loki` | 2026.12.03 | Deploy Grafana Loki behind a token-checking gateway, or connect an existing one, and ship each environment's container and pod logs to it with Grafana Alloy. |
+
 ## Snapshot drivers
 
 Take a consistent point in time to back up from ([family overview](./snapshots/README.md))

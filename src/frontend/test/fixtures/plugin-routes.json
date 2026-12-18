@@ -475,6 +475,12 @@
   },
   {
     "slug": "addon-kubernetes",
+    "method": "POST",
+    "path": "/api/kubernetes/manifests/apply",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
     "method": "GET",
     "path": "/api/kubernetes/gitops/argocd/applications",
     "public": false
@@ -2026,6 +2032,84 @@
     "method": "POST",
     "path": "/api/identity-ldap/auth",
     "public": true
+  },
+  {
+    "slug": "logging-loki",
+    "method": "GET",
+    "path": "/api/loki/store",
+    "public": false
+  },
+  {
+    "slug": "logging-loki",
+    "method": "POST",
+    "path": "/api/loki/store",
+    "public": false
+  },
+  {
+    "slug": "logging-loki",
+    "method": "POST",
+    "path": "/api/loki/store/connect",
+    "public": false
+  },
+  {
+    "slug": "logging-loki",
+    "method": "DELETE",
+    "path": "/api/loki/store",
+    "public": false
+  },
+  {
+    "slug": "logging-loki",
+    "method": "POST",
+    "path": "/api/loki/store/test",
+    "public": false
+  },
+  {
+    "slug": "logging-loki",
+    "method": "GET",
+    "path": "/api/loki/shippers",
+    "public": false
+  },
+  {
+    "slug": "logging-loki",
+    "method": "POST",
+    "path": "/api/loki/shippers/{env}",
+    "public": false
+  },
+  {
+    "slug": "logging-loki",
+    "method": "DELETE",
+    "path": "/api/loki/shippers/{env}",
+    "public": false
+  },
+  {
+    "slug": "logging-loki",
+    "method": "GET",
+    "path": "/api/loki/shippers/{env}/manifest",
+    "public": false
+  },
+  {
+    "slug": "logging-loki",
+    "method": "GET",
+    "path": "/api/loki/kubernetes-manifest",
+    "public": false
+  },
+  {
+    "slug": "logging-loki",
+    "method": "PUT",
+    "path": "/api/loki/tenants/{env}",
+    "public": false
+  },
+  {
+    "slug": "logging-loki",
+    "method": "POST",
+    "path": "/api/loki/query",
+    "public": false
+  },
+  {
+    "slug": "logging-loki",
+    "method": "GET",
+    "path": "/api/loki/labels",
+    "public": false
   },
   {
     "slug": "secrets-1password",

@@ -20,19 +20,29 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/auth"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
+	"github.com/therealmcsparrow/mcharbor/core/plugincaps"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
 
 // Handler holds dependencies for logs HTTP handlers.
 type Handler struct {
-	app *router.AppDeps
-	svc *Service
+	app    *router.AppDeps
+	svc    *Service
+	stored *storedService
 }
 
-// NewHandler creates a new logs handler.
+// NewHandler creates a new logs handler. Stored logs reach whichever plugin declares a log
+// store through the live plugin router, so the module never names one.
 func NewHandler(app *router.AppDeps) *Handler {
-	return &Handler{app: app, svc: NewService(app.DockerPool)}
+	stored := &storedService{store: plugincaps.Default.LogStore, applier: plugincaps.Default.KubernetesApplier}
+	if app.RBACService != nil {
+		stored.perms = app.RBACService
+	}
+	if app.PluginRoutes != nil {
+		stored.plugins = app.PluginRoutes
+	}
+	return &Handler{app: app, svc: NewService(app.DockerPool), stored: stored}
 }
 
 // HandleStreamLogs streams container logs via Server-Sent Events.

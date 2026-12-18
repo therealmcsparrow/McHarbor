@@ -16,7 +16,7 @@ McHarbor is built for the work that happens after deployment.
 - Manage images, volumes, networks, and Compose stacks without bouncing between point tools.
 - Operate pods, deployments, services, and namespaces from the same platform you use for Docker by installing the Kubernetes plugin.
 - Reach remote Docker hosts behind NAT and firewalls through an outbound agent over WebSocket.
-- Follow live logs and infrastructure events, then drop into a browser terminal when you need shell access.
+- Follow live logs and infrastructure events, then drop into a browser terminal when you need shell access. With the Loki log store plugin, search container and pod logs from up to 30 days back, after their containers are gone.
 - Build custom dashboards and workflow automations instead of relying on a fixed operational surface.
 - Keep activity, alerts, and audit history visible as your environment grows.
 - Use the same platform from a Raspberry Pi homelab to enterprise operations without changing tools.

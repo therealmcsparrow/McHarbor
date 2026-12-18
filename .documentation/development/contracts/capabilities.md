@@ -54,6 +54,8 @@ Each entry has a `kind` and the fields that kind uses. Any other field is refuse
 | `availability-source` | `subject_type`, `label_key`, `i18n_ns`, `permission` | `subject_type` | Availability history (`modules/availability`). The subject type the plugin reports spans for through the recorder on its Lifecycle handle, the label the history shows it under, and the plugin's own key that gates reading it. See [Availability history](../../observability/availability/README.md#for-plugin-authors). |
 | `search-source` | `i18n_ns`, `sources` | — (one per plugin) | The Ctrl+K palette (`GlobalSearch`). Lists the palette searches while open, one group per source. See [Search palette](./search/README.md). |
 | `search-action` | `i18n_ns`, `actions` | — (one per plugin) | The Ctrl+K palette's Actions group. Navigation-only entries into the plugin's own pages, each gated on a key the plugin owns or consumes. See [Search palette](./search/README.md). |
+| `log-store` | `i18n_ns`, `label_key`, `routes` {`query`, `labels`, optional `manifest`}, `filters` | — (one per plugin; the first slug wins) | The Logs page's Stored mode (`modules/logs`, `GET /api/logs/stored`, `/stored/labels`). Searches stored container and pod logs through the plugin, as the requester. See [Log store](#log-store). |
+| `kubernetes-apply` | `routes` {`apply`, `targets`} | — (one per plugin; the first slug wins) | The pod-log shipper broker (`POST /api/logs/stored/shipper/apply`, `GET /api/logs/stored/shipper/targets`). Applies a manifest another plugin generated to a cluster, as the requester. See [Log store](#log-store). |
 
 Placeholders in `pages` and `routes`: `{subject}` is the backed-up object's id and `{id}` is the
 run or schedule id. The host path-escapes every value.
@@ -365,6 +367,8 @@ reboot calls).
 - A `search-source` names `GET` routes the plugin declares, without placeholders, each with a `requires_permission` the plugin adds or consumes; so does a source's optional `fan_out` list, which is exclusive with `env_scoped`. A `search-action` names a `permission` the plugin adds or consumes. Both link only into `/plugins/<own slug>` and use icons from `src/contracts/plugincaps/search_icons.yaml` (see [Search palette](./search/README.md)).
 - A `hook-subscriber` lists `events` from the closed set in [Hook subscriber](#hook-subscriber), each once, and carries no other field.
 - A `data-root-participant` is held to the rules in [Data-root participant](#data-root-participant): a mode, its exact set of routes, each declared, not public and gated by a key the plugin adds, and `data_root.move` under `consumes_permissions`.
+- A `log-store` names a `POST` `query` and a `GET` `labels` route, and optionally a `GET` `manifest` route, each declared, without placeholders, not public and gated by a key the plugin adds; lists `logs.view` under `consumes_permissions`; and declares one to five `filters`, each a distinct key from `stack`, `service`, `container`, `namespace`, `pod` with a `label_key`.
+- A `kubernetes-apply` names a `POST` `apply` and a `GET` `targets` route, each declared, without placeholders, not public and gated by a key the plugin adds.
 - An `availability-source` has a token `subject_type`, a `label_key` that is an i18n key, an `i18n_ns`, and a `permission` the plugin adds itself. The recorder also refuses the host's own types, `container` and `environment`, at report time.
 - A `workflow-node-alias` names a bare `alias` and exactly one of a `node` listed under
   `contributes.nodes` or a `channel_type`.
@@ -699,3 +703,28 @@ Events, each delivered as a JSON object of builtin values (keys are only ever ad
 Delivery never blocks the bus. Each plugin has its own queue of 256 events and one worker. When a handler cannot keep up, further events for that plugin are dropped and counted, and a log line names the plugin. A panic in a handler is recovered and counted. The plugin is unsubscribed when it unloads, is disabled or is uninstalled, and a reload replaces its subscriptions. Events are not replayed after a restart, with one exception: `environment.data_root_changed` is replayed with reason `replay`.
 
 The event list is `plugincaps.HookEvents`; `pluginhooks.Events()` must equal it (a test holds them together), and `mcharbor plugin dev validate` carries the same list, checked by the shared cases in `src/contracts/plugincaps/cases.yaml`.
+
+## Log store
+
+A `log-store` puts a **Live | Stored** toggle on the Logs page. Without one the toggle is absent and `/api/logs/stored*` answer `404 err.logs.store_missing`.
+
+```yaml
+  capabilities:
+    - kind: log-store
+      i18n_ns: loki
+      label_key: capability.label
+      routes:
+        query: "/api/loki/query"
+        labels: "/api/loki/labels"
+        manifest: "/api/loki/kubernetes-manifest"
+      filters:
+        - {key: container, label_key: filters.container}
+```
+
+The host routes require `logs.view` on `?env=`. `Parse` resolves each named route's `requires_permission` into the capability's `routePermissions`, and the host checks the requester holds that key in the environment before calling anything (the Logs page also hides the Stored toggle without the `query` key). The host then calls the plugin routes in-process **as the requester**, with that environment as `?env=`, so the plugin checks its own key (for `logging-loki`, `loki.query`) again. The host bounds a search before the plugin sees it: at most 1000 lines, a range of at most 30 days, a 15 s timeout, text up to 1024 characters (a regex up to 256, and it must compile), and only the declared filter keys.
+
+- `query` takes `POST` `{start, end, labels: {<filter key>: value}, text, mode: contains|exact|regex, limit, cursor}` and answers `{lines: [{ts, line, labels}], nextCursor}`. The host returns lines newest first, caps each at 16 KiB and drops labels that are not declared filters.
+- `labels` takes `GET ?start=&end=` and answers `{labels: {<filter key>: [values]}}`.
+- `manifest` (optional) takes `GET` and answers `{manifest, target}`: a Kubernetes manifest for this environment's pod-log shipper and the cluster it is for.
+
+A `kubernetes-apply` is the other half. `POST /api/logs/stored/shipper/apply?env=` checks the store's `manifest` key and the applier's `apply` key, then makes the host fetch the store's `manifest` and post `{manifest, target}` to the applier's `apply` route, both as the requester, so the manifest (it carries a push token) never reaches the browser and each plugin checks its own key. `GET /api/logs/stored/shipper/targets?env=` lists the applier's `targets` route as `[{id, name}]`, dropping any other field. The host audits the apply as `logs.stored.shipper_applied`.

@@ -91,6 +91,12 @@ const (
 	// KindIngressSleep names the plugin's own route through which the host parks the routes of a
 	// sleeping compose project behind its wake handler and gives them back once the project is up.
 	KindIngressSleep Kind = "ingress-sleep"
+	// KindLogStore names the plugin's own gated routes the host's Logs page searches stored
+	// container and pod logs through, with the label filters the store can apply.
+	KindLogStore Kind = "log-store"
+	// KindKubernetesApply names the plugin's own gated routes through which the host applies a
+	// manifest another plugin generated to a cluster the requester picks, so neither plugin names the other.
+	KindKubernetesApply Kind = "kubernetes-apply"
 )
 
 // Kinds lists every known kind, for validation messages and documentation.
@@ -100,7 +106,8 @@ func Kinds() []Kind {
 		KindWorkflowNodeAlias, KindEmailChannel, KindConsoleSubject, KindAgentRPC, KindRebootDrain,
 		KindSearchSource, KindSearchAction, KindMaintenanceDrain, KindHostnameProvider, KindServiceLinkSource,
 		KindApprovalSource, KindHookSubscriber, KindDataRootParticipant, KindAvailabilitySource, KindIngressMetrics,
-		KindSecretSource, KindIngressSleep}
+		KindSecretSource, KindIngressSleep,
+		KindLogStore, KindKubernetesApply}
 }
 
 // Capability is one declared fact. Only the fields its Kind uses are set; Validate
@@ -150,6 +157,13 @@ type Capability struct {
 	// capability's namespace (and a source with its route's key), so the palette reads them whole.
 	Sources []SearchSource `yaml:"sources,omitempty" json:"sources,omitempty"`
 	Actions []SearchAction `yaml:"actions,omitempty" json:"actions,omitempty"`
+
+	// Filters are a log-store's label filters, each titled in the capability's namespace.
+	Filters []LogStoreFilter `yaml:"filters,omitempty" json:"filters,omitempty"`
+
+	// RoutePermissions is resolved by Parse for a log-store or kubernetes-apply: the key each
+	// named route requires, so the host can gate its own route and UI on the plugin's real key.
+	RoutePermissions map[string]string `yaml:"-" json:"routePermissions,omitempty"`
 
 	// Picker is a picker-source's target resolved from the same manifest by Parse, so a
 	// host picker reads the list descriptor without seeing the runbook engine's own fields.
@@ -217,7 +231,8 @@ func Parse(slug string, manifestYAML []byte) ([]Capability, error) {
 			caps[i].Picker = resolvePicker(&doc, caps[i].Target)
 		}
 		resolveSearch(&doc, &caps[i])
-		if caps[i].Kind == KindBackupRowActions || caps[i].Kind == KindEstateSource || caps[i].Kind == KindMaintenanceDrain || caps[i].Kind == KindServiceLinkSource || caps[i].Kind == KindDataRootParticipant || caps[i].Kind == KindAvailabilitySource || caps[i].Kind == KindSecretSource {
+		resolveRoutePermissions(&doc, &caps[i])
+		if caps[i].Kind == KindBackupRowActions || caps[i].Kind == KindEstateSource || caps[i].Kind == KindMaintenanceDrain || caps[i].Kind == KindServiceLinkSource || caps[i].Kind == KindDataRootParticipant || caps[i].Kind == KindAvailabilitySource || caps[i].Kind == KindLogStore || caps[i].Kind == KindSecretSource {
 			caps[i].LabelNS = caps[i].I18nNS
 		}
 		id := string(caps[i].Kind) + "/" + caps[i].discriminator()
@@ -301,6 +316,7 @@ func (c Capability) fieldSet() []string {
 	add("running_field", c.RunningField != "")
 	add("running_values", len(c.RunningValues) > 0)
 	add("link", c.Link != "")
+	add("filters", len(c.Filters) > 0)
 	return out
 }
 
@@ -329,6 +345,8 @@ var kindFields = map[Kind][]string{
 	KindIngressMetrics:      {"routes"},
 	KindSecretSource:        {"provider_type", "i18n_ns", "label_key", "routes"},
 	KindIngressSleep:        {"routes"},
+	KindLogStore:            {"i18n_ns", "label_key", "routes", "filters"},
+	KindKubernetesApply:     {"routes"},
 }
 
 // kindOptional names the fields a kind may carry without being required to.
@@ -434,6 +452,10 @@ func validate(doc *manifestDoc, c Capability) error {
 		return validateSecretSource(doc, c)
 	case KindIngressSleep:
 		return validateIngressSleep(doc, c)
+	case KindLogStore:
+		return validateLogStore(doc, c)
+	case KindKubernetesApply:
+		return validateKubernetesApply(doc, c)
 	}
 	return nil
 }

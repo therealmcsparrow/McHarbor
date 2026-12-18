@@ -25,7 +25,9 @@ export type PluginCapabilityKind =
   | 'search-action'
   | 'service-link-source'
   | 'ingress-metrics'
-  | 'secret-source';
+  | 'secret-source'
+  | 'log-store'
+  | 'kubernetes-apply';
 
 /** The field each kind is looked up by, mirroring `discriminator()` on the backend. */
 const KEY_FIELD: Partial<Record<PluginCapabilityKind, keyof PluginCapability>> = {

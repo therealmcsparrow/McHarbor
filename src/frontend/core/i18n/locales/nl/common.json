@@ -537,7 +537,20 @@
                  "live":  "Live",
                  "invalidRegex":  "Voer een geldige reguliere expressie in.",
                  "visibleLineCount":  "{{count}} logregels getoond",
-                 "noMatchingLines":  "Geen overeenkomende logregels."
+                 "noMatchingLines":  "Geen overeenkomende logregels.",
+                 "sourceLabel":  "Logbron",
+                 "sourceLive":  "Live",
+                 "sourceStored":  "Opgeslagen",
+                 "storedSearchPlaceholder":  "Zoek in opgeslagen logregels...",
+                 "storedRange1h":  "Afgelopen uur",
+                 "storedRange6h":  "Afgelopen 6 uur",
+                 "storedRange24h":  "Afgelopen 24 uur",
+                 "storedRange7d":  "Afgelopen 7 dagen",
+                 "storedRange30d":  "Afgelopen 30 dagen",
+                 "storedAnyLabel":  "Elke {{label}}",
+                 "storedEmpty":  "Geen opgeslagen logregels komen overeen met deze zoekopdracht.",
+                 "storedLoadOlder":  "Oudere regels laden",
+                 "storedShared":  "Gedeelde opslag: regels kunnen uit elke gekoppelde omgeving komen"
              },
     "activity":  {
                      "title":  "Activiteit",
@@ -1609,6 +1622,10 @@
                                         "apiKeyCiTokens":  {
                                                                 "title":  "API-sleutels met IP-beperking en kortlevende CI-sleutels",
                                                                 "description":  "Beveiliging → API-sleutels neemt nu per sleutel een IP-toegangslijst, en een sleutel die vanaf een ander adres wordt gebruikt, wordt geweigerd. Een CI-job kan zijn opgeslagen sleutel met mcharbor token exchange inwisselen voor een sleutel die binnen 15 tot 60 minuten verloopt en alleen minder mag."
+                                                            },
+                                        "lokiLogStore":  {
+                                                                "title":  "Doorzoek logs nadat hun containers weg zijn",
+                                                                "description":  "De nieuwe plugin Loki-logopslag rolt Grafana Loki uit achter een gateway die tokens controleert, of koppelt een Loki die u zelf draait, en verzendt de container- en podlogs van elke omgeving erheen. De pagina Logs krijgt een modus Opgeslagen met een periode tot 30 dagen, filters op stack, dienst, container, naamruimte en pod, en zoeken in tekst. Elke omgeving is een eigen tenant met een eigen bewaartermijn. Opgeslagen logs lezen vraagt loki.query, die editors en operators hebben."
                                                             },
                                         "vaultAllowList":  {
                                                                 "title":  "Kies welke kluisgeheimen een repository mag gebruiken",

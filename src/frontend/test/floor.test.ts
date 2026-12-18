@@ -476,6 +476,8 @@ const FLOOR: Record<string, number> = {
   '../plugins/Plugins/addon-kubernetes/frontend/src/components/gitops/ArgoSyncDialog.test.tsx': 5,
   '../plugins/Plugins/addon-kubernetes/frontend/src/components/gitops/FluxSuspendDialog.test.tsx': 5,
   'test/plugins/k8s-gitops-sync.test.tsx': 7,
+  'modules/logs/pages/LogsPage.stored.test.tsx': 5,
+  '../plugins/Plugins/logging-loki/frontend/src/components/RemoveDialogs.test.tsx': 10,
 };
 
 function countTests(source: string): number {
