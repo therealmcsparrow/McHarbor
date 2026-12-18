@@ -1598,6 +1598,10 @@
                                                                 "title":  "IP-locked API keys and short-lived CI keys",
                                                                 "description":  "Security → API keys now takes an IP allow-list per key, and a key used from any other address is refused. A CI job can trade its stored key for one that expires within 15 to 60 minutes and can only do less, with mcharbor token exchange."
                                                             },
+                                        "pushRedeploy":  {
+                                                                "title":  "Redeploy a stack when you push",
+                                                                "description":  "A stack's Git source now has a Redeploy on push switch. Point your GitHub, GitLab or Gitea webhook at the URL under GitOps → Push webhook, and a push redeploys only the opted-in stacks whose compose file, env file or folder changed. The same place lists the last 50 deliveries, and mcharbor gitops push-deliveries and mcharbor stack git cover it from the CLI. Turning it on needs stacks.manage and gitops.manage."
+                                                            },
                                         "availabilityHistory":  {
                                                                 "title":  "Availability history and uptime",
                                                                 "description":  "McHarbor now records when each container, environment and Kubernetes pod was up, degraded or down. A container's Overview and an environment's Overview show the strip and the uptime over 24 hours, 7 days or 30 days, the Status History widget lists the least available first, and mcharbor availability uptime and timeline answer from the CLI. Reading it needs availability.view, given to every role that can view containers."

@@ -4,6 +4,7 @@
 package gitops
 
 import (
+	"context"
 	"time"
 
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
@@ -11,6 +12,7 @@ import (
 	envc "github.com/therealmcsparrow/mcharbor/core/contracts/environments"
 	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
 	coredemo "github.com/therealmcsparrow/mcharbor/core/demo"
+	"github.com/therealmcsparrow/mcharbor/core/middleware"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
@@ -27,6 +29,11 @@ func Mount(app *router.AppDeps, coord coordc.Leader, envs envc.EphemeralProvisio
 	// without importing it.
 	h.service.SetRBAC(app.RBACService)
 	h.service.SetAudit(app.AuditLog)
+	if app.RBACService != nil {
+		h.service.SetStackPermission(func(ctx context.Context, userID, envID, stack string) (bool, error) {
+			return app.RBACService.HasStackPermission(ctx, userID, envID, stack, rbac.PermStacksManage)
+		})
+	}
 	h.service.SetEnvironmentResolver(func() (EnvironmentProvisioner, bool) {
 		return envs, envs != nil
 	})
@@ -117,6 +124,8 @@ func Mount(app *router.AppDeps, coord coordc.Leader, envs envc.EphemeralProvisio
 				r.With(rbac.RequirePermission(app.RBACService, PermGitopsManage)).Post("/", h.HandleGenerateWebhookSecret, apispec.Response(WebhookSecretGenerated{}))
 				r.With(rbac.RequirePermission(app.RBACService, PermGitopsManage)).Delete("/", h.HandleClearWebhookSecret)
 			})
+			// What the push webhook received and did, newest first.
+			r.With(rbac.RequirePermission(app.RBACService, PermGitopsView)).Get("/repos/{repoId}/push-deliveries", h.HandleListPushDeliveries, apispec.Response([]PushDelivery{}))
 		})
 	})
 
@@ -129,6 +138,10 @@ func Mount(app *router.AppDeps, coord coordc.Leader, envs envc.EphemeralProvisio
 				apispec.Exempt("inbound webhook: authenticated by an HMAC-SHA256 over the raw request body, verified against the named repository's stored webhook secret before the payload is decoded or acted on; a repository with no secret is refused"),
 				apispec.Query("repo", "The McHarbor repository id the delivery belongs to; required unless the body carries repoId."),
 				apispec.Request(PullRequestInput{}))
+			r.With(middleware.RateLimit(30, app.ClientKey)).Post("/push", h.HandlePushWebhook,
+				apispec.Exempt("inbound webhook: authenticated by the forge's HMAC-SHA256 over the raw body (GitHub, Gitea) or secret token (GitLab), verified against the named repository's stored webhook secret before the payload is decoded; replays are refused by delivery id, the route is rate-limited and each accepted delivery is audited as gitops.push_received"),
+				apispec.Query("repo", "The McHarbor repository id the push belongs to."),
+				apispec.Response(PushOutcome{}))
 		})
 	})
 	return h.service

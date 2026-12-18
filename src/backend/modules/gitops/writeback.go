@@ -6,6 +6,7 @@ package gitops
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -102,15 +103,32 @@ type StackSource struct {
 	LastPullRequestURL  string `json:"lastPullRequestUrl,omitempty"`
 	UpdatedBy           string `json:"updatedBy,omitempty"`
 	UpdatedAt           string `json:"updatedAt"`
+	// RedeployOnPush opts the stack in to a redeploy when a push changes its files.
+	RedeployOnPush bool `json:"redeployOnPush"`
+	// WatchPaths are extra globs, beyond the compose file's folder, whose change redeploys.
+	WatchPaths []string `json:"watchPaths"`
+	// LastPush is the newest push redeploy of this stack, so a failed one shows on the stack's Git tab.
+	LastPush *LastPush `json:"lastPush,omitempty"`
 }
 
-// StackSourceInput creates or replaces a stack's Git source.
+// LastPush is the outcome of the newest push redeploy of one stack.
+type LastPush struct {
+	Status     string `json:"status"`
+	Message    string `json:"message"`
+	Commit     string `json:"commit"`
+	FinishedAt string `json:"finishedAt,omitempty"`
+}
+
+// StackSourceInput creates or replaces a stack's Git source. A nil RedeployOnPush or WatchPaths
+// leaves the stored value alone, so a client that predates push redeploys cannot switch it off.
 type StackSourceInput struct {
-	RepoID      string `json:"repoId"`
-	Branch      string `json:"branch"`
-	ComposePath string `json:"composePath"`
-	EnvPath     string `json:"envPath"`
-	Writeback   string `json:"writeback"`
+	RepoID         string    `json:"repoId"`
+	Branch         string    `json:"branch"`
+	ComposePath    string    `json:"composePath"`
+	EnvPath        string    `json:"envPath"`
+	Writeback      string    `json:"writeback"`
+	RedeployOnPush *bool     `json:"redeployOnPush,omitempty"`
+	WatchPaths     *[]string `json:"watchPaths,omitempty"`
 }
 
 // WritebackInput is one commit request. OnTopOf is the remote commit the
@@ -263,15 +281,49 @@ func normalizeSourceInput(in *StackSourceInput) error {
 
 const stackSourceColumns = `stack_id, repo_id, branch, compose_path, env_path, git_writeback, last_commit,
 	COALESCE(last_writeback_at, ''), last_writeback_commit, last_writeback_branch, last_pull_request_url,
-	updated_by, updated_at`
+	updated_by, updated_at, redeploy_on_push, watch_paths`
+
+// scanStackSource reads one gitops_stack_sources row in the stackSourceColumns order.
+func scanStackSource(row interface{ Scan(...any) error }) (StackSource, error) {
+	var src StackSource
+	var on int
+	var watch string
+	if err := row.Scan(&src.StackID, &src.RepoID, &src.Branch, &src.ComposePath, &src.EnvPath, &src.Writeback, &src.LastCommit,
+		&src.LastWritebackAt, &src.LastWritebackCommit, &src.LastWritebackBranch, &src.LastPullRequestURL,
+		&src.UpdatedBy, &src.UpdatedAt, &on, &watch); err != nil {
+		return StackSource{}, err
+	}
+	src.RedeployOnPush = on != 0
+	src.WatchPaths = decodeWatchPaths(watch)
+	return src, nil
+}
+
+// decodeWatchPaths reads the stored JSON list; an unreadable value is no extra paths.
+func decodeWatchPaths(raw string) []string {
+	out := []string{}
+	if strings.TrimSpace(raw) == "" {
+		return out
+	}
+	if err := json.Unmarshal([]byte(raw), &out); err != nil || out == nil {
+		return []string{}
+	}
+	return out
+}
+
+func encodeWatchPaths(paths []string) string {
+	if len(paths) == 0 {
+		return ""
+	}
+	b, err := json.Marshal(paths)
+	if err != nil {
+		return ""
+	}
+	return string(b)
+}
 
 func (s *Service) loadStackSource(ctx context.Context, stackID, stackName string) (*StackSource, error) {
-	var src StackSource
-	err := s.db.QueryRowContext(ctx,
-		`SELECT `+stackSourceColumns+` FROM gitops_stack_sources WHERE stack_id = ? LIMIT 1`, stackID,
-	).Scan(&src.StackID, &src.RepoID, &src.Branch, &src.ComposePath, &src.EnvPath, &src.Writeback, &src.LastCommit,
-		&src.LastWritebackAt, &src.LastWritebackCommit, &src.LastWritebackBranch, &src.LastPullRequestURL,
-		&src.UpdatedBy, &src.UpdatedAt)
+	src, err := scanStackSource(s.db.QueryRowContext(ctx,
+		`SELECT `+stackSourceColumns+` FROM gitops_stack_sources WHERE stack_id = ? LIMIT 1`, stackID))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrWritebackNotLinked
 	}
@@ -279,6 +331,7 @@ func (s *Service) loadStackSource(ctx context.Context, stackID, stackName string
 		return nil, fmt.Errorf("gitops: reading the Git source of stack %s: %w", stackName, err)
 	}
 	src.StackName = stackName
+	src.LastPush = s.lastPushOf(ctx, stackID)
 	return &src, nil
 }
 
@@ -346,17 +399,38 @@ func (s *Service) SetStackSource(ctx context.Context, name, userID string, in St
 		}
 		lastCommit = tip
 	}
+	onPush, watch := 0, ""
+	if existing != nil {
+		onPush, watch = boolToInt(existing.RedeployOnPush), encodeWatchPaths(existing.WatchPaths)
+	}
+	if in.RedeployOnPush != nil {
+		onPush = boolToInt(*in.RedeployOnPush)
+	}
+	if onPush == 1 && (existing == nil || !existing.RedeployOnPush) {
+		if err := s.refuseSelfTarget(ctx, deps, id, name); err != nil {
+			return nil, err
+		}
+	}
+	if in.WatchPaths != nil {
+		clean, err := cleanWatchPaths(*in.WatchPaths)
+		if err != nil {
+			return nil, fmt.Errorf("%w: %w", ErrWritebackInvalid, err)
+		}
+		watch = encodeWatchPaths(clean)
+	}
 	now := s.writebackNow().UTC().Format(time.RFC3339)
 	if existing == nil {
 		_, err = s.db.ExecContext(ctx,
 			`INSERT INTO gitops_stack_sources (id, stack_id, repo_id, branch, compose_path, env_path, git_writeback,
-			 last_commit, updated_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			xid.New().String(), id, in.RepoID, in.Branch, in.ComposePath, in.EnvPath, in.Writeback, lastCommit, userID, now, now)
+			 last_commit, updated_by, redeploy_on_push, watch_paths, created_at, updated_at)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			xid.New().String(), id, in.RepoID, in.Branch, in.ComposePath, in.EnvPath, in.Writeback, lastCommit, userID,
+			onPush, watch, now, now)
 	} else {
 		_, err = s.db.ExecContext(ctx,
 			`UPDATE gitops_stack_sources SET repo_id = ?, branch = ?, compose_path = ?, env_path = ?, git_writeback = ?,
-			 last_commit = ?, updated_by = ?, updated_at = ? WHERE stack_id = ?`,
-			in.RepoID, in.Branch, in.ComposePath, in.EnvPath, in.Writeback, lastCommit, userID, now, id)
+			 last_commit = ?, updated_by = ?, redeploy_on_push = ?, watch_paths = ?, updated_at = ? WHERE stack_id = ?`,
+			in.RepoID, in.Branch, in.ComposePath, in.EnvPath, in.Writeback, lastCommit, userID, onPush, watch, now, id)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("gitops: saving the Git source of stack %s: %w", name, err)

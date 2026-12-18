@@ -24,7 +24,9 @@ import {
 } from '../../hooks/useStackGitSource';
 import { useWritebackAfterSave } from '../../hooks/useWritebackAfterSave';
 import { GitCommitField, GitWritebackConflict } from './GitCommitField';
+import { LastPushRow } from './LastPushRow';
 import { MergePullRequestDialog } from './MergePullRequestDialog';
+import { PushRedeployFields } from './PushRedeployFields';
 import { UnlinkGitSourceDialog } from './UnlinkGitSourceDialog';
 
 type GitSourceTabProps = {
@@ -37,6 +39,8 @@ const EMPTY: StackGitSourceInput = {
   composePath: 'docker-compose.yml',
   envPath: '',
   writeback: 'off',
+  redeployOnPush: false,
+  watchPaths: [],
 };
 
 function draftFrom(source: StackGitSource | null | undefined): StackGitSourceInput {
@@ -47,6 +51,8 @@ function draftFrom(source: StackGitSource | null | undefined): StackGitSourceInp
     composePath: source.composePath,
     envPath: source.envPath,
     writeback: source.writeback,
+    redeployOnPush: source.redeployOnPush,
+    watchPaths: source.watchPaths,
   };
 }
 
@@ -130,6 +136,12 @@ export function GitSourceTab({ stackName }: GitSourceTabProps) {
         </FormField>
       </div>
 
+      <PushRedeployFields
+        enabled={draft.redeployOnPush}
+        watchPaths={draft.watchPaths}
+        onChange={(patch) => set(patch)}
+      />
+
       <div className="flex flex-wrap items-center gap-2">
         <Button
           permission={PERM.GITOPS_MANAGE}
@@ -159,6 +171,7 @@ export function GitSourceTab({ stackName }: GitSourceTabProps) {
         <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
           <dt className="text-muted-foreground">{t('writeback.recordedCommit')}</dt>
           <dd className="font-mono">{shortSha(source.lastCommit) || '—'}</dd>
+          {source.lastPush && <LastPushRow lastPush={source.lastPush} />}
           {source.lastWritebackAt && (
             <>
               <dt className="text-muted-foreground">{t('writeback.lastWriteback')}</dt>

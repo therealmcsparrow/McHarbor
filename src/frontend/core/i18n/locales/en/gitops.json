@@ -108,6 +108,48 @@
     "revealHide": "Hide secret",
     "revealCopy": "Copy secret"
   },
+  "push": {
+    "title": "Push webhook",
+    "description": "Point your forge at a repository's URL and a push redeploys the stacks that opted in and whose files changed.",
+    "setupGithub": "GitHub: Settings, Webhooks, Add webhook. Payload URL as below, content type application/json, the repository's webhook secret, and just the push event.",
+    "setupGitlab": "GitLab: Settings, Webhooks. URL as below, the webhook secret as Secret token, and the Push events trigger. Gitea works like GitHub.",
+    "urlFor": "Push webhook URL for {{repo}}",
+    "copyUrlFor": "Copy push webhook URL for {{repo}}",
+    "deliveries": "Recent deliveries",
+    "empty": "No push has arrived for this repository yet.",
+    "loadError": "Could not load the push deliveries",
+    "redeployOnPush": "Redeploy on push",
+    "redeployOnPushHint": "Redeploy this stack when a push to its branch changes its compose file, its env file or anything in the compose file's folder.",
+    "watchPaths": "Also watch",
+    "watchPathsHint": "One pattern per line, for example shared/** or *.conf. A change to a matching file redeploys the stack too.",
+    "lastPush": "Last push redeploy",
+    "needsKeys": "Changing this needs the stacks.manage and gitops.manage permissions.",
+    "status": {
+      "failed": "Could not be processed",
+      "accepted": "Redeploying",
+      "no_match": "No stack matched",
+      "ignored": "Ignored"
+    },
+    "result": {
+      "queued": "Queued",
+      "running": "Running",
+      "succeeded": "Redeployed",
+      "failed": "Failed",
+      "skipped": "Skipped",
+      "superseded": "Replaced by a newer push"
+    },
+    "mode": {
+      "payload": "Paths from the push",
+      "diff": "Paths from a diff",
+      "all": "Every opted-in stack"
+    },
+    "note": {
+      "force_push": "Force push",
+      "unknown_before": "No earlier commit to compare",
+      "dispatch_failed": "McHarbor could not match or queue the stacks",
+      "diff_failed": "Diff failed, so every opted-in stack was redeployed"
+    }
+  },
   "writeback": {
     "title": "Git source",
     "description": "Link this stack to a repository so saved Compose and environment edits are committed back to Git.",

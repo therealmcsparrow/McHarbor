@@ -6,6 +6,7 @@ package gitops
 import (
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -35,6 +36,10 @@ func writeWritebackError(w http.ResponseWriter, r *http.Request, err error, fall
 	switch {
 	case errors.As(err, &conflict):
 		response.ErrCodeWithData(w, r, http.StatusConflict, ErrGitopsWritebackConflict, conflict.Conflict)
+	case errors.Is(err, ErrPushSelfTarget):
+		response.BadRequestCode(w, r, ErrGitopsPushSelfTarget)
+	case errors.Is(err, ErrPushUnavailable):
+		response.ServiceUnavailableCode(w, r, ErrGitopsWritebackUnavailable)
 	case errors.Is(err, ErrWritebackUnavailable), errors.Is(err, ErrForgeOffline):
 		response.ServiceUnavailableCode(w, r, ErrGitopsWritebackUnavailable)
 	case errors.Is(err, ErrWritebackNotLinked):
@@ -89,6 +94,20 @@ func (h *Handler) HandleSetStackSource(w http.ResponseWriter, r *http.Request) {
 		response.BadRequestCause(w, r, i18n.ErrInvalidBody, err)
 		return
 	}
+	// Redeploy on push lets a git push deploy this stack, so changing it takes stacks.manage on
+	// the stack as well as the gitops key the route already required.
+	// While it is on, every edit of the source decides what a push deploys, so every edit needs it too.
+	existing, lerr := h.service.StackSourceFor(r.Context(), name)
+	if lerr != nil && !errors.Is(lerr, ErrWritebackNotLinked) {
+		h.app.Logger.Error("gitops: reading a stack's Git source failed", "error", lerr, "stack", name)
+		writeWritebackError(w, r, lerr, ErrGitopsWritebackSaveFailed)
+		return
+	}
+	if pushSettingsChange(existing, in) || (existing != nil && existing.RedeployOnPush && sourceChange(existing, in)) {
+		if !h.requireStackManage(w, r, user.ID, name) {
+			return
+		}
+	}
 	src, err := h.service.SetStackSource(r.Context(), name, user.ID, in)
 	if err != nil {
 		h.app.Logger.Error("gitops: saving a stack's Git source failed", "error", err, "stack", name)
@@ -101,7 +120,7 @@ func (h *Handler) HandleSetStackSource(w http.ResponseWriter, r *http.Request) {
 		EntityType: "stack",
 		EntityID:   src.StackID,
 		EntityName: name,
-		Details:    "repo=" + src.RepoID + " branch=" + src.Branch + " writeback=" + src.Writeback,
+		Details:    "repo=" + src.RepoID + " branch=" + src.Branch + " writeback=" + src.Writeback + " redeployOnPush=" + strconv.FormatBool(src.RedeployOnPush),
 	})
 	response.OK(w, src)
 }
@@ -114,6 +133,16 @@ func (h *Handler) HandleDeleteStackSource(w http.ResponseWriter, r *http.Request
 		return
 	}
 	name := chi.URLParam(r, "name")
+	// Unlinking switches Redeploy on push off, which is the same decision as toggling it.
+	// When the source cannot be read for any reason but "not linked" it is not known to be off, so
+	// the check fails closed.
+	existing, lerr := h.service.StackSourceFor(r.Context(), name)
+	unknown := lerr != nil && !errors.Is(lerr, ErrWritebackNotLinked)
+	if unknown || (lerr == nil && existing.RedeployOnPush) {
+		if !h.requireStackManage(w, r, user.ID, name) {
+			return
+		}
+	}
 	stackID, err := h.service.DeleteStackSource(r.Context(), name)
 	if err != nil {
 		h.app.Logger.Error("gitops: unlinking a stack's Git source failed", "error", err, "stack", name)

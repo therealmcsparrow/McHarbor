@@ -73,6 +73,7 @@ func addStackCommands(root *cobra.Command, g *globals) {
 	addStackEnvCommands(st, g)
 	addStackWritebackCommands(st, g)
 	addStackHooksCommands(st, g)
+	st.AddCommand(stackGitCommand(g))
 
 	actions := []struct {
 		use, short, op, action string

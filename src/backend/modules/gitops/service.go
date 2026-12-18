@@ -266,6 +266,14 @@ type Service struct {
 
 	// Writeback of stack edits to Git: wired by AttachWriteback from main.go.
 	wb writebackState
+
+	// Push redeploys: the diff fallback, the stacks seam, the per-stack run queue and the
+	// per-stack permission check behind the opt-in toggle.
+	differ         pushDiffer
+	ancestry       pushAncestry
+	pushRedeployer PushRedeployer
+	pushQ          pushQueue
+	canManageStack func(ctx context.Context, userID, envID, stack string) (bool, error)
 }
 
 // NewService constructs a gitops service. The encryption service is needed

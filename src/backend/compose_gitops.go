@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 
 	"github.com/go-git/go-git/v5/plumbing/transport"
 
@@ -30,6 +31,7 @@ func init() {
 		module.Require(r, stacks.ServiceKey)
 		module.Provide(r, gitops.WritebackKey)
 		module.Provide(r, gitops.ConfigBackupKey)
+		module.Provide(r, gitops.PushRedeployKey)
 		r.OnMount(func(_ context.Context, s *module.Scope) error {
 			var err error
 			p := module.Need(s, platformKey, &err)
@@ -39,6 +41,9 @@ func init() {
 			}
 			if err := module.Set(s, gitops.WritebackKey, gitops.NewWritebackDeps(
 				stacks.NewService(p.database, p.dockerPool, p.cfg.DataDir, p.enc, stacks.WithDeployHub(p.deployHub)), git.NewService(p.database, p.enc))); err != nil {
+				return err
+			}
+			if err := module.Set[gitops.PushRedeployer](s, gitops.PushRedeployKey, gitopsPushRedeployer{svc: stackSvc}); err != nil {
 				return err
 			}
 			return module.Set[gitops.ConfigBackupDeps](s, gitops.ConfigBackupKey, gitopsConfigBackup{
@@ -133,4 +138,79 @@ func (g gitopsConfigBackup) ApplyConfig(ctx context.Context, files []gitops.Conf
 // RemoteAccess returns the repository URL, go-git auth and API token read through the vault.
 func (g gitopsConfigBackup) RemoteAccess(ctx context.Context, repoID string) (string, transport.AuthMethod, string, error) {
 	return g.repos.RemoteAccess(ctx, repoID)
+}
+
+// gitopsPushRedeployer adapts the stacks service to GitOps push redeploys, which import neither.
+type gitopsPushRedeployer struct {
+	svc pushStacks
+}
+
+// pushStacks is the part of the stacks service a push redeploy uses, so the restore on a refused
+// deploy can be tested with a fake. *stacks.Service satisfies it.
+type pushStacks interface {
+	TargetsMcHarbor(ctx context.Context, envID, name string) (bool, error)
+	ComposeContent(ctx context.Context, name string) (string, error)
+	EnvVars(ctx context.Context, name string) (map[string]string, error)
+	Update(ctx context.Context, name string, req stacks.UpdateRequest) (*stacks.Stack, error)
+	RedeployForBuild(ctx context.Context, envID, name string) error
+}
+
+// RedeployFromGit saves the compose file (and, when env is not nil, the variables) read from the
+// pushed commit into the managed stack and redeploys it through the same path a build uses, so
+// the stack's own refusals apply. A stack that runs McHarbor is refused before anything is saved,
+// and a deploy a before-deploy hook refuses puts the previous files back, so a refusal leaves the
+// stack exactly as it was. Any other failure keeps the new files and says so. actor is logged:
+// the stacks service has no actor field.
+func (p gitopsPushRedeployer) RedeployFromGit(ctx context.Context, envID, name, actor, compose string, env map[string]string) error {
+	slog.Info("gitops: redeploying a stack from a push", "stack", name, "actor", actor)
+	self, err := p.svc.TargetsMcHarbor(ctx, envID, name)
+	if err != nil {
+		return fmt.Errorf("checking whether %s runs McHarbor: %w", name, err)
+	}
+	if self {
+		return stacks.ErrStackTargetsSelf
+	}
+	previousCompose, err := p.svc.ComposeContent(ctx, name)
+	if err != nil {
+		return fmt.Errorf("reading the compose file of %s: %w", name, err)
+	}
+	var previousEnv map[string]string
+	if env != nil {
+		if previousEnv, err = p.svc.EnvVars(ctx, name); err != nil {
+			return fmt.Errorf("reading the variables of %s: %w", name, err)
+		}
+	}
+	st, err := p.svc.Update(ctx, name, stacks.UpdateRequest{Compose: &compose, EnvVars: env})
+	if err != nil {
+		return fmt.Errorf("saving the files of %s: %w", name, err)
+	}
+	if st == nil {
+		return fmt.Errorf("%w: %q", stacks.ErrStackNotFound, name)
+	}
+	err = p.svc.RedeployForBuild(ctx, envID, name)
+	if err == nil {
+		return nil
+	}
+	var refusal *stacks.HookRefusal
+	if errors.As(err, &refusal) {
+		restore := stacks.UpdateRequest{Compose: &previousCompose}
+		if env != nil {
+			restore.EnvVars = previousEnv
+		}
+		if _, rerr := p.svc.Update(ctx, name, restore); rerr != nil {
+			return fmt.Errorf("%w (and the previous files could not be put back, so the new files stay saved but not deployed: %w)", err, rerr)
+		}
+		return fmt.Errorf("refused, the stack is unchanged: %w", err)
+	}
+	return fmt.Errorf("the new files were saved but not deployed: %w", err)
+}
+
+// StackEnv returns the stack's stored variables, vault references included.
+func (p gitopsPushRedeployer) StackEnv(ctx context.Context, name string) (map[string]string, error) {
+	return p.svc.EnvVars(ctx, name)
+}
+
+// TargetsMcHarbor reports whether the stack runs McHarbor itself.
+func (p gitopsPushRedeployer) TargetsMcHarbor(ctx context.Context, envID, name string) (bool, error) {
+	return p.svc.TargetsMcHarbor(ctx, envID, name)
 }

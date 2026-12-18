@@ -421,6 +421,10 @@ func (h *Handler) HandleGenerateWebhookSecret(w http.ResponseWriter, r *http.Req
 		return
 	}
 	repoID := chi.URLParam(r, "repoId")
+	// The secret is what authorises a push to deploy the repository's opted-in stacks.
+	if !h.requireRepoStacksManage(w, r, user.ID, repoID) {
+		return
+	}
 	secret, err := h.service.GenerateWebhookSecret(r.Context(), repoID)
 	if err != nil {
 		h.app.Logger.Error("gitops: generating webhook secret failed", "error", err, "repo", repoID)
@@ -450,6 +454,9 @@ func (h *Handler) HandleClearWebhookSecret(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	repoID := chi.URLParam(r, "repoId")
+	if !h.requireRepoStacksManage(w, r, user.ID, repoID) {
+		return
+	}
 	if err := h.service.ClearWebhookSecret(r.Context(), repoID); err != nil {
 		h.app.Logger.Error("gitops: clearing webhook secret failed", "error", err, "repo", repoID)
 		response.InternalErrorCause(w, r, ErrGitOpsUpdateFailed, err)

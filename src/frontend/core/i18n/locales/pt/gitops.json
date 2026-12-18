@@ -108,6 +108,48 @@
     "revealHide": "Ocultar segredo",
     "revealCopy": "Copiar segredo"
   },
+  "push": {
+    "title": "Webhook de push",
+    "description": "Aponte sua forge para a URL de um repositório e um push reimplanta as stacks que ativaram a opção e cujos arquivos mudaram.",
+    "setupGithub": "GitHub: Settings, Webhooks, Add webhook. Payload URL como abaixo, content type application/json, o segredo do webhook do repositório e somente o evento push.",
+    "setupGitlab": "GitLab: Settings, Webhooks. URL como abaixo, o segredo do webhook como Secret token e o gatilho Push events. O Gitea funciona como o GitHub.",
+    "urlFor": "URL do webhook de push de {{repo}}",
+    "copyUrlFor": "Copiar a URL do webhook de push de {{repo}}",
+    "deliveries": "Entregas recentes",
+    "empty": "Nenhum push chegou a este repositório ainda.",
+    "loadError": "Não foi possível carregar as entregas de push",
+    "redeployOnPush": "Reimplantar no push",
+    "redeployOnPushHint": "Reimplanta esta stack quando um push na sua branch altera o arquivo compose, o arquivo env ou algo na pasta do arquivo compose.",
+    "watchPaths": "Observar também",
+    "watchPathsHint": "Um padrão por linha, por exemplo shared/** ou *.conf. Uma alteração em um arquivo correspondente também reimplanta a stack.",
+    "lastPush": "Última reimplantação por push",
+    "needsKeys": "Alterar isto exige as permissões stacks.manage e gitops.manage.",
+    "status": {
+      "failed": "Não foi possível processar",
+      "accepted": "Reimplantando",
+      "no_match": "Nenhuma stack correspondeu",
+      "ignored": "Ignorado"
+    },
+    "result": {
+      "queued": "Na fila",
+      "running": "Em andamento",
+      "succeeded": "Reimplantada",
+      "failed": "Falhou",
+      "skipped": "Ignorada",
+      "superseded": "Substituída por um push mais recente"
+    },
+    "mode": {
+      "payload": "Caminhos do push",
+      "diff": "Caminhos de um diff",
+      "all": "Todas as stacks ativadas"
+    },
+    "note": {
+      "force_push": "Push forçado",
+      "unknown_before": "Nenhum commit anterior para comparar",
+      "dispatch_failed": "O McHarbor não conseguiu associar nem enfileirar as stacks",
+      "diff_failed": "O diff falhou, então todas as stacks ativadas foram reimplantadas"
+    }
+  },
   "writeback": {
     "title": "Origem Git",
     "description": "Vincule esta stack a um repositório para que as alterações salvas do Compose e do ambiente sejam registradas de volta no Git.",

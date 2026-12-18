@@ -1598,6 +1598,10 @@
                                                                 "title":  "Claves API limitadas por IP y claves de CI de corta duración",
                                                                 "description":  "Seguridad → Claves API ahora admite una lista de IP permitidas por clave, y una clave usada desde otra dirección se rechaza. Un trabajo de CI puede cambiar su clave guardada por otra que caduca en 15 a 60 minutos y solo puede hacer menos, con mcharbor token exchange."
                                                             },
+                                        "pushRedeploy":  {
+                                                                "title":  "Redesplegar un stack al hacer push",
+                                                                "description":  "El origen Git de un stack tiene ahora el interruptor Redesplegar al hacer push. Apunta tu webhook de GitHub, GitLab o Gitea a la URL de GitOps → Webhook de push, y un push redespliega solo los stacks que lo activaron y cuyo archivo compose, archivo env o carpeta cambió. Ahí mismo se listan las últimas 50 entregas, y mcharbor gitops push-deliveries y mcharbor stack git lo cubren desde la CLI. Activarlo requiere stacks.manage y gitops.manage."
+                                                            },
                                         "availabilityHistory":  {
                                                                 "title":  "Historial de disponibilidad y tiempo activo",
                                                                 "description":  "McHarbor registra ahora cuándo cada contenedor, entorno y pod de Kubernetes estuvo activo, degradado o caído. La vista general de un contenedor y la de un entorno muestran la franja y el tiempo activo en 24 horas, 7 días o 30 días, el widget Historial de estado pone primero lo menos disponible, y mcharbor availability uptime y timeline responden desde la CLI. Leerlo requiere availability.view, que recibe todo rol que puede ver contenedores."

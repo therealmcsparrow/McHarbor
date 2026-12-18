@@ -108,6 +108,48 @@
     "revealHide": "Masquer le secret",
     "revealCopy": "Copier le secret"
   },
+  "push": {
+    "title": "Webhook de push",
+    "description": "Pointez votre forge vers l'URL d'un dépôt et un push redéploie les stacks qui l'ont activé et dont les fichiers ont changé.",
+    "setupGithub": "GitHub : Settings, Webhooks, Add webhook. Payload URL comme ci-dessous, content type application/json, le secret de webhook du dépôt et uniquement l'événement push.",
+    "setupGitlab": "GitLab : Settings, Webhooks. URL comme ci-dessous, le secret de webhook comme Secret token et le déclencheur Push events. Gitea fonctionne comme GitHub.",
+    "urlFor": "URL du webhook de push de {{repo}}",
+    "copyUrlFor": "Copier l'URL du webhook de push de {{repo}}",
+    "deliveries": "Livraisons récentes",
+    "empty": "Aucun push n'est encore arrivé pour ce dépôt.",
+    "loadError": "Impossible de charger les livraisons de push",
+    "redeployOnPush": "Redéployer au push",
+    "redeployOnPushHint": "Redéploie cette stack quand un push sur sa branche modifie son fichier compose, son fichier env ou un élément du dossier du fichier compose.",
+    "watchPaths": "Surveiller aussi",
+    "watchPathsHint": "Un motif par ligne, par exemple shared/** ou *.conf. La modification d'un fichier correspondant redéploie aussi la stack.",
+    "lastPush": "Dernier redéploiement par push",
+    "needsKeys": "Le modifier exige les permissions stacks.manage et gitops.manage.",
+    "status": {
+      "failed": "N'a pas pu être traité",
+      "accepted": "Redéploiement en cours",
+      "no_match": "Aucune stack ne correspondait",
+      "ignored": "Ignoré"
+    },
+    "result": {
+      "queued": "En file d'attente",
+      "running": "En cours",
+      "succeeded": "Redéployée",
+      "failed": "Échec",
+      "skipped": "Ignorée",
+      "superseded": "Remplacée par un push plus récent"
+    },
+    "mode": {
+      "payload": "Chemins du push",
+      "diff": "Chemins d'un diff",
+      "all": "Toutes les stacks activées"
+    },
+    "note": {
+      "force_push": "Push forcé",
+      "unknown_before": "Aucun commit précédent à comparer",
+      "dispatch_failed": "McHarbor n'a pas pu associer ni mettre les stacks en file d'attente",
+      "diff_failed": "Le diff a échoué, donc toutes les stacks activées ont été redéployées"
+    }
+  },
   "writeback": {
     "title": "Source Git",
     "description": "Liez cette pile à un dépôt pour que les modifications Compose et d'environnement enregistrées soient renvoyées dans Git.",

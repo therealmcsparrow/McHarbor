@@ -108,6 +108,48 @@
     "revealHide": "Ocultar secreto",
     "revealCopy": "Copiar secreto"
   },
+  "push": {
+    "title": "Webhook de push",
+    "description": "Apunta tu forja a la URL de un repositorio y un push vuelve a desplegar los stacks que lo activaron y cuyos archivos cambiaron.",
+    "setupGithub": "GitHub: Settings, Webhooks, Add webhook. Payload URL como abajo, content type application/json, el secreto del webhook del repositorio y solo el evento push.",
+    "setupGitlab": "GitLab: Settings, Webhooks. URL como abajo, el secreto del webhook como Secret token y el disparador Push events. Gitea funciona como GitHub.",
+    "urlFor": "URL del webhook de push de {{repo}}",
+    "copyUrlFor": "Copiar la URL del webhook de push de {{repo}}",
+    "deliveries": "Entregas recientes",
+    "empty": "Todavía no ha llegado ningún push a este repositorio.",
+    "loadError": "No se pudieron cargar las entregas de push",
+    "redeployOnPush": "Redesplegar al hacer push",
+    "redeployOnPushHint": "Vuelve a desplegar este stack cuando un push a su rama cambie su archivo compose, su archivo env o algo de la carpeta del archivo compose.",
+    "watchPaths": "Vigilar también",
+    "watchPathsHint": "Un patrón por línea, por ejemplo shared/** o *.conf. Un cambio en un archivo que coincida también redespliega el stack.",
+    "lastPush": "Último redespliegue por push",
+    "needsKeys": "Cambiarlo requiere los permisos stacks.manage y gitops.manage.",
+    "status": {
+      "failed": "No se pudo procesar",
+      "accepted": "Redesplegando",
+      "no_match": "Ningún stack coincidió",
+      "ignored": "Ignorado"
+    },
+    "result": {
+      "queued": "En cola",
+      "running": "En curso",
+      "succeeded": "Redesplegado",
+      "failed": "Falló",
+      "skipped": "Omitido",
+      "superseded": "Sustituido por un push más reciente"
+    },
+    "mode": {
+      "payload": "Rutas del push",
+      "diff": "Rutas de un diff",
+      "all": "Todos los stacks activados"
+    },
+    "note": {
+      "force_push": "Push forzado",
+      "unknown_before": "No hay un commit anterior con el que comparar",
+      "dispatch_failed": "McHarbor no pudo emparejar ni poner en cola los stacks",
+      "diff_failed": "El diff falló, así que se redesplegó todos los stacks activados"
+    }
+  },
   "writeback": {
     "title": "Origen Git",
     "description": "Vincula esta pila a un repositorio para que los cambios guardados de Compose y del entorno se confirmen de vuelta en Git.",
