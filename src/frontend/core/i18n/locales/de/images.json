@@ -27,7 +27,8 @@
     "refused": {
       "title_one": "{{count}} Image konnte nicht entfernt werden",
       "title_other": "{{count}} Images konnten nicht entfernt werden",
-      "details": "Details"
+      "details": "Details",
+      "operation": "Images bereinigen"
     },
     "skipped": {
       "maintenance": "Übersprungen: Die Umgebung war in Wartung"

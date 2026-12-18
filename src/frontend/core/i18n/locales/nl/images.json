@@ -27,7 +27,8 @@
     "refused": {
       "title_one": "{{count}} image kon niet worden verwijderd",
       "title_other": "{{count}} images konden niet worden verwijderd",
-      "details": "Details"
+      "details": "Details",
+      "operation": "Images opschonen"
     },
     "skipped": {
       "maintenance": "Overgeslagen: de omgeving stond in onderhoud"

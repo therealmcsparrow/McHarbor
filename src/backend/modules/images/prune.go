@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -80,6 +81,8 @@ type PruneOutcome struct {
 	Candidates []PruneCandidate `json:"candidates"`
 	// Errors holds the daemon's own message for each image it refused to remove.
 	Errors []string `json:"errors,omitempty"`
+	// RestoreFailures counts refused images whose removed tags could not all be put back.
+	RestoreFailures int `json:"restoreFailures,omitempty"`
 }
 
 // Prune removes the unused images o allows, one by one and never with force, so an image a
@@ -128,6 +131,9 @@ func (s *Service) Prune(ctx context.Context, envID string, o PruneOptions) (Prun
 		deleted, rmErr := s.removeImage(ctx, cli, img)
 		out.ImagesDeleted = append(out.ImagesDeleted, deleted...)
 		if rmErr != nil {
+			if errors.Is(rmErr, errTagsNotRestored) {
+				out.RestoreFailures++
+			}
 			if len(out.Errors) < maxPruneErrors {
 				out.Errors = append(out.Errors, redact.ErrorDetail(fmt.Sprintf("%s: %s", cand.Name, rmErr.Error())))
 			}
@@ -141,23 +147,59 @@ func (s *Service) Prune(ctx context.Context, envID string, o PruneOptions) (Prun
 
 // removeImage removes img without force. An image with several tags is untagged one
 // reference at a time (the last untag deletes it), because removing it by ID is refused
-// while more than one repository points at it.
+// while more than one repository points at it. If an untag is refused, the earlier ones are undone.
 func (s *Service) removeImage(ctx context.Context, cli *client.Client, img image.Summary) ([]image.DeleteResponse, error) {
 	refs := []string{img.ID}
 	if tags := realTags(img); len(tags) > 1 {
 		refs = tags
 	}
 	var deleted []image.DeleteResponse
-	for _, ref := range refs {
+	for i, ref := range refs {
 		rmCtx, cancel := context.WithTimeout(ctx, s.timeout())
 		res, err := cli.ImageRemove(rmCtx, ref, client.ImageRemoveOptions{PruneChildren: true})
 		cancel()
 		if err != nil {
-			return deleted, err
+			// The refusal usually comes on the last untag (a child image needs the layers), after
+			// the other tags are gone; put them back so a refused image keeps every tag.
+			if rerr := s.restoreTags(ctx, cli, refs[:i], img.ID); rerr != nil {
+				return nil, fmt.Errorf("%w; %w", err, rerr)
+			}
+			return nil, err
 		}
 		deleted = append(deleted, res.Items...)
 	}
 	return deleted, nil
+}
+
+// restoreNote is the audit-detail suffix naming images that lost tags a refused prune could not restore.
+func restoreNote(failures int) string {
+	if failures == 0 {
+		return ""
+	}
+	return fmt.Sprintf(", %d with tags not restored", failures)
+}
+
+// errTagsNotRestored marks a refusal after which some removed tags could not be put back.
+var errTagsNotRestored = errors.New("tags not restored")
+
+// restoreTags re-creates the removed tags on the image with ID imageID, never through a tag
+// name the daemon just refused. Tags that cannot be restored are logged and returned, so the
+// refusal detail and the audit entry say the image lost them.
+func (s *Service) restoreTags(ctx context.Context, cli *client.Client, removed []string, imageID string) error {
+	var failed []string
+	for _, tag := range removed {
+		tagCtx, cancel := context.WithTimeout(ctx, s.timeout())
+		_, err := cli.ImageTag(tagCtx, client.ImageTagOptions{Source: imageID, Target: tag})
+		cancel()
+		if err != nil {
+			slog.Error("restoring an image tag after a refused prune", "tag", tag, "error", err)
+			failed = append(failed, tag)
+		}
+	}
+	if len(failed) > 0 {
+		return fmt.Errorf("%w: %s", errTagsNotRestored, strings.Join(failed, ", "))
+	}
+	return nil
 }
 
 // realTags lists the tags of img that name a repository.

@@ -28,6 +28,7 @@ const (
 	ErrImageCleanupFailed           i18n.MsgCode = "err.image.cleanup_schedule_failed"
 	ErrImageCleanupNotFound         i18n.MsgCode = "err.image.cleanup_schedule_not_found"
 	ErrImageCleanupIntervalTooShort i18n.MsgCode = "err.image.cleanup_interval_too_short"
+	ErrImageCleanupNeverRuns        i18n.MsgCode = "err.image.cleanup_never_runs"
 	MsgImageCleanupSaved            i18n.MsgCode = "msg.image.cleanup_schedule_saved"
 	MsgImageCleanupDeleted          i18n.MsgCode = "msg.image.cleanup_schedule_deleted"
 )
@@ -55,6 +56,7 @@ var imagesMessages = i18n.Messages{
 		ErrImageCleanupFailed:           "Failed to save the cleanup schedule",
 		ErrImageCleanupNotFound:         "This environment has no cleanup schedule",
 		ErrImageCleanupIntervalTooShort: "A cleanup schedule must run at most once every 15 minutes",
+		ErrImageCleanupNeverRuns:        "This cleanup schedule never runs, for example because the date does not exist",
 		MsgImageCleanupSaved:            "Cleanup schedule saved",
 		MsgImageCleanupDeleted:          "Cleanup schedule deleted",
 	},
@@ -79,6 +81,7 @@ var imagesMessages = i18n.Messages{
 		ErrImageCleanupFailed:           "Kan het opschoonschema niet opslaan",
 		ErrImageCleanupNotFound:         "Deze omgeving heeft geen opschoonschema",
 		ErrImageCleanupIntervalTooShort: "Een opschoonschema mag hooguit elke 15 minuten draaien",
+		ErrImageCleanupNeverRuns:        "Dit opschoonschema draait nooit, bijvoorbeeld omdat de datum niet bestaat",
 		MsgImageCleanupSaved:            "Opschoonschema opgeslagen",
 		MsgImageCleanupDeleted:          "Opschoonschema verwijderd",
 	},
@@ -103,6 +106,7 @@ var imagesMessages = i18n.Messages{
 		ErrImageCleanupFailed:           "Der Bereinigungsplan konnte nicht gespeichert werden",
 		ErrImageCleanupNotFound:         "Diese Umgebung hat keinen Bereinigungsplan",
 		ErrImageCleanupIntervalTooShort: "Ein Bereinigungsplan darf höchstens alle 15 Minuten laufen",
+		ErrImageCleanupNeverRuns:        "Dieser Bereinigungsplan läuft nie, zum Beispiel weil das Datum nicht existiert",
 		MsgImageCleanupSaved:            "Bereinigungsplan gespeichert",
 		MsgImageCleanupDeleted:          "Bereinigungsplan gelöscht",
 	},
@@ -127,6 +131,7 @@ var imagesMessages = i18n.Messages{
 		ErrImageCleanupFailed:           "No se pudo guardar la programación de limpieza",
 		ErrImageCleanupNotFound:         "Este entorno no tiene programación de limpieza",
 		ErrImageCleanupIntervalTooShort: "Una programación de limpieza debe ejecutarse como máximo cada 15 minutos",
+		ErrImageCleanupNeverRuns:        "Esta programación de limpieza nunca se ejecuta, por ejemplo porque la fecha no existe",
 		MsgImageCleanupSaved:            "Programación de limpieza guardada",
 		MsgImageCleanupDeleted:          "Programación de limpieza eliminada",
 	},
@@ -151,6 +156,7 @@ var imagesMessages = i18n.Messages{
 		ErrImageCleanupFailed:           "Échec de l'enregistrement du calendrier de nettoyage",
 		ErrImageCleanupNotFound:         "Cet environnement n'a pas de calendrier de nettoyage",
 		ErrImageCleanupIntervalTooShort: "Un calendrier de nettoyage ne peut pas s'exécuter plus d'une fois toutes les 15 minutes",
+		ErrImageCleanupNeverRuns:        "Ce calendrier de nettoyage ne s'exécute jamais, par exemple parce que la date n'existe pas",
 		MsgImageCleanupSaved:            "Calendrier de nettoyage enregistré",
 		MsgImageCleanupDeleted:          "Calendrier de nettoyage supprimé",
 	},
@@ -175,6 +181,7 @@ var imagesMessages = i18n.Messages{
 		ErrImageCleanupFailed:           "Falha ao guardar o agendamento de limpeza",
 		ErrImageCleanupNotFound:         "Este ambiente não tem agendamento de limpeza",
 		ErrImageCleanupIntervalTooShort: "Um agendamento de limpeza deve executar no máximo a cada 15 minutos",
+		ErrImageCleanupNeverRuns:        "Este agendamento de limpeza nunca é executado, por exemplo porque a data não existe",
 		MsgImageCleanupSaved:            "Agendamento de limpeza guardado",
 		MsgImageCleanupDeleted:          "Agendamento de limpeza eliminado",
 	},

@@ -13,6 +13,7 @@ import (
 
 	"github.com/rs/xid"
 
+	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
 	"github.com/therealmcsparrow/mcharbor/core/contracts/signin"
 	"github.com/therealmcsparrow/mcharbor/core/contracts/usernotice"
@@ -25,6 +26,10 @@ import (
 
 // errNoSession reports a stamp that matched no session row.
 var errNoSession = errors.New("no session row matched")
+
+// errMarkerWrite reports that the sign-in row was written but the account marker was not, which
+// leaves the account's next sign-in from a new place unannounced.
+var errMarkerWrite = errors.New("sign-in marker not written")
 
 // knownLocationWindow is how far back a successful sign-in from the same address and browser
 // family vouches for a new one; older than that, the next sign-in from it is news again.
@@ -78,7 +83,7 @@ func (s *Service) RecordSuccess(ctx context.Context, in SignIn) error {
 		ON CONFLICT(user_id) DO UPDATE SET updated_at = excluded.updated_at`,
 		xid.New().String(), in.UserID, now, now,
 	); err != nil {
-		return fmt.Errorf("marking account as signed in: %w", err)
+		return fmt.Errorf("marking account as signed in: %w: %w", errMarkerWrite, err)
 	}
 	return nil
 }
@@ -162,6 +167,9 @@ func (rec *SignInRecorder) RecordSignIn(ctx context.Context, req signin.RequestI
 	}
 	if err := rec.service.RecordSuccess(ctx, in); err != nil {
 		rec.logError("sign-in: recording success failed", in.UserID, err)
+		if errors.Is(err, errMarkerWrite) {
+			rec.auditMarkerFailure(req.Request, in)
+		}
 	}
 	if !newLocation {
 		return
@@ -169,6 +177,22 @@ func (rec *SignInRecorder) RecordSignIn(ctx context.Context, req signin.RequestI
 	if err := usernotice.Send(ctx, rec.notices, in.UserID, newLocationNotice(in)); err != nil {
 		rec.logError("sign-in: new-location notice failed", in.UserID, err)
 	}
+}
+
+// auditMarkerFailure leaves a trace an administrator can find when the marker write failed, so
+// the gap in new-location detection is visible; the user sees nothing.
+func (rec *SignInRecorder) auditMarkerFailure(r *http.Request, in SignIn) {
+	if rec.app == nil || rec.app.AuditLog == nil {
+		return
+	}
+	rec.app.AuditLog.LogWithUser(r, in.UserID, in.Username, audit.Entry{
+		Action:     "login.marker_failed",
+		Severity:   "warning",
+		EntityType: "user",
+		EntityID:   in.UserID,
+		EntityName: in.Username,
+		Details:    "the sign-in was recorded but the account's sign-in marker could not be written",
+	})
 }
 
 func (rec *SignInRecorder) logError(msg, userID string, err error) {

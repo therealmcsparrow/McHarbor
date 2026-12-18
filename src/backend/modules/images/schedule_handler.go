@@ -62,6 +62,9 @@ func (h *Handler) HandlePutSchedule(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, ErrIntervalTooShort):
 		response.BadRequestCode(w, r, ErrImageCleanupIntervalTooShort)
 		return
+	case errors.Is(err, ErrNeverRuns):
+		response.BadRequestCode(w, r, ErrImageCleanupNeverRuns)
+		return
 	case errors.Is(err, ErrUnknownEnvironment):
 		response.BadRequestCode(w, r, ErrImageCleanupEnvRequired)
 		return

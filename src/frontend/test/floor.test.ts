@@ -85,6 +85,7 @@ const FLOOR: Record<string, number> = {
   'resources/components/ui/SelectFormField.test.tsx': 4,
   'modules/images/components/RemoveImageDialog.test.tsx': 5,
   'modules/images/components/PruneImagesDialog.test.tsx': 5,
+  'resources/hooks/useImages.prune.test.tsx': 3,
   'modules/images/components/PruneImagesDialog.options.test.tsx': 7,
   'modules/images/components/DeleteCleanupScheduleDialog.test.tsx': 5,
   'modules/images/components/ImageCleanupScheduleDialog.test.tsx': 5,

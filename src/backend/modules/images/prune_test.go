@@ -43,10 +43,12 @@ type fakeDaemon struct {
 	stoppedBy  map[string]string // image ID -> name of a stopped container, listed only with all=1
 	failRemove map[string]bool
 	failList   bool
+	failTag    bool
 	hang       chan struct{}
 
 	mu      sync.Mutex
 	removed []string
+	tagged  []string // "repo:tag<-source" for every tag restored
 	forced  bool
 }
 
@@ -91,6 +93,16 @@ func (d *fakeDaemon) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		d.write(w, out)
+	case r.Method == http.MethodPost && strings.HasPrefix(path, "/images/") && strings.HasSuffix(path, "/tag"):
+		if d.failTag {
+			w.WriteHeader(http.StatusInternalServerError)
+			d.write(w, map[string]string{"message": "tag store unavailable"})
+			return
+		}
+		d.mu.Lock()
+		d.tagged = append(d.tagged, r.URL.Query().Get("repo")+":"+r.URL.Query().Get("tag")+"<-"+strings.TrimSuffix(strings.TrimPrefix(path, "/images/"), "/tag"))
+		d.mu.Unlock()
+		w.WriteHeader(http.StatusCreated)
 	case r.Method == http.MethodDelete && strings.HasPrefix(path, "/images/"):
 		id := strings.TrimPrefix(path, "/images/")
 		d.mu.Lock()
@@ -298,6 +310,50 @@ func TestPruneUntagsAMultiTagImageByReference(t *testing.T) {
 	}
 	if got := d.removedIDs(); !sortedEqual(got, []string{"app:1", "app:latest"}) {
 		t.Fatalf("removed %v, want each tag untagged by reference", got)
+	}
+}
+
+func TestPruneRestoresTagsWhenTheLastUntagIsRefused(t *testing.T) {
+	d := &fakeDaemon{
+		images:     []fakeImage{{ID: "sha256:multi", Tags: []string{"app:1", "app:2", "app:3"}, AgeDays: 40, Size: 50}},
+		failRemove: map[string]bool{"app:3": true},
+	}
+	svc := newPruneService(t, d)
+	out, err := svc.Prune(context.Background(), "env-test", PruneOptions{})
+	if err != nil {
+		t.Fatalf("prune: %v", err)
+	}
+	if len(out.Errors) != 1 || len(out.Candidates) != 0 || len(out.ImagesDeleted) != 0 {
+		t.Fatalf("errors %v, candidates %d, deleted %d; want one refusal and nothing reported removed", out.Errors, len(out.Candidates), len(out.ImagesDeleted))
+	}
+	d.mu.Lock()
+	tagged := append([]string(nil), d.tagged...)
+	d.mu.Unlock()
+	want := []string{"docker.io/library/app:1<-sha256:multi", "docker.io/library/app:2<-sha256:multi"}
+	if !sortedEqual(tagged, want) {
+		t.Fatalf("restored %v, want the untagged tags put back from the image ID, not a tag name, %v", tagged, want)
+	}
+}
+
+func TestPruneReportsTagsItCouldNotRestore(t *testing.T) {
+	d := &fakeDaemon{
+		images:     []fakeImage{{ID: "sha256:multi", Tags: []string{"app:1", "app:2"}, AgeDays: 40, Size: 50}},
+		failRemove: map[string]bool{"app:2": true},
+		failTag:    true,
+	}
+	svc := newPruneService(t, d)
+	out, err := svc.Prune(context.Background(), "env-test", PruneOptions{})
+	if err != nil {
+		t.Fatalf("prune: %v", err)
+	}
+	if len(out.Errors) != 1 || !strings.Contains(out.Errors[0], "tags not restored") || !strings.Contains(out.Errors[0], "app:1") {
+		t.Fatalf("errors %v, want the refusal to name the tag that was not restored", out.Errors)
+	}
+	if out.RestoreFailures != 1 {
+		t.Fatalf("RestoreFailures = %d, want 1 for the audit entry", out.RestoreFailures)
+	}
+	if got := restoreNote(out.RestoreFailures); !strings.Contains(got, "1 with tags not restored") {
+		t.Fatalf("restoreNote = %q", got)
 	}
 }
 

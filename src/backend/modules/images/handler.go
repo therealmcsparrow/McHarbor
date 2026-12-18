@@ -296,7 +296,7 @@ func (h *Handler) HandlePrune(w http.ResponseWriter, r *http.Request) {
 	h.app.AuditLog.Log(r, audit.Entry{
 		Action:        action,
 		EntityType:    "image",
-		Details:       fmt.Sprintf("%s %d images, %d bytes, %d refused", verb, len(outcome.Candidates), outcome.SpaceReclaimed, len(outcome.Errors)),
+		Details:       fmt.Sprintf("%s %d images, %d bytes, %d refused%s", verb, len(outcome.Candidates), outcome.SpaceReclaimed, len(outcome.Errors), restoreNote(outcome.RestoreFailures)),
 		EnvironmentID: envID,
 	})
 
