@@ -21,7 +21,7 @@ import (
 // minutes into a Docker build.
 var pluginSlugPrefixes = []string{
 	"addon-", "ai-provider-", "comm-", "identity-",
-	"logging-", "scanner-", "snapshot-", "storage-",
+	"logging-", "scanner-", "secrets-", "snapshot-", "storage-",
 }
 
 // pluginDevEnv is where a plugin authoring command does its work: the checkout,

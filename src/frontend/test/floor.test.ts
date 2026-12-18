@@ -269,6 +269,8 @@ const FLOOR: Record<string, number> = {
   'resources/components/secrets/SecretField.test.tsx': 15,
   'resources/components/secrets/schema-secret-fields.test.ts': 3,
   'resources/components/secrets/NewSecretPane.test.tsx': 4,
+  'resources/components/secrets/InsertExternalPane.test.tsx': 4,
+  'modules/security/secrets/components/SecretSourcesTab.test.tsx': 5,
   'resources/components/secrets/secret-field-request.test.ts': 9,
   'modules/docker/components/RegistryDialogs.test.tsx': 5,
   'modules/git/components/CreateRepoDialog.test.tsx': 6,

@@ -63,7 +63,10 @@ func (s *Service) checkSecretLinks(ctx context.Context, envID string, info conta
 		if !ok {
 			continue
 		}
-		refs := secrets.ReferencesIn(value)
+		refs, err := vaultRefs(key, secrets.ReferencesIn(value))
+		if err != nil {
+			return err
+		}
 		if len(refs) == 0 {
 			continue
 		}
@@ -109,7 +112,10 @@ func (s *Service) checkCreateSecrets(ctx context.Context, envID string, env []st
 		if !ok {
 			continue
 		}
-		refs := secrets.ReferencesIn(value)
+		refs, err := vaultRefs(key, secrets.ReferencesIn(value))
+		if err != nil {
+			return err
+		}
 		if len(refs) == 0 {
 			continue
 		}
@@ -132,20 +138,8 @@ func (s *Service) requireSecretUse(ctx context.Context, reader secretLinkReader,
 		return &SecretRefUnlinkedError{Variable: key}
 	}
 	for _, name := range names {
-		if !secrets.ListableName(name) {
+		if secrets.ValidateName(name) != nil {
 			return &SecretRefUnlinkedError{Variable: key}
-		}
-		// An external reference has no vault row to scope it; until the external-secrets feature
-		// adds its own per-source approval, it takes the global secrets.use grant.
-		if secrets.ExternalReference(name) {
-			ok, err := s.canUseSecret(ctx, user.ID, "")
-			if err != nil {
-				return fmt.Errorf("containers: checking secrets.use on %s: %w", name, err)
-			}
-			if !ok {
-				return &SecretRefUnlinkedError{Variable: key}
-			}
-			continue
 		}
 		sec, err := reader.VisibleSecret(ctx, name, envID, "")
 		if err != nil {
@@ -167,6 +161,24 @@ func (s *Service) requireSecretUse(ctx context.Context, reader secretLinkReader,
 		}
 	}
 	return nil
+}
+
+// vaultRefs keeps the vault names in refs, which the link rules govern. An `ext://` reference is
+// left to its source's own approval, which prepareSecrets asks for under the container's Docker id
+// (or a create's one-off id): saving it needs secrets.use on that source, and an unattended
+// recreate resolves only one approved for this very container. A malformed one is refused here.
+func vaultRefs(key string, refs []string) ([]string, error) {
+	out := refs[:0:0]
+	for _, ref := range refs {
+		switch {
+		case secrets.ExternalReference(ref):
+			continue
+		case strings.HasPrefix(ref, "ext://"):
+			return nil, &SecretRefUnlinkedError{Variable: key}
+		}
+		out = append(out, ref)
+	}
+	return out, nil
 }
 
 // envValues maps a `KEY=value` slice; the first occurrence of a key wins, as in Docker.

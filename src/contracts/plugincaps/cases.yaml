@@ -20,6 +20,7 @@ manifest: |
     - "approvals.view"
     - "approvals.decide"
     - "data_root.move"
+    - "secrets.use"
   contributes:
     routes:
       - method: GET
@@ -117,6 +118,21 @@ manifest: |
       - method: GET
         path: "/api/demo/data-root/{id}/health"
         requires_permission: "demo.view"
+      - method: POST
+        path: "/api/demo/secret-source/get"
+        requires_permission: "secrets.use"
+      - method: POST
+        path: "/api/demo/secret-source/test"
+        requires_permission: "secrets.use"
+      - method: POST
+        path: "/api/demo/secret-source/loose"
+        requires_permission: "demo.view"
+      - method: POST
+        path: "/api/demo/secret-source/public"
+        public: true
+      - method: POST
+        path: "/api/demo/secret-source/{id}/get"
+        requires_permission: "secrets.use"
     nodes:
       - "demo-trigger"
     forms:
@@ -2423,6 +2439,110 @@ cases:
         label_key: availability.other
         i18n_ns: demo
         permission: demo.view
+  - name: secret source declared
+    error: ""
+    capabilities: |
+      - kind: secret-source
+        provider_type: demo_vault
+        i18n_ns: demo
+        label_key: secretSource.label
+        routes: {get: "/api/demo/secret-source/get", test: "/api/demo/secret-source/test"}
+  - name: secret source get route gated on the plugin's own key
+    error: must require secrets.use
+    capabilities: |
+      - kind: secret-source
+        provider_type: demo_vault
+        i18n_ns: demo
+        label_key: secretSource.label
+        routes: {get: "/api/demo/secret-source/loose", test: "/api/demo/secret-source/test"}
+  - name: secret source test route that is public
+    error: is public
+    capabilities: |
+      - kind: secret-source
+        provider_type: demo_vault
+        i18n_ns: demo
+        label_key: secretSource.label
+        routes: {get: "/api/demo/secret-source/get", test: "/api/demo/secret-source/public"}
+  - name: secret source route with a placeholder
+    error: must not carry placeholders
+    capabilities: |
+      - kind: secret-source
+        provider_type: demo_vault
+        i18n_ns: demo
+        label_key: secretSource.label
+        routes: {get: "/api/demo/secret-source/{id}/get", test: "/api/demo/secret-source/test"}
+  - name: secret source naming an undeclared route
+    error: is not a route this plugin declares
+    capabilities: |
+      - kind: secret-source
+        provider_type: demo_vault
+        i18n_ns: demo
+        label_key: secretSource.label
+        routes: {get: "/api/demo/secret-source/get", test: "/api/demo/secret-source/missing"}
+  - name: secret source without a test route
+    error: routes.test is required
+    capabilities: |
+      - kind: secret-source
+        provider_type: demo_vault
+        i18n_ns: demo
+        label_key: secretSource.label
+        routes: {get: "/api/demo/secret-source/get"}
+  - name: secret source with an unknown route key
+    error: routes.delete is not a known key
+    capabilities: |
+      - kind: secret-source
+        provider_type: demo_vault
+        i18n_ns: demo
+        label_key: secretSource.label
+        routes: {get: "/api/demo/secret-source/get", test: "/api/demo/secret-source/test", delete: "/api/demo/secret-source/test"}
+  - name: secret source without a label
+    error: field label_key is required
+    capabilities: |
+      - kind: secret-source
+        provider_type: demo_vault
+        i18n_ns: demo
+        routes: {get: "/api/demo/secret-source/get", test: "/api/demo/secret-source/test"}
+  - name: secret source with a malformed provider type
+    error: provider_type
+    capabilities: |
+      - kind: secret-source
+        provider_type: "Demo Vault"
+        i18n_ns: demo
+        label_key: secretSource.label
+        routes: {get: "/api/demo/secret-source/get", test: "/api/demo/secret-source/test"}
+  - name: secret source declared twice
+    error: declared twice
+    capabilities: |
+      - kind: secret-source
+        provider_type: demo_vault
+        i18n_ns: demo
+        label_key: secretSource.label
+        routes: {get: "/api/demo/secret-source/get", test: "/api/demo/secret-source/test"}
+      - kind: secret-source
+        provider_type: demo_vault
+        i18n_ns: demo
+        label_key: secretSource.label
+        routes: {get: "/api/demo/secret-source/get", test: "/api/demo/secret-source/test"}
+  - name: secret source whose plugin does not consume secrets.use
+    error: neither in adds_permissions nor consumes_permissions
+    manifest: |
+      schema: "mcharbor.plugin/v1"
+      slug: addon-demo
+      contributes:
+        routes:
+          - method: POST
+            path: "/api/demo/secret-source/get"
+            requires_permission: "secrets.use"
+          - method: POST
+            path: "/api/demo/secret-source/test"
+            requires_permission: "secrets.use"
+        capabilities:
+    capabilities: |
+      - kind: secret-source
+        provider_type: demo_vault
+        i18n_ns: demo
+        label_key: secretSource.label
+        routes: {get: "/api/demo/secret-source/get", test: "/api/demo/secret-source/test"}
   - name: data-root participant whose plugin does not consume data_root.move
     error: consumes_permissions must include data_root.move
     manifest: |

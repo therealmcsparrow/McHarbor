@@ -87,6 +87,7 @@ var pluginCapKindFields = map[string][]string{
 	"data-root-participant": {"mode", "i18n_ns", "label_key", "routes"},
 	"availability-source":   {"subject_type", "label_key", "i18n_ns", "permission"},
 	"ingress-metrics":       {"routes"},
+	"secret-source":         {"provider_type", "i18n_ns", "label_key", "routes"},
 }
 
 // pluginCapKindOptional names the fields a kind may carry without needing them, copied
@@ -134,7 +135,7 @@ func (c pluginCapDecl) discriminator() string {
 		return c.Metric
 	case "lifecycle-subject":
 		return c.SubjectType
-	case "login-endpoint":
+	case "login-endpoint", "secret-source":
 		return c.ProviderType
 	case "picker-source":
 		return c.Target
@@ -251,6 +252,8 @@ func validateCapDecl(slug string, m pluginManifest, c pluginCapDecl) error {
 		return validateCapMaintenanceDrain(m, c)
 	case "approval-source":
 		return validateCapApprovalSource(m, c)
+	case "secret-source":
+		return validateCapSecretSource(m, c)
 	case "hostname-provider":
 		return validateCapHostnameProvider(m, c)
 	case "ingress-metrics":
@@ -481,6 +484,43 @@ func validateCapApprovalSource(m pluginManifest, c pluginCapDecl) error {
 		}
 		if route.Requires != pluginApprovalSourcePermissions[k] {
 			return fmt.Errorf("routes.%s: %s %s must require %s, not %q", k, route.Method, path, pluginApprovalSourcePermissions[k], route.Requires)
+		}
+		if err := capOwnPermission(m, route.Requires); err != nil {
+			return fmt.Errorf("routes.%s: %w", k, err)
+		}
+	}
+	return nil
+}
+
+// pluginSecretSourceRoutes mirrors the host's plugincaps.SecretSourceRoutes.
+var pluginSecretSourceRoutes = map[string]string{"get": "POST", "test": "POST"}
+
+// validateCapSecretSource mirrors the host's plugincaps.validateSecretSource.
+func validateCapSecretSource(m pluginManifest, c pluginCapDecl) error {
+	if err := capToken("provider_type", c.ProviderType); err != nil {
+		return err
+	}
+	if err := capToken("i18n_ns", c.I18nNS); err != nil {
+		return err
+	}
+	keys := []string{"get", "test"}
+	if err := capExactKeys("routes", c.Routes, keys); err != nil {
+		return err
+	}
+	for _, k := range keys {
+		path := c.Routes[k]
+		if strings.Contains(path, "{") {
+			return fmt.Errorf("routes.%s: path %q must not carry placeholders", k, path)
+		}
+		route, err := capFindRoute(m, pluginSecretSourceRoutes[k], path, false)
+		if err != nil {
+			return fmt.Errorf("routes.%s: %w", k, err)
+		}
+		if route.Public {
+			return fmt.Errorf("routes.%s: %s %s is public; a secret-source route must carry the caller's identity", k, route.Method, path)
+		}
+		if route.Requires != "secrets.use" {
+			return fmt.Errorf("routes.%s: %s %s must require secrets.use, not %q", k, route.Method, path, route.Requires)
 		}
 		if err := capOwnPermission(m, route.Requires); err != nil {
 			return fmt.Errorf("routes.%s: %w", k, err)

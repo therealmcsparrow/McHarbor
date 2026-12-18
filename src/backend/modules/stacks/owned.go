@@ -209,6 +209,7 @@ func (s *Service) RemoveOwnedStack(ctx context.Context, envID, name, owner strin
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM stacks WHERE id = ?`, existing.id); err != nil {
 		return fmt.Errorf("stacks: deleting stack %s: %w", safeName, err)
 	}
+	s.forgetExternal(ctx, existing.id)
 	if err := os.RemoveAll(existing.projectPath); err != nil {
 		slog.Warn("stacks: removing an owned stack's project directory failed", "stack", safeName, "error", err)
 	}

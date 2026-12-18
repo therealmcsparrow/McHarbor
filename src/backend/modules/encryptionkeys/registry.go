@@ -62,6 +62,8 @@ var extraColumns = []Rule{
 	{Table: "identity_providers", Keys: []string{"id"}, Value: "sp_certificate"},
 	{Table: "build_definitions", Keys: []string{"id"}, Value: "webhook_secret"},
 	{Table: "stack_environment_variables", Keys: []string{"id"}, Value: "value"},
+	// External secret copies, sealed whole by the secrets module and readable only by its fetcher.
+	{Table: "secret_source_copies", Keys: []string{"source_id", "ref"}, Value: "value"},
 	// Host-owned plugin config: is_secret rows hold a sealed value, the rest plaintext.
 	{Table: "plugin_config", Keys: []string{"origin", "key"}, Value: "value_enc"},
 }

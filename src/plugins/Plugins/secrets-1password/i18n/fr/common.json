@@ -1,0 +1,32 @@
+{
+  "transport": {
+    "allowInsecureHttp": "HTTP non chiffré",
+    "allowLoopback": "Cet hôte (loopback)",
+    "off": "Non autorisé",
+    "on": "Autorisé",
+    "insecureWarning": "Le HTTP non chiffré envoie l'identifiant en clair. Ne l'autorisez que sur un réseau de confiance.",
+    "loopbackHelp": "Désactivé par défaut : une source ne peut pas joindre les services de l'hôte McHarbor lui-même."
+  },
+  "source": {
+    "label": "Coffres 1Password"
+  },
+  "fields": {
+    "mode": "Se connecter via",
+    "connect_url": "Adresse du serveur Connect"
+  },
+  "modes": {
+    "service_account": "Compte de service",
+    "connect": "Serveur 1Password Connect"
+  },
+  "placeholders": {
+    "connect_url": "https://op-connect.exemple.fr:8080"
+  },
+  "help": {
+    "service_account": "Le secret d'identification contient le jeton du compte de service (ops_...). Le compte doit pouvoir lire les coffres référencés.",
+    "connect": "Le secret d'identification contient un jeton d'accès Connect avec lecture sur les coffres référencés.",
+    "reference": "Référencez un champ par ${secret:ext://<source>/<coffre>/<élément>#<champ>}, ou ajoutez une section : <coffre>/<élément>/<section>. Le champ par défaut est password."
+  },
+  "errors": {
+    "connectUrl": "Saisissez l'adresse http ou https du serveur Connect."
+  }
+}

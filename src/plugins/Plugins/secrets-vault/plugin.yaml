@@ -1,0 +1,55 @@
+# Copyright (c) 2026 McSparrow. All rights reserved.
+# McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+schema: "mcharbor.plugin/v1"
+
+slug:     "secrets-vault"
+name:     "HashiCorp Vault and OpenBao"
+version:  "1.0.0"
+author:   "McSparrow"
+license:  "McHarbor"
+description: >-
+  Reads secrets from a HashiCorp Vault or OpenBao KV version 2 engine, so a compose
+  file can reference them as ${secret:ext://<source>/<path>#<field>}. Signs in with a
+  token or an AppRole held in the McHarbor vault.
+
+mcharbor: ">=2026.12.02"
+go:       ">=1.23"
+
+permissions:
+  - i18n.namespace.add:secrets_vault
+  - audit.emit
+
+consumes_permissions:
+  - "secrets.use"
+
+contributes:
+  routes:
+    - method: POST
+      path: "/api/secrets-vault/get"
+      requires_permission: "secrets.use"
+      audit_required: false
+    - method: POST
+      path: "/api/secrets-vault/test"
+      requires_permission: "secrets.use"
+      audit_required: false
+  menu: []
+  widgets: []
+  nodes: []
+  i18n_namespaces:
+    - "secrets_vault"
+  forms:
+    - resource: "secret_source"
+      kind:     "config_form"
+      key:      "vault"
+  capabilities:
+    - kind: secret-source
+      provider_type: vault
+      i18n_ns: secrets_vault
+      label_key: source.label
+      routes:
+        get: "/api/secrets-vault/get"
+        test: "/api/secrets-vault/test"
+
+signature: ""
+checksum:  ""

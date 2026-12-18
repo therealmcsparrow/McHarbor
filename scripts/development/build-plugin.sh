@@ -72,7 +72,7 @@ SYFT_IMAGE="${MCHARBOR_SYFT_IMAGE:-anchore/syft@sha256:e97e20b6e6d1699c60296b66a
 
 # A slug must start with one of these families. Space-separated, not an
 # array — see the PORTABILITY note above.
-VALID_SLUG_PREFIXES="addon- ai-provider- comm- identity- logging- scanner- snapshot- storage-"
+VALID_SLUG_PREFIXES="addon- ai-provider- comm- identity- logging- scanner- secrets- snapshot- storage-"
 
 # ---------------------------------------------------------------------------
 # Help

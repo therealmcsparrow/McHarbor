@@ -1,0 +1,31 @@
+{
+  "transport": {
+    "allowInsecureHttp": "HTTP non chiffré",
+    "allowLoopback": "Cet hôte (loopback)",
+    "off": "Non autorisé",
+    "on": "Autorisé",
+    "insecureWarning": "Le HTTP non chiffré envoie l'identifiant en clair. Ne l'autorisez que sur un réseau de confiance.",
+    "loopbackHelp": "Désactivé par défaut : une source ne peut pas joindre les services de l'hôte McHarbor lui-même."
+  },
+  "source": {
+    "label": "Gestionnaire de secrets Bitwarden"
+  },
+  "fields": {
+    "region": "Serveur Bitwarden",
+    "api_url": "Adresse de l'API",
+    "identity_url": "Adresse d'identité"
+  },
+  "regions": {
+    "us": "Cloud Bitwarden (États-Unis)",
+    "eu": "Cloud Bitwarden (UE)",
+    "custom": "Auto-hébergé"
+  },
+  "placeholders": {
+    "api_url": "https://bitwarden.exemple.fr/api",
+    "identity_url": "https://bitwarden.exemple.fr/identity"
+  },
+  "help": {
+    "credentials": "Le secret d'identification contient le jeton d'accès du compte machine, que Bitwarden affiche une seule fois à sa création.",
+    "reference": "Référencez un secret par son identifiant : ${secret:ext://<source>/<id-du-secret>}. Ajoutez #key ou #note pour les lire au lieu de la valeur."
+  }
+}

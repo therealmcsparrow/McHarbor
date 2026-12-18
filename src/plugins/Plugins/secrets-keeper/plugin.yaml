@@ -1,0 +1,54 @@
+# Copyright (c) 2026 McSparrow. All rights reserved.
+# McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+schema: "mcharbor.plugin/v1"
+
+slug:     "secrets-keeper"
+name:     "Keeper Secrets Manager"
+version:  "1.0.0"
+author:   "McSparrow"
+license:  "McHarbor"
+description: >-
+  Reads record fields from Keeper Secrets Manager with an application's device configuration,
+  so a compose file can reference them as ${secret:ext://<source>/<record-uid>#<field>}.
+
+mcharbor: ">=2026.12.02"
+go:       ">=1.23"
+
+permissions:
+  - i18n.namespace.add:secrets_keeper
+  - audit.emit
+
+consumes_permissions:
+  - "secrets.use"
+
+contributes:
+  routes:
+    - method: POST
+      path: "/api/secrets-keeper/get"
+      requires_permission: "secrets.use"
+      audit_required: false
+    - method: POST
+      path: "/api/secrets-keeper/test"
+      requires_permission: "secrets.use"
+      audit_required: false
+  menu: []
+  widgets: []
+  nodes: []
+  i18n_namespaces:
+    - "secrets_keeper"
+  forms:
+    - resource: "secret_source"
+      kind:     "config_form"
+      key:      "keeper"
+  capabilities:
+    - kind: secret-source
+      provider_type: keeper
+      i18n_ns: secrets_keeper
+      label_key: source.label
+      routes:
+        get: "/api/secrets-keeper/get"
+        test: "/api/secrets-keeper/test"
+
+signature: ""
+checksum:  ""

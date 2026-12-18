@@ -14,6 +14,8 @@ import { useSecretsList } from '@resources/hooks/useSecretsList';
 import { PERM } from '@core/auth/permissionKeys';
 import { buildSecretTree } from './insert-secret-tree';
 import { InsertSecretTree } from './InsertSecretTree';
+import { InsertExternalPane } from './InsertExternalPane';
+import { Tabs, TabsList, TabsTrigger } from '@resources/components/ui/Tabs';
 import { NewSecretPane, narrowestScope } from './NewSecretPane';
 import type { LinkScope } from './secret-field-registry';
 import { secretReference, type Secret } from '@core/types/secrets';
@@ -29,6 +31,8 @@ type InsertSecretDialogProps = {
   allowedScopes?: readonly LinkScope[];
   /** True when the choice becomes a link on a `<SecretField>`, which also needs secrets.use. */
   linking?: boolean;
+  /** Text inserts only: adds the External tab, called with a `${secret:ext://...}` reference. */
+  onSelectExternal?: (reference: string) => void;
 };
 
 /**
@@ -50,18 +54,21 @@ export function InsertSecretDialog({
   onSelect,
   allowedScopes,
   linking = false,
+  onSelectExternal,
 }: InsertSecretDialogProps) {
   const { t } = useTranslation('secrets');
   const { data: secrets = [], isLoading } = useSecretsList();
   const [query, setQuery] = useState('');
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const [creating, setCreating] = useState(false);
+  const [pane, setPane] = useState<'vault' | 'external'>('vault');
   const missing = useFirstMissingPermission([PERM.SECRETS_MANAGE, ...(linking ? [PERM.SECRETS_USE] : [])]);
   const newScopes = allowedScopes ?? TEXT_INSERT_SCOPES;
 
-  if (!isOpen && (query !== '' || creating)) {
+  if (!isOpen && (query !== '' || creating || pane !== 'vault')) {
     setQuery('');
     setCreating(false);
+    setPane('vault');
   }
 
   const matches = useMemo(() => {
@@ -94,7 +101,23 @@ export function InsertSecretDialog({
           <DialogDescription>{t('insert.description')}</DialogDescription>
         </DialogHeader>
 
-        {creating ? (
+        {onSelectExternal && !linking && !creating && (
+          <Tabs value={pane} onValueChange={(v) => setPane(v === 'external' ? 'external' : 'vault')}>
+            <TabsList>
+              <TabsTrigger value="vault">{t('sources.insert.tabVault')}</TabsTrigger>
+              <TabsTrigger value="external">{t('sources.insert.tabExternal')}</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        )}
+
+        {pane === 'external' && onSelectExternal && !linking ? (
+          <InsertExternalPane
+            onInsert={(reference) => {
+              onSelectExternal(reference);
+              onOpenChange(false);
+            }}
+          />
+        ) : creating ? (
           <div className="space-y-3">
             <Button type="button" variant="ghost" size="sm" onClick={() => setCreating(false)}>
               <IconArrowLeft className="size-4" />

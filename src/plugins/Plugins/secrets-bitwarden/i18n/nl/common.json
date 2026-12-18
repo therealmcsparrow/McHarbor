@@ -1,0 +1,31 @@
+{
+  "transport": {
+    "allowInsecureHttp": "Gewone HTTP",
+    "allowLoopback": "Deze host (loopback)",
+    "off": "Niet toegestaan",
+    "on": "Toegestaan",
+    "insecureWarning": "Gewone HTTP verstuurt de aanmelding onversleuteld. Sta het alleen toe op een netwerk dat u vertrouwt.",
+    "loopbackHelp": "Standaard uit: een bron mag geen diensten op de McHarbor-host zelf bereiken."
+  },
+  "source": {
+    "label": "Bitwarden-geheimbeheer"
+  },
+  "fields": {
+    "region": "Serverlocatie",
+    "api_url": "API-adres",
+    "identity_url": "Identiteitsadres"
+  },
+  "regions": {
+    "us": "Bitwarden-cloud (VS)",
+    "eu": "Bitwarden-cloud (EU)",
+    "custom": "Zelf gehost"
+  },
+  "placeholders": {
+    "api_url": "https://bitwarden.voorbeeld.nl/api",
+    "identity_url": "https://bitwarden.voorbeeld.nl/identity"
+  },
+  "help": {
+    "credentials": "Het geheim met inloggegevens bevat de toegangstoken van het machineaccount, zoals Bitwarden die eenmalig toont bij het aanmaken.",
+    "reference": "Verwijs naar een geheim met zijn ID: ${secret:ext://<bron>/<geheim-id>}. Voeg #key of #note toe om die te lezen in plaats van de waarde."
+  }
+}

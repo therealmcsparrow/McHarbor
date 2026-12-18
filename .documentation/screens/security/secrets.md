@@ -462,7 +462,7 @@ dialog lists them. To see the same list from a terminal, run `mcharbor secrets u
 | `secrets.manage` | Create and rotate environment- and stack-scoped secrets | environment |
 | `secrets.manage_global` | Create and rotate secrets every environment can read | global |
 | `secrets.delete` | Remove secrets | environment |
-| `secrets.use` | Link a vault secret to a credential field, checked at the secret's scope | environment |
+| `secrets.use` | Link a vault secret to a credential field, checked at the secret's scope; save or test a reference to an external source, checked where that source lives | environment |
 | `secrets.reveal` | Read a stored value in plaintext, and browse `/run/secrets` in a container's Files tab | environment |
 | `secrets.apply` | Recreate containers and redeploy stacks so they pick up a rotated secret | environment |
 

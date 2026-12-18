@@ -28,9 +28,21 @@ import (
 //     from an interactive session. That is deliberate. Do not "fix" it.
 func Mount(app *router.AppDeps) {
 	h := NewHandler(app)
+	src := newSourcesHandler(app, h)
 
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/secrets", func(r *apispec.Router) {
+			// External sources are installation-wide: changing one needs secrets.manage_global, testing
+			// one fetches through its login (secrets.use), and a refresh rewrites a source's installation-wide
+			// copy, so it needs secrets.manage_global too.
+			r.Route("/sources", func(r *apispec.Router) {
+				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsView)).Get("/", src.HandleSourceList, apispec.Response([]SecretSource{}))
+				r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSecretsManageGlobal)).Post("/", src.HandleSourceCreate, apispec.Request(SourceRequest{}), apispec.Response(SecretSource{}))
+				r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSecretsManageGlobal)).Post("/sync", src.HandleSourceSync, apispec.Request(SyncRequest{}), apispec.Response(SyncResult{}))
+				r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSecretsManageGlobal)).Put("/{id}", src.HandleSourceUpdate, apispec.Request(SourceRequest{}), apispec.Response(SecretSource{}))
+				r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSecretsManageGlobal)).Delete("/{id}", src.HandleSourceDelete)
+				r.With(rbac.RequirePermission(app.RBACService, PermSecretsUse)).Post("/{id}/test", src.HandleSourceTest, apispec.Response(SourceTestResult{}))
+			})
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsView)).Get("/", h.HandleList, apispec.Scoped(), apispec.Paginated(), apispec.Query("group", ""), apispec.Query("includeSystem", ""), apispec.Query("search", ""))
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsManage)).Post("/", h.HandleCreate, apispec.Scoped(), apispec.Request(coresecrets.CreateRequest{}), apispec.Response(coresecrets.Secret{}), apispec.Describe("With generate=true, data is instead {secret, value}: the generated value is returned once, here only."))
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsManage)).Post("/generate", h.HandleGenerate, apispec.Request(coresecrets.GenerateRequest{}))

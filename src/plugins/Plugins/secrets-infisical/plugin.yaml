@@ -1,0 +1,54 @@
+# Copyright (c) 2026 McSparrow. All rights reserved.
+# McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+schema: "mcharbor.plugin/v1"
+
+slug:     "secrets-infisical"
+name:     "Infisical"
+version:  "1.0.0"
+author:   "McSparrow"
+license:  "McHarbor"
+description: >-
+  Reads secrets from an Infisical project (cloud or self-hosted) with a machine identity's
+  universal auth, so a compose file can reference them as ${secret:ext://<source>/<folder>/<NAME>}.
+
+mcharbor: ">=2026.12.02"
+go:       ">=1.23"
+
+permissions:
+  - i18n.namespace.add:secrets_infisical
+  - audit.emit
+
+consumes_permissions:
+  - "secrets.use"
+
+contributes:
+  routes:
+    - method: POST
+      path: "/api/secrets-infisical/get"
+      requires_permission: "secrets.use"
+      audit_required: false
+    - method: POST
+      path: "/api/secrets-infisical/test"
+      requires_permission: "secrets.use"
+      audit_required: false
+  menu: []
+  widgets: []
+  nodes: []
+  i18n_namespaces:
+    - "secrets_infisical"
+  forms:
+    - resource: "secret_source"
+      kind:     "config_form"
+      key:      "infisical"
+  capabilities:
+    - kind: secret-source
+      provider_type: infisical
+      i18n_ns: secrets_infisical
+      label_key: source.label
+      routes:
+        get: "/api/secrets-infisical/get"
+        test: "/api/secrets-infisical/test"
+
+signature: ""
+checksum:  ""

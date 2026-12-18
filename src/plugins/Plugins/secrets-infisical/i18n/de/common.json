@@ -1,0 +1,35 @@
+{
+  "transport": {
+    "allowInsecureHttp": "Unverschlüsseltes HTTP",
+    "allowLoopback": "Dieser Host (Loopback)",
+    "off": "Nicht erlaubt",
+    "on": "Erlaubt",
+    "insecureWarning": "Unverschlüsseltes HTTP sendet die Anmeldung im Klartext. Nur in einem vertrauenswürdigen Netz erlauben.",
+    "loopbackHelp": "Standardmäßig aus: Eine Quelle darf keine Dienste auf dem McHarbor-Host selbst erreichen."
+  },
+  "source": {
+    "label": "Infisical-Geheimnisse"
+  },
+  "fields": {
+    "site_url": "Seitenadresse",
+    "project_id": "Projekt-ID",
+    "environment": "Umgebungskürzel",
+    "secret_path": "Basisordner"
+  },
+  "placeholders": {
+    "site_url": "Standard: https://app.infisical.com",
+    "project_id": "Die ID des Projekts aus seinen Einstellungen",
+    "environment": "produktion",
+    "secret_path": "/"
+  },
+  "help": {
+    "site_url": "Leer lassen für Infisical Cloud (USA). https://eu.infisical.com für die EU-Region oder Ihre eigene Adresse verwenden.",
+    "project_id": "Infisical nennt dies die Projekt- oder Workspace-ID.",
+    "environment": "Das Kürzel der Umgebung, etwa dev, staging oder prod.",
+    "secret_path": "Ordner, in dem Verweispfade beginnen. Ein Verweis ext://quelle/backend/DB_PASSWORD liest DB_PASSWORD in <basis>/backend.",
+    "credentials": "Das Anmelde-Geheimnis enthält die Universal Auth der Maschinenidentität als JSON: {\"client_id\": \"...\", \"client_secret\": \"...\"}."
+  },
+  "errors": {
+    "required": "Dieses Feld ist erforderlich."
+  }
+}

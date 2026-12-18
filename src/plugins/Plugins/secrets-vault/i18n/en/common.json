@@ -1,0 +1,42 @@
+{
+  "transport": {
+    "allowInsecureHttp": "Plain HTTP",
+    "allowLoopback": "This host (loopback)",
+    "off": "Not allowed",
+    "on": "Allowed",
+    "insecureWarning": "Plain HTTP sends the login unencrypted. Allow it only on a network you trust.",
+    "loopbackHelp": "Off by default: a source may not reach services on the McHarbor host itself."
+  },
+  "source": {
+    "label": "HashiCorp Vault / OpenBao"
+  },
+  "fields": {
+    "address": "Address",
+    "namespace": "Namespace",
+    "mount": "KV v2 mount",
+    "authMethod": "Sign-in method",
+    "approleMount": "AppRole mount"
+  },
+  "placeholders": {
+    "address": "https://vault.example.com:8200",
+    "namespace": "Optional, Vault Enterprise or OpenBao namespace",
+    "mount": "secret (default)",
+    "approleMount": "approle (default)"
+  },
+  "help": {
+    "address": "The server's base address. Use https outside a trusted network.",
+    "namespace": "Leave empty unless the secrets live in a namespace.",
+    "mount": "The path the KV version 2 engine is mounted at. References name the path below it.",
+    "auth": {
+      "token": "The credentials secret holds a token with read access to the paths you reference.",
+      "approle": "The credentials secret holds JSON: {\"role_id\": \"...\", \"secret_id\": \"...\"}."
+    }
+  },
+  "auth": {
+    "token": "Token",
+    "approle": "AppRole"
+  },
+  "errors": {
+    "address": "Enter an http or https address."
+  }
+}

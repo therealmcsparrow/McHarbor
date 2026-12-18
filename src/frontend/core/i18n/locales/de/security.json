@@ -2,6 +2,7 @@
   "title": "Sicherheit",
   "description": "Benutzer, Gruppen, Rollen und API-Schlüssel verwalten",
   "tabs": {
+    "secretSources": "Externe Quellen",
     "users": "Benutzer",
     "groups": "Gruppen",
     "roles": "Rollen",
@@ -1095,7 +1096,8 @@
     "sections": "Sicherheitsbereiche"
   },
   "sectionDescription": {
-    "scim": "SCIM-2.0-Endpunkte für die Bereitstellung durch Identitätsanbieter und Synchronisierungsverlauf",
+    "secretSources": "Geheimnisse aus Vault, OpenBao, Infisical, Bitwarden, 1Password oder Keeper lesen und als ${secret:ext://quelle/pfad#feld} referenzieren.",
+    "scim":"SCIM-2.0-Endpunkte für die Bereitstellung durch Identitätsanbieter und Synchronisierungsverlauf",
     "password": "Passwortrichtlinien und Gültigkeitsdauer von Zurücksetzungslinks",
     "secrets": "Zugangsdaten einmal speichern, als ${secret:NAME} referenzieren und von McHarbor beim Deployment einsetzen lassen.",
     "access": "Sehen Sie, was jeder Benutzer tun kann, nach Umgebung und Stack, und woher jede Berechtigung stammt. Exportieren Sie den Berechtigungskatalog für eine Sicherheitsprüfung."

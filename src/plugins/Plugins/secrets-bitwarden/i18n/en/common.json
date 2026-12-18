@@ -1,0 +1,31 @@
+{
+  "transport": {
+    "allowInsecureHttp": "Plain HTTP",
+    "allowLoopback": "This host (loopback)",
+    "off": "Not allowed",
+    "on": "Allowed",
+    "insecureWarning": "Plain HTTP sends the login unencrypted. Allow it only on a network you trust.",
+    "loopbackHelp": "Off by default: a source may not reach services on the McHarbor host itself."
+  },
+  "source": {
+    "label": "Bitwarden Secrets Manager"
+  },
+  "fields": {
+    "region": "Server",
+    "api_url": "API address",
+    "identity_url": "Identity address"
+  },
+  "regions": {
+    "us": "Bitwarden cloud (US)",
+    "eu": "Bitwarden cloud (EU)",
+    "custom": "Self-hosted"
+  },
+  "placeholders": {
+    "api_url": "https://bitwarden.example.com/api",
+    "identity_url": "https://bitwarden.example.com/identity"
+  },
+  "help": {
+    "credentials": "The credentials secret holds the machine account's access token, as Bitwarden shows it once when it is created.",
+    "reference": "Reference a secret by its ID: ${secret:ext://<source>/<secret-id>}. Add #key or #note to read those instead of the value."
+  }
+}

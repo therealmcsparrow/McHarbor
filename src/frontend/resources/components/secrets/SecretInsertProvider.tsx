@@ -81,6 +81,14 @@ export function SecretInsertProvider() {
     insertSecretReference(target, reference);
   }, []);
 
+  // An external reference is always text: a <SecretField> link needs a vault id, so that dialog
+  // never shows the External tab.
+  const handleSelectExternal = useCallback((reference: string) => {
+    const target = targetRef.current;
+    if (!target || !target.isConnected || secretFieldFor(target)) return;
+    insertSecretReference(target, reference);
+  }, []);
+
   const handleOpenChange = useCallback((next: boolean) => {
     setOpen(next);
     if (!next) targetRef.current = null;
@@ -95,6 +103,7 @@ export function SecretInsertProvider() {
       onSelect={handleSelect}
       allowedScopes={fieldScopes ?? undefined}
       linking={fieldScopes !== null}
+      onSelectExternal={handleSelectExternal}
     />
   );
 }

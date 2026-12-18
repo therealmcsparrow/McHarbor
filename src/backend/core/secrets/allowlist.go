@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"regexp"
 	"slices"
 	"strings"
 )
@@ -49,13 +48,12 @@ func ReferencesIn(value string) []string {
 	return names
 }
 
-// externalReferencePattern is `ext://<source>/<path>[#field]`, the form an external secret manager
-// is reached by. Whether a source exists is that feature's business; this only fixes the shape.
-var externalReferencePattern = regexp.MustCompile(`^ext://[A-Za-z0-9][A-Za-z0-9._-]{0,63}/[^#\x00-\x1f{}$]+(#[^#\x00-\x1f{}$]+)?$`)
-
-// ExternalReference reports whether ref has the external-secret shape.
+// ExternalReference reports whether ref has the external-secret shape. It is ParseExternalRef's
+// grammar, so the allow-list, the link checks and the resolver agree on what an `ext://` name is:
+// a lowercase source, no `.` or `..` path segment, at most one field.
 func ExternalReference(ref string) bool {
-	return len(ref) <= 512 && externalReferencePattern.MatchString(ref)
+	_, ok := ParseExternalRef(ref)
+	return ok
 }
 
 // ListableName reports whether ref can be named on an allow-list or linked: a vault name, or an

@@ -1,0 +1,32 @@
+{
+  "transport": {
+    "allowInsecureHttp": "Gewone HTTP",
+    "allowLoopback": "Deze host (loopback)",
+    "off": "Niet toegestaan",
+    "on": "Toegestaan",
+    "insecureWarning": "Gewone HTTP verstuurt de aanmelding onversleuteld. Sta het alleen toe op een netwerk dat u vertrouwt.",
+    "loopbackHelp": "Standaard uit: een bron mag geen diensten op de McHarbor-host zelf bereiken."
+  },
+  "source": {
+    "label": "1Password-kluizen"
+  },
+  "fields": {
+    "mode": "Verbinden via",
+    "connect_url": "Adres van de Connect-server"
+  },
+  "modes": {
+    "service_account": "Serviceaccount",
+    "connect": "1Password Connect-server"
+  },
+  "placeholders": {
+    "connect_url": "https://op-connect.voorbeeld.nl:8080"
+  },
+  "help": {
+    "service_account": "Het geheim met inloggegevens bevat de token van het serviceaccount (ops_...). Het account heeft leesrechten nodig op de kluizen waarnaar u verwijst.",
+    "connect": "Het geheim met inloggegevens bevat een Connect-toegangstoken met leesrechten op de kluizen waarnaar u verwijst.",
+    "reference": "Verwijs naar een veld als ${secret:ext://<bron>/<kluis>/<item>#<veld>}, of voeg een sectie toe: <kluis>/<item>/<sectie>. Het veld is standaard password."
+  },
+  "errors": {
+    "connectUrl": "Voer het http- of https-adres van de Connect-server in."
+  }
+}

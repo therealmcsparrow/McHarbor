@@ -44,6 +44,7 @@ Each entry has a `kind` and the fields that kind uses. Any other field is refuse
 | `agent-rpc` | `send`, optional `observe` | — | The agent bridge (`core/agentrpc`). Narrows the host's ceiling to the message types the plugin may send and the unsolicited frames it may observe. See [Agent RPC](./agent-rpc/README.md). |
 | `reboot-drain` | `subject_type`, `routes` {`running`, `stop`} | `subject_type` | The host reboot (`modules/system`). Two plugin routes that list and stop running guests. See [Reboot drain](./reboot-drain/README.md). |
 | `approval-source` | `subject_type`, `routes` {`pending`, `decided`} | `subject_type` | The approvals queue (`modules/approvals`). Two plugin routes through which the plugin's own proposed actions appear in the queue and it is told each verdict. See [Approval source](#approval-source). |
+| `secret-source` | `provider_type`, `i18n_ns`, `label_key`, `routes` {`get`, `test`} | `provider_type` | External secret references (`core/secrets` resolver, `modules/secrets`). Two plugin `POST` routes gated on `secrets.use` through which the host fetches a value for `${secret:ext://...}` and tests a source's login. See [Secret source](#secret-source). |
 | `hostname-provider` | `routes` {`request`, `status`, `release`} | none | Status pages (`modules/statuspages`). Three plugin routes that publish a public hostname proxied to McHarbor, report its provisioning state and give it back. See [Hostname provider](#hostname-provider). |
 | `service-link-source` | `path`, `label_key`, `i18n_ns` | `path` | The launcher surfaces (`useLinkedContainers`, the Ctrl+K Apps group, the My apps widget, `mcharbor links list`). One plugin `GET` route, called with `?env=`, that returns `[{name, url, containerId?, environmentId?}]`. See [Service link source](#service-link-source). |
 | `ingress-metrics` | `routes` {`metrics`, `upstream`} | none | Compose autoscaling (`modules/autoscaler`). A `GET` of the proxy's request counters per hostname and a `POST` that puts the replicas of one compose service behind a single upstream name. See [Ingress metrics](#ingress-metrics). |
@@ -357,6 +358,7 @@ reboot calls).
 - A `service-link-source` names a `GET` `path` the plugin declares, without placeholders, not public, with a `requires_permission` the plugin adds or consumes, plus `label_key` and `i18n_ns` together.
 - An `ingress-metrics` names a `GET` `metrics` and a `POST` `upstream` route the plugin declares, with no placeholders, not public, each with a `requires_permission` the plugin adds or consumes.
 - An `approval-source` names a `GET` `pending` route gated on `approvals.view` and a `POST` `decided` route gated on `approvals.decide`, no placeholders, not public, both keys listed under the plugin's `consumes_permissions`.
+- A `secret-source` names a `provider_type` token, `i18n_ns` and `label_key`, and two `POST` routes `get` and `test` gated on `secrets.use`, no placeholders, not public, with `secrets.use` under the plugin's `consumes_permissions`.
 - A `reboot-drain` names a `GET` `running` route and a `POST` `stop` route the plugin declares, with no placeholders, not public, each with a `requires_permission` the plugin adds or consumes.
 - A `search-source` names `GET` routes the plugin declares, without placeholders, each with a `requires_permission` the plugin adds or consumes; so does a source's optional `fan_out` list, which is exclusive with `env_scoped`. A `search-action` names a `permission` the plugin adds or consumes. Both link only into `/plugins/<own slug>` and use icons from `src/contracts/plugincaps/search_icons.yaml` (see [Search palette](./search/README.md)).
 - A `hook-subscriber` lists `events` from the closed set in [Hook subscriber](#hook-subscriber), each once, and carries no other field.
@@ -603,6 +605,39 @@ When a request is approved, denied, expired or withdrawn, the host calls the `de
 
 Because the calls are made as the reader or approver, each plugin route is gated on the host key that person already holds. Proposals therefore surface when an approver has the queue open (the on-call page refreshes every 30 seconds) and the host's push notification to approvers goes out when one is first filed. Validation lives in `core/plugincaps/approval_source.go` and is mirrored in `plugin dev validate`; both run the shared cases in `src/contracts/plugincaps/cases.yaml`. The KVM plugin uses it for balancing groups with `requireApproval`.
 
+
+## Secret source
+
+A `secret-source` lets a plugin serve `${secret:ext://<source>/<path>[#field]}` references for one kind
+of external secret manager, without the host naming the plugin.
+
+```yaml
+consumes_permissions: ["secrets.use"]
+contributes:
+  forms:
+    - {resource: secret_source, kind: config_form, key: vault}
+  capabilities:
+    - kind: secret-source
+      provider_type: vault
+      i18n_ns: secrets_vault
+      label_key: source.label
+      routes:
+        get: "/api/secrets-vault/get"
+        test: "/api/secrets-vault/test"
+```
+
+An operator adds a source of that `provider_type` under Security → Secrets → External sources; the
+plugin's `config_form` for `secret_source` keyed by the provider type renders its non-secret settings.
+When a deploy resolves a reference, the host finds the source by name, reads its login from the vault
+and calls `get` in-process (as the person deploying, or as the system for a background deploy) with
+`{ config, credentials, path, field }`. The plugin answers `{ success, data: { value } }`. `test`
+receives `{ config, credentials }` and answers a success envelope when the login works.
+
+A failure should answer a fixed code with `404` (not found), `401`/`403` (refused) or `504` (timeout);
+the host maps the status to its own fixed reasons and never shows the plugin's text. The host bounds a
+fetch at 10 seconds, so a plugin should answer within about 9. Validation lives in
+`core/plugincaps/secret_source.go` and is mirrored in `plugin dev validate`; both run the shared cases
+in `src/contracts/plugincaps/cases.yaml`. See [External secret managers](../../plugins/secret-managers/README.md).
 
 ## Hook subscriber
 

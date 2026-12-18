@@ -1,0 +1,31 @@
+{
+  "transport": {
+    "allowInsecureHttp": "Unverschlüsseltes HTTP",
+    "allowLoopback": "Dieser Host (Loopback)",
+    "off": "Nicht erlaubt",
+    "on": "Erlaubt",
+    "insecureWarning": "Unverschlüsseltes HTTP sendet die Anmeldung im Klartext. Nur in einem vertrauenswürdigen Netz erlauben.",
+    "loopbackHelp": "Standardmäßig aus: Eine Quelle darf keine Dienste auf dem McHarbor-Host selbst erreichen."
+  },
+  "source": {
+    "label": "Bitwarden-Geheimnisverwaltung"
+  },
+  "fields": {
+    "region": "Serverstandort",
+    "api_url": "API-Adresse",
+    "identity_url": "Identitätsadresse"
+  },
+  "regions": {
+    "us": "Bitwarden-Cloud (USA)",
+    "eu": "Bitwarden-Cloud (EU)",
+    "custom": "Selbst gehostet"
+  },
+  "placeholders": {
+    "api_url": "https://bitwarden.beispiel.de/api",
+    "identity_url": "https://bitwarden.beispiel.de/identity"
+  },
+  "help": {
+    "credentials": "Das Anmelde-Geheimnis enthält das Zugriffstoken des Maschinenkontos, wie Bitwarden es beim Erstellen einmal anzeigt.",
+    "reference": "Verweisen Sie über die ID auf ein Geheimnis: ${secret:ext://<quelle>/<geheimnis-id>}. Mit #key oder #note statt des Werts lesen."
+  }
+}

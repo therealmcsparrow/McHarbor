@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -486,12 +487,48 @@ func (s *Service) resolve(ctx context.Context, value string, scope secrets.Resol
 		}
 		logbuf.addSecret(plain)
 	}
+	// External references get the same two rules: the source must belong to the builder
+	// environment itself (an installation-wide source does not count, as a global secret does
+	// not), and each value is registered on its own, so it is masked inside a longer string too.
+	// Each is fetched once: its reference is swapped for a placeholder before the vault pass and
+	// the fetched value is put back after it, so the vault never parses a fetched value either.
+	var fetched []string
+	for i, name := range secrets.ExternalReferences(value) {
+		src, ok := s.secrets.(externalSourceScope)
+		if !ok {
+			return "", fmt.Errorf("resolving %s: %w: %s cannot be scoped", field, ErrSecretOutOfScope, name)
+		}
+		envID, found, err := src.ExternalSourceEnvironment(ctx, name)
+		if err != nil {
+			return "", fmt.Errorf("resolving %s: %w", field, err)
+		}
+		if !found || envID == "" || envID != scope.EnvironmentID {
+			return "", fmt.Errorf("resolving %s: %w: the source of %s is not scoped to %s", field, ErrSecretOutOfScope, name, scope.EnvironmentID)
+		}
+		plain, err := s.secrets.ResolveValue(ctx, "${secret:"+name+"}", scope, field)
+		if err != nil {
+			return "", fmt.Errorf("resolving %s: %w", field, err)
+		}
+		logbuf.addSecret(plain)
+		marker := externalPlaceholder(i)
+		value = strings.ReplaceAll(value, "${secret:"+name+"}", marker)
+		fetched = append(fetched, marker, plain)
+	}
 	out, err := s.secrets.ResolveValue(ctx, value, scope, field)
 	if err != nil {
 		return "", fmt.Errorf("resolving %s: %w", field, err)
 	}
+	if len(fetched) > 0 {
+		out = strings.NewReplacer(fetched...).Replace(out)
+	}
 	logbuf.addSecret(out)
 	return out, nil
+}
+
+// externalPlaceholder stands in for the i-th external reference during the vault pass. NUL bytes
+// cannot appear in a stored reference, so the marker cannot collide with real text.
+func externalPlaceholder(i int) string {
+	return "\x00mcharbor-ext-" + strconv.Itoa(i) + "\x00"
 }
 
 func (s *Service) workDir(runID string) (string, error) {

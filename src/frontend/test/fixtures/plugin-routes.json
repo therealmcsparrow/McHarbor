@@ -1948,5 +1948,65 @@
     "method": "POST",
     "path": "/api/identity-ldap/auth",
     "public": true
+  },
+  {
+    "slug": "secrets-1password",
+    "method": "POST",
+    "path": "/api/secrets-1password/get",
+    "public": false
+  },
+  {
+    "slug": "secrets-1password",
+    "method": "POST",
+    "path": "/api/secrets-1password/test",
+    "public": false
+  },
+  {
+    "slug": "secrets-bitwarden",
+    "method": "POST",
+    "path": "/api/secrets-bitwarden/get",
+    "public": false
+  },
+  {
+    "slug": "secrets-bitwarden",
+    "method": "POST",
+    "path": "/api/secrets-bitwarden/test",
+    "public": false
+  },
+  {
+    "slug": "secrets-infisical",
+    "method": "POST",
+    "path": "/api/secrets-infisical/get",
+    "public": false
+  },
+  {
+    "slug": "secrets-infisical",
+    "method": "POST",
+    "path": "/api/secrets-infisical/test",
+    "public": false
+  },
+  {
+    "slug": "secrets-keeper",
+    "method": "POST",
+    "path": "/api/secrets-keeper/get",
+    "public": false
+  },
+  {
+    "slug": "secrets-keeper",
+    "method": "POST",
+    "path": "/api/secrets-keeper/test",
+    "public": false
+  },
+  {
+    "slug": "secrets-vault",
+    "method": "POST",
+    "path": "/api/secrets-vault/get",
+    "public": false
+  },
+  {
+    "slug": "secrets-vault",
+    "method": "POST",
+    "path": "/api/secrets-vault/test",
+    "public": false
   }
 ]

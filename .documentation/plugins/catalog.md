@@ -133,6 +133,18 @@ Take a consistent point in time to back up from ([family overview](./snapshots/R
 | [Synology DSM](./snapshots/synology/README.md) | `snapshot-synology` | 1.0.0 | Synology DSM snapshot repository via the DSM 7.x REST API. |
 | [TrueNAS](./snapshots/truenas/README.md) | `snapshot-truenas` | 1.0.0 | TrueNAS SCALE / CORE snapshot repository via the middleware API. |
 
+## Secret managers
+
+Serve `${secret:ext://...}` references from another secret manager ([family overview](./secret-managers/README.md))
+
+| Plugin | Slug | Version | What it is |
+|---|---|---|---|
+| [HashiCorp Vault and OpenBao](./secret-managers/README.md) | `secrets-vault` | 1.0.0 | KV version 2, token or AppRole. |
+| [Infisical](./secret-managers/README.md) | `secrets-infisical` | 1.0.0 | Projects in Infisical Cloud or self-hosted, machine identity universal auth. |
+| [Bitwarden Secrets Manager](./secret-managers/README.md) | `secrets-bitwarden` | 1.0.0 | Machine account access token; values decrypted in the plugin. |
+| [1Password](./secret-managers/README.md) | `secrets-1password` | 1.0.0 | Service account through the 1Password SDK, or a Connect server. |
+| [Keeper Secrets Manager](./secret-managers/README.md) | `secrets-keeper` | 1.0.0 | Application device configuration through Keeper's SDK. |
+
 ## Host compatibility
 
 Every manifest declares the host range it supports, and the installer refuses a plugin

@@ -85,12 +85,21 @@ type Service struct {
 	db   *sql.DB
 	enc  *encryption.Service
 	auth Authorizer
+	// external resolves `${secret:ext://...}`; externalTimeout bounds one fetch (tests shorten it).
+	external        *CallerRegistry
+	externalTimeout time.Duration
 }
 
 // NewService builds the secrets service from the specific dependencies it
 // needs rather than the whole of AppDeps.
 func NewService(db *sql.DB, enc *encryption.Service, authz Authorizer) *Service {
-	return &Service{db: db, enc: enc, auth: authz}
+	return NewServiceWithCallers(db, enc, authz, ExternalSources)
+}
+
+// NewServiceWithCallers is NewService resolving external references through callers instead of
+// the process-wide ExternalSources, so a test can wire its own fetcher.
+func NewServiceWithCallers(db *sql.DB, enc *encryption.Service, authz Authorizer, callers *CallerRegistry) *Service {
+	return &Service{db: db, enc: enc, auth: authz, external: callers, externalTimeout: ExternalFetchTimeout}
 }
 
 // ─── Key computation ──────────────────────────────────────────────────────
