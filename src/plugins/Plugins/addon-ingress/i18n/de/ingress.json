@@ -95,6 +95,101 @@
     "routeSaveFailed": "Speichern der Route fehlgeschlagen",
     "routeDeleted": "Route gelöscht"
   },
+  "tabs": {
+    "label": "Ingress-Ansichten",
+    "routes": "Routen",
+    "firewall": "Firewall"
+  },
+  "waf": {
+    "title": "Web Application Firewall",
+    "intro": "Führt das OWASP Core Rule Set im Proxy aus, pro Route: aus, nur erkennen oder blockieren. Beginnen Sie mit Erkennen, lesen Sie die Ereignisse, schließen Sie Fehlalarme aus und schalten Sie dann auf Blockieren.",
+    "notInstalled": "Der Ingress-Controller ist nicht installiert. Modi, die Sie jetzt setzen, werden bei der Installation angewendet.",
+    "imageUnavailable": "Diese Version hat noch kein festgelegtes Firewall-Image, daher kann die Firewall nicht aktiviert werden.",
+    "inactive": "Der Controller läuft mit dem Standard-Caddy-Image. Die erste Route, die Sie auf Erkennen oder Blockieren setzen, stellt ihn auf das Firewall-Image um.",
+    "active": "Firewall-Image {{image}}",
+    "settings": {
+      "title": "Regelwerk",
+      "paranoia": "Paranoia-Stufe",
+      "paranoiaHelp": "Stufe 1 erkennt gängige Angriffe mit wenigen Fehlalarmen. Jede höhere Stufe fügt strengere Regeln und mehr Fehlalarme hinzu.",
+      "threshold": "Schwelle für eingehende Anomalien",
+      "thresholdHelp": "Eine Anfrage wird blockiert, sobald ihr Anomaliewert diesen Wert erreicht. Der OWASP-Standard ist 5.",
+      "bodyLimit": "Grenze für den Anfragekörper (MiB)",
+      "bodyLimitHelp": "Wie viel eines Anfragekörpers das Regelwerk liest, 1 bis 1024 MiB. Darüber antwortet eine Route im Blockiermodus mit 413, und eine Route im Erkennungsmodus wird nur bis zur Grenze geprüft. Antworten werden nie gepuffert.",
+      "save": "Speichern"
+    },
+    "routes": {
+      "title": "Routen",
+      "address": "Adresse",
+      "mode": "Modus",
+      "exclusions": "Ausnahmen",
+      "none": "Keine",
+      "modeLabel": "Firewall-Modus für {{address}}",
+      "prefixConflict": "Teilt seinen Pfad bis auf Groß- und Kleinschreibung oder einen abschließenden Schrägstrich mit einer anderen Route. Der Proxy bedient nur eine davon, und die Firewall wendet den strengsten ihrer Modi an, bis Sie eine ändern.",
+      "empty": "Noch keine Routen."
+    },
+    "mode": {
+      "off": "Aus",
+      "detect": "Nur erkennen",
+      "block": "Blockieren"
+    },
+    "confirm": {
+      "switchTitle": "Firewall in dieser Umgebung aktivieren?",
+      "switchDescription": "Der Proxy-Container wird auf dem Firewall-Image neu erstellt, damit {{address}} im Modus {{mode}} laufen kann. Verbindungen brechen kurz ab. Startet der neue Proxy nicht, wird der vorherige wiederhergestellt und die Route bleibt aus.",
+      "switchConfirm": "Firewall aktivieren",
+      "downTitle": "Firewall für {{address}} absenken?",
+      "downDescription": "{{address}} wechselt von {{from}} zu {{to}}. Anfragen, die das Regelwerk stoppen würde, werden durchgelassen, und die Änderung wird als Warnung protokolliert.",
+      "downConfirm": "Schutz absenken"
+    },
+    "exclusion": {
+      "rule": "Regel {{rule}}",
+      "target": "Regel {{rule}} für {{kind}} {{name}}",
+      "remove": "Ausnahme {{label}} entfernen",
+      "removeTitle": "Diese Ausnahme entfernen?",
+      "removeDescription": "{{label}} auf {{address}} wird wieder geprüft. Anfragen, die bisher durchgelassen wurden, können jetzt blockiert werden.",
+      "removeConfirm": "Entfernen",
+      "kind": {
+        "args": "Parameter",
+        "header": "Header",
+        "cookie": "Cookie"
+      }
+    },
+    "events": {
+      "title": "Ereignisse",
+      "empty": "Noch keine Firewall-Ereignisse.",
+      "time": "Zeit",
+      "host": "Host",
+      "path": "Pfad",
+      "rule": "Regel",
+      "message": "Meldung",
+      "action": "Aktion",
+      "detected": "Erkannt",
+      "blocked": "Blockiert",
+      "route": "Route",
+      "allRoutes": "Alle Routen",
+      "retention": "Ereignisse werden 30 Tage aufbewahrt. Client-Adressen werden auf ihr Netzwerk gekürzt.",
+      "open": "Ereignis für Regel {{rule}} öffnen"
+    },
+    "drawer": {
+      "title": "Regel {{rule}}",
+      "client": "Client-Netzwerk",
+      "severity": "Schweregrad",
+      "excludeRule": "Diese Regel für diese Route ausschließen",
+      "excludeParam": "Diesen Parameter ausschließen",
+      "paramKind": "Wo",
+      "paramName": "Name",
+      "paramHelp": "Nur Buchstaben, Ziffern und . _ -, höchstens 64.",
+      "noRoute": "Dieses Ereignis konnte keiner Route zugeordnet werden, daher lässt sich keine Ausnahme daraus erstellen."
+    },
+    "toast": {
+      "settingsSaved": "Firewall-Einstellungen gespeichert",
+      "settingsFailed": "Speichern der Firewall-Einstellungen fehlgeschlagen",
+      "modeSaved": "Firewall-Modus geändert",
+      "modeFailed": "Ändern des Firewall-Modus fehlgeschlagen",
+      "exclusionAdded": "Ausnahme hinzugefügt",
+      "exclusionFailed": "Hinzufügen der Ausnahme fehlgeschlagen",
+      "exclusionRemoved": "Ausnahme entfernt"
+    }
+  },
   "reporting": {
     "platform": {
       "label": "Ingress"

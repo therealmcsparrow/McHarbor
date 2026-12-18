@@ -396,6 +396,42 @@
     "public": false
   },
   {
+    "slug": "addon-ingress",
+    "method": "GET",
+    "path": "/api/ingress/waf",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "PUT",
+    "path": "/api/ingress/waf",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "GET",
+    "path": "/api/ingress/waf/events",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "PUT",
+    "path": "/api/ingress/routes/{id}/waf",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "POST",
+    "path": "/api/ingress/routes/{id}/waf/exclusions",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "DELETE",
+    "path": "/api/ingress/routes/{id}/waf/exclusions/{exId}",
+    "public": false
+  },
+  {
     "slug": "addon-kubernetes",
     "method": "GET",
     "path": "/api/kubernetes/clusters",

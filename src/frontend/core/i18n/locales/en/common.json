@@ -1636,6 +1636,10 @@
                                                                 "title":  "Choose which vault secrets a repository may use",
                                                                 "description":  "A stack's Git tab now has Allowed vault secrets. A push, promotion or preview whose Compose or env file references any other ${secret:...} is refused before anything is deployed, naming the stack and the secret. Stacks already linked to Git were seeded once with the references they use today, so nothing that ran before breaks. Adding a secret needs stacks.manage and secrets.use on it; from the CLI, mcharbor stack git <stack> --allow-secret NAME."
                                                             },
+                                        "ingressWaf":  {
+                                                                "title":  "A web application firewall in the ingress proxy",
+                                                                "description":  "The Ingress plugin's new Firewall tab runs the OWASP Core Rule Set per route: off, detect only or block. Read what it caught, exclude a false positive from the event, then switch to block. The proxy moves to McHarbor's firewall image only when you first enable it on an environment."
+                                                            },
                                         "secretRefChecks":  {
                                                                 "title":  "Saving a vault reference needs secrets.use",
                                                                 "description":  "A ${secret:NAME} you add to stack variables, an App Store install, a workflow node or a build definition now needs secrets.use on that secret, and deploys, runs and builds resolve only references saved that way. Everything stored before the upgrade was recorded once; a reference whose secret did not exist yet needs one save by someone holding secrets.use. Security → Secrets shows what uses each secret."

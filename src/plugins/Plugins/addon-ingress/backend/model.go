@@ -27,9 +27,11 @@ type Route struct {
 	Sleeping     bool   `json:"sleeping"`
 	WakeURL      string `json:"-"`
 	WakeToken    string `json:"-"`
-	CreatedAt    string `json:"createdAt"`
-	UpdatedAt    string `json:"updatedAt"`
-	AuthHash     string `json:"-"`
+	// WAFMode is off, detect or block; it is changed only through the firewall route, never by an edit.
+	WAFMode   WAFMode `json:"wafMode"`
+	CreatedAt string  `json:"createdAt"`
+	UpdatedAt string  `json:"updatedAt"`
+	AuthHash  string  `json:"-"`
 	// Cert is filled from the controller's certificate storage on list.
 	Cert *CertInfo `json:"cert,omitempty"`
 }
@@ -71,7 +73,8 @@ type ControllerStatus struct {
 	Network    string `json:"network"`
 	StartedAt  string `json:"startedAt"`
 	RouteCount int    `json:"routeCount"`
-	// UpgradeAvailable is set when the installed controller runs an image other than the one new installs use.
+	// UpgradeAvailable is set when the installed controller runs an image other than the one it should:
+	// the stock pin, or the WAF pin once the firewall has been enabled on the environment.
 	UpgradeAvailable bool `json:"upgradeAvailable"`
 }
 

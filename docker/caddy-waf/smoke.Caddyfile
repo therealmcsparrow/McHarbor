@@ -1,0 +1,44 @@
+# Copyright (c) 2026 McSparrow. All rights reserved.
+# McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+{
+	order coraza_waf first
+	auto_https off
+	admin off
+}
+
+:8080 {
+	coraza_waf {
+		load_owasp_crs
+		directives `
+			Include @coraza.conf-recommended
+			Include @crs-setup.conf.example
+			SecRuleEngine On
+			SecAuditEngine Off
+			SecRequestBodyAccess On
+			SecRequestBodyLimit 1048576
+			SecRequestBodyLimitAction ProcessPartial
+			SecResponseBodyAccess Off
+			SecAction "id:900000,phase:1,pass,nolog,t:none,setvar:tx.blocking_paranoia_level=1"
+			SecAction "id:900110,phase:1,pass,nolog,t:none,setvar:tx.inbound_anomaly_score_threshold=5"
+			SecAction "id:10000,phase:1,pass,nolog,setvar:'tx.mcharbor_route=smoke'"
+			SecRule REQUEST_FILENAME "@beginsWith /d" "id:10001,phase:1,pass,nolog,t:none,t:normalizePath,t:lowercase,setvar:'tx.mcharbor_route=smoked'"
+			SecRule REQUEST_FILENAME "@contains %" "id:10002,phase:1,pass,nolog,t:none,setvar:'tx.mcharbor_route=-'"
+			SecRule TX:MCHARBOR_ROUTE "@streq smoke" "id:10003,phase:1,pass,nolog,ctl:ruleEngine=On"
+			SecRule TX:MCHARBOR_ROUTE "@streq smoke" "id:10004,phase:1,pass,nolog,ctl:ruleRemoveTargetById=942100;ARGS:allowed"
+			SecRule TX:MCHARBOR_ROUTE "@streq smoked" "id:10005,phase:1,pass,nolog,ctl:ruleEngine=DetectionOnly"
+			SecRule INBOUND_DATA_ERROR "@eq 1" "id:10006,phase:2,t:none,deny,status:413,log,msg:'request body over limit'"
+			Include @owasp_crs/*.conf
+			SecRule TX:MCHARBOR_ROUTE "@streq smoke" "id:10007,phase:5,pass,log,msg:'mcharbor route smoke',chain"
+				SecRule TX:BLOCKING_INBOUND_ANOMALY_SCORE "@gt 0" "t:none"
+			SecRule TX:MCHARBOR_ROUTE "@streq smoked" "id:10008,phase:5,pass,log,msg:'mcharbor route smoked',chain"
+				SecRule TX:BLOCKING_INBOUND_ANOMALY_SCORE "@gt 0" "t:none"
+		`
+	}
+	handle /d* {
+		respond "ok"
+	}
+	handle {
+		respond "ok"
+	}
+}

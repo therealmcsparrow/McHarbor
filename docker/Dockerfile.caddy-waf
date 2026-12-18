@@ -1,0 +1,28 @@
+# Copyright (c) 2026 McSparrow. All rights reserved.
+# McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+FROM --platform=$BUILDPLATFORM caddy:2.10.2-builder@sha256:01668408cc26e2e00c9d067c30cb43b2ba14ad1f2808beda55503cb2a31f59dc AS builder
+ARG CADDY_VERSION=2.10.2
+ARG XCADDY_VERSION=v0.4.5
+ARG CORAZA_CADDY_VERSION=v2.1.0
+ARG CORERULESET_VERSION=v4.14.0
+ARG TARGETOS
+ARG TARGETARCH
+ARG TARGETVARIANT
+ENV CGO_ENABLED=0
+RUN go install "github.com/caddyserver/xcaddy/cmd/xcaddy@${XCADDY_VERSION}" \
+ && GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" GOARM="${TARGETVARIANT#v}" \
+    "$(go env GOPATH)/bin/xcaddy" build "v${CADDY_VERSION}" \
+      --with "github.com/corazawaf/coraza-caddy/v2@${CORAZA_CADDY_VERSION}" \
+      --with "github.com/corazawaf/coraza-coreruleset/v4@${CORERULESET_VERSION}" \
+      --output /out/caddy
+
+FROM caddy:2.10.2@sha256:c3d7ee5d2b11f9dc54f947f68a734c84e9c9666c92c88a7f30b9cba5da182adb
+ARG CADDY_VERSION=2.10.2
+ARG CORAZA_CADDY_VERSION=v2.1.0
+ARG CORERULESET_VERSION=v4.14.0
+COPY --from=builder /out/caddy /usr/bin/caddy
+LABEL org.opencontainers.image.title="mcharbor-caddy" \
+      org.opencontainers.image.description="Caddy ${CADDY_VERSION} with coraza-caddy ${CORAZA_CADDY_VERSION} and the OWASP Core Rule Set ${CORERULESET_VERSION}, for the McHarbor ingress firewall" \
+      org.opencontainers.image.licenses="Apache-2.0" \
+      org.opencontainers.image.vendor="McSparrow"

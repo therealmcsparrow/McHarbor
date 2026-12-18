@@ -95,6 +95,101 @@
     "routeSaveFailed": "Échec de l'enregistrement de la route",
     "routeDeleted": "Route supprimée"
   },
+  "tabs": {
+    "label": "Vues de l’ingress",
+    "routes": "Routes",
+    "firewall": "Pare-feu"
+  },
+  "waf": {
+    "title": "Pare-feu applicatif web",
+    "intro": "Exécute l’OWASP Core Rule Set dans le proxy, par route : désactivé, détection seule ou blocage. Commencez en détection, lisez les événements, excluez les faux positifs, puis passez en blocage.",
+    "notInstalled": "Le contrôleur d’ingress n’est pas installé. Les modes définis maintenant sont appliqués à son installation.",
+    "imageUnavailable": "Cette version n’a pas encore d’image de pare-feu épinglée, le pare-feu ne peut donc pas être activé.",
+    "inactive": "Le contrôleur utilise l’image Caddy standard. La première route passée en détection ou en blocage le fait passer sur l’image du pare-feu.",
+    "active": "Image du pare-feu {{image}}",
+    "settings": {
+      "title": "Jeu de règles",
+      "paranoia": "Niveau de paranoïa",
+      "paranoiaHelp": "Le niveau 1 détecte les attaques courantes avec peu de faux positifs. Chaque niveau supérieur ajoute des règles plus strictes et plus de faux positifs.",
+      "threshold": "Seuil d’anomalie entrante",
+      "thresholdHelp": "Une requête est bloquée quand son score d’anomalie atteint cette valeur. La valeur OWASP par défaut est 5.",
+      "bodyLimit": "Limite du corps de requête (Mio)",
+      "bodyLimitHelp": "La part du corps d’une requête que lit le jeu de règles, de 1 à 1024 Mio. Au-delà, une route en blocage répond 413 et une route en détection n’est inspectée que jusqu’à la limite. Les réponses ne sont jamais mises en mémoire tampon.",
+      "save": "Enregistrer"
+    },
+    "routes": {
+      "title": "Routes",
+      "address": "Adresse",
+      "mode": "Mode",
+      "exclusions": "Exclusions",
+      "none": "Aucune",
+      "modeLabel": "Mode du pare-feu pour {{address}}",
+      "prefixConflict": "Partage son chemin avec une autre route, aux majuscules ou à une barre finale près. Le proxy n’en sert qu’une, et le pare-feu applique le plus strict de leurs modes jusqu’à ce que vous en modifiiez une.",
+      "empty": "Aucune route pour l’instant."
+    },
+    "mode": {
+      "off": "Désactivé",
+      "detect": "Détection seule",
+      "block": "Blocage"
+    },
+    "confirm": {
+      "switchTitle": "Activer le pare-feu sur cet environnement ?",
+      "switchDescription": "Le conteneur du proxy est recréé sur l’image du pare-feu pour que {{address}} fonctionne en mode {{mode}}. Les connexions sont brièvement coupées. Si le nouveau proxy ne démarre pas, le précédent est restauré et la route reste désactivée.",
+      "switchConfirm": "Activer le pare-feu",
+      "downTitle": "Abaisser le pare-feu pour {{address}} ?",
+      "downDescription": "{{address}} passe de {{from}} à {{to}}. Les requêtes que le jeu de règles arrêterait passent, et la modification est auditée comme avertissement.",
+      "downConfirm": "Abaisser la protection"
+    },
+    "exclusion": {
+      "rule": "Règle {{rule}}",
+      "target": "Règle {{rule}} sur {{kind}} {{name}}",
+      "remove": "Retirer l’exclusion {{label}}",
+      "removeTitle": "Retirer cette exclusion ?",
+      "removeDescription": "{{label}} sur {{address}} est de nouveau inspecté. Des requêtes qui passaient peuvent maintenant être bloquées.",
+      "removeConfirm": "Retirer",
+      "kind": {
+        "args": "paramètre",
+        "header": "en-tête",
+        "cookie": "cookie"
+      }
+    },
+    "events": {
+      "title": "Événements",
+      "empty": "Aucun événement du pare-feu pour l’instant.",
+      "time": "Heure",
+      "host": "Hôte",
+      "path": "Chemin",
+      "rule": "Règle",
+      "message": "Message",
+      "action": "Action",
+      "detected": "Détecté",
+      "blocked": "Bloqué",
+      "route": "Route",
+      "allRoutes": "Toutes les routes",
+      "retention": "Les événements sont conservés 30 jours. Les adresses des clients sont réduites à leur réseau.",
+      "open": "Ouvrir l’événement de la règle {{rule}}"
+    },
+    "drawer": {
+      "title": "Règle {{rule}}",
+      "client": "Réseau du client",
+      "severity": "Gravité",
+      "excludeRule": "Exclure cette règle pour cette route",
+      "excludeParam": "Exclure ce paramètre",
+      "paramKind": "Où",
+      "paramName": "Nom",
+      "paramHelp": "Lettres, chiffres et . _ - uniquement, 64 au plus.",
+      "noRoute": "Cet événement n’a pas pu être rattaché à une route, aucune exclusion ne peut donc en être créée."
+    },
+    "toast": {
+      "settingsSaved": "Réglages du pare-feu enregistrés",
+      "settingsFailed": "L’enregistrement des réglages du pare-feu a échoué",
+      "modeSaved": "Mode du pare-feu modifié",
+      "modeFailed": "La modification du mode du pare-feu a échoué",
+      "exclusionAdded": "Exclusion ajoutée",
+      "exclusionFailed": "L’ajout de l’exclusion a échoué",
+      "exclusionRemoved": "Exclusion retirée"
+    }
+  },
   "reporting": {
     "platform": {
       "label": "Ingress"

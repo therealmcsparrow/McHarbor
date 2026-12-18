@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/mail"
 	"net/netip"
+	"path"
 	"regexp"
 	"strings"
 )
@@ -21,7 +22,29 @@ var (
 	ErrInvalidIP     = errors.New("ingress: invalid allow-list entry")
 	ErrInvalidEmail  = errors.New("ingress: invalid ACME email")
 	ErrWeakPassword  = errors.New("ingress: password too short")
+	// ErrRoutePrefixTaken refuses a path prefix that Caddy would read as another route's on the same host.
+	ErrRoutePrefixTaken = errors.New("ingress: another route on this host has the same path prefix")
 )
+
+// prefixKey is a path prefix as Caddy's matcher compares it: cleaned, without a trailing slash, in lower
+// case. Two routes of one host with the same key are one handle block to Caddy, and only the first serves.
+func prefixKey(p string) string {
+	if p == "" {
+		return ""
+	}
+	return strings.ToLower(strings.TrimRight(path.Clean(p), "/"))
+}
+
+// tiedRoute returns the route among others on r's host whose prefix has r's key, excluding r itself.
+func tiedRoute(r Route, others []Route) (Route, bool) {
+	key := prefixKey(r.PathPrefix)
+	for _, o := range others {
+		if o.ID != r.ID && strings.EqualFold(o.Host, r.Host) && prefixKey(o.PathPrefix) == key {
+			return o, true
+		}
+	}
+	return Route{}, false
+}
 
 var (
 	hostPattern   = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$`)

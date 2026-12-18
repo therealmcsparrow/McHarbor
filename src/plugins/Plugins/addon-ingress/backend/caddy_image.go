@@ -4,6 +4,7 @@
 package main
 
 import (
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -16,6 +17,47 @@ const pinnedCaddyImage = "caddy:2.10.2@sha256:c3d7ee5d2b11f9dc54f947f68a734c84e9
 
 // perHostMinMinor is the first 2.x minor release whose Caddyfile has the per_host metrics option.
 const perHostMinMinor = 9
+
+// Caddy with Coraza and the OWASP CRS, built by .github/workflows/caddy-waf-image.yml from
+// docker/Dockerfile.caddy-waf. The digest is the multi-arch index digest that workflow prints, pasted
+// at release; while it is empty the WAF cannot be enabled, so an unpinned image is never pulled.
+const (
+	caddyWAFImageRepo   = "ghcr.io/therealmcsparrow/mcharbor-caddy"
+	caddyWAFImageTag    = "2.10.2-waf.1"
+	caddyWAFImageDigest = ""
+)
+
+// pinnedCaddyWAFImage is the controller image an environment switches to when the WAF is first
+// enabled there, or "" while the release has not pinned a digest. A variable so a test can pin one.
+var pinnedCaddyWAFImage = wafImageRef(caddyWAFImageRepo, caddyWAFImageTag, caddyWAFImageDigest)
+
+var (
+	imageDigestRe = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
+	wafTagRe      = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+-waf\.[0-9]+$`)
+)
+
+// wafImageRef joins a repository, tag and digest, refusing anything but a well-formed sha256 digest so a
+// half-filled pin reads as no image at all.
+func wafImageRef(repo, tag, digest string) string {
+	if !imageDigestRe.MatchString(digest) || !wafTagRe.MatchString(tag) {
+		return ""
+	}
+	return repo + ":" + tag + "@" + digest
+}
+
+// ImageIsWAF reports whether an image reference names a McHarbor Caddy+Coraza build by its tag
+// (`2.10.2-waf.N`), which is the only kind of controller a coraza_waf directive may be written for.
+func ImageIsWAF(image string) bool {
+	if i := strings.IndexByte(image, '@'); i >= 0 {
+		image = image[:i]
+	}
+	slash := strings.LastIndexByte(image, '/')
+	colon := strings.LastIndexByte(image, ':')
+	if colon <= slash {
+		return false
+	}
+	return wafTagRe.MatchString(image[colon+1:])
+}
 
 // ImageSupportsPerHost reports whether an image reference names a Caddy 2.9 or newer by its tag. A
 // floating tag such as `caddy:2`, or no tag, says nothing about the version and reads as unsupported,

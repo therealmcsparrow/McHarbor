@@ -41,11 +41,12 @@ type UpgradeResult struct {
 	To   string `json:"to"`
 }
 
-// UpgradeController recreates the controller on the pinned image. Routes and certificates live in the
-// stored routes and the volumes, which are kept; the configuration is rendered again for the new image
-// (so it gains per-host metrics) and applied through the same validate-and-reload as any change. If the
-// new container does not stay up, or its configuration is refused, the previous image and its last good
-// configuration are put back and the call fails with ErrUpgradeFailed.
+// UpgradeController recreates the controller on the image it should run (the stock pin, or the WAF pin
+// once the environment has switched). Routes and certificates live in the stored routes and the volumes,
+// which are kept; the configuration is rendered again for the new image (so it gains per-host metrics)
+// and applied through the same validate-and-reload as any change. If the new container does not stay
+// up, or its configuration is refused, the previous image and its last good configuration are put back
+// and the call fails with ErrUpgradeFailed.
 func (s *Service) UpgradeController(ctx context.Context, envID string) (UpgradeResult, error) {
 	c, err := s.st.controller(ctx, envID)
 	if err != nil {
@@ -54,21 +55,31 @@ func (s *Service) UpgradeController(ctx context.Context, envID string) (UpgradeR
 	if c == nil {
 		return UpgradeResult{}, ErrNotInstalled
 	}
-	res := UpgradeResult{From: c.Image, To: controllerImage}
-	if c.Image == controllerImage {
-		return res, ErrAlreadyCurrent
+	target, err := s.desiredImage(ctx, *c)
+	if err != nil {
+		return UpgradeResult{}, err
 	}
+	if c.Image == target {
+		return UpgradeResult{From: c.Image, To: target}, ErrAlreadyCurrent
+	}
+	return s.switchImage(ctx, envID, *c, target)
+}
+
+// switchImage recreates the controller on target with rollback; UpgradeController and the first enable
+// of the firewall both go through it.
+func (s *Service) switchImage(ctx context.Context, envID string, c Controller, target string) (UpgradeResult, error) {
+	res := UpgradeResult{From: c.Image, To: target}
 	routes, err := s.st.routes(ctx, envID)
 	if err != nil {
 		return res, err
 	}
-	next, err := RenderCaddyfileFor(controllerImage, c.AcmeEmail, routes)
+	next, err := s.render(ctx, envID, target, c.AcmeEmail, routes)
 	if err != nil {
 		return res, err
 	}
-	previous := *c
+	previous := c
 	if previous.LastGood == "" {
-		if previous.LastGood, err = RenderCaddyfileFor(previous.Image, previous.AcmeEmail, routes); err != nil {
+		if previous.LastGood, err = s.render(ctx, envID, previous.Image, previous.AcmeEmail, routes); err != nil {
 			return res, err
 		}
 	}
@@ -76,7 +87,7 @@ func (s *Service) UpgradeController(ctx context.Context, envID string) (UpgradeR
 	if err := s.eng.Remove(ctx, envID, false); err != nil {
 		return res, err
 	}
-	cause := s.startUpgraded(ctx, envID, previous, next)
+	cause := s.startUpgraded(ctx, envID, previous, target, next)
 	if cause == nil {
 		return res, nil
 	}
@@ -84,10 +95,10 @@ func (s *Service) UpgradeController(ctx context.Context, envID string) (UpgradeR
 	return res, errors.Join(ErrUpgradeFailed, cause, rbErr)
 }
 
-// startUpgraded creates the controller on the pinned image, waits for it to stay up, stores the new
-// image and applies the stored routes to it.
-func (s *Service) startUpgraded(ctx context.Context, envID string, previous Controller, cfg string) error {
-	if err := s.eng.Install(ctx, envID, controllerImage, cfg); err != nil {
+// startUpgraded creates the controller on image, waits for it to stay up, stores the new image and
+// applies the stored routes to it.
+func (s *Service) startUpgraded(ctx context.Context, envID string, previous Controller, image, cfg string) error {
+	if err := s.eng.Install(ctx, envID, image, cfg); err != nil {
 		return fmt.Errorf("creating the upgraded controller: %w", err)
 	}
 	if upgradeSettle > 0 {
@@ -105,7 +116,7 @@ func (s *Service) startUpgraded(ctx context.Context, envID string, previous Cont
 		return errors.New("the upgraded controller is not running")
 	}
 	next := previous
-	next.Image, next.LastGood, next.LastError = controllerImage, cfg, ""
+	next.Image, next.LastGood, next.LastError = image, cfg, ""
 	if err := s.st.saveController(ctx, next); err != nil {
 		return err
 	}

@@ -60,6 +60,19 @@ const (
 	ErrInvalidWake        MsgCode = "ingress.invalid_wake"
 	ErrNoSleepRoutes      MsgCode = "ingress.no_sleep_routes"
 	ErrWakeNetworkJoined  MsgCode = "ingress.wake_network_joined"
+	ErrRoutePrefixTaken   MsgCode = "ingress.route_prefix_taken"
+
+	// Firewall codes.
+	ErrInvalidWAFMode       MsgCode = "ingress.waf.invalid_mode"
+	ErrInvalidWAFSettings   MsgCode = "ingress.waf.invalid_settings"
+	ErrInvalidExclusion     MsgCode = "ingress.waf.invalid_exclusion"
+	ErrExclusionNotFound    MsgCode = "ingress.waf.exclusion_not_found"
+	ErrTooManyExclusions    MsgCode = "ingress.waf.too_many_exclusions"
+	ErrWAFImageUnpinned     MsgCode = "ingress.waf.image_unavailable"
+	ErrWAFSwitchUnconfirmed MsgCode = "ingress.waf.switch_unconfirmed"
+	ErrInvalidSince         MsgCode = "ingress.waf.invalid_since"
+	ErrWAFSaveFailed        MsgCode = "ingress.waf.save_failed"
+	ErrWAFSwitchNeedsManage MsgCode = "ingress.waf.switch_needs_manage"
 )
 
 var en = map[MsgCode]string{
@@ -96,6 +109,18 @@ var en = map[MsgCode]string{
 	ErrInvalidWake:        "The wake address must be an http or https URL with a host, an optional port and a path, and the wake token must be 32 to 128 URL-safe characters.",
 	ErrNoSleepRoutes:      "No route on this environment points at a container of that stack, so there is nothing to put to sleep.",
 	ErrWakeNetworkJoined:  "A container of that stack is on the mcharbor-wake network, which is for the proxy and McHarbor only. Remove the network from the stack's compose file before letting it sleep.",
+	ErrRoutePrefixTaken:   "Another route on this hostname has the same path prefix apart from upper and lower case or a trailing slash. The proxy would treat them as one route, so change one of them.",
+
+	ErrInvalidWAFMode:       "The firewall mode must be off, detect or block.",
+	ErrInvalidWAFSettings:   "The paranoia level must be 1 to 4 and the anomaly threshold 1 to 100.",
+	ErrInvalidExclusion:     "The exclusion needs a rule id outside 10000-19999, and for a parameter a name of letters, digits and . _ - (at most 64).",
+	ErrExclusionNotFound:    "The exclusion does not exist.",
+	ErrTooManyExclusions:    "This route already has 100 exclusions.",
+	ErrWAFImageUnpinned:     "This release has no firewall image pinned yet, so the firewall cannot be enabled.",
+	ErrWAFSwitchUnconfirmed: "Enabling the firewall here moves the proxy to the firewall image, which briefly drops connections. Confirm to continue.",
+	ErrInvalidSince:         "The since time must be an RFC 3339 timestamp.",
+	ErrWAFSaveFailed:        "Saving the firewall change failed.",
+	ErrWAFSwitchNeedsManage: "Enabling the firewall here recreates the proxy on the firewall image, which also needs the ingress.manage permission.",
 }
 
 // T returns the message for code in lang, falling back to English.
