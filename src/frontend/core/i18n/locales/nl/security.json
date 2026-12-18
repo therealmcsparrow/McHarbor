@@ -3,6 +3,7 @@
   "description": "Beheer gebruikers, groepen, rollen en API-sleutels",
   "tabs": {
     "secretSources": "Externe bronnen",
+    "secretSettings": "Kluisinstellingen",
     "users": "Gebruikers",
     "groups": "Groepen",
     "roles": "Rollen",
@@ -1097,6 +1098,7 @@
   },
   "sectionDescription": {
     "secretSources": "Lees geheimen uit Vault, OpenBao, Infisical, Bitwarden, 1Password of Keeper en verwijs ernaar als ${secret:ext://bron/pad#veld}.",
+    "secretSettings": "Kluisinstellingen voor de hele installatie, zoals of beheerders mogen tonen zonder tweede persoon.",
     "scim":"SCIM 2.0-endpoints voor provisioning door identityproviders en synchronisatiegeschiedenis",
     "password": "Regels voor het wachtwoordbeleid en de geldigheidsduur van herstellinks",
     "secrets": "Sla inloggegevens één keer op, verwijs ernaar als ${secret:NAME} en laat McHarbor ze invullen bij het uitrollen.",

@@ -75,6 +75,9 @@ func newImportHarness(t *testing.T) *importHarness {
 	gate := rbac.RequireStackPermission(h.app.RBACService, rbac.PermStacksManage, "name")
 	r.With(gate).Post("/stacks/{name}/env-vars/import/preview", h.HandlePreviewEnvImport)
 	r.With(gate).Post("/stacks/{name}/env-vars/import", h.HandleImportEnv)
+	r.With(gate).Post("/stacks/{name}/env-vars/vault", h.HandleVaultEnvRows)
+	r.With(rbac.RequireStackPermission(h.app.RBACService, rbac.PermStacksView, "name")).Get("/stacks/{name}/env-vars/vault-nudges", h.HandleVaultNudges)
+	r.With(gate).Post("/stacks/{name}/env-vars/vault-nudges/dismiss", h.HandleDismissVaultNudge)
 	return &importHarness{svc: svc, r: r}
 }
 

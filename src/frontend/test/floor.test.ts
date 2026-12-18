@@ -486,6 +486,9 @@ const FLOOR: Record<string, number> = {
   'test/plugins/k8s-policy-packs.test.tsx': 16,
   'modules/logs/pages/LogsPage.stored.test.tsx': 5,
   '../plugins/Plugins/logging-loki/frontend/src/components/RemoveDialogs.test.tsx': 10,
+  'modules/security/secrets/components/RotateSecretDialog.test.tsx': 4,
+  'modules/security/secrets/components/SecretSettingsTab.test.tsx': 3,
+  'resources/utils/secret-likeness.test.ts': 3,
 };
 
 function countTests(source: string): number {

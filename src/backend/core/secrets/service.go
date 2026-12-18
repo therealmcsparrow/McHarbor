@@ -320,6 +320,8 @@ type ListFilter struct {
 	// the secrets that have none, which an empty string cannot express
 	// because empty already means "every group".
 	Group string
+	// Unused keeps the secrets with no references and no read within UnusedAfter.
+	Unused bool
 }
 
 // GroupUngrouped is the ListFilter.Group sentinel for "has no group".
@@ -366,6 +368,12 @@ func (s *Service) List(ctx context.Context, filter ListFilter, page, perPage int
 	default:
 		where = append(where, "s.group_name = ?")
 		args = append(args, filter.Group)
+	}
+	cutoff := unusedCutoff(time.Now())
+	if filter.Unused {
+		where = append(where, "NOT EXISTS (SELECT 1 FROM secret_references ur WHERE ur.secret_id = s.id)",
+			"(s.last_used_at IS NULL OR s.last_used_at < ?)")
+		args = append(args, cutoff)
 	}
 	clause := strings.Join(where, " AND ")
 
@@ -434,6 +442,7 @@ func (s *Service) List(ctx context.Context, filter ListFilter, page, perPage int
 		if environmentName.Valid {
 			sec.EnvironmentName = &environmentName.String
 		}
+		markUnused(&sec, cutoff)
 		out = append(out, sec)
 	}
 	if err := rows.Err(); err != nil {
@@ -459,6 +468,7 @@ func (s *Service) ByID(ctx context.Context, id string) (*Secret, error) {
 	`, sec.Version, id).Scan(&sec.ReferenceCount, &sec.StaleCount); err != nil {
 		return nil, fmt.Errorf("counting secret references: %w", err)
 	}
+	markUnused(sec, unusedCutoff(time.Now()))
 	return sec, nil
 }
 
@@ -1080,7 +1090,8 @@ func isUniqueViolation(err error) bool {
 // §8 of the secrets plan requires that the decrypt paths be countable. They
 // are: the deploy resolver (`lookup`), the reveal handler (`Reveal`), the
 // module read-through (`SystemValue`), the linked credential read
-// (`ReadCredential`), config links and reference conversion — all through this
+// (`ReadCredential`), config links, reference conversion and the link-time
+// equality check (`ValueEquals`, which returns a boolean only) — all through this
 // one function, which binds the value to secretID (VaultAAD). If a second
 // opener appears, something has grown a cache or an export path that needs a
 // very hard look. A module's own legacy column goes through decryptLegacy.

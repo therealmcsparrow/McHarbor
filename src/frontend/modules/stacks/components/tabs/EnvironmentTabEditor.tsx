@@ -7,6 +7,7 @@ import { Button } from '@resources/components/ui/Button';
 import { KeyValueEditor } from '@resources/components/KeyValueEditor';
 import { SecretFileModeToggle } from '@resources/components/secrets/SecretFileModeToggle';
 import { SecretPicker } from '@resources/components/secrets/SecretPicker';
+import { SecretLikeNudges } from '@resources/components/secrets/SecretLikeNudges';
 import { PERM } from '@core/auth/permissionKeys';
 
 type EnvEntry = { key: string; value: string };
@@ -49,6 +50,13 @@ export function EnvironmentTabEditor({
         keyLabel={t('detail.key')}
         valueLabel={t('detail.value')}
         addLabel={t('detail.key')}
+      />
+      <SecretLikeNudges
+        entries={entries}
+        allowedScopes={['stack', 'environment', 'global']}
+        onVaulted={(index, reference) =>
+          onEntriesChange(entries.map((entry, i) => (i === index ? { ...entry, value: reference } : entry)))
+        }
       />
       {/*
         Saved on its own rather than with the variables: it changes how the

@@ -502,5 +502,14 @@
       "waitingForApiRecovery": "Wachten tot de McHarbor-API weer online komt...",
       "apiRecoveryTimeout": "De McHarbor-API is niet op tijd weer online gekomen."
     }
+  },
+  "vaultNudge": {
+    "looksSecret": "Lijkt een geheim",
+    "move": "Naar de kluis verplaatsen",
+    "moveHint": "Bewaar de waarde in de kluis en vervang haar door een verwijzing. De waarde verlaat de server nooit.",
+    "moveDenied": "Naar de kluis verplaatsen vereist stacks.manage, secrets.manage en secrets.use.",
+    "dismiss": "Geen geheim",
+    "moved": "Naar de kluis verplaatst",
+    "moveFailed": "Kon niet naar de kluis verplaatsen"
   }
 }

@@ -10,6 +10,20 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-19 00:05 — McHarbor 2026.12.02 — Vault UX: review fixes
+
+### Changed
+- `screens/security/secrets.md` — link refusal on a differing value and `acceptDifferent`; the usage route's per-stack check and global-only match for references without an environment; `broken=` read inside the delete and `forced=` only when honoured.
+- `cli/README.md` — `stack env vault --accept-different`, names sent as typed.
+
+## 2026-12-18 23:40 — McHarbor 2026.12.02 — Vault UX
+
+### Added
+- `screens/security/secrets.md` — *Solo reveal*; *Used by, and unused secrets* (the detail view, the unused badge and filter, the resource-side usage panel and route); *Moving a value into the vault* (the env-tab hint, what is flagged, *Not a secret*, the create-form hint, `stack env vault`).
+- `cli/README.md` — rows for `secrets settings get|set` and `stack env vault`, and `secrets used-by --resource`.
+
+### Changed
+- `screens/security/secrets.md` — *Deleting* rewritten for the live-reference rule (link / live / gone, `secrets.manage_global` to force, the warning audit with `broken=` and `pruned=`, the changed `force` API behaviour); *Rotating* describes the three-step dialog; the permissions note and the route list gain the new routes and the reveal and delete conditions.
 ## 2026-12-18 23:46 — McHarbor 2026.12.02 — Ingress firewall: tied prefixes and body limits per route
 
 ### Changed

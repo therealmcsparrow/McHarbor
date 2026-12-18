@@ -13,6 +13,8 @@ type NewSecretDialogProps = {
   allowedScopes: readonly LinkScope[];
   environmentId?: string;
   needsUse?: boolean;
+  initialName?: string;
+  initialValue?: string;
   onCreated: (secret: Secret) => void;
 };
 
@@ -23,6 +25,8 @@ export function NewSecretDialog({
   allowedScopes,
   environmentId,
   needsUse,
+  initialName,
+  initialValue,
   onCreated,
 }: NewSecretDialogProps) {
   const { t } = useTranslation('secrets');
@@ -39,6 +43,8 @@ export function NewSecretDialog({
           allowedScopes={allowedScopes}
           environmentId={environmentId}
           needsUse={needsUse}
+          initialName={initialName}
+          initialValue={initialValue}
           onCancel={() => onOpenChange(false)}
           onCreated={(secret) => {
             onCreated(secret);

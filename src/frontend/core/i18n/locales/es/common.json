@@ -1640,6 +1640,10 @@
                                                                 "title":  "Un cortafuegos de aplicaciones web en el proxy de ingress",
                                                                 "description":  "La nueva pestaña Cortafuegos del plugin de Ingress ejecuta el OWASP Core Rule Set por ruta: desactivado, solo detectar o bloquear. Revisa lo que detectó, excluye un falso positivo desde el evento y después pasa a bloquear. El proxy cambia a la imagen del cortafuegos de McHarbor solo cuando lo activas por primera vez en un entorno."
                                                             },
+                                        "vaultUx":  {
+                                                        "title":  "El almacén hace más trabajo",
+                                                        "description":  "Las variables de stack que parecen secretos muestran un aviso Mover al almacén que mueve el valor en el servidor. Rotar es un solo diálogo: nuevo valor, qué se reinicia, confirmar. Un secreto que todavía usan recursos en ejecución ya no se puede eliminar por accidente; un administrador aún puede forzarlo, y queda auditado. Los secretos sin uso se marcan, y un administrador puede permitir revelar sin segunda persona en Seguridad → Secretos → Ajustes del almacén."
+                                                    },
                                         "secretRefChecks":  {
                                                                 "title":  "Guardar una referencia a la bóveda requiere secrets.use",
                                                                 "description":  "Un ${secret:NAME} que añadas a las variables de un stack, una instalación de la App Store, un nodo de workflow o una definición de build requiere ahora secrets.use sobre ese secreto, y los despliegues, ejecuciones y builds solo resuelven referencias guardadas así. Todo lo guardado antes de la actualización se registró una vez; una referencia cuyo secreto aún no existía necesita que alguien con secrets.use la guarde una vez. Seguridad → Secretos muestra qué usa cada secreto."

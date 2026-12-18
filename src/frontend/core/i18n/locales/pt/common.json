@@ -1640,6 +1640,10 @@
                                                                 "title":  "Uma firewall de aplicações web no proxy de ingress",
                                                                 "description":  "O novo separador Firewall do plugin de Ingress executa o OWASP Core Rule Set por rota: desligado, só detetar ou bloquear. Veja o que apanhou, exclua um falso positivo a partir do evento e depois passe a bloquear. O proxy só passa para a imagem de firewall do McHarbor quando a ativa pela primeira vez num ambiente."
                                                             },
+                                        "vaultUx":  {
+                                                        "title":  "O cofre faz mais do trabalho",
+                                                        "description":  "As variáveis de stack que parecem segredos recebem um aviso Mover para o cofre que move o valor no servidor. Rodar é um único diálogo: novo valor, o que reinicia, confirmar. Um segredo que recursos em execução ainda usam já não pode ser eliminado por engano; um administrador ainda pode forçá-lo, e isso é auditado. Os segredos sem uso são marcados, e um administrador pode permitir revelar sem segunda pessoa em Segurança → Segredos → Definições do cofre."
+                                                    },
                                         "secretRefChecks":  {
                                                                 "title":  "Salvar uma referência ao cofre exige secrets.use",
                                                                 "description":  "Um ${secret:NAME} que você adiciona às variáveis de uma stack, a uma instalação da App Store, a um nó de workflow ou a uma definição de build agora exige secrets.use nesse segredo, e implantações, execuções e builds só resolvem referências salvas assim. Tudo o que estava salvo antes da atualização foi registrado uma vez; uma referência cujo segredo ainda não existia precisa ser salva uma vez por alguém com secrets.use. Segurança → Segredos mostra o que usa cada segredo."

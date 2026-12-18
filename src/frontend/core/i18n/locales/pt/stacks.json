@@ -502,5 +502,14 @@
       "waitingForApiRecovery": "Aguardando a API do McHarbor voltar a ficar on-line...",
       "apiRecoveryTimeout": "A API do McHarbor não voltou a ficar on-line a tempo."
     }
+  },
+  "vaultNudge": {
+    "looksSecret": "Parece um segredo",
+    "move": "Mover para o cofre",
+    "moveHint": "Guardar o valor no cofre e substituí-lo por uma referência. O valor nunca sai do servidor.",
+    "moveDenied": "Mover para o cofre requer stacks.manage, secrets.manage e secrets.use.",
+    "dismiss": "Não é um segredo",
+    "moved": "Movido para o cofre",
+    "moveFailed": "Não foi possível mover para o cofre"
   }
 }

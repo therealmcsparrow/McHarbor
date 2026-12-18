@@ -3,6 +3,7 @@
   "description": "Gestione usuarios, grupos, roles y claves de API",
   "tabs": {
     "secretSources": "Fuentes externas",
+    "secretSettings": "Ajustes del almacén",
     "users": "Usuarios",
     "groups": "Grupos",
     "roles": "Roles",
@@ -1097,6 +1098,7 @@
   },
   "sectionDescription": {
     "secretSources": "Lea secretos de Vault, OpenBao, Infisical, Bitwarden, 1Password o Keeper y refiérase a ellos como ${secret:ext://fuente/ruta#campo}.",
+    "secretSettings": "Ajustes del almacén para toda la instalación, como si los administradores pueden revelar sin una segunda persona.",
     "scim":"Endpoints SCIM 2.0 para el aprovisionamiento del proveedor de identidad e historial de sincronización",
     "password": "Reglas de la política de contraseñas y duración de los enlaces de restablecimiento",
     "secrets": "Guarde una credencial una vez, refiérase a ella como ${secret:NAME} y deje que McHarbor la sustituya al desplegar.",

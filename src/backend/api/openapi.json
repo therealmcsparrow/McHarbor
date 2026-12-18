@@ -20716,6 +20716,9 @@
           "system": {
             "type": "boolean"
           },
+          "unused": {
+            "type": "boolean"
+          },
           "updatedAt": {
             "type": "string"
           },
@@ -20735,7 +20738,8 @@
           "updatedAt",
           "referenceCount",
           "autoApply",
-          "staleCount"
+          "staleCount",
+          "unused"
         ],
         "type": "object"
       },
@@ -20876,6 +20880,51 @@
         },
         "required": [
           "ref"
+        ],
+        "type": "object"
+      },
+      "Secrets.Usage": {
+        "properties": {
+          "appliedVersion": {
+            "type": "integer"
+          },
+          "currentVersion": {
+            "type": "integer"
+          },
+          "field": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "secretId": {
+            "type": "string"
+          },
+          "stale": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "secretId",
+          "name",
+          "scope",
+          "appliedVersion",
+          "currentVersion",
+          "stale"
+        ],
+        "type": "object"
+      },
+      "Secrets.VaultSettings": {
+        "properties": {
+          "soloReveal": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "soloReveal"
         ],
         "type": "object"
       },
@@ -21553,6 +21602,17 @@
         ],
         "type": "object"
       },
+      "Stacks.DismissNudgeRequest": {
+        "properties": {
+          "key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
       "Stacks.EnvDiagnostic": {
         "properties": {
           "code": {
@@ -21741,6 +21801,81 @@
       },
       "Stacks.EnvImportVaultRow": {
         "properties": {
+          "acceptDifferent": {
+            "type": "boolean"
+          },
+          "key": {
+            "type": "string"
+          },
+          "link": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "link"
+        ],
+        "type": "object"
+      },
+      "Stacks.EnvVaultRequest": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/Stacks.EnvVaultRow"
+            },
+            "type": "array"
+          },
+          "scope": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "rows",
+          "scope"
+        ],
+        "type": "object"
+      },
+      "Stacks.EnvVaultResult": {
+        "properties": {
+          "keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "linked": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "vaultScope": {
+            "type": "string"
+          },
+          "vaulted": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "keys",
+          "vaulted",
+          "linked",
+          "vaultScope"
+        ],
+        "type": "object"
+      },
+      "Stacks.EnvVaultRow": {
+        "properties": {
+          "acceptDifferent": {
+            "type": "boolean"
+          },
           "key": {
             "type": "string"
           },
@@ -21919,6 +22054,20 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "Stacks.VaultNudges": {
+        "properties": {
+          "keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "keys"
+        ],
         "type": "object"
       },
       "Stacksleep.Policy": {
@@ -78202,6 +78351,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "true keeps the secrets with no references and no use in 90 days.",
+            "in": "query",
+            "name": "unused",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -78412,6 +78569,142 @@
             ],
             "match": "all",
             "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/secrets/settings": {
+      "get": {
+        "operationId": "secretsGetSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Secrets.VaultSettings"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get settings",
+        "tags": [
+          "secrets"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "secrets.view"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      },
+      "put": {
+        "operationId": "secretsPutSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Secrets.VaultSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Secrets.VaultSettings"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Put settings",
+        "tags": [
+          "secrets"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "secrets.manage_global"
+            ],
+            "match": "all",
+            "scope": "global"
           }
         ]
       }
@@ -78846,11 +79139,104 @@
         ]
       }
     },
+    "/api/secrets/usage": {
+      "get": {
+        "operationId": "secretsUsage",
+        "parameters": [
+          {
+            "description": "Environment id the request applies to.",
+            "in": "query",
+            "name": "env",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "stack, container, workflow, module or link:\u003ctable\u003e.",
+            "in": "query",
+            "name": "resourceType",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "resourceId",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Secrets.Usage"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Usage",
+        "tags": [
+          "secrets"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "secrets.view"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
     "/api/secrets/{id}": {
       "delete": {
         "operationId": "secretsDelete",
         "parameters": [
           {
+            "description": "true deletes past live references; needs secrets.manage_global. References to removed resources never block and are pruned.",
             "in": "query",
             "name": "force",
             "schema": {
@@ -79539,9 +79925,10 @@
           {
             "env_param": "resource",
             "keys": [
-              "secrets.reveal"
+              "secrets.reveal",
+              "secrets.manage_global"
             ],
-            "match": "all",
+            "match": "any",
             "scope": "environment"
           }
         ]
@@ -83354,6 +83741,252 @@
           }
         ],
         "summary": "Preview env import",
+        "tags": [
+          "stacks"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "env_param": "resource",
+            "keys": [
+              "stacks.manage"
+            ],
+            "match": "all",
+            "scope": "stack"
+          }
+        ]
+      }
+    },
+    "/api/stacks/{name}/env-vars/vault": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "description": "Moves stored variables into the vault server-side and replaces them with references. Also needs secrets.manage and secrets.use; created secrets are removed again if the stack save fails. Names only in the response.",
+        "operationId": "stacksVaultEnvRows",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Stacks.EnvVaultRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Stacks.EnvVaultResult"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Vault env rows",
+        "tags": [
+          "stacks"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "env_param": "resource",
+            "keys": [
+              "stacks.manage"
+            ],
+            "match": "all",
+            "scope": "stack"
+          }
+        ]
+      }
+    },
+    "/api/stacks/{name}/env-vars/vault-nudges": {
+      "get": {
+        "operationId": "stacksVaultNudges",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Stacks.VaultNudges"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Vault nudges",
+        "tags": [
+          "stacks"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "env_param": "resource",
+            "keys": [
+              "stacks.view"
+            ],
+            "match": "all",
+            "scope": "stack"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/stacks/{name}/env-vars/vault-nudges/dismiss": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "stacksDismissVaultNudge",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Stacks.DismissNudgeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Stacks.VaultNudges"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Dismiss vault nudge",
         "tags": [
           "stacks"
         ],

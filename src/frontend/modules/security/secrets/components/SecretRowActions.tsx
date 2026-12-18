@@ -7,6 +7,7 @@ import { Button } from '@resources/components/ui/Button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@resources/components/ui/Tooltip';
 import { PERM } from '@core/auth/permissionKeys';
 import { usePermission } from '@core/auth/usePermission';
+import { useCanRevealSecret } from '../hooks/useCanRevealSecret';
 import { SecretActionTooltip } from './SecretActionTooltip';
 import type { Secret } from '../types';
 
@@ -29,7 +30,7 @@ export function SecretRowActions({
   onEdit,
 }: SecretRowActionsProps) {
   const { t } = useTranslation('secrets');
-  const canReveal = usePermission(PERM.SECRETS_REVEAL);
+  const { canReveal, soloOff } = useCanRevealSecret();
   const canManage = usePermission(PERM.SECRETS_MANAGE);
   const canDelete = usePermission(PERM.SECRETS_DELETE);
 
@@ -59,7 +60,9 @@ export function SecretRowActions({
             ? t('actions.revealSystemDenied')
             : canReveal
               ? t('actions.reveal')
-              : t('actions.revealDenied')}
+              : soloOff
+                ? t('vaultUx.reveal.soloOff')
+                : t('actions.revealDenied')}
         </TooltipContent>
       </Tooltip>
 

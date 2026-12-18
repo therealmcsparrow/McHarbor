@@ -15,8 +15,11 @@ import type {
   Secret,
   SecretApplyResult,
   SecretImpact,
+  SecretImpactResource,
   SecretReference,
+  SecretUsage,
   SecretValueResponse,
+  VaultSettings,
 } from '@core/types/secrets';
 
 const SECRETS_KEY = SECRETS_QUERY_KEY;
@@ -128,6 +131,25 @@ export function useRotateSecret() {
   });
 }
 
+/** Restores a historical value as the current one (the rotation dialog's "Roll back value"). */
+export function useRollbackSecret() {
+  const { t } = useTranslation('secrets');
+  const queryClient = useQueryClient();
+  const envId = useEnvironmentStore((s) => s.currentId);
+
+  return useMutation({
+    mutationFn: ({ id, version }: { id: string; version: number }) =>
+      api.post<Secret>(`/secrets/${id}/rollback${envId ? `?env=${envId}` : ''}`, { version }).then((r) => {
+        assertSuccess(r);
+        return r.data;
+      }),
+    meta: { success: t('vaultUx.rotate.rolledBack') },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [SECRETS_KEY] });
+    },
+  });
+}
+
 /** A delete the server refused because credential fields still link the secret; `usedBy` names them. */
 export class SecretLinkedInUseError extends Error {
   constructor(
@@ -139,10 +161,34 @@ export class SecretLinkedInUseError extends Error {
   }
 }
 
-/** Throws SecretLinkedInUseError when the refusal carries `data.usedBy`, otherwise what `assertSuccess` throws. */
+/**
+ * A delete the server refused because resources that still exist resolve the secret. `usedBy`
+ * names them; `canForce` says whether this caller (secrets.manage_global) may force past them.
+ */
+export class SecretLiveInUseError extends Error {
+  constructor(
+    message: string,
+    readonly usedBy: SecretImpactResource[],
+    readonly canForce: boolean,
+  ) {
+    super(message);
+    this.name = 'SecretLiveInUseError';
+  }
+}
+
+const LIVE_IN_USE_CODE = 'err.secret.live_in_use';
+
+/** Throws the typed refusal when one carries `data.usedBy`, otherwise what `assertSuccess` throws. */
 function refusalOf<T>(res: ApiResponse<T>): T {
-  const data = res.data as { usedBy?: unknown } | undefined;
+  const data = res.data as { usedBy?: unknown; canForce?: unknown } | undefined;
   if (!res.success && Array.isArray(data?.usedBy)) {
+    if (res.code === LIVE_IN_USE_CODE) {
+      throw new SecretLiveInUseError(
+        describeApiError(res),
+        data.usedBy as SecretImpactResource[],
+        data.canForce === true,
+      );
+    }
     throw new SecretLinkedInUseError(describeApiError(res), data.usedBy as SecretReference[]);
   }
   return assertSuccess(res);
@@ -159,6 +205,42 @@ export function useDeleteSecret() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [SECRETS_KEY] });
     },
+  });
+}
+
+/** The installation-wide vault settings; solo reveal decides who may reveal without an elevation. */
+export function useSecretSettings(enabled = true) {
+  return useQuery({
+    queryKey: [SECRETS_KEY, 'settings'],
+    queryFn: () => api.get<VaultSettings>('/secrets/settings').then((r) => assertSuccess(r)),
+    enabled,
+  });
+}
+
+/** Saves the vault settings. Turning solo reveal on needs a live step-up window (useStepUp). */
+export function useUpdateSecretSettings() {
+  const { t } = useTranslation('secrets');
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (settings: VaultSettings) =>
+      api.put<VaultSettings>('/secrets/settings', settings).then((r) => assertSuccess(r)),
+    meta: { success: t('vaultUx.settings.saved'), inlineError: true },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [SECRETS_KEY, 'settings'] });
+    },
+  });
+}
+
+/** The secrets one resource uses (GET /api/secrets/usage): names, fields and staleness. */
+export function useSecretUsage(resourceType: string, resourceId: string | null, envId?: string | null) {
+  return useQuery({
+    queryKey: [SECRETS_KEY, 'usage', resourceType, resourceId, envId ?? ''],
+    queryFn: () => {
+      const params: Record<string, string> = { resourceType, resourceId: resourceId ?? '' };
+      if (envId) params.env = envId;
+      return api.get<SecretUsage[]>('/secrets/usage', params).then((r) => assertSuccess(r) ?? []);
+    },
+    enabled: Boolean(resourceId),
   });
 }
 

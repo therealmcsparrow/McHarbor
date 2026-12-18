@@ -502,5 +502,14 @@
       "waitingForApiRecovery": "Warten, bis die McHarbor-API wieder online ist...",
       "apiRecoveryTimeout": "Die McHarbor-API ist nicht rechtzeitig wieder online gegangen."
     }
+  },
+  "vaultNudge": {
+    "looksSecret": "Sieht wie ein Geheimnis aus",
+    "move": "In den Tresor verschieben",
+    "moveHint": "Den Wert im Tresor speichern und durch eine Referenz ersetzen. Der Wert verlässt den Server nie.",
+    "moveDenied": "Das Verschieben in den Tresor erfordert stacks.manage, secrets.manage und secrets.use.",
+    "dismiss": "Kein Geheimnis",
+    "moved": "In den Tresor verschoben",
+    "moveFailed": "Konnte nicht in den Tresor verschoben werden"
   }
 }
