@@ -93,7 +93,7 @@ func newRig(t *testing.T) *rig {
 	}
 	db.SetMaxOpenConns(1)
 	t.Cleanup(func() { _ = db.Close() })
-	for _, file := range []string{"0001_init.sql", "0002_route_managed_by.sql"} {
+	for _, file := range []string{"0001_init.sql", "0002_route_managed_by.sql", "0003_route_sleep.sql"} {
 		ddl, err := os.ReadFile("../migrations/" + file)
 		if err != nil {
 			t.Fatal(err)

@@ -165,6 +165,36 @@ it and never names this one.
 - McHarbor also sends the sync as soon as a stack is deployed, so the proxy is not left without a member until the next
   check of the autoscaler.
 - Route targets that name a single container are never touched except for a service an autoscaling policy has enabled.
+- Each host in the metrics answer also lists `projects`, the compose projects its targets belong to (from the
+  `com.docker.compose.project` label of the target container, stopped ones included, or from the alias).
+
+## Sleeping stacks
+
+The plugin declares the `ingress-sleep` capability with `POST /api/ingress/sleep`. That is what lets a stack's
+[Sleep](../screens/stacks/sleep.md) policy stop it when idle and start it on the next request.
+
+- `{ "project": "<stack>", "wakeUrl": "<url>", "token": "<token>" }` parks every route whose target belongs to the
+  compose project. A parked route keeps its upstream and gains, after its allow-list and basic-auth, a
+  `forward_auth` to the wake URL that sends the token as `X-McHarbor-Wake` and strips the visitor's `Cookie` and
+  `Authorization`. When the wake URL's host is a container on the environment (McHarbor's own, say), the plugin
+  creates the `mcharbor-wake` network (internal, IPv6 off) and joins only the controller and that container to
+  it, never to `mcharbor-ingress`, so no routed workload can reach the wake host. Every reload re-joins both,
+  because a recreated controller or McHarbor container has lost the network. A project one of whose containers
+  is already on `mcharbor-wake` is refused with `409 ingress.wake_network_joined`.
+- `{ "members": true }` changes nothing and needs no project: it lists who is on `mcharbor-wake` now
+  (`wake: [{ containerId, ip, name, project }]`, empty when the network does not exist). McHarbor uses it to
+  guard its own current address there and to refuse a stack that joined the network.
+- `{ "project": "<stack>", "probe": true }` changes nothing: it runs `nc -z` in the controller against the target
+  and port of every parked route of the project and answers `{ ready, pending }`. McHarbor calls it every second
+  while a stack wakes and reports the stack up only when every target answers. Only a controller image without
+  `nc` (exec "executable file not found", or exit 127) answers `ready: true, unsupported: true` and leaves
+  readiness to McHarbor's own healthcheck reading; any other exec failure is "not ready" and is asked again. A
+  probe or a member list is not audited.
+- `{ "project": "<stack>", "release": true }` gives the routes back.
+- Editing a parked route keeps it parked. The route list shows `sleeping` and `sleepProject`; the token is never
+  returned.
+- A wake URL or token that is not of the strict shape is `400 ingress.invalid_wake`; a project no route fronts is
+  `409 ingress.no_sleep_routes`. A configuration the proxy rejects restores the routes.
 
 ## Permissions
 
@@ -192,6 +222,7 @@ Controls are disabled, with the key named, when the key is missing.
 | `GET /api/ingress/certificates` | `ingress.view` | |
 | `GET /api/ingress/metrics` | `ingress.view` | |
 | `POST /api/ingress/upstreams` | `ingress.manage` | `plugin.ingress.upstream.synced` |
+| `POST /api/ingress/sleep` | `ingress.manage` | `plugin.ingress.sleep.parked` / `plugin.ingress.sleep.released`, declared as `plugin.ingress.sleep.changed` (warning) |
 | `POST /api/ingress/hostnames` | `ingress.manage` | `plugin.ingress.hostname.requested` (warning) |
 | `GET /api/ingress/hostnames` (`?hostname=`) | `ingress.view` | |
 | `DELETE /api/ingress/hostnames` (`?hostname=`) | `ingress.manage` | `plugin.ingress.hostname.released` (warning) |
@@ -211,6 +242,9 @@ hostname and path as the audited entity name; passwords and hashes are never par
 | `ingress.docker_unavailable` | 502 | The environment's Docker could not be reached |
 | `ingress.invalid_host`, `invalid_path`, `invalid_target`, `invalid_port`, `invalid_auth_user`, `weak_password`, `invalid_ip`, `invalid_email` | 400 | A field failed the rules above |
 | `ingress.route_not_found` | 404 | No such route in this environment |
+| `ingress.invalid_wake` | 400 | A wake URL or token for a sleeping stack is not of the accepted shape |
+| `ingress.no_sleep_routes` | 409 | No route fronts the compose project a sleep names |
+| `ingress.wake_network_joined` | 409 | A container of that compose project is on `mcharbor-wake` |
 | `ingress.install_failed`, `uninstall_failed`, `apply_failed`, `list_failed`, `save_failed`, `delete_failed` | 500 | Anything else; the redacted cause and the request id accompany it |
 
 ## Reports

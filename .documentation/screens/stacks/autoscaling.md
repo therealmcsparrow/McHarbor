@@ -40,6 +40,8 @@ For each target with a reading, the replicas it asks for are `ceil(replicas × v
 - **Fresh readings.** CPU and memory are averaged over the last 90 seconds, but never reach back past the last
   scale: after a scale the loop waits for readings of the new replica count.
 - **A stopped stack** is never started: with no running replica there is nothing to scale.
+- **A sleeping stack** ([Sleep](./sleep.md)) pauses its policies ("Paused while the stack is asleep"); when it wakes,
+  each autoscaled service is put back to its minimum, and scales up from there.
 
 CPU and memory come from the same samples the metrics history keeps, averaged over the last 90
 seconds across the running replicas. A service whose container has no memory limit reads its memory

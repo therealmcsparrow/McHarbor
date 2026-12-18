@@ -57,6 +57,9 @@ const (
 	ErrUpgradeFailed      MsgCode = "ingress.upgrade_failed"
 	ErrAlreadyCurrent     MsgCode = "ingress.already_current"
 	MsgUpgraded           MsgCode = "ingress.upgraded"
+	ErrInvalidWake        MsgCode = "ingress.invalid_wake"
+	ErrNoSleepRoutes      MsgCode = "ingress.no_sleep_routes"
+	ErrWakeNetworkJoined  MsgCode = "ingress.wake_network_joined"
 )
 
 var en = map[MsgCode]string{
@@ -90,6 +93,9 @@ var en = map[MsgCode]string{
 	ErrUpgradeFailed:      "The upgraded controller did not come up, so the previous one was restored. Your routes and certificates are unchanged.",
 	ErrAlreadyCurrent:     "The controller already runs the current image.",
 	MsgUpgraded:           "The ingress controller was upgraded.",
+	ErrInvalidWake:        "The wake address must be an http or https URL with a host, an optional port and a path, and the wake token must be 32 to 128 URL-safe characters.",
+	ErrNoSleepRoutes:      "No route on this environment points at a container of that stack, so there is nothing to put to sleep.",
+	ErrWakeNetworkJoined:  "A container of that stack is on the mcharbor-wake network, which is for the proxy and McHarbor only. Remove the network from the stack's compose file before letting it sleep.",
 }
 
 // T returns the message for code in lang, falling back to English.

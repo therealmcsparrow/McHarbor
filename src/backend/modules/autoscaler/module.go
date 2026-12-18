@@ -62,7 +62,19 @@ func init() {
 				if err != nil {
 					return fmt.Errorf("subscribing to %s: %w", stacksc.DeployedEvent.Name(), err)
 				}
-				unsub = stop
+				// Scale-to-zero pauses a sleeping stack's policies and has the minimum restored on wake.
+				stopSlept, err := hooks.Subscribe(bus, stacksc.SleptEvent, engine.OnSlept)
+				if err != nil {
+					stop()
+					return fmt.Errorf("subscribing to %s: %w", stacksc.SleptEvent.Name(), err)
+				}
+				stopWoke, err := hooks.Subscribe(bus, stacksc.WokeEvent, engine.OnWoke)
+				if err != nil {
+					stop()
+					stopSlept()
+					return fmt.Errorf("subscribing to %s: %w", stacksc.WokeEvent.Name(), err)
+				}
+				unsub = func() { stop(); stopSlept(); stopWoke() }
 			}
 			return nil
 		})

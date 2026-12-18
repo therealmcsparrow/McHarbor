@@ -34,6 +34,9 @@ type HostMetric struct {
 	Host     string   `json:"host"`
 	Requests float64  `json:"requests"`
 	Targets  []string `json:"targets"`
+	// Projects are the compose projects those upstreams belong to, which is how the host ties a
+	// hostname's requests to a stack without knowing how this plugin names its upstreams.
+	Projects []string `json:"projects"`
 }
 
 // IngressMetrics is the ingress-metrics read: a cumulative counter per hostname. The caller
@@ -153,6 +156,9 @@ func (s *Service) Metrics(ctx context.Context, envID string) (IngressMetrics, er
 		out.Hosts = append(out.Hosts, HostMetric{Host: host, Requests: counts[host], Targets: ts})
 	}
 	sort.Slice(out.Hosts, func(i, j int) bool { return out.Hosts[i].Host < out.Hosts[j].Host })
+	if out.Hosts, err = s.hostProjects(ctx, envID, out.Hosts); err != nil {
+		return out, err
+	}
 	return out, nil
 }
 

@@ -88,6 +88,9 @@ const (
 	// KindSecretSource claims a provider type of external secret manager and names the plugin's own two
 	// routes, gated on secrets.use, through which the host fetches a referenced value and tests a source.
 	KindSecretSource Kind = "secret-source"
+	// KindIngressSleep names the plugin's own route through which the host parks the routes of a
+	// sleeping compose project behind its wake handler and gives them back once the project is up.
+	KindIngressSleep Kind = "ingress-sleep"
 )
 
 // Kinds lists every known kind, for validation messages and documentation.
@@ -97,7 +100,7 @@ func Kinds() []Kind {
 		KindWorkflowNodeAlias, KindEmailChannel, KindConsoleSubject, KindAgentRPC, KindRebootDrain,
 		KindSearchSource, KindSearchAction, KindMaintenanceDrain, KindHostnameProvider, KindServiceLinkSource,
 		KindApprovalSource, KindHookSubscriber, KindDataRootParticipant, KindAvailabilitySource, KindIngressMetrics,
-		KindSecretSource}
+		KindSecretSource, KindIngressSleep}
 }
 
 // Capability is one declared fact. Only the fields its Kind uses are set; Validate
@@ -325,6 +328,7 @@ var kindFields = map[Kind][]string{
 	KindAvailabilitySource:  {"subject_type", "label_key", "i18n_ns", "permission"},
 	KindIngressMetrics:      {"routes"},
 	KindSecretSource:        {"provider_type", "i18n_ns", "label_key", "routes"},
+	KindIngressSleep:        {"routes"},
 }
 
 // kindOptional names the fields a kind may carry without being required to.
@@ -428,6 +432,8 @@ func validate(doc *manifestDoc, c Capability) error {
 		return validateIngressMetrics(doc, c)
 	case KindSecretSource:
 		return validateSecretSource(doc, c)
+	case KindIngressSleep:
+		return validateIngressSleep(doc, c)
 	}
 	return nil
 }

@@ -133,6 +133,7 @@
     "git": "Git",
     "hooks": "Deploy-Hooks",
     "autoscaling": "Automatische Skalierung",
+    "sleep": "Ruhezustand",
     "editMode": "Bearbeiten",
     "descriptionPlaceholder": "Stack-Beschreibung...",
     "tabs": {
@@ -171,7 +172,8 @@
       "refused_self": "Abgelehnt: Der Stack betreibt McHarbor selbst",
       "scale_failed": "Die letzte Skalierung ist fehlgeschlagen; das Server-Log nennt die Ursache",
       "service_missing": "Der Dienst steht nicht mehr in der Compose-Datei",
-      "no_running_replicas": "Keine laufenden Replikate; ein gestoppter Stack wird nie gestartet"
+      "no_running_replicas": "Keine laufenden Replikate; ein gestoppter Stack wird nie gestartet",
+      "paused_asleep": "Pausiert, solange der Stack ruht; das Minimum kehrt beim Aufwecken zurück"
     },
     "refusal": {
       "container_name": "Dieser Dienst setzt container_name und kann daher nur einen Container ausführen. Entfernen Sie container_name aus der Compose-Datei, um ihn zu skalieren.",
@@ -187,6 +189,55 @@
       "empty": "Dieser Stack wurde noch nicht skaliert.",
       "change": "Änderung",
       "failedTitle": "Skalierung fehlgeschlagen"
+    }
+  },
+  "sleep": {
+    "title": "Ruhezustand bei Leerlauf",
+    "description": "Stoppt diesen Stack nach einer Zeit ohne Anfragen über den Ingress-Proxy und startet ihn bei der nächsten Anfrage wieder. Ein Browser sieht eine Seite, die meldet, dass die Website startet, und die sich selbst neu lädt; andere Anfragen warten, bis der Stack läuft.",
+    "policy": "Ruherichtlinie",
+    "enabled": "Ruhezustand bei Leerlauf",
+    "enabledFor": "{{stack}} bei Leerlauf ruhen lassen",
+    "idle": "Ruhen nach (Minuten ohne Anfragen)",
+    "idleHelp": "Gezählt mit den Anfragezählern des Ingress-Proxys, die alle 30 Sekunden gelesen werden.",
+    "hold": "Andere Anfragen festhalten (Sekunden)",
+    "holdHelp": "Eine Anfrage, die kein Seitenaufruf ist, wartet so lange auf den Stack und erhält danach 503 mit Retry-After.",
+    "wakeUrl": "Weckadresse",
+    "wakeUrlHelp": "Die http- oder https-Adresse, unter der der Proxy dieser Umgebung McHarbor erreicht, ohne Pfad.",
+    "wakeUrlHelpDefault": "Die http- oder https-Adresse, unter der der Proxy dieser Umgebung McHarbor erreicht, ohne Pfad. Leer bedeutet {{fallback}}.",
+    "save": "Ruherichtlinie speichern",
+    "saved": "Ruherichtlinie gespeichert",
+    "wake": "Jetzt aufwecken",
+    "woken": "Der Stack ist wach",
+    "status": "Ruhestatus",
+    "state": {
+      "awake": "Wach",
+      "asleep": "Ruht",
+      "waking": "Wird geweckt"
+    },
+    "lastRequest": "Letzte Anfrage {{when}}",
+    "noRequest": "Noch keine Anfrage gezählt",
+    "sleptAt": "In den Ruhezustand gegangen {{when}}",
+    "wokeAt": "Zuletzt geweckt {{when}}",
+    "hosts": "Hostnamen",
+    "noHosts": "Keine Ingress-Route zeigt auf diesen Stack, daher könnte ihn nichts wecken. Fügen Sie zuerst auf der Ingress-Seite eine Route hinzu.",
+    "noIngress": "Der Ruhezustand braucht das Plugin Ingress und TLS in einer Version, die Routen parken kann.",
+    "self": "Dieser Stack betreibt McHarbor selbst und kann nie ruhen.",
+    "lastError": "Letztes Problem beim Ruhen oder Wecken",
+    "note": {
+      "no_route": "Keine Ingress-Route zeigt mehr auf diesen Stack, daher bleibt er wach.",
+      "self": "Dieser Stack betreibt McHarbor selbst und bleibt wach.",
+      "deploy_in_progress": "Ein Deployment lief, als der Stack ruhen sollte; bei der nächsten Prüfung wird es erneut versucht.",
+      "no_ingress": "Das Ingress-Plugin fehlt oder kann keine Routen parken, daher bleibt der Stack wach."
+    },
+    "problem": {
+      "idle": "Ruhen nach 1 bis 10080 Minuten.",
+      "hold": "Anfragen 5 bis 300 Sekunden festhalten.",
+      "wakeUrl": "Geben Sie die Weckadresse als http(s)://host[:port] ohne Pfad ein. Zum Einschalten ist sie erforderlich."
+    },
+    "history": {
+      "title": "Ruheverlauf",
+      "empty": "Dieser Stack hat noch nicht geruht.",
+      "failedTitle": "Ruhen oder Wecken fehlgeschlagen"
     }
   },
   "hooks": {
@@ -243,7 +294,9 @@
         "restart": "Neustarten",
         "git_redeploy": "Git-Redeployment",
         "webhook_redeploy": "Webhook-Redeployment",
-        "scale": "Skalierung"
+        "scale": "Skalierung",
+        "sleep": "Ruhezustand",
+        "wake": "Aufwecken"
       },
       "outcome": {
         "ok": "Bestanden",

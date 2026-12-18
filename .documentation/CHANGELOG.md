@@ -10,6 +10,34 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-18 15:00 — McHarbor 2026.12.02 — Scale-to-zero: the wake guard from live data
+
+### Changed
+- `screens/stacks/sleep.md` — the wake guard is re-armed from the wake network's current members and this process's current addresses, never from a stored address; the network is internal with IPv6 off; a stack on the wake network is refused; only a missing `nc` means no probe; `claimedClientIp` in the audit detail.
+- `ingress/README.md`, `development/contracts/capabilities.md` — the `members` action, `unsupported` on a probe, `ingress.wake_network_joined`.
+- `api/endpoints/stacks.md` — `err.stacksleep.wake_network`.
+
+## 2026-12-18 14:37 — McHarbor 2026.12.02 — Scale-to-zero: readiness and the wake network
+
+### Changed
+- `screens/stacks/sleep.md` — a wake waits for healthchecks and a TCP probe of every route target; the 500-request hold cap; the `mcharbor-wake` network and the guard that answers only the wake route there; the audit details; redacted errors; a warning to keep Docker ranges out of `MCHARBOR_TRUSTED_PROXY_CIDRS`.
+- `ingress/README.md`, `development/contracts/capabilities.md` — the `probe` action, the `wake` endpoints of a park, and the wake host joined to `mcharbor-wake` instead of `mcharbor-ingress`.
+- `getting-started/configuration/README.md` — `MCHARBOR_WAKE_URL` resolves over `mcharbor-wake`.
+
+## 2026-12-18 14:07 — McHarbor 2026.12.02 — Scale-to-zero
+
+### Added
+- `screens/stacks/sleep.md` — the Sleep tab: the policy, what a visitor sees, the wake address, how idleness is decided, history and audit, the interplay with autoscaling and the security of the public wake route.
+
+### Changed
+- `screens/stacks/README.md`, `screens/stacks/actions.md` — the Sleep tab and its Save sleep policy and Wake now actions.
+- `screens/stacks/autoscaling.md` — a sleeping stack pauses its policies and wakes at the minimum.
+- `api/endpoints/stacks.md`, `api/conventions/permissions.md` — the three `/api/stack-sleep/stacks/{name}` routes, the public `/api/stack-wake` route and the `stacks.sleep.manage` key.
+- `cli/README.md` — `stack sleep get|set|wake`.
+- `development/contracts/capabilities.md` — the new `ingress-sleep` kind, and `projects` on an `ingress-metrics` host.
+- `ingress/README.md` — Sleeping stacks: the `POST /api/ingress/sleep` route, its audit actions and errors, and `projects` in the metrics answer.
+- `getting-started/configuration/README.md` — `MCHARBOR_WAKE_URL`.
+
 ## 2026-12-18 15:10 — McHarbor 2026.12.02 — Allowed vault secrets: document limit
 
 ### Changed

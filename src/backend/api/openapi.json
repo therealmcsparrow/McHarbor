@@ -21117,6 +21117,182 @@
         },
         "type": "object"
       },
+      "Stacksleep.Policy": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "holdSeconds": {
+            "type": "integer"
+          },
+          "idleMinutes": {
+            "type": "integer"
+          },
+          "stackName": {
+            "type": "string"
+          },
+          "wakeUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "stackName",
+          "enabled",
+          "idleMinutes",
+          "holdSeconds",
+          "wakeUrl"
+        ],
+        "type": "object"
+      },
+      "Stacksleep.Record": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "environmentId": {
+            "type": "string"
+          },
+          "holdSeconds": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "idleMinutes": {
+            "type": "integer"
+          },
+          "lastError": {
+            "type": "string"
+          },
+          "lastRequestAt": {
+            "type": "string"
+          },
+          "sleptAt": {
+            "type": "string"
+          },
+          "stackName": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "wakeUrl": {
+            "type": "string"
+          },
+          "wokeAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "stackName",
+          "enabled",
+          "idleMinutes",
+          "holdSeconds",
+          "wakeUrl",
+          "environmentId",
+          "state",
+          "lastRequestAt",
+          "sleptAt",
+          "wokeAt",
+          "lastError",
+          "updatedBy",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "Stacksleep.View": {
+        "properties": {
+          "configured": {
+            "type": "boolean"
+          },
+          "defaultWakeUrl": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "environmentId": {
+            "type": "string"
+          },
+          "holdSeconds": {
+            "type": "integer"
+          },
+          "hosts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "idleMinutes": {
+            "type": "integer"
+          },
+          "ingressAvailable": {
+            "type": "boolean"
+          },
+          "lastError": {
+            "type": "string"
+          },
+          "lastRequestAt": {
+            "type": "string"
+          },
+          "self": {
+            "type": "boolean"
+          },
+          "sleptAt": {
+            "type": "string"
+          },
+          "stackName": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "wakeUrl": {
+            "type": "string"
+          },
+          "wokeAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "stackName",
+          "enabled",
+          "idleMinutes",
+          "holdSeconds",
+          "wakeUrl",
+          "environmentId",
+          "state",
+          "lastRequestAt",
+          "sleptAt",
+          "wokeAt",
+          "lastError",
+          "updatedBy",
+          "updatedAt",
+          "configured",
+          "hosts",
+          "ingressAvailable",
+          "self",
+          "defaultWakeUrl"
+        ],
+        "type": "object"
+      },
       "Statuspages.DNSCheck": {
         "properties": {
           "addresses": {
@@ -79540,6 +79716,266 @@
         ]
       }
     },
+    "/api/stack-sleep/stacks/{name}": {
+      "get": {
+        "description": "The stack's sleep policy, whether it is awake, asleep or waking, when it last had a request, and the hostnames that front it.",
+        "operationId": "stacksleepGet",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Stacksleep.View"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get",
+        "tags": [
+          "stacksleep"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "stacks.view"
+            ],
+            "match": "all",
+            "scope": "stack"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "put": {
+        "description": "Sets the stack's sleep policy. Turning it on is refused for McHarbor's own stack, without an ingress plugin that can park routes, without a route that fronts the stack and without a wake address.",
+        "operationId": "stacksleepSet",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Stacksleep.Policy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Stacksleep.Record"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Set",
+        "tags": [
+          "stacksleep"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "stacks.sleep.manage"
+            ],
+            "match": "all",
+            "scope": "stack"
+          }
+        ]
+      }
+    },
+    "/api/stack-sleep/stacks/{name}/wake": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "description": "Starts a sleeping stack and gives its routes back, answering once it is up.",
+        "operationId": "stacksleepWake",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Wake",
+        "tags": [
+          "stacksleep"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "stacks.sleep.manage"
+            ],
+            "match": "all",
+            "scope": "stack"
+          }
+        ]
+      }
+    },
+    "/api/stack-wake": {
+      "get": {
+        "operationId": "stacksleepWakeGet",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [],
+        "summary": "Wake",
+        "tags": [
+          "stacksleep"
+        ],
+        "x-mcharbor-exempt": "inbound webhook: the ingress proxy's forward_auth for a parked route, authenticated by the X-McHarbor-Wake token minted for that route when its stack went to sleep and retired once it woke (stored as a SHA-256 hash); it can only start that one stack, an unknown token gets a bare 404, and both outcomes are rate-limited"
+      }
+    },
     "/api/stacks": {
       "get": {
         "operationId": "stacksList",
@@ -94519,6 +94955,9 @@
     },
     {
       "name": "stacks"
+    },
+    {
+      "name": "stacksleep"
     },
     {
       "name": "statuspages"

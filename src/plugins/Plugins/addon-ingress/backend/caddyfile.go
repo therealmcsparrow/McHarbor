@@ -106,6 +106,11 @@ func renderRoute(b *strings.Builder, r Route) {
 		fmt.Fprintf(b, "\t\t\t%s %s\n", r.AuthUser, r.AuthHash)
 		b.WriteString("\t\t}\n")
 	}
+	// A parked route asks the wake handler first, after the allow-list and basic-auth, so a visitor
+	// the route would turn away cannot wake the stack either.
+	if r.SleepProject != "" {
+		renderWake(b, r)
+	}
 	fmt.Fprintf(b, "\t\treverse_proxy %s:%d\n", r.Target, r.Port)
 	b.WriteString("\t}\n")
 }

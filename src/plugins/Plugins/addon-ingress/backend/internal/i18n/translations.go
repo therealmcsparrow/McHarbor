@@ -36,6 +36,9 @@ var translations = map[Lang]map[MsgCode]string{
 		ErrUpgradeFailed:      "De geüpgradede controller startte niet, dus de vorige is hersteld. Uw routes en certificaten zijn ongewijzigd.",
 		ErrAlreadyCurrent:     "De controller draait al het actuele image.",
 		MsgUpgraded:           "De ingress-controller is geüpgraded.",
+		ErrInvalidWake:        "Het wekadres moet een http- of https-URL zijn met een host, een optionele poort en een pad, en het wektoken moet 32 tot 128 URL-veilige tekens hebben.",
+		ErrNoSleepRoutes:      "Geen route op deze omgeving wijst naar een container van die stack, dus er valt niets in slaap te brengen.",
+		ErrWakeNetworkJoined:  "Een container van die stack zit op het netwerk mcharbor-wake, dat alleen voor de proxy en McHarbor is. Verwijder het netwerk uit het compose-bestand van de stack voordat u hem laat slapen.",
 	},
 	DE: {
 		ErrUnauthorized:       "Eine Anmeldung ist erforderlich.",
@@ -68,6 +71,9 @@ var translations = map[Lang]map[MsgCode]string{
 		ErrUpgradeFailed:      "Der aktualisierte Controller ist nicht gestartet, daher wurde der vorherige wiederhergestellt. Routen und Zertifikate sind unverändert.",
 		ErrAlreadyCurrent:     "Der Controller läuft bereits mit dem aktuellen Image.",
 		MsgUpgraded:           "Der Ingress-Controller wurde aktualisiert.",
+		ErrInvalidWake:        "Die Weckadresse muss eine http- oder https-URL mit Host, optionalem Port und Pfad sein, und das Weck-Token muss 32 bis 128 URL-sichere Zeichen haben.",
+		ErrNoSleepRoutes:      "Keine Route in dieser Umgebung zeigt auf einen Container dieses Stacks, daher gibt es nichts in den Ruhezustand zu versetzen.",
+		ErrWakeNetworkJoined:  "Ein Container dieses Stacks ist im Netzwerk mcharbor-wake, das nur für den Proxy und McHarbor da ist. Entfernen Sie das Netzwerk aus der Compose-Datei des Stacks, bevor Sie ihn ruhen lassen.",
 	},
 	ES: {
 		ErrUnauthorized:       "Es necesario iniciar sesión.",
@@ -100,6 +106,9 @@ var translations = map[Lang]map[MsgCode]string{
 		ErrUpgradeFailed:      "El controlador actualizado no arrancó, así que se restauró el anterior. Sus rutas y certificados no cambiaron.",
 		ErrAlreadyCurrent:     "El controlador ya usa la imagen actual.",
 		MsgUpgraded:           "Se actualizó el controlador de ingress.",
+		ErrInvalidWake:        "La dirección de activación debe ser una URL http o https con un host, un puerto opcional y una ruta, y el token de activación debe tener de 32 a 128 caracteres seguros para URL.",
+		ErrNoSleepRoutes:      "Ninguna ruta de este entorno apunta a un contenedor de esa pila, así que no hay nada que suspender.",
+		ErrWakeNetworkJoined:  "Un contenedor de esa pila está en la red mcharbor-wake, que es solo para el proxy y McHarbor. Quite la red del archivo compose de la pila antes de dejar que se suspenda.",
 	},
 	FR: {
 		ErrUnauthorized:       "Une authentification est requise.",
@@ -132,6 +141,9 @@ var translations = map[Lang]map[MsgCode]string{
 		ErrUpgradeFailed:      "Le contrôleur mis à niveau n’a pas démarré, l’ancien a donc été rétabli. Vos routes et certificats sont inchangés.",
 		ErrAlreadyCurrent:     "Le contrôleur utilise déjà l’image actuelle.",
 		MsgUpgraded:           "Le contrôleur d’ingress a été mis à niveau.",
+		ErrInvalidWake:        "L’adresse de réveil doit être une URL http ou https avec un hôte, un port facultatif et un chemin, et le jeton de réveil doit compter de 32 à 128 caractères sûrs pour une URL.",
+		ErrNoSleepRoutes:      "Aucune route de cet environnement ne pointe vers un conteneur de cette pile, il n’y a donc rien à mettre en veille.",
+		ErrWakeNetworkJoined:  "Un conteneur de cette pile est sur le réseau mcharbor-wake, réservé au proxy et à McHarbor. Retirez ce réseau du fichier compose de la pile avant de la laisser se mettre en veille.",
 	},
 	PT: {
 		ErrUnauthorized:       "É necessário iniciar sessão.",
@@ -164,5 +176,8 @@ var translations = map[Lang]map[MsgCode]string{
 		ErrUpgradeFailed:      "O controlador atualizado não arrancou, por isso o anterior foi restaurado. As suas rotas e certificados não mudaram.",
 		ErrAlreadyCurrent:     "O controlador já usa a imagem atual.",
 		MsgUpgraded:           "O controlador de ingress foi atualizado.",
+		ErrInvalidWake:        "O endereço de despertar deve ser um URL http ou https com um anfitrião, uma porta opcional e um caminho, e o token de despertar deve ter de 32 a 128 caracteres seguros para URL.",
+		ErrNoSleepRoutes:      "Nenhuma rota deste ambiente aponta para um contentor dessa stack, por isso não há nada para adormecer.",
+		ErrWakeNetworkJoined:  "Um contentor dessa stack está na rede mcharbor-wake, que é só para o proxy e o McHarbor. Retire a rede do ficheiro compose da stack antes de a deixar suspender.",
 	},
 }

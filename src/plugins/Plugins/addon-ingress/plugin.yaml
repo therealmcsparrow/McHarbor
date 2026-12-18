@@ -122,6 +122,13 @@ contributes:
       audit_action: "plugin.ingress.upstream.synced"
       audit_entity_type: "upstream"
     - method: POST
+      path: "/api/ingress/sleep"
+      requires_permission: "ingress.manage"
+      audit_required: true
+      audit_action: "plugin.ingress.sleep.changed"
+      audit_entity_type: "sleep"
+      audit_severity: "warning"
+    - method: POST
       path: "/api/ingress/hostnames"
       requires_permission: "ingress.manage"
       audit_required: true
@@ -150,6 +157,9 @@ contributes:
       routes:
         metrics: "/api/ingress/metrics"
         upstream: "/api/ingress/upstreams"
+    - kind: ingress-sleep
+      routes:
+        sleep: "/api/ingress/sleep"
     - kind: service-link-source
       path: "/api/ingress/links"
       label_key: "links.group"

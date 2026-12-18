@@ -23,7 +23,7 @@ var (
 )
 
 const routeColumns = `id, environment_id, host, path_prefix, strip_prefix, target, port, redirect_https,
-auth_user, auth_hash, allow_ips, last_error, managed_by, created_at, updated_at`
+auth_user, auth_hash, allow_ips, last_error, managed_by, created_at, updated_at, sleep_project, wake_url, wake_token`
 
 // store is the plugin's data layer over the host's scoped DB handle.
 type store struct{ db services.DBHandle }
@@ -51,9 +51,11 @@ func scanRoute(rows services.Rows) (Route, error) {
 		allow           string
 	)
 	if err := rows.Scan(&r.ID, &r.EnvironmentID, &r.Host, &r.PathPrefix, &strip, &r.Target, &r.Port, &redirect,
-		&r.AuthUser, &r.AuthHash, &allow, &r.LastError, &r.ManagedBy, &r.CreatedAt, &r.UpdatedAt); err != nil {
+		&r.AuthUser, &r.AuthHash, &allow, &r.LastError, &r.ManagedBy, &r.CreatedAt, &r.UpdatedAt,
+		&r.SleepProject, &r.WakeURL, &r.WakeToken); err != nil {
 		return r, err
 	}
+	r.Sleeping = r.SleepProject != ""
 	r.StripPrefix, r.RedirectHTTPS = strip == 1, redirect == 1
 	r.HasAuth = r.AuthUser != "" && r.AuthHash != ""
 	if err := json.Unmarshal([]byte(allow), &r.AllowIPs); err != nil || r.AllowIPs == nil {
@@ -104,10 +106,11 @@ func (s *store) insertRoute(ctx context.Context, r Route) error {
 		return fmt.Errorf("encoding allow-list: %w", err)
 	}
 	_, err = s.db.Exec(ctx, `INSERT INTO plugin_addon_ingress_routes
-(id, environment_id, host, path_prefix, strip_prefix, target, port, redirect_https, auth_user, auth_hash, allow_ips, last_error, managed_by, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?)`,
+(id, environment_id, host, path_prefix, strip_prefix, target, port, redirect_https, auth_user, auth_hash, allow_ips, last_error, managed_by, created_at, updated_at,
+ sleep_project, wake_url, wake_token)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?)`,
 		r.ID, r.EnvironmentID, r.Host, r.PathPrefix, b2i(r.StripPrefix), r.Target, r.Port, b2i(r.RedirectHTTPS),
-		r.AuthUser, r.AuthHash, string(allow), r.ManagedBy, r.CreatedAt, r.UpdatedAt)
+		r.AuthUser, r.AuthHash, string(allow), r.ManagedBy, r.CreatedAt, r.UpdatedAt, r.SleepProject, r.WakeURL, r.WakeToken)
 	if err != nil && strings.Contains(strings.ToLower(err.Error()), "unique") {
 		return ErrRouteExists
 	}
@@ -120,9 +123,10 @@ func (s *store) updateRoute(ctx context.Context, r Route) error {
 		return fmt.Errorf("encoding allow-list: %w", err)
 	}
 	n, err := s.db.Exec(ctx, `UPDATE plugin_addon_ingress_routes SET host = ?, path_prefix = ?, strip_prefix = ?, target = ?, port = ?,
-redirect_https = ?, auth_user = ?, auth_hash = ?, allow_ips = ?, updated_at = ? WHERE environment_id = ? AND id = ?`,
+redirect_https = ?, auth_user = ?, auth_hash = ?, allow_ips = ?, updated_at = ?, sleep_project = ?, wake_url = ?, wake_token = ?
+WHERE environment_id = ? AND id = ?`,
 		r.Host, r.PathPrefix, b2i(r.StripPrefix), r.Target, r.Port, b2i(r.RedirectHTTPS), r.AuthUser, r.AuthHash,
-		string(allow), r.UpdatedAt, r.EnvironmentID, r.ID)
+		string(allow), r.UpdatedAt, r.SleepProject, r.WakeURL, r.WakeToken, r.EnvironmentID, r.ID)
 	if err != nil {
 		if strings.Contains(strings.ToLower(err.Error()), "unique") {
 			return ErrRouteExists

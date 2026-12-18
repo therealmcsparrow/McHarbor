@@ -142,7 +142,11 @@ func (e *Engine) tickOne(ctx context.Context, rec Record) {
 		return
 	}
 	if len(reps) == 0 {
-		// A stopped stack is the operator's choice; the autoscaler never starts one.
+		// A stopped stack is the operator's choice; the autoscaler never starts one. A stack asleep
+		// keeps its pause note until it wakes.
+		if rec.LastDecision == DecisionPausedAsleep {
+			return
+		}
 		e.note(ctx, rec, "no_running_replicas")
 		return
 	}

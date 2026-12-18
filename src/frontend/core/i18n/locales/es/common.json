@@ -1590,6 +1590,10 @@
                                                            "title":  "Escale un servicio automáticamente según la carga",
                                                            "description":  "Abra la pestaña Autoescalado de una pila gestionada para mantener un servicio entre un mínimo y un máximo de réplicas según la CPU, la memoria y la tasa de peticiones. Está desactivado hasta que lo active, y se rechaza un servicio con container_name o con un puerto fijo del host."
                                                        },
+                                        "scaleToZero":  {
+                                                           "title":  "Suspenda una pila inactiva y despiértela con la siguiente solicitud",
+                                                           "description":  "Abra la pestaña Suspensión de una pila gestionada para detenerla tras un tiempo sin solicitudes a través del proxy de ingress. El siguiente visitante ve una página que indica que se está iniciando mientras McHarbor la inicia, y las llamadas a la API la esperan. Necesita el plugin Ingress y TLS actualizado, una ruta a la pila y el nuevo permiso stacks.sleep.manage, que ahora tienen todos los roles con stacks.manage."
+                                                       },
                                         "updateRollback":  {
                                                            "title":  "Las actualizaciones revierten un contenedor que no está sano",
                                                            "description":  "Una actualización de política conserva ahora el contenedor anterior hasta que el nuevo informe que está sano, o siga en ejecución durante el tiempo de estabilización si la imagen no tiene comprobación de salud, y restaura el anterior si no. Está activado en todas las políticas; desactívalo o cambia las esperas en Ajustes → Actualizaciones → Contenedores → Editar la seguridad de actualización."

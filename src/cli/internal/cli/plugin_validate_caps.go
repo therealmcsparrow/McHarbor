@@ -88,6 +88,7 @@ var pluginCapKindFields = map[string][]string{
 	"availability-source":   {"subject_type", "label_key", "i18n_ns", "permission"},
 	"ingress-metrics":       {"routes"},
 	"secret-source":         {"provider_type", "i18n_ns", "label_key", "routes"},
+	"ingress-sleep":         {"routes"},
 }
 
 // pluginCapKindOptional names the fields a kind may carry without needing them, copied
@@ -258,6 +259,8 @@ func validateCapDecl(slug string, m pluginManifest, c pluginCapDecl) error {
 		return validateCapHostnameProvider(m, c)
 	case "ingress-metrics":
 		return validateCapIngressMetrics(m, c)
+	case "ingress-sleep":
+		return validateCapIngressSleep(m, c)
 	case "service-link-source":
 		return validateCapServiceLinkSource(m, c)
 	case "search-source":
@@ -402,6 +405,31 @@ func validateCapIngressMetrics(m pluginManifest, c pluginCapDecl) error {
 		if err := capOwnPermission(m, route.Requires); err != nil {
 			return fmt.Errorf("routes.%s: %w", k, err)
 		}
+	}
+	return nil
+}
+
+// validateCapIngressSleep mirrors the host's plugincaps.validateIngressSleep.
+func validateCapIngressSleep(m pluginManifest, c pluginCapDecl) error {
+	if err := capExactKeys("routes", c.Routes, []string{"sleep"}); err != nil {
+		return err
+	}
+	path := c.Routes["sleep"]
+	if strings.Contains(path, "{") {
+		return fmt.Errorf("routes.sleep: path %q must not carry placeholders; the host passes the environment as ?env= and the rest in the body", path)
+	}
+	route, err := capFindRoute(m, "POST", path, false)
+	if err != nil {
+		return fmt.Errorf("routes.sleep: %w", err)
+	}
+	if route.Public {
+		return fmt.Errorf("routes.sleep: %s %s is public; an ingress route must carry the caller's identity", route.Method, path)
+	}
+	if route.Requires == "" {
+		return fmt.Errorf("routes.sleep: %s %s declares no requires_permission, so nothing gates the proxy", route.Method, path)
+	}
+	if err := capOwnPermission(m, route.Requires); err != nil {
+		return fmt.Errorf("routes.sleep: %w", err)
 	}
 	return nil
 }

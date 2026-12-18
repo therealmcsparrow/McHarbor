@@ -133,6 +133,7 @@
     "git": "Git",
     "hooks": "Hooks de implantação",
     "autoscaling": "Autoescalonamento",
+    "sleep": "Suspensão",
     "editMode": "Editar",
     "descriptionPlaceholder": "Descrição da pilha...",
     "tabs": {
@@ -171,7 +172,8 @@
       "refused_self": "Recusado: a stack executa o próprio McHarbor",
       "scale_failed": "O último escalonamento falhou; o registo do servidor indica a causa",
       "service_missing": "O serviço já não está no ficheiro compose",
-      "no_running_replicas": "Não há réplicas em execução; uma stack parada nunca é iniciada"
+      "no_running_replicas": "Não há réplicas em execução; uma stack parada nunca é iniciada",
+      "paused_asleep": "Em pausa enquanto a stack está suspensa; o mínimo volta quando ela acorda"
     },
     "refusal": {
       "container_name": "Este serviço define container_name, por isso só pode executar um contentor. Remova container_name do ficheiro compose para o autoescalar.",
@@ -187,6 +189,55 @@
       "empty": "Esta stack ainda não foi escalada.",
       "change": "Alteração",
       "failedTitle": "O escalonamento falhou"
+    }
+  },
+  "sleep": {
+    "title": "Suspender quando inativa",
+    "description": "Para esta stack após um tempo sem pedidos através do proxy de ingress e volta a iniciá-la no pedido seguinte. Um navegador vê uma página a dizer que o site está a arrancar, que recarrega sozinha; os outros pedidos esperam até a stack estar a correr.",
+    "policy": "Política de suspensão",
+    "enabled": "Suspender quando inativa",
+    "enabledFor": "Suspender {{stack}} quando inativa",
+    "idle": "Suspender após (minutos sem pedidos)",
+    "idleHelp": "Contado a partir dos contadores de pedidos do proxy de ingress, lidos a cada 30 segundos.",
+    "hold": "Reter outros pedidos (segundos)",
+    "holdHelp": "Um pedido que não é um carregamento de página espera este tempo pela stack e depois recebe 503 com Retry-After.",
+    "wakeUrl": "Endereço de despertar",
+    "wakeUrlHelp": "O endereço http ou https em que o proxy deste ambiente chega ao McHarbor, sem caminho.",
+    "wakeUrlHelpDefault": "O endereço http ou https em que o proxy deste ambiente chega ao McHarbor, sem caminho. Vazio, é usado {{fallback}}.",
+    "save": "Guardar política de suspensão",
+    "saved": "Política de suspensão guardada",
+    "wake": "Acordar agora",
+    "woken": "A stack está acordada",
+    "status": "Estado de suspensão",
+    "state": {
+      "awake": "Acordada",
+      "asleep": "Suspensa",
+      "waking": "A acordar"
+    },
+    "lastRequest": "Último pedido {{when}}",
+    "noRequest": "Ainda nenhum pedido contado",
+    "sleptAt": "Suspensa {{when}}",
+    "wokeAt": "Acordou pela última vez {{when}}",
+    "hosts": "Nomes de anfitrião",
+    "noHosts": "Nenhuma rota de ingress aponta para esta stack, por isso nada a poderia acordar. Adicione primeiro uma rota na página Ingress.",
+    "noIngress": "A suspensão precisa do plugin Ingress e TLS numa versão que consiga estacionar rotas.",
+    "self": "Esta stack executa o próprio McHarbor e nunca pode ser suspensa.",
+    "lastError": "Último problema ao suspender ou acordar",
+    "note": {
+      "no_route": "Já nenhuma rota de ingress aponta para esta stack, por isso continua acordada.",
+      "self": "Esta stack executa o próprio McHarbor e continua acordada.",
+      "deploy_in_progress": "Estava a decorrer uma implementação quando a stack devia ser suspensa; tenta-se de novo na próxima verificação.",
+      "no_ingress": "O plugin de ingress falta ou não consegue estacionar rotas, por isso a stack continua acordada."
+    },
+    "problem": {
+      "idle": "Suspenda após 1 a 10080 minutos.",
+      "hold": "Retenha os pedidos de 5 a 300 segundos.",
+      "wakeUrl": "Escreva o endereço de despertar como http(s)://anfitrião[:porta], sem caminho. É necessário para ativar a suspensão."
+    },
+    "history": {
+      "title": "Histórico de suspensão",
+      "empty": "Esta stack ainda não foi suspensa.",
+      "failedTitle": "A suspensão ou o despertar falhou"
     }
   },
   "hooks": {
@@ -243,7 +294,9 @@
         "restart": "Reiniciar",
         "git_redeploy": "Reimplantação via Git",
         "webhook_redeploy": "Reimplantação via webhook",
-        "scale": "Escalonamento"
+        "scale": "Escalonamento",
+        "sleep": "Suspender",
+        "wake": "Acordar"
       },
       "outcome": {
         "ok": "Aprovado",

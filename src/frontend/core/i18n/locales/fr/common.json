@@ -1590,6 +1590,10 @@
                                                            "title":  "Mettre un service à l'échelle automatiquement selon la charge",
                                                            "description":  "Ouvrez l'onglet Mise à l'échelle auto d'une pile gérée pour maintenir un service entre un minimum et un maximum de répliques selon le CPU, la mémoire et le débit de requêtes. Elle est désactivée tant que vous ne l'activez pas, et un service avec container_name ou un port fixe de l'hôte est refusé."
                                                        },
+                                        "scaleToZero":  {
+                                                           "title":  "Mettre en veille une pile inactive et la réveiller à la requête suivante",
+                                                           "description":  "Ouvrez l'onglet Veille d'une pile gérée pour l'arrêter après un temps défini sans requête via le proxy d'ingress. Le visiteur suivant voit une page indiquant qu'elle démarre pendant que McHarbor la démarre, et les appels d'API l'attendent. Il faut le plugin Ingress et TLS mis à jour, une route vers la pile et la nouvelle permission stacks.sleep.manage, que possède désormais chaque rôle doté de stacks.manage."
+                                                       },
                                         "updateRollback":  {
                                                            "title":  "Les mises à jour restaurent l'ancien conteneur s'il est défaillant",
                                                            "description":  "Une mise à jour par politique conserve désormais l'ancien conteneur jusqu'à ce que le nouveau soit signalé sain, ou reste en marche pendant le temps de stabilisation si l'image n'a pas de contrôle de santé, et restaure l'ancien sinon. C'est activé pour chaque politique ; désactivez-le ou modifiez les attentes dans Paramètres → Mises à jour → Conteneurs → Modifier la sécurité des mises à jour."

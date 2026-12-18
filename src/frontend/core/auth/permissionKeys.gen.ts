@@ -151,6 +151,7 @@ export const PERM = {
   SECRETS_APPLY: 'secrets.apply',
   SECRETS_USE: 'secrets.use',
   STACKS_HOOKS_MANAGE: 'stacks.hooks.manage',
+  STACKS_SLEEP_MANAGE: 'stacks.sleep.manage',
   STATUS_PAGES_VIEW: 'status_pages.view',
   STATUS_PAGES_MANAGE: 'status_pages.manage',
   STORAGE_LOCATIONS_VIEW: 'storage_locations.view',
