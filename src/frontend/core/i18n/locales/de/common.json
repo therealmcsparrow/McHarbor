@@ -1609,7 +1609,11 @@
                                         "keyRingUpgrade":  {
                                                            "title":  "Zum neuen Schlüsselformat wechseln",
                                                            "description":  "Eine bestehende Installation bleibt im alten Schlüsselformat, bis ein Administrator unter Einstellungen → System → Sicherheit Sichern und wechseln wählt. Eine ältere Version kann das neue Format nicht lesen. Aktualisieren Sie alle Cluster-Knoten gemeinsam."
-                                                       }
+                                                       },
+                                        "volumeFiles":  {
+                                                            "title":  "Dateien in Volumes",
+                                                            "description":  "Volumes → ein Volume → Dateien listet, lädt herunter und lädt hoch, was in einem Docker-Volume liegt, bearbeitet Textdateien bis 1 MiB und benennt um, löscht und legt Ordner an. Es braucht die neuen Berechtigungen volumes.browse und volumes.write, die Rollen mit volumes.view und volumes.manage beim Upgrade erhalten haben."
+                                                        }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

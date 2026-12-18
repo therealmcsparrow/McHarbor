@@ -90,6 +90,8 @@ const FLOOR: Record<string, number> = {
   'modules/images/components/ImageCleanupScheduleDialog.test.tsx': 5,
   'modules/volumes/components/RemoveVolumeDialog.test.tsx': 5,
   'modules/volumes/components/PruneVolumesDialog.test.tsx': 5,
+  'modules/volumes/components/DeleteVolumeFileDialog.test.tsx': 6,
+  'modules/volumes/components/VolumeFilesPanel.test.tsx': 5,
   'modules/networks/components/RemoveNetworkDialog.test.tsx': 5,
   'modules/stacks/components/StackDownDialog.test.tsx': 5,
   'modules/appstore/components/UninstallConfirmDialog.test.tsx': 5,

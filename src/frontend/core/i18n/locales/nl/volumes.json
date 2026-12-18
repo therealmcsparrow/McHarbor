@@ -55,7 +55,8 @@
       "ariaLabel": "Volumesecties",
       "overview": "Overzicht",
       "containers": "Containers",
-      "configuration": "Configuratie"
+      "configuration": "Configuratie",
+      "files": "Bestanden"
     },
     "notFound": "Volume niet gevonden",
     "backToVolumes": "Terug naar volumes",
@@ -84,5 +85,53 @@
     "noConfiguration": "Dit volume heeft geen eigen opties of labels.",
     "protectedCannotRemove": "Dit volume is beveiligd en kan niet worden verwijderd.",
     "inUseCannotRemove": "Een container koppelt dit volume nog. Verwijder of stop die eerst."
+  },
+  "files": {
+    "root": "Hoofdmap van het volume",
+    "breadcrumb": "Mappad",
+    "up": "Eén map omhoog",
+    "refresh": "Deze map opnieuw laden",
+    "upload": "Uploaden",
+    "newFolder": "Nieuwe map",
+    "download": "Downloaden",
+    "rename": "Hernoemen",
+    "columns": {
+      "name": "Naam",
+      "size": "Grootte",
+      "modified": "Gewijzigd",
+      "mode": "Rechten",
+      "actions": "Acties"
+    },
+    "empty": "Deze map is leeg.",
+    "loadFailed": "Kan deze map niet openen",
+    "truncated": "Alleen de eerste {{count}} items van deze map worden getoond.",
+    "symlink": "Symbolische koppeling: getoond, nooit gevolgd",
+    "editUnavailable": "Alleen UTF-8-tekstbestanden van 1 MiB of kleiner openen in de editor; download andere bestanden.",
+    "runningWarning": "Draaiende containers gebruiken dit volume: {{names}}. Bestanden wijzigen onder een draaiende container kan die laten vastlopen.",
+    "newFolderTitle": "Nieuwe map",
+    "folderName": "Mapnaam",
+    "renameTitle": "{{name}} hernoemen",
+    "newName": "Nieuwe naam",
+    "deleteTitle": "{{name}} verwijderen?",
+    "deleteDescription": "{{path}} wordt uit het volume verwijderd, met alle inhoud als het een map is. Dit kan niet ongedaan worden gemaakt.",
+    "editTitle": "{{name}} bewerken",
+    "editLoadFailed": "Kan het bestand niet openen",
+    "uploadTitle": "Bestanden uploaden",
+    "uploadDescription": "Bestanden komen in {{path}}. Eén upload bevat hoogstens 512 MiB en 1.000 bestanden.",
+    "uploadPick": "Te uploaden bestanden",
+    "overwrite": "Bestaande bestanden vervangen",
+    "uploading": "Bezig met uploaden: {{progress}}%",
+    "toast": {
+      "saved": "Bestand opgeslagen",
+      "saveFailed": "Opslaan van het bestand mislukt",
+      "folderCreated": "Map aangemaakt",
+      "folderFailed": "Aanmaken van de map mislukt",
+      "renamed": "Hernoemd",
+      "renameFailed": "Hernoemen mislukt",
+      "deleted": "Verwijderd",
+      "uploaded_one": "{{count}} bestand geüpload",
+      "uploaded_other": "{{count}} bestanden geüpload",
+      "uploadFailed": "Uploaden mislukt"
+    }
   }
 }

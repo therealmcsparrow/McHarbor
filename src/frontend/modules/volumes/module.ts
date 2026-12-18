@@ -13,7 +13,7 @@ const VolumeDetailPage = lazy(() => import('./pages/VolumeDetailPage'));
 export default defineModule({
   id: 'volumes',
   namespaces: ['volumes'],
-  permissions: [PERM.VOLUMES_DELETE, PERM.VOLUMES_MANAGE, PERM.VOLUMES_VIEW],
+  permissions: [PERM.VOLUMES_BROWSE, PERM.VOLUMES_DELETE, PERM.VOLUMES_MANAGE, PERM.VOLUMES_VIEW, PERM.VOLUMES_WRITE],
   commands: [{ order: 40, to: '/volumes', labelKey: 'nav.volumes', icon: IconDeviceFloppy }],
   routes: [
     { path: 'volumes', page: VolumesPage, handle: SCROLL.data },

@@ -55,7 +55,8 @@
       "ariaLabel": "Volume sections",
       "overview": "Overview",
       "containers": "Containers",
-      "configuration": "Configuration"
+      "configuration": "Configuration",
+      "files": "Files"
     },
     "notFound": "Volume not found",
     "backToVolumes": "Back to volumes",
@@ -84,5 +85,53 @@
     "noConfiguration": "This volume carries no custom options or labels.",
     "protectedCannotRemove": "This volume is protected and cannot be removed.",
     "inUseCannotRemove": "A container still mounts this volume. Remove or stop it first."
+  },
+  "files": {
+    "root": "Volume root",
+    "breadcrumb": "Folder path",
+    "up": "Up one folder",
+    "refresh": "Reload this folder",
+    "upload": "Upload",
+    "newFolder": "New folder",
+    "download": "Download",
+    "rename": "Rename",
+    "columns": {
+      "name": "Name",
+      "size": "Size",
+      "modified": "Modified",
+      "mode": "Mode",
+      "actions": "Actions"
+    },
+    "empty": "This folder is empty.",
+    "loadFailed": "Could not open this folder",
+    "truncated": "Only the first {{count}} entries of this folder are shown.",
+    "symlink": "Symbolic link: listed, never followed",
+    "editUnavailable": "Only UTF-8 text files of 1 MiB or less open in the editor; download other files.",
+    "runningWarning": "Running containers use this volume: {{names}}. Changing files under a running container can break it.",
+    "newFolderTitle": "New folder",
+    "folderName": "Folder name",
+    "renameTitle": "Rename {{name}}",
+    "newName": "New name",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteDescription": "{{path}} is deleted from the volume, with everything in it if it is a folder. This cannot be undone.",
+    "editTitle": "Edit {{name}}",
+    "editLoadFailed": "Could not open the file",
+    "uploadTitle": "Upload files",
+    "uploadDescription": "Files go into {{path}}. One upload holds at most 512 MiB and 1,000 files.",
+    "uploadPick": "Files to upload",
+    "overwrite": "Replace files that already exist",
+    "uploading": "Uploading: {{progress}}%",
+    "toast": {
+      "saved": "File saved",
+      "saveFailed": "Saving the file failed",
+      "folderCreated": "Folder created",
+      "folderFailed": "Creating the folder failed",
+      "renamed": "Renamed",
+      "renameFailed": "Renaming failed",
+      "deleted": "Deleted",
+      "uploaded_one": "{{count}} file uploaded",
+      "uploaded_other": "{{count}} files uploaded",
+      "uploadFailed": "Uploading failed"
+    }
   }
 }

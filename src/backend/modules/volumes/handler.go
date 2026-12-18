@@ -22,16 +22,19 @@ import (
 
 // Handler holds dependencies for volume HTTP handlers.
 type Handler struct {
-	svc *Service
-	app *router.AppDeps
+	svc   *Service
+	files *FileService
+	app   *router.AppDeps
 }
 
 // NewHandler creates a new volume handler.
 func NewHandler(app *router.AppDeps) *Handler {
-	return &Handler{
+	h := &Handler{
 		svc: NewService(app.DockerPool),
 		app: app,
 	}
+	h.files = h.newFileService()
+	return h
 }
 
 func writeProtectedError(w http.ResponseWriter, r *http.Request, err error) bool {

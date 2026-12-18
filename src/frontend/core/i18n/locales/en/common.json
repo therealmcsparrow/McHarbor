@@ -1609,7 +1609,11 @@
                                         "keyRingUpgrade":  {
                                                            "title":  "Switch to the new key format",
                                                            "description":  "An existing install stays in the old key format until an admin chooses Back up and switch in Settings → System → Security. An older version cannot read the new format. Upgrade every cluster node together."
-                                                       }
+                                                       },
+                                        "volumeFiles":  {
+                                                            "title":  "Files inside volumes",
+                                                            "description":  "Volumes → a volume → Files lists, downloads and uploads the files inside a Docker volume, edits text files up to 1 MiB, and renames, deletes and creates folders. It needs the new volumes.browse and volumes.write permissions, which roles holding volumes.view and volumes.manage received on upgrade."
+                                                        }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

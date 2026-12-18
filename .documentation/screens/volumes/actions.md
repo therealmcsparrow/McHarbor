@@ -9,6 +9,9 @@ container is currently attached to.
 | **Create volume** | `volumes.manage` | Name and driver; `local` unless you have a volume plugin |
 | **Remove** | `volumes.delete` | "This will permanently remove this volume and all its data" |
 | **Prune unused** | `volumes.manage` | Removes every volume no container is attached to |
+| **Download** (Files tab) | `volumes.browse` | One file, or a folder as a tar, up to 512 MiB |
+| **Upload**, **New folder**, **Edit**, **Rename** (Files tab) | `volumes.write` | Writes inside the volume through a helper container; see [Files](./files/README.md) |
+| **Delete** (Files tab) | `volumes.write` | "… is deleted from the volume, with everything in it if it is a folder. This cannot be undone." |
 
 ## Confirmation
 

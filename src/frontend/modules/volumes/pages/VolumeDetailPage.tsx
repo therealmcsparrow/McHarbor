@@ -28,6 +28,8 @@ import { HeaderBreadcrumb } from '@resources/layout/HeaderBreadcrumb';
 import { PageBody } from '@resources/layout/PageBody';
 import { useContainers } from '@resources/hooks/useContainers';
 import { useTabFromUrl } from '@resources/hooks/useTabFromUrl';
+import { useTabPermissionGate } from '@resources/hooks/useTabPermissionGate';
+import { PERM } from '@core/auth/permissionKeys';
 import { useHeaderSlot } from '@resources/stores/headerSlot';
 import { useVolume, useVolumes } from '../hooks/useVolumes';
 import { RemoveVolumeDialog } from '../components/RemoveVolumeDialog';
@@ -35,6 +37,9 @@ import { useVolumeDetailData } from './useVolumeDetailData';
 import { VolumeDetailTabContent } from '../components/VolumeDetailTabContent';
 import { VolumeDetailTabs, volumeTabIDs, type VolumeTabId } from '../components/VolumeDetailTabs';
 import { VolumeDetailHeader } from './VolumeDetailHeader';
+
+// Module-level so the gate's callback keeps its identity between renders.
+const FILES_TAB_PERMISSIONS: Partial<Record<VolumeTabId, string>> = { files: PERM.VOLUMES_BROWSE };
 
 export default function VolumeDetailPage() {
   const { name: volumeParam = '' } = useParams<{ name: string }>();
@@ -57,6 +62,7 @@ export default function VolumeDetailPage() {
   }, [setHeaderActive]);
 
   const { mounts, siblings } = useVolumeDetailData(volumeParam, containers, allVolumes);
+  const filesGate = useTabPermissionGate<VolumeTabId>(FILES_TAB_PERMISSIONS);
 
   if (isLoading) {
     return (
@@ -102,6 +108,7 @@ export default function VolumeDetailPage() {
             labelFor={(tab) => tabLabel(tab, t)}
             ariaLabel={t('detail.tabs.ariaLabel')}
             tabBadges={{ containers: mounts.length }}
+            deniedReason={filesGate}
           />
         </Card>
 
@@ -143,5 +150,7 @@ function tabLabel(tab: VolumeTabId, t: (key: string) => string): string {
       return t('detail.tabs.containers');
     case 'configuration':
       return t('detail.tabs.configuration');
+    case 'files':
+      return t('detail.tabs.files');
   }
 }

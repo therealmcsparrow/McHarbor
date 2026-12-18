@@ -10,6 +10,51 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-18 09:07 — McHarbor 2026.12.02 — Volume file browser: offline image on the containerd store
+
+### Changed
+- `screens/volumes/files/README.md`:
+  - the image IDs `docker load` produces on the containerd image store (the platform manifest
+    digests);
+  - `docker save --platform` in the offline instructions;
+  - verified against Docker Desktop 29.5.
+
+## 2026-12-18 08:51 — McHarbor 2026.12.02 — Volume file browser: uploads past 8 MiB, transfer deadlines
+
+### Changed
+- `screens/volumes/files/README.md`:
+  - the upload route lifts the 8 MiB `/api` body cap;
+  - transfers extend the server deadlines to 30 minutes;
+  - an aborted download is logged and traced;
+  - a rename onto a name taken during the move is a conflict;
+  - mode `0000` survives a replace.
+
+## 2026-12-18 08:32 — McHarbor 2026.12.02 — Volume file browser review fixes
+
+### Changed
+- `screens/volumes/files/README.md`:
+  - the pinned image IDs, so an image loaded with `docker load` is used without a pull, and new
+    step-by-step offline loading instructions;
+  - over-cap downloads: `413` up front when the size is known, an aborted connection otherwise,
+    and the CLI deleting a partial tar;
+  - the 120-per-minute listing limit;
+  - `mv -n -T`;
+  - the 30-minute helper lifetime;
+  - C1 control characters and bidirectional marks refused;
+  - an upload that replaces a file keeps its owner and mode.
+- `api/endpoints/volumes.md` — the listing limit and the over-cap download behaviour.
+
+## 2026-12-18 01:03 — McHarbor 2026.12.02 — Volume file browser
+
+### Added
+- `screens/volumes/files/README.md` — the Files tab: `volumes.browse` and `volumes.write`, the pinned `busybox` helper container (never started for reads, read-only mount, cleanup and the label janitor), path rules and symbolic links, the limits (1,000 entries, 128 MiB listing scan, 512 MiB downloads and uploads, 1 MiB editor, 60 downloads per user per minute), ownership on write, the volumes it refuses, the three audit actions, the routes, the CLI and an offline host.
+
+### Changed
+- `screens/volumes/README.md` — the two new keys, the Files tab and its page in the index.
+- `screens/volumes/actions.md` — download, upload, new folder, edit, rename and delete inside a volume.
+- `screens/volumes/troubleshooting.md` — the helper image on an offline host, and the refused volumes.
+- `api/endpoints/volumes.md` — the eight `/api/volumes/{name}/files` routes, their keys and bodies.
+- `cli/README.md` — `volume files ls|get|put|rm` and their permission keys.
 ## 2026-12-18 01:02 — McHarbor 2026.12.02 — API-key IP allow-lists and short-lived CI keys
 
 ### Added
