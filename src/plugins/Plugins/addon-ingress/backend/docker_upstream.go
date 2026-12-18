@@ -26,7 +26,32 @@ const metricsScript = `wget -q -T 10 -O /etc/caddy/metrics.txt http://localhost:
 var (
 	_ metricsEngine  = (*moby)(nil)
 	_ upstreamEngine = (*moby)(nil)
+	_ projectEngine  = (*moby)(nil)
 )
+
+// ContainerProjects maps every container name of the environment that compose started, stopped ones
+// included, to its compose project.
+func (m *moby) ContainerProjects(ctx context.Context, envID string) (map[string]string, error) {
+	cli, err := m.client(envID)
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, dockerCallTimeout)
+	defer cancel()
+	res, err := cli.ContainerList(ctx, client.ContainerListOptions{All: true, Limit: 1000,
+		Filters: make(client.Filters).Add("label", "com.docker.compose.project")})
+	if err != nil {
+		return nil, fmt.Errorf("listing compose containers: %w", err)
+	}
+	out := make(map[string]string, len(res.Items))
+	for _, c := range res.Items {
+		project := c.Labels["com.docker.compose.project"]
+		for _, name := range c.Names {
+			out[strings.TrimPrefix(name, "/")] = project
+		}
+	}
+	return out, nil
+}
 
 // RawMetrics reads the controller's Prometheus text through a detached exec, like Apply, so it
 // also works on agent environments.

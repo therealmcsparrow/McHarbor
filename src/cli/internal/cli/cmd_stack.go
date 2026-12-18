@@ -74,6 +74,7 @@ func addStackCommands(root *cobra.Command, g *globals) {
 	addStackWritebackCommands(st, g)
 	addStackHooksCommands(st, g)
 	addStackAutoscaleCommands(st, g)
+	addStackSleepCommands(st, g)
 	st.AddCommand(stackGitCommand(g))
 
 	actions := []struct {

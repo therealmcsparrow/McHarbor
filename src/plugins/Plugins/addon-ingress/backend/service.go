@@ -172,6 +172,8 @@ func routeFromInput(envID string, in RouteInput, prev *Route) (Route, error) {
 	if prev != nil {
 		r.ID, r.CreatedAt, r.RedirectHTTPS = prev.ID, prev.CreatedAt, prev.RedirectHTTPS
 		r.AuthUser, r.AuthHash, r.ManagedBy = prev.AuthUser, prev.AuthHash, prev.ManagedBy
+		// An edit never wakes a sleeping stack: the route stays parked until the host gives it back.
+		r.SleepProject, r.WakeURL, r.WakeToken = prev.SleepProject, prev.WakeURL, prev.WakeToken
 	}
 	if in.RedirectHTTPS != nil {
 		r.RedirectHTTPS = *in.RedirectHTTPS
@@ -285,6 +287,12 @@ func (s *Service) connect(ctx context.Context, envID string, routes []Route) map
 	failed := s.attachAliases(ctx, envID, &targets)
 	for t, err := range s.eng.ConnectTargets(ctx, envID, targets) {
 		failed[t] = err.Error()
+	}
+	_, wakeFailed := s.joinWake(ctx, envID, routes)
+	for t, msg := range wakeFailed {
+		if _, ok := failed[t]; !ok {
+			failed[t] = msg
+		}
 	}
 	return failed
 }

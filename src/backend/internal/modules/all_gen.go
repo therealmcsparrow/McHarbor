@@ -82,6 +82,7 @@ import (
 	_ "github.com/therealmcsparrow/mcharbor/modules/secrets"
 	_ "github.com/therealmcsparrow/mcharbor/modules/settings"
 	_ "github.com/therealmcsparrow/mcharbor/modules/stacks"
+	_ "github.com/therealmcsparrow/mcharbor/modules/stacksleep"
 	_ "github.com/therealmcsparrow/mcharbor/modules/statuspages"
 	_ "github.com/therealmcsparrow/mcharbor/modules/storage_locations"
 	_ "github.com/therealmcsparrow/mcharbor/modules/support"

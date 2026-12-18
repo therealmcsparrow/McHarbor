@@ -25,6 +25,8 @@ type fakeScaler struct {
 	info   *stacksc.StackInfo
 	scales []stacksc.ScaleRequest
 	err    error
+	// hook, when set, answers each scale instead of err.
+	hook func() error
 }
 
 func (f *fakeScaler) Describe(context.Context, string) (*stacksc.StackInfo, error) {
@@ -32,6 +34,9 @@ func (f *fakeScaler) Describe(context.Context, string) (*stacksc.StackInfo, erro
 }
 func (f *fakeScaler) Scale(_ context.Context, r stacksc.ScaleRequest) error {
 	f.scales = append(f.scales, r)
+	if f.hook != nil {
+		return f.hook()
+	}
 	return f.err
 }
 

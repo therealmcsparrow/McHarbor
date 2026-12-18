@@ -17,6 +17,8 @@ one worth knowing: deleting a service from the Compose file leaves its container
 | **Add webhook** | `stacks.manage` | URL, optional HMAC secret, and the events that fire it |
 | **Test webhook** | `stacks.manage` | Delivers a real request and reports success or failure |
 | **Save policy** (Autoscaling tab) | `stacks.autoscale.manage` | One service's replica bounds, targets and cooldowns. Off until switched on; refused for a service with `container_name` or a fixed host port. See [Autoscaling](./autoscaling.md) |
+| **Save sleep policy** (Sleep tab) | `stacks.sleep.manage` | Sleep after N minutes without requests, the hold time and the wake address. Off until switched on; refused for McHarbor's own stack, without the ingress plugin or a route, and without a wake address. Turning it off wakes a sleeping stack first. See [Sleep](./sleep.md) |
+| **Wake now** (Sleep tab) | `stacks.sleep.manage` | Starts a sleeping stack with `compose start`, gives its routes back and answers once it is up. Recorded as **Wake** on the history and audited |
 | **Save deploy hooks** | `stacks.hooks.manage`, `workflows.view` and `workflows.run` | The workflow to run before a deploy (with its timeout and what a failure means) and the one to start after. See [Deploy hooks](./deploy-hooks.md) |
 
 ## Prune services is the one to know about

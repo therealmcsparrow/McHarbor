@@ -133,6 +133,7 @@
     "git": "Git",
     "hooks": "Deploy hooks",
     "autoscaling": "Autoscaling",
+    "sleep": "Sleep",
     "editMode": "Edit",
     "descriptionPlaceholder": "Stack description...",
     "tabs": {
@@ -171,7 +172,8 @@
       "refused_self": "Refused: the stack runs McHarbor itself",
       "scale_failed": "The last scale failed; the server log has the cause",
       "service_missing": "The service is no longer in the compose file",
-      "no_running_replicas": "No running replicas; a stopped stack is never started"
+      "no_running_replicas": "No running replicas; a stopped stack is never started",
+      "paused_asleep": "Paused while the stack is asleep; the minimum comes back when it wakes"
     },
     "refusal": {
       "container_name": "This service sets container_name, so it can only run one container. Remove container_name from the compose file to autoscale it.",
@@ -187,6 +189,55 @@
       "empty": "This stack has not been scaled yet.",
       "change": "Change",
       "failedTitle": "Scale failed"
+    }
+  },
+  "sleep": {
+    "title": "Sleep when idle",
+    "description": "Stops this stack after a time without requests through the ingress proxy, and starts it again on the next request. A browser sees a page saying the site is starting, which reloads by itself; other requests wait until the stack is up.",
+    "policy": "Sleep policy",
+    "enabled": "Sleep when idle",
+    "enabledFor": "Let {{stack}} sleep when idle",
+    "idle": "Sleep after (minutes without requests)",
+    "idleHelp": "Counted from the ingress proxy's request counters, which are checked every 30 seconds.",
+    "hold": "Hold other requests (seconds)",
+    "holdHelp": "A request that is not a page load waits this long for the stack, then gets 503 with Retry-After.",
+    "wakeUrl": "Wake address",
+    "wakeUrlHelp": "The http or https address at which this environment's proxy reaches McHarbor, with no path.",
+    "wakeUrlHelpDefault": "The http or https address at which this environment's proxy reaches McHarbor, with no path. Left empty, {{fallback}} is used.",
+    "save": "Save sleep policy",
+    "saved": "Sleep policy saved",
+    "wake": "Wake now",
+    "woken": "The stack is awake",
+    "status": "Sleep status",
+    "state": {
+      "awake": "Awake",
+      "asleep": "Asleep",
+      "waking": "Waking"
+    },
+    "lastRequest": "Last request {{when}}",
+    "noRequest": "No request counted yet",
+    "sleptAt": "Went to sleep {{when}}",
+    "wokeAt": "Last woke {{when}}",
+    "hosts": "Hostnames",
+    "noHosts": "No ingress route points at this stack, so nothing could wake it. Add a route on the Ingress page first.",
+    "noIngress": "Sleeping needs the Ingress and TLS plugin in a version that can park routes.",
+    "self": "This stack runs McHarbor itself and can never sleep.",
+    "lastError": "Last sleep or wake problem",
+    "note": {
+      "no_route": "No ingress route points at this stack any more, so it stays awake.",
+      "self": "This stack runs McHarbor itself and stays awake.",
+      "deploy_in_progress": "A deploy was running when the stack was due to sleep; it is tried again on the next check.",
+      "no_ingress": "The ingress plugin is missing or cannot park routes, so the stack stays awake."
+    },
+    "problem": {
+      "idle": "Sleep after 1 to 10080 minutes.",
+      "hold": "Hold requests for 5 to 300 seconds.",
+      "wakeUrl": "Enter the wake address as http://host or https://host, optionally with :port and no path. Turning sleep on needs one."
+    },
+    "history": {
+      "title": "Sleep history",
+      "empty": "This stack has not slept yet.",
+      "failedTitle": "Sleep or wake failed"
     }
   },
   "hooks": {
@@ -243,7 +294,9 @@
         "restart": "Restart",
         "git_redeploy": "Git redeploy",
         "webhook_redeploy": "Webhook redeploy",
-        "scale": "Scale"
+        "scale": "Scale",
+        "sleep": "Sleep",
+        "wake": "Wake"
       },
       "outcome": {
         "ok": "Passed",

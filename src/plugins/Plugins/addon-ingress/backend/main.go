@@ -63,6 +63,7 @@ func (p *IngressPlugin) RegisterRoutes(reg plugin.Registry) error {
 	reg.Protected(http.MethodGet, "/api/ingress/links", h.HandleServiceLinks)
 	reg.Protected(http.MethodGet, "/api/ingress/metrics", h.HandleMetrics)
 	reg.Protected(http.MethodPost, "/api/ingress/upstreams", h.HandleUpstream)
+	reg.Protected(http.MethodPost, "/api/ingress/sleep", h.HandleSleep)
 	reg.Protected(http.MethodPost, "/api/ingress/hostnames", h.HandleHostnameRequest)
 	reg.Protected(http.MethodGet, "/api/ingress/hostnames", h.HandleHostnameStatus)
 	reg.Protected(http.MethodDelete, "/api/ingress/hostnames", h.HandleHostnameRelease)

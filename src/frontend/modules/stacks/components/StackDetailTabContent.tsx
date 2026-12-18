@@ -19,6 +19,7 @@ import { WebhooksTab } from './tabs/WebhooksTab';
 import { GitSourceTab } from './tabs/GitSourceTab';
 import { DeployHooksTab } from './tabs/DeployHooksTab';
 import { AutoscalingTab } from './tabs/AutoscalingTab';
+import { SleepTab } from './tabs/SleepTab';
 
 type StackDetailTabContentProps = {
   activeTab: string;
@@ -66,6 +67,7 @@ export function StackDetailTabContent({
       {activeTab === 'webhooks' && isManaged && <WebhooksTab stackName={stack.name} />}
       {activeTab === 'hooks' && isManaged && <DeployHooksTab stackName={stack.name} environmentId={stack.environmentId} />}
       {activeTab === 'autoscaling' && isManaged && <AutoscalingTab stackName={stack.name} />}
+      {activeTab === 'sleep' && isManaged && <SleepTab stackName={stack.name} />}
       {activeTab === 'git' && isManaged && <GitSourceTab stackName={stack.name} />}
     </>
   );

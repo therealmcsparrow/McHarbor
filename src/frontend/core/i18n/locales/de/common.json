@@ -1590,6 +1590,10 @@
                                                            "title":  "Einen Dienst automatisch nach Last skalieren",
                                                            "description":  "Öffnen Sie den Tab Automatische Skalierung eines verwalteten Stacks, um einen Dienst anhand von CPU, Arbeitsspeicher und Anfragerate zwischen einer Mindest- und einer Höchstzahl an Replikaten zu halten. Es ist aus, bis Sie es einschalten, und ein Dienst mit container_name oder festem Host-Port wird abgelehnt."
                                                        },
+                                        "scaleToZero":  {
+                                                           "title":  "Einen ungenutzten Stack ruhen lassen und bei der nächsten Anfrage wecken",
+                                                           "description":  "Öffnen Sie den Tab Ruhezustand eines verwalteten Stacks, um ihn nach einer festgelegten Zeit ohne Anfragen über den Ingress-Proxy zu stoppen. Der nächste Besucher sieht eine Seite, die meldet, dass er startet, während McHarbor ihn startet, und API-Aufrufe warten darauf. Dafür braucht es das aktualisierte Plugin Ingress und TLS, eine Route zum Stack und die neue Berechtigung stacks.sleep.manage, die jede Rolle mit stacks.manage jetzt hat."
+                                                       },
                                         "updateRollback":  {
                                                            "title":  "Container-Updates setzen einen fehlerhaften Container zurück",
                                                            "description":  "Ein Richtlinien-Update behält den alten Container jetzt, bis der neue als gesund gemeldet wird oder ohne Zustandsprüfung die Beruhigungszeit lang läuft, und stellt sonst den alten wieder her. Es ist für jede Richtlinie aktiv; schalten Sie es aus oder ändern Sie die Wartezeiten unter Einstellungen → Updates → Container → Update-Sicherheit bearbeiten."

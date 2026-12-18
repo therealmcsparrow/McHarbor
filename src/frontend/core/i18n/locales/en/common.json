@@ -1590,6 +1590,10 @@
                                                            "title":  "Scale a service automatically by load",
                                                            "description":  "Open a managed stack's Autoscaling tab to keep a service between a minimum and a maximum number of replicas by CPU, memory and request rate. It is off until you turn it on, and a service with container_name or a fixed host port is refused."
                                                        },
+                                        "scaleToZero":  {
+                                                           "title":  "Let an idle stack sleep and wake it on the next request",
+                                                           "description":  "Open a managed stack's Sleep tab to stop it after a set time without requests through the ingress proxy. The next visitor sees a page saying it is starting while McHarbor starts it, and API calls wait for it. It needs the updated Ingress and TLS plugin, a route to the stack and the new stacks.sleep.manage permission, which every role with stacks.manage now has."
+                                                       },
                                         "updateRollback":  {
                                                            "title":  "Container updates roll back an unhealthy container",
                                                            "description":  "A policy update now keeps the old container until the new one reports healthy, or keeps running for the settle time when the image has no healthcheck, and restores the old one if it does not. It is on for every policy; turn it off or change the waits under Settings → Updates → Containers → Edit update safety."

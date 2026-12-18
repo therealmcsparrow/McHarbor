@@ -12,6 +12,7 @@ be granted on one stack rather than the whole environment.
 | `stacks.view` | List, inspect, compose file, containers, logs, env vars, webhooks |
 | `stacks.manage` | Create, update, deploy, stop, restart, prune, adopt, link, webhooks |
 | `stacks.autoscale.manage` | Set a service's autoscaling policy (see the table below) |
+| `stacks.sleep.manage` | Set a stack's sleep policy and wake it by hand (see the table below) |
 | `stacks.hooks.manage` | Set the workflows a stack runs before and after it deploys (also needs `workflows.view` and `workflows.run`) |
 | `stacks.delete` | Remove the stack entirely |
 | `users.manage` | Reassign a stack's owner. This is deliberately an admin key, not a stack key |
@@ -63,6 +64,10 @@ McHarbor, for instance). `GET`/`POST /api/stacks/links` and
 | `GET` | `/api/autoscaler/stacks/{name}` | `stacks.view` | Returns every service of the stack's compose file with its autoscaling policy, whether it can run as replicas (`refusal`: `container_name`, `fixed_ports` or `self`) and the loop's last decision | `{name}` |
 | `PUT` | `/api/autoscaler/stacks/{name}/services/{service}` | `stacks.autoscale.manage` | Saves one service's policy: `enabled`, `minReplicas` (1 or more), `maxReplicas` (at most 50), `cpuTarget`, `memoryTarget`, `rpsTarget` (0 leaves a signal out), `scaleUpCooldownSeconds`, `scaleDownCooldownSeconds` (10 to 86400). Enabling a service with `container_name` or a fixed host port is `409` with `err.autoscaler.container_name` or `err.autoscaler.fixed_ports` | `{name}`, `{service}` |
 | `DELETE` | `/api/autoscaler/stacks/{name}/services/{service}` | `stacks.autoscale.manage` | Removes the policy, leaving the replica count where it is | `{name}`, `{service}` |
+| `GET` | `/api/stack-sleep/stacks/{name}` | `stacks.view` | Returns the stack's sleep policy (`enabled`, `idleMinutes`, `holdSeconds`, `wakeUrl`), its `state` (`awake`, `asleep`, `waking`), `lastRequestAt`, `sleptAt`, `wokeAt`, `lastError`, the `hosts` that front it as the caller may see the proxy, `ingressAvailable`, `self` and `defaultWakeUrl` | `{name}` |
+| `PUT` | `/api/stack-sleep/stacks/{name}` | `stacks.sleep.manage` | Saves the policy: `idleMinutes` 1 to 10080, `holdSeconds` 5 to 300 (0 means 60), `wakeUrl` a plain `http(s)://host[:port]` (empty uses `MCHARBOR_WAKE_URL`). Enabling is `409` with `err.stacksleep.self`, `err.stacksleep.no_ingress`, `err.stacksleep.no_route` or `err.stacksleep.wake_network`, and `400` with `err.stacksleep.wake_url` without an address. Disabling a sleeping stack wakes it first | `{name}` |
+| `POST` | `/api/stack-sleep/stacks/{name}/wake` | `stacks.sleep.manage` | Wakes a sleeping stack and answers once it is up; `409` `err.stacksleep.busy` while a deploy holds it | `{name}` |
+| `GET` | `/api/stack-wake` | public (wake token) | The ingress proxy's `forward_auth` for a parked route, authenticated by the `X-McHarbor-Wake` token of that route. `204` lets the request through; `503` with `Retry-After` is the starting page for a browser or `err.stacksleep.starting` after the hold time; `404` for any other token, `429` when rate-limited. See [Sleep](../../screens/stacks/sleep.md) | — |
 | `GET` | `/api/stacks/{name}/hooks` | `stacks.view` | Returns the stack's before and after deploy hooks and whether hooks are available | `{name}` |
 | `PUT` | `/api/stacks/{name}/hooks` | `stacks.hooks.manage`, `workflows.view`, `workflows.run` | Replaces the stack's deploy hooks; the timeout is 1 to 3600 seconds | `{name}` |
 | `GET` | `/api/stacks/{name}/env-vars` | `stacks.view` | Returns stored environment variables for a managed stack | `{name}` |

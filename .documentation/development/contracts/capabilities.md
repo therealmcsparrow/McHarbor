@@ -47,7 +47,8 @@ Each entry has a `kind` and the fields that kind uses. Any other field is refuse
 | `secret-source` | `provider_type`, `i18n_ns`, `label_key`, `routes` {`get`, `test`} | `provider_type` | External secret references (`core/secrets` resolver, `modules/secrets`). Two plugin `POST` routes gated on `secrets.use` through which the host fetches a value for `${secret:ext://...}` and tests a source's login. See [Secret source](#secret-source). |
 | `hostname-provider` | `routes` {`request`, `status`, `release`} | none | Status pages (`modules/statuspages`). Three plugin routes that publish a public hostname proxied to McHarbor, report its provisioning state and give it back. See [Hostname provider](#hostname-provider). |
 | `service-link-source` | `path`, `label_key`, `i18n_ns` | `path` | The launcher surfaces (`useLinkedContainers`, the Ctrl+K Apps group, the My apps widget, `mcharbor links list`). One plugin `GET` route, called with `?env=`, that returns `[{name, url, containerId?, environmentId?}]`. See [Service link source](#service-link-source). |
-| `ingress-metrics` | `routes` {`metrics`, `upstream`} | none | Compose autoscaling (`modules/autoscaler`). A `GET` of the proxy's request counters per hostname and a `POST` that puts the replicas of one compose service behind a single upstream name. See [Ingress metrics](#ingress-metrics). |
+| `ingress-metrics` | `routes` {`metrics`, `upstream`} | none | Compose autoscaling (`modules/autoscaler`) and scale-to-zero (`modules/stacksleep`). A `GET` of the proxy's request counters per hostname and a `POST` that puts the replicas of one compose service behind a single upstream name. See [Ingress metrics](#ingress-metrics). |
+| `ingress-sleep` | `routes` {`sleep`} | none | Scale-to-zero (`modules/stacksleep`). A `POST` that parks every route of one compose project behind the host's wake handler, or gives them back. See [Ingress sleep](#ingress-sleep). |
 | `hook-subscriber` | `events` | — (one per plugin) | The host event bus (`core/pluginhooks`). Lists the bus events the plugin's `SubscribeHooks` may subscribe to; each arrives as JSON. See [Hook subscriber](#hook-subscriber). |
 | `data-root-participant` | `mode`, `i18n_ns`, `label_key`, `routes` | — (one per plugin) | The data-root move (`modules/dataroot`). Makes the plugin's workloads, or its own mover, part of a move to a new data root. See [Data-root participant](#data-root-participant). |
 | `availability-source` | `subject_type`, `label_key`, `i18n_ns`, `permission` | `subject_type` | Availability history (`modules/availability`). The subject type the plugin reports spans for through the recorder on its Lifecycle handle, the label the history shows it under, and the plugin's own key that gates reading it. See [Availability history](../../observability/availability/README.md#for-plugin-authors). |
@@ -357,6 +358,7 @@ reboot calls).
 - A `hostname-provider` names a `POST` `request`, a `GET` `status` and a `DELETE` `release` route the plugin declares, with no placeholders, not public, each with a `requires_permission` the plugin adds or consumes.
 - A `service-link-source` names a `GET` `path` the plugin declares, without placeholders, not public, with a `requires_permission` the plugin adds or consumes, plus `label_key` and `i18n_ns` together.
 - An `ingress-metrics` names a `GET` `metrics` and a `POST` `upstream` route the plugin declares, with no placeholders, not public, each with a `requires_permission` the plugin adds or consumes.
+- An `ingress-sleep` names one `POST` `sleep` route the plugin declares, with no placeholders, not public, with a `requires_permission` the plugin adds or consumes.
 - An `approval-source` names a `GET` `pending` route gated on `approvals.view` and a `POST` `decided` route gated on `approvals.decide`, no placeholders, not public, both keys listed under the plugin's `consumes_permissions`.
 - A `secret-source` names a `provider_type` token, `i18n_ns` and `label_key`, and two `POST` routes `get` and `test` gated on `secrets.use`, no placeholders, not public, with `secrets.use` under the plugin's `consumes_permissions`.
 - A `reboot-drain` names a `GET` `running` route and a `POST` `stop` route the plugin declares, with no placeholders, not public, each with a `requires_permission` the plugin adds or consumes.
@@ -561,8 +563,30 @@ capabilities:
 
 - `metrics` answers `{ running, hosts: [{ host, requests, targets }] }`. `requests` is a cumulative counter, so the host differences two reads for a rate and treats a drop as a restart; `targets` are the upstream names the host's routes use. A plugin with no proxy installed answers `running: false`.
 - `upstream` takes `{ project, service }` and answers `{ alias, replicas, routes }`. The host remembers the `alias` and matches it against `targets`; it never builds the name itself.
+- Each host may also carry `projects`: the compose projects its targets belong to. Scale-to-zero ties a hostname's requests to a stack through it, so the host never has to know how the plugin names an upstream. A plugin that leaves it out simply has no hostname that fronts any stack.
 
 Validation lives in `core/plugincaps/ingress_metrics.go`, is mirrored in `plugin dev validate`, and runs the shared cases in `src/contracts/plugincaps/cases.yaml`. Older hosts reject the unknown kind, so a plugin that declares it needs a host from this release.
+
+## Ingress sleep
+
+An `ingress-sleep` lets a reverse-proxy plugin park the routes of a sleeping compose project behind the host's wake handler, so scale-to-zero (`modules/stacksleep`) can stop an idle stack and start it on the next request without naming the plugin. The host uses it only together with an `ingress-metrics` of the **same** plugin, because the request counts that say a stack is idle must come from the proxy whose routes it parks.
+
+```yaml
+capabilities:
+  - kind: ingress-sleep
+    routes:
+      sleep: "/api/ingress/sleep"
+```
+
+`routes` has exactly the key `sleep` (a `POST`), a route the plugin declares, with no placeholders, not public, with a `requires_permission` the plugin owns. The host calls it in-process, with `?env=`, as the operator who saved the stack's sleep policy.
+
+- `{ project, wakeUrl, token }` parks every route whose target belongs to `project`: the upstream stays as it is, and the proxy asks `wakeUrl` (method `GET`, the path of the URL, the token in the `X-McHarbor-Wake` header, the client's `Cookie` and `Authorization` removed) before it proxies. A `2xx` lets the request through; anything else is the visitor's answer. `wakeUrl` is `http(s)://host[:port]/path` with nothing that could be read as proxy configuration, and the token is 32 to 128 URL-safe characters; a plugin refuses anything else with `400`. A project no route fronts is `409`.
+- `{ project, release: true }` gives the routes back. It is idempotent.
+- `{ project, probe: true }` changes nothing and answers `ready` (whether every parked route's target accepts a connection from the proxy) and `unsupported` (the proxy cannot probe at all). The host waits for it (and for the stack's healthchecks) before it reports a wake done.
+- `{ members: true }` changes nothing and needs no project: `wake: [{ containerId, ip, name, project }]` lists who is on the network the proxy reaches the wake host over, as the runtime reports it now. The host guards its own current address there and refuses a stack that sits on it. The wake host must never be joined to the network the routed workloads use.
+- The answer is `{ routes, hosts }`: how many routes changed and their hostnames.
+
+Validation lives in `core/plugincaps/ingress_sleep.go`, is mirrored in `plugin dev validate`, and runs the shared cases in `src/contracts/plugincaps/cases.yaml`. Older hosts reject the unknown kind, so a plugin that declares it needs a host from this release.
 
 ## Service link source
 

@@ -374,6 +374,12 @@
   {
     "slug": "addon-ingress",
     "method": "POST",
+    "path": "/api/ingress/sleep",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "POST",
     "path": "/api/ingress/hostnames",
     "public": false
   },

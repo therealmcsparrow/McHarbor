@@ -93,6 +93,10 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
         descriptionKey: 'whatsNew.2026_12_02.autoscaling.description',
       },
       {
+        titleKey: 'whatsNew.2026_12_02.scaleToZero.title',
+        descriptionKey: 'whatsNew.2026_12_02.scaleToZero.description',
+      },
+      {
         titleKey: 'whatsNew.2026_12_02.envImport.title',
         descriptionKey: 'whatsNew.2026_12_02.envImport.description',
       },

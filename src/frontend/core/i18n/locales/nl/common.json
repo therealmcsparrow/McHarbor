@@ -1590,6 +1590,10 @@
                                                            "title":  "Een service automatisch schalen op belasting",
                                                            "description":  "Open het tabblad Automatisch schalen van een beheerde stack om een service tussen een minimum en een maximum aantal replica's te houden op basis van CPU, geheugen en aanvraagsnelheid. Het staat uit totdat u het inschakelt, en een service met container_name of een vaste hostpoort wordt geweigerd."
                                                        },
+                                        "scaleToZero":  {
+                                                           "title":  "Laat een inactieve stack slapen en wek hem bij het volgende verzoek",
+                                                           "description":  "Open het tabblad Slaap van een beheerde stack om hem te stoppen na een ingestelde tijd zonder verzoeken via de ingress-proxy. De volgende bezoeker ziet een pagina die meldt dat hij start terwijl McHarbor hem start, en API-aanroepen wachten erop. Het vereist de bijgewerkte plugin Ingress en TLS, een route naar de stack en de nieuwe permissie stacks.sleep.manage, die elke rol met stacks.manage nu heeft."
+                                                       },
                                         "updateRollback":  {
                                                            "title":  "Containerupdates draaien een ongezonde container terug",
                                                            "description":  "Een beleidsupdate bewaart de oude container nu tot de nieuwe gezond meldt, of zonder gezondheidscontrole de stabilisatietijd blijft draaien, en zet de oude terug als dat niet lukt. Het staat aan voor elk beleid; zet het uit of wijzig de wachttijden onder Instellingen → Updates → Containers → Updateveiligheid bewerken."

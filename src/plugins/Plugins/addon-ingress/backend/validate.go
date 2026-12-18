@@ -129,5 +129,13 @@ func ValidateRoute(r Route) error {
 	if _, err := NormalizeIPs(r.AllowIPs); err != nil {
 		return err
 	}
+	if r.SleepProject != "" {
+		if !composeNameRe.MatchString(r.SleepProject) {
+			return ErrInvalidWake
+		}
+		if err := ValidWake(r.WakeURL, r.WakeToken); err != nil {
+			return err
+		}
+	}
 	return nil
 }

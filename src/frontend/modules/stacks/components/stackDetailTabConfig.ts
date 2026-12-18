@@ -12,6 +12,7 @@ import {
   IconBrandGit,
   IconRocket,
   IconChartLine,
+  IconZzz,
 } from '@tabler/icons-react';
 
 export const DETAIL_TAB_IDS = [
@@ -24,6 +25,7 @@ export const DETAIL_TAB_IDS = [
   'webhooks',
   'hooks',
   'autoscaling',
+  'sleep',
   'git',
 ] as const;
 export type DetailTabId = (typeof DETAIL_TAB_IDS)[number];
@@ -38,5 +40,6 @@ export const DETAIL_TAB_ICONS: Record<DetailTabId, typeof IconInfoCircle> = {
   webhooks: IconWebhook,
   hooks: IconRocket,
   autoscaling: IconChartLine,
+  sleep: IconZzz,
   git: IconBrandGit,
 };

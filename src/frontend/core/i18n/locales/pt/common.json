@@ -1590,6 +1590,10 @@
                                                            "title":  "Escale um serviço automaticamente conforme a carga",
                                                            "description":  "Abra o separador Autoescalonamento de uma stack gerida para manter um serviço entre um mínimo e um máximo de réplicas conforme a CPU, a memória e a taxa de pedidos. Está desativado até o ativar, e um serviço com container_name ou com uma porta fixa do anfitrião é recusado."
                                                        },
+                                        "scaleToZero":  {
+                                                           "title":  "Suspender uma stack inativa e acordá-la no pedido seguinte",
+                                                           "description":  "Abra o separador Suspensão de uma stack gerida para a parar após um tempo definido sem pedidos através do proxy de ingress. O visitante seguinte vê uma página a dizer que está a arrancar enquanto o McHarbor a inicia, e as chamadas à API esperam por ela. Precisa do plugin Ingress e TLS atualizado, de uma rota para a stack e da nova permissão stacks.sleep.manage, que todas as funções com stacks.manage passam a ter."
+                                                       },
                                         "updateRollback":  {
                                                            "title":  "As atualizações revertem um contêiner que não está saudável",
                                                            "description":  "Uma atualização de política mantém agora o contêiner anterior até o novo informar que está saudável, ou continuar em execução pelo tempo de estabilização se a imagem não tiver verificação de saúde, e restaura o anterior caso contrário. Está ativo em todas as políticas; desative-o ou altere as esperas em Configurações → Atualizações → Contêineres → Editar a segurança de atualização."

@@ -133,6 +133,7 @@
     "git": "Git",
     "hooks": "Uitrol-hooks",
     "autoscaling": "Automatisch schalen",
+    "sleep": "Slaap",
     "editMode": "Bewerken",
     "descriptionPlaceholder": "Stack-beschrijving...",
     "tabs": {
@@ -171,7 +172,8 @@
       "refused_self": "Geweigerd: de stack draait McHarbor zelf",
       "scale_failed": "De laatste schaalactie is mislukt; het serverlogboek noemt de oorzaak",
       "service_missing": "De service staat niet meer in het compose-bestand",
-      "no_running_replicas": "Geen draaiende replica's; een gestopte stack wordt nooit gestart"
+      "no_running_replicas": "Geen draaiende replica's; een gestopte stack wordt nooit gestart",
+      "paused_asleep": "Gepauzeerd terwijl de stack slaapt; het minimum komt terug zodra hij wakker wordt"
     },
     "refusal": {
       "container_name": "Deze service stelt container_name in en kan dus maar één container draaien. Verwijder container_name uit het compose-bestand om hem te autoscalen.",
@@ -187,6 +189,55 @@
       "empty": "Deze stack is nog niet geschaald.",
       "change": "Wijziging",
       "failedTitle": "Schalen mislukt"
+    }
+  },
+  "sleep": {
+    "title": "Slapen bij inactiviteit",
+    "description": "Stopt deze stack na een tijd zonder verzoeken via de ingress-proxy, en start hem weer bij het volgende verzoek. Een browser ziet een pagina die meldt dat de site start en die vanzelf opnieuw laadt; andere verzoeken wachten tot de stack draait.",
+    "policy": "Slaapbeleid",
+    "enabled": "Slapen bij inactiviteit",
+    "enabledFor": "Laat {{stack}} slapen bij inactiviteit",
+    "idle": "Slapen na (minuten zonder verzoeken)",
+    "idleHelp": "Geteld met de verzoektellers van de ingress-proxy, die elke 30 seconden worden gelezen.",
+    "hold": "Andere verzoeken vasthouden (seconden)",
+    "holdHelp": "Een verzoek dat geen paginalading is, wacht zo lang op de stack en krijgt daarna 503 met Retry-After.",
+    "wakeUrl": "Wekadres",
+    "wakeUrlHelp": "Het http- of https-adres waarop de proxy van deze omgeving McHarbor bereikt, zonder pad.",
+    "wakeUrlHelpDefault": "Het http- of https-adres waarop de proxy van deze omgeving McHarbor bereikt, zonder pad. Leeg betekent {{fallback}}.",
+    "save": "Slaapbeleid opslaan",
+    "saved": "Slaapbeleid opgeslagen",
+    "wake": "Nu wekken",
+    "woken": "De stack is wakker",
+    "status": "Slaapstatus",
+    "state": {
+      "awake": "Wakker",
+      "asleep": "Slaapt",
+      "waking": "Wordt gewekt"
+    },
+    "lastRequest": "Laatste verzoek {{when}}",
+    "noRequest": "Nog geen verzoek geteld",
+    "sleptAt": "In slaap gevallen {{when}}",
+    "wokeAt": "Laatst gewekt {{when}}",
+    "hosts": "Hostnamen",
+    "noHosts": "Geen ingress-route wijst naar deze stack, dus niets kan hem wekken. Voeg eerst een route toe op de Ingress-pagina.",
+    "noIngress": "Slapen heeft de plugin Ingress en TLS nodig in een versie die routes kan parkeren.",
+    "self": "Deze stack draait McHarbor zelf en kan nooit slapen.",
+    "lastError": "Laatste probleem met slapen of wekken",
+    "note": {
+      "no_route": "Er wijst geen ingress-route meer naar deze stack, dus hij blijft wakker.",
+      "self": "Deze stack draait McHarbor zelf en blijft wakker.",
+      "deploy_in_progress": "Er liep een deploy toen de stack moest gaan slapen; bij de volgende controle wordt het opnieuw geprobeerd.",
+      "no_ingress": "De ingress-plugin ontbreekt of kan geen routes parkeren, dus de stack blijft wakker."
+    },
+    "problem": {
+      "idle": "Slaap na 1 tot 10080 minuten.",
+      "hold": "Houd verzoeken 5 tot 300 seconden vast.",
+      "wakeUrl": "Vul het wekadres in als http(s)://host[:poort], zonder pad. Slapen inschakelen vereist er een."
+    },
+    "history": {
+      "title": "Slaapgeschiedenis",
+      "empty": "Deze stack heeft nog niet geslapen.",
+      "failedTitle": "Slapen of wekken mislukt"
     }
   },
   "hooks": {
@@ -243,7 +294,9 @@
         "restart": "Herstarten",
         "git_redeploy": "Git-heruitrol",
         "webhook_redeploy": "Webhook-heruitrol",
-        "scale": "Schalen"
+        "scale": "Schalen",
+        "sleep": "Slapen",
+        "wake": "Wekken"
       },
       "outcome": {
         "ok": "Geslaagd",
