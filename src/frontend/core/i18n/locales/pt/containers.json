@@ -299,6 +299,7 @@
       "gpuHelp": "Expõe as GPUs do host ao contêiner. Requer um plugin de dispositivo GPU no host."
     }
   },
+  "secretRefUnlinked": "A variável {{variable}} faz referência a um segredo do cofre que não está vinculado a este contêiner. Vinculá-lo requer a permissão secrets.use.",
   "toast": {
     "started": "Contêiner iniciado",
     "stopped": "Contêiner parado",

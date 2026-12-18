@@ -357,6 +357,16 @@ func (s *Service) runPromotion(ctx context.Context, run *promotionRun) {
 		s.finishPromotion(ctx, run, promotionFailed, fmt.Sprintf("fetching the compose file failed: %v", err))
 		return
 	}
+	allowed, err := s.allowedSecretsOf(ctx, run.target.StackName, run.target.EnvironmentID)
+	if err != nil {
+		s.finishPromotion(ctx, run, promotionFailed, fmt.Sprintf("reading the allowed vault secrets failed: %v", err))
+		return
+	}
+	var refusal deployRefusal
+	if err := refuseUnlistedSecrets(run.target.StackName, allowed, compose, nil, nil); errors.As(err, &refusal) {
+		s.finishPromotion(ctx, run, promotionFailed, refusal.message(ctx))
+		return
+	}
 
 	if _, err := deployer.DeployOwnedStack(ctx, run.target.EnvironmentID, run.target.StackName, run.target.Owner, compose); err != nil {
 		var ref *selfguard.Refusal

@@ -30,6 +30,8 @@ export type StackGitSource = {
   updatedAt: string;
   redeployOnPush: boolean;
   watchPaths: string[];
+  /** Vault secrets a deploy from the repository may reference; any other is refused. */
+  allowedSecrets: string[];
   lastPush?: StackLastPush;
 };
 
@@ -136,6 +138,37 @@ export function useSetStackGitSource(stackName: string) {
     mutationFn: (input: StackGitSourceInput) =>
       api.put<StackGitSource>(sourcePath(stackName), input).then(assertSuccess),
     meta: { success: t('writeback.toast.saved'), error: t('writeback.error.save') },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: sourceKey(stackName) });
+    },
+  });
+}
+
+const ALLOWED_SECRET_DENIED = 'err.gitops.allowed_secrets.denied';
+
+function deniedSecret(data: unknown): string {
+  return typeof data === 'object' && data !== null && 'secret' in data && typeof data.secret === 'string'
+    ? data.secret
+    : '';
+}
+
+/** A refused secret is named in the envelope's data; the toast names it rather than the generic sentence. */
+export function allowedSecretsOutcome<T>(res: ApiResponse<T>, deniedMessage: (secret: string) => string): T {
+  if (!res.success && res.code === ALLOWED_SECRET_DENIED) {
+    return assertSuccess({ ...res, code: undefined, error: deniedMessage(deniedSecret(res.data)) });
+  }
+  return assertSuccess(res);
+}
+
+export function useSetAllowedSecrets(stackName: string) {
+  const queryClient = useQueryClient();
+  const { t } = useTranslation('gitops');
+  return useMutation({
+    mutationFn: (secrets: string[]) =>
+      api
+        .put<StackGitSource>(`/gitops/stacks/${encodeURIComponent(stackName)}/allowed-secrets`, { secrets })
+        .then((res) => allowedSecretsOutcome(res, (secret) => t('allowList.denied', { name: secret }))),
+    meta: { success: t('allowList.saved'), error: t('allowList.saveError') },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: sourceKey(stackName) });
     },

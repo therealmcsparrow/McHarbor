@@ -129,6 +129,18 @@
     "revealHide": "Masquer le secret",
     "revealCopy": "Copier le secret"
   },
+  "allowList": {
+    "title": "Secrets du coffre autorisés",
+    "description": "Les secrets du coffre auxquels les fichiers compose et env de ce dépôt peuvent faire référence. Un déploiement depuis le dépôt, par push ou promotion, qui fait référence à un autre secret est refusé et rien n'est déployé.",
+    "empty": "Aucun secret du coffre n'est autorisé. Un déploiement depuis le dépôt qui en référence un est refusé.",
+    "pick": "Secret du coffre à autoriser",
+    "placeholder": "Choisissez un secret",
+    "save": "Enregistrer les secrets autorisés",
+    "saved": "Secrets du coffre autorisés enregistrés",
+    "saveError": "Impossible d'enregistrer les secrets du coffre autorisés",
+    "needsKeys": "Modifier ceci exige stacks.manage sur cette stack, et secrets.use sur chaque secret que vous ajoutez.",
+    "denied": "Vous ne pouvez pas autoriser {{name}} : il n'existe pas pour cette stack, ou vous n'avez pas secrets.use dessus."
+  },
   "push": {
     "title": "Webhook de push",
     "description": "Pointez votre forge vers l'URL d'un dépôt et un push redéploie les stacks qui l'ont activé et dont les fichiers ont changé.",

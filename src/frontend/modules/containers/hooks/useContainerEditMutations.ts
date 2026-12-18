@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '@core/api/client';
 import { assertSuccess } from '@resources/utils/api-mutation';
 import type { ContainerInspect } from '@core/types/docker';
+import { withRefusedVariable } from './secretRefRefusal';
 
 type RecreateResult = {
   Id: string;
@@ -50,7 +51,7 @@ export function useContainerEditMutations(container: ContainerInspect | undefine
     mutationFn: async (payload: Record<string, unknown>) => {
       const recreated = await api
         .post<RecreateResult>(`/containers/${container?.Id}/recreate${envQuery}`, payload)
-        .then(assertSuccess);
+        .then((res) => assertSuccess(withRefusedVariable(res, (variable) => t('secretRefUnlinked', { variable }))));
       if (!recreated.Id || recreated.Id === container?.Id) return recreated;
       return {
         ...recreated,

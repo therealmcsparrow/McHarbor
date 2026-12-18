@@ -4,6 +4,8 @@
 package containers
 
 import (
+	"context"
+
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
 	dr "github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
 	"github.com/therealmcsparrow/mcharbor/core/middleware"
@@ -20,6 +22,12 @@ func Mount(app *router.AppDeps) { MountWithDataRoot(app, nil) }
 func MountWithDataRoot(app *router.AppDeps, res dr.Resolver) {
 	h := NewHandler(app)
 	h.svc.SetDataRoot(res)
+	// A vault reference typed into a recreate is a new link, which needs secrets.use where the secret lives.
+	if app.RBACService != nil {
+		h.svc.SetSecretUsePermission(func(ctx context.Context, userID, envID string) (bool, error) {
+			return app.RBACService.HasPermission(ctx, userID, envID, permSecretsUse)
+		})
+	}
 
 	// Tells the vault how to make a container run with a rotated value. The
 	// registry is on AppDeps because core/secrets cannot import this package.

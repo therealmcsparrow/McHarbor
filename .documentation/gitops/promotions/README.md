@@ -53,7 +53,10 @@ when it fails.
 4. **Deploys the stack** through the stacks module: the file is written as the stack's
    Compose file and `docker compose up -d --remove-orphans` runs against the stage's target
    environment (locally, over TCP, or through the remote agent) exactly as a stack deployed
-   from the Stacks page would. `${secret:NAME}` references resolve the same way.
+   from the Stacks page would. `${secret:NAME}` references resolve the same way. Before the deploy, every
+   `${secret:...}` in the fetched Compose file must be on the stack's
+   [allowed vault secrets](../vault-allow-list/README.md); one that is not fails the promotion naming the stack and the
+   secret, and nothing is deployed. A stage's stack has no Git source, and so an empty list, unless you link one.
 
 ### The stack it deploys
 

@@ -328,6 +328,8 @@ const FLOOR: Record<string, number> = {
   'modules/stacks/components/tabs/EnvironmentVarRow.test.tsx': 3,
   'modules/stacks/components/tabs/ComposeTab.reveal.test.tsx': 2,
   'modules/stacks/components/tabs/GitSourceTab.test.tsx': 8,
+  'modules/stacks/components/tabs/AllowedSecretsField.test.tsx': 3,
+  'modules/containers/hooks/secretRefRefusal.test.ts': 2,
   'modules/stacks/components/tabs/DeployHooksTab.test.tsx': 11,
   'modules/stacks/components/tabs/AutoscalingTab.test.tsx': 9,
   'resources/hooks/stacks/acceptedDeploy.test.tsx': 3,

@@ -8,6 +8,7 @@ import { api } from '@core/api/client';
 import { assertSuccess } from '@resources/utils/api-mutation';
 import { useEnvironmentStore } from '@resources/stores/environment';
 import type { DeviceMappingEntry } from '../types/edit-form';
+import { withRefusedVariable } from './secretRefRefusal';
 
 export type PortBinding = {
   host: string;
@@ -111,7 +112,7 @@ export function useCreateContainer() {
       const url = `/containers${envId ? `?env=${envId}` : ''}`;
       const body = buildRequestBody(payload);
       const res = await api.post<CreateContainerResponse>(url, body);
-      return assertSuccess(res);
+      return assertSuccess(withRefusedVariable(res, (variable) => t('secretRefUnlinked', { variable })));
     },
     onSuccess: () => {
       toast.success(t('toast.created'));

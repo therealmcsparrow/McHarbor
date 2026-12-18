@@ -138,7 +138,8 @@
     "protected": "Este es un contenedor protegido (McHarbor o su agente) y nunca se modifica automáticamente.",
     "stack_remove": "Nunca se planifica eliminar un stack; deténgalo y elimínelo desde la página del stack.",
     "stack_stop": "Nunca se planifica detener un stack; deténgalo desde la página del stack.",
-    "git_compose": "El archivo compose del stack proviene de Git; despliéguelo mediante su pipeline de GitOps."
+    "git_compose": "El archivo compose del stack proviene de Git; despliéguelo mediante su pipeline de GitOps.",
+    "secret_reference": "El entorno deseado nombra un secreto de la bóveda con el que este contenedor no se creó; vincúlelo en McHarbor en lugar de mediante el estado deseado."
   },
   "refusal": {
     "stale": "La deriva cambió desde que se escribió este plan. En su lugar se escribió un plan nuevo.",

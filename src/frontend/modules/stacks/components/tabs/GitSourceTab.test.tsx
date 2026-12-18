@@ -23,6 +23,7 @@ const linked: StackGitSource = {
   updatedAt: '2026-12-02T17:04:00Z',
   redeployOnPush: false,
   watchPaths: [],
+  allowedSecrets: [],
 };
 
 const conflict = {

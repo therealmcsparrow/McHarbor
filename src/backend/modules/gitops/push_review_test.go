@@ -328,6 +328,8 @@ func TestAVaultReferenceFromTheRepositoryIsNeverStored(t *testing.T) {
 func TestPushDoesNotStoreAVaultReferenceFromTheEnvFile(t *testing.T) {
 	h := newPushHarness(t)
 	h.stack(t, "web", "stacks/web/compose.yml", "stacks/web/.env", "main", true)
+	// Listed, so the push is not refused; a new link from the repository is still never stored.
+	listSecrets(t, h.db, "web", "PROD_DB_PASSWORD")
 	h.red.stored = map[string]string{"A": "1"}
 	h.svc.setComposeFetcher(func(_ context.Context, req composeRequest) (string, error) {
 		if req.ComposePath == "stacks/web/.env" {

@@ -129,6 +129,18 @@
     "revealHide": "Geheim verbergen",
     "revealCopy": "Geheim kopiëren"
   },
+  "allowList": {
+    "title": "Toegestane kluisgeheimen",
+    "description": "De kluisgeheimen waarnaar de compose- en env-bestanden van deze repository mogen verwijzen. Een uitrol vanuit de repository, via push of promotie, die naar een ander geheim verwijst, wordt geweigerd en er wordt niets uitgerold.",
+    "empty": "Er is geen kluisgeheim toegestaan. Een uitrol vanuit de repository die naar een geheim verwijst, wordt geweigerd.",
+    "pick": "Kluisgeheim om toe te staan",
+    "placeholder": "Kies een geheim",
+    "save": "Toegestane geheimen opslaan",
+    "saved": "Toegestane kluisgeheimen opgeslagen",
+    "saveError": "De toegestane kluisgeheimen konden niet worden opgeslagen",
+    "needsKeys": "Dit wijzigen vraagt stacks.manage op deze stack, en secrets.use op elk geheim dat je toevoegt.",
+    "denied": "Je mag {{name}} niet toestaan: het bestaat niet voor deze stack, of je hebt geen secrets.use erop."
+  },
   "push": {
     "title": "Push-webhook",
     "description": "Laat je forge naar de URL van een repository posten, dan herstart een push de stacks die dat aan hebben staan en waarvan bestanden zijn gewijzigd.",

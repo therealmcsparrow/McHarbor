@@ -129,6 +129,18 @@
     "revealHide": "Geheimnis verbergen",
     "revealCopy": "Geheimnis kopieren"
   },
+  "allowList": {
+    "title": "Erlaubte Tresor-Secrets",
+    "description": "Die Tresor-Secrets, auf die die Compose- und Env-Dateien dieses Repositorys verweisen dürfen. Eine Bereitstellung aus dem Repository, per Push oder Promotion, die auf ein anderes Secret verweist, wird abgelehnt, und nichts wird bereitgestellt.",
+    "empty": "Kein Tresor-Secret ist erlaubt. Eine Bereitstellung aus dem Repository, die auf eines verweist, wird abgelehnt.",
+    "pick": "Zu erlaubendes Tresor-Secret",
+    "placeholder": "Secret auswählen",
+    "save": "Erlaubte Secrets speichern",
+    "saved": "Erlaubte Tresor-Secrets gespeichert",
+    "saveError": "Die erlaubten Tresor-Secrets konnten nicht gespeichert werden",
+    "needsKeys": "Zum Ändern ist stacks.manage für diesen Stack nötig und secrets.use für jedes Secret, das Sie hinzufügen.",
+    "denied": "Sie dürfen {{name}} nicht erlauben: Es existiert für diesen Stack nicht, oder Ihnen fehlt secrets.use dafür."
+  },
   "push": {
     "title": "Push-Webhook",
     "description": "Richte deine Forge auf die URL eines Repositorys, dann stellt ein Push die Stacks neu bereit, die sich dafür entschieden haben und deren Dateien sich geändert haben.",

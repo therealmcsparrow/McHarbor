@@ -10,6 +10,31 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-18 15:10 — McHarbor 2026.12.02 — Allowed vault secrets: document limit
+
+### Changed
+- `gitops/vault-allow-list/README.md` — a Compose file with more than 64 YAML documents is refused (`err.gitops.compose_too_many_documents`) rather than checked in part.
+
+## 2026-12-18 14:30 — McHarbor 2026.12.02 — Allowed vault secrets: re-review fixes
+
+### Changed
+- `gitops/vault-allow-list/README.md` — container create needs `secrets.use` per referenced secret; a variable with no recorded reference recovers for a caller with `secrets.use`; the editor names the refused variable; every YAML document counts; `ext://<source>/<path>[#field]` can be listed and linked with the global `secrets.use` grant.
+
+## 2026-12-18 13:30 — McHarbor 2026.12.02 — Allowed vault secrets: review fixes
+
+### Changed
+- `gitops/vault-allow-list/README.md` — the Compose file is read as Compose reads it (YAML escapes, `$$`, defaults); an escaped reference now counts; env values equal to the stored one are skipped; another repository empties the list; only vault names are seeded; new section on container recreates, secret refresh and the reconciler (`err.container.secret_ref_unlinked`, `secret_reference`).
+
+## 2026-12-18 11:40 — McHarbor 2026.12.02 — GitOps: allowed vault secrets
+
+### Added
+- `gitops/vault-allow-list/README.md` — the per-stack list of vault secrets a repository's files may reference: what a push, promotion or preview checks, the refusal, who may change the list, the one-time seed on upgrade, audit, CLI and API.
+
+### Changed
+- `gitops/README.md` — the new page in the index; `stacks.manage` and `secrets.use` for the list.
+- `gitops/push-redeploy/README.md` — a pushed Compose or env file that references a vault secret off the list fails the redeploy before anything is saved; `stack git --allow-secret`.
+- `gitops/promotions/README.md` — a promoted Compose file is checked against the stack's allowed vault secrets before the deploy.
+- `cli/README.md` — `stack git --allow-secret` and `--clear-allowed-secrets`.
 ## 2026-12-18 13:05 — McHarbor 2026.12.02 — Compose autoscaling: controller upgrade
 
 ### Added

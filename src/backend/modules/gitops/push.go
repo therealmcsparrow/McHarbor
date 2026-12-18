@@ -298,7 +298,7 @@ func (s *Service) pushCandidates(ctx context.Context, repoID, branch string) ([]
 			return nil, fmt.Errorf("gitops: reading a push-redeploy stack: %w", err)
 		}
 		src.RedeployOnPush = on != 0
-		src.WatchPaths = decodeWatchPaths(watch)
+		src.WatchPaths = decodeStringList(watch)
 		src.StackName = c.StackName
 		out = append(out, c)
 	}
@@ -743,10 +743,10 @@ func (s *Service) drainPush(ctx context.Context, job pushJob) {
 // the outcome. The opt-in is read again so a stack switched off while queued is left alone.
 func (s *Service) runPush(ctx context.Context, job pushJob) {
 	var on int
-	var composePath, envPath, lastCommit string
+	var composePath, envPath, lastCommit, allowed string
 	err := s.db.QueryRowContext(ctx,
-		`SELECT redeploy_on_push, compose_path, env_path, last_commit FROM gitops_stack_sources WHERE stack_id = ?`, job.src.StackID,
-	).Scan(&on, &composePath, &envPath, &lastCommit)
+		`SELECT redeploy_on_push, compose_path, env_path, last_commit, allowed_secrets FROM gitops_stack_sources WHERE stack_id = ?`, job.src.StackID,
+	).Scan(&on, &composePath, &envPath, &lastCommit, &allowed)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && on == 0) {
 		s.finishPushResult(ctx, job.resultID, resultSkipped, "Redeploy on push was switched off before this ran")
 		return
@@ -786,7 +786,12 @@ func (s *Service) runPush(ctx context.Context, job pushJob) {
 		s.finishPushResult(ctx, job.resultID, resultFailed, fmt.Sprintf("fetching the compose file failed: %v", err))
 		return
 	}
-	env, notes := s.envFromPush(ctx, redeployer, job, envPath)
+	env, fileVars, stored, notes := s.envFromPush(ctx, redeployer, job, envPath)
+	var refusal deployRefusal
+	if err := refuseUnlistedSecrets(job.stackName, decodeStringList(allowed), compose, fileVars, stored); errors.As(err, &refusal) {
+		s.finishPushResult(ctx, job.resultID, resultFailed, refusal.message(ctx))
+		return
+	}
 	if err := redeployer.RedeployFromGit(ctx, job.envID, job.stackName, job.actor, compose, env); err != nil {
 		s.finishPushResult(ctx, job.resultID, resultFailed, fmt.Sprintf("redeploying stack %s failed: %v", job.stackName, err))
 		return
@@ -802,28 +807,30 @@ func (s *Service) runPush(ctx context.Context, job pushJob) {
 }
 
 // envFromPush reads the stack's env file at the pushed commit and merges it into the stack's
-// stored variables. It returns nil when the push did not change the env file, and notes the
-// variables it left alone (a vault link, a masked value) so the delivery records them.
-func (s *Service) envFromPush(ctx context.Context, r PushRedeployer, job pushJob, envPath string) (map[string]string, []string) {
+// stored variables. It returns nil when the push did not change the env file; the file's own
+// variables and the stored ones, for the allow-list check; and notes the variables it left alone
+// (a vault link, a masked value) so the delivery records them.
+func (s *Service) envFromPush(ctx context.Context, r PushRedeployer, job pushJob, envPath string) (map[string]string, map[string]string, map[string]string, []string) {
 	if !job.applyEnv || envPath == "" {
-		return nil, nil
+		return nil, nil, nil, nil
 	}
 	content, err := s.composeFetcher()(ctx, composeRequest{
 		RepoID: job.repoID, Branch: job.branch, Commit: job.after, ComposePath: envPath, WorkID: job.resultID + "-env",
 	})
 	if err != nil {
-		return nil, []string{"the env file was not applied: " + err.Error()}
+		return nil, nil, nil, []string{"the env file was not applied: " + err.Error()}
 	}
 	stored, err := r.StackEnv(ctx, job.stackName)
 	if err != nil {
-		return nil, []string{"the env file was not applied: reading the stack's variables failed: " + err.Error()}
+		return nil, nil, nil, []string{"the env file was not applied: reading the stack's variables failed: " + err.Error()}
 	}
-	merged, conflicts := mergeGitEnv(stored, parseEnvFile(content))
+	file := parseEnvFile(content)
+	merged, conflicts := mergeGitEnv(stored, file)
 	var notes []string
 	if len(conflicts) > 0 {
 		notes = append(notes, "env variables not changed: "+strings.Join(conflicts, ", "))
 	}
-	return merged, notes
+	return merged, file, stored, notes
 }
 
 func (s *Service) markPushRunning(ctx context.Context, resultID string) {

@@ -299,6 +299,7 @@
       "gpuHelp": "Expone las GPU del host al contenedor. Requiere un plugin de dispositivo GPU en el host."
     }
   },
+  "secretRefUnlinked": "La variable {{variable}} hace referencia a un secreto de la bóveda que no está vinculado a este contenedor. Vincularlo requiere el permiso secrets.use.",
   "toast": {
     "started": "Contenedor iniciado",
     "stopped": "Contenedor detenido",

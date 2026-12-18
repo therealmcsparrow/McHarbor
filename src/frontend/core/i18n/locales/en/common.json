@@ -1606,6 +1606,10 @@
                                                                 "title":  "IP-locked API keys and short-lived CI keys",
                                                                 "description":  "Security → API keys now takes an IP allow-list per key, and a key used from any other address is refused. A CI job can trade its stored key for one that expires within 15 to 60 minutes and can only do less, with mcharbor token exchange."
                                                             },
+                                        "vaultAllowList":  {
+                                                                "title":  "Choose which vault secrets a repository may use",
+                                                                "description":  "A stack's Git tab now has Allowed vault secrets. A push, promotion or preview whose Compose or env file references any other ${secret:...} is refused before anything is deployed, naming the stack and the secret. Stacks already linked to Git were seeded once with the references they use today, so nothing that ran before breaks. Adding a secret needs stacks.manage and secrets.use on it; from the CLI, mcharbor stack git <stack> --allow-secret NAME."
+                                                            },
                                         "pushRedeploy":  {
                                                                 "title":  "Redeploy a stack when you push",
                                                                 "description":  "A stack's Git source now has a Redeploy on push switch. Point your GitHub, GitLab or Gitea webhook at the URL under GitOps → Push webhook, and a push redeploys only the opted-in stacks whose compose file, env file or folder changed. The same place lists the last 50 deliveries, and mcharbor gitops push-deliveries and mcharbor stack git cover it from the CLI. Turning it on needs stacks.manage and gitops.manage."

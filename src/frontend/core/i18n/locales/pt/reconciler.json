@@ -138,7 +138,8 @@
     "protected": "Este é um contêiner protegido (o McHarbor ou o agente dele) e nunca é alterado automaticamente.",
     "stack_remove": "A remoção de uma stack nunca é planejada; derrube-a na página da stack.",
     "stack_stop": "A parada de uma stack nunca é planejada; pare-a na página da stack.",
-    "git_compose": "O arquivo compose da stack vem do Git; implante-o por meio do pipeline GitOps dela."
+    "git_compose": "O arquivo compose da stack vem do Git; implante-o por meio do pipeline GitOps dela.",
+    "secret_reference": "O ambiente desejado nomeia um segredo do cofre com o qual este contêiner não foi criado; vincule-o no McHarbor em vez de pelo estado desejado."
   },
   "refusal": {
     "stale": "A divergência mudou desde que este plano foi escrito. Um plano novo foi escrito no lugar.",

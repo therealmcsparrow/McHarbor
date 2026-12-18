@@ -1606,6 +1606,10 @@
                                                                 "title":  "Chaves API limitadas por IP e chaves de CI de curta duração",
                                                                 "description":  "Segurança → Chaves API aceita agora uma lista de IP permitidos por chave, e uma chave usada a partir de outro endereço é recusada. Um trabalho de CI pode trocar a sua chave guardada por outra que expira em 15 a 60 minutos e só pode fazer menos, com mcharbor token exchange."
                                                             },
+                                        "vaultAllowList":  {
+                                                                "title":  "Escolha quais segredos do cofre um repositório pode usar",
+                                                                "description":  "A aba Git de uma stack agora tem Segredos do cofre permitidos. Um push, promoção ou pré-visualização cujo arquivo Compose ou env faça referência a outro ${secret:...} é recusado antes de qualquer implantação, indicando a stack e o segredo. Stacks já vinculadas ao Git receberam uma vez as referências que usam hoje, então nada que funcionava quebra. Adicionar um segredo requer stacks.manage e secrets.use nele; pela CLI: mcharbor stack git <stack> --allow-secret NAME."
+                                                            },
                                         "pushRedeploy":  {
                                                                 "title":  "Reimplantar uma stack a cada push",
                                                                 "description":  "A origem Git de uma stack agora tem a chave Reimplantar no push. Aponte seu webhook do GitHub, GitLab ou Gitea para a URL em GitOps → Webhook de push, e um push reimplanta só as stacks que ativaram a opção e cujo arquivo compose, arquivo env ou pasta mudou. Ali também ficam as últimas 50 entregas, e mcharbor gitops push-deliveries e mcharbor stack git cobrem isso na CLI. Ativar exige stacks.manage e gitops.manage."

@@ -23,6 +23,7 @@ import {
   type WritebackMode,
 } from '../../hooks/useStackGitSource';
 import { useWritebackAfterSave } from '../../hooks/useWritebackAfterSave';
+import { AllowedSecretsField } from './AllowedSecretsField';
 import { GitCommitField, GitWritebackConflict } from './GitCommitField';
 import { LastPushRow } from './LastPushRow';
 import { MergePullRequestDialog } from './MergePullRequestDialog';
@@ -141,6 +142,8 @@ export function GitSourceTab({ stackName }: GitSourceTabProps) {
         watchPaths={draft.watchPaths}
         onChange={(patch) => set(patch)}
       />
+
+      {source && <AllowedSecretsField stackName={stackName} allowed={source.allowedSecrets ?? []} />}
 
       <div className="flex flex-wrap items-center gap-2">
         <Button

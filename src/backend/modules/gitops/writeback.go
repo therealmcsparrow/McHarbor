@@ -107,6 +107,8 @@ type StackSource struct {
 	RedeployOnPush bool `json:"redeployOnPush"`
 	// WatchPaths are extra globs, beyond the compose file's folder, whose change redeploys.
 	WatchPaths []string `json:"watchPaths"`
+	// AllowedSecrets are the vault references a deploy from the repository may make; any other is refused.
+	AllowedSecrets []string `json:"allowedSecrets"`
 	// LastPush is the newest push redeploy of this stack, so a failed one shows on the stack's Git tab.
 	LastPush *LastPush `json:"lastPush,omitempty"`
 }
@@ -281,25 +283,27 @@ func normalizeSourceInput(in *StackSourceInput) error {
 
 const stackSourceColumns = `stack_id, repo_id, branch, compose_path, env_path, git_writeback, last_commit,
 	COALESCE(last_writeback_at, ''), last_writeback_commit, last_writeback_branch, last_pull_request_url,
-	updated_by, updated_at, redeploy_on_push, watch_paths`
+	updated_by, updated_at, redeploy_on_push, watch_paths, allowed_secrets`
 
 // scanStackSource reads one gitops_stack_sources row in the stackSourceColumns order.
 func scanStackSource(row interface{ Scan(...any) error }) (StackSource, error) {
 	var src StackSource
 	var on int
-	var watch string
+	var watch, allowed string
 	if err := row.Scan(&src.StackID, &src.RepoID, &src.Branch, &src.ComposePath, &src.EnvPath, &src.Writeback, &src.LastCommit,
 		&src.LastWritebackAt, &src.LastWritebackCommit, &src.LastWritebackBranch, &src.LastPullRequestURL,
-		&src.UpdatedBy, &src.UpdatedAt, &on, &watch); err != nil {
+		&src.UpdatedBy, &src.UpdatedAt, &on, &watch, &allowed); err != nil {
 		return StackSource{}, err
 	}
 	src.RedeployOnPush = on != 0
-	src.WatchPaths = decodeWatchPaths(watch)
+	src.WatchPaths = decodeStringList(watch)
+	src.AllowedSecrets = decodeStringList(allowed)
 	return src, nil
 }
 
-// decodeWatchPaths reads the stored JSON list; an unreadable value is no extra paths.
-func decodeWatchPaths(raw string) []string {
+// decodeStringList reads a stored JSON list (watched paths, allowed secrets); an unreadable
+// value is an empty list.
+func decodeStringList(raw string) []string {
 	out := []string{}
 	if strings.TrimSpace(raw) == "" {
 		return out
@@ -310,7 +314,7 @@ func decodeWatchPaths(raw string) []string {
 	return out
 }
 
-func encodeWatchPaths(paths []string) string {
+func encodeStringList(paths []string) string {
 	if len(paths) == 0 {
 		return ""
 	}
@@ -401,7 +405,7 @@ func (s *Service) SetStackSource(ctx context.Context, name, userID string, in St
 	}
 	onPush, watch := 0, ""
 	if existing != nil {
-		onPush, watch = boolToInt(existing.RedeployOnPush), encodeWatchPaths(existing.WatchPaths)
+		onPush, watch = boolToInt(existing.RedeployOnPush), encodeStringList(existing.WatchPaths)
 	}
 	if in.RedeployOnPush != nil {
 		onPush = boolToInt(*in.RedeployOnPush)
@@ -416,7 +420,7 @@ func (s *Service) SetStackSource(ctx context.Context, name, userID string, in St
 		if err != nil {
 			return nil, fmt.Errorf("%w: %w", ErrWritebackInvalid, err)
 		}
-		watch = encodeWatchPaths(clean)
+		watch = encodeStringList(clean)
 	}
 	now := s.writebackNow().UTC().Format(time.RFC3339)
 	if existing == nil {
@@ -427,10 +431,15 @@ func (s *Service) SetStackSource(ctx context.Context, name, userID string, in St
 			xid.New().String(), id, in.RepoID, in.Branch, in.ComposePath, in.EnvPath, in.Writeback, lastCommit, userID,
 			onPush, watch, now, now)
 	} else {
+		// The allowed vault secrets were approved for one repository; another repository starts empty.
+		moved := boolToInt(existing.RepoID != in.RepoID)
 		_, err = s.db.ExecContext(ctx,
 			`UPDATE gitops_stack_sources SET repo_id = ?, branch = ?, compose_path = ?, env_path = ?, git_writeback = ?,
-			 last_commit = ?, updated_by = ?, redeploy_on_push = ?, watch_paths = ?, updated_at = ? WHERE stack_id = ?`,
-			in.RepoID, in.Branch, in.ComposePath, in.EnvPath, in.Writeback, lastCommit, userID, onPush, watch, now, id)
+			 last_commit = ?, updated_by = ?, redeploy_on_push = ?, watch_paths = ?,
+			 allowed_secrets = CASE WHEN ? = 1 THEN '' ELSE allowed_secrets END,
+			 allowed_secrets_seed = CASE WHEN ? = 1 THEN 0 ELSE allowed_secrets_seed END,
+			 updated_at = ? WHERE stack_id = ?`,
+			in.RepoID, in.Branch, in.ComposePath, in.EnvPath, in.Writeback, lastCommit, userID, onPush, watch, moved, moved, now, id)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("gitops: saving the Git source of stack %s: %w", name, err)

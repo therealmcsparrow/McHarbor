@@ -153,7 +153,7 @@ func (h *pushHarness) stack(t *testing.T, name, composePath, envPath, branch str
 	mustExec(t, h.db,
 		`INSERT INTO gitops_stack_sources (id, stack_id, repo_id, branch, compose_path, env_path, last_commit, redeploy_on_push, watch_paths)
 		 VALUES (?, ?, 'repo-1', ?, ?, ?, ?, ?, ?)`,
-		"src-"+name, "id-"+name, branch, composePath, envPath, shaA, boolToInt(on), encodeWatchPaths(watch))
+		"src-"+name, "id-"+name, branch, composePath, envPath, shaA, boolToInt(on), encodeStringList(watch))
 }
 
 func (h *pushHarness) receive(t *testing.T, header http.Header, body string) (*PushOutcome, error) {

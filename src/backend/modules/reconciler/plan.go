@@ -6,14 +6,17 @@ package reconciler
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/moby/moby/api/types/container"
 
+	"github.com/therealmcsparrow/mcharbor/core/composegen"
 	"github.com/therealmcsparrow/mcharbor/core/docker"
 	"github.com/therealmcsparrow/mcharbor/core/envredact"
+	"github.com/therealmcsparrow/mcharbor/core/secrets"
 )
 
 // Step actions a plan can hold. Manual is a step McHarbor will not take itself;
@@ -40,7 +43,31 @@ const (
 	ReasonStackRemove    = "stack_remove"
 	ReasonStackStop      = "stack_stop"
 	ReasonGitCompose     = "git_compose"
+	// ReasonSecretReference is a desired env value naming a vault secret the container was not
+	// built with; a recreate would resolve it with nobody's secrets.use behind it.
+	ReasonSecretReference = "secret_reference"
 )
+
+// foreignSecretRefs lists the desired env fields whose value carries a `${secret:...}` (escaped or
+// not) other than the reference the container records for that variable.
+func foreignSecretRefs(cfg DesiredConfig, current *container.InspectResponse) []string {
+	var own map[string]string
+	if current != nil && current.Config != nil {
+		if raw := current.Config.Labels[composegen.SecretRefsLabel]; raw != "" {
+			if err := json.Unmarshal([]byte(raw), &own); err != nil {
+				own = nil
+			}
+		}
+	}
+	var out []string
+	for _, k := range sortedKeys(cfg.Env) {
+		v := cfg.Env[k]
+		if len(secrets.ReferencesIn(v)) > 0 && own[k] != v {
+			out = append(out, "env."+k)
+		}
+	}
+	return out
+}
 
 // Step is one change a plan makes, or one it leaves to a person.
 type Step struct {
@@ -140,6 +167,10 @@ func planContainer(ds *DesiredState, report *DriftReport, current *container.Ins
 			cfg, cfgErr := ParseConfig(ds.Config, false)
 			if cfgErr != nil {
 				cfg = DesiredConfig{}
+			}
+			if refs := foreignSecretRefs(cfg, current); len(refs) > 0 {
+				steps = append(steps, Step{Action: ActionManual, Target: target, Fields: refs, Reason: ReasonSecretReference})
+				break
 			}
 			req := recreateRequest(ds, cfg, report, current)
 			steps = append(steps, Step{Action: ActionRecreate, Target: target, Fields: recreateFields, Recreate: &req})

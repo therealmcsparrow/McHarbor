@@ -66,6 +66,8 @@ type Service struct {
 	pinned []string
 	// dataRoot answers an environment's data root; nil means no module provides one.
 	dataRoot dr.Resolver
+	// canUseSecret answers secrets.use for a reference newly typed into a recreate.
+	canUseSecret func(ctx context.Context, userID, envID string) (bool, error)
 }
 
 // SetStatsHub makes BulkStats read the shared cache instead of sweeping every
@@ -277,7 +279,16 @@ func (s *Service) Create(ctx context.Context, envID string, req CreateRequest) (
 	// The reference is what the caller stored; the plaintext exists only from
 	// here to the Docker call — or, in file mode, not even there.
 	secretRefs := captureSecretRefs(req.Env)
-	resolvedEnv, secretMount, err := s.prepareSecrets(ctx, cli, envID, req.Name, req.Image, req.Env, req.SecretFileMode)
+	if err := s.checkCreateSecrets(ctx, envID, req.Env); err != nil {
+		return container.CreateResponse{}, err
+	}
+	// A nameless create has no identifier until Docker answers, and a link recorded under ""
+	// is not recorded at all; a placeholder carries the links until they move onto the id.
+	secretOwner := req.Name
+	if secretOwner == "" {
+		secretOwner = "pending-" + xid.New().String()
+	}
+	resolvedEnv, secretMount, err := s.prepareSecrets(ctx, cli, envID, secretOwner, req.Image, req.Env, req.SecretFileMode)
 	if err != nil {
 		return container.CreateResponse{}, err
 	}
@@ -350,7 +361,10 @@ func (s *Service) Create(ctx context.Context, envID string, req CreateRequest) (
 	// The references were written against the name a moment ago, because the
 	// id did not exist yet. Move them now, so a later rename does not orphan
 	// them and the impact list can address this container directly.
-	s.bindSecretReferences(ctx, req.Name, resp.ID, "")
+	s.bindSecretReferences(ctx, secretOwner, resp.ID, "")
+	if req.Name == "" {
+		s.nameSecretReferences(ctx, resp.ID)
+	}
 
 	return container.CreateResponse{ID: resp.ID, Warnings: resp.Warnings}, nil
 }
@@ -800,6 +814,11 @@ func (s *Service) recreate(ctx context.Context, envID, id string, req RecreateRe
 	}
 	if secretEnv != nil {
 		secretEnv = restoreSecretRefs(secretEnv, secretRefs)
+		// Only references McHarbor linked for this container, or one the caller links now with
+		// secrets.use, may resolve; a literal in the runtime environment proves nothing.
+		if err := s.checkSecretLinks(ctx, envID, info, req.Env, secretEnv); err != nil {
+			return container.CreateResponse{}, err
+		}
 		resolvedEnv, m, resolveErr := s.prepareSecrets(ctx, cli, envID, secretOwner, imageName, secretEnv, fileMode)
 		if resolveErr != nil {
 			return container.CreateResponse{}, resolveErr
