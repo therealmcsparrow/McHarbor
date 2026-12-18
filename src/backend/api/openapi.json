@@ -2834,6 +2834,199 @@
         ],
         "type": "object"
       },
+      "Autoscaler.Policy": {
+        "properties": {
+          "cpuTarget": {
+            "format": "double",
+            "type": "number"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "maxReplicas": {
+            "type": "integer"
+          },
+          "memoryTarget": {
+            "format": "double",
+            "type": "number"
+          },
+          "minReplicas": {
+            "type": "integer"
+          },
+          "rpsTarget": {
+            "format": "double",
+            "type": "number"
+          },
+          "scaleDownCooldownSeconds": {
+            "type": "integer"
+          },
+          "scaleUpCooldownSeconds": {
+            "type": "integer"
+          },
+          "service": {
+            "type": "string"
+          },
+          "stackName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "stackName",
+          "service",
+          "enabled",
+          "minReplicas",
+          "maxReplicas",
+          "cpuTarget",
+          "memoryTarget",
+          "rpsTarget",
+          "scaleUpCooldownSeconds",
+          "scaleDownCooldownSeconds"
+        ],
+        "type": "object"
+      },
+      "Autoscaler.Record": {
+        "properties": {
+          "cpuTarget": {
+            "format": "double",
+            "type": "number"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "environmentId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "ingressError": {
+            "type": "string"
+          },
+          "ingressNotice": {
+            "type": "string"
+          },
+          "lastDecision": {
+            "type": "string"
+          },
+          "lastScaledAt": {
+            "type": "string"
+          },
+          "maxReplicas": {
+            "type": "integer"
+          },
+          "memoryTarget": {
+            "format": "double",
+            "type": "number"
+          },
+          "minReplicas": {
+            "type": "integer"
+          },
+          "rpsTarget": {
+            "format": "double",
+            "type": "number"
+          },
+          "scaleDownCooldownSeconds": {
+            "type": "integer"
+          },
+          "scaleUpCooldownSeconds": {
+            "type": "integer"
+          },
+          "service": {
+            "type": "string"
+          },
+          "stackName": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "stackName",
+          "service",
+          "enabled",
+          "minReplicas",
+          "maxReplicas",
+          "cpuTarget",
+          "memoryTarget",
+          "rpsTarget",
+          "scaleUpCooldownSeconds",
+          "scaleDownCooldownSeconds",
+          "environmentId",
+          "updatedBy",
+          "lastScaledAt",
+          "lastDecision",
+          "ingressError",
+          "ingressNotice",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "Autoscaler.ServiceView": {
+        "properties": {
+          "configured": {
+            "type": "boolean"
+          },
+          "ingressError": {
+            "type": "string"
+          },
+          "ingressNotice": {
+            "type": "string"
+          },
+          "lastDecision": {
+            "type": "string"
+          },
+          "lastScaledAt": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/Autoscaler.Policy"
+          },
+          "refusal": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "refusal",
+          "policy",
+          "configured",
+          "lastScaledAt",
+          "lastDecision",
+          "ingressError",
+          "ingressNotice"
+        ],
+        "type": "object"
+      },
+      "Autoscaler.StackView": {
+        "properties": {
+          "environmentId": {
+            "type": "string"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/Autoscaler.ServiceView"
+            },
+            "type": "array"
+          },
+          "stack": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "stack",
+          "environmentId",
+          "services"
+        ],
+        "type": "object"
+      },
       "Availability.Settings": {
         "properties": {
           "retentionDays": {
@@ -20344,6 +20537,9 @@
           "composeHash": {
             "type": "string"
           },
+          "detail": {
+            "type": "string"
+          },
           "errorCode": {
             "type": "string"
           },
@@ -20387,7 +20583,8 @@
           "afterWorkflowName",
           "afterRunId",
           "startedAt",
-          "finishedAt"
+          "finishedAt",
+          "detail"
         ],
         "type": "object"
       },
@@ -34313,6 +34510,234 @@
             ],
             "match": "any",
             "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/autoscaler/stacks/{name}": {
+      "get": {
+        "description": "Every service of the stack's compose file with its autoscaling policy and, for a service that cannot run as replicas, the reason.",
+        "operationId": "autoscalerGet",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Autoscaler.StackView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get",
+        "tags": [
+          "autoscaler"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "stacks.view"
+            ],
+            "match": "all",
+            "scope": "stack"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/autoscaler/stacks/{name}/services/{service}": {
+      "delete": {
+        "description": "Removes one service's policy, which leaves its replica count where it is.",
+        "operationId": "autoscalerDelete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete",
+        "tags": [
+          "autoscaler"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "stacks.autoscale.manage"
+            ],
+            "match": "all",
+            "scope": "stack"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "path",
+          "name": "service",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "put": {
+        "description": "Sets one service's policy: replica bounds, CPU, memory and request-rate targets and cooldowns. A service with container_name or a fixed host port is refused when the policy is enabled.",
+        "operationId": "autoscalerSet",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Autoscaler.Policy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Autoscaler.Record"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Set",
+        "tags": [
+          "autoscaler"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "stacks.autoscale.manage"
+            ],
+            "match": "all",
+            "scope": "stack"
           }
         ]
       }
@@ -93233,6 +93658,9 @@
     },
     {
       "name": "autoheal"
+    },
+    {
+      "name": "autoscaler"
     },
     {
       "name": "availability"

@@ -22,7 +22,10 @@ a product area of its own, so this is its whole section.
   refusal names each holder, for example "ports 80/443 are already published by: web (port 80)".
 - A hostname's DNS record must already point at the host. Certificates are issued by HTTP-01, so port 80
   must be reachable from the internet, and nothing here issues wildcard certificates.
-- The controller image is `caddy:2`, pulled on first install (five-minute limit).
+- The controller image is pinned by version tag and digest (`caddy:2.10.2@sha256:...`), pulled on first install
+  (five-minute limit). A pinned digest never reuses a cached older image. A controller installed before the pin
+  runs the floating `caddy:2` and keeps its Caddyfile as it was, without request metrics; uninstall (certificates
+  are kept) and install again to move it to the pinned image, or use **Upgrade controller** (below).
 
 ## The controller
 
@@ -33,7 +36,7 @@ One controller per environment, a container named `mcharbor-ingress`.
 | Container | `mcharbor-ingress`, label `mcharbor.ingress.managed=true`, restart policy `unless-stopped` |
 | Network | `mcharbor-ingress` (bridge). Every route target is joined to it, so Caddy resolves targets by container name |
 | Volumes | `mcharbor-ingress-config` (`/etc/caddy`), `mcharbor-ingress-data` (`/data`, the certificates) and `mcharbor-ingress-autosave` (`/config`) |
-| Image | `caddy:2` |
+| Image | `caddy:2.10.2@sha256:...` (pinned; per-host metrics need Caddy 2.9.0 or newer) |
 
 **Install controller** asks for an optional **ACME email** ("Let's Encrypt uses this address for expiry and account
 notices. Optional."). A malformed address is refused with `ingress.invalid_email`. Installing again on an
@@ -113,6 +116,56 @@ domain: the host asks whichever installed plugin declares it, and never names th
 - The calls run as the operator editing the page, so that operator also needs `ingress.manage` on that environment, as well as
   `status_pages.manage`.
 
+## Upgrading the controller
+
+A controller installed before the image was pinned runs the floating `caddy:2` and has no request metrics. Its card
+shows **Upgrade controller** (and `mcharbor ingress controller upgrade --confirm` does the same), which needs
+`ingress.manage` and a confirmation, and is audited as `plugin.ingress.controller.upgraded`.
+
+- It removes the controller container **without** its volumes, creates it again on the pinned image, waits a few
+  seconds for it to stay up, stores the new image and applies the stored routes with the usual validate-and-reload,
+  now with per-host metrics. Certificates and routes are not touched; connections drop for a moment.
+- If the new container cannot be created, does not stay up, or the proxy rejects the configuration, the previous
+  image and its last good configuration are put back and the call fails with `ingress.upgrade_failed` (502). A controller that
+  already runs the pinned image answers `ingress.already_current` (409); a call without `"confirm": true` is
+  `ingress.upgrade_unconfirmed` (400).
+- `GET /api/ingress/controller` reports `upgradeAvailable`, and `GET /api/ingress/metrics` reports `upgradeRequired`
+  for such a controller, which is what makes the autoscaling card say "Request-rate metrics need a controller upgrade".
+
+## Request counts and autoscaling
+
+The plugin declares the `ingress-metrics` capability, with `GET /api/ingress/metrics` and
+`POST /api/ingress/upstreams`. That is what lets [stack autoscaling](../screens/stacks/autoscaling.md) scale a
+service by request rate and put its replicas behind the proxy; the host asks whichever installed plugin declares
+it and never names this one.
+
+- The Caddyfile of a controller on the pinned image (Caddy 2.9.0 or newer) enables Caddy's Prometheus metrics with a
+  host label (`metrics { per_host }`). A controller on an image whose tag does not show a version of 2.9 or newer, such
+  as the floating `caddy:2`, is rendered without it, because an older Caddy would refuse the whole file. The plugin
+  reads the metrics through the controller's own admin endpoint, which stays on the container's loopback, and never
+  exposes it. Only the `reverse_proxy` series are summed, because Caddy counts a request once for every handler it
+  passes and summing all of them would count it several times.
+- `GET /api/ingress/metrics?env=` answers `{ running, hosts: [{ host, requests, targets }] }`: the cumulative request
+  count of each hostname that has a route, and the upstreams its routes name. The count is per hostname, not per path
+  prefix, because Caddy labels requests by host. A counter that goes down means the proxy restarted. A missing or
+  stopped controller answers `running: false`.
+- `POST /api/ingress/upstreams?env=` takes `{ project, service }` (a compose project and service), joins every running
+  replica of that service to the `mcharbor-ingress` network under the alias `<service>.<project>.svc`, and points every
+  route whose target is one of those replicas at the alias, so Caddy load-balances across all of them. The alias carries
+  the project because the network is shared by all stacks. It is idempotent, changes nothing and reloads nothing when
+  the routes already point at the alias, and puts the old targets back if the proxy rejects the new configuration.
+  McHarbor calls it again whenever the replica set changes.
+- A route whose target is an alias is not treated as a container: the alias is not joined to the network, and
+  every route change, reload and sync re-joins the service's running replicas to the network under it, so a
+  recreated replica is a member again at the next one of those. A failure shows as the route's error.
+- `POST /api/ingress/upstreams` with `"release": true` undoes it: the routes that name the alias go back to the first
+  running replica, which the ordinary connect path then keeps on the network. With no running replica nothing changes.
+  McHarbor sends it when an autoscaling policy is turned off or removed, so a route never depends on a shared
+  name that nothing keeps attached.
+- McHarbor also sends the sync as soon as a stack is deployed, so the proxy is not left without a member until the next
+  check of the autoscaler.
+- Route targets that name a single container are never touched except for a service an autoscaling policy has enabled.
+
 ## Permissions
 
 | Key | Scope | Presets | What it allows |
@@ -131,11 +184,14 @@ Controls are disabled, with the key named, when the key is missing.
 | `POST /api/ingress/controller` | `ingress.manage` | `plugin.ingress.controller.installed` (warning) |
 | `DELETE /api/ingress/controller` (`?purge=true`) | `ingress.delete` | `plugin.ingress.controller.removed` (warning) |
 | `POST /api/ingress/controller/reload` | `ingress.manage` | `plugin.ingress.controller.reloaded` |
+| `POST /api/ingress/controller/upgrade` (body `{"confirm": true}`) | `ingress.manage` | `plugin.ingress.controller.upgraded` (warning) |
 | `GET /api/ingress/routes` | `ingress.view` | |
 | `POST /api/ingress/routes` | `ingress.manage` | `plugin.ingress.route.created` |
 | `PUT /api/ingress/routes/{id}` | `ingress.manage` | `plugin.ingress.route.updated` |
 | `DELETE /api/ingress/routes/{id}` | `ingress.delete` | `plugin.ingress.route.deleted` (warning) |
 | `GET /api/ingress/certificates` | `ingress.view` | |
+| `GET /api/ingress/metrics` | `ingress.view` | |
+| `POST /api/ingress/upstreams` | `ingress.manage` | `plugin.ingress.upstream.synced` |
 | `POST /api/ingress/hostnames` | `ingress.manage` | `plugin.ingress.hostname.requested` (warning) |
 | `GET /api/ingress/hostnames` (`?hostname=`) | `ingress.view` | |
 | `DELETE /api/ingress/hostnames` (`?hostname=`) | `ingress.manage` | `plugin.ingress.hostname.released` (warning) |
@@ -175,6 +231,7 @@ The plugin adds an `ingress` command group. Every command takes `--env` and call
 | `mcharbor ingress cert list` | `GET /api/ingress/certificates` | `ingress.view` |
 | `mcharbor ingress controller status` | `GET /api/ingress/controller` | `ingress.view` |
 | `mcharbor ingress controller reload` | `POST /api/ingress/controller/reload` | `ingress.manage` |
+| `mcharbor ingress controller upgrade --confirm` | `POST /api/ingress/controller/upgrade` | `ingress.manage` |
 
 `route add` also takes `--path-prefix`, `--strip-prefix`, `--redirect-https` and `--auth-user`; the basic-auth password and the IP
 allow-list go in a `--data` file so they stay out of shell history. `route rm` asks for confirmation (`--yes` skips it). There is

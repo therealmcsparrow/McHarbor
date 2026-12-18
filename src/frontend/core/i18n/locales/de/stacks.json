@@ -132,10 +132,61 @@
     "webhooks": "Webhooks",
     "git": "Git",
     "hooks": "Deploy-Hooks",
+    "autoscaling": "Automatische Skalierung",
     "editMode": "Bearbeiten",
     "descriptionPlaceholder": "Stack-Beschreibung...",
     "tabs": {
       "ariaLabel": "Stack-Abschnitte"
+    }
+  },
+  "autoscaling": {
+    "title": "Automatische Skalierung",
+    "description": "Hält jeden Dienst anhand von CPU, Arbeitsspeicher und Anfragerate zwischen einer Mindest- und einer Höchstzahl an Replikaten. Es ist aus, bis Sie es für einen Dienst einschalten. Ein Dienst skaliert hoch, sobald ein Zielwert überschritten wird, und nur dann herunter, wenn jeder Zielwert unter seiner Grenze liegt, nach der Abkühlzeit.",
+    "enabled": "Automatische Skalierung",
+    "enabledFor": "{{service}} automatisch skalieren",
+    "min": "Mindestzahl Replikate",
+    "max": "Höchstzahl Replikate",
+    "cpu": "CPU-Ziel (% pro Replikat)",
+    "cpuHelp": "Der Docker-Wert, bei dem 100 einem voll ausgelasteten Kern entspricht. 0 lässt die CPU außen vor.",
+    "memory": "Speicherziel (% des Limits)",
+    "memoryHelp": "Prozent des Speicherlimits des Containers. 0 lässt den Speicher außen vor.",
+    "rps": "Anfragen pro Sekunde und Replikat",
+    "rpsHelp": "Wird vom Ingress-Proxy gelesen. 0 lässt Anfragen außen vor.",
+    "upCooldown": "Abkühlzeit beim Hochskalieren (Minuten)",
+    "downCooldown": "Abkühlzeit beim Herunterskalieren (Minuten)",
+    "cooldownHelp": "Wie lange nach einer Skalierung bis zur nächsten gewartet wird.",
+    "save": "Richtlinie speichern",
+    "saved": "Autoscaling-Richtlinie gespeichert",
+    "lastScaled": "Zuletzt skaliert {{when}}",
+    "lastDecision": "Letzte Entscheidung",
+    "lastDecisionIs": "Letzte Entscheidung: {{decision}}",
+    "ingressError": "Der Proxy konnte nicht über die Replikate informiert werden",
+    "notice": {
+      "controller_upgrade": "Für die Anfragerate ist ein Upgrade des Controllers nötig. Aktualisieren Sie den Ingress-Controller dieser Umgebung; bis dahin lässt sich die Anfragerate nicht lesen und dieses Ziel zählt beim Hochskalieren nicht."
+    },
+    "decision": {
+      "deploy_in_progress": "Ein Deployment läuft; die Skalierung wird bei der nächsten Prüfung erneut versucht",
+      "refused_container_name": "Abgelehnt: Der Dienst setzt container_name",
+      "refused_fixed_ports": "Abgelehnt: Der Dienst veröffentlicht einen festen Host-Port",
+      "refused_self": "Abgelehnt: Der Stack betreibt McHarbor selbst",
+      "scale_failed": "Die letzte Skalierung ist fehlgeschlagen; das Server-Log nennt die Ursache",
+      "service_missing": "Der Dienst steht nicht mehr in der Compose-Datei",
+      "no_running_replicas": "Keine laufenden Replikate; ein gestoppter Stack wird nie gestartet"
+    },
+    "refusal": {
+      "container_name": "Dieser Dienst setzt container_name und kann daher nur einen Container ausführen. Entfernen Sie container_name aus der Compose-Datei, um ihn zu skalieren.",
+      "fixed_ports": "Dieser Dienst veröffentlicht einen festen Host-Port, den nur ein Replikat belegen kann. Veröffentlichen Sie nur den Container-Port oder stellen Sie den Dienst hinter den Ingress-Proxy.",
+      "self": "Dieser Stack betreibt McHarbor selbst und kann nicht automatisch skaliert werden."
+    },
+    "problem": {
+      "bounds": "Das Minimum muss mindestens 1 sein und darf das Maximum nicht überschreiten, das höchstens 50 beträgt.",
+      "targets": "Eine aktive Richtlinie braucht ein CPU-, Speicher- oder Anfrageraten-Ziel."
+    },
+    "history": {
+      "title": "Skalierungsverlauf",
+      "empty": "Dieser Stack wurde noch nicht skaliert.",
+      "change": "Änderung",
+      "failedTitle": "Skalierung fehlgeschlagen"
     }
   },
   "hooks": {
@@ -191,7 +242,8 @@
         "reinstall": "Neu installieren",
         "restart": "Neustarten",
         "git_redeploy": "Git-Redeployment",
-        "webhook_redeploy": "Webhook-Redeployment"
+        "webhook_redeploy": "Webhook-Redeployment",
+        "scale": "Skalierung"
       },
       "outcome": {
         "ok": "Bestanden",

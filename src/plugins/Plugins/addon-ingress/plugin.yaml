@@ -73,6 +73,13 @@ contributes:
       audit_required: true
       audit_action: "plugin.ingress.controller.reloaded"
       audit_entity_type: "controller"
+    - method: POST
+      path: "/api/ingress/controller/upgrade"
+      requires_permission: "ingress.manage"
+      audit_required: true
+      audit_action: "plugin.ingress.controller.upgraded"
+      audit_entity_type: "controller"
+      audit_severity: "warning"
     - method: GET
       path: "/api/ingress/routes"
       requires_permission: "ingress.view"
@@ -104,6 +111,16 @@ contributes:
       path: "/api/ingress/links"
       requires_permission: "ingress.view"
       audit_required: false
+    - method: GET
+      path: "/api/ingress/metrics"
+      requires_permission: "ingress.view"
+      audit_required: false
+    - method: POST
+      path: "/api/ingress/upstreams"
+      requires_permission: "ingress.manage"
+      audit_required: true
+      audit_action: "plugin.ingress.upstream.synced"
+      audit_entity_type: "upstream"
     - method: POST
       path: "/api/ingress/hostnames"
       requires_permission: "ingress.manage"
@@ -129,6 +146,10 @@ contributes:
         request: "/api/ingress/hostnames"
         status: "/api/ingress/hostnames"
         release: "/api/ingress/hostnames"
+    - kind: ingress-metrics
+      routes:
+        metrics: "/api/ingress/metrics"
+        upstream: "/api/ingress/upstreams"
     - kind: service-link-source
       path: "/api/ingress/links"
       label_key: "links.group"

@@ -52,4 +52,6 @@ export type ControllerStatus = {
   network: string;
   startedAt: string;
   routeCount: number;
+  /** The installed controller runs an image other than the one new installs use. */
+  upgradeAvailable: boolean;
 };

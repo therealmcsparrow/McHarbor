@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { IconPlayerPlay, IconRefresh, IconTrash } from '@tabler/icons-react';
+import { IconArrowUp, IconPlayerPlay, IconRefresh, IconTrash } from '@tabler/icons-react';
 import { Badge } from '@resources/components/ui/Badge';
 import { Button } from '@resources/components/ui/Button';
 import { Checkbox } from '@resources/components/ui/Checkbox';
@@ -19,7 +19,12 @@ import { Input } from '@resources/components/ui/Input';
 import { Label } from '@resources/components/ui/Label';
 import { MutationConfirmDialog } from '@resources/components/ui/MutationConfirmDialog';
 import { StatusError } from '@resources/components/ui/StatusError';
-import { useInstallController, useReloadController, useUninstallController } from '../hooks/useIngress';
+import {
+  useInstallController,
+  useReloadController,
+  useUninstallController,
+  useUpgradeController,
+} from '../hooks/useIngress';
 import { INGRESS_PERM } from '../permissions';
 import type { ControllerStatus } from '../types';
 
@@ -36,6 +41,8 @@ export function ControllerCard({ status: controller }: { status: ControllerStatu
   const install = useInstallController();
   const uninstall = useUninstallController();
   const reload = useReloadController();
+  const upgrade = useUpgradeController();
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
 
   const stateKey = !controller.installed ? 'notInstalled' : controller.running ? 'running' : 'stopped';
   const variant = controller.running ? 'success' : controller.installed ? 'warning' : 'secondary';
@@ -67,6 +74,18 @@ export function ControllerCard({ status: controller }: { status: ControllerStatu
               <IconRefresh className="size-4" />
               {t('controller.reload')}
             </Button>
+            {controller.upgradeAvailable && (
+              <Button
+                variant="outline"
+                size="sm"
+                title={t('controller.upgradeHint')}
+                permission={INGRESS_PERM.MANAGE}
+                onClick={() => setUpgradeOpen(true)}
+              >
+                <IconArrowUp className="size-4" />
+                {t('controller.upgrade')}
+              </Button>
+            )}
             <Button variant="outline" size="sm" permission={INGRESS_PERM.DELETE} onClick={() => setUninstallOpen(true)}>
               <IconTrash className="size-4" />
               {t('controller.uninstall')}
@@ -111,6 +130,18 @@ export function ControllerCard({ status: controller }: { status: ControllerStatu
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <MutationConfirmDialog
+        open={upgradeOpen}
+        onOpenChange={setUpgradeOpen}
+        title={t('controller.upgradeTitle')}
+        description={t('controller.upgradeDescription')}
+        confirmLabel={t('controller.upgrade')}
+        permission={INGRESS_PERM.MANAGE}
+        mutation={upgrade}
+        variables={undefined}
+        onSuccess={() => setUpgradeOpen(false)}
+      />
 
       <MutationConfirmDialog
         open={uninstallOpen}

@@ -82,6 +82,9 @@ const (
 	// KindAvailabilitySource claims a subject type the plugin records availability spans for
 	// through the host's recorder, with its label and the plugin's own key that gates reading them.
 	KindAvailabilitySource Kind = "availability-source"
+	// KindIngressMetrics names the plugin's own routes through which the host reads the request
+	// counters of a reverse proxy and has the replicas of a compose service put behind one name.
+	KindIngressMetrics Kind = "ingress-metrics"
 )
 
 // Kinds lists every known kind, for validation messages and documentation.
@@ -90,7 +93,7 @@ func Kinds() []Kind {
 		KindLifecycleSubject, KindDocumentExport, KindLoginEndpoint, KindPickerSource,
 		KindWorkflowNodeAlias, KindEmailChannel, KindConsoleSubject, KindAgentRPC, KindRebootDrain,
 		KindSearchSource, KindSearchAction, KindMaintenanceDrain, KindHostnameProvider, KindServiceLinkSource,
-		KindApprovalSource, KindHookSubscriber, KindDataRootParticipant, KindAvailabilitySource}
+		KindApprovalSource, KindHookSubscriber, KindDataRootParticipant, KindAvailabilitySource, KindIngressMetrics}
 }
 
 // Capability is one declared fact. Only the fields its Kind uses are set; Validate
@@ -316,6 +319,7 @@ var kindFields = map[Kind][]string{
 	KindHookSubscriber:      {"events"},
 	KindDataRootParticipant: {"mode", "i18n_ns", "label_key", "routes"},
 	KindAvailabilitySource:  {"subject_type", "label_key", "i18n_ns", "permission"},
+	KindIngressMetrics:      {"routes"},
 }
 
 // kindOptional names the fields a kind may carry without being required to.
@@ -415,6 +419,8 @@ func validate(doc *manifestDoc, c Capability) error {
 		return validateDataRootParticipant(doc, c)
 	case KindAvailabilitySource:
 		return validateAvailabilitySource(doc, c)
+	case KindIngressMetrics:
+		return validateIngressMetrics(doc, c)
 	}
 	return nil
 }

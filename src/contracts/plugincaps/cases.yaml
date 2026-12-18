@@ -1237,6 +1237,53 @@ cases:
     capabilities: |
       - kind: hostname-provider
         routes: {request: "/api/demo/hostnames", status: "/api/demo/hostnames", release: "/api/demo/machines"}
+  - name: ingress metrics with a gated read and a gated upstream route is accepted
+    error: ""
+    capabilities: |
+      - kind: ingress-metrics
+        routes: {metrics: "/api/demo/hostnames", upstream: "/api/demo/hostnames"}
+  - name: ingress metrics missing its upstream route
+    error: routes
+    capabilities: |
+      - kind: ingress-metrics
+        routes: {metrics: "/api/demo/hostnames"}
+  - name: ingress metrics with an unknown route key
+    error: routes
+    capabilities: |
+      - kind: ingress-metrics
+        routes: {metrics: "/api/demo/hostnames", upstream: "/api/demo/hostnames", kill: "/api/demo/private"}
+  - name: ingress metrics naming a public route
+    error: is public
+    capabilities: |
+      - kind: ingress-metrics
+        routes: {metrics: "/api/demo/hostnames", upstream: "/api/demo/auth"}
+  - name: ingress metrics naming a route with no permission
+    error: declares no requires_permission
+    capabilities: |
+      - kind: ingress-metrics
+        routes: {metrics: "/api/demo/hostnames", upstream: "/api/demo/private"}
+  - name: ingress metrics naming another plugin's permission
+    error: permission
+    capabilities: |
+      - kind: ingress-metrics
+        routes: {metrics: "/api/demo/foreign-list", upstream: "/api/demo/hostnames"}
+  - name: ingress metrics with a placeholder path
+    error: must not carry placeholders
+    capabilities: |
+      - kind: ingress-metrics
+        routes: {metrics: "/api/demo/machines/{id}/start", upstream: "/api/demo/hostnames"}
+  - name: ingress metrics upstream through the wrong method
+    error: is not a route this plugin declares
+    capabilities: |
+      - kind: ingress-metrics
+        routes: {metrics: "/api/demo/hostnames", upstream: "/api/demo/machines"}
+  - name: ingress metrics declared twice
+    error: declared twice
+    capabilities: |
+      - kind: ingress-metrics
+        routes: {metrics: "/api/demo/hostnames", upstream: "/api/demo/hostnames"}
+      - kind: ingress-metrics
+        routes: {metrics: "/api/demo/hostnames", upstream: "/api/demo/hostnames"}
   - name: service link source with a gated list route is accepted
     error: ""
     capabilities: |

@@ -11,6 +11,7 @@ be granted on one stack rather than the whole environment.
 |---|---|
 | `stacks.view` | List, inspect, compose file, containers, logs, env vars, webhooks |
 | `stacks.manage` | Create, update, deploy, stop, restart, prune, adopt, link, webhooks |
+| `stacks.autoscale.manage` | Set a service's autoscaling policy (see the table below) |
 | `stacks.hooks.manage` | Set the workflows a stack runs before and after it deploys (also needs `workflows.view` and `workflows.run`) |
 | `stacks.delete` | Remove the stack entirely |
 | `users.manage` | Reassign a stack's owner. This is deliberately an admin key, not a stack key |
@@ -59,6 +60,9 @@ McHarbor, for instance). `GET`/`POST /api/stacks/links` and
 | `GET` | `/api/stacks/{name}/containers` | `stacks.view` | Returns container details for all containers in a stack | `{name}` |
 | `POST` | `/api/stacks/{name}/down` | `stacks.manage` | Stops and removes all containers in a stack | `{name}` |
 | `GET` | `/api/stacks/{name}/deploys` | `stacks.view` | Returns the stack's latest deploys with their hook runs | `{name}` |
+| `GET` | `/api/autoscaler/stacks/{name}` | `stacks.view` | Returns every service of the stack's compose file with its autoscaling policy, whether it can run as replicas (`refusal`: `container_name`, `fixed_ports` or `self`) and the loop's last decision | `{name}` |
+| `PUT` | `/api/autoscaler/stacks/{name}/services/{service}` | `stacks.autoscale.manage` | Saves one service's policy: `enabled`, `minReplicas` (1 or more), `maxReplicas` (at most 50), `cpuTarget`, `memoryTarget`, `rpsTarget` (0 leaves a signal out), `scaleUpCooldownSeconds`, `scaleDownCooldownSeconds` (10 to 86400). Enabling a service with `container_name` or a fixed host port is `409` with `err.autoscaler.container_name` or `err.autoscaler.fixed_ports` | `{name}`, `{service}` |
+| `DELETE` | `/api/autoscaler/stacks/{name}/services/{service}` | `stacks.autoscale.manage` | Removes the policy, leaving the replica count where it is | `{name}`, `{service}` |
 | `GET` | `/api/stacks/{name}/hooks` | `stacks.view` | Returns the stack's before and after deploy hooks and whether hooks are available | `{name}` |
 | `PUT` | `/api/stacks/{name}/hooks` | `stacks.hooks.manage`, `workflows.view`, `workflows.run` | Replaces the stack's deploy hooks; the timeout is 1 to 3600 seconds | `{name}` |
 | `GET` | `/api/stacks/{name}/env-vars` | `stacks.view` | Returns stored environment variables for a managed stack | `{name}` |

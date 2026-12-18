@@ -1586,6 +1586,10 @@
                                                            "title":  "Voer een workflow uit vóór of na het uitrollen van een stack",
                                                            "description":  "Open het tabblad Uitrol-hooks van een beheerde stack om een workflow te kiezen waarop vóór elke uitrol wordt gewacht (die de uitrol kan weigeren of alleen waarschuwt als hij mislukt of een time-out krijgt, standaard 5 minuten, maximaal 60) en een workflow die daarna start. De nieuwe trigger-node Stack-uitrol start wanneer een stack-uitrol begint, slaagt of mislukt. Een stack met een hook vóór de uitrol rolt nu op de achtergrond uit en toont de voortgang op de stackpagina. Hooks instellen vereist de nieuwe machtiging stacks.hooks.manage en workflows.run; de nieuwe sleutel is toegevoegd aan elke rol met zowel stacks.manage als workflows.run. mcharbor stack hooks doet hetzelfde vanuit een terminal."
                                                        },
+                                        "autoscaling":  {
+                                                           "title":  "Een service automatisch schalen op belasting",
+                                                           "description":  "Open het tabblad Automatisch schalen van een beheerde stack om een service tussen een minimum en een maximum aantal replica's te houden op basis van CPU, geheugen en aanvraagsnelheid. Het staat uit totdat u het inschakelt, en een service met container_name of een vaste hostpoort wordt geweigerd."
+                                                       },
                                         "updateRollback":  {
                                                            "title":  "Containerupdates draaien een ongezonde container terug",
                                                            "description":  "Een beleidsupdate bewaart de oude container nu tot de nieuwe gezond meldt, of zonder gezondheidscontrole de stabilisatietijd blijft draaien, en zet de oude terug als dat niet lukt. Het staat aan voor elk beleid; zet het uit of wijzig de wachttijden onder Instellingen → Updates → Containers → Updateveiligheid bewerken."

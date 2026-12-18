@@ -49,6 +49,7 @@ func (s *Service) Status(ctx context.Context, envID string) (ControllerStatus, e
 		return st, nil
 	}
 	st.Installed, st.AcmeEmail, st.LastError, st.Image = true, ctrl.AcmeEmail, ctrl.LastError, ctrl.Image
+	st.UpgradeAvailable = ctrl.Image != controllerImage
 	routes, err := s.st.routes(ctx, envID)
 	if err != nil {
 		return st, err
@@ -88,7 +89,7 @@ func (s *Service) Install(ctx context.Context, envID, email string) error {
 	if err != nil {
 		return err
 	}
-	cfg, err := RenderCaddyfile(email, routes)
+	cfg, err := RenderCaddyfileFor(controllerImage, email, routes)
 	if err != nil {
 		return err
 	}
@@ -281,7 +282,7 @@ func (s *Service) connect(ctx context.Context, envID string, routes []Route) map
 			targets = append(targets, r.Target)
 		}
 	}
-	failed := map[string]string{}
+	failed := s.attachAliases(ctx, envID, &targets)
 	for t, err := range s.eng.ConnectTargets(ctx, envID, targets) {
 		failed[t] = err.Error()
 	}
@@ -303,7 +304,7 @@ func (s *Service) reapply(ctx context.Context, envID string) error {
 	if err != nil {
 		return err
 	}
-	cfg, err := RenderCaddyfile(c.AcmeEmail, routes)
+	cfg, err := RenderCaddyfileFor(c.Image, c.AcmeEmail, routes)
 	if err != nil {
 		return err
 	}

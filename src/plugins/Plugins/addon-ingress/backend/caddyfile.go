@@ -21,6 +21,16 @@ var bcryptPattern = regexp.MustCompile(`^\$2[aby]\$[0-9]{2}\$[./A-Za-z0-9]{53}$`
 // here so that a row written by an older version cannot smuggle syntax into the
 // config; the output is deterministic so a reload only happens on a real change.
 func RenderCaddyfile(email string, routes []Route) (string, error) {
+	return renderCaddyfile(email, routes, false)
+}
+
+// RenderCaddyfileFor renders for a controller image: the per-host metrics option is written only
+// when that image's Caddy knows it, because a Caddy that does not would refuse the whole file.
+func RenderCaddyfileFor(image, email string, routes []Route) (string, error) {
+	return renderCaddyfile(email, routes, ImageSupportsPerHost(image))
+}
+
+func renderCaddyfile(email string, routes []Route, metrics bool) (string, error) {
 	if err := ValidEmail(email); err != nil {
 		return "", err
 	}
@@ -39,6 +49,9 @@ func RenderCaddyfile(email string, routes []Route) (string, error) {
 	b.WriteString("{\n")
 	if email != "" {
 		fmt.Fprintf(&b, "\temail %s\n", email)
+	}
+	if metrics {
+		b.WriteString(metricsGlobalOption)
 	}
 	b.WriteString("}\n")
 

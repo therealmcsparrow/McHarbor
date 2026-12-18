@@ -132,10 +132,61 @@
     "webhooks": "Webhooks",
     "git": "Git",
     "hooks": "Uitrol-hooks",
+    "autoscaling": "Automatisch schalen",
     "editMode": "Bewerken",
     "descriptionPlaceholder": "Stack-beschrijving...",
     "tabs": {
       "ariaLabel": "Stacksecties"
+    }
+  },
+  "autoscaling": {
+    "title": "Automatisch schalen",
+    "description": "Houdt elke service tussen een minimum en een maximum aantal replica's op basis van CPU, geheugen en aanvraagsnelheid. Het staat uit totdat u het voor een service inschakelt. Een service schaalt op zodra een doel wordt overschreden en schaalt alleen af als elk doel onder zijn grens ligt, na de afkoeltijd.",
+    "enabled": "Automatisch schalen",
+    "enabledFor": "{{service}} autoscalen",
+    "min": "Minimaal aantal replica's",
+    "max": "Maximaal aantal replica's",
+    "cpu": "CPU-doel (% per replica)",
+    "cpuHelp": "De waarde van Docker, waarbij 100 één volledig gebruikte kern is. 0 laat CPU buiten beschouwing.",
+    "memory": "Geheugendoel (% van de limiet)",
+    "memoryHelp": "Percentage van de geheugenlimiet van de container. 0 laat geheugen buiten beschouwing.",
+    "rps": "Aanvragen per seconde per replica",
+    "rpsHelp": "Gelezen van de ingress-proxy. 0 laat aanvragen buiten beschouwing.",
+    "upCooldown": "Afkoeltijd opschalen (minuten)",
+    "downCooldown": "Afkoeltijd afschalen (minuten)",
+    "cooldownHelp": "Hoe lang te wachten na een schaalactie voordat opnieuw wordt geschaald.",
+    "save": "Beleid opslaan",
+    "saved": "Autoscaling-beleid opgeslagen",
+    "lastScaled": "Laatst geschaald {{when}}",
+    "lastDecision": "Laatste beslissing",
+    "lastDecisionIs": "Laatste beslissing: {{decision}}",
+    "ingressError": "De proxy kon niet worden ingelicht over de replica's",
+    "notice": {
+      "controller_upgrade": "Voor aanvraagsnelheid is een upgrade van de controller nodig. Upgrade de ingress-controller in deze omgeving; tot die tijd kan de aanvraagsnelheid niet worden gelezen en telt dit doel niet mee bij opschalen."
+    },
+    "decision": {
+      "deploy_in_progress": "Er loopt een uitrol; het schalen wordt bij de volgende controle opnieuw geprobeerd",
+      "refused_container_name": "Geweigerd: de service stelt container_name in",
+      "refused_fixed_ports": "Geweigerd: de service publiceert een vaste hostpoort",
+      "refused_self": "Geweigerd: de stack draait McHarbor zelf",
+      "scale_failed": "De laatste schaalactie is mislukt; het serverlogboek noemt de oorzaak",
+      "service_missing": "De service staat niet meer in het compose-bestand",
+      "no_running_replicas": "Geen draaiende replica's; een gestopte stack wordt nooit gestart"
+    },
+    "refusal": {
+      "container_name": "Deze service stelt container_name in en kan dus maar één container draaien. Verwijder container_name uit het compose-bestand om hem te autoscalen.",
+      "fixed_ports": "Deze service publiceert een vaste hostpoort, die maar één replica kan bezetten. Publiceer alleen de containerpoort of zet de service achter de ingress-proxy.",
+      "self": "Deze stack draait McHarbor zelf en kan niet worden geautoscaled."
+    },
+    "problem": {
+      "bounds": "Het minimum moet minstens 1 zijn en niet boven het maximum liggen, dat hoogstens 50 is.",
+      "targets": "Een ingeschakeld beleid heeft een CPU-, geheugen- of aanvraagdoel nodig."
+    },
+    "history": {
+      "title": "Schaalgeschiedenis",
+      "empty": "Deze stack is nog niet geschaald.",
+      "change": "Wijziging",
+      "failedTitle": "Schalen mislukt"
     }
   },
   "hooks": {
@@ -191,7 +242,8 @@
         "reinstall": "Opnieuw installeren",
         "restart": "Herstarten",
         "git_redeploy": "Git-heruitrol",
-        "webhook_redeploy": "Webhook-heruitrol"
+        "webhook_redeploy": "Webhook-heruitrol",
+        "scale": "Schalen"
       },
       "outcome": {
         "ok": "Geslaagd",

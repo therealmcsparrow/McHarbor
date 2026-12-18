@@ -183,8 +183,12 @@ func TestCLIColumnsAreResponseFields(t *testing.T) {
 		"/api/ingress/certificates": tags(CertInfo{}),
 		"/api/ingress/controller":   tags(ControllerStatus{}),
 	}
-	input := tags(RouteInput{})
+	routeInput := tags(RouteInput{})
 	for _, c := range declared(t).commands {
+		input := routeInput
+		if c.Route == "/api/ingress/controller/upgrade" {
+			input = tags(UpgradeRequest{})
+		}
 		p := strings.Join(c.Path, " ")
 		for _, col := range c.Columns {
 			if !byRoute[c.Route][col.Path] {

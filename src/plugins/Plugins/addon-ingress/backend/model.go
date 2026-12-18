@@ -64,6 +64,8 @@ type ControllerStatus struct {
 	Network    string `json:"network"`
 	StartedAt  string `json:"startedAt"`
 	RouteCount int    `json:"routeCount"`
+	// UpgradeAvailable is set when the installed controller runs an image other than the one new installs use.
+	UpgradeAvailable bool `json:"upgradeAvailable"`
 }
 
 // CertInfo is one hostname's certificate as Caddy stored it.
