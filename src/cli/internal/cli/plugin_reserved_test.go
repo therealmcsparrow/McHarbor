@@ -36,6 +36,7 @@ var pendingHostReservation = map[string]string{
 	"encryption": "reserve in core/pluginruntime/cli_reserved.go in the scheduled full plugin-rebuild release; see .references/todo/2026-12-17-1300-encryption-key-ring-deferred.md",
 	"secret":     "reserve in core/pluginruntime/cli_reserved.go in the scheduled full plugin-rebuild release; see .references/todo/2026-12-16-2000-vault-links-deferred.md",
 	"secrets":    "reserve in core/pluginruntime/cli_reserved.go in the scheduled full plugin-rebuild release; see .references/todo/2026-12-16-2000-vault-links-deferred.md",
+	"token":      "reserve in core/pluginruntime/cli_reserved.go in the scheduled full plugin-rebuild release; see .references/todo/2026-12-18-0815-oidc-workload-identity.md",
 }
 
 // TestPendingHostReservationIsCleanedUp fails once a pending name is also in the host list, so

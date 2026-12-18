@@ -24,11 +24,17 @@ type APIKey struct {
 	// with EnvironmentIDs: a tombstone's archived snapshot skips a blank
 	// name rather than emit an empty string at that position.
 	EnvironmentNames []string `json:"environmentNames"`
-	ExpiresAt        *string  `json:"expiresAt"`
-	LastUsedAt       *string  `json:"lastUsedAt"`
-	IsActive         bool     `json:"isActive"`
-	CreatedAt        string   `json:"createdAt"`
-	UpdatedAt        string   `json:"updatedAt"`
+	// AllowedCIDRs is the IP allow-list in canonical prefix form; empty means any address.
+	AllowedCIDRs []string `json:"allowedCidrs"`
+	// ParentID names the key this one was exchanged from; nil for an ordinary key.
+	ParentID *string `json:"parentId"`
+	// Ephemeral marks a short-lived exchanged key: never edited, rotated or exchanged again.
+	Ephemeral  bool    `json:"ephemeral"`
+	ExpiresAt  *string `json:"expiresAt"`
+	LastUsedAt *string `json:"lastUsedAt"`
+	IsActive   bool    `json:"isActive"`
+	CreatedAt  string  `json:"createdAt"`
+	UpdatedAt  string  `json:"updatedAt"`
 
 	// Status collapses is_active, expiry and deletion into the one word
 	// the table column shows: active, expired, revoked or deleted. The
@@ -59,6 +65,8 @@ type CreateAPIKeyInput struct {
 	Scopes         []string `json:"scopes"`
 	EnvironmentIDs []string `json:"environmentIds"`
 	ExpiresAt      *string  `json:"expiresAt"`
+	// AllowedCIDRs are IPv4/IPv6 CIDRs or single addresses, at most 32; empty means any.
+	AllowedCIDRs []string `json:"allowedCidrs"`
 }
 
 // UpdateAPIKeyInput is the request body for PATCH. A nil slice leaves that
@@ -68,6 +76,19 @@ type UpdateAPIKeyInput struct {
 	RoleIDs        []string `json:"roleIds"`
 	Scopes         []string `json:"scopes"`
 	EnvironmentIDs []string `json:"environmentIds"`
+	AllowedCIDRs   []string `json:"allowedCidrs"`
+}
+
+// ExchangeAPIKeyInput is the request body for POST /api-keys/exchange. Every list left out
+// is inherited from the calling key; naming roles or scopes replaces both grant lists.
+type ExchangeAPIKeyInput struct {
+	// TTLMinutes is the child's lifetime: 15 when zero, at most 60.
+	TTLMinutes     int      `json:"ttlMinutes"`
+	Name           string   `json:"name"`
+	RoleIDs        []string `json:"roleIds"`
+	Scopes         []string `json:"scopes"`
+	EnvironmentIDs []string `json:"environmentIds"`
+	AllowedCIDRs   []string `json:"allowedCidrs"`
 }
 
 // GrantOption is one role the caller may (or may not) put on a key.

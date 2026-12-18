@@ -44,12 +44,15 @@ const (
 	// OutcomeOwnerInvalid means the key resolved but its owner is missing
 	// or disabled.
 	OutcomeOwnerInvalid Outcome = "owner_invalid"
+	// OutcomeIPDenied means a valid key was presented from an address outside
+	// its IP allow-list.
+	OutcomeIPDenied Outcome = "ip_denied"
 )
 
-// Valid reports whether o is one of the four recorded outcomes.
+// Valid reports whether o is one of the five recorded outcomes.
 func (o Outcome) Valid() bool {
 	switch o {
-	case OutcomeAccepted, OutcomeRevoked, OutcomeExpired, OutcomeOwnerInvalid:
+	case OutcomeAccepted, OutcomeRevoked, OutcomeExpired, OutcomeOwnerInvalid, OutcomeIPDenied:
 		return true
 	default:
 		return false

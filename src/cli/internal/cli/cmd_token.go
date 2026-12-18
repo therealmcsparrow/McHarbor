@@ -1,0 +1,95 @@
+// Copyright (c) 2026 McSparrow. All rights reserved.
+// McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+package cli
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/spf13/cobra"
+)
+
+// Bounds of an exchanged key's lifetime; the server enforces the same.
+const (
+	maxExchangeTTL     = 60 * time.Minute
+	defaultExchangeTTL = 15 * time.Minute
+)
+
+// exchangeBody is POST /api/api-keys/exchange. A list left nil is omitted, which tells the
+// server to inherit it from the calling key.
+type exchangeBody struct {
+	TTLMinutes     int      `json:"ttlMinutes"`
+	Name           string   `json:"name,omitempty"`
+	RoleIDs        []string `json:"roleIds,omitempty"`
+	Scopes         []string `json:"scopes,omitempty"`
+	EnvironmentIDs []string `json:"environmentIds,omitempty"`
+	AllowedCIDRs   []string `json:"allowedCidrs,omitempty"`
+}
+
+// warnAnyAddress tells the operator that 0.0.0.0/0 or ::/0 lifts the IP restriction for its
+// address family. It is a warning, not a refusal: the server accepts it, and so does the CLI.
+func warnAnyAddress(g *globals, cidrs []string) {
+	for _, c := range cidrs {
+		if c := strings.TrimSpace(c); c == "0.0.0.0/0" || c == "::/0" {
+			emitf(g.stderr, "Warning: %s matches every address, so for that address family the key works from anywhere.\n", c)
+		}
+	}
+}
+
+func addTokenCommands(root *cobra.Command, g *globals) {
+	t := &cobra.Command{Use: "token", Short: "Short-lived API keys for CI jobs"}
+	var ttl time.Duration
+	var name string
+	var scopes, roles, envs, cidrs []string
+	exchange := &cobra.Command{
+		Use:   "exchange",
+		Short: "Trade the current API key for a short-lived, narrower one and print it",
+		Long: "exchange calls the server with the key in MCHARBOR_API_KEY (or the current context) and prints a new key that expires after --ttl (15 minutes by default, 60 at most). " +
+			"It can do no more than the key that minted it: --scope, --role, --env-scope and --allow-cidr only narrow it, and anything left out is inherited. " +
+			"Revoking or rotating the parent key ends it at once, and it cannot be exchanged again.\n\n" +
+			"In CI: export MCHARBOR_API_KEY=\"$(mcharbor token exchange --ttl 15m --scope stacks.manage)\"",
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if ttl <= 0 || ttl > maxExchangeTTL || ttl%time.Minute != 0 {
+				return usageError("--ttl must be whole minutes from 1m to 60m, such as 15m")
+			}
+			body := exchangeBody{
+				TTLMinutes: int(ttl / time.Minute), Name: name,
+				RoleIDs: roles, Scopes: scopes, EnvironmentIDs: envs, AllowedCIDRs: cidrs,
+			}
+			raw, err := json.Marshal(body)
+			if err != nil {
+				return err
+			}
+			warnAnyAddress(g, cidrs)
+			v, err := g.fetch(cmd, "apiKeysExchange", func(ctx context.Context, a *API) (*http.Response, error) {
+				return a.rawRequest(ctx, http.MethodPost, "/api/api-keys/exchange", nil, raw)
+			})
+			if err != nil {
+				return err
+			}
+			p, err := g.printer()
+			if err != nil {
+				return err
+			}
+			if p.format != "table" {
+				return p.Object(v, nil)
+			}
+			emitln(g.stdout, render(lookup(v, "key")))
+			emitf(g.stderr, "Short-lived key %s expires %s. It is shown only once.\n", render(lookup(v, "id")), render(lookup(v, "expiresAt")))
+			return nil
+		},
+	}
+	exchange.Flags().DurationVar(&ttl, "ttl", defaultExchangeTTL, "lifetime in whole minutes, 1m to 60m")
+	exchange.Flags().StringVar(&name, "name", "", "name of the new key; defaults to the parent's name")
+	exchange.Flags().StringArrayVar(&scopes, "scope", nil, "keep only this permission, which the parent must hold; repeat for more")
+	exchange.Flags().StringArrayVar(&roles, "role", nil, "keep only this role id of the parent's; repeat for more")
+	exchange.Flags().StringArrayVar(&envs, "env-scope", nil, "fence the key to this environment id; repeat for more")
+	exchange.Flags().StringArrayVar(&cidrs, "allow-cidr", nil, "only accept the key from this address or CIDR, inside the parent's list; repeat for more")
+	t.AddCommand(exchange)
+	root.AddCommand(t)
+}

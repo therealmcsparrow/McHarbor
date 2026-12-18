@@ -150,7 +150,7 @@ func New(app *AppDeps) chi.Router {
 // their phases; plugin selects the plugin-route chain, which skips host-only gates.
 func protectedChain(app *AppDeps, plugin bool) []namedMiddleware {
 	links := []namedMiddleware{
-		{"api-key", rbac.APIKeyMiddleware(app.DB, app.AuthService, apiKeyUsageRecording(app))},
+		{"api-key", rbac.APIKeyMiddleware(app.DB, app.AuthService, apiKeyUsageRecording(app), app.RBACService.APIKeyAdmissions())},
 		{"session", auth.Middleware(app.AuthService)},
 	}
 	links = append(links, app.contributedGates(PhaseAfterSession, plugin)...)

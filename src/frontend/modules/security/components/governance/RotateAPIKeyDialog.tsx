@@ -15,12 +15,16 @@ type RotateAPIKeyDialogProps = {
 export function RotateAPIKeyDialog({ apiKey, onOpenChange, onRotated }: RotateAPIKeyDialogProps) {
   const { t } = useTranslation('security');
   const rotate = useRotateAPIKey();
+  const base = t('governance.apiKeys.rotateDescription', { name: apiKey?.name ?? '' });
+  // Rotation carries the allow-list over, so say so whenever there is one to keep.
+  const description =
+    (apiKey?.allowedCidrs?.length ?? 0) > 0 ? `${base} ${t('governance.apiKeys.rotateKeepsAllowList')}` : base;
   return (
     <MutationConfirmDialog
       open={apiKey !== null}
       onOpenChange={onOpenChange}
       title={t('governance.apiKeys.rotateTitle')}
-      description={t('governance.apiKeys.rotateDescription', { name: apiKey?.name ?? '' })}
+      description={description}
       confirmLabel={t('governance.apiKeys.rotate')}
       variant="caution"
       permission={PERM.API_KEYS_MANAGE}

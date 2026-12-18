@@ -311,6 +311,15 @@
     "additionalPermissionsHint": "Conceda permissões individuais além dos papéis selecionados. Só pode conceder o que possui.",
     "editKey": "Editar chave API",
     "grantsRequired": "Selecione pelo menos um papel ou permissão.",
+    "allowList": {
+      "label": "Lista de IP permitidos",
+      "help": "Um endereço IPv4 ou IPv6 ou um CIDR por linha, até 32. Deixe vazio para permitir qualquer endereço. Atrás de um proxy inverso, o endereço do cliente só é considerado se o proxy estiver em MCHARBOR_TRUSTED_PROXY_CIDRS.",
+      "placeholder": "203.0.113.0/24",
+      "tooMany": "Uma lista de IP permitidos aceita no máximo 32 entradas.",
+      "anyAddress": "0.0.0.0/0 ou ::/0 abrange todos os endereços, por isso, para essa família de endereços, esta chave funciona a partir de qualquer lugar."
+    },
+    "ephemeral": "Curta duração",
+    "ephemeralHint": "Trocada a partir de outra chave. Expira em menos de uma hora e não pode ser editada nem rodada.",
     "cannotGrant": "Não possui todas as permissões deste papel",
     "grantsCount_one": "{{count}} permissão",
     "grantsCount_other": "{{count}} permissões",
@@ -416,7 +425,8 @@
         "accepted": "Aceite",
         "revoked": "Revogada",
         "expired": "Expirada",
-        "owner_invalid": "Proprietário inválido"
+        "owner_invalid": "Proprietário inválido",
+        "ip_denied": "IP não permitido"
       }
     },
     "deleted": "Eliminada"
@@ -1467,6 +1477,7 @@
       "rotate": "Rotacionar chave",
       "rotateTitle": "Rotacionar esta chave de API?",
       "rotateDescription": "{{name}} recebe um novo segredo com as mesmas concessões e a mesma duração. O segredo atual deixa de funcionar de imediato; o novo é exibido apenas uma vez.",
+      "rotateKeepsAllowList": "A sua lista de IP permitidos é mantida, e as chaves de curta duração trocadas a partir dela deixam de funcionar.",
       "rotated": "Chave de API rotacionada",
       "rotationDue": "Rotacionar",
       "rotationDueHint_one": "Criada há {{count}} dia",

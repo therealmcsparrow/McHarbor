@@ -45,7 +45,7 @@ export type APIKeyUsageEvent = {
   routePattern: string;
   statusCode: number;
   durationMs: number;
-  authOutcome: 'accepted' | 'revoked' | 'expired' | 'owner_invalid';
+  authOutcome: 'accepted' | 'revoked' | 'expired' | 'owner_invalid' | 'ip_denied';
   environmentId: string | null;
   peerIp: string;
   clientIp: string;

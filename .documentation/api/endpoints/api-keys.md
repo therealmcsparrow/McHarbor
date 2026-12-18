@@ -1,6 +1,6 @@
 # API keys
 
-10 endpoints: minting keys, seeing what they can do, and reading what they have done.
+11 endpoints: minting keys, seeing what they can do, and reading what they have done.
 
 Permissions are enforced in `routes.go` through two composed middlewares rather than one key
 per route:
@@ -10,6 +10,7 @@ per route:
 | `api_keys.view` or `api_keys.manage` | List, detail, usage series, usage events |
 | `api_keys.manage` | Create, update, revoke, grant options |
 | `settings.manage` | Clear all usage history |
+| none (any API key) | Exchange, rate-limited to 30 a minute per client address |
 
 A holder of only `manage` still sees their own keys; the handler narrows the list rather
 than the route refusing it.
@@ -40,6 +41,30 @@ applied. That last column is the one that matters.
 and permanently deletes one that is already revoked. Same path, same ownership rule, distinct
 audit actions.
 
+**A key can be locked to addresses.** `allowedCidrs` holds up to 32 IPv4/IPv6 CIDRs or single
+addresses; an empty list means any address. The check runs right after the expiry check, against
+the client address resolved through `MCHARBOR_TRUSTED_PROXY_CIDRS`. A request from outside the
+list is answered `403` with `err.api_key.ip_denied`, recorded in the usage history with the
+outcome `ip_denied`, and does not move the key's last-used time. A malformed entry is refused
+on save (`err.api_key.cidr_invalid`, `err.api_key.cidr_too_many`). Rotation keeps the list.
+
+**Exchange mints a short-lived child.** `POST /api/api-keys/exchange`, called with a key,
+returns a new key marked `ephemeral` with `parentId` set. It expires after `ttlMinutes` (15 when
+0, at most 60, never after the parent). Its roles, scopes, environment fence and allow-list are
+each a subset of the parent's: naming `roleIds` or `scopes` replaces both lists, and anything
+left out is inherited. A child cannot be exchanged, edited or rotated (`409
+err.api_key.ephemeral_immutable`). Revoking, rotating or deleting the parent ends every child,
+and a child whose parent is revoked, expired or gone is refused at authentication. Expired
+children are deleted, with their usage history, 24 hours after they expire. A parent may have
+at most 50 unexpired children (`429 err.api_key.exchange_too_many`). Any ordinary key may
+exchange, including one minted by device sign-in. The audit row (`exchange` on `api_key`) names
+the parent, the lifetime actually granted (`ttl_minutes`, after the parent's expiry cap), the
+requested one and the expiry, never the key. A cookie session is refused with
+`403 err.api_key.exchange_needs_key`. `0.0.0.0/0` and `::/0` are accepted in an allow-list but
+match every address of their family; the UI and CLI warn about them. Short-lived keys are
+left out of the API-key age and expiry alerts. See
+[Short-lived keys for CI](../../how-to/ci-tokens/README.md).
+
 **Clearing usage history is a retention decision, not a key action.** That is why
 `DELETE /api/api-keys/usage` is gated by `settings.manage` and deliberately leaves live and
 revoked credentials alone: an operator clearing history is saying "forget what happened", not
@@ -51,6 +76,7 @@ revoked credentials alone: an operator clearing history is saying "forget what h
 |---|---|---|---|---|
 | `GET` | `/api/api-keys` | `api_keys.view` or `api_keys.manage` | Returns API keys | — |
 | `POST` | `/api/api-keys` | `api_keys.manage` | Creates a new API key for the caller | — |
+| `POST` | `/api/api-keys/exchange` | none; exempt as self-service, Bearer key only | Mints a short-lived child of the calling key, never wider than it; the new secret is returned once | — |
 | `GET` | `/api/api-keys/options` | `api_keys.manage` | Returns the roles, environments, and permissions the caller may put on a key | — |
 | `DELETE` | `/api/api-keys/usage` | `settings.manage` | Destroys all usage history and every deleted-key tombstone | — |
 | `DELETE` | `/api/api-keys/{id}` | `api_keys.manage` | Deactivates an active API key the caller may manage, and permanently deletes one that is already revoked | `{id}` |
@@ -63,9 +89,11 @@ revoked credentials alone: an operator clearing history is saying "forget what h
 
 ## Request bodies
 
-**`POST` `/api/api-keys`**: `name`, `roleIds`, `scopes`, `environmentIds`, `expiresAt`?
+**`POST` `/api/api-keys`**: `name`, `roleIds`, `scopes`, `environmentIds`, `expiresAt`?, `allowedCidrs`?
 
-**`PATCH` `/api/api-keys/{id}`**: `name`?, `roleIds`, `scopes`, `environmentIds`
+**`PATCH` `/api/api-keys/{id}`**: `name`?, `roleIds`, `scopes`, `environmentIds`, `allowedCidrs`? (omitted leaves the list; `[]` clears it)
+
+**`POST` `/api/api-keys/exchange`**: `ttlMinutes`?, `name`?, `roleIds`?, `scopes`?, `environmentIds`?, `allowedCidrs`? (an omitted list is inherited; the body may be empty)
 
 ## Related
 

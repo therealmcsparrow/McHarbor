@@ -17,6 +17,7 @@ import {
 } from '../hooks/useAPIKeys';
 import { useAPIKeyForm } from '../hooks/useAPIKeyForm';
 import { APIKeyGrantFields } from './APIKeyGrantFields';
+import { APIKeyAllowListField } from './APIKeyAllowListField';
 
 type APIKeyFormDialogProps = {
   open: boolean;
@@ -41,7 +42,7 @@ export function APIKeyFormDialog({ open: isOpen, onOpenChange, existing, onCreat
   ];
 
   const pending = createKey.isPending || updateKey.isPending;
-  const canSubmit = form.state.name.trim().length > 0 && form.hasGrants && !pending;
+  const canSubmit = form.state.name.trim().length > 0 && form.hasGrants && !form.allowListTooLong && !pending;
 
   const handleSubmit = () => {
     if (existing) {
@@ -95,6 +96,13 @@ export function APIKeyFormDialog({ open: isOpen, onOpenChange, existing, onCreat
           />
 
           {!form.hasGrants && <p className="text-sm text-warning">{t('apiKeys.grantsRequired')}</p>}
+
+          <APIKeyAllowListField
+            value={form.state.allowList}
+            onChange={form.setAllowList}
+            tooLong={form.allowListTooLong}
+            openToAll={form.allowListOpen}
+          />
         </div>
 
         <DialogFooter>

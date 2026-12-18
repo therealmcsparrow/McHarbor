@@ -311,6 +311,15 @@
     "additionalPermissionsHint": "Otorgue permisos individuales además de los roles seleccionados. Solo puede otorgar lo que usted posee.",
     "editKey": "Editar clave API",
     "grantsRequired": "Seleccione al menos un rol o permiso.",
+    "allowList": {
+      "label": "Lista de IP permitidas",
+      "help": "Una dirección IPv4 o IPv6 o un CIDR por línea, hasta 32. Déjela vacía para permitir cualquier dirección. Detrás de un proxy inverso, la dirección del cliente solo es de confianza si el proxy figura en MCHARBOR_TRUSTED_PROXY_CIDRS.",
+      "placeholder": "203.0.113.0/24",
+      "tooMany": "Una lista de IP permitidas admite como máximo 32 entradas.",
+      "anyAddress": "0.0.0.0/0 o ::/0 abarca todas las direcciones, así que para esa familia de direcciones esta clave funciona desde cualquier lugar."
+    },
+    "ephemeral": "De corta duración",
+    "ephemeralHint": "Intercambiada a partir de otra clave. Caduca en menos de una hora y no se puede editar ni rotar.",
     "cannotGrant": "No posee todos los permisos de este rol",
     "grantsCount_one": "{{count}} permiso",
     "grantsCount_other": "{{count}} permisos",
@@ -416,7 +425,8 @@
         "accepted": "Aceptada",
         "revoked": "Revocada",
         "expired": "Caducada",
-        "owner_invalid": "Propietario no válido"
+        "owner_invalid": "Propietario no válido",
+        "ip_denied": "IP no permitida"
       }
     },
     "deleted": "Eliminada"
@@ -1467,6 +1477,7 @@
       "rotate": "Rotar clave",
       "rotateTitle": "¿Rotar esta clave de API?",
       "rotateDescription": "{{name}} recibe un secreto nuevo con las mismas concesiones y la misma vigencia. El secreto actual deja de funcionar de inmediato; el nuevo se muestra una sola vez.",
+      "rotateKeepsAllowList": "Se conserva su lista de IP permitidas, y las claves de corta duración intercambiadas a partir de ella dejan de funcionar.",
       "rotated": "Clave de API rotada",
       "rotationDue": "Rotar",
       "rotationDueHint_one": "Creada hace {{count}} día",

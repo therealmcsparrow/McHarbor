@@ -18,6 +18,7 @@ answer "how do I add one".
 | [Add an AI provider](./ai/README.md) | A provider adapter the assistant can talk to, and the consent model around it |
 | [Build a reporting plugin](./reporting/README.md) | A plugin that turns platform records into documents, using the shipped reporting add-on as the worked example |
 | [Script the API](./api/README.md) | Automation against the HTTP API: credentials, pagination, streams, error handling |
+| [Short-lived keys for CI](./ci-tokens/README.md) | A pipeline that stores one IP-limited parent key and exchanges it for a 15-minute key per job, with GitHub Actions and GitLab CI samples |
 | [Add an app to the catalog](./apps/README.md) | A Store app entry, generated, indexed and published to the official catalog |
 | [Change an agent's environment variables](./agent/README.md) | A reconfigured remote agent (native or container) and the restart that makes it take |
 

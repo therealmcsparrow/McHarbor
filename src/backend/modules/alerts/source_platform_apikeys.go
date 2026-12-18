@@ -24,13 +24,36 @@ func (s *platformSource) apiKeysExpiring(ctx context.Context) ([]alerting.AlertO
 	return s.apiKeyObservations(ctx, true)
 }
 
-func (s *platformSource) apiKeyObservations(ctx context.Context, expiring bool) ([]alerting.AlertObservation, error) {
-	rows, err := s.db.QueryContext(ctx, `
+// The two queries skip short-lived exchanged keys (ephemeral, a column the api_keys module
+// owns): they expire within the hour by design and would fire the expiry alert on every CI
+// run. Each orders by what its alert ranks, so the LIMIT drops the least urgent keys.
+const (
+	apiKeyAgesQuery = //nolint:gosec // G101 false positive: a SQL query over key metadata, not a credential
+	`
 		SELECT k.id, k.name, COALESCE(u.username, ''), k.created_at, COALESCE(k.expires_at, '')
 		  FROM api_keys k
 		  LEFT JOIN users u ON u.id = k.user_id
-		 WHERE k.is_active = 1
-		 LIMIT 1000`)
+		 WHERE k.is_active = 1 AND k.ephemeral = 0
+		 ORDER BY k.created_at ASC
+		 LIMIT 1000`
+	apiKeysExpiringQuery = //nolint:gosec // G101 false positive: a SQL query over key metadata, not a credential
+	`
+		SELECT k.id, k.name, COALESCE(u.username, ''), k.created_at, COALESCE(k.expires_at, '')
+		  FROM api_keys k
+		  LEFT JOIN users u ON u.id = k.user_id
+		 WHERE k.is_active = 1 AND k.ephemeral = 0
+		   AND k.expires_at IS NOT NULL AND k.expires_at <> '' AND k.expires_at > ?
+		 ORDER BY k.expires_at ASC
+		 LIMIT 1000`
+)
+
+func (s *platformSource) apiKeyObservations(ctx context.Context, expiring bool) ([]alerting.AlertObservation, error) {
+	now := time.Now().UTC()
+	query, args := apiKeyAgesQuery, []any{}
+	if expiring {
+		query, args = apiKeysExpiringQuery, []any{now.Format(time.RFC3339)}
+	}
+	rows, err := s.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("listing api keys: %w", err)
 	}
@@ -39,7 +62,6 @@ func (s *platformSource) apiKeyObservations(ctx context.Context, expiring bool) 
 			slog.Warn("closing sql rows failed", "error", err)
 		}
 	}()
-	now := time.Now().UTC()
 	out := make([]alerting.AlertObservation, 0, 16)
 	for rows.Next() {
 		var id, name, owner, created, expires string

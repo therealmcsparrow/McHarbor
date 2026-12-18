@@ -311,6 +311,15 @@
     "additionalPermissionsHint": "Einzelne Berechtigungen zusätzlich zu den gewählten Rollen vergeben. Sie können nur vergeben, was Sie selbst besitzen.",
     "editKey": "API-Schlüssel bearbeiten",
     "grantsRequired": "Wählen Sie mindestens eine Rolle oder Berechtigung.",
+    "allowList": {
+      "label": "IP-Zulassungsliste",
+      "help": "Eine IPv4- oder IPv6-Adresse oder CIDR pro Zeile, höchstens 32. Leer lassen, um jede Adresse zuzulassen. Hinter einem Reverse Proxy wird der Client-Adresse nur vertraut, wenn der Proxy in MCHARBOR_TRUSTED_PROXY_CIDRS steht.",
+      "placeholder": "203.0.113.0/24",
+      "tooMany": "Eine IP-Zulassungsliste kann höchstens 32 Einträge enthalten.",
+      "anyAddress": "0.0.0.0/0 oder ::/0 umfasst jede Adresse, daher funktioniert dieser Schlüssel für diese Adressfamilie von überall."
+    },
+    "ephemeral": "Kurzlebig",
+    "ephemeralHint": "Aus einem anderen Schlüssel ausgetauscht. Er läuft innerhalb einer Stunde ab und kann nicht bearbeitet oder rotiert werden.",
     "cannotGrant": "Sie besitzen nicht alle Berechtigungen dieser Rolle",
     "grantsCount_one": "{{count}} Berechtigung",
     "grantsCount_other": "{{count}} Berechtigungen",
@@ -416,7 +425,8 @@
         "accepted": "Akzeptiert",
         "revoked": "Widerrufen",
         "expired": "Abgelaufen",
-        "owner_invalid": "Besitzer ungültig"
+        "owner_invalid": "Besitzer ungültig",
+        "ip_denied": "IP nicht zugelassen"
       }
     },
     "deleted": "Gelöscht"
@@ -1467,6 +1477,7 @@
       "rotate": "Schlüssel rotieren",
       "rotateTitle": "Diesen API-Schlüssel rotieren?",
       "rotateDescription": "{{name}} erhält ein neues Secret mit denselben Berechtigungen und derselben Lebensdauer. Das aktuelle Secret funktioniert sofort nicht mehr; das neue wird nur einmal angezeigt.",
+      "rotateKeepsAllowList": "Die IP-Zulassungsliste bleibt erhalten, und daraus ausgetauschte kurzlebige Schlüssel funktionieren nicht mehr.",
       "rotated": "API-Schlüssel rotiert",
       "rotationDue": "Rotieren",
       "rotationDueHint_one": "Vor {{count}} Tag erstellt",

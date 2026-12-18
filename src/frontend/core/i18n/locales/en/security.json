@@ -311,6 +311,15 @@
     "additionalPermissionsHint": "Grant individual permissions on top of the selected roles. You can only grant what you hold yourself.",
     "editKey": "Edit API key",
     "grantsRequired": "Select at least one role or permission.",
+    "allowList": {
+      "label": "IP allow-list",
+      "help": "One IPv4 or IPv6 address or CIDR per line, up to 32. Leave empty to allow any address. Behind a reverse proxy, the client address is only trusted when the proxy is listed in MCHARBOR_TRUSTED_PROXY_CIDRS.",
+      "placeholder": "203.0.113.0/24",
+      "tooMany": "An IP allow-list can hold at most 32 entries.",
+      "anyAddress": "0.0.0.0/0 or ::/0 matches every address, so for that address family this key works from anywhere."
+    },
+    "ephemeral": "Short-lived",
+    "ephemeralHint": "Exchanged from another key. It expires within an hour and cannot be edited or rotated.",
     "cannotGrant": "You do not hold every permission in this role",
     "grantsCount_one": "{{count}} permission",
     "grantsCount_other": "{{count}} permissions",
@@ -416,7 +425,8 @@
         "accepted": "Accepted",
         "revoked": "Revoked",
         "expired": "Expired",
-        "owner_invalid": "Owner invalid"
+        "owner_invalid": "Owner invalid",
+        "ip_denied": "IP not allowed"
       }
     },
     "deleted": "Deleted"
@@ -1467,6 +1477,7 @@
       "rotate": "Rotate key",
       "rotateTitle": "Rotate this API key?",
       "rotateDescription": "{{name}} gets a new secret with the same grants and lifetime. The current secret stops working at once; the new one is shown only once.",
+      "rotateKeepsAllowList": "Its IP allow-list is kept, and any short-lived keys exchanged from it stop working.",
       "rotated": "API key rotated",
       "rotationDue": "Rotate",
       "rotationDueHint_one": "Created {{count}} day ago",

@@ -39,7 +39,7 @@ type UsageRecording struct {
 // record emits one attributable rejection. Unknown tokens never reach it:
 // without a key id there is nothing to attribute the attempt to, and
 // inventing a bucket for them would be a table of noise.
-func (u *UsageRecording) record(r *http.Request, keyID string, outcome apikeyusage.Outcome, started time.Time) {
+func (u *UsageRecording) record(r *http.Request, keyID string, outcome apikeyusage.Outcome, status int, started time.Time) {
 	if u == nil || u.Sink == nil || keyID == "" {
 		return
 	}
@@ -57,7 +57,7 @@ func (u *UsageRecording) record(r *http.Request, keyID string, outcome apikeyusa
 		OccurredAt:     started.UTC(),
 		Method:         r.Method,
 		RoutePattern:   apikeyusage.RoutePatternOf(r),
-		StatusCode:     http.StatusUnauthorized,
+		StatusCode:     status,
 		Duration:       time.Since(started),
 		Outcome:        outcome,
 		EnvironmentID:  r.URL.Query().Get("env"),
@@ -70,8 +70,8 @@ func (u *UsageRecording) record(r *http.Request, keyID string, outcome apikeyusa
 
 // APIKeyMiddleware checks for Bearer token auth via API keys.
 // If no Bearer header is present, it falls through to the next handler
-// (which should be session-based auth middleware).
-func APIKeyMiddleware(db *sql.DB, authSvc *auth.Service, usage *UsageRecording) func(http.Handler) http.Handler {
+// (which should be session-based auth middleware). admissions may be nil.
+func APIKeyMiddleware(db *sql.DB, authSvc *auth.Service, usage *UsageRecording, admissions *APIKeyAdmissionRegistry) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			started := time.Now()
@@ -112,7 +112,7 @@ func APIKeyMiddleware(db *sql.DB, authSvc *auth.Service, usage *UsageRecording) 
 			}
 
 			if !isActive {
-				usage.record(r, keyID, apikeyusage.OutcomeRevoked, started)
+				usage.record(r, keyID, apikeyusage.OutcomeRevoked, http.StatusUnauthorized, started)
 				response.UnauthorizedCode(w, r, i18n.ErrAPIKeyRevoked)
 				return
 			}
@@ -122,10 +122,23 @@ func APIKeyMiddleware(db *sql.DB, authSvc *auth.Service, usage *UsageRecording) 
 				expiresAt = expiresAtNull.String
 				expires, parseErr := time.Parse(time.RFC3339, expiresAt)
 				if parseErr == nil && time.Now().UTC().After(expires) {
-					usage.record(r, keyID, apikeyusage.OutcomeExpired, started)
+					usage.record(r, keyID, apikeyusage.OutcomeExpired, http.StatusUnauthorized, started)
 					response.UnauthorizedCode(w, r, i18n.ErrAPIKeyExpired)
 					return
 				}
+			}
+
+			// Module checks (the IP allow-list, a parent key's liveness) run before
+			// last_used_at moves, so a refused request never reads as a use.
+			denial, admitErr := admissions.admit(r, keyID)
+			if admitErr != nil {
+				slog.Error("api key middleware: admission check failed", "keyID", keyID, "error", admitErr)
+				response.InternalErrorCode(w, r, i18n.ErrInternalServer)
+				return
+			}
+			if denial != nil {
+				writeDenial(w, r, usage, keyID, denial, started)
+				return
 			}
 
 			updateCtx, cancel := context.WithTimeout(r.Context(), authzQueryTimeout)
@@ -138,7 +151,7 @@ func APIKeyMiddleware(db *sql.DB, authSvc *auth.Service, usage *UsageRecording) 
 			// Load the user
 			user, err := authSvc.ValidateUserByIDContext(r.Context(), userID)
 			if err != nil || user == nil {
-				usage.record(r, keyID, apikeyusage.OutcomeOwnerInvalid, started)
+				usage.record(r, keyID, apikeyusage.OutcomeOwnerInvalid, http.StatusUnauthorized, started)
 				response.UnauthorizedCode(w, r, i18n.ErrAPIKeyInvalid)
 				return
 			}
@@ -156,6 +169,29 @@ func APIKeyMiddleware(db *sql.DB, authSvc *auth.Service, usage *UsageRecording) 
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
+}
+
+// writeDenial answers an admission refusal. Only 401 and 403 are meaningful here; anything
+// else is answered as 403 so a check cannot turn a refusal into a success by mistake.
+func writeDenial(w http.ResponseWriter, r *http.Request, usage *UsageRecording, keyID string, d *APIKeyDenial, started time.Time) {
+	status := http.StatusForbidden
+	if d.Status == http.StatusUnauthorized {
+		status = http.StatusUnauthorized
+	}
+	outcome := d.Outcome
+	if !outcome.Valid() || outcome == apikeyusage.OutcomeAccepted {
+		outcome = apikeyusage.OutcomeIPDenied
+	}
+	code := d.Code
+	if code == "" {
+		code = i18n.ErrForbidden
+	}
+	usage.record(r, keyID, outcome, status, started)
+	if status == http.StatusUnauthorized {
+		response.UnauthorizedCode(w, r, code)
+		return
+	}
+	response.ForbiddenCode(w, r, code)
 }
 
 // loadAPIKeyPrincipal reads the key's roles, environment fence, and

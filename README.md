@@ -120,6 +120,7 @@ McHarbor 2026.12.02 adds a data root per environment, a safe move of existing wo
 - **Update auto-rollback**: A container update keeps the old container until the new one reports healthy, or keeps running for the settle time without a healthcheck, and restores it if not. On for every policy; change it under Settings → Updates → Containers → Edit update safety.
 
 - **Availability history**: See when each container, environment and Kubernetes pod was up, degraded or down, with uptime over 24 hours, 7 days and 30 days, on the container and environment Overview, in the Status History widget, with `mcharbor availability uptime|timeline` and in the Availability report. Reading it needs `availability.view`, given to every role that can view containers.
+- **IP-locked API keys and short-lived CI keys**: Give a key an IP allow-list under Security → API keys and it is refused from anywhere else. A CI job trades its stored key for one that expires in 15 to 60 minutes and can only do less, with `mcharbor token exchange`; the docs include GitHub Actions and GitLab CI samples.
 
 - **Encryption key ring**: Rotate the data key from Settings → System → Security and change the master key through `ENCRYPTION_KEY_PREVIOUS`. An existing install stays in the old key format until an admin picks **Back up and switch** or **Switch without a backup**; upgrade every cluster node together. Rotating needs `encryption.rotate`; `mcharbor encryption status|rotate|reencrypt|switch`.
 

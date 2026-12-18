@@ -43,7 +43,8 @@ func NewService(database *sql.DB, rbacSvc *rbac.Service) *Service {
 }
 
 const selectKey = `SELECT ak.id, ak.user_id, u.username, ak.name, ak.key_prefix, ak.scopes,
-        ak.expires_at, ak.last_used_at, ak.is_active, ak.created_at, ak.updated_at
+        ak.expires_at, ak.last_used_at, ak.is_active, ak.created_at, ak.updated_at,
+        ak.allowed_cidrs, ak.parent_id, ak.ephemeral
    FROM api_keys ak
   INNER JOIN users u ON u.id = ak.user_id`
 
@@ -114,6 +115,10 @@ func (s *Service) Get(ctx context.Context, id string) (*APIKey, error) {
 // Create generates a new API key and returns it with the plaintext key.
 // The caller must have run ValidateGrants first.
 func (s *Service) Create(ctx context.Context, userID string, input *CreateAPIKeyInput) (*CreateAPIKeyResult, error) {
+	cidrs, err := NormalizeCIDRs(input.AllowedCIDRs)
+	if err != nil {
+		return nil, err
+	}
 	plainKey, keyHash, displayPrefix, err := newKeyMaterial()
 	if err != nil {
 		return nil, err
@@ -122,18 +127,13 @@ func (s *Service) Create(ctx context.Context, userID string, input *CreateAPIKey
 	id := xid.New().String()
 	now := time.Now().UTC().Format(time.RFC3339)
 
-	scopesJSON, err := json.Marshal(nonNil(input.Scopes))
-	if err != nil {
-		return nil, fmt.Errorf("encoding scopes: %w", err)
+	row := keyRow{
+		id: id, userID: userID, name: input.Name, hash: keyHash, display: displayPrefix,
+		scopes: input.Scopes, cidrs: cidrs, expiresAt: input.ExpiresAt, now: now,
 	}
-
 	err = inTx(ctx, s.db, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx,
-			`INSERT INTO api_keys (id, user_id, name, key_hash, key_prefix, scopes, expires_at, is_active, created_at, updated_at)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
-			id, userID, input.Name, keyHash, displayPrefix, string(scopesJSON), input.ExpiresAt, now, now,
-		); err != nil {
-			return fmt.Errorf("inserting api key: %w", err)
+		if err := insertKeyRow(ctx, tx, &row); err != nil {
+			return err
 		}
 		if err := replaceRoles(ctx, tx, id, input.RoleIDs, now); err != nil {
 			return err
@@ -143,7 +143,52 @@ func (s *Service) Create(ctx context.Context, userID string, input *CreateAPIKey
 	if err != nil {
 		return nil, err
 	}
+	return s.resultFor(ctx, id, plainKey)
+}
 
+// keyRow is one api_keys insert; parentID empty means an ordinary key.
+type keyRow struct {
+	id, userID, name, hash, display string
+	scopes, cidrs                   []string
+	expiresAt                       *string
+	parentID                        string
+	ephemeral                       bool
+	now                             string
+}
+
+// insertKeyRow is the one INSERT every way of minting a key goes through, so a new column
+// cannot be forgotten by create, rotate or exchange.
+func insertKeyRow(ctx context.Context, tx *sql.Tx, k *keyRow) error {
+	scopesJSON, err := json.Marshal(nonNil(k.scopes))
+	if err != nil {
+		return fmt.Errorf("encoding scopes: %w", err)
+	}
+	cidrsJSON, err := json.Marshal(nonNil(k.cidrs))
+	if err != nil {
+		return fmt.Errorf("encoding allowed cidrs: %w", err)
+	}
+	var parent any
+	if k.parentID != "" {
+		parent = k.parentID
+	}
+	ephemeral := 0
+	if k.ephemeral {
+		ephemeral = 1
+	}
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO api_keys (id, user_id, name, key_hash, key_prefix, scopes, expires_at, is_active,
+		                       allowed_cidrs, parent_id, ephemeral, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)`,
+		k.id, k.userID, k.name, k.hash, k.display, string(scopesJSON), k.expiresAt,
+		string(cidrsJSON), parent, ephemeral, k.now, k.now,
+	); err != nil {
+		return fmt.Errorf("inserting api key: %w", err)
+	}
+	return nil
+}
+
+// resultFor reloads a freshly minted key and pairs it with its plaintext, shown once.
+func (s *Service) resultFor(ctx context.Context, id, plainKey string) (*CreateAPIKeyResult, error) {
 	key, err := s.Get(ctx, id)
 	if err != nil {
 		return nil, err
@@ -151,7 +196,6 @@ func (s *Service) Create(ctx context.Context, userID string, input *CreateAPIKey
 	if key == nil {
 		return nil, fmt.Errorf("created api key not found")
 	}
-
 	return &CreateAPIKeyResult{APIKey: *key, Key: plainKey}, nil
 }
 
@@ -159,8 +203,34 @@ func (s *Service) Create(ctx context.Context, userID string, input *CreateAPIKey
 // The caller must have run ValidateGrants on the resulting lists first.
 func (s *Service) Update(ctx context.Context, id string, input *UpdateAPIKeyInput) (*APIKey, error) {
 	now := time.Now().UTC().Format(time.RFC3339)
+	var cidrsJSON []byte
+	if input.AllowedCIDRs != nil {
+		cidrs, err := NormalizeCIDRs(input.AllowedCIDRs)
+		if err != nil {
+			return nil, err
+		}
+		if cidrsJSON, err = json.Marshal(cidrs); err != nil {
+			return nil, fmt.Errorf("encoding allowed cidrs: %w", err)
+		}
+	}
+	var ephemeral bool
+	err := s.db.QueryRowContext(ctx, `SELECT ephemeral FROM api_keys WHERE id = ?`, id).Scan(&ephemeral)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("reading api key: %w", err)
+	}
+	if ephemeral {
+		return nil, ErrEphemeralImmutable
+	}
 
-	err := inTx(ctx, s.db, func(tx *sql.Tx) error {
+	err = inTx(ctx, s.db, func(tx *sql.Tx) error {
+		if cidrsJSON != nil {
+			if _, err := tx.ExecContext(ctx, `UPDATE api_keys SET allowed_cidrs = ? WHERE id = ?`, string(cidrsJSON), id); err != nil {
+				return fmt.Errorf("updating api key allowed cidrs: %w", err)
+			}
+		}
 		if input.Name != nil {
 			if _, err := tx.ExecContext(ctx, `UPDATE api_keys SET name = ?, updated_at = ? WHERE id = ?`, *input.Name, now, id); err != nil {
 				return fmt.Errorf("updating api key name: %w", err)
@@ -198,30 +268,107 @@ func (s *Service) Update(ctx context.Context, id string, input *UpdateAPIKeyInpu
 	return s.Get(ctx, id)
 }
 
-// Revoke deactivates an API key.
+// Revoke deactivates an API key and every key exchanged from it, in one transaction.
 func (s *Service) Revoke(ctx context.Context, id string) error {
 	now := time.Now().UTC().Format(time.RFC3339)
-	result, err := s.db.ExecContext(ctx, "UPDATE api_keys SET is_active = 0, updated_at = ? WHERE id = ?", now, id)
+	var children []string
+	err := inTx(ctx, s.db, func(tx *sql.Tx) error {
+		result, err := tx.ExecContext(ctx, "UPDATE api_keys SET is_active = 0, updated_at = ? WHERE id = ?", now, id)
+		if err != nil {
+			return fmt.Errorf("revoking api key: %w", err)
+		}
+		if db.RowsAffected(result) == 0 {
+			return sql.ErrNoRows
+		}
+		children, err = revokeChildren(ctx, tx, id, now)
+		return err
+	})
 	if err != nil {
-		return fmt.Errorf("revoking api key: %w", err)
+		return err
 	}
-	if db.RowsAffected(result) == 0 {
-		return sql.ErrNoRows
-	}
-	s.rbac.InvalidateAPIKeyCache(id)
+	s.invalidate(append(children, id))
 	return nil
 }
 
-// Delete permanently removes a key that has already been revoked. An
-// active key is refused (sql.ErrNoRows) so the caller revokes first; the
-// grant rows go with the key through the foreign-key cascade.
-func (s *Service) Delete(ctx context.Context, id string) error {
-	result, err := s.db.ExecContext(ctx, "DELETE FROM api_keys WHERE id = ? AND is_active = 0", id)
+// revokeChildren deactivates the keys exchanged from parentID and returns their ids. The
+// middleware also refuses a child whose parent is gone; this keeps the stored state honest.
+func revokeChildren(ctx context.Context, tx *sql.Tx, parentID, now string) ([]string, error) {
+	ids, err := activeChildIDs(ctx, tx, parentID)
 	if err != nil {
-		return fmt.Errorf("deleting api key: %w", err)
+		return nil, err
 	}
-	if db.RowsAffected(result) == 0 {
-		return sql.ErrNoRows
+	if _, err := tx.ExecContext(ctx, `UPDATE api_keys SET is_active = 0, updated_at = ? WHERE parent_id = ? AND is_active = 1`, now, parentID); err != nil {
+		return nil, fmt.Errorf("revoking exchanged keys: %w", err)
+	}
+	return ids, nil
+}
+
+// activeChildIDs lists the live keys exchanged from parentID, for cache invalidation.
+func activeChildIDs(ctx context.Context, tx *sql.Tx, parentID string) ([]string, error) {
+	return txIDs(ctx, tx, `SELECT id FROM api_keys WHERE parent_id = ? AND is_active = 1 LIMIT 1000`, parentID)
+}
+
+// childIDs lists every exchanged key of parentID, live or not.
+func childIDs(ctx context.Context, tx *sql.Tx, parentID string) ([]string, error) {
+	return txIDs(ctx, tx, `SELECT id FROM api_keys WHERE parent_id = ? AND ephemeral = 1 LIMIT 1000`, parentID)
+}
+
+// txIDs runs a one-column id query inside tx. query is always one of the constants above.
+func txIDs(ctx context.Context, tx *sql.Tx, query string, args ...any) ([]string, error) {
+	rows, err := tx.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("listing exchanged keys: %w", err)
+	}
+	defer func() { logCloseErr(rows.Close()) }()
+	ids := []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("scanning exchanged key: %w", err)
+		}
+		ids = append(ids, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterating exchanged keys: %w", err)
+	}
+	return ids, nil
+}
+
+// invalidate drops the cached permission sets of every id.
+func (s *Service) invalidate(ids []string) {
+	for _, id := range ids {
+		s.rbac.InvalidateAPIKeyCache(id)
+	}
+}
+
+// Delete permanently removes a key that has already been revoked, with the ephemeral keys
+// exchanged from it. An active key is refused (sql.ErrNoRows) so the caller revokes first;
+// the grant rows go with the key through the foreign-key cascade.
+func (s *Service) Delete(ctx context.Context, id string) error {
+	err := inTx(ctx, s.db, func(tx *sql.Tx) error {
+		result, err := tx.ExecContext(ctx, "DELETE FROM api_keys WHERE id = ? AND is_active = 0", id)
+		if err != nil {
+			return fmt.Errorf("deleting api key: %w", err)
+		}
+		if db.RowsAffected(result) == 0 {
+			return sql.ErrNoRows
+		}
+		children, err := childIDs(ctx, tx, id)
+		if err != nil || len(children) == 0 {
+			return err
+		}
+		in, args := placeholders(len(children)), anyArgs(children)
+		if _, err := tx.ExecContext(ctx, `DELETE FROM api_keys WHERE id IN (`+in+`)`, args...); err != nil { // SQL identifier: placeholders() emits only "?" markers
+			return fmt.Errorf("deleting exchanged keys: %w", err)
+		}
+		// The delete trigger archived each child; short-lived keys are not kept as tombstones.
+		if _, err := tx.ExecContext(ctx, `DELETE FROM api_key_tombstones WHERE id IN (`+in+`)`, args...); err != nil { // SQL identifier: placeholders() emits only "?" markers
+			return fmt.Errorf("deleting exchanged key tombstones: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
+		return err
 	}
 	s.rbac.InvalidateAPIKeyCache(id)
 	return nil
@@ -390,6 +537,9 @@ func (s *Service) attachGrants(ctx context.Context, items []APIKey) error {
 		items[i].Roles = []APIKeyRole{}
 		items[i].EnvironmentIDs = []string{}
 		items[i].EnvironmentNames = []string{}
+		if items[i].AllowedCIDRs == nil {
+			items[i].AllowedCIDRs = []string{}
+		}
 		if items[i].Scopes == nil {
 			items[i].Scopes = []string{}
 		}
@@ -516,16 +666,24 @@ type scannable interface {
 
 func scanKey(s scannable) (*APIKey, error) {
 	var k APIKey
-	var scopesJSON string
-	var expiresAt, lastUsedAt sql.NullString
+	var scopesJSON, cidrsJSON string
+	var expiresAt, lastUsedAt, parentID sql.NullString
 
 	if err := s.Scan(&k.ID, &k.UserID, &k.Username, &k.Name, &k.KeyPrefix, &scopesJSON,
-		&expiresAt, &lastUsedAt, &k.IsActive, &k.CreatedAt, &k.UpdatedAt); err != nil {
+		&expiresAt, &lastUsedAt, &k.IsActive, &k.CreatedAt, &k.UpdatedAt,
+		&cidrsJSON, &parentID, &k.Ephemeral); err != nil {
 		return nil, err
 	}
 
 	if err := json.Unmarshal([]byte(scopesJSON), &k.Scopes); err != nil || k.Scopes == nil {
 		k.Scopes = []string{}
+	}
+	// A corrupt list still shows as what is stored; the middleware refuses the key regardless.
+	if err := json.Unmarshal([]byte(cidrsJSON), &k.AllowedCIDRs); err != nil || k.AllowedCIDRs == nil {
+		k.AllowedCIDRs = []string{}
+	}
+	if parentID.Valid && parentID.String != "" {
+		k.ParentID = &parentID.String
 	}
 	if expiresAt.Valid {
 		k.ExpiresAt = &expiresAt.String

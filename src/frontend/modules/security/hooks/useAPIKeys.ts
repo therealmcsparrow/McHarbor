@@ -27,6 +27,11 @@ export type APIKey = {
   roles: APIKeyRole[];
   environmentIds: string[];
   environmentNames: string[];
+  /** Canonical CIDRs the key may be used from; empty means any address. */
+  allowedCidrs: string[];
+  /** Set on a short-lived key minted through POST /api-keys/exchange. */
+  parentId: string | null;
+  ephemeral: boolean;
   expiresAt: string | null;
   lastUsedAt: string | null;
   isActive: boolean;
@@ -78,6 +83,7 @@ export type APIKeyGrantInput = {
   roleIds: string[];
   scopes: string[];
   environmentIds: string[];
+  allowedCidrs: string[];
 };
 
 export type APIKeyGrantOptions = {

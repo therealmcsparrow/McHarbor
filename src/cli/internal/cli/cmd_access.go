@@ -4,6 +4,7 @@
 package cli
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -38,7 +39,7 @@ func apiKeyCommand(g *globals) *cobra.Command {
 			return g.runGet(cmd, "apiKeysDetail", func(ctx context.Context, a *API) (*http.Response, error) { return a.c.ApiKeysDetail(ctx, args[0]) }, nil)
 		},
 	})
-	var scopes, roles, envs []string
+	var scopes, roles, envs, cidrs []string
 	var expires time.Duration
 	create := &cobra.Command{
 		Use:   "create <name>",
@@ -49,10 +50,14 @@ func apiKeyCommand(g *globals) *cobra.Command {
 			if len(scopes) == 0 && len(roles) == 0 {
 				return usageError("give at least one --scope or --role")
 			}
-			input := client.ApiKeysCreateAPIKeyInput{Name: args[0], Scopes: nonNilStrings(scopes), RoleIds: nonNilStrings(roles), EnvironmentIds: nonNilStrings(envs)}
+			input := apiKeyCreateBody{
+				ApiKeysCreateAPIKeyInput: client.ApiKeysCreateAPIKeyInput{Name: args[0], Scopes: nonNilStrings(scopes), RoleIds: nonNilStrings(roles), EnvironmentIds: nonNilStrings(envs)},
+				AllowedCidrs:             nonNilStrings(cidrs),
+			}
 			if expires > 0 {
 				input.ExpiresAt = strPtr(time.Now().Add(expires).UTC().Format(time.RFC3339))
 			}
+			warnAnyAddress(g, cidrs)
 			v, err := g.fetch(cmd, "apiKeysCreate", func(ctx context.Context, a *API) (*http.Response, error) {
 				body, err := jsonBody(input)
 				if err != nil {
@@ -79,12 +84,64 @@ func apiKeyCommand(g *globals) *cobra.Command {
 	create.Flags().StringArrayVar(&roles, "role", nil, "role id whose permissions the key may use; repeat for more")
 	create.Flags().StringArrayVar(&envs, "env-scope", nil, "limit the key to this environment id; repeat for more")
 	create.Flags().DurationVar(&expires, "expires-in", 0, "lifetime such as 720h; no expiry when omitted")
+	create.Flags().StringArrayVar(&cidrs, "allow-cidr", nil, "only accept the key from this IPv4/IPv6 address or CIDR; repeat for more, up to 32")
 	k.AddCommand(create)
+	k.AddCommand(apiKeyUpdateCommand(g))
 	k.AddCommand(simpleAction(g, "revoke <id>", "Revoke an API key; anything using it stops working at once", "apiKeysRevoke", Irreversible, "revoke",
 		func(ctx context.Context, a *API, id string) (*http.Response, error) {
 			return a.c.ApiKeysRevoke(ctx, id)
 		}))
 	return k
+}
+
+// apiKeyCreateBody adds the IP allow-list to the generated create input, which predates it.
+type apiKeyCreateBody struct {
+	client.ApiKeysCreateAPIKeyInput
+	AllowedCidrs []string `json:"allowedCidrs"`
+}
+
+// apiKeyUpdateCommand changes a key's name or IP allow-list; grants stay a UI edit, where the
+// grantable roles are shown.
+func apiKeyUpdateCommand(g *globals) *cobra.Command {
+	var name string
+	var cidrs []string
+	var clearCIDRs bool
+	c := &cobra.Command{
+		Use:   "update <id>",
+		Short: "Rename an API key or replace its IP allow-list",
+		Long:  "update replaces the whole IP allow-list with the --allow-cidr values given; --clear-allow-cidrs lifts the restriction. The key's secret and grants do not change.",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			// Only what the flags changed is sent: the server leaves an absent field as it is,
+			// and an explicit empty list is how the restriction is lifted.
+			body := map[string]any{}
+			if cmd.Flags().Changed("name") {
+				body["name"] = name
+			}
+			switch {
+			case clearCIDRs:
+				body["allowedCidrs"] = []string{}
+			case len(cidrs) > 0:
+				body["allowedCidrs"] = cidrs
+			}
+			if len(body) == 0 {
+				return usageError("nothing to change; give --name, --allow-cidr or --clear-allow-cidrs")
+			}
+			raw, err := json.Marshal(body)
+			if err != nil {
+				return err
+			}
+			warnAnyAddress(g, cidrs)
+			return g.runAction(cmd, "apiKeysUpdate", Reversible, "update", args[0], func(ctx context.Context, a *API) (*http.Response, error) {
+				return a.c.ApiKeysUpdateWithBody(ctx, args[0], jsonContent, bytes.NewReader(raw))
+			})
+		},
+	}
+	c.Flags().StringVar(&name, "name", "", "new name for the key")
+	c.Flags().StringArrayVar(&cidrs, "allow-cidr", nil, "IPv4/IPv6 address or CIDR the key may be used from; repeat for more, up to 32")
+	c.Flags().BoolVar(&clearCIDRs, "clear-allow-cidrs", false, "remove the IP allow-list so the key works from any address")
+	c.MarkFlagsMutuallyExclusive("allow-cidr", "clear-allow-cidrs")
+	return c
 }
 
 var elevationColumns = []Column{

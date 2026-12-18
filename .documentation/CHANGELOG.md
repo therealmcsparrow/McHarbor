@@ -10,6 +10,35 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-18 01:02 — McHarbor 2026.12.02 — API-key IP allow-lists and short-lived CI keys
+
+### Added
+- `how-to/ci-tokens/README.md` — a stored, IP-limited parent key exchanged for a short-lived child per job: allow-list rules and trusted proxies, the narrowing rules of `token exchange`, GitHub Actions and GitLab CI samples, a plain `curl` call, and the error codes.
+- `cli/reference/mcharbor_api-key_update.md`, `cli/reference/mcharbor_token.md`, `cli/reference/mcharbor_token_exchange.md` — the new commands.
+
+### Changed
+- `api/endpoints/api-keys.md` — `POST /api/api-keys/exchange`, the `allowedCidrs` field on create and update, the IP check and its `ip_denied` outcome, and the exchange rules.
+- `cli/README.md` — `api-key create|update --allow-cidr`, `--clear-allow-cidrs`, and `token exchange`.
+- `cli/reference/mcharbor.md`, `cli/reference/mcharbor_api-key.md`, `cli/reference/mcharbor_api-key_create.md` — the new commands and the `--allow-cidr` flag.
+- `how-to/README.md` — the new guide in the index.
+- `how-to/ci-tokens/README.md`, `api/endpoints/api-keys.md` — device sign-in keys may exchange, the 50-child cap and its code, the `0.0.0.0/0` / `::/0` warning, the audited effective lifetime, short-lived keys left out of the API-key alerts, and OIDC named as planned.
+
+## 2026-12-17 23:29 — McHarbor 2026.12.02 — Availability history: removed clusters, paging, stale spans
+
+### Changed
+- `observability/availability/README.md` — pods listed page by page; deleted, unlinked and relinked clusters' pods closed; the 10-minute `stale` sweep; `ReconcileAvailabilityScopes`; whole-second rows ordered by time.
+- `reporting/integrations/README.md` — a failed page and the environment cap are stated, not shown as the subject cap.
+- `kubernetes/README.md` — removed clusters and paging.
+
+## 2026-12-17 22:35 — McHarbor 2026.12.02 — Availability history review fixes
+
+### Changed
+- `observability/availability/README.md` — nanosecond span boundaries and how out-of-order and equal-instant reports are handled; a non-fatal `kill`; the cluster behaviour (one lease holder reconciles, agents held by another node are read through the agent lease, plugin reports only on the lease holder); pod ids `<cluster id>/<pod uid>` and per-cluster reconcile; `cluster_unreachable`, `cluster_inactive` and `source_unavailable`; the four-method recorder interface with `scope`; `availability types`.
+- `cli/README.md` — `availability types`, and plugin types read from the server rather than named.
+- `reporting/integrations/README.md` — the source reads every page, up to 5 000 subjects per environment, and says when it stopped.
+- `kubernetes/README.md` — unreachable and switched-off clusters, and leader-only polling.
+
+## 2026-12-17 21:50 — McHarbor 2026.12.02 — Availability history
 ## 2026-12-18 01:05 — McHarbor 2026.12.02 — Importing a .env file into a stack
 
 ### Added

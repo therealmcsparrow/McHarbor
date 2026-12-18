@@ -311,6 +311,15 @@
     "additionalPermissionsHint": "Ken losse permissies toe bovenop de gekozen rollen. U kunt alleen toekennen wat u zelf heeft.",
     "editKey": "API-sleutel bewerken",
     "grantsRequired": "Kies minstens één rol of permissie.",
+    "allowList": {
+      "label": "IP-toegangslijst",
+      "help": "Eén IPv4- of IPv6-adres of CIDR per regel, maximaal 32. Laat leeg om elk adres toe te staan. Achter een reverse proxy wordt het clientadres alleen vertrouwd als de proxy in MCHARBOR_TRUSTED_PROXY_CIDRS staat.",
+      "placeholder": "203.0.113.0/24",
+      "tooMany": "Een IP-toegangslijst bevat maximaal 32 items.",
+      "anyAddress": "0.0.0.0/0 of ::/0 omvat elk adres, dus voor die adresfamilie werkt deze sleutel overal vandaan."
+    },
+    "ephemeral": "Kortlevend",
+    "ephemeralHint": "Ingewisseld uit een andere sleutel. Verloopt binnen een uur en kan niet worden bewerkt of geroteerd.",
     "cannotGrant": "U heeft niet alle permissies van deze rol",
     "grantsCount_one": "{{count}} permissie",
     "grantsCount_other": "{{count}} permissies",
@@ -416,7 +425,8 @@
         "accepted": "Geaccepteerd",
         "revoked": "Ingetrokken",
         "expired": "Verlopen",
-        "owner_invalid": "Eigenaar ongeldig"
+        "owner_invalid": "Eigenaar ongeldig",
+        "ip_denied": "IP niet toegestaan"
       }
     },
     "deleted": "Verwijderd"
@@ -1467,6 +1477,7 @@
       "rotate": "Sleutel roteren",
       "rotateTitle": "Deze API-sleutel roteren?",
       "rotateDescription": "{{name}} krijgt een nieuw geheim met dezelfde toewijzingen en levensduur. Het huidige geheim werkt direct niet meer; het nieuwe wordt maar één keer getoond.",
+      "rotateKeepsAllowList": "De IP-toegangslijst blijft behouden, en kortlevende sleutels die eruit zijn ingewisseld werken niet meer.",
       "rotated": "API-sleutel geroteerd",
       "rotationDue": "Roteren",
       "rotationDueHint_one": "{{count}} dag geleden aangemaakt",

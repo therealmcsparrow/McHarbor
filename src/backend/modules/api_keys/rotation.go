@@ -8,7 +8,6 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -44,16 +43,12 @@ func newKeyMaterial() (plain, hash, display string, err error) {
 // scopes, environments and lifetime — and revokes the old one in the same
 // transaction, so there is never a moment with both or with neither.
 func (s *Service) Rotate(ctx context.Context, old *APIKey) (*CreateAPIKeyResult, error) {
-	if old == nil || !old.IsActive || old.DeletedAt != nil {
+	if old == nil || !old.IsActive || old.DeletedAt != nil || old.Ephemeral {
 		return nil, ErrNotRotatable
 	}
 	plain, hash, display, err := newKeyMaterial()
 	if err != nil {
 		return nil, err
-	}
-	scopes, err := json.Marshal(nonNil(old.Scopes))
-	if err != nil {
-		return nil, fmt.Errorf("encoding scopes: %w", err)
 	}
 	roleIDs := make([]string, 0, len(old.Roles))
 	for _, r := range old.Roles {
@@ -63,6 +58,7 @@ func (s *Service) Rotate(ctx context.Context, old *APIKey) (*CreateAPIKeyResult,
 	now := nowT.Format(time.RFC3339)
 	expires := rotatedExpiry(old, nowT)
 	id := xid.New().String()
+	var children []string
 
 	err = inTx(ctx, s.db, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx, `UPDATE api_keys SET is_active = 0, updated_at = ? WHERE id = ? AND is_active = 1`, now, old.ID)
@@ -72,11 +68,24 @@ func (s *Service) Rotate(ctx context.Context, old *APIKey) (*CreateAPIKeyResult,
 		if db.RowsAffected(res) == 0 {
 			return ErrNotRotatable
 		}
-		if _, err := tx.ExecContext(ctx,
-			`INSERT INTO api_keys (id, user_id, name, key_hash, key_prefix, scopes, expires_at, is_active, created_at, updated_at)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
-			id, old.UserID, old.Name, hash, display, string(scopes), expires, now, now); err != nil {
-			return fmt.Errorf("inserting rotated key: %w", err)
+		if children, err = revokeChildren(ctx, tx, old.ID, now); err != nil {
+			return err
+		}
+		// The allow-list is carried over from the stored column, not the decoded view, so a
+		// corrupt list fails the rotation instead of producing an unrestricted key.
+		var rawCIDRs string
+		if err := tx.QueryRowContext(ctx, `SELECT allowed_cidrs FROM api_keys WHERE id = ?`, old.ID).Scan(&rawCIDRs); err != nil {
+			return fmt.Errorf("reading rotated key allow-list: %w", err)
+		}
+		allow, err := ParseAllowList(rawCIDRs)
+		if err != nil {
+			return err
+		}
+		if err := insertKeyRow(ctx, tx, &keyRow{
+			id: id, userID: old.UserID, name: old.Name, hash: hash, display: display,
+			scopes: old.Scopes, cidrs: allow.Strings(), expiresAt: expires, now: now,
+		}); err != nil {
+			return err
 		}
 		if err := replaceRoles(ctx, tx, id, roleIDs, now); err != nil {
 			return err
@@ -86,15 +95,8 @@ func (s *Service) Rotate(ctx context.Context, old *APIKey) (*CreateAPIKeyResult,
 	if err != nil {
 		return nil, err
 	}
-	s.rbac.InvalidateAPIKeyCache(old.ID)
-	key, err := s.Get(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	if key == nil {
-		return nil, fmt.Errorf("rotated api key not found")
-	}
-	return &CreateAPIKeyResult{APIKey: *key, Key: plain}, nil
+	s.invalidate(append(children, old.ID))
+	return s.resultFor(ctx, id, plain)
 }
 
 // rotatedExpiry keeps the old key's lifetime rather than its deadline, so a
