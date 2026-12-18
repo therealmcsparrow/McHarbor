@@ -101,6 +101,8 @@ McHarbor, for instance). `GET`/`POST /api/stacks/links` and
 
 **`PUT` `/api/stacks/{name}`**: `compose`?, `description`?, `envVars`?, `name`?
 
+**Vault references in `envVars`** (`POST /api/stacks`, `PUT /api/stacks/{name}`, `PUT /api/stacks/{name}/env-vars`): a new or changed `${secret:NAME}` needs `secrets.use` at the secret's scope and is recorded for the stack and the variable. Otherwise the save answers `403` `err.stack.secret_reference_denied`, whose message names the variable and the secret and whose `data` is `{ "variable", "secret" }`. A missing or host-managed secret answers the same. A value already recorded, or unchanged from what is stored, passes. The audit entry's details list the links the save recorded (`secrets_linked=VAR=NAME`). A deploy resolves only recorded references.
+
 **`POST` `/api/stacks/{name}/env-vars/import`** and **`/import/preview`**: `text`, `mode`? (`merge` default, or `replace`), `vaultScope`? (`stack` default, or `environment`), `vault`? (rows of `key`, `name`, `link`). Text is capped at 1 MiB and 2,000 variables; a refused line comes back as `400` naming its line number. A vault name that exists answers `409` unless the row has `link: true`.
 
 **`POST` `/api/stacks/{name}/webhooks`**: `url`, `secret`?, `events`

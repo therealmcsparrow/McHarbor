@@ -5,10 +5,12 @@ package gitops
 
 import (
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
 	"github.com/therealmcsparrow/mcharbor/core/envredact"
+	"github.com/therealmcsparrow/mcharbor/core/secrets"
 )
 
 var envKeyPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
@@ -37,6 +39,21 @@ func parseEnvFile(content string) map[string]string {
 	return out
 }
 
+// allListed reports whether every reference in v, as written and after interpolation, is a vault
+// name on allowed. An external reference is never taken from a push here.
+func allListed(v string, allowed []string) bool {
+	refs := append(secrets.ReferencesIn(v), secrets.ReferencesIn(interpolate(v))...)
+	if len(refs) == 0 {
+		return false
+	}
+	for _, ref := range refs {
+		if secrets.ValidateName(ref) != nil || !slices.Contains(allowed, ref) {
+			return false
+		}
+	}
+	return true
+}
+
 // isVaultRef reports whether a stored value is a link to a vault secret.
 func isVaultRef(v string) bool { return strings.HasPrefix(strings.TrimSpace(v), "${secret:") }
 
@@ -47,9 +64,10 @@ func isMaskedValue(v string) bool {
 
 // mergeGitEnv overlays the variables read from the repository's env file onto the stack's stored
 // ones. A key the file does not name is left alone. A key the stack links to a vault secret keeps
-// its link, a vault reference the repository introduces is never stored, and neither is a masked
-// value; each comes back as a conflict for the delivery to record.
-func mergeGitEnv(stored, file map[string]string) (map[string]string, []string) {
+// its link. A vault reference the repository introduces is stored only when every secret it names
+// is on the stack's allow-list (allowed), which someone holding secrets.use set; the save records
+// it as a link. Any other new reference, and a masked value, comes back as a conflict.
+func mergeGitEnv(stored, file map[string]string, allowed []string) (map[string]string, []string) {
 	merged := make(map[string]string, len(stored)+len(file))
 	for k, v := range stored {
 		merged[k] = v
@@ -59,7 +77,7 @@ func mergeGitEnv(stored, file map[string]string) (map[string]string, []string) {
 		switch {
 		case isMaskedValue(v):
 			conflicts = append(conflicts, k+" (masked value in the file)")
-		case strings.Contains(v, "${secret:") && v != stored[k]:
+		case strings.Contains(v, "${secret:") && v != stored[k] && !allListed(v, allowed):
 			// Whoever can push chooses this text, and a stack resolves a vault reference at deploy
 			// without asking who linked it, so only an operator in McHarbor may set one.
 			conflicts = append(conflicts, k+" (vault reference from the repository ignored: link it in McHarbor)")

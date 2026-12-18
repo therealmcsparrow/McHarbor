@@ -60,7 +60,7 @@ func newFakePushStacks() *fakePushStacks {
 func TestPushRedeployerPutsTheOldFilesBackWhenAHookRefuses(t *testing.T) {
 	f := newFakePushStacks()
 	f.deployErr = &stacks.HookRefusal{Outcome: "failed", WorkflowName: "gate", RunID: "run-1"}
-	err := gitopsPushRedeployer{svc: f}.RedeployFromGit(t.Context(), "env-1", "web", "Git push (repo@1234)", "new: compose", map[string]string{"A": "2"})
+	err := gitopsPushRedeployer{svc: f}.RedeployFromGit(t.Context(), "env-1", "web", "Git push (repo@1234)", "new: compose", map[string]string{"A": "2"}, nil)
 	var refusal *stacks.HookRefusal
 	if !errors.As(err, &refusal) || !strings.Contains(err.Error(), "the stack is unchanged") {
 		t.Fatalf("err = %v, want the hook's refusal, saying the stack is unchanged", err)
@@ -79,7 +79,7 @@ func TestPushRedeployerPutsTheOldFilesBackWhenAHookRefuses(t *testing.T) {
 func TestPushRedeployerLeavesTheVariablesAloneWhenThePushHadNone(t *testing.T) {
 	f := newFakePushStacks()
 	f.deployErr = &stacks.HookRefusal{Outcome: "failed"}
-	if err := (gitopsPushRedeployer{svc: f}).RedeployFromGit(t.Context(), "env-1", "web", "a", "new: compose", nil); err == nil {
+	if err := (gitopsPushRedeployer{svc: f}).RedeployFromGit(t.Context(), "env-1", "web", "a", "new: compose", nil, nil); err == nil {
 		t.Fatal("a refused deploy reported success")
 	}
 	for i, u := range f.updates {
@@ -96,7 +96,7 @@ func TestPushRedeployerSaysSoWhenTheOldFilesCannotBePutBack(t *testing.T) {
 	f := newFakePushStacks()
 	f.deployErr = &stacks.HookRefusal{Outcome: "failed"}
 	f.updateErrAt = 2
-	err := gitopsPushRedeployer{svc: f}.RedeployFromGit(t.Context(), "env-1", "web", "a", "new: compose", nil)
+	err := gitopsPushRedeployer{svc: f}.RedeployFromGit(t.Context(), "env-1", "web", "a", "new: compose", nil, nil)
 	if err == nil || !strings.Contains(err.Error(), "could not be put back") || !strings.Contains(err.Error(), "disk full") {
 		t.Fatalf("err = %v, want the restore failure named", err)
 	}
@@ -105,7 +105,7 @@ func TestPushRedeployerSaysSoWhenTheOldFilesCannotBePutBack(t *testing.T) {
 func TestPushRedeployerKeepsTheNewFilesWhenTheDeployFailsForAnotherReason(t *testing.T) {
 	f := newFakePushStacks()
 	f.deployErr = errors.New("compose up failed")
-	err := gitopsPushRedeployer{svc: f}.RedeployFromGit(t.Context(), "env-1", "web", "a", "new: compose", nil)
+	err := gitopsPushRedeployer{svc: f}.RedeployFromGit(t.Context(), "env-1", "web", "a", "new: compose", nil, nil)
 	if err == nil || !strings.Contains(err.Error(), "saved but not deployed") {
 		t.Fatalf("err = %v, want 'saved but not deployed'", err)
 	}
@@ -117,7 +117,7 @@ func TestPushRedeployerKeepsTheNewFilesWhenTheDeployFailsForAnotherReason(t *tes
 func TestPushRedeployerRefusesAStackThatRunsMcHarborBeforeSavingAnything(t *testing.T) {
 	f := newFakePushStacks()
 	f.self = true
-	err := gitopsPushRedeployer{svc: f}.RedeployFromGit(t.Context(), "env-1", "web", "a", "new: compose", nil)
+	err := gitopsPushRedeployer{svc: f}.RedeployFromGit(t.Context(), "env-1", "web", "a", "new: compose", nil, nil)
 	if !errors.Is(err, stacks.ErrStackTargetsSelf) {
 		t.Fatalf("err = %v, want ErrStackTargetsSelf", err)
 	}
@@ -128,7 +128,7 @@ func TestPushRedeployerRefusesAStackThatRunsMcHarborBeforeSavingAnything(t *test
 
 func TestPushRedeployerSavesOnceOnSuccess(t *testing.T) {
 	f := newFakePushStacks()
-	if err := (gitopsPushRedeployer{svc: f}).RedeployFromGit(t.Context(), "env-1", "web", "a", "new: compose", map[string]string{"A": "2"}); err != nil {
+	if err := (gitopsPushRedeployer{svc: f}).RedeployFromGit(t.Context(), "env-1", "web", "a", "new: compose", map[string]string{"A": "2"}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if len(f.updates) != 1 || f.compose != "new: compose" || f.env["A"] != "2" {

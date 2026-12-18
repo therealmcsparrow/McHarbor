@@ -10,6 +10,26 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-18 20:30 — McHarbor 2026.12.02 — Secret-reference checks on save: upgrade recording
+
+### Changed
+- `screens/security/secrets.md` — unreadable resources are skipped and audited (`*.secret_references_seed_skipped`) so the upgrade recording always finishes; resources saved after the upgrade are checked at once; no link is created while the recording is open; `*.secret_references_seed_incomplete` after five tries.
+
+## 2026-12-18 18:30 — McHarbor 2026.12.02 — Secret-reference checks on save: review fixes
+
+### Changed
+- `screens/security/secrets.md` — workflow nodes with no environment, GitOps pushes recording allow-listed references (`gitops.push.secrets_linked`), resolution relaxed until the upgrade recording has finished and its background retries, and the Shift + right-click picker greying out unusable secrets.
+- `gitops/push-redeploy/README.md` — a pushed `.env` reference whose secrets are all on the allow-list is now stored and recorded.
+- `workflows/editor/README.md` — saving a node with no environment, and the reserved `_` flow variables.
+
+## 2026-12-18 16:45 — McHarbor 2026.12.02 — Secret-reference checks on save
+
+### Changed
+- `screens/security/secrets.md` — new section *Saving a reference needs `secrets.use`*: the save paths it covers (stack variables, App Store installs, workflow nodes, build definitions), the recorded link and its audit detail, the single refusal for missing, host-managed and denied secrets, resolve-only-recorded at deploy/run/build time, the one-time upgrade recording and the "save once" case; the `secrets.use` row of the permissions table.
+- `api/endpoints/stacks.md` — vault references in `envVars` and `err.stack.secret_reference_denied`.
+- `builds/README.md` — `secrets.use` for a new reference, the recorded fields and `err.build.secret_reference_denied`.
+- `workflows/editor/README.md` — node references need `secrets.use` on save and import; `err.workflow.secret_reference_denied`.
+
 ## 2026-12-18 18:08 — McHarbor 2026.12.02 — Importers: third review
 
 ### Changed

@@ -44,6 +44,9 @@ type SelectOption = {
   // trigger, which stays one line.
   description?: string;
   group?: string;
+  // Shown but not selectable; disabledReason is its tooltip, e.g. the permission it needs.
+  disabled?: boolean;
+  disabledReason?: string;
 };
 
 type SelectProps = VariantProps<typeof selectTriggerVariants> & {

@@ -132,8 +132,12 @@ func (r *HookRefusal) Error() string {
 	return fmt.Sprintf("deploy refused: the before-deploy hook workflow %q (run %s) %s", r.WorkflowName, r.RunID, r.Outcome)
 }
 
-// SetPermissionChecker sets how the hook settings check the caller's workflows.run grant.
-func (s *Service) SetPermissionChecker(c PermissionChecker) { s.perms = c }
+// SetPermissionChecker sets how the hook settings check the caller's workflows.run grant, and
+// how a saved vault reference checks the saver's secrets.use.
+func (s *Service) SetPermissionChecker(c PermissionChecker) {
+	s.perms = c
+	s.authorizeVault(c)
+}
 
 // HooksAvailable reports whether the hub has a workflow runner.
 func (s *Service) HooksAvailable() bool { return s.hub.Runner() != nil }

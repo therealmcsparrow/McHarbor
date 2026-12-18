@@ -60,7 +60,7 @@ func TestResolveNodeSecretsWalksNestedConfig(t *testing.T) {
 		},
 	}
 
-	resolved, err := svc.resolveNodeSecrets(context.Background(), node, "env-1")
+	resolved, err := svc.resolveNodeSecrets(context.Background(), node, "env-1", "wf-1")
 	if err != nil {
 		t.Fatalf("resolving: %v", err)
 	}
@@ -98,7 +98,7 @@ func TestResolveNodeSecretsSkipsNodesWithoutReferences(t *testing.T) {
 		Config: map[string]interface{}{"url": "https://example.test", "retries": 3},
 	}
 
-	resolved, err := svc.resolveNodeSecrets(context.Background(), node, "env-1")
+	resolved, err := svc.resolveNodeSecrets(context.Background(), node, "env-1", "wf-1")
 	if err != nil {
 		t.Fatalf("resolving: %v", err)
 	}
@@ -119,7 +119,7 @@ func TestResolveNodeSecretsFailsOnAMiss(t *testing.T) {
 		Config: map[string]interface{}{"token": "${secret:NOT_THERE}"},
 	}
 
-	if _, err := svc.resolveNodeSecrets(context.Background(), node, "env-1"); err == nil {
+	if _, err := svc.resolveNodeSecrets(context.Background(), node, "env-1", "wf-1"); err == nil {
 		t.Fatal("a missing reference must fail the node rather than run it with an empty credential")
 	}
 }
@@ -128,7 +128,7 @@ func TestResolveNodeSecretsIsANoOpWithoutAResolver(t *testing.T) {
 	svc := &Service{}
 	node := &CanvasNode{ID: "node-1", Config: map[string]interface{}{"token": "${secret:X}"}}
 
-	resolved, err := svc.resolveNodeSecrets(context.Background(), node, "env-1")
+	resolved, err := svc.resolveNodeSecrets(context.Background(), node, "env-1", "wf-1")
 	if err != nil {
 		t.Fatalf("resolving: %v", err)
 	}

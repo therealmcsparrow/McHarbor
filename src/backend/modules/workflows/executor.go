@@ -133,6 +133,7 @@ func (s *Service) ExecuteWorkflow(ctx context.Context, wf *Workflow, opts workfl
 		GlobalVars: map[string]interface{}{},
 		Runtime:    newExecutionRuntime(),
 		UserID:     opts.UserID,
+		WorkflowID: opts.WorkflowID,
 	}
 	flowCtx.FlowVars["_workflowId"] = opts.WorkflowID
 

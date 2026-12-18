@@ -129,6 +129,28 @@ func (s *Store) ListDefinitions(ctx context.Context) ([]Definition, error) {
 	return out, nil
 }
 
+// definitionsAfter returns up to limit definitions whose id sorts after afterID, in id order, so a
+// sweep over every definition can page past any cap.
+func (s *Store) definitionsAfter(ctx context.Context, afterID string, limit int) ([]Definition, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT `+definitionColumns+` FROM build_definitions WHERE id > ? ORDER BY id ASC LIMIT ?`, afterID, limit)
+	if err != nil {
+		return nil, fmt.Errorf("paging build definitions: %w", err)
+	}
+	defer func() { closeutil.Report(rows.Close(), "rows") }()
+	var out []Definition
+	for rows.Next() {
+		d, err := scanDefinition(rows)
+		if err != nil {
+			return nil, fmt.Errorf("reading build definition: %w", err)
+		}
+		out = append(out, d.Definition)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("paging build definitions: %w", err)
+	}
+	return out, nil
+}
+
 // scheduledDefinitions lists definitions with an enabled schedule.
 func (s *Store) scheduledDefinitions(ctx context.Context) ([]storedDefinition, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT `+definitionColumns+` FROM build_definitions WHERE schedule_enabled = 1 AND schedule != '' LIMIT 1000`)

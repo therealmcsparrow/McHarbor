@@ -70,6 +70,7 @@ export function InsertSecretTree({
                         role="treeitem"
                         aria-selected={false}
                         permission={selectPermission}
+                        permissionEnvironmentId={secret.environmentId}
                         onClick={() => onSelect(secret)}
                         className="h-auto w-full flex-col items-start gap-0.5 rounded-md border border-transparent px-3 py-1.5 text-left font-normal hover:border-border hover:bg-muted/50 focus:border-border focus:bg-muted/50"
                       >

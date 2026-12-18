@@ -44,6 +44,22 @@ func (a *approvingResolver) ForgetExternalApprovals(_ context.Context, resourceT
 	return nil
 }
 
+// TestStackCreateApprovesOnce: a create checks its references before anything is written and does
+// not check them a second time when it stores the variables.
+func TestStackCreateApprovesOnce(t *testing.T) {
+	svc := newListTestService(t)
+	vault := &approvingResolver{}
+	svc.resolver = vault
+	req := createReq("api")
+	req.EnvVars = map[string]string{"TOKEN": "${secret:ext://bao/app/db#password}"}
+	if _, err := svc.Create(context.Background(), req); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if len(vault.approved) != 1 {
+		t.Fatalf("approved %d times, want once", len(vault.approved))
+	}
+}
+
 // TestStackEnvSaveApprovesAndDeleteForgets wires a stack's environment save to the vault's
 // approval, keyed to the stack and its environment, and its deletion to dropping them.
 func TestStackEnvSaveApprovesAndDeleteForgets(t *testing.T) {

@@ -176,6 +176,71 @@ To write a literal `${secret:NAME}` that should *not* be substituted, escape it 
 **A missing reference fails the deploy.** McHarbor will not substitute an empty string;
 that is how a database ends up running with a blank root password.
 
+### Saving a reference needs `secrets.use`
+
+Typing a secret's name into a field is not enough to use it. When you save a
+`${secret:NAME}` reference in one of these places, you need `secrets.use` at the secret's
+scope (a global secret needs a global grant, an environment secret a grant on its
+environment):
+
+- a stack's environment variables: creating a stack, editing it, the **Environment** tab and
+  `mcharbor stack env set` (`POST /api/stacks`, `PUT /api/stacks/{name}`,
+  `PUT /api/stacks/{name}/env-vars`), and a `.env` import;
+- an App Store install, including a catalog default that names a vault secret;
+- a workflow node's configuration, when you save the canvas or import a workflow;
+- a build definition's Git token and build arguments.
+
+The save records the link: which secret, for which stack, node or build, and for which
+field. The vault's **Used by** list shows it, and the save's audit entry names it in its
+details (`secrets_linked=FIELD=NAME`). Saving a value that is already recorded, or that is
+unchanged from what is stored, needs nothing more, so someone without `secrets.use` can
+still edit the rest of the stack.
+
+Without the grant the save is refused with 403, and the message names the variable or field
+and the secret. A missing secret and a host-managed secret give the same refusal, so a save
+cannot be used to find out which names exist. The vault picker in the stack and App Store
+forms, and the Shift + right-click picker, show secrets you cannot use greyed out, with the
+key in the tooltip.
+
+**Only recorded references resolve.** A stack deploy, a workflow run and a build resolve a
+vault reference only when a save recorded it for that resource and field, and only for the
+same secret: if a new stack- or environment-scoped secret with the same name now takes
+precedence, the reference fails until someone with `secrets.use` saves it again. The deploy,
+run or build fails naming the variable and the secret. A workflow node's record is keyed on
+the workflow and the node together, so a node in one workflow never borrows another's.
+
+A workflow node with no **environment** setting runs in whatever environment its trigger or
+caller supplies. Saving it records the reference for every secret of that name it can reach:
+the global one, and each environment's own secret that you hold `secrets.use` on.
+
+**GitOps pushes.** A push has no person behind it. A reference that a pushed `.env` adds is
+stored and recorded only when every secret it names is on the stack's **Allowed vault
+secrets** list, which someone holding `secrets.use` set. The push audits the links it
+recorded as `gitops.push.secrets_linked`, naming the stack, the commit and the user who last
+saved the Git source. A reference that is not on the list refuses the whole push, as before.
+
+References stored before this check existed are recorded once, on the first start after the
+upgrade, and audited as `stack.secret_references_seeded`,
+`workflow.secret_references_seeded` and `build.secret_references_seeded` (user
+`mcharbor-upgrade`).
+
+- **A resource that cannot be read is skipped**, so the recording always finishes. For
+  example, a stack whose stored variables no longer decrypt, or a workflow whose canvas does
+  not. It is audited as `stack.secret_references_seed_skipped` (or `workflow.` / `build.`),
+  naming the resource and the reason, never a value. Once the recording has finished, that
+  resource's references are refused until someone holding `secrets.use` saves it once.
+- **Until the recording has finished**, a stack, workflow or build last saved before the
+  upgrade does not refuse a reference for lacking a record. Using it there never creates a
+  link either. A resource saved or created after the upgrade is checked straight away.
+- **A recording that fails or that another node is still running** is retried in the
+  background, after 30 seconds and backing off to every 10 minutes. After five tries it is
+  logged as an error and audited as a warning (`stack.secret_references_seed_incomplete`, or
+  `workflow.` / `build.`), so the audit log shows it.
+- **A secret created after the upgrade.** A reference whose secret did not exist at that
+  moment is not recorded. After you create the secret, save the stack, workflow or build
+  once as someone holding `secrets.use`. `ext://` references keep their own per-source approval, described under
+[external secret managers](../../plugins/secret-managers/README.md).
+
 ### Link a secret to a credential field
 
 A credential field can point at a vault secret instead of holding its own value. These fields take a link:
@@ -462,7 +527,7 @@ dialog lists them. To see the same list from a terminal, run `mcharbor secrets u
 | `secrets.manage` | Create and rotate environment- and stack-scoped secrets | environment |
 | `secrets.manage_global` | Create and rotate secrets every environment can read | global |
 | `secrets.delete` | Remove secrets | environment |
-| `secrets.use` | Link a vault secret to a credential field, checked at the secret's scope; save or test a reference to an external source, checked where that source lives | environment |
+| `secrets.use` | Link a vault secret to a credential field, or save a new `${secret:NAME}` in stack variables, an App Store install, a workflow node or a build definition, checked at the secret's scope; save or test a reference to an external source, checked where that source lives | environment |
 | `secrets.reveal` | Read a stored value in plaintext, and browse `/run/secrets` in a container's Files tab | environment |
 | `secrets.apply` | Recreate containers and redeploy stacks so they pick up a rotated secret | environment |
 

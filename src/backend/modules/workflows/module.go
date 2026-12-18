@@ -52,7 +52,10 @@ func init() {
 			}
 			return nil
 		})
-		r.OnStart(func(boot context.Context) error {
+		r.OnStart(func(context.Context) error {
+			// Node references stored before saves were checked are recorded once, before any trigger
+			// runs; a seed another node holds or one that fails is retried for the app's lifetime.
+			trigger.service.StartSecretReferenceSeed(app.ContextOrBackground(), app.AuditLog) //nolint:contextcheck // the retries outlive boot
 			if err := SubscribeITSMStatus(r.Hooks(), trigger, app.Logger); err != nil {
 				app.Logger.Error("failed to subscribe the ITSM status trigger", "error", err)
 			}
