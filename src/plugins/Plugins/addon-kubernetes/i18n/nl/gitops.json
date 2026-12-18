@@ -1,0 +1,178 @@
+{
+  "gitops": {
+    "title": "GitOps",
+    "description": "Of wat Git zegt ook is wat draait: Argo CD-applicaties en Flux-Kustomizations en -HelmReleases op dit cluster.",
+    "tabs": {
+      "label": "GitOps-controllers",
+      "argocd": "Argo CD",
+      "flux": "Flux"
+    },
+    "columns": {
+      "name": "Naam",
+      "namespace": "Namespace",
+      "kind": "Soort",
+      "source": "Bron",
+      "revision": "Revisie",
+      "sync": "Synchronisatiestatus",
+      "health": "Gezondheid",
+      "ready": "Gereed",
+      "drift": "Afwijking",
+      "lastOperation": "Laatste bewerking",
+      "actions": "Acties"
+    },
+    "empty": {
+      "argocdTitle": "Argo CD is niet geïnstalleerd op dit cluster",
+      "argocdDescription": "Hier wordt geen applications.argoproj.io-resource aangeboden. Installeer Argo CD of kies een ander cluster.",
+      "fluxTitle": "Flux is niet geïnstalleerd op dit cluster",
+      "fluxDescription": "Hier worden geen Kustomizations of HelmReleases aangeboden. Installeer Flux of kies een ander cluster.",
+      "noApplications": "Argo CD is geïnstalleerd, maar heeft nog geen applicaties.",
+      "noFluxObjects": "Flux is geïnstalleerd, maar heeft nog geen Kustomizations of HelmReleases."
+    },
+    "denied": {
+      "title": "De clusterreferentie mag dit niet lezen",
+      "description": "De referentie van het cluster mag {{resource}} niet {{verb}}. Verleen dit in de RBAC van het cluster; McHarbor probeert het niet opnieuw met iets anders."
+    },
+    "errors": {
+      "loadFailed": "De GitOps-objecten konden niet worden gelezen",
+      "detailFailed": "De applicatie kon niet worden gelezen",
+      "diffFailed": "De veldverschillen konden niet uit Argo CD worden gelezen"
+    },
+    "status": {
+      "inSync": "Gesynchroniseerd",
+      "outOfSync": "{{count}} niet gesynchroniseerd",
+      "toPrune": "{{count}} op te ruimen",
+      "suspended": "Gepauzeerd",
+      "operationRunning": "Bewerking loopt",
+      "autoSync": "Automatisch synchroniseren",
+      "deleting": "Wordt verwijderd",
+      "reconciling": "Wordt afgestemd",
+      "unknown": "Onbekend",
+      "notReady": "Niet gereed",
+      "ready": "Gereed",
+      "sources": "+{{count}} bronnen"
+    },
+    "reasons": {
+      "not_ready": "Niet gereed",
+      "revision_behind": "Toegepaste revisie loopt achter op de bron",
+      "helm_drifted": "Helm-afwijking gedetecteerd"
+    },
+    "kinds": {
+      "kustomization": "Kustomization",
+      "helmRelease": "HelmRelease"
+    },
+    "actions": {
+      "sync": "Synchroniseren",
+      "refresh": "Vernieuwen",
+      "hardRefresh": "Volledig vernieuwen",
+      "details": "Niet-gesynchroniseerde resources",
+      "reconcile": "Afstemmen",
+      "suspend": "Pauzeren",
+      "resume": "Hervatten",
+      "settings": "Argo CD-verbinding",
+      "rowActions": "Acties voor {{name}}"
+    },
+    "drawer": {
+      "title": "{{name}}: niet-gesynchroniseerde resources",
+      "description": "Resources die Argo CD als niet gesynchroniseerd meldt, en resources die alleen live bestaan en bij opruimen worden verwijderd. Hooks staan er niet bij.",
+      "empty": "Elke resource komt overeen met Git.",
+      "prune": "Wordt opgeruimd",
+      "showDiff": "Veldverschillen tonen",
+      "hideDiff": "Veldverschillen verbergen",
+      "diffUnavailable": "Voeg een Argo CD-API-token toe aan de Argo CD-verbinding van dit cluster om te zien welke velden verschillen. Zonder token worden alleen de resources getoond.",
+      "diffEmpty": "Argo CD meldt geen veldverschillen.",
+      "redacted": "Dit is een Secret: de waarden worden nooit getoond.",
+      "missing": "Ontbreekt op het cluster",
+      "extra": "Niet in Git",
+      "notSet": "(niet ingesteld)",
+      "valueHidden": "(Helm-waarde gewijzigd, inhoud verborgen)",
+      "target": "Git",
+      "live": "Actueel",
+      "truncated": "Er zijn meer verschillen dan hier staan."
+    },
+    "sync": {
+      "title": "{{name}} synchroniseren",
+      "description": "Pas toe wat Git voor {{namespace}}/{{name}} bevat op het cluster.",
+      "via": "Synchroniseren via",
+      "viaArgocd": "De API van Argo CD",
+      "viaKubernetes": "De Kubernetes-API",
+      "viaArgocdHint": "Gebruikt het Argo CD-token van dit cluster. De RBAC, synchronisatievensters en broncontroles van Argo CD gelden, en Argo CD kan de synchronisatie weigeren.",
+      "viaKubernetesHint": "Gebruikt alleen de rechten van McHarbor. Dit omzeilt de synchronisatievensters en RBAC van Argo CD: de synchronisatie wordt aangevraagd, ook waar Argo CD zelf zou weigeren.",
+      "noToken": "Alleen de Kubernetes-API is beschikbaar, omdat dit cluster geen Argo CD-API-token heeft.",
+      "revision": "Revisie",
+      "revisionPlaceholder": "De revisie waar de applicatie naar wijst",
+      "revisionHint": "Optioneel: een branch, tag, commit of chartversie.",
+      "multiSourceHint": "Deze applicatie heeft meerdere bronnen, dus elke bron synchroniseert op zijn eigen doelrevisie.",
+      "prune": "Opruimen",
+      "pruneHint": "Verwijder live resources die Git niet meer noemt. Standaard uit.",
+      "confirm": "Synchroniseren"
+    },
+    "suspend": {
+      "title": "{{name}} pauzeren",
+      "description": "Flux past geen nieuwe revisies meer toe op {{namespace}}/{{name}} en corrigeert geen afwijkingen meer totdat het wordt hervat. Het object wordt overal als gepauzeerd getoond.",
+      "confirm": "Pauzeren"
+    },
+    "settings": {
+      "title": "Argo CD-verbinding",
+      "description": "Optioneel. Met een Argo CD-API-token toont het detailpaneel verschillen per veld en kan een synchronisatie via de API van Argo CD lopen.",
+      "serverUrl": "URL van de Argo CD-server",
+      "serverUrlHint": "Het https-adres van de Argo CD-API-server, bijvoorbeeld https://argocd.example.com.",
+      "token": "API-token",
+      "tokenHint": "Een API-token van een lokaal account of een token van een projectrol met get op de applicaties (en sync om via Argo CD te synchroniseren). Gebruikers met single sign-on kunnen er geen aanmaken via de aanmelding van Argo CD. Versleuteld opgeslagen en nooit meer getoond.",
+      "tokenStored": "Er is een token opgeslagen. Laat dit leeg om het te behouden.",
+      "caCert": "CA-certificaat",
+      "caCertHint": "PEM. Laat leeg om de certificaatautoriteiten van het systeem te vertrouwen. De verbinding wordt altijd gecontroleerd.",
+      "caStored": "Er is een CA-certificaat opgeslagen. Laat dit leeg om het te behouden.",
+      "defaultVia": "Standaard synchronisatiepad",
+      "save": "Opslaan",
+      "remove": "Verbinding verwijderen",
+      "removeTitle": "De Argo CD-verbinding verwijderen?",
+      "removeDescription": "Het opgeslagen token en CA-certificaat worden verwijderd. Veldverschillen en synchronisaties via de API van Argo CD stoppen tot er een nieuw token is opgeslagen.",
+      "needsToken": "Sla een token op om de API van Argo CD de standaard te maken.",
+      "hostChangeClearsToken": "Dit is een andere server, dus bij opslaan wordt het opgeslagen token verwijderd. Voer een token voor de nieuwe server in om de API van Argo CD te blijven gebruiken."
+    },
+    "toast": {
+      "synced": "Synchronisatie aangevraagd",
+      "refreshed": "Vernieuwing aangevraagd",
+      "reconciled": "Afstemming aangevraagd",
+      "suspended": "Afstemming gepauzeerd",
+      "resumed": "Afstemming hervat",
+      "settingsSaved": "Argo CD-verbinding opgeslagen",
+      "settingsRemoved": "Argo CD-verbinding verwijderd"
+    }
+  },
+  "err": {
+    "kubernetes": {
+      "gitops_invalid_name": "Dat is geen geldige Kubernetes-namespace of -naam.",
+      "gitops_invalid_kind": "De soort moet kustomizations of helmreleases zijn.",
+      "gitops_invalid_revision": "Dat is geen geldige branch, tag, commit of chartversie.",
+      "gitops_invalid_revisions": "Een applicatie met meerdere bronnen krijgt één revisie per bron, en een applicatie met één bron krijgt één revisie.",
+      "gitops_invalid_via": "Een synchronisatie loopt via de API van Argo CD of via de Kubernetes-API.",
+      "gitops_not_installed": "Deze GitOps-controller is niet geïnstalleerd op het cluster.",
+      "gitops_cluster_forbidden": "De clusterreferentie mag dit niet doen.",
+      "gitops_operation_running": "Argo CD voert al een bewerking uit op deze applicatie. Wacht tot die klaar is.",
+      "gitops_conflict": "De applicatie is gewijzigd terwijl de synchronisatie werd aangevraagd. Probeer het opnieuw.",
+      "gitops_deleting": "De applicatie wordt verwijderd.",
+      "gitops_prune_forbidden": "Een synchronisatie met opruimen vraagt ook het recht kubernetes.delete.",
+      "gitops_read_failed": "De GitOps-objecten konden niet van het cluster worden gelezen.",
+      "gitops_action_failed": "De GitOps-actie is mislukt.",
+      "argocd_not_configured": "Dit cluster heeft geen Argo CD-API-token, dus alleen het pad via de Kubernetes-API is beschikbaar.",
+      "argocd_unauthorized": "Argo CD accepteerde het opgeslagen token niet. Sla een nieuw token op.",
+      "argocd_denied": "De RBAC van Argo CD staat het opgeslagen token dit niet toe.",
+      "argocd_not_found": "Argo CD kent deze applicatie niet.",
+      "argocd_refused": "Argo CD heeft het verzoek geweigerd.",
+      "argocd_unreachable": "Argo CD was niet bereikbaar via een gecontroleerde verbinding.",
+      "argocd_settings_invalid": "De Argo CD-verbinding is ongeldig.",
+      "argocd_settings_failed": "De Argo CD-verbinding kon niet worden opgeslagen."
+    }
+  },
+  "msg": {
+    "kubernetes": {
+      "argocd_synced": "Synchronisatie aangevraagd.",
+      "argocd_refreshed": "Vernieuwing aangevraagd.",
+      "flux_reconciled": "Afstemming aangevraagd.",
+      "flux_suspended": "Afstemming gepauzeerd.",
+      "flux_resumed": "Afstemming hervat.",
+      "argocd_settings_removed": "Argo CD-verbinding verwijderd."
+    }
+  }
+}

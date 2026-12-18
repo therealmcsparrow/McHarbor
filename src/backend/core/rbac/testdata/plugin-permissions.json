@@ -41,6 +41,7 @@
   "ingress.view",
   "kubernetes.clusters.manage",
   "kubernetes.delete",
+  "kubernetes.gitops.manage",
   "kubernetes.logs",
   "kubernetes.manage",
   "kubernetes.view",

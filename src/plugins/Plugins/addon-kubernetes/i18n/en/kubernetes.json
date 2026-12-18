@@ -189,7 +189,8 @@
     "storage": "Storage",
     "config": "Config",
     "cluster": "Cluster",
-    "clusters": "Connections"
+    "clusters": "Connections",
+    "gitops": "GitOps"
   },
   "clusters": {
     "title": "Cluster connections",
@@ -400,7 +401,9 @@
     "targets": {
       "k8s_cluster": "Kubernetes cluster",
       "k8s_pod": "Pod",
-      "k8s_deployment": "Deployment"
+      "k8s_deployment": "Deployment",
+      "k8s_argocd_app": "Argo CD application",
+      "k8s_flux_object": "Flux Kustomization or HelmRelease"
     },
     "steps": {
       "k8s_deployment_restart": "Roll the deployment's pods, like kubectl rollout restart",
@@ -408,13 +411,16 @@
       "k8s_pod_delete": "Delete the pod so its controller replaces it",
       "k8s_pod_state": "The pod's phase, containers and restarts",
       "k8s_pod_logs": "The last 150 lines of the pod's log",
-      "k8s_deployment_state": "The deployment's replicas, rollout and conditions"
+      "k8s_deployment_state": "The deployment's replicas, rollout and conditions",
+      "k8s_argocd_sync": "Sync an Argo CD application (the cluster's default path, prune off)",
+      "k8s_flux_reconcile": "Ask Flux to reconcile a Kustomization or HelmRelease now"
     }
   },
   "search": {
     "group": {
       "deployments": "Kubernetes deployments",
-      "pods": "Kubernetes pods"
+      "pods": "Kubernetes pods",
+      "argocdApps": "Argo CD applications"
     },
     "action": {
       "addCluster": "Add Kubernetes cluster",

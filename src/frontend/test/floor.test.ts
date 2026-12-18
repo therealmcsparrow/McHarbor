@@ -471,6 +471,9 @@ const FLOOR: Record<string, number> = {
   'modules/stacks/components/tabs/EnvImportDialog.test.tsx': 9,
   'modules/stacks/components/tabs/EnvironmentTab.import.test.tsx': 3,
   'modules/gitops/components/PreviewRouting.test.tsx': 7,
+  '../plugins/Plugins/addon-kubernetes/frontend/src/components/gitops/ArgoSyncDialog.test.tsx': 5,
+  '../plugins/Plugins/addon-kubernetes/frontend/src/components/gitops/FluxSuspendDialog.test.tsx': 5,
+  'test/plugins/k8s-gitops-sync.test.tsx': 7,
 };
 
 function countTests(source: string): number {

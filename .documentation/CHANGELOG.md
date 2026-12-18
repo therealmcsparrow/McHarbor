@@ -10,6 +10,18 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-18 16:28 — McHarbor 2026.12.02 — Kubernetes GitOps: review fixes
+
+### Changed
+- `kubernetes/gitops.md` — a host change of the Argo CD connection removes the stored token unless a new one is saved with it; Helm values are redacted in the field diff; multi-source applications sync with `revisions`; Argo CD's own refusal text is shown only to `kubernetes.clusters.manage` holders.
+
+## 2026-12-18 16:06 — McHarbor 2026.12.02 — Kubernetes: Argo CD and Flux view
+
+### Added
+- `kubernetes/gitops.md` — the GitOps view in addon-kubernetes 2026.12.01: Argo CD applications and Flux Kustomizations and HelmReleases with sync state, health and drift; sync (through Argo CD's API or the Kubernetes API, chosen per sync), refresh, reconcile, suspend and resume; the optional sealed Argo CD API token per cluster (local-account or project-role token) and the field diff it enables; the minimal ClusterRole and Argo CD role; permissions, audit actions, API and known limits.
+
+### Changed
+- `kubernetes/README.md` — version 2026.12.01, 25 routes, 8 sidebar entries, migration `0002_argocd.sql`, the `kubernetes.gitops.manage` key, and a link to the new page.
 ## 2026-12-18 15:40 — McHarbor 2026.12.02 — Image cleanup and sign-in history nits
 
 ### Changed
