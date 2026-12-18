@@ -80,20 +80,65 @@ func addSecretsCommands(root *cobra.Command, g *globals) {
 				return err
 			}
 			rows := listItems(v)
+			column := Column{Header: "ENVIRONMENT", Path: "environmentId"}
 			if p.format == "table" || p.format == "tsv" {
+				names, err := environmentNames(g, cmd, rows)
+				if err != nil {
+					return err
+				}
 				for _, row := range rows {
 					row["store"] = referenceStore(row["resourceType"])
+					if id := lookupString(row, "environmentId"); id != "" {
+						row["environment"] = nameOrID(names, id)
+					}
 				}
+				column.Path = "environment"
 			}
 			return p.List(rows, []Column{
 				{Header: "STORE", Path: "store"}, {Header: "NAME", Path: "resourceName"},
-				{Header: "FIELD", Path: "field"}, {Header: "ENVIRONMENT", Path: "environmentId"},
+				{Header: "FIELD", Path: "field"}, column,
 			})
 		},
 	}
 	usedBy.Flags().StringVar(&scope, "scope", "", "narrow the name to one scope: global, environment or stack")
 	usedBy.Flags().StringVar(&id, "id", "", "the secret id, instead of a name")
 	sx.AddCommand(usedBy)
+}
+
+// environmentNames maps environment ids to names for the rows that carry one, so the
+// ENVIRONMENT column reads as a name. It asks nothing when no row names an environment.
+func environmentNames(g *globals, cmd *cobra.Command, rows []map[string]any) (map[string]string, error) {
+	needed := false
+	for _, row := range rows {
+		if lookupString(row, "environmentId") != "" {
+			needed = true
+			break
+		}
+	}
+	if !needed {
+		return nil, nil
+	}
+	v, err := g.fetch(cmd, "environmentsList", func(ctx context.Context, a *API) (*http.Response, error) {
+		return a.c.EnvironmentsList(ctx)
+	})
+	if err != nil {
+		// Names are a courtesy: the references were read, so show the ids rather than fail.
+		cmd.PrintErrf("note: environment names could not be read (%v); showing ids\n", err)
+		return nil, nil
+	}
+	names := map[string]string{}
+	for _, env := range listItems(v) {
+		names[lookupString(env, "id")] = lookupString(env, "name")
+	}
+	return names, nil
+}
+
+// nameOrID shows an environment's name, or its id when the list does not know it.
+func nameOrID(names map[string]string, id string) string {
+	if name := names[id]; name != "" {
+		return name
+	}
+	return id
 }
 
 // resolveSecretName finds the one secret called name through the list route. More than one

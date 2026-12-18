@@ -46,7 +46,7 @@ var identityMessages = i18n.Messages{
 		MsgIdentityRemoved:           "Identity provider removed",
 
 		ErrIdentityLinkScopeDenied:     "You may not link this secret to an identity provider",
-		ErrIdentityLinkInvalid:         "This secret cannot be linked to an identity provider client secret",
+		ErrIdentityLinkInvalid:         "This secret cannot be linked to this identity provider field",
 		ErrIdentityLinkAndValue:        "Provide a value or a linked secret, not both",
 		ErrIdentityReferenceText:       "A ${secret:NAME} reference cannot be saved as the client secret. Link the secret from the vault instead",
 		ErrIdentitySecretNotFound:      "Secret not found",
@@ -67,7 +67,7 @@ var identityMessages = i18n.Messages{
 		MsgIdentityRemoved:           "Identiteitsprovider verwijderd",
 
 		ErrIdentityLinkScopeDenied:     "U mag dit geheim niet aan een identiteitsprovider koppelen",
-		ErrIdentityLinkInvalid:         "Dit geheim kan niet aan het clientgeheim van een identiteitsprovider worden gekoppeld",
+		ErrIdentityLinkInvalid:         "Dit geheim kan niet aan dit veld van de identiteitsprovider worden gekoppeld",
 		ErrIdentityLinkAndValue:        "Geef een waarde of een gekoppeld geheim op, niet beide",
 		ErrIdentityReferenceText:       "Een ${secret:NAME}-verwijzing kan niet als clientgeheim worden opgeslagen. Koppel het geheim in plaats daarvan vanuit de kluis",
 		ErrIdentitySecretNotFound:      "Geheim niet gevonden",
@@ -88,7 +88,7 @@ var identityMessages = i18n.Messages{
 		MsgIdentityRemoved:           "Identitätsanbieter entfernt",
 
 		ErrIdentityLinkScopeDenied:     "Sie dürfen dieses Secret nicht mit einem Identitätsanbieter verknüpfen",
-		ErrIdentityLinkInvalid:         "Dieses Secret kann nicht mit dem Client-Secret eines Identitätsanbieters verknüpft werden",
+		ErrIdentityLinkInvalid:         "Dieses Secret kann nicht mit diesem Feld des Identitätsanbieters verknüpft werden",
 		ErrIdentityLinkAndValue:        "Geben Sie einen Wert oder ein verknüpftes Secret an, nicht beides",
 		ErrIdentityReferenceText:       "Ein ${secret:NAME}-Verweis kann nicht als Client-Secret gespeichert werden. Verknüpfen Sie stattdessen das Secret aus dem Tresor",
 		ErrIdentitySecretNotFound:      "Secret nicht gefunden",
@@ -109,7 +109,7 @@ var identityMessages = i18n.Messages{
 		MsgIdentityRemoved:           "Proveedor de identidad eliminado",
 
 		ErrIdentityLinkScopeDenied:     "No puede vincular este secreto a un proveedor de identidad",
-		ErrIdentityLinkInvalid:         "Este secreto no se puede vincular al secreto de cliente de un proveedor de identidad",
+		ErrIdentityLinkInvalid:         "Este secreto no se puede vincular a este campo del proveedor de identidad",
 		ErrIdentityLinkAndValue:        "Indique un valor o un secreto vinculado, no ambos",
 		ErrIdentityReferenceText:       "Una referencia ${secret:NAME} no se puede guardar como secreto de cliente. Vincule en su lugar el secreto desde la bóveda",
 		ErrIdentitySecretNotFound:      "Secreto no encontrado",
@@ -130,7 +130,7 @@ var identityMessages = i18n.Messages{
 		MsgIdentityRemoved:           "Fournisseur d'identité supprimé",
 
 		ErrIdentityLinkScopeDenied:     "Vous ne pouvez pas lier ce secret à un fournisseur d'identité",
-		ErrIdentityLinkInvalid:         "Ce secret ne peut pas être lié au secret client d'un fournisseur d'identité",
+		ErrIdentityLinkInvalid:         "Ce secret ne peut pas être lié à ce champ du fournisseur d'identité",
 		ErrIdentityLinkAndValue:        "Indiquez une valeur ou un secret lié, pas les deux",
 		ErrIdentityReferenceText:       "Une référence ${secret:NAME} ne peut pas être enregistrée comme secret client. Liez plutôt le secret depuis le coffre",
 		ErrIdentitySecretNotFound:      "Secret introuvable",
@@ -151,7 +151,7 @@ var identityMessages = i18n.Messages{
 		MsgIdentityRemoved:           "Provedor de identidade removido",
 
 		ErrIdentityLinkScopeDenied:     "Não pode ligar este segredo a um provedor de identidade",
-		ErrIdentityLinkInvalid:         "Este segredo não pode ser ligado ao segredo de cliente de um provedor de identidade",
+		ErrIdentityLinkInvalid:         "Este segredo não pode ser ligado a este campo do provedor de identidade",
 		ErrIdentityLinkAndValue:        "Indique um valor ou um segredo ligado, não ambos",
 		ErrIdentityReferenceText:       "Uma referência ${secret:NAME} não pode ser guardada como segredo de cliente. Ligue o segredo do cofre em vez disso",
 		ErrIdentitySecretNotFound:      "Segredo não encontrado",

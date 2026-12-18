@@ -48,14 +48,26 @@ type InsertSecretDialogProps = {
  * module, are not referenced by name, and would be noise in a list whose whole
  * job is "which of my secrets did I mean?".
  */
-export function InsertSecretDialog({
-  open: isOpen,
+export function InsertSecretDialog({ open: isOpen, onOpenChange, ...rest }: InsertSecretDialogProps) {
+  return (
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+      <DialogContent>
+        {/* The content unmounts on close, so the body's search, pane and create state start fresh each time. */}
+        <InsertSecretBody onOpenChange={onOpenChange} {...rest} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+type InsertSecretBodyProps = Omit<InsertSecretDialogProps, 'open'>;
+
+function InsertSecretBody({
   onOpenChange,
   onSelect,
   allowedScopes,
   linking = false,
   onSelectExternal,
-}: InsertSecretDialogProps) {
+}: InsertSecretBodyProps) {
   const { t } = useTranslation('secrets');
   const { data: secrets = [], isLoading } = useSecretsList();
   const [query, setQuery] = useState('');
@@ -64,12 +76,6 @@ export function InsertSecretDialog({
   const [pane, setPane] = useState<'vault' | 'external'>('vault');
   const missing = useFirstMissingPermission([PERM.SECRETS_MANAGE, ...(linking ? [PERM.SECRETS_USE] : [])]);
   const newScopes = allowedScopes ?? TEXT_INSERT_SCOPES;
-
-  if (!isOpen && (query !== '' || creating || pane !== 'vault')) {
-    setQuery('');
-    setCreating(false);
-    setPane('vault');
-  }
 
   const matches = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -94,93 +100,91 @@ export function InsertSecretDialog({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('insert.title')}</DialogTitle>
-          <DialogDescription>{t('insert.description')}</DialogDescription>
-        </DialogHeader>
+    <>
+      <DialogHeader>
+        <DialogTitle>{t('insert.title')}</DialogTitle>
+        <DialogDescription>{t('insert.description')}</DialogDescription>
+      </DialogHeader>
 
-        {onSelectExternal && !linking && !creating && (
-          <Tabs value={pane} onValueChange={(v) => setPane(v === 'external' ? 'external' : 'vault')}>
-            <TabsList>
-              <TabsTrigger value="vault">{t('sources.insert.tabVault')}</TabsTrigger>
-              <TabsTrigger value="external">{t('sources.insert.tabExternal')}</TabsTrigger>
-            </TabsList>
-          </Tabs>
-        )}
+      {onSelectExternal && !linking && !creating && (
+        <Tabs value={pane} onValueChange={(v) => setPane(v === 'external' ? 'external' : 'vault')}>
+          <TabsList>
+            <TabsTrigger value="vault">{t('sources.insert.tabVault')}</TabsTrigger>
+            <TabsTrigger value="external">{t('sources.insert.tabExternal')}</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      )}
 
-        {pane === 'external' && onSelectExternal && !linking ? (
-          <InsertExternalPane
-            onInsert={(reference) => {
-              onSelectExternal(reference);
-              onOpenChange(false);
-            }}
+      {pane === 'external' && onSelectExternal && !linking ? (
+        <InsertExternalPane
+          onInsert={(reference) => {
+            onSelectExternal(reference);
+            onOpenChange(false);
+          }}
+        />
+      ) : creating ? (
+        <div className="space-y-3">
+          <Button type="button" variant="ghost" size="sm" onClick={() => setCreating(false)}>
+            <IconArrowLeft className="size-4" />
+            {t('insert.back')}
+          </Button>
+          <NewSecretPane
+            defaultScope={narrowestScope(newScopes)}
+            allowedScopes={newScopes}
+            needsUse={linking}
+            onCancel={() => setCreating(false)}
+            onCreated={choose}
           />
-        ) : creating ? (
-          <div className="space-y-3">
-            <Button type="button" variant="ghost" size="sm" onClick={() => setCreating(false)}>
-              <IconArrowLeft className="size-4" />
-              {t('insert.back')}
-            </Button>
-            <NewSecretPane
-              defaultScope={narrowestScope(newScopes)}
-              allowedScopes={newScopes}
-              needsUse={linking}
-              onCancel={() => setCreating(false)}
-              onCreated={choose}
-            />
-          </div>
-        ) : (
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <div className="relative min-w-0 flex-1">
-                <IconSearch className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  variant="outline"
-                  value={query}
-                  onChange={(evt) => setQuery(evt.target.value)}
-                  placeholder={t('insert.searchPlaceholder')}
-                  className="pl-8"
-                  aria-label={t('insert.searchPlaceholder')}
-                />
-              </div>
-              <Button
-                type="button"
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <div className="relative min-w-0 flex-1">
+              <IconSearch className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
                 variant="outline"
-                permission={missing ?? PERM.SECRETS_MANAGE}
-                onClick={() => setCreating(true)}
-              >
-                <IconPlus className="size-4" />
-                {t('field.newSecret')}
-              </Button>
+                value={query}
+                onChange={(evt) => setQuery(evt.target.value)}
+                placeholder={t('insert.searchPlaceholder')}
+                className="pl-8"
+                aria-label={t('insert.searchPlaceholder')}
+              />
             </div>
-
-            {isLoading ? (
-              <div className="flex justify-center py-8">
-                <Spinner />
-              </div>
-            ) : matches.length === 0 ? (
-              <EmptyState
-                icon={<IconKey className="size-5" />}
-                title={secrets.length === 0 ? t('insert.emptyTitle') : t('insert.noMatchTitle')}
-                description={secrets.length === 0 ? t('insert.emptyDescription') : t('insert.noMatchDescription')}
-              />
-            ) : (
-              <InsertSecretTree
-                nodes={tree}
-                collapsed={collapsed}
-                onToggle={toggle}
-                onSelect={choose}
-                forceExpanded={query.trim() !== ''}
-                selectPermission={linking ? PERM.SECRETS_USE : undefined}
-              />
-            )}
-
-            <p className="text-xs text-muted-foreground">{t('insert.hint')}</p>
+            <Button
+              type="button"
+              variant="outline"
+              permission={missing ?? PERM.SECRETS_MANAGE}
+              onClick={() => setCreating(true)}
+            >
+              <IconPlus className="size-4" />
+              {t('field.newSecret')}
+            </Button>
           </div>
-        )}
-      </DialogContent>
-    </Dialog>
+
+          {isLoading ? (
+            <div className="flex justify-center py-8">
+              <Spinner />
+            </div>
+          ) : matches.length === 0 ? (
+            <EmptyState
+              icon={<IconKey className="size-5" />}
+              title={secrets.length === 0 ? t('insert.emptyTitle') : t('insert.noMatchTitle')}
+              description={secrets.length === 0 ? t('insert.emptyDescription') : t('insert.noMatchDescription')}
+            />
+          ) : (
+            <InsertSecretTree
+              nodes={tree}
+              collapsed={collapsed}
+              onToggle={toggle}
+              onSelect={choose}
+              forceExpanded={query.trim() !== ''}
+              selectPermission={linking ? PERM.SECRETS_USE : undefined}
+            />
+          )}
+
+          <p className="text-xs text-muted-foreground">{t('insert.hint')}</p>
+        </div>
+      )}
+    </>
   );
 }

@@ -37,6 +37,8 @@ type ProviderFormOutletProps = {
   onError?: (field: string, message: string | null) => void;
   /** Force a specific plugin slug instead of auto-resolving. */
   pluginSlug?: string;
+  /** Create or edit; an edit form also gets the password-autofill guard. */
+  mode?: 'create' | 'edit';
   /** Fallback UI when no plugin is installed. */
   children?: ReactElement | null;
 };
@@ -49,6 +51,7 @@ export function ProviderFormOutlet({
   onChange,
   onError,
   pluginSlug,
+  mode,
   children,
 }: ProviderFormOutletProps) {
   const forms = usePluginForms();
@@ -73,6 +76,7 @@ export function ProviderFormOutlet({
       onError={onError}
       pluginSlug={pluginSlug}
       i18nPrefix={`${resource}.${keyName}`}
+      mode={mode}
     >
       {children}
     </PluginFormOutlet>

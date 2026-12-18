@@ -231,6 +231,10 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	provider, change, err := h.service.Update(r.Context(), actingUserID(r), id, input)
+	if err != nil && provider != nil {
+		// A link step failed after the writes committed: both are on record.
+		h.auditUpdate(r, provider, change)
+	}
 	if errors.Is(err, ErrIdentityAdapterUnavailable) {
 		h.app.Logger.Warn("identity provider config change refused: adapter not loaded", "id", id)
 		response.BadRequestCode(w, r, ErrIdentityInvalidType)
@@ -249,6 +253,13 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.auditUpdate(r, provider, change)
+
+	response.OK(w, provider)
+}
+
+// auditUpdate records an update and the link steps it carried.
+func (h *Handler) auditUpdate(r *http.Request, provider *Provider, change LinkChange) {
 	h.app.AuditLog.Log(r, audit.Entry{
 		Action:     "update",
 		EntityType: "identity_provider",
@@ -257,8 +268,6 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	})
 	h.auditLink(r, provider, change)
 	h.auditConfigLinks(r, provider, change.Config)
-
-	response.OK(w, provider)
 }
 
 // HandleDelete removes an identity provider.

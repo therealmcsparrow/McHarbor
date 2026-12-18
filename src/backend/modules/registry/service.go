@@ -128,6 +128,11 @@ func (s *Service) Create(ctx context.Context, userID string, input CreateRegistr
 	if err := validateCredentialInput(input.Password, input.PasswordSecretID); err != nil {
 		return nil, err
 	}
+	if input.PasswordSecretID != "" {
+		if err := s.requireVault(); err != nil {
+			return nil, err
+		}
+	}
 	encPassword := ""
 	if input.Password != "" {
 		encrypted, err := s.enc.Encrypt(input.Password)
@@ -168,8 +173,7 @@ func (s *Service) Create(ctx context.Context, userID string, input CreateRegistr
 // value, which replace a link, are written last so a request that fails earlier
 // leaves the link in place. An own value on a linked password never touches the
 // user secret. The returned LinkChange says what happened to the link, for the audit trail.
-func (s *Service) Update(ctx context.Context, userID, id string, input UpdateRegistryInput) (*Registry, LinkChange, error) {
-	var change LinkChange
+func (s *Service) Update(ctx context.Context, userID, id string, input UpdateRegistryInput) (reg *Registry, change LinkChange, err error) {
 	// Verify existence
 	var existsName string
 	var pointer sql.NullString
@@ -191,18 +195,31 @@ func (s *Service) Update(ctx context.Context, userID, id string, input UpdateReg
 
 	// Only a user secret counts as a link: an adopted system pointer is an own
 	// value, so an empty password still clears it as it always did.
-	current, err := s.vault.LinkViewOf(ctx, passwordTarget(id, existsName))
-	if err != nil {
-		return nil, change, fmt.Errorf("reading registry password link: %w", err)
+	var current *secrets.LinkView
+	if s.vault != nil {
+		current, err = s.vault.LinkViewOf(ctx, passwordTarget(id, existsName))
+		if err != nil {
+			return nil, change, fmt.Errorf("reading registry password link: %w", err)
+		}
 	}
 	linked := current != nil
 	oldPointer := pointer.String
 
 	if input.PasswordSecretID != "" {
+		if err := s.requireVault(); err != nil {
+			return nil, change, err
+		}
 		if err := s.vault.Link(ctx, userID, passwordTarget(id, existsName), input.PasswordSecretID); err != nil {
 			return nil, change, fmt.Errorf("linking registry password: %w", err)
 		}
 		change.LinkedSecretID = input.PasswordSecretID
+		// A later step may still fail with the link already committed; the row's id
+		// and name come back beside the error so the handler can audit the link.
+		defer func() {
+			if err != nil && reg == nil {
+				reg = &Registry{ID: id, Name: existsName}
+			}
+		}()
 	}
 
 	now := time.Now().UTC().Format(time.RFC3339)
@@ -260,7 +277,7 @@ func (s *Service) Update(ctx context.Context, userID, id string, input UpdateReg
 		}
 	}
 
-	reg, err := s.ByID(ctx, id)
+	reg, err = s.ByID(ctx, id)
 	return reg, change, err
 }
 

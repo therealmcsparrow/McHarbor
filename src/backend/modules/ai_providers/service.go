@@ -316,7 +316,9 @@ func (s *Service) Create(ctx context.Context, userID string, input CreateAIProvi
 // the link, unlink and replaced-link steps follow the commit (Link and Unlink
 // open their own transaction and SQLite has one writer), so a refusal can never
 // cost a request's other changes or an existing link. The returned
-// UpdateLinkChanges says what happened to each link, for the audit trail.
+// UpdateLinkChanges says what happened to each link, for the audit trail. When a
+// link step fails after the column writes committed, the row and the steps that
+// did complete are returned beside the error.
 func (s *Service) Update(ctx context.Context, userID, id string, input UpdateAIProviderInput) (*AIProviderConnection, UpdateLinkChanges, error) {
 	plan, err := s.planUpdate(ctx, userID, id, input)
 	if err != nil || plan == nil {
@@ -328,7 +330,9 @@ func (s *Service) Update(ctx context.Context, userID, id string, input UpdateAIP
 	}
 	changes, err := s.applyPlan(ctx, userID, plan)
 	if err != nil {
-		return nil, changes, err
+		// The column writes are already committed, so the row comes back with the
+		// error and the caller can audit what did happen.
+		return conn, changes, err
 	}
 	conn, err = s.ByID(ctx, id)
 	return conn, changes, err

@@ -10,6 +10,12 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-18 16:20 — McHarbor 2026.12.02 — Vault links: review nits
+
+### Changed
+- `screens/security/secrets.md` — a channel saved while its plugin is not loaded stores a typed `${secret:NAME}` as literal text and does not link it.
+- `cli/README.md` — `secrets used-by` shows the environment's name in its ENVIRONMENT column in a table or TSV; JSON and YAML keep `environmentId`.
+
 ## 2026-12-18 16:28 — McHarbor 2026.12.02 — Kubernetes GitOps: review fixes
 
 ### Changed

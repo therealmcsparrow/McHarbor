@@ -195,7 +195,7 @@ To link a field:
 
 A row with no environment links **global** secrets only.
 
-For plugin settings, open the edit dialog of the channel or identity provider and use the **Link settings to the vault** block. Typing stays in the plugin's own form: there, Shift + right-click a field and choose a secret. That inserts `${secret:NAME}`, and McHarbor turns it into a link when you save. A storage location's edit dialog has a **Link credentials to the vault** block for its credentials.
+For plugin settings, open the edit dialog of the channel or identity provider and use the **Link settings to the vault** block. Typing stays in the plugin's own form: there, Shift + right-click a field and choose a secret. That inserts `${secret:NAME}`, and McHarbor turns it into a link when you save. A storage location's edit dialog has a **Link credentials to the vault** block for its credentials. A channel saved while its plugin is not loaded cannot say which fields are secret, so a `${secret:NAME}` typed in it is stored as that literal text and is not linked. Load the plugin and save again, or link the field from the edit dialog.
 
 A linked field always uses the secret's current value. Rotate the secret and every store follows. Registry pulls, git, backups, notification sends and sign-in read the vault each time they run, and nothing is cached. If the linked secret is missing, the action fails with an error that names the secret and the store. It never sends an empty credential.
 

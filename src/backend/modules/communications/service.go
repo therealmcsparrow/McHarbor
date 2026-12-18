@@ -173,7 +173,7 @@ func (s *Service) Create(ctx context.Context, userID string, input CreateChannel
 	if err != nil {
 		return nil, nil, fmt.Errorf("inserting communication channel: %w", err)
 	}
-	changes, err := s.vault.SyncConfigLinkReferences(ctx, tx, owner, nil, config)
+	changes, err := s.syncLinks(ctx, tx, owner, nil, config)
 	if err != nil {
 		return nil, nil, fmt.Errorf("recording vault links: %w", err)
 	}
@@ -281,7 +281,7 @@ func (s *Service) Update(ctx context.Context, userID, id string, input UpdateCha
 	if _, err := tx.ExecContext(ctx, "UPDATE communication_channels SET config_enc = ?, config_secret_id = NULL, updated_at = ? WHERE id = ?", configEnc, now, id); err != nil {
 		return nil, nil, fmt.Errorf("updating channel config: %w", err)
 	}
-	changes, err := s.vault.SyncConfigLinkReferences(ctx, tx, owner, stored, config)
+	changes, err := s.syncLinks(ctx, tx, owner, stored, config)
 	if err != nil {
 		return nil, nil, fmt.Errorf("recording vault links: %w", err)
 	}

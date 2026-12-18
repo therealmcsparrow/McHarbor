@@ -211,6 +211,23 @@ export function PluginFormOutlet({
     }
   }, [value]);
 
+  // A password manager that fills a plugin's password input on an edit form would send its saved
+  // value as if it were typed, and replace a linked secret with it. The plugin renders its own
+  // inputs, so the host marks them, and any added later, as new-password fields.
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || mode !== 'edit') return;
+    const guard = () => {
+      for (const input of el.querySelectorAll<HTMLInputElement>('input[type="password"]')) {
+        if (input.autocomplete !== 'new-password') input.autocomplete = 'new-password';
+      }
+    };
+    guard();
+    const observer = new MutationObserver(guard);
+    observer.observe(el, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [match?.plugin_slug, mode]);
+
   if (!match) return children ?? null;
   return (
     <div

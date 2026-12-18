@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -514,103 +515,124 @@ func (s *Service) Update(ctx context.Context, userID, id string, input UpdatePro
 	// existing value. Known keys are mirrored into their typed
 	// columns as well, but only where the caller did not already set
 	// that column through the legacy typed field above.
-	if input.Config != nil || hasLinkReq {
-		// Without the adapter the secret keys are unknown, so a merge would store
-		// every submitted secret as plaintext.
-		if _, _, ok := s.identityAdapter(existing.ProviderType); !ok {
-			return nil, LinkChange{}, ErrIdentityAdapterUnavailable
-		}
-		storedConfig, err := s.storedConfig(ctx, id)
+	//
+	// The transaction opens before the stored config is read. On SQLite a config
+	// save committed meanwhile fails the transaction as busy and the whole attempt
+	// runs again from a fresh read; on the other backends a committed read narrows
+	// the window but does not close it.
+	var cfgChanges []secrets.ConfigLinkChange
+	attempt := func() (*Provider, LinkChange, error) {
+		sets, args := slices.Clone(sets), slices.Clone(args)
+		tx, err := s.db.BeginTx(ctx, nil)
 		if err != nil {
-			return nil, LinkChange{}, err
+			return nil, LinkChange{}, fmt.Errorf("beginning transaction: %w", err)
 		}
-		incoming, err := s.sealPastedCiphertext(input.Config)
-		if err != nil {
-			return nil, LinkChange{}, err
-		}
-		if plan.stripConfigCopy {
-			incoming = withoutKey(incoming, fieldClientSecret)
-		}
-		merged := s.mergeConfig(existing.ProviderType, storedConfig, incoming)
-		if plan.stripConfigCopy {
-			merged = withoutKey(merged, fieldClientSecret)
-		}
-		// Links are checked here, before anything is written; the references are
-		// synced in the same transaction as the config below.
-		linked, err := s.applyConfigLinks(ctx, userID, owner, existing.ProviderType, merged, storedConfig, linkReq)
-		if err != nil {
-			return nil, LinkChange{}, err
-		}
-		cfgBefore, cfgAfter, syncConfig = storedConfig, linked, true
-		encoded, err := s.encodeConfig(existing.ProviderType, linked)
-		if err != nil {
-			return nil, LinkChange{}, err
-		}
-		sets = append(sets, "config = ?")
-		args = append(args, encoded)
-
-		for _, mirror := range configColumnMirrors(input) {
-			if mirror.key == fieldClientSecret && plan.stripConfigCopy {
-				continue
+		defer db.RollbackTx(tx)
+		if input.Config != nil || hasLinkReq {
+			// Without the adapter the secret keys are unknown, so a merge would store
+			// every submitted secret as plaintext.
+			if _, _, ok := s.identityAdapter(existing.ProviderType); !ok {
+				return nil, LinkChange{}, ErrIdentityAdapterUnavailable
 			}
-			value, ok := input.Config[mirror.key]
-			if !ok || strings.TrimSpace(value) == "" {
-				continue
+			storedConfig, err := s.storedConfigVia(ctx, tx, id)
+			if err != nil {
+				return nil, LinkChange{}, err
 			}
-			if mirror.encrypt {
-				enc, err := s.encryption.Encrypt(value)
-				if err != nil {
-					return nil, LinkChange{}, fmt.Errorf("encrypting %s: %w", mirror.key, err)
-				}
-				value = enc
+			incoming, err := s.sealPastedCiphertext(input.Config)
+			if err != nil {
+				return nil, LinkChange{}, err
 			}
-			sets = append(sets, mirror.column+" = ?")
-			args = append(args, value)
-			if mirror.key == fieldClientSecret {
-				// An own value must not stay shadowed by an adopted pointer.
-				sets = append(sets, "client_secret_secret_id = NULL")
+			if plan.stripConfigCopy {
+				incoming = withoutKey(incoming, fieldClientSecret)
 			}
-		}
-	} else if plan.stripConfigCopy {
-		stored, err := s.storedConfig(ctx, id)
-		if err != nil {
-			return nil, LinkChange{}, err
-		}
-		if _, has := stored[fieldClientSecret]; has {
-			encoded, err := s.encodeConfig(existing.ProviderType, withoutKey(stored, fieldClientSecret))
+			merged := s.mergeConfig(existing.ProviderType, storedConfig, incoming)
+			if plan.stripConfigCopy {
+				merged = withoutKey(merged, fieldClientSecret)
+			}
+			// Links are checked here, before anything is written; the references are
+			// synced in the same transaction as the config below.
+			linked, err := s.applyConfigLinks(ctx, userID, owner, existing.ProviderType, merged, storedConfig, linkReq)
+			if err != nil {
+				return nil, LinkChange{}, err
+			}
+			cfgBefore, cfgAfter, syncConfig = storedConfig, linked, true
+			encoded, err := s.encodeConfig(existing.ProviderType, linked)
 			if err != nil {
 				return nil, LinkChange{}, err
 			}
 			sets = append(sets, "config = ?")
 			args = append(args, encoded)
-		}
-	}
 
-	args = append(args, id)
-	query := "UPDATE identity_providers SET " + strings.Join(sets, ", ") + " WHERE id = ?" // SQL identifier: sets holds only constant column assignments and configColumnMirrors names
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return nil, LinkChange{}, fmt.Errorf("beginning transaction: %w", err)
-	}
-	defer db.RollbackTx(tx)
-	if _, err := tx.ExecContext(ctx, query, args...); err != nil {
-		return nil, LinkChange{}, fmt.Errorf("updating identity provider: %w", err)
-	}
-	var cfgChanges []secrets.ConfigLinkChange
-	if syncConfig {
-		cfgChanges, err = s.syncConfigLinks(ctx, tx, owner, cfgBefore, cfgAfter)
-		if err != nil {
-			return nil, LinkChange{}, err
+			for _, mirror := range configColumnMirrors(input) {
+				if mirror.key == fieldClientSecret && plan.stripConfigCopy {
+					continue
+				}
+				value, ok := input.Config[mirror.key]
+				if !ok || strings.TrimSpace(value) == "" {
+					continue
+				}
+				if mirror.encrypt {
+					enc, err := s.encryption.Encrypt(value)
+					if err != nil {
+						return nil, LinkChange{}, fmt.Errorf("encrypting %s: %w", mirror.key, err)
+					}
+					value = enc
+				}
+				sets = append(sets, mirror.column+" = ?")
+				args = append(args, value)
+				if mirror.key == fieldClientSecret {
+					// An own value must not stay shadowed by an adopted pointer.
+					sets = append(sets, "client_secret_secret_id = NULL")
+				}
+			}
+		} else if plan.stripConfigCopy {
+			stored, err := s.storedConfigVia(ctx, tx, id)
+			if err != nil {
+				return nil, LinkChange{}, err
+			}
+			if _, has := stored[fieldClientSecret]; has {
+				encoded, err := s.encodeConfig(existing.ProviderType, withoutKey(stored, fieldClientSecret))
+				if err != nil {
+					return nil, LinkChange{}, err
+				}
+				sets = append(sets, "config = ?")
+				args = append(args, encoded)
+			}
 		}
+
+		args = append(args, id)
+		query := "UPDATE identity_providers SET " + strings.Join(sets, ", ") + " WHERE id = ?" // SQL identifier: sets holds only constant column assignments and configColumnMirrors names
+		if _, err := tx.ExecContext(ctx, query, args...); err != nil {
+			return nil, LinkChange{}, fmt.Errorf("updating identity provider: %w", err)
+		}
+		if syncConfig {
+			cfgChanges, err = s.syncConfigLinks(ctx, tx, owner, cfgBefore, cfgAfter)
+			if err != nil {
+				return nil, LinkChange{}, err
+			}
+		}
+		if err := tx.Commit(); err != nil {
+			return nil, LinkChange{}, fmt.Errorf("committing identity provider update: %w", err)
+		}
+		return nil, LinkChange{}, nil
 	}
-	if err := tx.Commit(); err != nil {
-		return nil, LinkChange{}, fmt.Errorf("committing identity provider update: %w", err)
+	if err := db.RetryOnBusy(ctx, 5, func() error {
+		_, _, attemptErr := attempt()
+		return attemptErr
+	}); err != nil {
+		return nil, LinkChange{}, err
 	}
 
 	change, err := s.applyPlan(ctx, userID, plan)
 	change.Config = cfgChanges
 	if err != nil {
-		return nil, change, err
+		// The column and config writes are committed, so the row comes back with
+		// the error and the caller can audit what did happen.
+		provider, provErr := s.ByID(ctx, id)
+		if provErr != nil {
+			slog.Error("reading an identity provider after a failed link step", "id", id, "error", provErr)
+		}
+		return provider, change, err
 	}
 	provider, err := s.ByID(ctx, id)
 	return provider, change, err
@@ -1790,8 +1812,26 @@ func (s *Service) mergeConfig(providerType string, stored, incoming map[string]s
 // stored (still-encrypted) form. Used by Update to merge rather than
 // clobber.
 func (s *Service) storedConfig(ctx context.Context, id string) (map[string]string, error) {
+	return s.storedConfigVia(ctx, s.db, id)
+}
+
+// rowReader is the read half of a transaction, so Update can read the stored
+// config inside the transaction that rewrites it.
+type rowReader interface {
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
+// afterStoredConfigRead is a test seam that runs once the stored config has been
+// read, where a concurrent config save lands.
+var afterStoredConfigRead func()
+
+// storedConfigVia is storedConfig through q, which may be an open transaction.
+func (s *Service) storedConfigVia(ctx context.Context, q rowReader, id string) (map[string]string, error) {
+	if afterStoredConfigRead != nil {
+		defer afterStoredConfigRead()
+	}
 	var raw sql.NullString
-	err := s.db.QueryRowContext(ctx, `SELECT config FROM identity_providers WHERE id = ?`, id).Scan(&raw)
+	err := q.QueryRowContext(ctx, `SELECT config FROM identity_providers WHERE id = ?`, id).Scan(&raw)
 	if errors.Is(err, sql.ErrNoRows) {
 		return map[string]string{}, nil
 	}

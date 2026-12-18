@@ -300,14 +300,22 @@ func dropLinkedKeys(cfg map[string]string, linked map[string]bool) bool {
 	return changed
 }
 
-// storedConfigWithout decodes a location's stored config blob and strips the
-// keys of linked columns; changed is false when the blob needs no rewrite.
-func (s *Service) storedConfigWithout(ctx context.Context, id string, linked map[string]bool) (cfg map[string]string, changed bool, err error) {
+// rowReader is the read half of a transaction, so the config blob can be read
+// inside the update that rewrites it.
+type rowReader interface {
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
+// storedConfigWithout decodes a location's stored config blob through q and
+// strips the keys of linked columns; changed is false when the blob needs no
+// rewrite. Update passes its own transaction, so a concurrent config save cannot
+// be overwritten with a copy read before it.
+func (s *Service) storedConfigWithout(ctx context.Context, q rowReader, id string, linked map[string]bool) (cfg map[string]string, changed bool, err error) {
 	if len(linked) == 0 {
 		return nil, false, nil
 	}
 	var raw sql.NullString
-	if err := s.db.QueryRowContext(ctx, "SELECT config FROM storage_locations WHERE id = ?", id).Scan(&raw); err != nil {
+	if err := q.QueryRowContext(ctx, "SELECT config FROM storage_locations WHERE id = ?", id).Scan(&raw); err != nil {
 		return nil, false, fmt.Errorf("reading storage location config: %w", err)
 	}
 	cfg, err = DecodeConfig(s.enc, raw.String)

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"sort"
 	"strings"
 
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
@@ -129,6 +130,33 @@ func (s *Service) missingLinkedSecretID(ctx context.Context, provider runtimePro
 		return ""
 	}
 	return view.SecretID
+}
+
+// brokenConfigLinks names the plugin config fields whose linked secret is gone,
+// as "field (secret id)", for the test report. Ids and field names only, so the
+// report never needs the error text.
+func (s *Service) brokenConfigLinks(ctx context.Context, provider runtimeProvider) []string {
+	if s.vault == nil {
+		return nil
+	}
+	info, err := s.vault.ConfigLinkInfo(ctx, decodeConfig(provider.ConfigJSON))
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for field, view := range info {
+		switch {
+		case !view.Missing:
+		case field == secrets.ConfigLinksKey:
+			out = append(out, "the stored link list (unreadable)")
+		case view.SecretID == "":
+			out = append(out, field+" (unreadable link)")
+		default:
+			out = append(out, field+" ("+view.SecretID+")")
+		}
+	}
+	sort.Strings(out)
+	return out
 }
 
 // checkCreateLink refuses a create that names both a value and a secret, or a
@@ -260,7 +288,7 @@ func (s *Service) planUpdate(ctx context.Context, userID string, existing *Provi
 		if plan.unlink {
 			return nil, ErrLinkAndValue
 		}
-		plan.configValue = input.Config[fieldClientSecret]
+		plan.configValue = v
 		plan.ownValue = true
 	}
 	if plan.unlink && plan.linked && s.requiresClientSecret(existing.ProviderType) {

@@ -237,6 +237,10 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	item, changes, err := h.service.Update(r.Context(), user.ID, id, input)
+	if err != nil && item != nil {
+		// A link step failed after the column writes committed: both are on record.
+		h.auditUpdate(r, item, changes)
+	}
 	if err != nil {
 		if errors.Is(err, ErrLocalStorageProtected) {
 			response.ConflictCode(w, r, ErrStorageLocationProtected)
@@ -254,6 +258,13 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.auditUpdate(r, item, changes)
+
+	response.OK(w, item)
+}
+
+// auditUpdate records an update and the link steps it carried.
+func (h *Handler) auditUpdate(r *http.Request, item *StorageLocation, changes LinkChanges) {
 	h.app.AuditLog.Log(r, audit.Entry{
 		Action:     "storage_location.updated",
 		EntityType: "storage_location",
@@ -261,8 +272,6 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		EntityName: item.Name,
 	})
 	h.auditLinkChanges(r, item, changes)
-
-	response.OK(w, item)
 }
 
 // auditLocationName resolves a storage location id to its name for the audit

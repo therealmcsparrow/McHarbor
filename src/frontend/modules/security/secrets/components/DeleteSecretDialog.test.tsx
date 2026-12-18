@@ -99,6 +99,65 @@ describe('secret references and linked deletes', () => {
     expect(screen.queryByText(/will fail the next deploy/)).not.toBeInTheDocument();
   });
 
+  describe('a secret linked by a field and used by something else', () => {
+    beforeEach(() => {
+      server.use(
+        http.get('*/api/secrets/s1/references', () =>
+          HttpResponse.json({
+            success: true,
+            data: [
+              linkReference({}),
+              linkReference({ id: 'r3', resourceType: 'stack', resourceId: 'web', resourceName: undefined }),
+            ],
+          }),
+        ),
+      );
+    });
+
+    it('hides the typed-name field, since the links block the delete outright', async () => {
+      renderWithProviders(<DeleteSecretDialog open secret={secret} onOpenChange={vi.fn()} />);
+
+      expect(await screen.findByText('Linked in 1 setting')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled();
+      expect(screen.queryByText('Type the name to confirm')).not.toBeInTheDocument();
+      expect(screen.queryByPlaceholderText('db-password')).not.toBeInTheDocument();
+    });
+
+    it('never nests one alert inside another', async () => {
+      renderWithProviders(<DeleteSecretDialog open secret={secret} onOpenChange={vi.fn()} />);
+
+      await screen.findByText('Linked in 1 setting');
+      const alerts = screen.getAllByRole('alert');
+      expect(alerts.length).toBeGreaterThan(0);
+      for (const alert of alerts) expect(alert.querySelector('[role="alert"]')).toBeNull();
+    });
+
+    it('points the disabled Delete at the reason it is disabled', async () => {
+      renderWithProviders(<DeleteSecretDialog open secret={secret} onOpenChange={vi.fn()} />);
+
+      await screen.findByText('Linked in 1 setting');
+      const describedBy = screen.getByRole('button', { name: 'Delete' }).getAttribute('aria-describedby');
+      expect(describedBy).toBeTruthy();
+      expect(document.getElementById(describedBy ?? '')).toHaveTextContent('Linked in 1 setting');
+    });
+  });
+
+  it('points a Delete that waits for the typed name at that field', async () => {
+    server.use(
+      http.get('*/api/secrets/s1/references', () =>
+        HttpResponse.json({
+          success: true,
+          data: [linkReference({ id: 'r3', resourceType: 'stack', resourceId: 'web', resourceName: undefined })],
+        }),
+      ),
+    );
+    renderWithProviders(<DeleteSecretDialog open secret={secret} onOpenChange={vi.fn()} />);
+
+    await screen.findByPlaceholderText('db-password');
+    const describedBy = screen.getByRole('button', { name: 'Delete' }).getAttribute('aria-describedby');
+    expect(document.getElementById(describedBy ?? '')).toHaveTextContent('Type the name to confirm');
+  });
+
   it('forces the delete only for references that are not links', async () => {
     const user = userEvent.setup();
     const query = vi.fn();

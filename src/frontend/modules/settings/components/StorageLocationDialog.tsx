@@ -134,6 +134,7 @@ export function StorageLocationDialog({
                 keyName={form.locationType}
                 value={pluginFormValue(form)}
                 onChange={(next) => update(pluginFormPatch(next))}
+                mode={isEdit ? 'edit' : 'create'}
               >
                 <StorageLocationFormFields data={form} isEdit={isEdit} onChange={update} />
               </ProviderFormOutlet>

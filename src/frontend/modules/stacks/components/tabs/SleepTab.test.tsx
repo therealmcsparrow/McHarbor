@@ -155,7 +155,7 @@ describe('SleepTab', () => {
     const wakeUrl = screen.getByLabelText('Wake address');
     await user.clear(wakeUrl);
     await user.type(wakeUrl, 'http://mcharbor:8705/api');
-    expect(await screen.findByText(/Enter the wake address as http\(s\)/)).toBeVisible();
+    expect(await screen.findByText(/Enter the wake address as http:\/\/host or https:\/\/host/)).toBeVisible();
     expect(screen.getByRole('button', { name: 'Save sleep policy' })).toBeDisabled();
     expect(saves).not.toHaveBeenCalled();
   });
