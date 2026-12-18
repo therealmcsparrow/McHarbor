@@ -76,6 +76,11 @@ the approval, so a value pushed earlier stops resolving until someone with `secr
 again. A change to the list is all or nothing: if one name is refused or the list cannot be saved, the approvals that
 change added are withdrawn again. See [External secret managers](../../plugins/secret-managers/README.md).
 
+An allowed name is not pinned to one secret. A deploy resolves it at push time to whichever secret of that name
+it finds then (the stack's, the environment's, then a global one), so a secret created or renamed later under an
+allowed name is the one a push links, and the audit entry names the secret it linked. The audit entry also names the
+user who last saved the Git source (`source_updated_by`), which is not necessarily the person who allowed the name.
+
 The list stays when you change the branch or paths of the Git source. Pointing the source at another repository
 empties it, because it was approved for the old one. Unlinking the source deletes it; a new link starts with an empty
 list.

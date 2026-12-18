@@ -32,7 +32,7 @@ plugin's `backend/main.go`. Do not edit this page by hand — re-run the generat
 | Plugin | Family | Version | Requires McHarbor | Runs on 2026.12.01 | Runs on 2026.11.03 | Go | Symbol matches manifest |
 |---|---|---|---|---|---|---|---|
 | `addon-compute` | Add-on | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.25` | yes |
-| `addon-ingress` | Add-on | `2026.12.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
+| `addon-ingress` | Add-on | `2026.12.02` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
 | `addon-kubernetes` | Add-on | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.23` | yes |
 | `addon-kvm` | Add-on | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.25` | yes |
 | `addon-lxc` | Add-on | `2026.11.01` | `>=2026.12.01` | yes | no | `>=1.25` | yes |

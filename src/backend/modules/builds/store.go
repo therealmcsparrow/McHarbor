@@ -71,17 +71,21 @@ func scanDefinition(row interface{ Scan(...any) error }) (*storedDefinition, err
 	d.BuildArgs = map[string]string{}
 	d.Platforms = []string{}
 	d.TagTemplates = []string{}
-	if err := decodeJSON(args, &d.BuildArgs); err != nil {
-		return nil, err
-	}
-	if err := decodeJSON(platforms, &d.Platforms); err != nil {
-		return nil, err
-	}
-	if err := decodeJSON(tags, &d.TagTemplates); err != nil {
-		return nil, err
+	for _, f := range []struct {
+		raw    string
+		target any
+	}{{args, &d.BuildArgs}, {platforms, &d.Platforms}, {tags, &d.TagTemplates}} {
+		if err := decodeJSON(f.raw, f.target); err != nil {
+			// The row itself was read: it comes back with the error so a sweep can name it and go on.
+			return &d, fmt.Errorf("%w: %w", errCorruptDefinition, err)
+		}
 	}
 	return &d, nil
 }
+
+// errCorruptDefinition marks a stored definition whose JSON columns cannot be decoded; the definition
+// scanDefinition returns with it still carries its id and name.
+var errCorruptDefinition = errors.New("a stored build definition is corrupt")
 
 func decodeJSON(raw string, target any) error {
 	if strings.TrimSpace(raw) == "" {
@@ -130,25 +134,31 @@ func (s *Store) ListDefinitions(ctx context.Context) ([]Definition, error) {
 }
 
 // definitionsAfter returns up to limit definitions whose id sorts after afterID, in id order, so a
-// sweep over every definition can page past any cap.
-func (s *Store) definitionsAfter(ctx context.Context, afterID string, limit int) ([]Definition, error) {
+// sweep over every definition can page past any cap. A definition whose stored JSON cannot be decoded
+// comes back in corrupt (id, name and builder only), so a sweep can report it and still move on; last
+// is the id of the final row read, whichever list it landed in.
+func (s *Store) definitionsAfter(ctx context.Context, afterID string, limit int) (page, corrupt []Definition, last string, err error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT `+definitionColumns+` FROM build_definitions WHERE id > ? ORDER BY id ASC LIMIT ?`, afterID, limit)
 	if err != nil {
-		return nil, fmt.Errorf("paging build definitions: %w", err)
+		return nil, nil, "", fmt.Errorf("paging build definitions: %w", err)
 	}
 	defer func() { closeutil.Report(rows.Close(), "rows") }()
-	var out []Definition
 	for rows.Next() {
 		d, err := scanDefinition(rows)
-		if err != nil {
-			return nil, fmt.Errorf("reading build definition: %w", err)
+		switch {
+		case errors.Is(err, errCorruptDefinition):
+			corrupt = append(corrupt, d.Definition)
+		case err != nil:
+			return nil, nil, "", fmt.Errorf("reading build definition: %w", err)
+		default:
+			page = append(page, d.Definition)
 		}
-		out = append(out, d.Definition)
+		last = d.ID
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("paging build definitions: %w", err)
+		return nil, nil, "", fmt.Errorf("paging build definitions: %w", err)
 	}
-	return out, nil
+	return page, corrupt, last, nil
 }
 
 // scheduledDefinitions lists definitions with an enabled schedule.

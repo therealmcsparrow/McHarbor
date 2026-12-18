@@ -108,14 +108,20 @@ func (s *Service) secretSeedBody(logger *audit.Logger) (func(ctx context.Context
 	}
 	return func(ctx context.Context) error {
 		for after := ""; ; {
-			page, err := s.store.definitionsAfter(ctx, after, seedPage)
+			page, corrupt, last, err := s.store.definitionsAfter(ctx, after, seedPage)
 			if err != nil {
 				return fmt.Errorf("listing build definitions to seed: %w", err)
 			}
-			if len(page) == 0 {
+			if last == "" {
 				return nil
 			}
-			after = page[len(page)-1].ID
+			after = last
+			for _, d := range corrupt {
+				slog.Warn("builds: a definition with corrupt stored JSON was skipped by the secret reference seed", "definition", d.Name)
+				buildSeedAudit(ctx, logger, audit.Entry{Action: "build.secret_references_seed_skipped", Severity: "warning",
+					EntityType: "build_definition", EntityID: d.ID, EntityName: d.Name, EnvironmentID: d.BuilderEnvironmentID,
+					Details: "reason=its stored JSON could not be read; its references stay unrecorded: save the definition once as someone holding secrets.use"})
+			}
 			if err := s.seedDefinitions(ctx, recorder, logger, page); err != nil {
 				return err
 			}

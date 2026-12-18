@@ -165,6 +165,41 @@ func TestBuildOpenSeedEnforcesPostUpgradeDefinitions(t *testing.T) {
 	}
 }
 
+// TestBuildSeedSkipsADefinitionWithCorruptJSONAndFinishes: a definition whose stored build_args is
+// not JSON is audited as skipped, the seed finishes and the readable definitions after it are recorded.
+func TestBuildSeedSkipsADefinitionWithCorruptJSONAndFinishes(t *testing.T) {
+	svc, vault := newVaultBuilds(t)
+	ctx := context.Background()
+	var ids []string
+	for _, name := range []string{"app-a", "app-b", "app-c"} {
+		in := validInput()
+		in.Name = name
+		d, err := svc.store.CreateDefinition(ctx, in, "admin", "admin")
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, d.ID)
+	}
+	// The ids sort by creation, so the corrupt one sits between two readable definitions.
+	if _, err := svc.store.db.Exec(`UPDATE build_definitions SET build_args = '{not json' WHERE id = ?`, ids[1]); err != nil {
+		t.Fatal(err)
+	}
+	ran, err := svc.SeedSecretReferences(ctx, audit.NewLogger(svc.store.db, ""))
+	if err != nil || !ran || !svc.refSeed.Complete(ctx) {
+		t.Fatalf("a corrupt definition stopped the seed: %v, %v", ran, err)
+	}
+	var skipped int
+	if err := svc.store.db.QueryRow(`SELECT COUNT(*) FROM audit_logs WHERE action = 'build.secret_references_seed_skipped' AND entity_id = ?`, ids[1]).Scan(&skipped); err != nil || skipped != 1 {
+		t.Fatalf("skip audit rows = %d (%v)", skipped, err)
+	}
+	for _, id := range []string{ids[0], ids[2]} {
+		got, err := vault.LinkedNames(ctx, "module", "builds:"+id)
+		if err != nil || len(got["buildArg:NPM_TOKEN"]) != 1 {
+			t.Fatalf("definition %s seeded %v (%v)", id, got, err)
+		}
+	}
+}
+
 // TestBuildSeedPagesPastOnePage: the seed reads every definition, not the first page only.
 func TestBuildSeedPagesPastOnePage(t *testing.T) {
 	svc, vault := newVaultBuilds(t)

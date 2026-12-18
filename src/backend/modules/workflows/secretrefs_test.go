@@ -319,4 +319,42 @@ func TestWorkflowSeedSkipsAnUnreadableCanvasAndEnforces(t *testing.T) {
 	}
 }
 
+// TestWorkflowSeedSkipsANullAndAnInvalidCanvasAndFinishes: a NULL canvas_data stops no read, and a
+// canvas that is not JSON is audited as skipped, so the seed finishes and the readable one is recorded.
+func TestWorkflowSeedSkipsANullAndAnInvalidCanvasAndFinishes(t *testing.T) {
+	svc, _, database, id := newRefWorkflows(t)
+	ctx := context.Background()
+	nullWf, err := svc.Create(ctx, CreateInput{Name: "null-canvas"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	badWf, err := svc.Create(ctx, CreateInput{Name: "bad-json"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := database.Exec(`UPDATE workflows SET canvas_data = NULL WHERE id = ?`, nullWf.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := database.Exec(`UPDATE workflows SET canvas_data = ? WHERE id = ?`, `{"nodes": [`, badWf.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := database.Exec(`UPDATE workflows SET canvas_data = ? WHERE id = ?`, refCanvas, id); err != nil {
+		t.Fatal(err)
+	}
+	ran, err := svc.SeedSecretReferences(ctx, audit.NewLogger(database, ""))
+	if err != nil || !ran || !svc.refSeed.Complete(ctx) {
+		t.Fatalf("the seed did not finish: %v, %v", ran, err)
+	}
+	for _, wfID := range []string{nullWf.ID, badWf.ID} {
+		var skipped int
+		if err := database.QueryRow(`SELECT COUNT(*) FROM audit_logs WHERE action = 'workflow.secret_references_seed_skipped' AND entity_id = ?`, wfID).Scan(&skipped); err != nil || skipped != 1 {
+			t.Fatalf("workflow %s: skip audit rows = %d (%v)", wfID, skipped, err)
+		}
+	}
+	node := canvasNodes(refCanvas)["node-1"]
+	if _, err := svc.resolveNodeSecrets(ctx, &node, "", id); err != nil {
+		t.Fatalf("the readable workflow was not seeded: %v", err)
+	}
+}
+
 func ptrString(s string) *string { return &s }
