@@ -27,7 +27,8 @@
     "refused": {
       "title_one": "{{count}} image n'a pas pu être supprimée",
       "title_other": "{{count}} images n'ont pas pu être supprimées",
-      "details": "Détails"
+      "details": "Détails",
+      "operation": "Nettoyer les images"
     },
     "skipped": {
       "maintenance": "Ignorée : l'environnement était en maintenance"

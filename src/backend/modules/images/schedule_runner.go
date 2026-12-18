@@ -125,12 +125,14 @@ func (r *ScheduleRunner) run(ctx context.Context, s CleanupSchedule) {
 	}
 
 	var result CleanupResult
+	restoreFailures := 0
 	outcome, err := r.svc.Prune(runCtx, s.EnvironmentID, s.options())
 	if err != nil {
 		r.logger.Warn("image cleanup: scheduled prune failed", "env", s.EnvironmentID, "error", err)
 		result.Error = redact.ErrorDetail(err.Error())
 	} else {
 		result = CleanupResult{Removed: len(outcome.Candidates), BytesFreed: outcome.SpaceReclaimed, Errors: outcome.Errors}
+		restoreFailures = outcome.RestoreFailures
 	}
 
 	bg := context.WithoutCancel(ctx)
@@ -141,12 +143,12 @@ func (r *ScheduleRunner) run(ctx context.Context, s CleanupSchedule) {
 		return
 	}
 	severity := "info"
-	if result.Error != "" || len(result.Errors) > 0 {
+	if result.Error != "" || len(result.Errors) > 0 || restoreFailures > 0 {
 		severity = "warning"
 	}
 	if err := r.audit.RecordContext(bg, "system", "system", audit.Entry{
 		Action: "images.prune_scheduled", Severity: severity, EntityType: "image", EnvironmentID: s.EnvironmentID,
-		Details: fmt.Sprintf("removed %d images, freed %d bytes, %d refused", result.Removed, result.BytesFreed, len(result.Errors)),
+		Details: fmt.Sprintf("removed %d images, freed %d bytes, %d refused%s", result.Removed, result.BytesFreed, len(result.Errors), restoreNote(restoreFailures)),
 	}); err != nil {
 		r.logger.Warn("image cleanup: audit failed", "env", s.EnvironmentID, "error", err)
 	}

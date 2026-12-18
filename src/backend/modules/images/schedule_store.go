@@ -31,6 +31,10 @@ var ErrUnknownEnvironment = errors.New("unknown environment for the cleanup sche
 // ErrIntervalTooShort is returned when a schedule fires more often than minScheduleInterval.
 var ErrIntervalTooShort = errors.New("the cleanup schedule runs more often than every 15 minutes")
 
+// ErrNeverRuns is returned when an enabled schedule has no run time inside the lookahead, for
+// example a 31 February, so it would otherwise sit enabled and silent or, worse, fire at once.
+var ErrNeverRuns = errors.New("the cleanup schedule never runs")
+
 // minScheduleInterval is the shortest gap a schedule may have between two runs; a cleanup
 // lists every image and container, so a tighter loop only adds load.
 const minScheduleInterval = 15 * time.Minute
@@ -38,12 +42,55 @@ const minScheduleInterval = 15 * time.Minute
 // scheduleProbeRuns is how many consecutive run times shortestGap compares.
 const scheduleProbeRuns = 12
 
-// shortestGap is the smallest gap among the next scheduleProbeRuns run times of spec.
+// scheduleLookaheadYears is how far the frequency check looks for a run, far enough to
+// reach the next leap day (cronspec.Next only looks a year ahead).
+const scheduleLookaheadYears = 8
+
+// nextWithin finds the first minute after from that spec matches, looking years ahead. It
+// skips whole days whose date fields cannot match, so a sparse cron costs days, not minutes.
+func nextWithin(spec string, from time.Time, years int) (time.Time, bool) {
+	fields := strings.Fields(spec)
+	if len(fields) != 5 {
+		return time.Time{}, false
+	}
+	daySpec := "0 0 " + strings.Join(fields[2:], " ")
+	start := from.In(time.Local).Truncate(time.Minute).Add(time.Minute)
+	end := start.AddDate(years, 0, 0)
+	day := time.Date(start.Year(), start.Month(), start.Day(), 0, 0, 0, 0, time.Local)
+	for ; day.Before(end); day = day.AddDate(0, 0, 1) {
+		if !cronspec.Matches(daySpec, day) {
+			continue
+		}
+		// Wall-clock times per day, so a DST fall-back day keeps its repeated hour and a
+		// spring-forward day skips only the hour that does not exist.
+		for h := 0; h < 24; h++ {
+			for m := 0; m < 60; m++ {
+				c := time.Date(day.Year(), day.Month(), day.Day(), h, m, 0, 0, time.Local)
+				if c.Before(start) || c.Hour() != h {
+					continue
+				}
+				if cronspec.Matches(spec, c) {
+					return c, true
+				}
+			}
+		}
+	}
+	return time.Time{}, false
+}
+
+// shortestGap is the smallest gap among the next scheduleProbeRuns run times of spec. A spec
+// that never fires inside the lookahead has no gap to be too short, so it reports the maximum.
 func shortestGap(spec string, from time.Time) time.Duration {
-	prev := cronspec.Next(spec, from)
 	shortest := time.Duration(1<<63 - 1)
+	prev, ok := nextWithin(spec, from, scheduleLookaheadYears)
+	if !ok {
+		return shortest
+	}
 	for i := 0; i < scheduleProbeRuns; i++ {
-		next := cronspec.Next(spec, prev)
+		next, found := nextWithin(spec, prev, scheduleLookaheadYears)
+		if !found {
+			break
+		}
 		if gap := next.Sub(prev); gap < shortest {
 			shortest = gap
 		}
@@ -190,7 +237,13 @@ func nextRun(enabled bool, spec string, from time.Time) string {
 	if !enabled {
 		return ""
 	}
-	return cronspec.Next(spec, from).UTC().Format(time.RFC3339)
+	// No match inside the lookahead leaves the schedule with no next run, never due, rather
+	// than cronspec.Next's fallback of one minute from now.
+	next, ok := nextWithin(spec, from, scheduleLookaheadYears)
+	if !ok {
+		return ""
+	}
+	return next.UTC().Format(time.RFC3339)
 }
 
 // Save creates or updates the environment's schedule.
@@ -198,6 +251,11 @@ func (st *ScheduleStore) Save(ctx context.Context, envID string, in ScheduleInpu
 	in, err := in.normalize()
 	if err != nil {
 		return nil, err
+	}
+	if in.Enabled {
+		if _, ok := nextWithin(in.Cron, st.now(), scheduleLookaheadYears); !ok {
+			return nil, ErrNeverRuns
+		}
 	}
 	if in.Enabled && shortestGap(in.Cron, st.now()) < minScheduleInterval {
 		return nil, ErrIntervalTooShort

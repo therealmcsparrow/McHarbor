@@ -876,6 +876,8 @@ func (h *Handler) HandleSetup(w http.ResponseWriter, r *http.Request) {
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   int(auth.SessionDuration.Seconds()),
 	})
+	// The first sign-in is recorded like any other, so the marker exists before the second one.
+	h.afterSignIn(r, SignIn{UserID: result.User.ID, Username: result.User.Username, SessionID: result.SessionID, Client: resolveLoginClient(h.app, r)})
 
 	h.app.AuditLog.LogWithUser(r, result.User.ID, result.User.Username, audit.Entry{
 		Action:     "setup",

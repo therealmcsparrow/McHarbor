@@ -27,7 +27,8 @@
     "refused": {
       "title_one": "No se pudo eliminar {{count}} imagen",
       "title_other": "No se pudieron eliminar {{count}} imágenes",
-      "details": "Detalles"
+      "details": "Detalles",
+      "operation": "Limpiar imágenes"
     },
     "skipped": {
       "maintenance": "Omitida: el entorno estaba en mantenimiento"

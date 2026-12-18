@@ -10,6 +10,10 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-18 15:40 — McHarbor 2026.12.02 — Image cleanup and sign-in history nits
+
+### Changed
+- No documentation page changes: the fixes (tags restored on a refused prune, one prune toast, leap-day cleanup schedules, first-run setup recorded as a sign-in, `login.marker_failed` audit action) change behaviour the pages already describe.
 ## 2026-12-18 15:00 — McHarbor 2026.12.02 — Scale-to-zero: the wake guard from live data
 
 ### Changed

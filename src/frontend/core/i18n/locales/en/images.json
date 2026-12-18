@@ -27,7 +27,8 @@
     "refused": {
       "title_one": "{{count}} image could not be removed",
       "title_other": "{{count}} images could not be removed",
-      "details": "Details"
+      "details": "Details",
+      "operation": "Prune images"
     },
     "skipped": {
       "maintenance": "Skipped: the environment was in maintenance"

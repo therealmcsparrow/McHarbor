@@ -333,6 +333,53 @@ func TestScheduleRefusesTooShortIntervalsAndNonEnvironments(t *testing.T) {
 	}
 }
 
+func TestScheduleAcceptsALeapDayOnlyCron(t *testing.T) {
+	store := NewScheduleStore(newScheduleDB(t))
+	s, err := store.Save(context.Background(), "env-test", ScheduleInput{Enabled: true, Cron: "0 3 29 2 *"})
+	if err != nil {
+		t.Fatalf("a leap-day cron is rare, not frequent: %v", err)
+	}
+	next, perr := time.Parse(time.RFC3339, s.NextRunAt)
+	if perr != nil || next.Local().Day() != 29 || next.Local().Month() != time.February {
+		t.Fatalf("next run %q (%v), want a 29 February", s.NextRunAt, perr)
+	}
+	if time.Until(next) < time.Hour {
+		t.Fatalf("next run %q is not a real future leap day", s.NextRunAt)
+	}
+}
+
+func TestScheduleRefusesACronThatNeverFires(t *testing.T) {
+	store := NewScheduleStore(newScheduleDB(t))
+	ctx := context.Background()
+	for _, spec := range []string{"* * 31 2 *", "0 0 30 2 *"} {
+		if _, err := store.Save(ctx, "env-test", ScheduleInput{Enabled: true, Cron: spec}); !errors.Is(err, ErrNeverRuns) {
+			t.Errorf("%q: err = %v, want ErrNeverRuns", spec, err)
+		}
+		if got := nextRun(true, spec, time.Now()); got != "" {
+			t.Errorf("%q: nextRun = %q, want no next run instead of a one-minute fallback", spec, got)
+		}
+	}
+	if s, err := store.Save(ctx, "env-test", ScheduleInput{Enabled: false, Cron: "0 0 30 2 *"}); err != nil || s.NextRunAt != "" {
+		t.Errorf("a disabled schedule is stored without a next run: %v %v", s, err)
+	}
+}
+
+func TestNextWithinKeepsTheRepeatedHourOnADSTFallBackDay(t *testing.T) {
+	loc, err := time.LoadLocation("Europe/Amsterdam")
+	if err != nil {
+		t.Skipf("no tz database: %v", err)
+	}
+	old := time.Local
+	time.Local = loc
+	t.Cleanup(func() { time.Local = old })
+
+	from := time.Date(2026, 10, 25, 0, 0, 0, 0, loc) // the clocks go back from 03:00 to 02:00
+	next, ok := nextWithin("30 23 25 10 *", from, 1)
+	if !ok || next.Hour() != 23 || next.Minute() != 30 || next.Day() != 25 || next.Year() != 2026 {
+		t.Fatalf("next = %v (%v), want 23:30 on 25 October 2026, not the next year's", next, ok)
+	}
+}
+
 func TestRunnerStartStopsWithItsContext(t *testing.T) {
 	f := newRunnerFixture(t, &fakeDaemon{})
 	ctx, cancel := context.WithCancel(context.Background())

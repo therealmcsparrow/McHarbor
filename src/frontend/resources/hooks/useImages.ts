@@ -120,7 +120,10 @@ export function usePruneImages() {
     // Without options (the dashboard quick action) the server removes every unused image, as it always did.
     mutationFn: (options: PruneOptions | undefined) =>
       api.post<PruneOutcome>(`/images/prune${envId ? `?env=${envId}` : ''}`, options ?? {}).then(assertSuccess),
-    meta: { success: t('toast.pruned') },
+    // A partial prune gets the one warning below, not a success toast on top of it.
+    meta: {
+      success: (data: unknown) => ((data as PruneOutcome | undefined)?.errors?.length ? '' : t('toast.pruned')),
+    },
     onSuccess: (outcome) => {
       void queryClient.invalidateQueries({ queryKey: ['images'] });
       // A prune carries on past an image Docker refuses; say which ones stayed, with the daemon's words.
@@ -129,7 +132,7 @@ export function usePruneImages() {
       const details: ErrorDetails = {
         summary: t('cleanup.refused.title', { count: refused.length }),
         detail: refused.join('\n'),
-        operation: t('cleanup.refused.title', { count: refused.length }),
+        operation: t('cleanup.refused.operation'),
         at: new Date().toISOString(),
       };
       appToast.warning(details.summary, {
