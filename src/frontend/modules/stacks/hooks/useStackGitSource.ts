@@ -28,6 +28,17 @@ export type StackGitSource = {
   lastWritebackBranch?: string;
   lastPullRequestUrl?: string;
   updatedAt: string;
+  redeployOnPush: boolean;
+  watchPaths: string[];
+  lastPush?: StackLastPush;
+};
+
+/** Must stay in sync with `LastPush` in modules/gitops/writeback.go. */
+export type StackLastPush = {
+  status: string;
+  message: string;
+  commit: string;
+  finishedAt?: string;
 };
 
 export type StackGitSourceInput = {
@@ -36,6 +47,8 @@ export type StackGitSourceInput = {
   composePath: string;
   envPath: string;
   writeback: WritebackMode;
+  redeployOnPush: boolean;
+  watchPaths: string[];
 };
 
 export type WritebackResult = {

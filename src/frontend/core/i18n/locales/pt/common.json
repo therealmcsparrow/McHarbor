@@ -1598,6 +1598,10 @@
                                                                 "title":  "Chaves API limitadas por IP e chaves de CI de curta duração",
                                                                 "description":  "Segurança → Chaves API aceita agora uma lista de IP permitidos por chave, e uma chave usada a partir de outro endereço é recusada. Um trabalho de CI pode trocar a sua chave guardada por outra que expira em 15 a 60 minutos e só pode fazer menos, com mcharbor token exchange."
                                                             },
+                                        "pushRedeploy":  {
+                                                                "title":  "Reimplantar uma stack a cada push",
+                                                                "description":  "A origem Git de uma stack agora tem a chave Reimplantar no push. Aponte seu webhook do GitHub, GitLab ou Gitea para a URL em GitOps → Webhook de push, e um push reimplanta só as stacks que ativaram a opção e cujo arquivo compose, arquivo env ou pasta mudou. Ali também ficam as últimas 50 entregas, e mcharbor gitops push-deliveries e mcharbor stack git cobrem isso na CLI. Ativar exige stacks.manage e gitops.manage."
+                                                            },
                                         "availabilityHistory":  {
                                                                 "title":  "Histórico de disponibilidade e tempo ativo",
                                                                 "description":  "O McHarbor regista agora quando cada contentor, ambiente e pod do Kubernetes esteve ativo, degradado ou em baixo. A vista geral de um contentor e a de um ambiente mostram a faixa e o tempo ativo em 24 horas, 7 dias ou 30 dias, o widget Histórico de estado coloca primeiro o menos disponível, e mcharbor availability uptime e timeline respondem na CLI. A leitura requer availability.view, atribuído a todas as funções que podem ver contentores."

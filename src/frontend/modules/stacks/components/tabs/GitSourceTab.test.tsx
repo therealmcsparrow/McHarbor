@@ -21,6 +21,8 @@ const linked: StackGitSource = {
   writeback: 'branch',
   lastCommit: '1111111111111111111111111111111111111111',
   updatedAt: '2026-12-02T17:04:00Z',
+  redeployOnPush: false,
+  watchPaths: [],
 };
 
 const conflict = {
@@ -93,8 +95,61 @@ describe('GitSourceTab', () => {
       composePath: 'deploy/compose.yml',
       envPath: '',
       writeback: 'branch',
+      redeployOnPush: false,
+      watchPaths: [],
     });
     release();
+  });
+
+  it('keeps Redeploy on push locked, naming both keys, without stacks.manage', async () => {
+    grantPermissions(['gitops.view', 'gitops.manage']);
+    renderWithProviders(<GitSourceTab stackName="web" />);
+    const toggle = await screen.findByRole('switch', { name: 'Redeploy on push' });
+    expect(toggle).toBeDisabled();
+    expect(screen.getByText('Changing this needs the stacks.manage and gitops.manage permissions.')).toBeInTheDocument();
+    await userEvent.setup().click(toggle);
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('shows the last push redeploy, with a failure kept behind its error icon', async () => {
+    grantPermissions(['gitops.view', 'gitops.manage']);
+    const failure = 'the new files were saved but not deployed: service "web" failed';
+    server.use(
+      http.get('*/api/gitops/stacks/web/source', () =>
+        HttpResponse.json({
+          success: true,
+          data: {
+            ...linked,
+            redeployOnPush: true,
+            lastPush: { status: 'failed', message: failure, commit: '2'.repeat(40), finishedAt: '2026-12-18T10:00:00Z' },
+          },
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<GitSourceTab stackName="web" />);
+    expect(await screen.findByText('Last push redeploy')).toBeInTheDocument();
+    expect(screen.getByText('Failed')).toBeInTheDocument();
+    expect(screen.getByText('22222222')).toBeInTheDocument();
+    expect(screen.queryByText(failure)).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'View the error' }));
+    expect(within(await screen.findByRole('dialog')).getByText(failure)).toBeInTheDocument();
+  });
+
+  it('saves Redeploy on push with the extra watched paths once both keys are held', async () => {
+    grantPermissions(['gitops.view', 'gitops.manage', 'stacks.manage']);
+    const user = userEvent.setup();
+    renderWithProviders(<GitSourceTab stackName="web" />);
+    const toggle = await screen.findByRole('switch', { name: 'Redeploy on push' });
+    await waitFor(() => expect(toggle).toBeEnabled());
+    expect(screen.queryByLabelText('Also watch')).toBeNull();
+    await user.click(toggle);
+    await user.type(await screen.findByLabelText('Also watch'), 'shared/**{Enter}*.conf');
+    await user.click(screen.getByRole('button', { name: 'Save Git source' }));
+    await waitFor(() => expect(saves).toHaveBeenCalledTimes(1));
+    expect(saves).toHaveBeenCalledWith(
+      expect.objectContaining({ redeployOnPush: true, watchPaths: ['shared/**', '*.conf'] }),
+    );
   });
 
   it('shows a refused writeback as a diff, never retries on its own, and commits on top only when asked', async () => {

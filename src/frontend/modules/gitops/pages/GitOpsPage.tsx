@@ -21,6 +21,7 @@ import {
 } from '../hooks/useGitOps';
 import { PipelineFormDialog } from '../components/PipelineFormDialog';
 import { PreviewsPanel } from '../components/PreviewsPanel';
+import { PushWebhookPanel } from '../components/PushWebhookPanel';
 import { WebhookSecretPanel } from '../components/WebhookSecretPanel';
 import { PromoteDialog } from '../components/PromoteDialog';
 import { ApprovalsBanner } from '../components/ApprovalsBanner';
@@ -156,6 +157,7 @@ export function GitOpsPage() {
 
             <PreviewsPanel previews={previews.data ?? []} />
             <WebhookSecretPanel repos={repoOptions} />
+            <PushWebhookPanel repos={repoOptions} />
           </div>
         </div>
       </PageBody>

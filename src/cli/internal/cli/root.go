@@ -246,6 +246,7 @@ func NewRoot(stdout, stderr io.Writer) (*cobra.Command, *globals) {
 	// rather than creating a second, unreachable one.
 	addPreviewCommands(root, g)
 	addWebhookSecretCommands(root, g)
+	addPushDeliveryCommands(root, g)
 	addGitRepoCommands(root, g)
 	addApprovalsCommands(root, g)
 	addSupportCommands(root, g)

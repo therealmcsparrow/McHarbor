@@ -17,6 +17,7 @@ Stack detail → **Git** tab (shown for managed stacks only). Title **Git source
 | Compose file path | Path of the Compose file inside the repository. Default `docker-compose.yml`. |
 | Environment file path | Optional. When set, the stack's variables are written there as a dotenv file. Must differ from the Compose path. |
 | Writeback | **Off**, **Commit to the branch** (`branch`) or **Open a pull request** (`pull_request`). |
+| Redeploy on push | Off by default. Redeploys the stack when a push to its branch changes its files; see [Redeploy on push](../push-redeploy/README.md). Needs `stacks.manage` on the stack as well. |
 
 Paths are relative, use `/`, and may not climb out of the repository. A branch name must be a valid Git branch
 name; a leading `+`, `..`, a trailing `/` or `.lock` is refused. Saving a link records the branch's current tip as

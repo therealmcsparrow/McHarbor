@@ -366,6 +366,7 @@ var byOperation = map[string][]string{
 	"gitopsListPRPreviews":                     []string{"gitops.view"},
 	"gitopsListPipelines":                      []string{"gitops.view"},
 	"gitopsListPromotions":                     []string{"gitops.view"},
+	"gitopsListPushDeliveries":                 []string{"gitops.view"},
 	"gitopsMergeStackPullRequest":              []string{"gitops.approve"},
 	"gitopsPromoteStage":                       []string{"gitops.manage"},
 	"gitopsReject":                             []string{"gitops.approve"},

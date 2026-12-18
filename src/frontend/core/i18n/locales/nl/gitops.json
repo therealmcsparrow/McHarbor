@@ -108,6 +108,48 @@
     "revealHide": "Geheim verbergen",
     "revealCopy": "Geheim kopiëren"
   },
+  "push": {
+    "title": "Push-webhook",
+    "description": "Laat je forge naar de URL van een repository posten, dan herstart een push de stacks die dat aan hebben staan en waarvan bestanden zijn gewijzigd.",
+    "setupGithub": "GitHub: Settings, Webhooks, Add webhook. Payload URL zoals hieronder, content type application/json, het webhookgeheim van de repository en alleen het push-event.",
+    "setupGitlab": "GitLab: Settings, Webhooks. URL zoals hieronder, het webhookgeheim als Secret token en de trigger Push events. Gitea werkt zoals GitHub.",
+    "urlFor": "Push-webhook-URL voor {{repo}}",
+    "copyUrlFor": "Push-webhook-URL voor {{repo}} kopiëren",
+    "deliveries": "Recente afleveringen",
+    "empty": "Er is voor deze repository nog geen push binnengekomen.",
+    "loadError": "De push-afleveringen konden niet worden geladen",
+    "redeployOnPush": "Opnieuw uitrollen bij push",
+    "redeployOnPushHint": "Rol deze stack opnieuw uit wanneer een push naar de branch het compose-bestand, het env-bestand of iets in de map van het compose-bestand wijzigt.",
+    "watchPaths": "Bewaak ook",
+    "watchPathsHint": "Eén patroon per regel, bijvoorbeeld shared/** of *.conf. Een wijziging in een passend bestand rolt de stack ook opnieuw uit.",
+    "lastPush": "Laatste herstart door push",
+    "needsKeys": "Dit wijzigen vraagt de machtigingen stacks.manage en gitops.manage.",
+    "status": {
+      "failed": "Kon niet worden verwerkt",
+      "accepted": "Wordt uitgerold",
+      "no_match": "Geen stack kwam overeen",
+      "ignored": "Genegeerd"
+    },
+    "result": {
+      "queued": "In de wachtrij",
+      "running": "Bezig",
+      "succeeded": "Opnieuw uitgerold",
+      "failed": "Mislukt",
+      "skipped": "Overgeslagen",
+      "superseded": "Vervangen door een nieuwere push"
+    },
+    "mode": {
+      "payload": "Paden uit de push",
+      "diff": "Paden uit een diff",
+      "all": "Elke ingeschakelde stack"
+    },
+    "note": {
+      "force_push": "Geforceerde push",
+      "unknown_before": "Geen eerdere commit om mee te vergelijken",
+      "dispatch_failed": "McHarbor kon de stacks niet koppelen of in de wachtrij zetten",
+      "diff_failed": "Diff mislukt, daarom is elke ingeschakelde stack opnieuw uitgerold"
+    }
+  },
   "writeback": {
     "title": "Git-bron",
     "description": "Koppel deze stack aan een repository zodat opgeslagen Compose- en omgevingswijzigingen terug in Git worden vastgelegd.",

@@ -18,6 +18,8 @@ import (
 var (
 	WritebackKey    = module.NewKey[WritebackDeps]("gitops.writeback")
 	ConfigBackupKey = module.NewKey[ConfigBackupDeps]("gitops.config_backup")
+	// PushRedeployKey names the stacks-side collaborator of push redeploys.
+	PushRedeployKey = module.NewKey[PushRedeployer]("gitops.push_redeploy")
 )
 
 // init registers the module: sync, previews over the ephemeral-environment contract,
@@ -30,6 +32,7 @@ func init() {
 		module.Require(r, stacksc.Key)
 		module.Require(r, WritebackKey)
 		module.Require(r, ConfigBackupKey)
+		module.Require(r, PushRedeployKey)
 		r.OnMount(func(_ context.Context, s *module.Scope) error {
 			var err error
 			app := module.Need(s, router.AppKey, &err)
@@ -38,12 +41,14 @@ func init() {
 			stacks := module.Need(s, stacksc.Key, &err)
 			writeback := module.Need(s, WritebackKey, &err)
 			backup := module.Need(s, ConfigBackupKey, &err)
+			push := module.Need(s, PushRedeployKey, &err)
 			if err != nil {
 				return err
 			}
 			svc := Mount(app, coord, envs, stacks) //nolint:contextcheck // the module's Mount takes its lifetime from app's background context, which outlives the boot ctx
 			AttachWriteback(app, svc, writeback)
 			AttachConfigBackup(app, svc, backup)
+			svc.AttachPushRedeployer(push)
 			return nil
 		})
 		return nil

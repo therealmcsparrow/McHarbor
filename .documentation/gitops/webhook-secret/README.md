@@ -40,6 +40,10 @@ so a lost secret is rotated, never recovered.
 Send the pull-request events. See [Ephemeral preview environments](../previews/README.md) for
 what a delivery does.
 
+The same secret signs the repository's push webhook, `https://<host>/api/webhooks/gitops/push?repo=<repoId>`.
+Add a second webhook with that URL and the same secret to redeploy stacks on a push; see
+[Redeploy on push](../push-redeploy/README.md).
+
 ## What rotating and removing do
 
 - **Rotate** replaces the secret at once. Deliveries signed with the old value are refused

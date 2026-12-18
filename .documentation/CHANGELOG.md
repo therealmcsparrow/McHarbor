@@ -10,6 +10,22 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-18 06:05 — McHarbor 2026.12.02 — Redeploy on push: failed dispatch
+
+### Changed
+- `gitops/push-redeploy/README.md` — a delivery whose matching or queueing breaks is marked failed with the reason, its queued results are failed, and a failed delivery does not count as a replay.
+
+## 2026-12-18 05:20 — McHarbor 2026.12.02 — Redeploy on push: review fixes, round 2
+
+### Changed
+- `gitops/push-redeploy/README.md` — a vault reference in the repository's env file is never stored; unlinking asks for `stacks.manage` when the source cannot be read; a unique index settles simultaneous identical deliveries.
+
+## 2026-12-18 04:10 — McHarbor 2026.12.02 — Redeploy on push: review fixes
+
+### Changed
+- `gitops/push-redeploy/README.md` — `202` for accepted deliveries and the diff after the answer; a repeated ref and commit refused under any delivery id; a stack already at the commit, or one the push is older than, skipped; the env file read back with vault links kept; a refused hook leaves the stack unchanged; Last push redeploy on the Git tab; self-target refusal; `stacks.manage` on every source edit of an opted-in stack and on secret changes.
+
+## 2026-12-18 03:00 — McHarbor 2026.12.02 — Stack names stay unique across environments
 ## 2026-12-18 09:07 — McHarbor 2026.12.02 — Volume file browser: offline image on the containerd store
 
 ### Changed
@@ -50,6 +66,34 @@ convention carry a date only.
 - `screens/volumes/files/README.md` — the Files tab: `volumes.browse` and `volumes.write`, the pinned `busybox` helper container (never started for reads, read-only mount, cleanup and the label janitor), path rules and symbolic links, the limits (1,000 entries, 128 MiB listing scan, 512 MiB downloads and uploads, 1 MiB editor, 60 downloads per user per minute), ownership on write, the volumes it refuses, the three audit actions, the routes, the CLI and an offline host.
 
 ### Changed
+- `screens/stacks/deploy-hooks.md`, `workflows/nodes/actions/README.md` — the Stack Manage node refuses a name that lives in another environment, naming it; the earlier "side by side" wording is gone.
+- `cli/README.md` — `stack rm` is an alias of `stack remove`.
+
+## 2026-12-18 01:30 — McHarbor 2026.12.02 — Stack deploy hooks: review fixes, round 2
+
+### Changed
+- `screens/stacks/deploy-hooks.md` — the Stack Manage node finds a stack by name and environment (operator-managed stack refused in its own environment, same name elsewhere deployed beside it), and the loop cap fails closed with `err.stack.deploy_loop_check_failed`.
+- `workflows/nodes/actions/README.md` — the same for the `deploy` action.
+
+## 2026-12-18 01:05 — McHarbor 2026.12.02 — Redeploy on push
+
+### Added
+- `gitops/push-redeploy/README.md` — the signed push webhook for GitHub, GitLab and Gitea, how changed paths are found (payload, diff, every opted-in stack), which stacks match, the once-per-push and queued redeploy, the delivery history, the sample webhook setup, the permission keys, the audit action and the CLI.
+
+### Changed
+- `gitops/README.md` — a row for Redeploy on push, and `stacks.manage` among the section's keys.
+- `gitops/webhook-secret/README.md` — the same secret signs the push webhook.
+- `gitops/writeback/README.md` — the Redeploy on push field of the Git source.
+- `cli/README.md` — `gitops push-deliveries` and `stack git`.
+
+## 2026-12-18 00:10 — McHarbor 2026.12.02 — Stack deploy hooks: review fixes
+
+### Changed
+- `screens/stacks/deploy-hooks.md` — setting a hook also needs `workflows.run` and the grant migration needs both `stacks.manage` and `workflows.run`; a stack with a before-deploy hook deploys in the background (202, history row, banner); the timeout is typed in minutes; the in-progress refusal, the cap on deploys by hook and deploy-event workflows, and the Stack Manage node going through the stacks module.
+- `screens/stacks/actions.md`, `screens/stacks/troubleshooting.md`, `api/endpoints/stacks.md` — the extra permission and four new troubleshooting rows.
+- `cli/README.md`, `cli/reference/mcharbor_stack_up.md`, `mcharbor_stack_restart.md` — `--no-wait` and following a background deploy.
+
+## 2026-12-17 22:40 — McHarbor 2026.12.02 — Stack deploy hooks
 - `screens/volumes/README.md` — the two new keys, the Files tab and its page in the index.
 - `screens/volumes/actions.md` — download, upload, new folder, edit, rename and delete inside a volume.
 - `screens/volumes/troubleshooting.md` — the helper image on an offline host, and the refused volumes.

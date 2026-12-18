@@ -10151,6 +10151,28 @@
         ],
         "type": "object"
       },
+      "Gitops.LastPush": {
+        "properties": {
+          "commit": {
+            "type": "string"
+          },
+          "finishedAt": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "message",
+          "commit"
+        ],
+        "type": "object"
+      },
       "Gitops.MergeResult": {
         "properties": {
           "number": {
@@ -10413,6 +10435,143 @@
         ],
         "type": "object"
       },
+      "Gitops.PushDelivery": {
+        "properties": {
+          "after": {
+            "type": "string"
+          },
+          "before": {
+            "type": "string"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "changedCount": {
+            "type": "integer"
+          },
+          "forge": {
+            "type": "string"
+          },
+          "forgeDeliveryId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "receivedAt": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "repoId": {
+            "type": "string"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/Gitops.PushResult"
+            },
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "repoId",
+          "forgeDeliveryId",
+          "forge",
+          "ref",
+          "branch",
+          "before",
+          "after",
+          "mode",
+          "changedCount",
+          "status",
+          "note",
+          "receivedAt",
+          "results"
+        ],
+        "type": "object"
+      },
+      "Gitops.PushOutcome": {
+        "properties": {
+          "branch": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string"
+          },
+          "deliveryId": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "pending": {
+            "type": "boolean"
+          },
+          "stacks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "deliveryId",
+          "status",
+          "stacks"
+        ],
+        "type": "object"
+      },
+      "Gitops.PushResult": {
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "environmentId": {
+            "type": "string"
+          },
+          "finishedAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "stackName": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "stackName",
+          "environmentId",
+          "status",
+          "actor",
+          "message"
+        ],
+        "type": "object"
+      },
       "Gitops.StackSource": {
         "properties": {
           "branch": {
@@ -10430,6 +10589,9 @@
           "lastPullRequestUrl": {
             "type": "string"
           },
+          "lastPush": {
+            "$ref": "#/components/schemas/Gitops.LastPush"
+          },
           "lastWritebackAt": {
             "type": "string"
           },
@@ -10438,6 +10600,9 @@
           },
           "lastWritebackCommit": {
             "type": "string"
+          },
+          "redeployOnPush": {
+            "type": "boolean"
           },
           "repoId": {
             "type": "string"
@@ -10454,6 +10619,12 @@
           "updatedBy": {
             "type": "string"
           },
+          "watchPaths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "writeback": {
             "type": "string"
           }
@@ -10467,7 +10638,9 @@
           "envPath",
           "writeback",
           "lastCommit",
-          "updatedAt"
+          "updatedAt",
+          "redeployOnPush",
+          "watchPaths"
         ],
         "type": "object"
       },
@@ -10482,8 +10655,17 @@
           "envPath": {
             "type": "string"
           },
+          "redeployOnPush": {
+            "type": "boolean"
+          },
           "repoId": {
             "type": "string"
+          },
+          "watchPaths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "writeback": {
             "type": "string"
@@ -52528,6 +52710,83 @@
         }
       ]
     },
+    "/api/gitops/repos/{repoId}/push-deliveries": {
+      "get": {
+        "operationId": "gitopsListPushDeliveries",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Gitops.PushDelivery"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List push deliveries",
+        "tags": [
+          "gitops"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "gitops.view"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "repoId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
     "/api/gitops/repos/{repoId}/webhook-secret": {
       "delete": {
         "operationId": "gitopsClearWebhookSecret",
@@ -90969,6 +91228,59 @@
           "gitops"
         ],
         "x-mcharbor-exempt": "inbound webhook: authenticated by an HMAC-SHA256 over the raw request body, verified against the named repository's stored webhook secret before the payload is decoded or acted on; a repository with no secret is refused"
+      }
+    },
+    "/api/webhooks/gitops/push": {
+      "post": {
+        "operationId": "gitopsPushWebhook",
+        "parameters": [
+          {
+            "description": "The McHarbor repository id the push belongs to.",
+            "in": "query",
+            "name": "repo",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Gitops.PushOutcome"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [],
+        "summary": "Push webhook",
+        "tags": [
+          "gitops"
+        ],
+        "x-mcharbor-exempt": "inbound webhook: authenticated by the forge's HMAC-SHA256 over the raw body (GitHub, Gitea) or secret token (GitLab), verified against the named repository's stored webhook secret before the payload is decoded; replays are refused by delivery id, the route is rate-limited and each accepted delivery is audited as gitops.push_received"
       }
     },
     "/api/webhooks/updates/{id}": {
