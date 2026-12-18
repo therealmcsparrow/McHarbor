@@ -1,0 +1,163 @@
+{
+  "policies": {
+    "title": "Richtlinien",
+    "description": "Pro Namespace: welche Pod-Security-Stufe seine Pods erfüllen und ob eine Default-Deny-Network-Policy ihn abdeckt. Ein Paket wird zuerst per Probelauf angezeigt und lässt sich sauber zurücknehmen.",
+    "target": {
+      "label": "Zielstufe",
+      "baseline": "Baseline",
+      "restricted": "Restricted"
+    },
+    "levels": {
+      "privileged": "Privileged",
+      "baseline": "Baseline",
+      "restricted": "Restricted"
+    },
+    "cni": {
+      "title": "Network Policies brauchen ein Netzwerk-Plugin, das sie durchsetzt",
+      "caveat": "Eine NetworkPolicy wirkt nicht, wenn das Netzwerk-Plugin des Clusters sie ignoriert. Die Abdeckung unten ist, was die Richtlinien sagen, kein Beweis, dass Verkehr blockiert wird.",
+      "heuristic": "Erkannt an den DaemonSets in kube-system; ein umbenanntes DaemonSet wird nicht erkannt.",
+      "detected": "Gefundenes Netzwerk-Plugin: {{names}}.",
+      "none": "In kube-system wurde kein bekanntes DaemonSet eines Netzwerk-Plugins gefunden.",
+      "unknown": "Die DaemonSets in kube-system konnten nicht gelesen werden; das Netzwerk-Plugin ist unbekannt.",
+      "ignores": "{{name}} setzt NetworkPolicy allein nicht durch: diese Richtlinien wirken möglicherweise nicht."
+    },
+    "truncated": "Dieser Cluster hat mehr als 200 Namespaces oder 5.000 Pods. Nur die ersten wurden geprüft.",
+    "version": "Pakete legen die Pod-Security-Version {{version}} fest, die Minor-Version dieses Clusters.",
+    "columns": {
+      "namespace": "Namespace",
+      "pss": "Pod Security (durchsetzen / protokollieren / warnen)",
+      "current": "Verstöße jetzt",
+      "target": "Verstöße bei Zielstufe",
+      "ingress": "Eingehend",
+      "egress": "Ausgehend",
+      "packs": "Pakete",
+      "drift": "Abweichung",
+      "actions": "Aktionen"
+    },
+    "labels": {
+      "notSet": "nicht gesetzt"
+    },
+    "coverage": {
+      "covered": "Default-Deny",
+      "open": "Offen"
+    },
+    "violations": {
+      "count": "Pods: {{count}}",
+      "none": "Keine"
+    },
+    "drift": {
+      "none": "Synchron",
+      "drifted": "Abgewichen"
+    },
+    "status": {
+      "system": "System"
+    },
+    "actions": {
+      "details": "Details",
+      "apply": "Paket anwenden",
+      "revert": "Zurücknehmen"
+    },
+    "empty": "Kein Namespace dieses Clusters konnte gelesen werden.",
+    "errors": {
+      "loadFailed": "Die Richtlinienprüfung ist fehlgeschlagen",
+      "packsFailed": "Die Paketliste konnte nicht geladen werden"
+    },
+    "drawer": {
+      "title": "Namespace {{namespace}}",
+      "description": "Fehlgeschlagene Pod-Security-Prüfungen pro Pod, vom selben Evaluator, den der API-Server ausführt.",
+      "strictest": "Strengste Stufe, die jeder Pod erfüllt: {{level}}",
+      "current": "Pods, die gegen die durchgesetzte Stufe verstoßen ({{level}})",
+      "target": "Pods, die gegen {{level}} verstoßen würden",
+      "noViolations": "Kein Pod verstößt gegen diese Stufe.",
+      "drift": "Geändert, seit McHarbor das Paket angewendet hat: {{items}}"
+    },
+    "packs": {
+      "pss-baseline": {
+        "name": "Baseline durchgesetzt, Restricted gewarnt und protokolliert",
+        "description": "Weist Pods ab, die gegen Baseline verstoßen; warnt und protokolliert bei Verstößen gegen Restricted."
+      },
+      "pss-restricted": {
+        "name": "Restricted durchgesetzt",
+        "description": "Weist Pods ab, die gegen Restricted verstoßen."
+      },
+      "pss-observe": {
+        "name": "Nur beobachten",
+        "description": "Protokolliert und warnt bei Restricted und weist nichts ab. Auf System-Namespaces erlaubt."
+      },
+      "default-deny-ingress": {
+        "name": "Default-Deny eingehend",
+        "description": "Blockiert allen eingehenden Verkehr zu den Pods des Namespace, sofern keine andere Richtlinie ihn erlaubt."
+      },
+      "default-deny-egress": {
+        "name": "Default-Deny ausgehend, DNS erlaubt",
+        "description": "Blockiert allen ausgehenden Verkehr der Pods des Namespace außer DNS zu den Cluster-DNS-Pods in kube-system."
+      },
+      "allow-same-namespace": {
+        "name": "Aus demselben Namespace erlauben",
+        "description": "Erlaubt eingehenden Verkehr von Pods im selben Namespace."
+      },
+      "allow-from-namespace": {
+        "name": "Aus gelabelten Namespaces erlauben",
+        "description": "Erlaubt eingehenden Verkehr aus Namespaces mit einem Label Ihrer Wahl, etwa dem des Ingress-Controllers."
+      }
+    },
+    "apply": {
+      "title": "Paket auf {{namespace}} anwenden",
+      "description": "Wählen Sie ein Paket. Die Vorschau führt einen serverseitigen Probelauf aus und ändert nichts.",
+      "pack": "Paket",
+      "recommended": "Empfohlen",
+      "labelKey": "Namespace-Label-Schlüssel",
+      "labelValue": "Namespace-Label-Wert",
+      "preview": "Vorschau",
+      "cancel": "Abbrechen"
+    },
+    "confirm": {
+      "title": "{{pack}} auf {{namespace}} anwenden",
+      "description": "Das würde das Paket laut Probelauf tun.",
+      "confirm": "Anwenden",
+      "labels": "Zu setzende Labels",
+      "objects": "Anzuwendende NetworkPolicies",
+      "warnings": "Warnungen des API-Servers",
+      "noWarnings": "Der API-Server hat keine Warnungen zurückgegeben.",
+      "violations": "{{count}} laufende Pods verstoßen gegen {{level}}. Sie laufen weiter, aber der nächste Rollout eines verstoßenden Workloads wird abgewiesen.",
+      "typeName": "Geben Sie {{namespace}} zur Bestätigung ein",
+      "typeNameHint": "Durchsetzen trotz Verstößen und jedes Default-Deny-Paket erfordern den eingegebenen Namespace-Namen.",
+      "truncated": "Dieser Namespace hat mehr Pods, als eine Prüfung liest; nicht jeder Verstoß ist bekannt.",
+      "affectedPods": "{{count}} laufende Pods in {{namespace}} sind betroffen.",
+      "denyEgress": "Ausgehender Verkehr aller Pods in {{namespace}} zum Kubernetes-API-Server, zu anderen Namespaces und zu externen Hosts wird unterbrochen. Nur DNS zu den Cluster-DNS-Pods bleibt erlaubt.",
+      "denyIngress": "Eingehender Verkehr zu allen Pods in {{namespace}} – von anderen Pods, anderen Namespaces, Ingress-Controllern und von außerhalb des Clusters – wird unterbrochen, sofern keine andere Richtlinie ihn erlaubt.",
+      "refused": "Dieses Paket wird auf {{namespace}} abgewiesen: eine durchgesetzte Stufe oder ein Default-Deny auf einem System- oder McHarbor-Namespace könnte den Cluster aussperren. Nur beobachten ist erlaubt."
+    },
+    "revert": {
+      "title": "Auf {{namespace}} zurücknehmen",
+      "pss": "Pod-Security-Labels ({{pack}})",
+      "pssDescription": "Setzt die Pod-Security-Labels des Namespace auf den Stand zurück, bevor McHarbor erstmals ein Paket angewendet hat.",
+      "netpolDescription": "Löscht nur die NetworkPolicies, die McHarbor für {{pack}} erstellt hat und die beide McHarbor-Paket-Labels tragen. Andere Richtlinien bleiben unberührt.",
+      "choose": "Was zurückgenommen wird",
+      "confirm": "Zurücknehmen"
+    },
+    "toast": {
+      "applied": "Paket angewendet.",
+      "reverted": "Paket zurückgenommen."
+    }
+  },
+  "err": {
+    "kubernetes": {
+      "policy_invalid_namespace": "Das ist kein gültiger Namespace-Name.",
+      "policy_unknown_pack": "Dieses Richtlinienpaket gibt es nicht.",
+      "policy_invalid_level": "Die Pod-Security-Stufe oder -Version ist nicht erlaubt.",
+      "policy_invalid_params": "Der Namespace-Label-Schlüssel oder -Wert des Pakets ist ungültig.",
+      "policy_system_namespace": "Eine durchgesetzte Stufe oder ein Default-Deny auf einem System- oder McHarbor-Namespace wird abgewiesen.",
+      "policy_violations_unacknowledged": "Pods in diesem Namespace verstoßen gegen die Stufe. Bestätigen Sie das und geben Sie den Namespace-Namen ein, um trotzdem durchzusetzen.",
+      "policy_conflict": "Der Namespace hat sich geändert, während das Paket angewendet wurde. Zeigen Sie die Vorschau erneut an.",
+      "policy_preview_stale": "Der Namespace, seine Pods oder seine Network Policies haben sich seit der Vorschau geändert. Zeigen Sie die Vorschau erneut an.",
+      "policy_foreign_object": "Eine NetworkPolicy mit dem Namen des Pakets existiert bereits und wurde nicht von McHarbor erstellt.",
+      "policy_not_assigned": "Auf diesen Namespace ist kein McHarbor-Paket dieser Art angewendet.",
+      "policy_version_unknown": "Die Kubernetes-Version des Clusters konnte nicht gelesen werden.",
+      "policy_cluster_forbidden": "Die Cluster-Anmeldedaten dürfen das nicht. Das Detail nennt das fehlende Verb und die Ressource.",
+      "policy_read_failed": "Die Richtlinienprüfung ist fehlgeschlagen.",
+      "policy_apply_failed": "Das Anwenden des Pakets ist fehlgeschlagen.",
+      "policy_revert_failed": "Das Zurücknehmen des Pakets ist fehlgeschlagen."
+    }
+  }
+}

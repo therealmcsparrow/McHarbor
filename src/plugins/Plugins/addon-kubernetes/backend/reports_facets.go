@@ -249,6 +249,10 @@ func (r *reportProvider) ContributeFacet(ctx context.Context, req plugin.ReportF
 			}
 		case plugin.ReportFacetExposure:
 			res.Exposure = append(res.Exposure, p.exposure(snap)...)
+			if pr, hasPolicy := rd.(policyExposureReader); hasPolicy {
+				rows, sources := pr.policyExposure(ctx, c, p)
+				res.Exposure, res.Sources = append(res.Exposure, rows...), append(res.Sources, sources...)
+			}
 		case plugin.ReportFacetCost:
 			res.Cost = append(res.Cost, p.cost(snap)...)
 		}

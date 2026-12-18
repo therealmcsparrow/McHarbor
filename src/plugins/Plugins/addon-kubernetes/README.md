@@ -24,6 +24,7 @@ schema, no permissions, no navigation. The plugin brings its own.
 | Cluster connections + credentials | `backend/clusters.go`, `migrations/0001_init.sql` |
 | Client pool | `backend/client.go`, `backend/connection.go` |
 | GitOps view (Argo CD, Flux) | `backend/gitops*.go`, `migrations/0002_argocd.sql`, `frontend/src/pages/GitOpsPage.tsx`, `frontend/src/components/gitops/`; see `.documentation/kubernetes/gitops.md` |
+| Policy packs (Pod Security, NetworkPolicy) | `backend/policy_*.go`, `migrations/0003_policy_packs.sql`, `frontend/src/pages/PoliciesPage.tsx`, `frontend/src/components/policies/`; see `.documentation/kubernetes/policies.md`. Pods are judged by `k8s.io/pod-security-admission` |
 | UI (7 sidebar entries, one bundle) | `frontend/src/` |
 | Permissions | `adds_permissions` in `plugin.yaml` |
 | Strings (12 locales) | `i18n/<lang>/kubernetes.json` |
@@ -63,6 +64,7 @@ and the creating statement on a fresh one.
 | `kubernetes.delete` | Deleting pods and deployments |
 | `kubernetes.clusters.manage` | Adding, editing and removing cluster connections, and a cluster's Argo CD connection |
 | `kubernetes.gitops.manage` | Argo CD sync and refresh; Flux reconcile, suspend and resume (a sync with prune also needs `kubernetes.delete`) |
+| `kubernetes.policy.manage` | Apply and revert Pod Security and network-policy packs on a namespace |
 
 These replace the host's `pods.*`, `deployments.*`, `k8s_services.*` and
 `namespaces.view`. Read access is one key rather than three because all of

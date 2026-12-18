@@ -552,6 +552,36 @@
     "public": false
   },
   {
+    "slug": "addon-kubernetes",
+    "method": "GET",
+    "path": "/api/kubernetes/policies",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "GET",
+    "path": "/api/kubernetes/policies/packs",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "POST",
+    "path": "/api/kubernetes/policies/preview",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "POST",
+    "path": "/api/kubernetes/policies/apply",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "POST",
+    "path": "/api/kubernetes/policies/revert",
+    "public": false
+  },
+  {
     "slug": "addon-kvm",
     "method": "GET",
     "path": "/api/vm-balancing/groups",
