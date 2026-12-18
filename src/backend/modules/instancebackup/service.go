@@ -51,6 +51,7 @@ type Service struct {
 	wg     sync.WaitGroup
 
 	hooks           RestoreHooks
+	liveNodes       LiveNodes
 	restoring       bool
 	restoreProgress *core.Progress
 }

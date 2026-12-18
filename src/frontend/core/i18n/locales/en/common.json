@@ -1597,7 +1597,15 @@
                                         "availabilityHistory":  {
                                                                 "title":  "Availability history and uptime",
                                                                 "description":  "McHarbor now records when each container, environment and Kubernetes pod was up, degraded or down. A container's Overview and an environment's Overview show the strip and the uptime over 24 hours, 7 days or 30 days, the Status History widget lists the least available first, and mcharbor availability uptime and timeline answer from the CLI. Reading it needs availability.view, given to every role that can view containers."
-                                                            }
+                                                            },
+                                        "keyRing":  {
+                                                           "title":  "Rotate encryption keys",
+                                                           "description":  "Settings → System → Security shows the key ring and a Rotate data key button that re-encrypts every stored secret in the background. Change the master key with ENCRYPTION_KEY_PREVIOUS. Rotating needs the new encryption.rotate permission."
+                                                       },
+                                        "keyRingUpgrade":  {
+                                                           "title":  "Switch to the new key format",
+                                                           "description":  "An existing install stays in the old key format until an admin chooses Back up and switch in Settings → System → Security. An older version cannot read the new format. Upgrade every cluster node together."
+                                                       }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

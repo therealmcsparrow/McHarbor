@@ -1,0 +1,158 @@
+{
+  "panel": {
+    "title": "Encryption keys",
+    "intro": "Secrets stored by McHarbor (tokens, vault values, credentials) are sealed with a data key. The master key only wraps the data keys, so rotating a data key re-encrypts the stored values and never changes the master key.",
+    "loadFailed": "Could not load the encryption status"
+  },
+  "status": {
+    "title": "Status",
+    "ring": "Key ring",
+    "ringActive": "Active",
+    "ringInactive": "Not loaded",
+    "activeKey": "Active data key",
+    "noActiveKey": "None",
+    "masterSource": "Master key source"
+  },
+  "source": {
+    "env": "Environment variable ENCRYPTION_KEY",
+    "file": "Key file from ENCRYPTION_KEY_FILE",
+    "datadir": "Key file in the data directory"
+  },
+  "ringReason": {
+    "pending_switch": "This install still uses the old key format. Switch to the key ring to rotate keys.",
+    "key_check_failed": "The master key on this node does not match the one that sealed the key ring. Check that ENCRYPTION_KEY or ENCRYPTION_KEY_FILE is the key the other nodes use."
+  },
+  "keyFile": {
+    "title": "The master key is stored in the data directory",
+    "body": "The key file sits next to the database it protects, so a copy of the data directory is a copy of both. Anyone holding it can read every sealed value.",
+    "how": "To move it: copy the key file to a place outside the data directory (a mounted secret or a root-only folder), set ENCRYPTION_KEY_FILE to that path, restart McHarbor, then delete the old file."
+  },
+  "keys": {
+    "title": "Key ring",
+    "empty": "There are no keys yet.",
+    "col": {
+      "kid": "Key id",
+      "kind": "Kind",
+      "state": "State",
+      "created": "Created",
+      "activated": "Activated",
+      "retired": "Retired"
+    },
+    "kind": {
+      "data": "Data key",
+      "hmac": "Fingerprint key"
+    },
+    "state": {
+      "active": "Active",
+      "retiring": "Retiring",
+      "retired": "Retired"
+    }
+  },
+  "run": {
+    "title": "Re-encryption",
+    "none": "No re-encryption run has happened yet.",
+    "status": {
+      "running": "Running",
+      "done": "Finished",
+      "failed": "Failed"
+    },
+    "reason": {
+      "rotation": "After a rotation",
+      "manual": "Started by an operator",
+      "follow_up": "Follow-up run",
+      "master_change": "After a master key change"
+    },
+    "progress": "{{done}} of {{total}} values",
+    "started": "Started {{when}}",
+    "finished": "Finished {{when}}",
+    "failures": "{{count}} values could not be re-encrypted",
+    "firstFailure": "First failure: {{column}}",
+    "failureTitle": "Re-encryption failure",
+    "failureDescription": "The first column McHarbor could not re-encrypt. Fix its cause, then start re-encryption again.",
+    "pluginUnconverted": "{{count}} plugin values are not converted yet",
+    "skippedTables": "{{count}} tables skipped"
+  },
+  "actions": {
+    "rotate": "Rotate data key",
+    "reencrypt": "Start re-encryption"
+  },
+  "blocked": {
+    "pendingSwitch": "Switch to the key ring first.",
+    "runActive": "A re-encryption run is in progress. Wait for it to finish.",
+    "noRing": "No key ring is loaded on this node."
+  },
+  "toast": {
+    "rotated": "Data key rotated; re-encryption started",
+    "rotateFailed": "Could not rotate the data key",
+    "reencryptStarted": "Re-encryption started",
+    "reencryptFailed": "Could not start re-encryption",
+    "switchStarted": "Switch to the key ring started",
+    "switchFailed": "Could not start the switch"
+  },
+  "rotate": {
+    "title": "Rotate the data key?",
+    "description": "A new data key becomes active and every stored secret is re-encrypted with it in the background. The old key stays in the ring until the run is finished. The rotation is recorded in the audit log and cannot be undone.",
+    "confirm": "Rotate key"
+  },
+  "previous": {
+    "title": "Previous master key",
+    "configured": "ENCRYPTION_KEY_PREVIOUS is set",
+    "notConfigured": "ENCRYPTION_KEY_PREVIOUS is not set",
+    "needed": "Still needed. Keep ENCRYPTION_KEY_PREVIOUS until the reasons below are gone.",
+    "notNeeded": "Not needed any more. You can remove ENCRYPTION_KEY_PREVIOUS.",
+    "reason": {
+      "v1_values": "Some stored values are still sealed in the old format with the previous key",
+      "legacy_fingerprints": "Some agent or SCIM tokens still use the old fingerprint",
+      "database_config": "The database configuration is still sealed with the previous key",
+      "key_ring": "The key ring is still wrapped by the previous key"
+    },
+    "blockingTitle": "Value the previous key still opens",
+    "blockingDescription": "The first column holding a value that only the previous master key can open.",
+    "blocking": "First column: {{column}}"
+  },
+  "legacy": {
+    "title": "Old-style fingerprints",
+    "description": "Tokens that are still matched with the old fingerprint. They move to the new one the next time they are used.",
+    "none": "None left.",
+    "count": "{{count}} remaining"
+  },
+  "pending": {
+    "title": "Switch to the new key format",
+    "body": "This install still seals its secrets in the old key format. The switch creates the key ring, after which keys can be rotated. It cannot be undone: an older McHarbor version can no longer read the sealed values.",
+    "recommended": "Recommended: take an instance backup first, so you can return to the old format by restoring it.",
+    "backupAction": "Back up and switch",
+    "noBackupAction": "Switch without a backup"
+  },
+  "switch": {
+    "backupTitle": "Back up and switch?",
+    "backupDescription": "McHarbor first writes an instance backup, then creates the key ring. If the backup fails, nothing is switched.",
+    "backupConfirm": "Back up and switch",
+    "passphraseNeeded": "No saved backup schedule has a key McHarbor can use. Enter a passphrase to protect this backup. It is not stored: keep it, or the backup cannot be opened.",
+    "passphrase": "Backup passphrase",
+    "passphraseConfirm": "Repeat the passphrase",
+    "passphraseHint": "At least {{min}} characters.",
+    "passphraseMismatch": "The two passphrases do not match.",
+    "noBackupTitle": "Switch without a backup?",
+    "noBackupDescription": "No backup is taken. After the switch an older McHarbor version cannot read the sealed values, and there is no copy to restore. This cannot be undone.",
+    "noBackupConfirm": "Switch without a backup"
+  },
+  "job": {
+    "title": "Switch to the key ring",
+    "running": "Switching to the key ring. A backup is written first when one was requested.",
+    "done": "The key ring is active.",
+    "doneBackup": "The key ring is active. The backup {{id}} is listed under Settings, Instance backup.",
+    "alreadySwitched": "Another node created the key ring first; this node now uses it.",
+    "backupNotPreSwitch": "This backup is not a pre-switch copy: the key ring appeared while it was being written, so it may already hold values in the new format.",
+    "failed": "The switch failed. Nothing was switched.",
+    "failure": {
+      "generic": "The switch could not be completed.",
+      "not_pending_switch": "There is nothing to switch: this install is not waiting for the switch.",
+      "already_switched": "The key ring already exists.",
+      "switch_running": "A switch is already running.",
+      "backup_unavailable": "The instance backup is not available, so nothing was switched.",
+      "backup_passphrase_required": "A backup passphrase is required.",
+      "backup_passphrase_invalid": "The backup passphrase was not accepted.",
+      "backup_failed": "The backup failed, so nothing was switched."
+    }
+  }
+}

@@ -48,6 +48,18 @@ func (s *Service) sealSnapshotConfig(driver string, submitted, existing map[stri
 	out := make(map[string]string, len(submitted)+len(secrets))
 	for key, value := range submitted {
 		if !secrets[key] {
+			// driverConfigMap opens every sealed value, so a new sealed-looking value in a plain field
+			// is sealed as typed; stored as is, it would open as whatever it seals.
+			if encryption.IsEncrypted(value) && value != existing[key] {
+				if s.enc == nil {
+					return nil, ErrSnapshotSecretEncryptionUnavailable
+				}
+				sealed, err := s.enc.Encrypt(value)
+				if err != nil {
+					return nil, fmt.Errorf("encrypting snapshot config field %s: %w", key, err)
+				}
+				value = sealed
+			}
 			out[key] = value
 			continue
 		}

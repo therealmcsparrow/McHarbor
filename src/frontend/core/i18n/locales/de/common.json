@@ -1597,7 +1597,15 @@
                                         "availabilityHistory":  {
                                                                 "title":  "Verfügbarkeitsverlauf und Uptime",
                                                                 "description":  "McHarbor zeichnet jetzt auf, wann jeder Container, jede Umgebung und jeder Kubernetes-Pod aktiv, beeinträchtigt oder ausgefallen war. Die Übersicht eines Containers und einer Umgebung zeigt den Streifen und die Uptime über 24 Stunden, 7 Tage oder 30 Tage, das Widget Statusverlauf listet die am wenigsten verfügbaren zuerst, und mcharbor availability uptime und timeline antworten auf der CLI. Zum Lesen braucht es availability.view, das jede Rolle erhält, die Container sehen darf."
-                                                            }
+                                                            },
+                                        "keyRing":  {
+                                                           "title":  "Verschlüsselungsschlüssel rotieren",
+                                                           "description":  "Unter Einstellungen → System → Sicherheit zeigt McHarbor den Schlüsselring und die Schaltfläche Datenschlüssel rotieren, die jedes gespeicherte Geheimnis im Hintergrund neu verschlüsselt. Den Hauptschlüssel ändern Sie mit ENCRYPTION_KEY_PREVIOUS. Das Rotieren braucht die neue Berechtigung encryption.rotate."
+                                                       },
+                                        "keyRingUpgrade":  {
+                                                           "title":  "Zum neuen Schlüsselformat wechseln",
+                                                           "description":  "Eine bestehende Installation bleibt im alten Schlüsselformat, bis ein Administrator unter Einstellungen → System → Sicherheit Sichern und wechseln wählt. Eine ältere Version kann das neue Format nicht lesen. Aktualisieren Sie alle Cluster-Knoten gemeinsam."
+                                                       }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

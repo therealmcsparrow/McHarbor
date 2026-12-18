@@ -180,7 +180,9 @@
       "bad_conflict": "Choisissez comment traiter les lignes déjà existantes.",
       "bad_mode": "Choisissez ce qu'il faut restaurer.",
       "approval_required": "La restauration de l'historique d'audit nécessite une élévation approuvée pour instance_backup.restore_audit. Demandez-en une dans Sécurité, puis réessayez.",
-      "busy": "Une restauration est déjà en cours."
+      "busy": "Une restauration est déjà en cours.",
+      "cluster_nodes_alive": "D'autres nœuds McHarbor de ce cluster sont encore en cours d'exécution. Arrêtez d'abord les autres nœuds, puis lancez la restauration complète sur celui-ci.",
+      "cluster_membership_unreadable": "McHarbor n'a pas pu lire quels nœuds du cluster sont en cours d'exécution ; il ne peut donc pas exclure qu'un autre nœud continue d'écrire pendant la restauration. Corrigez l'état du cluster, ou arrêtez tous les nœuds et restaurez hors ligne avec mcharbor restore --local."
     }
   },
   "plan": {
@@ -204,12 +206,14 @@
       "secret_pinned": "MCHARBOR_SECRET est défini dans l'environnement de ce serveur ; le secret d'audit de l'export ne peut donc pas le remplacer.",
       "nothing_selected": "Rien ne serait restauré. Choisissez au moins une catégorie.",
       "bad_mode": "Choisissez ce qu'il faut restaurer.",
-      "postgres_cascade": "Sur PostgreSQL sans droits de superutilisateur, un remplacement sélectif se propagerait en cascade à d'autres catégories. Choisissez plutôt de conserver les lignes existantes."
+      "postgres_cascade": "Sur PostgreSQL sans droits de superutilisateur, un remplacement sélectif se propagerait en cascade à d'autres catégories. Choisissez plutôt de conserver les lignes existantes.",
+      "undecryptable_values": "Certaines valeurs chiffrées de cet export ne s'ouvrent pas avec les propres clés de l'export ; elles ne peuvent donc pas être transférées vers les clés de cette instance. Rien n'a été modifié. Le journal du serveur indique la table et la colonne."
     },
     "warnings": {
       "different_key": "Cet export a été réalisé sur une instance utilisant une clé différente. Les valeurs chiffrées sont converties vers la clé de cette instance au fil de la restauration.",
       "metrics_excluded": "L'historique des métriques n'est pas dans cet export et repartira de zéro.",
-      "sessions_end": "Tout le monde est déconnecté."
+      "sessions_end": "Tout le monde est déconnecté.",
+      "fingerprints_reissue": "Certains jetons d'agent ou jetons bearer SCIM de cet export ne peuvent pas être rattachés aux clés de cette instance. Émettez-les à nouveau après la restauration, sinon ces agents et clients SCIM ne pourront pas se connecter."
     }
   },
   "verify": {

@@ -6,7 +6,9 @@ package instancebackup
 import (
 	"context"
 
+	clusterc "github.com/therealmcsparrow/mcharbor/core/contracts/cluster"
 	coordc "github.com/therealmcsparrow/mcharbor/core/contracts/coordinator"
+	ibc "github.com/therealmcsparrow/mcharbor/core/contracts/instancebackup"
 	coredb "github.com/therealmcsparrow/mcharbor/core/db"
 	coredemo "github.com/therealmcsparrow/mcharbor/core/demo"
 	"github.com/therealmcsparrow/mcharbor/core/module"
@@ -29,6 +31,8 @@ func init() {
 		module.Require(r, coordc.Key)
 		module.Require(r, UploaderKey)
 		module.Require(r, RestoreHooksKey)
+		module.Optional(r, clusterc.Key)
+		module.Provide(r, ibc.Key)
 		var (
 			svc      *Service
 			uploader Uploader
@@ -50,8 +54,14 @@ func init() {
 			if err := svc.FailInterrupted(ctx); err != nil {
 				app.Logger.Warn("instance backup: marking interrupted exports", "error", err)
 			}
+			if err := module.Set(s, ibc.Key, ibc.PreUpgrade(svc)); err != nil {
+				return err
+			}
 			Mount(app, svc, uploader)
 			svc.SetRestoreHooks(hooks)
+			if cluster, ok := module.Lookup(s, clusterc.Key); ok {
+				svc.SetLiveNodes(clusterLiveNodes(cluster))
+			}
 			return nil
 		})
 		r.OnStart(func(boot context.Context) error {
@@ -67,4 +77,38 @@ func init() {
 		})
 		return nil
 	}))
+}
+
+// clusterLiveNodes reads the other live nodes from the cluster membership at restore time; a
+// provider with no membership attached (a single-node build) reports none.
+func clusterLiveNodes(p clusterc.Provider) LiveNodes {
+	return func(ctx context.Context) ([]string, error) {
+		if p == nil {
+			return nil, nil
+		}
+		info := p.Info()
+		if info == nil || info.Membership() == nil {
+			return nil, nil
+		}
+		nodes, err := info.Membership().List(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return liveOtherNodes(nodes), nil
+	}
+}
+
+// liveOtherNodes names every node other than this one whose heartbeat is current.
+func liveOtherNodes(nodes []clusterc.Instance) []string {
+	var out []string
+	for _, n := range nodes {
+		if n.Alive && !n.Self {
+			name := n.Hostname
+			if name == "" {
+				name = n.ID
+			}
+			out = append(out, name)
+		}
+	}
+	return out
 }

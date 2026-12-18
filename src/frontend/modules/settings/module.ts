@@ -14,7 +14,7 @@ const DatabaseSetupPage = lazy(() => import('./database/pages/DatabaseSetupPage'
 
 export default defineModule({
   id: 'settings',
-  namespaces: ['configsync', 'database', 'demo', 'instancebackup', 'license', 'settings'],
+  namespaces: ['configsync', 'database', 'demo', 'encryption', 'instancebackup', 'license', 'settings'],
   permissions: [
     PERM.AI_ASSISTANT_ACT,
     PERM.AI_ASSISTANT_MANAGE,
@@ -32,6 +32,7 @@ export default defineModule({
     PERM.CONFIG_SYNC_VIEW,
     PERM.DATABASE_MANAGE,
     PERM.DATABASE_VIEW,
+    PERM.ENCRYPTION_ROTATE,
     PERM.ENVIRONMENTS_MANAGE,
     PERM.HOST_SELF_VIEW,
     PERM.INSTANCE_BACKUP_MANAGE,

@@ -201,8 +201,8 @@ func (s *Service) pendingDesiredBackfill(ctx context.Context) ([]desiredBackfill
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT id, COALESCE(config, ''), COALESCE(spec, '')
 		FROM desired_states
-		WHERE (COALESCE(config, '') <> '' AND config NOT LIKE 'enc:v1:%')
-		   OR (COALESCE(spec, '') <> '' AND spec NOT LIKE 'enc:v1:%')
+		WHERE (COALESCE(config, '') <> '' AND config NOT LIKE 'enc:v1:%' AND config NOT LIKE 'enc:v2:%' AND config NOT LIKE 'enc:v2a:%')
+		   OR (COALESCE(spec, '') <> '' AND spec NOT LIKE 'enc:v1:%' AND spec NOT LIKE 'enc:v2:%' AND spec NOT LIKE 'enc:v2a:%')
 		ORDER BY id LIMIT 1000`)
 	if err != nil {
 		return nil, fmt.Errorf("selecting plaintext desired states: %w", err)

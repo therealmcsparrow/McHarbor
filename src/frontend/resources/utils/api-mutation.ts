@@ -8,6 +8,8 @@ import { envelopeStatus, type ApiResponse } from '@core/api/client';
 export type MutationMeta = {
   success?: string | ((data: unknown, variables: unknown) => string);
   error?: string | ((err: Error) => string);
+  /** The caller renders this mutation's failure itself (a dialog's inline alert), so the cache raises no toast. */
+  inlineError?: boolean;
 };
 
 type ErrorEnvelope = Pick<ApiResponse, 'error' | 'message' | 'code' | 'data' | 'detail' | 'requestId'>;

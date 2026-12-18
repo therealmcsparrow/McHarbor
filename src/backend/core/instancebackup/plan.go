@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	coredb "github.com/therealmcsparrow/mcharbor/core/db"
+	"github.com/therealmcsparrow/mcharbor/core/encryption"
 )
 
 // Restore modes. A migration restore is a full restore onto a different
@@ -163,6 +164,9 @@ type Plan struct {
 	Plugins        []PluginRecord `json:"plugins"`
 	Refusals       []string       `json:"refusals"`
 	Warnings       []string       `json:"warnings"`
+	// backupRing is the export's wrapped key ring; a selective restore unwraps it with the
+	// export's master key to open copied values. Unexported, so it never reaches a response.
+	backupRing []encryption.WrappedKey
 }
 
 // Refusal and warning reasons, stable strings the interface translates.
@@ -173,15 +177,22 @@ const (
 	RefuseNothingSelected = "nothing_selected"
 	RefuseBadMode         = "bad_mode"
 	RefusePostgresCascade = "postgres_cascade"
+	RefuseUndecryptable   = "undecryptable_values"
 	WarnDifferentKey      = "different_key"
 	WarnMetricsExcluded   = "metrics_excluded"
 	WarnSessionsEnd       = "sessions_end"
+	// WarnFingerprintsReissue means a restored agent token or SCIM bearer has a digest but no
+	// token to recompute it from, so it will not authenticate here and must be issued again.
+	WarnFingerprintsReissue = "fingerprints_reissue"
 )
 
 // selected reports whether a table is restored under opts.
 func selected(table string, opts RestoreOptions) bool {
 	lower := strings.ToLower(table)
 	if InstallerOwned[lower] || NeverExported[lower] {
+		return false
+	}
+	if opts.Mode == ModeSelective && selectiveExcluded[lower] {
 		return false
 	}
 	c := CategoryOf(table)
@@ -208,6 +219,8 @@ func PlanRestore(ctx context.Context, t Target, r io.Reader, opts RestoreOptions
 		return Plan{}, blobs, &ArtifactError{Err: err}
 	}
 	defer func() { logCleanup("a", a.Close()) }()
+	var ring []encryption.WrappedKey
+	reissue := false
 	for {
 		e, err := a.Next()
 		if err != nil {
@@ -215,6 +228,18 @@ func PlanRestore(ctx context.Context, t Target, r io.Reader, opts RestoreOptions
 		}
 		if e.Kind == EntryEnd {
 			break
+		}
+		if e.Kind == EntryTable && strings.EqualFold(e.Name, ringKeysTable) {
+			if ring, err = readArtifactRing(a, e); err != nil {
+				return Plan{}, blobs, &ArtifactError{Err: err}
+			}
+		}
+		if f, ok := fingerprintOf(e.Name); ok && e.Kind == EntryTable && opts.Mode == ModeSelective && selected(e.Name, opts) {
+			n, err := unfingerprintable(a, e, f)
+			if err != nil {
+				return Plan{}, blobs, &ArtifactError{Err: err}
+			}
+			reissue = reissue || n > 0
 		}
 		if e.Kind == EntryBlob && e.Blob == BlobKey {
 			b, err := io.ReadAll(a.Blob())
@@ -225,6 +250,10 @@ func PlanRestore(ctx context.Context, t Target, r io.Reader, opts RestoreOptions
 		}
 	}
 	p, err := buildPlan(ctx, t, a.Manifest, blobs, opts)
+	p.backupRing = ring
+	if reissue {
+		p.Warnings = append(p.Warnings, WarnFingerprintsReissue)
+	}
 	return p, blobs, err
 }
 
@@ -298,7 +327,7 @@ func buildPlan(ctx context.Context, t Target, m Manifest, blobs Blobs, opts Rest
 	// bounded by the tables listed in the artifact manifest.
 	for _, tbl := range m.Tables {
 		lower := strings.ToLower(tbl.Name)
-		if InstallerOwned[lower] {
+		if InstallerOwned[lower] || (!full && selectiveExcluded[lower]) {
 			continue
 		}
 		c := CategoryOf(tbl.Name)

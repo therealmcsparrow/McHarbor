@@ -242,7 +242,11 @@ func (s *Service) Create(ctx context.Context, userID string, input CreateProvide
 	owner := configOwner(id, input.Name)
 	// Every config-link check runs here, before the row exists, so a refused
 	// link leaves nothing behind.
-	linkedCfg, err := s.applyConfigLinks(ctx, userID, owner, input.ProviderType, cfg, nil, linkReq)
+	submitted, err := s.sealPastedCiphertext(cfg)
+	if err != nil {
+		return nil, err
+	}
+	linkedCfg, err := s.applyConfigLinks(ctx, userID, owner, input.ProviderType, submitted, nil, linkReq)
 	if err != nil {
 		return nil, err
 	}
@@ -520,7 +524,10 @@ func (s *Service) Update(ctx context.Context, userID, id string, input UpdatePro
 		if err != nil {
 			return nil, LinkChange{}, err
 		}
-		incoming := input.Config
+		incoming, err := s.sealPastedCiphertext(input.Config)
+		if err != nil {
+			return nil, LinkChange{}, err
+		}
 		if plan.stripConfigCopy {
 			incoming = withoutKey(incoming, fieldClientSecret)
 		}
@@ -1602,9 +1609,47 @@ func nullableStr(s string) *string {
 // when the decrypt fails.
 const encPrefix = "enc:v1:"
 
+// wrapSealed returns the stored form of a freshly sealed config value: a v1 value keeps its
+// historical encPrefix wrapper, a ring value (v2) is stored bare so a sweep reads its kid.
+func wrapSealed(sealed string) string {
+	if kid, _ := encryption.KidOf(sealed); kid != "" {
+		return sealed
+	}
+	return encPrefix + sealed
+}
+
+// unwrapSealed reverses wrapSealed: a v1-marked value loses the wrapper exactly as before, a
+// bare v2 or v2a value is already what Decrypt takes.
+func unwrapSealed(stored string) string {
+	return strings.TrimPrefix(stored, encPrefix)
+}
+
 // ErrIdentityAdapterUnavailable refuses a config change for a provider whose plugin is
 // not loaded: its ConfigSchema is the only record of which keys must be encrypted.
 var ErrIdentityAdapterUnavailable = errors.New("identity: provider adapter is not loaded")
+
+// sealPastedCiphertext seals every submitted config value that already looks sealed, so it is stored
+// as the literal text the admin typed: the config path treats sealed values as stored ciphertext and
+// would otherwise decrypt a pasted copy of another column's value and send it to the IdP.
+func (s *Service) sealPastedCiphertext(cfg map[string]string) (map[string]string, error) {
+	out := make(map[string]string, len(cfg))
+	for key, value := range cfg {
+		if !encryption.IsEncrypted(value) {
+			out[key] = value
+			continue
+		}
+		sealed, err := s.encryption.Encrypt(value)
+		if err != nil {
+			return nil, fmt.Errorf("encrypting config key %s: %w", key, err)
+		}
+		out[key] = wrapSealed(sealed)
+	}
+	return out, nil
+}
+
+// ErrConfigUndecryptable means a stored ring-sealed config value did not open (unknown key or corrupt
+// ciphertext); the provider is not called, so ciphertext never leaves the host as a secret.
+var ErrConfigUndecryptable = errors.New("identity: a sealed provider config value could not be decrypted")
 
 // configSecretKeys returns the set of config keys the plugin owning
 // providerType declares as Type "secret". An unknown provider type
@@ -1639,7 +1684,7 @@ func (s *Service) encodeConfig(providerType string, cfg map[string]string) (stri
 		// carries stored ciphertext forward for secrets the caller
 		// left blank. Re-encrypting would nest the ciphertext and
 		// break every future decrypt.
-		if !secrets[key] || value == "" || strings.HasPrefix(value, encPrefix) {
+		if !secrets[key] || value == "" || encryption.IsEncrypted(value) {
 			out[key] = value
 			continue
 		}
@@ -1647,7 +1692,7 @@ func (s *Service) encodeConfig(providerType string, cfg map[string]string) (stri
 		if err != nil {
 			return "", fmt.Errorf("encrypting config key %s: %w", key, err)
 		}
-		out[key] = encPrefix + enc
+		out[key] = wrapSealed(enc)
 	}
 	encoded, err := json.Marshal(out)
 	if err != nil {
@@ -1682,12 +1727,17 @@ func decodeConfig(raw sql.NullString) map[string]string {
 func (s *Service) decryptConfigValues(cfg map[string]string) (map[string]string, error) {
 	out := make(map[string]string, len(cfg))
 	for key, value := range cfg {
-		if !strings.HasPrefix(value, encPrefix) {
+		if !encryption.IsEncrypted(value) {
 			out[key] = value
 			continue
 		}
-		dec, err := s.encryption.Decrypt(strings.TrimPrefix(value, encPrefix))
+		dec, err := s.encryption.Decrypt(unwrapSealed(value))
 		if err != nil {
+			// A well-formed ring value is ciphertext for certain (an unknown key or a corrupt
+			// body); handing it on would send it to the IdP as the secret.
+			if kid, _ := encryption.KidOf(unwrapSealed(value)); kid != "" {
+				return nil, fmt.Errorf("%w: config key %s: %w", ErrConfigUndecryptable, key, err)
+			}
 			// Not ciphertext after all — a plaintext value that
 			// happens to lead with the marker. Pass it through
 			// rather than failing the whole login flow.
@@ -1706,7 +1756,7 @@ func (s *Service) decryptConfigValues(cfg map[string]string) (map[string]string,
 func redactConfigValues(cfg map[string]string) map[string]string {
 	out := make(map[string]string, len(cfg))
 	for key, value := range cfg {
-		if key == secrets.ConfigLinksKey || strings.HasPrefix(value, encPrefix) {
+		if key == secrets.ConfigLinksKey || encryption.IsEncrypted(value) {
 			continue
 		}
 		out[key] = value

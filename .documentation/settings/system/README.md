@@ -9,6 +9,7 @@ What McHarbor is running as.
 | [Instance backup](./instance-backup/README.md) | Encrypted export of this instance, restore, schedules and restore rehearsals | `instance_backup.view` / `.manage` / `.restore` / `.restore_audit` |
 | [Demo mode](./demo-mode/README.md) | A simulated estate on a separate database (environments, stacks, VMs, clusters, Git and GitOps), with every outbound path kept offline | `system.demo` |
 | [Supportability](./support/README.md) | Support bundles, diagnostics, the `DATA_DIR` state inventory, the pre-upgrade check and the encryption-key warning | `support.view` / `support.manage`; `updates.view` for the pre-upgrade check |
+| [Encryption](./encryption/README.md) | The key ring: data keys and rotation, the switch for an upgraded install, a master key change, re-encryption progress | `settings.view`; `encryption.rotate` to act |
 | [Agent](./agent/README.md) | Defaults and diagnostics for the remote agent transport | `settings.manage` |
 | [Licence](./license/README.md) | Licence key, edition, seats and entitlement status | `license.view` / `license.manage` |
 | [Configuration as code](../../config-as-code/README.md) | Export update policies, alert rules, stacks, custom roles and environments as YAML, review an import plan, apply it | `config_sync.view` / `config_sync.manage`, plus each kind's own keys |

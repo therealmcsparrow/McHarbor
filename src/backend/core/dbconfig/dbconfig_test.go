@@ -4,12 +4,55 @@
 package dbconfig
 
 import (
+	"bytes"
+	"encoding/base64"
 	"strings"
 	"testing"
 
 	"github.com/therealmcsparrow/mcharbor/core/config"
 	"github.com/therealmcsparrow/mcharbor/core/db"
+	"github.com/therealmcsparrow/mcharbor/core/encryption"
 )
+
+// TestDbconfigSaveAfterRingLoadsBeforeRing guards the boot order: database.json is read before the
+// database (and so the key ring) opens, so a DSN saved by a node with a ring loaded must still open
+// with a fresh ring-less Service built from the same master key.
+func TestDbconfigSaveAfterRingLoadsBeforeRing(t *testing.T) {
+	master := base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{5}, 32))
+	ringed, err := encryption.New(t.TempDir(), master)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var keys []encryption.WrappedKey
+	for _, kind := range []encryption.KeyKind{encryption.KindData, encryption.KindHMAC} {
+		kid, wrapped, raw, err := ringed.WrapNewKey(kind)
+		if err != nil {
+			t.Fatal(err)
+		}
+		clear(raw)
+		keys = append(keys, encryption.WrappedKey{Kid: kid, Kind: kind, Wrapped: wrapped, State: encryption.StateActive})
+	}
+	if err := ringed.LoadRing(keys); err != nil {
+		t.Fatal(err)
+	}
+
+	dir := t.TempDir()
+	const dsn = "postgres://mcharbor:pw@db:5432/mcharbor"
+	if err := Save(dir, ringed, Stored{Driver: string(db.DriverPostgres), DSN: dsn}); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+	fresh, err := encryption.New(t.TempDir(), master)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := Load(dir, fresh)
+	if err != nil {
+		t.Fatalf("Load with a ring-less service: %v", err)
+	}
+	if got == nil || got.DSN != dsn {
+		t.Fatal("Load returned a different DSN than was saved")
+	}
+}
 
 func TestResolveEnvDriver(t *testing.T) {
 	tests := []struct {

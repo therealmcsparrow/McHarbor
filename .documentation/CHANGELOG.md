@@ -35,12 +35,55 @@ convention carry a date only.
 - `screens/stacks/deploy-hooks.md` — the Stack Manage node finds a stack by name and environment (operator-managed stack refused in its own environment, same name elsewhere deployed beside it), and the loop cap fails closed with `err.stack.deploy_loop_check_failed`.
 - `workflows/nodes/actions/README.md` — the same for the `deploy` action.
 
+## 2026-12-18 00:35 — McHarbor 2026.12.02 — Encryption key ring fixes
+
+### Changed
+- `settings/system/encryption/README.md` — a wrong master key refuses to start only once a ring exists (an install waiting for the switch logs the key check and starts); a pending node loads the ring when a token does not match; stop the other nodes before a full restore, which is refused while another node is alive; a restore pauses the re-encryption run and the ring reload.
+- `settings/system/instance-backup/restore.md` — a full restore of a pre-key-ring backup keeps this instance's ring when the master key is the same and waits for the switch only when it differs; the cluster restore requirement.
+
 ## 2026-12-18 00:10 — McHarbor 2026.12.02 — Stack deploy hooks: review fixes
 
 ### Changed
 - `screens/stacks/deploy-hooks.md` — setting a hook also needs `workflows.run` and the grant migration needs both `stacks.manage` and `workflows.run`; a stack with a before-deploy hook deploys in the background (202, history row, banner); the timeout is typed in minutes; the in-progress refusal, the cap on deploys by hook and deploy-event workflows, and the Stack Manage node going through the stacks module.
 - `screens/stacks/actions.md`, `screens/stacks/troubleshooting.md`, `api/endpoints/stacks.md` — the extra permission and four new troubleshooting rows.
 - `cli/README.md`, `cli/reference/mcharbor_stack_up.md`, `mcharbor_stack_restart.md` — `--no-wait` and following a background deploy.
+
+## 2026-12-17 23:30 — McHarbor 2026.12.02 — Scan digest review fixes
+
+### Changed
+- `screens/security/scan-digests.md` — the 1,900 character message cap and its closing line, the seven-day interval check, a failed run keeping its window, reading the list and channel picker needing `scans.digests.manage`, and the `scans.view` rule for the environments a digest covers.
+- `api/endpoints/security.md` — `GET /api/scans/digests` now needs `scans.digests.manage`; the new `GET /api/scans/digests/channels`; the `403` scope refusal; the GitHub-shaped SARIF (repository location, `%SRCROOT%`, fingerprints, the 25,000 result cap).
+- `cli/README.md` — `scan digest list` needs `scans.digests.manage`; the seven-day interval check.
+
+## 2026-12-17 23:29 — McHarbor 2026.12.02 — Availability history: removed clusters, paging, stale spans
+
+### Changed
+- `observability/availability/README.md` — pods listed page by page; deleted, unlinked and relinked clusters' pods closed; the 10-minute `stale` sweep; `ReconcileAvailabilityScopes`; whole-second rows ordered by time.
+- `reporting/integrations/README.md` — a failed page and the environment cap are stated, not shown as the subject cap.
+- `kubernetes/README.md` — removed clusters and paging.
+
+## 2026-12-17 23:10 — McHarbor 2026.12.02 — Scheduled image cleanup
+
+### Added
+- `cli/reference/mcharbor_image_prune.md`, `mcharbor_image_cleanup-schedule.md` and its `get`, `set` and `delete` pages — the new `image prune` and `image cleanup-schedule` commands.
+
+### Changed
+- `screens/images/actions.md` — the prune filters and Preview, a new "Cleanup schedule" section (runner, audit actions, CLI).
+- `screens/images/fields.md` — the age, keep-label, dangling and schedule fields.
+- `screens/images/README.md` — `images.manage` also covers the schedule; the cleanup schedule in "What it shows".
+- `screens/images/troubleshooting.md` — two rows for a schedule that did not run and one that reports errors.
+- `api/endpoints/images.md` — the prune body and answer, and the three `/api/images/cleanup-schedule` routes.
+- `cli/README.md` — row for `image prune` and `image cleanup-schedule`.
+- `cli/reference/mcharbor_image.md` — the two new subcommands in the list.
+## 2026-12-17 22:40 — McHarbor 2026.12.02 — Encryption key ring
+
+### Added
+- `settings/system/encryption/README.md` — the key ring (master key, data keys, fingerprint key), the switch for an existing install and the way back, rotation and its 409 refusals, changing the master key with `ENCRYPTION_KEY_PREVIOUS(_FILE)`, the all-nodes-together cluster upgrade, the plugin coverage limit, the key-file warning, audit actions, the `encryption.rotate` permission, routes and CLI.
+
+### Changed
+- `settings/system/README.md` — index row for Encryption.
+- `cli/README.md` — row for `mcharbor encryption status|rotate|reencrypt|switch`.
+- `settings/system/instance-backup/restore.md` — how a restore treats the key ring.
 
 ## 2026-12-17 22:40 — McHarbor 2026.12.02 — Stack deploy hooks
 
@@ -56,13 +99,6 @@ convention carry a date only.
 - `workflows/nodes/triggers/README.md` — the Stack Deploy trigger node.
 - `cli/README.md` and `cli/reference/mcharbor_stack.md` — `stack hooks get|set`.
 
-## 2026-12-17 23:29 — McHarbor 2026.12.02 — Availability history: removed clusters, paging, stale spans
-
-### Changed
-- `observability/availability/README.md` — pods listed page by page; deleted, unlinked and relinked clusters' pods closed; the 10-minute `stale` sweep; `ReconcileAvailabilityScopes`; whole-second rows ordered by time.
-- `reporting/integrations/README.md` — a failed page and the environment cap are stated, not shown as the subject cap.
-- `kubernetes/README.md` — removed clusters and paging.
-
 ## 2026-12-17 22:35 — McHarbor 2026.12.02 — Availability history review fixes
 
 ### Changed
@@ -70,6 +106,17 @@ convention carry a date only.
 - `cli/README.md` — `availability types`, and plugin types read from the server rather than named.
 - `reporting/integrations/README.md` — the source reads every page, up to 5 000 subjects per environment, and says when it stopped.
 - `kubernetes/README.md` — unreachable and switched-off clusters, and leader-only polling.
+
+## 2026-12-17 22:00 — McHarbor 2026.12.02 — Scan exports, fix filter and scan digests
+
+### Added
+- `screens/security/scan-digests.md` — the Scan digests page: fields, schedule rules, what "new" means, how a digest is sent, permissions.
+
+### Changed
+- `api/endpoints/security.md` — `GET /api/scans/{id}/sarif`, the `fixable` filter on the scan list, summary and vulnerability list, the four `/api/scans/digests` routes and their request body, and `scans.digests.manage`.
+- `api/conventions/permissions.md` — the `scans.digests.manage` row.
+- `cli/README.md` — the "Scans and digests" row: `scan`, `scan sarif`, `scan digest list|set|delete`.
+- `screens/security/actions.md` and `screens/security/README.md` — Download SARIF, scan digests, and a link to the new page.
 
 ## 2026-12-17 21:50 — McHarbor 2026.12.02 — Availability history
 
@@ -83,24 +130,6 @@ convention carry a date only.
 - `reporting/integrations/README.md` — the `int_availability` source, its **Measured availability** section and its route key.
 - `kubernetes/README.md` — pods reported to the availability history.
 
-## 2026-12-17 23:30 — McHarbor 2026.12.02 — Scan digest review fixes
-
-### Changed
-- `screens/security/scan-digests.md` — the 1,900 character message cap and its closing line, the seven-day interval check, a failed run keeping its window, reading the list and channel picker needing `scans.digests.manage`, and the `scans.view` rule for the environments a digest covers.
-- `api/endpoints/security.md` — `GET /api/scans/digests` now needs `scans.digests.manage`; the new `GET /api/scans/digests/channels`; the `403` scope refusal; the GitHub-shaped SARIF (repository location, `%SRCROOT%`, fingerprints, the 25,000 result cap).
-- `cli/README.md` — `scan digest list` needs `scans.digests.manage`; the seven-day interval check.
-
-## 2026-12-17 22:00 — McHarbor 2026.12.02 — Scan exports, fix filter and scan digests
-
-### Added
-- `screens/security/scan-digests.md` — the Scan digests page: fields, schedule rules, what "new" means, how a digest is sent, permissions.
-
-### Changed
-- `api/endpoints/security.md` — `GET /api/scans/{id}/sarif`, the `fixable` filter on the scan list, summary and vulnerability list, the four `/api/scans/digests` routes and their request body, and `scans.digests.manage`.
-- `api/conventions/permissions.md` — the `scans.digests.manage` row.
-- `cli/README.md` — the "Scans and digests" row: `scan`, `scan sarif`, `scan digest list|set|delete`.
-- `screens/security/actions.md` and `screens/security/README.md` — Download SARIF, scan digests, and a link to the new page.
-
 ## 2026-12-17 21:15 — McHarbor 2026.12.02 — Azure Blob Storage plugin
 
 ### Added
@@ -110,25 +139,16 @@ convention carry a date only.
 ### Changed
 - `plugins/README.md`, `plugins/catalog.md`, `plugins/compatibility.md`, `plugins/storage/README.md` — the new plugin row and the plugin and storage counts.
 
-## 2026-12-17 23:10 — McHarbor 2026.12.02 — Scheduled image cleanup
-
-### Added
-- `cli/reference/mcharbor_image_prune.md`, `mcharbor_image_cleanup-schedule.md` and its `get`, `set` and `delete` pages — the new `image prune` and `image cleanup-schedule` commands.
-
-### Changed
-- `screens/images/actions.md` — the prune filters and Preview, a new "Cleanup schedule" section (runner, audit actions, CLI).
-- `screens/images/fields.md` — the age, keep-label, dangling and schedule fields.
-- `screens/images/README.md` — `images.manage` also covers the schedule; the cleanup schedule in "What it shows".
-- `screens/images/troubleshooting.md` — two rows for a schedule that did not run and one that reports errors.
-- `api/endpoints/images.md` — the prune body and answer, and the three `/api/images/cleanup-schedule` routes.
-- `cli/README.md` — row for `image prune` and `image cleanup-schedule`.
-- `cli/reference/mcharbor_image.md` — the two new subcommands in the list.
 ## 2026-12-17 20:15 — McHarbor 2026.12.02 — Sign-in history review
 
 ### Changed
 - `screens/security/sign-in-history/README.md` — OIDC, SAML and plugin-minted sessions are recorded (plugin sessions without an address); "first sign-in" no longer depends on the pruned history; the prune runs soon after a node takes the role; the administrator view needs `sessions.view`.
 - `api/endpoints/users.md`, `cli/README.md` — `GET /api/users/{id}/sign-ins` and `user sign-ins` need `sessions.view`.
 
+## 2026-12-17 19:51 — McHarbor 2026.12.02 — Restore and token fingerprints
+
+### Changed
+- `settings/system/instance-backup/restore.md` — a selective restore recomputes agent token and SCIM bearer fingerprints with this instance's key; the `fingerprints_reissue` plan warning and what to do about it.
 ## 2026-12-17 19:20 — McHarbor 2026.12.02 — Sign-in history
 
 ### Added
@@ -152,13 +172,6 @@ convention carry a date only.
 - `settings/updates/containers/reference.md` — troubleshooting rows for the held digest and for migrated volume data.
 - `cli/README.md` — the `rolled_back_previously` reason.
 
-## 2026-12-17 15:00 — McHarbor 2026.12.02 — Update auto-rollback
-
-### Changed
-- `settings/updates/containers/README.md` — new section "Rollback on an unhealthy update" (when the new container is kept or rolled back, the three settings and their defaults, the agent transport, what it does not cover); step 4 of "What a run does"; the `health_failed` history reason; Apply anyway is health-gated and answers 409 on a rollback; `container_update.rolled_back` and `container_update.rollback_failed` in the audit table; the new `set` flags and `list` columns.
-- `settings/updates/containers/reference.md` — `rollbackOnUnhealthy`, `healthTimeoutSeconds`, `settleSeconds` with defaults and ranges, their validation messages, and two troubleshooting rows.
-- `cli/README.md` — `container updates set --rollback/--health-timeout/--settle` and the `health_failed` reason.
-- `config-as-code/README.md` — the three fields in the UpdatePolicy example and their defaults when left out.
 ## 2026-12-17 15:45 — McHarbor 2026.12.02 — Updates waiting alert
 
 ### Changed
@@ -173,6 +186,13 @@ convention carry a date only.
 ### Changed
 - `README.md` — index row for the comparison page.
 
+## 2026-12-17 15:00 — McHarbor 2026.12.02 — Update auto-rollback
+
+### Changed
+- `settings/updates/containers/README.md` — new section "Rollback on an unhealthy update" (when the new container is kept or rolled back, the three settings and their defaults, the agent transport, what it does not cover); step 4 of "What a run does"; the `health_failed` history reason; Apply anyway is health-gated and answers 409 on a rollback; `container_update.rolled_back` and `container_update.rollback_failed` in the audit table; the new `set` flags and `list` columns.
+- `settings/updates/containers/reference.md` — `rollbackOnUnhealthy`, `healthTimeoutSeconds`, `settleSeconds` with defaults and ranges, their validation messages, and two troubleshooting rows.
+- `cli/README.md` — `container updates set --rollback/--health-timeout/--settle` and the `health_failed` reason.
+- `config-as-code/README.md` — the three fields in the UpdatePolicy example and their defaults when left out.
 ## 2026-12-16 21:00 — McHarbor 2026.12.02 — Vault links
 
 ### Changed
@@ -502,14 +522,6 @@ Time is the previous entry plus one minute: no clock was available when this was
   with a pointer to Settings → AI → MCP server.
 - `cli/README.md` — the MCP endpoint row matches: `status` and `config` only, the hidden subcommands explained.
 
-## 2026-12-02 23:00 — McHarbor 2026.12.01 — Status page domain follow-ups
-
-### Changed
-- `status-pages/README.md` — the **Check DNS** action and `GET /api/status-pages/hostname-check`, and the 15-second hostname table delay across cluster nodes.
-- `ingress/README.md` — the `managedBy` ownership marker: a hostname release removes only routes the hostname provider created.
-- `plugins/catalog.md`, `plugins/README.md` — Ingress and TLS added to the add-on table, plugin count 62.
-- `plugins/addons.md`, `README.md` — the add-on sections are no longer counted as six.
-
 ## 2026-12-02 23:02 — McHarbor 2026.12.01 — documentation fact-check
 
 ### Changed
@@ -521,6 +533,14 @@ Time is the previous entry plus one minute: no clock was available when this was
 - `reporting/integrations/README.md` — configuration-as-code runs are read from `GET /api/config-sync/runs` under `config_sync.view`, not from the audit trail under `audit.view`; applied is created plus changed plus deleted; the field list gains `created`, `changed`, `deleted`.
 - `config-as-code/README.md` — `GET /api/config-sync/runs` added to the routes table.
 - `status-pages/README.md` — the "uptime report is not built" note is replaced by the Status page uptime section of the Availability report.
+
+## 2026-12-02 23:00 — McHarbor 2026.12.01 — Status page domain follow-ups
+
+### Changed
+- `status-pages/README.md` — the **Check DNS** action and `GET /api/status-pages/hostname-check`, and the 15-second hostname table delay across cluster nodes.
+- `ingress/README.md` — the `managedBy` ownership marker: a hostname release removes only routes the hostname provider created.
+- `plugins/catalog.md`, `plugins/README.md` — Ingress and TLS added to the add-on table, plugin count 62.
+- `plugins/addons.md`, `README.md` — the add-on sections are no longer counted as six.
 
 ## 2026-12-02 22:11 — McHarbor 2026.12.01 — Full documentation set for the release
 
@@ -573,13 +593,6 @@ Time is the previous entry plus one minute: no clock was available when this was
 ### Changed
 - `maintenance/README.md` — the `maintenance-drain` capability takes an optional `restore` route called when maintenance ends; the Swarm node is set back to active only when McHarbor drained it.
 
-## 2026-12-02 20:15 — McHarbor 2026.12.01 — Status pages
-
-### Added
-- `status-pages/README.md` — public status pages: fields, what visitors see, the public route and its limits, permissions.
-- `cli/README.md` — `status-page list|publish|unpublish` row.
-- `README.md` — index entry for Status pages.
-
 ## 2026-12-02 20:30 — McHarbor 2026.12.01 — Maintenance mode per environment
 
 ### Added
@@ -587,6 +600,13 @@ Time is the previous entry plus one minute: no clock was available when this was
 
 ### Changed
 - `cli/README.md` — the Maintenance mode row for `env maintenance on|off|show|list|plan`.
+
+## 2026-12-02 20:15 — McHarbor 2026.12.01 — Status pages
+
+### Added
+- `status-pages/README.md` — public status pages: fields, what visitors see, the public route and its limits, permissions.
+- `cli/README.md` — `status-page list|publish|unpublish` row.
+- `README.md` — index entry for Status pages.
 
 ## 2026-11-27 10:31 — McHarbor 2026.11.03 — Plugin packaging keeps the host's module graph
 
@@ -650,15 +670,6 @@ Time is the previous entry plus one minute: no clock was available when this was
 - `getting-started/deployment/compatibility.md` — the current release and the bundled agent version are 2026.11.02.
 - `settings/updates/prerelease-channels/README.md`, `how-to/plugin/packaging.md`, `cli/README.md` — the example prerelease is now `2026.11.03-rc.1`, because 2026.11.02 is final.
 
-## 2026-11-07 03:40 — McHarbor 2026.11.01 — Prerelease channels, review fixes
-
-### Changed
-- `settings/updates/prerelease-channels/README.md` — the **Offer plugin prereleases** key is `updates.manage`, **Release pin** is named where it is, a started agent return is read from the inventory, `agent pins` is listed, and the catalog sentence follows `prerelease_versions[]`.
-- `settings/updates/README.md` — the intro no longer counts sections, and a short section says a plain-http proxy that rewrites `Host`, or a UI on a sibling host, needs its origin in `ALLOWED_ORIGINS`.
-- `settings/updates/mcharbor/reference.md` — a stable native host names the offered prerelease version too.
-- `cli/README.md` — `agent pins`, and the started wording of `agent return`.
-- `how-to/plugin/packaging.md` — `prerelease_versions[]` replaces the two-entry `versions[]`, and the tree-version floor rule is gone.
-
 ## 2026-11-07 07:10 — McHarbor 2026.11.01 — Prerelease channels
 
 ### Added
@@ -670,6 +681,15 @@ Time is the previous entry plus one minute: no clock was available when this was
 - `settings/updates/mcharbor/reference.md` — the two McHarbor prerelease options and the explicit-version rule.
 - `settings/updates/agents/reference.md` — the two agent options, the return and pin routes with both keys, and a pinned-agent row.
 - `how-to/plugin/packaging.md` — the floor grammar with a `-` suffix and catalog format v2.
+
+## 2026-11-07 03:40 — McHarbor 2026.11.01 — Prerelease channels, review fixes
+
+### Changed
+- `settings/updates/prerelease-channels/README.md` — the **Offer plugin prereleases** key is `updates.manage`, **Release pin** is named where it is, a started agent return is read from the inventory, `agent pins` is listed, and the catalog sentence follows `prerelease_versions[]`.
+- `settings/updates/README.md` — the intro no longer counts sections, and a short section says a plain-http proxy that rewrites `Host`, or a UI on a sibling host, needs its origin in `ALLOWED_ORIGINS`.
+- `settings/updates/mcharbor/reference.md` — a stable native host names the offered prerelease version too.
+- `cli/README.md` — `agent pins`, and the started wording of `agent return`.
+- `how-to/plugin/packaging.md` — `prerelease_versions[]` replaces the two-entry `versions[]`, and the tree-version floor rule is gone.
 
 ## 2026-11-06 20:53 — McHarbor 2026.11.01 — Plugin minimum version
 

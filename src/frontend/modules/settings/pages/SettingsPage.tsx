@@ -17,6 +17,7 @@ import { GeneralTab } from '../components/GeneralTab';
 import { NotificationsTab } from '../components/NotificationsTab';
 import { AgentTab } from '../components/AgentTab';
 import { DatabaseSettingsPanel } from '../database/components/DatabaseSettingsPanel';
+import { EncryptionPanel } from '../encryption/components/EncryptionPanel';
 import { InstanceBackupPanel } from '../instance-backup/components/InstanceBackupPanel';
 import { ConfigSyncTab } from '../components/ConfigSyncTab';
 import { DemoModePanel } from '../demo/components/DemoModePanel';
@@ -155,6 +156,7 @@ export default function SettingsPage() {
         {showBuiltIn && activeTab === 'database' && <DatabaseSettingsPanel />}
         {showBuiltIn && activeTab === 'instance-backup' && <InstanceBackupPanel />}
         {showBuiltIn && activeTab === 'config-sync' && <ConfigSyncTab />}
+        {showBuiltIn && activeTab === 'security' && <EncryptionPanel />}
         {showBuiltIn && activeTab === 'demo' && <DemoModePanel />}
         {showBuiltIn && activeTab === 'agent' && <AgentTab />}
         {showBuiltIn && activeTab === 'license' && <LicenseTab />}

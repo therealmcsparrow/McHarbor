@@ -49,6 +49,8 @@ func (h *Handler) respondServiceError(w http.ResponseWriter, r *http.Request, op
 	switch {
 	case errors.Is(err, coresecrets.ErrNotFound):
 		response.NotFoundCode(w, r, ErrSecretNotFound)
+	case errors.Is(err, coresecrets.ErrValueSealed):
+		response.BadRequestCode(w, r, ErrSecretValueSealed)
 	case errors.Is(err, coresecrets.ErrNameInvalid):
 		response.BadRequestCode(w, r, ErrSecretNameInvalid)
 	case errors.Is(err, coresecrets.ErrScopeInvalid), errors.Is(err, coresecrets.ErrKindInvalid):

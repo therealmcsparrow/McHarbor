@@ -34,8 +34,9 @@ export function createPluginMutationCache(tag: string): MutationCache {
         toast.info(error.message);
         return;
       }
-      // meta.error names the operation; the host's message and cause stay under it.
       const meta = mutation.options.meta as MutationMeta | undefined;
+      if (meta?.inlineError) return;
+      // meta.error names the operation; the host's message and cause stay under it.
       const operation = typeof meta?.error === 'function' ? meta.error(error as Error) : meta?.error;
       toast.error(operation || errorText(error), errorDetailsOf(error, operation || undefined));
     },

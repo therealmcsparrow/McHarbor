@@ -55,6 +55,7 @@ import (
 	containerbackups "github.com/therealmcsparrow/mcharbor/modules/container_backups"
 	"github.com/therealmcsparrow/mcharbor/modules/containers"
 	dockerinfo "github.com/therealmcsparrow/mcharbor/modules/docker_info"
+	"github.com/therealmcsparrow/mcharbor/modules/encryptionkeys"
 	"github.com/therealmcsparrow/mcharbor/modules/git"
 	"github.com/therealmcsparrow/mcharbor/modules/metrics"
 	"github.com/therealmcsparrow/mcharbor/modules/push"
@@ -118,6 +119,8 @@ type platform struct {
 	workflowBridge   *workflows.PluginWorkflowBridge
 	selfRestart      atomic.Bool
 	restartRequested chan struct{}
+	// keyReloader is the encryption key ring this node booted; the encryptionkeys module drives it.
+	keyReloader *encryptionkeys.Reloader
 
 	closers []func()
 	// jobs are the background workers built here and started by the module that owns
@@ -286,6 +289,21 @@ func (p *platform) openDatabase() error {
 		return errBoot
 	}
 	p.enc = enc
+	// After a master change ENCRYPTION_KEY_PREVIOUS opens what the old master sealed: database.json
+	// below, v1 values and the ring until it is re-wrapped. It must be set before dbconfig.Resolve.
+	previous, err := encryptionkeys.PreviousMasterFromEnv()
+	if err != nil {
+		logger.Error("failed to read the previous encryption key", "error", err)
+		return errBoot
+	}
+	if previous != nil {
+		err = enc.SetPreviousMaster(previous)
+		clear(previous)
+		if err != nil {
+			logger.Error("failed to load the previous encryption key", "error", err)
+			return errBoot
+		}
+	}
 
 	// Open database. Three sources, highest precedence first:
 	// MCHARBOR_DB_DRIVER when it is set in the environment (which is how
@@ -339,14 +357,44 @@ func (p *platform) openDatabase() error {
 		return errBoot
 	}
 
+	// The key ring is loaded here, before any module mounts: module mounts and jobs encrypt and
+	// decrypt (at-rest backfills, vault adoption), and the key check below hashes with the ring's
+	// HMAC key. Its tables come from a module migration, which db.Migrate has just applied.
 	// A node that generated its own key (no ENCRYPTION_KEY, fresh DATA_DIR) against a
 	// shared database would silently mis-decrypt every secret; refuse that case outright.
-	if _, err := cluster.VerifyEncryptionKey(context.Background(), database, enc, os.Getenv("MCHARBOR_RESET_KEY_CHECK") == "1"); err != nil {
+	keyReloader := encryptionkeys.NewReloader(encryptionkeys.NewStore(database), enc, logger)
+	resetKeyCheck := os.Getenv("MCHARBOR_RESET_KEY_CHECK") == "1"
+	if err := keyReloader.Boot(context.Background(), func(ctx context.Context, allowReset bool) error {
+		res, err := cluster.VerifyEncryptionKey(ctx, database, enc, resetKeyCheck && allowReset)
+		if res.MigratedFromPrevious {
+			logger.Warn("encryption key check matched ENCRYPTION_KEY_PREVIOUS and was moved to the new master key; values sealed with the previous key are re-encrypted once the key ring exists")
+		}
+		return err
+	}); err != nil {
+		if errors.Is(err, encryptionkeys.ErrMasterKeyMismatch) {
+			logger.Error("refusing to start: the encryption key ring does not open with the configured master key", "error", err)
+			return errBoot
+		}
+		if errors.Is(err, encryptionkeys.ErrKeyRing) {
+			logger.Error("the encryption key ring could not be loaded with this node's master key; every node needs the master key the ring was wrapped with", "error", err)
+			return errBoot
+		}
 		if errors.Is(err, cluster.ErrEncryptionKeyMismatch) && p.driverName != string(db.DriverSQLite) && cfg.EncryptionKey == "" {
 			logger.Error("this node's encryption key is not the one the shared database was written with; set the same ENCRYPTION_KEY on every node (MCHARBOR_RESET_KEY_CHECK=1 accepts a deliberate key change)", "driver", p.driverName)
 			return errBoot
 		}
 		logger.Error("encryption key check failed; encrypted settings may be unreadable (MCHARBOR_RESET_KEY_CHECK=1 accepts a deliberate key change)", "error", err)
+	}
+	enc.SetReloader(keyReloader.Trigger)
+	p.addJob(encryptionkeys.ReloadJobKey, keyReloader)
+	p.keyReloader = keyReloader
+	// database.json is read before the ring, so it stays v1 and moves to the new master by re-saving.
+	if enc.HasPreviousMaster() {
+		if moved, err := dbconfig.ResealPrevious(cfg.DataDir, enc); err != nil {
+			logger.Warn("re-sealing database.json with the new master key failed; keep ENCRYPTION_KEY_PREVIOUS set", "error", err)
+		} else if moved {
+			logger.Warn("database.json re-sealed with the new master key")
+		}
 	}
 
 	// Username normalisation sweep. Must run AFTER migrations: SQL's

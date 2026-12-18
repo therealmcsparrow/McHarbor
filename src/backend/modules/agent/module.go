@@ -5,8 +5,10 @@ package agent
 
 import (
 	"context"
+	"time"
 
 	"github.com/therealmcsparrow/mcharbor/core/contracts/agentws"
+	"github.com/therealmcsparrow/mcharbor/core/contracts/fingerprints"
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
@@ -27,6 +29,7 @@ func register(r module.Registrar) error {
 	module.Require(r, ClassifierKey)
 	module.Require(r, IngesterKey)
 	module.Provide(r, agentws.Key)
+	module.Optional(r, fingerprints.Key)
 	var app *router.AppDeps
 	r.OnMount(func(_ context.Context, s *module.Scope) error {
 		var err error
@@ -36,10 +39,17 @@ func register(r module.Registrar) error {
 		if err != nil {
 			return err
 		}
+		// The encryption status page counts agent tokens still fingerprinted with the pre-ring key.
+		if reg, ok := module.Lookup(s, fingerprints.Key); ok && app.DB != nil && app.Encryption != nil {
+			fp := NewService(app.DB, app.Encryption, nil, "")
+			reg.Add(fp.CountLegacyFingerprints)
+			reg.AddMover(fp.RefingerprintLegacy)
+		}
 		return module.Set(s, agentws.Key, MountWithOfflineBridges(app, classifier, ingester, r.Hooks()))
 	})
 	var cancel context.CancelFunc = func() {}
 	r.OnStart(func(boot context.Context) error {
+		refingerprintAtStart(boot, app)
 		var ctx context.Context
 		ctx, cancel = context.WithCancel(context.WithoutCancel(boot))
 		// goroutine lifecycle: ends when OnStop cancels ctx.
@@ -51,4 +61,23 @@ func register(r module.Registrar) error {
 		return nil
 	})
 	return nil
+}
+
+// refingerprintAtStart moves agent-token fingerprints to the ring key once per boot (the ring is
+// loaded before modules start), so agents that never reconnect do not hold the status count up.
+// A failure is logged and boot continues: the on-handshake fallback still authenticates them.
+func refingerprintAtStart(boot context.Context, app *router.AppDeps) {
+	if app == nil || app.DB == nil || app.Encryption == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(boot), time.Minute)
+	defer cancel()
+	moved, err := NewService(app.DB, app.Encryption, nil, "").RefingerprintLegacy(ctx)
+	if err != nil {
+		app.Logger.Warn("re-fingerprinting agent tokens at start failed", "moved", moved, "error", err)
+		return
+	}
+	if moved > 0 {
+		app.Logger.Info("agent token fingerprints moved to the key ring", "moved", moved)
+	}
 }

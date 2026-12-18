@@ -33,8 +33,9 @@ var hostReservedCLINames = []string{
 // and so waits for a full plugin rebuild release. Safe meanwhile because the plugin CLI
 // contract is not built, so no plugin can register a top-level command.
 var pendingHostReservation = map[string]string{
-	"secret":  "reserve in core/pluginruntime/cli_reserved.go in the scheduled full plugin-rebuild release; see .references/todo/2026-12-16-2000-vault-links-deferred.md",
-	"secrets": "reserve in core/pluginruntime/cli_reserved.go in the scheduled full plugin-rebuild release; see .references/todo/2026-12-16-2000-vault-links-deferred.md",
+	"encryption": "reserve in core/pluginruntime/cli_reserved.go in the scheduled full plugin-rebuild release; see .references/todo/2026-12-17-1300-encryption-key-ring-deferred.md",
+	"secret":     "reserve in core/pluginruntime/cli_reserved.go in the scheduled full plugin-rebuild release; see .references/todo/2026-12-16-2000-vault-links-deferred.md",
+	"secrets":    "reserve in core/pluginruntime/cli_reserved.go in the scheduled full plugin-rebuild release; see .references/todo/2026-12-16-2000-vault-links-deferred.md",
 }
 
 // TestPendingHostReservationIsCleanedUp fails once a pending name is also in the host list, so

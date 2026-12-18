@@ -68,36 +68,34 @@ func (s *Service) GenerateAgentToken() (string, error) {
 // ValidateAgentToken looks up an environment by matching the decrypted agent_token.
 // Returns the environment ID on success; ctx comes from the handshake request so
 // a dropped agent connection cancels the vault read.
+//
+// A token fingerprinted before the key ring loaded is found by its raw-master
+// digest, verified the same way, and moved to the ring digest on this handshake.
 func (s *Service) ValidateAgentToken(ctx context.Context, token string) (string, error) {
 	tokenHash := s.enc.StableHash(token)
 
-	var envID string
-	var encToken string
-	var tokenSecretID sql.NullString
-	err := s.db.QueryRowContext(ctx,
-		// A socket environment mid-migration is matched too. Its row still
-		// reads as `socket` on purpose — it keeps working until the agent
-		// arrives — so gating on connection_type alone would refuse the very
-		// handshake the migration is waiting for.
-		`SELECT id, agent_token, agent_token_secret_id
-		 FROM environments
-		 WHERE (connection_type = 'agent' OR pending_connection_type = 'agent')
-		   AND agent_token_hash = ?
-		 LIMIT 1`,
-		tokenHash,
-	).Scan(&envID, &encToken, &tokenSecretID)
-	if err == nil {
-		decrypted, decryptErr := s.readAgentToken(ctx, tokenSecretID, encToken)
-		if decryptErr != nil {
-			return "", fmt.Errorf("decrypting agent token: %w", decryptErr)
+	envID, err := s.agentByFingerprint(ctx, token, tokenHash)
+	if !errors.Is(err, errFingerprintNotFound) {
+		return envID, err
+	}
+	// The previous master's digest is tried too, for a token fingerprinted before a master change.
+	for _, legacy := range []string{s.enc.LegacyStableHash(token), s.enc.LegacyStableHashPrevious(token)} {
+		if legacy == "" || legacy == tokenHash {
+			continue
 		}
-		if subtle.ConstantTimeCompare([]byte(decrypted), []byte(token)) == 1 {
+		envID, err = s.agentByFingerprint(ctx, token, legacy)
+		if err == nil {
+			s.refingerprintAgent(ctx, envID, legacy, tokenHash)
 			return envID, nil
 		}
-		return "", fmt.Errorf("invalid agent token")
+		if !errors.Is(err, errFingerprintNotFound) {
+			return "", err
+		}
 	}
-	if !errors.Is(err, sql.ErrNoRows) {
-		return "", fmt.Errorf("querying agent token: %w", err)
+	// A node still waiting for the switch fingerprints with the raw master; another node may have
+	// switched and issued this token under the ring's HMAC key. Load the ring (rate limited) and retry.
+	if s.enc.LoadRingAfterMiss(ctx) {
+		return s.ValidateAgentToken(ctx, token)
 	}
 
 	return s.validateLegacyAgentToken(ctx, token, tokenHash)

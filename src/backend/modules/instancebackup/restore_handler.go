@@ -133,8 +133,11 @@ func (h *Handler) HandleRestore(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	st, err := h.svc.StartRestore(r.Context(), user.Username, in)
-	if errors.Is(err, ErrRestoreRunning) {
-		response.ErrCodeWithData(w, r, http.StatusConflict, i18n.ErrInvalidBody, InvalidReason{Reason: "busy"})
+	if reason, ok := restoreConflictReason(err); ok {
+		if reason != "busy" {
+			h.app.Logger.Warn("instance restore refused: other cluster nodes may be running", "reason", reason, "error", err)
+		}
+		response.ErrCodeWithData(w, r, http.StatusConflict, i18n.ErrInvalidBody, InvalidReason{Reason: reason})
 		return
 	}
 	if h.writeRestoreError(w, r, err) {
@@ -143,6 +146,25 @@ func (h *Handler) HandleRestore(w http.ResponseWriter, r *http.Request) {
 	h.app.AuditLog.Log(r, audit.Entry{Action: "restore.start", EntityType: "instance_backup", EntityID: st.ID,
 		Details: fmt.Sprintf("mode=%s categories=%v audit=%t", in.Mode, in.Categories, in.IncludeAudit)})
 	response.Created(w, st)
+}
+
+// Refusal reasons of a whole-database restore beside another live node, or with an unreadable membership.
+const (
+	reasonClusterNodesAlive           = "cluster_nodes_alive"
+	reasonClusterMembershipUnreadable = "cluster_membership_unreadable"
+)
+
+// restoreConflictReason maps a restore refused for the server's state to its 409 reason key.
+func restoreConflictReason(err error) (string, bool) {
+	switch {
+	case errors.Is(err, ErrRestoreRunning):
+		return "busy", true
+	case errors.Is(err, ErrOtherNodesAlive):
+		return reasonClusterNodesAlive, true
+	case errors.Is(err, ErrClusterMembershipUnreadable):
+		return reasonClusterMembershipUnreadable, true
+	}
+	return "", false
 }
 
 // HandleRestoreStatus serves GET /api/instance-backups/restore/status.

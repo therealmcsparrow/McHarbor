@@ -10,6 +10,7 @@ import "github.com/therealmcsparrow/mcharbor/core/i18n"
 const (
 	ErrSecretNotFound          i18n.MsgCode = "err.secret.not_found"
 	ErrSecretNameInvalid       i18n.MsgCode = "err.secret.name_invalid"
+	ErrSecretValueSealed       i18n.MsgCode = "err.secret.value_sealed"
 	ErrSecretDuplicate         i18n.MsgCode = "err.secret.duplicate"
 	ErrSecretInUse             i18n.MsgCode = "err.secret.in_use"
 	ErrSecretLinkedInUse       i18n.MsgCode = "err.secret.linked_in_use"
@@ -35,6 +36,7 @@ var vaultMessages = i18n.Messages{
 	i18n.EN: { //nolint:gosec // G101: message text keyed by secret-vault codes, not a credential
 		ErrSecretNotFound:          "Secret not found",
 		ErrSecretNameInvalid:       "Secret names must be uppercase letters, digits and underscores, starting with a letter",
+		ErrSecretValueSealed:       "This value is already encrypted McHarbor data. Enter the secret itself, not a stored ciphertext",
 		ErrSecretDuplicate:         "A secret with that name already exists at this scope",
 		ErrSecretInUse:             "This secret is still referenced; remove the references or force the deletion",
 		ErrSecretLinkedInUse:       "This secret is linked by a credential field; unlink it there first. Forcing does not apply",
@@ -57,6 +59,7 @@ var vaultMessages = i18n.Messages{
 	i18n.NL: { //nolint:gosec // G101: message text keyed by secret-vault codes, not a credential
 		ErrSecretNotFound:          "Secret niet gevonden",
 		ErrSecretNameInvalid:       "Secretnamen bestaan uit hoofdletters, cijfers en underscores en beginnen met een letter",
+		ErrSecretValueSealed:       "Deze waarde is al versleutelde McHarbor-data. Voer het geheim zelf in, niet een opgeslagen versleutelde waarde",
 		ErrSecretDuplicate:         "Er bestaat al een secret met die naam binnen dit bereik",
 		ErrSecretInUse:             "Dit secret wordt nog gebruikt; verwijder de verwijzingen of forceer het verwijderen",
 		ErrSecretLinkedInUse:       "Dit secret is gekoppeld aan een inlogveld; ontkoppel het daar eerst. Forceren is hier niet mogelijk",
@@ -79,6 +82,7 @@ var vaultMessages = i18n.Messages{
 	i18n.DE: { //nolint:gosec // G101: message text keyed by secret-vault codes, not a credential
 		ErrSecretNotFound:          "Secret nicht gefunden",
 		ErrSecretNameInvalid:       "Secret-Namen bestehen aus Großbuchstaben, Ziffern und Unterstrichen und beginnen mit einem Buchstaben",
+		ErrSecretValueSealed:       "Dieser Wert ist bereits verschlüsselte McHarbor-Daten. Geben Sie das Secret selbst ein, nicht einen gespeicherten Chiffretext",
 		ErrSecretDuplicate:         "Ein Secret mit diesem Namen existiert in diesem Gültigkeitsbereich bereits",
 		ErrSecretInUse:             "Dieses Secret wird noch referenziert; entfernen Sie die Referenzen oder erzwingen Sie das Löschen",
 		ErrSecretLinkedInUse:       "Dieses Secret ist mit einem Zugangsdatenfeld verknüpft; lösen Sie die Verknüpfung dort zuerst. Erzwingen ist hier nicht möglich",
@@ -101,6 +105,7 @@ var vaultMessages = i18n.Messages{
 	i18n.ES: { //nolint:gosec // G101: message text keyed by secret-vault codes, not a credential
 		ErrSecretNotFound:          "Secreto no encontrado",
 		ErrSecretNameInvalid:       "Los nombres de secreto deben usar mayúsculas, dígitos y guiones bajos, empezando por una letra",
+		ErrSecretValueSealed:       "Este valor ya son datos cifrados de McHarbor. Introduzca el secreto en sí, no un texto cifrado guardado",
 		ErrSecretDuplicate:         "Ya existe un secreto con ese nombre en este ámbito",
 		ErrSecretInUse:             "Este secreto todavía está referenciado; elimine las referencias o fuerce el borrado",
 		ErrSecretLinkedInUse:       "Este secreto está vinculado a un campo de credenciales; desvincúlelo allí primero. Forzar no se aplica",
@@ -123,6 +128,7 @@ var vaultMessages = i18n.Messages{
 	i18n.FR: { //nolint:gosec // G101: message text keyed by secret-vault codes, not a credential
 		ErrSecretNotFound:          "Secret introuvable",
 		ErrSecretNameInvalid:       "Les noms de secret doivent être en majuscules, chiffres et tirets bas, en commençant par une lettre",
+		ErrSecretValueSealed:       "Cette valeur est déjà une donnée chiffrée de McHarbor. Saisissez le secret lui-même, pas un texte chiffré enregistré",
 		ErrSecretDuplicate:         "Un secret portant ce nom existe déjà dans cette portée",
 		ErrSecretInUse:             "Ce secret est encore référencé ; supprimez les références ou forcez la suppression",
 		ErrSecretLinkedInUse:       "Ce secret est lié à un champ d'identifiants ; déliez-le d'abord à cet endroit. Le forçage ne s'applique pas",
@@ -145,6 +151,7 @@ var vaultMessages = i18n.Messages{
 	i18n.PT: { //nolint:gosec // G101: message text keyed by secret-vault codes, not a credential
 		ErrSecretNotFound:          "Segredo não encontrado",
 		ErrSecretNameInvalid:       "Os nomes de segredo devem usar maiúsculas, dígitos e sublinhados, começando por uma letra",
+		ErrSecretValueSealed:       "Este valor já são dados cifrados do McHarbor. Introduza o próprio segredo, não um texto cifrado guardado",
 		ErrSecretDuplicate:         "Já existe um segredo com esse nome neste âmbito",
 		ErrSecretInUse:             "Este segredo ainda está referenciado; remova as referências ou force a eliminação",
 		ErrSecretLinkedInUse:       "Este segredo está associado a um campo de credenciais; desassocie-o primeiro nesse local. Forçar não se aplica",

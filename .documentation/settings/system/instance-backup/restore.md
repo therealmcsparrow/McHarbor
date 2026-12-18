@@ -16,7 +16,10 @@ and integrations**, **Plugin settings and data**, **Everything else**. For each,
 **Replace the whole category with the export's** or **Keep them and add only what is missing**.
 
 A selective restore from another instance converts encrypted values from the export's key to
-this instance's key as they are written. On PostgreSQL without superuser rights a selective
+this instance's key as they are written. Agent token and SCIM bearer fingerprints are recomputed
+with this instance's key from the restored token; when an exported row has a fingerprint but no
+token to recompute it from, the plan warns "fingerprints_reissue" and that token must be issued
+again after the restore. On PostgreSQL without superuser rights a selective
 *replace* is refused, because deleting the category's rows would cascade into categories you did
 not choose; use *keep* there.
 
@@ -85,6 +88,33 @@ the elevation under Security, have someone approve it, then restore.
 
 Configuring an external log forwarder is what makes the audit log's guarantee survive a restore:
 the intent and the replaced chain's last hash reach it before the table is replaced.
+
+## Restoring and the encryption key ring
+
+A full restore brings the backup's master key and its data key rows back together. A selective
+restore leaves the target's key rows alone: it opens copied values with the backup's own ring
+and seals them again with the target's active data key.
+
+A backup from before the key ring has no key rows. What a full restore of one does depends on
+the master key:
+
+- **The same master key** as this instance: this instance's ring stays, because it still
+  opens. The restored values keep the old format and stay readable; **Start re-encryption** on
+  the Encryption panel moves them to the ring.
+- **A different master key**: this instance's ring could never be opened again, so it is
+  removed, and the instance waits for the switch under Settings → System → Security like an
+  upgraded install.
+
+In a cluster, stop the other nodes before a full or migration restore: both replace the whole
+database, and both are refused while another node's heartbeat is current (**Other McHarbor nodes
+in this cluster are still running**). When the cluster status itself cannot be read, the restore
+is refused too, because a running node cannot be ruled out. The deliberate override is the offline
+restore below: `mcharbor restore --local` runs with McHarbor stopped and never checks the cluster,
+so use it only after you have stopped every node. A selective restore is not checked. The
+"pre-key-ring upgrade" backup that **Back up and switch** writes restores only on this version
+or newer; an older version refuses it. To return to an older version, restore it here first,
+then switch the image. Keep the old master key with old backups, and the previous key with a
+backup taken during a master-key change. See [Encryption](../encryption/README.md).
 
 ## Restoring an instance whose interface will not start
 

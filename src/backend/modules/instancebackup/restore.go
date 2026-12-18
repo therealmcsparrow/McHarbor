@@ -38,6 +38,36 @@ const (
 // ErrRestoreRunning is returned while a restore is in progress.
 var ErrRestoreRunning = errors.New("a restore is already running")
 
+// ErrOtherNodesAlive refuses a full or migration restore while another cluster node heartbeats: its
+// workers (the re-encryption sweep among them) would keep writing into the restored database.
+var ErrOtherNodesAlive = errors.New("another cluster node is running; stop the other nodes before a whole-database restore")
+
+// ErrClusterMembershipUnreadable refuses a whole-database restore when the cluster membership cannot be
+// read, since another live node cannot be ruled out. The offline `mcharbor restore --local` is the override.
+var ErrClusterMembershipUnreadable = errors.New("the cluster membership could not be read before a whole-database restore")
+
+// LiveNodes lists the other cluster nodes whose heartbeat is current; nil on a build without clustering.
+type LiveNodes func(ctx context.Context) ([]string, error)
+
+// SetLiveNodes connects the cluster membership a full restore checks before it starts.
+func (s *Service) SetLiveNodes(f LiveNodes) { s.liveNodes = f }
+
+// refuseWhileClustered returns ErrOtherNodesAlive, naming the nodes, when a whole-database restore
+// (full or migration) would run beside another live node; an unreadable membership refuses too.
+func (s *Service) refuseWhileClustered(ctx context.Context, mode string) error {
+	if mode == core.ModeSelective || s.liveNodes == nil {
+		return nil
+	}
+	others, err := s.liveNodes(ctx)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrClusterMembershipUnreadable, err)
+	}
+	if len(others) > 0 {
+		return fmt.Errorf("%w (%s)", ErrOtherNodesAlive, strings.Join(others, ", "))
+	}
+	return nil
+}
+
 // PluginOutcome is what reinstalling one plugin after a restore did.
 type PluginOutcome struct {
 	Slug    string `json:"slug"`
@@ -194,6 +224,9 @@ func (s *Service) StartRestore(ctx context.Context, actor string, in RestoreInpu
 	}
 	path, err := s.sourcePath(ctx, in.Source)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.refuseWhileClustered(ctx, in.Mode); err != nil {
 		return nil, err
 	}
 	s.mu.Lock()

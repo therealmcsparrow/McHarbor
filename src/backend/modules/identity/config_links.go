@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/therealmcsparrow/mcharbor/core/encryption"
 	"github.com/therealmcsparrow/mcharbor/core/secrets"
 )
 
@@ -101,8 +102,12 @@ func (s *Service) applyConfigLinks(
 		return nil, fmt.Errorf("linking config of provider %q: %w", owner.RowName, err)
 	}
 	for k, v := range out {
-		if sv, ok := stored[k]; ok && strings.HasPrefix(sv, encPrefix) && storedPlain[k] == v {
+		if sv, ok := stored[k]; ok && encryption.IsEncrypted(sv) && storedPlain[k] == v {
 			out[k] = sv
+		} else if mv, ok := merged[k]; ok && encryption.IsEncrypted(mv) && mergedPlain[k] == v {
+			// Back to its sealed form: left as plaintext, a value that itself looks sealed (a pasted
+			// ciphertext) would be stored verbatim and later opened as the value it seals.
+			out[k] = mv
 		}
 	}
 	return out, nil

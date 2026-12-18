@@ -1,0 +1,158 @@
+{
+  "panel": {
+    "title": "Clés de chiffrement",
+    "intro": "Les secrets que McHarbor conserve (jetons, valeurs du coffre, identifiants) sont scellés par une clé de données. La clé maître n'enveloppe que les clés de données : faire tourner une clé de données rechiffre les valeurs stockées et ne change jamais la clé maître.",
+    "loadFailed": "Impossible de charger l'état du chiffrement"
+  },
+  "status": {
+    "title": "État",
+    "ring": "Anneau de clés",
+    "ringActive": "Actif",
+    "ringInactive": "Non chargé",
+    "activeKey": "Clé de données active",
+    "noActiveKey": "Aucune",
+    "masterSource": "Source de la clé maître"
+  },
+  "source": {
+    "env": "Variable d'environnement ENCRYPTION_KEY",
+    "file": "Fichier de clé issu de ENCRYPTION_KEY_FILE",
+    "datadir": "Fichier de clé dans le répertoire de données"
+  },
+  "ringReason": {
+    "pending_switch": "Cette installation utilise encore l'ancien format de clé. Passez à l'anneau de clés pour pouvoir faire tourner les clés.",
+    "key_check_failed": "La clé maître de ce nœud ne correspond pas à celle qui a scellé l'anneau de clés. Vérifiez que ENCRYPTION_KEY ou ENCRYPTION_KEY_FILE est bien la clé des autres nœuds."
+  },
+  "keyFile": {
+    "title": "La clé maître est stockée dans le répertoire de données",
+    "body": "Le fichier de clé se trouve à côté de la base qu'il protège : une copie du répertoire de données est donc une copie des deux. Qui la détient peut lire toute valeur scellée.",
+    "how": "Pour la déplacer : copiez le fichier de clé hors du répertoire de données (un secret monté ou un dossier lisible uniquement par root), définissez ENCRYPTION_KEY_FILE sur ce chemin, redémarrez McHarbor, puis supprimez l'ancien fichier."
+  },
+  "keys": {
+    "title": "Anneau de clés",
+    "empty": "Il n'y a pas encore de clés.",
+    "col": {
+      "kid": "ID de clé",
+      "kind": "Type",
+      "state": "État",
+      "created": "Créée",
+      "activated": "Activée",
+      "retired": "Retirée"
+    },
+    "kind": {
+      "data": "Clé de données",
+      "hmac": "Clé d'empreintes"
+    },
+    "state": {
+      "active": "Active",
+      "retiring": "En retrait",
+      "retired": "Retirée"
+    }
+  },
+  "run": {
+    "title": "Rechiffrement",
+    "none": "Aucun rechiffrement n'a encore eu lieu.",
+    "status": {
+      "running": "En cours",
+      "done": "Terminé",
+      "failed": "Échoué"
+    },
+    "reason": {
+      "rotation": "Après une rotation",
+      "manual": "Lancé par un opérateur",
+      "follow_up": "Passe de suivi",
+      "master_change": "Après un changement de clé maître"
+    },
+    "progress": "{{done}} valeurs sur {{total}}",
+    "started": "Démarré {{when}}",
+    "finished": "Terminé {{when}}",
+    "failures": "{{count}} valeurs n'ont pas pu être rechiffrées",
+    "firstFailure": "Premier échec : {{column}}",
+    "failureTitle": "Échec du rechiffrement",
+    "failureDescription": "La première colonne que McHarbor n'a pas pu rechiffrer. Corrigez la cause, puis relancez le rechiffrement.",
+    "pluginUnconverted": "{{count}} valeurs de plugins ne sont pas encore converties",
+    "skippedTables": "{{count}} tables ignorées"
+  },
+  "actions": {
+    "rotate": "Faire tourner la clé de données",
+    "reencrypt": "Lancer le rechiffrement"
+  },
+  "blocked": {
+    "pendingSwitch": "Passez d'abord à l'anneau de clés.",
+    "runActive": "Un rechiffrement est en cours. Attendez qu'il se termine.",
+    "noRing": "Aucun anneau de clés n'est chargé sur ce nœud."
+  },
+  "toast": {
+    "rotated": "Clé de données renouvelée ; rechiffrement lancé",
+    "rotateFailed": "Impossible de faire tourner la clé de données",
+    "reencryptStarted": "Rechiffrement lancé",
+    "reencryptFailed": "Impossible de lancer le rechiffrement",
+    "switchStarted": "Passage à l'anneau de clés lancé",
+    "switchFailed": "Impossible de lancer le passage"
+  },
+  "rotate": {
+    "title": "Faire tourner la clé de données ?",
+    "description": "Une nouvelle clé de données devient active et chaque secret stocké est rechiffré avec elle en arrière-plan. L'ancienne clé reste dans l'anneau jusqu'à la fin du rechiffrement. La rotation est consignée dans le journal d'audit et ne peut pas être annulée.",
+    "confirm": "Faire tourner la clé"
+  },
+  "previous": {
+    "title": "Clé maître précédente",
+    "configured": "ENCRYPTION_KEY_PREVIOUS est définie",
+    "notConfigured": "ENCRYPTION_KEY_PREVIOUS n'est pas définie",
+    "needed": "Encore nécessaire. Gardez ENCRYPTION_KEY_PREVIOUS tant que les raisons ci-dessous subsistent.",
+    "notNeeded": "Plus nécessaire. Vous pouvez retirer ENCRYPTION_KEY_PREVIOUS.",
+    "reason": {
+      "v1_values": "Certaines valeurs stockées sont encore scellées dans l'ancien format avec la clé précédente",
+      "legacy_fingerprints": "Certains jetons d'agent ou SCIM utilisent encore l'ancienne empreinte",
+      "database_config": "La configuration de la base est encore scellée avec la clé précédente",
+      "key_ring": "L'anneau de clés est encore enveloppé par la clé précédente"
+    },
+    "blockingTitle": "Valeur que la clé précédente ouvre encore",
+    "blockingDescription": "La première colonne contenant une valeur que seule la clé maître précédente peut ouvrir.",
+    "blocking": "Première colonne : {{column}}"
+  },
+  "legacy": {
+    "title": "Empreintes à l'ancien format",
+    "description": "Jetons encore comparés avec l'ancienne empreinte. Ils passent à la nouvelle à leur prochaine utilisation.",
+    "none": "Aucune restante.",
+    "count": "{{count}} restantes"
+  },
+  "pending": {
+    "title": "Passer au nouveau format de clés",
+    "body": "Cette installation scelle encore ses secrets dans l'ancien format de clé. Le passage crée l'anneau de clés, après quoi les clés peuvent tourner. Il est irréversible : une version plus ancienne de McHarbor ne pourra plus lire les valeurs scellées.",
+    "recommended": "Recommandé : faites d'abord une sauvegarde de l'instance, pour pouvoir revenir à l'ancien format en la restaurant.",
+    "backupAction": "Sauvegarder et passer",
+    "noBackupAction": "Passer sans sauvegarde"
+  },
+  "switch": {
+    "backupTitle": "Sauvegarder et passer ?",
+    "backupDescription": "McHarbor écrit d'abord une sauvegarde de l'instance, puis crée l'anneau de clés. Si la sauvegarde échoue, rien n'est changé.",
+    "backupConfirm": "Sauvegarder et passer",
+    "passphraseNeeded": "Aucune planification de sauvegarde enregistrée n'a de clé utilisable par McHarbor. Saisissez une phrase secrète pour protéger cette sauvegarde. Elle n'est pas conservée : gardez-la, sinon la sauvegarde ne pourra pas être ouverte.",
+    "passphrase": "Phrase secrète de la sauvegarde",
+    "passphraseConfirm": "Répétez la phrase secrète",
+    "passphraseHint": "Au moins {{min}} caractères.",
+    "passphraseMismatch": "Les deux phrases secrètes ne correspondent pas.",
+    "noBackupTitle": "Passer sans sauvegarde ?",
+    "noBackupDescription": "Aucune sauvegarde n'est faite. Après le passage, une version plus ancienne de McHarbor ne peut pas lire les valeurs scellées et il n'y a aucune copie à restaurer. Cette action est irréversible.",
+    "noBackupConfirm": "Passer sans sauvegarde"
+  },
+  "job": {
+    "title": "Passage à l'anneau de clés",
+    "running": "Passage à l'anneau de clés en cours. Une sauvegarde est d'abord écrite si elle a été demandée.",
+    "done": "L'anneau de clés est actif.",
+    "doneBackup": "L'anneau de clés est actif. La sauvegarde {{id}} figure sous Paramètres, Sauvegarde de l'instance.",
+    "alreadySwitched": "Un autre nœud a créé l'anneau de clés en premier ; ce nœud l'utilise maintenant.",
+    "backupNotPreSwitch": "Cette sauvegarde n'est pas une copie d'avant le passage : l'anneau de clés est apparu pendant son écriture, elle peut donc déjà contenir des valeurs au nouveau format.",
+    "failed": "Le passage a échoué. Rien n'a été changé.",
+    "failure": {
+      "generic": "Le passage n'a pas pu être mené à bien.",
+      "not_pending_switch": "Il n'y a rien à changer : cette installation n'attend pas le passage.",
+      "already_switched": "L'anneau de clés existe déjà.",
+      "switch_running": "Un passage est déjà en cours.",
+      "backup_unavailable": "La sauvegarde de l'instance n'est pas disponible, rien n'a donc été changé.",
+      "backup_passphrase_required": "Une phrase secrète de sauvegarde est requise.",
+      "backup_passphrase_invalid": "La phrase secrète de sauvegarde n'a pas été acceptée.",
+      "backup_failed": "La sauvegarde a échoué, rien n'a donc été changé."
+    }
+  }
+}

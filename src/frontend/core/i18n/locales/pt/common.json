@@ -1597,7 +1597,15 @@
                                         "availabilityHistory":  {
                                                                 "title":  "Histórico de disponibilidade e tempo ativo",
                                                                 "description":  "O McHarbor regista agora quando cada contentor, ambiente e pod do Kubernetes esteve ativo, degradado ou em baixo. A vista geral de um contentor e a de um ambiente mostram a faixa e o tempo ativo em 24 horas, 7 dias ou 30 dias, o widget Histórico de estado coloca primeiro o menos disponível, e mcharbor availability uptime e timeline respondem na CLI. A leitura requer availability.view, atribuído a todas as funções que podem ver contentores."
-                                                            }
+                                                            },
+                                        "keyRing":  {
+                                                           "title":  "Rode as chaves de cifragem",
+                                                           "description":  "Definições → Sistema → Segurança mostra o anel de chaves e um botão Girar chave de dados que volta a cifrar em segundo plano cada segredo guardado. Altere a chave mestra com ENCRYPTION_KEY_PREVIOUS. Rodar exige a nova permissão encryption.rotate."
+                                                       },
+                                        "keyRingUpgrade":  {
+                                                           "title":  "Mude para o novo formato de chaves",
+                                                           "description":  "Uma instalação existente fica no formato de chaves antigo até um administrador escolher Fazer backup e mudar em Definições → Sistema → Segurança. Uma versão anterior não consegue ler o formato novo. Atualize todos os nós do cluster em conjunto."
+                                                       }
                                     },
                      "2026_12_01":  {
                                         "approvalsPlugin":  {

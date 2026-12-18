@@ -3,10 +3,9 @@
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppToaster } from '@resources/components/AppToaster';
-import { isApprovalRequired, type MutationMeta } from '@resources/utils/api-mutation';
-import { appToast, toastError } from '@resources/utils/toast';
+import { createHostMutationCache } from '@resources/utils/hostMutationCache';
 import { AuthProvider } from '@core/auth/AuthProvider';
 import { PermissionsBridge } from '@core/auth/PermissionsBridge';
 import { shouldRetryQuery } from '@core/api/queryRetry';
@@ -32,29 +31,8 @@ useMotionStore.getState().sync();
 // user's theme rather than a frame of the app.css defaults.
 applyInitialTheme();
 
-const mutationCache = new MutationCache({
-  onSuccess: (data, variables, _context, mutation) => {
-    const meta = mutation.options.meta as MutationMeta | undefined;
-    if (meta?.success) {
-      const msg = typeof meta.success === 'function' ? meta.success(data, variables) : meta.success;
-      if (msg) appToast.success(msg);
-    }
-  },
-  onError: (error, _variables, _context, mutation) => {
-    if (isApprovalRequired(error)) {
-      appToast.info(error.message);
-      return;
-    }
-    // meta.error names the operation; the server's own message and cause are
-    // always shown under it, never replaced by it.
-    const meta = mutation.options.meta as MutationMeta | undefined;
-    const operation = typeof meta?.error === 'function' ? meta.error(error) : meta?.error;
-    toastError(error, operation || undefined);
-  },
-});
-
 const queryClient = new QueryClient({
-  mutationCache,
+  mutationCache: createHostMutationCache(),
   defaultOptions: {
     queries: {
       staleTime: 10_000,

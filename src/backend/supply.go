@@ -10,6 +10,7 @@ import (
 	alertingc "github.com/therealmcsparrow/mcharbor/core/contracts/alerting"
 	clusterc "github.com/therealmcsparrow/mcharbor/core/contracts/cluster"
 	coordc "github.com/therealmcsparrow/mcharbor/core/contracts/coordinator"
+	"github.com/therealmcsparrow/mcharbor/core/contracts/fingerprints"
 	hac "github.com/therealmcsparrow/mcharbor/core/contracts/ha"
 	"github.com/therealmcsparrow/mcharbor/core/contracts/hostinfo"
 	maintc "github.com/therealmcsparrow/mcharbor/core/contracts/maintenance"
@@ -35,6 +36,7 @@ import (
 	containerbackups "github.com/therealmcsparrow/mcharbor/modules/container_backups"
 	"github.com/therealmcsparrow/mcharbor/modules/container_backups/snapshotdrivers"
 	"github.com/therealmcsparrow/mcharbor/modules/containers"
+	"github.com/therealmcsparrow/mcharbor/modules/encryptionkeys"
 	"github.com/therealmcsparrow/mcharbor/modules/git"
 	"github.com/therealmcsparrow/mcharbor/modules/hostservices"
 	"github.com/therealmcsparrow/mcharbor/modules/images"
@@ -118,5 +120,8 @@ func (p *platform) supply(h *module.Host) error {
 		module.Supply[storagelocations.BackupMigrator](h, storagelocations.MigratorKey,
 			containerbackups.NewRunMigrator(database, p.dockerPool, p.cfg.DataDir, app.BackupCrypto, app.Encryption, p.logger)),
 		module.Supply(h, workflows.BridgeKey, p.workflowBridge),
+		module.Supply(h, encryptionkeys.RingKey, p.keyReloader),
+		// The modules that own token fingerprints add their legacy counters here when they mount.
+		module.Supply(h, fingerprints.Key, fingerprints.NewRegistry()),
 	)
 }

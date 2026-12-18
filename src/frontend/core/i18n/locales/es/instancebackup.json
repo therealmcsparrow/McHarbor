@@ -180,7 +180,9 @@
       "bad_conflict": "Elija cómo tratar las filas que ya existen.",
       "bad_mode": "Elija qué restaurar.",
       "approval_required": "Restaurar el historial de auditoría requiere una elevación aprobada para instance_backup.restore_audit. Solicite una en Seguridad e inténtelo de nuevo.",
-      "busy": "Ya hay una restauración en ejecución."
+      "busy": "Ya hay una restauración en ejecución.",
+      "cluster_nodes_alive": "Otros nodos de McHarbor de este clúster siguen en ejecución. Detenga primero los demás nodos y después ejecute la restauración completa en este.",
+      "cluster_membership_unreadable": "McHarbor no pudo leer qué nodos del clúster están en ejecución, así que no puede descartar que otro nodo siga escribiendo durante la restauración. Corrija el estado del clúster, o detenga todos los nodos y restaure sin conexión con mcharbor restore --local."
     }
   },
   "plan": {
@@ -204,12 +206,14 @@
       "secret_pinned": "MCHARBOR_SECRET está definido en el entorno de este servidor, por lo que el secreto de auditoría de la exportación no puede sustituirlo.",
       "nothing_selected": "No se restauraría nada. Elija al menos una categoría.",
       "bad_mode": "Elija qué restaurar.",
-      "postgres_cascade": "En PostgreSQL sin derechos de superusuario, un reemplazo selectivo se propagaría en cascada a otras categorías. Elija conservar las filas existentes."
+      "postgres_cascade": "En PostgreSQL sin derechos de superusuario, un reemplazo selectivo se propagaría en cascada a otras categorías. Elija conservar las filas existentes.",
+      "undecryptable_values": "Algunos valores cifrados de esta exportación no se abren con las claves propias de la exportación, por lo que no pueden pasarse a las claves de esta instancia. No se ha cambiado nada. El registro del servidor indica la tabla y la columna."
     },
     "warnings": {
       "different_key": "Esta exportación se hizo en una instancia con una clave distinta. Los valores cifrados se convierten a la clave de esta instancia a medida que se restauran.",
       "metrics_excluded": "El historial de métricas no está en esta exportación y comienza de nuevo desde cero.",
-      "sessions_end": "Se cierra la sesión de todos."
+      "sessions_end": "Se cierra la sesión de todos.",
+      "fingerprints_reissue": "Algunos tokens de agente o tokens bearer de SCIM de esta exportación no se pueden volver a vincular a las claves de esta instancia. Emítalos de nuevo después de la restauración; de lo contrario, esos agentes y clientes SCIM no podrán conectarse."
     }
   },
   "verify": {
