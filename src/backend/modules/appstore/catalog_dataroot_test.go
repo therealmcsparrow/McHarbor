@@ -38,10 +38,7 @@ func composeDigest(app AppTemplate) string {
 // compose generated for every bundled app is the one recorded before the data root existed.
 // MCHARBOR_UPDATE_GOLDEN=1 re-records it and must only be used on code that predates the change.
 func TestNoRootComposeIsByteIdenticalToTheGolden(t *testing.T) {
-	catalog, err := loadBundledCatalog()
-	if err != nil {
-		t.Fatalf("loadBundledCatalog: %v", err)
-	}
+	catalog := bundledCatalogForTest(t)
 	got := make(map[string]string, len(catalog.Apps))
 	for _, app := range catalog.Apps {
 		got[app.Slug] = composeDigest(app)
@@ -152,10 +149,7 @@ func TestGenerateComposeRootedAppDataPathToken(t *testing.T) {
 // catalog: with no root nothing differs (identity), and with a root the only difference is
 // the own-slug /opt/appdata prefix, so no volume, port or variable is lost or invented.
 func TestRootedComposeIsTheLegacyComposeWithOnePrefixSwapped(t *testing.T) {
-	catalog, err := loadBundledCatalog()
-	if err != nil {
-		t.Fatalf("loadBundledCatalog: %v", err)
-	}
+	catalog := bundledCatalogForTest(t)
 	sortedLines := func(s string) string {
 		lines := strings.Split(s, "\n")
 		sort.Strings(lines)

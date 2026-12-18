@@ -140,9 +140,15 @@ func NewController(d Deps) *Controller {
 // a member that is this process's container, at an address this process has right now. Nothing is
 // remembered between calls, so a removed or recreated network, or a subnet Docker gave to another of
 // McHarbor's networks, never leaves a stale address armed. When an environment cannot be asked, the
-// addresses armed before are kept only while they are still this process's addresses.
+// addresses armed before are kept only while they are still this process's addresses; the same holds
+// when the ingress plugin is unloaded, so nothing stale outlives it.
 func (c *Controller) RefreshGuard(ctx context.Context) {
-	if c.guard == nil || c.ingress == nil || !c.ingress.Available() {
+	if c.guard == nil {
+		return
+	}
+	local := c.localIPs()
+	if c.ingress == nil || !c.ingress.Available() {
+		c.guard.Set(c.stillLocal(local, nil))
 		return
 	}
 	scopes, err := c.st.wakeScopes(ctx)
@@ -150,7 +156,7 @@ func (c *Controller) RefreshGuard(ctx context.Context) {
 		c.log.Warn("stacksleep: reading the environments to guard failed", "error", err)
 		return
 	}
-	self, local := c.selfIDs(), c.localIPs()
+	self := c.selfIDs()
 	var armed []string
 	incomplete := false
 	for envID, userID := range scopes {
@@ -163,17 +169,23 @@ func (c *Controller) RefreshGuard(ctx context.Context) {
 		armed = append(armed, armFor(members, self, local)...)
 	}
 	if incomplete {
-		isLocal := map[string]bool{}
-		for _, ip := range local {
-			isLocal[ip] = true
-		}
-		for _, ip := range c.guard.Armed() {
-			if isLocal[ip] {
-				armed = appendUnique(armed, ip)
-			}
-		}
+		armed = c.stillLocal(local, armed)
 	}
 	c.guard.Set(armed)
+}
+
+// stillLocal adds to armed the addresses the guard holds that are still this process's own.
+func (c *Controller) stillLocal(local, armed []string) []string {
+	isLocal := map[string]bool{}
+	for _, ip := range local {
+		isLocal[ip] = true
+	}
+	for _, ip := range c.guard.Armed() {
+		if isLocal[ip] {
+			armed = appendUnique(armed, ip)
+		}
+	}
+	return armed
 }
 
 func (c *Controller) lock(stack string) func() {

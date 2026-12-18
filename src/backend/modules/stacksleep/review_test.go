@@ -260,6 +260,30 @@ func TestARecreatedWakeNetworkReArmsWithTheNewAddressOnly(t *testing.T) {
 	}
 }
 
+// TestAnUnloadedIngressPluginKeepsOnlyAddressesThisProcessStillHolds: with the plugin gone nothing can
+// be asked, so the guard keeps what is still McHarbor's own address and drops the rest.
+func TestAnUnloadedIngressPluginKeepsOnlyAddressesThisProcessStillHolds(t *testing.T) {
+	g := newRig(t)
+	g.enable(t, 15)
+	ctx := context.Background()
+	g.setLocal("10.0.0.5", "172.30.0.3", "172.31.0.9")
+	g.ingress.members = []WakeEndpoint{{ContainerID: "selfcontainer", IP: "172.30.0.3"}}
+	g.ctrl.RefreshGuard(ctx)
+	if a := armedSet(g); !slices.Equal(a, []string{"172.30.0.3"}) {
+		t.Fatalf("armed %v, want the wake address", a)
+	}
+	g.ingress.available = false
+	g.ctrl.RefreshGuard(ctx)
+	if a := armedSet(g); !slices.Equal(a, []string{"172.30.0.3"}) {
+		t.Fatalf("armed %v with the plugin unloaded, want the still-local address kept", a)
+	}
+	g.setLocal("10.0.0.5")
+	g.ctrl.RefreshGuard(ctx)
+	if a := armedSet(g); len(a) != 0 {
+		t.Fatalf("armed %v though the address left this process", a)
+	}
+}
+
 func TestSelfContainerMatchingUsesTheFullOrShortID(t *testing.T) {
 	full := "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 	for id, want := range map[string]bool{full: true, "0123456789ab": true, "": false, "fedcba987654": false} {

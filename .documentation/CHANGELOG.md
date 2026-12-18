@@ -10,6 +10,14 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-18 22:10 — McHarbor 2026.12.02 — Scale-to-zero and secret-reference nits
+
+### Changed
+- `screens/security/secrets.md` — NULL or non-JSON workflow canvases and corrupt build definitions are skipped and audited; a backup restored before the recording finishes; recording status is visible in the audit log only.
+- `gitops/vault-allow-list/README.md` — an allowed name resolves at push time to whichever secret of that name is found then; `source_updated_by` is whoever last saved the Git source.
+- `ingress/README.md` — a non-internal `mcharbor-wake` network is recreated as internal or refused; addon-ingress version 2026.12.02.
+- `plugins/catalog.md`, `plugins/compatibility.md` — addon-ingress 2026.12.02.
+
 ## 2026-12-18 20:30 — McHarbor 2026.12.02 — Secret-reference checks on save: upgrade recording
 
 ### Changed

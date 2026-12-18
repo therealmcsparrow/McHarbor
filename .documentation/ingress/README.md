@@ -5,7 +5,7 @@ Caddy reverse proxy on a Docker environment, then maps hostnames to containers, 
 redirects, basic-auth, IP allow-lists and certificate expiry for certificates issued by Let's Encrypt
 (ACME HTTP-01).
 
-- **Slug** `addon-ingress`, **version** 2026.12.01
+- **Slug** `addon-ingress`, **version** 2026.12.02
 - **Host range** `>=2026.12.01`
 - **Where it appears** a top-level sidebar entry, **Ingress**, at `/plugins/addon-ingress`; the page is titled **Ingress and TLS**
 - **Gated by** `ingress.view`, `ingress.manage` and `ingress.delete`
@@ -180,7 +180,10 @@ The plugin declares the `ingress-sleep` capability with `POST /api/ingress/sleep
   creates the `mcharbor-wake` network (internal, IPv6 off) and joins only the controller and that container to
   it, never to `mcharbor-ingress`, so no routed workload can reach the wake host. Every reload re-joins both,
   because a recreated controller or McHarbor container has lost the network. A project one of whose containers
-  is already on `mcharbor-wake` is refused with `409 ingress.wake_network_joined`.
+  is already on `mcharbor-wake` is refused with `409 ingress.wake_network_joined`. A `mcharbor-wake` network
+  created without the internal flag (an early development build did) is recreated as internal on the next park
+  when only the controller and the wake host are on it; with any other container on it the park is refused for
+  that route with a message to disconnect it or remove the network.
 - `{ "members": true }` changes nothing and needs no project: it lists who is on `mcharbor-wake` now
   (`wake: [{ containerId, ip, name, project }]`, empty when the network does not exist). McHarbor uses it to
   guard its own current address there and to refuse a stack that joined the network.

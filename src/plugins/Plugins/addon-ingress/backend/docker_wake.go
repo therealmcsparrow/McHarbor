@@ -64,19 +64,8 @@ func (m *moby) JoinWakeNetwork(ctx context.Context, envID, container string) (Wa
 	}
 	ctx, cancel := context.WithTimeout(ctx, dockerCallTimeout)
 	defer cancel()
-	if _, err := cli.NetworkInspect(ctx, wakeNetwork, client.NetworkInspectOptions{}); err != nil {
-		if !cerrdefs.IsNotFound(err) {
-			return WakeEndpoint{}, fmt.Errorf("inspecting the wake network: %w", err)
-		}
-		// Internal: the network carries proxy-to-McHarbor traffic only and gives no route out; both still
-		// reach the world through their other networks. IPv6 off keeps it to the one IPv4 address the
-		// host's guard knows.
-		ipv6 := false
-		_, err := cli.NetworkCreate(ctx, wakeNetwork, client.NetworkCreateOptions{Driver: "bridge", Internal: true, EnableIPv6: &ipv6,
-			Labels: map[string]string{managedLabel: "true"}})
-		if err != nil && !cerrdefs.IsConflict(err) {
-			return WakeEndpoint{}, fmt.Errorf("creating the wake network: %w", err)
-		}
+	if err := ensureWakeNetwork(ctx, cli, container); err != nil {
+		return WakeEndpoint{}, err
 	}
 	var ep WakeEndpoint
 	for _, name := range []string{controllerContainer, container} {
@@ -109,6 +98,48 @@ func (m *moby) JoinWakeNetwork(ctx context.Context, envID, container string) (Wa
 		}
 	}
 	return ep, nil
+}
+
+// ErrWakeNetworkNotInternal refuses to park while the wake network exists without the internal flag (an
+// early build made it so) and a container other than the proxy and the wake host is on it.
+var ErrWakeNetworkNotInternal = errors.New("the mcharbor-wake network is not internal and a container other than the proxy and McHarbor is on it: disconnect that container or remove the network, then park again")
+
+// ensureWakeNetwork creates the wake network as internal when it is missing. One an early build made
+// without the flag is recreated as internal when only the proxy and the wake host are on it, and
+// refused with ErrWakeNetworkNotInternal when anything else is.
+func ensureWakeNetwork(ctx context.Context, cli *client.Client, wakeHost string) error {
+	res, err := cli.NetworkInspect(ctx, wakeNetwork, client.NetworkInspectOptions{})
+	switch {
+	case err == nil:
+		if res.Network.Internal {
+			return nil
+		}
+		for _, ep := range res.Network.Containers {
+			if ep.Name != controllerContainer && ep.Name != wakeHost {
+				return ErrWakeNetworkNotInternal
+			}
+		}
+		for _, ep := range res.Network.Containers {
+			if _, err := cli.NetworkDisconnect(ctx, wakeNetwork, client.NetworkDisconnectOptions{Container: ep.Name, Force: true}); err != nil && !cerrdefs.IsNotFound(err) {
+				return fmt.Errorf("disconnecting %s from the old wake network: %w", ep.Name, err)
+			}
+		}
+		if _, err := cli.NetworkRemove(ctx, wakeNetwork, client.NetworkRemoveOptions{}); err != nil && !cerrdefs.IsNotFound(err) {
+			return fmt.Errorf("removing the old wake network: %w", err)
+		}
+	case !cerrdefs.IsNotFound(err):
+		return fmt.Errorf("inspecting the wake network: %w", err)
+	}
+	// Internal: the network carries proxy-to-McHarbor traffic only and gives no route out; both still
+	// reach the world through their other networks. IPv6 off keeps it to the one IPv4 address the
+	// host's guard knows.
+	ipv6 := false
+	_, err = cli.NetworkCreate(ctx, wakeNetwork, client.NetworkCreateOptions{Driver: "bridge", Internal: true, EnableIPv6: &ipv6,
+		Labels: map[string]string{managedLabel: "true"}})
+	if err != nil && !cerrdefs.IsConflict(err) {
+		return fmt.Errorf("creating the wake network: %w", err)
+	}
+	return nil
 }
 
 // ProbeTarget runs `nc -z` in the controller, which sits on the ingress network with the targets, so the

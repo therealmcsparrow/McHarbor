@@ -225,8 +225,9 @@ upgrade, and audited as `stack.secret_references_seeded`,
 `mcharbor-upgrade`).
 
 - **A resource that cannot be read is skipped**, so the recording always finishes. For
-  example, a stack whose stored variables no longer decrypt, or a workflow whose canvas does
-  not. It is audited as `stack.secret_references_seed_skipped` (or `workflow.` / `build.`),
+  example, a stack whose stored variables no longer decrypt, a workflow whose canvas does
+  not decrypt, is empty (NULL) or is not valid JSON, or a build definition whose stored JSON
+  cannot be read. It is audited as `stack.secret_references_seed_skipped` (or `workflow.` / `build.`),
   naming the resource and the reason, never a value. Once the recording has finished, that
   resource's references are refused until someone holding `secrets.use` saves it once.
 - **Until the recording has finished**, a stack, workflow or build last saved before the
@@ -236,6 +237,13 @@ upgrade, and audited as `stack.secret_references_seeded`,
   background, after 30 seconds and backing off to every 10 minutes. After five tries it is
   logged as an error and audited as a warning (`stack.secret_references_seed_incomplete`, or
   `workflow.` / `build.`), so the audit log shows it.
+- **A backup restored before the recording has finished** brings back the stored timestamps of
+  the time it was taken, so a resource saved after the upgrade but before the restore reads as
+  older than the upgrade again and is not checked until the recording completes. Let the
+  recording finish (it audits `*.secret_references_seed_incomplete` if it cannot), or save the
+  resource once as someone holding `secrets.use`, after a restore in that window.
+- **The recording's state is visible in the audit log only.** Health and system information
+  have no place for a module's status yet.
 - **A secret created after the upgrade.** A reference whose secret did not exist at that
   moment is not recorded. After you create the secret, save the stack, workflow or build
   once as someone holding `secrets.use`. `ext://` references keep their own per-source approval, described under

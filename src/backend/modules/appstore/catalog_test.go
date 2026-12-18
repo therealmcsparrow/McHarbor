@@ -4,6 +4,7 @@
 package appstore
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -110,11 +111,22 @@ func TestGenerateComposeRendersComplexComposeHelpers(t *testing.T) {
 	}
 }
 
-func TestBundledCatalogComposeOverridesRender(t *testing.T) {
+// bundledCatalogForTest loads the bundled app catalog, or skips the test when the catalog directory is
+// not in this checkout (a worktree has none); any other failure is a real one.
+func bundledCatalogForTest(t *testing.T) *CatalogFile {
+	t.Helper()
 	catalog, err := loadBundledCatalog()
-	if err != nil {
-		t.Fatalf("loadBundledCatalog returned error: %v", err)
+	if errors.Is(err, errNoProjectAppCatalog) {
+		t.Skip("mnt/app-catalog is not present in this checkout; nothing to validate")
 	}
+	if err != nil {
+		t.Fatalf("loadBundledCatalog: %v", err)
+	}
+	return catalog
+}
+
+func TestBundledCatalogComposeOverridesRender(t *testing.T) {
+	catalog := bundledCatalogForTest(t)
 
 	for _, app := range catalog.Apps {
 		if app.ComposeOverride == "" {
@@ -138,10 +150,7 @@ func TestBundledCatalogGeneratedComposeIsParseable(t *testing.T) {
 		t.Skipf("docker CLI not available: %v", err)
 	}
 
-	catalog, err := loadBundledCatalog()
-	if err != nil {
-		t.Fatalf("loadBundledCatalog returned error: %v", err)
-	}
+	catalog := bundledCatalogForTest(t)
 
 	tempDir := t.TempDir()
 	var failures []string
@@ -170,10 +179,7 @@ func TestBundledCatalogGeneratedComposeIsParseable(t *testing.T) {
 }
 
 func TestBundledCatalogIncludesPopularWebApps(t *testing.T) {
-	catalog, err := loadBundledCatalog()
-	if err != nil {
-		t.Fatalf("loadBundledCatalog returned error: %v", err)
-	}
+	catalog := bundledCatalogForTest(t)
 
 	required := map[string]string{
 		"wordpress": "WordPress",
@@ -211,10 +217,7 @@ func TestBundledCatalogIncludesPopularWebApps(t *testing.T) {
 }
 
 func TestBundledCatalogIncludesWhatsAppGatewayApps(t *testing.T) {
-	catalog, err := loadBundledCatalog()
-	if err != nil {
-		t.Fatalf("loadBundledCatalog returned error: %v", err)
-	}
+	catalog := bundledCatalogForTest(t)
 
 	required := map[string]string{
 		"waha":          "WAHA",

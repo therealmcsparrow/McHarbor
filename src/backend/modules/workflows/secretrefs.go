@@ -112,15 +112,27 @@ func nodeFields(config map[string]interface{}) map[string]string {
 
 // canvasNodes reads a canvas's nodes; an unreadable canvas has none to check.
 func canvasNodes(canvas string) map[string]CanvasNode {
-	var data CanvasData
-	if err := json.Unmarshal([]byte(canvas), &data); err != nil {
+	nodes, err := parseCanvas(canvas)
+	if err != nil {
 		return nil
+	}
+	return nodes
+}
+
+// parseCanvas reads a canvas's nodes by id, and says when the canvas is not valid JSON.
+func parseCanvas(canvas string) (map[string]CanvasNode, error) {
+	var data CanvasData
+	if strings.TrimSpace(canvas) == "" {
+		return map[string]CanvasNode{}, nil
+	}
+	if err := json.Unmarshal([]byte(canvas), &data); err != nil {
+		return nil, fmt.Errorf("decoding the workflow canvas: %w", err)
 	}
 	out := make(map[string]CanvasNode, len(data.Nodes))
 	for _, n := range data.Nodes {
 		out[n.ID] = n
 	}
-	return out
+	return out, nil
 }
 
 // nodeEnvironment is the node's own "environment" setting, which a run resolves in. "" means the
@@ -268,15 +280,24 @@ func (s *Service) secretSeedBody(logger *audit.Logger) (func(ctx context.Context
 		}
 		// bounded by the workflows of this installation, once
 		for _, wf := range all {
+			if wf.nullCanvas {
+				workflowSeedSkipped(ctx, logger, wf, "", "the stored canvas is empty (NULL)", errors.New("canvas_data is NULL"))
+				continue
+			}
 			canvas, err := s.decryptWorkflowField(wf.canvas, "canvas data") //nolint:contextcheck // decryption takes no context; ctx bounds only the queries
 			if err != nil {
 				workflowSeedSkipped(ctx, logger, wf, "", "the stored canvas could not be read", err)
 				continue
 			}
+			nodes, err := parseCanvas(canvas)
+			if err != nil {
+				workflowSeedSkipped(ctx, logger, wf, "", "the stored canvas is not valid JSON", err)
+				continue
+			}
 			var names []string
 			// bounded by the nodes of one canvas. A node that cannot be recorded is skipped, so the
 			// seed always finishes; it stays unrecorded and needs one save by someone with secrets.use.
-			for id, n := range canvasNodes(canvas) {
+			for id, n := range nodes {
 				recorded, err := recorder.RecordExistingReferences(ctx, secrets.ReferenceTarget{
 					Type: "workflow", ID: nodeResourceID(wf.id, id), EnvironmentID: nodeEnvironment(n), Name: nodeResourceID(wf.id, id),
 					AnyEnvironment: nodeEnvironment(n) == "",
@@ -307,8 +328,11 @@ func (s *Service) secretSeedBody(logger *audit.Logger) (func(ctx context.Context
 	}, true
 }
 
-// seedRow is one stored workflow the upgrade seed reads.
-type seedRow struct{ id, name, canvas string }
+// seedRow is one stored workflow the upgrade seed reads; nullCanvas is a canvas_data of NULL.
+type seedRow struct {
+	id, name, canvas string
+	nullCanvas       bool
+}
 
 // workflowsToSeed reads every workflow's id, name and stored canvas.
 func (s *Service) workflowsToSeed(ctx context.Context) ([]seedRow, error) {
@@ -321,9 +345,11 @@ func (s *Service) workflowsToSeed(ctx context.Context) ([]seedRow, error) {
 	var all []seedRow
 	for rows.Next() {
 		var r seedRow
-		if err := rows.Scan(&r.id, &r.name, &r.canvas); err != nil {
+		var canvas sql.NullString
+		if err := rows.Scan(&r.id, &r.name, &canvas); err != nil {
 			return nil, fmt.Errorf("reading a workflow to seed: %w", err)
 		}
+		r.canvas, r.nullCanvas = canvas.String, !canvas.Valid
 		all = append(all, r)
 	}
 	if err := rows.Err(); err != nil {
