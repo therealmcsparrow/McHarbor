@@ -1522,6 +1522,10 @@
                      "dismiss":  "Sluiten",
                      "gotIt":  "Begrepen",
                      "2026_12_02":  {
+                                        "buildpacks":  {
+                                                           "title":  "Bouwen zonder Dockerfile",
+                                                           "description":  "Open een image-build en kies Bouwen met: Railpack of Nixpacks. Ze herkennen de taal van de repository en genereren de build, dus een Dockerfile is niet nodig. Het runlogboek noemt wat is herkend. Vanuit een terminal: mcharbor build set \u003cid\u003e --builder railpack."
+                                        },
                                         "scanExports":  {
                                                            "title":  "Scan-exports, een filter op oplosbaar en scansamenvattingen",
                                                            "description":  "Download elke scan als SARIF voor GitHub code scanning of DefectDojo, toon alleen de bevindingen waarvoor een oplossing bestaat, en stel onder Beveiliging een scansamenvatting in die volgens een schema een overzicht naar je kanalen stuurt."

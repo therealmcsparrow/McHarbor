@@ -54,6 +54,16 @@ type localBuildx struct {
 	// tmpDir parents the per-run workspace; empty is the system temp directory.
 	tmpDir string
 	docker dockerRunner
+	// builder names the buildx builder; empty is the shared buildxBuilderName, and only tests
+	// that must not touch the real one set it.
+	builder string
+}
+
+func (l *localBuildx) builderName() string {
+	if l.builder != "" {
+		return l.builder
+	}
+	return buildxBuilderName
 }
 
 func (l *localBuildx) remote() bool { return false }
@@ -121,7 +131,7 @@ func (l *localBuildx) run(ctx context.Context, p coreagent.BuildxPayload, contex
 	}
 
 	metadata := filepath.Join(work, "metadata.json")
-	err = l.docker(ctx, buildxArgv(p, filepath.Join(ctxDir, filepath.FromSlash(p.Dockerfile)), metadata, ctxDir), env, nil, outputWriter(onOutput))
+	err = l.docker(ctx, buildxArgv(l.builderName(), p, filepath.Join(ctxDir, filepath.FromSlash(p.Dockerfile)), metadata, ctxDir), env, nil, outputWriter(onOutput))
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
@@ -139,17 +149,18 @@ func (l *localBuildx) ensureBuilder(ctx context.Context, env []string) ([]string
 		defer cancel()
 		return l.docker(probeCtx, args, env, nil, io.Discard)
 	}
-	if probe("buildx", "inspect", buildxBuilderName) != nil {
-		createErr := probe("buildx", "create", "--name", buildxBuilderName, "--driver", "docker-container")
-		if createErr != nil && probe("buildx", "inspect", buildxBuilderName) != nil {
-			return nil, fmt.Errorf("creating the %s builder: %w", buildxBuilderName, createErr)
+	name := l.builderName()
+	if probe("buildx", "inspect", name) != nil {
+		createErr := probe("buildx", "create", "--name", name, "--driver", "docker-container")
+		if createErr != nil && probe("buildx", "inspect", name) != nil {
+			return nil, fmt.Errorf("creating the %s builder: %w", name, createErr)
 		}
 	}
 	bootCtx, cancel := context.WithTimeout(ctx, buildxBootstrapTimeout)
 	defer cancel()
 	var out bytes.Buffer
-	if err := l.docker(bootCtx, []string{"buildx", "inspect", "--bootstrap", buildxBuilderName}, env, nil, &out); err != nil {
-		return nil, fmt.Errorf("bootstrapping the %s builder: %w", buildxBuilderName, err)
+	if err := l.docker(bootCtx, []string{"buildx", "inspect", "--bootstrap", name}, env, nil, &out); err != nil {
+		return nil, fmt.Errorf("bootstrapping the %s builder: %w", name, err)
 	}
 	return parseBuildxPlatforms(out.String()), nil
 }
@@ -171,9 +182,9 @@ func buildxEnv(base []string, dockerConfig, buildxConfig string, buildArgs map[s
 	return env
 }
 
-func buildxArgv(p coreagent.BuildxPayload, dockerfile, metadata, ctxDir string) []string {
+func buildxArgv(builder string, p coreagent.BuildxPayload, dockerfile, metadata, ctxDir string) []string {
 	args := []string{
-		"buildx", "build", "--builder", buildxBuilderName, "--progress=plain",
+		"buildx", "build", "--builder", builder, "--progress=plain",
 		"--platform", strings.Join(p.Platforms, ","), "-f", dockerfile, "--push", "--metadata-file", metadata,
 	}
 	if p.Target != "" {

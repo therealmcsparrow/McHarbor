@@ -29,6 +29,24 @@ var (
 	ErrInvalidSchedule   = errors.New("invalid schedule")
 	ErrInvalidSecretRef  = errors.New("git token must be a secret reference")
 	ErrNotBuilder        = errors.New("environment is not a builder")
+	// ErrInvalidBuilder refuses a builder name that is not dockerfile, railpack or nixpacks, or
+	// a build target on a buildpack, which has no stages to name.
+	ErrInvalidBuilder = errors.New("invalid builder")
+	// ErrBuilderSinglePlatform refuses several platforms on Railpack, whose BuildKit frontend runs
+	// through the daemon API and so builds one platform.
+	ErrBuilderSinglePlatform = errors.New("railpack builds one platform")
+	// ErrRailpackNeedsPush refuses Railpack with push off: its BuildKit frontend runs through docker
+	// buildx, which pushes and cannot keep the image on the builder.
+	ErrRailpackNeedsPush = errors.New("a railpack build must push")
+	// ErrPlanNetworkRequired refuses Railpack without the planning-network switch: its planner
+	// downloads Mise, so it cannot run offline, and that outbound access is the operator's call.
+	ErrPlanNetworkRequired = errors.New("railpack planning needs network access")
+	// ErrRailpackNeedsBuildx refuses Railpack on a builder without docker buildx (an agent that
+	// lacks the plugin or is too old); several platforms get the multi-platform message instead.
+	ErrRailpackNeedsBuildx = errors.New("railpack builds with docker buildx, which this builder does not have")
+	// ErrRailpackNeedsLocalBuilder refuses Railpack on an agent builder: buildx on an agent reserves
+	// the BUILDKIT_SYNTAX build argument the Railpack frontend is selected with.
+	ErrRailpackNeedsLocalBuilder = errors.New("railpack builds need a local-socket builder until agents accept the BuildKit frontend argument")
 	// ErrMultiPlatformNeedsPush refuses a multi-platform definition that keeps its image on
 	// the builder, where no manifest list can be stored.
 	ErrMultiPlatformNeedsPush = errors.New("a multi-platform build must push")
@@ -40,6 +58,15 @@ var (
 	// where McHarbor has no buildx CLI next to the daemon in v1.
 	ErrMultiPlatformConnection = errors.New("multi-platform builds need a local-socket or agent builder")
 )
+
+// railpackBuildxErr words a missing-buildx refusal for Railpack as its own error, since "several
+// platforms" does not describe a one-platform Railpack build.
+func railpackBuildxErr(builder string, err error) error {
+	if builder == BuilderRailpack && errors.Is(err, ErrMultiPlatformUnsupported) {
+		return fmt.Errorf("%w: %w", ErrRailpackNeedsBuildx, err)
+	}
+	return err
+}
 
 // maxPlatforms caps one manifest list; the agent enforces the same bound.
 const maxPlatforms = 8
@@ -103,6 +130,18 @@ func codeFor(err error) (i18n.MsgCode, bool) {
 		return ErrBuildInvalidSecretRef, true
 	case errors.Is(err, ErrNotBuilder):
 		return ErrBuildNotBuilder, true
+	case errors.Is(err, ErrInvalidBuilder):
+		return ErrBuildInvalidBuilder, true
+	case errors.Is(err, ErrBuilderSinglePlatform):
+		return ErrBuildBuilderSingleArch, true
+	case errors.Is(err, ErrRailpackNeedsBuildx):
+		return ErrBuildRailpackNeedsBuildx, true
+	case errors.Is(err, ErrRailpackNeedsPush):
+		return ErrBuildRailpackNeedsPush, true
+	case errors.Is(err, ErrPlanNetworkRequired):
+		return ErrBuildPlanNetworkRequired, true
+	case errors.Is(err, ErrRailpackNeedsLocalBuilder):
+		return ErrBuildRailpackLocalBuilder, true
 	case errors.Is(err, ErrMultiPlatformNeedsPush):
 		return ErrBuildMultiPlatformNeedsPush, true
 	case errors.Is(err, ErrMultiPlatformUnsupported):
@@ -145,7 +184,33 @@ func normalize(in DefinitionInput) (DefinitionInput, error) {
 	if in.DockerfilePath == "." {
 		return in, fmt.Errorf("%w: the Dockerfile path names no file", ErrInvalidPath)
 	}
+	in.Builder = strings.TrimSpace(in.Builder)
+	switch in.Builder {
+	case "":
+		in.Builder = BuilderDockerfile
+	case BuilderDockerfile, BuilderRailpack, BuilderNixpacks:
+	default:
+		return in, fmt.Errorf("%w: %q", ErrInvalidBuilder, in.Builder)
+	}
+	if in.Builder == BuilderDockerfile {
+		in.PlanNetwork = false
+	}
+	if in.Builder == BuilderRailpack {
+		if !in.Push {
+			return in, ErrRailpackNeedsPush
+		}
+		if !in.PlanNetwork {
+			return in, ErrPlanNetworkRequired
+		}
+	}
 	in.Target = strings.TrimSpace(in.Target)
+	if in.Builder != BuilderDockerfile {
+		// A buildpack has no Dockerfile of its own and no stages, so the stored path is the default.
+		in.DockerfilePath = "Dockerfile"
+		if in.Target != "" {
+			return in, fmt.Errorf("%w: a %s build has no build target", ErrInvalidBuilder, in.Builder)
+		}
+	}
 	if in.Target != "" && !targetPattern.MatchString(in.Target) {
 		return in, fmt.Errorf("%w: build target %q", ErrInvalidArg, in.Target)
 	}
@@ -179,15 +244,20 @@ func normalize(in DefinitionInput) (DefinitionInput, error) {
 			return in, ErrInvalidPlatform
 		}
 	}
+	if in.Builder == BuilderRailpack && len(platforms) > 1 {
+		return in, ErrBuilderSinglePlatform
+	}
 	// A manifest list exists only in a registry: the builder's own image store holds one
 	// platform per tag, so a multi-platform build that does not push has nowhere to go.
-	if len(platforms) > 1 {
-		if !in.Push {
-			return in, ErrMultiPlatformNeedsPush
-		}
+	if len(platforms) > 1 && !in.Push {
+		return in, ErrMultiPlatformNeedsPush
+	}
+	// Both buildx routes (several platforms, and Railpack) pass argument values through the docker
+	// process environment, so a name that would change what that process loads is refused.
+	if len(platforms) > 1 || in.Builder == BuilderRailpack {
 		for k := range in.BuildArgs {
 			if buildxArgReserved(k) {
-				return in, fmt.Errorf("%w: %q is reserved, because a multi-platform build passes argument values through the docker process environment", ErrInvalidArg, k)
+				return in, fmt.Errorf("%w: %q is reserved, because a buildx build passes argument values through the docker process environment", ErrInvalidArg, k)
 			}
 		}
 	}

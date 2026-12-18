@@ -1860,6 +1860,72 @@
     "public": false
   },
   {
+    "slug": "addon-tunnel",
+    "method": "GET",
+    "path": "/api/tunnel/tunnels",
+    "public": false
+  },
+  {
+    "slug": "addon-tunnel",
+    "method": "POST",
+    "path": "/api/tunnel/tunnels",
+    "public": false
+  },
+  {
+    "slug": "addon-tunnel",
+    "method": "DELETE",
+    "path": "/api/tunnel/tunnels/{id}",
+    "public": false
+  },
+  {
+    "slug": "addon-tunnel",
+    "method": "GET",
+    "path": "/api/tunnel/tunnels/{id}/exposures",
+    "public": false
+  },
+  {
+    "slug": "addon-tunnel",
+    "method": "GET",
+    "path": "/api/tunnel/tunnels/{id}/targets",
+    "public": false
+  },
+  {
+    "slug": "addon-tunnel",
+    "method": "POST",
+    "path": "/api/tunnel/tunnels/{id}/exposures",
+    "public": false
+  },
+  {
+    "slug": "addon-tunnel",
+    "method": "DELETE",
+    "path": "/api/tunnel/tunnels/{id}/exposures/{exposureId}",
+    "public": false
+  },
+  {
+    "slug": "addon-tunnel",
+    "method": "POST",
+    "path": "/api/tunnel/sweep",
+    "public": false
+  },
+  {
+    "slug": "addon-tunnel",
+    "method": "POST",
+    "path": "/api/tunnel/hostnames",
+    "public": false
+  },
+  {
+    "slug": "addon-tunnel",
+    "method": "GET",
+    "path": "/api/tunnel/hostnames",
+    "public": false
+  },
+  {
+    "slug": "addon-tunnel",
+    "method": "DELETE",
+    "path": "/api/tunnel/hostnames",
+    "public": false
+  },
+  {
     "slug": "identity-ldap",
     "method": "POST",
     "path": "/api/identity-ldap/auth",

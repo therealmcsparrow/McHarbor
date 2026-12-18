@@ -28,6 +28,8 @@ function stored(over: Partial<BuildDefinition>): BuildDefinition {
     gitTokenRef: '',
     contextPath: '.',
     dockerfilePath: 'Dockerfile',
+    builder: 'dockerfile',
+    planNetwork: false,
     target: '',
     buildArgs: {},
     platforms: ['linux/amd64', 'linux/arm64'],
@@ -84,6 +86,66 @@ describe('Build editor platforms', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(saved).toBe(1));
+  });
+
+  it('hides the Dockerfile fields for a buildpack and saves the picked builder', async () => {
+    builders('ready');
+    let body: { builder?: string; dockerfilePath?: string; target?: string } = {};
+    server.use(
+      http.put('*/api/builds/d1', async ({ request }) => {
+        body = (await request.json()) as typeof body;
+        return HttpResponse.json({ success: true, data: stored({ builder: 'nixpacks' }) });
+      }),
+    );
+    renderWithProviders(
+      <BuildEditorDialog
+        open
+        definition={stored({ platforms: ['linux/amd64'], dockerfilePath: 'deploy/Dockerfile', target: 'prod' })}
+        onClose={() => {}}
+      />,
+    );
+    expect(await screen.findByLabelText('Dockerfile path')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Build with' }));
+    await userEvent.click(await screen.findByText('Nixpacks'));
+    expect(screen.queryByLabelText('Dockerfile path')).toBeNull();
+    expect(screen.queryByLabelText('Build stage')).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(body.builder).toBe('nixpacks'));
+    expect([body.dockerfilePath, body.target]).toEqual(['Dockerfile', '']);
+  });
+
+  it('refuses two platforms on Railpack, naming why', async () => {
+    builders('ready');
+    renderWithProviders(
+      <BuildEditorDialog open definition={stored({ push: true, builder: 'railpack', planNetwork: true })} onClose={() => {}} />,
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('Railpack builds one platform at a time');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
+  it('keeps Railpack unsaveable until the planning network is allowed, and shows the switch for buildpacks only', async () => {
+    builders('ready');
+    renderWithProviders(
+      <BuildEditorDialog
+        open
+        definition={stored({ push: true, builder: 'railpack', platforms: ['linux/amd64'] })}
+        onClose={() => {}}
+      />,
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('Turn on Allow network during planning');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('switch', { name: 'Allow network during planning' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+  });
+
+  it('does not offer the planning-network switch on a Dockerfile build', async () => {
+    builders('ready');
+    renderWithProviders(<BuildEditorDialog open definition={stored({ platforms: ['linux/amd64'] })} onClose={() => {}} />);
+    expect(await screen.findByLabelText('Dockerfile path')).toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: 'Allow network during planning' })).toBeNull();
   });
 
   it('names the agent requirement when the builder cannot run buildx', async () => {

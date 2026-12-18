@@ -40,6 +40,12 @@ const (
 	ErrBuildMultiPlatformNeedsPush   i18n.MsgCode = "err.build.multi_platform_needs_push"
 	ErrBuildMultiPlatformUnsupported i18n.MsgCode = "err.build.multi_platform_unsupported"
 	ErrBuildMultiPlatformConnection  i18n.MsgCode = "err.build.multi_platform_connection"
+	ErrBuildInvalidBuilder           i18n.MsgCode = "err.build.invalid_builder"
+	ErrBuildBuilderSingleArch        i18n.MsgCode = "err.build.builder_single_platform"
+	ErrBuildRailpackNeedsPush        i18n.MsgCode = "err.build.railpack_needs_push"
+	ErrBuildPlanNetworkRequired      i18n.MsgCode = "err.build.plan_network_required"
+	ErrBuildRailpackLocalBuilder     i18n.MsgCode = "err.build.railpack_local_builder"
+	ErrBuildRailpackNeedsBuildx      i18n.MsgCode = "err.build.railpack_needs_buildx"
 
 	ErrBuildContextNodeDown    i18n.MsgCode = "err.build.context_node_down"
 	ErrBuildContextUnavailable i18n.MsgCode = "err.build.context_unavailable"
@@ -80,6 +86,12 @@ var buildMessages = i18n.Messages{
 		ErrBuildMultiPlatformNeedsPush:   "A build for several platforms must push: the builder cannot keep a multi-platform image locally",
 		ErrBuildMultiPlatformUnsupported: "Multi-platform builds need docker buildx on the builder: an agent at 2026.12.01 or newer (this delivery's build) with the docker buildx plugin installed on its host, or the McHarbor host's own socket",
 		ErrBuildMultiPlatformConnection:  "Multi-platform builds run on a local-socket or agent builder; a TCP, TLS or SSH builder builds one platform",
+		ErrBuildInvalidBuilder:           "The builder must be dockerfile, railpack or nixpacks, and a buildpack takes no build target",
+		ErrBuildBuilderSingleArch:        "Railpack builds one platform at a time; give at most one target platform, or use Nixpacks or a Dockerfile for several",
+		ErrBuildRailpackNeedsPush:        "A Railpack build must push to the registry: it builds with docker buildx, which cannot keep the image on the builder",
+		ErrBuildPlanNetworkRequired:      "Railpack downloads its tooling while planning, so it needs outbound network access: turn on Allow network during planning",
+		ErrBuildRailpackLocalBuilder:     "Railpack builds need a builder on a local Docker socket: an agent builder cannot select the Railpack BuildKit frontend yet",
+		ErrBuildRailpackNeedsBuildx:      "Railpack builds with docker buildx, which this builder does not have: update the agent and install the buildx plugin on its host, or use a local-socket builder",
 		ErrBuildContextNodeDown:          "The cluster node that started this build cannot be reached, so its build context cannot be handed to the agent",
 		ErrBuildContextUnavailable:       "The build context could not be handed to the agent",
 	},
@@ -116,6 +128,12 @@ var buildMessages = i18n.Messages{
 		ErrBuildMultiPlatformNeedsPush:   "Een build voor meerdere platforms moet pushen: de builder kan een image voor meerdere platforms niet lokaal bewaren",
 		ErrBuildMultiPlatformUnsupported: "Builds voor meerdere platforms hebben docker buildx op de builder nodig: een agent van 2026.12.01 of nieuwer (de build van deze levering) met de docker buildx-plugin op de host, of de eigen socket van de McHarbor-host",
 		ErrBuildMultiPlatformConnection:  "Builds voor meerdere platforms draaien op een builder met lokale socket of agent; een TCP-, TLS- of SSH-builder bouwt één platform",
+		ErrBuildInvalidBuilder:           "De builder moet dockerfile, railpack of nixpacks zijn, en een buildpack kent geen build-target",
+		ErrBuildBuilderSingleArch:        "Railpack bouwt één platform tegelijk; geef hoogstens één doelplatform op, of gebruik Nixpacks of een Dockerfile voor meerdere",
+		ErrBuildRailpackNeedsPush:        "Een Railpack-build moet naar de registry pushen: hij bouwt met docker buildx, dat het image niet op de builder kan bewaren",
+		ErrBuildPlanNetworkRequired:      "Railpack downloadt zijn gereedschap tijdens het plannen en heeft dus uitgaande netwerktoegang nodig: zet Netwerk toestaan tijdens plannen aan",
+		ErrBuildRailpackLocalBuilder:     "Railpack-builds hebben een builder op een lokale Docker-socket nodig: een agent-builder kan het Railpack BuildKit-frontend nog niet kiezen",
+		ErrBuildRailpackNeedsBuildx:      "Railpack bouwt met docker buildx, dat deze builder niet heeft: werk de agent bij en installeer de buildx-plugin op de host, of gebruik een builder met lokale socket",
 		ErrBuildContextNodeDown:          "Het clusterknooppunt dat deze build startte is niet bereikbaar, dus de buildcontext kan niet aan de agent worden gegeven",
 		ErrBuildContextUnavailable:       "De buildcontext kon niet aan de agent worden gegeven",
 	},
@@ -152,6 +170,12 @@ var buildMessages = i18n.Messages{
 		ErrBuildMultiPlatformNeedsPush:   "Ein Build für mehrere Plattformen muss pushen: Der Builder kann ein Multiplattform-Image nicht lokal behalten",
 		ErrBuildMultiPlatformUnsupported: "Multiplattform-Builds brauchen docker buildx auf dem Builder: einen Agent ab 2026.12.01 (Build dieser Auslieferung) mit installiertem docker-buildx-Plugin auf seinem Host oder den eigenen Socket des McHarbor-Hosts",
 		ErrBuildMultiPlatformConnection:  "Multiplattform-Builds laufen auf einem Builder mit lokalem Socket oder Agent; ein TCP-, TLS- oder SSH-Builder baut eine Plattform",
+		ErrBuildInvalidBuilder:           "Der Builder muss dockerfile, railpack oder nixpacks sein, und ein Buildpack kennt kein Build-Target",
+		ErrBuildBuilderSingleArch:        "Railpack baut jeweils eine Plattform; geben Sie höchstens eine Zielplattform an oder nutzen Sie Nixpacks oder ein Dockerfile für mehrere",
+		ErrBuildRailpackNeedsPush:        "Ein Railpack-Build muss in die Registry pushen: Er baut mit docker buildx, das das Image nicht auf dem Builder behalten kann",
+		ErrBuildPlanNetworkRequired:      "Railpack lädt beim Planen sein Werkzeug herunter und braucht daher ausgehenden Netzwerkzugriff: Schalten Sie Netzwerk beim Planen erlauben ein",
+		ErrBuildRailpackLocalBuilder:     "Railpack-Builds brauchen einen Builder an einem lokalen Docker-Socket: Ein Agent-Builder kann das Railpack-BuildKit-Frontend noch nicht wählen",
+		ErrBuildRailpackNeedsBuildx:      "Railpack baut mit docker buildx, das dieser Builder nicht hat: Aktualisieren Sie den Agent und installieren Sie das buildx-Plugin auf seinem Host, oder nutzen Sie einen Builder mit lokalem Socket",
 		ErrBuildContextNodeDown:          "Der Cluster-Knoten, der diesen Build gestartet hat, ist nicht erreichbar, daher kann der Build-Kontext nicht an den Agent übergeben werden",
 		ErrBuildContextUnavailable:       "Der Build-Kontext konnte nicht an den Agent übergeben werden",
 	},
@@ -188,6 +212,12 @@ var buildMessages = i18n.Messages{
 		ErrBuildMultiPlatformNeedsPush:   "Una compilación para varias plataformas debe publicarse: el compilador no puede guardar localmente una imagen multiplataforma",
 		ErrBuildMultiPlatformUnsupported: "Las compilaciones multiplataforma necesitan docker buildx en el compilador: un agente 2026.12.01 o posterior (la compilación de esta entrega) con el plugin docker buildx instalado en su host, o el socket propio del host de McHarbor",
 		ErrBuildMultiPlatformConnection:  "Las compilaciones multiplataforma se ejecutan en un compilador con socket local o agente; un compilador TCP, TLS o SSH compila una sola plataforma",
+		ErrBuildInvalidBuilder:           "El constructor debe ser dockerfile, railpack o nixpacks, y un buildpack no admite un destino de compilación",
+		ErrBuildBuilderSingleArch:        "Railpack compila una plataforma a la vez; indique como máximo una plataforma de destino, o use Nixpacks o un Dockerfile para varias",
+		ErrBuildRailpackNeedsPush:        "Una compilación de Railpack debe publicarse en el registro: compila con docker buildx, que no puede conservar la imagen en el compilador",
+		ErrBuildPlanNetworkRequired:      "Railpack descarga sus herramientas al planificar, así que necesita acceso de red saliente: active Permitir red durante la planificación",
+		ErrBuildRailpackLocalBuilder:     "Las compilaciones de Railpack necesitan un compilador en un socket Docker local: un compilador de agente aún no puede elegir el frontend BuildKit de Railpack",
+		ErrBuildRailpackNeedsBuildx:      "Railpack compila con docker buildx, que este compilador no tiene: actualice el agente e instale el complemento buildx en su host, o use un compilador con socket local",
 		ErrBuildContextNodeDown:          "No se puede contactar con el nodo del clúster que inició esta compilación, así que su contexto de compilación no puede entregarse al agente",
 		ErrBuildContextUnavailable:       "No se pudo entregar el contexto de compilación al agente",
 	},
@@ -224,6 +254,12 @@ var buildMessages = i18n.Messages{
 		ErrBuildMultiPlatformNeedsPush:   "Un build pour plusieurs plateformes doit pousser : le constructeur ne peut pas garder localement une image multiplateforme",
 		ErrBuildMultiPlatformUnsupported: "Les builds multiplateformes exigent docker buildx sur le constructeur : un agent 2026.12.01 ou plus récent (le build de cette livraison) avec le plugin docker buildx installé sur son hôte, ou le socket propre de l'hôte McHarbor",
 		ErrBuildMultiPlatformConnection:  "Les builds multiplateformes s'exécutent sur un constructeur à socket local ou à agent ; un constructeur TCP, TLS ou SSH construit une seule plateforme",
+		ErrBuildInvalidBuilder:           "Le constructeur doit être dockerfile, railpack ou nixpacks, et un buildpack n'accepte pas de cible de build",
+		ErrBuildBuilderSingleArch:        "Railpack construit une plateforme à la fois ; indiquez au plus une plateforme cible, ou utilisez Nixpacks ou un Dockerfile pour plusieurs",
+		ErrBuildRailpackNeedsPush:        "Un build Railpack doit pousser vers le registre : il construit avec docker buildx, qui ne peut pas garder l'image sur le constructeur",
+		ErrBuildPlanNetworkRequired:      "Railpack télécharge ses outils pendant la planification et a donc besoin d'un accès réseau sortant : activez Autoriser le réseau pendant la planification",
+		ErrBuildRailpackLocalBuilder:     "Les builds Railpack nécessitent un constructeur sur un socket Docker local : un constructeur à agent ne peut pas encore choisir le frontend BuildKit de Railpack",
+		ErrBuildRailpackNeedsBuildx:      "Railpack construit avec docker buildx, que ce constructeur n'a pas : mettez l'agent à jour et installez le plugin buildx sur son hôte, ou utilisez un constructeur à socket local",
 		ErrBuildContextNodeDown:          "Le nœud du cluster qui a lancé ce build est injoignable, son contexte de build ne peut donc pas être remis à l'agent",
 		ErrBuildContextUnavailable:       "Le contexte de build n'a pas pu être remis à l'agent",
 	},
@@ -260,6 +296,12 @@ var buildMessages = i18n.Messages{
 		ErrBuildMultiPlatformNeedsPush:   "Uma compilação para várias plataformas deve publicar: o compilador não pode manter localmente uma imagem multiplataforma",
 		ErrBuildMultiPlatformUnsupported: "As compilações multiplataforma precisam do docker buildx no compilador: um agente 2026.12.01 ou mais recente (a compilação desta entrega) com o plugin docker buildx instalado no host, ou o socket próprio do host McHarbor",
 		ErrBuildMultiPlatformConnection:  "As compilações multiplataforma são executadas num compilador com socket local ou agente; um compilador TCP, TLS ou SSH compila uma só plataforma",
+		ErrBuildInvalidBuilder:           "O compilador deve ser dockerfile, railpack ou nixpacks, e um buildpack não aceita um destino de compilação",
+		ErrBuildBuilderSingleArch:        "O Railpack compila uma plataforma de cada vez; indique no máximo uma plataforma de destino, ou use o Nixpacks ou um Dockerfile para várias",
+		ErrBuildRailpackNeedsPush:        "Uma compilação Railpack deve publicar no registo: compila com docker buildx, que não pode manter a imagem no compilador",
+		ErrBuildPlanNetworkRequired:      "O Railpack descarrega as suas ferramentas ao planear, por isso precisa de acesso de rede de saída: ative Permitir rede durante o planeamento",
+		ErrBuildRailpackLocalBuilder:     "As compilações Railpack precisam de um compilador num socket Docker local: um compilador de agente ainda não pode escolher o frontend BuildKit do Railpack",
+		ErrBuildRailpackNeedsBuildx:      "O Railpack compila com docker buildx, que este compilador não tem: atualize o agente e instale o plugin buildx no seu anfitrião, ou use um compilador com socket local",
 		ErrBuildContextNodeDown:          "Não é possível contactar o nó do cluster que iniciou esta compilação, por isso o seu contexto de compilação não pode ser entregue ao agente",
 		ErrBuildContextUnavailable:       "Não foi possível entregar o contexto de compilação ao agente",
 	},

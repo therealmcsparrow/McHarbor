@@ -1522,6 +1522,10 @@
                      "dismiss":  "Schließen",
                      "gotIt":  "Verstanden",
                      "2026_12_02":  {
+                                        "buildpacks":  {
+                                                           "title":  "Bauen ohne Dockerfile",
+                                                           "description":  "\u00d6ffnen Sie einen Image-Build und w\u00e4hlen Sie Bauen mit: Railpack oder Nixpacks. Sie erkennen die Sprache des Repositorys und erzeugen den Build, ein Dockerfile ist nicht n\u00f6tig. Das Lauf-Protokoll nennt, was erkannt wurde. Im Terminal: mcharbor build set \u003cid\u003e --builder railpack."
+                                        },
                                         "scanExports":  {
                                                            "title":  "Scan-Exporte, ein Filter für Behebbares und Scan-Zusammenfassungen",
                                                            "description":  "Laden Sie jeden Scan als SARIF für GitHub Code Scanning oder DefectDojo herunter, zeigen Sie nur Ergebnisse mit verfügbarer Korrektur und richten Sie unter Sicherheit eine Scan-Zusammenfassung ein, die nach Zeitplan eine Übersicht an Ihre Kanäle sendet."

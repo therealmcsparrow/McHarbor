@@ -143,9 +143,13 @@ func (s *Service) validateForSave(ctx context.Context, in DefinitionInput) (Defi
 	}
 	// Several platforms need docker buildx on the builder; refusing at save time names the
 	// requirement now instead of failing the first scheduled run hours later.
-	if len(in.Platforms) > 1 {
-		if _, err := s.multiPlatformTarget(ctx, in.BuilderEnvironmentID); err != nil {
-			return in, err
+	if len(in.Platforms) > 1 || in.Builder == BuilderRailpack {
+		target, err := s.multiPlatformTarget(ctx, in.BuilderEnvironmentID)
+		if err != nil {
+			return in, railpackBuildxErr(in.Builder, err)
+		}
+		if in.Builder == BuilderRailpack && isAgentTarget(target) {
+			return in, ErrRailpackNeedsLocalBuilder
 		}
 	}
 	return in, nil

@@ -98,6 +98,42 @@ type Spec struct {
 	Image string
 	// CapAdd is granted on top of an empty capability set; only a started helper uses it.
 	CapAdd []string
+	// Network, MemoryBytes, PidsLimit, Entrypoint, Env and WorkingDir are for a tool helper (a
+	// buildpack CLI) that needs more than a volume browser; the zero values keep the browse
+	// profile: no network, 64 MiB, 16 pids, the image's own entrypoint.
+	Network     string
+	MemoryBytes int64
+	PidsLimit   int64
+	Entrypoint  []string
+	Env         []string
+	WorkingDir  string
+	// OutputBytes raises how much of a started helper's output Run returns above the 4 KiB default.
+	OutputBytes int64
+	// Tmpfs mounts memory-backed folders (path -> options) over a read-only root, for a tool that
+	// insists on writing below /tmp.
+	Tmpfs map[string]string
+}
+
+// EnsureImage makes sure ref (a digest-pinned reference) is on the daemon, pulling it when it is
+// not; an offline host fails with ErrImageUnavailable and the operator loads the image by hand.
+func EnsureImage(ctx context.Context, d Docker, ref string) error {
+	id, err := inspectID(ctx, d, ref)
+	if err != nil || id != "" {
+		return err
+	}
+	resp, err := d.ImagePull(ctx, ref, client.ImagePullOptions{})
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrImageUnavailable, err)
+	}
+	defer func() {
+		if cerr := resp.Close(); cerr != nil {
+			slog.Debug("helperctr: closing the pull stream failed", "error", cerr)
+		}
+	}()
+	if err := resp.Wait(ctx); err != nil {
+		return fmt.Errorf("%w: %w", ErrImageUnavailable, err)
+	}
+	return nil
 }
 
 // inspectID reports the ID the daemon has for ref, or "" when it has no such image.
@@ -151,13 +187,26 @@ func Resolve(ctx context.Context, d Docker) (string, error) {
 
 func createOptions(spec Spec, cmd []string) client.ContainerCreateOptions {
 	pids := int64(16)
+	if spec.PidsLimit > 0 {
+		pids = spec.PidsLimit
+	}
+	memory := int64(64 << 20)
+	if spec.MemoryBytes > 0 {
+		memory = spec.MemoryBytes
+	}
+	network := "none"
+	if spec.Network != "" {
+		network = spec.Network
+	}
 	img := spec.Image
 	if img == "" {
 		img = Image
 	}
 	cfg := &container.Config{
-		Image:  img,
-		Labels: map[string]string{Label: spec.Purpose},
+		Image:      img,
+		Labels:     map[string]string{Label: spec.Purpose},
+		Env:        spec.Env,
+		WorkingDir: spec.WorkingDir,
 	}
 	if len(cmd) == 0 {
 		// Never started, so the entrypoint is irrelevant; an explicit one avoids inheriting a shell.
@@ -165,6 +214,7 @@ func createOptions(spec Spec, cmd []string) client.ContainerCreateOptions {
 	} else {
 		// The pinned busybox has no entrypoint, so Cmd is the argv as given: no shell parses it.
 		cfg.Cmd = cmd
+		cfg.Entrypoint = spec.Entrypoint
 	}
 	return client.ContainerCreateOptions{
 		Config: cfg,
@@ -176,12 +226,13 @@ func createOptions(spec Spec, cmd []string) client.ContainerCreateOptions {
 				ReadOnly:      spec.ReadOnly,
 				VolumeOptions: &mount.VolumeOptions{NoCopy: true},
 			}},
-			NetworkMode:    "none",
+			NetworkMode:    container.NetworkMode(network),
 			ReadonlyRootfs: true,
+			Tmpfs:          spec.Tmpfs,
 			CapDrop:        []string{"ALL"},
 			CapAdd:         spec.CapAdd,
 			SecurityOpt:    []string{"no-new-privileges"},
-			Resources:      container.Resources{Memory: 64 << 20, PidsLimit: &pids},
+			Resources:      container.Resources{Memory: memory, PidsLimit: &pids},
 		},
 	}
 }
@@ -237,10 +288,14 @@ func Run(ctx context.Context, d Docker, spec Spec, cmd []string) (int64, string,
 	case <-ctx.Done():
 		return 0, "", fmt.Errorf("waiting for the helper: %w", ctx.Err())
 	}
-	return code, logs(ctx, d, created.ID), nil
+	limit := int64(maxOutputBytes)
+	if spec.OutputBytes > limit {
+		limit = spec.OutputBytes
+	}
+	return code, logs(ctx, d, created.ID, limit), nil
 }
 
-func logs(ctx context.Context, d Docker, id string) string {
+func logs(ctx context.Context, d Docker, id string, limit int64) string {
 	logCtx, cancel := context.WithTimeout(ctx, CallTimeout)
 	defer cancel()
 	r, err := d.ContainerLogs(logCtx, id, client.ContainerLogsOptions{ShowStdout: true, ShowStderr: true})
@@ -252,7 +307,7 @@ func logs(ctx context.Context, d Docker, id string) string {
 			slog.Debug("helperctr: closing helper logs failed", "error", cerr)
 		}
 	}()
-	raw, err := io.ReadAll(io.LimitReader(r, maxOutputBytes))
+	raw, err := io.ReadAll(io.LimitReader(r, limit))
 	if err != nil {
 		return ""
 	}

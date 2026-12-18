@@ -41,6 +41,38 @@ describe('build draft', () => {
     expect(draftProblem({ ...multi, platforms: ['linux/amd64'] }, 'connection')).toBeNull();
   });
 
+  it('builds with a Dockerfile unless a buildpack is picked, and a buildpack sends no Dockerfile path or stage', () => {
+    const base = { ...emptyDraft('env-1'), dockerfilePath: 'deploy/Dockerfile', target: 'runtime' };
+    expect(emptyDraft('env-1').builder).toBe('dockerfile');
+    const plain = inputFrom(base);
+    expect(plain.builder).toBe('dockerfile');
+    expect([plain.dockerfilePath, plain.target]).toEqual(['deploy/Dockerfile', 'runtime']);
+    for (const builder of ['railpack', 'nixpacks'] as const) {
+      const input = inputFrom({ ...base, builder });
+      expect(input.builder).toBe(builder);
+      expect([input.dockerfilePath, input.target]).toEqual(['Dockerfile', '']);
+    }
+  });
+
+  it('refuses several platforms on Railpack only', () => {
+    const multi = { ...emptyDraft('env-1'), platforms: ['linux/amd64', 'linux/arm64'], push: true };
+    expect(draftProblem({ ...multi, builder: 'railpack' })).toBe('builds.multiPlatform.railpackSingle');
+    expect(draftProblem({ ...multi, builder: 'nixpacks' })).toBeNull();
+    expect(draftProblem({ ...multi, builder: 'dockerfile' })).toBeNull();
+    expect(draftProblem({ ...multi, builder: 'railpack', platforms: ['linux/arm64'], planNetwork: true })).toBeNull();
+  });
+
+  it('asks Railpack for push and the planning-network switch, and sends the switch only for buildpacks', () => {
+    const rp = { ...emptyDraft('env-1'), builder: 'railpack' as const, push: true, planNetwork: true };
+    expect(draftProblem({ ...rp, push: false })).toBe('builds.builder.railpackNeedsPush');
+    expect(draftProblem({ ...rp, planNetwork: false })).toBe('builds.builder.planNetworkRequired');
+    expect(draftProblem(rp, 'unsupported')).toBe('builds.multiPlatform.unsupported');
+    expect(draftProblem(rp, 'ready')).toBeNull();
+    expect(draftProblem({ ...rp, builder: 'nixpacks', planNetwork: false, push: false })).toBeNull();
+    expect(inputFrom(rp).planNetwork).toBe(true);
+    expect(inputFrom({ ...rp, builder: 'dockerfile' }).planNetwork).toBe(false);
+  });
+
   it('sends every selected platform', () => {
     const input = inputFrom({ ...emptyDraft('env-1'), platforms: ['linux/amd64', 'linux/arm64', 'linux/arm/v7'] });
     expect(input.platforms).toEqual(['linux/amd64', 'linux/arm64', 'linux/arm/v7']);
@@ -56,6 +88,8 @@ describe('build draft', () => {
       gitTokenRef: '${secret:GIT_TOKEN}',
       contextPath: 'app',
       dockerfilePath: 'Dockerfile.prod',
+      builder: 'dockerfile',
+      planNetwork: false,
       target: 'runtime',
       buildArgs: { A: '1', B: '${secret:B}' },
       platforms: ['linux/amd64', 'linux/arm64'],

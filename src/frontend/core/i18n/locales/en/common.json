@@ -1522,6 +1522,10 @@
                      "dismiss":  "Dismiss",
                      "gotIt":  "Got it",
                      "2026_12_02":  {
+                                        "buildpacks":  {
+                                                           "title":  "Build without a Dockerfile",
+                                                           "description":  "Open an image build and choose Build with: Railpack or Nixpacks. They detect the language of the repository and generate the build, so it needs no Dockerfile. The run log names what was detected. From a terminal: mcharbor build set \u003cid\u003e --builder railpack."
+                                        },
                                         "scanExports":  {
                                                            "title":  "Scan exports, a fix filter and scan digests",
                                                            "description":  "Download any scan as SARIF for GitHub code scanning or DefectDojo, show only the findings that have a fix, and set up a scan digest under Security that sends a summary to your channels on a schedule."

@@ -3106,6 +3106,9 @@
             },
             "type": "object"
           },
+          "builder": {
+            "type": "string"
+          },
           "builderEnvironmentId": {
             "type": "string"
           },
@@ -3140,6 +3143,9 @@
             "type": "string"
           },
           "noCache": {
+            "type": "boolean"
+          },
+          "planNetwork": {
             "type": "boolean"
           },
           "platforms": {
@@ -3194,6 +3200,8 @@
           "gitTokenRef",
           "contextPath",
           "dockerfilePath",
+          "builder",
+          "planNetwork",
           "target",
           "buildArgs",
           "platforms",
@@ -3221,6 +3229,9 @@
             },
             "type": "object"
           },
+          "builder": {
+            "type": "string"
+          },
           "builderEnvironmentId": {
             "type": "string"
           },
@@ -3240,6 +3251,9 @@
             "type": "string"
           },
           "noCache": {
+            "type": "boolean"
+          },
+          "planNetwork": {
             "type": "boolean"
           },
           "platforms": {
@@ -3287,6 +3301,8 @@
           "gitTokenRef",
           "contextPath",
           "dockerfilePath",
+          "builder",
+          "planNetwork",
           "target",
           "buildArgs",
           "platforms",

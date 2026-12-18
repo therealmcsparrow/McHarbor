@@ -116,6 +116,10 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
         titleKey: 'whatsNew.2026_12_02.previewRouting.title',
         descriptionKey: 'whatsNew.2026_12_02.previewRouting.description',
       },
+      {
+        titleKey: 'whatsNew.2026_12_02.buildpacks.title',
+        descriptionKey: 'whatsNew.2026_12_02.buildpacks.description',
+      },
     ];
   }
   if (version === '2026.12.01' || version === '2026.12.01-rc.1') {

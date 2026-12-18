@@ -1522,6 +1522,10 @@
                      "dismiss":  "Dispensar",
                      "gotIt":  "Entendi",
                      "2026_12_02":  {
+                                        "buildpacks":  {
+                                                           "title":  "Compilar sem Dockerfile",
+                                                           "description":  "Abra uma compila\u00e7\u00e3o de imagem e escolha Compilar com: Railpack ou Nixpacks. Detetam a linguagem do reposit\u00f3rio e geram a compila\u00e7\u00e3o, por isso n\u00e3o \u00e9 preciso um Dockerfile. O registo da execu\u00e7\u00e3o indica o que foi detetado. A partir de um terminal: mcharbor build set \u003cid\u003e --builder railpack."
+                                        },
                                         "scanExports":  {
                                                            "title":  "Exportação de análises, filtro de corrigíveis e resumos de análises",
                                                            "description":  "Transfira qualquer análise como SARIF para o GitHub code scanning ou o DefectDojo, mostre apenas os resultados que têm correção e configure em Segurança um resumo de análises que envia um relatório para os seus canais segundo um agendamento."
