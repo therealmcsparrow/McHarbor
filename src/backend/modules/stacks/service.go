@@ -105,6 +105,8 @@ type Service struct {
 	perms PermissionChecker
 	// hub is what every Service of the process shares for deploy events, hooks and busy flags.
 	hub *DeployHub
+	// refSeed is the upgrade seed of stored references; a deploy insists on recorded ones once done.
+	refSeed *secrets.SeedGate
 	// composeChecked runs between the host-access check and the compose run, and
 	// composeRunner runs the compose command; both are test seams, nil in production.
 	composeChecked func()
@@ -123,7 +125,7 @@ type Service struct {
 // Every call site in the composition root passes WithDeployHub with the one hub the process
 // builds; without it the service deploys with no hooks and publishes no events.
 func NewService(db *sql.DB, dockerPool *docker.ClientPool, dataDir string, enc *encryption.Service, opts ...ServiceOption) *Service {
-	svc := &Service{db: db, dockerPool: dockerPool, dataDir: dataDir, enc: enc}
+	svc := &Service{db: db, dockerPool: dockerPool, dataDir: dataDir, enc: enc, refSeed: secrets.NewSeedGate(db, secretRefSeedTable)}
 	if db != nil && enc != nil {
 		vault := secrets.NewService(db, enc, nil)
 		svc.resolver = vault
@@ -646,9 +648,9 @@ func (s *Service) Create(ctx context.Context, req CreateRequest) (*Stack, error)
 		projectPath = dataDir
 	}
 
-	// An external reference the creator may not approve refuses the create before anything is written.
+	// A reference the creator may not use or approve refuses the create before anything is written.
 	id := xid.New().String()
-	if err := s.approveExternalIn(ctx, id, envID, req.EnvVars); err != nil {
+	if err := s.approveReferencesIn(ctx, id, envID, safeName, req.EnvVars, nil, nil); err != nil {
 		return nil, err
 	}
 
@@ -683,8 +685,8 @@ func (s *Service) Create(ctx context.Context, req CreateRequest) (*Stack, error)
 	}
 	created = true
 
-	// Store env vars in DB
-	if err := s.saveEnvVars(ctx, id, req.EnvVars); err != nil {
+	// Store env vars in DB; their references were approved before anything was written.
+	if err := s.writeEnvVarRows(ctx, id, req.EnvVars); err != nil {
 		slog.Warn("stacks: failed to save env vars", "error", err, "stack", safeName)
 	}
 
@@ -718,6 +720,16 @@ func (s *Service) Update(ctx context.Context, name string, req UpdateRequest) (*
 	}
 	if err := s.composeSaveRefusal(ctx, st, req); err != nil {
 		return nil, err
+	}
+	// A refused vault reference stops the whole update before the compose file or .env moves.
+	if req.EnvVars != nil {
+		stored, err := s.loadEnvVars(ctx, st.ID)
+		if err != nil {
+			return nil, err
+		}
+		if err := s.approveStored(ctx, st.ID, mergeMaskedEnvVars(req.EnvVars, stored), req.AllowedSecrets); err != nil {
+			return nil, err
+		}
 	}
 	now := time.Now().UTC().Format(time.RFC3339)
 
@@ -764,7 +776,8 @@ func (s *Service) Update(ctx context.Context, name string, req UpdateRequest) (*
 		if err := s.writeEnvFile(st.ProjectPath, envVars); err != nil {
 			return nil, fmt.Errorf("writing env file: %w", err)
 		}
-		if err := s.saveEnvVars(ctx, st.ID, envVars); err != nil {
+		// Approved at the top of Update, before the compose file moved.
+		if err := s.writeEnvVarRows(ctx, st.ID, envVars); err != nil {
 			return nil, fmt.Errorf("saving env vars: %w", err)
 		}
 	}
@@ -2256,18 +2269,25 @@ type externalApprover interface {
 	ApproveExternalReferences(ctx context.Context, res secrets.ExternalResource, values ...string) error
 }
 
-// approveExternal approves every external reference in envVars for the stack, as the person
-// saving: without secrets.use on the source the save is refused, so a reference nobody with that
-// key approved can never be fetched later by a background deploy.
-func (s *Service) approveExternal(ctx context.Context, stackID string, envVars map[string]string) error {
-	if _, ok := s.resolver.(externalApprover); !ok || len(envVars) == 0 {
+// approveStored checks every reference in envVars for the stack, as the person saving, against
+// what is stored: a new vault reference needs secrets.use and is recorded, an ext:// one needs its
+// source's approval, so nothing the deploy resolves later was typed in by someone without the key.
+// allowList is the stack's Git allow-list on a GitOps push, nil everywhere else.
+func (s *Service) approveStored(ctx context.Context, stackID string, envVars map[string]string, allowList []string) error {
+	_, refs := s.resolver.(referenceApprover)
+	_, ext := s.resolver.(externalApprover)
+	if (!refs && !ext) || len(envVars) == 0 {
 		return nil
 	}
-	var envID sql.NullString
-	if err := s.db.QueryRowContext(ctx, "SELECT environment_id FROM stacks WHERE id = ? LIMIT 1", stackID).Scan(&envID); err != nil && !errors.Is(err, sql.ErrNoRows) {
+	var envID, name sql.NullString
+	if err := s.db.QueryRowContext(ctx, "SELECT environment_id, name FROM stacks WHERE id = ? LIMIT 1", stackID).Scan(&envID, &name); err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return fmt.Errorf("reading the stack's environment: %w", err)
 	}
-	return s.approveExternalIn(ctx, stackID, envID.String, envVars)
+	stored, err := s.loadEnvVars(ctx, stackID)
+	if err != nil {
+		return err
+	}
+	return s.approveReferencesIn(ctx, stackID, envID.String, name.String, envVars, stored, allowList)
 }
 
 // externalForgetter drops a deleted resource's external approvals; the vault Service satisfies it.
@@ -2304,9 +2324,14 @@ func (s *Service) approveExternalIn(ctx context.Context, stackID, envID string, 
 // saveEnvVars persists environment variables in the stack_environment_variables table.
 // Uses a single DELETE followed by a batch INSERT with a prepared statement to avoid N+1 queries.
 func (s *Service) saveEnvVars(ctx context.Context, stackID string, envVars map[string]string) error {
-	if err := s.approveExternal(ctx, stackID, envVars); err != nil {
+	if err := s.approveStored(ctx, stackID, envVars, nil); err != nil {
 		return err
 	}
+	return s.writeEnvVarRows(ctx, stackID, envVars)
+}
+
+// writeEnvVarRows stores envVars for a stack whose references a caller has already approved.
+func (s *Service) writeEnvVarRows(ctx context.Context, stackID string, envVars map[string]string) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("beginning env vars transaction: %w", err)
@@ -2946,11 +2971,15 @@ func (s *Service) UpdateEnvVars(ctx context.Context, name string, envVars map[st
 		return err
 	}
 	envVars = mergeMaskedEnvVars(envVars, stored)
+	// A refused reference leaves the .env file as it was, not only the stored rows.
+	if err := s.approveStored(ctx, st.ID, envVars, nil); err != nil {
+		return err
+	}
 
 	if err := s.writeEnvFile(st.ProjectPath, envVars); err != nil {
 		return fmt.Errorf("writing env file: %w", err)
 	}
-	if err := s.saveEnvVars(ctx, st.ID, envVars); err != nil {
+	if err := s.writeEnvVarRows(ctx, st.ID, envVars); err != nil {
 		return fmt.Errorf("saving env vars: %w", err)
 	}
 
@@ -3280,6 +3309,10 @@ func (s *Service) resolveSecrets(
 		// The id is what the reference is keyed on; the name is what compose
 		// and the operator both address the stack by.
 		ResourceName: stackName,
+		// Only recorded references resolve, once the upgrade has recorded the ones stored before, or
+		// at once for variables saved after the upgrade. Until the seed is done, no use makes a link.
+		LinkedOnly:         s.refSeed.EnforceFor(ctx, "stack", resourceID, s.envVarsSavedAt(ctx, resourceID)),
+		RecordExistingOnly: !s.refSeed.Complete(ctx),
 	}
 
 	if !fileMode {
@@ -3394,6 +3427,11 @@ func composeSecretError(err error) string {
 	var external *secrets.ExternalError
 	if errors.As(err, &external) {
 		return external.Error()
+	}
+	// An unrecorded vault reference names its variable and secret, which the operator wrote.
+	var denied *secrets.ReferenceDeniedError
+	if errors.As(err, &denied) {
+		return denied.Error()
 	}
 	return "resolving stack secrets failed"
 }

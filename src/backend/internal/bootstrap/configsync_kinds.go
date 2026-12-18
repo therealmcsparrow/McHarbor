@@ -84,6 +84,12 @@ func ConfigSyncSetup(app *router.AppDeps, alertsSvc *alerts.Service, stackSvc *s
 	}
 	envSvc := environments.NewService(app.DB, app.DockerPool, app.AgentPool, app.Encryption)
 	vault := configsync.NewVaultSecrets(app.DB)
+	// An imported workflow's node references are checked against the importer's secrets.use.
+	workflowSvc := workflows.NewService(app.DB, app.DockerPool, app.Logger, app.Encryption,
+		corenotify.NewDispatcher(app.DB, app.Encryption, secrets.NewChannelLinkResolver(app.DB, app.Encryption)), app.Config.DataDir, app.BackupCrypto)
+	if app.RBACService != nil {
+		workflowSvc.SetSecretAuthorizer(app.RBACService)
+	}
 	return configsync.Setup{Options: configsync.Options{
 		Environments: envSvc,
 		Secrets:      vault,
@@ -95,12 +101,11 @@ func ConfigSyncSetup(app *router.AppDeps, alertsSvc *alerts.Service, stackSvc *s
 		Stacks:       stackSvc,
 		Environments: envSvc,
 		Channels:     communications.NewService(app.DB, app.Encryption),
-		Workflows: workflows.NewService(app.DB, app.DockerPool, app.Logger, app.Encryption,
-			corenotify.NewDispatcher(app.DB, app.Encryption, secrets.NewChannelLinkResolver(app.DB, app.Encryption)), app.Config.DataDir, app.BackupCrypto),
-		Policies:    rbac.NewPolicyService(app.DB),
-		PolicyFacts: configsync.NewSQLPolicyFacts(app.DB),
-		Secrets:     vault,
-		Pinned:      envredact.PinnedFromConfig(app.Config, extra...),
+		Workflows:    workflowSvc,
+		Policies:     rbac.NewPolicyService(app.DB),
+		PolicyFacts:  configsync.NewSQLPolicyFacts(app.DB),
+		Secrets:      vault,
+		Pinned:       envredact.PinnedFromConfig(app.Config, extra...),
 	})}
 }
 

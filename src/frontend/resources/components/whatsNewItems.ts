@@ -148,6 +148,10 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
         titleKey: 'whatsNew.2026_12_02.lokiLogStore.title',
         descriptionKey: 'whatsNew.2026_12_02.lokiLogStore.description',
       },
+      {
+        titleKey: 'whatsNew.2026_12_02.secretRefChecks.title',
+        descriptionKey: 'whatsNew.2026_12_02.secretRefChecks.description',
+      },
     ];
   }
   if (version === '2026.12.01' || version === '2026.12.01-rc.1') {

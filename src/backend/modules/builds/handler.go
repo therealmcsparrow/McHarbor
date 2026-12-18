@@ -17,6 +17,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 	"github.com/therealmcsparrow/mcharbor/core/router"
+	"github.com/therealmcsparrow/mcharbor/core/secrets"
 )
 
 // maxWebhookBody bounds an inbound delivery; a push payload is far smaller.
@@ -52,6 +53,11 @@ func userID(r *http.Request) string {
 func (h *Handler) writeErr(w http.ResponseWriter, r *http.Request, op string, fallback i18n.MsgCode, err error) {
 	if code, ok := codeFor(err); ok {
 		response.BadRequestCause(w, r, code, err)
+		return
+	}
+	var denied *secrets.ReferenceDeniedError
+	if errors.As(err, &denied) {
+		writeSecretRefDenied(w, r, denied)
 		return
 	}
 	switch {
@@ -140,15 +146,20 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 	if !h.app.RBACService.GateOn(w, r, in.BuilderEnvironmentID, PermBuildsManage) || !h.gateSecretRefs(w, r, in) {
 		return
 	}
-	d, err := h.service.Create(r.Context(), in, userID(r), username(r))
+	ctx, links := secrets.CollectLinks(r.Context())
+	d, err := h.service.Create(ctx, in, userID(r), username(r))
 	if err != nil {
 		h.writeErr(w, r, "creating a definition", ErrBuildSaveFailed, err)
 		return
 	}
+	details := "image build from " + d.RepoURL + " to " + d.Repository
+	if linked := links.String(); linked != "" {
+		details += "; " + linked
+	}
 	h.app.AuditLog.Log(r, audit.Entry{
 		Action: "build.create", Severity: "info", EntityType: "build_definition",
 		EntityID: d.ID, EntityName: d.Name, EnvironmentID: d.BuilderEnvironmentID,
-		Details: "image build from " + d.RepoURL + " to " + d.Repository,
+		Details: details,
 	})
 	response.Created(w, d)
 }
@@ -164,7 +175,8 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	if !h.app.RBACService.GateOn(w, r, in.BuilderEnvironmentID, PermBuildsManage) || !h.gateSecretRefs(w, r, in) {
 		return
 	}
-	d, err := h.service.Update(r.Context(), chi.URLParam(r, "id"), in)
+	ctx, links := secrets.CollectLinks(r.Context())
+	d, err := h.service.Update(ctx, chi.URLParam(r, "id"), in)
 	if err != nil {
 		h.writeErr(w, r, "updating a definition", ErrBuildSaveFailed, err)
 		return
@@ -172,6 +184,7 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	h.app.AuditLog.Log(r, audit.Entry{
 		Action: "build.update", Severity: "info", EntityType: "build_definition",
 		EntityID: d.ID, EntityName: d.Name, EnvironmentID: d.BuilderEnvironmentID,
+		Details: links.String(),
 	})
 	response.OK(w, d)
 }

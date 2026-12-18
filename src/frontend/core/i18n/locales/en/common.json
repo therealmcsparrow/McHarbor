@@ -1636,6 +1636,10 @@
                                                                 "title":  "Choose which vault secrets a repository may use",
                                                                 "description":  "A stack's Git tab now has Allowed vault secrets. A push, promotion or preview whose Compose or env file references any other ${secret:...} is refused before anything is deployed, naming the stack and the secret. Stacks already linked to Git were seeded once with the references they use today, so nothing that ran before breaks. Adding a secret needs stacks.manage and secrets.use on it; from the CLI, mcharbor stack git <stack> --allow-secret NAME."
                                                             },
+                                        "secretRefChecks":  {
+                                                                "title":  "Saving a vault reference needs secrets.use",
+                                                                "description":  "A ${secret:NAME} you add to stack variables, an App Store install, a workflow node or a build definition now needs secrets.use on that secret, and deploys, runs and builds resolve only references saved that way. Everything stored before the upgrade was recorded once; a reference whose secret did not exist yet needs one save by someone holding secrets.use. Security → Secrets shows what uses each secret."
+                                                            },
                                         "secretManagers":  {
                                                                 "title":  "Read secrets from Vault, Infisical, Bitwarden, 1Password or Keeper",
                                                                 "description":  "Install a secret manager plugin, add a source under Security → Secrets → External sources, and reference a value as ${secret:ext://source/path#field}. Copy it into the vault once, cache it for a while, or fetch it on every deploy. The source's login stays a vault secret, every fetch is audited, and mcharbor secrets source and mcharbor secrets sync cover it from the CLI."

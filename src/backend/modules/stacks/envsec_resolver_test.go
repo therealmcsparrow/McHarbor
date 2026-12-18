@@ -70,10 +70,16 @@ func TestResolveSecretsSubstitutesBeforeTheDockerCall(t *testing.T) {
 	svc, vault := newResolverTestService(t)
 	ctx := context.Background()
 
-	if _, _, err := vault.Create(ctx, "", "", secrets.CreateRequest{
+	sec, _, err := vault.Create(ctx, "", "", secrets.CreateRequest{
 		Name: "DB_PASSWORD", Scope: secrets.ScopeGlobal, Value: "s3cr3t",
-	}); err != nil {
+	})
+	if err != nil {
 		t.Fatalf("creating secret: %v", err)
+	}
+	// Only a recorded reference resolves; the save that wrote this map would have recorded it.
+	field := "WORDPRESS_DB_PASSWORD"
+	if err := vault.TouchReference(ctx, secrets.SecretReference{SecretID: sec.ID, ResourceType: "stack", ResourceID: "wordpress", Field: &field}); err != nil {
+		t.Fatal(err)
 	}
 
 	stored := map[string]string{

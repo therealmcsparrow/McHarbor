@@ -9,6 +9,7 @@ import { Select } from '@resources/components/ui/Select';
 import { useSecrets } from '@resources/hooks/useSecrets';
 import { cn } from '@resources/utils/cn';
 import { PERM } from '@core/auth/permissionKeys';
+import { hasPermission, useCurrentUserPermissions } from '@core/auth/useCurrentUserPermissions';
 import { secretReference } from '@core/types/secrets';
 import { NewSecretDialog } from './NewSecretDialog';
 import type { LinkScope } from './secret-field-registry';
@@ -33,16 +34,25 @@ type SecretPickerProps = {
  */
 export function SecretPicker({ value, onChange, disabled, className }: SecretPickerProps) {
   const { t } = useTranslation('secrets');
+  const { t: tc } = useTranslation('common');
   const { data: secrets = [] } = useSecrets();
+  const { data: permissions } = useCurrentUserPermissions();
   const [creating, setCreating] = useState(false);
 
+  // Saving a reference needs secrets.use where the secret lives (the server refuses it otherwise),
+  // so a secret the user may not use is shown but cannot be picked.
   const options = useMemo(
     () =>
-      secrets.map((secret) => ({
-        value: secretReference(secret.name),
-        label: `${secret.name} · ${t(`scope.${secret.scope}`)}`,
-      })),
-    [secrets, t],
+      secrets.map((secret) => {
+        const usable = hasPermission(permissions, PERM.SECRETS_USE, secret.environmentId || undefined);
+        return {
+          value: secretReference(secret.name),
+          label: `${secret.name} · ${t(`scope.${secret.scope}`)}`,
+          disabled: !usable,
+          disabledReason: usable ? undefined : tc('permission.requires', { permission: PERM.SECRETS_USE }),
+        };
+      }),
+    [secrets, permissions, t, tc],
   );
 
   return (

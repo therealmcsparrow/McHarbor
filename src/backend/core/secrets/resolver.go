@@ -41,6 +41,12 @@ type ResolveScope struct {
 	// ApprovalID, when set, is the id external references were approved under in place of
 	// ResourceID: a container's name can be reused, so its approvals hang off an id that cannot.
 	ApprovalID string
+	// LinkedOnly resolves a vault reference only when a row records it for this resource, field
+	// and secret id, so a name typed into a path no save check covers never resolves.
+	LinkedOnly bool
+	// RecordExistingOnly lets a resolve refresh a recorded reference row but never add one. A module
+	// sets it while its upgrade seed is incomplete, so an unchecked reference never becomes a link.
+	RecordExistingOnly bool
 }
 
 // ErrUnresolved names a reference that matched nothing. It is deliberately
@@ -234,6 +240,11 @@ func (s *Service) ResolveValue(ctx context.Context, value string, scope ResolveS
 		if err != nil {
 			return "", err
 		}
+		if scope.LinkedOnly {
+			if err := s.checkLinkedOnly(ctx, scope, field, name, id); err != nil {
+				return "", err
+			}
+		}
 		resolved = strings.ReplaceAll(resolved, referencePrefix+name+"}", plaintext)
 		s.recordUse(ctx, id, version, scope, field)
 	}
@@ -313,6 +324,15 @@ func (s *Service) recordUse(ctx context.Context, secretID string, version int, s
 	resourceName := scope.ResourceName
 	if resourceName == "" {
 		resourceName = scope.ResourceID
+	}
+	if scope.RecordExistingOnly {
+		// No save checked this reference, so its use may refresh a link but never create one.
+		if _, err := s.db.ExecContext(ctx,
+			"UPDATE secret_references SET resource_name = ?, environment_id = ?, applied_version = ? WHERE ref_key = ?",
+			resourceName, environmentID, version, refKey(secretID, scope.ResourceType, scope.ResourceID, fieldPtr)); err != nil {
+			slog.Warn("refreshing secret reference failed", "secret_id", secretID, "error", err)
+		}
+		return
 	}
 	if err := s.TouchReference(ctx, SecretReference{
 		SecretID:       secretID,

@@ -36,6 +36,9 @@ type Handler struct {
 func NewHandler(app *router.AppDeps, hub *Hub) *Handler {
 	dispatcher := corenotify.NewDispatcher(app.DB, app.Encryption, coresecrets.NewChannelLinkResolver(app.DB, app.Encryption)).SetPluginRuntime(app.PluginAdapters)
 	svc := NewService(app.DB, app.DockerPool, app.Logger, app.Encryption, dispatcher, app.Config.DataDir, app.BackupCrypto)
+	if app.RBACService != nil {
+		svc.SetSecretAuthorizer(app.RBACService)
+	}
 	return &Handler{
 		app:         app,
 		hub:         hub,
@@ -141,9 +144,10 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	wf, err := h.service.Update(r.Context(), id, input)
+	ctx, links := coresecrets.CollectLinks(r.Context())
+	wf, err := h.service.Update(ctx, id, input)
 	if err != nil {
-		if h.refuseWorkflowSave(w, r, id, "update", err) {
+		if h.refuseWorkflowSave(w, r, id, "update", err) || writeSecretRefDenied(w, r, err) {
 			return
 		}
 		h.app.Logger.Error("workflows: update error", "error", err, "id", id)
@@ -154,8 +158,21 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		response.NotFoundCode(w, r, ErrWorkflowNotFound)
 		return
 	}
+	h.auditLinks(r, wf, links)
 
 	response.OK(w, wf)
+}
+
+// auditLinks records the vault references a save linked to the workflow's nodes, when it linked any.
+func (h *Handler) auditLinks(r *http.Request, wf *Workflow, links *coresecrets.LinkedSet) {
+	details := links.String()
+	if details == "" || h.app.AuditLog == nil {
+		return
+	}
+	h.app.AuditLog.Log(r, audit.Entry{
+		Action: "workflow.secret_references_linked", Severity: "info", EntityType: "workflow",
+		EntityID: wf.ID, EntityName: wf.Name, Details: details,
+	})
 }
 
 // HandleDelete removes a workflow.
@@ -222,19 +239,21 @@ func (h *Handler) HandleImport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	wf, err := h.service.Import(r.Context(), input)
+	ctx, links := coresecrets.CollectLinks(r.Context())
+	wf, err := h.service.Import(ctx, input)
 	if err != nil {
 		if errors.Is(err, ErrInvalidWorkflowExport) {
 			response.BadRequestCode(w, r, i18n.ErrInvalidBody)
 			return
 		}
-		if h.refuseWorkflowSave(w, r, input.Workflow.OriginalID, "import", err) {
+		if h.refuseWorkflowSave(w, r, input.Workflow.OriginalID, "import", err) || writeSecretRefDenied(w, r, err) {
 			return
 		}
 		h.app.Logger.Error("workflows: import error", "error", err)
 		response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
 		return
 	}
+	h.auditLinks(r, wf, links)
 
 	response.Created(w, wf)
 }

@@ -9,6 +9,7 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/failreason"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
+	"github.com/therealmcsparrow/mcharbor/core/secrets"
 	"github.com/therealmcsparrow/mcharbor/core/selfguard"
 )
 
@@ -19,6 +20,11 @@ func installFailureMessage(ctx context.Context, err error) string {
 	var refusal *selfguard.Refusal
 	if errors.As(err, &refusal) {
 		return i18n.T(i18n.FromContext(ctx), refusal.Code)
+	}
+	// The variable may hold a catalog default, so the installer learns which one and which secret.
+	var denied *secrets.ReferenceDeniedError
+	if errors.As(err, &denied) {
+		return i18n.Tf(i18n.FromContext(ctx), ErrAppStoreSecretReferenceDenied, denied.Field, denied.Name)
 	}
 	if reason := failreason.Of(err); reason != "" {
 		return "installation failed: " + reason

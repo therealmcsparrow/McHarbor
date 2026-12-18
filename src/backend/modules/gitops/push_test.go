@@ -85,6 +85,8 @@ type fakeRedeployer struct {
 	err     error
 	// envs records the variables each redeploy was asked to store (nil when the push left them alone).
 	envs []map[string]string
+	// allowed records the allow-list each redeploy was handed.
+	allowed [][]string
 	// stored is what StackEnv answers; self makes TargetsMcHarbor answer yes.
 	stored map[string]string
 	self   bool
@@ -98,8 +100,9 @@ func (f *fakeRedeployer) TargetsMcHarbor(context.Context, string, string) (bool,
 	return f.self, nil
 }
 
-func (f *fakeRedeployer) RedeployFromGit(_ context.Context, _, name, _, compose string, env map[string]string) error {
+func (f *fakeRedeployer) RedeployFromGit(_ context.Context, _, name, _, compose string, env map[string]string, allowed []string) error {
 	f.mu.Lock()
+	f.allowed = append(f.allowed, allowed)
 	f.running++
 	f.maxRun = max(f.maxRun, f.running)
 	f.calls = append(f.calls, name+"="+compose)

@@ -92,6 +92,30 @@ describe('Select', () => {
     expect(selectTriggerVariants({ variant: 'outline' })).toContain('mc-field');
   });
 
+  it('shows a disabled option with its reason and never selects it', async () => {
+    const onChange = vi.fn();
+    render(
+      <Select
+        ariaLabel="Secret"
+        value=""
+        onChange={onChange}
+        options={[
+          { value: 'a', label: 'Allowed' },
+          { value: 'b', label: 'Denied', disabled: true, disabledReason: 'Requires secrets.use' },
+        ]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Secret' }));
+    const denied = await screen.findByRole('button', { name: 'Denied' });
+    expect(denied).toBeDisabled();
+    expect(denied).toHaveAttribute('title', 'Requires secrets.use');
+    fireEvent.click(denied);
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Allowed' }));
+    expect(onChange).toHaveBeenCalledWith('a');
+  });
+
   it('renders one header per consecutive group and keeps ungrouped rows headerless', async () => {
     render(
       <Select

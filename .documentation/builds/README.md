@@ -207,6 +207,15 @@ digits and `_`, starting with a letter, up to 64 characters.
 - **`secrets.reveal` to save.** Creating or updating a definition that references a secret
   requires `secrets.reveal` on the builder environment, because a definition lets its
   author make a build read the vault. `builds.manage` alone is refused with a 403.
+- **`secrets.use` for a new reference.** A save that adds or changes a vault reference also
+  needs `secrets.use` at that secret's scope, and records the link for the definition and
+  the field (`gitToken`, or `buildArg:<KEY>`). Without it the save answers 403
+  `err.build.secret_reference_denied`, naming the field and the secret. An unchanged
+  reference saves for anyone holding `builds.manage`. A run resolves only recorded
+  references, so a reference typed in any other way fails the run with
+  `<field> references the vault secret NAME, which is not approved here`. Definitions
+  saved before this check were recorded once on upgrade; see
+  [Saving a reference needs `secrets.use`](../screens/security/secrets.md#saving-a-reference-needs-secretsuse).
 - **Secret-named arguments must be references.** A build argument whose name contains
   `PASSWORD`, `TOKEN`, `SECRET`, `KEY` or `CREDENTIAL` (any case) with a literal value is
   refused: `looks like a credential, so its value must be a ${secret:NAME} reference`.

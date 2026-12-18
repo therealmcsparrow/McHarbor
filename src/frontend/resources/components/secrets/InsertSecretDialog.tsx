@@ -178,7 +178,7 @@ function InsertSecretBody({
               onToggle={toggle}
               onSelect={choose}
               forceExpanded={query.trim() !== ''}
-              selectPermission={linking ? PERM.SECRETS_USE : undefined}
+              selectPermission={PERM.SECRETS_USE}
             />
           )}
 

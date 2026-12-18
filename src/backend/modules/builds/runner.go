@@ -318,7 +318,7 @@ func (s *Service) build(ctx context.Context, d *storedDefinition, run *Run, logb
 			return ErrRailpackNeedsLocalBuilder
 		}
 	}
-	scope := secrets.ResolveScope{EnvironmentID: d.BuilderEnvironmentID, ResourceType: "module", ResourceID: "builds:" + d.ID, ResourceName: d.Name}
+	scope := s.runScope(ctx, &d.Definition)
 	token, err := s.resolve(ctx, d.GitTokenRef, scope, "gitToken", logbuf)
 	if err != nil {
 		return err
@@ -460,6 +460,15 @@ func (s *Service) build(ctx context.Context, d *storedDefinition, run *Run, logb
 	}
 	s.afterPush(ctx, d, run, logbuf)
 	return nil
+}
+
+// runScope is what a run resolves under: only references a save recorded for the definition
+// resolve, once the upgrade seed has finished or at once for a definition saved after the upgrade.
+// Until the seed is done, no run turns a reference into a link.
+func (s *Service) runScope(ctx context.Context, d *Definition) secrets.ResolveScope {
+	return secrets.ResolveScope{EnvironmentID: d.BuilderEnvironmentID, ResourceType: "module", ResourceID: "builds:" + d.ID,
+		ResourceName: d.Name, LinkedOnly: s.refSeed.EnforceFor(ctx, "module", "builds:"+d.ID, d.CreatedAt),
+		RecordExistingOnly: !s.refSeed.Complete(ctx)}
 }
 
 // resolve substitutes value's references from the builder environment's own

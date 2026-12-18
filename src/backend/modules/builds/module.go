@@ -28,15 +28,26 @@ func init() {
 		module.Require(r, router.AppKey)
 		module.Require(r, DepsKey)
 		module.Require(r, coordc.Key)
+		var mounted *Service
+		var app *router.AppDeps
+		// References stored before saves were checked are recorded once, so builds keep resolving;
+		// a seed another node holds or one that fails is retried for the application's lifetime.
+		r.OnStart(func(context.Context) error {
+			if mounted != nil {
+				mounted.StartSecretReferenceSeed(app.ContextOrBackground(), app.AuditLog) //nolint:contextcheck // the retries outlive boot; the app context ends them
+			}
+			return nil
+		})
 		r.OnMount(func(_ context.Context, s *module.Scope) error {
 			var err error
-			app := module.Need(s, router.AppKey, &err)
+			app = module.Need(s, router.AppKey, &err)
 			deps := module.Need(s, DepsKey, &err)
 			coord := module.Need(s, coordc.Key, &err)
 			if err != nil {
 				return err
 			}
 			svc := Mount(app, deps.Secrets, deps.Registries, deps.Post, coord) //nolint:contextcheck // the module's Mount takes its lifetime from app's background context, which outlives the boot ctx
+			mounted = svc
 			return registerContextHop(app.NodeLink, svc)
 		})
 		return nil
