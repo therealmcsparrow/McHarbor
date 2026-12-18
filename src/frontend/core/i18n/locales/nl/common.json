@@ -1574,6 +1574,10 @@
                                                            "title":  "Krijg een melding als updates wachten",
                                                            "description":  "De nieuwe waarschuwingsconditie Updates in afwachting gaat af als een updatebeleid een update heeft die het niet toepast, omdat een wachttijd of scanpoort hem tegenhoudt of hij is opgehaald maar niet herstart. Stel een minimum aantal uren in om korte onderbrekingen te negeren."
                                                        },
+                                        "deployHooks":  {
+                                                           "title":  "Voer een workflow uit vóór of na het uitrollen van een stack",
+                                                           "description":  "Open het tabblad Uitrol-hooks van een beheerde stack om een workflow te kiezen waarop vóór elke uitrol wordt gewacht (die de uitrol kan weigeren of alleen waarschuwt als hij mislukt of een time-out krijgt, standaard 5 minuten, maximaal 60) en een workflow die daarna start. De nieuwe trigger-node Stack-uitrol start wanneer een stack-uitrol begint, slaagt of mislukt. Een stack met een hook vóór de uitrol rolt nu op de achtergrond uit en toont de voortgang op de stackpagina. Hooks instellen vereist de nieuwe machtiging stacks.hooks.manage en workflows.run; de nieuwe sleutel is toegevoegd aan elke rol met zowel stacks.manage als workflows.run. mcharbor stack hooks doet hetzelfde vanuit een terminal."
+                                                       },
                                         "updateRollback":  {
                                                            "title":  "Containerupdates draaien een ongezonde container terug",
                                                            "description":  "Een beleidsupdate bewaart de oude container nu tot de nieuwe gezond meldt, of zonder gezondheidscontrole de stabilisatietijd blijft draaien, en zet de oude terug als dat niet lukt. Het staat aan voor elk beleid; zet het uit of wijzig de wachttijden onder Instellingen → Updates → Containers → Updateveiligheid bewerken."

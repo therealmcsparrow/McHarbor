@@ -3,7 +3,7 @@
 A trigger is where a run starts. Every workflow needs at least one, and a workflow with
 no runnable entry node fails immediately with "no runnable entry nodes".
 
-10 node types.
+11 node types.
 
 Triggers have an output port and no input port. Activating a workflow is what arms the
 automatic ones; an inactive workflow can still be run by hand from the editor.
@@ -19,6 +19,7 @@ automatic ones; an inactive workflow can still be run by hand from the editor.
 | **Registry Tag Trigger** | `registry-tag-trigger` | in — · out `output` | Start a workflow when a watched image tag digest changes |
 | **Ticket Status** | `itsm-status-trigger` | in — · out `output` | Start when an ITSM reports that a linked ticket changed state |
 | **Schedule Trigger** | `schedule-trigger` | in — · out `output` | Run a workflow on a cron-based schedule |
+| **Stack Deploy** | `stack-deploy-trigger` | in — · out `output` | Start when a stack deploy starts, succeeds or fails |
 | **Webhook Trigger** | `webhook-trigger` | in — · out `output` | Start a workflow from an incoming webhook request |
 
 ## Configuration, node by node
@@ -118,6 +119,21 @@ Run a workflow on a cron-based schedule
 - **Fields**
   - Cron Expression (`cron`): cron, required
   - Timezone (`timezone`): timezone-select, default `UTC`
+
+### Stack Deploy (`stack-deploy-trigger`)
+
+Start when a stack deploy starts, succeeds or fails
+
+- **Ports**: in: none; out: `output`
+- **Fields**
+  - Phase (`phase`): select, default `deployed`, one of `started`, `deployed`, `failed`
+  - Stack name (`stack`): text, optional; a pattern such as `web-*` covers a family, empty accepts every stack
+  - Environment (`environment`): environment-select, optional; empty accepts every environment
+
+`msg.payload` is `{ phase, deployId, stackId, stack, environmentId, action, actor, composeHash, errorCode }`,
+where `action` is `create`, `up`, `update`, `reinstall`, `restart`, `git_redeploy` or `webhook_redeploy`.
+The same node is where a stack's deploy hook workflow begins; see
+[Stacks: Deploy hooks](../../../screens/stacks/deploy-hooks.md).
 
 ### Webhook Trigger (`webhook-trigger`)
 

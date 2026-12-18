@@ -131,10 +131,86 @@
     "loadingLayers": "Cargando capas...",
     "webhooks": "Ganchos web",
     "git": "Git",
+    "hooks": "Hooks de despliegue",
     "editMode": "Editar",
     "descriptionPlaceholder": "Descripción de la pila...",
     "tabs": {
       "ariaLabel": "Secciones del stack"
+    }
+  },
+  "hooks": {
+    "title": "Hooks de despliegue",
+    "description": "Ejecute un workflow antes o después de desplegar este stack. Un hook previo al despliegue puede detenerlo.",
+    "unavailable": "Los hooks de despliegue necesitan el módulo de workflows, que no está disponible aquí.",
+    "needsWorkflowsRun": "Elegir un workflow requiere los permisos workflows.view y workflows.run.",
+    "none": "Sin workflow",
+    "save": "Guardar hooks",
+    "saved": "Hooks de despliegue guardados",
+    "before": {
+      "title": "Antes del despliegue",
+      "description": "El despliegue espera a que este workflow termine.",
+      "workflow": "Flujo de trabajo",
+      "timeout": "Tiempo límite (minutos)",
+      "timeoutHelp": "Por defecto 5, como máximo 60.",
+      "onFailure": "Si el workflow falla o supera el tiempo límite",
+      "refuse": "Rechazar el despliegue",
+      "warn": "Avisar y continuar"
+    },
+    "after": {
+      "title": "Después del despliegue",
+      "description": "Se inicia en segundo plano; el despliegue no espera a que termine.",
+      "workflow": "Flujo de trabajo",
+      "when": "Iniciar cuando",
+      "success": "El despliegue tiene éxito",
+      "failure": "El despliegue falla",
+      "always": "Siempre"
+    },
+    "history": {
+      "title": "Historial de despliegues",
+      "empty": "Aún no hay despliegues registrados.",
+      "when": "Cuándo",
+      "action": "Acción",
+      "actor": "Autor",
+      "status": "Estado",
+      "beforeHook": "Hook previo",
+      "afterHook": "Hook posterior",
+      "none": "Ninguno",
+      "viewRun": "Ver las ejecuciones de {{name}}",
+      "warning": "El hook previo al despliegue falló y el despliegue continuó porque el hook está en modo de aviso.",
+      "statusLabel": {
+        "before_hook": "Ejecutando el hook previo al despliegue",
+        "deploying": "Desplegando",
+        "succeeded": "Correcto",
+        "failed": "Fallido",
+        "refused": "Rechazado por el hook"
+      },
+      "actions": {
+        "create": "Crear",
+        "up": "Iniciar",
+        "update": "Actualizar",
+        "reinstall": "Reinstalar",
+        "restart": "Reiniciar",
+        "git_redeploy": "Redespliegue desde Git",
+        "webhook_redeploy": "Redespliegue por webhook"
+      },
+      "outcome": {
+        "ok": "Superado",
+        "failed": "Fallido",
+        "timeout": "Tiempo agotado",
+        "error": "No se pudo ejecutar"
+      }
+    },
+    "progress": {
+      "running": "Ejecutando el hook previo al despliegue…",
+      "accepted": "Despliegue iniciado. Espera a su hook previo; su avance se muestra en esta página."
+    },
+    "refused": {
+      "title": "Despliegue rechazado por un hook",
+      "summary": "El workflow \"{{workflow}}\" del hook previo al despliegue terminó así: {{outcome}}. El despliegue no se ejecutó (ejecución {{run}}).",
+      "recursion": "Se rechazó el despliegue para detener un bucle: el workflow de un hook intentó desplegar su propio stack, o los workflows de hooks y de eventos de despliegue lo desplegaron demasiadas veces en 10 minutos.",
+      "inProgress": "Otro despliegue de este stack ya esperaba a su hook previo.",
+      "failedTitle": "Despliegue fallido",
+      "viewRuns": "Ver las ejecuciones del workflow"
     }
   },
   "webhooks": {

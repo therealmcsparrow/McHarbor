@@ -131,10 +131,86 @@
     "loadingLayers": "Chargement des calques...",
     "webhooks": "Webhooks",
     "git": "Git",
+    "hooks": "Hooks de déploiement",
     "editMode": "Modifier",
     "descriptionPlaceholder": "Description de la pile...",
     "tabs": {
       "ariaLabel": "Sections du stack"
+    }
+  },
+  "hooks": {
+    "title": "Hooks de déploiement",
+    "description": "Exécutez un workflow avant ou après le déploiement de cette stack. Un hook avant déploiement peut arrêter le déploiement.",
+    "unavailable": "Les hooks de déploiement nécessitent le module de workflows, qui n'est pas disponible ici.",
+    "needsWorkflowsRun": "Choisir un workflow nécessite les permissions workflows.view et workflows.run.",
+    "none": "Aucun workflow",
+    "save": "Enregistrer les hooks",
+    "saved": "Hooks de déploiement enregistrés",
+    "before": {
+      "title": "Avant le déploiement",
+      "description": "Le déploiement attend la fin de ce workflow.",
+      "workflow": "Workflow",
+      "timeout": "Délai (minutes)",
+      "timeoutHelp": "Par défaut 5, au plus 60.",
+      "onFailure": "Si le workflow échoue ou dépasse le délai",
+      "refuse": "Refuser le déploiement",
+      "warn": "Avertir et continuer"
+    },
+    "after": {
+      "title": "Après le déploiement",
+      "description": "Démarre en arrière-plan ; le déploiement ne l'attend pas.",
+      "workflow": "Workflow",
+      "when": "Démarrer quand",
+      "success": "Le déploiement réussit",
+      "failure": "Le déploiement échoue",
+      "always": "Toujours"
+    },
+    "history": {
+      "title": "Historique des déploiements",
+      "empty": "Aucun déploiement enregistré pour le moment.",
+      "when": "Quand",
+      "action": "Action",
+      "actor": "Auteur",
+      "status": "Statut",
+      "beforeHook": "Hook avant",
+      "afterHook": "Hook après",
+      "none": "Aucun",
+      "viewRun": "Voir les exécutions de {{name}}",
+      "warning": "Le hook avant déploiement a échoué, et le déploiement a continué car le hook est en mode avertissement.",
+      "statusLabel": {
+        "before_hook": "Hook avant déploiement en cours",
+        "deploying": "Déploiement en cours",
+        "succeeded": "Réussi",
+        "failed": "Échoué",
+        "refused": "Refusé par le hook"
+      },
+      "actions": {
+        "create": "Créer",
+        "up": "Démarrer",
+        "update": "Mettre à jour",
+        "reinstall": "Réinstaller",
+        "restart": "Redémarrer",
+        "git_redeploy": "Redéploiement Git",
+        "webhook_redeploy": "Redéploiement par webhook"
+      },
+      "outcome": {
+        "ok": "Réussi",
+        "failed": "Échoué",
+        "timeout": "Délai dépassé",
+        "error": "Exécution impossible"
+      }
+    },
+    "progress": {
+      "running": "Exécution du hook avant déploiement…",
+      "accepted": "Déploiement démarré. Il attend son hook avant déploiement ; sa progression s'affiche sur cette page."
+    },
+    "refused": {
+      "title": "Déploiement refusé par un hook",
+      "summary": "Le workflow « {{workflow}} » du hook avant déploiement s'est terminé ainsi : {{outcome}}. Le déploiement n'a pas eu lieu (exécution {{run}}).",
+      "recursion": "Le déploiement a été refusé pour arrêter une boucle : le workflow d'un hook a tenté de déployer sa propre stack, ou des workflows de hooks et d'événements de déploiement l'ont déployée trop souvent en 10 minutes.",
+      "inProgress": "Un autre déploiement de cette stack attendait déjà son hook avant déploiement.",
+      "failedTitle": "Déploiement échoué",
+      "viewRuns": "Voir les exécutions du workflow"
     }
   },
   "webhooks": {

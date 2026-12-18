@@ -131,10 +131,86 @@
     "loadingLayers": "Lagen laden...",
     "webhooks": "Webhooks",
     "git": "Git",
+    "hooks": "Uitrol-hooks",
     "editMode": "Bewerken",
     "descriptionPlaceholder": "Stack-beschrijving...",
     "tabs": {
       "ariaLabel": "Stacksecties"
+    }
+  },
+  "hooks": {
+    "title": "Uitrol-hooks",
+    "description": "Voer een workflow uit vóór of na het uitrollen van deze stack. Een hook vóór de uitrol kan de uitrol stoppen.",
+    "unavailable": "Uitrol-hooks hebben de workflows-module nodig, die hier niet beschikbaar is.",
+    "needsWorkflowsRun": "Een workflow kiezen vereist de machtigingen workflows.view en workflows.run.",
+    "none": "Geen workflow",
+    "save": "Hooks opslaan",
+    "saved": "Uitrol-hooks opgeslagen",
+    "before": {
+      "title": "Vóór de uitrol",
+      "description": "De uitrol wacht tot deze workflow klaar is.",
+      "workflow": "Workflow",
+      "timeout": "Time-out (minuten)",
+      "timeoutHelp": "Standaard 5, maximaal 60.",
+      "onFailure": "Als de workflow mislukt of een time-out krijgt",
+      "refuse": "De uitrol weigeren",
+      "warn": "Waarschuwen en doorgaan"
+    },
+    "after": {
+      "title": "Na de uitrol",
+      "description": "Start op de achtergrond; de uitrol wacht er niet op.",
+      "workflow": "Workflow",
+      "when": "Starten wanneer",
+      "success": "De uitrol slaagt",
+      "failure": "De uitrol mislukt",
+      "always": "Altijd"
+    },
+    "history": {
+      "title": "Uitroltgeschiedenis",
+      "empty": "Nog geen uitrol vastgelegd.",
+      "when": "Wanneer",
+      "action": "Actie",
+      "actor": "Uitvoerder",
+      "status": "Status",
+      "beforeHook": "Hook vóór",
+      "afterHook": "Hook na",
+      "none": "Geen",
+      "viewRun": "Runs van {{name}} bekijken",
+      "warning": "De hook vóór de uitrol is mislukt, en de uitrol ging door omdat de hook op waarschuwen staat.",
+      "statusLabel": {
+        "before_hook": "Hook vóór de uitrol draait",
+        "deploying": "Wordt uitgerold",
+        "succeeded": "Geslaagd",
+        "failed": "Mislukt",
+        "refused": "Geweigerd door hook"
+      },
+      "actions": {
+        "create": "Aanmaken",
+        "up": "Starten",
+        "update": "Bijwerken",
+        "reinstall": "Opnieuw installeren",
+        "restart": "Herstarten",
+        "git_redeploy": "Git-heruitrol",
+        "webhook_redeploy": "Webhook-heruitrol"
+      },
+      "outcome": {
+        "ok": "Geslaagd",
+        "failed": "Mislukt",
+        "timeout": "Time-out",
+        "error": "Kon niet draaien"
+      }
+    },
+    "progress": {
+      "running": "Hook vóór de uitrol wordt uitgevoerd…",
+      "accepted": "Uitrol gestart. Hij wacht op zijn hook vóór de uitrol; de voortgang staat op deze pagina."
+    },
+    "refused": {
+      "title": "Uitrol geweigerd door een hook",
+      "summary": "De workflow \"{{workflow}}\" van de hook vóór de uitrol eindigde als: {{outcome}}. De uitrol is niet uitgevoerd (run {{run}}).",
+      "recursion": "De uitrol is geweigerd om een lus te stoppen: een hook-workflow probeerde zijn eigen stack uit te rollen, of hook- en uitrol-gebeurtenisworkflows rolden hem in 10 minuten te vaak uit.",
+      "inProgress": "Een andere uitrol van deze stack wachtte al op zijn hook vóór de uitrol.",
+      "failedTitle": "Uitrol mislukt",
+      "viewRuns": "Workflow-runs bekijken"
     }
   },
   "webhooks": {

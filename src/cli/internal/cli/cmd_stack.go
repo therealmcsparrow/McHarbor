@@ -72,6 +72,7 @@ func addStackCommands(root *cobra.Command, g *globals) {
 	st.AddCommand(composeCmd)
 	addStackEnvCommands(st, g)
 	addStackWritebackCommands(st, g)
+	addStackHooksCommands(st, g)
 
 	actions := []struct {
 		use, short, op, action string
@@ -96,14 +97,29 @@ func addStackCommands(root *cobra.Command, g *globals) {
 	}
 	for _, s := range actions {
 		s := s
-		st.AddCommand(&cobra.Command{
+		// A deploy can wait on a before-deploy hook, so the server runs it in the background.
+		deploys := s.action == "up" || s.action == "restart"
+		var noWait bool
+		c := &cobra.Command{
 			Use: s.use + " <name>", Short: s.short, Args: cobra.ExactArgs(1),
 			RunE: func(cmd *cobra.Command, args []string) error {
-				return g.runAction(cmd, s.op, s.risk, s.action, args[0], func(ctx context.Context, a *API) (*http.Response, error) {
+				call := func(ctx context.Context, a *API) (*http.Response, error) {
 					return s.call(ctx, a, args[0])
-				})
+				}
+				if deploys {
+					return g.runStackDeploy(cmd, s.op, s.risk, s.action, args[0], noWait, call)
+				}
+				return g.runAction(cmd, s.op, s.risk, s.action, args[0], call)
 			},
-		})
+		}
+		if s.action == "remove" {
+			// The name the stack-moved-environments guidance gives, and the one people reach for.
+			c.Aliases = []string{"rm"}
+		}
+		if deploys {
+			c.Flags().BoolVar(&noWait, "no-wait", false, "return at once when the stack's before-deploy hook runs the deploy in the background, instead of following it")
+		}
+		st.AddCommand(c)
 	}
 	root.AddCommand(st)
 }

@@ -1,0 +1,62 @@
+// Copyright (c) 2026 McSparrow. All rights reserved.
+// McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+export const HOOK_ON_FAILURE_MODES = ['refuse', 'warn'] as const;
+export type HookOnFailure = (typeof HOOK_ON_FAILURE_MODES)[number];
+
+export const HOOK_AFTER_WHEN = ['success', 'failure', 'always'] as const;
+export type HookAfterWhen = (typeof HOOK_AFTER_WHEN)[number];
+
+/** The longest a before-deploy hook may be waited for; the server enforces the same bound. */
+export const HOOK_MAX_TIMEOUT_SECONDS = 3600;
+export const HOOK_DEFAULT_TIMEOUT_SECONDS = 300;
+
+/** The 202 a deploy answers when the stack's before-deploy hook runs it in the background. */
+export type AcceptedDeploy = { async: true; deployId: string };
+
+export function isAcceptedDeploy(data: unknown): data is AcceptedDeploy {
+  return typeof data === 'object' && data !== null && (data as { async?: unknown }).async === true;
+}
+
+export type DeployHooks = {
+  beforeWorkflowId: string;
+  beforeTimeoutSeconds: number;
+  beforeOnFailure: HookOnFailure;
+  afterWorkflowId: string;
+  afterWhen: HookAfterWhen;
+};
+
+export type DeployHooksView = DeployHooks & {
+  beforeWorkflowName: string;
+  afterWorkflowName: string;
+  /** False when the instance has no workflows module, so hooks cannot run. */
+  available: boolean;
+};
+
+export type DeployStatus = 'before_hook' | 'deploying' | 'succeeded' | 'failed' | 'refused';
+
+export type DeployRecord = {
+  id: string;
+  action: string;
+  actor: string;
+  status: DeployStatus;
+  errorCode: string;
+  /** The reason a failed or refused deploy gives; compose output is already scrubbed of secrets. */
+  errorDetail: string;
+  /** `hook` or `event` for a deploy a hook or deploy-event workflow started, empty otherwise. */
+  origin: string;
+  composeHash: string;
+  beforeWorkflowId: string;
+  beforeWorkflowName: string;
+  beforeRunId: string;
+  beforeOutcome: string;
+  hookWarning: boolean;
+  afterWorkflowId: string;
+  afterWorkflowName: string;
+  afterRunId: string;
+  startedAt: string;
+  finishedAt: string;
+};
+
+/** A workflow a hook can be pointed at. */
+export type HookWorkflowChoice = { id: string; name: string };

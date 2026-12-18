@@ -14,6 +14,7 @@ import (
 
 	"github.com/rs/xid"
 
+	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/selfguard"
 )
@@ -362,6 +363,14 @@ func (s *Service) runPromotion(ctx context.Context, run *promotionRun) {
 		if errors.As(err, &ref) {
 			s.finishPromotion(ctx, run, promotionFailed, fmt.Sprintf("deploying stack %s was refused [%s]: %s (%s)",
 				run.target.StackName, ref.Code, i18n.T(i18n.FromContext(ctx), ref.Code), strings.Join(ref.Reasons, ", ")))
+			return
+		}
+		var elsewhere *stacksc.StackElsewhereError
+		if errors.As(err, &elsewhere) {
+			// Stack names are unique across environments, so a stage whose target environment was
+			// edited cannot deploy while the old copy lives on; say where it is and how to move it.
+			s.finishPromotion(ctx, run, promotionFailed, fmt.Sprintf("deploying stack %s was refused [%s]: %s",
+				run.target.StackName, stacksc.CodeStackInOtherEnvironment, elsewhere.Error()))
 			return
 		}
 		s.finishPromotion(ctx, run, promotionFailed, fmt.Sprintf("deploying stack %s failed: %v", run.target.StackName, err))

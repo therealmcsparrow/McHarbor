@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
 )
 
 // seedDeployPipeline creates a repository, a target environment and a two-stage
@@ -116,6 +118,35 @@ func TestPromoteRecordsFailedWithTheDeployMessage(t *testing.T) {
 	}
 	if n := countRows(t, database, `SELECT COUNT(*) FROM gitops_approvals`); n != 0 {
 		t.Fatalf("an approval was requested for a failed deploy (%d rows)", n)
+	}
+}
+
+// TestPromoteSurfacesAStackThatLivesInAnotherEnvironment: a stage whose target environment was
+// edited cannot deploy while the old copy lives on, because stack names are unique across
+// environments. The promotion fails with the stacks module's message, which names the environment
+// and says to remove the stack from it first, and no approval is requested. The History tab shows
+// the row's last_error through StatusError.
+func TestPromoteSurfacesAStackThatLivesInAnotherEnvironment(t *testing.T) {
+	database := newTestDB(t)
+	seedDeployPipeline(t, database, true)
+	svc, _ := newPreviewService(t, database, allowAll{})
+	deployerOf(t, svc).deployErr = &stacksc.StackElsewhereError{Name: "web", EnvironmentID: "env-old", EnvironmentName: "Old homelab"}
+
+	prom, err := svc.Promote(context.Background(), "pipe-d", PromoteInput{StageID: "stage-1", CommitSHA: deploySHA})
+	if err != nil {
+		t.Fatalf("promote: %v", err)
+	}
+	status, lastError, _, _ := promotionRow(t, database, prom.ID)
+	if status != promotionFailed {
+		t.Fatalf("status = %q, want failed", status)
+	}
+	for _, want := range []string{stacksc.CodeStackInOtherEnvironment, `"Old homelab"`, "remove it from that environment first", "mcharbor stack rm"} {
+		if !strings.Contains(lastError, want) {
+			t.Fatalf("last_error does not say %q: %q", want, lastError)
+		}
+	}
+	if n := countRows(t, database, `SELECT COUNT(*) FROM gitops_approvals`); n != 0 {
+		t.Fatalf("an approval was requested for a refused deploy (%d rows)", n)
 	}
 }
 

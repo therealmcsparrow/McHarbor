@@ -21,6 +21,7 @@ import (
 	dockerclient "github.com/moby/moby/client"
 
 	coordc "github.com/therealmcsparrow/mcharbor/core/contracts/coordinator"
+	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
 	"github.com/therealmcsparrow/mcharbor/core/nodelink"
 	corenotify "github.com/therealmcsparrow/mcharbor/core/notify"
 	"github.com/therealmcsparrow/mcharbor/core/quiesce"
@@ -113,6 +114,14 @@ func (ts *TriggerService) SetStackContainerLinkerRuntime(r StackContainerLinker)
 	ts.service.SetStackContainerLinkerRuntime(r)
 	if ts.handler != nil {
 		ts.handler.service.SetStackContainerLinkerRuntime(r)
+	}
+}
+
+// SetStackDeployerRuntime propagates the stacks deployer to workflow services.
+func (ts *TriggerService) SetStackDeployerRuntime(d stacksc.WorkflowDeployer) {
+	ts.service.SetStackDeployerRuntime(d)
+	if ts.handler != nil {
+		ts.handler.service.SetStackDeployerRuntime(d)
 	}
 }
 

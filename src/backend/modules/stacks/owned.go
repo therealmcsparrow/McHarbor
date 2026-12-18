@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"github.com/rs/xid"
+
+	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
 )
 
 // ErrStackNotOwned reports that a stack with the requested name exists but was
@@ -31,7 +33,9 @@ type ownedStackRow struct {
 	managedBy     string
 }
 
-// ownedStack reads the provenance of the stack called name, or nil when none exists.
+// ownedStack reads the provenance of the stack called name, or nil when none exists. Stack
+// names are unique across environments, so the row may live in an environment other than the
+// one the caller is deploying to; elsewhereRefusal says so.
 func (s *Service) ownedStack(ctx context.Context, name string) (*ownedStackRow, error) {
 	var row ownedStackRow
 	var env, composeFile, managedBy sql.NullString
@@ -53,11 +57,28 @@ func (s *Service) ownedStack(ctx context.Context, name string) (*ownedStackRow, 
 	return &row, nil
 }
 
+// elsewhereRefusal is the error for a stack that lives in an environment other than envID, or
+// nil when existing is nil or lives in envID. It names the environment where the stack is.
+func (s *Service) elsewhereRefusal(ctx context.Context, existing *ownedStackRow, name, envID string) error {
+	if existing == nil || existing.environmentID == envID {
+		return nil
+	}
+	envName := existing.environmentID
+	var n sql.NullString
+	if err := s.db.QueryRowContext(ctx, `SELECT name FROM environments WHERE id = ?`, existing.environmentID).Scan(&n); err == nil && n.String != "" {
+		envName = n.String
+	}
+	return &stacksc.StackElsewhereError{Name: name, EnvironmentID: existing.environmentID, EnvironmentName: envName}
+}
+
 // DeployOwnedStack creates or updates the stack called name in envID from compose
-// and runs `up -d`, on behalf of owner. It is the seam the GitOps module reaches
-// through the service registry, so every signature is primitives.
+// and runs `up -d`, on behalf of owner. It is the seam the GitOps module and the workflow
+// stack-deploy node reach through the stacks module, so every signature is primitives.
 //
-// A stack of that name owned by anyone else is refused with ErrStackNotOwned; a
+// Stack names are unique across environments. A stack of that name that lives in another
+// environment is refused with a *stacksc.StackElsewhereError naming it, and nothing is created,
+// redeployed or taken down anywhere; to move a stack, remove it from its environment first. A
+// stack of that name in envID owned by anyone else is refused with ErrStackNotOwned; a
 // failed `compose up` is returned as an error carrying compose's own scrubbed
 // message, which is what the caller records for the operator.
 func (s *Service) DeployOwnedStack(ctx context.Context, envID, name, owner, compose string) (string, error) {
@@ -70,6 +91,9 @@ func (s *Service) DeployOwnedStack(ctx context.Context, envID, name, owner, comp
 	safeName := sanitizeName(name)
 	existing, err := s.ownedStack(ctx, safeName)
 	if err != nil {
+		return "", err
+	}
+	if err := s.elsewhereRefusal(ctx, existing, safeName, envID); err != nil {
 		return "", err
 	}
 	if existing != nil && existing.managedBy != owner {
@@ -110,11 +134,6 @@ func (s *Service) DeployOwnedStack(ctx context.Context, envID, name, owner, comp
 		stackID = existing.id
 		projectPath = existing.projectPath
 		composeFile = existing.composeFile
-		if existing.environmentID != envID {
-			if res := s.runDockerCompose(ctx, []string{"down", "--remove-orphans"}, projectPath, nil, existing.environmentID); !res.Success {
-				return "", fmt.Errorf("stacks: removing %s from its previous environment failed: %s", safeName, res.Error)
-			}
-		}
 		if err := os.MkdirAll(projectPath, 0o755); err != nil {
 			return "", fmt.Errorf("stacks: creating the project directory: %w", err)
 		}
@@ -122,8 +141,7 @@ func (s *Service) DeployOwnedStack(ctx context.Context, envID, name, owner, comp
 			return "", fmt.Errorf("stacks: writing the compose file: %w", err)
 		}
 		if _, err := s.db.ExecContext(ctx,
-			`UPDATE stacks SET environment_id = ?, updated_at = ? WHERE id = ?`,
-			nullIfEmpty(envID), now, stackID,
+			`UPDATE stacks SET updated_at = ? WHERE id = ?`, now, stackID,
 		); err != nil {
 			return "", fmt.Errorf("stacks: updating stack %s: %w", safeName, err)
 		}
@@ -134,7 +152,13 @@ func (s *Service) DeployOwnedStack(ctx context.Context, envID, name, owner, comp
 		envVars = stored
 	}
 
-	res := s.runDockerCompose(ctx, []string{"up", "-d", "--remove-orphans"}, projectPath, envVars, envID)
+	tgt := deployTarget{StackID: stackID, Name: safeName, EnvironmentID: envID, Action: stacksc.ActionGitRedeploy, ComposeHash: composeHashOf([]byte(compose))}
+	res := s.runDeploy(ctx, tgt, func(c context.Context) *ComposeResult {
+		return s.runDockerCompose(c, []string{"up", "-d", "--remove-orphans"}, projectPath, envVars, envID)
+	})
+	if res.HookRefusal != nil {
+		return safeName, res.HookRefusal
+	}
 	if !res.Success {
 		msg := strings.TrimSpace(res.Error)
 		if msg == "" {
@@ -157,13 +181,14 @@ func (s *Service) RemoveOwnedStack(ctx context.Context, envID, name, owner strin
 	if existing == nil {
 		return nil
 	}
+	// The stack lives elsewhere: this call is not for it, and it is not taken down from here.
+	if err := s.elsewhereRefusal(ctx, existing, safeName, envID); err != nil {
+		return err
+	}
 	if existing.managedBy != owner {
 		return fmt.Errorf("%w: %q", ErrStackNotOwned, safeName)
 	}
-	target := existing.environmentID
-	if target == "" {
-		target = envID
-	}
+	target := envID
 	if err := s.ownedStackRefusal(ctx, target, safeName, existing, nil, "", nil); err != nil {
 		return err
 	}

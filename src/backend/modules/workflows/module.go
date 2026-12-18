@@ -8,6 +8,7 @@ import (
 
 	coordc "github.com/therealmcsparrow/mcharbor/core/contracts/coordinator"
 	pluginsc "github.com/therealmcsparrow/mcharbor/core/contracts/plugins"
+	wfc "github.com/therealmcsparrow/mcharbor/core/contracts/workflows"
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
@@ -29,6 +30,7 @@ func init() {
 		module.Require(r, coordc.Key)
 		module.Require(r, RuntimesKey)
 		module.Require(r, BridgeKey)
+		module.Provide(r, wfc.Key)
 		var (
 			app     *router.AppDeps
 			trigger *TriggerService
@@ -45,11 +47,17 @@ func init() {
 			trigger = NewTriggerService(app, nil, coord)
 			MountWithTriggerService(app, trigger, runtimes)
 			bridge.Attach(trigger)
+			if err := module.Set[wfc.Runner](s, wfc.Key, NewHookRunner(trigger)); err != nil {
+				return err
+			}
 			return nil
 		})
 		r.OnStart(func(boot context.Context) error {
 			if err := SubscribeITSMStatus(r.Hooks(), trigger, app.Logger); err != nil {
 				app.Logger.Error("failed to subscribe the ITSM status trigger", "error", err)
+			}
+			if err := SubscribeStackDeploy(r.Hooks(), trigger, app.Logger); err != nil {
+				app.Logger.Error("failed to subscribe the stack deploy trigger", "error", err)
 			}
 			trigger.Start() //nolint:contextcheck // Start takes no context; OnStop ends what it starts
 			return nil

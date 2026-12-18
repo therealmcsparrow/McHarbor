@@ -315,6 +315,8 @@ const FLOOR: Record<string, number> = {
   'modules/stacks/components/tabs/EnvironmentVarRow.test.tsx': 3,
   'modules/stacks/components/tabs/ComposeTab.reveal.test.tsx': 2,
   'modules/stacks/components/tabs/GitSourceTab.test.tsx': 5,
+  'modules/stacks/components/tabs/DeployHooksTab.test.tsx': 11,
+  'resources/hooks/stacks/acceptedDeploy.test.tsx': 3,
   'modules/stacks/components/tabs/UnlinkGitSourceDialog.test.tsx': 5,
   'modules/stacks/components/tabs/MergePullRequestDialog.test.tsx': 5,
   'modules/containers/hooks/useContainerEnvRevealed.test.tsx': 1,

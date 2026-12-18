@@ -11,6 +11,8 @@ import { REVEAL_QUERY_OPTIONS } from '@resources/utils/env-redaction';
 import { useEnvironmentStore } from '@resources/stores/environment';
 import { runWithMcHarborRestart } from '@resources/stores/mcharbor-restart';
 
+import { isAcceptedDeploy } from '@resources/types/stack-hooks';
+
 import type { StackInfo } from './types';
 
 export function useStacks() {
@@ -39,7 +41,9 @@ export function useStackAction() {
       return action === 'restart' && stack.targetsSelf ? runWithMcHarborRestart(request) : request();
     },
     meta: {
-      success: (_: unknown, vars: unknown) => {
+      success: (data: unknown, vars: unknown) => {
+        // A stack with a before-deploy hook deploys in the background; its progress shows on the page.
+        if (isAcceptedDeploy(data)) return t('hooks.progress.accepted');
         const { action } = vars as { action: string };
         const labels: Record<string, string> = {
           up: t('toast.started'),
@@ -52,6 +56,7 @@ export function useStackAction() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['stacks'] });
+      void queryClient.invalidateQueries({ queryKey: ['stack-deploys'] });
     },
   });
 }

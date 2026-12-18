@@ -17,7 +17,8 @@ const FireSourceHost = "host"
 // hostFireActions is the closed list of action keys the host may fire through the plugin
 // trigger path. A host key missing here cannot be fired, locally or forwarded.
 var hostFireActions = map[string]bool{
-	NodeITSMStatus: true,
+	NodeITSMStatus:  true,
+	NodeStackDeploy: true,
 }
 
 // fireAllowed reports whether source may fire actionKey: the host only its named keys,

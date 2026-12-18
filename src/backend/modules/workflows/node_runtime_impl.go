@@ -22,7 +22,6 @@ import (
 
 	"github.com/moby/moby/client"
 	"github.com/therealmcsparrow/mcharbor/core/apppaths"
-	"github.com/therealmcsparrow/mcharbor/core/procenv"
 	"github.com/therealmcsparrow/mcharbor/internal/closeutil"
 	"golang.org/x/crypto/ssh"
 )
@@ -509,13 +508,6 @@ func (s *Service) executeStackDeployRuntime(ctx context.Context, node *CanvasNod
 	if strings.TrimSpace(stackName) == "" {
 		return "", nil, fmt.Errorf("stack name is required")
 	}
-	if envID != "" && s.pool.IsAgentEnvContext(ctx, envID) {
-		out := CloneMsg(msg)
-		out = EnsureMsgID(out)
-		out["payload"] = map[string]interface{}{"error": "stack deploy is not supported for agent environments", "stack": stackName}
-		return "error", out, nil
-	}
-
 	composeBytes, sourceDesc, err := resolveComposeBytes(node, msg)
 	if err != nil {
 		s.logger.Warn("workflows: resolve compose bytes failed", "error", err, "stack", stackName)
@@ -532,33 +524,21 @@ func (s *Service) executeStackDeployRuntime(ctx context.Context, node *CanvasNod
 		return "", nil, guardErr
 	}
 
-	composePath := filepath.Join(tempDir, "docker-compose.yml")
-	if err := os.WriteFile(composePath, composeBytes, 0o644); err != nil {
-		return "", nil, fmt.Errorf("writing compose file: %w", err)
+	if s.stackDeployer == nil {
+		return "error", workflowErrorMsg(msg, "stack deploy is not available on this McHarbor", map[string]interface{}{"stack": stackName}), nil
 	}
-
-	cmd := exec.CommandContext(ctx, "docker", "compose", "-f", "docker-compose.yml", "-p", stackName, "up", "-d")
-	cmd.Dir = tempDir
-	// An allow-list, not McHarbor's whole environment: the compose file comes from the
-	// workflow and could interpolate ${ENCRYPTION_KEY} into an image name or a label.
-	cmd.Env = procenv.Child(os.Environ())
-	if envID != "" {
-		if host, err := s.pool.DockerHostContext(ctx, envID); err == nil && host != "" {
-			cmd.Env = append(filteredEnv(cmd.Env, "DOCKER_HOST"), "DOCKER_HOST="+host)
-		}
-	}
-
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
-	if err := cmd.Run(); err != nil {
+	// The stacks module deploys it, so the deploy events, the stack's hooks and the loop guards
+	// apply; ctx carries the hook marks that stop a hook workflow from deploying its own stack.
+	deployed, err := s.stackDeployer.DeployForWorkflow(ctx, envID, stackName, string(composeBytes))
+	if err != nil {
+		s.logger.Warn("workflows: stack deploy failed", "stack", stackName, "error", err)
 		out := CloneMsg(msg)
 		out = EnsureMsgID(out)
 		out["payload"] = map[string]interface{}{
 			"error":  "stack deploy failed",
 			"stack":  stackName,
 			"source": sourceDesc,
-			"output": strings.TrimSpace(stderr.String()),
+			"output": err.Error(),
 		}
 		return "error", out, nil
 	}
@@ -566,10 +546,9 @@ func (s *Service) executeStackDeployRuntime(ctx context.Context, node *CanvasNod
 	out := CloneMsg(msg)
 	out = EnsureMsgID(out)
 	out["payload"] = map[string]interface{}{
-		"stack":  stackName,
+		"stack":  deployed,
 		"source": sourceDesc,
 		"status": "deployed",
-		"output": strings.TrimSpace(stdout.String()),
 	}
 	return "output", out, nil
 }

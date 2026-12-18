@@ -84,6 +84,8 @@ type ComposeResult struct {
 	// Refusal is set when the host-access check refused the up before compose ran, so the
 	// handler can answer 403 with the key instead of a generic deploy failure.
 	Refusal *selfguard.Refusal `json:"-"`
+	// HookRefusal is set when a deploy hook stopped the deploy before compose ran.
+	HookRefusal *HookRefusal `json:"-"`
 }
 
 // AdoptPreviewRequest is the JSON body for POST /stacks/adopt/preview.

@@ -33,6 +33,7 @@ import { useStackEditState } from '../hooks/useStackEditState';
 import { useStackSiblings } from '../hooks/useStackSiblings';
 import { StackDetailTabs } from '../components/StackDetailTabs';
 import { StackDetailTabContent } from '../components/StackDetailTabContent';
+import { DeployHookStatus } from '../components/DeployHookStatus';
 import { DETAIL_TAB_IDS, DETAIL_TAB_ICONS, type DetailTabId } from '../components/stackDetailTabConfig';
 import { StackDetailHeader } from './StackDetailHeader';
 
@@ -46,7 +47,9 @@ export default function StackDetailPage() {
   // project has none, and gitops answers it with ErrWritebackStackNotFound.
   const stackTabIds = useMemo(
     () =>
-      stack?.type === 'managed' ? DETAIL_TAB_IDS : DETAIL_TAB_IDS.filter((id) => id !== 'environment' && id !== 'git'),
+      stack?.type === 'managed'
+        ? DETAIL_TAB_IDS
+        : DETAIL_TAB_IDS.filter((id) => id !== 'environment' && id !== 'git' && id !== 'hooks'),
     [stack?.type],
   );
   const [activeTab, setActiveTab] = useTabFromUrl<DetailTabId>(stackTabIds, 'overview', {
@@ -160,6 +163,8 @@ export default function StackDetailPage() {
             contextMenuFor={tabContextMenuItems}
           />
         </Card>
+
+        {isManaged && <DeployHookStatus stackName={stack.name} />}
 
         <div
           id="stack-detail-panel"

@@ -19,8 +19,11 @@ export default defineModule({
     PERM.GITOPS_VIEW,
     PERM.SECRETS_MANAGE,
     PERM.STACKS_DELETE,
+    PERM.STACKS_HOOKS_MANAGE,
     PERM.STACKS_MANAGE,
     PERM.STACKS_VIEW,
+    PERM.WORKFLOWS_RUN,
+    PERM.WORKFLOWS_VIEW,
   ],
   commands: [{ order: 60, to: '/stacks', labelKey: 'nav.stacks', icon: IconStack2 }],
   routes: [

@@ -38,7 +38,7 @@ func init() {
 				return err
 			}
 			if err := module.Set(s, gitops.WritebackKey, gitops.NewWritebackDeps(
-				stacks.NewService(p.database, p.dockerPool, p.cfg.DataDir, p.enc), git.NewService(p.database, p.enc))); err != nil {
+				stacks.NewService(p.database, p.dockerPool, p.cfg.DataDir, p.enc, stacks.WithDeployHub(p.deployHub)), git.NewService(p.database, p.enc))); err != nil {
 				return err
 			}
 			return module.Set[gitops.ConfigBackupDeps](s, gitops.ConfigBackupKey, gitopsConfigBackup{

@@ -9,7 +9,8 @@ mcharbor stack up <name> [flags]
 ### Options
 
 ```
-  -h, --help   help for up
+  -h, --help      help for up
+      --no-wait   return at once when the stack's before-deploy hook runs the deploy in the background, instead of following it
 ```
 
 ### Options inherited from parent commands

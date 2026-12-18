@@ -17,6 +17,7 @@ import { EnvironmentTab } from './tabs/EnvironmentTab';
 import { LayersTab } from './tabs/LayersTab';
 import { WebhooksTab } from './tabs/WebhooksTab';
 import { GitSourceTab } from './tabs/GitSourceTab';
+import { DeployHooksTab } from './tabs/DeployHooksTab';
 
 type StackDetailTabContentProps = {
   activeTab: string;
@@ -62,6 +63,7 @@ export function StackDetailTabContent({
         <EnvironmentTab stackName={stack.name} editing={editing && !locked} readOnly={locked} />
       )}
       {activeTab === 'webhooks' && isManaged && <WebhooksTab stackName={stack.name} />}
+      {activeTab === 'hooks' && isManaged && <DeployHooksTab stackName={stack.name} environmentId={stack.environmentId} />}
       {activeTab === 'git' && isManaged && <GitSourceTab stackName={stack.name} />}
     </>
   );

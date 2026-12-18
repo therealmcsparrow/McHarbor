@@ -9,7 +9,8 @@ mcharbor stack restart <name> [flags]
 ### Options
 
 ```
-  -h, --help   help for restart
+  -h, --help      help for restart
+      --no-wait   return at once when the stack's before-deploy hook runs the deploy in the background, instead of following it
 ```
 
 ### Options inherited from parent commands
