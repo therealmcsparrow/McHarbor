@@ -17,6 +17,7 @@ Adapter plugins fill a slot the host defines; these define their own.
 | [Podman](../podman/pods/README.md) | `addon-podman` | 8 | Podman pods and Kubernetes YAML on Podman environments: list, inspect, start, stop, restart, pause, kill and remove pods, play and tear down Kubernetes YAML, and generate YAML from a running pod. |
 | [Reporting](../reporting/README.md) | `addon-reporting` | 22 | Generate board-presentable reports on environments, workloads, incidents, security, capacity, delivery and recovery. |
 | [System Containers](../system-containers/README.md) | `addon-lxc` | 27 | Run full-system LXC containers on your own hosts: a whole distribution with its own init, users and services, in a fraction of a VM's memory and starting in about a second. |
+| [Tunnels](../tunnels/README.md) | `addon-tunnel` | 10 | Publish services through a Cloudflare Tunnel or Tailscale without opening a port, with a managed connector per environment or per stack and its token in the vault. Also a hostname provider for PR previews. |
 | [Virtual Machines](../virtual-machines/README.md) | `addon-kvm` | 28 | Run KVM virtual machines on your own hosts. Create from a cloud image and reach a login prompt in the browser in under two minutes, or install from an ISO. |
 
 Each add-on has a section of its own: a README, the configuration reference, a

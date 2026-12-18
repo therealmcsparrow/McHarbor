@@ -388,7 +388,8 @@
           "src/plugins/Plugins/addon-ingress/frontend/vite-plugin.config.ts": 1,
           "src/plugins/Plugins/addon-kubernetes/frontend/vite-plugin.config.ts": 1,
           "src/plugins/Plugins/addon-reporting/frontend/vite-plugin.config.ts": 1,
-          "src/plugins/Plugins/addon-swarm/frontend/vite-plugin.config.ts": 1
+          "src/plugins/Plugins/addon-swarm/frontend/vite-plugin.config.ts": 1,
+          "src/plugins/Plugins/addon-tunnel/frontend/vite-plugin.config.ts": 1
         },
         "src/plugins/Plugins/storage-truenas/frontend/vite-plugin.config.ts": {
           "src/plugins/Plugins/comm-opentext-sm/frontend/vite-plugin.config.ts": 0.6308,

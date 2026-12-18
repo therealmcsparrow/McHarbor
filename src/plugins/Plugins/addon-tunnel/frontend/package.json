@@ -1,0 +1,30 @@
+{
+  "name": "mcharbor-plugin-addon-tunnel-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "UMD bundle for the McHarbor tunnel plugin.",
+  "_versions": "Every range here is the host's own (src/frontend/package.json) and has to stay that way: the plugin compiles host source reached through @resources against its own copy of each of these.",
+  "scripts": {
+    "build": "vite build --config vite-plugin.config.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "npm --prefix ../../../../frontend exec -- vitest run --dir ../plugins/Plugins/addon-tunnel"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "^6.1.1",
+    "@tabler/icons-react": "^3.46.0",
+    "@tanstack/react-query": "^5.102.8",
+    "@tanstack/react-table": "^9.2.4",
+    "vite": "^8.2.2",
+    "typescript": "^7.0.2",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "react-i18next": "^17.0.13",
+    "i18next": "^26.4.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.3",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.7"
+  }
+}

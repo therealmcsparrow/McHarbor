@@ -1,0 +1,130 @@
+{
+  "nav": {
+    "title": "Tunnels"
+  },
+  "page": {
+    "title": "Tunnels",
+    "description": "{{count}} tunnels sur cet environnement."
+  },
+  "columns": {
+    "name": "Nom",
+    "provider": "Fournisseur",
+    "placement": "Placement",
+    "state": "Connecteur",
+    "exposed": "Publié"
+  },
+  "provider": {
+    "cloudflare": "Cloudflare Tunnel",
+    "tailscale": "Tailscale"
+  },
+  "placement": {
+    "environment": "Un par environnement",
+    "stack": "Sidecar sur une stack"
+  },
+  "state": {
+    "running": "En cours",
+    "exited": "Arrêté",
+    "created": "Créé",
+    "restarting": "Redémarrage",
+    "paused": "En pause",
+    "missing": "Absent",
+    "unknown": "Inconnu"
+  },
+  "tunnels": {
+    "add": "Ajouter un tunnel",
+    "empty": "Aucun tunnel pour l'instant. Ajoutez-en un pour publier un service sans ouvrir de port.",
+    "searchPlaceholder": "Rechercher des tunnels",
+    "sweep": "Nettoyer les orphelins",
+    "errorTitle": "Erreur du tunnel"
+  },
+  "create": {
+    "title": "Ajouter un tunnel",
+    "description": "Démarre un conteneur connecteur géré. Son jeton reste dans le coffre de secrets et est écrit dans le conteneur sous forme de fichier, jamais en variable d'environnement.",
+    "name": "Nom",
+    "provider": "Fournisseur",
+    "placement": "Placement",
+    "placementHelp": "Un connecteur sert tout l'environnement, ou un sidecar rejoint le réseau d'une stack et ne voit que cette stack.",
+    "stack": "Stack (projet compose)",
+    "network": "Réseau (facultatif)",
+    "networkHelp": "Par défaut, le réseau par défaut de la stack.",
+    "tokenSecretCloudflare": "Secret du jeton du tunnel",
+    "tokenSecretTailscale": "Secret de la clé d'authentification",
+    "tokenSecretHelp": "Choisissez le secret du coffre qui contient la valeur. Il est lu une fois, au démarrage du connecteur.",
+    "secretPlaceholder": "Choisir un secret",
+    "enterManually": "Saisir un nom manuellement",
+    "noSecretAccess": "Lister les secrets du coffre exige les permissions secrets.view et secrets.reveal.",
+    "apiTokenSecret": "Secret du jeton d'API Cloudflare",
+    "apiTokenHelp": "Nécessite Account: Cloudflare Tunnel: Edit et Zone: DNS: Edit.",
+    "accountId": "ID du compte",
+    "tunnelId": "ID du tunnel",
+    "zoneId": "ID de la zone",
+    "zoneName": "Nom de la zone",
+    "zoneNameHelp": "Par exemple example.com. Les noms d'hôte doivent se trouver dans cette zone.",
+    "nodeName": "Nom d'hôte Tailscale",
+    "nodeNameHelp": "Le nom du nœud sur votre tailnet. Les noms d'hôte publiés sont ce nom plus le domaine de votre tailnet.",
+    "tailnetDomain": "Domaine du tailnet",
+    "submit": "Créer le tunnel"
+  },
+  "expose": {
+    "title": "Publier un service via {{name}}",
+    "description": "Cloudflare écrit la règle d'ingress du tunnel et un enregistrement DNS proxifié. Tailscale réécrit la configuration serve du nœud.",
+    "hostname": "Nom d'hôte",
+    "target": "Service ou conteneur",
+    "port": "Port",
+    "listenPort": "Port HTTPS Tailscale",
+    "listenPortHelp": "443, 8443 ou 10000. Laissez vide pour prendre le premier libre.",
+    "funnel": "Ouvrir à internet (Funnel)",
+    "submit": "Publier"
+  },
+  "publish": {
+    "title": "Publier {{hostname}} ?",
+    "descriptionCloudflare": "Cela rend {{target}}:{{port}} accessible sur internet à l'adresse {{hostname}}, via Cloudflare. Quiconque connaît l'adresse peut y accéder, sauf si le service se protège lui-même.",
+    "descriptionTailnet": "Cela rend {{target}}:{{port}} accessible à l'adresse {{hostname}} depuis tous les appareils de votre tailnet.",
+    "descriptionFunnel": "Cela ouvre {{target}}:{{port}} à tout internet à l'adresse {{hostname}} via Tailscale Funnel, et pas seulement à votre tailnet. Quiconque connaît l'adresse peut y accéder.",
+    "funnelAck": "Je comprends que ce service sera accessible depuis tout internet",
+    "confirm": "Publier",
+    "hostnameTailnet": "Le nom propre du nœud sur votre tailnet. Tailscale donne un seul nom à chaque nœud.",
+    "targetPlaceholder": "Choisir un service",
+    "noTargets": "Aucun conteneur en cours d'exécution ne peut être publié via ce tunnel.",
+    "exposedPorts": "Ports exposés par ce conteneur : {{ports}}"
+  },
+  "exposures": {
+    "title": "Publié via {{name}}",
+    "empty": "Rien n'est publié via ce tunnel.",
+    "hostname": "Nom d'hôte",
+    "target": "Cible",
+    "managed": "Aperçu",
+    "funnel": "Funnel",
+    "errorTitle": "Erreur de publication",
+    "targetMissing": "Cible absente",
+    "targetMissingDetail": "{{container}} est arrêté ou disparu. Le nom d'hôte est suspendu et reprend dès que le même conteneur est de retour."
+  },
+  "removeTunnel": {
+    "title": "Supprimer le tunnel {{name}} ?",
+    "description": "Chaque nom d'hôte publié est retiré chez le fournisseur, puis le conteneur connecteur ainsi que le réseau et le volume qu'il possède sont supprimés.",
+    "force": "Supprimer même si le fournisseur refuse de retirer un nom d'hôte"
+  },
+  "removeExposure": {
+    "title": "Arrêter de publier {{hostname}} ?",
+    "description": "Le nom d'hôte ne sert plus ce service."
+  },
+  "sweep": {
+    "title": "Nettoyer les connecteurs orphelins ?",
+    "description": "Supprime les connecteurs créés par ce plugin dont le tunnel n'existe plus. Les conteneurs sans l'étiquette du plugin ne sont jamais touchés."
+  },
+  "actions": {
+    "expose": "Publier un service",
+    "exposures": "Afficher les services publiés",
+    "remove": "Supprimer",
+    "unpublish": "Arrêter de publier"
+  },
+  "toast": {
+    "created": "Tunnel créé",
+    "createFailed": "La création du tunnel a échoué",
+    "exposed": "Service publié",
+    "exposeFailed": "La publication du service a échoué",
+    "unexposed": "Publication du service arrêtée",
+    "removed": "Tunnel supprimé",
+    "swept": "Connecteurs orphelins supprimés"
+  }
+}

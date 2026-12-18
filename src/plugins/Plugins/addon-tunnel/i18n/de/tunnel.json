@@ -1,0 +1,130 @@
+{
+  "nav": {
+    "title": "Tunnel"
+  },
+  "page": {
+    "title": "Tunnel",
+    "description": "{{count}} Tunnel in dieser Umgebung."
+  },
+  "columns": {
+    "name": "Name",
+    "provider": "Anbieter",
+    "placement": "Platzierung",
+    "state": "Connector",
+    "exposed": "Veröffentlicht"
+  },
+  "provider": {
+    "cloudflare": "Cloudflare Tunnel",
+    "tailscale": "Tailscale"
+  },
+  "placement": {
+    "environment": "Einer pro Umgebung",
+    "stack": "Sidecar an einem Stack"
+  },
+  "state": {
+    "running": "Läuft",
+    "exited": "Gestoppt",
+    "created": "Erstellt",
+    "restarting": "Startet neu",
+    "paused": "Pausiert",
+    "missing": "Fehlt",
+    "unknown": "Unbekannt"
+  },
+  "tunnels": {
+    "add": "Tunnel hinzufügen",
+    "empty": "Noch keine Tunnel. Fügen Sie einen hinzu, um einen Dienst ohne offenen Port zu veröffentlichen.",
+    "searchPlaceholder": "Tunnel suchen",
+    "sweep": "Verwaiste aufräumen",
+    "errorTitle": "Tunnelfehler"
+  },
+  "create": {
+    "title": "Tunnel hinzufügen",
+    "description": "Startet einen verwalteten Connector-Container. Das Token bleibt im Geheimnis-Tresor und wird als Datei in den Container geschrieben, nie als Umgebungsvariable.",
+    "name": "Name",
+    "provider": "Anbieter",
+    "placement": "Platzierung",
+    "placementHelp": "Ein Connector bedient die ganze Umgebung, oder ein Sidecar tritt dem Netzwerk eines Stacks bei und sieht nur diesen Stack.",
+    "stack": "Stack (Compose-Projekt)",
+    "network": "Netzwerk (optional)",
+    "networkHelp": "Standardmäßig das Standardnetzwerk des Stacks.",
+    "tokenSecretCloudflare": "Geheimnis mit Tunnel-Token",
+    "tokenSecretTailscale": "Geheimnis mit Auth-Schlüssel",
+    "tokenSecretHelp": "Wählen Sie das Tresor-Geheimnis mit dem Wert. Es wird einmal gelesen, wenn der Connector startet.",
+    "secretPlaceholder": "Geheimnis wählen",
+    "enterManually": "Namen manuell eingeben",
+    "noSecretAccess": "Zum Auflisten der Tresor-Geheimnisse sind die Berechtigungen secrets.view und secrets.reveal nötig.",
+    "apiTokenSecret": "Geheimnis mit Cloudflare-API-Token",
+    "apiTokenHelp": "Benötigt Account: Cloudflare Tunnel: Edit und Zone: DNS: Edit.",
+    "accountId": "Konto-ID",
+    "tunnelId": "Tunnel-ID",
+    "zoneId": "Zonen-ID",
+    "zoneName": "Zonenname",
+    "zoneNameHelp": "Zum Beispiel example.com. Hostnamen müssen in dieser Zone liegen.",
+    "nodeName": "Tailscale-Hostname",
+    "nodeNameHelp": "Der Name des Knotens in Ihrem Tailnet. Veröffentlichte Hostnamen sind dieser Name plus Ihre Tailnet-Domain.",
+    "tailnetDomain": "Tailnet-Domain",
+    "submit": "Tunnel erstellen"
+  },
+  "expose": {
+    "title": "Einen Dienst über {{name}} veröffentlichen",
+    "description": "Cloudflare schreibt die Ingress-Regel des Tunnels und einen proxied DNS-Eintrag. Tailscale schreibt die Serve-Konfiguration des Knotens neu.",
+    "hostname": "Hostname",
+    "target": "Dienst oder Container",
+    "port": "Port",
+    "listenPort": "Tailscale-HTTPS-Port",
+    "listenPortHelp": "443, 8443 oder 10000. Leer lassen für den ersten freien.",
+    "funnel": "Für das Internet öffnen (Funnel)",
+    "submit": "Veröffentlichen"
+  },
+  "publish": {
+    "title": "{{hostname}} veröffentlichen?",
+    "descriptionCloudflare": "Damit ist {{target}}:{{port}} über Cloudflare im öffentlichen Internet unter {{hostname}} erreichbar. Jeder, der die Adresse kennt, kann zugreifen, sofern der Dienst sich nicht selbst schützt.",
+    "descriptionTailnet": "Damit ist {{target}}:{{port}} unter {{hostname}} für jedes Gerät in Ihrem Tailnet erreichbar.",
+    "descriptionFunnel": "Damit wird {{target}}:{{port}} über Tailscale Funnel unter {{hostname}} für das gesamte Internet geöffnet, nicht nur für Ihr Tailnet. Jeder, der die Adresse kennt, kann zugreifen.",
+    "funnelAck": "Mir ist bewusst, dass dieser Dienst aus dem gesamten Internet erreichbar wird",
+    "confirm": "Veröffentlichen",
+    "hostnameTailnet": "Der eigene Name des Knotens in Ihrem Tailnet. Tailscale vergibt jedem Knoten einen Namen.",
+    "targetPlaceholder": "Dienst wählen",
+    "noTargets": "Über diesen Tunnel kann kein laufender Container veröffentlicht werden.",
+    "exposedPorts": "Ports, die dieser Container bereitstellt: {{ports}}"
+  },
+  "exposures": {
+    "title": "Veröffentlicht über {{name}}",
+    "empty": "Über diesen Tunnel wird nichts veröffentlicht.",
+    "hostname": "Hostname",
+    "target": "Ziel",
+    "managed": "Vorschau",
+    "funnel": "Funnel",
+    "errorTitle": "Veröffentlichungsfehler",
+    "targetMissing": "Ziel fehlt",
+    "targetMissingDetail": "{{container}} ist gestoppt oder verschwunden. Der Hostname ist ausgesetzt und läuft weiter, sobald derselbe Container wieder da ist."
+  },
+  "removeTunnel": {
+    "title": "Tunnel {{name}} entfernen?",
+    "description": "Jeder veröffentlichte Hostname wird beim Anbieter zurückgezogen, danach werden der Connector-Container sowie das Netzwerk und das Volume, die er besitzt, gelöscht.",
+    "force": "Auch entfernen, wenn der Anbieter das Zurückziehen eines Hostnamens verweigert"
+  },
+  "removeExposure": {
+    "title": "Veröffentlichung von {{hostname}} beenden?",
+    "description": "Der Hostname bedient diesen Dienst nicht mehr."
+  },
+  "sweep": {
+    "title": "Verwaiste Connectors aufräumen?",
+    "description": "Entfernt Connectors, die dieses Plugin erstellt hat und deren Tunnel nicht mehr existiert. Container ohne das Label des Plugins werden nie angetastet."
+  },
+  "actions": {
+    "expose": "Einen Dienst veröffentlichen",
+    "exposures": "Veröffentlichte Dienste anzeigen",
+    "remove": "Entfernen",
+    "unpublish": "Veröffentlichung beenden"
+  },
+  "toast": {
+    "created": "Tunnel erstellt",
+    "createFailed": "Das Erstellen des Tunnels ist fehlgeschlagen",
+    "exposed": "Dienst veröffentlicht",
+    "exposeFailed": "Das Veröffentlichen des Dienstes ist fehlgeschlagen",
+    "unexposed": "Veröffentlichung des Dienstes beendet",
+    "removed": "Tunnel entfernt",
+    "swept": "Verwaiste Connectors entfernt"
+  }
+}
