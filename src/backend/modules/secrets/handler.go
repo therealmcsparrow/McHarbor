@@ -15,6 +15,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
+	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 	coresecrets "github.com/therealmcsparrow/mcharbor/core/secrets"
@@ -29,15 +30,23 @@ const revealReasonMinLength = 10
 // Handler owns request parsing, validation, auth, audit logging and response
 // writing for the vault. No SQL lives here.
 type Handler struct {
-	app     *router.AppDeps
-	service *coresecrets.Service
+	app      *router.AppDeps
+	service  *coresecrets.Service
+	settings *SettingsStore
+	// allowedOn answers a permission question the route gate did not settle (which reveal path,
+	// whether a delete may be forced); sudo checks the step-up window. Both are seams for tests.
+	allowedOn func(r *http.Request, envID string, perm rbac.Permission) (bool, error)
+	sudo      func(r *http.Request) error
+	// stackAllowed is the stack-level grant check the stacks routes use; a seam for tests.
+	stackAllowed func(r *http.Request, envID, stack string, perm rbac.Permission) (bool, error)
 }
 
 // NewHandler builds the secrets handler and its service.
 func NewHandler(app *router.AppDeps) *Handler {
 	return &Handler{
-		app:     app,
-		service: coresecrets.NewService(app.DB, app.Encryption, app.RBACService),
+		app:      app,
+		service:  coresecrets.NewService(app.DB, app.Encryption, app.RBACService),
+		settings: NewSettingsStore(app.DB),
 	}
 }
 
@@ -83,6 +92,7 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 		IncludeSystem: r.URL.Query().Get("includeSystem") == "true",
 		Search:        strings.TrimSpace(r.URL.Query().Get("search")),
 		Group:         strings.TrimSpace(r.URL.Query().Get("group")),
+		Unused:        r.URL.Query().Get("unused") == "true",
 	}
 
 	items, total, err := h.service.List(r.Context(), filter, page, perPage)
@@ -315,25 +325,105 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	force := r.URL.Query().Get("force") == "true"
-	if err := h.service.Delete(r.Context(), id, force); err != nil {
-		if errors.Is(err, coresecrets.ErrLinkedInUse) {
-			h.respondLinkedInUse(w, r, id)
-			return
-		}
+	// Forcing past a live reference is an administrator's call: secrets.manage_global, held
+	// installation-wide, decides it. Without it the force flag cannot break anything that runs.
+	canForce, err := h.allowed(r, "", rbac.PermSecretsManageGlobal)
+	if err != nil {
 		h.respondServiceError(w, r, "delete", err, ErrSecretDeleteFailed)
 		return
 	}
+	force := r.URL.Query().Get("force") == "true"
+	outcome, err := h.service.DeleteChecked(r.Context(), h.app.SecretAppliers, id, force && canForce)
+	if err != nil {
+		var live *coresecrets.LiveReferencesError
+		switch {
+		case errors.Is(err, coresecrets.ErrLinkedInUse):
+			h.respondLinkedInUse(w, r, id)
+		case errors.As(err, &live) && force:
+			h.app.AuditLog.Log(r, audit.Entry{
+				Action:     "delete_secret_denied",
+				Severity:   "warning",
+				EntityType: "secret",
+				EntityID:   sec.ID,
+				EntityName: sec.Name,
+				Details:    "reason=force_needs_manage_global live=" + strconv.Itoa(len(live.Live)),
+			})
+			response.ForbiddenCode(w, r, ErrSecretForceDenied)
+		case errors.As(err, &live):
+			response.ErrCodeWithData(w, r, http.StatusConflict, ErrSecretLiveInUse,
+				map[string]any{"usedBy": live.Live, "canForce": canForce})
+		default:
+			h.respondServiceError(w, r, "delete", err, ErrSecretDeleteFailed)
+		}
+		return
+	}
 
-	h.app.AuditLog.Log(r, audit.Entry{
+	entry := audit.Entry{
 		Action:     "delete_secret",
 		EntityType: "secret",
 		EntityID:   sec.ID,
 		EntityName: sec.Name,
-		Details:    "scope=" + sec.Scope + " forced=" + strconv.FormatBool(force),
-	})
+		// forced records whether the force actually carried the delete past a live reference, not
+		// merely that the caller asked for it.
+		Details: "scope=" + sec.Scope + " forced=" + strconv.FormatBool(len(outcome.Broken) > 0) +
+			" pruned=" + strconv.Itoa(outcome.Pruned),
+	}
+	if len(outcome.Broken) > 0 {
+		entry.Severity = "warning"
+		entry.Details += " broken=" + brokenReferences(outcome.Broken)
+	}
+	h.app.AuditLog.Log(r, entry)
 
 	response.OKMsg(w, r, MsgSecretDeleted)
+}
+
+// brokenReferences renders the live references a forced delete broke as type:name[@env] pairs,
+// so the warning audit row lists every one of them.
+func brokenReferences(broken []coresecrets.ImpactResource) string {
+	parts := make([]string, 0, len(broken))
+	for _, res := range broken {
+		part := res.ResourceType + ":" + res.ResourceName
+		if res.EnvironmentID != nil && *res.EnvironmentID != "" {
+			part += "@" + *res.EnvironmentID
+		}
+		parts = append(parts, part)
+	}
+	return strings.Join(parts, ",")
+}
+
+// allowed asks the permission question through the test seam when one is set.
+func (h *Handler) allowed(r *http.Request, envID string, perm rbac.Permission) (bool, error) {
+	if h.allowedOn != nil {
+		return h.allowedOn(r, envID, perm)
+	}
+	if h.app == nil || h.app.RBACService == nil {
+		return false, nil
+	}
+	return h.app.RBACService.AllowedOn(r, envID, perm)
+}
+
+// allowedOnStack asks the stack-level question RequireStackPermission asks, so a user granted one
+// stack (and not the whole environment) passes for that stack.
+func (h *Handler) allowedOnStack(r *http.Request, envID, stack string, perm rbac.Permission) (bool, error) {
+	if h.stackAllowed != nil {
+		return h.stackAllowed(r, envID, stack, perm)
+	}
+	user := auth.UserFromContext(r.Context())
+	if user == nil || h.app == nil || h.app.RBACService == nil {
+		return false, nil
+	}
+	if user.ID == "system" {
+		return true, nil
+	}
+	return h.app.RBACService.HasStackPermission(r.Context(), user.ID, envID, stack, perm)
+}
+
+// checkSudo runs the step-up check through the test seam when one is set.
+func (h *Handler) checkSudo(r *http.Request) error {
+	if h.sudo != nil {
+		return h.sudo(r)
+	}
+	return h.requireSudo(r)
 }
 
 // respondLinkedInUse answers a refused delete with the fields that still link
@@ -417,12 +507,17 @@ func (h *Handler) HandleReveal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	path, ok := h.revealPath(w, r, sec)
+	if !ok {
+		return
+	}
+
 	// Both, not either. The permission (via an approved elevation) says an
 	// approver agreed this person may reveal; the sudo window says the person
 	// at the keyboard right now is that person. An elevation alone does not
 	// survive a stolen session cookie, and a sudo window alone would let
 	// anyone with a password read the vault. §5.9 B.
-	if err := h.requireSudo(r); err != nil {
+	if err := h.checkSudo(r); err != nil {
 		h.app.AuditLog.Log(r, audit.Entry{
 			Action:     "reveal_secret_denied",
 			Severity:   "warning",
@@ -442,7 +537,7 @@ func (h *Handler) HandleReveal(w http.ResponseWriter, r *http.Request) {
 		EntityType: "secret",
 		EntityID:   sec.ID,
 		EntityName: sec.Name,
-		Details:    "scope=" + sec.Scope + " reason=" + reason,
+		Details:    "scope=" + sec.Scope + " path=" + path + " reason=" + reason,
 	})
 
 	value, err := h.service.Reveal(r.Context(), id)

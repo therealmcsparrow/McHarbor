@@ -383,6 +383,20 @@ You are limited to **ten reveals per hour**. The value is shown in a copy panel 
 itself after 30 seconds, and it is never written to browser storage, to the query cache, or
 to the URL.
 
+### Solo reveal
+
+A one-administrator install cannot reveal at all, because nobody can approve their own elevation.
+**Security → Secrets → Vault settings → Solo reveal** (off by default) lets a holder of
+`secrets.manage_global` reveal **without** an elevation: *Administrators can read secret values
+without a second person approving.* Everything else above still applies (the step-up, the reason,
+the hourly limit, the audit entry and the notice to every administrator), and API keys still cannot
+reveal. Each reveal's audit entry records which way it went: `path=elevation` or `path=solo`.
+
+Turning it on needs `secrets.manage_global` held installation-wide and a step-up; turning it off
+needs only the permission, so `mcharbor secrets settings set --solo-reveal off` works from a script.
+Every change is audited at warning as `secrets.solo_reveal_changed` and announced to every
+administrator in-app. `mcharbor secrets settings get` shows the setting.
+
 Two things are never revealable at all: **application credentials** (see below), and
 historical versions. Rolling back restores a previous value as the current one; it does not
 display it.
@@ -408,8 +422,22 @@ Two categories are deliberately **not** in the vault:
 
 ## Rotating
 
-*Rotate* replaces the value and archives the previous one (the last five are kept, so a bad
-rotation can be rolled back). **A rotation changes nothing that is already running**: a
+*Rotate* opens one dialog with three steps:
+
+1. **New value**: type one, or *Generate*.
+2. **Impact**: every reference, marked *Restarts* (a stack or container McHarbor can redeploy),
+   *Reads it on next use* (a credential link, workflow or build), *Cannot be applied* or
+   *Missing*. Everything that restarts is pre-selected; untick what should wait.
+3. **Confirm**: the value is saved (`secrets.manage`), then the selected resources are applied
+   one at a time (`secrets.apply`). Each row reports its own result; a failed one opens the reason
+   behind its error icon, and **Roll back value** restores the previous value and applies it to the
+   same rows again.
+
+Without `secrets.apply` the impact step is read-only and names the key; the rotation still runs
+and the banner stays until everything has picked the new value up.
+
+A rotation archives the previous value (the last five are kept, so a bad rotation can be rolled
+back). **A rotation changes nothing that is already running**: a
 container keeps the environment it started with, and Docker has no way to change it.
 
 What happens next depends on how the credential is consumed, and the three cases behave
@@ -505,14 +533,82 @@ and the banner says so. The outcome of every resource is written to the audit lo
 
 ## Deleting
 
-Deleting a secret that something still references will fail the next deploy of everything
-that uses it, so the delete dialog shows the reference list and makes you type the name to
-force past it.
+Deleting a secret that something still uses fails the next deploy of everything that uses it,
+so the delete rule sorts each reference into one of three kinds:
 
-The dialog shows where the secret is used: store, row and field. A secret that a credential
-field links to cannot be deleted, not even with force, until you remove those links. The
-dialog lists them. To see the same list from a terminal, run `mcharbor secrets used-by <name>`
-(options `--id`, `--scope`, plus the global `--env`). It needs `secrets.view`.
+| Reference | Normal delete | Forced delete (`?force=true`) |
+|---|---|---|
+| A **credential link** (a registry password, a git token, a channel) | Refused | Refused. Unlink it in its own settings first |
+| A **live reference**: a stack, container or workflow that still exists and resolves the secret, or one McHarbor cannot confirm is gone | Refused with `err.secret.live_in_use` | Allowed only for `secrets.manage_global` |
+| A reference to a resource that **no longer exists** | Never blocks; pruned in the same transaction | Same |
+
+The delete dialog lists every live reference with an **Open to unlink or edit** link to the
+stack, container or workflow. An administrator with `secrets.manage_global` sees a field to type
+the secret's name and delete it anyway; anyone else sees the delete disabled until the references
+are gone. A forced delete is audited at **warning** severity, and its `delete_secret` entry lists
+every live reference it broke (`broken=stack:web@<env>,...`, read inside the delete itself, so a
+reference written a moment earlier is listed too) along with `pruned=<n>`, the number of dead
+references it removed; `forced=true` appears only when the force actually carried the delete past
+a live reference. A caller without `secrets.manage_global` who sends `force=true`
+gets 403 `err.secret.force_denied`, and that attempt is audited as `delete_secret_denied`.
+
+> **Changed in 2026.12.02.** `force=true` used to delete past every resolver reference for anyone
+> holding `secrets.delete`. It now needs `secrets.manage_global` when a live reference exists. CLI
+> scripts and Terraform plans that relied on the old behaviour get a 403 instead.
+
+To see where a secret is used from a terminal, run `mcharbor secrets used-by <name>` (options
+`--id`, `--scope`, plus the global `--env`). It needs `secrets.view`.
+
+### Used by, and unused secrets
+
+Click a secret's name for its detail view. The **Used by** tab lists every stack, container and
+workflow that resolves it (with a link to each and a *No longer exists* mark for the gone ones)
+and every credential field that links it.
+
+A secret is **Unused** when nothing references it and nothing has read it for 90 days. The list
+marks it with a badge, and **Unused only** in the toolbar filters to those (`GET
+/api/secrets?unused=true` from a script).
+
+The view also works the other way round. A stack's **Environment** tab shows *This stack uses 4
+vault secrets, 1 is stale*, with each name and whether it runs an older version. It reads `GET
+/api/secrets/usage?resourceType=stack&resourceId=<name>&env=<id>`, which needs `secrets.view` and
+the resource's own view key (`stacks.view` on that stack, so a grant on one stack is enough;
+`containers.view` or `workflows.view` in the environment), and returns names only. With `env=`, a
+reference recorded without an environment is listed only when its secret is global. From a terminal: `mcharbor secrets used-by --resource stack:<name>`.
+
+## Moving a value into the vault
+
+A stack's **Environment** tab marks each stored variable that looks like a credential with
+**Looks like a secret · Move to vault**. *Move to vault* stores the value in a new stack-scoped
+secret named `<STACK>_<KEY>` and replaces the variable with `${secret:NAME}`. The server reads the
+stored value itself: it never travels to the browser, and the response names keys and secret names
+only. It is all or nothing; if the stack cannot be saved, the secrets the move created are removed
+again. Moving needs `stacks.manage` on the stack plus `secrets.manage` and `secrets.use` where the
+secret lands, and is audited as `stack.env_vaulted`.
+
+*Not a secret* hides the hint for that variable until its value changes (`stacks.manage`, audited
+as `stack.vault_nudge_dismissed`).
+
+A row is flagged when its name contains `PASSWORD`, `PASSWD`, `PWD`, `SECRET`, `TOKEN`, `KEY`,
+`PRIVATE`, `CREDENTIAL`, `AUTH` or `DSN` and its value is not a flag or a number; when its value
+has a credential's shape (a URL with a password, a private key, a GitHub, Slack, AWS or Stripe
+token, a JWT); or when it is 20 or more characters of random-looking text, or 32 or more hex
+digits. References, flags, numbers, UUIDs, URLs without credentials, paths and image references
+are never flagged, nor are `*_HOST`, `*_PORT`, `*_URL`, `TZ`, `PUID` and `PGID`. A row the server
+masks is always flagged, because the mask is already its verdict.
+
+The same hint appears under the variables of the stack editor, the App Store install form and the
+container create form. There the value was typed in your browser, so *Move to vault* opens the
+vault's create form with the value filled in, and the row becomes a reference once you save.
+
+Linking a variable to a secret that already exists (the `link` row flag, `--link`, or *link* in the
+`.env` import) is refused with 409 `err.stack.env_import_vault_differs` when the secret holds a
+different value, because the link would silently change what the stack runs. The refusal names the
+variable and the secret, never a value. Set `acceptDifferent` (`--accept-different`) to link anyway
+and run the secret's value.
+
+From a terminal: `mcharbor stack env vault <stack> KEY[=NAME]... [--scope stack|environment]
+[--link [--accept-different]]`.
 
 ## Back up your encryption key
 
@@ -540,17 +636,25 @@ dialog lists them. To see the same list from a terminal, run `mcharbor secrets u
 | `secrets.apply` | Recreate containers and redeploy stacks so they pick up a rotated secret | environment |
 
 `secrets.reveal` is in no preset by design, and is unreachable via an API key; reveals are
-interactive sessions only.
+interactive sessions only. With solo reveal on, `secrets.manage_global` also reveals (still only
+in an interactive session). `secrets.manage_global` is also what forces a delete past a live
+reference.
 
 ## Routes
 
 ```
-GET    /api/secrets                  list metadata        secrets.view (?group= narrows)
+GET    /api/secrets                  list metadata        secrets.view (?group=, ?unused=true narrow)
+GET    /api/secrets/usage            secrets one resource uses   secrets.view + the resource's view key
+GET    /api/secrets/settings         vault settings       secrets.view
+PUT    /api/secrets/settings         change them          secrets.manage_global (global) + a step-up to turn solo reveal on
+POST   /api/stacks/{name}/env-vars/vault   move stored rows to the vault   stacks.manage + secrets.manage + secrets.use
+GET    /api/stacks/{name}/env-vars/vault-nudges   secret-looking keys    stacks.view
+POST   /api/stacks/{name}/env-vars/vault-nudges/dismiss   "not a secret"   stacks.manage
 POST   /api/secrets                  create               secrets.manage (+ manage_global if scope=global)
 GET    /api/secrets/{id}             metadata             secrets.view
 PUT    /api/secrets/{id}             rotate               secrets.manage
 PATCH  /api/secrets/{id}             metadata only (incl. group)  secrets.manage
-DELETE /api/secrets/{id}             delete               secrets.delete
+DELETE /api/secrets/{id}             delete               secrets.delete (?force=true past live references: + manage_global)
 GET    /api/secrets/{id}/references  list usages          secrets.view
 GET    /api/secrets/{id}/impact      usages + staleness   secrets.view
 POST   /api/secrets/{id}/apply       propagate a rotation secrets.apply
@@ -558,6 +662,6 @@ POST   /api/secrets/{id}/references/prune  drop dead references  secrets.manage
 GET    /api/secrets/{id}/versions    rotation history     secrets.view
 POST   /api/secrets/{id}/rollback    restore a version    secrets.manage
 POST   /api/secrets/generate         mint a value         secrets.manage
-POST   /api/secrets/{id}/reveal      read a value         secrets.reveal + a step-up window
+POST   /api/secrets/{id}/reveal      read a value         secrets.reveal (or manage_global with solo reveal on) + a step-up window
 POST   /api/auth/sudo                open a step-up window (self-service)
 ```

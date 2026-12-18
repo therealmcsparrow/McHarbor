@@ -30,6 +30,24 @@ export type Secret = {
   referenceCount: number;
   autoApply: boolean;
   staleCount: number;
+  /** Nothing references it and nothing has read it for 90 days (core/secrets UnusedAfter). */
+  unused?: boolean;
+};
+
+/** One secret a resource uses, seen from the resource. Names only. */
+export type SecretUsage = {
+  secretId: string;
+  name: string;
+  scope: SecretScope;
+  field?: string;
+  appliedVersion: number;
+  currentVersion: number;
+  stale: boolean;
+};
+
+/** Installation-wide vault settings (GET/PUT /api/secrets/settings). */
+export type VaultSettings = {
+  soloReveal: boolean;
 };
 
 export type SecretScope = 'global' | 'environment' | 'stack' | 'application';

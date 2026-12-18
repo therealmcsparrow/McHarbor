@@ -502,5 +502,14 @@
       "waitingForApiRecovery": "Waiting for the McHarbor API to come back online...",
       "apiRecoveryTimeout": "The McHarbor API did not come back online in time."
     }
+  },
+  "vaultNudge": {
+    "looksSecret": "Looks like a secret",
+    "move": "Move to vault",
+    "moveHint": "Store the value in the vault and replace it with a reference. The value never leaves the server.",
+    "moveDenied": "Moving to the vault requires stacks.manage, secrets.manage and secrets.use.",
+    "dismiss": "Not a secret",
+    "moved": "Moved to the vault",
+    "moveFailed": "Could not move to the vault"
   }
 }

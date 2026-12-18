@@ -220,7 +220,13 @@ func TestImportEnvExistingVaultNameIsNeverOverwritten(t *testing.T) {
 		t.Fatalf("preview must flag the existing secret: %+v", pv.Rows[0])
 	}
 
+	// The imported value differs from the secret's, so a plain link is refused: linking would
+	// swap the value without anyone saying so.
 	req.Vault[0].Link = true
+	if _, err := svc.ImportEnv(ctx, "u1", "web", req, importAllowed()); !errors.Is(err, ErrEnvImportVaultDiffers) {
+		t.Fatalf("err = %v, want ErrEnvImportVaultDiffers", err)
+	}
+	req.Vault[0].AcceptDifferent = true
 	res, err := svc.ImportEnv(ctx, "u1", "web", req, importAllowed())
 	if err != nil {
 		t.Fatal(err)

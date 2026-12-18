@@ -42,6 +42,9 @@ var (
 	ErrEnvImportVaultInvalid = errors.New("stacks: invalid vault row")
 	// ErrEnvImportVaultExists means a vault name is taken and the row did not ask to link it.
 	ErrEnvImportVaultExists = errors.New("stacks: vault secret already exists")
+	// ErrEnvImportVaultDiffers means a link row's value differs from the existing secret's and the
+	// row did not set acceptDifferent. The error names the key and the secret, never a value.
+	ErrEnvImportVaultDiffers = errors.New("stacks: the value differs from the vault secret it would link")
 	// ErrEnvImportStackNotFound means the stack is not a managed stack.
 	ErrEnvImportStackNotFound = errors.New("stacks: stack not found")
 	// ErrEnvImportSecretRef means a plain value references a vault secret the caller may not use, or that cannot be found.
@@ -141,17 +144,20 @@ type SecretVault interface {
 	Create(ctx context.Context, userID, envID string, req secrets.CreateRequest) (*secrets.Secret, string, error)
 	Delete(ctx context.Context, id string, force bool) error
 	List(ctx context.Context, filter secrets.ListFilter, page, perPage int) ([]secrets.Secret, int, error)
+	ValueEquals(ctx context.Context, id, candidate string) (bool, error)
 }
 
 // SetSecretVault overrides the vault an import writes to; for tests and external adapters.
 func (s *Service) SetSecretVault(v SecretVault) { s.vault = v }
 
 // EnvImportVaultRow asks that one imported key be stored in the vault under Name.
-// Link points the row at an existing secret of that name instead of creating one.
+// Link points the row at an existing secret of that name instead of creating one; a link whose
+// secret holds a different value is refused unless AcceptDifferent says the secret's value wins.
 type EnvImportVaultRow struct {
-	Key  string `json:"key"`
-	Name string `json:"name"`
-	Link bool   `json:"link"`
+	Key             string `json:"key"`
+	Name            string `json:"name"`
+	Link            bool   `json:"link"`
+	AcceptDifferent bool   `json:"acceptDifferent,omitempty"`
 }
 
 // EnvImportRequest is the body of the preview and apply endpoints.
@@ -415,6 +421,13 @@ func (s *Service) ImportEnv(ctx context.Context, userID, name string, req EnvImp
 	if len(parsed.Errors) > 0 {
 		return nil, fmt.Errorf("%w: %s", ErrEnvImportInvalid, EnvImportInvalidLines(parsed.Errors, parsed.ErrorTotal))
 	}
+	return s.importEntries(ctx, userID, name, mode, req.VaultScope, req.Vault, parsed.Entries, authz)
+}
+
+// importEntries is the core of an import, over rows that are already parsed: the .env import
+// feeds it the parsed text, and the move-to-vault route feeds it the stored rows themselves, so
+// no value is ever re-rendered as .env text and nothing needs escaping.
+func (s *Service) importEntries(ctx context.Context, userID, name, mode, vaultScope string, vaultRows []EnvImportVaultRow, entries []EnvEntry, authz EnvImportAuth) (*EnvImportResult, error) {
 	st, err := s.ByName(ctx, name)
 	if err != nil {
 		return nil, err
@@ -431,11 +444,11 @@ func (s *Service) ImportEnv(ctx context.Context, userID, name string, req EnvImp
 		envID = *st.EnvironmentID
 	}
 
-	vaultKeys := make(map[string]bool, len(req.Vault))
-	for _, v := range req.Vault {
+	vaultKeys := make(map[string]bool, len(vaultRows))
+	for _, v := range vaultRows {
 		vaultKeys[v.Key] = true
 	}
-	values, rowDiags, err := s.checkRows(ctx, envID, name, parsed.Entries, stored, vaultKeys, authz)
+	values, rowDiags, err := s.checkRows(ctx, envID, name, entries, stored, vaultKeys, authz)
 	if err != nil {
 		return nil, err
 	}
@@ -449,14 +462,14 @@ func (s *Service) ImportEnv(ctx context.Context, userID, name string, req EnvImp
 		return nil, fmt.Errorf("%w: %s", refused, EnvImportInvalidLines(rowDiags, len(rowDiags)))
 	}
 
-	scope := req.VaultScope
+	scope := vaultScope
 	if scope == "" {
 		scope = EnvVaultScopeStack
 	}
 	if scope != EnvVaultScopeStack && scope != EnvVaultScopeEnvironment {
 		return nil, fmt.Errorf("%w: unknown scope", ErrEnvImportVaultInvalid)
 	}
-	plan, err := s.planVault(ctx, name, envID, req.Vault, values, authz)
+	plan, err := s.planVault(ctx, name, envID, vaultRows, values, authz)
 	if err != nil {
 		return nil, err
 	}
@@ -513,7 +526,7 @@ func (s *Service) ImportEnv(ctx context.Context, userID, name string, req EnvImp
 			final[k] = v
 		}
 	}
-	for _, e := range parsed.Entries {
+	for _, e := range entries {
 		switch envStatus(stored, e.Key, values[e.Key]) {
 		case EnvStatusNew:
 			result.Added++
@@ -602,6 +615,17 @@ func (s *Service) planVault(ctx context.Context, stack, envID string, rows []Env
 			}
 			if !allowed {
 				return nil, ErrEnvImportVaultDenied
+			}
+			// Linking replaces the stack's value with the secret's. When they differ that is a value
+			// change the operator did not ask for, so it is refused unless they accepted it.
+			if !row.AcceptDifferent && value != "" && !secrets.ContainsReference(value) {
+				same, cerr := s.vault.ValueEquals(ctx, existing.ID, value)
+				if cerr != nil {
+					return nil, fmt.Errorf("comparing with vault secret %s: %w", row.Name, cerr)
+				}
+				if !same {
+					return nil, fmt.Errorf("%w: %s differs from vault secret %s", ErrEnvImportVaultDiffers, row.Key, row.Name)
+				}
 			}
 			plan = append(plan, plannedVault{row: row, linked: existing})
 		default:

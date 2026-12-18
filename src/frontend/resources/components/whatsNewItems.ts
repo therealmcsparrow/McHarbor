@@ -160,6 +160,10 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
         titleKey: 'whatsNew.2026_12_02.ingressWaf.title',
         descriptionKey: 'whatsNew.2026_12_02.ingressWaf.description',
       },
+      {
+        titleKey: 'whatsNew.2026_12_02.vaultUx.title',
+        descriptionKey: 'whatsNew.2026_12_02.vaultUx.description',
+      },
     ];
   }
   if (version === '2026.12.01' || version === '2026.12.01-rc.1') {

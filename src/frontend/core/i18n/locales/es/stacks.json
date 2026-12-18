@@ -502,5 +502,14 @@
       "waitingForApiRecovery": "Esperando a que la API de McHarbor vuelva a estar en línea...",
       "apiRecoveryTimeout": "La API de McHarbor no volvió a estar en línea a tiempo."
     }
+  },
+  "vaultNudge": {
+    "looksSecret": "Parece un secreto",
+    "move": "Mover al almacén",
+    "moveHint": "Guarde el valor en el almacén y sustitúyalo por una referencia. El valor nunca sale del servidor.",
+    "moveDenied": "Mover al almacén requiere stacks.manage, secrets.manage y secrets.use.",
+    "dismiss": "No es un secreto",
+    "moved": "Movido al almacén",
+    "moveFailed": "No se pudo mover al almacén"
   }
 }

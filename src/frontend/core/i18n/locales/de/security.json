@@ -3,6 +3,7 @@
   "description": "Benutzer, Gruppen, Rollen und API-Schlüssel verwalten",
   "tabs": {
     "secretSources": "Externe Quellen",
+    "secretSettings": "Tresoreinstellungen",
     "users": "Benutzer",
     "groups": "Gruppen",
     "roles": "Rollen",
@@ -1097,6 +1098,7 @@
   },
   "sectionDescription": {
     "secretSources": "Geheimnisse aus Vault, OpenBao, Infisical, Bitwarden, 1Password oder Keeper lesen und als ${secret:ext://quelle/pfad#feld} referenzieren.",
+    "secretSettings": "Tresoreinstellungen für die ganze Installation, etwa ob Administratoren ohne zweite Person anzeigen dürfen.",
     "scim":"SCIM-2.0-Endpunkte für die Bereitstellung durch Identitätsanbieter und Synchronisierungsverlauf",
     "password": "Passwortrichtlinien und Gültigkeitsdauer von Zurücksetzungslinks",
     "secrets": "Zugangsdaten einmal speichern, als ${secret:NAME} referenzieren und von McHarbor beim Deployment einsetzen lassen.",

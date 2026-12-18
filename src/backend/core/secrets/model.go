@@ -76,6 +76,9 @@ type Secret struct {
 	// version. Populated by List and ByID so the table can say so without a
 	// second round trip per row.
 	StaleCount int `json:"staleCount"`
+	// Unused is true when nothing references the secret and nothing has read it for
+	// UnusedAfter. Populated by List and ByID, the same rule the unused filter applies.
+	Unused bool `json:"unused"`
 }
 
 // SecretVersion is one entry of a secret's rotation history. Same rule: the

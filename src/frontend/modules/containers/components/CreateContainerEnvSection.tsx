@@ -10,6 +10,7 @@ import { Flex } from '@resources/components/ui/Layout';
 import { Section } from '@resources/components/ui/Form';
 import { RepeaterRows } from '@resources/components/ui/RepeaterRows';
 import { SecretFileModeToggle } from '@resources/components/secrets/SecretFileModeToggle';
+import { SecretLikeNudges } from '@resources/components/secrets/SecretLikeNudges';
 import { updateList, type EnvRow } from './createContainerFormHelpers';
 
 type CreateContainerEnvSectionProps = {
@@ -59,6 +60,13 @@ export function CreateContainerEnvSection({
             </Button>
           </Flex>
         )}
+      />
+
+      <SecretLikeNudges
+        entries={env}
+        onVaulted={(index, reference) =>
+          setEnv((rows) => rows.map((row, i) => (i === index ? { ...row, value: reference } : row)))
+        }
       />
 
       <div className="mt-3 border-t border-border pt-3">

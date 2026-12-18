@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ColumnDef } from '@resources/components/table-features';
 import { Badge } from '@resources/components/ui/Badge';
+import { Button } from '@resources/components/ui/Button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@resources/components/ui/Tooltip';
 import { formatDate } from '@resources/utils/format';
 import { SecretRowActions, type SecretRowHandlers } from '../components/SecretRowActions';
@@ -20,7 +21,14 @@ import type { Secret } from '../types';
  * value field. Reading a value is the reveal dialog's job, and that costs an
  * elevation, a reason, and an audit entry.
  */
-export function useSecretColumns({ onRotate, onReveal, onDelete, onReviewImpact, onEdit }: SecretRowHandlers) {
+export function useSecretColumns({
+  onRotate,
+  onReveal,
+  onDelete,
+  onReviewImpact,
+  onEdit,
+  onOpenDetail,
+}: SecretRowHandlers & { onOpenDetail: (secret: Secret) => void }) {
   const { t } = useTranslation('secrets');
   const { t: tc } = useTranslation('common');
   const optionalColumns = useSecretOptionalColumns();
@@ -32,13 +40,27 @@ export function useSecretColumns({ onRotate, onReveal, onDelete, onReviewImpact,
         header: t('columns.name'),
         cell: ({ row }) => (
           <div className="flex min-w-0 items-center gap-2">
-            <span className="truncate font-mono font-medium">{row.original.name}</span>
+            <Button
+              variant="link"
+              className="h-auto truncate p-0 font-mono font-medium"
+              onClick={() => onOpenDetail(row.original)}
+            >
+              {row.original.name}
+            </Button>
             {row.original.system && (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Badge variant="secondary">{t('badges.system')}</Badge>
                 </TooltipTrigger>
                 <TooltipContent>{t('badges.systemHint', { module: row.original.originModule ?? '' })}</TooltipContent>
+              </Tooltip>
+            )}
+            {row.original.unused && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Badge variant="outline">{t('vaultUx.unused.badge')}</Badge>
+                </TooltipTrigger>
+                <TooltipContent>{t('vaultUx.unused.hint')}</TooltipContent>
               </Tooltip>
             )}
           </div>
@@ -129,6 +151,6 @@ export function useSecretColumns({ onRotate, onReveal, onDelete, onReviewImpact,
         ),
       },
     ],
-    [t, tc, optionalColumns, onReveal, onRotate, onDelete, onReviewImpact, onEdit],
+    [t, tc, optionalColumns, onReveal, onRotate, onDelete, onReviewImpact, onEdit, onOpenDetail],
   );
 }

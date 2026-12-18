@@ -1640,6 +1640,10 @@
                                                                 "title":  "Een webapplicatiefirewall in de ingress-proxy",
                                                                 "description":  "Het nieuwe tabblad Firewall van de Ingress-plugin voert de OWASP Core Rule Set per route uit: uit, alleen detecteren of blokkeren. Lees wat hij tegenhield, sluit een valse melding uit vanuit de gebeurtenis en schakel dan over op blokkeren. De proxy gaat pas over op het firewall-image van McHarbor als je de firewall voor het eerst op een omgeving inschakelt."
                                                             },
+                                        "vaultUx":  {
+                                                        "title":  "De kluis doet meer van het werk",
+                                                        "description":  "Stackvariabelen die op een geheim lijken krijgen een knop Naar de kluis verplaatsen die de waarde op de server verplaatst. Roteren is één dialoog: nieuwe waarde, wat herstart, bevestigen. Een geheim dat draaiende resources nog gebruiken kan niet meer per ongeluk worden verwijderd; een beheerder kan het nog forceren, en dat wordt geaudit. Ongebruikte geheimen worden gemarkeerd, en een beheerder kan tonen zonder tweede persoon toestaan onder Beveiliging → Geheimen → Kluisinstellingen."
+                                                    },
                                         "secretRefChecks":  {
                                                                 "title":  "Een kluisverwijzing opslaan vraagt secrets.use",
                                                                 "description":  "Een ${secret:NAME} die je toevoegt aan stackvariabelen, een App Store-installatie, een workflowknooppunt of een builddefinitie vraagt nu secrets.use op dat geheim, en deploys, runs en builds lossen alleen verwijzingen op die zo zijn opgeslagen. Alles wat vóór de upgrade was opgeslagen is één keer vastgelegd; een verwijzing waarvan het geheim toen nog niet bestond, moet één keer worden opgeslagen door iemand met secrets.use. Beveiliging → Geheimen toont wat elk geheim gebruikt."

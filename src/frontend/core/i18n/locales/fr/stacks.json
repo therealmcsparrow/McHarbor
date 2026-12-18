@@ -502,5 +502,14 @@
       "waitingForApiRecovery": "En attente du retour en ligne de l'API McHarbor...",
       "apiRecoveryTimeout": "L'API McHarbor n'est pas revenue en ligne à temps."
     }
+  },
+  "vaultNudge": {
+    "looksSecret": "Ressemble à un secret",
+    "move": "Déplacer dans le coffre",
+    "moveHint": "Stocker la valeur dans le coffre et la remplacer par une référence. La valeur ne quitte jamais le serveur.",
+    "moveDenied": "Déplacer dans le coffre nécessite stacks.manage, secrets.manage et secrets.use.",
+    "dismiss": "Pas un secret",
+    "moved": "Déplacé dans le coffre",
+    "moveFailed": "Impossible de déplacer dans le coffre"
   }
 }

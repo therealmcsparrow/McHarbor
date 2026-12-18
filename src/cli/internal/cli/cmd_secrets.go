@@ -46,15 +46,24 @@ func addSecretsCommands(root *cobra.Command, g *globals) {
 		sx = &cobra.Command{Use: "secrets", Aliases: []string{"secret"}, Short: "Vault secrets"}
 		root.AddCommand(sx)
 	}
-	var scope, id string
+	var scope, id, resource string
 	usedBy := &cobra.Command{
 		Use: "used-by <name>", Short: "List where a vault secret is used", Args: cobra.MaximumNArgs(1),
 		Long: "used-by lists the credential fields and plugin settings linked to the secret (store, row name,\n" +
 			"field) and the resources that resolve it by ${secret:NAME}. The name is looked up in the --env\n" +
 			"environment (global secrets are always included). When the same name exists in several scopes\n" +
-			"the candidates are listed: narrow with --scope, or pass --id.",
-		Example: "  mcharbor secrets used-by DB_PASSWORD --scope global\n  mcharbor secrets used-by --id d4kq2",
+			"the candidates are listed: narrow with --scope, or pass --id.\n\n" +
+			"--resource TYPE:ID turns the question round: it lists the secrets one stack, container, workflow,\n" +
+			"module or credential link uses, with the version each runs and whether it is stale.",
+		Example: "  mcharbor secrets used-by DB_PASSWORD --scope global\n  mcharbor secrets used-by --id d4kq2\n" +
+			"  mcharbor secrets used-by --resource stack:web --env prod",
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if resource != "" {
+				if id != "" || len(args) > 0 || scope != "" {
+					return usageError("--resource cannot be combined with a secret name, --id or --scope")
+				}
+				return runSecretsUsage(cmd, g, resource)
+			}
 			if id == "" && len(args) == 0 {
 				return usageError("a secret name or --id is required")
 			}
@@ -102,7 +111,9 @@ func addSecretsCommands(root *cobra.Command, g *globals) {
 	}
 	usedBy.Flags().StringVar(&scope, "scope", "", "narrow the name to one scope: global, environment or stack")
 	usedBy.Flags().StringVar(&id, "id", "", "the secret id, instead of a name")
+	usedBy.Flags().StringVar(&resource, "resource", "", "list the secrets one resource uses: stack:<name>, container:<id>, workflow:<id>, module:<id> or link:<table>:<id>")
 	sx.AddCommand(usedBy)
+	addSecretsSettingsCommands(sx, g)
 }
 
 // environmentNames maps environment ids to names for the rows that carry one, so the
