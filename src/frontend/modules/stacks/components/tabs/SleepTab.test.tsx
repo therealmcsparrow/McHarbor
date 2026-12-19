@@ -137,7 +137,13 @@ describe('SleepTab', () => {
     await user.dblClick(screen.getByRole('button', { name: 'Save sleep policy' }));
     await waitFor(() => expect(saves).toHaveBeenCalled());
     expect(saves).toHaveBeenCalledTimes(1);
-    expect(saves).toHaveBeenCalledWith({ stackName: 'shop', enabled: true, idleMinutes: 30, holdSeconds: 60, wakeUrl: 'http://mcharbor:8705' });
+    expect(saves).toHaveBeenCalledWith({
+      stackName: 'shop',
+      enabled: true,
+      idleMinutes: 30,
+      holdSeconds: 60,
+      wakeUrl: 'http://mcharbor:8705',
+    });
     release();
   });
 
@@ -216,7 +222,11 @@ describe('SleepTab', () => {
 
   it('lists only the sleeps and wakes of the stack history', async () => {
     grantPermissions(['stacks.view']);
-    deploys = [record({}), record({ id: 'd2', action: 'wake', actor: 'stack-sleep', detail: 'woken by stack-sleep' }), record({ id: 'd3', action: 'up', actor: 'admin', detail: '' })];
+    deploys = [
+      record({}),
+      record({ id: 'd2', action: 'wake', actor: 'stack-sleep', detail: 'woken by stack-sleep' }),
+      record({ id: 'd3', action: 'up', actor: 'admin', detail: '' }),
+    ];
     mount();
     expect(await screen.findByText('no requests for 15 minutes')).toBeVisible();
     expect(screen.getByText('woken by stack-sleep')).toBeVisible();

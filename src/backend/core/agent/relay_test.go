@@ -149,3 +149,32 @@ func TestReadLoopEndsSessionsWithTheCloseReason(t *testing.T) {
 	// Close after the read loop ended used to be a double close of done.
 	transport.Close()
 }
+
+// TestReadLoopEndsTheTransportWhenItsSocketClosedBeforeItStarted: the read loop runs on its own
+// goroutine, so the socket can be closed locally before its first line runs. It must still
+// end the transport and its sessions; it used to return early without closing Done.
+func TestReadLoopEndsTheTransportWhenItsSocketClosedBeforeItStarted(t *testing.T) {
+	release := make(chan struct{})
+	srv := scriptedAgent(t, nil, "", release)
+	defer srv.Close()
+	defer close(release)
+	transport := dialScripted(t, srv)
+	session := transport.StartExecSession("s")
+
+	if err := transport.conn.Conn.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := transport.ReadLoop(); err == nil {
+		t.Fatal("a read loop on a closed socket must report why it ended")
+	}
+	select {
+	case <-transport.Done():
+	case <-time.After(time.Second):
+		t.Fatal("the transport's Done was not closed after the read loop ended")
+	}
+	select {
+	case <-session.DoneCh:
+	case <-time.After(time.Second):
+		t.Fatal("the session was left open on a transport that ended")
+	}
+}

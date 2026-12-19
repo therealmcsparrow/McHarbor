@@ -68,7 +68,12 @@ describe('ApprovalRequestCard for a plugin proposal', () => {
 });
 
 describe('ApprovalRequestCard decisions made through a service principal', () => {
-  const held: ApprovalRequest = { ...sourced, sourcePlugin: undefined, sourceSubject: undefined, category: 'container.remove' };
+  const held: ApprovalRequest = {
+    ...sourced,
+    sourcePlugin: undefined,
+    sourceSubject: undefined,
+    category: 'container.remove',
+  };
   const decision = {
     id: 'd1',
     approverId: 'u-bob',

@@ -105,7 +105,11 @@ export function HttpsUploadForm() {
               <Label htmlFor={ids.password} className="mb-1">
                 {t('https.upload.pfxPassword', { name: pendingPfx.name })}
               </Label>
-              <PasswordInput id={ids.password} value={password} onChange={(inputEvent) => setPassword(inputEvent.target.value)} />
+              <PasswordInput
+                id={ids.password}
+                value={password}
+                onChange={(inputEvent) => setPassword(inputEvent.target.value)}
+              />
             </div>
             <Button
               type="button"

@@ -22,12 +22,7 @@ import { ReadableScheduleField } from '@resources/components/ReadableScheduleFie
 import { PERM } from '@core/auth/permissionKeys';
 import { usePermissionGate } from '@resources/hooks/usePermissionGate';
 import { useEnvironmentStore } from '@resources/stores/environment';
-import {
-  useBuilders,
-  useSaveBuildDefinition,
-  type BuildBuilderKind,
-  type BuildDefinition,
-} from '../hooks/useBuilds';
+import { useBuilders, useSaveBuildDefinition, type BuildBuilderKind, type BuildDefinition } from '../hooks/useBuilds';
 import { draftFrom, draftProblem, emptyDraft, inputFrom, type BuildDraft } from '../hooks/buildDraft';
 import { BuildPlatformField } from './BuildPlatformField';
 
@@ -223,7 +218,10 @@ function BuildEditorBody({ definition, onClose }: { definition: BuildDefinition 
             {t('builds.field.redeployStacks')}
           </label>
           {draft.builder !== 'dockerfile' && (
-            <label className="flex items-center gap-2 text-sm text-foreground" title={t('builds.field.planNetworkHint')}>
+            <label
+              className="flex items-center gap-2 text-sm text-foreground"
+              title={t('builds.field.planNetworkHint')}
+            >
               <Switch checked={draft.planNetwork} onCheckedChange={(checked) => set('planNetwork', checked)} />
               {t('builds.field.planNetwork')}
             </label>

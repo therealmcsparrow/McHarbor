@@ -21,11 +21,11 @@ type SecretUsagePanelProps = {
 export function SecretUsagePanel({ resourceType, resourceId, environmentId }: SecretUsagePanelProps) {
   const { t } = useTranslation('secrets');
   const gate = usePermissionGate(PERM.SECRETS_VIEW, environmentId ?? undefined);
-  const { data: usage = [], isError, error } = useSecretUsage(
-    resourceType,
-    gate.allowed ? resourceId : null,
-    environmentId,
-  );
+  const {
+    data: usage = [],
+    isError,
+    error,
+  } = useSecretUsage(resourceType, gate.allowed ? resourceId : null, environmentId);
 
   if (gate.denied) {
     return <p className="text-xs text-muted-foreground">{gate.reason}</p>;

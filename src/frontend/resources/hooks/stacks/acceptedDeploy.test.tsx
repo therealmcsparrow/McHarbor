@@ -12,7 +12,14 @@ import { server } from '../../../test/server';
 import { useStackAction } from './core';
 import type { StackInfo } from './types';
 
-const stack = { id: 's1', name: 'web', status: 'running', services: [], type: 'managed', targetsSelf: false } as StackInfo;
+const stack = {
+  id: 's1',
+  name: 'web',
+  status: 'running',
+  services: [],
+  type: 'managed',
+  targetsSelf: false,
+} as StackInfo;
 
 async function runAction(action: string) {
   const client = createTestQueryClient();

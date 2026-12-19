@@ -20,8 +20,19 @@ import type {
 
 const SYNC_PATH = '*/api/kubernetes/gitops/argocd/applications/argocd/shop/sync';
 const target = { namespace: 'argocd', name: 'shop' };
-const noToken: ArgoSettings = { clusterId: 'c1', serverUrl: '', hasToken: false, hasCaCert: false, defaultSyncVia: 'kubernetes' };
-const withToken: ArgoSettings = { ...noToken, serverUrl: 'https://argocd.example', hasToken: true, defaultSyncVia: 'argocd' };
+const noToken: ArgoSettings = {
+  clusterId: 'c1',
+  serverUrl: '',
+  hasToken: false,
+  hasCaCert: false,
+  defaultSyncVia: 'kubernetes',
+};
+const withToken: ArgoSettings = {
+  ...noToken,
+  serverUrl: 'https://argocd.example',
+  hasToken: true,
+  defaultSyncVia: 'argocd',
+};
 
 beforeAll(() => {
   i18n.addResourceBundle('en', 'kubernetes', gitopsBundle, true, true);
@@ -64,7 +75,9 @@ describe('ArgoSyncDialog path and prune', () => {
     grantPermissions(['kubernetes.gitops.manage']);
     const calls = captureSync();
     const user = userEvent.setup();
-    renderWithProviders(<ArgoSyncDialog target={target} settings={noToken} sourceCount={2} open onOpenChange={vi.fn()} />);
+    renderWithProviders(
+      <ArgoSyncDialog target={target} settings={noToken} sourceCount={2} open onOpenChange={vi.fn()} />,
+    );
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(/each syncs at its own target revision/)).toBeInTheDocument();
     expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument();

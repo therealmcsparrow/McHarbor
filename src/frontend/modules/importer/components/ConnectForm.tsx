@@ -74,18 +74,33 @@ function FolderFields({ kind, onScan, pending, onBack }: Props & { kind: 'dockge
         />
       )}
       <label className="flex items-start gap-2 text-sm">
-        <Checkbox checked={hostFolder} onCheckedChange={(v) => setHostFolder(v === true)} aria-label={t('connect.hostFolder')} />
+        <Checkbox
+          checked={hostFolder}
+          onCheckedChange={(v) => setHostFolder(v === true)}
+          aria-label={t('connect.hostFolder')}
+        />
         <span>
           {t('connect.hostFolder')}
           <span className="block text-xs text-muted-foreground">{t('connect.hostFolderHint')}</span>
         </span>
       </label>
       <Field id={`${ids}-roots`} label={t('connect.roots')} hint={t('connect.rootsHint')}>
-        <Textarea id={`${ids}-roots`} value={roots} onChange={(e) => setRoots(e.target.value)} rows={3} className="font-mono text-xs" />
+        <Textarea
+          id={`${ids}-roots`}
+          value={roots}
+          onChange={(e) => setRoots(e.target.value)}
+          rows={3}
+          className="font-mono text-xs"
+        />
       </Field>
       {kind === 'arcane' && (
         <Field id={`${ids}-depth`} label={t('connect.depth')} hint={t('connect.depthHint')}>
-          <Input id={`${ids}-depth`} inputMode="numeric" value={depth} onChange={(e) => setDepth(e.target.value.replace(/\D/g, ''))} />
+          <Input
+            id={`${ids}-depth`}
+            inputMode="numeric"
+            value={depth}
+            onChange={(e) => setDepth(e.target.value.replace(/\D/g, ''))}
+          />
         </Field>
       )}
       <div className="flex gap-2">
@@ -114,13 +129,29 @@ function PortainerFields({ onScan, pending, onBack }: Props) {
   return (
     <div className="space-y-4">
       <Field id={`${ids}-url`} label={t('connect.url')}>
-        <Input id={`${ids}-url`} value={url} placeholder={t('connect.urlPlaceholder')} onChange={(e) => setUrl(e.target.value)} />
+        <Input
+          id={`${ids}-url`}
+          value={url}
+          placeholder={t('connect.urlPlaceholder')}
+          onChange={(e) => setUrl(e.target.value)}
+        />
       </Field>
       <Field id={`${ids}-token`} label={t('connect.token')} hint={t('connect.tokenHint')}>
-        <PasswordInput id={`${ids}-token`} value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" />
+        <PasswordInput
+          id={`${ids}-token`}
+          value={token}
+          onChange={(e) => setToken(e.target.value)}
+          autoComplete="off"
+        />
       </Field>
       <Field id={`${ids}-ca`} label={t('connect.caPem')} hint={t('connect.caPemHint')}>
-        <Textarea id={`${ids}-ca`} value={caPem} onChange={(e) => setCaPem(e.target.value)} rows={3} className="font-mono text-xs" />
+        <Textarea
+          id={`${ids}-ca`}
+          value={caPem}
+          onChange={(e) => setCaPem(e.target.value)}
+          rows={3}
+          className="font-mono text-xs"
+        />
       </Field>
       <Alert variant="info" description={t('connect.registriesNote')} />
       <div className="flex gap-2">
@@ -130,7 +161,9 @@ function PortainerFields({ onScan, pending, onBack }: Props) {
         <Button
           permission={PERM.IMPORTS_MANAGE}
           disabled={pending || !url.trim() || !token.trim()}
-          onClick={() => onScan({ kind: 'portainer', url: url.trim(), token: token.trim(), caPem: caPem.trim() || undefined })}
+          onClick={() =>
+            onScan({ kind: 'portainer', url: url.trim(), token: token.trim(), caPem: caPem.trim() || undefined })
+          }
         >
           {pending ? t('connect.scanning') : t('connect.scan')}
         </Button>
@@ -156,10 +189,21 @@ function BackupFields({ onScan, pending, onBack }: Props) {
         />
       </Field>
       <Field id={`${ids}-pw`} label={t('connect.password')} hint={t('connect.passwordHint')}>
-        <PasswordInput id={`${ids}-pw`} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="off" />
+        <PasswordInput
+          id={`${ids}-pw`}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete="off"
+        />
       </Field>
       <Field id={`${ids}-key`} label={t('connect.secretKey')} hint={t('connect.secretKeyHint')}>
-        <Textarea id={`${ids}-key`} value={secretKey} onChange={(e) => setSecretKey(e.target.value)} rows={2} className="font-mono text-xs" />
+        <Textarea
+          id={`${ids}-key`}
+          value={secretKey}
+          onChange={(e) => setSecretKey(e.target.value)}
+          rows={2}
+          className="font-mono text-xs"
+        />
       </Field>
       <div className="flex gap-2">
         <Button variant="outline" onClick={onBack}>

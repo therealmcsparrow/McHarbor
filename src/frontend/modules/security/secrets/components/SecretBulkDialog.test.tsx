@@ -49,7 +49,9 @@ describe('SecretBulkDialog', () => {
         mode="move"
         onClose={onClose}
         selected={[row('a', 'API_KEY'), row('b', 'ROOT_TOKEN')]}
-        folders={[{ path: 'prod', explicit: true, hasGrants: false, restricted: false, secretCount: 0, canManage: true }]}
+        folders={[
+          { path: 'prod', explicit: true, hasGrants: false, restricted: false, secretCount: 0, canManage: true },
+        ]}
       />,
     );
     const dialog = await screen.findByRole('dialog');
@@ -74,7 +76,9 @@ describe('SecretBulkDialog', () => {
 
   it('refuses an invalid tag before sending anything', async () => {
     const user = userEvent.setup();
-    renderWithProviders(<SecretBulkDialog mode="tag" onClose={vi.fn()} selected={[row('a', 'API_KEY')]} folders={[]} />);
+    renderWithProviders(
+      <SecretBulkDialog mode="tag" onClose={vi.fn()} selected={[row('a', 'API_KEY')]} folders={[]} />,
+    );
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByRole('textbox', { name: 'Add tags' }), 'bad%tag');
     expect(within(dialog).getByRole('button', { name: 'Apply tags' })).toBeDisabled();

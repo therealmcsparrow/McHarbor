@@ -67,7 +67,13 @@ describeDestructiveDialog({
   path: APPLY_PATH,
   permission: 'kubernetes.policy.manage',
   confirmLabel: 'Apply',
-  body: { namespace: 'shop', pack: 'pss-baseline', previewToken: 'tok-1', acknowledgeViolations: true, confirmNamespace: 'shop' },
+  body: {
+    namespace: 'shop',
+    pack: 'pss-baseline',
+    previewToken: 'tok-1',
+    acknowledgeViolations: true,
+    confirmNamespace: 'shop',
+  },
   render: ({ onOpenChange, onSuccess }) => (
     <ApplyPackConfirmDialog
       preview={{ ...base, needsAcknowledge: true, violations: [{ pod: 'bad', checks: [{ reason: 'privileged' }] }] }}
@@ -99,7 +105,13 @@ describeDestructiveDialog({
   confirmLabel: 'Revert',
   body: { namespace: 'shop', kind: 'pss' },
   render: ({ onOpenChange, onSuccess }) => (
-    <RevertPackDialog namespace="shop" assignments={[pssAssignment]} open onOpenChange={onOpenChange} onSuccess={onSuccess} />
+    <RevertPackDialog
+      namespace="shop"
+      assignments={[pssAssignment]}
+      open
+      onOpenChange={onOpenChange}
+      onSuccess={onSuccess}
+    />
   ),
 });
 
@@ -162,7 +174,9 @@ describe('ApplyPackConfirmDialog typed confirm', () => {
     const user = userEvent.setup();
     renderWithProviders(<ApplyPackConfirmDialog preview={denyEgress} open onOpenChange={vi.fn()} />);
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/to the Kubernetes API server, to other namespaces and to external hosts will be cut/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/to the Kubernetes API server, to other namespaces and to external hosts will be cut/),
+    ).toBeInTheDocument();
     expect(within(dialog).getByText('7 running pods in shop are affected.')).toBeInTheDocument();
     expect(within(dialog).getByText(/except DNS to the cluster DNS pods in kube-system/)).toBeInTheDocument();
     expect(within(dialog).getByText(/Flannel does not enforce NetworkPolicy/)).toBeInTheDocument();
@@ -186,7 +200,11 @@ describe('ApplyPackConfirmDialog typed confirm', () => {
     const onOpenChange = vi.fn();
     const user = userEvent.setup();
     renderWithProviders(
-      <ApplyPackConfirmDialog preview={{ ...base, namespace: 'kube-system', refused: true }} open onOpenChange={onOpenChange} />,
+      <ApplyPackConfirmDialog
+        preview={{ ...base, namespace: 'kube-system', refused: true }}
+        open
+        onOpenChange={onOpenChange}
+      />,
     );
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(/could lock the cluster out/)).toBeInTheDocument();

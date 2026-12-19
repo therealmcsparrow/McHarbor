@@ -42,7 +42,12 @@ export function SecretsTab() {
   // hidden by default so the page does not open on fifty rows nobody typed.
   const [showSystem, setShowSystem] = useState(false);
   const rotateWanted = useRotateWanted();
-  const { data: secrets = [], isLoading, isFetching, refetch } = useSecrets({
+  const {
+    data: secrets = [],
+    isLoading,
+    isFetching,
+    refetch,
+  } = useSecrets({
     includeSystem: showSystem || rotateWanted !== null,
   });
   const { data: folders = [] } = useSecretFolders();
@@ -72,7 +77,9 @@ export function SecretsTab() {
         label: (key: string) => key || t('groups.ungrouped'),
         collapsed,
         onToggle: (key: string) =>
-          setCollapsed((current) => (current.includes(key) ? current.filter((entry) => entry !== key) : [...current, key])),
+          setCollapsed((current) =>
+            current.includes(key) ? current.filter((entry) => entry !== key) : [...current, key],
+          ),
       }
     : undefined;
 
@@ -134,7 +141,8 @@ export function SecretsTab() {
               setQuery(typeof s.query === 'string' ? s.query : '');
               if (s.mode === 'contains' || s.mode === 'exact' || s.mode === 'regex') setSearchMode(s.mode);
               if (typeof s.folder === 'string') filters.setFolder(s.folder);
-              if (s.due === 'all' || s.due === 'rotation' || s.due === 'expiring' || s.due === 'expired') filters.setDue(s.due);
+              if (s.due === 'all' || s.due === 'rotation' || s.due === 'expiring' || s.due === 'expired')
+                filters.setDue(s.due);
               if (typeof s.showSystem === 'boolean') setShowSystem(s.showSystem);
             },
             pristine: query === '' && filters.folder === FOLDER_ALL && filters.due === 'all' && !showSystem,
@@ -235,7 +243,12 @@ export function SecretsTab() {
         onOpenChange={(isOpen) => !isOpen && setImpactTarget(null)}
         secret={impactTarget}
       />
-      <SecretBulkDialog mode={bulk?.mode ?? null} onClose={() => setBulk(null)} selected={bulk?.rows ?? []} folders={folders} />
+      <SecretBulkDialog
+        mode={bulk?.mode ?? null}
+        onClose={() => setBulk(null)}
+        selected={bulk?.rows ?? []}
+        folders={folders}
+      />
     </div>
   );
 }

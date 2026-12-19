@@ -8,19 +8,40 @@ import { EnvImportReview } from '@resources/components/env-import/EnvImportRevie
 import { blocker, type VaultChoices } from '@resources/components/env-import/envImportDraft';
 import { Alert } from '@resources/components/ui/Alert';
 import { Button } from '@resources/components/ui/Button';
-import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@resources/components/ui/Dialog';
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@resources/components/ui/Dialog';
 import { Input } from '@resources/components/ui/Input';
 import { PasswordInput } from '@resources/components/ui/PasswordInput';
 import { Select } from '@resources/components/ui/Select';
 import type { EnvImportPreview } from '@resources/hooks/useStacks';
 import { useEnvironmentList } from '@resources/hooks/useEnvironmentList';
-import { useUpdateItem, type ImportDetail, type ImportItem, type ItemUpdate, type MountChoice } from '../hooks/useImports';
+import {
+  useUpdateItem,
+  type ImportDetail,
+  type ImportItem,
+  type ItemUpdate,
+  type MountChoice,
+} from '../hooks/useImports';
 import { FindingsList, GitSection, MountChoices } from './ItemSections';
 
 type Props = { session: ImportDetail; item: ImportItem; editable: boolean; onClose: () => void };
 
 function previewOf(item: ImportItem): EnvImportPreview {
-  return { rows: item.env, warnings: [], errors: [], errorsTotal: 0, warningsTotal: 0, removed: [], vaultAllowed: item.vaultAllowed };
+  return {
+    rows: item.env,
+    warnings: [],
+    errors: [],
+    errorsTotal: 0,
+    warningsTotal: 0,
+    removed: [],
+    vaultAllowed: item.vaultAllowed,
+  };
 }
 
 function choicesOf(item: ImportItem): VaultChoices {
@@ -74,7 +95,12 @@ export function ItemDialog({ session, item, editable, onClose }: Props) {
               <label htmlFor={`${ids}-name`} className="text-sm font-medium">
                 {t('item.name')}
               </label>
-              <Input id={`${ids}-name`} value={itemName} disabled={!editable} onChange={(e) => setItemName(e.target.value)} />
+              <Input
+                id={`${ids}-name`}
+                value={itemName}
+                disabled={!editable}
+                onChange={(e) => setItemName(e.target.value)}
+              />
               {item.kind === 'stack' && <p className="text-xs text-muted-foreground">{t('item.nameHint')}</p>}
             </div>
             {item.kind === 'stack' && (
@@ -87,7 +113,9 @@ export function ItemDialog({ session, item, editable, onClose }: Props) {
                   ariaLabel={t('item.target')}
                   options={(envs.data ?? []).map((e) => ({ value: e.id, label: e.name }))}
                 />
-                {endpointName && <p className="text-xs text-muted-foreground">{t('item.endpoint', { name: endpointName })}</p>}
+                {endpointName && (
+                  <p className="text-xs text-muted-foreground">{t('item.endpoint', { name: endpointName })}</p>
+                )}
               </div>
             )}
           </div>
@@ -97,21 +125,34 @@ export function ItemDialog({ session, item, editable, onClose }: Props) {
             <FindingsList findings={item.findings} />
           </section>
 
-          <MountChoices mounts={item.meta.mounts} choices={mounts} disabled={!editable} onChange={(id, c) => setMounts({ ...mounts, [id]: c })} />
+          <MountChoices
+            mounts={item.meta.mounts}
+            choices={mounts}
+            disabled={!editable}
+            onChange={(id, c) => setMounts({ ...mounts, [id]: c })}
+          />
           <GitSection item={item} mode={gitMode} disabled={!editable} onChange={setGitMode} />
 
           {item.kind === 'registry' && item.meta.registry && (
             <section className="space-y-2">
               <p className="text-sm">
-                {t('registry.url')}: <span className="font-mono">{item.meta.registry.url}</span> · {t('registry.username')}:{' '}
-                <span className="font-mono">{item.meta.registry.username}</span>
+                {t('registry.url')}: <span className="font-mono">{item.meta.registry.url}</span> ·{' '}
+                {t('registry.username')}: <span className="font-mono">{item.meta.registry.username}</span>
               </p>
-              {item.meta.registry.needsPassword && !item.hasPassword && <Alert variant="warning" description={t('registry.needsPassword')} />}
+              {item.meta.registry.needsPassword && !item.hasPassword && (
+                <Alert variant="warning" description={t('registry.needsPassword')} />
+              )}
               {item.hasPassword && <p className="text-xs text-muted-foreground">{t('registry.passwordSet')}</p>}
               <label htmlFor={`${ids}-pw`} className="text-sm font-medium">
                 {t('registry.password')}
               </label>
-              <PasswordInput id={`${ids}-pw`} value={password} disabled={!editable} autoComplete="off" onChange={(e) => setPassword(e.target.value)} />
+              <PasswordInput
+                id={`${ids}-pw`}
+                value={password}
+                disabled={!editable}
+                autoComplete="off"
+                onChange={(e) => setPassword(e.target.value)}
+              />
               <p className="text-xs text-muted-foreground">{t('registry.passwordHint')}</p>
             </section>
           )}
@@ -121,13 +162,23 @@ export function ItemDialog({ session, item, editable, onClose }: Props) {
               <h3 className="text-sm font-semibold">{t('item.env')}</h3>
               {item.env.some((r) => r.shared) && (
                 <p className="text-xs text-muted-foreground">
-                  {t('item.sharedEnv', { keys: item.env.filter((r) => r.shared).map((r) => r.key).join(', ') })}
+                  {t('item.sharedEnv', {
+                    keys: item.env
+                      .filter((r) => r.shared)
+                      .map((r) => r.key)
+                      .join(', '),
+                  })}
                 </p>
               )}
               {item.env.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{t('item.noEnv')}</p>
               ) : (
-                <EnvImportReview preview={preview} choices={vault} onChoices={editable ? setVault : () => undefined} mode="merge" />
+                <EnvImportReview
+                  preview={preview}
+                  choices={vault}
+                  onChoices={editable ? setVault : () => undefined}
+                  mode="merge"
+                />
               )}
             </section>
           )}
@@ -136,7 +187,9 @@ export function ItemDialog({ session, item, editable, onClose }: Props) {
             <section className="space-y-2">
               <h3 className="text-sm font-semibold">{t('item.compose')}</h3>
               {item.meta.overrideNames && item.meta.overrideNames.length > 0 && (
-                <p className="text-xs text-muted-foreground">{t('item.overrides', { names: item.meta.overrideNames.join(', ') })}</p>
+                <p className="text-xs text-muted-foreground">
+                  {t('item.overrides', { names: item.meta.overrideNames.join(', ') })}
+                </p>
               )}
               <pre className="max-h-[40vh] overflow-auto rounded-lg border border-border bg-muted/40 p-3 font-mono text-xs text-foreground">
                 {item.compose}

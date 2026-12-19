@@ -49,7 +49,9 @@ export function LeakSourcesCard({ settings }: { settings: LeakSettings }) {
               <span className="flex flex-col">
                 <span className="text-sm font-medium text-foreground">{t(`kind.${k.kind}`)}</span>
                 <span className="text-xs text-muted-foreground">
-                  {k.registered ? t(k.defaultEnabled ? 'settings.defaultOn' : 'settings.defaultOff') : t('settings.notLoaded')}
+                  {k.registered
+                    ? t(k.defaultEnabled ? 'settings.defaultOn' : 'settings.defaultOff')
+                    : t('settings.notLoaded')}
                 </span>
               </span>
               <span className="flex items-center gap-2">

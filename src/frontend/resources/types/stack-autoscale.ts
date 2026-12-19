@@ -52,7 +52,9 @@ export type AutoscaleStackView = {
 export function cooldownSeconds(minutes: number | null): number | null {
   if (minutes === null) return null;
   const seconds = Math.round(minutes * 60);
-  return Number.isFinite(seconds) && seconds >= AUTOSCALE_MIN_COOLDOWN_SECONDS && seconds <= AUTOSCALE_MAX_COOLDOWN_SECONDS
+  return Number.isFinite(seconds) &&
+    seconds >= AUTOSCALE_MIN_COOLDOWN_SECONDS &&
+    seconds <= AUTOSCALE_MAX_COOLDOWN_SECONDS
     ? seconds
     : null;
 }

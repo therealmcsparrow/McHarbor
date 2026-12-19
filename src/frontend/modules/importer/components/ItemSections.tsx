@@ -25,7 +25,8 @@ export function formatKiB(kib: number): string {
 
 /** A skipped stack's detail is its stack type, shown by its label rather than the raw key. */
 export function findingDetail(t: TFunction<'importer'>, f: Pick<Finding, 'code' | 'detail'>): string {
-  if (f.code === 'stack_type_not_supported' && f.detail) return t(`review.stackType.${f.detail as 'swarm' | 'kubernetes' | 'compose'}`);
+  if (f.code === 'stack_type_not_supported' && f.detail)
+    return t(`review.stackType.${f.detail as 'swarm' | 'kubernetes' | 'compose'}`);
   return f.detail ?? '';
 }
 
@@ -56,7 +57,8 @@ type MountProps = {
 export function MountChoices({ mounts, choices, onChange, disabled }: MountProps) {
   const { t } = useTranslation('importer');
   if (mounts.length === 0) return null;
-  const allowed = (m: BindMount, c: MountChoice) => (c === 'keep' ? m.keepAllowed : c === 'copy' ? m.copyAllowed : true);
+  const allowed = (m: BindMount, c: MountChoice) =>
+    c === 'keep' ? m.keepAllowed : c === 'copy' ? m.copyAllowed : true;
   return (
     <section className="space-y-2">
       <h3 className="text-sm font-semibold text-foreground">{t('mounts.title')}</h3>
@@ -89,7 +91,9 @@ export function MountChoices({ mounts, choices, onChange, disabled }: MountProps
               ))}
             </fieldset>
             <p className="text-xs text-muted-foreground">{t(`mounts.${current}Hint`)}</p>
-            {!m.copyAllowed && m.copyBlocked && <p className="text-xs text-muted-foreground">{t(`mounts.copyBlocked.${m.copyBlocked}`)}</p>}
+            {!m.copyAllowed && m.copyBlocked && (
+              <p className="text-xs text-muted-foreground">{t(`mounts.copyBlocked.${m.copyBlocked}`)}</p>
+            )}
           </div>
         );
       })}
@@ -97,7 +101,12 @@ export function MountChoices({ mounts, choices, onChange, disabled }: MountProps
   );
 }
 
-type GitProps = { item: ImportItem; mode: 'plain' | 'gitops'; onChange: (mode: 'plain' | 'gitops') => void; disabled: boolean };
+type GitProps = {
+  item: ImportItem;
+  mode: 'plain' | 'gitops';
+  onChange: (mode: 'plain' | 'gitops') => void;
+  disabled: boolean;
+};
 
 /** Where a Git-backed Portainer stack came from and what each import choice means for later changes. */
 export function GitSection({ item, mode, onChange, disabled }: GitProps) {
@@ -117,7 +126,13 @@ export function GitSection({ item, mode, onChange, disabled }: GitProps) {
       </dl>
       <fieldset className="flex flex-wrap gap-2 border-0 p-0">
         <legend className="sr-only">{t('git.title')}</legend>
-        <Button size="sm" variant={mode === 'plain' ? 'default' : 'outline'} aria-pressed={mode === 'plain'} disabled={disabled} onClick={() => onChange('plain')}>
+        <Button
+          size="sm"
+          variant={mode === 'plain' ? 'default' : 'outline'}
+          aria-pressed={mode === 'plain'}
+          disabled={disabled}
+          onClick={() => onChange('plain')}
+        >
           {t('git.plain')}
         </Button>
         <Button size="sm" variant="outline" aria-pressed={mode === 'gitops'} disabled>

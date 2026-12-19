@@ -73,35 +73,92 @@ export function AutoscalingServiceCard({ service, saving, onSave }: AutoscalingS
 
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField label={t('autoscaling.min')} htmlFor={id('min')}>
-          <NumberInput id={id('min')} min={1} max={AUTOSCALE_MAX_REPLICAS} className="w-32" value={draft.minReplicas}
-            disabled={refused && !draft.enabled} onChange={(minReplicas) => patch({ minReplicas })} />
+          <NumberInput
+            id={id('min')}
+            min={1}
+            max={AUTOSCALE_MAX_REPLICAS}
+            className="w-32"
+            value={draft.minReplicas}
+            disabled={refused && !draft.enabled}
+            onChange={(minReplicas) => patch({ minReplicas })}
+          />
         </FormField>
         <FormField label={t('autoscaling.max')} htmlFor={id('max')}>
-          <NumberInput id={id('max')} min={1} max={AUTOSCALE_MAX_REPLICAS} className="w-32" value={draft.maxReplicas}
-            disabled={refused && !draft.enabled} onChange={(maxReplicas) => patch({ maxReplicas })} />
+          <NumberInput
+            id={id('max')}
+            min={1}
+            max={AUTOSCALE_MAX_REPLICAS}
+            className="w-32"
+            value={draft.maxReplicas}
+            disabled={refused && !draft.enabled}
+            onChange={(maxReplicas) => patch({ maxReplicas })}
+          />
         </FormField>
         <FormField label={t('autoscaling.cpu')} htmlFor={id('cpu')} description={t('autoscaling.cpuHelp')}>
-          <NumberInput id={id('cpu')} min={0} max={AUTOSCALE_MAX_CPU} className="w-32" value={draft.cpuTarget}
-            disabled={refused && !draft.enabled} onChange={(cpuTarget) => patch({ cpuTarget })} />
+          <NumberInput
+            id={id('cpu')}
+            min={0}
+            max={AUTOSCALE_MAX_CPU}
+            className="w-32"
+            value={draft.cpuTarget}
+            disabled={refused && !draft.enabled}
+            onChange={(cpuTarget) => patch({ cpuTarget })}
+          />
         </FormField>
         <FormField label={t('autoscaling.memory')} htmlFor={id('memory')} description={t('autoscaling.memoryHelp')}>
-          <NumberInput id={id('memory')} min={0} max={AUTOSCALE_MAX_MEMORY} className="w-32" value={draft.memoryTarget}
-            disabled={refused && !draft.enabled} onChange={(memoryTarget) => patch({ memoryTarget })} />
+          <NumberInput
+            id={id('memory')}
+            min={0}
+            max={AUTOSCALE_MAX_MEMORY}
+            className="w-32"
+            value={draft.memoryTarget}
+            disabled={refused && !draft.enabled}
+            onChange={(memoryTarget) => patch({ memoryTarget })}
+          />
         </FormField>
         <FormField label={t('autoscaling.rps')} htmlFor={id('rps')} description={t('autoscaling.rpsHelp')}>
-          <NumberInput id={id('rps')} min={0} max={AUTOSCALE_MAX_RPS} className="w-32" value={draft.rpsTarget}
-            disabled={refused && !draft.enabled} onChange={(rpsTarget) => patch({ rpsTarget })} />
+          <NumberInput
+            id={id('rps')}
+            min={0}
+            max={AUTOSCALE_MAX_RPS}
+            className="w-32"
+            value={draft.rpsTarget}
+            disabled={refused && !draft.enabled}
+            onChange={(rpsTarget) => patch({ rpsTarget })}
+          />
         </FormField>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField label={t('autoscaling.upCooldown')} htmlFor={id('up')} description={t('autoscaling.cooldownHelp')}>
-          <NumberInput id={id('up')} nullable allowOutOfRange min={0.2} max={1440} step={0.5} className="w-32" value={upMinutes}
-            aria-invalid={up === null} disabled={refused && !draft.enabled} onChange={setUpMinutes} />
+          <NumberInput
+            id={id('up')}
+            nullable
+            allowOutOfRange
+            min={0.2}
+            max={1440}
+            step={0.5}
+            className="w-32"
+            value={upMinutes}
+            aria-invalid={up === null}
+            disabled={refused && !draft.enabled}
+            onChange={setUpMinutes}
+          />
         </FormField>
         <FormField label={t('autoscaling.downCooldown')} htmlFor={id('down')}>
-          <NumberInput id={id('down')} nullable allowOutOfRange min={0.2} max={1440} step={0.5} className="w-32" value={downMinutes}
-            aria-invalid={down === null} disabled={refused && !draft.enabled} onChange={setDownMinutes} />
+          <NumberInput
+            id={id('down')}
+            nullable
+            allowOutOfRange
+            min={0.2}
+            max={1440}
+            step={0.5}
+            className="w-32"
+            value={downMinutes}
+            aria-invalid={down === null}
+            disabled={refused && !draft.enabled}
+            onChange={setDownMinutes}
+          />
         </FormField>
       </div>
 

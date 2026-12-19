@@ -17,7 +17,10 @@ function serveStored(value: string | null, writes: unknown[]) {
     http.get(`*/api/settings/${KEY}`, () =>
       value === null
         ? HttpResponse.json({ success: false, error: 'not found' }, { status: 404 })
-        : HttpResponse.json({ success: true, data: { id: 's1', key: KEY, value, category: 'security', updatedAt: '' } }),
+        : HttpResponse.json({
+            success: true,
+            data: { id: 's1', key: KEY, value, category: 'security', updatedAt: '' },
+          }),
     ),
     http.put(`*/api/settings/${KEY}`, async ({ request }) => {
       writes.push(await request.json());

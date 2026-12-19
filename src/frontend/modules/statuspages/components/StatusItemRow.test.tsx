@@ -50,7 +50,10 @@ function serve(hits: string[]) {
     }),
     http.get('*/api/stacks', () => {
       hits.push('stacks');
-      return HttpResponse.json({ success: true, data: [{ id: 's1', name: 'shop-stack', status: 'running', services: [] }] });
+      return HttpResponse.json({
+        success: true,
+        data: [{ id: 's1', name: 'shop-stack', status: 'running', services: [] }],
+      });
     }),
     // env-1 offers the kind, env-2 has no such plugin data, env-3 declares it without the caller's key.
     http.get('*/api/status-pages/sources', ({ request }) => {

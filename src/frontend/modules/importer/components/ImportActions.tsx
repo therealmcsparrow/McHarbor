@@ -13,7 +13,13 @@ import { useDeployImported, useDiscardImport } from '../hooks/useImports';
 type DialogProps = { isOpen: boolean; onOpenChange: (next: boolean) => void; onSuccess: () => void };
 
 /** Discarding purges the session's staged files and credentials; it asks first and stays open on failure. */
-export function DiscardDialog({ sessionId, envId = '', isOpen, onOpenChange, onSuccess }: DialogProps & { sessionId: string; envId?: string }) {
+export function DiscardDialog({
+  sessionId,
+  envId = '',
+  isOpen,
+  onOpenChange,
+  onSuccess,
+}: DialogProps & { sessionId: string; envId?: string }) {
   const { t } = useTranslation('importer');
   const discard = useDiscardImport(envId);
   return (
@@ -51,7 +57,12 @@ export function DiscardButton({ sessionId, envId }: { sessionId: string; envId: 
   const [dialogOpen, setDialogOpen] = useState(false);
   return (
     <>
-      <Button variant="outline" permission={PERM.IMPORTS_MANAGE} permissionEnvironmentId={envId || undefined} onClick={() => setDialogOpen(true)}>
+      <Button
+        variant="outline"
+        permission={PERM.IMPORTS_MANAGE}
+        permissionEnvironmentId={envId || undefined}
+        onClick={() => setDialogOpen(true)}
+      >
         {t('review.discard')}
       </Button>
       <DiscardDialog
@@ -69,7 +80,14 @@ type DeployTarget = { name: string; envId: string };
 type DeployText = { title: string; description: string };
 
 /** Deploys imported stacks through the stack deploy route, which keeps its own gate and audit. */
-export function DeployDialog({ stacks, title, description, isOpen, onOpenChange, onSuccess }: DialogProps & DeployText & { stacks: DeployTarget[] }) {
+export function DeployDialog({
+  stacks,
+  title,
+  description,
+  isOpen,
+  onOpenChange,
+  onSuccess,
+}: DialogProps & DeployText & { stacks: DeployTarget[] }) {
   const { t } = useTranslation('importer');
   const deploy = useDeployImported();
   const envId = stacks.length === 1 ? stacks[0]?.envId : undefined;
@@ -103,7 +121,13 @@ export function DeployDialog({ stacks, title, description, isOpen, onOpenChange,
 }
 
 /** A row button deploys one stack; the bulk button deploys every imported stack, one after the other. */
-export function DeployButton({ stacks, label, ariaLabel, title, description }: DeployText & { stacks: DeployTarget[]; label: string; ariaLabel?: string }) {
+export function DeployButton({
+  stacks,
+  label,
+  ariaLabel,
+  title,
+  description,
+}: DeployText & { stacks: DeployTarget[]; label: string; ariaLabel?: string }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const single = stacks.length === 1;
   return (
@@ -119,7 +143,14 @@ export function DeployButton({ stacks, label, ariaLabel, title, description }: D
       >
         {label}
       </Button>
-      <DeployDialog stacks={stacks} title={title} description={description} isOpen={dialogOpen} onOpenChange={setDialogOpen} onSuccess={() => undefined} />
+      <DeployDialog
+        stacks={stacks}
+        title={title}
+        description={description}
+        isOpen={dialogOpen}
+        onOpenChange={setDialogOpen}
+        onSuccess={() => undefined}
+      />
     </>
   );
 }

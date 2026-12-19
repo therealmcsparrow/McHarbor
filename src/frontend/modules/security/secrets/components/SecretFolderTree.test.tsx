@@ -38,7 +38,13 @@ describe('SecretFolderTree', () => {
   it('renames a folder through the dialog, moving it and what is below it', async () => {
     const user = userEvent.setup();
     renderWithProviders(
-      <SecretFolderTree folders={[folder('team'), folder('team/db')]} selected="" onSelect={vi.fn()} total={2} ungrouped={0} />,
+      <SecretFolderTree
+        folders={[folder('team'), folder('team/db')]}
+        selected=""
+        onSelect={vi.fn()}
+        total={2}
+        ungrouped={0}
+      />,
     );
     const [renameTeam] = screen.getAllByRole('button', { name: 'Rename or move folder' });
     if (!renameTeam) throw new Error('no rename button');
@@ -54,21 +60,27 @@ describe('SecretFolderTree', () => {
   it('disables the folder actions the folder does not grant, and counts the subtree', async () => {
     renderWithProviders(
       <SecretFolderTree
-        folders={[folder('locked', { canManage: false, hasGrants: true, restricted: true, secretCount: 2 }), folder('locked/x', { canManage: false })]}
+        folders={[
+          folder('locked', { canManage: false, hasGrants: true, restricted: true, secretCount: 2 }),
+          folder('locked/x', { canManage: false }),
+        ]}
         selected=""
         onSelect={vi.fn()}
         total={3}
         ungrouped={0}
       />,
     );
-    for (const button of screen.getAllByRole('button', { name: 'Rename or move folder' })) expect(button).toBeDisabled();
+    for (const button of screen.getAllByRole('button', { name: 'Rename or move folder' }))
+      expect(button).toBeDisabled();
     for (const button of screen.getAllByRole('button', { name: 'Delete folder' })) expect(button).toBeDisabled();
     expect(screen.getByRole('button', { name: /^locked.*3$/ })).toBeInTheDocument();
     expect(renamed).not.toHaveBeenCalled();
   });
 
   it('hides nothing but disables access editing without secrets.manage_global', async () => {
-    renderWithProviders(<SecretFolderTree folders={[folder('team')]} selected="" onSelect={vi.fn()} total={1} ungrouped={0} />);
+    renderWithProviders(
+      <SecretFolderTree folders={[folder('team')]} selected="" onSelect={vi.fn()} total={1} ungrouped={0} />,
+    );
     expect(screen.getByRole('button', { name: 'Access to team' })).toBeDisabled();
   });
 });

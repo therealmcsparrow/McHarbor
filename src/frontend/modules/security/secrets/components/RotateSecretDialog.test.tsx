@@ -36,7 +36,13 @@ const stack: SecretImpactResource = {
   missing: false,
   supported: true,
 };
-const workflow: SecretImpactResource = { ...stack, resourceType: 'workflow', resourceId: 'wf1', resourceName: 'nightly', supported: false };
+const workflow: SecretImpactResource = {
+  ...stack,
+  resourceType: 'workflow',
+  resourceId: 'wf1',
+  resourceName: 'nightly',
+  supported: false,
+};
 
 function serve(opts: { applyStatus?: 'applied' | 'failed'; holdPut?: boolean } = {}) {
   const puts = vi.fn();
@@ -46,7 +52,16 @@ function serve(opts: { applyStatus?: 'applied' | 'failed'; holdPut?: boolean } =
     http.get('*/api/secrets/s1/impact', () =>
       HttpResponse.json({
         success: true,
-        data: { secretId: 's1', secretName: 'DB_PASSWORD', version: 3, autoApply: false, resources: [stack, workflow], staleCount: 0, missingCount: 0, prunableCount: 0 },
+        data: {
+          secretId: 's1',
+          secretName: 'DB_PASSWORD',
+          version: 3,
+          autoApply: false,
+          resources: [stack, workflow],
+          staleCount: 0,
+          missingCount: 0,
+          prunableCount: 0,
+        },
       }),
     ),
     http.put('*/api/secrets/s1', async ({ request }) => {
@@ -58,7 +73,9 @@ function serve(opts: { applyStatus?: 'applied' | 'failed'; holdPut?: boolean } =
       applies(await request.json());
       return HttpResponse.json({
         success: true,
-        data: [{ resourceType: 'stack', resourceId: 'web', resourceName: 'web', status: opts.applyStatus ?? 'applied' }],
+        data: [
+          { resourceType: 'stack', resourceId: 'web', resourceName: 'web', status: opts.applyStatus ?? 'applied' },
+        ],
       });
     }),
     http.post('*/api/secrets/s1/rollback', async ({ request }) => {

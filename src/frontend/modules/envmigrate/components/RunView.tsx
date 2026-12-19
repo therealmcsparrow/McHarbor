@@ -118,17 +118,37 @@ export function RunView({ migration }: { migration: Migration }) {
         <StatusError error={migration.lastError} title={t('run.failedTitle')} />
         <div className="flex-1" />
         {migration.status === 'running' && (
-          <Button size="sm" variant="outline" permission={PERM.ENVIRONMENTS_MIGRATE} permissionEnvironmentId={migration.sourceEnv} disabled={pause.isPending} onClick={() => pause.mutate()}>
+          <Button
+            size="sm"
+            variant="outline"
+            permission={PERM.ENVIRONMENTS_MIGRATE}
+            permissionEnvironmentId={migration.sourceEnv}
+            disabled={pause.isPending}
+            onClick={() => pause.mutate()}
+          >
             {t('run.pause')}
           </Button>
         )}
         {migration.status === 'paused' && (
-          <Button size="sm" variant="outline" permission={PERM.ENVIRONMENTS_MIGRATE} permissionEnvironmentId={migration.sourceEnv} disabled={resume.isPending} onClick={() => resume.mutate()}>
+          <Button
+            size="sm"
+            variant="outline"
+            permission={PERM.ENVIRONMENTS_MIGRATE}
+            permissionEnvironmentId={migration.sourceEnv}
+            disabled={resume.isPending}
+            onClick={() => resume.mutate()}
+          >
             {t('run.resume')}
           </Button>
         )}
         {cancellable && (
-          <Button size="sm" variant="destructive" permission={PERM.ENVIRONMENTS_MIGRATE} permissionEnvironmentId={migration.sourceEnv} onClick={() => setCancelOpen(true)}>
+          <Button
+            size="sm"
+            variant="destructive"
+            permission={PERM.ENVIRONMENTS_MIGRATE}
+            permissionEnvironmentId={migration.sourceEnv}
+            onClick={() => setCancelOpen(true)}
+          >
             {t('run.cancel')}
           </Button>
         )}

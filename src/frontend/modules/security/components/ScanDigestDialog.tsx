@@ -109,11 +109,16 @@ function ScanDigestBody({ digest, onClose }: { digest: ScanDigest | null; onClos
               value={draft.channels}
               onChange={(next) => set('channels', next)}
               options={(channels.data ?? []).map((c) => ({ value: c.id, label: c.name, description: c.type }))}
-              placeholder={channels.isError ? t('scanDigests.channelsUnavailable') : t('scanDigests.field.channelsPlaceholder')}
+              placeholder={
+                channels.isError ? t('scanDigests.channelsUnavailable') : t('scanDigests.field.channelsPlaceholder')
+              }
               ariaLabel={t('scanDigests.field.channels')}
             />
           </FormField>
-          <FormField label={t('scanDigests.field.severityFloor')} description={t('scanDigests.field.severityFloorHint')}>
+          <FormField
+            label={t('scanDigests.field.severityFloor')}
+            description={t('scanDigests.field.severityFloorHint')}
+          >
             <Select
               value={draft.severityFloor}
               onChange={(value) => set('severityFloor', value as DigestSeverity)}
@@ -134,8 +139,16 @@ function ScanDigestBody({ digest, onClose }: { digest: ScanDigest | null; onClos
         </div>
         <fieldset className="space-y-3">
           <legend className="mb-2 text-sm font-medium">{t('scanDigests.field.content')}</legend>
-          <SwitchRow label={t('scanDigests.field.includeNew')} checked={draft.includeNew} onChange={(v) => set('includeNew', v)} />
-          <SwitchRow label={t('scanDigests.field.includeTotals')} checked={draft.includeTotals} onChange={(v) => set('includeTotals', v)} />
+          <SwitchRow
+            label={t('scanDigests.field.includeNew')}
+            checked={draft.includeNew}
+            onChange={(v) => set('includeNew', v)}
+          />
+          <SwitchRow
+            label={t('scanDigests.field.includeTotals')}
+            checked={draft.includeTotals}
+            onChange={(v) => set('includeTotals', v)}
+          />
           <SwitchRow
             label={t('scanDigests.field.includeTopImages')}
             checked={draft.includeTopImages}

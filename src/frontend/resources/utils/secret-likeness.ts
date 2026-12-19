@@ -7,7 +7,8 @@
 const CREDENTIAL_URL = /[a-zA-Z][a-zA-Z0-9+.-]*:\/\/[^/\s:@]*:[^/\s@]+@/;
 const KEY_VALUE =
   /("?[A-Za-z0-9_.-]*(password|passwd|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|authorization|credential|kubeconfig|bearer)[A-Za-z0-9_.-]*"?\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s,;&}"']+)/i;
-const QUERY_CREDENTIAL = /([?&;](password|pass|pwd|token|secret|key|access_token|api_key|apikey|signature|sig)=)[^&;\s"]+/i;
+const QUERY_CREDENTIAL =
+  /([?&;](password|pass|pwd|token|secret|key|access_token|api_key|apikey|signature|sig)=)[^&;\s"]+/i;
 const TOKEN_SHAPE =
   /(\bgh[pousr]_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}|\bxox[abposr]-[A-Za-z0-9-]{10,}|\b(AKIA|ASIA)[0-9A-Z]{16}\b|\b[sr]k_live_[0-9A-Za-z]{16,}|\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}|LS0tLS1CRUdJTi[A-Za-z0-9+/=]*)/;
 const WEBHOOK_URL =

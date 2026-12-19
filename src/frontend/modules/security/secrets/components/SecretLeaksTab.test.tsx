@@ -21,9 +21,22 @@ describe('SecretLeaksTab', () => {
         asked(secretId);
         const items =
           secretId === 's1'
-            ? [{ id: 'f1', kind: 'compose', class: 'leak', status: 'open', resourceName: 'shop', secretVersion: 1, lastSeen: '2026-12-19T09:00:00Z' }]
+            ? [
+                {
+                  id: 'f1',
+                  kind: 'compose',
+                  class: 'leak',
+                  status: 'open',
+                  resourceName: 'shop',
+                  secretVersion: 1,
+                  lastSeen: '2026-12-19T09:00:00Z',
+                },
+              ]
             : [];
-        return HttpResponse.json({ success: true, data: { items, total: items.length, page: 1, perPage: 200, totalPages: 1 } });
+        return HttpResponse.json({
+          success: true,
+          data: { items, total: items.length, page: 1, perPage: 200, totalPages: 1 },
+        });
       }),
     );
   });

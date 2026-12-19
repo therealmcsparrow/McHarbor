@@ -71,7 +71,12 @@ describe('ScanDigestsPage', () => {
 
   it('puts a failed run behind the status error icon instead of truncating it into the row', async () => {
     const reason = 'ch-9: the webhook refused the digest with a very long explanation that must never be cut';
-    serve([digest({ lastRunAt: '2026-12-14T07:00:00Z', lastResult: { sent: 1, vulnerabilities: 4, new: 1, failed: [reason] } })]);
+    serve([
+      digest({
+        lastRunAt: '2026-12-14T07:00:00Z',
+        lastResult: { sent: 1, vulnerabilities: 4, new: 1, failed: [reason] },
+      }),
+    ]);
     const user = userEvent.setup();
     renderWithProviders(<ScanDigestsPage />);
     await screen.findByText('Weekly');

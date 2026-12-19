@@ -57,7 +57,10 @@ describe('ScanDigestDialog', () => {
       ),
       http.get('*/api/communication-channels', () => {
         channelSettingsCalls();
-        return HttpResponse.json({ success: false, error: 'forbidden', code: 'err.rbac.permission_denied' }, { status: 403 });
+        return HttpResponse.json(
+          { success: false, error: 'forbidden', code: 'err.rbac.permission_denied' },
+          { status: 403 },
+        );
       }),
       http.post('*/api/scans/digests', async ({ request }) => {
         saves('POST', await request.json());
@@ -121,7 +124,12 @@ describe('ScanDigestDialog', () => {
     await waitFor(() => expect(saves).toHaveBeenCalledTimes(1));
     expect(saves).toHaveBeenCalledWith(
       'PUT',
-      expect.objectContaining({ name: 'Weekly digest', cron: '0 8 * * 1', channels: ['ch-1'], environments: ['env-1'] }),
+      expect.objectContaining({
+        name: 'Weekly digest',
+        cron: '0 8 * * 1',
+        channels: ['ch-1'],
+        environments: ['env-1'],
+      }),
     );
   });
 

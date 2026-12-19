@@ -89,13 +89,19 @@ export default function MigratePage() {
       <Card className="space-y-4 p-4">
         <ol className="flex flex-wrap gap-4 text-xs text-muted-foreground" aria-label={t('title')}>
           {STEPS.map((s, i) => (
-            <li key={s} aria-current={s === step ? 'step' : undefined} className={s === step ? 'font-semibold text-foreground' : undefined}>
+            <li
+              key={s}
+              aria-current={s === step ? 'step' : undefined}
+              className={s === step ? 'font-semibold text-foreground' : undefined}
+            >
               {i + 1}. {t(`steps.${s}`)}
             </li>
           ))}
         </ol>
         {migration.isError && <Alert variant="destructive" description={migration.error.message} />}
-        {!migrationId && <TargetStep sourceEnv={sourceEnv} pending={plan.isPending} error={plan.error?.message} onPlan={onPlan} />}
+        {!migrationId && (
+          <TargetStep sourceEnv={sourceEnv} pending={plan.isPending} error={plan.error?.message} onPlan={onPlan} />
+        )}
         {m && step === 'plan' && (
           <>
             {plan.isError && <Alert variant="destructive" description={plan.error.message} />}
@@ -103,7 +109,12 @@ export default function MigratePage() {
           </>
         )}
         {m && (step === 'run' || step === 'finish') && <RunView migration={m} />}
-        {m && step === 'finish' && <FinishView migration={m} onRetired={() => void navigate(`/environments/${encodeURIComponent(m.targetEnv)}`)} />}
+        {m && step === 'finish' && (
+          <FinishView
+            migration={m}
+            onRetired={() => void navigate(`/environments/${encodeURIComponent(m.targetEnv)}`)}
+          />
+        )}
       </Card>
 
       <MigrationHistory envId={sourceEnv} current={migrationId} />

@@ -1652,6 +1652,12 @@ func (t *AgentTransport) ReadLoop() error {
 
 // ReadLoopContext is ReadLoop with a caller context that offline-batch ingests derive from, without inheriting its cancellation.
 func (t *AgentTransport) ReadLoopContext(ctx context.Context) (loopErr error) {
+	// Installed before anything can return: the loop runs on its own goroutine, so the
+	// socket may already be closed when it starts, and Done must still close then.
+	defer func() {
+		t.failPendingHTTPStreams(fmt.Errorf("agent transport closed"))
+		t.finish(loopErr)
+	}()
 	t.conn.Conn.SetReadLimit(maxAgentMessageBytes)
 	// Any frame at all proves the far end is alive, so every read pushes the
 	// deadline out; the pong handler covers the case where control pings are
@@ -1662,10 +1668,6 @@ func (t *AgentTransport) ReadLoopContext(ctx context.Context) (loopErr error) {
 	t.conn.Conn.SetPongHandler(func(string) error {
 		return t.conn.Conn.SetReadDeadline(time.Now().Add(KeepaliveTimeout))
 	})
-	defer func() {
-		t.failPendingHTTPStreams(fmt.Errorf("agent transport closed"))
-		t.finish(loopErr)
-	}()
 
 	for {
 		_, data, err := t.conn.Conn.ReadMessage()

@@ -38,7 +38,9 @@ function ScaleHistory({ stackName }: AutoscalingTabProps) {
               <td className="px-2 py-2 text-muted-foreground">{r.actor}</td>
               <td className="px-2 py-2">
                 <div className="flex items-center gap-1">
-                  <Badge variant={r.status === 'succeeded' ? 'success' : r.status === 'failed' ? 'destructive' : 'secondary'}>
+                  <Badge
+                    variant={r.status === 'succeeded' ? 'success' : r.status === 'failed' ? 'destructive' : 'secondary'}
+                  >
                     {t(`hooks.history.statusLabel.${r.status}`)}
                   </Badge>
                   {r.status === 'failed' && r.errorDetail !== '' && (

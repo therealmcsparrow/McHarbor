@@ -34,7 +34,9 @@ export function SecretLifecycleBadges({ secret, restricted }: { secret: Secret; 
               <IconShieldLock className="size-3" aria-hidden />
             </Badge>
           </TooltipTrigger>
-          <TooltipContent>{t(`policy.badgeHint.${protectedMode}`, { count: secret.policy?.revealApprovers ?? 1 })}</TooltipContent>
+          <TooltipContent>
+            {t(`policy.badgeHint.${protectedMode}`, { count: secret.policy?.revealApprovers ?? 1 })}
+          </TooltipContent>
         </Tooltip>
       )}
       {state.rotationDue && (
@@ -43,7 +45,10 @@ export function SecretLifecycleBadges({ secret, restricted }: { secret: Secret; 
             <Badge variant="warning">{t('lifecycle.badges.due')}</Badge>
           </TooltipTrigger>
           <TooltipContent>
-            {t('lifecycle.badges.dueHint', { date: formatDate(secret.rotationDueAt ?? ''), days: secret.rotateEveryDays })}
+            {t('lifecycle.badges.dueHint', {
+              date: formatDate(secret.rotationDueAt ?? ''),
+              days: secret.rotateEveryDays,
+            })}
           </TooltipContent>
         </Tooltip>
       )}
@@ -52,7 +57,9 @@ export function SecretLifecycleBadges({ secret, restricted }: { secret: Secret; 
           <TooltipTrigger asChild>
             <Badge variant="destructive">{t('lifecycle.badges.expired')}</Badge>
           </TooltipTrigger>
-          <TooltipContent>{t('lifecycle.badges.expiredHint', { date: formatDate(secret.expiresAt ?? '') })}</TooltipContent>
+          <TooltipContent>
+            {t('lifecycle.badges.expiredHint', { date: formatDate(secret.expiresAt ?? '') })}
+          </TooltipContent>
         </Tooltip>
       )}
       {state.expiring && (
@@ -60,7 +67,9 @@ export function SecretLifecycleBadges({ secret, restricted }: { secret: Secret; 
           <TooltipTrigger asChild>
             <Badge variant="warning">{t('lifecycle.badges.expiring')}</Badge>
           </TooltipTrigger>
-          <TooltipContent>{t('lifecycle.badges.expiringHint', { date: formatDate(secret.expiresAt ?? '') })}</TooltipContent>
+          <TooltipContent>
+            {t('lifecycle.badges.expiringHint', { date: formatDate(secret.expiresAt ?? '') })}
+          </TooltipContent>
         </Tooltip>
       )}
       {(secret.tags ?? []).map((tag) => (

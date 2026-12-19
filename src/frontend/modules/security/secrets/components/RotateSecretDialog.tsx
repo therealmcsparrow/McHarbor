@@ -43,7 +43,12 @@ type RotateSecretDialogProps = {
  * pre-selected), then confirm. It runs the existing routes in order — PUT the value
  * (secrets.manage), then apply to the chosen rows (secrets.apply) — and reports each row.
  */
-export function RotateSecretDialog({ open: isOpen, onOpenChange, secret, onRotatedWithStale }: RotateSecretDialogProps) {
+export function RotateSecretDialog({
+  open: isOpen,
+  onOpenChange,
+  secret,
+  onRotatedWithStale,
+}: RotateSecretDialogProps) {
   const { t } = useTranslation('secrets');
   const canApply = usePermission(PERM.SECRETS_APPLY);
   const rotate = useRotateSecret();
@@ -168,7 +173,11 @@ export function RotateSecretDialog({ open: isOpen, onOpenChange, secret, onRotat
 
         {step === 'confirm' && (
           <p className="text-sm">
-            {t('vaultUx.rotate.summary', { name: secret?.name ?? '', version: (secret?.version ?? 0) + 1, count: restartCount })}
+            {t('vaultUx.rotate.summary', {
+              name: secret?.name ?? '',
+              version: (secret?.version ?? 0) + 1,
+              count: restartCount,
+            })}
           </p>
         )}
 
@@ -182,7 +191,13 @@ export function RotateSecretDialog({ open: isOpen, onOpenChange, secret, onRotat
               <p className="text-sm text-muted-foreground">{t('vaultUx.rotate.doneBody')}</p>
             )}
             {results.length > 0 && (
-              <RotateImpactList resources={resources} selected={selected} selectable={false} statuses={statuses} onToggle={() => {}} />
+              <RotateImpactList
+                resources={resources}
+                selected={selected}
+                selectable={false}
+                statuses={statuses}
+                onToggle={() => {}}
+              />
             )}
           </div>
         )}

@@ -118,7 +118,9 @@ export function MoveVolumeSettings({ plan, volumes, onVolumesChange, targetEnvId
                         updateVolume(
                           volume.sourceName,
                           volume.sourceDestination ?? source.destination,
-                          isBind ? { targetSource: changeEvent.target.value } : { targetName: changeEvent.target.value },
+                          isBind
+                            ? { targetSource: changeEvent.target.value }
+                            : { targetName: changeEvent.target.value },
                         )
                       }
                       placeholder={isBind ? source.source : source.name}

@@ -26,8 +26,13 @@ export function FindingList({ findings }: { findings: Finding[] }) {
   return (
     <ul className="space-y-1.5" aria-label={t('plan.findings')}>
       {findings.map((f) => (
-        <li key={`${f.code}|${f.subject ?? ''}|${f.detail ?? ''}`} className="flex flex-wrap items-center gap-2 text-sm">
-          <Badge variant={f.severity === 'blocking' ? 'destructive' : 'warning'}>{t(`plan.severity.${f.severity}`)}</Badge>
+        <li
+          key={`${f.code}|${f.subject ?? ''}|${f.detail ?? ''}`}
+          className="flex flex-wrap items-center gap-2 text-sm"
+        >
+          <Badge variant={f.severity === 'blocking' ? 'destructive' : 'warning'}>
+            {t(`plan.severity.${f.severity}`)}
+          </Badge>
           <span className="text-foreground">{t(`plan.findingCodes.${f.code}`)}</span>
           {f.subject && <span className="font-mono text-xs text-muted-foreground">{f.subject}</span>}
           {f.detail && <span className="font-mono text-xs text-muted-foreground">{f.detail}</span>}
@@ -145,7 +150,9 @@ export function FolderTable({ plan, selected, onToggle }: FolderProps) {
         {plan.folders.map((f) => (
           <li key={f.path} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
             {f.dataRoot || f.refused ? (
-              <Badge variant={f.refused ? 'secondary' : 'info'}>{f.refused ? t('plan.refused') : t('plan.dataRoot')}</Badge>
+              <Badge variant={f.refused ? 'secondary' : 'info'}>
+                {f.refused ? t('plan.refused') : t('plan.dataRoot')}
+              </Badge>
             ) : (
               <Checkbox
                 aria-label={f.path}
@@ -155,7 +162,9 @@ export function FolderTable({ plan, selected, onToggle }: FolderProps) {
             )}
             <span className="font-mono text-xs text-foreground">{f.path}</span>
             <span className="text-xs text-muted-foreground">{f.stacks.join(', ')}</span>
-            {(f.dataRoot || f.selected) && <span className="text-xs text-muted-foreground">{formatBytes(f.bytes)}</span>}
+            {(f.dataRoot || f.selected) && (
+              <span className="text-xs text-muted-foreground">{formatBytes(f.bytes)}</span>
+            )}
           </li>
         ))}
       </ul>

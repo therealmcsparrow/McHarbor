@@ -42,7 +42,10 @@ export function SecretLifecycleFields({ value, onChange }: SecretLifecycleFields
             }
             options={[
               { value: '0', label: t('lifecycle.never') },
-              ...ROTATE_EVERY_PRESETS.map((days) => ({ value: String(days), label: t('lifecycle.days', { count: days }) })),
+              ...ROTATE_EVERY_PRESETS.map((days) => ({
+                value: String(days),
+                label: t('lifecycle.days', { count: days }),
+              })),
               { value: CUSTOM, label: t('lifecycle.custom') },
             ]}
           />

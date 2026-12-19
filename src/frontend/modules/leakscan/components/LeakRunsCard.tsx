@@ -57,7 +57,9 @@ export function LeakRunsCard() {
               {(runs.data ?? []).map((r) => (
                 <tr key={r.id}>
                   <td className="py-1.5">{formatDate(r.startedAt)}</td>
-                  <td className="py-1.5">{t(`runs.trigger.${r.trigger === 'schedule' || r.trigger === 'test' ? r.trigger : 'manual'}`)}</td>
+                  <td className="py-1.5">
+                    {t(`runs.trigger.${r.trigger === 'schedule' || r.trigger === 'test' ? r.trigger : 'manual'}`)}
+                  </td>
                   <td className="py-1.5">
                     <span className="flex items-center gap-2">
                       <Badge variant={statusVariant[r.status]}>{t(`runs.status.${r.status}`)}</Badge>

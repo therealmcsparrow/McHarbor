@@ -181,7 +181,9 @@ describe('AutoscalingTab', () => {
     const user = userEvent.setup();
     mount();
     const web = await screen.findByRole('region', { name: 'web' });
-    expect(within(screen.getByRole('region', { name: 'api' })).queryByRole('button', { name: 'View the error' })).toBeNull();
+    expect(
+      within(screen.getByRole('region', { name: 'api' })).queryByRole('button', { name: 'View the error' }),
+    ).toBeNull();
     await user.click(within(web).getByRole('button', { name: 'View the error' }));
     expect(await screen.findByText('the proxy rejected the configuration')).toBeVisible();
   });

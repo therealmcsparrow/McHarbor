@@ -6,7 +6,9 @@ import { Link } from 'react-router';
 import type { SecretImpactResource } from '../types';
 
 /** Where an operator unlinks or edits a resource that resolves a secret; null when it has no page. */
-export function resourceHref(resource: Pick<SecretImpactResource, 'resourceType' | 'resourceId' | 'resourceName' | 'environmentId'>): string | null {
+export function resourceHref(
+  resource: Pick<SecretImpactResource, 'resourceType' | 'resourceId' | 'resourceName' | 'environmentId'>,
+): string | null {
   const env = resource.environmentId ? `?env=${encodeURIComponent(resource.environmentId)}` : '';
   switch (resource.resourceType) {
     case 'stack':

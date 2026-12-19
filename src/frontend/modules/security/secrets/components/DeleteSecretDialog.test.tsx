@@ -37,7 +37,7 @@ function dialog(onOpenChange: (open: boolean) => void = vi.fn()) {
   );
 }
 
-const noReferences =http.get('*/api/secrets/s1/references', () => HttpResponse.json({ success: true, data: [] }));
+const noReferences = http.get('*/api/secrets/s1/references', () => HttpResponse.json({ success: true, data: [] }));
 
 function impactOf(resources: SecretImpactResource[]) {
   return http.get('*/api/secrets/s1/impact', () =>

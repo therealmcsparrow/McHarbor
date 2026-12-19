@@ -54,7 +54,9 @@ function renderRow(finding: LeakFinding) {
 }
 
 describe('FindingRowActions', () => {
-  beforeEach(() => grantPermissions(['leakscan.view', 'leakscan.manage', 'secrets.manage', 'stacks.manage', 'containers.view']));
+  beforeEach(() =>
+    grantPermissions(['leakscan.view', 'leakscan.manage', 'secrets.manage', 'stacks.manage', 'containers.view']),
+  );
 
   it('Rotate opens the vault rotation dialog of this secret', async () => {
     const user = userEvent.setup();
@@ -74,7 +76,9 @@ describe('FindingRowActions', () => {
       location: { offset: 0, timestamp: '2026-12-19T10:00:05.5Z' },
     });
     await user.click(screen.getByRole('button', { name: 'Open in the log viewer' }));
-    expect(screen.getByRole('status', { name: 'where' })).toHaveTextContent('/logs?container=abc123&q=2026-12-19T10%3A00%3A05');
+    expect(screen.getByRole('status', { name: 'where' })).toHaveTextContent(
+      '/logs?container=abc123&q=2026-12-19T10%3A00%3A05',
+    );
     expect(useEnvironmentStore.getState().currentId).toBe('env1');
   });
 

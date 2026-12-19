@@ -83,13 +83,13 @@ export function useScanDigestColumns(handlers: DigestColumnActions) {
           const problem = d.lastResult?.error || d.lastResult?.failed?.join('\n') || '';
           return (
             <div className="flex items-center gap-2">
-              <Badge variant={d.lastResult?.error ? 'destructive' : d.lastResult?.failed?.length ? 'warning' : 'secondary'}>
+              <Badge
+                variant={d.lastResult?.error ? 'destructive' : d.lastResult?.failed?.length ? 'warning' : 'secondary'}
+              >
                 {lastRun(d)}
               </Badge>
               <StatusError error={problem} />
-              {d.lastResult?.at && (
-                <span className="text-xs text-muted-foreground">{formatDate(d.lastResult.at)}</span>
-              )}
+              {d.lastResult?.at && <span className="text-xs text-muted-foreground">{formatDate(d.lastResult.at)}</span>}
             </div>
           );
         },

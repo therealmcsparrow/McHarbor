@@ -165,7 +165,9 @@ describe('subject availability card', () => {
       <SubjectAvailabilityCard envId="env-1" subjectType="container" subjectId="web" titleKey="card.containerTitle" />,
     );
     expect(await screen.findByText(/Tracking since/)).toBeInTheDocument();
-    expect(screen.getByText('The figures cover 25% of the last 30 days; the rest was not tracked yet.')).toBeInTheDocument();
+    expect(
+      screen.getByText('The figures cover 25% of the last 30 days; the rest was not tracked yet.'),
+    ).toBeInTheDocument();
     const untracked = document.querySelector('[title*="Not tracked yet"]');
     const unknown = document.querySelector('[title*="Not observed"]');
     expect(untracked?.querySelector('.border-dashed')).not.toBeNull();

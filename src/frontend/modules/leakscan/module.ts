@@ -13,9 +13,21 @@ const LeakScanSettingsPage = lazy(() => import('./pages/LeakScanSettingsPage'));
 export default defineModule({
   id: 'leakscan',
   namespaces: ['leakscan'],
-  permissions: [PERM.CONTAINERS_VIEW, PERM.LEAKSCAN_VIEW, PERM.LEAKSCAN_MANAGE, PERM.SECRETS_MANAGE, PERM.STACKS_MANAGE],
+  permissions: [
+    PERM.CONTAINERS_VIEW,
+    PERM.LEAKSCAN_VIEW,
+    PERM.LEAKSCAN_MANAGE,
+    PERM.SECRETS_MANAGE,
+    PERM.STACKS_MANAGE,
+  ],
   commands: [
-    { order: 207, to: '/security/leaks', labelKey: 'nav.leakScan', icon: IconShieldSearch, permission: PERM.LEAKSCAN_VIEW },
+    {
+      order: 207,
+      to: '/security/leaks',
+      labelKey: 'nav.leakScan',
+      icon: IconShieldSearch,
+      permission: PERM.LEAKSCAN_VIEW,
+    },
   ],
   routes: [
     { path: 'security/leaks', page: LeakScanPage, handle: SCROLL.data },

@@ -31,7 +31,9 @@ export function MoveWarning({ users }: MoveWarningProps) {
               </li>
             ))}
           </ul>
-          {users.length > shown.length && <p>{t('folders.moveWarning.more', { count: users.length - shown.length })}</p>}
+          {users.length > shown.length && (
+            <p>{t('folders.moveWarning.more', { count: users.length - shown.length })}</p>
+          )}
         </>
       }
     />

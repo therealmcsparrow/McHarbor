@@ -7,12 +7,7 @@ import { api, type PaginatedData } from '@core/api/client';
 import { PERM } from '@core/auth/permissionKeys';
 import { SECRETS_QUERY_KEY } from '@resources/hooks/useSecretsList';
 import { assertSuccess } from '@resources/utils/api-mutation';
-import type {
-  RevealRequestResult,
-  SecretPolicy,
-  SecretPolicyResult,
-  SecretPolicySpec,
-} from '@core/types/secrets';
+import type { RevealRequestResult, SecretPolicy, SecretPolicyResult, SecretPolicySpec } from '@core/types/secrets';
 import type { ApprovalRequest } from '../../hooks/useApprovals';
 
 /** The reveal gate's keys: a reveal request needs the same authority as the reveal itself. */

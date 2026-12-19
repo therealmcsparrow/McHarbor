@@ -50,10 +50,7 @@ describe('SecretPicker', () => {
   it('offers only the secrets the user holds secrets.use on, naming the key on the rest', async () => {
     // secrets.use on env-a only: the env-a secret is usable, the global one needs a global grant.
     grantPermissions(['secrets.view'], { 'env-a': ['secrets.use'] });
-    listSecrets([
-      secret({}),
-      secret({ id: 's2', name: 'TEAM_DB', scope: 'environment', environmentId: 'env-a' }),
-    ]);
+    listSecrets([secret({}), secret({ id: 's2', name: 'TEAM_DB', scope: 'environment', environmentId: 'env-a' })]);
     const user = userEvent.setup();
     const onChange = vi.fn();
     renderWithProviders(<SecretPicker value="" onChange={onChange} />);

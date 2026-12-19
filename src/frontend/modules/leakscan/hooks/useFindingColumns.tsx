@@ -24,14 +24,17 @@ const statusVariant: Record<LeakStatus, 'warning' | 'secondary' | 'success'> = {
 /** Where a finding is, from its location: never the text around the hit, which is not stored. */
 export function useDescribeLocation() {
   const { t } = useTranslation('leakscan');
-  return useCallback((f: LeakFinding) => {
-    const parts = [t(`kind.${f.kind}`), f.resourceName];
-    if (f.location.field) parts.push(f.location.field);
-    else if (f.location.path) parts.push(f.location.path);
-    if (f.history && f.location.line) parts.push(t('location.line', { line: f.location.line }));
-    if (f.location.timestamp) parts.push(t('location.at', { time: formatDate(f.location.timestamp) }));
-    return parts.filter(Boolean).join(' · ');
-  }, [t]);
+  return useCallback(
+    (f: LeakFinding) => {
+      const parts = [t(`kind.${f.kind}`), f.resourceName];
+      if (f.location.field) parts.push(f.location.field);
+      else if (f.location.path) parts.push(f.location.path);
+      if (f.history && f.location.line) parts.push(t('location.line', { line: f.location.line }));
+      if (f.location.timestamp) parts.push(t('location.at', { time: formatDate(f.location.timestamp) }));
+      return parts.filter(Boolean).join(' · ');
+    },
+    [t],
+  );
 }
 
 export function useFindingColumns(handlers: FindingActions) {

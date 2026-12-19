@@ -61,7 +61,12 @@ function PushWebhookRepo({ repo }: { repo: Repo }) {
     >
       <div className="space-y-3 px-3 pb-3">
         <div className="flex items-center gap-2">
-          <Input readOnly value={url} aria-label={t('push.urlFor', { repo: repo.name })} className="font-mono text-xs" />
+          <Input
+            readOnly
+            value={url}
+            aria-label={t('push.urlFor', { repo: repo.name })}
+            className="font-mono text-xs"
+          />
           <Button variant="outline" size="icon" aria-label={t('push.copyUrlFor', { repo: repo.name })} onClick={copy}>
             {copied ? <IconCheck className="size-4" /> : <IconCopy className="size-4" />}
           </Button>
