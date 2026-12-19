@@ -32,7 +32,12 @@ export function MoveReviewNotice({ secretId }: { secretId: string | null }) {
       })}
       action={
         canManage ? (
-          <Button size="sm" variant="outline" disabled={markReviewed.isPending} onClick={() => markReviewed.mutate({ id: secretId, movedAt: review.movedAt })}>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={markReviewed.isPending}
+            onClick={() => markReviewed.mutate({ id: secretId, movedAt: review.movedAt })}
+          >
             {t('moveReview.markReviewed')}
           </Button>
         ) : undefined
