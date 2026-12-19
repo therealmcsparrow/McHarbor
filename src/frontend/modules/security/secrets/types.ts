@@ -21,6 +21,11 @@ export type {
   SecretFolderGrant,
   SecretBulkInput,
   SecretBulkResult,
+  SecretPolicy,
+  SecretPolicyPrincipal,
+  SecretPolicySpec,
+  SecretPolicySummary,
+  SecretRevealMode,
 } from '@core/types/secrets';
 export {
   SECRET_ELEVATED_SCOPES,

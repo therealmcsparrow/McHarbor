@@ -4,10 +4,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useApprovalCategoryLabel } from '../../hooks/useApprovalCategoryLabel';
+import { Input } from '@resources/components/ui/Input';
 import { MutationConfirmDialog } from '@resources/components/ui/MutationConfirmDialog';
+import { PasswordInput } from '@resources/components/ui/PasswordInput';
 import { Textarea } from '@resources/components/ui/Textarea';
 import { PERM } from '@core/auth/permissionKeys';
-import { useDecideApproval, type ApprovalRequest } from '../../hooks/useApprovals';
+import { needsStepUp, useDecideApproval, type ApprovalRequest } from '../../hooks/useApprovals';
 
 type ApprovalDecisionDialogProps = {
   request: ApprovalRequest | null;
@@ -20,6 +22,9 @@ export function ApprovalDecisionDialog({ request, approve, onOpenChange }: Appro
   const categoryLabel = useApprovalCategoryLabel();
   const decide = useDecideApproval();
   const [note, setNote] = useState('');
+  const [password, setPassword] = useState('');
+  const [totpCode, setTotpCode] = useState('');
+  const stepUp = needsStepUp(request);
 
   const values = {
     category: request ? categoryLabel(request.category) : '',
@@ -31,7 +36,11 @@ export function ApprovalDecisionDialog({ request, approve, onOpenChange }: Appro
     <MutationConfirmDialog
       open={request !== null}
       onOpenChange={(isOpen) => {
-        if (!isOpen) setNote('');
+        if (!isOpen) {
+          setNote('');
+          setPassword('');
+          setTotpCode('');
+        }
         onOpenChange(isOpen);
       }}
       title={approve ? t('governance.approvals.approveTitle') : t('governance.approvals.denyTitle')}
@@ -44,7 +53,13 @@ export function ApprovalDecisionDialog({ request, approve, onOpenChange }: Appro
       variant={approve ? 'caution' : 'destructive'}
       permission={PERM.APPROVALS_DECIDE}
       mutation={decide}
-      variables={{ id: request?.id ?? '', approve, note }}
+      disabled={stepUp && password === '' && totpCode === ''}
+      variables={{
+        id: request?.id ?? '',
+        approve,
+        note,
+        stepUp: stepUp ? { password: password || undefined, totpCode: totpCode || undefined } : undefined,
+      }}
     >
       <label className="block space-y-1">
         <span className="text-xs font-medium text-muted-foreground">{t('governance.approvals.note')}</span>
@@ -55,6 +70,25 @@ export function ApprovalDecisionDialog({ request, approve, onOpenChange }: Appro
           rows={3}
         />
       </label>
+      {stepUp && (
+        <div className="space-y-2">
+          <p className="text-xs text-muted-foreground">{t('governance.approvals.stepUpHint')}</p>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-muted-foreground">{t('governance.approvals.password')}</span>
+            <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-muted-foreground">{t('governance.approvals.totp')}</span>
+            <Input
+              variant="outline"
+              value={totpCode}
+              onChange={(e) => setTotpCode(e.target.value)}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+            />
+          </label>
+        </div>
+      )}
     </MutationConfirmDialog>
   );
 }

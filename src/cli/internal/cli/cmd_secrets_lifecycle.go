@@ -29,6 +29,7 @@ func secretPath(id string) string { return "/api/secrets/" + url.PathEscape(id) 
 // vault's folders (with their access), tags, expiry dates and rotation reminders.
 func addSecretsLifecycleCommands(sx *cobra.Command, g *globals) {
 	sx.AddCommand(secretsListCommand(g), secretsSetCommand(g), secretsFolderCommand(g))
+	addSecretsPolicyCommands(sx, g)
 }
 
 func secretsListCommand(g *globals) *cobra.Command {

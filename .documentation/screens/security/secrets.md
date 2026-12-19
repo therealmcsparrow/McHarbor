@@ -472,6 +472,69 @@ needs only the permission, so `mcharbor secrets settings set --solo-reveal off` 
 Every change is audited at warning as `secrets.solo_reveal_changed` and announced to every
 administrator in-app. `mcharbor secrets settings get` shows the setting.
 
+### Per-secret policy
+
+A secret can carry a **policy** of its own, on the **Policy** tab of its detail view
+(click the name). A policy only narrows what roles and folder grants already allow; it never
+gives anyone access. It is checked after the role permission and the folder grants.
+
+| Field | Values | What it does |
+|---|---|---|
+| **Reveal** | *As roles allow* (`default`), *Nobody reveals it* (`never`), *Two people* (`two_person`) | `never` refuses every reveal, administrators and solo reveal included; `two_person` needs another person's approval for each reveal |
+| **Approvals needed** | 1 to 3 | How many people must approve a two-person reveal |
+| **Who may reveal** | roles and users | With any listed, only they may reveal the secret or approve a reveal of it |
+| **Who may link** | roles and users | With any listed, only they may save a new `${secret:NAME}` reference to it or link it to a credential field. A refusal reads exactly like a missing secret |
+| **On expiry** | *Warn* (`warn`), *Block new use* (`block`) | After the secret's **Expires on** date, `block` refuses new references and every new resolution (a `${secret:NAME}` in a deploy, workflow or build, a credential field linked to it such as a registry or Git login, and a plugin or channel setting linked to it) with an error naming the secret; a stack deploy fails with *The vault secret NAME has expired and its policy blocks new use* (`err.stack.secret_expired`). Running workloads are not touched. `warn` only alerts |
+
+The table shows a shield badge beside a two-person or never secret.
+
+**References recorded before a policy keep resolving.** Narrowing *Who may link* does not
+break what already uses the secret; the Policy tab says how many references predate it, and the
+**Used by** tab links to each one to unlink or edit it.
+
+**Two-person reveal.** The reveal dialog follows the request:
+
+1. **Request reveal**: you give a reason (at least ten characters). You need the same reveal
+   authority as for a reveal (an elevation for `secrets.reveal`, or solo reveal). The request
+   appears on **Security → Approvals** as *Reveal a two-person secret*, with the secret's name,
+   scope, your name and the reason, never the value, and approvers get a push notice.
+2. **Waiting for approval**: **Cancel request** withdraws it. It stays available once approved,
+   and when an approval lapsed unused the dialog says so and offers to withdraw it while you ask
+   again.
+3. An approver approves it on **Security → Approvals**. The approver needs `approvals.decide`
+   (to reach the queue) and `secrets.approve_reveal` at the secret's environment, must confirm
+   a step-up in the decision dialog, cannot be the requester, and must be in *Who may reveal*
+   when that is set.
+4. **Approved, reveal within 14:32**: within **15 minutes** of the last approval you reveal it
+   through the ordinary path (step-up, reason, hourly limit, audit before the value is read,
+   the notice to administrators). One approval gives one reveal; the reveal's audit entry
+   carries `approval=<id>`.
+
+A reveal request is never a replayable approval route: the approval is spent by the reveal
+itself, so the value only ever goes to the person who asked.
+
+**Changing a policy.** Tightening applies at once. Loosening a two-person or never secret (a
+looser reveal mode, fewer approvers, a wider principal list, or `block` to `warn`) is held:
+the tab says *Needs approval from a second person*, the change waits as *A loosening waits for
+approval* (approval category *Loosen a protected secret's policy*, approver key
+`secrets.manage_policy`, decided with a step-up), and you apply it with **Apply approved
+change** within 15 minutes of the approval. The approval applies only the exact change it showed,
+and only if the policy has not changed since; otherwise apply answers *The policy changed after
+this change was held* (`err.secret.policy_changed`) and nothing is applied. This stops one administrator from switching a
+policy off, revealing, and switching it back. Setting *Two people* is refused when no other
+active person could approve (`secrets.approve_reveal` at the secret's environment,
+`approvals.decide`, and a place in *Who may reveal*), so a secret cannot be locked out by
+accident. A global secret's policy also needs `secrets.manage_global`, and a secret in a
+restricted folder needs the folder's manage grant.
+
+Without the approvals module, *Two people* cannot be set, and an existing two-person secret
+cannot be revealed (*Two-person rules need the approvals module*).
+
+Audit actions, all at warning: `secret.policy_changed`, `secret.policy_loosen_requested`,
+`secret.policy_loosened`, `secret.reveal_requested`, `secret.reveal_request_cancelled`, and
+`reveal_secret_denied` with `reason=policy_never`, `approval_required`, `approval_invalid` or
+`approvals_unavailable`. The approvals module audits the decisions as it does for every request.
+
 Two things are never revealable at all: **application credentials** (see below), and
 historical versions. Rolling back restores a previous value as the current one; it does not
 display it.
@@ -709,12 +772,15 @@ From a terminal: `mcharbor stack env vault <stack> KEY[=NAME]... [--scope stack|
 | `secrets.use` | Link a vault secret to a credential field, or save a new `${secret:NAME}` in stack variables, an App Store install, a workflow node or a build definition, checked at the secret's scope; save or test a reference to an external source, checked where that source lives | environment |
 | `secrets.reveal` | Read a stored value in plaintext, and browse `/run/secrets` in a container's Files tab | environment |
 | `secrets.apply` | Recreate containers and redeploy stacks so they pick up a rotated secret | environment |
+| `secrets.manage_policy` | Set a secret's own policy; loosening a protected one is held for a second holder's approval | environment |
+| `secrets.approve_reveal` | Approve another person's request to reveal a two-person secret, inside a step-up window | environment |
 
 `secrets.reveal` is in no preset by design, and is unreachable via an API key; reveals are
 interactive sessions only. With solo reveal on, `secrets.manage_global` also reveals (still only
 in an interactive session). `secrets.manage_global` is also what forces a delete past a live
 reference, and what reads and changes a folder's access. A folder's grants narrow every key
-above for the secrets in it; they never add one (see *Folder access*).
+above for the secrets in it; they never add one (see *Folder access*). A secret's own policy
+narrows them further (see *Per-secret policy*). Neither new key is in a role preset.
 
 ## Routes
 
@@ -745,6 +811,11 @@ POST   /api/secrets/{id}/references/prune  drop dead references  secrets.manage
 GET    /api/secrets/{id}/versions    rotation history     secrets.view
 POST   /api/secrets/{id}/rollback    restore a version    secrets.manage
 POST   /api/secrets/generate         mint a value         secrets.manage
-POST   /api/secrets/{id}/reveal      read a value         secrets.reveal (or manage_global with solo reveal on) + a step-up window
+POST   /api/secrets/{id}/reveal      read a value         secrets.reveal (or manage_global with solo reveal on) + a step-up window (+ approvalId for a two-person secret)
+GET    /api/secrets/{id}/policy      the policy           secrets.view
+PUT    /api/secrets/{id}/policy      change it            secrets.manage_policy (+ manage_global for a global secret); 202 + approvalId when a loosening is held
+POST   /api/secrets/{id}/policy/apply  apply a held loosening   secrets.manage_policy
+POST   /api/secrets/{id}/reveal-requests   ask a second person   secrets.reveal or manage_global (the reveal gate); 202 {approvalId, expiresAt}
+DELETE /api/secrets/{id}/reveal-requests/{approvalId}   cancel it   secrets.reveal or manage_global
 POST   /api/auth/sudo                open a step-up window (self-service)
 ```

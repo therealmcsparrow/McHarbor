@@ -97,6 +97,11 @@ type Request struct {
 	apiKeyID      string
 	sourceKey     string
 	sourceState   string
+	// redeemWindow (seconds) and approverPrincipals ("user:<id>,role:<id>") belong to subject requests.
+	redeemWindow       int
+	approverPrincipals string
+	// subjectFingerprint is the exact change a subject request was approved for.
+	subjectFingerprint string
 }
 
 // DecideInput is the body of POST /approvals/{id}/decide.

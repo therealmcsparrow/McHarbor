@@ -11,6 +11,8 @@ rotation out to the containers and stacks that run them.
 | `secrets.apply` | Recreate and redeploy what uses a secret |
 | `secrets.delete` | Delete a secret |
 | `secrets.reveal` | Read a plaintext value, with a step-up window |
+| `secrets.manage_policy` | Set a secret's own policy (reveal mode, principals, expiry action) |
+| `secrets.approve_reveal` | Approve someone else's two-person reveal request (decided on `/api/approvals/{id}/decide` with a step-up) |
 
 ## Things worth knowing first
 
@@ -53,7 +55,12 @@ cannot see, so `secrets.manage_global` is enforced by the service for a `global`
 | `GET` | `/api/secrets/{id}/impact` | `secrets.view` | Reports what uses a secret and what still runs an older version of it. A plugin's use (resource type `plugin`, such as a virtual machine's cloud-init password) is a one-time copy, reported `supported: false` and shown as **Copied once** | `{id}` |
 | `GET` | `/api/secrets/{id}/references` | `secrets.view` | Lists what uses a secret | `{id}` |
 | `POST` | `/api/secrets/{id}/references/prune` | `secrets.manage` | Deletes the reference rows for resources that no longer exist, or for the ones named in the body | `{id}` |
-| `POST` | `/api/secrets/{id}/reveal` | `secrets.reveal` | Returns a secret's plaintext value. Needs a `secrets.reveal` step-up window on the session as well as the key | `{id}` |
+| `POST` | `/api/secrets/{id}/reveal` | `secrets.reveal` | Returns a secret's plaintext value. Needs a `secrets.reveal` step-up window on the session as well as the key. A two-person secret also needs an approved `approvalId`; a never secret is refused | `{id}` |
+| `GET` | `/api/secrets/{id}/policy` | `secrets.view` | The secret's policy `{secretId, revealMode: default\|never\|two_person, revealApprovers, revealPrincipals, usePrincipals, onExpiry: warn\|block, pending?, pendingApprovalId?}`; a principal list is `[{type: role\|user, id}]` and `null` means no narrowing | `{id}` |
+| `PUT` | `/api/secrets/{id}/policy` | `secrets.manage_policy` | Sets the policy (`PolicySpec`). 200 `{policy, applied: true}` when applied; 202 `{policy, applied: false, approvalId, expiresAt}` when it loosens a two-person or never policy, which a second person approves (category `secret.policy`). A global secret also needs `secrets.manage_global`. `409 err.secret.policy_no_approver` when nobody else could approve a two-person reveal; `503 err.secret.policy_approvals_unavailable` without the approvals module | `{id}` |
+| `POST` | `/api/secrets/{id}/policy/apply` | `secrets.manage_policy` | Applies the held loosening `{approvalId}` once approved, within 15 minutes of the approval, by the person who asked. `409 err.secret.policy_not_pending` or `err.secret.reveal_approval_invalid` otherwise, and `409 err.secret.policy_changed` when the policy changed since the loosening was held (the approval covers the exact from/to change) | `{id}` |
+| `POST` | `/api/secrets/{id}/reveal-requests` | `secrets.reveal` or `secrets.manage_global` | Asks for a two-person reveal `{reason}`; the caller must pass the reveal gate. 202 `{approvalId, expiresAt}` (category `secret.reveal`, approver key `secrets.approve_reveal`). `409 err.secret.reveal_request_not_needed` for a secret that is not two-person | `{id}` |
+| `DELETE` | `/api/secrets/{id}/reveal-requests/{approvalId}` | `secrets.reveal` or `secrets.manage_global` | Withdraws the caller's own reveal request | `{id}`, `{approvalId}` |
 | `POST` | `/api/secrets/{id}/rollback` | `secrets.manage` | Restores a historical value as the current one, without displaying it | `{id}` |
 | `GET` | `/api/secrets/{id}/versions` | `secrets.view` | Lists a secret's rotation history, metadata only | `{id}` |
 | `GET` | `/api/secrets/sources` | `secrets.view` | Lists the external secret sources the caller may view where each one lives (`secrets.view` in its environment, or installation-wide for a global source), with `available` saying whether an installed plugin serves each provider type. Never a credential | — |
@@ -77,7 +84,13 @@ cannot see, so `secrets.manage_global` is enforced by the service for a `global`
 
 **`POST` `/api/secrets/{id}/references/prune`**: `resources`
 
-**`POST` `/api/secrets/{id}/reveal`**: `reason`
+**`POST` `/api/secrets/{id}/reveal`**: `reason`, `approvalId`? (required for a two-person secret: the approved reveal request it spends; `403 err.secret.reveal_approval_required` without it, `409 err.secret.reveal_approval_invalid` for one pending, denied, expired, spent, older than 15 minutes or another person's; a never secret answers `403 err.secret.reveal_never`)
+
+**`PUT` `/api/secrets/{id}/policy`**: `revealMode`, `revealApprovers` (1–3), `revealPrincipals` (null or `[{type, id}]`), `usePrincipals` (null or `[{type, id}]`), `onExpiry`
+
+**`POST` `/api/secrets/{id}/policy/apply`**: `approvalId`
+
+**`POST` `/api/secrets/{id}/reveal-requests`**: `reason` (at least 10 characters)
 
 **`POST` `/api/secrets/{id}/rollback`**: `version`
 

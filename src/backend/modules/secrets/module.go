@@ -7,6 +7,7 @@ import (
 	"context"
 	"time"
 
+	approvalsc "github.com/therealmcsparrow/mcharbor/core/contracts/approvals"
 	coordc "github.com/therealmcsparrow/mcharbor/core/contracts/coordinator"
 	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
 	"github.com/therealmcsparrow/mcharbor/core/module"
@@ -25,6 +26,7 @@ func init() {
 		module.Require(r, router.AppKey)
 		module.Optional(r, stacksc.Key)
 		module.Optional(r, coordc.Key)
+		module.Optional(r, approvalsc.ProposerKey)
 		var (
 			app    *router.AppDeps
 			coord  coordc.Leader
@@ -39,7 +41,12 @@ func init() {
 			if c, cerr := module.Get(s, coordc.Key); cerr == nil {
 				coord = c
 			}
-			Mount(app)
+			// Without the approvals module a two-person policy cannot be set, and an existing one fails closed.
+			var proposer approvalsc.Proposer
+			if p, perr := module.Get(s, approvalsc.ProposerKey); perr == nil {
+				proposer = p
+			}
+			Mount(app, proposer)
 			atrestCtx, cancelAtrest := context.WithTimeout(ctx, 2*time.Minute)
 			atrest.Run(atrestCtx, app.DB, app.Encryption, app.Logger)
 			cancelAtrest()

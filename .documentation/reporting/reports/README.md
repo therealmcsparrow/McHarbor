@@ -123,7 +123,11 @@ leaves that part "not assessed".
 What these reports never read or print:
 
 - **Secrets Hygiene** reads metadata only: name, scope, age, versions and references. It never
-  calls a reveal endpoint, so no secret value can reach a document.
+  calls a reveal endpoint, so no secret value can reach a document. Its tactical section lists
+  **Protected secrets**: each secret with a policy of its own, its reveal mode (*Two people* or
+  *Never*), the approvals a reveal needs, how many principals narrow who may reveal and who may
+  link, the expiry action and whether a loosening awaits approval. A host without per-secret
+  policies adds no table.
 - **Webhook Delivery** prints an endpoint as scheme and host only. It never prints the path,
   the query string, the signing secret, the payload or the response body.
 - **Instance Disaster Recovery Readiness** never calls the export download or the key-file

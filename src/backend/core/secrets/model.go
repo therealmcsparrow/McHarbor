@@ -92,6 +92,9 @@ type Secret struct {
 	RotatedAt *string `json:"rotatedAt,omitempty"`
 	// RotationDueAt is RotatedAt plus RotateEveryDays; computed, never stored.
 	RotationDueAt *string `json:"rotationDueAt,omitempty"`
+	// Policy summarises a non-default per-secret policy (reveal mode, approvers, counts of the
+	// principals it narrows to). Populated with the lifecycle fields; absent means the default.
+	Policy *PolicySummary `json:"policy,omitempty"`
 }
 
 // SecretVersion is one entry of a secret's rotation history. Same rule: the
@@ -215,6 +218,8 @@ type GenerateRequest struct {
 // is the cheapest control in the design.
 type RevealRequest struct {
 	Reason string `json:"reason"`
+	// ApprovalID is the approved reveal request a two-person secret's reveal spends.
+	ApprovalID string `json:"approvalId,omitempty"`
 }
 
 // ValueResponse carries a plaintext value. It is returned by exactly three

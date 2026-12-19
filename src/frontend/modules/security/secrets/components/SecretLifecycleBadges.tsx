@@ -2,7 +2,7 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { useTranslation } from 'react-i18next';
-import { IconLock } from '@tabler/icons-react';
+import { IconLock, IconShieldLock } from '@tabler/icons-react';
 import { Badge } from '@resources/components/ui/Badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@resources/components/ui/Tooltip';
 import { formatDate } from '@resources/utils/format';
@@ -13,6 +13,8 @@ import type { Secret } from '../types';
 export function SecretLifecycleBadges({ secret, restricted }: { secret: Secret; restricted?: boolean }) {
   const { t } = useTranslation('secrets');
   const state = dueState(secret);
+  const mode = secret.policy?.revealMode;
+  const protectedMode = mode === 'two_person' || mode === 'never' ? mode : null;
   return (
     <>
       {restricted && (
@@ -23,6 +25,16 @@ export function SecretLifecycleBadges({ secret, restricted }: { secret: Secret; 
             </Badge>
           </TooltipTrigger>
           <TooltipContent>{t('folders.restrictedHint')}</TooltipContent>
+        </Tooltip>
+      )}
+      {protectedMode && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Badge variant="info" aria-label={t(`policy.badge.${protectedMode}`)}>
+              <IconShieldLock className="size-3" aria-hidden />
+            </Badge>
+          </TooltipTrigger>
+          <TooltipContent>{t(`policy.badgeHint.${protectedMode}`, { count: secret.policy?.revealApprovers ?? 1 })}</TooltipContent>
         </Tooltip>
       )}
       {state.rotationDue && (

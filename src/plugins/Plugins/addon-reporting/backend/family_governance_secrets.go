@@ -388,6 +388,7 @@ func buildSecretsHygiene(b *buildCtx) []Section {
 			secretDueTable(expiring, "Secrets expired or expiring within 30 days", "Expires",
 				func(r govSecretRow) string { return govStr(r.ExpiresAt) }))
 	}
+	ta.Blocks = append(ta.Blocks, protectedSecretsBlocks(f)...)
 	out = append(out, ta)
 
 	op := section(Operational, "Vault inventory")

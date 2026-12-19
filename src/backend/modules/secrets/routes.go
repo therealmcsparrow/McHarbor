@@ -5,6 +5,7 @@ package secrets
 
 import (
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
+	approvalsc "github.com/therealmcsparrow/mcharbor/core/contracts/approvals"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 	coresecrets "github.com/therealmcsparrow/mcharbor/core/secrets"
@@ -28,8 +29,13 @@ import (
 //     from an interactive session. That is deliberate. Do not "fix" it. The gate also lets
 //     `secrets.manage_global` through; the handler honours it only while the solo-reveal
 //     setting is on, never for an API key, and records `path=solo` in the audit row.
-func Mount(app *router.AppDeps) {
+//   - `/policy` and `/reveal-requests` are the per-secret policy and the two-person reveal. A
+//     reveal request is held through proposer (the approvals contract), never as a replayable
+//     guarded route: a replay carries no session for sudo and would hand the value to whoever
+//     executes it. A nil proposer leaves two-person rules failing closed.
+func Mount(app *router.AppDeps, proposer approvalsc.Proposer) {
 	h := NewHandler(app)
+	h.approvals = newApprovalPort(proposer)
 	src := newSourcesHandler(app, h)
 
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
@@ -85,6 +91,13 @@ func Mount(app *router.AppDeps) {
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsView)).Get("/versions", h.HandleVersions)
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsManage)).Post("/rollback", h.HandleRollback, apispec.Scoped(), apispec.Request(coresecrets.RollbackRequest{}))
 				r.With(rbac.RequireAnyPermission(app.RBACService, rbac.PermSecretsReveal, rbac.PermSecretsManageGlobal)).Post("/reveal", h.HandleReveal, apispec.Request(coresecrets.RevealRequest{}))
+				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsView)).Get("/policy", h.HandleGetPolicy, apispec.Response(coresecrets.Policy{}))
+				r.With(rbac.RequirePermission(app.RBACService, PermSecretsManagePolicy)).Put("/policy", h.HandlePutPolicy, apispec.Request(coresecrets.PolicySpec{}), apispec.Response(coresecrets.PolicyResult{}),
+					apispec.Describe("200 when applied; 202 with an approval id when loosening a two-person or never policy, which a second person must approve. A global secret's policy needs secrets.manage_global too."))
+				r.With(rbac.RequirePermission(app.RBACService, PermSecretsManagePolicy)).Post("/policy/apply", h.HandleApplyPolicy, apispec.Request(coresecrets.PolicyApplyRequest{}), apispec.Response(coresecrets.Policy{}))
+				r.With(rbac.RequireAnyPermission(app.RBACService, rbac.PermSecretsReveal, rbac.PermSecretsManageGlobal)).Post("/reveal-requests", h.HandleCreateRevealRequest, apispec.Request(coresecrets.RevealRequestBody{}), apispec.Response(coresecrets.RevealRequestResult{}),
+					apispec.Describe("202 with the approval id; reveal within 15 minutes of the last approval by passing it to /reveal."))
+				r.With(rbac.RequireAnyPermission(app.RBACService, rbac.PermSecretsReveal, rbac.PermSecretsManageGlobal)).Delete("/reveal-requests/{approvalId}", h.HandleCancelRevealRequest, apispec.Response(coresecrets.RevealRequestResult{}))
 			})
 		})
 	})

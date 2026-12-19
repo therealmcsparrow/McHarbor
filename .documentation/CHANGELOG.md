@@ -10,6 +10,23 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-19 12:05 — McHarbor 2026.12.03 — Per-secret policy: review fixes
+
+### Changed
+- `screens/security/secrets.md` — *Block new use* covers linked credentials and plugin or channel settings, and names `err.stack.secret_expired`; the reveal dialog's cancel for approved and lapsed requests; a held loosening applies only the exact change, refused with `err.secret.policy_changed` when the policy moved.
+- `screens/security/governance/approvals.md` — API-key decisions refused, the step-up must be on the approver's own session; open requests are reused only while pending and for the same change.
+- `api/endpoints/secrets.md` — `409 err.secret.policy_changed` on apply.
+
+## 2026-12-19 11:30 — McHarbor 2026.12.03 — Per-secret policy and two-person reveal
+
+### Changed
+- `screens/security/secrets.md` — new *Per-secret policy* section (reveal mode, approvals needed, who may reveal, who may link, on expiry; grandfathered references; the four steps of a two-person reveal; held loosenings and the lock-out check; failing closed without the approvals module; audit actions); the permissions table gains `secrets.manage_policy` and `secrets.approve_reveal`; the route list gains the policy and reveal-request routes.
+- `api/endpoints/secrets.md` — the two keys, the `policy`, `policy/apply` and `reveal-requests` endpoints, and the reveal body's `approvalId` with its refusals.
+- `screens/security/governance/approvals.md` — new *Secret requests* subsection: the `secret.reveal` and `secret.policy` categories, no replay, the approver key, the step-up and the principal check.
+- `cli/README.md` — a row for `secrets policy get|set|apply` and `secrets reveal request|cancel`.
+- `reporting/reports/README.md` — the Secrets Hygiene report's *Protected secrets* table.
+
+
 ## 2026-12-19 10:40 — McHarbor 2026.12.03 — Alert acknowledge honours a later deny on alerts.manage; plugin matrix regenerated
 
 ### Changed

@@ -422,6 +422,12 @@ func (s *Service) ReadCredential(
 		return "", fmt.Errorf("reading credential %s.%s: %w", t.Table, t.Field, err)
 	}
 
+	if system == 0 {
+		// An expired secret whose policy blocks on expiry serves no new credential read.
+		if err := s.expiryBlocked(ctx, pointer.String, ""); err != nil {
+			return "", err
+		}
+	}
 	value, err := s.decryptValue(ciphertext, pointer.String)
 	if system == 1 {
 		if err == nil {

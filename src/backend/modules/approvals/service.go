@@ -49,6 +49,8 @@ type Service struct {
 	db  *sql.DB
 	enc Encrypter
 	now func() time.Time
+	// roles lists a user's roles at an environment, for a subject request's role principals.
+	roles func(ctx context.Context, userID, envID string) ([]string, error)
 }
 
 // NewService returns a Service backed by database; enc keeps the replayable body

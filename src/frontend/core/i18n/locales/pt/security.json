@@ -1263,7 +1263,9 @@
       "environment.migrate": "Migrar ambiente (iniciar, confirmar)",
       "plugin.uninstall": "Desinstalar plugin",
       "user.delete": "Excluir usuário",
-      "role.delete": "Excluir função"
+      "role.delete": "Excluir função",
+      "secret.reveal": "Revelar um segredo de duas pessoas",
+      "secret.policy": "Aliviar a política de um segredo protegido"
     },
     "status": {
       "any": "Qualquer status",
@@ -1297,6 +1299,9 @@
       "note": "Nota",
       "notePlaceholder": "Por que você decidiu assim (registrado no log de auditoria)",
       "noteQuoted": "“{{note}}”",
+      "stepUpHint": "Decidir um pedido de segredo precisa de uma confirmação recente de que é você: a sua palavra-passe ou um código do autenticador.",
+      "password": "Palavra-passe",
+      "totp": "Código de autenticação",
       "executeTitle": "Executar a ação aprovada?",
       "executeDescription": "Isto executa {{category}} em {{resource}} exatamente como foi solicitado, como você, e apenas uma vez. Suas permissões são verificadas novamente agora.",
       "cancelTitle": "Retirar esta solicitação?",

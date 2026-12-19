@@ -39,6 +39,8 @@ type Handler struct {
 	sudo      func(r *http.Request) error
 	// stackAllowed is the stack-level grant check the stacks routes use; a seam for tests.
 	stackAllowed func(r *http.Request, envID, stack string, perm rbac.Permission) (bool, error)
+	// approvals is the approvals engine a two-person policy needs; nil fails those closed.
+	approvals coresecrets.ApprovalPort
 }
 
 // NewHandler builds the secrets handler and its service.
@@ -584,6 +586,13 @@ func (h *Handler) HandleReveal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// The secret's own policy: never refuses everyone, two-person spends one approved request.
+	revealCtx, approval, ok := h.revealPolicy(w, r, sec, user.ID, req.ApprovalID)
+	if !ok {
+		return
+	}
+	r = r.WithContext(revealCtx) //nolint:contextcheck // revealCtx is r.Context() plus the spent approval Reveal re-checks
+
 	// Step 5. Nothing below this line may run before the audit row exists.
 	h.app.AuditLog.Log(r, audit.Entry{
 		Action:     coresecrets.RevealAuditAction,
@@ -591,12 +600,14 @@ func (h *Handler) HandleReveal(w http.ResponseWriter, r *http.Request) {
 		EntityType: "secret",
 		EntityID:   sec.ID,
 		EntityName: sec.Name,
-		Details:    "scope=" + sec.Scope + " path=" + path + " reason=" + reason,
+		Details:    "scope=" + sec.Scope + " path=" + path + approval + " reason=" + reason,
 	})
 
 	value, err := h.service.Reveal(r.Context(), id)
 	if err != nil {
-		h.respondServiceError(w, r, "reveal", err, ErrSecretRevealFailed)
+		if !respondPolicyError(w, r, err) {
+			h.respondServiceError(w, r, "reveal", err, ErrSecretRevealFailed)
+		}
 		return
 	}
 

@@ -29,6 +29,8 @@ type Handler struct {
 	sources *Sources
 	// push reaches approvers away from a desk; nil sends nothing.
 	push pushc.Notifier
+	// sudo reports the caller's live secrets step-up window; nil reads the session cookie. A test seam.
+	sudo func(r *http.Request) (bool, error)
 }
 
 // NewHandler builds the handler; the stored bodies are encrypted with the
@@ -39,6 +41,9 @@ func NewHandler(app *router.AppDeps) *Handler {
 		enc = app.Encryption
 	}
 	svc := NewService(app.DB, enc)
+	if app.RBACService != nil {
+		svc.WithRoles(app.RBACService.RoleIDs)
+	}
 	var routes PluginRouteServer
 	if app.PluginRoutes != nil {
 		routes = app.PluginRoutes
@@ -83,6 +88,12 @@ func (h *Handler) writeError(w http.ResponseWriter, r *http.Request, op string, 
 		response.ErrCodeWithData(w, r, http.StatusConflict, i18n.ErrForbidden, reasonData{Reason: "plugin_sourced"})
 	case errors.Is(err, ErrAlreadyExecuted):
 		response.ErrCodeWithData(w, r, http.StatusConflict, i18n.ErrForbidden, reasonData{Reason: "already_executed"})
+	case errors.Is(err, ErrSubjectRedeemOnly):
+		response.ErrCodeWithData(w, r, http.StatusConflict, i18n.ErrForbidden, reasonData{Reason: "subject_redeem_only"})
+	case errors.Is(err, ErrApproverNotListed):
+		response.ErrCodeWithData(w, r, http.StatusForbidden, i18n.ErrRBACPermissionDenied, reasonData{Reason: "approver_not_listed"})
+	case errors.Is(err, ErrSubjectSudoRequired):
+		response.ErrCodeWithData(w, r, http.StatusForbidden, i18n.ErrSudoRequired, reasonData{Reason: "step_up_required"})
 	default:
 		h.app.Logger.Error("approvals: "+op, "error", err)
 		response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
@@ -253,6 +264,10 @@ func (h *Handler) HandleDecide(w http.ResponseWriter, r *http.Request) {
 		}
 		approver = decider{id: person.ID, name: person.Username, onBehalf: true}
 		via = &Via{ID: user.ID, Name: user.Username}
+	}
+	if err := h.checkSubjectDecision(r, chi.URLParam(r, "id"), via != nil); err != nil {
+		h.writeError(w, r, "decide step-up", err)
+		return
 	}
 	can := func(ctx context.Context, perm, env string) (bool, error) {
 		if !approver.onBehalf && approver.id == "system" {

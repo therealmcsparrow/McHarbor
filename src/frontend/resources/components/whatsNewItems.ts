@@ -28,6 +28,10 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
         titleKey: 'whatsNew.2026_12_03.approveOnBehalf.title',
         descriptionKey: 'whatsNew.2026_12_03.approveOnBehalf.description',
       },
+      {
+        titleKey: 'whatsNew.2026_12_03.secretPolicy.title',
+        descriptionKey: 'whatsNew.2026_12_03.secretPolicy.description',
+      },
     ];
   }
   if (version === '2026.12.02') {

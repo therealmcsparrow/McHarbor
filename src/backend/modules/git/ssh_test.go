@@ -23,6 +23,7 @@ import (
 	_ "modernc.org/sqlite"
 
 	"github.com/therealmcsparrow/mcharbor/core/audit"
+	"github.com/therealmcsparrow/mcharbor/core/auth"
 	"github.com/therealmcsparrow/mcharbor/core/config"
 	coredb "github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/core/egress"
@@ -65,6 +66,14 @@ func newSSHFixture(t *testing.T) sshFixture {
 	}
 	h := NewHandler(app)
 	mux := chi.NewRouter()
+	// In production these routes sit behind the auth middleware, so a caller is always present; the
+	// vault's link check refuses a request with none.
+	mux.Use(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			ctx := context.WithValue(r.Context(), auth.UserContextKey, &auth.User{ID: "user1", Username: "user1"})
+			next.ServeHTTP(w, r.WithContext(ctx))
+		})
+	})
 	mux.Get("/git", h.HandleListRepos)
 	mux.Post("/git", h.HandleCreateRepo)
 	mux.Post("/git/fetch-host-key", h.HandleFetchHostKey)

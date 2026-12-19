@@ -185,7 +185,7 @@ func (s *Service) enrichLifecycle(ctx context.Context, secs []Secret) error {
 			secs[i].Tags = t
 		}
 	}
-	return nil
+	return s.enrichPolicies(ctx, secs)
 }
 
 // applyLifecycle copies one lifecycle row onto a secret and computes its rotation due date.
