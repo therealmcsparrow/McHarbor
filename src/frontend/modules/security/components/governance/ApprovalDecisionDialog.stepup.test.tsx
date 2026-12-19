@@ -65,7 +65,11 @@ describe('ApprovalDecisionDialog for a secret request', () => {
 
   it('asks no step-up for an ordinary route request', async () => {
     renderWithProviders(
-      <ApprovalDecisionDialog request={{ ...reveal, method: 'DELETE', category: 'container.remove' }} approve onOpenChange={vi.fn()} />,
+      <ApprovalDecisionDialog
+        request={{ ...reveal, method: 'DELETE', category: 'container.remove' }}
+        approve
+        onOpenChange={vi.fn()}
+      />,
     );
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).queryByLabelText('Password')).not.toBeInTheDocument();

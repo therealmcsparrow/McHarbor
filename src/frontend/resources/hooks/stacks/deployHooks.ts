@@ -8,12 +8,7 @@ import { api, type PaginatedData } from '@core/api/client';
 import { assertSuccess } from '@resources/utils/api-mutation';
 import { useEnvironmentStore } from '@resources/stores/environment';
 
-import type {
-  DeployHooks,
-  DeployHooksView,
-  DeployRecord,
-  HookWorkflowChoice,
-} from '@resources/types/stack-hooks';
+import type { DeployHooks, DeployHooksView, DeployRecord, HookWorkflowChoice } from '@resources/types/stack-hooks';
 
 const IN_FLIGHT = new Set(['before_hook', 'deploying']);
 

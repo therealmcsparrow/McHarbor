@@ -48,9 +48,14 @@ export function isProtected(spec: SecretPolicySpec): boolean {
  */
 export function loosens(prev: SecretPolicySpec, next: SecretPolicySpec): boolean {
   if (RANK[next.revealMode] < RANK[prev.revealMode]) return true;
-  if (prev.revealMode === 'two_person' && next.revealMode === 'two_person' && next.revealApprovers < prev.revealApprovers)
+  if (
+    prev.revealMode === 'two_person' &&
+    next.revealMode === 'two_person' &&
+    next.revealApprovers < prev.revealApprovers
+  )
     return true;
-  if (widens(prev.revealPrincipals, next.revealPrincipals) || widens(prev.usePrincipals, next.usePrincipals)) return true;
+  if (widens(prev.revealPrincipals, next.revealPrincipals) || widens(prev.usePrincipals, next.usePrincipals))
+    return true;
   return prev.onExpiry === 'block' && next.onExpiry === 'warn';
 }
 

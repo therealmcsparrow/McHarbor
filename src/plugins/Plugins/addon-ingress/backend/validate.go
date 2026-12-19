@@ -156,6 +156,13 @@ func ValidateRoute(r Route) error {
 		if !composeNameRe.MatchString(r.SleepProject) {
 			return ErrInvalidWake
 		}
+		// A blank token is a stored one that could not be opened (see store.scanRoute): it renders as a
+		// route the wake handler refuses, so one bad row does not stop the whole config. Sleep validates
+		// the token it is given before it stores one.
+		if r.WakeToken == "" {
+			_, _, err := splitWakeURL(r.WakeURL)
+			return err
+		}
 		if err := ValidWake(r.WakeURL, r.WakeToken); err != nil {
 			return err
 		}

@@ -65,7 +65,9 @@ export function StackDetailTabContent({
         <EnvironmentTab stackName={stack.name} editing={editing && !locked} readOnly={locked} />
       )}
       {activeTab === 'webhooks' && isManaged && <WebhooksTab stackName={stack.name} />}
-      {activeTab === 'hooks' && isManaged && <DeployHooksTab stackName={stack.name} environmentId={stack.environmentId} />}
+      {activeTab === 'hooks' && isManaged && (
+        <DeployHooksTab stackName={stack.name} environmentId={stack.environmentId} />
+      )}
       {activeTab === 'autoscaling' && isManaged && <AutoscalingTab stackName={stack.name} />}
       {activeTab === 'sleep' && isManaged && <SleepTab stackName={stack.name} />}
       {activeTab === 'git' && isManaged && <GitSourceTab stackName={stack.name} />}

@@ -424,7 +424,10 @@ export function parseGoVet(output, moduleDir, tool = 'go vet') {
     if (line.startsWith('#')) continue;
     const m = line.match(GO_POS);
     if (!m) continue;
-    const file = resolve(moduleDir, m[1]);
+    // vet.exe prints relative paths as .\modules\a\a.go; on a POSIX host
+    // resolve() would keep the backslashes as part of the file name.
+    const rel = m[1].startsWith('.\\') || m[1].startsWith('..\\') ? m[1].replace(/\\/g, '/') : m[1];
+    const file = resolve(moduleDir, rel);
     findings.push({ file, line: Number(m[2]), tool, rule: tool, message: m[4].trim(), severity: 'error' });
   }
   return findings;

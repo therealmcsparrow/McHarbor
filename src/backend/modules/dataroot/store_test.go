@@ -6,8 +6,10 @@ package dataroot
 import (
 	"context"
 	"database/sql"
+	"database/sql/driver"
 	"errors"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
@@ -261,6 +263,88 @@ func TestConcurrentClaimsLeaveOneOwner(t *testing.T) {
 	}
 	if won != 1 {
 		t.Fatalf("exactly one claim may win, got %d", won)
+	}
+}
+
+// beforeExecConnector runs hook before every Exec on the connections it hands out, so a test can
+// commit a rival write on another connection after a transaction read but before it writes.
+type beforeExecConnector struct {
+	driver.Connector
+	hook func(query string)
+}
+
+func (c beforeExecConnector) Connect(ctx context.Context) (driver.Conn, error) {
+	conn, err := c.Connector.Connect(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return beforeExecConn{Conn: conn, hook: c.hook}, nil
+}
+
+type beforeExecConn struct {
+	driver.Conn
+	hook func(query string)
+}
+
+func (c beforeExecConn) BeginTx(ctx context.Context, opts driver.TxOptions) (driver.Tx, error) {
+	return c.Conn.(driver.ConnBeginTx).BeginTx(ctx, opts)
+}
+
+func (c beforeExecConn) QueryContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Rows, error) {
+	return c.Conn.(driver.QueryerContext).QueryContext(ctx, query, args)
+}
+
+func (c beforeExecConn) ExecContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Result, error) {
+	c.hook(query)
+	return c.Conn.(driver.ExecerContext).ExecContext(ctx, query, args)
+}
+
+// TestClaimRetriesAStaleSnapshot makes SQLITE_BUSY_SNAPSHOT certain: the claim's transaction has
+// read (no owner) when a rival commits the same name on another connection, so its INSERT fails as
+// busy and busy_timeout cannot help. Only the retry lets the claim re-read and refuse with
+// ErrNameTaken instead of surfacing the raw busy error.
+func TestClaimRetriesAStaleSnapshot(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "dataroot.db")
+	rival, err := coredb.OpenSQLite(path)
+	if err != nil {
+		t.Fatalf("open rival: %v", err)
+	}
+	t.Cleanup(func() { _ = rival.Close() }) //nolint:errcheck // test teardown
+	if err := coredb.Migrate(rival, coredb.DriverSQLite); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	if _, err := rival.Exec(`INSERT INTO environments (id, name) VALUES ('env-1', 'env-1')`); err != nil {
+		t.Fatalf("seed environment: %v", err)
+	}
+
+	ctx := context.Background()
+	rivalStore := NewStore(rival)
+	fired := 0
+	hook := func(query string) {
+		if fired > 0 || !strings.Contains(query, "INSERT INTO data_root_allocations") {
+			return
+		}
+		fired++
+		if _, _, err := rivalStore.Claim(ctx, "env-1", Allocation{Name: "web", Kind: "stack", Ref: "rival", Path: "/srv/data/web"}); err != nil {
+			t.Errorf("rival claim: %v", err)
+		}
+	}
+	claimant, err := coredb.OpenContext(ctx, coredb.Config{Driver: coredb.DriverSQLite, Path: path,
+		Wrap: func(c driver.Connector, _ coredb.Driver) driver.Connector {
+			return beforeExecConnector{Connector: c, hook: hook}
+		}})
+	if err != nil {
+		t.Fatalf("open claimant: %v", err)
+	}
+	t.Cleanup(func() { _ = claimant.Close() }) //nolint:errcheck // test teardown
+
+	_, _, err = NewStore(claimant).Claim(ctx, "env-1", Allocation{Name: "web", Kind: "stack", Ref: "late", Path: "/srv/data/web"})
+	if fired != 1 {
+		t.Fatalf("the rival must commit once between the read and the write, fired %d times", fired)
+	}
+	var taken *NameTakenError
+	if !errors.As(err, &taken) || taken.Owner.Ref != "rival" {
+		t.Fatalf("want NameTakenError owned by the rival after the retry, got %v", err)
 	}
 }
 

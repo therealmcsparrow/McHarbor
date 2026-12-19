@@ -49,7 +49,8 @@ export function InsertExternalPane({ onInsert }: InsertExternalPaneProps) {
   }
 
   const cleanPath = path.trim().replace(/^\/+/, '');
-  const valid = source !== '' && PATH_RE.test(cleanPath) && !cleanPath.split('/').includes('..') && FIELD_RE.test(field.trim());
+  const valid =
+    source !== '' && PATH_RE.test(cleanPath) && !cleanPath.split('/').includes('..') && FIELD_RE.test(field.trim());
   const reference = valid ? externalReference(source, cleanPath, field) : '';
 
   return (

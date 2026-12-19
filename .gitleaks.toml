@@ -22,3 +22,29 @@ paths = [
   '''backend/core/db/squash\.go$''',
   '''frontend/resources/stores/navigation\.ts$''',
 ]
+
+[[allowlists]]
+description = "Permission identifier in the Kubernetes add-on manifest (key: k8s.flux.reconcile), not a key"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = [
+  '''plugins/Plugins/addon-kubernetes/plugin\.yaml$''',
+]
+regexes = [
+  '''key:\s*k8s\.flux\.reconcile\s*$''',
+]
+
+[[allowlists]]
+description = "Content hash in the appstore compose golden file, not a Confluent token"
+targetRules = ["confluent-access-token"]
+paths = [
+  '''backend/modules/appstore/testdata/compose_no_root_golden\.json$''',
+]
+
+[[allowlists]]
+description = "Deliberately secret-looking sample values in the secretlike contract cases"
+targetRules = ["stripe-access-token"]
+paths = [
+  '''contracts/secretlike/cases\.yaml$''',
+]

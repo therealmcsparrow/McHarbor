@@ -202,6 +202,16 @@ func (d *spDaemon) called(call string) bool {
 	return slices.Contains(d.calls, call)
 }
 
+// createdHelper reports whether a container labelled as the given helper was created, under
+// whatever name the caller gave it: the self-update helper's name carries a fresh id.
+func (d *spDaemon) createdHelper(label string) bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return slices.ContainsFunc(d.calls, func(c string) bool {
+		return strings.HasPrefix(c, "create:") && strings.HasSuffix(c, ":"+label)
+	})
+}
+
 func (d *spDaemon) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
@@ -519,7 +529,7 @@ func TestSelfRecreateNeedsHostSelfWhateverTheUnlockFlag(t *testing.T) {
 	if code, resp := f.do(t, "ops", http.MethodPost, "/containers/harbor/recreate?env=envA", body); code != http.StatusForbidden || !strings.Contains(resp, "err.host_self.container_required") {
 		t.Fatalf("unlocked self-recreate by ops: HTTP %d %s; want 403", code, resp)
 	}
-	if f.self.called("create::self-update") {
+	if f.self.createdHelper("self-update") {
 		t.Fatal("a refused self-recreate still scheduled the self-update helper")
 	}
 
@@ -550,7 +560,7 @@ func assertSelfUpdateScheduled(t *testing.T, f *spFixture, ok bool, detail strin
 		}
 		return
 	}
-	if !ok || !f.self.called("create::self-update") {
+	if !ok || !f.self.createdHelper("self-update") {
 		t.Fatalf("the self-update helper was not scheduled: %s", detail)
 	}
 }

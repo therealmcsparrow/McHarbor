@@ -89,7 +89,12 @@ export function PushDeliveryList({ query }: PushDeliveryListProps) {
   if (query.isLoading) return <Spinner size="sm" />;
   if (query.isError) {
     return (
-      <ErrorState variant="inline" title={t('push.loadError')} error={query.error} onRetry={() => void query.refetch()} />
+      <ErrorState
+        variant="inline"
+        title={t('push.loadError')}
+        error={query.error}
+        onRetry={() => void query.refetch()}
+      />
     );
   }
   const deliveries = query.data ?? [];

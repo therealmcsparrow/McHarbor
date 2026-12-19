@@ -18,7 +18,17 @@ describe('LeakRunsCard', () => {
         HttpResponse.json({
           success: true,
           data: [
-            { id: 'r1', trigger: 'manual', startedAt: '2026-12-19T10:00:00Z', status: 'queued', bytesScanned: 0, findingsNew: 0, partial: false, remainder: [], failed: [] },
+            {
+              id: 'r1',
+              trigger: 'manual',
+              startedAt: '2026-12-19T10:00:00Z',
+              status: 'queued',
+              bytesScanned: 0,
+              findingsNew: 0,
+              partial: false,
+              remainder: [],
+              failed: [],
+            },
           ],
         }),
       ),

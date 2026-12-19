@@ -47,8 +47,20 @@ const session = {
   itemCount: 3,
   items: [
     item({}),
-    item({ id: 'i2', name: 'db', state: 'failed', lastError: 'err.importer.env_import_failed', lastErrorMessage: failure }),
-    item({ id: 'i3', name: 'swarmy', decision: 'skipped', state: 'skipped', meta: { stackType: 'swarm', skipReason: 'stack_type_not_supported', mounts: [] } }),
+    item({
+      id: 'i2',
+      name: 'db',
+      state: 'failed',
+      lastError: 'err.importer.env_import_failed',
+      lastErrorMessage: failure,
+    }),
+    item({
+      id: 'i3',
+      name: 'swarmy',
+      decision: 'skipped',
+      state: 'skipped',
+      meta: { stackType: 'swarm', skipReason: 'stack_type_not_supported', mounts: [] },
+    }),
   ],
 };
 
@@ -74,7 +86,9 @@ describe('ImportReviewPage', () => {
         urls(request.url);
         return HttpResponse.json({ success: true, data: session });
       }),
-      http.get('*/api/environments', () => HttpResponse.json({ success: true, data: [{ id: 'env1', name: 'homelab' }] })),
+      http.get('*/api/environments', () =>
+        HttpResponse.json({ success: true, data: [{ id: 'env1', name: 'homelab' }] }),
+      ),
       http.post('*/api/imports/s1/apply', async ({ request }) => {
         urls(request.url);
         applied(await request.json());

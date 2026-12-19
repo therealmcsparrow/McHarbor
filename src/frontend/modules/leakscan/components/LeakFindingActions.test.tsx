@@ -71,7 +71,10 @@ describe('AcknowledgeFindingDialog', () => {
   it('keeps the dialog open and shows the server message on a refusal', async () => {
     server.use(
       http.post('*/api/leakscan/findings/f1/acknowledge', () =>
-        HttpResponse.json({ success: false, error: 'Finding not found', code: 'err.leakscan.finding_not_found' }, { status: 404 }),
+        HttpResponse.json(
+          { success: false, error: 'Finding not found', code: 'err.leakscan.finding_not_found' },
+          { status: 404 },
+        ),
       ),
     );
     const onOpenChange = vi.fn();
@@ -127,7 +130,9 @@ describe('ReplaceLiteralDialog', () => {
 
   it('shows the stack save refusal and stays open', async () => {
     server.use(
-      http.get('*/api/stacks/shop/env-vars', () => HttpResponse.json({ success: true, data: { POSTGRES_PASSWORD: 'x' } })),
+      http.get('*/api/stacks/shop/env-vars', () =>
+        HttpResponse.json({ success: true, data: { POSTGRES_PASSWORD: 'x' } }),
+      ),
       http.put('*/api/stacks/shop/env-vars', () =>
         HttpResponse.json(
           { success: false, error: 'You may not use secret DB_PASS here', code: 'err.stack.secret_reference_denied' },

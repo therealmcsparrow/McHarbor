@@ -14,7 +14,9 @@ describe('EnvironmentTab import button', () => {
   beforeEach(() => {
     server.use(
       http.get('*/api/stacks/web/env-vars', () => HttpResponse.json({ success: true, data: { PLAIN: '1' } })),
-      http.get('*/api/stacks/web', () => HttpResponse.json({ success: true, data: { name: 'web', secretFileMode: false } })),
+      http.get('*/api/stacks/web', () =>
+        HttpResponse.json({ success: true, data: { name: 'web', secretFileMode: false } }),
+      ),
     );
   });
 

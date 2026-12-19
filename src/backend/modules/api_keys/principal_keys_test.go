@@ -31,6 +31,7 @@ import (
 type principalFixture struct {
 	db  *sql.DB
 	mux http.Handler
+	svc *rbac.Service
 }
 
 func newPrincipalFixture(t *testing.T) *principalFixture {
@@ -79,7 +80,7 @@ func newPrincipalFixture(t *testing.T) *principalFixture {
 	mux.Route("/api", func(r chi.Router) {
 		mountRoutes(apispec.NewRouter(r, apispec.NewRegistry(), "/api", apispec.GroupProtected), app, NewHandler(app))
 	})
-	return &principalFixture{db: database, mux: mux}
+	return &principalFixture{db: database, mux: mux, svc: app.RBACService}
 }
 
 func (f *principalFixture) do(method, path, caller, body string) *httptest.ResponseRecorder {
@@ -155,6 +156,52 @@ func TestPrincipalKeyNeedsBothPerms(t *testing.T) {
 	}
 	if n := f.keyCount(t, "svc-1"); n != 1 {
 		t.Fatalf("keys for svc-1 = %d, want 1", n)
+	}
+}
+
+// TestPrincipalKeyIgnoresAnABACAllowPolicy: an allow policy bound to both keys must not let a
+// role-less user mint, read or revoke a service principal's credentials. The routes use the
+// global gate, which answers from roles alone; the per-environment gate would let the policy decide.
+func TestPrincipalKeyIgnoresAnABACAllowPolicy(t *testing.T) {
+	f := newPrincipalFixture(t)
+	exec := func(query string, args ...any) {
+		t.Helper()
+		if _, err := f.db.Exec(query, args...); err != nil {
+			t.Fatalf("%s: %v", query, err)
+		}
+	}
+	if err := rbac.UpsertCatalog(f.db); err != nil { // policy bindings reference the permission catalog
+		t.Fatal(err)
+	}
+	exec(`UPDATE settings SET value = 'true' WHERE key = 'rbac_v3_enabled'`)
+	f.svc.SetPolicyService(rbac.NewPolicyService(f.db))
+	f.svc.SetAttributeBundle(rbac.NewAttributeBundle(nil, nil))
+	f.svc.SetExecutor(rbac.NewABACExecutor(nil))
+	f.svc.SetRolloutV3(rbac.NewRolloutV3(f.db))
+	for i, perm := range []string{"users.manage", "api_keys.manage"} {
+		id := "allow-" + perm
+		exec(`INSERT INTO rbac_policies (id, name, description, effect, resource_type, expression, priority, enabled, created_by)
+			VALUES (?, ?, '', 'allow', '', 'true', ?, 1, 'adm-wild')`, id, id, 10+i)
+		exec(`INSERT INTO rbac_policy_bindings (id, policy_id, permission_key) VALUES (?, ?, ?)`, id+"-b", id, perm)
+	}
+	// The policy is live: it would grant per-1 both keys if a gate asked it.
+	for _, perm := range []rbac.Permission{rbac.PermUsersManage, rbac.PermAPIKeysManage} {
+		if matched, allow := f.svc.PolicyDecision(context.Background(), rbac.AuthzRequest{UserID: "per-1", Permission: perm}); !matched || !allow {
+			t.Fatalf("setup: the allow policy for %s is not live (matched=%v allow=%v)", perm, matched, allow)
+		}
+	}
+
+	for _, call := range []struct{ method, path, body string }{
+		{http.MethodPost, "/api/users/svc-1/api-keys", svcKeyBody},
+		{http.MethodGet, "/api/users/svc-1/api-keys", ""},
+		{http.MethodDelete, "/api/users/svc-1/api-keys/any", ""},
+	} {
+		if rec := f.do(call.method, call.path, "per-1", call.body); rec.Code != http.StatusForbidden {
+			t.Errorf("%s %s as a role-less user under an ABAC allow: %d, want 403", call.method, call.path, rec.Code)
+		}
+	}
+	if n := f.keyCount(t, "svc-1"); n != 0 {
+		t.Fatalf("an ABAC allow minted %d keys", n)
 	}
 }
 

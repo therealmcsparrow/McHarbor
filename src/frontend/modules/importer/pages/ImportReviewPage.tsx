@@ -16,7 +16,13 @@ import { usePermissionGate } from '@resources/hooks/usePermissionGate';
 import { DeployButton, DiscardButton } from '../components/ImportActions';
 import { ItemDialog } from '../components/ItemDialog';
 import { findingDetail } from '../components/ItemSections';
-import { useApplyImport, useImportSession, useUpdateItem, type ImportDetail, type ImportItem } from '../hooks/useImports';
+import {
+  useApplyImport,
+  useImportSession,
+  useUpdateItem,
+  type ImportDetail,
+  type ImportItem,
+} from '../hooks/useImports';
 
 const STATE_VARIANT = {
   ready: 'success',
@@ -27,7 +33,13 @@ const STATE_VARIANT = {
   failed: 'destructive',
 } as const;
 
-type RowProps = { session: ImportDetail; item: ImportItem; editable: boolean; envName: (id: string) => string; onOpen: () => void };
+type RowProps = {
+  session: ImportDetail;
+  item: ImportItem;
+  editable: boolean;
+  envName: (id: string) => string;
+  onOpen: () => void;
+};
 
 function ItemRow({ session, item, editable, envName, onOpen }: RowProps) {
   const { t } = useTranslation('importer');
@@ -42,7 +54,9 @@ function ItemRow({ session, item, editable, envName, onOpen }: RowProps) {
           aria-label={t('review.include', { name: item.name })}
           checked={item.decision === 'approved' || item.decision === 'applied'}
           disabled={!editable || !canManage || !skippable || Boolean(item.meta.skipReason) || update.isPending}
-          onCheckedChange={(next) => update.mutate({ itemId: item.id, update: { decision: next === true ? 'approved' : 'skipped' } })}
+          onCheckedChange={(next) =>
+            update.mutate({ itemId: item.id, update: { decision: next === true ? 'approved' : 'skipped' } })
+          }
         />
       </td>
       <td className="px-3 py-2 font-mono text-xs">{item.name}</td>
@@ -50,7 +64,13 @@ function ItemRow({ session, item, editable, envName, onOpen }: RowProps) {
         {t(`review.kind.${item.kind}`)}
         {item.kind === 'stack' && ` · ${t(`review.stackType.${item.meta.stackType}`)}`}
       </td>
-      <td className="px-3 py-2 text-xs">{item.kind === 'stack' ? (item.targetEnvironmentId ? envName(item.targetEnvironmentId) : t('review.noTarget')) : '—'}</td>
+      <td className="px-3 py-2 text-xs">
+        {item.kind === 'stack'
+          ? item.targetEnvironmentId
+            ? envName(item.targetEnvironmentId)
+            : t('review.noTarget')
+          : '—'}
+      </td>
       <td className="px-3 py-2">
         <Badge variant={STATE_VARIANT[item.state]}>{t(`review.state.${item.state}`)}</Badge>
         {item.state === 'failed' && (
@@ -62,7 +82,9 @@ function ItemRow({ session, item, editable, envName, onOpen }: RowProps) {
         )}
         {item.meta.skipReason && (
           <p className="mt-1 max-w-xs text-xs text-muted-foreground">
-            {t(`findings.${item.meta.skipReason}`, { detail: findingDetail(t, { code: item.meta.skipReason, detail: item.meta.stackType }) })}
+            {t(`findings.${item.meta.skipReason}`, {
+              detail: findingDetail(t, { code: item.meta.skipReason, detail: item.meta.stackType }),
+            })}
           </p>
         )}
       </td>
@@ -79,7 +101,10 @@ function ItemRow({ session, item, editable, envName, onOpen }: RowProps) {
               title={t('review.deployTitle', { name: item.resultStack })}
               description={t('review.deployDescription')}
             />
-            <Link className="text-xs text-primary underline-offset-2 hover:underline" to={`/stacks/${encodeURIComponent(item.resultStack)}`}>
+            <Link
+              className="text-xs text-primary underline-offset-2 hover:underline"
+              to={`/stacks/${encodeURIComponent(item.resultStack)}`}
+            >
               {t('review.openStack')}
             </Link>
           </>
@@ -126,10 +151,16 @@ export default function ImportReviewPage() {
         </h1>
         <p className="text-sm text-muted-foreground">{t('review.from', { label: s.sourceLabel })}</p>
       </header>
-      {!editable && <Alert variant="info" description={t('review.readOnly', { status: t(`sessions.status.${s.status}`) })} />}
+      {!editable && (
+        <Alert variant="info" description={t('review.readOnly', { status: t(`sessions.status.${s.status}`) })} />
+      )}
       {s.toolRunning && <Alert variant="warning" description={t('review.toolRunning')} />}
       {(s.warnings ?? []).length > 0 && (
-        <Alert variant="info" title={t('review.warningsTitle')} description={(s.warnings ?? []).map((w) => t(`warnings.${w.code}`)).join(' ')} />
+        <Alert
+          variant="info"
+          title={t('review.warningsTitle')}
+          description={(s.warnings ?? []).map((w) => t(`warnings.${w.code}`)).join(' ')}
+        />
       )}
 
       <div className="overflow-x-auto rounded-lg border border-border">
@@ -148,7 +179,14 @@ export default function ImportReviewPage() {
           </thead>
           <tbody>
             {s.items.map((item) => (
-              <ItemRow key={item.id} session={s} item={item} editable={editable} envName={envName} onOpen={() => setOpenId(item.id)} />
+              <ItemRow
+                key={item.id}
+                session={s}
+                item={item}
+                editable={editable}
+                envName={envName}
+                onOpen={() => setOpenId(item.id)}
+              />
             ))}
           </tbody>
         </table>
@@ -181,7 +219,14 @@ export default function ImportReviewPage() {
       </div>
       {editable && <p className="text-xs text-muted-foreground">{t('review.applyHint')}</p>}
 
-      {opened && <ItemDialog session={s} item={opened} editable={editable && opened.decision !== 'applied'} onClose={() => setOpenId(null)} />}
+      {opened && (
+        <ItemDialog
+          session={s}
+          item={opened}
+          editable={editable && opened.decision !== 'applied'}
+          onClose={() => setOpenId(null)}
+        />
+      )}
     </PageBody>
   );
 }

@@ -27,7 +27,9 @@ export function DeployHooksTab({ stackName, environmentId }: DeployHooksTabProps
   const { data: granted } = useCurrentUserPermissions();
   // The workflow runs as the system on every deploy, so choosing one takes the right to run
   // workflows as well as to list them; the server asks for the same three keys.
-  const canPick = hasPermission(granted, PERM.WORKFLOWS_VIEW, environmentId) && hasPermission(granted, PERM.WORKFLOWS_RUN, environmentId);
+  const canPick =
+    hasPermission(granted, PERM.WORKFLOWS_VIEW, environmentId) &&
+    hasPermission(granted, PERM.WORKFLOWS_RUN, environmentId);
   const canEdit = canPick && hasPermission(granted, PERM.STACKS_HOOKS_MANAGE, environmentId);
   const { data: workflows = [] } = useHookWorkflows(canPick && !!view?.available);
   const save = useUpdateStackDeployHooks();
@@ -46,7 +48,9 @@ export function DeployHooksTab({ stackName, environmentId }: DeployHooksTabProps
         <h3 className="text-sm font-medium">{t('hooks.title')}</h3>
         <p className="text-xs text-muted-foreground">{t('hooks.description')}</p>
         {!view.available && <p className="mt-2 text-sm text-warning">{t('hooks.unavailable')}</p>}
-        {view.available && !canPick && <p className="mt-2 text-xs text-muted-foreground">{t('hooks.needsWorkflowsRun')}</p>}
+        {view.available && !canPick && (
+          <p className="mt-2 text-xs text-muted-foreground">{t('hooks.needsWorkflowsRun')}</p>
+        )}
       </div>
       <DeployHooksForm
         // The draft restarts from what the server saved, so a rejected value never lingers after a save.

@@ -82,7 +82,9 @@ describe('RevealSecretDialog under a per-secret policy', () => {
   });
 
   it('offers no reveal at all for a never secret', async () => {
-    renderWithProviders(<RevealSecretDialog open onOpenChange={vi.fn()} secret={secretWith({ ...twoPerson, revealMode: 'never' })} />);
+    renderWithProviders(
+      <RevealSecretDialog open onOpenChange={vi.fn()} secret={secretWith({ ...twoPerson, revealMode: 'never' })} />,
+    );
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('This secret is never revealed')).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: 'Reveal' })).not.toBeInTheDocument();
@@ -94,7 +96,10 @@ describe('RevealSecretDialog under a per-secret policy', () => {
     server.use(
       http.post('*/api/secrets/s1/reveal-requests', async ({ request }) => {
         sent(await request.json());
-        return HttpResponse.json({ success: true, data: { approvalId: 'appr1', expiresAt: '2026-12-20T10:00:00Z' } }, { status: 202 });
+        return HttpResponse.json(
+          { success: true, data: { approvalId: 'appr1', expiresAt: '2026-12-20T10:00:00Z' } },
+          { status: 202 },
+        );
       }),
     );
     const user = userEvent.setup();
@@ -135,7 +140,9 @@ describe('RevealSecretDialog under a per-secret policy', () => {
     await user.type(within(dialog).getByPlaceholderText(/Restoring the database/), 'restore drill OPS-112');
     await user.type(within(dialog).getByPlaceholderText('Your account password'), 'pw');
     await user.click(within(dialog).getByRole('button', { name: 'Reveal' }));
-    await waitFor(() => expect(revealed).toHaveBeenCalledWith({ reason: 'restore drill OPS-112', approvalId: 'appr1' }));
+    await waitFor(() =>
+      expect(revealed).toHaveBeenCalledWith({ reason: 'restore drill OPS-112', approvalId: 'appr1' }),
+    );
   });
 
   it('offers a cancel for an approved request that is not yet used', async () => {

@@ -234,6 +234,15 @@ func operationID(op Operation) string {
 		name = name[i+1:]
 	}
 	name = trimHandlePrefix(name)
+	if isClosureName(name) {
+		// A closure has no name of its own ("func1", "1"), so two closures of one
+		// module would share an operationId. Name it after its path instead; a
+		// clash left after that gets the verb appended in buildDocument.
+		name = pathName(op.Path, op.Module)
+		if name == "" {
+			name = camel(strings.ToLower(op.Method))
+		}
+	}
 	if name == "" {
 		name = strings.ToLower(op.Method)
 	}
@@ -241,6 +250,36 @@ func operationID(op Operation) string {
 		return lowerFirst(name)
 	}
 	return lowerFirst(camel(op.Module) + name)
+}
+
+// isClosureName reports whether a handler's last name segment is one Go gives an
+// anonymous func: digits, or "func" followed by digits.
+func isClosureName(name string) bool {
+	rest := strings.TrimPrefix(name, "func")
+	if rest == "" {
+		return false
+	}
+	for _, r := range rest {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+// pathName joins the literal segments of a route path after /api, skipping
+// {param} segments and a first segment equal to the module, which the
+// operationId already starts with: /api/stacks/{name}/restart in module
+// stacks becomes Restart.
+func pathName(path, module string) string {
+	var b strings.Builder
+	for i, seg := range strings.Split(strings.TrimPrefix(path, "/api/"), "/") {
+		if seg == "" || strings.HasPrefix(seg, "{") || (i == 0 && seg == module) {
+			continue
+		}
+		b.WriteString(camel(seg))
+	}
+	return b.String()
 }
 
 func camel(s string) string {

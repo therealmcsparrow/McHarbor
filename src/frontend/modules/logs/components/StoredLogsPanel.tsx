@@ -53,10 +53,7 @@ export function StoredLogsPanel({ store }: Props) {
   const [text, setText] = useState('');
   const [mode, setMode] = useState<SearchMode>('contains');
   const [span, setSpan] = useState(() => storedWindow('1h', Date.now()));
-  const search: StoredSearch = useMemo(
-    () => ({ ...span, labels, text, mode }),
-    [span, labels, text, mode],
-  );
+  const search: StoredSearch = useMemo(() => ({ ...span, labels, text, mode }), [span, labels, text, mode]);
   const logs = useStoredLogs(search, true);
   const labelValues = useStoredLabels(span, true);
   const lines = useMemo(

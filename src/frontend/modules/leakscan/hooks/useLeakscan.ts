@@ -16,7 +16,14 @@ export type LeakClass = 'leak' | 'delivered' | 'old_value';
 export type LeakStatus = 'open' | 'acknowledged' | 'resolved';
 export type LeakKind = 'stack_env' | 'compose' | 'container_env' | 'container_logs' | 'build_logs' | 'stored_logs';
 
-export const LEAK_KINDS: LeakKind[] = ['stack_env', 'compose', 'container_env', 'container_logs', 'build_logs', 'stored_logs'];
+export const LEAK_KINDS: LeakKind[] = [
+  'stack_env',
+  'compose',
+  'container_env',
+  'container_logs',
+  'build_logs',
+  'stored_logs',
+];
 
 export type LeakLocation = { field?: string; path?: string; line?: number; timestamp?: string; offset: number };
 
@@ -162,7 +169,8 @@ export function useSaveLeakSources() {
   const { t } = useTranslation('leakscan');
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (sources: LeakSourceSetting[]) => api.put('/leakscan/sources', { sources }).then((r) => assertSuccess(r)),
+    mutationFn: (sources: LeakSourceSetting[]) =>
+      api.put('/leakscan/sources', { sources }).then((r) => assertSuccess(r)),
     meta: { success: t('toast.saved'), error: t('toast.saveFailed') },
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: [LEAK_SETTINGS_KEY] }),
   });

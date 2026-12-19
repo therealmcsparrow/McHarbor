@@ -49,7 +49,13 @@ export function CancelMigrationDialog({ migration, open: isOpen, onOpenChange, o
 }
 
 /** RollbackItemDialog returns one moved stack or container to the old host. */
-export function RollbackItemDialog({ migration, item, open: isOpen, onOpenChange, onSuccess }: DialogProps & { item: MigrationItem }) {
+export function RollbackItemDialog({
+  migration,
+  item,
+  open: isOpen,
+  onOpenChange,
+  onSuccess,
+}: DialogProps & { item: MigrationItem }) {
   const { t } = useTranslation('envmigrate');
   const rollback = useRollbackItem(migration.id);
   return (
@@ -153,9 +159,14 @@ export function RetireDialog({ migration, open: isOpen, onOpenChange, onSuccess 
     >
       <div className="space-y-3">
         {stuck.length > 0 && (
-          <Alert variant="destructive" description={t('finish.retire.blocked', { names: stuck.map((i) => i.ref).join(', ') })} />
+          <Alert
+            variant="destructive"
+            description={t('finish.retire.blocked', { names: stuck.map((i) => i.ref).join(', ') })}
+          />
         )}
-        {leftBehind > 0 && <Alert variant="warning" description={t('finish.retire.warning', { count: leftBehind, target })} />}
+        {leftBehind > 0 && (
+          <Alert variant="warning" description={t('finish.retire.warning', { count: leftBehind, target })} />
+        )}
         <div className="flex items-center gap-2">
           <Checkbox id="em-backup" checked={backup} onCheckedChange={(v) => setBackup(v === true)} />
           <Label htmlFor="em-backup">{t('finish.retire.backup')}</Label>
@@ -163,7 +174,12 @@ export function RetireDialog({ migration, open: isOpen, onOpenChange, onSuccess 
         {backup && (
           <div className="space-y-1.5">
             <Label htmlFor="em-passphrase">{t('finish.retire.passphrase')}</Label>
-            <PasswordInput id="em-passphrase" value={passphrase} autoComplete="new-password" onChange={(e) => setPassphrase(e.target.value)} />
+            <PasswordInput
+              id="em-passphrase"
+              value={passphrase}
+              autoComplete="new-password"
+              onChange={(e) => setPassphrase(e.target.value)}
+            />
           </div>
         )}
         <div className="space-y-1.5">

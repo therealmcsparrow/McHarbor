@@ -101,7 +101,9 @@ export function SecretEditDialog({ open: isOpen, onOpenChange, secret, groupSugg
 
           {movingIntoRestricted && (
             <MoveWarning
-              users={[...new Set(references.map((ref) => `${ref.resourceType}: ${ref.resourceName ?? ref.resourceId}`))]}
+              users={[
+                ...new Set(references.map((ref) => `${ref.resourceType}: ${ref.resourceName ?? ref.resourceId}`)),
+              ]}
             />
           )}
 
@@ -112,7 +114,9 @@ export function SecretEditDialog({ open: isOpen, onOpenChange, secret, groupSugg
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t('actions.cancel', { ns: 'common' })}
           </Button>
-          <Button permission={PERM.SECRETS_MANAGE} onClick={handleSubmit}
+          <Button
+            permission={PERM.SECRETS_MANAGE}
+            onClick={handleSubmit}
             disabled={updateSecret.isPending || invalidTags(lifecycle).length > 0}
           >
             {t('edit.submit')}

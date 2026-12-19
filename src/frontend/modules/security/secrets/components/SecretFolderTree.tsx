@@ -47,7 +47,7 @@ export function SecretFolderTree({ folders, selected, onSelect, total, ungrouped
   return (
     <nav aria-label={t('folders.title')} className="flex w-60 shrink-0 flex-col gap-1 border-r border-border pr-3">
       <div className="flex items-center justify-between pb-1">
-        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t('folders.title')}</span>
+        <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{t('folders.title')}</span>
         <Button
           variant="ghost"
           size="icon-sm"
@@ -58,7 +58,12 @@ export function SecretFolderTree({ folders, selected, onSelect, total, ungrouped
           <IconFolderPlus className="size-4" />
         </Button>
       </div>
-      <TreeEntry label={t('folders.all')} count={total} active={selected === FOLDER_ALL} onClick={() => onSelect(FOLDER_ALL)} />
+      <TreeEntry
+        label={t('folders.all')}
+        count={total}
+        active={selected === FOLDER_ALL}
+        onClick={() => onSelect(FOLDER_ALL)}
+      />
       {folders.map((folder) => (
         <div key={folder.path} className="group flex items-center">
           <TreeEntry
@@ -109,7 +114,12 @@ export function SecretFolderTree({ folders, selected, onSelect, total, ungrouped
         </div>
       ))}
       {ungrouped > 0 && (
-        <TreeEntry label={t('folders.none')} count={ungrouped} active={selected === FOLDER_NONE} onClick={() => onSelect(FOLDER_NONE)} />
+        <TreeEntry
+          label={t('folders.none')}
+          count={ungrouped}
+          active={selected === FOLDER_NONE}
+          onClick={() => onSelect(FOLDER_NONE)}
+        />
       )}
 
       <FolderNameDialog
@@ -120,7 +130,11 @@ export function SecretFolderTree({ folders, selected, onSelect, total, ungrouped
         pending={createFolder.isPending || renameFolder.isPending}
         onSubmit={submitName}
       />
-      <FolderAccessDialog open={accessPath !== null} onOpenChange={(isOpen) => !isOpen && setAccessPath(null)} path={accessPath} />
+      <FolderAccessDialog
+        open={accessPath !== null}
+        onOpenChange={(isOpen) => !isOpen && setAccessPath(null)}
+        path={accessPath}
+      />
       <DeleteFolderDialog
         open={deletePath !== null}
         onOpenChange={(isOpen) => !isOpen && setDeletePath(null)}
@@ -152,7 +166,11 @@ function TreeEntry({ label, title, count, active, depth = 0, restricted, restric
       title={title}
       aria-current={active ? 'true' : undefined}
       onClick={onClick}
-      className={cn('h-8 min-w-0 flex-1 justify-start gap-2 pr-2', DEPTH_PADDING[depth] ?? 'pl-14', active && 'bg-muted font-medium')}
+      className={cn(
+        'h-8 min-w-0 flex-1 justify-start gap-2 pr-2',
+        DEPTH_PADDING[depth] ?? 'pl-14',
+        active && 'bg-muted font-medium',
+      )}
     >
       <IconFolder className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       <span className="truncate">{label}</span>
@@ -176,7 +194,14 @@ function FolderAction({ label, denied, deniedLabel, onClick, children }: FolderA
     <Tooltip>
       <TooltipTrigger asChild>
         <span>
-          <Button variant="ghost" size="icon-sm" permission={PERM.SECRETS_MANAGE} aria-label={label} disabled={denied} onClick={onClick}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            permission={PERM.SECRETS_MANAGE}
+            aria-label={label}
+            disabled={denied}
+            onClick={onClick}
+          >
             {children}
           </Button>
         </span>

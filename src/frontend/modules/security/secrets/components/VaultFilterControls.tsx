@@ -34,7 +34,10 @@ export function VaultFilterControls({ due, onDueChange, tag, onTagChange, tags }
           ariaLabel={t('lifecycle.filter.tag')}
           className="w-40"
           onChange={(next) => onTagChange(next === ANY_TAG ? '' : next)}
-          options={[{ value: ANY_TAG, label: t('lifecycle.filter.anyTag') }, ...tags.map((x) => ({ value: x, label: x }))]}
+          options={[
+            { value: ANY_TAG, label: t('lifecycle.filter.anyTag') },
+            ...tags.map((x) => ({ value: x, label: x })),
+          ]}
         />
       )}
     </>

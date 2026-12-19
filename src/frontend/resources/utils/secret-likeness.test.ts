@@ -47,7 +47,9 @@ describe('secret-likeness shared table', () => {
     const hex = (len: number) => Array.from({ length: len }, () => '0123456789abcdef'[next(16)]).join('');
     for (let i = 0; i < 2000; i++) {
       const key = keys[next(keys.length)]!;
-      const name = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[next(26)]! + Array.from({ length: next(20) }, () => alpha[next(alpha.length)]).join('');
+      const name =
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[next(26)]! +
+        Array.from({ length: next(20) }, () => alpha[next(alpha.length)]).join('');
       const uuid = `${hex(8)}-${hex(4)}-${hex(4)}-${hex(4)}-${hex(12)}`;
       for (const v of [`\${secret:${name}}`, `\${${name}}`, `prefix-\${secret:${name}}-suffix`, uuid]) {
         expect(isSecretLike(key, v)).toBe(false);

@@ -7,7 +7,13 @@ import { Alert } from '@resources/components/ui/Alert';
 import { Button } from '@resources/components/ui/Button';
 import { MutationConfirmDialog } from '@resources/components/ui/MutationConfirmDialog';
 import { PERM } from '@core/auth/permissionKeys';
-import { blockingFindings, formatBytes, useStartMigration, type Migration, type PlanInput } from '../hooks/useEnvMigrate';
+import {
+  blockingFindings,
+  formatBytes,
+  useStartMigration,
+  type Migration,
+  type PlanInput,
+} from '../hooks/useEnvMigrate';
 import { ContainerTable, FindingList, FolderTable, NotMovedTable, SecretTable, StackTable } from './PlanSections';
 
 type Props = {
@@ -32,10 +38,16 @@ export function PlanView({ migration, replanning, onReplan }: Props) {
     <div className="space-y-5">
       <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
         <span>
-          {t('plan.summary', { stacks: plan.stacks.length, containers: plan.containers.length, size: formatBytes(plan.totalBytes) })}
+          {t('plan.summary', {
+            stacks: plan.stacks.length,
+            containers: plan.containers.length,
+            size: formatBytes(plan.totalBytes),
+          })}
         </span>
         <span>
-          {plan.throughputBps > 0 ? t('plan.throughput', { rate: formatBytes(plan.throughputBps) }) : t('plan.noThroughput')}
+          {plan.throughputBps > 0
+            ? t('plan.throughput', { rate: formatBytes(plan.throughputBps) })
+            : t('plan.noThroughput')}
         </span>
         {plan.route && (
           <span>

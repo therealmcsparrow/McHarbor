@@ -48,7 +48,11 @@ export function HostPathBrowseDialog({
   const [path, setPath] = useState(() => (initialPath?.startsWith('/') ? initialPath : ''));
   // null while the field shows the folder on screen; a string once the user types.
   const [draft, setDraft] = useState<string | null>(null);
-  const { data, error, isError, isPending, isFetching, isPlaceholderData, refetch } = useHostBrowse(envId, path, isOpen);
+  const { data, error, isError, isPending, isFetching, isPlaceholderData, refetch } = useHostBrowse(
+    envId,
+    path,
+    isOpen,
+  );
 
   const navigate = (next: string) => {
     setDraft(null);

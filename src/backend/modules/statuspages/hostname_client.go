@@ -27,7 +27,7 @@ const (
 )
 
 // ErrNoUpstream means McHarbor cannot name a container a proxy could reach it through.
-var ErrNoUpstream = errors.New("McHarbor does not run in a container on a reachable environment")
+var ErrNoUpstream = errors.New("this server does not run in a container on a reachable environment")
 
 // Upstream is where a proxy reaches McHarbor: a container name and port on one environment.
 type Upstream struct {

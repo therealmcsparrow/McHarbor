@@ -50,7 +50,10 @@ export function DeployHookStatus({ stackName }: { stackName: string }) {
         <span className="font-medium text-destructive">{t('hooks.refused.title')}</span>
         <StatusError error={refusalMessage(latest, t)} title={t('hooks.refused.title')} />
         {latest.beforeWorkflowId && (
-          <Link to={`/workflows/${encodeURIComponent(latest.beforeWorkflowId)}/runs`} className="text-primary hover:underline">
+          <Link
+            to={`/workflows/${encodeURIComponent(latest.beforeWorkflowId)}/runs`}
+            className="text-primary hover:underline"
+          >
             {t('hooks.refused.viewRuns')}
           </Link>
         )}

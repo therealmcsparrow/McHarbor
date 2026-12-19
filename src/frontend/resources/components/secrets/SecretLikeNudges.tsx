@@ -47,7 +47,9 @@ export function SecretLikeNudges({
   const flagged = entries
     .map((entry, index) => ({ ...entry, index }))
     // A masked row's plaintext is on the server; the env tab's own nudge moves it from there.
-    .filter((entry) => entry.key.trim() !== '' && !isRedactedValue(entry.value) && isSecretLike(entry.key, entry.value));
+    .filter(
+      (entry) => entry.key.trim() !== '' && !isRedactedValue(entry.value) && isSecretLike(entry.key, entry.value),
+    );
   const current = target === null ? undefined : entries[target];
 
   if (flagged.length === 0 && target === null) return null;

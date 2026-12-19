@@ -10,7 +10,9 @@ describeDestructiveDialog({
   path: '*/api/imports/s1',
   permission: 'imports.manage',
   confirmLabel: 'Discard import',
-  render: ({ onOpenChange, onSuccess }) => <DiscardDialog sessionId="s1" isOpen onOpenChange={onOpenChange} onSuccess={onSuccess} />,
+  render: ({ onOpenChange, onSuccess }) => (
+    <DiscardDialog sessionId="s1" isOpen onOpenChange={onOpenChange} onSuccess={onSuccess} />
+  ),
 });
 
 describeDestructiveDialog({

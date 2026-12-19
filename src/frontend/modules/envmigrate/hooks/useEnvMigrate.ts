@@ -34,8 +34,20 @@ export type PlanStack = {
   downtimeSeconds: number;
   blocked: boolean;
 };
-export type PlanContainer = { id: string; name: string; image: string; volumes: PlanVolume[]; bytes: number; blocked: boolean };
-export type PlanSecret = { id: string; name: string; action: 'copy' | 'exists' | 'moves_with_stack' | 'global'; stacks: string[] };
+export type PlanContainer = {
+  id: string;
+  name: string;
+  image: string;
+  volumes: PlanVolume[];
+  bytes: number;
+  blocked: boolean;
+};
+export type PlanSecret = {
+  id: string;
+  name: string;
+  action: 'copy' | 'exists' | 'moves_with_stack' | 'global';
+  stacks: string[];
+};
 export type NotMoved = { kind: string; name: string; reason: string };
 
 export type Plan = {
@@ -76,7 +88,14 @@ export type MigrationItem = {
   bytesDone: number;
   srcFiles: number;
   dstFiles: number;
-  verify: { volumes?: VolumeCheck[]; servicesOk?: boolean; portsOk?: boolean; detail?: string; commitError?: string; sourceRemoved?: boolean };
+  verify: {
+    volumes?: VolumeCheck[];
+    servicesOk?: boolean;
+    portsOk?: boolean;
+    detail?: string;
+    commitError?: string;
+    sourceRemoved?: boolean;
+  };
   error?: string;
 };
 
@@ -117,7 +136,7 @@ export function stuckItems(m: Pick<Migration, 'items'>): MigrationItem[] {
   return m.items.filter((i) => i.kind !== 'secret' && (i.status === 'rolled_back' || i.status === 'failed'));
 }
 
-/** blockingFindings is what stops the start: the server refuses a plan that has any. */
+/** blockingFindings is what stops the start: the server refuses a plan that has blockers. */
 export function blockingFindings(plan: Plan): Finding[] {
   return plan.findings.filter((f) => f.severity === 'blocking');
 }
@@ -172,19 +191,35 @@ function useStep<TVars>(id: string, path: (vars: TVars) => string, body: (vars: 
 const base = (id: string) => `/envmigrate/${encodeURIComponent(id)}`;
 
 export function useStartMigration(id: string) {
-  return useStep<void>(id, () => `${base(id)}/start`, () => ({}));
+  return useStep<void>(
+    id,
+    () => `${base(id)}/start`,
+    () => ({}),
+  );
 }
 
 export function usePauseMigration(id: string) {
-  return useStep<void>(id, () => `${base(id)}/pause`, () => ({}));
+  return useStep<void>(
+    id,
+    () => `${base(id)}/pause`,
+    () => ({}),
+  );
 }
 
 export function useResumeMigration(id: string) {
-  return useStep<void>(id, () => `${base(id)}/resume`, () => ({}));
+  return useStep<void>(
+    id,
+    () => `${base(id)}/resume`,
+    () => ({}),
+  );
 }
 
 export function useCancelMigration(id: string) {
-  return useStep<void>(id, () => `${base(id)}/cancel`, () => ({ confirm: true }));
+  return useStep<void>(
+    id,
+    () => `${base(id)}/cancel`,
+    () => ({ confirm: true }),
+  );
 }
 
 export function useRollbackItem(id: string) {
@@ -196,11 +231,19 @@ export function useRollbackItem(id: string) {
 }
 
 export function useCommitContainers(id: string) {
-  return useStep<void>(id, () => `${base(id)}/commit/containers`, () => ({ confirm: true }));
+  return useStep<void>(
+    id,
+    () => `${base(id)}/commit/containers`,
+    () => ({ confirm: true }),
+  );
 }
 
 export function useCommitVolumes(id: string) {
-  return useStep<{ confirmName: string }>(id, () => `${base(id)}/commit/volumes`, (v) => ({ confirmName: v.confirmName }));
+  return useStep<{ confirmName: string }>(
+    id,
+    () => `${base(id)}/commit/volumes`,
+    (v) => ({ confirmName: v.confirmName }),
+  );
 }
 
 export type RetireInput = { backup: boolean; passphrase: string };
@@ -219,7 +262,9 @@ export function useRetireSource(migration: Pick<Migration, 'id' | 'sourceEnv' | 
         await api.post<unknown>(`${base(migration.id)}/backup`, { passphrase }).then(assertSuccess);
       }
       return api
-        .post<unknown>(`/environments/${encodeURIComponent(migration.targetEnv)}/merge`, { sourceId: migration.sourceEnv })
+        .post<unknown>(`/environments/${encodeURIComponent(migration.targetEnv)}/merge`, {
+          sourceId: migration.sourceEnv,
+        })
         .then(assertSuccess);
     },
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['environments'] }),

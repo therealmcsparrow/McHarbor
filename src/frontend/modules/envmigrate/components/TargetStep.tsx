@@ -35,7 +35,13 @@ export function TargetStep({ sourceEnv, pending, error, onPlan }: Props) {
     <div className="space-y-4">
       <div className="space-y-1.5">
         <Label>{t('target.label')}</Label>
-        <Select value={target} onChange={setTarget} options={options} placeholder={t('target.placeholder')} ariaLabel={t('target.label')} />
+        <Select
+          value={target}
+          onChange={setTarget}
+          options={options}
+          placeholder={t('target.placeholder')}
+          ariaLabel={t('target.label')}
+        />
         <Link className="text-xs text-primary underline-offset-2 hover:underline" to="/environments">
           {t('target.addEnvironment')}
         </Link>
@@ -46,7 +52,11 @@ export function TargetStep({ sourceEnv, pending, error, onPlan }: Props) {
           value={mode}
           onChange={(v) => setMode(v as MigrationMode)}
           ariaLabel={t('target.mode')}
-          options={(['per_stack', 'window'] as const).map((m) => ({ value: m, label: t(`target.modes.${m}`), description: t(`target.modeHints.${m}`) }))}
+          options={(['per_stack', 'window'] as const).map((m) => ({
+            value: m,
+            label: t(`target.modes.${m}`),
+            description: t(`target.modeHints.${m}`),
+          }))}
         />
       </fieldset>
       <div className="flex items-center gap-2">

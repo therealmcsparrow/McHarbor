@@ -354,7 +354,13 @@ func renderWake(b *strings.Builder, r Route) {
 	fmt.Fprintf(b, "\t\tforward_auth %s {\n", upstream)
 	fmt.Fprintf(b, "\t\t\turi %s\n", path)
 	b.WriteString("\t\t\theader_up Host {upstream_hostport}\n")
-	fmt.Fprintf(b, "\t\t\theader_up X-McHarbor-Wake %s\n", r.WakeToken)
+	if r.WakeToken == "" {
+		// The stored token could not be opened. Send none, and strip what a client may have sent, so the
+		// wake handler refuses the request until the stack is parked again.
+		b.WriteString("\t\t\theader_up -X-McHarbor-Wake\n")
+	} else {
+		fmt.Fprintf(b, "\t\t\theader_up X-McHarbor-Wake %s\n", r.WakeToken)
+	}
 	b.WriteString("\t\t\theader_up -Cookie\n")
 	b.WriteString("\t\t\theader_up -Authorization\n")
 	b.WriteString("\t\t}\n")

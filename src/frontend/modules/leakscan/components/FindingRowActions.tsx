@@ -52,18 +52,21 @@ export function FindingRowActions({ finding, actions }: { finding: LeakFinding; 
         </Button>
       )}
       {/* Not for an old value: a reference would switch the stack to the current value silently. */}
-      {finding.kind === 'stack_env' && finding.class === 'leak' && finding.secretId && finding.status !== 'resolved' && (
-        <Button
-          permission={PERM.STACKS_MANAGE}
-          permissionEnvironmentId={env}
-          variant="ghost"
-          size="icon-sm"
-          aria-label={t('actions.replace')}
-          onClick={() => actions.onReplace(finding)}
-        >
-          <IconReplace className="size-4" aria-hidden="true" />
-        </Button>
-      )}
+      {finding.kind === 'stack_env' &&
+        finding.class === 'leak' &&
+        finding.secretId &&
+        finding.status !== 'resolved' && (
+          <Button
+            permission={PERM.STACKS_MANAGE}
+            permissionEnvironmentId={env}
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t('actions.replace')}
+            onClick={() => actions.onReplace(finding)}
+          >
+            <IconReplace className="size-4" aria-hidden="true" />
+          </Button>
+        )}
       {finding.status === 'open' && (
         <Button
           permission={PERM.LEAKSCAN_MANAGE}

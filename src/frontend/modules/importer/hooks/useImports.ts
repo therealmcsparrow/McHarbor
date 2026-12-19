@@ -62,7 +62,11 @@ export type ImportItem = {
     mounts: BindMount[];
     overrideNames?: string[];
   };
-  choices: { vault: { key: string; name: string; link: boolean }[] | null; mounts: Record<string, MountChoice> | null; gitMode: 'plain' | 'gitops' };
+  choices: {
+    vault: { key: string; name: string; link: boolean }[] | null;
+    mounts: Record<string, MountChoice> | null;
+    gitMode: 'plain' | 'gitops';
+  };
   compose?: string;
   overrides?: { name: string; content: string }[];
   env: (EnvImportRow & { shared: boolean })[];
@@ -88,7 +92,17 @@ export type ItemUpdate = Partial<{
 }>;
 
 export type ApplyResult = {
-  results: { itemId: string; name: string; kind: string; ok: boolean; code?: string; message?: string; detail?: string; stack?: string; secrets: string[] }[];
+  results: {
+    itemId: string;
+    name: string;
+    kind: string;
+    ok: boolean;
+    code?: string;
+    message?: string;
+    detail?: string;
+    stack?: string;
+    secrets: string[];
+  }[];
 };
 
 export type Detection = {
@@ -177,7 +191,9 @@ export function useUpdateItem(sessionId: string, envId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ itemId, update }: { itemId: string; update: ItemUpdate }) =>
-      api.put<{ updated: boolean }>(`/imports/${sessionId}/items/${itemId}${envQuery(envId)}`, update).then(assertSuccess),
+      api
+        .put<{ updated: boolean }>(`/imports/${sessionId}/items/${itemId}${envQuery(envId)}`, update)
+        .then(assertSuccess),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: sessionKey(sessionId) }),
   });
 }
@@ -209,7 +225,9 @@ export function useDeployImported() {
   return useMutation({
     mutationFn: async (stacks: { name: string; envId: string }[]) => {
       for (const s of stacks) {
-        await api.post<unknown>(`/stacks/${encodeURIComponent(s.name)}/up?env=${encodeURIComponent(s.envId)}`).then(assertSuccess);
+        await api
+          .post<unknown>(`/stacks/${encodeURIComponent(s.name)}/up?env=${encodeURIComponent(s.envId)}`)
+          .then(assertSuccess);
       }
     },
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['stacks'] }),

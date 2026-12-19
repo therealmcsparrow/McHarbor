@@ -56,7 +56,9 @@ describe('folders', () => {
     expect(inFolder({ ...base }, 'ops')).toBe(false);
     expect(inFolder({ ...base }, '')).toBe(true);
     expect(inFolder({ ...base, group: 'OPS/db' }, 'ops')).toBe(true);
-    const folders = [{ path: 'ops', explicit: true, hasGrants: true, restricted: true, secretCount: 0, canManage: true }];
+    const folders = [
+      { path: 'ops', explicit: true, hasGrants: true, restricted: true, secretCount: 0, canManage: true },
+    ];
     expect(isRestrictedPath(folders, 'OPS/new')).toBe(true);
     expect(isRestrictedPath(folders, 'opsx')).toBe(false);
   });

@@ -119,7 +119,11 @@ describe('Build editor platforms', () => {
   it('refuses two platforms on Railpack, naming why', async () => {
     builders('ready');
     renderWithProviders(
-      <BuildEditorDialog open definition={stored({ push: true, builder: 'railpack', planNetwork: true })} onClose={() => {}} />,
+      <BuildEditorDialog
+        open
+        definition={stored({ push: true, builder: 'railpack', planNetwork: true })}
+        onClose={() => {}}
+      />,
     );
     expect(await screen.findByRole('alert')).toHaveTextContent('Railpack builds one platform at a time');
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
@@ -143,7 +147,9 @@ describe('Build editor platforms', () => {
 
   it('does not offer the planning-network switch on a Dockerfile build', async () => {
     builders('ready');
-    renderWithProviders(<BuildEditorDialog open definition={stored({ platforms: ['linux/amd64'] })} onClose={() => {}} />);
+    renderWithProviders(
+      <BuildEditorDialog open definition={stored({ platforms: ['linux/amd64'] })} onClose={() => {}} />,
+    );
     expect(await screen.findByLabelText('Dockerfile path')).toBeInTheDocument();
     expect(screen.queryByRole('switch', { name: 'Allow network during planning' })).toBeNull();
   });

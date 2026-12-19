@@ -15,7 +15,10 @@ export function useStackAutoscaling(stackName: string | null) {
     queryKey: ['stack-autoscaling', stackName],
     queryFn: () =>
       api
-        .get<AutoscaleStackView>(`/autoscaler/stacks/${encodeURIComponent(stackName ?? '')}`, envId ? { env: envId } : {})
+        .get<AutoscaleStackView>(
+          `/autoscaler/stacks/${encodeURIComponent(stackName ?? '')}`,
+          envId ? { env: envId } : {},
+        )
         .then(assertSuccess),
     enabled: !!stackName,
     refetchInterval: 30_000,

@@ -95,10 +95,17 @@ export function SecretSourceDialog({ open: isOpen, onOpenChange, source }: Secre
           <DialogDescription>{t('sources.form.description')}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <FormField label={t('sources.form.name')} htmlFor="secret-source-name" description={t('sources.form.nameHelp')}>
+          <FormField
+            label={t('sources.form.name')}
+            htmlFor="secret-source-name"
+            description={t('sources.form.nameHelp')}
+          >
             <Input id="secret-source-name" value={input.name} onChange={(e) => set('name', e.target.value)} />
           </FormField>
-          <FormField label={t('sources.form.provider')} description={providers.length === 0 ? t('sources.noProviders') : undefined}>
+          <FormField
+            label={t('sources.form.provider')}
+            description={providers.length === 0 ? t('sources.noProviders') : undefined}
+          >
             <Select
               value={input.providerType}
               onChange={(v) => set('providerType', v)}

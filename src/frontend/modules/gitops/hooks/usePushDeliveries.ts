@@ -46,7 +46,8 @@ export function pushWebhookUrl(baseUrl: string, repoId: string): string {
 export function usePushDeliveries(repoId: string, enabled: boolean) {
   return useQuery({
     queryKey: ['gitops-push-deliveries', repoId],
-    queryFn: () => api.get<PushDelivery[]>(`/gitops/repos/${encodeURIComponent(repoId)}/push-deliveries`).then(assertSuccess),
+    queryFn: () =>
+      api.get<PushDelivery[]>(`/gitops/repos/${encodeURIComponent(repoId)}/push-deliveries`).then(assertSuccess),
     enabled,
     refetchInterval: enabled ? 10_000 : false,
   });

@@ -78,11 +78,15 @@ export function DeployHistory({ records }: { records: DeployRecord[] }) {
               <td className="px-2 py-2">
                 <div className="flex items-center gap-1">
                   <Badge variant={STATUS_VARIANT[r.status]}>{t(`hooks.history.statusLabel.${r.status}`)}</Badge>
-                  {r.status === 'refused' && <StatusError error={refusalMessage(r, t)} title={t('hooks.refused.title')} />}
+                  {r.status === 'refused' && (
+                    <StatusError error={refusalMessage(r, t)} title={t('hooks.refused.title')} />
+                  )}
                   {r.status === 'failed' && r.errorDetail !== '' && (
                     <StatusError error={r.errorDetail} title={t('hooks.refused.failedTitle')} />
                   )}
-                  {r.hookWarning && <StatusError error={t('hooks.history.warning')} title={t('hooks.history.beforeHook')} />}
+                  {r.hookWarning && (
+                    <StatusError error={t('hooks.history.warning')} title={t('hooks.history.beforeHook')} />
+                  )}
                 </div>
               </td>
               <td className="px-2 py-2">

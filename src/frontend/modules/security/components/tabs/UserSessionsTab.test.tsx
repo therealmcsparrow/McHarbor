@@ -43,7 +43,9 @@ describe('UserSessionsTab sign-in history gate', () => {
     const calls: string[] = [];
     serve(calls);
     renderWithProviders(<UserSessionsTab userId="u2" />);
-    expect(await screen.findByText("You do not have permission to view this user's sign-in history.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("You do not have permission to view this user's sign-in history."),
+    ).toBeInTheDocument();
     expect(screen.queryByText('198.51.100.20')).not.toBeInTheDocument();
     expect(calls).toEqual([]);
   });

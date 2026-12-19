@@ -210,7 +210,7 @@ func (a *attachment) register(register func(subscribe func(event string, handler
 			n := a.hub.registerPanics.Add(1)
 			a.hub.logger.Error("pluginhooks: plugin SubscribeHooks panicked", "origin", a.slug,
 				"panic", fmt.Sprint(r), "panics_total", n, "stack", string(debug.Stack()))
-			err = fmt.Errorf("SubscribeHooks panicked: %v", r)
+			err = fmt.Errorf("plugin SubscribeHooks panicked: %v", r)
 		}
 		a.mu.Lock()
 		a.sealed = true

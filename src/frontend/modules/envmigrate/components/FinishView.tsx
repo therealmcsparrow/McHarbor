@@ -10,7 +10,19 @@ import { CommitContainersDialog, CommitVolumesDialog, RetireDialog } from './Mig
 
 type Step = 'containers' | 'volumes' | 'retire';
 
-function StepRow({ title, description, done, doneLabel, children }: { title: string; description: string; done: boolean; doneLabel: string; children: ReactNode }) {
+function StepRow({
+  title,
+  description,
+  done,
+  doneLabel,
+  children,
+}: {
+  title: string;
+  description: string;
+  done: boolean;
+  doneLabel: string;
+  children: ReactNode;
+}) {
   return (
     <li className="flex flex-wrap items-start gap-3 px-3 py-3">
       <div className="min-w-0 flex-1 space-y-0.5">
@@ -42,7 +54,13 @@ export function FinishView({ migration, onRetired }: { migration: Migration; onR
           done={committed}
           doneLabel={t('finish.containers.done')}
         >
-          <Button size="sm" variant="destructive" permission={PERM.ENVIRONMENTS_MIGRATE} permissionEnvironmentId={migration.sourceEnv} onClick={() => setOpenStep('containers')}>
+          <Button
+            size="sm"
+            variant="destructive"
+            permission={PERM.ENVIRONMENTS_MIGRATE}
+            permissionEnvironmentId={migration.sourceEnv}
+            onClick={() => setOpenStep('containers')}
+          >
             {t('finish.containers.action')}
           </Button>
         </StepRow>
@@ -52,7 +70,14 @@ export function FinishView({ migration, onRetired }: { migration: Migration; onR
           done={Boolean(migration.committedVolumes)}
           doneLabel={t('finish.volumes.done')}
         >
-          <Button size="sm" variant="destructive" permission={PERM.ENVIRONMENTS_MIGRATE} permissionEnvironmentId={migration.sourceEnv} disabled={!committed} onClick={() => setOpenStep('volumes')}>
+          <Button
+            size="sm"
+            variant="destructive"
+            permission={PERM.ENVIRONMENTS_MIGRATE}
+            permissionEnvironmentId={migration.sourceEnv}
+            disabled={!committed}
+            onClick={() => setOpenStep('volumes')}
+          >
             {t('finish.volumes.action')}
           </Button>
         </StepRow>

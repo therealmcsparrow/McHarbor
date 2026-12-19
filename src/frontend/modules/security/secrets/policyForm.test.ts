@@ -21,7 +21,12 @@ describe('secret policy form', () => {
     expect(loosens(twoPerson, { ...twoPerson, revealMode: 'default' })).toBe(true);
     expect(loosens(twoPerson, { ...twoPerson, revealApprovers: 1 })).toBe(true);
     expect(loosens(twoPerson, { ...twoPerson, usePrincipals: null })).toBe(true);
-    expect(loosens(twoPerson, { ...twoPerson, usePrincipals: [...(twoPerson.usePrincipals ?? []), { type: 'user', id: 'u' }] })).toBe(true);
+    expect(
+      loosens(twoPerson, {
+        ...twoPerson,
+        usePrincipals: [...(twoPerson.usePrincipals ?? []), { type: 'user', id: 'u' }],
+      }),
+    ).toBe(true);
     expect(loosens(twoPerson, { ...twoPerson, onExpiry: 'warn' })).toBe(true);
   });
 

@@ -68,9 +68,10 @@ export function useSaveSecretSource() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, input }: { id?: string; input: SecretSourceInput }) =>
-      (id ? api.put<SecretSource>(`/secrets/sources/${id}`, input) : api.post<SecretSource>('/secrets/sources', input)).then(
-        assertSuccess,
-      ),
+      (id
+        ? api.put<SecretSource>(`/secrets/sources/${id}`, input)
+        : api.post<SecretSource>('/secrets/sources', input)
+      ).then(assertSuccess),
     meta: { success: t('sources.toast.saved') },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [SECRET_SOURCES_QUERY_KEY] });

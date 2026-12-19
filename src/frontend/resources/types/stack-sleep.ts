@@ -39,10 +39,18 @@ export type SleepProblem = 'idle' | 'hold' | 'wakeUrl' | null;
 
 /** What the server would refuse in a draft, checked before it is sent. */
 export function sleepProblem(p: SleepPolicy, defaultWakeUrl: string): SleepProblem {
-  if (!Number.isInteger(p.idleMinutes) || p.idleMinutes < SLEEP_MIN_IDLE_MINUTES || p.idleMinutes > SLEEP_MAX_IDLE_MINUTES) {
+  if (
+    !Number.isInteger(p.idleMinutes) ||
+    p.idleMinutes < SLEEP_MIN_IDLE_MINUTES ||
+    p.idleMinutes > SLEEP_MAX_IDLE_MINUTES
+  ) {
     return 'idle';
   }
-  if (!Number.isInteger(p.holdSeconds) || p.holdSeconds < SLEEP_MIN_HOLD_SECONDS || p.holdSeconds > SLEEP_MAX_HOLD_SECONDS) {
+  if (
+    !Number.isInteger(p.holdSeconds) ||
+    p.holdSeconds < SLEEP_MIN_HOLD_SECONDS ||
+    p.holdSeconds > SLEEP_MAX_HOLD_SECONDS
+  ) {
     return 'hold';
   }
   const wake = p.wakeUrl.trim();

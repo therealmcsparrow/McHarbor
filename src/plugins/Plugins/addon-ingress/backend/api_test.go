@@ -89,6 +89,16 @@ type rig struct {
 
 func newRig(t *testing.T) *rig {
 	t.Helper()
+	db := openTestDB(t)
+	eng := &fakeEngine{}
+	h := &Handler{}
+	h.attach(&Service{st: &store{db: sqlDB{db}, enc: newTestEncryption(t)}, eng: eng}, nil, nil)
+	return newRigMux(h, eng)
+}
+
+// openTestDB opens an in-memory database with every migration applied.
+func openTestDB(t *testing.T) *sql.DB {
+	t.Helper()
 	db, err := sql.Open("sqlite", ":memory:")
 	if err != nil {
 		t.Fatal(err)
@@ -110,9 +120,10 @@ func newRig(t *testing.T) *rig {
 			t.Fatal(err)
 		}
 	}
-	eng := &fakeEngine{}
-	h := &Handler{}
-	h.attach(&Service{st: &store{db: sqlDB{db}}, eng: eng}, nil, nil)
+	return db
+}
+
+func newRigMux(h *Handler, eng *fakeEngine) *rig {
 	r := chi.NewRouter()
 	r.Get("/controller", h.HandleStatus)
 	r.Post("/controller", h.HandleInstall)

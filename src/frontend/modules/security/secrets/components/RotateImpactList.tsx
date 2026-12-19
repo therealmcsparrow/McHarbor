@@ -17,7 +17,11 @@ export type RotateEffect = 'restarts' | 'nextUse' | 'cannotApply' | 'missing';
  */
 export function rotateEffect(resource: SecretImpactResource): RotateEffect {
   if (resource.missing) return 'missing';
-  if (resource.resourceType.startsWith('link:') || resource.resourceType === 'workflow' || resource.resourceType === 'module') {
+  if (
+    resource.resourceType.startsWith('link:') ||
+    resource.resourceType === 'workflow' ||
+    resource.resourceType === 'module'
+  ) {
     return 'nextUse';
   }
   return resource.supported ? 'restarts' : 'cannotApply';
@@ -72,7 +76,10 @@ export function RotateImpactList({ resources, selected, onToggle, selectable, st
               <Badge variant={outcome === 'applied' ? 'success' : 'secondary'}>{t(`apply.status.${outcome}`)}</Badge>
             )}
             {outcome === 'failed' && (
-              <StatusError error={t('apply.failedBody')} title={t('vaultUx.rotate.failedRow', { name: resource.resourceName })} />
+              <StatusError
+                error={t('apply.failedBody')}
+                title={t('vaultUx.rotate.failedRow', { name: resource.resourceName })}
+              />
             )}
           </li>
         );

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
-import { useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconWand } from '@tabler/icons-react';
 import {
@@ -56,6 +56,7 @@ export function PolicyEditorDialog({ open: isOpen, onOpenChange, initial, onSubm
   const [form, setForm] = useState<PolicyInput>(BLANK);
   const [selection, setSelection] = useState<PermissionSelection>(toSelection([]));
   const exprRef = useRef<HTMLTextAreaElement>(null);
+  const pendingCaret = useRef<number | null>(null);
 
   const [synced, setSynced] = useState<{ initial: typeof initial; isOpen: boolean } | null>(null);
   if (!synced || synced.initial !== initial || synced.isOpen !== isOpen) {
@@ -88,11 +89,18 @@ export function PolicyEditorDialog({ open: isOpen, onOpenChange, initial, onSubm
     const end = el?.selectionEnd ?? form.expression.length;
     const expression = form.expression.slice(0, start) + text + form.expression.slice(end);
     setForm({ ...form, expression });
-    requestAnimationFrame(() => {
-      el?.focus();
-      el?.setSelectionRange(start + text.length, start + text.length);
-    });
+    pendingCaret.current = start + text.length;
   };
+
+  // Restore the caret synchronously after the inserted text is rendered, so a
+  // deferred callback can never move it under text the user types next.
+  useLayoutEffect(() => {
+    const caret = pendingCaret.current;
+    if (caret === null) return;
+    pendingCaret.current = null;
+    exprRef.current?.focus();
+    exprRef.current?.setSelectionRange(caret, caret);
+  }, [form.expression]);
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>

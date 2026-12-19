@@ -10,9 +10,26 @@ import { grantPermissions } from '../../../test/permissions';
 import { renderWithProviders } from '../../../test/render';
 import { server } from '../../../test/server';
 import type { Migration } from '../hooks/useEnvMigrate';
-import { CancelMigrationDialog, CommitContainersDialog, CommitVolumesDialog, RetireDialog, RollbackItemDialog } from './MigrationDialogs';
+import {
+  CancelMigrationDialog,
+  CommitContainersDialog,
+  CommitVolumesDialog,
+  RetireDialog,
+  RollbackItemDialog,
+} from './MigrationDialogs';
 
-const item = { id: 'i1', kind: 'stack' as const, ref: 'web', groupKey: 'web', status: 'done', bytesTotal: 0, bytesDone: 0, srcFiles: 0, dstFiles: 0, verify: {} };
+const item = {
+  id: 'i1',
+  kind: 'stack' as const,
+  ref: 'web',
+  groupKey: 'web',
+  status: 'done',
+  bytesTotal: 0,
+  bytesDone: 0,
+  srcFiles: 0,
+  dstFiles: 0,
+  verify: {},
+};
 
 const migration: Migration = {
   id: 'm1',
@@ -97,7 +114,9 @@ describe('RetireDialog', () => {
   const committed = { ...migration, committedContainers: '2026-12-19T00:00:00Z' };
 
   it('checks readiness on the server before the merge, and merges old into new', async () => {
-    server.use(http.post('*/api/envmigrate/m1/retire-check', () => HttpResponse.json({ success: true, data: { ready: true } })));
+    server.use(
+      http.post('*/api/envmigrate/m1/retire-check', () => HttpResponse.json({ success: true, data: { ready: true } })),
+    );
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
     renderWithProviders(<RetireDialog migration={committed} open onOpenChange={onOpenChange} />);
@@ -150,11 +169,14 @@ describe('CommitVolumesDialog', () => {
   function mount() {
     const onOpenChange = vi.fn();
     const onSuccess = vi.fn();
-    renderWithProviders(<CommitVolumesDialog migration={migration} open onOpenChange={onOpenChange} onSuccess={onSuccess} />);
+    renderWithProviders(
+      <CommitVolumesDialog migration={migration} open onOpenChange={onOpenChange} onSuccess={onSuccess} />,
+    );
     return { onOpenChange, onSuccess };
   }
 
-  const confirm = async () => within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove old volumes' });
+  const confirm = async () =>
+    within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove old volumes' });
 
   it('sends nothing when cancelled', async () => {
     const user = userEvent.setup();
@@ -192,7 +214,11 @@ describe('CommitVolumesDialog', () => {
 
   it('keeps the dialog open and shows the server message when the request fails', async () => {
     const message = 'volume web_data is in use by 2 containers';
-    server.use(http.post('*/api/envmigrate/m1/commit/volumes', () => HttpResponse.json({ success: false, error: message, code: 'err.conflict' }, { status: 409 })));
+    server.use(
+      http.post('*/api/envmigrate/m1/commit/volumes', () =>
+        HttpResponse.json({ success: false, error: message, code: 'err.conflict' }, { status: 409 }),
+      ),
+    );
     const user = userEvent.setup();
     const { onOpenChange, onSuccess } = mount();
     await user.type(screen.getByLabelText('Environment name'), 'Old host');

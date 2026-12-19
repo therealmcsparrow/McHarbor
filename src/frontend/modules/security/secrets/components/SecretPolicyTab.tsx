@@ -14,13 +14,7 @@ import { Spinner } from '@resources/components/ui/Spinner';
 import { useUsers } from '@resources/hooks/useUsers';
 import { useRoles } from '../../hooks/useRoles';
 import { useApplySecretPolicy, useSecretPolicy, useUpdateSecretPolicy } from '../hooks/useSecretPolicy';
-import {
-  DEFAULT_POLICY,
-  REVEAL_MODES,
-  needsSecondPerson,
-  principalValues,
-  valuesToPrincipals,
-} from '../policyForm';
+import { DEFAULT_POLICY, REVEAL_MODES, needsSecondPerson, principalValues, valuesToPrincipals } from '../policyForm';
 import type { Secret, SecretPolicy, SecretPolicySpec } from '../types';
 
 type SecretPolicyTabProps = { secret: Secret };

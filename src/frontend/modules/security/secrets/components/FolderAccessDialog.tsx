@@ -101,7 +101,9 @@ export function FolderAccessDialog({ open: isOpen, onOpenChange, path }: FolderA
             >
               <span className="truncate text-sm">
                 {row.name}
-                <span className="ml-2 text-xs text-muted-foreground">{t(`folders.access.type.${row.principalType}`)}</span>
+                <span className="ml-2 text-xs text-muted-foreground">
+                  {t(`folders.access.type.${row.principalType}`)}
+                </span>
               </span>
               {SECRET_FOLDER_ACTIONS.map((action) => (
                 <div key={action} className="flex justify-center">

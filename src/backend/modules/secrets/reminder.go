@@ -8,7 +8,6 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"sort"
 	"strconv"
@@ -56,19 +55,16 @@ func (m *Reminder) RunOnce(ctx context.Context) (bool, error) {
 	sum := sha256.Sum256([]byte(strings.Join(keys, "\n")))
 	digest := hex.EncodeToString(sum[:])
 
-	var last string
-	err = m.db.QueryRowContext(ctx, "SELECT value FROM secrets_meta WHERE id = ?", reminderDigestKey).Scan(&last)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	meta := metaStore{db: m.db}
+	last, _, err := meta.get(ctx, reminderDigestKey)
+	if err != nil {
 		return false, fmt.Errorf("reading the last reminder: %w", err)
 	}
 	if last == digest {
 		return false, nil
 	}
 	now := m.now().UTC().Format(time.RFC3339)
-	if _, err := m.db.ExecContext(ctx, `
-		INSERT INTO secrets_meta (id, value, created_at, updated_at) VALUES (?, ?, ?, ?)
-		ON CONFLICT (id) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
-		reminderDigestKey, digest, now, now); err != nil {
+	if err := meta.put(ctx, reminderDigestKey, digest, now); err != nil {
 		return false, fmt.Errorf("recording the reminder: %w", err)
 	}
 	if len(due) == 0 {

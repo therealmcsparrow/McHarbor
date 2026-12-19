@@ -107,7 +107,9 @@ describe('GitSourceTab', () => {
     renderWithProviders(<GitSourceTab stackName="web" />);
     const toggle = await screen.findByRole('switch', { name: 'Redeploy on push' });
     expect(toggle).toBeDisabled();
-    expect(screen.getByText('Changing this needs the stacks.manage and gitops.manage permissions.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Changing this needs the stacks.manage and gitops.manage permissions.'),
+    ).toBeInTheDocument();
     await userEvent.setup().click(toggle);
     expect(toggle).toHaveAttribute('aria-checked', 'false');
   });
@@ -122,7 +124,12 @@ describe('GitSourceTab', () => {
           data: {
             ...linked,
             redeployOnPush: true,
-            lastPush: { status: 'failed', message: failure, commit: '2'.repeat(40), finishedAt: '2026-12-18T10:00:00Z' },
+            lastPush: {
+              status: 'failed',
+              message: failure,
+              commit: '2'.repeat(40),
+              finishedAt: '2026-12-18T10:00:00Z',
+            },
           },
         }),
       ),

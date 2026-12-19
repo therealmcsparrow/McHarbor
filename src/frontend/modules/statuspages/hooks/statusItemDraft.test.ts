@@ -25,8 +25,14 @@ describe('changeItem', () => {
 describe('chooseService', () => {
   it('pre-fills the public name from the service only while it is empty', () => {
     const blank = { ...item, displayName: ' ' };
-    expect(chooseService(blank, { value: 'db', label: 'Database' })).toMatchObject({ ref: 'db', displayName: 'Database' });
-    expect(chooseService(item, { value: 'db', label: 'Database' })).toMatchObject({ ref: 'db', displayName: 'Website' });
+    expect(chooseService(blank, { value: 'db', label: 'Database' })).toMatchObject({
+      ref: 'db',
+      displayName: 'Database',
+    });
+    expect(chooseService(item, { value: 'db', label: 'Database' })).toMatchObject({
+      ref: 'db',
+      displayName: 'Website',
+    });
   });
 });
 

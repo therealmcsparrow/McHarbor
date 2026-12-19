@@ -68,12 +68,18 @@ func (f *fakeRunner) outcome(status string) {
 	}
 }
 
+// deployEvent is one delivered deploy event with the phase it arrived as, kept together so a
+// phase can never be paired with another event's payload.
+type deployEvent struct {
+	phase string
+	d     stacksc.Deploy
+}
+
 type deployHarness struct {
 	svc    *Service
 	hub    *DeployHub
 	runner *fakeRunner
-	events chan stacksc.Deploy
-	phases chan string
+	events chan deployEvent
 	ran    []string
 	failed bool
 }
@@ -81,9 +87,12 @@ type deployHarness struct {
 func newDeployHarness(t *testing.T) *deployHarness {
 	t.Helper()
 	svc, _ := sgService(t)
-	h := &deployHarness{svc: svc, events: make(chan stacksc.Deploy, 32), phases: make(chan string, 32),
+	h := &deployHarness{svc: svc, events: make(chan deployEvent, 64),
 		runner: &fakeRunner{names: map[string]string{"wf-before": "Back up the database", "wf-after": "Tell the team"}}}
-	bus := hooks.NewBus()
+	// One worker delivers events in the order they were published. The bus fans events out over a
+	// pool and promises no order across them, so with the default pool a slow runner can hand
+	// "deployed" to a handler before "started"; these tests assert the publish order.
+	bus := hooks.NewBus(hooks.WithWorkers(1))
 	t.Cleanup(func() {
 		if err := bus.Close(context.Background()); err != nil {
 			t.Logf("closing the bus: %v", err)
@@ -93,7 +102,7 @@ func newDeployHarness(t *testing.T) *deployHarness {
 		"started": stacksc.DeployStartedEvent, "deployed": stacksc.DeployedEvent, "failed": stacksc.DeployFailedEvent,
 	} {
 		phase := phase
-		if _, err := hooks.Subscribe(bus, ev, func(_ context.Context, d stacksc.Deploy) { h.phases <- phase; h.events <- d }); err != nil {
+		if _, err := hooks.Subscribe(bus, ev, func(_ context.Context, d stacksc.Deploy) { h.events <- deployEvent{phase: phase, d: d} }); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -115,8 +124,8 @@ func newDeployHarness(t *testing.T) *deployHarness {
 func (h *deployHarness) next(t *testing.T) (string, stacksc.Deploy) {
 	t.Helper()
 	select {
-	case p := <-h.phases:
-		return p, <-h.events
+	case e := <-h.events:
+		return e.phase, e.d
 	case <-time.After(2 * time.Second):
 		t.Fatal("no deploy event arrived")
 		return "", stacksc.Deploy{}
@@ -126,8 +135,8 @@ func (h *deployHarness) next(t *testing.T) (string, stacksc.Deploy) {
 func (h *deployHarness) quiet(t *testing.T) {
 	t.Helper()
 	select {
-	case p := <-h.phases:
-		t.Fatalf("unexpected %s event", p)
+	case e := <-h.events:
+		t.Fatalf("unexpected %s event", e.phase)
 	case <-time.After(150 * time.Millisecond):
 	}
 }

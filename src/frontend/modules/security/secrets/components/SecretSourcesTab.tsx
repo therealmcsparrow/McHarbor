@@ -151,10 +151,7 @@ function SourceStatus({ source }: { source: SecretSource }) {
   return (
     <div className="flex items-center gap-2">
       <Badge variant="destructive">{t('sources.status.failed')}</Badge>
-      <StatusError
-        title={t('sources.status.failed')}
-        error={t(`sources.reason.${source.lastTestCode || 'failed'}`)}
-      />
+      <StatusError title={t('sources.status.failed')} error={t(`sources.reason.${source.lastTestCode || 'failed'}`)} />
     </div>
   );
 }

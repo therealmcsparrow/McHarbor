@@ -12,7 +12,11 @@ type DeleteCleanupScheduleDialogProps = {
   onSuccess?: () => void;
 };
 
-export function DeleteCleanupScheduleDialog({ open: isOpen, onOpenChange, onSuccess }: DeleteCleanupScheduleDialogProps) {
+export function DeleteCleanupScheduleDialog({
+  open: isOpen,
+  onOpenChange,
+  onSuccess,
+}: DeleteCleanupScheduleDialogProps) {
   const { t } = useTranslation('images');
   const deleteSchedule = useDeleteImageCleanupSchedule();
 

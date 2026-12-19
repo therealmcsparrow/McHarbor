@@ -26,7 +26,13 @@ class NoopResizeObserver {
 }
 globalThis.ResizeObserver ??= NoopResizeObserver;
 
-const baseRoute: WafRouteState = { routeId: 'r1', host: 'app.example.com', pathPrefix: '', mode: 'off', exclusions: [] };
+const baseRoute: WafRouteState = {
+  routeId: 'r1',
+  host: 'app.example.com',
+  pathPrefix: '',
+  mode: 'off',
+  exclusions: [],
+};
 
 function overview(over: Partial<WafOverview> = {}): WafOverview {
   return {
@@ -66,7 +72,12 @@ beforeAll(() => {
   i18n.addResourceBundle('en', 'ingress', ingressBundle, true, true);
   window.McharborHost = {
     ...window.McharborHost,
-    environment: { snapshot: () => 'env-1', subscribe: () => () => undefined, list: () => [], subscribeList: () => () => undefined },
+    environment: {
+      snapshot: () => 'env-1',
+      subscribe: () => () => undefined,
+      list: () => [],
+      subscribeList: () => () => undefined,
+    },
   };
 });
 

@@ -13,7 +13,7 @@ import { needsDecision, nameInvalid, offeredToVault, type VaultChoice, type Vaul
 const MODES: readonly EnvImportMode[] = ['merge', 'replace'];
 const MODE_LABEL = { merge: 'envImport.modeMerge', replace: 'envImport.modeReplace' } as const;
 const MODE_HINT = { merge: 'envImport.modeMergeHint', replace: 'envImport.modeReplaceHint' } as const;
-const STATUS_VARIANT ={ new: 'success', changed: 'warning', unchanged: 'secondary' } as const;
+const STATUS_VARIANT = { new: 'success', changed: 'warning', unchanged: 'secondary' } as const;
 
 type IssueListProps = { issues: EnvImportIssue[]; total: number; variant: 'destructive' | 'warning'; title: string };
 
@@ -31,7 +31,9 @@ function IssueList({ issues, total, variant, title }: IssueListProps) {
             })}
           </li>
         ))}
-        {total > issues.length && <li className="list-none">{t('envImport.moreIssues', { count: total - issues.length })}</li>}
+        {total > issues.length && (
+          <li className="list-none">{t('envImport.moreIssues', { count: total - issues.length })}</li>
+        )}
       </ul>
     </Alert>
   );
@@ -51,7 +53,7 @@ function ReviewRow({ row, choice, vaultAllowed, onChange }: RowProps) {
   const invalid = nameInvalid(choice);
   const undecided = needsDecision(row, choice);
   return (
-    <tr className="border-b border-border last:border-0 align-top">
+    <tr className="border-b border-border align-top last:border-0">
       <td className="px-3 py-2 font-mono text-xs">{row.key}</td>
       <td className="px-3 py-2">
         <Badge variant={STATUS_VARIANT[row.status]}>{t(`envImport.status.${row.status}`)}</Badge>
@@ -145,9 +147,7 @@ export function EnvImportReview({ preview, choices, onChoices, mode, onMode }: E
         </fieldset>
       )}
 
-      {!preview.vaultAllowed && offered && (
-        <Alert variant="info" description={t('envImport.vaultDenied')} />
-      )}
+      {!preview.vaultAllowed && offered && <Alert variant="info" description={t('envImport.vaultDenied')} />}
 
       <div className="max-h-[40vh] overflow-auto rounded-lg border border-border">
         <table className="w-full text-sm">

@@ -24,7 +24,12 @@ import {
 } from '@resources/hooks/useStacks';
 import { PERM } from '@core/auth/permissionKeys';
 import { EnvImportReview } from '@resources/components/env-import/EnvImportReview';
-import { blocker, buildRequest, initialChoices, type VaultChoices } from '@resources/components/env-import/envImportDraft';
+import {
+  blocker,
+  buildRequest,
+  initialChoices,
+  type VaultChoices,
+} from '@resources/components/env-import/envImportDraft';
 
 const MAX_TEXT_BYTES = 1 << 20;
 
@@ -107,20 +112,12 @@ export function EnvImportDialog({ stackName, open: isOpen, onOpenChange }: EnvIm
             <div className="space-y-2 text-sm">
               <p className="font-medium">{t('envImport.doneTitle')}</p>
               <p>{t('envImport.doneCounts', result)}</p>
-              {result.vaulted.length > 0 && (
-                <p>{t('envImport.doneVaulted', { names: result.vaulted.join(', ') })}</p>
-              )}
+              {result.vaulted.length > 0 && <p>{t('envImport.doneVaulted', { names: result.vaulted.join(', ') })}</p>}
               {result.linked.length > 0 && <p>{t('envImport.doneLinked', { names: result.linked.join(', ') })}</p>}
               <p className="text-muted-foreground">{t('envImport.doneNote')}</p>
             </div>
           ) : reviewed ? (
-            <EnvImportReview
-              preview={reviewed}
-              choices={choices}
-              onChoices={setChoices}
-              mode={mode}
-              onMode={setMode}
-            />
+            <EnvImportReview preview={reviewed} choices={choices} onChoices={setChoices} mode={mode} onMode={setMode} />
           ) : (
             <div className="space-y-3">
               <Textarea
@@ -146,7 +143,9 @@ export function EnvImportDialog({ stackName, open: isOpen, onOpenChange }: EnvIm
                   <IconUpload className="mr-1 size-3.5" />
                   {t('envImport.chooseFile')}
                 </Button>
-                {fileName && <span className="text-xs text-muted-foreground">{t('envImport.fileLoaded', { name: fileName })}</span>}
+                {fileName && (
+                  <span className="text-xs text-muted-foreground">{t('envImport.fileLoaded', { name: fileName })}</span>
+                )}
                 {tooLarge && <span className="text-xs text-destructive">{t('envImport.tooLarge')}</span>}
               </div>
             </div>
@@ -199,7 +198,7 @@ export function EnvImportDialog({ stackName, open: isOpen, onOpenChange }: EnvIm
           onSuccess={setResult}
         >
           {reviewed.removed.length > 0 && (
-            <p className="break-words font-mono text-xs text-muted-foreground">
+            <p className="font-mono text-xs break-words text-muted-foreground">
               {t('envImport.confirmReplaceRemoved', { keys: reviewed.removed.join(', ') })}
             </p>
           )}

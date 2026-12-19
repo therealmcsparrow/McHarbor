@@ -32,8 +32,10 @@ func Mount(app *router.AppDeps) {
 		})
 
 		r.Route("/notifications/policy", func(r *apispec.Router) {
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermSettingsView)).Get("/", h.HandlePolicyGet, apispec.Response(PolicyResponse{}))
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermSettingsManage)).Put("/", h.HandlePolicyPut, apispec.Request(PolicyUpdateRequest{}), apispec.Response(PolicyResponse{}))
+			// The policy is installation-wide and settings.view/manage are global-scope keys,
+			// so these use the same global gate as every other settings route.
+			r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSettingsView)).Get("/", h.HandlePolicyGet, apispec.Response(PolicyResponse{}))
+			r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSettingsManage)).Put("/", h.HandlePolicyPut, apispec.Request(PolicyUpdateRequest{}), apispec.Response(PolicyResponse{}))
 		})
 		// Both act on the caller's own account, so the gate is self-service, as for /auth/profile.
 		r.Route("/profile/notification-preferences", func(r *apispec.Router) {

@@ -35,7 +35,7 @@ export function DegradedStateBanner({ error, failureCount = 0, updatedAt, onRetr
             {t('degradedState.description', { count: failureCount, time: lastAttempt })}
           </p>
           {errorMessage(error) && (
-            <p className="mt-1 truncate font-mono text-xs text-muted-foreground">{errorMessage(error)}</p>
+            <p className="mt-1 font-mono text-xs break-words text-muted-foreground">{errorMessage(error)}</p>
           )}
         </div>
       </div>

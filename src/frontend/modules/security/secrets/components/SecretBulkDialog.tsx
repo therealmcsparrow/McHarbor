@@ -60,7 +60,9 @@ export function SecretBulkDialog({ mode, onClose, selected, folders }: SecretBul
   const submit = () => {
     const ids = selected.map((s) => s.id);
     const input =
-      mode === 'move' ? { ids, folder: folder === FOLDER_NONE ? '' : folder } : { ids, addTags: add, removeTags: remove };
+      mode === 'move'
+        ? { ids, folder: folder === FOLDER_NONE ? '' : folder }
+        : { ids, addTags: add, removeTags: remove };
     bulk.mutate(input, {
       onSuccess: (res) => {
         if (res.skipped.length === 0) onClose();
@@ -95,7 +97,11 @@ export function SecretBulkDialog({ mode, onClose, selected, folders }: SecretBul
               <Input value={addText} onChange={(evt) => setAddText(evt.target.value)} aria-label={t('bulk.tag.add')} />
             </FormField>
             <FormField label={t('bulk.tag.remove')}>
-              <Input value={removeText} onChange={(evt) => setRemoveText(evt.target.value)} aria-label={t('bulk.tag.remove')} />
+              <Input
+                value={removeText}
+                onChange={(evt) => setRemoveText(evt.target.value)}
+                aria-label={t('bulk.tag.remove')}
+              />
             </FormField>
           </div>
         )}
@@ -112,7 +118,8 @@ export function SecretBulkDialog({ mode, onClose, selected, folders }: SecretBul
               <ul className="list-disc pl-4">
                 {result.skipped.map((skip) => (
                   <li key={skip.id}>
-                    <span className="font-mono">{names.get(skip.id) ?? skip.id}</span> — {t(`bulk.reason.${skip.reason}`)}
+                    <span className="font-mono">{names.get(skip.id) ?? skip.id}</span> —{' '}
+                    {t(`bulk.reason.${skip.reason}`)}
                   </li>
                 ))}
               </ul>

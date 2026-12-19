@@ -46,7 +46,9 @@ function SleepStatus({ view, stackName }: { view: SleepView; stackName: string }
         </Button>
       </div>
       <div className="grid gap-1 text-xs text-muted-foreground sm:grid-cols-3">
-        <span>{view.lastRequestAt ? t('sleep.lastRequest', { when: timeAgo(view.lastRequestAt) }) : t('sleep.noRequest')}</span>
+        <span>
+          {view.lastRequestAt ? t('sleep.lastRequest', { when: timeAgo(view.lastRequestAt) }) : t('sleep.noRequest')}
+        </span>
         {view.sleptAt && <span>{t('sleep.sleptAt', { when: timeAgo(view.sleptAt) })}</span>}
         {view.wokeAt && <span>{t('sleep.wokeAt', { when: timeAgo(view.wokeAt) })}</span>}
       </div>
@@ -115,7 +117,9 @@ function SleepHistory({ stackName }: SleepTabProps) {
               <td className="px-2 py-2 text-muted-foreground">{r.actor}</td>
               <td className="px-2 py-2">
                 <div className="flex items-center gap-1">
-                  <Badge variant={r.status === 'succeeded' ? 'success' : r.status === 'failed' ? 'destructive' : 'secondary'}>
+                  <Badge
+                    variant={r.status === 'succeeded' ? 'success' : r.status === 'failed' ? 'destructive' : 'secondary'}
+                  >
                     {t(`hooks.history.statusLabel.${r.status}`)}
                   </Badge>
                   {r.status === 'failed' && r.errorDetail !== '' && (

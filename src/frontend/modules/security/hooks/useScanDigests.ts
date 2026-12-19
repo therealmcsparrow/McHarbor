@@ -41,7 +41,10 @@ export type ScanDigest = {
   updatedAt: string;
 };
 
-export type ScanDigestInput = Omit<ScanDigest, 'id' | 'lastRunAt' | 'lastResult' | 'nextRunAt' | 'createdAt' | 'updatedAt'>;
+export type ScanDigestInput = Omit<
+  ScanDigest,
+  'id' | 'lastRunAt' | 'lastResult' | 'nextRunAt' | 'createdAt' | 'updatedAt'
+>;
 
 /** A channel as the digest picker sees it: no config, only what is needed to choose it. */
 export type DigestChannel = { id: string; name: string; type: string };

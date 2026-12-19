@@ -79,8 +79,15 @@ describe('AllowedSecretsField', () => {
   });
 
   it('names the refused secret instead of the generic sentence', () => {
-    const denied = { success: false, code: 'err.gitops.allowed_secrets.denied', error: 'generic', data: { secret: 'PROD_ROOT' } };
+    const denied = {
+      success: false,
+      code: 'err.gitops.allowed_secrets.denied',
+      error: 'generic',
+      data: { secret: 'PROD_ROOT' },
+    };
     expect(() => allowedSecretsOutcome(denied, (secret) => `denied:${secret}`)).toThrow('denied:PROD_ROOT');
-    expect(() => allowedSecretsOutcome({ success: false, code: 'err.other', error: 'other' }, (secret) => secret)).toThrow();
+    expect(() =>
+      allowedSecretsOutcome({ success: false, code: 'err.other', error: 'other' }, (secret) => secret),
+    ).toThrow();
   });
 });

@@ -11,7 +11,14 @@ import { Card } from '@resources/components/ui/Card';
 import { PageBody } from '@resources/layout/PageBody';
 import { ConnectForm } from '../components/ConnectForm';
 import { useEnvironmentStore } from '@resources/stores/environment';
-import { sessionPath, useImportSessions, useScan, type ImportSession, type ScanInput, type SourceKind } from '../hooks/useImports';
+import {
+  sessionPath,
+  useImportSessions,
+  useScan,
+  type ImportSession,
+  type ScanInput,
+  type SourceKind,
+} from '../hooks/useImports';
 
 const SOURCES: readonly SourceKind[] = ['dockge', 'arcane', 'portainer', 'portainer-backup'];
 type Step = 'source' | 'connect' | 'review' | 'apply';
@@ -81,7 +88,11 @@ export default function ImportPage() {
       <Card className="space-y-4 p-4">
         <ol className="flex flex-wrap gap-4 text-xs text-muted-foreground" aria-label={t('title')}>
           {STEPS.map((step, i) => (
-            <li key={step} aria-current={(kind ? 1 : 0) === i ? 'step' : undefined} className={(kind ? 1 : 0) === i ? 'font-semibold text-foreground' : undefined}>
+            <li
+              key={step}
+              aria-current={(kind ? 1 : 0) === i ? 'step' : undefined}
+              className={(kind ? 1 : 0) === i ? 'font-semibold text-foreground' : undefined}
+            >
               {i + 1}. {t(`steps.${step}`)}
             </li>
           ))}
@@ -89,7 +100,12 @@ export default function ImportPage() {
         {!kind && (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {SOURCES.map((s) => (
-              <Button key={s} variant="outline" className="h-auto flex-col items-start gap-1 p-4 text-left whitespace-normal" onClick={() => setKind(s)}>
+              <Button
+                key={s}
+                variant="outline"
+                className="h-auto flex-col items-start gap-1 p-4 text-left whitespace-normal"
+                onClick={() => setKind(s)}
+              >
                 <span className="font-medium text-foreground">{t(`sources.${s}.label`)}</span>
                 <span className="text-xs text-muted-foreground">{t(`sources.${s}.hint`)}</span>
               </Button>
@@ -107,7 +123,9 @@ export default function ImportPage() {
             onScan={onScan}
           />
         )}
-        {scan.isError && <Alert variant="destructive" title={t('review.failedTitle')} description={scan.error.message} />}
+        {scan.isError && (
+          <Alert variant="destructive" title={t('review.failedTitle')} description={scan.error.message} />
+        )}
       </Card>
 
       <section className="space-y-2">

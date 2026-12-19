@@ -46,7 +46,15 @@ function preview(over: Partial<EnvImportPreview> = {}): EnvImportPreview {
   };
 }
 
-const applied = { mode: 'merge', added: 2, changed: 0, unchanged: 0, removed: 0, vaulted: ['WEB_DB_PASSWORD'], linked: [] };
+const applied = {
+  mode: 'merge',
+  added: 2,
+  changed: 0,
+  unchanged: 0,
+  removed: 0,
+  vaulted: ['WEB_DB_PASSWORD'],
+  linked: [],
+};
 
 describe('EnvImportDialog', () => {
   const applyCalls = vi.fn();
@@ -138,7 +146,9 @@ describe('EnvImportDialog', () => {
     expect(applyCalls).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Import' }));
-    const again = (await screen.findByText('Replace all variables?')).closest('[role="dialog"], [role="alertdialog"]') as HTMLElement;
+    const again = (await screen.findByText('Replace all variables?')).closest(
+      '[role="dialog"], [role="alertdialog"]',
+    ) as HTMLElement;
     await user.click(within(again).getByRole('button', { name: 'Replace variables' }));
     await waitFor(() => expect(applyCalls).toHaveBeenCalledTimes(1));
     expect(lastApply()).toMatchObject({ mode: 'replace' });

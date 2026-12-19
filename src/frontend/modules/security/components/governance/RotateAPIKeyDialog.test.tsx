@@ -46,7 +46,11 @@ describe('RotateAPIKeyDialog allow-list note', () => {
   it('says the IP allow-list is kept only when the key has one', () => {
     grantPermissions(['api_keys.manage']);
     const { unmount } = renderWithProviders(
-      <RotateAPIKeyDialog apiKey={{ ...key, allowedCidrs: ['10.0.0.0/8'] }} onOpenChange={() => undefined} onRotated={() => undefined} />,
+      <RotateAPIKeyDialog
+        apiKey={{ ...key, allowedCidrs: ['10.0.0.0/8'] }}
+        onOpenChange={() => undefined}
+        onRotated={() => undefined}
+      />,
     );
     expect(screen.getByText(/Its IP allow-list is kept/)).toBeInTheDocument();
     unmount();

@@ -149,7 +149,9 @@ describe('DeployHooksTab', () => {
     grantPermissions('*');
     hooksView = { ...view, available: false };
     mount(<DeployHooksTab stackName="web" />);
-    expect(await screen.findByText('Deploy hooks need the workflows module, which is not available here.')).toBeVisible();
+    expect(
+      await screen.findByText('Deploy hooks need the workflows module, which is not available here.'),
+    ).toBeVisible();
     expect(screen.getByRole('button', { name: 'Save hooks' })).toBeDisabled();
   });
 
@@ -179,7 +181,10 @@ describe('DeployHookStatus', () => {
   it('shows the before-deploy hook step while it runs', async () => {
     server.use(
       http.get('*/api/stacks/web/deploys', () =>
-        HttpResponse.json({ success: true, data: [{ ...refused, status: 'before_hook', errorCode: '', beforeRunId: '' }] }),
+        HttpResponse.json({
+          success: true,
+          data: [{ ...refused, status: 'before_hook', errorCode: '', beforeRunId: '' }],
+        }),
       ),
     );
     mount(<DeployHookStatus stackName="web" />);
@@ -198,7 +203,9 @@ describe('DeployHookStatus', () => {
       http.get('*/api/stacks/web/deploys', () =>
         HttpResponse.json({
           success: true,
-          data: [{ ...refused, status: 'failed', errorCode: 'err.stack.deploy_failed', errorDetail: 'pull access denied' }],
+          data: [
+            { ...refused, status: 'failed', errorCode: 'err.stack.deploy_failed', errorDetail: 'pull access denied' },
+          ],
         }),
       ),
     );
@@ -209,7 +216,9 @@ describe('DeployHookStatus', () => {
 
   it('shows nothing for a stack without a before-deploy hook', async () => {
     server.use(
-      http.get('*/api/stacks/web/hooks', () => HttpResponse.json({ success: true, data: { ...view, beforeWorkflowId: '' } })),
+      http.get('*/api/stacks/web/hooks', () =>
+        HttpResponse.json({ success: true, data: { ...view, beforeWorkflowId: '' } }),
+      ),
       http.get('*/api/stacks/web/deploys', () => HttpResponse.json({ success: true, data: [refused] })),
     );
     const { container } = mount(<DeployHookStatus stackName="web" />);

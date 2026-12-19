@@ -927,7 +927,7 @@
     "/security/groups/p-id": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/groups/:id={\"page\":\"lazy(modules/security/pages/GroupDetailPage#default)\"}",
     "/security/leaks": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/leaks={\"page\":\"lazy(modules/leakscan/pages/LeakScanPage#default)\"}",
     "/security/leaks/settings": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/leaks/settings={\"page\":\"lazy(modules/leakscan/pages/LeakScanSettingsPage#default)\"}",
-    "/security/policies":"(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/policies={\"page\":\"lazy(modules/abac/pages/PoliciesPage#default)\"}",
+    "/security/policies": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/policies={\"page\":\"lazy(modules/abac/pages/PoliciesPage#default)\"}",
     "/security/sbom": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/sbom={\"page\":\"lazy(modules/security/pages/SBOMSearchPage#default)\"}",
     "/security/scans/digests": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/scans/digests={\"page\":\"lazy(modules/security/pages/ScanDigestsPage#default)\"}",
     "/security/scans": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/scans={\"page\":\"lazy(modules/security/pages/ScanHistoryPage#default)\"}",

@@ -27,7 +27,14 @@ type FolderNameDialogProps = {
   onSubmit: (path: string) => void;
 };
 
-export function FolderNameDialog({ open: isOpen, onOpenChange, mode, initial, pending, onSubmit }: FolderNameDialogProps) {
+export function FolderNameDialog({
+  open: isOpen,
+  onOpenChange,
+  mode,
+  initial,
+  pending,
+  onSubmit,
+}: FolderNameDialogProps) {
   const { t } = useTranslation('secrets');
   const [path, setPath] = useState(initial);
   const [seeded, setSeeded] = useState({ isOpen: false, initial: '' });

@@ -71,7 +71,9 @@ describe('APIKeyFormDialog IP allow-list', () => {
       }),
     );
     const user = userEvent.setup();
-    renderWithProviders(<APIKeyFormDialog open onOpenChange={() => undefined} existing={null} onCreated={() => undefined} />);
+    renderWithProviders(
+      <APIKeyFormDialog open onOpenChange={() => undefined} existing={null} onCreated={() => undefined} />,
+    );
     await user.type(screen.getByLabelText('Name'), 'deploy');
     await pickRole(user);
     await user.type(screen.getByLabelText('IP allow-list'), '203.0.113.0/24{Enter}  2001:db8::1 {Enter}{Enter}');
@@ -91,7 +93,9 @@ describe('APIKeyFormDialog IP allow-list', () => {
       }),
     );
     const user = userEvent.setup();
-    renderWithProviders(<APIKeyFormDialog open onOpenChange={() => undefined} existing={existing} onCreated={() => undefined} />);
+    renderWithProviders(
+      <APIKeyFormDialog open onOpenChange={() => undefined} existing={existing} onCreated={() => undefined} />,
+    );
     expect(screen.getByLabelText('IP allow-list')).toHaveValue('10.0.0.0/8\n2001:db8::/32');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
@@ -101,7 +105,9 @@ describe('APIKeyFormDialog IP allow-list', () => {
 
   it('refuses more than 32 entries before sending anything', async () => {
     const user = userEvent.setup();
-    renderWithProviders(<APIKeyFormDialog open onOpenChange={() => undefined} existing={existing} onCreated={() => undefined} />);
+    renderWithProviders(
+      <APIKeyFormDialog open onOpenChange={() => undefined} existing={existing} onCreated={() => undefined} />,
+    );
     const field = screen.getByLabelText('IP allow-list');
     await user.clear(field);
     await user.click(field);
@@ -113,7 +119,9 @@ describe('APIKeyFormDialog IP allow-list', () => {
 
   it('counts a repeated entry once toward the limit of 32', async () => {
     const user = userEvent.setup();
-    renderWithProviders(<APIKeyFormDialog open onOpenChange={() => undefined} existing={existing} onCreated={() => undefined} />);
+    renderWithProviders(
+      <APIKeyFormDialog open onOpenChange={() => undefined} existing={existing} onCreated={() => undefined} />,
+    );
     const field = screen.getByLabelText('IP allow-list');
     await user.clear(field);
     await user.click(field);
@@ -126,7 +134,9 @@ describe('APIKeyFormDialog IP allow-list', () => {
 
   it('warns that 0.0.0.0/0 or ::/0 allows every address', async () => {
     const user = userEvent.setup();
-    renderWithProviders(<APIKeyFormDialog open onOpenChange={() => undefined} existing={existing} onCreated={() => undefined} />);
+    renderWithProviders(
+      <APIKeyFormDialog open onOpenChange={() => undefined} existing={existing} onCreated={() => undefined} />,
+    );
     expect(screen.queryByText(/matches every address/)).not.toBeInTheDocument();
     const field = screen.getByLabelText('IP allow-list');
     await user.clear(field);
@@ -151,7 +161,9 @@ describe('APIKeyFormDialog IP allow-list', () => {
     );
     const onOpenChange = vi.fn();
     const user = userEvent.setup();
-    renderWithProviders(<APIKeyFormDialog open onOpenChange={onOpenChange} existing={existing} onCreated={() => undefined} />);
+    renderWithProviders(
+      <APIKeyFormDialog open onOpenChange={onOpenChange} existing={existing} onCreated={() => undefined} />,
+    );
     const field = screen.getByLabelText('IP allow-list');
     await user.clear(field);
     await user.type(field, 'not-an-ip');

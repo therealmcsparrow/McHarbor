@@ -17,7 +17,10 @@ export function useVaultNudges(stackName: string, enabled: boolean) {
     queryKey: [NUDGES_KEY, envId, stackName],
     queryFn: () =>
       api
-        .get<{ keys: string[] }>(`/stacks/${encodeURIComponent(stackName)}/env-vars/vault-nudges`, envId ? { env: envId } : {})
+        .get<{ keys: string[] }>(
+          `/stacks/${encodeURIComponent(stackName)}/env-vars/vault-nudges`,
+          envId ? { env: envId } : {},
+        )
         .then((r) => assertSuccess(r)?.keys ?? []),
     enabled,
   });

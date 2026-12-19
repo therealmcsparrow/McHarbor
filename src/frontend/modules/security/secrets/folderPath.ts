@@ -53,5 +53,7 @@ export function isRestrictedPath(folders: SecretFolder[], path: string | undefin
 
 /** The folder a path counts towards when it lists everything under a folder: itself and below. */
 export function countUnder(folders: SecretFolder[], path: string): number {
-  return folders.filter((folder) => underFolder(folder.path, path)).reduce((sum, folder) => sum + folder.secretCount, 0);
+  return folders
+    .filter((folder) => underFolder(folder.path, path))
+    .reduce((sum, folder) => sum + folder.secretCount, 0);
 }
