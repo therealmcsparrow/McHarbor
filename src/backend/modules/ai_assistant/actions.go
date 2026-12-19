@@ -486,7 +486,7 @@ func (a rbacActionAuthorizer) HasPermission(ctx context.Context, userID, envID s
 	if a.svc == nil {
 		return true, nil
 	}
-	return a.svc.HasPermission(ctx, userID, envID, perm)
+	return a.svc.HasPermissionUnlessDenied(ctx, userID, envID, perm)
 }
 
 func redactedRawJSON(raw json.RawMessage) string {

@@ -107,9 +107,87 @@ func (s *Service) policyDecision(ctx context.Context, req AuthzRequest, record b
 	return true, p.Effect != "deny"
 }
 
-// decideRoute is the route gate: a matching policy decides, otherwise the role-based
-// answer stands exactly as it did before policies were consulted here.
+// routeOverrideDenied reports whether a live per-user deny override refuses perm
+// for this request. Only deny rows count: a grant override never opens a route.
+// The request facts are built as ExplicitlyDenied builds them. stackName is empty
+// for gates that are not stack-scoped; the system users bypass, as everywhere.
+func (s *Service) routeOverrideDenied(r *http.Request, userID, envID, stackName string, perm Permission) (bool, error) {
+	resType, resID := ResourceFromRoute(r)
+	return s.overrideDenied(r.Context(), AuthzRequest{
+		UserID: userID, Permission: perm, EnvironmentID: envID, StackName: stackName,
+		ResourceType: resType, ResourceID: resID, Request: RequestFromHTTP(r),
+		APIKey: APIKeyFromContext(r.Context()),
+	})
+}
+
+// overrideDenied is the one deny lookup behind the route gates and the handler
+// helpers: a live deny row for req, never a grant. The system principals bypass,
+// as everywhere, so a stray row against them refuses nothing.
+func (s *Service) overrideDenied(ctx context.Context, req AuthzRequest) (bool, error) {
+	if s == nil || s.db == nil || req.UserID == "" || req.UserID == "system" || req.UserID == "__legacy_owner__" {
+		return false, nil
+	}
+	return s.matchOverride(ctx, req, "deny")
+}
+
+// HasPermissionUnlessDenied is HasPermission for a handler or service that decides on a
+// user's request: a live per-user deny override refuses, a grant override never opens
+// anything. HasPermission alone reads roles, groups and elevations only, so a caller
+// that needs a deny to hold uses this, or AllowedOn when it has the request.
+func (s *Service) HasPermissionUnlessDenied(ctx context.Context, userID, envID string, perm Permission) (bool, error) {
+	denied, err := s.overrideDenied(ctx, AuthzRequest{
+		UserID: userID, Permission: perm, EnvironmentID: envID, APIKey: APIKeyFromContext(ctx),
+	})
+	if err != nil || denied {
+		return false, err
+	}
+	return s.HasPermission(ctx, userID, envID, perm)
+}
+
+// HasStackPermissionUnlessDenied is HasPermissionUnlessDenied for one stack, so a deny
+// written for that stack, for its environment or for everything refuses.
+func (s *Service) HasStackPermissionUnlessDenied(ctx context.Context, userID, envID, stackName string, perm Permission) (bool, error) {
+	denied, err := s.overrideDenied(ctx, AuthzRequest{
+		UserID: userID, Permission: perm, EnvironmentID: envID, StackName: stackName, APIKey: APIKeyFromContext(ctx),
+	})
+	if err != nil || denied {
+		return false, err
+	}
+	return s.HasStackPermission(ctx, userID, envID, stackName, perm)
+}
+
+// RouteDenied reports whether a live per-user deny override refuses perm on this request, for
+// a gate outside this package (plugin routes) that decides with its own policy lookup. The
+// system principals are never denied.
+func (s *Service) RouteDenied(r *http.Request, userID, envID, perm string) (bool, error) {
+	return s.routeOverrideDenied(r, userID, envID, "", Permission(perm))
+}
+
+// DenyAware adapts the service to the narrow HasPermission interfaces that modules take
+// (Authorizer, PermissionChecker), so a module wired with it decides on a user's request
+// with per-user deny overrides honoured and needs no change beyond its wiring.
+type DenyAware struct{ svc *Service }
+
+// DenyAware returns the adapter for s.
+func (s *Service) DenyAware() DenyAware { return DenyAware{svc: s} }
+
+// HasPermission is Service.HasPermissionUnlessDenied.
+func (d DenyAware) HasPermission(ctx context.Context, userID, envID string, perm Permission) (bool, error) {
+	return d.svc.HasPermissionUnlessDenied(ctx, userID, envID, perm)
+}
+
+// HasStackPermission is Service.HasStackPermissionUnlessDenied.
+func (d DenyAware) HasStackPermission(ctx context.Context, userID, envID, stackName string, perm Permission) (bool, error) {
+	return d.svc.HasStackPermissionUnlessDenied(ctx, userID, envID, stackName, perm)
+}
+
+// decideRoute is the route gate: a per-user deny override refuses first, then a
+// matching policy decides, otherwise the role-based answer stands exactly as it
+// did before policies were consulted here.
 func (s *Service) decideRoute(r *http.Request, userID, envID string, perm Permission) (bool, error) {
+	if denied, err := s.routeOverrideDenied(r, userID, envID, "", perm); err != nil || denied {
+		return false, err
+	}
 	if s.abacEnabled(r.Context()) {
 		resType, resID := ResourceFromRoute(r)
 		matched, allow := s.PolicyDecision(r.Context(), AuthzRequest{

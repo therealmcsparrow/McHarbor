@@ -34,7 +34,7 @@ func Mount(app *router.AppDeps, coord coordc.Leader, envs envc.EphemeralProvisio
 	h.service.SetAudit(app.AuditLog)
 	if app.RBACService != nil {
 		h.service.SetStackPermission(func(ctx context.Context, userID, envID, stack string) (bool, error) {
-			return app.RBACService.HasStackPermission(ctx, userID, envID, stack, rbac.PermStacksManage)
+			return app.RBACService.HasStackPermissionUnlessDenied(ctx, userID, envID, stack, rbac.PermStacksManage)
 		})
 	}
 	h.service.SetEnvironmentResolver(func() (EnvironmentProvisioner, bool) {

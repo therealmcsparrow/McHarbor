@@ -56,7 +56,7 @@ func coreModule() module.Module {
 			}
 			if app.RBACService != nil {
 				svc.hostSelfFor = func(ctx context.Context, userID string) (bool, error) {
-					return app.RBACService.HasPermission(ctx, userID, "", rbac.PermHostSelfManage)
+					return app.RBACService.HasPermissionUnlessDenied(ctx, userID, "", rbac.PermHostSelfManage)
 				}
 			}
 			if app.RBACService != nil && app.AuthService != nil {
@@ -65,7 +65,7 @@ func coreModule() module.Module {
 					if err != nil || u == nil {
 						return false, err
 					}
-					return app.RBACService.HasPermission(ctx, userID, "", PermDataRootMove)
+					return app.RBACService.HasPermissionUnlessDenied(ctx, userID, "", PermDataRootMove)
 				}
 			}
 			Mount(app, NewHandler(app, svc))

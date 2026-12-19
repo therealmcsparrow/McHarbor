@@ -416,3 +416,51 @@ func RequireSelfService(svc *Service) func(http.Handler) http.Handler {
 		})
 	}
 }
+
+// RequireSelfServiceOr is RequireSelfService for a route that acts on one narrow
+// thing the caller owns, such as running their own approved request. It lets
+// through exactly what RequireSelfService lets through, and additionally an API
+// key that holds alt instead of account.self.manage, so such a key need not open
+// MFA, sudo, profile or elevation routes. A live per-user deny override on either
+// key refuses an API key on these routes only; a session is unaffected, as it is on
+// every other self-service route. The handler must still check the thing is the caller's.
+func RequireSelfServiceOr(svc *Service, alt Permission) func(http.Handler) http.Handler {
+	keys := []Permission{PermAccountSelfManage, alt}
+	return func(next http.Handler) http.Handler {
+		if p, ok := probed(next, ScopeAccount, true, keys...); ok {
+			return p
+		}
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			user := auth.UserFromContext(r.Context())
+			if user == nil {
+				response.UnauthorizedCode(w, r, i18n.ErrAuthRequired)
+				return
+			}
+			if key := APIKeyFromContext(r.Context()); key != nil {
+				for _, k := range keys {
+					denied, err := svc.routeOverrideDenied(r, user.ID, "", "", k)
+					if err != nil {
+						response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
+						return
+					}
+					if denied {
+						svc.RecordDenied(r, user, k, "")
+						response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
+						return
+					}
+				}
+				keyPerms, err := svc.keyPermissions(r.Context(), key)
+				if err != nil {
+					response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
+					return
+				}
+				if !hasPermission(keyPerms, keys[0]) && !hasPermission(keyPerms, alt) {
+					svc.RecordDenied(r, user, keys[0], "")
+					response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
+					return
+				}
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}

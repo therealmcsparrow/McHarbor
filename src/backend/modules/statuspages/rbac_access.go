@@ -32,7 +32,7 @@ func (a rbacEnvAccess) CanView(ctx context.Context, userID, envID, kind string) 
 	if userID == "system" {
 		return true, nil
 	}
-	return a.rbac.HasPermission(ctx, userID, envID, a.permFor(kind))
+	return a.rbac.HasPermissionUnlessDenied(ctx, userID, envID, a.permFor(kind))
 }
 
 func (a rbacEnvAccess) permFor(kind string) rbac.Permission {

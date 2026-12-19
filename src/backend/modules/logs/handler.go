@@ -37,7 +37,7 @@ type Handler struct {
 func NewHandler(app *router.AppDeps) *Handler {
 	stored := &storedService{store: plugincaps.Default.LogStore, applier: plugincaps.Default.KubernetesApplier}
 	if app.RBACService != nil {
-		stored.perms = app.RBACService
+		stored.perms = app.RBACService.DenyAware()
 	}
 	if app.PluginRoutes != nil {
 		stored.plugins = app.PluginRoutes

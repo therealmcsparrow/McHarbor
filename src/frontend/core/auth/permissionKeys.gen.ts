@@ -84,6 +84,7 @@ export const PERM = {
   APPROVALS_VIEW: 'approvals.view',
   APPROVALS_MANAGE: 'approvals.manage',
   APPROVALS_DECIDE: 'approvals.decide',
+  APPROVALS_RUN: 'approvals.run',
   STORE_APPS_VIEW: 'store_apps.view',
   STORE_APPS_MANAGE: 'store_apps.manage',
   AUDIT_EXPORT: 'audit.export',

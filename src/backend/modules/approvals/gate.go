@@ -34,10 +34,11 @@ func replayID(ctx context.Context) string {
 }
 
 // PermissionChecker is the part of the RBAC service the gate needs. RouteDecision
-// is the environment-scoped route gate itself, policies included.
+// is the environment-scoped route gate itself, policies and per-user denies included;
+// HasStackPermissionUnlessDenied answers the stack gate's question the same way.
 type PermissionChecker interface {
 	RouteDecision(r *http.Request, userID, envID string, perm rbac.Permission) (bool, error)
-	HasStackPermission(ctx context.Context, userID, envID, stackName string, perm rbac.Permission) (bool, error)
+	HasStackPermissionUnlessDenied(ctx context.Context, userID, envID, stackName string, perm rbac.Permission) (bool, error)
 }
 
 // pluginAwareChecker is the checker the module wires in: the RBAC service for host routes and
@@ -132,7 +133,7 @@ func (g *Gate) callerMayRun(r *http.Request, userID, env string, route *guardedR
 		if decider, isPlugin := g.rbac.(router.PluginRouteDecider); isPlugin && route.PluginPattern != "" {
 			ok, err = decider.DecidePluginRoute(r, userID, env, string(perm), route.PluginPattern)
 		} else if route.StackParam != "" {
-			ok, err = g.rbac.HasStackPermission(r.Context(), userID, env, params[route.StackParam], perm)
+			ok, err = g.rbac.HasStackPermissionUnlessDenied(r.Context(), userID, env, params[route.StackParam], perm)
 		} else {
 			ok, err = g.rbac.RouteDecision(r, userID, env, perm)
 		}

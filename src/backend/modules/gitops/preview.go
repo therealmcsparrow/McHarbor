@@ -81,7 +81,7 @@ func (s *Service) SetRBAC(r *rbac.Service) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.rbacSvc = r
+	s.rbacSvc = r.DenyAware()
 }
 
 // SetPermissionChecker installs an alternative checker. Used by tests; the

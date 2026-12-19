@@ -407,7 +407,7 @@ func (h *Handler) userHasGlobal(r *http.Request, userID string, perm rbac.Permis
 	if h.app.RBACService == nil {
 		return false
 	}
-	ok, err := h.app.RBACService.HasPermission(r.Context(), userID, "", perm)
+	ok, err := h.app.RBACService.HasPermissionUnlessDenied(r.Context(), userID, "", perm)
 	if err != nil {
 		h.app.Logger.Error("self-update: permission check failed", "permission", string(perm), "error", err)
 		return false

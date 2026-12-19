@@ -37,7 +37,7 @@ func NewHandler(app *router.AppDeps, hub *Hub) *Handler {
 	dispatcher := corenotify.NewDispatcher(app.DB, app.Encryption, coresecrets.NewChannelLinkResolver(app.DB, app.Encryption)).SetPluginRuntime(app.PluginAdapters)
 	svc := NewService(app.DB, app.DockerPool, app.Logger, app.Encryption, dispatcher, app.Config.DataDir, app.BackupCrypto)
 	if app.RBACService != nil {
-		svc.SetSecretAuthorizer(app.RBACService)
+		svc.SetSecretAuthorizer(app.RBACService.DenyAware())
 	}
 	return &Handler{
 		app:         app,
@@ -478,7 +478,7 @@ func (h *Handler) mayUseITSMNodes(r *http.Request, canvas string) bool {
 	if user == nil || h.app.RBACService == nil {
 		return false
 	}
-	ok, err := h.app.RBACService.HasPermission(r.Context(), user.ID, "", rbac.PermAlertsManage)
+	ok, err := h.app.RBACService.HasPermissionUnlessDenied(r.Context(), user.ID, "", rbac.PermAlertsManage)
 	if err != nil {
 		h.app.Logger.Error("workflows: permission check failed", "error", err)
 		return false

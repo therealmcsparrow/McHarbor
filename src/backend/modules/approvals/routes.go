@@ -43,8 +43,11 @@ func Mount(app *router.AppDeps, push pushc.Notifier) *Handler {
 
 			r.Get("/{id}", h.HandleGet, apispec.Response(Request{}))
 			r.With(decide).Post("/{id}/decide", h.HandleDecide, apispec.Request(DecideInput{}), apispec.Response(Request{}))
-			r.With(rbac.RequireSelfService(app.RBACService)).Post("/{id}/execute", h.HandleExecute, apispec.Response(ExecuteResult{}))
-			r.With(rbac.RequireSelfService(app.RBACService)).Post("/{id}/cancel", h.HandleCancel, apispec.Response(Request{}))
+			// An API key needs account.self.manage or the narrower approvals.run; the service
+			// then limits both routes to the request's own requester (ErrNotRequester).
+			own := rbac.RequireSelfServiceOr(app.RBACService, PermApprovalsRun)
+			r.With(own).Post("/{id}/execute", h.HandleExecute, apispec.Response(ExecuteResult{}))
+			r.With(own).Post("/{id}/cancel", h.HandleCancel, apispec.Response(Request{}))
 		})
 	})
 	return h

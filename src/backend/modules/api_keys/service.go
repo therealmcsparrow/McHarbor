@@ -381,7 +381,7 @@ func (s *Service) CanViewAll(ctx context.Context, userID string) (bool, error) {
 	if userID == "system" {
 		return true, nil
 	}
-	return s.rbac.HasPermission(ctx, userID, "", PermAPIKeysView)
+	return s.rbac.HasPermissionUnlessDenied(ctx, userID, "", PermAPIKeysView)
 }
 
 // PrincipalKind returns the principal_kind of a user ("user" or "service") and whether

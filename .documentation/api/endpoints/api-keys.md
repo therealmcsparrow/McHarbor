@@ -16,8 +16,9 @@ A holder of only `manage` still sees their own keys; the handler narrows the lis
 than the route refusing it.
 
 A key acts on its owner's own account only where it carries `account.self.manage`: profile,
-second-factor enrolment, session revocation, elevation requests, approval execution and
-cancellation, and licence notice dismissal all refuse a key without it (see
+second-factor enrolment, session revocation, elevation requests and licence notice dismissal
+all refuse a key without it. Approval execution and cancellation accept the narrower
+`approvals.run` instead (see
 [Self-service routes](../conventions/permissions.md#self-service-routes)). A key cannot open a
 step-up window or activate break-glass at all.
 

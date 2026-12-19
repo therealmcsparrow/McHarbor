@@ -91,7 +91,7 @@ func (h *Handler) canSeeConnection(r *http.Request, user *auth.User) bool {
 	if h.app.RBACService == nil {
 		return false
 	}
-	allowed, err := h.app.RBACService.HasPermission(r.Context(), user.ID, "", rbac.PermEnvironmentsManage)
+	allowed, err := h.app.RBACService.HasPermissionUnlessDenied(r.Context(), user.ID, "", rbac.PermEnvironmentsManage)
 	if err != nil {
 		h.app.Logger.Error("environments: permission check for connection details failed", "user", user.ID, "error", err)
 		return false

@@ -71,13 +71,13 @@ func init() {
 		// secrets.use, as the editor does.
 		aiWorkflows := workflows.NewService(p.database, p.dockerPool, p.logger, p.enc,
 			corenotify.NewDispatcher(p.database, p.enc, coresecrets.NewChannelLinkResolver(p.database, p.enc), p.app.PluginAdapters), p.cfg.DataDir, p.backupCrypto)
-		aiWorkflows.SetSecretAuthorizer(p.rbacSvc)
+		aiWorkflows.SetSecretAuthorizer(p.rbacSvc.DenyAware())
 		return module.Set(s, aiassistant.ToolsKey, bootstrap.NewAIToolBundle(p.database, p.auditLog, bootstrap.AIToolServices{
 			Containers:   containers.NewService(p.dockerPool, p.database, p.cfg.DataDir, p.enc),
 			Images:       images.NewService(p.dockerPool),
 			Volumes:      volumes.NewService(p.dockerPool),
 			Networks:     networks.NewService(p.dockerPool, p.agentPool),
-			Stacks:       stacks.NewService(p.database, p.dockerPool, p.cfg.DataDir, p.enc, stacks.WithDeployHub(p.deployHub), stacks.WithPermissionChecker(p.rbacSvc)),
+			Stacks:       stacks.NewService(p.database, p.dockerPool, p.cfg.DataDir, p.enc, stacks.WithDeployHub(p.deployHub), stacks.WithPermissionChecker(p.rbacSvc.DenyAware())),
 			Environments: environments.NewService(p.database, p.dockerPool, p.agentPool, p.enc),
 			Users:        users.NewService(p.database, p.rbacSvc, p.authSvc),
 			Workflows:    aiWorkflows,

@@ -21,7 +21,7 @@ func newSourcesHandler(app *router.AppDeps, h *Handler) *sourcesHandler {
 		deps.Seal = app.Encryption
 	}
 	if app.RBACService != nil {
-		deps.Authz = app.RBACService
+		deps.Authz = app.RBACService.DenyAware()
 	}
 	if app.PluginRoutes != nil {
 		deps.Plugins = app.PluginRoutes

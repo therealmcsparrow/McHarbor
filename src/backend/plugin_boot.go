@@ -295,11 +295,14 @@ func (d *pluginRouterDeps) MountPublicRoutes(fn func(chi.Router)) {
 // has no request context, so it sees the owner's set; plugin routes are
 // fenced by the API key through HasPermissionInContext instead.
 func (d *pluginRouterDeps) HasPermission(userID, envID, perm string) (bool, error) {
-	return d.rbac.HasPermission(context.Background(), userID, envID, rbac.Permission(perm))
+	return d.rbac.HasPermissionUnlessDenied(context.Background(), userID, envID, rbac.Permission(perm))
 }
 
+// HasPermissionInContext is HasPermission with the request context; a per-user deny
+// override refuses here too, so PluginPermissionMiddleware and the plugin handles that
+// ask it (registry, secrets) honour a deny.
 func (d *pluginRouterDeps) HasPermissionInContext(ctx context.Context, userID, envID, perm string) (bool, error) {
-	return d.rbac.HasPermission(ctx, userID, envID, rbac.Permission(perm))
+	return d.rbac.HasPermissionUnlessDenied(ctx, userID, envID, rbac.Permission(perm))
 }
 
 // DecidePluginRoute gates a plugin route like a host route: a policy bound to the
@@ -424,7 +427,7 @@ func bootPluginRuntime(
 			Hooks: pluginhooks.NewHub(bus, logger),
 			// The vault a plugin reads secrets from on a user's behalf; the
 			// view checks that user's secrets.view, which the vault does not.
-			Secrets:    coresecrets.NewService(database, enc, rbacSvc),
+			Secrets:    coresecrets.NewService(database, enc, rbacSvc.DenyAware()),
 			Registries: registry.NewPluginSource(registry.NewService(database, enc), auditLog),
 			Identity:   provisioner,
 			// A directory sign-in the LDAP plugin checks itself still gets the

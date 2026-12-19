@@ -68,7 +68,7 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 	}
 	visible := make([]State, 0, len(all))
 	for _, st := range all {
-		ok, err := h.app.RBACService.HasPermission(r.Context(), user.ID, st.EnvironmentID, rbac.PermEnvironmentsView)
+		ok, err := h.app.RBACService.HasPermissionUnlessDenied(r.Context(), user.ID, st.EnvironmentID, rbac.PermEnvironmentsView)
 		if err == nil && ok {
 			visible = append(visible, st)
 		}
@@ -99,7 +99,7 @@ func (h *Handler) HandleHistory(w http.ResponseWriter, r *http.Request) {
 		if only != "" && id != only {
 			continue
 		}
-		ok, err := h.app.RBACService.HasPermission(r.Context(), user.ID, id, rbac.PermEnvironmentsView)
+		ok, err := h.app.RBACService.HasPermissionUnlessDenied(r.Context(), user.ID, id, rbac.PermEnvironmentsView)
 		if err == nil && ok {
 			allowed = append(allowed, id)
 		}

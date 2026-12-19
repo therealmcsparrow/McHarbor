@@ -93,7 +93,7 @@ func Middleware(svc *rbac.Service, log *audit.Logger) func(http.Handler) http.Ha
 				if svc == nil {
 					return false, nil
 				}
-				return svc.HasPermission(ctx, user.ID, "", Permission)
+				return svc.HasPermissionUnlessDenied(ctx, user.ID, "", Permission)
 			}, log: log, svc: svc}
 			r = r.WithContext(context.WithValue(ctx, ctxKey{}, d))
 			d.req = r

@@ -88,7 +88,7 @@ func ConfigSyncSetup(app *router.AppDeps, alertsSvc *alerts.Service, stackSvc *s
 	workflowSvc := workflows.NewService(app.DB, app.DockerPool, app.Logger, app.Encryption,
 		corenotify.NewDispatcher(app.DB, app.Encryption, secrets.NewChannelLinkResolver(app.DB, app.Encryption)), app.Config.DataDir, app.BackupCrypto)
 	if app.RBACService != nil {
-		workflowSvc.SetSecretAuthorizer(app.RBACService)
+		workflowSvc.SetSecretAuthorizer(app.RBACService.DenyAware())
 	}
 	return configsync.Setup{Options: configsync.Options{
 		Environments: envSvc,

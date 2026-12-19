@@ -45,10 +45,10 @@ func init() {
 				leader = func(ctx context.Context) bool { return coord.LeaderOf(ctx, leaderRole) }
 			}
 			store := NewStore(app.DB)
-			vault := coresecrets.NewService(app.DB, app.Encryption, app.RBACService)
+			vault := coresecrets.NewService(app.DB, app.Encryption, app.RBACService.DenyAware())
 			scanner := NewScanner(store, vault, app.Logger)
 			scanner.leader = leader
-			svc := NewService(app.DB, store, scanner, vault, app.RBACService)
+			svc := NewService(app.DB, store, scanner, vault, app.RBACService.DenyAware())
 			Mount(app, NewHandler(app, svc, scanner)) //nolint:contextcheck // a run-now scan takes its lifetime from app's background context, which outlives the boot ctx
 			sched = &scheduler{store: store, scanner: scanner, logger: app.Logger}
 			if app.AuditLog != nil {

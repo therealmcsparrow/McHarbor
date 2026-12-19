@@ -17,6 +17,14 @@ import (
 // Mount registers container module routes (all protected).
 func Mount(app *router.AppDeps) { MountWithDataRoot(app, nil) }
 
+// secretUseCheck answers whether a user holds secrets.use in an environment, with a per-user
+// deny override applied.
+func secretUseCheck(svc *rbac.Service) func(ctx context.Context, userID, envID string) (bool, error) {
+	return func(ctx context.Context, userID, envID string) (bool, error) {
+		return svc.HasPermissionUnlessDenied(ctx, userID, envID, permSecretsUse)
+	}
+}
+
 // MountWithDataRoot is Mount with the optional data-root resolver wired into the service, so
 // container creates can resolve default binds; nil leaves them refused.
 func MountWithDataRoot(app *router.AppDeps, res dr.Resolver) {
@@ -24,9 +32,7 @@ func MountWithDataRoot(app *router.AppDeps, res dr.Resolver) {
 	h.svc.SetDataRoot(res)
 	// A vault reference typed into a recreate is a new link, which needs secrets.use where the secret lives.
 	if app.RBACService != nil {
-		h.svc.SetSecretUsePermission(func(ctx context.Context, userID, envID string) (bool, error) {
-			return app.RBACService.HasPermission(ctx, userID, envID, permSecretsUse)
-		})
+		h.svc.SetSecretUsePermission(secretUseCheck(app.RBACService))
 	}
 
 	// Tells the vault how to make a container run with a rotated value. The

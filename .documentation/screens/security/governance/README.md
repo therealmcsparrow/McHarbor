@@ -15,6 +15,7 @@ and API keys tabs, are described here too because they are part of the same gove
 | `approvals.view` | global | Every approval request and its decisions; the rules list |
 | `approvals.manage` | global | Create, edit and delete approval rules |
 | `approvals.decide` | global | Approve or deny someone else's request |
+| `approvals.run` | account | Lets an API key run or cancel its owner's own approved request. A signed-in user needs no grant. No role template includes it |
 | `permissions.view` or `rbac.policies.view` | global | The policy simulator |
 | `roles.view` or `rbac.policies.view` | global | Conflict warnings on Roles and Policies |
 | `users.view` | global | The user lifecycle view, break-glass accounts and history |

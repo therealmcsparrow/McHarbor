@@ -88,9 +88,9 @@ func (h *Handler) envImportAuth(ctx context.Context, user *auth.User, envID stri
 		return EnvImportAuth{Vault: true, Use: func(context.Context, string) (bool, error) { return true, nil }}, nil
 	}
 	use := func(c context.Context, env string) (bool, error) {
-		return h.app.RBACService.HasPermission(c, user.ID, env, permSecretsUse)
+		return h.app.RBACService.HasPermissionUnlessDenied(c, user.ID, env, permSecretsUse)
 	}
-	manage, err := h.app.RBACService.HasPermission(ctx, user.ID, envID, rbac.PermSecretsManage)
+	manage, err := h.app.RBACService.HasPermissionUnlessDenied(ctx, user.ID, envID, rbac.PermSecretsManage)
 	if err != nil {
 		return EnvImportAuth{}, err
 	}

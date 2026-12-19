@@ -16,7 +16,7 @@ credentials the application itself holds.
 | `rbac.policies.view` / `rbac.policies.manage` | Attribute-based policies |
 | `scim.view` / `scim.manage` | SCIM provisioning |
 | `permissions.view` | Effective access, the permission catalog export, and the policy simulator |
-| `approvals.view` / `approvals.manage` / `approvals.decide` | Approval requests, approval rules, and deciding someone else's request |
+| `approvals.view` / `approvals.manage` / `approvals.decide` / `approvals.run` | Approval requests, approval rules, deciding someone else's request, and an API key running or cancelling its owner's own request |
 | `api_keys.view` / `api_keys.manage` | API keys |
 | `identity_providers.view` / `.manage` | Identity providers |
 | `scans.view` / `scans.manage` | Image scanning |

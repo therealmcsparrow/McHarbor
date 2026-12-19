@@ -149,7 +149,7 @@ func (depsAuthorizer) HasPermission(ctx context.Context, userID, envID string, p
 	if d == nil || d.RBAC == nil {
 		return false, nil
 	}
-	return d.RBAC.HasPermission(ctx, userID, envID, perm)
+	return d.RBAC.HasPermissionUnlessDenied(ctx, userID, envID, perm)
 }
 
 func pluginCapabilitySnapshot(ctx context.Context, userID, envID string) (map[string]any, error) {
@@ -364,7 +364,7 @@ func requireDynamicPermission(ctx context.Context, userID, envID, perm string) e
 	if d == nil || d.RBAC == nil {
 		return &CallError{Code: ErrForbidden, Message: "rbac service not wired"}
 	}
-	allowed, err := d.RBAC.HasPermission(ctx, userID, envID, rbac.Permission(perm))
+	allowed, err := d.RBAC.HasPermissionUnlessDenied(ctx, userID, envID, rbac.Permission(perm))
 	if err != nil {
 		slog.Error("ai tool: rbac check failed", "user", userID, "permission", perm, "error", err)
 		return &CallError{Code: ErrUnauthorized, Message: "rbac check failed"}

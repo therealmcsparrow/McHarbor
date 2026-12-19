@@ -215,7 +215,7 @@ func (h *Handler) holdsSystemManage(r *http.Request) bool {
 	if h.app.RBACService == nil {
 		return false
 	}
-	allowed, err := h.app.RBACService.HasPermission(r.Context(), user.ID, "", rbac.PermSystemManage)
+	allowed, err := h.app.RBACService.HasPermissionUnlessDenied(r.Context(), user.ID, "", rbac.PermSystemManage)
 	if err != nil {
 		h.app.Logger.Error("checking system.manage for the file browser failed", "user", user.ID, "error", err)
 		return false
