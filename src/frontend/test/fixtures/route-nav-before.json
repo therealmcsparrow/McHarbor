@@ -399,6 +399,16 @@
         {
           "errorElement": false,
           "element": {
+            "page": "lazy(modules/envmigrate/pages/MigratePage#default)"
+          },
+          "path": "environments/:id/migrate",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
             "page": "lazy(modules/git/pages/GitPage#default)"
           },
           "path": "git",
@@ -851,6 +861,7 @@
     "/enterprise/support-bundle": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > enterprise/support-bundle={\"page\":\"lazy(modules/enterprise/pages/SupportBundlePage#default)\"}",
     "/environments": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > environments={\"page\":\"lazy(modules/environments/pages/EnvironmentsPage#default)\"}",
     "/environments/p-id": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > environments/:id={\"page\":\"lazy(modules/environments/pages/EnvironmentDetailPage#default)\"}",
+    "/environments/p-id/migrate": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > environments/:id/migrate={\"page\":\"lazy(modules/envmigrate/pages/MigratePage#default)\"}",
     "/force-password-change": "(layout)={\"component\":\"AuthLayout\"} > /force-password-change={\"page\":\"lazy(core/auth/ForcePasswordChangePage#default)\"}",
     "/git": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > git={\"page\":\"lazy(modules/git/pages/GitPage#default)\"}",
     "/gitops": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > gitops={\"page\":\"lazy(modules/gitops/pages/GitOpsPage#GitOpsPage)\"}",

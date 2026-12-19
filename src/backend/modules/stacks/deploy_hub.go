@@ -25,11 +25,13 @@ type DeployHub struct {
 	auditor *audit.Logger
 	busy    sync.Map
 
-	// excl guards deploying and scaling: the deploys running compose per stack, and the stacks a
-	// scale holds. A scale also takes busy, so a deploy with a before-hook is refused meanwhile.
+	// excl guards deploying, scaling and migrating: the deploys running compose per stack, the stacks
+	// a scale holds and the stacks an environment migration holds. A scale and a migration also take
+	// busy, so a deploy with a before-hook is refused meanwhile.
 	excl      sync.Mutex
 	deploying map[string]int
 	scaling   map[string]bool
+	migrating map[string]bool
 }
 
 // NewDeployHub returns an empty hub: no bus, no runner (so hooks are unavailable), no audit log.
@@ -112,15 +114,58 @@ func (h *DeployHub) release(stackID string) {
 	}
 }
 
-// beginDeploy records a deploy that is about to run compose and reports false while a scale of the
-// same stack holds it. Deploys may overlap one another as before; only a scale is exclusive.
+// beginMigration takes the stack's busy flag for an environment migration and reports false while a
+// deploy, scale, sleep, wake or another migration holds the stack. While it is held every deploy,
+// scale, sleep and wake of the stack is refused, so nothing starts the old copy mid-copy.
+func (h *DeployHub) beginMigration(stackID string) bool {
+	if h == nil {
+		return true
+	}
+	h.excl.Lock()
+	defer h.excl.Unlock()
+	if h.deploying[stackID] > 0 || h.scaling[stackID] || h.migrating[stackID] || !h.claim(stackID) {
+		return false
+	}
+	if h.migrating == nil {
+		h.migrating = map[string]bool{}
+	}
+	h.migrating[stackID] = true
+	return true
+}
+
+// endMigration releases what beginMigration took; releasing a stack that is not held is a no-op.
+func (h *DeployHub) endMigration(stackID string) {
+	if h == nil {
+		return
+	}
+	h.excl.Lock()
+	defer h.excl.Unlock()
+	if !h.migrating[stackID] {
+		return
+	}
+	delete(h.migrating, stackID)
+	h.release(stackID)
+}
+
+// isMigrating reports whether an environment migration holds the stack.
+func (h *DeployHub) isMigrating(stackID string) bool {
+	if h == nil {
+		return false
+	}
+	h.excl.Lock()
+	defer h.excl.Unlock()
+	return h.migrating[stackID]
+}
+
+// beginDeploy records a deploy that is about to run compose and reports false while a scale or an
+// environment migration of the same stack holds it. Deploys may overlap one another as before.
 func (h *DeployHub) beginDeploy(stackID string) bool {
 	if h == nil {
 		return true
 	}
 	h.excl.Lock()
 	defer h.excl.Unlock()
-	if h.scaling[stackID] {
+	if h.scaling[stackID] || h.migrating[stackID] {
 		return false
 	}
 	if h.deploying == nil {

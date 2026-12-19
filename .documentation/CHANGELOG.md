@@ -10,6 +10,39 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-19 03:10 — McHarbor 2026.12.02 — Move to another host: cancel rollback under the lock
+
+### Changed
+- `environments/migrate/README.md` — the cancel's rollback takes the operation lock per item, so a manual rollback meanwhile answers `err.envmigrate.op_busy`.
+
+## 2026-12-19 02:40 — McHarbor 2026.12.02 — Move to another host: lock ownership and data-root moves
+
+### Changed
+- `environments/migrate/README.md` — the operation lock judged by the database clock, every lock-guarded write checked against the holder's own token, a step that lost its lock stopping before its next removal or start (`err.envmigrate.lock_lost`); a running data-root move of a covered workload blocks the plan and the start (`data_root_move_running`, `err.envmigrate.data_root_move`).
+
+## 2026-12-19 01:30 — McHarbor 2026.12.02 — Move to another host: third review fixes
+
+### Changed
+- `environments/migrate/README.md` — removals marked the moment they succeed; the operation lock's heartbeat, takeover and start-up release; a group stopped and rolled back when a container still runs after the stop; restart refused when the record cannot be read; data-root moves of a held stack refused; link chains followed up to eight hops on both hosts.
+
+## 2026-12-19 00:55 — McHarbor 2026.12.02 — Move to another host: second review fixes
+
+### Changed
+- `environments/migrate/README.md` — the hold is also in the database for peer-mode clusters and covers restarts; `err.stack.record_elsewhere` for restarting the stale copy; rollback confirms the old copy first (`err.envmigrate.source_gone`); the operation lock and *Old copy removed* after a partial commit (`err.envmigrate.op_busy`, `err.envmigrate.source_removed`); `/run`, `/var/run`, `/var` and `/var/lib` refused and top-level links resolved.
+
+## 2026-12-19 00:20 — McHarbor 2026.12.02 — Move to another host: review fixes
+
+### Changed
+- `environments/migrate/README.md` — the group hold (`err.stack.migrating` for deploys, pushes, schedules, autoscaler, sleep and wake), source restart policies set to `no` and restored on rollback, "both hosts at risk" when the new copy cannot be stopped, rollback discarding writes made on the new host, cancel of an ended run, verified commit steps with per-row leftovers and audit of every attempt, the retire check and its blockers, size-scaled step deadlines and the timeout warning, grouping by shared copied folder, the added refused paths and symlink refusal, the Docker-socket finding, `envmigrate.secret_copied`, `retire-check` route.
+
+## 2026-12-18 23:40 — McHarbor 2026.12.02 — Move an environment to another host
+
+### Added
+- `environments/migrate/README.md` — the new "Move to another host" flow: permissions (`environments.migrate` at both environments, per-item keys, the `environment.migrate` approvals category), the target options, the dry-run plan with every finding and its severity, what is not moved, secret handling, host-folder opt-in and the refused system paths, the throughput probe and downtime estimate, the per-stack run (images, stop, copy with the migration label, count and checksum verification, rehome, up, health), rollback, pause, cancel and restart recovery, the three commit steps and retiring through the existing merge, audit actions, CLI and API.
+
+### Changed
+- `README.md` — index row for the new page.
+- `cli/README.md` — the `env migrate` commands with their confirmations and permissions.
 ## 2026-12-19 01:17 — McHarbor 2026.12.03 — Core version bump
 
 ### Changed

@@ -33,10 +33,16 @@ const (
 	CategoryStackDown         = "stack.down"
 	CategoryStackRemove       = "stack.remove"
 	CategoryEnvironmentDelete = "environment.delete"
-	CategoryPluginUninstall   = "plugin.uninstall"
-	CategoryUserDelete        = "user.delete"
-	CategoryRoleDelete        = "role.delete"
+	// CategoryEnvironmentMigrate holds starting an environment migration and its two commit steps.
+	CategoryEnvironmentMigrate = "environment.migrate"
+	CategoryPluginUninstall    = "plugin.uninstall"
+	CategoryUserDelete         = "user.delete"
+	CategoryRoleDelete         = "role.delete"
 )
+
+// permEnvironmentsMigrate is the environment-migration module's key; this package may not import
+// that module, so it names it.
+const permEnvironmentsMigrate rbac.Permission = "environments.migrate"
 
 // guardedRoute is one destructive route the gate can hold. Perms mirror the
 // route's own gate so a caller who would be refused is refused, not queued.
@@ -72,6 +78,9 @@ var guardedRoutes = []guardedRoute{
 	{Category: CategoryStackDown, Method: "POST", Pattern: "/stacks/{name}/down", Perms: []rbac.Permission{rbac.PermStacksManage}, StackParam: "name", ResourceParam: "name"},
 	{Category: CategoryStackRemove, Method: "DELETE", Pattern: "/stacks/{name}", Perms: []rbac.Permission{rbac.PermStacksDelete}, StackParam: "name", ResourceParam: "name"},
 	{Category: CategoryEnvironmentDelete, Method: "DELETE", Pattern: "/environments/{id}", Perms: []rbac.Permission{rbac.PermEnvironmentsManage}, ResourceParam: "id"},
+	{Category: CategoryEnvironmentMigrate, Method: "POST", Pattern: "/envmigrate/{id}/start", Perms: []rbac.Permission{permEnvironmentsMigrate}, ResourceParam: "id"},
+	{Category: CategoryEnvironmentMigrate, Method: "POST", Pattern: "/envmigrate/{id}/commit/containers", Perms: []rbac.Permission{permEnvironmentsMigrate}, ResourceParam: "id"},
+	{Category: CategoryEnvironmentMigrate, Method: "POST", Pattern: "/envmigrate/{id}/commit/volumes", Perms: []rbac.Permission{permEnvironmentsMigrate}, ResourceParam: "id"},
 	{Category: CategoryPluginUninstall, Method: "POST", Pattern: "/appstore/plugins/uninstall", Perms: []rbac.Permission{rbac.PermPluginsManage, rbac.PermPluginsDelete}, ResourceBodyField: "slug"},
 	{Category: CategoryUserDelete, Method: "DELETE", Pattern: "/users/{id}", Perms: []rbac.Permission{rbac.PermUsersManage}, ResourceParam: "id"},
 	{Category: CategoryUserDelete, Method: "POST", Pattern: "/users/bulk/delete", Perms: []rbac.Permission{rbac.PermUsersManage}, SkipWhenDryRun: true},

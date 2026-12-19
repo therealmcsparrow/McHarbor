@@ -1258,6 +1258,7 @@
       "stack.down": "Stack herunterfahren",
       "stack.remove": "Stack entfernen",
       "environment.delete": "Umgebung löschen",
+      "environment.migrate": "Umgebung migrieren (starten, abschließen)",
       "plugin.uninstall": "Plugin deinstallieren",
       "user.delete": "Benutzer löschen",
       "role.delete": "Rolle löschen"

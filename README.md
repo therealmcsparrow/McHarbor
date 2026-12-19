@@ -23,6 +23,7 @@ McHarbor is built for the work that happens after deployment.
 
 ## Named Features
 
+- **Move to Another Host**: Replace a Docker host without guesswork: a dry run measures every volume and the real throughput and estimates each stack's downtime, stacks then move one at a time with their data and secrets, each is verified and rolled back on its own if a check fails, and the old host stays untouched until you commit.
 - **Importers**: Bring stacks and registries over from Portainer (through its API or a backup file), Dockge or Arcane, with a review of every stack, credentials moved into the vault, and nothing started until you deploy it.
 - **Self-Hosted Deployment**: Run McHarbor on your own infrastructure as a Docker container and keep your environments, credentials, and operational data under your control.
 - **Rotatable Encryption Keys**: The key you configure wraps data keys stored in the database, so a rotate button under Settings → System → Security re-seals every stored secret in the background without a moment when a value cannot be read. A resumable run, a vault value bound to its secret, a warning when the key sits in the data directory, a master-key change through `ENCRYPTION_KEY_PREVIOUS` and `mcharbor encryption` cover the rest. An existing install switches when an admin chooses, with a backup first if wanted.

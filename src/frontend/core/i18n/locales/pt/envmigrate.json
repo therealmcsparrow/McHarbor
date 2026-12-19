@@ -1,0 +1,201 @@
+{
+  "title": "Mover para outro host",
+  "description": "Mova tudo o que {{name}} executa para um novo host neste McHarbor: stacks com os seus dados, contentores avulsos e os segredos que usam. Cada stack só fica parada durante a sua própria cópia, cada stack é verificada e o host antigo fica intacto até confirmar.",
+  "steps": {
+    "target": "Destino",
+    "plan": "Plano",
+    "run": "Execução",
+    "finish": "Conclusão"
+  },
+  "card": {
+    "title": "Mover para outro host",
+    "description": "Vai substituir este host Docker? Planeie a mudança das stacks, contentores e dados para outro ambiente, com verificação e reversão por stack.",
+    "open": "Planear uma mudança"
+  },
+  "target": {
+    "label": "Ambiente de destino",
+    "placeholder": "Escolha o novo host",
+    "addEnvironment": "Adicione primeiro o novo host como ambiente",
+    "mode": "Indisponibilidade",
+    "modes": {
+      "per_stack": "Por stack",
+      "window": "Uma janela"
+    },
+    "modeHints": {
+      "per_stack": "Cada stack só fica parada enquanto os seus próprios dados são copiados. Stacks que partilham um volume ou rede mudam juntas.",
+      "window": "Tudo para, é copiado e arranca em conjunto."
+    },
+    "autoRollback": "Reverter uma stack automaticamente se uma verificação falhar",
+    "deepVerify": "Comparar também uma soma de verificação de cada ficheiro (lento)",
+    "plan": "Planear a mudança",
+    "planning": "A medir volumes e débito…"
+  },
+  "plan": {
+    "summary": "{{stacks}} stacks e {{containers}} contentores, {{size}} a copiar",
+    "throughput": "Débito medido {{rate}}/s",
+    "noThroughput": "Não foi medido o débito, por isso a indisponibilidade não é estimada",
+    "routeLabel": "Transferência",
+    "route": {
+      "direct_agent": "Diretamente entre agentes",
+      "target_pull": "O agente de destino obtém do McHarbor",
+      "docker_copy": "Cópia do Docker através do McHarbor (mais lenta)"
+    },
+    "stacks": "Stacks",
+    "containers": "Contentores avulsos",
+    "secrets": "Segredos",
+    "folders": "Pastas do host",
+    "foldersHint": "As pastas sob a raiz de dados são sempre copiadas. Assinale outra pasta para a copiar para o mesmo caminho no novo host; os caminhos do sistema nunca são copiados.",
+    "notMoved": "Não muda",
+    "findings": "Constatações",
+    "noFindings": "Nada bloqueia esta mudança.",
+    "columns": {
+      "name": "Nome",
+      "group": "Grupo",
+      "services": "Serviços",
+      "size": "Tamanho",
+      "downtime": "Indisponibilidade estimada",
+      "image": "Imagem",
+      "action": "O que acontece",
+      "stacks": "Usado por",
+      "path": "Caminho",
+      "kind": "Tipo",
+      "reason": "Motivo",
+      "status": "Estado"
+    },
+    "blocked": "Bloqueada",
+    "dataRoot": "Raiz de dados",
+    "refused": "Nunca copiado",
+    "replan": "Planear de novo",
+    "start": "Iniciar a mudança",
+    "blockedHint": "Corrija as constatações bloqueantes e planeie de novo antes de iniciar.",
+    "startTitle": "Mover {{source}} para {{target}}?",
+    "startDescription": "Cada stack é parada no host antigo para a sua cópia e arrancada no novo. Os contentores e volumes antigos ficam até confirmar, e até lá qualquer stack pode ser revertida.",
+    "secretActions": {
+      "copy": "Copiado para o novo host (no servidor)",
+      "exists": "Já existe no novo host; é usado esse valor",
+      "moves_with_stack": "Muda com a sua stack",
+      "global": "Global, nada a fazer"
+    },
+    "notMovedReasons": {
+      "plugin_managed": "Gerido por um plugin: reinstale-o no novo host",
+      "swarm": "Carga do Swarm",
+      "devices": "Usa dispositivos do host",
+      "mcharbor": "O McHarbor ou o seu agente",
+      "compose_unmanaged": "Projeto Compose que o McHarbor não gere"
+    },
+    "severity": {
+      "blocking": "Bloqueante",
+      "warning": "Aviso"
+    },
+    "findingCodes": {
+      "stack_exists": "Já existe uma stack com este nome no novo host",
+      "port_clash": "Uma porta publicada já está em uso no novo host",
+      "volume_not_empty": "O volume ou a pasta já tem dados no novo host; nunca são substituídos",
+      "network_missing": "Falta uma rede externa no novo host",
+      "arch_differs": "O novo host tem outra arquitetura de CPU; as imagens são obtidas para ela",
+      "local_image_wrong_arch": "Uma imagem apenas local foi construída para outra arquitetura",
+      "docker_copy_fallback": "Um agente é anterior à transferência por obtenção; os dados passam pela cópia do Docker, mais lenta",
+      "data_root_unset": "O novo host não tem raiz de dados para esta pasta",
+      "data_root_differs": "A raiz de dados do novo host está noutro caminho",
+      "container_name_clash": "Já existe um contentor com este nome no novo host",
+      "volume_driver_unsupported": "O volume usa um controlador ou opções que a mudança não consegue recriar",
+      "copy_unavailable": "A cópia de dados não está disponível neste servidor",
+      "mover_unavailable": "Mover contentores avulsos não está disponível neste servidor",
+      "forbidden": "Falta-lhe uma permissão de que este item precisa num dos hosts",
+      "secret_exists": "O novo host já tem um segredo com este nome",
+      "folder_refused": "Esta pasta não pode ser copiada",
+      "folder_not_selected": "Esta pasta fica no host antigo a menos que a assinale",
+      "probe_failed": "A medição do débito falhou; a indisponibilidade não é estimada",
+      "stack_not_running": "Esta stack não está a correr no host antigo",
+      "docker_socket": "Este contentor monta um socket do Docker; depois de mudado, controla o Docker no novo host",
+      "copy_exceeds_timeout": "Esta cópia demoraria mais do que o passo mais longo que uma execução permite; pode ser interrompida",
+      "data_root_move_running": "Está a decorrer uma mudança da raiz de dados para esta carga; aguarde que termine e planeie de novo"
+    }
+  },
+  "run": {
+    "status": {
+      "planned": "Planeado",
+      "running": "Em curso",
+      "paused": "Em pausa",
+      "done": "Concluído",
+      "rolled_back": "Revertido",
+      "failed": "Falhou",
+      "cancelled": "Cancelado"
+    },
+    "itemStatus": {
+      "pending": "Em espera",
+      "images": "A preparar imagens",
+      "stopping": "A parar no host antigo",
+      "copying": "A copiar dados",
+      "rehoming": "A trocar de host",
+      "starting": "A arrancar no novo host",
+      "verifying": "A verificar",
+      "done": "Mudado",
+      "failed": "Falhou",
+      "rolled_back": "Revertido",
+      "skipped": "Ignorado"
+    },
+    "kinds": {
+      "stack": "Stack",
+      "container": "Contentor",
+      "secret": "Segredo"
+    },
+    "items": "Progresso",
+    "copied": "{{done}} de {{total}}",
+    "filesMatch": "{{files}} ficheiros coincidem",
+    "filesDiffer": "Os ficheiros diferem",
+    "servicesOk": "Serviços saudáveis",
+    "portsOk": "Portas ligadas",
+    "failedTitle": "Porque é que este item falhou",
+    "sourceRemoved": "Cópia antiga removida",
+    "sourceRemovedHint": "Um passo de confirmação removeu parte da cópia antiga, por isso este item já não pode ser revertido nem a mudança cancelada.",
+    "commitFailed": "Não removido",
+    "commitFailedTitle": "O que ainda está no host antigo",
+    "pause": "Pausar",
+    "resume": "Retomar",
+    "cancel": "Cancelar a mudança",
+    "rollback": "Reverter"
+  },
+  "cancel": {
+    "title": "Cancelar esta mudança?",
+    "description": "A execução para após o grupo de stacks em curso, e cada stack e contentor já mudado é revertido para o host antigo. O que foi escrito no novo host desde a mudança perde-se."
+  },
+  "rollback": {
+    "title": "Reverter {{name}}?",
+    "description": "É parado no novo host, trocado de volta e arrancado no host antigo. O que escreveu no novo host desde a mudança perde-se; essa cópia fica para limpeza."
+  },
+  "finish": {
+    "title": "Conclusão",
+    "description": "Cada passo é independente. Até remover os contentores antigos, qualquer stack mudada ainda pode ser revertida.",
+    "containers": {
+      "title": "Remover os contentores antigos",
+      "description": "Remove de {{source}} os contentores parados de cada stack e contentor mudado. Os volumes ficam. Depois disto, nada pode ser revertido.",
+      "action": "Remover contentores antigos",
+      "done": "Contentores antigos removidos"
+    },
+    "volumes": {
+      "title": "Remover os volumes antigos",
+      "description": "Remove de {{source}} os volumes de cada stack e contentor mudado. Escreva {{source}} para confirmar.",
+      "typeName": "Nome do ambiente",
+      "action": "Remover volumes antigos",
+      "done": "Volumes antigos removidos",
+      "needsContainers": "Remova primeiro os contentores antigos."
+    },
+    "retire": {
+      "title": "Retirar o ambiente antigo",
+      "description": "Funde {{source}} em {{target}}: definições, agendamentos, âmbitos de acesso, regras de alerta e histórico passam para {{target}}, que mantém o seu id, e {{source}} é eliminado.",
+      "warning": "{{count}} cargas não foram mudadas e a fusão fá-las-ia apontar para {{target}}.",
+      "blocked": "{{names}} não mudou (revertido ou falhou). Mude-o ou remova-o antes de retirar o ambiente antigo.",
+      "backup": "Fazer primeiro uma cópia de segurança da instância",
+      "passphrase": "Frase-passe da cópia (deixe vazia para usar a chave de um agendamento)",
+      "backupDone": "Cópia de segurança da instância feita",
+      "action": "Retirar {{source}}",
+      "done": "{{source}} foi fundido em {{target}}"
+    }
+  },
+  "history": {
+    "title": "Mudanças anteriores",
+    "empty": "Ainda não há mudanças.",
+    "open": "Abrir"
+  }
+}

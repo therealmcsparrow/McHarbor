@@ -1,0 +1,201 @@
+{
+  "title": "Déplacer vers un autre hôte",
+  "description": "Déplacez tout ce que {{name}} exécute vers un nouvel hôte de ce McHarbor : les stacks avec leurs données, les conteneurs isolés et les secrets qu'ils utilisent. Chaque stack n'est arrêtée que pendant sa propre copie, chaque stack est vérifiée et l'ancien hôte reste intact jusqu'à votre validation.",
+  "steps": {
+    "target": "Cible",
+    "plan": "Plan",
+    "run": "Exécution",
+    "finish": "Finalisation"
+  },
+  "card": {
+    "title": "Déplacer vers un autre hôte",
+    "description": "Vous remplacez cet hôte Docker ? Planifiez le déplacement de ses stacks, conteneurs et données vers un autre environnement, avec vérification et retour arrière par stack.",
+    "open": "Planifier un déplacement"
+  },
+  "target": {
+    "label": "Environnement cible",
+    "placeholder": "Choisir le nouvel hôte",
+    "addEnvironment": "Ajoutez d'abord le nouvel hôte comme environnement",
+    "mode": "Interruption",
+    "modes": {
+      "per_stack": "Par stack",
+      "window": "Une seule fenêtre"
+    },
+    "modeHints": {
+      "per_stack": "Chaque stack n'est arrêtée que pendant la copie de ses propres données. Les stacks qui partagent un volume ou un réseau partent ensemble.",
+      "window": "Tout s'arrête, est copié et redémarre ensemble."
+    },
+    "autoRollback": "Ramener une stack automatiquement si un contrôle échoue",
+    "deepVerify": "Comparer aussi une somme de contrôle de chaque fichier (lent)",
+    "plan": "Planifier le déplacement",
+    "planning": "Mesure des volumes et du débit…"
+  },
+  "plan": {
+    "summary": "{{stacks}} stacks et {{containers}} conteneurs, {{size}} à copier",
+    "throughput": "Débit mesuré {{rate}}/s",
+    "noThroughput": "Aucun débit n'a été mesuré, l'interruption n'est donc pas estimée",
+    "routeLabel": "Transfert",
+    "route": {
+      "direct_agent": "Directement entre agents",
+      "target_pull": "L'agent cible récupère depuis McHarbor",
+      "docker_copy": "Copie Docker via McHarbor (plus lente)"
+    },
+    "stacks": "Stacks",
+    "containers": "Conteneurs isolés",
+    "secrets": "Secrets",
+    "folders": "Dossiers de l'hôte",
+    "foldersHint": "Les dossiers sous la racine de données sont toujours copiés. Cochez un autre dossier pour le copier au même chemin sur le nouvel hôte ; les chemins système ne sont jamais copiés.",
+    "notMoved": "Non déplacé",
+    "findings": "Constats",
+    "noFindings": "Rien ne bloque ce déplacement.",
+    "columns": {
+      "name": "Nom",
+      "group": "Groupe",
+      "services": "Services",
+      "size": "Taille",
+      "downtime": "Interruption estimée",
+      "image": "Image",
+      "action": "Ce qui se passe",
+      "stacks": "Utilisé par",
+      "path": "Chemin",
+      "kind": "Type",
+      "reason": "Raison",
+      "status": "État"
+    },
+    "blocked": "Bloquée",
+    "dataRoot": "Racine de données",
+    "refused": "Jamais copié",
+    "replan": "Replanifier",
+    "start": "Lancer le déplacement",
+    "blockedHint": "Corrigez les constats bloquants et replanifiez avant de lancer.",
+    "startTitle": "Déplacer {{source}} vers {{target}} ?",
+    "startDescription": "Chaque stack est arrêtée sur l'ancien hôte pour sa copie puis démarrée sur le nouveau. Les anciens conteneurs et volumes restent jusqu'à votre validation, et jusque-là chaque stack peut être ramenée.",
+    "secretActions": {
+      "copy": "Copié vers le nouvel hôte (côté serveur)",
+      "exists": "Déjà présent sur le nouvel hôte ; cette valeur est utilisée",
+      "moves_with_stack": "Part avec sa stack",
+      "global": "Global, rien à faire"
+    },
+    "notMovedReasons": {
+      "plugin_managed": "Géré par un plugin : réinstallez-le sur le nouvel hôte",
+      "swarm": "Charge Swarm",
+      "devices": "Utilise des périphériques de l'hôte",
+      "mcharbor": "McHarbor ou son agent",
+      "compose_unmanaged": "Projet Compose que McHarbor ne gère pas"
+    },
+    "severity": {
+      "blocking": "Bloquant",
+      "warning": "Avertissement"
+    },
+    "findingCodes": {
+      "stack_exists": "Une stack de ce nom existe déjà sur le nouvel hôte",
+      "port_clash": "Un port publié est déjà utilisé sur le nouvel hôte",
+      "volume_not_empty": "Le volume ou le dossier contient déjà des données sur le nouvel hôte ; elles ne sont jamais écrasées",
+      "network_missing": "Un réseau externe manque sur le nouvel hôte",
+      "arch_differs": "Le nouvel hôte a une autre architecture de processeur ; les images sont récupérées pour elle",
+      "local_image_wrong_arch": "Une image uniquement locale est construite pour une autre architecture",
+      "docker_copy_fallback": "Un agent est antérieur au transfert par récupération ; les données passent par la copie Docker, plus lente",
+      "data_root_unset": "Le nouvel hôte n'a pas de racine de données pour ce dossier",
+      "data_root_differs": "La racine de données du nouvel hôte est à un autre chemin",
+      "container_name_clash": "Un conteneur de ce nom existe déjà sur le nouvel hôte",
+      "volume_driver_unsupported": "Le volume utilise un pilote ou des options que le déplacement ne peut pas recréer",
+      "copy_unavailable": "La copie de données n'est pas disponible sur ce serveur",
+      "mover_unavailable": "Le déplacement de conteneurs isolés n'est pas disponible sur ce serveur",
+      "forbidden": "Il vous manque une permission dont cet élément a besoin sur l'un des hôtes",
+      "secret_exists": "Le nouvel hôte a déjà un secret de ce nom",
+      "folder_refused": "Ce dossier ne peut pas être copié",
+      "folder_not_selected": "Ce dossier reste sur l'ancien hôte sauf si vous le cochez",
+      "probe_failed": "La mesure du débit a échoué ; l'interruption n'est pas estimée",
+      "stack_not_running": "Cette stack ne tourne pas sur l'ancien hôte",
+      "docker_socket": "Ce conteneur monte un socket Docker ; une fois déplacé, il pilote Docker sur le nouvel hôte",
+      "copy_exceeds_timeout": "Cette copie prendrait plus longtemps que l'étape la plus longue qu'une exécution autorise ; elle peut être interrompue",
+      "data_root_move_running": "Un déplacement de la racine de données est en cours pour cette charge ; attendez sa fin, puis planifiez à nouveau"
+    }
+  },
+  "run": {
+    "status": {
+      "planned": "Planifié",
+      "running": "En cours",
+      "paused": "En pause",
+      "done": "Terminé",
+      "rolled_back": "Ramené",
+      "failed": "Échec",
+      "cancelled": "Annulé"
+    },
+    "itemStatus": {
+      "pending": "En attente",
+      "images": "Préparation des images",
+      "stopping": "Arrêt sur l'ancien hôte",
+      "copying": "Copie des données",
+      "rehoming": "Bascule",
+      "starting": "Démarrage sur le nouvel hôte",
+      "verifying": "Vérification",
+      "done": "Déplacé",
+      "failed": "Échec",
+      "rolled_back": "Ramené",
+      "skipped": "Ignoré"
+    },
+    "kinds": {
+      "stack": "Stack",
+      "container": "Conteneur",
+      "secret": "Secret"
+    },
+    "items": "Progression",
+    "copied": "{{done}} sur {{total}}",
+    "filesMatch": "{{files}} fichiers concordent",
+    "filesDiffer": "Les fichiers diffèrent",
+    "servicesOk": "Services sains",
+    "portsOk": "Ports liés",
+    "failedTitle": "Pourquoi cet élément a échoué",
+    "sourceRemoved": "Ancienne copie supprimée",
+    "sourceRemovedHint": "Une étape de validation a supprimé une partie de l'ancienne copie ; cet élément ne peut plus être ramené et le déplacement ne peut plus être annulé.",
+    "commitFailed": "Non supprimé",
+    "commitFailedTitle": "Ce qui reste sur l'ancien hôte",
+    "pause": "Mettre en pause",
+    "resume": "Reprendre",
+    "cancel": "Annuler le déplacement",
+    "rollback": "Ramener"
+  },
+  "cancel": {
+    "title": "Annuler ce déplacement ?",
+    "description": "L'exécution s'arrête après le groupe de stacks en cours, et chaque stack et conteneur déjà déplacé est ramené sur l'ancien hôte. Ce qui a été écrit sur le nouvel hôte depuis le déplacement est perdu."
+  },
+  "rollback": {
+    "title": "Ramener {{name}} ?",
+    "description": "Il est arrêté sur le nouvel hôte, rebasculé et démarré sur l'ancien hôte. Ce qu'il a écrit sur le nouvel hôte depuis le déplacement est perdu ; cette copie reste pour le nettoyage."
+  },
+  "finish": {
+    "title": "Finalisation",
+    "description": "Chaque étape est indépendante. Tant que vous ne supprimez pas les anciens conteneurs, chaque stack déplacée peut encore être ramenée.",
+    "containers": {
+      "title": "Supprimer les anciens conteneurs",
+      "description": "Supprime de {{source}} les conteneurs arrêtés de chaque stack et conteneur déplacé. Les volumes restent. Ensuite, plus rien ne peut être ramené.",
+      "action": "Supprimer les anciens conteneurs",
+      "done": "Anciens conteneurs supprimés"
+    },
+    "volumes": {
+      "title": "Supprimer les anciens volumes",
+      "description": "Supprime de {{source}} les volumes de chaque stack et conteneur déplacé. Saisissez {{source}} pour confirmer.",
+      "typeName": "Nom de l'environnement",
+      "action": "Supprimer les anciens volumes",
+      "done": "Anciens volumes supprimés",
+      "needsContainers": "Supprimez d'abord les anciens conteneurs."
+    },
+    "retire": {
+      "title": "Retirer l'ancien environnement",
+      "description": "Fusionne {{source}} dans {{target}} : réglages, planifications, portées d'accès, règles d'alerte et historique passent à {{target}}, qui garde son identifiant, et {{source}} est supprimé.",
+      "warning": "{{count}} charges n'ont pas été déplacées et la fusion les ferait pointer vers {{target}}.",
+      "blocked": "{{names}} n'a pas été déplacé (ramené ou en échec). Déplacez-le ou supprimez-le avant de retirer l'ancien environnement.",
+      "backup": "Faire d'abord une sauvegarde de l'instance",
+      "passphrase": "Phrase secrète de sauvegarde (laisser vide pour utiliser la clé d'une planification)",
+      "backupDone": "Sauvegarde de l'instance faite",
+      "action": "Retirer {{source}}",
+      "done": "{{source}} a été fusionné dans {{target}}"
+    }
+  },
+  "history": {
+    "title": "Déplacements précédents",
+    "empty": "Aucun déplacement pour l'instant.",
+    "open": "Ouvrir"
+  }
+}

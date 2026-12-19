@@ -19,6 +19,7 @@ end up needing them.
 | [Workflows](./workflows/README.md) | The execution model, the message contract, triggers, all 86 nodes, and building your own |
 | [GitOps](./gitops/README.md) | Promotion pipelines and ephemeral pull-request preview environments |
 | [Importers](./importers/README.md) | Moving stacks and registries from Portainer (API or backup), Dockge and Arcane: the review, mounts, vault, limits |
+| [Move to another host](./environments/migrate/README.md) | Moving an environment's stacks, containers, data and secrets to a new Docker host: plan, per-stack run with verification and rollback, commit, retiring the old environment |
 | [Agents](./agents/README.md) | The remote agent: prerequisites, install, every environment variable, use cases, the protocol, operations, container stats |
 | [Plugins](./plugins/README.md) | What plugins are, the catalog, and one folder for every plugin that ships with McHarbor. The add-ons are listed below with their own sections; the runtime and each plugin's developer notes are under [Development](./development/plugins/README.md) |
 | [API](./api/README.md) | Every HTTP endpoint, the conventions above them, and every setting the API exposes |

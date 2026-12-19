@@ -1,0 +1,201 @@
+{
+  "title": "Auf einen anderen Host umziehen",
+  "description": "Ziehe alles, was {{name}} ausführt, auf einen neuen Host in diesem McHarbor um: Stacks mit ihren Daten, einzelne Container und die Secrets, die sie nutzen. Jeder Stack steht nur während seiner eigenen Kopie still, jeder Stack wird geprüft, und der alte Host bleibt unberührt, bis du abschließt.",
+  "steps": {
+    "target": "Ziel",
+    "plan": "Planen",
+    "run": "Ausführen",
+    "finish": "Abschließen"
+  },
+  "card": {
+    "title": "Auf einen anderen Host umziehen",
+    "description": "Du ersetzt diesen Docker-Host? Plane einen Umzug seiner Stacks, Container und Daten in eine andere Umgebung, mit Prüfung und Zurücksetzen je Stack.",
+    "open": "Umzug planen"
+  },
+  "target": {
+    "label": "Zielumgebung",
+    "placeholder": "Neuen Host wählen",
+    "addEnvironment": "Füge den neuen Host zuerst als Umgebung hinzu",
+    "mode": "Ausfallzeit",
+    "modes": {
+      "per_stack": "Je Stack",
+      "window": "Ein Fenster"
+    },
+    "modeHints": {
+      "per_stack": "Jeder Stack steht nur still, während seine eigenen Daten kopiert werden. Stacks, die ein Volume oder Netzwerk teilen, ziehen gemeinsam um.",
+      "window": "Alles stoppt, wird kopiert und startet gemeinsam."
+    },
+    "autoRollback": "Einen Stack automatisch zurücksetzen, wenn eine Prüfung fehlschlägt",
+    "deepVerify": "Zusätzlich eine Prüfsumme jeder Datei vergleichen (langsam)",
+    "plan": "Umzug planen",
+    "planning": "Volumes und Durchsatz werden gemessen…"
+  },
+  "plan": {
+    "summary": "{{stacks}} Stacks und {{containers}} Container, {{size}} zu kopieren",
+    "throughput": "Gemessener Durchsatz {{rate}}/s",
+    "noThroughput": "Es wurde kein Durchsatz gemessen, daher ist die Ausfallzeit nicht geschätzt",
+    "routeLabel": "Übertragung",
+    "route": {
+      "direct_agent": "Direkt zwischen Agents",
+      "target_pull": "Der Ziel-Agent holt von McHarbor ab",
+      "docker_copy": "Docker-Kopie über McHarbor (langsamer)"
+    },
+    "stacks": "Stacks",
+    "containers": "Einzelne Container",
+    "secrets": "Secrets",
+    "folders": "Host-Ordner",
+    "foldersHint": "Ordner unter dem Data Root werden immer kopiert. Markiere einen anderen Ordner, um ihn auf denselben Pfad des neuen Hosts zu kopieren; Systempfade werden nie kopiert.",
+    "notMoved": "Nicht umgezogen",
+    "findings": "Befunde",
+    "noFindings": "Nichts blockiert diesen Umzug.",
+    "columns": {
+      "name": "Name",
+      "group": "Gruppe",
+      "services": "Dienste",
+      "size": "Größe",
+      "downtime": "Geschätzte Ausfallzeit",
+      "image": "Image",
+      "action": "Was passiert",
+      "stacks": "Genutzt von",
+      "path": "Pfad",
+      "kind": "Art",
+      "reason": "Grund",
+      "status": "Status"
+    },
+    "blocked": "Blockiert",
+    "dataRoot": "Data Root",
+    "refused": "Nie kopiert",
+    "replan": "Neu planen",
+    "start": "Umzug starten",
+    "blockedHint": "Behebe die blockierenden Befunde und plane neu, bevor du startest.",
+    "startTitle": "{{source}} nach {{target}} umziehen?",
+    "startDescription": "Jeder Stack wird für seine Kopie auf dem alten Host gestoppt und auf dem neuen gestartet. Die alten Container und Volumes bleiben, bis du abschließt, und bis dahin kann jeder Stack zurückgesetzt werden.",
+    "secretActions": {
+      "copy": "Auf den neuen Host kopiert (serverseitig)",
+      "exists": "Schon auf dem neuen Host; dieser Wert wird genutzt",
+      "moves_with_stack": "Zieht mit seinem Stack um",
+      "global": "Global, nichts zu tun"
+    },
+    "notMovedReasons": {
+      "plugin_managed": "Von einem Plugin verwaltet: installiere es auf dem neuen Host neu",
+      "swarm": "Swarm-Workload",
+      "devices": "Nutzt Host-Geräte",
+      "mcharbor": "McHarbor oder sein Agent",
+      "compose_unmanaged": "Compose-Projekt, das McHarbor nicht verwaltet"
+    },
+    "severity": {
+      "blocking": "Blockierend",
+      "warning": "Warnung"
+    },
+    "findingCodes": {
+      "stack_exists": "Auf dem neuen Host gibt es schon einen Stack dieses Namens",
+      "port_clash": "Ein veröffentlichter Port ist auf dem neuen Host schon belegt",
+      "volume_not_empty": "Das Volume oder der Ordner enthält auf dem neuen Host schon Daten; sie werden nie überschrieben",
+      "network_missing": "Ein externes Netzwerk fehlt auf dem neuen Host",
+      "arch_differs": "Der neue Host hat eine andere CPU-Architektur; Images werden dafür geladen",
+      "local_image_wrong_arch": "Ein nur lokales Image ist für eine andere Architektur gebaut",
+      "docker_copy_fallback": "Ein Agent ist älter als die Pull-Übertragung; Daten laufen über die langsamere Docker-Kopie",
+      "data_root_unset": "Der neue Host hat keinen Data Root für diesen Data-Root-Ordner",
+      "data_root_differs": "Der Data Root des neuen Hosts liegt unter einem anderen Pfad",
+      "container_name_clash": "Auf dem neuen Host gibt es schon einen Container dieses Namens",
+      "volume_driver_unsupported": "Das Volume nutzt einen Treiber oder Optionen, die der Umzug nicht nachbauen kann",
+      "copy_unavailable": "Datenkopie ist auf diesem Server nicht verfügbar",
+      "mover_unavailable": "Das Umziehen einzelner Container ist auf diesem Server nicht verfügbar",
+      "forbidden": "Dir fehlt eine Berechtigung, die dieses Element auf einem der Hosts braucht",
+      "secret_exists": "Der neue Host hat schon ein Secret dieses Namens",
+      "folder_refused": "Dieser Ordner kann nicht kopiert werden",
+      "folder_not_selected": "Dieser Ordner bleibt auf dem alten Host, wenn du ihn nicht markierst",
+      "probe_failed": "Die Durchsatzmessung ist fehlgeschlagen; die Ausfallzeit ist nicht geschätzt",
+      "stack_not_running": "Dieser Stack läuft auf dem alten Host nicht",
+      "docker_socket": "Dieser Container bindet einen Docker-Socket ein; umgezogen steuert er Docker auf dem neuen Host",
+      "copy_exceeds_timeout": "Diese Kopie würde länger dauern als der längste Schritt, den ein Lauf erlaubt; sie kann abgebrochen werden",
+      "data_root_move_running": "Für diese Arbeitslast läuft eine Verschiebung des Datenverzeichnisses; warte, bis sie beendet ist, und plane erneut"
+    }
+  },
+  "run": {
+    "status": {
+      "planned": "Geplant",
+      "running": "Läuft",
+      "paused": "Pausiert",
+      "done": "Fertig",
+      "rolled_back": "Zurückgesetzt",
+      "failed": "Fehlgeschlagen",
+      "cancelled": "Abgebrochen"
+    },
+    "itemStatus": {
+      "pending": "Wartet",
+      "images": "Images vorbereiten",
+      "stopping": "Auf dem alten Host stoppen",
+      "copying": "Daten kopieren",
+      "rehoming": "Umschalten",
+      "starting": "Auf dem neuen Host starten",
+      "verifying": "Prüfen",
+      "done": "Umgezogen",
+      "failed": "Fehlgeschlagen",
+      "rolled_back": "Zurückgesetzt",
+      "skipped": "Übersprungen"
+    },
+    "kinds": {
+      "stack": "Stack",
+      "container": "Container",
+      "secret": "Secret"
+    },
+    "items": "Fortschritt",
+    "copied": "{{done}} von {{total}}",
+    "filesMatch": "{{files}} Dateien stimmen überein",
+    "filesDiffer": "Dateien weichen ab",
+    "servicesOk": "Dienste gesund",
+    "portsOk": "Ports gebunden",
+    "failedTitle": "Warum dieses Element fehlschlug",
+    "sourceRemoved": "Alte Kopie entfernt",
+    "sourceRemovedHint": "Ein Abschlussschritt hat einen Teil der alten Kopie entfernt; dieses Element kann nicht mehr zurückgesetzt und der Umzug nicht mehr abgebrochen werden.",
+    "commitFailed": "Nicht entfernt",
+    "commitFailedTitle": "Was noch auf dem alten Host liegt",
+    "pause": "Pausieren",
+    "resume": "Fortsetzen",
+    "cancel": "Umzug abbrechen",
+    "rollback": "Zurücksetzen"
+  },
+  "cancel": {
+    "title": "Diesen Umzug abbrechen?",
+    "description": "Die Ausführung stoppt nach der laufenden Stack-Gruppe, und jeder umgezogene Stack und Container wird auf den alten Host zurückgesetzt. Was seit dem Umzug auf dem neuen Host geschrieben wurde, geht verloren."
+  },
+  "rollback": {
+    "title": "{{name}} zurücksetzen?",
+    "description": "Er wird auf dem neuen Host gestoppt, zurückgeschaltet und auf dem alten Host gestartet. Was er seit dem Umzug auf dem neuen Host geschrieben hat, geht verloren; diese Kopie bleibt zum Aufräumen."
+  },
+  "finish": {
+    "title": "Abschließen",
+    "description": "Jeder Schritt ist eigenständig. Bis du die alten Container entfernst, kann jeder umgezogene Stack noch zurückgesetzt werden.",
+    "containers": {
+      "title": "Die alten Container entfernen",
+      "description": "Entfernt die gestoppten Container jedes umgezogenen Stacks und Containers von {{source}}. Volumes bleiben. Danach kann nichts mehr zurückgesetzt werden.",
+      "action": "Alte Container entfernen",
+      "done": "Alte Container entfernt"
+    },
+    "volumes": {
+      "title": "Die alten Volumes entfernen",
+      "description": "Entfernt die Volumes jedes umgezogenen Stacks und Containers von {{source}}. Gib {{source}} zur Bestätigung ein.",
+      "typeName": "Name der Umgebung",
+      "action": "Alte Volumes entfernen",
+      "done": "Alte Volumes entfernt",
+      "needsContainers": "Entferne zuerst die alten Container."
+    },
+    "retire": {
+      "title": "Die alte Umgebung stilllegen",
+      "description": "Führt {{source}} mit {{target}} zusammen: Einstellungen, Zeitpläne, Zugriffsbereiche, Alarmregeln und Verlauf gehen an {{target}}, das seine ID behält, und {{source}} wird gelöscht.",
+      "warning": "{{count}} Workloads wurden nicht umgezogen und würden durch das Zusammenführen auf {{target}} zeigen.",
+      "blocked": "{{names}} ist nicht umgezogen (zurückgesetzt oder fehlgeschlagen). Ziehe es um oder entferne es, bevor du die alte Umgebung stilllegst.",
+      "backup": "Zuerst ein Instanz-Backup anlegen",
+      "passphrase": "Backup-Passphrase (leer lassen, um den Schlüssel eines Zeitplans zu nutzen)",
+      "backupDone": "Instanz-Backup angelegt",
+      "action": "{{source}} stilllegen",
+      "done": "{{source}} wurde mit {{target}} zusammengeführt"
+    }
+  },
+  "history": {
+    "title": "Frühere Umzüge",
+    "empty": "Noch keine Umzüge.",
+    "open": "Öffnen"
+  }
+}

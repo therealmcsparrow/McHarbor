@@ -34,6 +34,7 @@ func init() {
 		module.Provide(r, stacksc.ScalerKey)
 		module.Provide(r, stacksc.SleeperKey)
 		module.Provide(r, dr.StacksParticipantKey)
+		module.Provide(r, stacksc.RehomerKey)
 		var mounted *Service
 		var app *router.AppDeps
 		// References stored before saves were checked are recorded once, so they keep resolving.
@@ -82,6 +83,9 @@ func init() {
 				return err
 			}
 			if err := module.Set(s, dr.StacksParticipantKey, NewDataRootParticipant(svc)); err != nil {
+				return err
+			}
+			if err := module.Set(s, stacksc.RehomerKey, NewRehomer(svc)); err != nil {
 				return err
 			}
 			maintainAtRest(ctx, app)

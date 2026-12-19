@@ -81,6 +81,7 @@ func addEnvironmentCommands(root *cobra.Command, g *globals) {
 	})
 	env.AddCommand(envMaintenanceCommand(g))
 	env.AddCommand(envDataRootCommand(g))
+	env.AddCommand(envMigrateCommand(g))
 	root.AddCommand(env)
 
 	agent := &cobra.Command{Use: "agent", Short: "Remote agents"}

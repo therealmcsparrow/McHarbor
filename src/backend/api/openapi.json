@@ -9907,6 +9907,703 @@
         },
         "type": "object"
       },
+      "Envmigrate.BackupRequest": {
+        "properties": {
+          "passphrase": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Envmigrate.CommitIssue": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "itemId": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "itemId",
+          "ref",
+          "error"
+        ],
+        "type": "object"
+      },
+      "Envmigrate.CommitResult": {
+        "properties": {
+          "failed": {
+            "items": {
+              "$ref": "#/components/schemas/Envmigrate.CommitIssue"
+            },
+            "type": "array"
+          },
+          "removed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "removed",
+          "failed"
+        ],
+        "type": "object"
+      },
+      "Envmigrate.ConfirmRequest": {
+        "properties": {
+          "confirm": {
+            "type": "boolean"
+          },
+          "confirmName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "confirm"
+        ],
+        "type": "object"
+      },
+      "Envmigrate.Finding": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "severity"
+        ],
+        "type": "object"
+      },
+      "Envmigrate.Item": {
+        "properties": {
+          "bytesDone": {
+            "type": "integer"
+          },
+          "bytesTotal": {
+            "type": "integer"
+          },
+          "dstFiles": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "string"
+          },
+          "finishedAt": {
+            "type": "string"
+          },
+          "groupKey": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "srcFiles": {
+            "type": "integer"
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "verify": {
+            "$ref": "#/components/schemas/Envmigrate.VerifyInfo"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "ref",
+          "groupKey",
+          "position",
+          "status",
+          "bytesTotal",
+          "bytesDone",
+          "srcFiles",
+          "dstFiles",
+          "verify"
+        ],
+        "type": "object"
+      },
+      "Envmigrate.Migration": {
+        "properties": {
+          "autoRollback": {
+            "type": "boolean"
+          },
+          "committedContainers": {
+            "type": "string"
+          },
+          "committedVolumes": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdByName": {
+            "type": "string"
+          },
+          "deepVerify": {
+            "type": "boolean"
+          },
+          "finishedAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Envmigrate.Item"
+            },
+            "type": "array"
+          },
+          "lastError": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/Envmigrate.Plan"
+          },
+          "sourceEnv": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "startedBy": {
+            "type": "string"
+          },
+          "startedByName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "targetEnv": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sourceEnv",
+          "targetEnv",
+          "mode",
+          "status",
+          "autoRollback",
+          "deepVerify",
+          "plan",
+          "createdAt",
+          "items"
+        ],
+        "type": "object"
+      },
+      "Envmigrate.NotMoved": {
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "Envmigrate.Plan": {
+        "properties": {
+          "containers": {
+            "items": {
+              "$ref": "#/components/schemas/Envmigrate.PlanContainer"
+            },
+            "type": "array"
+          },
+          "copyAvailable": {
+            "type": "boolean"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/Envmigrate.Finding"
+            },
+            "type": "array"
+          },
+          "folders": {
+            "items": {
+              "$ref": "#/components/schemas/Envmigrate.PlanFolder"
+            },
+            "type": "array"
+          },
+          "maintenance": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "notMoved": {
+            "items": {
+              "$ref": "#/components/schemas/Envmigrate.NotMoved"
+            },
+            "type": "array"
+          },
+          "route": {
+            "type": "string"
+          },
+          "secrets": {
+            "items": {
+              "$ref": "#/components/schemas/Envmigrate.PlanSecret"
+            },
+            "type": "array"
+          },
+          "sourceArch": {
+            "type": "string"
+          },
+          "sourceDataRoot": {
+            "type": "string"
+          },
+          "sourceEnv": {
+            "type": "string"
+          },
+          "sourceName": {
+            "type": "string"
+          },
+          "stacks": {
+            "items": {
+              "$ref": "#/components/schemas/Envmigrate.PlanStack"
+            },
+            "type": "array"
+          },
+          "targetArch": {
+            "type": "string"
+          },
+          "targetDataRoot": {
+            "type": "string"
+          },
+          "targetEnv": {
+            "type": "string"
+          },
+          "targetName": {
+            "type": "string"
+          },
+          "throughputBps": {
+            "type": "integer"
+          },
+          "totalBytes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sourceEnv",
+          "targetEnv",
+          "sourceName",
+          "targetName",
+          "mode",
+          "route",
+          "copyAvailable",
+          "stacks",
+          "containers",
+          "secrets",
+          "folders",
+          "notMoved",
+          "findings",
+          "totalBytes",
+          "throughputBps"
+        ],
+        "type": "object"
+      },
+      "Envmigrate.PlanContainer": {
+        "properties": {
+          "blocked": {
+            "type": "boolean"
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ports": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "volumes": {
+            "items": {
+              "$ref": "#/components/schemas/Envmigrate.PlanVolume"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "image",
+          "volumes",
+          "ports",
+          "bytes",
+          "blocked"
+        ],
+        "type": "object"
+      },
+      "Envmigrate.PlanFolder": {
+        "properties": {
+          "bytes": {
+            "type": "integer"
+          },
+          "dataRoot": {
+            "type": "boolean"
+          },
+          "files": {
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          },
+          "refused": {
+            "type": "boolean"
+          },
+          "selected": {
+            "type": "boolean"
+          },
+          "stacks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "path",
+          "stacks",
+          "dataRoot",
+          "selected",
+          "refused",
+          "files",
+          "bytes"
+        ],
+        "type": "object"
+      },
+      "Envmigrate.PlanImage": {
+        "properties": {
+          "arch": {
+            "type": "string"
+          },
+          "localOnly": {
+            "type": "boolean"
+          },
+          "ref": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "localOnly"
+        ],
+        "type": "object"
+      },
+      "Envmigrate.PlanRequest": {
+        "properties": {
+          "autoRollback": {
+            "type": "boolean"
+          },
+          "deepVerify": {
+            "type": "boolean"
+          },
+          "folders": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "skipProbe": {
+            "type": "boolean"
+          },
+          "sourceEnv": {
+            "type": "string"
+          },
+          "targetEnv": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sourceEnv",
+          "targetEnv"
+        ],
+        "type": "object"
+      },
+      "Envmigrate.PlanSecret": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "stacks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "action",
+          "stacks"
+        ],
+        "type": "object"
+      },
+      "Envmigrate.PlanStack": {
+        "properties": {
+          "blocked": {
+            "type": "boolean"
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "containerNames": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "downtimeSeconds": {
+            "type": "integer"
+          },
+          "externalNetworks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "files": {
+            "type": "integer"
+          },
+          "folders": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "group": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/Envmigrate.PlanImage"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ports": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "running": {
+            "type": "boolean"
+          },
+          "services": {
+            "type": "integer"
+          },
+          "volumes": {
+            "items": {
+              "$ref": "#/components/schemas/Envmigrate.PlanVolume"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "group",
+          "volumes",
+          "folders",
+          "images",
+          "ports",
+          "containerNames",
+          "externalNetworks",
+          "services",
+          "running",
+          "bytes",
+          "files",
+          "downtimeSeconds",
+          "blocked"
+        ],
+        "type": "object"
+      },
+      "Envmigrate.PlanVolume": {
+        "properties": {
+          "bytes": {
+            "type": "integer"
+          },
+          "files": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "files",
+          "bytes"
+        ],
+        "type": "object"
+      },
+      "Envmigrate.RestartPolicy": {
+        "properties": {
+          "maxRetry": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "Envmigrate.VerifyInfo": {
+        "properties": {
+          "commitError": {
+            "type": "string"
+          },
+          "copiedId": {
+            "type": "string"
+          },
+          "createdVolumes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "portsOk": {
+            "type": "boolean"
+          },
+          "rehomed": {
+            "type": "boolean"
+          },
+          "restartPolicies": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Envmigrate.RestartPolicy"
+            },
+            "type": "object"
+          },
+          "servicesOk": {
+            "type": "boolean"
+          },
+          "sourceRemoved": {
+            "type": "boolean"
+          },
+          "stopped": {
+            "type": "boolean"
+          },
+          "targetId": {
+            "type": "string"
+          },
+          "volumes": {
+            "items": {
+              "$ref": "#/components/schemas/Envmigrate.VolumeCheck"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "Envmigrate.VolumeCheck": {
+        "properties": {
+          "checksum": {
+            "type": "boolean"
+          },
+          "dstBytes": {
+            "type": "integer"
+          },
+          "dstFiles": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "srcBytes": {
+            "type": "integer"
+          },
+          "srcFiles": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "srcFiles",
+          "dstFiles",
+          "srcBytes",
+          "dstBytes",
+          "ok"
+        ],
+        "type": "object"
+      },
       "Explain.EvidenceItem": {
         "properties": {
           "cited": {
@@ -14658,6 +15355,30 @@
           "targetRows",
           "artifactRows",
           "exists"
+        ],
+        "type": "object"
+      },
+      "Instancebackup.UpgradeBackup": {
+        "properties": {
+          "copies": {
+            "items": {
+              "$ref": "#/components/schemas/Instancebackup.LocationCopy"
+            },
+            "type": "array"
+          },
+          "exportId": {
+            "type": "string"
+          },
+          "keptLocal": {
+            "type": "boolean"
+          },
+          "scheduleId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "exportId",
+          "keptLocal"
         ],
         "type": "object"
       },
@@ -52970,6 +53691,1016 @@
           }
         }
       ]
+    },
+    "/api/envmigrate": {
+      "get": {
+        "description": "Lists environment migrations, newest first; ?env= narrows to those touching one environment.",
+        "operationId": "envmigrateList",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Envmigrate.Migration"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List",
+        "tags": [
+          "envmigrate"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "environments.migrate"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/envmigrate/plan": {
+      "post": {
+        "description": "Dry run: inventories the source, checks the target, measures every volume and copied folder, runs a 64 MiB throughput probe and saves a planned migration. Nothing else changes.",
+        "operationId": "envmigratePlan",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Envmigrate.PlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Envmigrate.Migration"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Plan",
+        "tags": [
+          "envmigrate"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "environments.migrate"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/envmigrate/{id}": {
+      "get": {
+        "description": "Returns a migration with its plan and per-item progress and verification.",
+        "operationId": "envmigrateGet",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Envmigrate.Migration"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get",
+        "tags": [
+          "envmigrate"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "environments.migrate"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/envmigrate/{id}/backup": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "description": "Takes an instance backup (instance_backup.manage) before the old environment is retired through the existing environment merge.",
+        "operationId": "envmigrateBackup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Envmigrate.BackupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Instancebackup.UpgradeBackup"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Backup",
+        "tags": [
+          "envmigrate"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "environments.migrate"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/envmigrate/{id}/cancel": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "description": "Cancels a migration (confirm required) and rolls back every stack and container it moved. Refused once the source containers were removed.",
+        "operationId": "envmigrateCancel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Envmigrate.ConfirmRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Envmigrate.Migration"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Cancel",
+        "tags": [
+          "envmigrate"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "environments.migrate"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/envmigrate/{id}/commit/containers": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "description": "Removes the stopped source containers of everything that moved (compose down without volumes). Confirm required; refused while any of them runs; done only when every one is verified gone, otherwise 409 with the rows left behind. No rollback is offered afterwards.",
+        "operationId": "envmigrateCommitContainers",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Envmigrate.ConfirmRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Envmigrate.CommitResult"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Commit containers",
+        "tags": [
+          "envmigrate"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "environments.migrate"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/envmigrate/{id}/commit/volumes": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "description": "Removes the source volumes of everything that moved, after the containers were committed. confirmName must be the source environment's name; done only when every volume is verified gone, otherwise 409 with the rows left behind.",
+        "operationId": "envmigrateCommitVolumes",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Envmigrate.ConfirmRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Envmigrate.CommitResult"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Commit volumes",
+        "tags": [
+          "envmigrate"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "environments.migrate"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/envmigrate/{id}/events": {
+      "get": {
+        "description": "Streams the migration's progress as server-sent events, in the container move's event shape plus itemId.",
+        "operationId": "envmigrateEvents",
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Event stream; the connection stays open until the client closes it."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Events",
+        "tags": [
+          "envmigrate"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "environments.migrate"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ],
+        "x-mcharbor-stream": "sse"
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/envmigrate/{id}/items/{itemId}/rollback": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "path",
+          "name": "itemId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "description": "Rolls one moved stack or container back (confirm required): stop on the target, rehome back, up on the source.",
+        "operationId": "envmigrateRollbackItem",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Envmigrate.ConfirmRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Envmigrate.Item"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Rollback item",
+        "tags": [
+          "envmigrate"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "environments.migrate"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/envmigrate/{id}/pause": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "description": "Pauses a running migration after the stack group in flight.",
+        "operationId": "envmigratePause",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Envmigrate.Migration"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Pause",
+        "tags": [
+          "envmigrate"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "environments.migrate"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/envmigrate/{id}/resume": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "description": "Resumes a paused migration from the next unfinished item.",
+        "operationId": "envmigrateResume",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Envmigrate.Migration"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Resume",
+        "tags": [
+          "envmigrate"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "environments.migrate"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/envmigrate/{id}/retire-check": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "description": "Answers whether the old environment may be merged into the new one: the old containers were committed, no item ended rolled back or failed, and no container of a moved workload runs on the old host.",
+        "operationId": "envmigrateRetireCheck",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Retire check",
+        "tags": [
+          "envmigrate"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "environments.migrate"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/envmigrate/{id}/start": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "description": "Starts a planned migration with no blocking findings. Each item re-checks stacks.manage, containers.manage or the secrets keys at both environments.",
+        "operationId": "envmigrateStart",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Envmigrate.Migration"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Start",
+        "tags": [
+          "envmigrate"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "environments.migrate"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
     },
     "/api/events/stream": {
       "get": {
@@ -97620,6 +99351,9 @@
     },
     {
       "name": "environments"
+    },
+    {
+      "name": "envmigrate"
     },
     {
       "name": "events"

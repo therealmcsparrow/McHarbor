@@ -1,0 +1,201 @@
+{
+  "title": "Move to another host",
+  "description": "Move everything {{name}} runs to a new host in this McHarbor: stacks with their data, standalone containers and the secrets they use. Each stack is down only for its own copy, every stack is verified, and the old host stays untouched until you commit.",
+  "steps": {
+    "target": "Target",
+    "plan": "Plan",
+    "run": "Run",
+    "finish": "Finish"
+  },
+  "card": {
+    "title": "Move to another host",
+    "description": "Replacing this Docker host? Plan a migration of its stacks, containers and data to another environment, with verification and rollback per stack.",
+    "open": "Plan a move"
+  },
+  "target": {
+    "label": "Target environment",
+    "placeholder": "Pick the new host",
+    "addEnvironment": "Add the new host as an environment first",
+    "mode": "Downtime",
+    "modes": {
+      "per_stack": "Per stack",
+      "window": "One window"
+    },
+    "modeHints": {
+      "per_stack": "Each stack is down only while its own data copies. Stacks that share a volume or network move together.",
+      "window": "Everything stops, copies and starts together."
+    },
+    "autoRollback": "Roll back a stack automatically when a check fails",
+    "deepVerify": "Also compare a checksum of every file (slow)",
+    "plan": "Plan the move",
+    "planning": "Measuring volumes and throughput…"
+  },
+  "plan": {
+    "summary": "{{stacks}} stacks and {{containers}} containers, {{size}} to copy",
+    "throughput": "Measured throughput {{rate}}/s",
+    "noThroughput": "No throughput was measured, so downtime is not estimated",
+    "routeLabel": "Transfer",
+    "route": {
+      "direct_agent": "Directly between agents",
+      "target_pull": "The target agent pulls from McHarbor",
+      "docker_copy": "Docker copy through McHarbor (slower)"
+    },
+    "stacks": "Stacks",
+    "containers": "Standalone containers",
+    "secrets": "Secrets",
+    "folders": "Host folders",
+    "foldersHint": "Folders under the data root are always copied. Tick any other folder to copy it to the same path on the new host; system paths are never copied.",
+    "notMoved": "Not moved",
+    "findings": "Findings",
+    "noFindings": "Nothing blocks this move.",
+    "columns": {
+      "name": "Name",
+      "group": "Group",
+      "services": "Services",
+      "size": "Size",
+      "downtime": "Est. downtime",
+      "image": "Image",
+      "action": "What happens",
+      "stacks": "Used by",
+      "path": "Path",
+      "kind": "Kind",
+      "reason": "Reason",
+      "status": "Status"
+    },
+    "blocked": "Blocked",
+    "dataRoot": "Data root",
+    "refused": "Never copied",
+    "replan": "Plan again",
+    "start": "Start the move",
+    "blockedHint": "Fix the blocking findings and plan again before starting.",
+    "startTitle": "Start moving {{source}} to {{target}}?",
+    "startDescription": "Each stack is stopped on the old host for its copy and started on the new one. The old containers and volumes stay until you commit, and any stack can be rolled back until then.",
+    "secretActions": {
+      "copy": "Copied to the new host (server-side)",
+      "exists": "Already on the new host; that value is used",
+      "moves_with_stack": "Moves with its stack",
+      "global": "Global, nothing to do"
+    },
+    "notMovedReasons": {
+      "plugin_managed": "Managed by a plugin: re-install it on the new host",
+      "swarm": "Swarm workload",
+      "devices": "Uses host devices",
+      "mcharbor": "McHarbor or its agent",
+      "compose_unmanaged": "Compose project McHarbor does not manage"
+    },
+    "severity": {
+      "blocking": "Blocking",
+      "warning": "Warning"
+    },
+    "findingCodes": {
+      "stack_exists": "A stack of this name already exists on the new host",
+      "port_clash": "A published port is already in use on the new host",
+      "volume_not_empty": "The volume or folder already holds data on the new host; it is never overwritten",
+      "network_missing": "An external network is missing on the new host",
+      "arch_differs": "The new host has another CPU architecture; images are pulled for it",
+      "local_image_wrong_arch": "A local-only image is built for another architecture",
+      "docker_copy_fallback": "An agent is older than the pull transfer; data goes through the slower Docker copy",
+      "data_root_unset": "The new host has no data root for this data-root folder",
+      "data_root_differs": "The new host's data root is at another path",
+      "container_name_clash": "A container of this name already exists on the new host",
+      "volume_driver_unsupported": "The volume uses a driver or options the move cannot recreate",
+      "copy_unavailable": "Data copying is not available on this server",
+      "mover_unavailable": "Moving standalone containers is not available on this server",
+      "forbidden": "You lack a permission this item needs at one of the hosts",
+      "secret_exists": "The new host already has a secret of this name",
+      "folder_refused": "This folder cannot be copied",
+      "folder_not_selected": "This folder stays on the old host unless you tick it",
+      "probe_failed": "The throughput probe failed; downtime is not estimated",
+      "stack_not_running": "This stack is not running on the old host",
+      "docker_socket": "This container mounts a Docker socket; moved, it controls Docker on the new host",
+      "copy_exceeds_timeout": "This copy would take longer than the longest step a run allows; it may be cut off",
+      "data_root_move_running": "A data-root move is running for this workload; wait for it to finish, then plan again"
+    }
+  },
+  "run": {
+    "status": {
+      "planned": "Planned",
+      "running": "Running",
+      "paused": "Paused",
+      "done": "Done",
+      "rolled_back": "Rolled back",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "itemStatus": {
+      "pending": "Waiting",
+      "images": "Preparing images",
+      "stopping": "Stopping on the old host",
+      "copying": "Copying data",
+      "rehoming": "Switching over",
+      "starting": "Starting on the new host",
+      "verifying": "Verifying",
+      "done": "Moved",
+      "failed": "Failed",
+      "rolled_back": "Rolled back",
+      "skipped": "Skipped"
+    },
+    "kinds": {
+      "stack": "Stack",
+      "container": "Container",
+      "secret": "Secret"
+    },
+    "items": "Progress",
+    "copied": "{{done}} of {{total}}",
+    "filesMatch": "{{files}} files match",
+    "filesDiffer": "Files differ",
+    "servicesOk": "Services healthy",
+    "portsOk": "Ports bound",
+    "failedTitle": "Why this item failed",
+    "sourceRemoved": "Old copy removed",
+    "sourceRemovedHint": "A commit step removed part of the old copy, so this item can no longer be rolled back and the move can no longer be cancelled.",
+    "commitFailed": "Not removed",
+    "commitFailedTitle": "What is still on the old host",
+    "pause": "Pause",
+    "resume": "Resume",
+    "cancel": "Cancel move",
+    "rollback": "Roll back"
+  },
+  "cancel": {
+    "title": "Cancel this move?",
+    "description": "The run stops after the stack group in flight, and every stack and container it moved is rolled back to the old host. Anything written on the new host since the move is discarded."
+  },
+  "rollback": {
+    "title": "Roll back {{name}}?",
+    "description": "It is stopped on the new host, switched back and started on the old host. Anything it wrote on the new host since the move is discarded; that copy stays for cleanup."
+  },
+  "finish": {
+    "title": "Finish",
+    "description": "Each step is separate. Until you remove the old containers, every moved stack can still be rolled back.",
+    "containers": {
+      "title": "Remove the old containers",
+      "description": "Removes the stopped containers of every moved stack and container from {{source}}. Volumes stay. After this, nothing can be rolled back.",
+      "action": "Remove old containers",
+      "done": "Old containers removed"
+    },
+    "volumes": {
+      "title": "Remove the old volumes",
+      "description": "Removes the volumes of every moved stack and container from {{source}}. Type {{source}} to confirm.",
+      "typeName": "Environment name",
+      "action": "Remove old volumes",
+      "done": "Old volumes removed",
+      "needsContainers": "Remove the old containers first."
+    },
+    "retire": {
+      "title": "Retire the old environment",
+      "description": "Merges {{source}} into {{target}}: settings, schedules, access scopes, alert rules and history move to {{target}}, which keeps its id, and {{source}} is deleted.",
+      "warning": "{{count}} workloads were not moved and would be re-pointed at {{target}} by the merge.",
+      "blocked": "{{names}} did not move (rolled back or failed). Move or remove them before retiring the old environment.",
+      "backup": "Take an instance backup first",
+      "passphrase": "Backup passphrase (leave empty to use a schedule's key)",
+      "backupDone": "Instance backup taken",
+      "action": "Retire {{source}}",
+      "done": "{{source}} was merged into {{target}}"
+    }
+  },
+  "history": {
+    "title": "Earlier moves",
+    "empty": "No moves yet.",
+    "open": "Open"
+  }
+}

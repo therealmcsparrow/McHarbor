@@ -22,6 +22,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	dr "github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
+	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
 	"github.com/therealmcsparrow/mcharbor/internal/closeutil"
 )
 
@@ -181,12 +182,26 @@ func (p *stackParticipant) compose(ctx context.Context, envID string, w dr.Workl
 	if err != nil {
 		return err
 	}
+	if err := p.refuseMigrating(ctx, r); err != nil {
+		return err
+	}
 	envVars, err := p.svc.loadEnvVars(ctx, r.id)
 	if err != nil {
 		return fmt.Errorf("reading the environment of stack %s: %w", r.name, err)
 	}
 	if res := p.svc.runDockerCompose(ctx, []string{verb}, r.projectPath, envVars, envID); !res.Success {
 		return fmt.Errorf("compose %s of stack %s failed: %s", verb, r.name, res.Error)
+	}
+	return nil
+}
+
+// refuseMigrating stops a data-root move's stop, start or repoint of a stack an environment migration
+// holds. The data-root move is not exempt: it does not go through the deploy hub, so nothing else
+// serializes it with the migration, and two moves of one stack's data at once would copy a volume
+// while the other run starts it. The migration never uses this participant, so it refuses nothing of its own.
+func (p *stackParticipant) refuseMigrating(ctx context.Context, r participantStack) error {
+	if p.svc.migrating(ctx, r.id) {
+		return fmt.Errorf("stack %s: %w", r.name, stacksc.ErrStackMigrating)
 	}
 	return nil
 }
@@ -201,6 +216,9 @@ func (p *stackParticipant) Repoint(ctx context.Context, envID string, w dr.Workl
 	}
 	r, err := p.stack(ctx, envID, w.Ref)
 	if err != nil {
+		return err
+	}
+	if err := p.refuseMigrating(ctx, r); err != nil {
 		return err
 	}
 	original, err := readComposeInput(r.composePath())

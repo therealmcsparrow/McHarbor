@@ -28,6 +28,10 @@ McHarbor before its plugins.
   from 2026.12.01 build 202612052031 or later; purging a Compute source after a move needs 2026.12.02 build
   202612061208. A native agent self-updates only from a published release, so copy the build onto each host.
 - **New permission to grant where wanted:** `data_root.move`. No role preset includes it.
+- **New permission to grant where wanted:** `environments.migrate` (moving an environment to another host). No role
+  preset includes it; it is checked at both the old and the new environment and can copy host folders on opt-in, so
+  grant it to administrators only. A new approvals category, `environment.migrate`, can require a second person for
+  starting a migration and its two commit steps.
 - **New permissions in addon-ingress 2026.12.03:** `ingress.waf.view` (editor and operator presets) and `ingress.waf.manage` (operator preset), for the ingress web application firewall. Before the plugin is published, the `Caddy WAF image` workflow must publish `mcharbor-caddy:2.10.2-waf.1` and its digest must be pinned in the plugin; a plugin without the digest refuses to enable the firewall.
 - **New permission in addon-kubernetes 2026.12.01:** `kubernetes.gitops.manage` (Argo CD sync and refresh, Flux reconcile, suspend and resume). The operator preset includes it; grant it to other roles where wanted.
 - **New permission in addon-kubernetes 2026.12.01:** `kubernetes.policy.manage` (apply and revert Pod Security and network-policy packs). The operator preset includes it; grant it to other roles where wanted. Applying packs needs the cluster credential to patch namespaces and to patch and delete NetworkPolicies.
@@ -44,6 +48,33 @@ McHarbor before its plugins.
 
 ### Added
 
+- **Move an environment to another host.** An environment's Overview → Move to another host
+  (`/environments/<id>/migrate`, `mcharbor env migrate`) moves its managed stacks with their volumes and data-root
+  folders, standalone containers and the environment-scoped secrets they use to another environment in the same
+  McHarbor. A dry run lists every finding on the target (name, port and container-name clashes, a non-empty volume,
+  a missing external network, another architecture, an older agent, a missing or different data root), what is not
+  moved and why (plugin-managed, Swarm, devices), measures every volume and a 64 MiB probe of the real throughput,
+  and estimates each stack's downtime. Host folders outside the data root are copied only when ticked, never `/`,
+  `/etc`, `/proc`, `/sys`, `/dev` or a socket. The run (per stack, or one window) pulls images first, stops a stack,
+  copies its data through the container move's transfer paths into volumes labelled `com.mcharbor.migration`,
+  compares files and bytes (optionally a checksum), moves the stack record with its stack secrets and references in
+  one transaction, starts it on the new host and waits for healthy services and bound ports; a failure rolls that
+  stack back to the old host. Both hosts are in maintenance while it runs, and an interrupted run resumes after a
+  restart. The old host is untouched until the separate commit steps: remove the old containers, remove the old
+  volumes (typed name), and retire the old environment through the existing merge after an offered instance backup,
+  so the new environment keeps its id. No new agent message: agents older than the pull transfer use the slower
+  Docker copy. Audited as `envmigrate.*`. While a stack group moves, its deploys, GitOps pushes, schedules,
+  autoscaler changes, sleep and wake are refused (`err.stack.migrating`); stopped source containers get restart
+  policy `no` (restored on rollback) so a reboot of the old host cannot start a stale copy; a rollback never starts
+  the old copy while the new one still runs, and discards what was written on the new host. Cancel also rolls back
+  a run that already ended. Commit steps are refused while an old container runs, verify every removal and list
+  what is left per item; retiring is blocked while a stack or container did not move. The hold is shared by every
+  node of a peer-mode cluster and also refuses restarts; restarting the stale copy in the old environment is refused
+  (`err.stack.record_elsewhere`). Once a commit step removed part of an item's old copy, that item can no longer be
+  rolled back and the migration no longer cancelled, and a rollback never touches the new copy unless the old one is
+  confirmed whole. A commit step or rollback whose lock another node took over (staleness judged by the database
+  clock) stops before its next removal or start and records nothing more (`err.envmigrate.lock_lost`); a migration
+  is not planned or started while a data-root move runs for a workload it covers (`err.envmigrate.data_root_move`).
 - **Vault UX: move to vault, one-dialog rotation, the live-reference delete rule and solo reveal.** A stack's Environment tab marks secret-looking variables with **Looks like a secret · Move to vault**, which moves the stored value into a `<STACK>_<KEY>` secret on the server (`POST /api/stacks/{name}/env-vars/vault`, `mcharbor stack env vault`; `stacks.manage` plus `secrets.manage` and `secrets.use`, audited as `stack.env_vaulted`), and **Not a secret** hides the hint until the value changes. The stack editor, the App Store install form and the container create form show the same hint for values typed there. The same tab shows which vault secrets the stack uses and which are stale (`GET /api/secrets/usage`, `mcharbor secrets used-by --resource stack:<name>`). Rotating is one dialog: new value, what it restarts (pre-selected) and confirm, with per-row results and **Roll back value**. A secret's detail view has a **Used by** tab; unused secrets (no references, not read for 90 days) get a badge and a filter (`?unused=true`). **Security → Secrets → Vault settings → Solo reveal** (off by default) lets `secrets.manage_global` reveal without an elevation, with every other reveal control kept; turning it on needs a step-up, every change is audited at warning (`secrets.solo_reveal_changed`) and announced to administrators, and each reveal records `path=elevation` or `path=solo` (`mcharbor secrets settings get|set`). No new permission key.
 
 - **Web application firewall in the ingress proxy (`addon-ingress` 2026.12.03).** A new **Firewall** tab on the Ingress page runs the OWASP Core Rule Set v4 through Coraza in the Caddy proxy, per route: off, detect only or block, with a paranoia level (1-4), inbound anomaly threshold (default 5) and request body limit (default 32 MiB; a larger body is answered 413 on a route in block mode and only logged on a route in detect mode; responses are never buffered) per environment. A request is tied to a route the way Caddy's path matcher reads its path (case-insensitive, dot segments and doubled slashes resolved), and anything ambiguous gets the hostname's strictest mode. A route whose path prefix differs from another route's on the same hostname only in case or a trailing slash is now refused (`ingress.route_prefix_taken`); such routes saved earlier are flagged and get the strictest mode of the two. Loosening the settings is audited at warning, and the first enable on an environment also needs `ingress.manage` because it recreates the controller. Exclusions are structured only, never raw SecLang: remove a rule from a route, or one parameter, header or cookie from a rule, offered from each event ("Exclude this rule for this route", "Exclude this parameter"). Events (rule, message, severity, detected or blocked, host, route, path) are read from the proxy log once a minute by one node at a time, without query strings and with client addresses cut to /24 or /48, and kept 30 days or 100,000 rows per environment. The firewall runs before every route handler, so a blocked request cannot wake a sleeping stack. A controller moves to McHarbor's Caddy+Coraza image (`ghcr.io/therealmcsparrow/mcharbor-caddy:2.10.2-waf.N`, built, scanned and cosign-signed by the new `Caddy WAF image` workflow, pinned by digest) only when the firewall is first enabled on its environment, after a confirmation, through the upgrade path that restores the previous controller and mode if the new one does not come up; turning the firewall off keeps that image. Lowering a route's mode and adding or removing an exclusion are audited at warning (`plugin.ingress.waf.mode_changed`, `plugin.ingress.waf.exclusion_added`, `plugin.ingress.waf.exclusion_removed`; settings as `plugin.ingress.waf.settings_changed`). The exposure report shows each route's mode and, for readers with `ingress.waf.view`, its blocked count. New routes `GET|PUT /api/ingress/waf`, `GET /api/ingress/waf/events`, `PUT /api/ingress/routes/{id}/waf`, `POST|DELETE /api/ingress/routes/{id}/waf/exclusions[/{exId}]`, plugin migration `0004_waf.sql`. No command line yet.

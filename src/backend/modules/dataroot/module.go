@@ -39,6 +39,7 @@ func coreModule() module.Module {
 		module.Provide(r, dr.Key)
 		module.Provide(r, serviceKey)
 		module.Provide(r, ReplayerKey)
+		module.Provide(r, dr.MoveActivityKey)
 		var connector *Connector
 		r.OnMount(func(_ context.Context, s *module.Scope) error {
 			app, err := module.Get(s, router.AppKey)
@@ -76,6 +77,9 @@ func coreModule() module.Module {
 				return err
 			}
 			if err := module.Set(s, ReplayerKey, NewReplayer(svc)); err != nil {
+				return err
+			}
+			if err := module.Set[dr.MoveActivity](s, dr.MoveActivityKey, NewMoveStore(app.DB)); err != nil {
 				return err
 			}
 			return module.Set(s, dr.Key, svc.Resolver())

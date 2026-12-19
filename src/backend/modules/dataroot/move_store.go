@@ -12,6 +12,7 @@ import (
 
 	"github.com/rs/xid"
 
+	dr "github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
 	coredb "github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/internal/closeutil"
 )
@@ -237,6 +238,27 @@ func (s *MoveStore) ActiveMove(ctx context.Context, envID string) (Move, bool, e
 		return Move{}, false, fmt.Errorf("reading the open data root move of %s: %w", envID, err)
 	}
 	return m, true, nil
+}
+
+// MovingWorkloads returns the workloads of every running move on envID, whatever their phase: a running
+// move holds them all until it ends. It is the dataroot.MoveActivity an environment migration checks.
+func (s *MoveStore) MovingWorkloads(ctx context.Context, envID string) ([]dr.Workload, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT i.kind, i.ref, i.name FROM data_root_move_items i
+		JOIN data_root_moves m ON m.id = i.move_id
+		WHERE m.environment_id = ? AND m.state = ? ORDER BY i.seq LIMIT 1000`, envID, MoveRunning)
+	if err != nil {
+		return nil, fmt.Errorf("listing the workloads of running data root moves: %w", err)
+	}
+	defer func() { closeutil.Report(rows.Close(), "rows") }()
+	var out []dr.Workload
+	for rows.Next() {
+		var w dr.Workload
+		if err := rows.Scan(&w.Kind, &w.Ref, &w.Name); err != nil {
+			return nil, fmt.Errorf("reading a moving workload: %w", err)
+		}
+		out = append(out, w)
+	}
+	return out, rows.Err()
 }
 
 // ListMoves returns one page of envID's moves, newest first, with the total count; page is

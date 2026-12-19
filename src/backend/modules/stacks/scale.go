@@ -196,8 +196,8 @@ func (s *Service) Scale(ctx context.Context, req stacksc.ScaleRequest) error {
 	}
 	// Same busy flag as a deploy: skipped while one runs or waits on its hook, and a deploy is
 	// refused while this runs.
-	if !s.hub.beginScale(st.ID) {
-		return stacksc.ErrScaleBusy
+	if s.migrating(ctx, st.ID) || !s.hub.beginScale(st.ID) {
+		return s.busyError(ctx, st.ID)
 	}
 	defer s.hub.endScale(st.ID)
 

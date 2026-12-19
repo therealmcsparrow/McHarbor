@@ -1541,6 +1541,10 @@
                                         "approveOnBehalf":  { "title":  "Aprobar en nombre de una persona", "description":  "Un principal de servicio, como Home Assistant en un teléfono, puede ahora decidir una aprobación para un usuario indicado. McHarbor comprueba a la vez a la persona, al principal y a la clave, rechaza al solicitante y un segundo voto, y la lista de aprobaciones muestra la decisión a través del principal." }
                                     },
                      "2026_12_02":  {
+                                        "envMigrate":  {
+                                                           "title":  "Trasladar un entorno a un host nuevo",
+                                                           "description":  "¿Sustituyes un host de Docker? La vista general de un entorno tiene ahora Mover a otro host: una prueba en seco mide cada volumen y el rendimiento real, estima el tiempo de inactividad de cada stack y muestra lo que bloquea el traslado. Después las stacks se mueven una a una con sus datos y secretos, cada una se verifica y se revierte sola si falla una comprobación, y el host antiguo no se toca hasta que confirmas. Desde un terminal: mcharbor env migrate plan."
+                                                       },
                                         "importers":  {
                                                           "title":  "Importar desde Portainer, Dockge y Arcane",
                                                           "description":  "Docker → Importar stacks lee un Portainer (mediante su API o un archivo de copia de seguridad), Dockge o Arcane, muestra cada stack para revisarlo con sus montajes, puertos y credenciales, mueve las credenciales a la bóveda y crea los stacks detenidos. Despliegue cada uno cuando esté listo. Desde una terminal: mcharbor import scan."
