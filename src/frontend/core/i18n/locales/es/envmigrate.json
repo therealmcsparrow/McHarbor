@@ -1,0 +1,201 @@
+{
+  "title": "Mover a otro host",
+  "description": "Mueve todo lo que ejecuta {{name}} a un host nuevo en este McHarbor: stacks con sus datos, contenedores sueltos y los secretos que usan. Cada stack solo se detiene durante su propia copia, cada stack se verifica y el host antiguo no se toca hasta que confirmas.",
+  "steps": {
+    "target": "Destino",
+    "plan": "Plan",
+    "run": "Ejecución",
+    "finish": "Cierre"
+  },
+  "card": {
+    "title": "Mover a otro host",
+    "description": "¿Sustituyes este host de Docker? Planifica el traslado de sus stacks, contenedores y datos a otro entorno, con verificación y reversión por stack.",
+    "open": "Planificar un traslado"
+  },
+  "target": {
+    "label": "Entorno de destino",
+    "placeholder": "Elige el host nuevo",
+    "addEnvironment": "Añade primero el host nuevo como entorno",
+    "mode": "Tiempo de inactividad",
+    "modes": {
+      "per_stack": "Por stack",
+      "window": "Una ventana"
+    },
+    "modeHints": {
+      "per_stack": "Cada stack solo se detiene mientras se copian sus propios datos. Las stacks que comparten un volumen o una red se mueven juntas.",
+      "window": "Todo se detiene, se copia y arranca a la vez."
+    },
+    "autoRollback": "Revertir una stack automáticamente si falla una comprobación",
+    "deepVerify": "Comparar también una suma de cada archivo (lento)",
+    "plan": "Planificar el traslado",
+    "planning": "Midiendo volúmenes y rendimiento…"
+  },
+  "plan": {
+    "summary": "{{stacks}} stacks y {{containers}} contenedores, {{size}} por copiar",
+    "throughput": "Rendimiento medido {{rate}}/s",
+    "noThroughput": "No se midió el rendimiento, así que no se estima la inactividad",
+    "routeLabel": "Transferencia",
+    "route": {
+      "direct_agent": "Directamente entre agentes",
+      "target_pull": "El agente de destino descarga desde McHarbor",
+      "docker_copy": "Copia de Docker a través de McHarbor (más lenta)"
+    },
+    "stacks": "Stacks",
+    "containers": "Contenedores sueltos",
+    "secrets": "Secretos",
+    "folders": "Carpetas del host",
+    "foldersHint": "Las carpetas bajo la raíz de datos se copian siempre. Marca cualquier otra carpeta para copiarla a la misma ruta del host nuevo; las rutas del sistema nunca se copian.",
+    "notMoved": "No se mueve",
+    "findings": "Hallazgos",
+    "noFindings": "Nada bloquea este traslado.",
+    "columns": {
+      "name": "Nombre",
+      "group": "Grupo",
+      "services": "Servicios",
+      "size": "Tamaño",
+      "downtime": "Inactividad estimada",
+      "image": "Imagen",
+      "action": "Qué ocurre",
+      "stacks": "Usado por",
+      "path": "Ruta",
+      "kind": "Tipo",
+      "reason": "Motivo",
+      "status": "Estado"
+    },
+    "blocked": "Bloqueada",
+    "dataRoot": "Raíz de datos",
+    "refused": "Nunca se copia",
+    "replan": "Planificar de nuevo",
+    "start": "Iniciar el traslado",
+    "blockedHint": "Corrige los hallazgos bloqueantes y planifica de nuevo antes de iniciar.",
+    "startTitle": "¿Mover {{source}} a {{target}}?",
+    "startDescription": "Cada stack se detiene en el host antiguo para su copia y arranca en el nuevo. Los contenedores y volúmenes antiguos se quedan hasta que confirmas, y hasta entonces cualquier stack se puede revertir.",
+    "secretActions": {
+      "copy": "Copiado al host nuevo (en el servidor)",
+      "exists": "Ya está en el host nuevo; se usa ese valor",
+      "moves_with_stack": "Se mueve con su stack",
+      "global": "Global, nada que hacer"
+    },
+    "notMovedReasons": {
+      "plugin_managed": "Gestionado por un plugin: reinstálalo en el host nuevo",
+      "swarm": "Carga de Swarm",
+      "devices": "Usa dispositivos del host",
+      "mcharbor": "McHarbor o su agente",
+      "compose_unmanaged": "Proyecto de Compose que McHarbor no gestiona"
+    },
+    "severity": {
+      "blocking": "Bloqueante",
+      "warning": "Aviso"
+    },
+    "findingCodes": {
+      "stack_exists": "Ya existe una stack con este nombre en el host nuevo",
+      "port_clash": "Un puerto publicado ya está en uso en el host nuevo",
+      "volume_not_empty": "El volumen o la carpeta ya tiene datos en el host nuevo; nunca se sobrescriben",
+      "network_missing": "Falta una red externa en el host nuevo",
+      "arch_differs": "El host nuevo tiene otra arquitectura de CPU; las imágenes se descargan para ella",
+      "local_image_wrong_arch": "Una imagen solo local está compilada para otra arquitectura",
+      "docker_copy_fallback": "Un agente es anterior a la transferencia por descarga; los datos pasan por la copia de Docker, más lenta",
+      "data_root_unset": "El host nuevo no tiene raíz de datos para esta carpeta",
+      "data_root_differs": "La raíz de datos del host nuevo está en otra ruta",
+      "container_name_clash": "Ya existe un contenedor con este nombre en el host nuevo",
+      "volume_driver_unsupported": "El volumen usa un controlador u opciones que el traslado no puede recrear",
+      "copy_unavailable": "La copia de datos no está disponible en este servidor",
+      "mover_unavailable": "Mover contenedores sueltos no está disponible en este servidor",
+      "forbidden": "Te falta un permiso que este elemento necesita en uno de los hosts",
+      "secret_exists": "El host nuevo ya tiene un secreto con este nombre",
+      "folder_refused": "Esta carpeta no se puede copiar",
+      "folder_not_selected": "Esta carpeta se queda en el host antiguo salvo que la marques",
+      "probe_failed": "La medición de rendimiento falló; no se estima la inactividad",
+      "stack_not_running": "Esta stack no se está ejecutando en el host antiguo",
+      "docker_socket": "Este contenedor monta un socket de Docker; una vez movido, controla Docker en el host nuevo",
+      "copy_exceeds_timeout": "Esta copia tardaría más que el paso más largo que permite una ejecución; puede interrumpirse",
+      "data_root_move_running": "Hay un traslado de la raíz de datos en curso para esta carga; espera a que termine y vuelve a planificar"
+    }
+  },
+  "run": {
+    "status": {
+      "planned": "Planificado",
+      "running": "En curso",
+      "paused": "En pausa",
+      "done": "Hecho",
+      "rolled_back": "Revertido",
+      "failed": "Fallido",
+      "cancelled": "Cancelado"
+    },
+    "itemStatus": {
+      "pending": "En espera",
+      "images": "Preparando imágenes",
+      "stopping": "Deteniendo en el host antiguo",
+      "copying": "Copiando datos",
+      "rehoming": "Cambiando de host",
+      "starting": "Arrancando en el host nuevo",
+      "verifying": "Verificando",
+      "done": "Movido",
+      "failed": "Fallido",
+      "rolled_back": "Revertido",
+      "skipped": "Omitido"
+    },
+    "kinds": {
+      "stack": "Stack",
+      "container": "Contenedor",
+      "secret": "Secreto"
+    },
+    "items": "Progreso",
+    "copied": "{{done}} de {{total}}",
+    "filesMatch": "{{files}} archivos coinciden",
+    "filesDiffer": "Los archivos difieren",
+    "servicesOk": "Servicios sanos",
+    "portsOk": "Puertos enlazados",
+    "failedTitle": "Por qué falló este elemento",
+    "sourceRemoved": "Copia antigua eliminada",
+    "sourceRemovedHint": "Un paso de confirmación eliminó parte de la copia antigua, así que este elemento ya no se puede revertir ni el traslado cancelar.",
+    "commitFailed": "No eliminado",
+    "commitFailedTitle": "Lo que sigue en el host antiguo",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "cancel": "Cancelar el traslado",
+    "rollback": "Revertir"
+  },
+  "cancel": {
+    "title": "¿Cancelar este traslado?",
+    "description": "La ejecución se detiene tras el grupo de stacks en curso, y cada stack y contenedor ya movido se revierte al host antiguo. Lo escrito en el host nuevo desde el traslado se pierde."
+  },
+  "rollback": {
+    "title": "¿Revertir {{name}}?",
+    "description": "Se detiene en el host nuevo, se cambia de vuelta y se arranca en el host antiguo. Lo que escribió en el host nuevo desde el traslado se pierde; esa copia se queda para limpiarla."
+  },
+  "finish": {
+    "title": "Cierre",
+    "description": "Cada paso es independiente. Hasta que eliminas los contenedores antiguos, cualquier stack movida todavía se puede revertir.",
+    "containers": {
+      "title": "Eliminar los contenedores antiguos",
+      "description": "Elimina de {{source}} los contenedores detenidos de cada stack y contenedor movido. Los volúmenes se quedan. Después ya no se puede revertir nada.",
+      "action": "Eliminar contenedores antiguos",
+      "done": "Contenedores antiguos eliminados"
+    },
+    "volumes": {
+      "title": "Eliminar los volúmenes antiguos",
+      "description": "Elimina de {{source}} los volúmenes de cada stack y contenedor movido. Escribe {{source}} para confirmar.",
+      "typeName": "Nombre del entorno",
+      "action": "Eliminar volúmenes antiguos",
+      "done": "Volúmenes antiguos eliminados",
+      "needsContainers": "Elimina primero los contenedores antiguos."
+    },
+    "retire": {
+      "title": "Retirar el entorno antiguo",
+      "description": "Fusiona {{source}} con {{target}}: ajustes, programaciones, ámbitos de acceso, reglas de alerta e historial pasan a {{target}}, que conserva su id, y {{source}} se elimina.",
+      "warning": "{{count}} cargas no se movieron y la fusión las haría apuntar a {{target}}.",
+      "blocked": "{{names}} no se movió (revertido o fallido). Muévelo o elimínalo antes de retirar el entorno antiguo.",
+      "backup": "Hacer antes una copia de seguridad de la instancia",
+      "passphrase": "Frase de contraseña de la copia (déjala vacía para usar la clave de una programación)",
+      "backupDone": "Copia de seguridad de la instancia hecha",
+      "action": "Retirar {{source}}",
+      "done": "{{source}} se fusionó con {{target}}"
+    }
+  },
+  "history": {
+    "title": "Traslados anteriores",
+    "empty": "Todavía no hay traslados.",
+    "open": "Abrir"
+  }
+}

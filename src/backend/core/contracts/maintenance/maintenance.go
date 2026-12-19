@@ -21,3 +21,16 @@ type Gate interface {
 
 // Key names the gate in a module plan; the maintenance module provides it.
 var Key = module.NewKey[Gate]("maintenance.gate")
+
+// Switch puts an environment into maintenance and takes it out for a planned job, so alerts and
+// auto-heal hold back while the job stops workloads on purpose.
+type Switch interface {
+	// Enter starts maintenance on envID with reason, acting as actor. It reports false when the
+	// environment was already in maintenance, so the caller leaves it as it found it.
+	Enter(ctx context.Context, envID, reason, actor string) (bool, error)
+	// Exit ends maintenance on envID; ending one that is not active is not an error.
+	Exit(ctx context.Context, envID, actor string) error
+}
+
+// SwitchKey names the switch in a module plan; the maintenance module provides it.
+var SwitchKey = module.NewKey[Switch]("maintenance.switch")

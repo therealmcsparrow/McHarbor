@@ -1541,6 +1541,10 @@
                                         "approveOnBehalf":  { "title":  "Goedkeuren namens een persoon", "description":  "Een serviceprincipal, zoals Home Assistant op een telefoon, kan nu een goedkeuring beslissen voor een genoemde gebruiker. McHarbor toetst de persoon, de principal en de sleutel samen, weigert de aanvrager en een tweede stem, en de lijst met goedkeuringen toont het besluit als via de principal." }
                                     },
                      "2026_12_02":  {
+                                        "envMigrate":  {
+                                                           "title":  "Een omgeving naar een nieuwe host verhuizen",
+                                                           "description":  "Vervang je een Docker-host? Het overzicht van een omgeving heeft nu Naar een andere host verhuizen: een proefrun meet elk volume en de echte doorvoer, schat de downtime per stack en toont wat de verhuizing blokkeert. Daarna verhuizen stacks één voor één met hun data en secrets, wordt elke stack gecontroleerd en bij een mislukte controle teruggedraaid, en blijft de oude host onaangeroerd tot je vastlegt. Vanuit een terminal: mcharbor env migrate plan."
+                                                       },
                                         "importers":  {
                                                           "title":  "Importeren uit Portainer, Dockge en Arcane",
                                                           "description":  "Docker → Stacks importeren leest een Portainer (via de API of een back-upbestand), Dockge of Arcane, toont elke stack ter controle met mounts, poorten en inloggegevens, verplaatst inloggegevens naar de kluis en maakt de stacks gestopt aan. Zet ze uit wanneer u klaar bent. Vanuit een terminal: mcharbor import scan."

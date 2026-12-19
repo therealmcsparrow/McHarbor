@@ -137,6 +137,9 @@ func (s *Service) prepareDeploy(ctx context.Context, tgt deployTarget) (*deployJ
 	if s.hub.Runner() == nil {
 		cfg.BeforeWorkflowID, cfg.AfterWorkflowID = "", ""
 	}
+	if s.migrating(ctx, tgt.StackID) {
+		return nil, s.reject(ctx, d, origin, &HookRefusal{Code: ErrStackMigrating, Outcome: "migrating"})
+	}
 	job := &deployJob{svc: s, d: d, cfg: cfg}
 	status := deployDeploying
 	if cfg.BeforeWorkflowID != "" {
@@ -193,10 +196,19 @@ func (j *deployJob) run(ctx context.Context, run func(context.Context) *ComposeR
 	// A scale of the same stack is exclusive: the deploy is refused rather than run beside it.
 	if !s.hub.beginDeploy(d.StackID) {
 		ref := &HookRefusal{Code: ErrStackDeployInProgress, Outcome: "in_progress"}
+		if s.migrating(ctx, d.StackID) {
+			ref = &HookRefusal{Code: ErrStackMigrating, Outcome: "migrating"}
+		}
 		s.finishRefused(ctx, d, ref)
 		return refusalResult(ref)
 	}
 	defer s.hub.endDeploy(d.StackID)
+	// A hold taken on another node is only in the database; checked after this node counted the deploy.
+	if s.migrating(ctx, d.StackID) {
+		ref := &HookRefusal{Code: ErrStackMigrating, Outcome: "migrating"}
+		s.finishRefused(ctx, d, ref)
+		return refusalResult(ref)
+	}
 	// The history row is written even when ctx has ended, or it would stay in flight for ever.
 	store := context.WithoutCancel(ctx)
 

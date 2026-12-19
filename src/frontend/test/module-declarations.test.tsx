@@ -12,7 +12,7 @@ import { NODE_DEFINITIONS } from '@resources/nodes/registry';
 import { widgetCatalogue } from '@modules/dashboard/widgets/registry';
 
 // The namespace list was hand-kept in core/i18n/i18n.ts before modules declared `namespaces`;
-// these are the 37 it held plus the namespaces of modules added since (importer), so a module that
+// these are the 37 it held plus the namespaces of modules added since (importer, envmigrate), so a module that
 // drops a declaration fails here.
 const HAND_LIST = [
   'common',
@@ -56,6 +56,7 @@ const HAND_LIST = [
   'configsync',
   'availability',
   'importer',
+  'envmigrate',
 ];
 
 describe('module declarations replace the hand lists', () => {

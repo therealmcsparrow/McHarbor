@@ -24,6 +24,7 @@ func init() {
 		module.Require(r, router.AppKey)
 		module.Require(r, EmitterKey)
 		module.Require(r, GatesKey)
+		module.Provide(r, maintc.SwitchKey)
 		r.OnMount(func(_ context.Context, s *module.Scope) error {
 			var err error
 			app := module.Need(s, router.AppKey, &err)
@@ -32,8 +33,9 @@ func init() {
 			if err != nil {
 				return err
 			}
-			Wire(Mount(app), app.DB, emitter, app.RBACService, gates...) //nolint:contextcheck // the module's Mount takes its lifetime from app's background context, which outlives the boot ctx
-			return nil
+			svc := Mount(app) //nolint:contextcheck // the module's Mount takes its lifetime from app's background context, which outlives the boot ctx
+			Wire(svc, app.DB, emitter, app.RBACService, gates...)
+			return module.Set(s, maintc.SwitchKey, NewSwitch(svc))
 		})
 		return nil
 	}))

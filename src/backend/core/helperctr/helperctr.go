@@ -272,7 +272,13 @@ func remove(ctx context.Context, d Docker, id string) {
 // With creates a never-started helper and hands fn a context bounded by MaxLifetime and the
 // helper's id; the helper is removed on every path out, including a panic in fn.
 func With(ctx context.Context, d Docker, spec Spec, fn func(ctx context.Context, id string) error) error {
-	ctx, cancel := context.WithTimeout(ctx, MaxLifetime)
+	return WithLifetime(ctx, d, spec, MaxLifetime, fn)
+}
+
+// WithLifetime is With bounded by lifetime instead of MaxLifetime, for a copy of a large volume that
+// outlasts it; its purpose must never be swept by a janitor younger than lifetime.
+func WithLifetime(ctx context.Context, d Docker, spec Spec, lifetime time.Duration, fn func(ctx context.Context, id string) error) error {
+	ctx, cancel := context.WithTimeout(ctx, lifetime)
 	defer cancel()
 	createCtx, createCancel := context.WithTimeout(ctx, CallTimeout)
 	created, err := d.ContainerCreate(createCtx, createOptions(spec, nil))
@@ -287,10 +293,15 @@ func With(ctx context.Context, d Docker, spec Spec, fn func(ctx context.Context,
 // Run creates a helper running cmd (argv, no shell), waits for it to exit and removes it. It
 // returns the exit code and up to 4 KiB of its output.
 func Run(ctx context.Context, d Docker, spec Spec, cmd []string) (int64, string, error) {
+	return RunFor(ctx, d, spec, cmd, RunTimeout)
+}
+
+// RunFor is Run bounded by timeout instead of RunTimeout, for a helper that walks a large volume.
+func RunFor(ctx context.Context, d Docker, spec Spec, cmd []string, timeout time.Duration) (int64, string, error) {
 	if len(cmd) == 0 {
 		return 0, "", errors.New("helperctr: empty command")
 	}
-	ctx, cancel := context.WithTimeout(ctx, RunTimeout)
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	created, err := d.ContainerCreate(ctx, createOptions(spec, cmd))
 	if err != nil {

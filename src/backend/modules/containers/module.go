@@ -6,6 +6,7 @@ package containers
 import (
 	"context"
 
+	containersc "github.com/therealmcsparrow/mcharbor/core/contracts/containers"
 	dr "github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/router"
@@ -18,6 +19,8 @@ func init() {
 		module.Require(r, router.AppKey)
 		module.Optional(r, dr.Key)
 		module.Provide(r, dr.ContainersParticipantKey)
+		module.Provide(r, containersc.DataCopierKey)
+		module.Provide(r, containersc.ContainerMoverKey)
 		r.OnMount(func(_ context.Context, s *module.Scope) error {
 			app, err := module.Get(s, router.AppKey)
 			if err != nil {
@@ -25,7 +28,16 @@ func init() {
 			}
 			res, _ := module.Lookup(s, dr.Key)
 			MountWithDataRoot(app, res)
-			return module.Set(s, dr.ContainersParticipantKey, newParticipantService(app, res))
+			if err := module.Set(s, dr.ContainersParticipantKey, newParticipantService(app, res)); err != nil {
+				return err
+			}
+			mover := NewService(app.DockerPool, app.DB, app.Config.DataDir, app.Encryption)
+			mover.SetPinnedSecrets(pinnedSecrets(app))
+			mover.SetDataRoot(res)
+			if err := module.Set(s, containersc.DataCopierKey, NewDataCopier(mover)); err != nil {
+				return err
+			}
+			return module.Set(s, containersc.ContainerMoverKey, NewContainerMover(mover))
 		})
 		return nil
 	}))

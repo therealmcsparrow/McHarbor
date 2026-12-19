@@ -117,8 +117,8 @@ func (s *Service) power(ctx context.Context, req stacksc.PowerRequest, action st
 	if err != nil {
 		return fmt.Errorf("reading the stack environment: %w", err)
 	}
-	if !s.hub.beginScale(st.ID) {
-		return stacksc.ErrScaleBusy
+	if s.migrating(ctx, st.ID) || !s.hub.beginScale(st.ID) {
+		return s.busyError(ctx, st.ID)
 	}
 	actor := req.Actor
 	if actor == "" {

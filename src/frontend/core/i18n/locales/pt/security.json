@@ -1258,6 +1258,7 @@
       "stack.down": "Derrubar stack",
       "stack.remove": "Remover stack",
       "environment.delete": "Excluir ambiente",
+      "environment.migrate": "Migrar ambiente (iniciar, confirmar)",
       "plugin.uninstall": "Desinstalar plugin",
       "user.delete": "Excluir usuário",
       "role.delete": "Excluir função"

@@ -48,6 +48,7 @@ import (
 	_ "github.com/therealmcsparrow/mcharbor/modules/elevations"
 	_ "github.com/therealmcsparrow/mcharbor/modules/encryptionkeys"
 	_ "github.com/therealmcsparrow/mcharbor/modules/environments"
+	_ "github.com/therealmcsparrow/mcharbor/modules/envmigrate"
 	_ "github.com/therealmcsparrow/mcharbor/modules/events"
 	_ "github.com/therealmcsparrow/mcharbor/modules/git"
 	_ "github.com/therealmcsparrow/mcharbor/modules/governance"

@@ -1,0 +1,201 @@
+{
+  "title": "Naar een andere host verhuizen",
+  "description": "Verhuis alles wat {{name}} draait naar een nieuwe host in deze McHarbor: stacks met hun data, losse containers en de secrets die ze gebruiken. Elke stack ligt alleen stil tijdens zijn eigen kopie, elke stack wordt gecontroleerd en de oude host blijft onaangeroerd tot je vastlegt.",
+  "steps": {
+    "target": "Doel",
+    "plan": "Plan",
+    "run": "Uitvoeren",
+    "finish": "Afronden"
+  },
+  "card": {
+    "title": "Naar een andere host verhuizen",
+    "description": "Vervang je deze Docker-host? Plan een verhuizing van de stacks, containers en data naar een andere omgeving, met controle en terugdraaien per stack.",
+    "open": "Verhuizing plannen"
+  },
+  "target": {
+    "label": "Doelomgeving",
+    "placeholder": "Kies de nieuwe host",
+    "addEnvironment": "Voeg de nieuwe host eerst toe als omgeving",
+    "mode": "Downtime",
+    "modes": {
+      "per_stack": "Per stack",
+      "window": "Eén venster"
+    },
+    "modeHints": {
+      "per_stack": "Elke stack ligt alleen stil terwijl zijn eigen data wordt gekopieerd. Stacks die een volume of netwerk delen, verhuizen samen.",
+      "window": "Alles stopt, wordt gekopieerd en start samen."
+    },
+    "autoRollback": "Een stack automatisch terugdraaien als een controle mislukt",
+    "deepVerify": "Ook een checksum van elk bestand vergelijken (traag)",
+    "plan": "Verhuizing plannen",
+    "planning": "Volumes en doorvoer meten…"
+  },
+  "plan": {
+    "summary": "{{stacks}} stacks en {{containers}} containers, {{size}} te kopiëren",
+    "throughput": "Gemeten doorvoer {{rate}}/s",
+    "noThroughput": "Er is geen doorvoer gemeten, dus de downtime is niet geschat",
+    "routeLabel": "Overdracht",
+    "route": {
+      "direct_agent": "Rechtstreeks tussen agents",
+      "target_pull": "De doelagent haalt op bij McHarbor",
+      "docker_copy": "Docker-kopie via McHarbor (trager)"
+    },
+    "stacks": "Stacks",
+    "containers": "Losse containers",
+    "secrets": "Secrets",
+    "folders": "Hostmappen",
+    "foldersHint": "Mappen onder de data root worden altijd gekopieerd. Vink een andere map aan om hem naar hetzelfde pad op de nieuwe host te kopiëren; systeempaden worden nooit gekopieerd.",
+    "notMoved": "Niet verhuisd",
+    "findings": "Bevindingen",
+    "noFindings": "Niets blokkeert deze verhuizing.",
+    "columns": {
+      "name": "Naam",
+      "group": "Groep",
+      "services": "Services",
+      "size": "Grootte",
+      "downtime": "Geschatte downtime",
+      "image": "Image",
+      "action": "Wat er gebeurt",
+      "stacks": "Gebruikt door",
+      "path": "Pad",
+      "kind": "Soort",
+      "reason": "Reden",
+      "status": "Status"
+    },
+    "blocked": "Geblokkeerd",
+    "dataRoot": "Data root",
+    "refused": "Nooit gekopieerd",
+    "replan": "Opnieuw plannen",
+    "start": "Verhuizing starten",
+    "blockedHint": "Los de blokkerende bevindingen op en plan opnieuw voordat je start.",
+    "startTitle": "{{source}} naar {{target}} verhuizen?",
+    "startDescription": "Elke stack wordt voor zijn kopie op de oude host gestopt en op de nieuwe gestart. De oude containers en volumes blijven tot je vastlegt, en tot dan kan elke stack worden teruggedraaid.",
+    "secretActions": {
+      "copy": "Gekopieerd naar de nieuwe host (op de server)",
+      "exists": "Staat al op de nieuwe host; die waarde wordt gebruikt",
+      "moves_with_stack": "Verhuist met zijn stack",
+      "global": "Globaal, niets te doen"
+    },
+    "notMovedReasons": {
+      "plugin_managed": "Beheerd door een plugin: installeer die opnieuw op de nieuwe host",
+      "swarm": "Swarm-workload",
+      "devices": "Gebruikt hostapparaten",
+      "mcharbor": "McHarbor of zijn agent",
+      "compose_unmanaged": "Compose-project dat McHarbor niet beheert"
+    },
+    "severity": {
+      "blocking": "Blokkerend",
+      "warning": "Waarschuwing"
+    },
+    "findingCodes": {
+      "stack_exists": "Op de nieuwe host bestaat al een stack met deze naam",
+      "port_clash": "Een gepubliceerde poort is op de nieuwe host al in gebruik",
+      "volume_not_empty": "Het volume of de map bevat op de nieuwe host al data; die wordt nooit overschreven",
+      "network_missing": "Een extern netwerk ontbreekt op de nieuwe host",
+      "arch_differs": "De nieuwe host heeft een andere CPU-architectuur; images worden daarvoor opgehaald",
+      "local_image_wrong_arch": "Een alleen lokaal image is gebouwd voor een andere architectuur",
+      "docker_copy_fallback": "Een agent is ouder dan de pull-overdracht; data gaat via de tragere Docker-kopie",
+      "data_root_unset": "De nieuwe host heeft geen data root voor deze data-rootmap",
+      "data_root_differs": "De data root van de nieuwe host staat op een ander pad",
+      "container_name_clash": "Op de nieuwe host bestaat al een container met deze naam",
+      "volume_driver_unsupported": "Het volume gebruikt een driver of opties die de verhuizing niet kan nabouwen",
+      "copy_unavailable": "Data kopiëren is op deze server niet beschikbaar",
+      "mover_unavailable": "Losse containers verhuizen is op deze server niet beschikbaar",
+      "forbidden": "Je mist een recht dat dit onderdeel op een van de hosts nodig heeft",
+      "secret_exists": "De nieuwe host heeft al een secret met deze naam",
+      "folder_refused": "Deze map kan niet worden gekopieerd",
+      "folder_not_selected": "Deze map blijft op de oude host tenzij je hem aanvinkt",
+      "probe_failed": "De doorvoermeting is mislukt; de downtime is niet geschat",
+      "stack_not_running": "Deze stack draait niet op de oude host",
+      "docker_socket": "Deze container koppelt een Docker-socket; na de verhuizing bestuurt hij Docker op de nieuwe host",
+      "copy_exceeds_timeout": "Deze kopie zou langer duren dan de langste stap die een uitvoering toestaat; ze kan worden afgebroken",
+      "data_root_move_running": "Voor deze workload loopt een verplaatsing van de datamap; wacht tot die klaar is en plan opnieuw"
+    }
+  },
+  "run": {
+    "status": {
+      "planned": "Gepland",
+      "running": "Bezig",
+      "paused": "Gepauzeerd",
+      "done": "Klaar",
+      "rolled_back": "Teruggedraaid",
+      "failed": "Mislukt",
+      "cancelled": "Geannuleerd"
+    },
+    "itemStatus": {
+      "pending": "Wachten",
+      "images": "Images voorbereiden",
+      "stopping": "Stoppen op de oude host",
+      "copying": "Data kopiëren",
+      "rehoming": "Overschakelen",
+      "starting": "Starten op de nieuwe host",
+      "verifying": "Controleren",
+      "done": "Verhuisd",
+      "failed": "Mislukt",
+      "rolled_back": "Teruggedraaid",
+      "skipped": "Overgeslagen"
+    },
+    "kinds": {
+      "stack": "Stack",
+      "container": "Container",
+      "secret": "Secret"
+    },
+    "items": "Voortgang",
+    "copied": "{{done}} van {{total}}",
+    "filesMatch": "{{files}} bestanden komen overeen",
+    "filesDiffer": "Bestanden wijken af",
+    "servicesOk": "Services gezond",
+    "portsOk": "Poorten gebonden",
+    "failedTitle": "Waarom dit onderdeel mislukte",
+    "sourceRemoved": "Oude kopie verwijderd",
+    "sourceRemovedHint": "Een vastlegstap heeft een deel van de oude kopie verwijderd, dus dit onderdeel kan niet meer worden teruggedraaid en de verhuizing kan niet meer worden geannuleerd.",
+    "commitFailed": "Niet verwijderd",
+    "commitFailedTitle": "Wat er nog op de oude host staat",
+    "pause": "Pauzeren",
+    "resume": "Hervatten",
+    "cancel": "Verhuizing annuleren",
+    "rollback": "Terugdraaien"
+  },
+  "cancel": {
+    "title": "Deze verhuizing annuleren?",
+    "description": "De uitvoering stopt na de stackgroep die bezig is, en elke stack en container die al verhuisd is, wordt teruggedraaid naar de oude host. Alles wat sinds de verhuizing op de nieuwe host is geschreven, gaat verloren."
+  },
+  "rollback": {
+    "title": "{{name}} terugdraaien?",
+    "description": "Het wordt op de nieuwe host gestopt, teruggeschakeld en op de oude host gestart. Wat het sinds de verhuizing op de nieuwe host schreef, gaat verloren; die kopie blijft staan om op te ruimen."
+  },
+  "finish": {
+    "title": "Afronden",
+    "description": "Elke stap staat op zichzelf. Tot je de oude containers verwijdert, kan elke verhuisde stack nog worden teruggedraaid.",
+    "containers": {
+      "title": "De oude containers verwijderen",
+      "description": "Verwijdert de gestopte containers van elke verhuisde stack en container van {{source}}. Volumes blijven. Daarna kan niets meer worden teruggedraaid.",
+      "action": "Oude containers verwijderen",
+      "done": "Oude containers verwijderd"
+    },
+    "volumes": {
+      "title": "De oude volumes verwijderen",
+      "description": "Verwijdert de volumes van elke verhuisde stack en container van {{source}}. Typ {{source}} om te bevestigen.",
+      "typeName": "Naam van de omgeving",
+      "action": "Oude volumes verwijderen",
+      "done": "Oude volumes verwijderd",
+      "needsContainers": "Verwijder eerst de oude containers."
+    },
+    "retire": {
+      "title": "De oude omgeving opheffen",
+      "description": "Voegt {{source}} samen met {{target}}: instellingen, schema's, toegangsscopes, alertregels en geschiedenis gaan naar {{target}}, dat zijn id houdt, en {{source}} wordt verwijderd.",
+      "warning": "{{count}} workloads zijn niet verhuisd en zouden door de samenvoeging naar {{target}} wijzen.",
+      "blocked": "{{names}} is niet verhuisd (teruggedraaid of mislukt). Verhuis of verwijder dat eerst voordat je de oude omgeving opheft.",
+      "backup": "Eerst een instantieback-up maken",
+      "passphrase": "Back-upwachtzin (laat leeg om de sleutel van een schema te gebruiken)",
+      "backupDone": "Instantieback-up gemaakt",
+      "action": "{{source}} opheffen",
+      "done": "{{source}} is samengevoegd met {{target}}"
+    }
+  },
+  "history": {
+    "title": "Eerdere verhuizingen",
+    "empty": "Nog geen verhuizingen.",
+    "open": "Openen"
+  }
+}

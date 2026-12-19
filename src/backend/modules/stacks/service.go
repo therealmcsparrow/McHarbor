@@ -1150,6 +1150,21 @@ func (s *Service) StopStack(ctx context.Context, envID, name string) error {
 
 // RestartStack restarts all containers in a stack via Docker SDK.
 func (s *Service) RestartStack(ctx context.Context, envID, name string) error {
+	// A migration's hold covers restarts too, and once a stack's record moved to another environment the
+	// containers of that name left here are the stale copy: neither is restarted.
+	rec, err := s.byName(ctx, name)
+	if err != nil {
+		// Without the record neither the hold nor a move can be ruled out: refuse rather than guess.
+		return fmt.Errorf("checking stack %s for a migration before the restart: %w", name, err)
+	}
+	if rec != nil {
+		if s.migrating(ctx, rec.ID) {
+			return &HookRefusal{Code: ErrStackMigrating, Outcome: "migrating"}
+		}
+		if envID != "" && rec.EnvironmentID != nil && *rec.EnvironmentID != envID && s.rehomedFrom(ctx, rec.ID, envID) {
+			return &HookRefusal{Code: ErrStackRecordElsewhere, Outcome: "record_elsewhere"}
+		}
+	}
 	st := s.managedIn(ctx, name, envID)
 	if st == nil {
 		// A stack McHarbor only discovered, or one of that name in another environment, has no
