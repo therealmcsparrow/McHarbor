@@ -54,6 +54,7 @@ const (
 	ActionIntegrityFailed = "integrity_failed"
 	ActionClockDrift      = "clock_drift"
 	ActionRevealed        = "revealed"
+	ActionRotationDue     = "rotation_due"
 	ActionMessage         = "message"
 	ActionOther           = "other"
 )
@@ -61,6 +62,7 @@ const (
 // Source-specific item keys that producers outside the audit log set directly.
 const (
 	ItemSecretRevealed   = AreaSecrets + "." + ActionRevealed
+	ItemSecretRotation   = AreaSecrets + "." + ActionRotationDue
 	ItemWorkflowMessage  = AreaWorkflows + "." + ActionMessage
 	ItemClockDrift       = AreaSystem + "." + ActionClockDrift
 	ItemIntegrityFailed  = AreaSecurity + "." + ActionIntegrityFailed
@@ -91,7 +93,7 @@ var catalog = []AreaDef{
 	{AreaAlerts, []string{ActionFired, ActionResolved, ActionCreated, ActionUpdated, ActionDeleted, ActionOther}},
 	{AreaAutoheal, []string{ActionRestarted, ActionOther}},
 	{AreaSecurity, []string{ActionIntegrityFailed, ActionCreated, ActionUpdated, ActionDeleted, ActionExecuted, ActionExported, ActionOther}},
-	{AreaSecrets, []string{ActionRevealed, ActionCreated, ActionUpdated, ActionDeleted, ActionCredentials, ActionOther}},
+	{AreaSecrets, []string{ActionRevealed, ActionRotationDue, ActionCreated, ActionUpdated, ActionDeleted, ActionCredentials, ActionOther}},
 	{AreaWorkflows, []string{ActionMessage, ActionCreated, ActionUpdated, ActionDeleted, ActionExecuted, ActionOther}},
 	{AreaSystem, []string{ActionClockDrift, ActionCreated, ActionUpdated, ActionDeleted, ActionImported, ActionExported, ActionExecuted, ActionCredentials, ActionOther}},
 	{AreaOther, []string{ActionOther}},

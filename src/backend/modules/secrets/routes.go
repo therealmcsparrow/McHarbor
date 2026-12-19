@@ -45,7 +45,24 @@ func Mount(app *router.AppDeps) {
 				r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSecretsManageGlobal)).Delete("/{id}", src.HandleSourceDelete)
 				r.With(rbac.RequirePermission(app.RBACService, PermSecretsUse)).Post("/{id}/test", src.HandleSourceTest, apispec.Response(SourceTestResult{}))
 			})
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsView)).Get("/", h.HandleList, apispec.Scoped(), apispec.Paginated(), apispec.Query("group", ""), apispec.Query("includeSystem", ""), apispec.Query("search", ""), apispec.Query("unused", "true keeps the secrets with no references and no use in 90 days."))
+			r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsView)).Get("/", h.HandleList, apispec.Scoped(), apispec.Paginated(), apispec.Query("group", ""), apispec.Query("includeSystem", ""),
+				apispec.Query("search", "Case-insensitive over name, description, folder, tag, kind, environment, stack and used-by names; never the value."),
+				apispec.Query("unused", "true keeps the secrets with no references and no use in 90 days."),
+				apispec.Query("folder", "Keeps one folder and everything below it."), apispec.Query("tag", "Repeatable; keeps secrets carrying every tag."),
+				apispec.Query("due", "rotation, expiring (within 14 days) or expired."))
+			// Folders are objects with grants. Listing, creating, renaming and deleting are vault
+			// management (the folder's own manage grant is checked in the service); changing who a
+			// folder grants is an installation-wide access decision, so it needs secrets.manage_global.
+			r.Route("/folders", func(r *apispec.Router) {
+				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsView)).Get("/", h.HandleListFolders, apispec.Scoped(), apispec.Response([]coresecrets.Folder{}))
+				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsManage)).Post("/", h.HandleCreateFolder, apispec.Scoped(), apispec.Request(coresecrets.FolderRequest{}))
+				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsManage)).Delete("/", h.HandleDeleteFolder, apispec.Scoped(), apispec.Query("path", "The folder to delete; only an empty one goes."))
+				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsManage)).Post("/rename", h.HandleRenameFolder, apispec.Scoped(), apispec.Request(coresecrets.FolderRenameRequest{}), apispec.Response(coresecrets.RenameResult{}))
+				r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSecretsManageGlobal)).Get("/grants", h.HandleGetFolderGrants, apispec.Query("path", ""), apispec.Response([]coresecrets.FolderGrant{}))
+				r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSecretsManageGlobal)).Put("/grants", h.HandlePutFolderGrants, apispec.Request(coresecrets.FolderGrantsRequest{}), apispec.Response([]coresecrets.FolderGrant{}))
+			})
+			r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsManage)).Post("/bulk", h.HandleBulk, apispec.Scoped(), apispec.Request(coresecrets.BulkRequest{}), apispec.Response(coresecrets.BulkResult{}),
+				apispec.Describe("Each row is checked on its own (secrets.manage where it lives, manage_global for global rows, and the folder grants); skipped rows are listed, never partly written."))
 			// Solo reveal: reading it is a view; changing it is installation-wide and, in the handler,
 			// needs a live sudo window too.
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsView)).Get("/settings", h.HandleGetSettings, apispec.Response(VaultSettings{}))

@@ -1605,6 +1605,7 @@
       "integrity_failed": "Integritätsprüfung fehlgeschlagen",
       "clock_drift": "Zeitabweichung",
       "revealed": "Offengelegt",
+      "rotation_due": "Rotation fällig oder läuft ab",
       "message": "Workflow-Nachricht",
       "other": "Sonstiges"
     }

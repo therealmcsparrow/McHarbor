@@ -15,8 +15,13 @@ import {
 import { FormField } from '@resources/components/ui/FormField';
 import { Textarea } from '@resources/components/ui/Textarea';
 import { PERM } from '@core/auth/permissionKeys';
-import { useUpdateSecret } from '@resources/hooks/useSecrets';
+import { useSecretReferences, useUpdateSecret } from '@resources/hooks/useSecrets';
+import { useSecretFolders } from '../hooks/useSecretFolders';
+import { isRestrictedPath } from '../folderPath';
+import { MoveWarning } from './MoveWarning';
 import { SecretCreatableSelect } from './SecretCreatableSelect';
+import { SecretLifecycleFields } from './SecretLifecycleFields';
+import { EMPTY_LIFECYCLE, draftFromSecret, invalidTags, lifecycleChanges, type LifecycleDraft } from '../lifecycle';
 import type { Secret } from '../types';
 
 type SecretEditDialogProps = {
@@ -32,6 +37,14 @@ export function SecretEditDialog({ open: isOpen, onOpenChange, secret, groupSugg
 
   const [description, setDescription] = useState('');
   const [group, setGroup] = useState('');
+  const [lifecycle, setLifecycle] = useState<LifecycleDraft>(EMPTY_LIFECYCLE);
+  const { data: folders = [] } = useSecretFolders();
+  const movingIntoRestricted =
+    Boolean(secret) &&
+    group.trim().toLowerCase() !== (secret?.group ?? '').toLowerCase() &&
+    isRestrictedPath(folders, group.trim()) &&
+    (secret?.referenceCount ?? 0) > 0;
+  const { data: references = [] } = useSecretReferences(movingIntoRestricted ? (secret?.id ?? null) : null);
 
   const [seeded, setSeeded] = useState<{ isOpen: boolean; secret: Secret | null | undefined }>({
     isOpen: false,
@@ -42,12 +55,16 @@ export function SecretEditDialog({ open: isOpen, onOpenChange, secret, groupSugg
     if (isOpen) {
       setDescription(secret?.description ?? '');
       setGroup(secret?.group ?? '');
+      setLifecycle(draftFromSecret(secret));
     }
   }
 
   const handleSubmit = () => {
     if (!secret) return;
-    updateSecret.mutate({ id: secret.id, description, group: group.trim() }, { onSuccess: () => onOpenChange(false) });
+    updateSecret.mutate(
+      { id: secret.id, description, group: group.trim(), ...lifecycleChanges(draftFromSecret(secret), lifecycle) },
+      { onSuccess: () => onOpenChange(false) },
+    );
   };
 
   return (
@@ -81,13 +98,23 @@ export function SecretEditDialog({ open: isOpen, onOpenChange, secret, groupSugg
               placeholder={t('fields.descriptionPlaceholder')}
             />
           </FormField>
+
+          {movingIntoRestricted && (
+            <MoveWarning
+              users={[...new Set(references.map((ref) => `${ref.resourceType}: ${ref.resourceName ?? ref.resourceId}`))]}
+            />
+          )}
+
+          <SecretLifecycleFields value={lifecycle} onChange={setLifecycle} />
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t('actions.cancel', { ns: 'common' })}
           </Button>
-          <Button permission={PERM.SECRETS_MANAGE} onClick={handleSubmit} disabled={updateSecret.isPending}>
+          <Button permission={PERM.SECRETS_MANAGE} onClick={handleSubmit}
+            disabled={updateSecret.isPending || invalidTags(lifecycle).length > 0}
+          >
             {t('edit.submit')}
           </Button>
         </DialogFooter>

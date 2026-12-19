@@ -38,6 +38,9 @@ const (
 	conditionReconcilerBreakerOpen   = "reconciler_breaker_open"
 	conditionAPIKeyRotationDue       = "api_key_rotation_due" //nolint:gosec // G101: an alert condition key, not a credential
 	conditionAPIKeyExpiring          = "api_key_expiring"     //nolint:gosec // G101: an alert condition key, not a credential
+	conditionSecretRotationDue       = "secret_rotation_due"  //nolint:gosec // G101: an alert condition key, not a credential
+	conditionSecretExpiring          = "secret_expiring"      //nolint:gosec // G101: an alert condition key, not a credential
+	conditionSecretExpired           = "secret_expired"       //nolint:gosec // G101: an alert condition key, not a credential
 )
 
 // platformPollInterval is the shared cadence for the platform source.
@@ -220,6 +223,34 @@ func platformSourceSpec() alerting.AlertSourceAdapterSpec {
 				PollInterval:     platformPollInterval,
 			},
 			{
+				Key:          conditionSecretRotationDue,
+				DisplayName:  "Secret due for rotation",
+				Description:  "A vault secret has passed its own rotation interval. Resolves when it is rotated or its interval changes.",
+				Kind:         alerting.KindEvent,
+				TargetKind:   alerting.TargetNone,
+				PollInterval: platformPollInterval,
+			},
+			{
+				Key:              conditionSecretExpiring,
+				DisplayName:      "Secret expiring",
+				Description:      "A vault secret's expiry date is within the threshold, in days. Resolves when the date moves or the secret is deleted.",
+				Kind:             alerting.KindThreshold,
+				Unit:             "days",
+				Operators:        []string{"<", "<="},
+				DefaultOperator:  "<=",
+				DefaultThreshold: 14,
+				TargetKind:       alerting.TargetNone,
+				PollInterval:     platformPollInterval,
+			},
+			{
+				Key:          conditionSecretExpired,
+				DisplayName:  "Secret expired",
+				Description:  "A vault secret's expiry date has passed. Resolves when the date moves or the secret is deleted.",
+				Kind:         alerting.KindEvent,
+				TargetKind:   alerting.TargetNone,
+				PollInterval: platformPollInterval,
+			},
+			{
 				Key:              conditionFailedLogins,
 				DisplayName:      "Repeated failed sign-ins",
 				Description:      "Failed sign-in attempts for one account within the window.",
@@ -299,6 +330,8 @@ func (s *platformSource) Evaluate(ctx context.Context, req alerting.EvaluateRequ
 		return s.apiKeyAges(ctx)
 	case conditionAPIKeyExpiring:
 		return s.apiKeysExpiring(ctx)
+	case conditionSecretRotationDue, conditionSecretExpiring, conditionSecretExpired:
+		return s.secretLifecycle(ctx, req.ConditionKey)
 	default:
 		return nil, fmt.Errorf("platform source: unknown condition %q", req.ConditionKey)
 	}

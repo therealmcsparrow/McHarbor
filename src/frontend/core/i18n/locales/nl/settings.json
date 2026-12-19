@@ -1605,6 +1605,7 @@
       "integrity_failed": "Integriteitscontrole mislukt",
       "clock_drift": "Klokafwijking",
       "revealed": "Onthuld",
+      "rotation_due": "Rotatie nodig of verloopt binnenkort",
       "message": "Workflowbericht",
       "other": "Overig"
     }

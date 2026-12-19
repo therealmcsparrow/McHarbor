@@ -1653,6 +1653,10 @@
                                                         "title":  "The vault does more of the work",
                                                         "description":  "Secret-looking stack variables get a Move to vault chip that moves the value on the server. Rotating is one dialog: new value, what restarts, confirm. A secret that running resources still use can no longer be deleted by accident; an administrator can still force it, and that is audited. Unused secrets are marked, and an administrator can allow revealing without a second person under Security → Secrets → Vault settings."
                                                     },
+                                        "vaultFolders":  {
+                                                             "title":  "Vault folders with their own access",
+                                                             "description":  "Security → Secrets now has a folder tree. An administrator can give a folder its own access (view, use, manage, reveal per role or user), which narrows what roles allow and never widens it. Secrets also take an expiry date, a rotate-every reminder and tags, with Due and Expiring badges, filters, bulk move and tag, and alert conditions."
+                                                         },
                                         "secretRefChecks":  {
                                                                 "title":  "Saving a vault reference needs secrets.use",
                                                                 "description":  "A ${secret:NAME} you add to stack variables, an App Store install, a workflow node or a build definition now needs secrets.use on that secret, and deploys, runs and builds resolve only references saved that way. Everything stored before the upgrade was recorded once; a reference whose secret did not exist yet needs one save by someone holding secrets.use. Security → Secrets shows what uses each secret."

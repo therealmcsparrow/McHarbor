@@ -167,6 +167,9 @@ type govSecretRow struct {
 	ReferenceCount  int     `json:"referenceCount"`
 	StaleCount      int     `json:"staleCount"`
 	AutoApply       bool    `json:"autoApply"`
+	// ExpiresAt and RotationDueAt are the vault's lifecycle dates; a host before them sends neither.
+	ExpiresAt     *string `json:"expiresAt"`
+	RotationDueAt *string `json:"rotationDueAt"`
 }
 
 type govSecretVersionRow struct {

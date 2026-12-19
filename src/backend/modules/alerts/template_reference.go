@@ -123,6 +123,15 @@ var hostContextKeys = map[string][]TemplateContextKey{
 	sourcePlatform + "/" + conditionReconcilerBreakerOpen: {{Key: "error", Description: "Why the breaker opened"}},
 	sourcePlatform + "/" + conditionAPIKeyRotationDue:     {{Key: "owner", Description: "Owner of the API key"}},
 	sourcePlatform + "/" + conditionAPIKeyExpiring:        {{Key: "owner", Description: "Owner of the API key"}},
+	sourcePlatform + "/" + conditionSecretRotationDue:     secretLifecycleKeys,
+	sourcePlatform + "/" + conditionSecretExpiring:        secretLifecycleKeys,
+	sourcePlatform + "/" + conditionSecretExpired:         secretLifecycleKeys,
+}
+
+var secretLifecycleKeys = []TemplateContextKey{
+	{Key: "scope", Description: "Scope of the secret: global, environment, stack or application"},
+	{Key: "environment", Description: "Environment id of the secret, empty for a global one"},
+	{Key: "due", Description: "When the rotation is due or the secret expires (RFC 3339)"},
 }
 
 var backupRunKeys = []TemplateContextKey{

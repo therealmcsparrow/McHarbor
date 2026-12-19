@@ -10,6 +10,24 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-19 02:55 — McHarbor 2026.12.03 — Vault folders: second review
+
+### Changed
+- `screens/security/secrets.md` — one folder per case-folded path (a second casing is refused); a rename checks and moves secrets filed while it runs, and refuses a folder holding an application credential.
+
+## 2026-12-19 02:32 — McHarbor 2026.12.03 — Vault folders: review fixes
+
+### Changed
+- `screens/security/secrets.md` — rename checks each secret at its own scope; a move never widens access (every restricted action on source and target); `secrets.manage_global` is bound by folder grants; folder paths compare case-insensitively with literal `_` and `%`; alerts summarise secrets in restricted folders.
+- `api/endpoints/environments.md` — `PUT /api/agents/{envId}/access` needs `secrets.use` on a newly chosen secret; `GET` and the secrets picker hide secrets in folders the caller may not view.
+
+## 2026-12-19 01:58 — McHarbor 2026.12.03 — Vault folders, access, expiry, rotation reminders and tags
+
+### Changed
+- `screens/security/secrets.md` — *Groups* replaced by *Folders* (path rules, the tree, rename or move, delete only when empty), new *Folder access* (view, use, manage and reveal grants, intersection along the path, inheritance, where it applies and what it does not re-check) and *Expiry, rotation reminders and tags* (fields, badges, filters, banner, alert conditions, the in-app notice, bulk edits, the wider search); the permissions note and the route list gain the folder, grant and bulk routes.
+- `api/endpoints/secrets.md` — list parameters and lifecycle fields, the folder, grant and bulk endpoints, and the new create and patch fields.
+- `cli/README.md` — a row for `secrets list`, `secrets set` and `secrets folder ...`.
+
 ## 2026-12-19 03:10 — McHarbor 2026.12.02 — Move to another host: cancel rollback under the lock
 
 ### Changed

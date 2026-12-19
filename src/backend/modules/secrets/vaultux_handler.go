@@ -179,5 +179,10 @@ func (h *Handler) HandleUsage(w http.ResponseWriter, r *http.Request) {
 		h.respondServiceError(w, r, "usage", err, ErrSecretUsageFailed)
 		return
 	}
-	response.OK(w, usage)
+	visible, err := h.service.VisibleUsage(r.Context(), callerID(r), usage)
+	if err != nil {
+		h.respondServiceError(w, r, "usage", err, ErrSecretUsageFailed)
+		return
+	}
+	response.OK(w, visible)
 }

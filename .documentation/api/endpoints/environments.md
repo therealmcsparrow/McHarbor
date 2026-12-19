@@ -57,9 +57,9 @@ set headers on a handshake. See [Streaming](../conventions/streaming.md).
 | `POST` | `/api/agents/install-prereqs` | `environments.manage` | Installs exactly the prerequisites the operator ticked and re-probes, without deploying an agent or minting a token; audited | — |
 | `POST` | `/api/agents/probe` | `environments.manage` | Connects over SSH, reports what the host has, and disconnects; no environment and no token | — |
 | `DELETE` | `/api/agents/{envId}/access` | `environments.manage` | Clears the stored SSH access for an environment | `{envId}` |
-| `GET` | `/api/agents/{envId}/access` | `environments.manage` | Returns the saved SSH access: host, port, user, method, fingerprint and the vault secret it uses, never the key or password | `{envId}` |
-| `PUT` | `/api/agents/{envId}/access` | `environments.manage` | Stores the SSH access an operator entered | `{envId}` |
-| `GET` | `/api/agents/{envId}/access/secrets` | `environments.manage` | Lists vault rows usable as an SSH credential: id, name and kind only | `{envId}` |
+| `GET` | `/api/agents/{envId}/access` | `environments.manage` | Returns the saved SSH access: host, port, user, method, fingerprint and the vault secret it uses, never the key or password. The secret's name and kind are left out when its folder does not let the caller view it | `{envId}` |
+| `PUT` | `/api/agents/{envId}/access` | `environments.manage` | Stores the SSH access an operator entered. A `sshSecretId` other than the one already filed also needs `secrets.use` on that secret at its own scope and its folder's use grant; otherwise 403 | `{envId}` |
+| `GET` | `/api/agents/{envId}/access/secrets` | `environments.manage` | Lists vault rows usable as an SSH credential: id, name and kind only, without the ones in folders the caller may not view | `{envId}` |
 | `POST` | `/api/agents/{envId}/deploy` | `environments.manage` | Deploys the agent to a remote host via SSH | `{envId}` |
 | `GET` | `/api/agents/{envId}/health/history` | `environments.view` | Returns the sampled health and uptime series behind the Overview tab's agent cards | `{envId}`, `?limit=` |
 | `POST` | `/api/agents/{envId}/install-token` | `environments.manage` | Creates a one-time install token for an agent environment | `{envId}` |

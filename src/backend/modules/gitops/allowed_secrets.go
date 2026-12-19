@@ -272,6 +272,15 @@ func (s *Service) requireSecretUse(ctx context.Context, userID, name, envID, sta
 	if !ok {
 		return &AllowedSecretDeniedError{Secret: name}
 	}
+	// Listing a name is what later lets a push with no person behind it use the secret, so the
+	// lister must also pass the secret's folder grants.
+	err = s.vault.WithAuthorizer(checker).Authorize(ctx, secrets.AccessRequest{UserID: userID, Secret: sec, Action: secrets.ActionUse, RoleChecked: true})
+	if errors.Is(err, secrets.ErrAccessDenied) {
+		return &AllowedSecretDeniedError{Secret: name}
+	}
+	if err != nil {
+		return fmt.Errorf("gitops: checking the folder grants of %s: %w", name, err)
+	}
 	return nil
 }
 

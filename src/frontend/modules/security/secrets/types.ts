@@ -16,8 +16,19 @@ export type {
   SecretUsage,
   SecretValueResponse,
   VaultSettings,
+  SecretFolder,
+  SecretFolderAction,
+  SecretFolderGrant,
+  SecretBulkInput,
+  SecretBulkResult,
 } from '@core/types/secrets';
-export { SECRET_ELEVATED_SCOPES, SECRET_KINDS, SECRET_SCOPES, secretReference } from '@core/types/secrets';
+export {
+  SECRET_ELEVATED_SCOPES,
+  SECRET_FOLDER_ACTIONS,
+  SECRET_KINDS,
+  SECRET_SCOPES,
+  secretReference,
+} from '@core/types/secrets';
 
 export { SECRET_NAME_PATTERN } from '@resources/utils/secret-name';
 

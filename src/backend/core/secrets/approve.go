@@ -135,18 +135,15 @@ func (s *Service) checkReference(ctx context.Context, res ReferenceTarget, field
 	return record, nil
 }
 
-// mayRecord reports whether the save in ctx may record sec: a signed-in caller holding secrets.use
-// at the secret's scope, or, with no person behind the save, a name on the stack's allow-list.
+// mayRecord reports whether the save in ctx may record sec: a signed-in caller Authorize lets use
+// it (secrets.use at the secret's scope, and the use grant of every restricted folder on its path),
+// or, with no person behind the save, a name on the stack's allow-list.
 func (s *Service) mayRecord(ctx context.Context, user *auth.User, res ReferenceTarget, name string, sec *Secret) (bool, error) {
 	if user == nil {
 		return slices.Contains(res.AllowList, name), nil
 	}
-	scope := ""
-	if sec.EnvironmentID != nil {
-		scope = *sec.EnvironmentID
-	}
-	if err := s.requireSecretsUse(ctx, user.ID, scope); err != nil {
-		if errors.Is(err, ErrLinkScopeDenied) {
+	if err := s.Authorize(ctx, AccessRequest{UserID: user.ID, Secret: sec, Action: ActionUse}); err != nil {
+		if errors.Is(err, ErrLinkScopeDenied) || errors.Is(err, ErrAccessDenied) {
 			return false, nil
 		}
 		return false, err

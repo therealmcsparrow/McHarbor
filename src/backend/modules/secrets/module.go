@@ -7,6 +7,7 @@ import (
 	"context"
 	"time"
 
+	coordc "github.com/therealmcsparrow/mcharbor/core/contracts/coordinator"
 	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/router"
@@ -18,24 +19,73 @@ import (
 // and then adopts every module-owned credential into the vault; both are idempotent and
 // non-fatal, because a credential that cannot move keeps working from its own column. The
 // optional stacks dependency only orders this after the stacks module's own at-rest sweep.
+// With a coordinator, the elected node also posts the rotation and expiry reminder.
 func init() {
 	module.Register(module.New("secrets", func(r module.Registrar) error {
 		module.Require(r, router.AppKey)
 		module.Optional(r, stacksc.Key)
+		module.Optional(r, coordc.Key)
+		var (
+			app    *router.AppDeps
+			coord  coordc.Leader
+			cancel context.CancelFunc = func() {}
+		)
 		r.OnMount(func(ctx context.Context, s *module.Scope) error {
-			app, err := module.Get(s, router.AppKey)
+			var err error
+			app, err = module.Get(s, router.AppKey)
 			if err != nil {
 				return err
 			}
+			if c, cerr := module.Get(s, coordc.Key); cerr == nil {
+				coord = c
+			}
 			Mount(app)
-			atrestCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+			atrestCtx, cancelAtrest := context.WithTimeout(ctx, 2*time.Minute)
 			atrest.Run(atrestCtx, app.DB, app.Encryption, app.Logger)
-			cancel()
+			cancelAtrest()
 			if err := coresecrets.NewService(app.DB, app.Encryption, app.RBACService).BootAdopt(ctx); err != nil {
 				app.Logger.Error("adopting module credentials into the secrets vault failed", "error", err)
 			}
 			return nil
 		})
+		r.OnStart(func(boot context.Context) error {
+			if coord == nil || app == nil {
+				return nil
+			}
+			var ctx context.Context
+			ctx, cancel = context.WithCancel(context.WithoutCancel(boot))
+			// goroutine lifecycle: ends when OnStop cancels ctx.
+			go runReminder(ctx, app, coord)
+			return nil
+		})
+		r.OnStop(func(context.Context) error {
+			cancel()
+			return nil
+		})
 		return nil
 	}))
+}
+
+// runReminder checks the vault's due set on startup and every reminderInterval, on the leader only.
+func runReminder(ctx context.Context, app *router.AppDeps, coord coordc.Leader) {
+	reminder := NewReminder(app.DB)
+	once := func() {
+		if !coord.LeaderOf(ctx, reminderRole) {
+			return
+		}
+		if _, err := reminder.RunOnce(ctx); err != nil {
+			app.Logger.Error("secrets: rotation reminder failed", "error", err)
+		}
+	}
+	once()
+	ticker := time.NewTicker(reminderInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			once()
+		}
+	}
 }

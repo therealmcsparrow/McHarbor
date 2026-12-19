@@ -1653,6 +1653,10 @@
                                                         "title":  "O cofre faz mais do trabalho",
                                                         "description":  "As variáveis de stack que parecem segredos recebem um aviso Mover para o cofre que move o valor no servidor. Rodar é um único diálogo: novo valor, o que reinicia, confirmar. Um segredo que recursos em execução ainda usam já não pode ser eliminado por engano; um administrador ainda pode forçá-lo, e isso é auditado. Os segredos sem uso são marcados, e um administrador pode permitir revelar sem segunda pessoa em Segurança → Segredos → Definições do cofre."
                                                     },
+                                        "vaultFolders":  {
+                                                             "title":  "Pastas do cofre com acesso próprio",
+                                                             "description":  "Segurança → Segredos tem agora uma árvore de pastas. Um administrador pode dar a uma pasta o seu próprio acesso (ver, usar, gerir, revelar por função ou utilizador), que restringe o que as funções permitem e nunca o alarga. Os segredos recebem também uma data de expiração, um lembrete de rotação e etiquetas, com avisos Pendente e Expira em breve, filtros, mover e etiquetar em bloco, e condições de alerta."
+                                                         },
                                         "secretRefChecks":  {
                                                                 "title":  "Salvar uma referência ao cofre exige secrets.use",
                                                                 "description":  "Um ${secret:NAME} que você adiciona às variáveis de uma stack, a uma instalação da App Store, a um nó de workflow ou a uma definição de build agora exige secrets.use nesse segredo, e implantações, execuções e builds só resolvem referências salvas assim. Tudo o que estava salvo antes da atualização foi registrado uma vez; uma referência cujo segredo ainda não existia precisa ser salva uma vez por alguém com secrets.use. Segurança → Segredos mostra o que usa cada segredo."

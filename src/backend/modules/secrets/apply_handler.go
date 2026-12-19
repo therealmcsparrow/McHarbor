@@ -25,6 +25,9 @@ import (
 // rather than each deriving staleness from the raw reference list.
 // GET /api/secrets/{id}/impact
 func (h *Handler) HandleImpact(w http.ResponseWriter, r *http.Request) {
+	if _, ok := h.loadSecret(w, r, "impact", coresecrets.ActionView, ErrSecretImpactFailed); !ok {
+		return
+	}
 	impact, err := h.service.Impact(r.Context(), h.app.SecretAppliers, chi.URLParam(r, "id"))
 	if err != nil {
 		h.respondServiceError(w, r, "impact", err, ErrSecretImpactFailed)
@@ -60,9 +63,8 @@ func (h *Handler) HandleApply(w http.ResponseWriter, r *http.Request) {
 	}
 
 	id := chi.URLParam(r, "id")
-	sec, err := h.service.ByID(r.Context(), id)
-	if err != nil {
-		h.respondServiceError(w, r, "apply", err, ErrSecretApplyFailed)
+	sec, ok := h.loadSecret(w, r, "apply", coresecrets.ActionManage, ErrSecretApplyFailed)
+	if !ok {
 		return
 	}
 
@@ -106,9 +108,8 @@ func (h *Handler) HandlePruneReferences(w http.ResponseWriter, r *http.Request) 
 	}
 
 	id := chi.URLParam(r, "id")
-	sec, err := h.service.ByID(r.Context(), id)
-	if err != nil {
-		h.respondServiceError(w, r, "prune references", err, ErrSecretPruneFailed)
+	sec, ok := h.loadSecret(w, r, "prune references", coresecrets.ActionManage, ErrSecretPruneFailed)
+	if !ok {
 		return
 	}
 
