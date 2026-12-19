@@ -1,0 +1,9 @@
+{
+  "source": {
+    "label": "Keeper Secrets Manager"
+  },
+  "help": {
+    "credentials": "In the Keeper Admin Console, open the Secrets Manager application, add a device and choose a base64 configuration. Store that configuration as the credentials secret; it holds the server and keys, so nothing else is needed here.",
+    "reference": "Reference a record field as ${secret:ext://<source>/<record-uid>#<field>}; the field defaults to password. For a custom field use ${secret:ext://<source>/<record-uid>/custom_field#<label>}."
+  }
+}

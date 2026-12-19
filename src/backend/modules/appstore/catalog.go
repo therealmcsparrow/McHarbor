@@ -6,6 +6,7 @@ package appstore
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -96,8 +97,11 @@ func findProjectAppCatalogDir() (string, error) {
 		}
 	}
 
-	return "", fmt.Errorf("project app catalog directory not found")
+	return "", errNoProjectAppCatalog
 }
+
+// errNoProjectAppCatalog means no mnt/app-catalog directory is reachable, as in a worktree without it.
+var errNoProjectAppCatalog = errors.New("project app catalog directory not found")
 
 func loadAppTemplateFile(path string) (AppTemplate, error) {
 	file, err := os.Open(path)

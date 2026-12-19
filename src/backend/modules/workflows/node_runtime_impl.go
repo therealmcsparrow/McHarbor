@@ -219,7 +219,7 @@ func (s *Service) executeRateLimitRuntime(ctx context.Context, node *CanvasNode,
 
 	workflowID := ""
 	if flowCtx != nil {
-		workflowID, _ = flowCtx.FlowVars["_workflowId"].(string)
+		workflowID = flowCtx.WorkflowID
 	}
 	if workflowID == "" {
 		return "output", msg, nil

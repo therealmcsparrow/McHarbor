@@ -299,6 +299,7 @@
       "gpuHelp": "Expose les GPU de l'hôte au conteneur. Nécessite un plugin de périphérique GPU sur l'hôte."
     }
   },
+  "secretRefUnlinked": "La variable {{variable}} fait référence à un secret du coffre qui n'est pas lié à ce conteneur. Le lier exige la permission secrets.use.",
   "toast": {
     "started": "Conteneur démarré",
     "stopped": "Conteneur arrêté",

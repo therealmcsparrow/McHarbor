@@ -12,6 +12,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 
@@ -93,8 +95,14 @@ func newRig(t *testing.T) *rig {
 	}
 	db.SetMaxOpenConns(1)
 	t.Cleanup(func() { _ = db.Close() })
-	for _, file := range []string{"0001_init.sql", "0002_route_managed_by.sql"} {
-		ddl, err := os.ReadFile("../migrations/" + file)
+	// Every file in the folder, in name order, as the host's installer applies them.
+	files, err := filepath.Glob("../migrations/*.sql")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no migrations: %v", err)
+	}
+	sort.Strings(files)
+	for _, file := range files {
+		ddl, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -16,6 +16,8 @@ import { SECRET_GROUP_ALL, useSecretGroups } from '../hooks/useSecretGroups';
 import { SecretEditDialog } from './SecretEditDialog';
 import { SecretFormDialog } from './SecretFormDialog';
 import { RevealSecretDialog } from './RevealSecretDialog';
+import { RotateSecretDialog } from './RotateSecretDialog';
+import { SecretDetailSheet } from './SecretDetailSheet';
 import { DeleteSecretDialog } from './DeleteSecretDialog';
 import { RotationBanner } from './RotationBanner';
 import { SecretImpactDialog } from './SecretImpactDialog';
@@ -55,12 +57,17 @@ export function SecretsTab() {
   const [rotatedSecret, setRotatedSecret] = useState<Secret | null>(null);
   const [impactTarget, setImpactTarget] = useState<Secret | null>(null);
   const [editTarget, setEditTarget] = useState<Secret | null>(null);
+  const [detailTarget, setDetailTarget] = useState<Secret | null>(null);
 
   const [group, setGroup] = useState<string>(SECRET_GROUP_ALL);
   const [grouped, setGrouped] = useState(false);
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const { names: groupNames, kinds: kindNames, facets: groupFacets, filter: filterByGroup } = useSecretGroups(secrets);
-  const visible = useMemo(() => filterByGroup(secrets, group), [filterByGroup, secrets, group]);
+  const [unusedOnly, setUnusedOnly] = useState(false);
+  const visible = useMemo(() => {
+    const inGroup = filterByGroup(secrets, group);
+    return unusedOnly ? inGroup.filter((secret) => secret.unused) : inGroup;
+  }, [filterByGroup, secrets, group, unusedOnly]);
 
   const grouping = useMemo(
     () =>
@@ -79,14 +86,12 @@ export function SecretsTab() {
   );
 
   const columns = useSecretColumns({
-    onRotate: (secret) => {
-      setRotateTarget(secret);
-      setRotatedSecret(secret);
-    },
+    onRotate: setRotateTarget,
     onReveal: setRevealTarget,
     onDelete: setDeleteTarget,
     onReviewImpact: setImpactTarget,
     onEdit: setEditTarget,
+    onOpenDetail: setDetailTarget,
   }) as ColumnDef<Secret, unknown>[];
 
   const banner = useMemo(
@@ -141,6 +146,10 @@ export function SecretsTab() {
                 {t('groups.toggle')}
               </label>
               <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Switch checked={unusedOnly} onCheckedChange={setUnusedOnly} />
+                {t('vaultUx.unused.filter')}
+              </label>
+              <label className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Switch checked={showSystem} onCheckedChange={setShowSystem} />
                 {t('showSystem')}
               </label>
@@ -164,10 +173,11 @@ export function SecretsTab() {
         groupSuggestions={groupNames}
         kindSuggestions={kindNames}
       />
-      <SecretFormDialog
+      <RotateSecretDialog
         open={rotateTarget !== null}
         onOpenChange={(isOpen2) => !isOpen2 && setRotateTarget(null)}
         secret={rotateTarget}
+        onRotatedWithStale={setRotatedSecret}
       />
       <RevealSecretDialog
         open={revealTarget !== null}
@@ -184,6 +194,11 @@ export function SecretsTab() {
         onOpenChange={(openState) => !openState && setEditTarget(null)}
         secret={editTarget}
         groupSuggestions={groupNames}
+      />
+      <SecretDetailSheet
+        open={detailTarget !== null}
+        onOpenChange={(openState) => !openState && setDetailTarget(null)}
+        secret={detailTarget}
       />
       <SecretImpactDialog
         open={impactTarget !== null}

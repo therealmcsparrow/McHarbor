@@ -30,6 +30,231 @@ convention carry a date only.
 - `screens/security/service-principals/README.md` — the API keys row no longer says a principal's key would not authenticate.
 - `screens/security/governance/approvals.md` — the decide route row and the audit section.
 
+## 2026-12-19 00:05 — McHarbor 2026.12.02 — Vault UX: review fixes
+
+### Changed
+- `screens/security/secrets.md` — link refusal on a differing value and `acceptDifferent`; the usage route's per-stack check and global-only match for references without an environment; `broken=` read inside the delete and `forced=` only when honoured.
+- `cli/README.md` — `stack env vault --accept-different`, names sent as typed.
+
+## 2026-12-18 23:40 — McHarbor 2026.12.02 — Vault UX
+
+### Added
+- `screens/security/secrets.md` — *Solo reveal*; *Used by, and unused secrets* (the detail view, the unused badge and filter, the resource-side usage panel and route); *Moving a value into the vault* (the env-tab hint, what is flagged, *Not a secret*, the create-form hint, `stack env vault`).
+- `cli/README.md` — rows for `secrets settings get|set` and `stack env vault`, and `secrets used-by --resource`.
+
+### Changed
+- `screens/security/secrets.md` — *Deleting* rewritten for the live-reference rule (link / live / gone, `secrets.manage_global` to force, the warning audit with `broken=` and `pruned=`, the changed `force` API behaviour); *Rotating* describes the three-step dialog; the permissions note and the route list gain the new routes and the reveal and delete conditions.
+## 2026-12-18 23:46 — McHarbor 2026.12.02 — Ingress firewall: tied prefixes and body limits per route
+
+### Changed
+- `ingress/README.md` — routes whose prefixes differ only in case or a trailing slash are refused (`ingress.route_prefix_taken`), existing ones are flagged and get the strictest mode of the tie; the 413 for an oversized body now comes from an `INBOUND_DATA_ERROR` rule that follows each route's mode, so detect routes only log it.
+
+## 2026-12-18 23:18 — McHarbor 2026.12.02 — Ingress web application firewall: route matching and body limits
+
+### Changed
+- `ingress/README.md` — route selection mirrors Caddy's path matcher (case-insensitive, dot segments and doubled slashes resolved) and an ambiguous path gets the hostname's strictest mode; request body limit setting with 413 on block sites and no response buffering; the first enable also needs `ingress.manage` (`ingress.waf.switch_needs_manage`); loosening settings is audited at warning. addon-ingress is now 2026.12.03.
+
+## 2026-12-18 22:58 — McHarbor 2026.12.02 — Ingress web application firewall
+
+### Changed
+- `ingress/README.md` — new **Web application firewall** section: the McHarbor Caddy+Coraza image and when an environment switches to it, what is written into the Caddyfile and in which order, paranoia level and threshold, per-route modes, structured exclusions, events (truncated client networks, no query strings, 30 days / 100,000 rows, cursor lease). Permissions (`ingress.waf.view`, `ingress.waf.manage`), routes, error codes, the exposure report's firewall mode and blocked count, and the upgrade path for a controller on the firewall image.
+## 2026-12-19 00:40 — McHarbor 2026.12.02 — Kubernetes policy packs: review fixes
+
+### Changed
+- `kubernetes/policies.md` — applies are bound to their preview by a token; default-deny packs need the typed namespace and show what they cut, the affected pods and the network plugin caveat; past the pod bound an enforce needs the acknowledgement; the record is written as applying first, allow objects go before deny objects, a failed apply is rolled back and left revertable; revert selects only the objects the record renders; an unparseable `enforce` label is Restricted; API-server exemptions and NodeLocal DNSCache.
+
+## 2026-12-18 23:10 — McHarbor 2026.12.02 — Kubernetes: policy packs
+
+### Added
+- `kubernetes/policies.md` — the Policies view in addon-kubernetes 2026.12.01: per-namespace Pod Security level (upstream evaluator), violating pods now and at a target level, ingress and egress default-deny coverage and the always-shown network plugin caveat; the three Pod Security packs and four network-policy packs; preview by server-side dry run, apply with the `resourceVersion` precondition and the typed-namespace confirm for enforcing over violations, refusal on system and `mcharbor-*` namespaces, revert, drift and the `namespace_policy_drift` alert, the exposure facet rows and the `k8s.policy.check` runbook step; the `kubernetes.policy.manage` key, audit actions, the extra cluster verbs and the API.
+
+### Changed
+- `kubernetes/README.md` — 30 routes, 9 sidebar entries, migration `0003_policy_packs.sql`, the `kubernetes.policy.manage` key, the drift alert condition and a link to the new page.
+## 2026-12-18 22:10 — McHarbor 2026.12.02 — Scale-to-zero and secret-reference nits
+
+### Changed
+- `screens/security/secrets.md` — NULL or non-JSON workflow canvases and corrupt build definitions are skipped and audited; a backup restored before the recording finishes; recording status is visible in the audit log only.
+- `gitops/vault-allow-list/README.md` — an allowed name resolves at push time to whichever secret of that name is found then; `source_updated_by` is whoever last saved the Git source.
+- `ingress/README.md` — a non-internal `mcharbor-wake` network is recreated as internal or refused; addon-ingress version 2026.12.02.
+- `plugins/catalog.md`, `plugins/compatibility.md` — addon-ingress 2026.12.02.
+
+## 2026-12-18 20:30 — McHarbor 2026.12.02 — Secret-reference checks on save: upgrade recording
+
+### Changed
+- `screens/security/secrets.md` — unreadable resources are skipped and audited (`*.secret_references_seed_skipped`) so the upgrade recording always finishes; resources saved after the upgrade are checked at once; no link is created while the recording is open; `*.secret_references_seed_incomplete` after five tries.
+
+## 2026-12-18 18:30 — McHarbor 2026.12.02 — Secret-reference checks on save: review fixes
+
+### Changed
+- `screens/security/secrets.md` — workflow nodes with no environment, GitOps pushes recording allow-listed references (`gitops.push.secrets_linked`), resolution relaxed until the upgrade recording has finished and its background retries, and the Shift + right-click picker greying out unusable secrets.
+- `gitops/push-redeploy/README.md` — a pushed `.env` reference whose secrets are all on the allow-list is now stored and recorded.
+- `workflows/editor/README.md` — saving a node with no environment, and the reserved `_` flow variables.
+
+## 2026-12-18 16:45 — McHarbor 2026.12.02 — Secret-reference checks on save
+
+### Changed
+- `screens/security/secrets.md` — new section *Saving a reference needs `secrets.use`*: the save paths it covers (stack variables, App Store installs, workflow nodes, build definitions), the recorded link and its audit detail, the single refusal for missing, host-managed and denied secrets, resolve-only-recorded at deploy/run/build time, the one-time upgrade recording and the "save once" case; the `secrets.use` row of the permissions table.
+- `api/endpoints/stacks.md` — vault references in `envVars` and `err.stack.secret_reference_denied`.
+- `builds/README.md` — `secrets.use` for a new reference, the recorded fields and `err.build.secret_reference_denied`.
+- `workflows/editor/README.md` — node references need `secrets.use` on save and import; `err.workflow.secret_reference_denied`.
+
+## 2026-12-18 18:08 — McHarbor 2026.12.02 — Importers: third review
+
+### Changed
+- `importers/README.md` — the database check chooses the page size and meta pages the way bbolt does; it is described as a filter, with the child process as the safety net.
+
+## 2026-12-18 17:50 — McHarbor 2026.12.02 — Importers: second review
+
+### Changed
+- `importers/README.md` — the database check covers both meta pages, a work budget and branch keys; at most two readers run at once (`err.importer.busy`).
+
+## 2026-12-18 17:11 — McHarbor 2026.12.02 — Importers: review fixes
+
+### Changed
+- `importers/README.md` — the Portainer database is read in an isolated child process; sessions are pinned to the environment they were read from; every folder scan is audited with its paths; redirects may not change scheme; nested copied binds get their parent folders; the CLI takes `--env` for session commands.
+
+## 2026-12-18 16:22 — McHarbor 2026.12.02 — Importers
+
+### Added
+- `importers/README.md` — importing from Portainer (API and backup), Dockge and Arcane: sources and versions, the review (mounts, Git source, vault, registries), apply and deploy, permission keys, routes, audit actions, limits, encrypted backups and error codes.
+
+### Changed
+- `README.md` — index row for Importers.
+- `cli/README.md` — the `mcharbor import` command row with its permission keys.
+## 2026-12-18 17:52 — McHarbor 2026.12.02 — Loki log store: shared tenants
+
+### Changed
+- `plugins/logging/loki/README.md` — a single-tenant connected store needs an acknowledgement before a second environment ships to it, and the Stored view marks it as shared; the Kubernetes applier also drops every capability, refuses profile annotations and role aggregation, and runs only `grafana/alloy` by digest.
+
+## 2026-12-18 17:07 — McHarbor 2026.12.02 — Loki log store: review fixes
+
+### Changed
+- `plugins/logging/loki/README.md` — the gateway runs in both modes, over TLS with a pinned self-signed certificate (https addresses only; connected Loki http only to a private IP); a connected credential stays in the gateway and McHarbor; the socket proxy is a GET path allow-list; the store is managed from its own environment with `containers.manage`; the list shows only viewable environments; the Kubernetes applier's allow-list; the Stored toggle needs `loki.query`.
+- `development/contracts/capabilities.md` — `routePermissions` resolved from the manifest and checked by the host before any plugin call.
+
+## 2026-12-18 16:18 — McHarbor 2026.12.02 — Loki log store
+
+### Added
+- `plugins/logging/loki/README.md` — the `logging-loki` plugin: deploy or connect, shippers on Docker and Kubernetes, tenants and tokens, retention, Stored search, permissions, audit events and known limits (socket-proxy reads, tokens in the gateway file, connect credential in every shipper).
+- `development/contracts/capabilities.md` — the `log-store` and `kubernetes-apply` kinds: fields, validation rules, the host routes that call them and their request and response shapes.
+
+### Changed
+- `plugins/catalog.md` — a Log stores section listing `logging-loki`.
+- `plugins/logging/README.md` — points at the log store as the plugin for workload logs.
+## 2026-12-18 16:20 — McHarbor 2026.12.02 — Vault links: review nits
+
+### Changed
+- `screens/security/secrets.md` — a channel saved while its plugin is not loaded stores a typed `${secret:NAME}` as literal text and does not link it.
+- `cli/README.md` — `secrets used-by` shows the environment's name in its ENVIRONMENT column in a table or TSV; JSON and YAML keep `environmentId`.
+
+## 2026-12-18 16:28 — McHarbor 2026.12.02 — Kubernetes GitOps: review fixes
+
+### Changed
+- `kubernetes/gitops.md` — a host change of the Argo CD connection removes the stored token unless a new one is saved with it; Helm values are redacted in the field diff; multi-source applications sync with `revisions`; Argo CD's own refusal text is shown only to `kubernetes.clusters.manage` holders.
+
+## 2026-12-18 16:06 — McHarbor 2026.12.02 — Kubernetes: Argo CD and Flux view
+
+### Added
+- `kubernetes/gitops.md` — the GitOps view in addon-kubernetes 2026.12.01: Argo CD applications and Flux Kustomizations and HelmReleases with sync state, health and drift; sync (through Argo CD's API or the Kubernetes API, chosen per sync), refresh, reconcile, suspend and resume; the optional sealed Argo CD API token per cluster (local-account or project-role token) and the field diff it enables; the minimal ClusterRole and Argo CD role; permissions, audit actions, API and known limits.
+
+### Changed
+- `kubernetes/README.md` — version 2026.12.01, 25 routes, 8 sidebar entries, migration `0002_argocd.sql`, the `kubernetes.gitops.manage` key, and a link to the new page.
+## 2026-12-18 15:40 — McHarbor 2026.12.02 — Image cleanup and sign-in history nits
+
+### Changed
+- No documentation page changes: the fixes (tags restored on a refused prune, one prune toast, leap-day cleanup schedules, first-run setup recorded as a sign-in, `login.marker_failed` audit action) change behaviour the pages already describe.
+## 2026-12-18 15:00 — McHarbor 2026.12.02 — Scale-to-zero: the wake guard from live data
+
+### Changed
+- `screens/stacks/sleep.md` — the wake guard is re-armed from the wake network's current members and this process's current addresses, never from a stored address; the network is internal with IPv6 off; a stack on the wake network is refused; only a missing `nc` means no probe; `claimedClientIp` in the audit detail.
+- `ingress/README.md`, `development/contracts/capabilities.md` — the `members` action, `unsupported` on a probe, `ingress.wake_network_joined`.
+- `api/endpoints/stacks.md` — `err.stacksleep.wake_network`.
+
+## 2026-12-18 14:37 — McHarbor 2026.12.02 — Scale-to-zero: readiness and the wake network
+
+### Changed
+- `screens/stacks/sleep.md` — a wake waits for healthchecks and a TCP probe of every route target; the 500-request hold cap; the `mcharbor-wake` network and the guard that answers only the wake route there; the audit details; redacted errors; a warning to keep Docker ranges out of `MCHARBOR_TRUSTED_PROXY_CIDRS`.
+- `ingress/README.md`, `development/contracts/capabilities.md` — the `probe` action, the `wake` endpoints of a park, and the wake host joined to `mcharbor-wake` instead of `mcharbor-ingress`.
+- `getting-started/configuration/README.md` — `MCHARBOR_WAKE_URL` resolves over `mcharbor-wake`.
+
+## 2026-12-18 14:07 — McHarbor 2026.12.02 — Scale-to-zero
+
+### Added
+- `screens/stacks/sleep.md` — the Sleep tab: the policy, what a visitor sees, the wake address, how idleness is decided, history and audit, the interplay with autoscaling and the security of the public wake route.
+
+### Changed
+- `screens/stacks/README.md`, `screens/stacks/actions.md` — the Sleep tab and its Save sleep policy and Wake now actions.
+- `screens/stacks/autoscaling.md` — a sleeping stack pauses its policies and wakes at the minimum.
+- `api/endpoints/stacks.md`, `api/conventions/permissions.md` — the three `/api/stack-sleep/stacks/{name}` routes, the public `/api/stack-wake` route and the `stacks.sleep.manage` key.
+- `cli/README.md` — `stack sleep get|set|wake`.
+- `development/contracts/capabilities.md` — the new `ingress-sleep` kind, and `projects` on an `ingress-metrics` host.
+- `ingress/README.md` — Sleeping stacks: the `POST /api/ingress/sleep` route, its audit actions and errors, and `projects` in the metrics answer.
+- `getting-started/configuration/README.md` — `MCHARBOR_WAKE_URL`.
+
+## 2026-12-18 15:10 — McHarbor 2026.12.02 — Allowed vault secrets: document limit
+
+### Changed
+- `gitops/vault-allow-list/README.md` — a Compose file with more than 64 YAML documents is refused (`err.gitops.compose_too_many_documents`) rather than checked in part.
+
+## 2026-12-18 14:30 — McHarbor 2026.12.02 — Allowed vault secrets: re-review fixes
+
+### Changed
+- `gitops/vault-allow-list/README.md` — container create needs `secrets.use` per referenced secret; a variable with no recorded reference recovers for a caller with `secrets.use`; the editor names the refused variable; every YAML document counts; `ext://<source>/<path>[#field]` can be listed and linked with the global `secrets.use` grant.
+
+## 2026-12-18 13:30 — McHarbor 2026.12.02 — Allowed vault secrets: review fixes
+
+### Changed
+- `gitops/vault-allow-list/README.md` — the Compose file is read as Compose reads it (YAML escapes, `$$`, defaults); an escaped reference now counts; env values equal to the stored one are skipped; another repository empties the list; only vault names are seeded; new section on container recreates, secret refresh and the reconciler (`err.container.secret_ref_unlinked`, `secret_reference`).
+
+## 2026-12-18 11:40 — McHarbor 2026.12.02 — GitOps: allowed vault secrets
+
+### Added
+- `gitops/vault-allow-list/README.md` — the per-stack list of vault secrets a repository's files may reference: what a push, promotion or preview checks, the refusal, who may change the list, the one-time seed on upgrade, audit, CLI and API.
+
+### Changed
+- `gitops/README.md` — the new page in the index; `stacks.manage` and `secrets.use` for the list.
+- `gitops/push-redeploy/README.md` — a pushed Compose or env file that references a vault secret off the list fails the redeploy before anything is saved; `stack git --allow-secret`.
+- `gitops/promotions/README.md` — a promoted Compose file is checked against the stack's allowed vault secrets before the deploy.
+- `cli/README.md` — `stack git --allow-secret` and `--clear-allowed-secrets`.
+## 2026-12-18 13:05 — McHarbor 2026.12.02 — Compose autoscaling: controller upgrade
+
+### Added
+- `ingress/README.md` — Upgrading the controller: the action, its rollback, the new route, CLI command and audit action; `upgradeAvailable` and `upgradeRequired`.
+
+### Changed
+- `screens/stacks/autoscaling.md` — the "Request-rate metrics need a controller upgrade" warning on the card.
+
+## 2026-12-18 11:45 — McHarbor 2026.12.02 — Compose autoscaling
+
+### Added
+- `screens/stacks/autoscaling.md` — the Autoscaling tab: the policy, how the loop decides, which services are refused, why a scale is not a deploy, and load balancing through the ingress proxy.
+
+### Changed
+- `screens/stacks/autoscaling.md`, `ingress/README.md` — review fixes: re-attachment of the shared name after a deploy, release when a policy is turned off, scale and deploy never overlapping, a pinned Caddy image, requests counted once, a tolerance band, readings after the last scale, and proxy sync errors on the card.
+- `screens/stacks/README.md`, `screens/stacks/actions.md` — the Autoscaling tab and its Save policy action.
+- `api/endpoints/stacks.md`, `api/conventions/permissions.md` — the three `/api/autoscaler/stacks/{name}` routes and the `stacks.autoscale.manage` key.
+- `cli/README.md` — `stack autoscale get|set`.
+- `ingress/README.md` — the `ingress-metrics` routes, per-host metrics and the service alias.
+- `development/contracts/capabilities.md` — the `ingress-metrics` kind.
+## 2026-12-18 21:00 — McHarbor 2026.12.02 — Buildpacks: plan variables and reserved arguments
+
+### Changed
+- `builds/README.md` — Nixpacks plan variables are `ARG` defaults (reserved and unsafe ones dropped); buildx routes refuse reserved build-argument names; why user arguments use the process environment.
+- `builds/troubleshooting.md` — rows for Railpack without buildx and for a reserved argument name.
+
+## 2026-12-18 19:10 — McHarbor 2026.12.02 — Buildpacks: smoke-test corrections
+
+### Changed
+- `builds/README.md` — Railpack builds through docker buildx (push on, local-socket builder, one platform), the **Allow network during planning** switch and why Railpack needs it, Nixpacks plan variables as build arguments, the volume janitor, and `--plan-network`.
+- `builds/troubleshooting.md` — rows for the new refusals, Railpack's exit 75 and a stopped shared buildx builder.
+
+## 2026-12-18 16:40 — McHarbor 2026.12.02 — Buildpacks (Railpack and Nixpacks)
+
+### Added
+- `builds/README.md` — a Buildpacks section (how a run stages, plans and builds; pinned versions and digests; network needs; offline loading), a **Build with** row in the field table, and `--builder` in the CLI table.
+
+### Changed
+- `builds/README.md` — the Dockerfile path row now says it applies to Dockerfile builds only.
 ## 2026-12-18 11:40 — McHarbor 2026.12.02 — Tunnels plugin
 
 ### Added
@@ -53,6 +278,35 @@ convention carry a date only.
 ### Changed
 - `observability/availability/README.md` — `healthy` and `starting` details on up spans; untracked time (dashed **Not tracked yet** buckets, **Tracking since**, coverage line, figures of observed time); compose recreate renames ignored; first span from `State.StartedAt` as plain running, current health from now; `observedSeconds`, `untrackedSeconds`, `trackedSince` (unknown spans count as tracked) on `GET /api/availability/uptime`.
 - `api/endpoints/containers.md` — `GET /api/containers/{id}/health/history` reads by stable identity across a recreate; without `?env=` reads the default (else oldest) environment's series; an inactive environment's socket is not sampled; rows written before any environment existed move to the first socket environment.
+
+## 2026-12-18 14:50 — McHarbor 2026.12.02 — External secret managers: GitOps allow-list reconciled
+
+### Changed
+- `plugins/secret-managers/README.md`: listing an `ext://` reference on a stack's allowed vault secrets is that stack's per-source approval; push-delivered values pass only with it; one `ext://` grammar shared by the allow-list, link checks and resolver; McHarbor's own container parks and claims its approvals across a self-recreate.
+- `gitops/vault-allow-list/README.md`: an `ext://` reference is listed through its source's per-source approval instead of the global `secrets.use` grant, removing it revokes that approval, a list change is all or nothing, and containers defer external references to that approval.
+
+## 2026-12-18 13:50 — McHarbor 2026.12.02 — External secret managers: approvals bound to one resource
+
+### Changed
+- `plugins/secret-managers/README.md`: approvals are bound to one resource in one environment, a container's approval follows its Docker id rather than its name, approvals are deleted with their resource, and a resource with no environment reaches installation-wide sources only. Also: testing a source checks its own scope, the list is filtered per environment, a build fetches each value once, and the copy mode is renamed "Keep a sealed copy".
+- `api/endpoints/secrets.md`: the source list is filtered by `secrets.view` where each source lives, and the test is checked in the source's own scope.
+- `screens/security/secrets.md`: the `secrets.use` description now covers external sources.
+
+## 2026-12-18 13:30 — McHarbor 2026.12.02 — External secret managers: approval at save time
+
+### Changed
+- `plugins/secret-managers/README.md` — environment-scoped sources, approval at save time and refusal of unapproved references at deploy, copies sealed outside the vault, sync on `secrets.manage_global`, the plain-HTTP and loopback opt-ins, build-log masking, what cannot be approved yet, and 1Password client reuse.
+- `api/endpoints/secrets.md` — `environmentId` on a source, sync on `secrets.manage_global` answering `{ref}`, copies and approvals removed with a source.
+
+## 2026-12-18 12:30 — McHarbor 2026.12.02 — External secret managers
+
+### Added
+- `plugins/secret-managers/README.md` — the `secrets-*` plugin family: `${secret:ext://...}` references, sources, the three modes, audit, the 10-second fetch bound, who a fetch runs as, the vault picker's External tab, the CLI, and why LastPass is not offered.
+
+### Changed
+- `plugins/README.md`, `plugins/catalog.md` — the Secret managers family and its five plugins.
+- `development/contracts/capabilities.md` — the `secret-source` capability: fields, validation and the in-process call.
+- `api/endpoints/secrets.md` — the six `/api/secrets/sources` routes and their keys.
 
 ## 2026-12-18 06:05 — McHarbor 2026.12.02 — Redeploy on push: failed dispatch
 

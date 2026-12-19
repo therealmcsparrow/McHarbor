@@ -62,7 +62,8 @@ func contextFiles(commit *object.Commit, contextPath, dockerfile string) ([]tree
 			return nil, fmt.Errorf("context path %s is not a directory at this commit: %w", contextPath, err)
 		}
 	}
-	if _, err := tree.File(dockerfile); err != nil {
+	// An empty dockerfile is a buildpack build: the plan step generates what builds the image.
+	if _, err := tree.File(dockerfile); dockerfile != "" && err != nil {
 		return nil, fmt.Errorf("%w: %s", ErrDockerfileMissing, dockerfile)
 	}
 	var files []treeFile

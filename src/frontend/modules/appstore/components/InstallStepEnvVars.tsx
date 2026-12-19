@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '@resources/components/ui/Badge';
 import { KeyValueEditor } from '@resources/components/KeyValueEditor';
 import { SecretPicker } from '@resources/components/secrets/SecretPicker';
+import { SecretLikeNudges } from '@resources/components/secrets/SecretLikeNudges';
 import { SecretFileModeToggle } from '@resources/components/secrets/SecretFileModeToggle';
 import type { EnvVarDef } from '../types';
 
@@ -43,6 +44,13 @@ export function InstallStepEnvVars({
         keyLabel={t('appStore.envKey')}
         valueLabel={t('appStore.envValue')}
         addLabel={t('appStore.addEnvVar')}
+      />
+
+      <SecretLikeNudges
+        entries={envEntries}
+        onVaulted={(index, reference) =>
+          onEnvEntriesChange(envEntries.map((entry, i) => (i === index ? { ...entry, value: reference } : entry)))
+        }
       />
 
       {/*

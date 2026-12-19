@@ -1,0 +1,31 @@
+{
+  "transport": {
+    "allowInsecureHttp": "HTTP sin cifrar",
+    "allowLoopback": "Este host (loopback)",
+    "off": "No permitido",
+    "on": "Permitido",
+    "insecureWarning": "HTTP sin cifrar envía el inicio de sesión en claro. Permítalo solo en una red de confianza.",
+    "loopbackHelp": "Desactivado por defecto: una fuente no puede llegar a servicios del propio host de McHarbor."
+  },
+  "source": {
+    "label": "Gestor de secretos de Bitwarden"
+  },
+  "fields": {
+    "region": "Ubicación del servidor",
+    "api_url": "Dirección de la API",
+    "identity_url": "Dirección de identidad"
+  },
+  "regions": {
+    "us": "Nube de Bitwarden (EE. UU.)",
+    "eu": "Nube de Bitwarden (UE)",
+    "custom": "Autoalojado"
+  },
+  "placeholders": {
+    "api_url": "https://bitwarden.ejemplo.es/api",
+    "identity_url": "https://bitwarden.ejemplo.es/identity"
+  },
+  "help": {
+    "credentials": "El secreto de credenciales contiene el token de acceso de la cuenta de máquina, que Bitwarden muestra una sola vez al crearlo.",
+    "reference": "Refiérase a un secreto por su ID: ${secret:ext://<fuente>/<id-del-secreto>}. Añada #key o #note para leerlos en lugar del valor."
+  }
+}

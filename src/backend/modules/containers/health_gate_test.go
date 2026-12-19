@@ -37,6 +37,8 @@ type hgCtr struct {
 	Health          string
 	RestartCount    int
 	StartPeriod     time.Duration
+	Env             []string
+	Labels          map[string]string
 }
 
 // hgDaemon is a stateful Docker daemon for the recreate flow: inspect, stop, rename, pull,
@@ -77,7 +79,14 @@ func (d *hgDaemon) doc(c *hgCtr) string {
 	if c.Health != "" {
 		state["Health"] = map[string]any{"Status": c.Health, "Log": []map[string]any{{"ExitCode": 1, "Output": "probe said no"}}}
 	}
-	cfg := map[string]any{"Image": c.Image, "Env": []string{}, "Labels": map[string]string{}}
+	env, labels := c.Env, c.Labels
+	if env == nil {
+		env = []string{}
+	}
+	if labels == nil {
+		labels = map[string]string{}
+	}
+	cfg := map[string]any{"Image": c.Image, "Env": env, "Labels": labels}
 	if c.StartPeriod > 0 {
 		cfg["Healthcheck"] = map[string]any{"Test": []string{"CMD", "true"}, "StartPeriod": int64(c.StartPeriod)}
 	}
@@ -124,13 +133,17 @@ func (d *hgDaemon) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if parts[1] == "create" && r.Method == http.MethodPost {
-		var body struct{ Image string }
+		var body struct {
+			Image  string
+			Env    []string
+			Labels map[string]string
+		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
 		d.mu.Lock()
-		d.ctrs[hgNewID] = &hgCtr{ID: hgNewID, Name: r.URL.Query().Get("name"), Image: body.Image}
+		d.ctrs[hgNewID] = &hgCtr{ID: hgNewID, Name: r.URL.Query().Get("name"), Image: body.Image, Env: body.Env, Labels: body.Labels}
 		d.mu.Unlock()
 		w.WriteHeader(http.StatusCreated)
 		mustWrite(w, `{"Id":"`+hgNewID+`","Warnings":[]}`)

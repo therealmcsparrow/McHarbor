@@ -138,7 +138,8 @@
     "protected": "Dies ist ein geschützter Container (McHarbor oder sein Agent) und wird nie automatisch geändert.",
     "stack_remove": "Das Entfernen eines Stacks wird nie geplant; fahren Sie ihn über die Stack-Seite herunter.",
     "stack_stop": "Das Stoppen eines Stacks wird nie geplant; stoppen Sie ihn über die Stack-Seite.",
-    "git_compose": "Die Compose-Datei des Stacks stammt aus Git; stellen Sie ihn über seine GitOps-Pipeline bereit."
+    "git_compose": "Die Compose-Datei des Stacks stammt aus Git; stellen Sie ihn über seine GitOps-Pipeline bereit.",
+    "secret_reference": "Die gewünschte Umgebung nennt ein Tresor-Secret, mit dem dieser Container nicht gebaut wurde; verknüpfen Sie es in McHarbor statt über den gewünschten Zustand."
   },
   "refusal": {
     "stale": "Die Drift hat sich geändert, seit dieser Plan geschrieben wurde. Stattdessen wurde ein neuer Plan geschrieben.",

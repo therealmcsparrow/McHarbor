@@ -14,6 +14,9 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/therealmcsparrow/mcharbor/core/audit"
+	"github.com/therealmcsparrow/mcharbor/core/secrets"
 )
 
 func doAs(r http.Handler, method, target, body string) *httptest.ResponseRecorder {
@@ -222,7 +225,7 @@ func TestParseAndMergeGitEnv(t *testing.T) {
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("parsed = %v, want %v", got, want)
 	}
-	merged, conflicts := mergeGitEnv(map[string]string{"S": "${secret:s}", "T": "old", "U": "keep"}, map[string]string{"S": "plain", "T": "new", "N": "added"})
+	merged, conflicts := mergeGitEnv(map[string]string{"S": "${secret:s}", "T": "old", "U": "keep"}, map[string]string{"S": "plain", "T": "new", "N": "added"}, nil)
 	if fmt.Sprint(merged) != fmt.Sprint(map[string]string{"S": "${secret:s}", "T": "new", "U": "keep", "N": "added"}) {
 		t.Fatalf("merged = %v", merged)
 	}
@@ -230,7 +233,7 @@ func TestParseAndMergeGitEnv(t *testing.T) {
 		t.Fatalf("conflicts = %v", conflicts)
 	}
 	// Writing the same link back is not a conflict.
-	if _, c := mergeGitEnv(map[string]string{"S": "${secret:s}"}, map[string]string{"S": "${secret:s}"}); len(c) != 0 {
+	if _, c := mergeGitEnv(map[string]string{"S": "${secret:s}"}, map[string]string{"S": "${secret:s}"}, nil); len(c) != 0 {
 		t.Fatalf("an unchanged link reported %v", c)
 	}
 }
@@ -304,7 +307,7 @@ func TestADispatchThatBreaksInTheRequestMarksTheDeliveryFailed(t *testing.T) {
 
 func TestAVaultReferenceFromTheRepositoryIsNeverStored(t *testing.T) {
 	merged, conflicts := mergeGitEnv(map[string]string{"A": "1", "S": "${secret:s}"},
-		map[string]string{"LEAK": "${secret:PROD_DB_PASSWORD}", "MIX": "x-${secret:other}-y", "S": "${secret:s}", "A": "2"})
+		map[string]string{"LEAK": "${secret:PROD_DB_PASSWORD}", "MIX": "x-${secret:other}-y", "S": "${secret:s}", "A": "2"}, nil)
 	if _, ok := merged["LEAK"]; ok {
 		t.Fatalf("a vault reference chosen by whoever pushed was stored: %v", merged)
 	}
@@ -325,13 +328,40 @@ func TestAVaultReferenceFromTheRepositoryIsNeverStored(t *testing.T) {
 	}
 }
 
-func TestPushDoesNotStoreAVaultReferenceFromTheEnvFile(t *testing.T) {
+// TestPushAuditsTheLinksItRecorded: the links a push's save recorded are audited as gitops, naming
+// the stack, the commit and who last saved the Git source; a push that linked nothing adds no row.
+func TestPushAuditsTheLinksItRecorded(t *testing.T) {
 	h := newPushHarness(t)
 	h.stack(t, "web", "stacks/web/compose.yml", "stacks/web/.env", "main", true)
+	mustExec(t, h.db, `UPDATE gitops_stack_sources SET updated_by = 'alice' WHERE stack_id = 'id-web'`)
+	h.svc.SetAudit(audit.NewLogger(h.db, ""))
+	job := pushJob{src: StackSource{StackID: "id-web"}, stackName: "web", envID: "env-1", after: shaB}
+	ctx, links := secrets.CollectLinks(context.Background())
+	h.svc.auditPushLinks(ctx, job, links)
+	links.Add("DB=PROD_DB_PASSWORD")
+	h.svc.auditPushLinks(ctx, job, links)
+	var n int
+	var user, details string
+	if err := h.db.QueryRow(`SELECT COUNT(*), MAX(username), MAX(details) FROM audit_logs WHERE action = 'gitops.push.secrets_linked'`).Scan(&n, &user, &details); err != nil {
+		t.Fatal(err)
+	}
+	if n != 1 || user != "gitops" || !strings.Contains(details, "secrets_linked=DB=PROD_DB_PASSWORD") ||
+		!strings.Contains(details, "commit="+shaB) || !strings.Contains(details, "source_updated_by=alice") {
+		t.Fatalf("audit rows = %d, user %q, details %q", n, user, details)
+	}
+}
+
+// TestPushStoresAnAllowListedReferenceFromTheEnvFile: a reference to a secret on the stack's
+// allow-list is stored and handed to the save with the list, which records it as a link (the stacks
+// side is TestPushRecordsOnlyAllowListedReferences); an unlisted one refuses the whole push.
+func TestPushStoresAnAllowListedReferenceFromTheEnvFile(t *testing.T) {
+	h := newPushHarness(t)
+	h.stack(t, "web", "stacks/web/compose.yml", "stacks/web/.env", "main", true)
+	listSecrets(t, h.db, "web", "PROD_DB_PASSWORD")
 	h.red.stored = map[string]string{"A": "1"}
 	h.svc.setComposeFetcher(func(_ context.Context, req composeRequest) (string, error) {
 		if req.ComposePath == "stacks/web/.env" {
-			return "A=2\nLEAK=${secret:PROD_DB_PASSWORD}\n", nil
+			return "A=2\nDB=${secret:PROD_DB_PASSWORD}\n", nil
 		}
 		return "compose", nil
 	})
@@ -339,16 +369,32 @@ func TestPushDoesNotStoreAVaultReferenceFromTheEnvFile(t *testing.T) {
 	if _, err := h.receive(t, githubHeaders(body, "s3cret", ""), body); err != nil {
 		t.Fatal(err)
 	}
-	h.results(t)
-	if len(h.red.envs) != 1 || fmt.Sprint(h.red.envs[0]) != fmt.Sprint(map[string]string{"A": "2"}) {
-		t.Fatalf("stored variables = %v, want only A=2", h.red.envs)
+	if res := h.results(t); res["web"] != resultOK {
+		t.Fatalf("results = %v, want the listed reference pushed", res)
 	}
-	var status, msg string
-	if err := h.db.QueryRow(`SELECT status, message FROM gitops_push_results`).Scan(&status, &msg); err != nil {
+	want := map[string]string{"A": "2", "DB": "${secret:PROD_DB_PASSWORD}"}
+	if len(h.red.envs) != 1 || fmt.Sprint(h.red.envs[0]) != fmt.Sprint(want) {
+		t.Fatalf("stored variables = %v, want %v", h.red.envs, want)
+	}
+	if len(h.red.allowed) != 1 || fmt.Sprint(h.red.allowed[0]) != "[PROD_DB_PASSWORD]" {
+		t.Fatalf("allow-list handed to the save = %v", h.red.allowed)
+	}
+
+	h2 := newPushHarness(t)
+	h2.stack(t, "web", "stacks/web/compose.yml", "stacks/web/.env", "main", true)
+	listSecrets(t, h2.db, "web", "PROD_DB_PASSWORD")
+	h2.red.stored = map[string]string{"A": "1"}
+	h2.svc.setComposeFetcher(func(_ context.Context, req composeRequest) (string, error) {
+		if req.ComposePath == "stacks/web/.env" {
+			return "A=2\nLEAK=${secret:OTHER_DB}\n", nil
+		}
+		return "compose", nil
+	})
+	if _, err := h2.receive(t, githubHeaders(body, "s3cret", ""), body); err != nil {
 		t.Fatal(err)
 	}
-	if status != resultOK || !strings.Contains(msg, "LEAK (vault reference from the repository ignored") {
-		t.Fatalf("status=%s message=%q, want the ignored reference recorded", status, msg)
+	if res := h2.results(t); res["web"] != resultFailed || len(h2.red.envs) != 0 {
+		t.Fatalf("results = %v, saves = %v, want an unlisted reference refused before anything is saved", res, h2.red.envs)
 	}
 }
 

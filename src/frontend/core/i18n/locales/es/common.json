@@ -24,6 +24,7 @@
                 "volumes":  "Volúmenes",
                 "networks":  "Redes",
                 "stacks":  "Stacks",
+                "importStacks":  "Importar stacks",
                 "terminal":  "Terminal",
                 "backups":  "Copias de seguridad",
                 "logging":  "Registro de ciclo de vida",
@@ -537,7 +538,20 @@
                  "live":  "En vivo",
                  "invalidRegex":  "Introduzca una expresión regular válida.",
                  "visibleLineCount":  "Mostrando {{count}} registros",
-                 "noMatchingLines":  "No hay líneas de registro coincidentes."
+                 "noMatchingLines":  "No hay líneas de registro coincidentes.",
+                 "sourceLabel":  "Origen de los registros",
+                 "sourceLive":  "En vivo",
+                 "sourceStored":  "Almacenados",
+                 "storedSearchPlaceholder":  "Buscar en líneas de registro almacenadas...",
+                 "storedRange1h":  "Última hora",
+                 "storedRange6h":  "Últimas 6 horas",
+                 "storedRange24h":  "Últimas 24 horas",
+                 "storedRange7d":  "Últimos 7 días",
+                 "storedRange30d":  "Últimos 30 días",
+                 "storedAnyLabel":  "Cualquier {{label}}",
+                 "storedEmpty":  "Ninguna línea de registro almacenada coincide con esta búsqueda.",
+                 "storedLoadOlder":  "Cargar líneas anteriores",
+                 "storedShared":  "Almacén compartido: las entradas pueden venir de cualquier entorno conectado"
              },
     "activity":  {
                      "title":  "Actividad",
@@ -1527,6 +1541,14 @@
                                         "approveOnBehalf":  { "title":  "Aprobar en nombre de una persona", "description":  "Un principal de servicio, como Home Assistant en un teléfono, puede ahora decidir una aprobación para un usuario indicado. McHarbor comprueba a la vez a la persona, al principal y a la clave, rechaza al solicitante y un segundo voto, y la lista de aprobaciones muestra la decisión a través del principal." }
                                     },
                      "2026_12_02":  {
+                                        "importers":  {
+                                                          "title":  "Importar desde Portainer, Dockge y Arcane",
+                                                          "description":  "Docker → Importar stacks lee un Portainer (mediante su API o un archivo de copia de seguridad), Dockge o Arcane, muestra cada stack para revisarlo con sus montajes, puertos y credenciales, mueve las credenciales a la bóveda y crea los stacks detenidos. Despliegue cada uno cuando esté listo. Desde una terminal: mcharbor import scan."
+                                                      },
+                                        "buildpacks":  {
+                                                           "title":  "Compilar sin Dockerfile",
+                                                           "description":  "Abra una compilaci\u00f3n de imagen y elija Compilar con: Railpack o Nixpacks. Detectan el lenguaje del repositorio y generan la compilaci\u00f3n, as\u00ed que no hace falta un Dockerfile. El registro de la ejecuci\u00f3n indica qu\u00e9 se detect\u00f3. Desde una terminal: mcharbor build set \u003cid\u003e --builder railpack."
+                                        },
                                         "scanExports":  {
                                                            "title":  "Exportación de escaneos, filtro de corregibles y resúmenes de escaneos",
                                                            "description":  "Descarga cualquier escaneo como SARIF para GitHub code scanning o DefectDojo, muestra solo los hallazgos que tienen corrección y configura en Seguridad un resumen de escaneos que envía un informe a tus canales según una programación."
@@ -1587,6 +1609,14 @@
                                                            "title":  "Ejecute un workflow antes o después de desplegar un stack",
                                                            "description":  "Abra la pestaña Hooks de despliegue de un stack gestionado para elegir un workflow que se espera antes de cada despliegue (puede rechazar el despliegue o solo avisar si falla o supera el tiempo límite, 5 minutos por defecto, 60 como máximo) y otro que se inicia después. El nuevo nodo de disparo Despliegue de stack se activa cuando un despliegue de stack comienza, tiene éxito o falla. Un stack con un hook previo al despliegue ahora se despliega en segundo plano y muestra su avance en la página del stack. Configurar hooks requiere el nuevo permiso stacks.hooks.manage y workflows.run, y la nueva clave se añadió a todos los roles que tienen stacks.manage y workflows.run. mcharbor stack hooks hace lo mismo desde un terminal."
                                                        },
+                                        "autoscaling":  {
+                                                           "title":  "Escale un servicio automáticamente según la carga",
+                                                           "description":  "Abra la pestaña Autoescalado de una pila gestionada para mantener un servicio entre un mínimo y un máximo de réplicas según la CPU, la memoria y la tasa de peticiones. Está desactivado hasta que lo active, y se rechaza un servicio con container_name o con un puerto fijo del host."
+                                                       },
+                                        "scaleToZero":  {
+                                                           "title":  "Suspenda una pila inactiva y despiértela con la siguiente solicitud",
+                                                           "description":  "Abra la pestaña Suspensión de una pila gestionada para detenerla tras un tiempo sin solicitudes a través del proxy de ingress. El siguiente visitante ve una página que indica que se está iniciando mientras McHarbor la inicia, y las llamadas a la API la esperan. Necesita el plugin Ingress y TLS actualizado, una ruta a la pila y el nuevo permiso stacks.sleep.manage, que ahora tienen todos los roles con stacks.manage."
+                                                       },
                                         "updateRollback":  {
                                                            "title":  "Las actualizaciones revierten un contenedor que no está sano",
                                                            "description":  "Una actualización de política conserva ahora el contenedor anterior hasta que el nuevo informe que está sano, o siga en ejecución durante el tiempo de estabilización si la imagen no tiene comprobación de salud, y restaura el anterior si no. Está activado en todas las políticas; desactívalo o cambia las esperas en Ajustes → Actualizaciones → Contenedores → Editar la seguridad de actualización."
@@ -1603,6 +1633,38 @@
                                                                 "title":  "Claves API limitadas por IP y claves de CI de corta duración",
                                                                 "description":  "Seguridad → Claves API ahora admite una lista de IP permitidas por clave, y una clave usada desde otra dirección se rechaza. Un trabajo de CI puede cambiar su clave guardada por otra que caduca en 15 a 60 minutos y solo puede hacer menos, con mcharbor token exchange."
                                                             },
+                                        "lokiLogStore":  {
+                                                                "title":  "Busque registros aunque sus contenedores ya no existan",
+                                                                "description":  "El nuevo plugin de almacén de registros Loki despliega Grafana Loki detrás de una pasarela que comprueba tokens, o conecta un Loki que usted ya tiene, y envía a él los registros de contenedores y pods de cada entorno. La página Registros gana un modo Almacenados con un intervalo de hasta 30 días, filtros por stack, servicio, contenedor, espacio de nombres y pod, y búsqueda de texto. Cada entorno es su propio inquilino con su propia retención. Leer registros almacenados requiere loki.query, que tienen los editores y operadores."
+                                                            },
+                                        "vaultAllowList":  {
+                                                                "title":  "Elija qué secretos de la bóveda puede usar un repositorio",
+                                                                "description":  "La pestaña Git de un stack tiene ahora Secretos de la bóveda permitidos. Un push, una promoción o una vista previa cuyo archivo Compose o env haga referencia a otro ${secret:...} se rechaza antes de desplegar nada, indicando el stack y el secreto. Los stacks ya vinculados a Git recibieron una vez las referencias que usan hoy, así que nada de lo que funcionaba se rompe. Añadir un secreto requiere stacks.manage y secrets.use sobre él; desde la CLI: mcharbor stack git <stack> --allow-secret NAME."
+                                                            },
+                                        "ingressWaf":  {
+                                                                "title":  "Un cortafuegos de aplicaciones web en el proxy de ingress",
+                                                                "description":  "La nueva pestaña Cortafuegos del plugin de Ingress ejecuta el OWASP Core Rule Set por ruta: desactivado, solo detectar o bloquear. Revisa lo que detectó, excluye un falso positivo desde el evento y después pasa a bloquear. El proxy cambia a la imagen del cortafuegos de McHarbor solo cuando lo activas por primera vez en un entorno."
+                                                            },
+                                        "vaultUx":  {
+                                                        "title":  "El almacén hace más trabajo",
+                                                        "description":  "Las variables de stack que parecen secretos muestran un aviso Mover al almacén que mueve el valor en el servidor. Rotar es un solo diálogo: nuevo valor, qué se reinicia, confirmar. Un secreto que todavía usan recursos en ejecución ya no se puede eliminar por accidente; un administrador aún puede forzarlo, y queda auditado. Los secretos sin uso se marcan, y un administrador puede permitir revelar sin segunda persona en Seguridad → Secretos → Ajustes del almacén."
+                                                    },
+                                        "secretRefChecks":  {
+                                                                "title":  "Guardar una referencia a la bóveda requiere secrets.use",
+                                                                "description":  "Un ${secret:NAME} que añadas a las variables de un stack, una instalación de la App Store, un nodo de workflow o una definición de build requiere ahora secrets.use sobre ese secreto, y los despliegues, ejecuciones y builds solo resuelven referencias guardadas así. Todo lo guardado antes de la actualización se registró una vez; una referencia cuyo secreto aún no existía necesita que alguien con secrets.use la guarde una vez. Seguridad → Secretos muestra qué usa cada secreto."
+                                                            },
+                                        "secretManagers":  {
+                                                                "title":  "Lee secretos de Vault, Infisical, Bitwarden, 1Password o Keeper",
+                                                                "description":  "Instala un plugin de gestor de secretos, añade una fuente en Seguridad → Secretos → Fuentes externas y refiérete a un valor como ${secret:ext://fuente/ruta#campo}. Cópialo una vez al almacén, guárdalo en caché un tiempo u obtenlo en cada despliegue. El inicio de sesión de la fuente sigue siendo un secreto del almacén, cada obtención queda auditada, y mcharbor secrets source y mcharbor secrets sync lo cubren desde la CLI."
+                                                            },
+                                        "argoFlux":  {
+                                                          "title":  "Vea las desviaciones de Argo CD y Flux, y sincronice desde McHarbor",
+                                                          "description":  "El plugin de Kubernetes tiene una página GitOps: aplicaciones de Argo CD y Kustomizations y HelmReleases de Flux con estado de sincronización, salud y qué recursos se han desviado. Sincronice o actualice una aplicación, reconcilie, suspenda o reanude un objeto de Flux; cada acción necesita el nuevo permiso kubernetes.gitops.manage y queda auditada. En cada sincronización elige la API de Argo CD (se aplican su RBAC y sus ventanas de sincronización) o la API de Kubernetes (solo los permisos de McHarbor). Un token opcional de Argo CD por clúster añade diferencias por campo. Actualice el plugin de Kubernetes a 2026.12.01."
+                                                      },
+                                        "policyPacks":  {
+                                                          "title":  "Vea los niveles de Pod Security y el aislamiento de red por namespace de Kubernetes",
+                                                          "description":  "El plugin de Kubernetes tiene una página de Políticas: por namespace, las etiquetas de Pod Security, los pods que incumplen el nivel aplicado o un nivel objetivo con cada comprobación fallida, y si una network policy de denegación por defecto cubre la entrada y la salida. Aplique un paquete de Pod Security o de network policies tras una prueba en seco y reviértalo limpiamente. Aplicar pese a pods que lo incumplen pide escribir el namespace, y los namespaces del sistema están protegidos. Requiere el nuevo permiso kubernetes.policy.manage. Actualice el plugin de Kubernetes a 2026.12.01."
+                                                      },
                                         "pushRedeploy":  {
                                                                 "title":  "Redesplegar un stack al hacer push",
                                                                 "description":  "El origen Git de un stack tiene ahora el interruptor Redesplegar al hacer push. Apunta tu webhook de GitHub, GitLab o Gitea a la URL de GitOps → Webhook de push, y un push redespliega solo los stacks que lo activaron y cuyo archivo compose, archivo env o carpeta cambió. Ahí mismo se listan las últimas 50 entregas, y mcharbor gitops push-deliveries y mcharbor stack git lo cubren desde la CLI. Activarlo requiere stacks.manage y gitops.manage."

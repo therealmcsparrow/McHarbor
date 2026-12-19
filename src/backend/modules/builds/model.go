@@ -21,6 +21,13 @@ const (
 	TriggerWebhook  = "webhook"
 )
 
+// Builder values: how a definition turns its repository into an image.
+const (
+	BuilderDockerfile = "dockerfile"
+	BuilderRailpack   = "railpack"
+	BuilderNixpacks   = "nixpacks"
+)
+
 // Definition is one image build: where the source lives, how to build it and
 // where the result goes. GitTokenRef and secret build args are `${secret:NAME}`
 // references, so no credential is ever stored or returned in clear.
@@ -33,6 +40,8 @@ type Definition struct {
 	GitTokenRef          string            `json:"gitTokenRef"`
 	ContextPath          string            `json:"contextPath"`
 	DockerfilePath       string            `json:"dockerfilePath"`
+	Builder              string            `json:"builder"`
+	PlanNetwork          bool              `json:"planNetwork"`
 	Target               string            `json:"target"`
 	BuildArgs            map[string]string `json:"buildArgs"`
 	Platforms            []string          `json:"platforms"`
@@ -62,6 +71,8 @@ type DefinitionInput struct {
 	GitTokenRef          string            `json:"gitTokenRef"`
 	ContextPath          string            `json:"contextPath"`
 	DockerfilePath       string            `json:"dockerfilePath"`
+	Builder              string            `json:"builder"`
+	PlanNetwork          bool              `json:"planNetwork"`
 	Target               string            `json:"target"`
 	BuildArgs            map[string]string `json:"buildArgs"`
 	Platforms            []string          `json:"platforms"`

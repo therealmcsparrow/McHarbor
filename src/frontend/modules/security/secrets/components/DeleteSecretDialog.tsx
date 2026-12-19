@@ -1,7 +1,7 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@resources/components/ui/Alert';
 import { Button } from '@resources/components/ui/Button';
@@ -17,9 +17,17 @@ import { FormField } from '@resources/components/ui/FormField';
 import { Input } from '@resources/components/ui/Input';
 import { Spinner } from '@resources/components/ui/Spinner';
 import { PERM } from '@core/auth/permissionKeys';
-import { SecretLinkedInUseError, useDeleteSecret, useSecretReferences } from '@resources/hooks/useSecrets';
+import { usePermission } from '@core/auth/usePermission';
+import {
+  SecretLinkedInUseError,
+  SecretLiveInUseError,
+  useDeleteSecret,
+  useSecretImpact,
+  useSecretReferences,
+} from '@resources/hooks/useSecrets';
 import type { Secret, SecretReference } from '../types';
 import { SecretReferenceList, isLinkReference } from './SecretReferenceList';
+import { LiveReferenceList } from './LiveReferenceList';
 
 type DeleteSecretDialogProps = {
   open: boolean;
@@ -27,10 +35,11 @@ type DeleteSecretDialogProps = {
   secret: Secret | null;
 };
 
-function LinkedUsers({ references }: { references: SecretReference[] }) {
+function LinkedUsers({ references, id }: { references: SecretReference[]; id?: string }) {
   const { t } = useTranslation('secrets');
+  // The Alert is the one role="alert"; wrapping it in a second would announce twice.
   return (
-    <div role="alert" className="space-y-2">
+    <div id={id} className="space-y-2">
       <Alert variant="destructive" title={t('delete.linkedTitle', { count: references.length })}>
         {t('delete.linkedBody')}
       </Alert>
@@ -40,14 +49,18 @@ function LinkedUsers({ references }: { references: SecretReference[] }) {
 }
 
 /**
- * Deleting a secret that something still references breaks that thing's next
- * deploy, so the dialog shows the reference list first and asks the user to
- * type the name before it will force past it.
+ * A credential link blocks the delete outright. A live reference (a stack, container or workflow
+ * that still exists and resolves the secret) blocks a normal delete too; an administrator with
+ * secrets.manage_global may force past it after typing the name, and the server audits that at
+ * warning. References to resources that are gone never block: the delete prunes them.
  */
 export function DeleteSecretDialog({ open: isOpen, onOpenChange, secret }: DeleteSecretDialogProps) {
   const { t } = useTranslation('secrets');
   const deleteSecret = useDeleteSecret();
-  const { data: references = [], isLoading } = useSecretReferences(isOpen ? (secret?.id ?? null) : null);
+  const canForce = usePermission(PERM.SECRETS_MANAGE_GLOBAL);
+  const secretId = isOpen ? (secret?.id ?? null) : null;
+  const { data: references = [], isLoading: refsLoading } = useSecretReferences(secretId);
+  const { data: impact, isLoading: impactLoading } = useSecretImpact(secretId);
 
   const [typedName, setTypedName] = useState('');
   const { reset } = deleteSecret;
@@ -61,17 +74,33 @@ export function DeleteSecretDialog({ open: isOpen, onOpenChange, secret }: Delet
   }, [isOpen, reset]);
 
   const linkedBy = deleteSecret.error instanceof SecretLinkedInUseError ? deleteSecret.error.usedBy : null;
-  // A credential link is never forced past by the server, so only the other references need the typed name.
+  const liveRefusal = deleteSecret.error instanceof SecretLiveInUseError ? deleteSecret.error : null;
   const linkRefs = references.filter(isLinkReference);
-  const otherRefs = references.filter((reference) => !isLinkReference(reference));
+  const resources = (impact?.resources ?? []).filter((resource) => !resource.resourceType.startsWith('link:'));
+  const live = liveRefusal?.usedBy.length ? liveRefusal.usedBy : resources.filter((resource) => !resource.missing);
+  const missingCount = resources.filter((resource) => resource.missing).length;
+
   const blockedByLinks = linkRefs.length > 0;
-  const inUse = otherRefs.length > 0;
-  const confirmed = !inUse || typedName === secret?.name;
+  const blockedByLive = live.length > 0;
+  const forceOffered = blockedByLive && !blockedByLinks && canForce;
+  const confirmed = !blockedByLive || (forceOffered && typedName === secret?.name);
+  const blockedId = useId();
+  const liveId = useId();
+  const confirmId = useId();
+  const disabledReasonId = blockedByLinks
+    ? blockedId
+    : blockedByLive && !forceOffered
+      ? liveId
+      : forceOffered && !confirmed
+        ? confirmId
+        : undefined;
 
   const handleDelete = () => {
-    if (!secret || !confirmed || blockedByLinks) return;
-    deleteSecret.mutate({ id: secret.id, force: inUse }, { onSuccess: () => onOpenChange(false) });
+    if (!secret || !confirmed || blockedByLinks || deleteSecret.isPending) return;
+    deleteSecret.mutate({ id: secret.id, force: blockedByLive }, { onSuccess: () => onOpenChange(false) });
   };
+
+  const loading = refsLoading || impactLoading;
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -82,22 +111,26 @@ export function DeleteSecretDialog({ open: isOpen, onOpenChange, secret }: Delet
         </DialogHeader>
 
         <div className="space-y-3">
-          {isLoading ? (
+          {loading ? (
             <div className="flex justify-center py-4">
               <Spinner />
             </div>
           ) : (
             <>
-              {blockedByLinks && <LinkedUsers references={linkRefs} />}
-              {inUse && (
-                <>
-                  <Alert variant="destructive" title={t('delete.inUseTitle', { count: otherRefs.length })}>
-                    {t('delete.inUseBody')}
+              {blockedByLinks && <LinkedUsers references={linkRefs} id={blockedId} />}
+              {blockedByLive && (
+                <div id={liveId} className="space-y-2">
+                  <Alert variant="destructive" title={t('vaultUx.delete.liveTitle', { count: live.length })}>
+                    {forceOffered ? t('vaultUx.delete.liveBodyAdmin') : t('vaultUx.delete.liveBody')}
                   </Alert>
-                  <SecretReferenceList references={otherRefs} />
+                  <LiveReferenceList resources={live} />
+                </div>
+              )}
+              {forceOffered && (
+                <div id={confirmId}>
                   <FormField
                     label={t('delete.confirmLabel')}
-                    description={t('delete.confirmHint', { name: secret?.name ?? '' })}
+                    description={t('vaultUx.delete.forceHint', { name: secret?.name ?? '' })}
                   >
                     <Input
                       variant="outline"
@@ -106,9 +139,12 @@ export function DeleteSecretDialog({ open: isOpen, onOpenChange, secret }: Delet
                       placeholder={secret?.name}
                     />
                   </FormField>
-                </>
+                </div>
               )}
-              {!blockedByLinks && !inUse && (
+              {missingCount > 0 && (
+                <p className="text-sm text-muted-foreground">{t('vaultUx.delete.missing', { count: missingCount })}</p>
+              )}
+              {!blockedByLinks && !blockedByLive && missingCount === 0 && (
                 <p className="text-sm text-muted-foreground">{t('delete.notReferenced')}</p>
               )}
             </>
@@ -133,6 +169,7 @@ export function DeleteSecretDialog({ open: isOpen, onOpenChange, secret }: Delet
             variant="destructive"
             onClick={handleDelete}
             disabled={!confirmed || blockedByLinks || deleteSecret.isPending || Boolean(secret?.system)}
+            aria-describedby={disabledReasonId}
           >
             {t('actions.delete', { ns: 'common' })}
           </Button>

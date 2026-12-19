@@ -32,6 +32,7 @@ export type CategoryKey =
   | 'identity'
   | 'logging'
   | 'scanners'
+  | 'secrets'
   | 'storage'
   | 'snapshots'
   | 'themes';
@@ -51,6 +52,7 @@ export const CATEGORIES: StoreCategory[] = [
   { key: 'storage', prefix: 'storage-' },
   { key: 'snapshots', prefix: 'snapshot-' },
   { key: 'scanners', prefix: 'scanner-' },
+  { key: 'secrets', prefix: 'secrets-' },
   { key: 'themes', prefix: 'theme-' },
 ];
 
@@ -71,6 +73,7 @@ export const CATEGORY_FALLBACK_LABELS: Record<CategoryKey, string> = {
   storage: 'Storage providers',
   snapshots: 'Snapshot providers',
   scanners: 'Vulnerability scanners',
+  secrets: 'Secret managers',
   themes: 'Themes',
 };
 

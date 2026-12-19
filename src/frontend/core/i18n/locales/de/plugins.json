@@ -161,7 +161,8 @@
     "all": "Alle",
     "addons": "Add-ons",
     "logging": "Audit-Log-Weiterleitungen",
-    "scanners": "Schwachstellen-Scanner"
+    "scanners": "Schwachstellen-Scanner",
+    "secrets": "Geheimnisverwaltungen"
   },
   "updates": {
     "empty": "Alle installierten Plugins sind aktuell.",
@@ -183,7 +184,8 @@
     "storage": "Speicher",
     "snapshots": "Snapshot-Anbieter",
     "other": "Sonstige",
-    "scanners": "Schwachstellen-Scanner"
+    "scanners": "Schwachstellen-Scanner",
+    "secrets": "Geheimnisverwaltungen"
   },
   "plugins": {
     "catalog": {

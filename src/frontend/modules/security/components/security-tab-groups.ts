@@ -28,6 +28,7 @@ import {
   IconAlarm,
   IconBug,
   IconChecklist,
+  IconCloudLock,
   IconFlask,
   IconGavel,
   IconScale,
@@ -72,6 +73,8 @@ export const securityTabIDs = [
   'password',
   // 6. What credentials does the application itself hold?
   'secrets',
+  'secret-sources',
+  'secret-settings',
 ] as const;
 
 export type SecurityTabId = (typeof securityTabIDs)[number];
@@ -98,6 +101,8 @@ export const SECURITY_TAB_PERMISSIONS: Partial<Record<SecurityTabId, string>> = 
   identity: PERM.IDENTITY_PROVIDERS_VIEW,
   scanning: PERM.SCANS_VIEW,
   secrets: PERM.SECRETS_VIEW,
+  'secret-sources': PERM.SECRETS_VIEW,
+  'secret-settings': PERM.SECRETS_VIEW,
 };
 
 export const securityGroupIDs = [
@@ -123,7 +128,7 @@ export const SECURITY_GROUPS: Record<SecurityGroupId, readonly SecurityTabId[]> 
   identity: ['identity'],
   scanning: ['scanning'],
   password: ['password'],
-  secrets: ['secrets'],
+  secrets: ['secrets', 'secret-sources', 'secret-settings'],
 };
 
 const TAB_TO_GROUP: Record<string, SecurityGroupId> = Object.fromEntries(
@@ -173,6 +178,8 @@ export const securityTabLabelKeys: Record<SecurityTabId, string> = {
   scanning: 'sections.scanning',
   password: 'sections.password',
   secrets: 'sections.secrets',
+  'secret-sources': 'tabs.secretSources',
+  'secret-settings': 'tabs.secretSettings',
 };
 
 /**
@@ -202,6 +209,8 @@ export const securityTabDescriptionKeys: Record<SecurityTabId, string> = {
   scanning: 'scanning.description',
   password: 'sectionDescription.password',
   secrets: 'sectionDescription.secrets',
+  'secret-sources': 'sectionDescription.secretSources',
+  'secret-settings': 'sectionDescription.secretSettings',
 };
 
 export const securityTabIcons: Record<SecurityTabId, TablerIcon> = {
@@ -223,6 +232,8 @@ export const securityTabIcons: Record<SecurityTabId, TablerIcon> = {
   scanning: IconBug,
   password: IconShieldLock,
   secrets: IconKeyFilled,
+  'secret-sources': IconCloudLock,
+  'secret-settings': IconAdjustmentsHorizontal,
 };
 
 export const securityGroupIcons: Record<SecurityGroupId, TablerIcon> = {

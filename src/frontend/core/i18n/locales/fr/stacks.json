@@ -132,10 +132,112 @@
     "webhooks": "Webhooks",
     "git": "Git",
     "hooks": "Hooks de déploiement",
+    "autoscaling": "Mise à l'échelle auto",
+    "sleep": "Veille",
     "editMode": "Modifier",
     "descriptionPlaceholder": "Description de la pile...",
     "tabs": {
       "ariaLabel": "Sections du stack"
+    }
+  },
+  "autoscaling": {
+    "title": "Mise à l'échelle automatique",
+    "description": "Maintient chaque service entre un minimum et un maximum de répliques selon le CPU, la mémoire et le débit de requêtes. Elle est désactivée tant que vous ne l'activez pas pour un service. Un service monte en charge dès qu'une cible est dépassée, et ne redescend que lorsque toutes les cibles sont sous leur limite, après le délai d'attente.",
+    "enabled": "Mise à l'échelle automatique",
+    "enabledFor": "Mettre {{service}} à l'échelle automatiquement",
+    "min": "Répliques minimum",
+    "max": "Répliques maximum",
+    "cpu": "Cible CPU (% par réplique)",
+    "cpuHelp": "La valeur de Docker, où 100 correspond à un cœur entièrement utilisé. 0 écarte le CPU.",
+    "memory": "Cible mémoire (% de la limite)",
+    "memoryHelp": "Pourcentage de la limite mémoire du conteneur. 0 écarte la mémoire.",
+    "rps": "Requêtes par seconde par réplique",
+    "rpsHelp": "Lu depuis le proxy d'ingress. 0 écarte les requêtes.",
+    "upCooldown": "Délai avant nouvelle montée (minutes)",
+    "downCooldown": "Délai avant nouvelle descente (minutes)",
+    "cooldownHelp": "Combien de temps attendre après une mise à l'échelle avant d'en faire une autre.",
+    "save": "Enregistrer la politique",
+    "saved": "Politique d'autoscaling enregistrée",
+    "lastScaled": "Dernière mise à l'échelle {{when}}",
+    "lastDecision": "Dernière décision",
+    "lastDecisionIs": "Dernière décision : {{decision}}",
+    "ingressError": "Le proxy n'a pas pu être informé des répliques",
+    "notice": {
+      "controller_upgrade": "Les métriques de débit de requêtes nécessitent une mise à niveau du contrôleur. Mettez à niveau le contrôleur d'ingress de cet environnement ; d'ici là le débit ne peut pas être lu et cette cible ne compte pas pour monter en charge."
+    },
+    "decision": {
+      "deploy_in_progress": "Un déploiement est en cours ; la mise à l'échelle sera retentée à la prochaine vérification",
+      "refused_container_name": "Refusé : le service définit container_name",
+      "refused_fixed_ports": "Refusé : le service publie un port fixe de l'hôte",
+      "refused_self": "Refusé : la pile exécute McHarbor lui-même",
+      "scale_failed": "La dernière mise à l'échelle a échoué ; le journal du serveur indique la cause",
+      "service_missing": "Le service n'est plus dans le fichier compose",
+      "no_running_replicas": "Aucune réplique en cours d'exécution ; une pile arrêtée n'est jamais démarrée",
+      "paused_asleep": "En pause tant que la pile est en veille ; le minimum revient à son réveil"
+    },
+    "refusal": {
+      "container_name": "Ce service définit container_name et ne peut donc exécuter qu'un seul conteneur. Retirez container_name du fichier compose pour l'autoscaler.",
+      "fixed_ports": "Ce service publie un port fixe de l'hôte, qu'une seule réplique peut occuper. Publiez seulement le port du conteneur ou placez le service derrière le proxy d'ingress.",
+      "self": "Cette pile exécute McHarbor lui-même et ne peut pas être autoscalée."
+    },
+    "problem": {
+      "bounds": "Le minimum doit valoir au moins 1 sans dépasser le maximum, qui est au plus de 50.",
+      "targets": "Une politique activée a besoin d'une cible CPU, mémoire ou débit de requêtes."
+    },
+    "history": {
+      "title": "Historique des mises à l'échelle",
+      "empty": "Cette pile n'a pas encore été mise à l'échelle.",
+      "change": "Changement",
+      "failedTitle": "La mise à l'échelle a échoué"
+    }
+  },
+  "sleep": {
+    "title": "Mise en veille en cas d'inactivité",
+    "description": "Arrête cette pile après un temps sans requête via le proxy d'ingress, et la redémarre à la requête suivante. Un navigateur voit une page indiquant que le site démarre, qui se recharge d'elle-même ; les autres requêtes attendent que la pile tourne.",
+    "policy": "Politique de veille",
+    "enabled": "Veille en cas d'inactivité",
+    "enabledFor": "Mettre {{stack}} en veille en cas d'inactivité",
+    "idle": "Mettre en veille après (minutes sans requête)",
+    "idleHelp": "Compté à partir des compteurs de requêtes du proxy d'ingress, lus toutes les 30 secondes.",
+    "hold": "Retenir les autres requêtes (secondes)",
+    "holdHelp": "Une requête qui n'est pas un chargement de page attend la pile aussi longtemps, puis reçoit 503 avec Retry-After.",
+    "wakeUrl": "Adresse de réveil",
+    "wakeUrlHelp": "L'adresse http ou https à laquelle le proxy de cet environnement joint McHarbor, sans chemin.",
+    "wakeUrlHelpDefault": "L'adresse http ou https à laquelle le proxy de cet environnement joint McHarbor, sans chemin. Vide, {{fallback}} est utilisée.",
+    "save": "Enregistrer la politique de veille",
+    "saved": "Politique de veille enregistrée",
+    "wake": "Réveiller maintenant",
+    "woken": "La pile est réveillée",
+    "status": "État de veille",
+    "state": {
+      "awake": "Éveillée",
+      "asleep": "En veille",
+      "waking": "En cours de réveil"
+    },
+    "lastRequest": "Dernière requête {{when}}",
+    "noRequest": "Aucune requête comptée pour l'instant",
+    "sleptAt": "Mise en veille {{when}}",
+    "wokeAt": "Dernier réveil {{when}}",
+    "hosts": "Noms d'hôte",
+    "noHosts": "Aucune route d'ingress ne pointe vers cette pile, rien ne pourrait donc la réveiller. Ajoutez d'abord une route sur la page Ingress.",
+    "noIngress": "La veille a besoin du plugin Ingress et TLS dans une version qui sait garer des routes.",
+    "self": "Cette pile exécute McHarbor lui-même et ne peut jamais être mise en veille.",
+    "lastError": "Dernier problème de veille ou de réveil",
+    "note": {
+      "no_route": "Plus aucune route d'ingress ne pointe vers cette pile, elle reste donc éveillée.",
+      "self": "Cette pile exécute McHarbor lui-même et reste éveillée.",
+      "deploy_in_progress": "Un déploiement était en cours quand la pile devait se mettre en veille ; nouvel essai au prochain contrôle.",
+      "no_ingress": "Le plugin d'ingress manque ou ne sait pas garer de routes, la pile reste donc éveillée."
+    },
+    "problem": {
+      "idle": "Mettez en veille après 1 à 10080 minutes.",
+      "hold": "Retenez les requêtes de 5 à 300 secondes.",
+      "wakeUrl": "Saisissez l'adresse de réveil sous la forme http(s)://hôte[:port], sans chemin. Elle est nécessaire pour activer la veille."
+    },
+    "history": {
+      "title": "Historique de veille",
+      "empty": "Cette pile n'a pas encore été mise en veille.",
+      "failedTitle": "Échec de la veille ou du réveil"
     }
   },
   "hooks": {
@@ -191,7 +293,10 @@
         "reinstall": "Réinstaller",
         "restart": "Redémarrer",
         "git_redeploy": "Redéploiement Git",
-        "webhook_redeploy": "Redéploiement par webhook"
+        "webhook_redeploy": "Redéploiement par webhook",
+        "scale": "Mise à l'échelle",
+        "sleep": "Mise en veille",
+        "wake": "Réveil"
       },
       "outcome": {
         "ok": "Réussi",
@@ -397,5 +502,14 @@
       "waitingForApiRecovery": "En attente du retour en ligne de l'API McHarbor...",
       "apiRecoveryTimeout": "L'API McHarbor n'est pas revenue en ligne à temps."
     }
+  },
+  "vaultNudge": {
+    "looksSecret": "Ressemble à un secret",
+    "move": "Déplacer dans le coffre",
+    "moveHint": "Stocker la valeur dans le coffre et la remplacer par une référence. La valeur ne quitte jamais le serveur.",
+    "moveDenied": "Déplacer dans le coffre nécessite stacks.manage, secrets.manage et secrets.use.",
+    "dismiss": "Pas un secret",
+    "moved": "Déplacé dans le coffre",
+    "moveFailed": "Impossible de déplacer dans le coffre"
   }
 }

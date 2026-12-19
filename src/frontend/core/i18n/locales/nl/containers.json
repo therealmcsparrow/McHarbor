@@ -299,6 +299,7 @@
       "gpuHelp": "Geef host-GPU's door aan de container. Vereist een GPU-deviceplug-in op de host."
     }
   },
+  "secretRefUnlinked": "De variabele {{variable}} verwijst naar een kluisgeheim dat niet aan deze container is gekoppeld. Koppelen vraagt de machtiging secrets.use.",
   "toast": {
     "started": "Container gestart",
     "stopped": "Container gestopt",

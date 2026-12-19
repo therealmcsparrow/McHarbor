@@ -1,0 +1,42 @@
+{
+  "transport": {
+    "allowInsecureHttp": "Gewone HTTP",
+    "allowLoopback": "Deze host (loopback)",
+    "off": "Niet toegestaan",
+    "on": "Toegestaan",
+    "insecureWarning": "Gewone HTTP verstuurt de aanmelding onversleuteld. Sta het alleen toe op een netwerk dat u vertrouwt.",
+    "loopbackHelp": "Standaard uit: een bron mag geen diensten op de McHarbor-host zelf bereiken."
+  },
+  "source": {
+    "label": "HashiCorp Vault en OpenBao"
+  },
+  "fields": {
+    "address": "Adres",
+    "namespace": "Naamruimte",
+    "mount": "KV v2-koppelpunt",
+    "authMethod": "Aanmeldmethode",
+    "approleMount": "AppRole-koppelpunt"
+  },
+  "placeholders": {
+    "address": "https://vault.voorbeeld.nl:8200",
+    "namespace": "Optioneel, naamruimte van Vault Enterprise of OpenBao",
+    "mount": "secret (standaard)",
+    "approleMount": "approle (standaard)"
+  },
+  "help": {
+    "address": "Het basisadres van de server. Gebruik https buiten een vertrouwd netwerk.",
+    "namespace": "Laat leeg tenzij de geheimen in een naamruimte staan.",
+    "mount": "Het pad waarop de KV-engine versie 2 is gekoppeld. Verwijzingen noemen het pad daaronder.",
+    "auth": {
+      "token": "Het geheim met inloggegevens bevat een token met leesrechten op de paden waarnaar u verwijst.",
+      "approle": "Het geheim met inloggegevens bevat JSON: {\"role_id\": \"...\", \"secret_id\": \"...\"}."
+    }
+  },
+  "auth": {
+    "token": "Sleutel (token)",
+    "approle": "AppRole-aanmelding"
+  },
+  "errors": {
+    "address": "Voer een http- of https-adres in."
+  }
+}

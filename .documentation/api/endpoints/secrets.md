@@ -49,6 +49,12 @@ cannot see, so `secrets.manage_global` is enforced by the service for a `global`
 | `POST` | `/api/secrets/{id}/reveal` | `secrets.reveal` | Returns a secret's plaintext value. Needs a `secrets.reveal` step-up window on the session as well as the key | `{id}` |
 | `POST` | `/api/secrets/{id}/rollback` | `secrets.manage` | Restores a historical value as the current one, without displaying it | `{id}` |
 | `GET` | `/api/secrets/{id}/versions` | `secrets.view` | Lists a secret's rotation history, metadata only | `{id}` |
+| `GET` | `/api/secrets/sources` | `secrets.view` | Lists the external secret sources the caller may view where each one lives (`secrets.view` in its environment, or installation-wide for a global source), with `available` saying whether an installed plugin serves each provider type. Never a credential | — |
+| `POST` | `/api/secrets/sources` | `secrets.manage_global` | Adds an external source: `{name, providerType, environmentId, config, credentialsSecretId, mode, cacheTtlSeconds}`. An empty `environmentId` makes it installation-wide. The login is a vault secret id; a `config` key shaped like a token or password is refused, and so is a name shaped like an id | — |
+| `PUT` | `/api/secrets/sources/{id}` | `secrets.manage_global` | Replaces a source's settings and drops its cached values and copies | `{id}` |
+| `DELETE` | `/api/secrets/sources/{id}` | `secrets.manage_global` | Removes a source with its copies and approvals. References to it fail from then on | `{id}` |
+| `POST` | `/api/secrets/sources/{id}/test` | `secrets.use` | Checked where the source lives, whatever `?env=` says (send the source's own environment so the route gate passes). Signs in through the source's plugin and answers `{ok, reason?}`; `reason` is a fixed code, never the provider's text | `{id}` |
+| `POST` | `/api/secrets/sources/sync` | `secrets.manage_global` | Fetches `{ref}` (`ext://<source>/<path>[#field]`) again and replaces its sealed copy; answers `{ref}`. Copy-mode sources only | — |
 
 ## Request bodies
 

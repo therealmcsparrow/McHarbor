@@ -1,0 +1,178 @@
+{
+  "gitops": {
+    "title": "GitOps",
+    "description": "Whether what Git says is what runs: Argo CD applications and Flux Kustomizations and HelmReleases on this cluster.",
+    "tabs": {
+      "label": "GitOps controllers",
+      "argocd": "Argo CD",
+      "flux": "Flux"
+    },
+    "columns": {
+      "name": "Name",
+      "namespace": "Namespace",
+      "kind": "Kind",
+      "source": "Source",
+      "revision": "Revision",
+      "sync": "Sync status",
+      "health": "Health",
+      "ready": "Ready",
+      "drift": "Drift",
+      "lastOperation": "Last operation",
+      "actions": "Actions"
+    },
+    "empty": {
+      "argocdTitle": "Argo CD is not installed on this cluster",
+      "argocdDescription": "No applications.argoproj.io resource is served here. Install Argo CD, or pick another cluster.",
+      "fluxTitle": "Flux is not installed on this cluster",
+      "fluxDescription": "Neither Kustomizations nor HelmReleases are served here. Install Flux, or pick another cluster.",
+      "noApplications": "Argo CD is installed, but it has no applications yet.",
+      "noFluxObjects": "Flux is installed, but it has no Kustomizations or HelmReleases yet."
+    },
+    "denied": {
+      "title": "The cluster credential is not allowed to read this",
+      "description": "The cluster's credential may not {{verb}} {{resource}}. Grant it in the cluster's RBAC; McHarbor does not retry with anything else."
+    },
+    "errors": {
+      "loadFailed": "Could not read the GitOps objects",
+      "detailFailed": "Could not read the application",
+      "diffFailed": "Could not read the field differences from Argo CD"
+    },
+    "status": {
+      "inSync": "In sync",
+      "outOfSync": "{{count}} out of sync",
+      "toPrune": "{{count}} to prune",
+      "suspended": "Suspended",
+      "operationRunning": "Operation running",
+      "autoSync": "Auto-sync",
+      "deleting": "Deleting",
+      "reconciling": "Reconciling",
+      "unknown": "Unknown",
+      "notReady": "Not ready",
+      "ready": "Ready",
+      "sources": "+{{count}} sources"
+    },
+    "reasons": {
+      "not_ready": "Not ready",
+      "revision_behind": "Applied revision is behind the source",
+      "helm_drifted": "Helm drift detected"
+    },
+    "kinds": {
+      "kustomization": "Kustomization",
+      "helmRelease": "HelmRelease"
+    },
+    "actions": {
+      "sync": "Sync",
+      "refresh": "Refresh",
+      "hardRefresh": "Hard refresh",
+      "details": "Out-of-sync resources",
+      "reconcile": "Reconcile",
+      "suspend": "Suspend",
+      "resume": "Resume",
+      "settings": "Argo CD connection",
+      "rowActions": "Actions for {{name}}"
+    },
+    "drawer": {
+      "title": "{{name}}: out-of-sync resources",
+      "description": "Resources Argo CD reports as out of sync, and live-only resources a prune would delete. Hooks are not listed.",
+      "empty": "Every resource matches Git.",
+      "prune": "Would be pruned",
+      "showDiff": "Show field differences",
+      "hideDiff": "Hide field differences",
+      "diffUnavailable": "Add an Argo CD API token to this cluster's Argo CD connection to see which fields differ. Without it, only the resources are listed.",
+      "diffEmpty": "Argo CD reports no field differences.",
+      "redacted": "This is a Secret: its values are never shown.",
+      "missing": "Missing from the cluster",
+      "extra": "Not in Git",
+      "notSet": "(not set)",
+      "valueHidden": "(Helm value changed, content hidden)",
+      "target": "Git",
+      "live": "Live",
+      "truncated": "More differences exist than are listed."
+    },
+    "sync": {
+      "title": "Sync {{name}}",
+      "description": "Apply what Git holds for {{namespace}}/{{name}} to the cluster.",
+      "via": "Sync through",
+      "viaArgocd": "Argo CD's API",
+      "viaKubernetes": "The Kubernetes API",
+      "viaArgocdHint": "Uses this cluster's Argo CD token. Argo CD's RBAC, sync windows and source checks apply, and Argo CD may refuse the sync.",
+      "viaKubernetesHint": "Uses McHarbor's permissions only. This bypasses Argo CD's sync windows and RBAC: the sync is requested even where Argo CD itself would refuse it.",
+      "noToken": "Only the Kubernetes API is available, because this cluster has no Argo CD API token.",
+      "revision": "Revision",
+      "revisionPlaceholder": "The revision the application targets",
+      "revisionHint": "Optional: a branch, tag, commit or chart version.",
+      "multiSourceHint": "This application has several sources, so each syncs at its own target revision.",
+      "prune": "Prune",
+      "pruneHint": "Delete live resources that Git no longer lists. Off by default.",
+      "confirm": "Sync"
+    },
+    "suspend": {
+      "title": "Suspend {{name}}",
+      "description": "Flux stops applying new revisions to {{namespace}}/{{name}} and stops correcting drift until it is resumed. The object is shown as suspended everywhere.",
+      "confirm": "Suspend"
+    },
+    "settings": {
+      "title": "Argo CD connection",
+      "description": "Optional. With an Argo CD API token, the drawer shows field-level differences and a sync can go through Argo CD's API.",
+      "serverUrl": "Argo CD server URL",
+      "serverUrlHint": "The https address of the Argo CD API server, for example https://argocd.example.com.",
+      "token": "API token",
+      "tokenHint": "A local-account API token or a project-role token with get on the applications (and sync to sync through Argo CD). Single sign-on users cannot create one through Argo CD's login. Stored sealed and never shown again.",
+      "tokenStored": "A token is stored. Leave this empty to keep it.",
+      "caCert": "CA certificate",
+      "caCertHint": "PEM. Leave empty to trust the system's certificate authorities. The connection is always verified.",
+      "caStored": "A CA certificate is stored. Leave this empty to keep it.",
+      "defaultVia": "Default sync path",
+      "save": "Save",
+      "remove": "Remove connection",
+      "removeTitle": "Remove the Argo CD connection?",
+      "removeDescription": "The stored token and CA certificate are deleted. Field differences and syncs through Argo CD's API stop until a new token is saved.",
+      "needsToken": "Save a token to make Argo CD's API the default.",
+      "hostChangeClearsToken": "This is a different server, so saving removes the stored token. Enter a token for the new server to keep using Argo CD's API."
+    },
+    "toast": {
+      "synced": "Sync requested",
+      "refreshed": "Refresh requested",
+      "reconciled": "Reconcile requested",
+      "suspended": "Reconciliation suspended",
+      "resumed": "Reconciliation resumed",
+      "settingsSaved": "Argo CD connection saved",
+      "settingsRemoved": "Argo CD connection removed"
+    }
+  },
+  "err": {
+    "kubernetes": {
+      "gitops_invalid_name": "That is not a valid Kubernetes namespace or name.",
+      "gitops_invalid_kind": "The kind must be kustomizations or helmreleases.",
+      "gitops_invalid_revision": "That is not a valid branch, tag, commit or chart version.",
+      "gitops_invalid_revisions": "A multi-source application takes one revision per source, and a single-source application takes one revision.",
+      "gitops_invalid_via": "A sync goes through either Argo CD's API or the Kubernetes API.",
+      "gitops_not_installed": "This GitOps controller is not installed on the cluster.",
+      "gitops_cluster_forbidden": "The cluster credential is not allowed to do this.",
+      "gitops_operation_running": "Argo CD is already running an operation on this application. Wait for it to finish.",
+      "gitops_conflict": "The application changed while the sync was being requested. Try again.",
+      "gitops_deleting": "The application is being deleted.",
+      "gitops_prune_forbidden": "A sync with prune also needs the kubernetes.delete permission.",
+      "gitops_read_failed": "Could not read the GitOps objects from the cluster.",
+      "gitops_action_failed": "The GitOps action failed.",
+      "argocd_not_configured": "This cluster has no Argo CD API token, so only the Kubernetes API path is available.",
+      "argocd_unauthorized": "Argo CD did not accept the stored token. Save a new one.",
+      "argocd_denied": "Argo CD's RBAC does not allow the stored token to do this.",
+      "argocd_not_found": "Argo CD does not know this application.",
+      "argocd_refused": "Argo CD refused the request.",
+      "argocd_unreachable": "Argo CD could not be reached over a verified connection.",
+      "argocd_settings_invalid": "The Argo CD connection is not valid.",
+      "argocd_settings_failed": "Could not save the Argo CD connection."
+    }
+  },
+  "msg": {
+    "kubernetes": {
+      "argocd_synced": "Sync requested.",
+      "argocd_refreshed": "Refresh requested.",
+      "flux_reconciled": "Reconcile requested.",
+      "flux_suspended": "Reconciliation suspended.",
+      "flux_resumed": "Reconciliation resumed.",
+      "argocd_settings_removed": "Argo CD connection removed."
+    }
+  }
+}

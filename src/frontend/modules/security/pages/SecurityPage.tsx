@@ -31,6 +31,8 @@ import { ScannersTab } from '../components/ScannersTab';
 import { HttpsTab } from '../components/HttpsTab';
 import { PasswordSettingsSection } from '../components/PasswordSettingsSection';
 import { SecretsTab } from '../secrets/components/SecretsTab';
+import { SecretSourcesTab } from '../secrets/components/SecretSourcesTab';
+import { SecretSettingsTab } from '../secrets/components/SecretSettingsTab';
 import { PoliciesSection } from '@resources/components/security/PoliciesSection';
 import { EndpointsSection } from '@resources/components/security/EndpointsSection';
 import { EffectiveAccessTab } from '../components/access/EffectiveAccessTab';
@@ -161,6 +163,8 @@ export default function SecurityPage() {
           {showBuiltIn && activeTab === 'scanning' && <ScannersTab />}
           {showBuiltIn && activeTab === 'password' && <PasswordSettingsSection />}
           {showBuiltIn && activeTab === 'secrets' && <SecretsTab />}
+          {showBuiltIn && activeTab === 'secret-sources' && <SecretSourcesTab />}
+          {showBuiltIn && activeTab === 'secret-settings' && <SecretSettingsTab />}
         </div>
       </PageActionsSlotProvider>
     </div>

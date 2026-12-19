@@ -319,6 +319,12 @@
   },
   {
     "slug": "addon-ingress",
+    "method": "POST",
+    "path": "/api/ingress/controller/upgrade",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
     "method": "GET",
     "path": "/api/ingress/routes",
     "public": false
@@ -355,6 +361,24 @@
   },
   {
     "slug": "addon-ingress",
+    "method": "GET",
+    "path": "/api/ingress/metrics",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "POST",
+    "path": "/api/ingress/upstreams",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "POST",
+    "path": "/api/ingress/sleep",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
     "method": "POST",
     "path": "/api/ingress/hostnames",
     "public": false
@@ -369,6 +393,42 @@
     "slug": "addon-ingress",
     "method": "DELETE",
     "path": "/api/ingress/hostnames",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "GET",
+    "path": "/api/ingress/waf",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "PUT",
+    "path": "/api/ingress/waf",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "GET",
+    "path": "/api/ingress/waf/events",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "PUT",
+    "path": "/api/ingress/routes/{id}/waf",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "POST",
+    "path": "/api/ingress/routes/{id}/waf/exclusions",
+    "public": false
+  },
+  {
+    "slug": "addon-ingress",
+    "method": "DELETE",
+    "path": "/api/ingress/routes/{id}/waf/exclusions/{exId}",
     "public": false
   },
   {
@@ -447,6 +507,114 @@
     "slug": "addon-kubernetes",
     "method": "DELETE",
     "path": "/api/kubernetes/deployments/{namespace}/{name}",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "POST",
+    "path": "/api/kubernetes/manifests/apply",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "GET",
+    "path": "/api/kubernetes/gitops/argocd/applications",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "GET",
+    "path": "/api/kubernetes/gitops/argocd/applications/{namespace}/{name}",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "GET",
+    "path": "/api/kubernetes/gitops/argocd/applications/{namespace}/{name}/diff",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "POST",
+    "path": "/api/kubernetes/gitops/argocd/applications/{namespace}/{name}/sync",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "POST",
+    "path": "/api/kubernetes/gitops/argocd/applications/{namespace}/{name}/refresh",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "GET",
+    "path": "/api/kubernetes/gitops/argocd/settings",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "PUT",
+    "path": "/api/kubernetes/gitops/argocd/settings",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "DELETE",
+    "path": "/api/kubernetes/gitops/argocd/settings",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "GET",
+    "path": "/api/kubernetes/gitops/flux",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "POST",
+    "path": "/api/kubernetes/gitops/flux/{kind}/{namespace}/{name}/reconcile",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "POST",
+    "path": "/api/kubernetes/gitops/flux/{kind}/{namespace}/{name}/suspend",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "POST",
+    "path": "/api/kubernetes/gitops/flux/{kind}/{namespace}/{name}/resume",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "GET",
+    "path": "/api/kubernetes/policies",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "GET",
+    "path": "/api/kubernetes/policies/packs",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "POST",
+    "path": "/api/kubernetes/policies/preview",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "POST",
+    "path": "/api/kubernetes/policies/apply",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "POST",
+    "path": "/api/kubernetes/policies/revert",
     "public": false
   },
   {
@@ -1860,9 +2028,213 @@
     "public": false
   },
   {
+    "slug": "addon-tunnel",
+    "method": "GET",
+    "path": "/api/tunnel/tunnels",
+    "public": false
+  },
+  {
+    "slug": "addon-tunnel",
+    "method": "POST",
+    "path": "/api/tunnel/tunnels",
+    "public": false
+  },
+  {
+    "slug": "addon-tunnel",
+    "method": "DELETE",
+    "path": "/api/tunnel/tunnels/{id}",
+    "public": false
+  },
+  {
+    "slug": "addon-tunnel",
+    "method": "GET",
+    "path": "/api/tunnel/tunnels/{id}/exposures",
+    "public": false
+  },
+  {
+    "slug": "addon-tunnel",
+    "method": "GET",
+    "path": "/api/tunnel/tunnels/{id}/targets",
+    "public": false
+  },
+  {
+    "slug": "addon-tunnel",
+    "method": "POST",
+    "path": "/api/tunnel/tunnels/{id}/exposures",
+    "public": false
+  },
+  {
+    "slug": "addon-tunnel",
+    "method": "DELETE",
+    "path": "/api/tunnel/tunnels/{id}/exposures/{exposureId}",
+    "public": false
+  },
+  {
+    "slug": "addon-tunnel",
+    "method": "POST",
+    "path": "/api/tunnel/sweep",
+    "public": false
+  },
+  {
+    "slug": "addon-tunnel",
+    "method": "POST",
+    "path": "/api/tunnel/hostnames",
+    "public": false
+  },
+  {
+    "slug": "addon-tunnel",
+    "method": "GET",
+    "path": "/api/tunnel/hostnames",
+    "public": false
+  },
+  {
+    "slug": "addon-tunnel",
+    "method": "DELETE",
+    "path": "/api/tunnel/hostnames",
+    "public": false
+  },
+  {
     "slug": "identity-ldap",
     "method": "POST",
     "path": "/api/identity-ldap/auth",
     "public": true
+  },
+  {
+    "slug": "logging-loki",
+    "method": "GET",
+    "path": "/api/loki/store",
+    "public": false
+  },
+  {
+    "slug": "logging-loki",
+    "method": "POST",
+    "path": "/api/loki/store",
+    "public": false
+  },
+  {
+    "slug": "logging-loki",
+    "method": "POST",
+    "path": "/api/loki/store/connect",
+    "public": false
+  },
+  {
+    "slug": "logging-loki",
+    "method": "DELETE",
+    "path": "/api/loki/store",
+    "public": false
+  },
+  {
+    "slug": "logging-loki",
+    "method": "POST",
+    "path": "/api/loki/store/test",
+    "public": false
+  },
+  {
+    "slug": "logging-loki",
+    "method": "GET",
+    "path": "/api/loki/shippers",
+    "public": false
+  },
+  {
+    "slug": "logging-loki",
+    "method": "POST",
+    "path": "/api/loki/shippers/{env}",
+    "public": false
+  },
+  {
+    "slug": "logging-loki",
+    "method": "DELETE",
+    "path": "/api/loki/shippers/{env}",
+    "public": false
+  },
+  {
+    "slug": "logging-loki",
+    "method": "GET",
+    "path": "/api/loki/shippers/{env}/manifest",
+    "public": false
+  },
+  {
+    "slug": "logging-loki",
+    "method": "GET",
+    "path": "/api/loki/kubernetes-manifest",
+    "public": false
+  },
+  {
+    "slug": "logging-loki",
+    "method": "PUT",
+    "path": "/api/loki/tenants/{env}",
+    "public": false
+  },
+  {
+    "slug": "logging-loki",
+    "method": "POST",
+    "path": "/api/loki/query",
+    "public": false
+  },
+  {
+    "slug": "logging-loki",
+    "method": "GET",
+    "path": "/api/loki/labels",
+    "public": false
+  },
+  {
+    "slug": "secrets-1password",
+    "method": "POST",
+    "path": "/api/secrets-1password/get",
+    "public": false
+  },
+  {
+    "slug": "secrets-1password",
+    "method": "POST",
+    "path": "/api/secrets-1password/test",
+    "public": false
+  },
+  {
+    "slug": "secrets-bitwarden",
+    "method": "POST",
+    "path": "/api/secrets-bitwarden/get",
+    "public": false
+  },
+  {
+    "slug": "secrets-bitwarden",
+    "method": "POST",
+    "path": "/api/secrets-bitwarden/test",
+    "public": false
+  },
+  {
+    "slug": "secrets-infisical",
+    "method": "POST",
+    "path": "/api/secrets-infisical/get",
+    "public": false
+  },
+  {
+    "slug": "secrets-infisical",
+    "method": "POST",
+    "path": "/api/secrets-infisical/test",
+    "public": false
+  },
+  {
+    "slug": "secrets-keeper",
+    "method": "POST",
+    "path": "/api/secrets-keeper/get",
+    "public": false
+  },
+  {
+    "slug": "secrets-keeper",
+    "method": "POST",
+    "path": "/api/secrets-keeper/test",
+    "public": false
+  },
+  {
+    "slug": "secrets-vault",
+    "method": "POST",
+    "path": "/api/secrets-vault/get",
+    "public": false
+  },
+  {
+    "slug": "secrets-vault",
+    "method": "POST",
+    "path": "/api/secrets-vault/test",
+    "public": false
   }
 ]

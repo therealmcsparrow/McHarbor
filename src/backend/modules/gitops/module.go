@@ -5,6 +5,7 @@ package gitops
 
 import (
 	"context"
+	"log/slog"
 
 	coordc "github.com/therealmcsparrow/mcharbor/core/contracts/coordinator"
 	envc "github.com/therealmcsparrow/mcharbor/core/contracts/environments"
@@ -33,6 +34,20 @@ func init() {
 		module.Require(r, WritebackKey)
 		module.Require(r, ConfigBackupKey)
 		module.Require(r, PushRedeployKey)
+		var mounted *Service
+		// Git sources that predate the allow-list get it seeded once from what they already use.
+		r.OnStart(func(ctx context.Context) error {
+			if mounted == nil {
+				return nil
+			}
+			n, err := mounted.SeedAllowedSecrets(ctx)
+			if err != nil {
+				slog.Warn("gitops: seeding the allowed vault secrets failed; retried on the next start", "error", err)
+			} else if n > 0 {
+				slog.Info("gitops: seeded the allowed vault secrets of existing Git sources", "stacks", n)
+			}
+			return nil
+		})
 		r.OnMount(func(_ context.Context, s *module.Scope) error {
 			var err error
 			app := module.Need(s, router.AppKey, &err)
@@ -49,6 +64,7 @@ func init() {
 			AttachWriteback(app, svc, writeback)
 			AttachConfigBackup(app, svc, backup)
 			svc.AttachPushRedeployer(push)
+			mounted = svc
 			return nil
 		})
 		return nil

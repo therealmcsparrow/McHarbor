@@ -44,6 +44,19 @@ Select a node and the right-hand panel offers four tabs:
 The **Help** tab is per node type and worth reading before guessing at a field; the **Debug**
 tab is the fastest way to learn what a node actually emits.
 
+A field can hold a `${secret:NAME}` reference to the vault (Shift + right-click it to pick
+one). Saving the canvas with a new or changed reference needs `secrets.use` at the secret's
+scope, looked up in the node's own **environment** setting. A node with none runs in the
+environment its trigger or caller supplies, so the save covers every secret of that name it
+can reach and records each one you may use. Without the grant the save is refused with 403
+`err.workflow.secret_reference_denied`, naming the field (for example `auth.token`) and the
+secret. A run resolves only references a save recorded for that workflow and node, so the
+same node id in another workflow does not share them.
+
+Flow variables whose name starts with `_` (such as `_workflowId`) belong to McHarbor. A
+**Set variable** node, or a **Change** node on the flow scope, that names one fails the node.
+See [Saving a reference needs `secrets.use`](../../screens/security/secrets.md#saving-a-reference-needs-secretsuse).
+
 ## Skip and disable
 
 Two switches that change how a node behaves without deleting it:
@@ -89,7 +102,8 @@ fills. **Stop** halts a running execution.
 
 A workflow exports as a portable JSON document carrying its name, description, status, canvas
 and variables, along with the original ids and timestamps. Import creates a new workflow from
-one. Both need `workflows.manage`.
+one. Both need `workflows.manage`. An import whose nodes reference vault secrets also needs
+`secrets.use` on each of them.
 
 This is how a workflow moves between McHarbor installs, and how one gets into version control.
 

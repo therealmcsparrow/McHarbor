@@ -38,6 +38,15 @@ type ResolveScope struct {
 	// recognises their database from a 64-character digest. Optional; the id
 	// stands in when it is empty.
 	ResourceName string
+	// ApprovalID, when set, is the id external references were approved under in place of
+	// ResourceID: a container's name can be reused, so its approvals hang off an id that cannot.
+	ApprovalID string
+	// LinkedOnly resolves a vault reference only when a row records it for this resource, field
+	// and secret id, so a name typed into a path no save check covers never resolves.
+	LinkedOnly bool
+	// RecordExistingOnly lets a resolve refresh a recorded reference row but never add one. A module
+	// sets it while its upgrade seed is incomplete, so an unchecked reference never becomes a link.
+	RecordExistingOnly bool
 }
 
 // ErrUnresolved names a reference that matched nothing. It is deliberately
@@ -95,7 +104,7 @@ func parseReferences(value string) ([]string, string) {
 		end += start
 
 		name := value[start+len(referencePrefix) : end]
-		if !nameRe.MatchString(name) {
+		if !isReferenceName(name) {
 			// Not a well-formed reference — pass it through untouched.
 			out.WriteString(value[i : end+1])
 			i = end + 1
@@ -131,10 +140,49 @@ func parseReferences(value string) ([]string, string) {
 // work, and it is why a stack can override a shared credential without
 // renaming anything.
 func (s *Service) lookup(ctx context.Context, name string, scope ResolveScope) (string, string, int, error) {
-	type candidate struct {
-		query string
-		args  []any
+	// Bounded at four candidates — stack, environment, global, application —
+	// so the per-iteration read is scope precedence, not an N+1 over a result
+	// set. Application is last deliberately: it can only ever resolve a name
+	// that resolves to nothing today.
+	for _, c := range lookupCandidates(name, scope) {
+		var (
+			id, ciphertext string
+			version        int
+		)
+		err := s.db.QueryRowContext(ctx, c.query, c.args...).Scan(&id, &ciphertext, &version)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return "", "", 0, fmt.Errorf("looking up secret %s: %w", name, err)
+		}
+
+		// One of three named callers of decryptValue, which is the single
+		// place this module calls encryption.Decrypt. See its comment.
+		plaintext, err := s.decryptValue(ciphertext, id)
+		if err != nil {
+			return "", "", 0, fmt.Errorf("decrypting secret %s: %w", name, err)
+		}
+		return id, plaintext, version, nil
 	}
+
+	return "", "", 0, &ErrUnresolved{Name: name}
+}
+
+// lookupCandidate is one scope's query, each selecting id, value and version.
+type lookupCandidate struct {
+	query string
+	args  []any
+}
+
+// lookupCandidates lists the queries lookup tries, narrowest scope first.
+func lookupCandidates(name string, scope ResolveScope) []lookupCandidate {
+	// An external reference is a reference, but never a vault row: no scope of the vault may
+	// answer for it, so a vault secret can never be named like one and stand in for it.
+	if strings.HasPrefix(name, externalScheme) {
+		return nil
+	}
+	type candidate = lookupCandidate
 	candidates := make([]candidate, 0, 4)
 
 	if scope.StackName != "" {
@@ -164,34 +212,7 @@ func (s *Service) lookup(ctx context.Context, name string, scope ResolveScope) (
 		        WHERE name = ? AND scope = 'application' LIMIT 1`,
 		args: []any{name},
 	})
-
-	// Bounded at four candidates — stack, environment, global, application —
-	// so the per-iteration read is scope precedence, not an N+1 over a result
-	// set. Application is last deliberately: it can only ever resolve a name
-	// that resolves to nothing today.
-	for _, c := range candidates {
-		var (
-			id, ciphertext string
-			version        int
-		)
-		err := s.db.QueryRowContext(ctx, c.query, c.args...).Scan(&id, &ciphertext, &version)
-		if errors.Is(err, sql.ErrNoRows) {
-			continue
-		}
-		if err != nil {
-			return "", "", 0, fmt.Errorf("looking up secret %s: %w", name, err)
-		}
-
-		// One of three named callers of decryptValue, which is the single
-		// place this module calls encryption.Decrypt. See its comment.
-		plaintext, err := s.decryptValue(ciphertext, id)
-		if err != nil {
-			return "", "", 0, fmt.Errorf("decrypting secret %s: %w", name, err)
-		}
-		return id, plaintext, version, nil
-	}
-
-	return "", "", 0, &ErrUnresolved{Name: name}
+	return candidates
 }
 
 // ResolveValue substitutes every `${secret:NAME}` in one string.
@@ -207,9 +228,22 @@ func (s *Service) ResolveValue(ctx context.Context, value string, scope ResolveS
 
 	resolved := literal
 	for _, name := range names {
+		if strings.HasPrefix(name, externalScheme) {
+			plaintext, err := s.resolveExternal(ctx, name, scope)
+			if err != nil {
+				return "", err
+			}
+			resolved = strings.ReplaceAll(resolved, referencePrefix+name+"}", plaintext)
+			continue
+		}
 		id, plaintext, version, err := s.lookup(ctx, name, scope)
 		if err != nil {
 			return "", err
+		}
+		if scope.LinkedOnly {
+			if err := s.checkLinkedOnly(ctx, scope, field, name, id); err != nil {
+				return "", err
+			}
 		}
 		resolved = strings.ReplaceAll(resolved, referencePrefix+name+"}", plaintext)
 		s.recordUse(ctx, id, version, scope, field)
@@ -290,6 +324,15 @@ func (s *Service) recordUse(ctx context.Context, secretID string, version int, s
 	resourceName := scope.ResourceName
 	if resourceName == "" {
 		resourceName = scope.ResourceID
+	}
+	if scope.RecordExistingOnly {
+		// No save checked this reference, so its use may refresh a link but never create one.
+		if _, err := s.db.ExecContext(ctx,
+			"UPDATE secret_references SET resource_name = ?, environment_id = ?, applied_version = ? WHERE ref_key = ?",
+			resourceName, environmentID, version, refKey(secretID, scope.ResourceType, scope.ResourceID, fieldPtr)); err != nil {
+			slog.Warn("refreshing secret reference failed", "secret_id", secretID, "error", err)
+		}
+		return
 	}
 	if err := s.TouchReference(ctx, SecretReference{
 		SecretID:       secretID,

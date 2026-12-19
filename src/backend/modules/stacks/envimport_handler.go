@@ -116,6 +116,8 @@ func writeEnvImportError(w http.ResponseWriter, r *http.Request, err error) bool
 		response.BadRequestCause(w, r, ErrStackEnvImportVaultBad, err)
 	case errors.Is(err, ErrEnvImportVaultExists):
 		response.ConflictCause(w, r, ErrStackEnvImportVaultExists, err)
+	case errors.Is(err, ErrEnvImportVaultDiffers):
+		response.ConflictCause(w, r, ErrStackEnvVaultDiffers, err)
 	case errors.Is(err, ErrEnvImportVaultDenied):
 		response.ForbiddenCode(w, r, ErrStackEnvImportVaultDenied)
 	case errors.Is(err, ErrEnvImportSecretRef):

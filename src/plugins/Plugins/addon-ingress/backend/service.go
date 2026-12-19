@@ -49,6 +49,11 @@ func (s *Service) Status(ctx context.Context, envID string) (ControllerStatus, e
 		return st, nil
 	}
 	st.Installed, st.AcmeEmail, st.LastError, st.Image = true, ctrl.AcmeEmail, ctrl.LastError, ctrl.Image
+	want, err := s.desiredImage(ctx, *ctrl)
+	if err != nil {
+		return st, err
+	}
+	st.UpgradeAvailable = ctrl.Image != want
 	routes, err := s.st.routes(ctx, envID)
 	if err != nil {
 		return st, err
@@ -88,18 +93,79 @@ func (s *Service) Install(ctx context.Context, envID, email string) error {
 	if err != nil {
 		return err
 	}
-	cfg, err := RenderCaddyfile(email, routes)
+	image := controllerImage
+	waf, err := s.st.wafSettings(ctx, envID)
 	if err != nil {
 		return err
 	}
-	if err := s.eng.Install(ctx, envID, controllerImage, cfg); err != nil {
+	if anyWAFRoute(routes) || waf.ImageSwitchedAt != "" {
+		// Routes stored with a firewall mode before the controller existed install straight onto the WAF image.
+		if pinnedCaddyWAFImage == "" {
+			return ErrWAFImageUnpinned
+		}
+		image = pinnedCaddyWAFImage
+	}
+	cfg, err := s.render(ctx, envID, image, email, routes)
+	if err != nil {
 		return err
 	}
-	if err := s.st.saveController(ctx, Controller{EnvironmentID: envID, AcmeEmail: email, Image: controllerImage, LastGood: cfg}); err != nil {
+	if err := s.eng.Install(ctx, envID, image, cfg); err != nil {
 		return err
+	}
+	if err := s.st.saveController(ctx, Controller{EnvironmentID: envID, AcmeEmail: email, Image: image, LastGood: cfg}); err != nil {
+		return err
+	}
+	if image != controllerImage && waf.ImageSwitchedAt == "" {
+		waf.ImageSwitchedAt = now()
+		if err := s.st.saveWAFSettings(ctx, waf); err != nil {
+			return err
+		}
 	}
 	s.connect(ctx, envID, routes)
 	return nil
+}
+
+// anyWAFRoute reports whether any route runs the rule set.
+func anyWAFRoute(routes []Route) bool {
+	for _, r := range routes {
+		if r.WAFMode != WAFOff && r.WAFMode != "" {
+			return true
+		}
+	}
+	return false
+}
+
+// desiredImage is the image the controller should run: the WAF pin once the environment has switched
+// (turning the firewall off later keeps it, so there is no flip-flop), the stock pin otherwise. An
+// unpinned WAF build leaves a switched controller where it is.
+func (s *Service) desiredImage(ctx context.Context, c Controller) (string, error) {
+	waf, err := s.st.wafSettings(ctx, c.EnvironmentID)
+	if err != nil {
+		return "", err
+	}
+	if ImageIsWAF(c.Image) || waf.ImageSwitchedAt != "" {
+		if pinnedCaddyWAFImage == "" {
+			return c.Image, nil
+		}
+		return pinnedCaddyWAFImage, nil
+	}
+	return controllerImage, nil
+}
+
+// render is RenderCaddyfileWAF with the environment's firewall settings and exclusions loaded.
+func (s *Service) render(ctx context.Context, envID, image, email string, routes []Route) (string, error) {
+	if !ImageIsWAF(image) {
+		return RenderCaddyfileFor(image, email, routes)
+	}
+	settings, err := s.st.wafSettings(ctx, envID)
+	if err != nil {
+		return "", err
+	}
+	excl, err := s.st.exclusions(ctx, envID)
+	if err != nil {
+		return "", err
+	}
+	return RenderCaddyfileWAF(image, email, routes, &wafRender{Settings: settings, Exclusions: excl})
 }
 
 // Uninstall removes the controller and, unless purge is set, keeps the
@@ -171,6 +237,8 @@ func routeFromInput(envID string, in RouteInput, prev *Route) (Route, error) {
 	if prev != nil {
 		r.ID, r.CreatedAt, r.RedirectHTTPS = prev.ID, prev.CreatedAt, prev.RedirectHTTPS
 		r.AuthUser, r.AuthHash, r.ManagedBy = prev.AuthUser, prev.AuthHash, prev.ManagedBy
+		// An edit never wakes a sleeping stack: the route stays parked until the host gives it back.
+		r.SleepProject, r.WakeURL, r.WakeToken = prev.SleepProject, prev.WakeURL, prev.WakeToken
 	}
 	if in.RedirectHTTPS != nil {
 		r.RedirectHTTPS = *in.RedirectHTTPS
@@ -219,6 +287,9 @@ func (s *Service) createRoute(ctx context.Context, envID string, in RouteInput, 
 		return r, err
 	}
 	r.ManagedBy = managedBy
+	if err := s.refuseTiedPrefix(ctx, envID, r); err != nil {
+		return r, err
+	}
 	r.ID, r.CreatedAt = newID(), now()
 	r.UpdatedAt = r.CreatedAt
 	if err := s.st.insertRoute(ctx, r); err != nil {
@@ -235,6 +306,24 @@ func (s *Service) createRoute(ctx context.Context, envID string, in RouteInput, 
 	return s.st.route(ctx, envID, r.ID)
 }
 
+// refuseTiedPrefix refuses a route whose prefix Caddy would read as another route's on the same host:
+// the exact same prefix stays ErrRouteExists, a case or trailing-slash variant is ErrRoutePrefixTaken.
+func (s *Service) refuseTiedPrefix(ctx context.Context, envID string, r Route) error {
+	routes, err := s.st.routes(ctx, envID)
+	if err != nil {
+		return err
+	}
+	other, tied := tiedRoute(r, routes)
+	switch {
+	case !tied:
+		return nil
+	case other.PathPrefix == r.PathPrefix:
+		return ErrRouteExists
+	default:
+		return ErrRoutePrefixTaken
+	}
+}
+
 // UpdateRoute replaces a route's settings, restoring the old row if the proxy rejects the new one.
 func (s *Service) UpdateRoute(ctx context.Context, envID, id string, in RouteInput) (Route, error) {
 	prev, err := s.st.route(ctx, envID, id)
@@ -243,6 +332,9 @@ func (s *Service) UpdateRoute(ctx context.Context, envID, id string, in RouteInp
 	}
 	r, err := routeFromInput(envID, in, &prev)
 	if err != nil {
+		return r, err
+	}
+	if err := s.refuseTiedPrefix(ctx, envID, r); err != nil {
 		return r, err
 	}
 	r.UpdatedAt = now()
@@ -281,9 +373,15 @@ func (s *Service) connect(ctx context.Context, envID string, routes []Route) map
 			targets = append(targets, r.Target)
 		}
 	}
-	failed := map[string]string{}
+	failed := s.attachAliases(ctx, envID, &targets)
 	for t, err := range s.eng.ConnectTargets(ctx, envID, targets) {
 		failed[t] = err.Error()
+	}
+	_, wakeFailed := s.joinWake(ctx, envID, routes)
+	for t, msg := range wakeFailed {
+		if _, ok := failed[t]; !ok {
+			failed[t] = msg
+		}
 	}
 	return failed
 }
@@ -303,7 +401,7 @@ func (s *Service) reapply(ctx context.Context, envID string) error {
 	if err != nil {
 		return err
 	}
-	cfg, err := RenderCaddyfile(c.AcmeEmail, routes)
+	cfg, err := s.render(ctx, envID, c.Image, c.AcmeEmail, routes)
 	if err != nil {
 		return err
 	}

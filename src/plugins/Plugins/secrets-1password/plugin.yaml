@@ -1,0 +1,55 @@
+# Copyright (c) 2026 McSparrow. All rights reserved.
+# McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+schema: "mcharbor.plugin/v1"
+
+slug:     "secrets-1password"
+name:     "1Password"
+version:  "1.0.0"
+author:   "McSparrow"
+license:  "McHarbor"
+description: >-
+  Reads secrets from 1Password with a service account (through the 1Password SDK) or from a
+  self-hosted 1Password Connect server, so a compose file can reference them as
+  ${secret:ext://<source>/<vault>/<item>#<field>}.
+
+mcharbor: ">=2026.12.02"
+go:       ">=1.23"
+
+permissions:
+  - i18n.namespace.add:secrets_1password
+  - audit.emit
+
+consumes_permissions:
+  - "secrets.use"
+
+contributes:
+  routes:
+    - method: POST
+      path: "/api/secrets-1password/get"
+      requires_permission: "secrets.use"
+      audit_required: false
+    - method: POST
+      path: "/api/secrets-1password/test"
+      requires_permission: "secrets.use"
+      audit_required: false
+  menu: []
+  widgets: []
+  nodes: []
+  i18n_namespaces:
+    - "secrets_1password"
+  forms:
+    - resource: "secret_source"
+      kind:     "config_form"
+      key:      "onepassword"
+  capabilities:
+    - kind: secret-source
+      provider_type: onepassword
+      i18n_ns: secrets_1password
+      label_key: source.label
+      routes:
+        get: "/api/secrets-1password/get"
+        test: "/api/secrets-1password/test"
+
+signature: ""
+checksum:  ""

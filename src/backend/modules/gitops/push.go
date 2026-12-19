@@ -16,6 +16,9 @@ import (
 	"time"
 
 	"github.com/rs/xid"
+
+	"github.com/therealmcsparrow/mcharbor/core/audit"
+	"github.com/therealmcsparrow/mcharbor/core/secrets"
 )
 
 // Delivery and per-stack result statuses of a push.
@@ -58,9 +61,10 @@ var ErrPushUnavailable = errors.New("gitops: push redeploys are not available on
 // pushed commit into the managed stack and redeploys it through the stacks service, so the
 // stack's own guards (another environment, McHarbor itself) apply. actor names the push for logs.
 // env, when not nil, is the complete variable set to store with the compose file. A redeploy a
-// before-deploy hook refuses leaves the stack's saved files as they were.
+// before-deploy hook refuses leaves the stack's saved files as they were. allowed is the stack's
+// vault allow-list: a listed reference in env is recorded as a link with no person behind the save.
 type PushRedeployer interface {
-	RedeployFromGit(ctx context.Context, envID, name, actor, compose string, env map[string]string) error
+	RedeployFromGit(ctx context.Context, envID, name, actor, compose string, env map[string]string, allowed []string) error
 	// StackEnv returns the stack's stored variables, vault references included.
 	StackEnv(ctx context.Context, name string) (map[string]string, error)
 	// TargetsMcHarbor reports whether the stack runs McHarbor itself, which a push must never redeploy.
@@ -298,7 +302,7 @@ func (s *Service) pushCandidates(ctx context.Context, repoID, branch string) ([]
 			return nil, fmt.Errorf("gitops: reading a push-redeploy stack: %w", err)
 		}
 		src.RedeployOnPush = on != 0
-		src.WatchPaths = decodeWatchPaths(watch)
+		src.WatchPaths = decodeStringList(watch)
 		src.StackName = c.StackName
 		out = append(out, c)
 	}
@@ -743,10 +747,10 @@ func (s *Service) drainPush(ctx context.Context, job pushJob) {
 // the outcome. The opt-in is read again so a stack switched off while queued is left alone.
 func (s *Service) runPush(ctx context.Context, job pushJob) {
 	var on int
-	var composePath, envPath, lastCommit string
+	var composePath, envPath, lastCommit, allowed string
 	err := s.db.QueryRowContext(ctx,
-		`SELECT redeploy_on_push, compose_path, env_path, last_commit FROM gitops_stack_sources WHERE stack_id = ?`, job.src.StackID,
-	).Scan(&on, &composePath, &envPath, &lastCommit)
+		`SELECT redeploy_on_push, compose_path, env_path, last_commit, allowed_secrets FROM gitops_stack_sources WHERE stack_id = ?`, job.src.StackID,
+	).Scan(&on, &composePath, &envPath, &lastCommit, &allowed)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && on == 0) {
 		s.finishPushResult(ctx, job.resultID, resultSkipped, "Redeploy on push was switched off before this ran")
 		return
@@ -786,8 +790,17 @@ func (s *Service) runPush(ctx context.Context, job pushJob) {
 		s.finishPushResult(ctx, job.resultID, resultFailed, fmt.Sprintf("fetching the compose file failed: %v", err))
 		return
 	}
-	env, notes := s.envFromPush(ctx, redeployer, job, envPath)
-	if err := redeployer.RedeployFromGit(ctx, job.envID, job.stackName, job.actor, compose, env); err != nil {
+	env, fileVars, stored, notes := s.envFromPush(ctx, redeployer, job, envPath, decodeStringList(allowed))
+	var refusal deployRefusal
+	if err := refuseUnlistedSecrets(job.stackName, decodeStringList(allowed), compose, fileVars, stored); errors.As(err, &refusal) {
+		s.finishPushResult(ctx, job.resultID, resultFailed, refusal.message(ctx))
+		return
+	}
+	linkCtx, links := secrets.CollectLinks(ctx)
+	err = redeployer.RedeployFromGit(linkCtx, job.envID, job.stackName, job.actor, compose, env, decodeStringList(allowed))
+	// A link is recorded once the variables are saved, even when the deploy that follows fails.
+	s.auditPushLinks(ctx, job, links)
+	if err != nil {
 		s.finishPushResult(ctx, job.resultID, resultFailed, fmt.Sprintf("redeploying stack %s failed: %v", job.stackName, err))
 		return
 	}
@@ -801,29 +814,57 @@ func (s *Service) runPush(ctx context.Context, job pushJob) {
 	s.finishPushResult(ctx, job.resultID, resultOK, strings.Join(notes, "; "))
 }
 
+// auditPushLinks records the vault links a push saved as the system on the strength of the stack's
+// allow-list, naming the stack, the commit and the user who last saved the list, when one is known.
+func (s *Service) auditPushLinks(ctx context.Context, job pushJob, links *secrets.LinkedSet) {
+	detail := links.String()
+	logger := s.audit()
+	if detail == "" || logger == nil {
+		return
+	}
+	var listedBy string
+	if err := s.db.QueryRowContext(ctx, `SELECT COALESCE(updated_by, '') FROM gitops_stack_sources WHERE stack_id = ? LIMIT 1`,
+		job.src.StackID).Scan(&listedBy); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		slog.Warn("gitops: reading who allow-listed the stack's secrets failed", "stack", job.stackName, "error", err)
+	}
+	detail += " commit=" + job.after
+	if listedBy != "" {
+		// updated_by is whoever last saved the Git source, the allow-list included.
+		detail += " source_updated_by=" + listedBy
+	}
+	if err := logger.RecordContext(context.WithoutCancel(ctx), "", "gitops", audit.Entry{
+		Action: "gitops.push.secrets_linked", Severity: "info", EntityType: "stack", EntityID: job.src.StackID,
+		EntityName: job.stackName, EnvironmentID: job.envID, Details: detail,
+	}); err != nil {
+		slog.Warn("gitops: auditing the push's secret links failed", "stack", job.stackName, "error", err)
+	}
+}
+
 // envFromPush reads the stack's env file at the pushed commit and merges it into the stack's
-// stored variables. It returns nil when the push did not change the env file, and notes the
-// variables it left alone (a vault link, a masked value) so the delivery records them.
-func (s *Service) envFromPush(ctx context.Context, r PushRedeployer, job pushJob, envPath string) (map[string]string, []string) {
+// stored variables. It returns nil when the push did not change the env file; the file's own
+// variables and the stored ones, for the allow-list check; and notes the variables it left alone
+// (a vault link, a masked value) so the delivery records them.
+func (s *Service) envFromPush(ctx context.Context, r PushRedeployer, job pushJob, envPath string, allowed []string) (map[string]string, map[string]string, map[string]string, []string) {
 	if !job.applyEnv || envPath == "" {
-		return nil, nil
+		return nil, nil, nil, nil
 	}
 	content, err := s.composeFetcher()(ctx, composeRequest{
 		RepoID: job.repoID, Branch: job.branch, Commit: job.after, ComposePath: envPath, WorkID: job.resultID + "-env",
 	})
 	if err != nil {
-		return nil, []string{"the env file was not applied: " + err.Error()}
+		return nil, nil, nil, []string{"the env file was not applied: " + err.Error()}
 	}
 	stored, err := r.StackEnv(ctx, job.stackName)
 	if err != nil {
-		return nil, []string{"the env file was not applied: reading the stack's variables failed: " + err.Error()}
+		return nil, nil, nil, []string{"the env file was not applied: reading the stack's variables failed: " + err.Error()}
 	}
-	merged, conflicts := mergeGitEnv(stored, parseEnvFile(content))
+	file := parseEnvFile(content)
+	merged, conflicts := mergeGitEnv(stored, file, allowed)
 	var notes []string
 	if len(conflicts) > 0 {
 		notes = append(notes, "env variables not changed: "+strings.Join(conflicts, ", "))
 	}
-	return merged, notes
+	return merged, file, stored, notes
 }
 
 func (s *Service) markPushRunning(ctx context.Context, resultID string) {

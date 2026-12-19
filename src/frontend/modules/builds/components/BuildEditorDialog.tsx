@@ -22,7 +22,12 @@ import { ReadableScheduleField } from '@resources/components/ReadableScheduleFie
 import { PERM } from '@core/auth/permissionKeys';
 import { usePermissionGate } from '@resources/hooks/usePermissionGate';
 import { useEnvironmentStore } from '@resources/stores/environment';
-import { useBuilders, useSaveBuildDefinition, type BuildDefinition } from '../hooks/useBuilds';
+import {
+  useBuilders,
+  useSaveBuildDefinition,
+  type BuildBuilderKind,
+  type BuildDefinition,
+} from '../hooks/useBuilds';
 import { draftFrom, draftProblem, emptyDraft, inputFrom, type BuildDraft } from '../hooks/buildDraft';
 import { BuildPlatformField } from './BuildPlatformField';
 
@@ -39,6 +44,8 @@ export function BuildEditorDialog({ open: isOpen, definition, onClose }: BuildEd
     </Dialog>
   );
 }
+
+const BUILDER_KINDS: BuildBuilderKind[] = ['dockerfile', 'railpack', 'nixpacks'];
 
 const TAG_PLACEHOLDERS = '{{commit}} {{short_commit}} {{date}} {{ref}}';
 
@@ -94,6 +101,8 @@ function BuildEditorBody({ definition, onClose }: { definition: BuildDefinition 
   const builderId = draft.builderEnvironmentId || firstBuilder;
   const builderMultiPlatform = builders.data?.find((b) => b.environmentId === builderId)?.multiPlatform;
   const problem = draftProblem(draft, builderMultiPlatform);
+  const platformProblem = problem?.startsWith('builds.multiPlatform.') ? problem : null;
+  const builderProblem = problem?.startsWith('builds.builder.') ? problem : null;
 
   const submit = () =>
     save.mutate(
@@ -130,18 +139,30 @@ function BuildEditorBody({ definition, onClose }: { definition: BuildDefinition 
             {...field}
           />
           <DraftInput field="contextPath" label={t('builds.field.contextPath')} {...field} />
-          <DraftInput
-            field="dockerfilePath"
-            label={t('builds.field.dockerfilePath')}
-            hint={t('builds.field.dockerfileHint')}
-            {...field}
-          />
-          <DraftInput field="target" label={t('builds.field.target')} {...field} />
+          <FormField label={t('builds.field.buildWith')} description={t('builds.field.buildWithHint')}>
+            <Select
+              value={draft.builder}
+              onChange={(value) => set('builder', value as BuildBuilderKind)}
+              options={BUILDER_KINDS.map((kind) => ({ value: kind, label: t(`builds.builderKind.${kind}`) }))}
+              ariaLabel={t('builds.field.buildWith')}
+            />
+          </FormField>
+          {draft.builder === 'dockerfile' && (
+            <>
+              <DraftInput
+                field="dockerfilePath"
+                label={t('builds.field.dockerfilePath')}
+                hint={t('builds.field.dockerfileHint')}
+                {...field}
+              />
+              <DraftInput field="target" label={t('builds.field.target')} {...field} />
+            </>
+          )}
           <BuildPlatformField
             value={draft.platforms}
             onChange={(next) => set('platforms', next)}
             builderMultiPlatform={builderMultiPlatform}
-            problem={problem}
+            problem={platformProblem}
           />
           <DraftInput
             field="repository"
@@ -201,7 +222,24 @@ function BuildEditorBody({ definition, onClose }: { definition: BuildDefinition 
             />
             {t('builds.field.redeployStacks')}
           </label>
+          {draft.builder !== 'dockerfile' && (
+            <label className="flex items-center gap-2 text-sm text-foreground" title={t('builds.field.planNetworkHint')}>
+              <Switch checked={draft.planNetwork} onCheckedChange={(checked) => set('planNetwork', checked)} />
+              {t('builds.field.planNetwork')}
+            </label>
+          )}
         </div>
+        {draft.builder !== 'dockerfile' && (
+          <p className="text-xs text-muted-foreground">{t('builds.field.planNetworkHint')}</p>
+        )}
+        {draft.builder === 'railpack' && (
+          <p className="text-xs text-muted-foreground">{t('builds.builder.railpackLocalOnly')}</p>
+        )}
+        {builderProblem && (
+          <p role="alert" className="text-xs text-destructive">
+            {t(builderProblem)}
+          </p>
+        )}
         {draft.redeployStacks && (
           <p className="text-xs text-muted-foreground">{t('builds.field.redeployStacksHint')}</p>
         )}

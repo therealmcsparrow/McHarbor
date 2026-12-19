@@ -138,7 +138,8 @@
     "protected": "Dit is een beschermde container (McHarbor of zijn agent) en wordt nooit automatisch gewijzigd.",
     "stack_remove": "Het verwijderen van een stack wordt nooit gepland; haal hem neer vanaf de stackpagina.",
     "stack_stop": "Het stoppen van een stack wordt nooit gepland; stop hem vanaf de stackpagina.",
-    "git_compose": "Het compose-bestand van de stack komt uit Git; deploy het via de GitOps-pipeline."
+    "git_compose": "Het compose-bestand van de stack komt uit Git; deploy het via de GitOps-pipeline.",
+    "secret_reference": "De gewenste omgeving noemt een kluisgeheim waarmee deze container niet is gebouwd; koppel het in McHarbor in plaats van via de gewenste staat."
   },
   "refusal": {
     "stale": "De afwijking is veranderd sinds dit plan is geschreven. In plaats daarvan is een nieuw plan geschreven.",

@@ -44,13 +44,18 @@ Each entry has a `kind` and the fields that kind uses. Any other field is refuse
 | `agent-rpc` | `send`, optional `observe` | — | The agent bridge (`core/agentrpc`). Narrows the host's ceiling to the message types the plugin may send and the unsolicited frames it may observe. See [Agent RPC](./agent-rpc/README.md). |
 | `reboot-drain` | `subject_type`, `routes` {`running`, `stop`} | `subject_type` | The host reboot (`modules/system`). Two plugin routes that list and stop running guests. See [Reboot drain](./reboot-drain/README.md). |
 | `approval-source` | `subject_type`, `routes` {`pending`, `decided`} | `subject_type` | The approvals queue (`modules/approvals`). Two plugin routes through which the plugin's own proposed actions appear in the queue and it is told each verdict. See [Approval source](#approval-source). |
+| `secret-source` | `provider_type`, `i18n_ns`, `label_key`, `routes` {`get`, `test`} | `provider_type` | External secret references (`core/secrets` resolver, `modules/secrets`). Two plugin `POST` routes gated on `secrets.use` through which the host fetches a value for `${secret:ext://...}` and tests a source's login. See [Secret source](#secret-source). |
 | `hostname-provider` | `routes` {`request`, `status`, `release`} | none | Status pages (`modules/statuspages`). Three plugin routes that publish a public hostname proxied to McHarbor, report its provisioning state and give it back. See [Hostname provider](#hostname-provider). |
 | `service-link-source` | `path`, `label_key`, `i18n_ns` | `path` | The launcher surfaces (`useLinkedContainers`, the Ctrl+K Apps group, the My apps widget, `mcharbor links list`). One plugin `GET` route, called with `?env=`, that returns `[{name, url, containerId?, environmentId?}]`. See [Service link source](#service-link-source). |
+| `ingress-metrics` | `routes` {`metrics`, `upstream`} | none | Compose autoscaling (`modules/autoscaler`) and scale-to-zero (`modules/stacksleep`). A `GET` of the proxy's request counters per hostname and a `POST` that puts the replicas of one compose service behind a single upstream name. See [Ingress metrics](#ingress-metrics). |
+| `ingress-sleep` | `routes` {`sleep`} | none | Scale-to-zero (`modules/stacksleep`). A `POST` that parks every route of one compose project behind the host's wake handler, or gives them back. See [Ingress sleep](#ingress-sleep). |
 | `hook-subscriber` | `events` | — (one per plugin) | The host event bus (`core/pluginhooks`). Lists the bus events the plugin's `SubscribeHooks` may subscribe to; each arrives as JSON. See [Hook subscriber](#hook-subscriber). |
 | `data-root-participant` | `mode`, `i18n_ns`, `label_key`, `routes` | — (one per plugin) | The data-root move (`modules/dataroot`). Makes the plugin's workloads, or its own mover, part of a move to a new data root. See [Data-root participant](#data-root-participant). |
 | `availability-source` | `subject_type`, `label_key`, `i18n_ns`, `permission` | `subject_type` | Availability history (`modules/availability`). The subject type the plugin reports spans for through the recorder on its Lifecycle handle, the label the history shows it under, and the plugin's own key that gates reading it. See [Availability history](../../observability/availability/README.md#for-plugin-authors). |
 | `search-source` | `i18n_ns`, `sources` | — (one per plugin) | The Ctrl+K palette (`GlobalSearch`). Lists the palette searches while open, one group per source. See [Search palette](./search/README.md). |
 | `search-action` | `i18n_ns`, `actions` | — (one per plugin) | The Ctrl+K palette's Actions group. Navigation-only entries into the plugin's own pages, each gated on a key the plugin owns or consumes. See [Search palette](./search/README.md). |
+| `log-store` | `i18n_ns`, `label_key`, `routes` {`query`, `labels`, optional `manifest`}, `filters` | — (one per plugin; the first slug wins) | The Logs page's Stored mode (`modules/logs`, `GET /api/logs/stored`, `/stored/labels`). Searches stored container and pod logs through the plugin, as the requester. See [Log store](#log-store). |
+| `kubernetes-apply` | `routes` {`apply`, `targets`} | — (one per plugin; the first slug wins) | The pod-log shipper broker (`POST /api/logs/stored/shipper/apply`, `GET /api/logs/stored/shipper/targets`). Applies a manifest another plugin generated to a cluster, as the requester. See [Log store](#log-store). |
 
 Placeholders in `pages` and `routes`: `{subject}` is the backed-up object's id and `{id}` is the
 run or schedule id. The host path-escapes every value.
@@ -354,11 +359,16 @@ reboot calls).
 - An `agent-rpc` lists `send` types inside the host ceiling and `observe` types the host can observe, each once.
 - A `hostname-provider` names a `POST` `request`, a `GET` `status` and a `DELETE` `release` route the plugin declares, with no placeholders, not public, each with a `requires_permission` the plugin adds or consumes.
 - A `service-link-source` names a `GET` `path` the plugin declares, without placeholders, not public, with a `requires_permission` the plugin adds or consumes, plus `label_key` and `i18n_ns` together.
+- An `ingress-metrics` names a `GET` `metrics` and a `POST` `upstream` route the plugin declares, with no placeholders, not public, each with a `requires_permission` the plugin adds or consumes.
+- An `ingress-sleep` names one `POST` `sleep` route the plugin declares, with no placeholders, not public, with a `requires_permission` the plugin adds or consumes.
 - An `approval-source` names a `GET` `pending` route gated on `approvals.view` and a `POST` `decided` route gated on `approvals.decide`, no placeholders, not public, both keys listed under the plugin's `consumes_permissions`.
+- A `secret-source` names a `provider_type` token, `i18n_ns` and `label_key`, and two `POST` routes `get` and `test` gated on `secrets.use`, no placeholders, not public, with `secrets.use` under the plugin's `consumes_permissions`.
 - A `reboot-drain` names a `GET` `running` route and a `POST` `stop` route the plugin declares, with no placeholders, not public, each with a `requires_permission` the plugin adds or consumes.
 - A `search-source` names `GET` routes the plugin declares, without placeholders, each with a `requires_permission` the plugin adds or consumes; so does a source's optional `fan_out` list, which is exclusive with `env_scoped`. A `search-action` names a `permission` the plugin adds or consumes. Both link only into `/plugins/<own slug>` and use icons from `src/contracts/plugincaps/search_icons.yaml` (see [Search palette](./search/README.md)).
 - A `hook-subscriber` lists `events` from the closed set in [Hook subscriber](#hook-subscriber), each once, and carries no other field.
 - A `data-root-participant` is held to the rules in [Data-root participant](#data-root-participant): a mode, its exact set of routes, each declared, not public and gated by a key the plugin adds, and `data_root.move` under `consumes_permissions`.
+- A `log-store` names a `POST` `query` and a `GET` `labels` route, and optionally a `GET` `manifest` route, each declared, without placeholders, not public and gated by a key the plugin adds; lists `logs.view` under `consumes_permissions`; and declares one to five `filters`, each a distinct key from `stack`, `service`, `container`, `namespace`, `pod` with a `label_key`.
+- A `kubernetes-apply` names a `POST` `apply` and a `GET` `targets` route, each declared, without placeholders, not public and gated by a key the plugin adds.
 - An `availability-source` has a token `subject_type`, a `label_key` that is an i18n key, an `i18n_ns`, and a `permission` the plugin adds itself. The recorder also refuses the host's own types, `container` and `environment`, at report time.
 - A `workflow-node-alias` names a bare `alias` and exactly one of a `node` listed under
   `contributes.nodes` or a `channel_type`.
@@ -541,6 +551,47 @@ environment McHarbor's own container runs on.
 redaction. A `request` for a hostname the plugin already serves to a different upstream must be
 refused, never overwritten.
 
+## Ingress metrics
+
+An `ingress-metrics` lets a reverse-proxy plugin give the host the request counters of its proxy and a way to put the replicas of one compose service behind a single upstream name, so the autoscaler (`modules/autoscaler`) can scale by request rate without naming the plugin.
+
+```yaml
+capabilities:
+  - kind: ingress-metrics
+    routes:
+      metrics: "/api/ingress/metrics"
+      upstream: "/api/ingress/upstreams"
+```
+
+`routes` has exactly the keys `metrics` (a `GET`) and `upstream` (a `POST`). Each names a route the plugin declares, with no placeholders, not public, with a `requires_permission` the plugin owns. The host calls them in-process, with `?env=`, as the operator who last saved an autoscaling policy, so the plugin's own permission middleware judges each call; only the first loaded plugin that declares the kind is used.
+
+- `metrics` answers `{ running, hosts: [{ host, requests, targets }] }`. `requests` is a cumulative counter, so the host differences two reads for a rate and treats a drop as a restart; `targets` are the upstream names the host's routes use. A plugin with no proxy installed answers `running: false`.
+- `upstream` takes `{ project, service }` and answers `{ alias, replicas, routes }`. The host remembers the `alias` and matches it against `targets`; it never builds the name itself.
+- Each host may also carry `projects`: the compose projects its targets belong to. Scale-to-zero ties a hostname's requests to a stack through it, so the host never has to know how the plugin names an upstream. A plugin that leaves it out simply has no hostname that fronts any stack.
+
+Validation lives in `core/plugincaps/ingress_metrics.go`, is mirrored in `plugin dev validate`, and runs the shared cases in `src/contracts/plugincaps/cases.yaml`. Older hosts reject the unknown kind, so a plugin that declares it needs a host from this release.
+
+## Ingress sleep
+
+An `ingress-sleep` lets a reverse-proxy plugin park the routes of a sleeping compose project behind the host's wake handler, so scale-to-zero (`modules/stacksleep`) can stop an idle stack and start it on the next request without naming the plugin. The host uses it only together with an `ingress-metrics` of the **same** plugin, because the request counts that say a stack is idle must come from the proxy whose routes it parks.
+
+```yaml
+capabilities:
+  - kind: ingress-sleep
+    routes:
+      sleep: "/api/ingress/sleep"
+```
+
+`routes` has exactly the key `sleep` (a `POST`), a route the plugin declares, with no placeholders, not public, with a `requires_permission` the plugin owns. The host calls it in-process, with `?env=`, as the operator who saved the stack's sleep policy.
+
+- `{ project, wakeUrl, token }` parks every route whose target belongs to `project`: the upstream stays as it is, and the proxy asks `wakeUrl` (method `GET`, the path of the URL, the token in the `X-McHarbor-Wake` header, the client's `Cookie` and `Authorization` removed) before it proxies. A `2xx` lets the request through; anything else is the visitor's answer. `wakeUrl` is `http(s)://host[:port]/path` with nothing that could be read as proxy configuration, and the token is 32 to 128 URL-safe characters; a plugin refuses anything else with `400`. A project no route fronts is `409`.
+- `{ project, release: true }` gives the routes back. It is idempotent.
+- `{ project, probe: true }` changes nothing and answers `ready` (whether every parked route's target accepts a connection from the proxy) and `unsupported` (the proxy cannot probe at all). The host waits for it (and for the stack's healthchecks) before it reports a wake done.
+- `{ members: true }` changes nothing and needs no project: `wake: [{ containerId, ip, name, project }]` lists who is on the network the proxy reaches the wake host over, as the runtime reports it now. The host guards its own current address there and refuses a stack that sits on it. The wake host must never be joined to the network the routed workloads use.
+- The answer is `{ routes, hosts }`: how many routes changed and their hostnames.
+
+Validation lives in `core/plugincaps/ingress_sleep.go`, is mirrored in `plugin dev validate`, and runs the shared cases in `src/contracts/plugincaps/cases.yaml`. Older hosts reject the unknown kind, so a plugin that declares it needs a host from this release.
+
 ## Service link source
 
 A `service-link-source` lets a plugin put named URLs beside the ones containers declare through `mcharbor.url` labels, without the host naming the plugin.
@@ -583,6 +634,39 @@ When a request is approved, denied, expired or withdrawn, the host calls the `de
 Because the calls are made as the reader or approver, each plugin route is gated on the host key that person already holds. Proposals therefore surface when an approver has the queue open (the on-call page refreshes every 30 seconds) and the host's push notification to approvers goes out when one is first filed. Validation lives in `core/plugincaps/approval_source.go` and is mirrored in `plugin dev validate`; both run the shared cases in `src/contracts/plugincaps/cases.yaml`. The KVM plugin uses it for balancing groups with `requireApproval`.
 
 
+## Secret source
+
+A `secret-source` lets a plugin serve `${secret:ext://<source>/<path>[#field]}` references for one kind
+of external secret manager, without the host naming the plugin.
+
+```yaml
+consumes_permissions: ["secrets.use"]
+contributes:
+  forms:
+    - {resource: secret_source, kind: config_form, key: vault}
+  capabilities:
+    - kind: secret-source
+      provider_type: vault
+      i18n_ns: secrets_vault
+      label_key: source.label
+      routes:
+        get: "/api/secrets-vault/get"
+        test: "/api/secrets-vault/test"
+```
+
+An operator adds a source of that `provider_type` under Security → Secrets → External sources; the
+plugin's `config_form` for `secret_source` keyed by the provider type renders its non-secret settings.
+When a deploy resolves a reference, the host finds the source by name, reads its login from the vault
+and calls `get` in-process (as the person deploying, or as the system for a background deploy) with
+`{ config, credentials, path, field }`. The plugin answers `{ success, data: { value } }`. `test`
+receives `{ config, credentials }` and answers a success envelope when the login works.
+
+A failure should answer a fixed code with `404` (not found), `401`/`403` (refused) or `504` (timeout);
+the host maps the status to its own fixed reasons and never shows the plugin's text. The host bounds a
+fetch at 10 seconds, so a plugin should answer within about 9. Validation lives in
+`core/plugincaps/secret_source.go` and is mirrored in `plugin dev validate`; both run the shared cases
+in `src/contracts/plugincaps/cases.yaml`. See [External secret managers](../../plugins/secret-managers/README.md).
+
 ## Hook subscriber
 
 A `hook-subscriber` lets a plugin react to events on the host bus without the host naming the plugin and without a new field on `HostContext`.
@@ -619,3 +703,28 @@ Events, each delivered as a JSON object of builtin values (keys are only ever ad
 Delivery never blocks the bus. Each plugin has its own queue of 256 events and one worker. When a handler cannot keep up, further events for that plugin are dropped and counted, and a log line names the plugin. A panic in a handler is recovered and counted. The plugin is unsubscribed when it unloads, is disabled or is uninstalled, and a reload replaces its subscriptions. Events are not replayed after a restart, with one exception: `environment.data_root_changed` is replayed with reason `replay`.
 
 The event list is `plugincaps.HookEvents`; `pluginhooks.Events()` must equal it (a test holds them together), and `mcharbor plugin dev validate` carries the same list, checked by the shared cases in `src/contracts/plugincaps/cases.yaml`.
+
+## Log store
+
+A `log-store` puts a **Live | Stored** toggle on the Logs page. Without one the toggle is absent and `/api/logs/stored*` answer `404 err.logs.store_missing`.
+
+```yaml
+  capabilities:
+    - kind: log-store
+      i18n_ns: loki
+      label_key: capability.label
+      routes:
+        query: "/api/loki/query"
+        labels: "/api/loki/labels"
+        manifest: "/api/loki/kubernetes-manifest"
+      filters:
+        - {key: container, label_key: filters.container}
+```
+
+The host routes require `logs.view` on `?env=`. `Parse` resolves each named route's `requires_permission` into the capability's `routePermissions`, and the host checks the requester holds that key in the environment before calling anything (the Logs page also hides the Stored toggle without the `query` key). The host then calls the plugin routes in-process **as the requester**, with that environment as `?env=`, so the plugin checks its own key (for `logging-loki`, `loki.query`) again. The host bounds a search before the plugin sees it: at most 1000 lines, a range of at most 30 days, a 15 s timeout, text up to 1024 characters (a regex up to 256, and it must compile), and only the declared filter keys.
+
+- `query` takes `POST` `{start, end, labels: {<filter key>: value}, text, mode: contains|exact|regex, limit, cursor}` and answers `{lines: [{ts, line, labels}], nextCursor}`. The host returns lines newest first, caps each at 16 KiB and drops labels that are not declared filters.
+- `labels` takes `GET ?start=&end=` and answers `{labels: {<filter key>: [values]}}`.
+- `manifest` (optional) takes `GET` and answers `{manifest, target}`: a Kubernetes manifest for this environment's pod-log shipper and the cluster it is for.
+
+A `kubernetes-apply` is the other half. `POST /api/logs/stored/shipper/apply?env=` checks the store's `manifest` key and the applier's `apply` key, then makes the host fetch the store's `manifest` and post `{manifest, target}` to the applier's `apply` route, both as the requester, so the manifest (it carries a push token) never reaches the browser and each plugin checks its own key. `GET /api/logs/stored/shipper/targets?env=` lists the applier's `targets` route as `[{id, name}]`, dropping any other field. The host audits the apply as `logs.stored.shipper_applied`.

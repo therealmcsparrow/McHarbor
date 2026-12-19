@@ -15,7 +15,9 @@ import {
   useUpdateStackEnvVars,
 } from '@resources/hooks/useStacks';
 import { PromoteToSecretDialog } from '@resources/components/secrets/PromoteToSecretDialog';
-import { EnvironmentVarRow } from './EnvironmentVarRow';
+import { SecretUsagePanel } from '@resources/components/secrets/SecretUsagePanel';
+import { EnvironmentVarRow, type VaultNudgeProps } from './EnvironmentVarRow';
+import { useDismissVaultNudge, useMoveEnvToVault, useVaultNudges } from '../../hooks/useVaultNudges';
 import { EnvironmentTabEditor } from './EnvironmentTabEditor';
 import { EnvImportDialog } from './EnvImportDialog';
 import { isRedactedValue } from '@resources/utils/env-redaction';
@@ -45,6 +47,14 @@ export function EnvironmentTab({ stackName, editing, readOnly = false }: Environ
   // revealed first — which is why the action is only offered on a visible row.
   const [promoteTarget, setPromoteTarget] = useState<{ key: string; value: string } | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const { data: nudgeKeys = [] } = useVaultNudges(stackName, !readOnly && !editing);
+  const moveToVault = useMoveEnvToVault(stackName);
+  const dismissNudge = useDismissVaultNudge(stackName);
+  const nudge: VaultNudgeProps = {
+    onMove: (key) => moveToVault.mutate([key]),
+    onDismiss: (key) => dismissNudge.mutate(key),
+    busy: moveToVault.isPending || dismissNudge.isPending,
+  };
   const [editEntries, setEditEntries] = useState<Array<{ key: string; value: string }>>([]);
   const [seededFrom, setSeededFrom] = useState<{ envVars: typeof envVars; editing: boolean | undefined }>({
     envVars: undefined,
@@ -135,6 +145,9 @@ export function EnvironmentTab({ stackName, editing, readOnly = false }: Environ
   return (
     <div>
       {importControls}
+      <div className="mb-3">
+        <SecretUsagePanel resourceType="stack" resourceId={stackName} environmentId={stack?.environmentId} />
+      </div>
       <div className="overflow-hidden rounded-lg border border-border">
         <table className="w-full text-sm">
           <thead className="bg-muted">
@@ -156,6 +169,7 @@ export function EnvironmentTab({ stackName, editing, readOnly = false }: Environ
                 visible={visibleKeys.has(key)}
                 onToggleVisibility={toggleVisibility}
                 onPromote={(promoteKey, promoteValue) => setPromoteTarget({ key: promoteKey, value: promoteValue })}
+                nudge={nudgeKeys.includes(key) ? nudge : undefined}
               />
             ))}
           </tbody>

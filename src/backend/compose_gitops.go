@@ -161,7 +161,10 @@ type pushStacks interface {
 // and a deploy a before-deploy hook refuses puts the previous files back, so a refusal leaves the
 // stack exactly as it was. Any other failure keeps the new files and says so. actor is logged:
 // the stacks service has no actor field.
-func (p gitopsPushRedeployer) RedeployFromGit(ctx context.Context, envID, name, actor, compose string, env map[string]string) error {
+//
+// allowed is the stack's vault allow-list: a listed reference the variables add is recorded as a
+// link by the system, since the push has no person behind it. Anything else is refused.
+func (p gitopsPushRedeployer) RedeployFromGit(ctx context.Context, envID, name, actor, compose string, env map[string]string, allowed []string) error {
 	slog.Info("gitops: redeploying a stack from a push", "stack", name, "actor", actor)
 	self, err := p.svc.TargetsMcHarbor(ctx, envID, name)
 	if err != nil {
@@ -180,7 +183,7 @@ func (p gitopsPushRedeployer) RedeployFromGit(ctx context.Context, envID, name, 
 			return fmt.Errorf("reading the variables of %s: %w", name, err)
 		}
 	}
-	st, err := p.svc.Update(ctx, name, stacks.UpdateRequest{Compose: &compose, EnvVars: env})
+	st, err := p.svc.Update(ctx, name, stacks.UpdateRequest{Compose: &compose, EnvVars: env, AllowedSecrets: allowed})
 	if err != nil {
 		return fmt.Errorf("saving the files of %s: %w", name, err)
 	}
@@ -193,7 +196,7 @@ func (p gitopsPushRedeployer) RedeployFromGit(ctx context.Context, envID, name, 
 	}
 	var refusal *stacks.HookRefusal
 	if errors.As(err, &refusal) {
-		restore := stacks.UpdateRequest{Compose: &previousCompose}
+		restore := stacks.UpdateRequest{Compose: &previousCompose, AllowedSecrets: allowed}
 		if env != nil {
 			restore.EnvVars = previousEnv
 		}

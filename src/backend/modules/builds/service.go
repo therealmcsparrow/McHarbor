@@ -90,6 +90,8 @@ type Service struct {
 	audit       auditRecorder
 	leader      func(ctx context.Context) bool
 	now         func() time.Time
+	// refSeed is the upgrade seed of stored references; a run insists on recorded ones once done.
+	refSeed *secrets.SeedGate
 
 	slots     chan struct{}
 	mu        sync.Mutex
@@ -110,7 +112,7 @@ func NewService(store *Store, pool *docker.ClientPool, enc *encryption.Service, 
 		store: store, enc: enc, secrets: secretsResolver, registries: registries, dataDir: dataDir, logger: logger,
 		now: func() time.Time { return time.Now().UTC() }, slots: make(chan struct{}, maxConcurrentBuilds),
 		running: map[string]string{}, cancels: map[string]context.CancelFunc{}, lastFired: map[string]string{},
-		transfers: newContextTransfers(store.db),
+		transfers: newContextTransfers(store.db), refSeed: secrets.NewSeedGate(store.db, secretRefSeedTable),
 	}
 	if pool != nil {
 		s.clients = func(ctx context.Context, envID string) (builderClient, error) {
@@ -143,9 +145,13 @@ func (s *Service) validateForSave(ctx context.Context, in DefinitionInput) (Defi
 	}
 	// Several platforms need docker buildx on the builder; refusing at save time names the
 	// requirement now instead of failing the first scheduled run hours later.
-	if len(in.Platforms) > 1 {
-		if _, err := s.multiPlatformTarget(ctx, in.BuilderEnvironmentID); err != nil {
-			return in, err
+	if len(in.Platforms) > 1 || in.Builder == BuilderRailpack {
+		target, err := s.multiPlatformTarget(ctx, in.BuilderEnvironmentID)
+		if err != nil {
+			return in, railpackBuildxErr(in.Builder, err)
+		}
+		if in.Builder == BuilderRailpack && isAgentTarget(target) {
+			return in, ErrRailpackNeedsLocalBuilder
 		}
 	}
 	return in, nil
@@ -158,7 +164,18 @@ func (s *Service) Create(ctx context.Context, in DefinitionInput, createdByID, c
 	if err != nil {
 		return nil, err
 	}
-	return s.store.CreateDefinition(ctx, in, createdByID, createdBy)
+	d, err := s.store.CreateDefinition(ctx, in, createdByID, createdBy)
+	if err != nil {
+		return nil, err
+	}
+	// The id exists only once the row does, so a refused approval removes the new definition again.
+	if err := s.approveExternal(ctx, d.ID, in, nil); err != nil {
+		if derr := s.store.DeleteDefinition(ctx, d.ID); derr != nil {
+			return nil, fmt.Errorf("%w (removing the refused definition also failed: %w)", err, derr)
+		}
+		return nil, err
+	}
+	return d, nil
 }
 
 // Update validates and replaces a definition.
@@ -167,7 +184,67 @@ func (s *Service) Update(ctx context.Context, id string, in DefinitionInput) (*D
 	if err != nil {
 		return nil, err
 	}
+	current, err := s.store.definition(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	// A definition moved to another builder resolves at a new scope, so nothing it held counts.
+	var stored map[string]string
+	if current.BuilderEnvironmentID == in.BuilderEnvironmentID {
+		stored = secretFields(current.GitTokenRef, current.BuildArgs)
+	}
+	if err := s.approveExternal(ctx, id, in, stored); err != nil {
+		return nil, err
+	}
 	return s.store.UpdateDefinition(ctx, id, in)
+}
+
+// externalSourceScope reports which environment an external reference's source belongs to.
+type externalSourceScope interface {
+	ExternalSourceEnvironment(ctx context.Context, name string) (string, bool, error)
+}
+
+// externalApprover is the vault's save-time check for `${secret:ext://...}`.
+type externalApprover interface {
+	ApproveExternalReferences(ctx context.Context, res secrets.ExternalResource, values ...string) error
+}
+
+// referenceApprover is the vault's save-time check for every `${secret:...}`.
+type referenceApprover interface {
+	ApproveReferences(ctx context.Context, res secrets.ReferenceTarget, fields, stored map[string]string) error
+}
+
+// secretFields is a definition's resolvable fields under the names a run resolves them by.
+func secretFields(gitTokenRef string, buildArgs map[string]string) map[string]string {
+	fields := make(map[string]string, len(buildArgs)+1)
+	if gitTokenRef != "" {
+		fields["gitToken"] = gitTokenRef
+	}
+	for k, v := range buildArgs {
+		fields["buildArg:"+k] = v
+	}
+	return fields
+}
+
+// approveExternal checks the definition's references for its builds, as the person saving, under
+// the resource a run resolves with: a new vault reference needs secrets.use and is recorded, an
+// ext:// one needs its source's approval. stored is the saved definition's fields (nil on create),
+// so an unchanged one never fails a save. A vault without the vault check approves ext:// only.
+func (s *Service) approveExternal(ctx context.Context, id string, in DefinitionInput, stored map[string]string) error {
+	if a, ok := s.secrets.(referenceApprover); ok {
+		return a.ApproveReferences(ctx, secrets.ReferenceTarget{Type: "module", ID: "builds:" + id,
+			EnvironmentID: in.BuilderEnvironmentID, Name: in.Name}, secretFields(in.GitTokenRef, in.BuildArgs), stored)
+	}
+	a, ok := s.secrets.(externalApprover)
+	if !ok {
+		return nil
+	}
+	values := []string{in.GitTokenRef}
+	for _, v := range in.BuildArgs {
+		values = append(values, v)
+	}
+	return a.ApproveExternalReferences(ctx, secrets.ExternalResource{Type: "module", ID: "builds:" + id,
+		EnvironmentID: in.BuilderEnvironmentID}, values...)
 }
 
 // Get returns one definition.
@@ -195,7 +272,17 @@ func (s *Service) Delete(ctx context.Context, id string) (*Definition, error) {
 	if err := s.store.DeleteDefinition(ctx, id); err != nil {
 		return nil, err
 	}
+	if f, ok := s.secrets.(externalForgetter); ok {
+		if err := f.ForgetExternalApprovals(ctx, "module", "builds:"+id); err != nil {
+			slog.Warn("builds: dropping external secret approvals failed", "definition", id, "error", err)
+		}
+	}
 	return &d.Definition, nil
+}
+
+// externalForgetter drops a deleted definition's external approvals.
+type externalForgetter interface {
+	ForgetExternalApprovals(ctx context.Context, resourceType, resourceID string) error
 }
 
 // GenerateWebhookSecret mints, encrypts and stores a definition's secret and

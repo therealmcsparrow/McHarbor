@@ -243,8 +243,16 @@ func (r *reportProvider) ContributeFacet(ctx context.Context, req plugin.ReportF
 			res.Capacity = append(res.Capacity, p.capacity(snap)...)
 		case plugin.ReportFacetHealth:
 			res.Health = append(res.Health, p.health(snap)...)
+			if gr, hasGitOps := rd.(gitopsHealthReader); hasGitOps {
+				rows, sources := gr.gitopsHealth(ctx, c, p)
+				res.Health, res.Sources = append(res.Health, rows...), append(res.Sources, sources...)
+			}
 		case plugin.ReportFacetExposure:
 			res.Exposure = append(res.Exposure, p.exposure(snap)...)
+			if pr, hasPolicy := rd.(policyExposureReader); hasPolicy {
+				rows, sources := pr.policyExposure(ctx, c, p)
+				res.Exposure, res.Sources = append(res.Exposure, rows...), append(res.Sources, sources...)
+			}
 		case plugin.ReportFacetCost:
 			res.Cost = append(res.Cost, p.cost(snap)...)
 		}

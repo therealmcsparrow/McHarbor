@@ -132,10 +132,112 @@
     "webhooks": "Ganchos web",
     "git": "Git",
     "hooks": "Hooks de despliegue",
+    "autoscaling": "Autoescalado",
+    "sleep": "Suspensión",
     "editMode": "Editar",
     "descriptionPlaceholder": "Descripción de la pila...",
     "tabs": {
       "ariaLabel": "Secciones del stack"
+    }
+  },
+  "autoscaling": {
+    "title": "Autoescalado",
+    "description": "Mantiene cada servicio entre un mínimo y un máximo de réplicas según la CPU, la memoria y la tasa de peticiones. Está desactivado hasta que lo active para un servicio. Un servicio escala hacia arriba cuando se supera cualquier objetivo, y hacia abajo solo cuando todos los objetivos están por debajo de su límite, tras el tiempo de espera.",
+    "enabled": "Autoescalado",
+    "enabledFor": "Autoescalar {{service}}",
+    "min": "Réplicas mínimas",
+    "max": "Réplicas máximas",
+    "cpu": "Objetivo de CPU (% por réplica)",
+    "cpuHelp": "La cifra de Docker, donde 100 es un núcleo totalmente usado. 0 deja fuera la CPU.",
+    "memory": "Objetivo de memoria (% del límite)",
+    "memoryHelp": "Porcentaje del límite de memoria del contenedor. 0 deja fuera la memoria.",
+    "rps": "Peticiones por segundo por réplica",
+    "rpsHelp": "Se lee del proxy de ingress. 0 deja fuera las peticiones.",
+    "upCooldown": "Espera al escalar hacia arriba (minutos)",
+    "downCooldown": "Espera al escalar hacia abajo (minutos)",
+    "cooldownHelp": "Cuánto esperar tras cualquier escalado antes de volver a escalar.",
+    "save": "Guardar política",
+    "saved": "Política de autoescalado guardada",
+    "lastScaled": "Último escalado {{when}}",
+    "lastDecision": "Última decisión",
+    "lastDecisionIs": "Última decisión: {{decision}}",
+    "ingressError": "No se pudo informar al proxy de las réplicas",
+    "notice": {
+      "controller_upgrade": "Las métricas de tasa de peticiones necesitan actualizar el controlador. Actualice el controlador de ingress de este entorno; hasta entonces no se puede leer la tasa de peticiones y este objetivo no cuenta al escalar hacia arriba."
+    },
+    "decision": {
+      "deploy_in_progress": "Hay un despliegue en curso; el escalado se reintenta en la próxima comprobación",
+      "refused_container_name": "Rechazado: el servicio define container_name",
+      "refused_fixed_ports": "Rechazado: el servicio publica un puerto fijo del host",
+      "refused_self": "Rechazado: la pila ejecuta McHarbor",
+      "scale_failed": "El último escalado falló; el registro del servidor indica la causa",
+      "service_missing": "El servicio ya no está en el archivo compose",
+      "no_running_replicas": "No hay réplicas en ejecución; una pila detenida nunca se inicia",
+      "paused_asleep": "En pausa mientras la pila está suspendida; el mínimo vuelve cuando despierta"
+    },
+    "refusal": {
+      "container_name": "Este servicio define container_name, así que solo puede ejecutar un contenedor. Quite container_name del archivo compose para autoescalarlo.",
+      "fixed_ports": "Este servicio publica un puerto fijo del host, que solo una réplica puede ocupar. Publique solo el puerto del contenedor o ponga el servicio tras el proxy de ingress.",
+      "self": "Esta pila ejecuta McHarbor y no se puede autoescalar."
+    },
+    "problem": {
+      "bounds": "El mínimo debe ser al menos 1 y no superar el máximo, que es como mucho 50.",
+      "targets": "Una política activa necesita un objetivo de CPU, memoria o tasa de peticiones."
+    },
+    "history": {
+      "title": "Historial de escalado",
+      "empty": "Esta pila aún no se ha escalado.",
+      "change": "Cambio",
+      "failedTitle": "El escalado falló"
+    }
+  },
+  "sleep": {
+    "title": "Suspender cuando esté inactiva",
+    "description": "Detiene esta pila tras un tiempo sin solicitudes a través del proxy de ingress y la vuelve a iniciar con la siguiente solicitud. Un navegador ve una página que indica que el sitio se está iniciando y que se recarga sola; las demás solicitudes esperan hasta que la pila esté en marcha.",
+    "policy": "Política de suspensión",
+    "enabled": "Suspender cuando esté inactiva",
+    "enabledFor": "Suspender {{stack}} cuando esté inactiva",
+    "idle": "Suspender tras (minutos sin solicitudes)",
+    "idleHelp": "Se cuenta con los contadores de solicitudes del proxy de ingress, que se leen cada 30 segundos.",
+    "hold": "Retener otras solicitudes (segundos)",
+    "holdHelp": "Una solicitud que no es una carga de página espera este tiempo a la pila y después recibe 503 con Retry-After.",
+    "wakeUrl": "Dirección de activación",
+    "wakeUrlHelp": "La dirección http o https en la que el proxy de este entorno llega a McHarbor, sin ruta.",
+    "wakeUrlHelpDefault": "La dirección http o https en la que el proxy de este entorno llega a McHarbor, sin ruta. Si se deja vacía se usa {{fallback}}.",
+    "save": "Guardar política de suspensión",
+    "saved": "Política de suspensión guardada",
+    "wake": "Despertar ahora",
+    "woken": "La pila está despierta",
+    "status": "Estado de suspensión",
+    "state": {
+      "awake": "Despierta",
+      "asleep": "Suspendida",
+      "waking": "Despertando"
+    },
+    "lastRequest": "Última solicitud {{when}}",
+    "noRequest": "Aún no se ha contado ninguna solicitud",
+    "sleptAt": "Se suspendió {{when}}",
+    "wokeAt": "Despertó por última vez {{when}}",
+    "hosts": "Nombres de host",
+    "noHosts": "Ninguna ruta de ingress apunta a esta pila, así que nada podría despertarla. Añada primero una ruta en la página de Ingress.",
+    "noIngress": "La suspensión necesita el plugin Ingress y TLS en una versión que pueda aparcar rutas.",
+    "self": "Esta pila ejecuta McHarbor y nunca puede suspenderse.",
+    "lastError": "Último problema al suspender o despertar",
+    "note": {
+      "no_route": "Ya ninguna ruta de ingress apunta a esta pila, así que sigue despierta.",
+      "self": "Esta pila ejecuta McHarbor y sigue despierta.",
+      "deploy_in_progress": "Había un despliegue en curso cuando la pila debía suspenderse; se vuelve a intentar en la siguiente comprobación.",
+      "no_ingress": "Falta el plugin de ingress o no puede aparcar rutas, así que la pila sigue despierta."
+    },
+    "problem": {
+      "idle": "Suspenda tras 1 a 10080 minutos.",
+      "hold": "Retenga las solicitudes de 5 a 300 segundos.",
+      "wakeUrl": "Escriba la dirección de activación como http(s)://host[:puerto], sin ruta. Es necesaria para activar la suspensión."
+    },
+    "history": {
+      "title": "Historial de suspensión",
+      "empty": "Esta pila aún no se ha suspendido.",
+      "failedTitle": "Falló la suspensión o la activación"
     }
   },
   "hooks": {
@@ -191,7 +293,10 @@
         "reinstall": "Reinstalar",
         "restart": "Reiniciar",
         "git_redeploy": "Redespliegue desde Git",
-        "webhook_redeploy": "Redespliegue por webhook"
+        "webhook_redeploy": "Redespliegue por webhook",
+        "scale": "Escalado",
+        "sleep": "Suspender",
+        "wake": "Despertar"
       },
       "outcome": {
         "ok": "Superado",
@@ -397,5 +502,14 @@
       "waitingForApiRecovery": "Esperando a que la API de McHarbor vuelva a estar en línea...",
       "apiRecoveryTimeout": "La API de McHarbor no volvió a estar en línea a tiempo."
     }
+  },
+  "vaultNudge": {
+    "looksSecret": "Parece un secreto",
+    "move": "Mover al almacén",
+    "moveHint": "Guarde el valor en el almacén y sustitúyalo por una referencia. El valor nunca sale del servidor.",
+    "moveDenied": "Mover al almacén requiere stacks.manage, secrets.manage y secrets.use.",
+    "dismiss": "No es un secreto",
+    "moved": "Movido al almacén",
+    "moveFailed": "No se pudo mover al almacén"
   }
 }

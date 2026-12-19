@@ -148,8 +148,12 @@ func (s *Service) TestConnectionSteps(ctx context.Context, providerID string) (*
 			if id := s.missingLinkedSecretID(ctx, provider); id != "" {
 				detail = fmt.Sprintf("the client secret links to vault secret %s, which no longer exists; link another secret or enter a value", id)
 			} else {
-				// The message names the secret, field and provider, never a value.
-				detail = "a linked configuration field is broken: " + err.Error() + "; link another secret or enter a value"
+				// The error text stays in the log; the report names fields and secret ids only.
+				detail = "a linked configuration field is broken; check the server log, then link another secret or enter a value"
+				if broken := s.brokenConfigLinks(ctx, provider); len(broken) > 0 {
+					detail = "a linked configuration field points at a vault secret that no longer exists: " +
+						strings.Join(broken, ", ") + "; link another secret or enter a value"
+				}
 			}
 		}
 		steps = configStart.finish(steps, "fail", detail)

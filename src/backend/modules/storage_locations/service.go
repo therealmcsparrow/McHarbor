@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"maps"
 	"strconv"
 	"strings"
@@ -304,42 +305,77 @@ func (s *Service) Update(ctx context.Context, userID, id string, input UpdateSto
 	if err != nil {
 		return nil, nil, err
 	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	if err := db.RetryOnBusy(ctx, 5, func() error {
+		return s.writeUpdate(ctx, id, input, plan, now)
+	}); err != nil {
+		return nil, nil, err
+	}
+	changes, err := s.applyPlan(ctx, userID, plan)
+	if err != nil {
+		// The column writes are committed, so the row comes back with the error
+		// and the caller can audit what did happen.
+		item, itemErr := s.ByID(ctx, id)
+		if itemErr != nil {
+			slog.Error("reading a storage location after a failed link step", "id", id, "error", itemErr)
+		}
+		return item, changes, err
+	}
+
+	item, err := s.ByID(ctx, id)
+	return item, changes, err
+}
+
+// afterStoredConfigRead is a test seam that runs between the config read and the
+// writes of an update, where a concurrent config save lands.
+var afterStoredConfigRead func()
+
+// writeUpdate is one attempt at the column writes of an update, in one
+// transaction. It reads the stored config inside that transaction, so on SQLite a
+// config save committed meanwhile fails it as busy and RetryOnBusy runs it
+// again from a fresh read; on the other backends a committed read narrows the
+// window but does not close it. input is a copy, so an attempt leaves nothing
+// behind for the next.
+func (s *Service) writeUpdate(ctx context.Context, id string, input UpdateStorageLocationInput, plan linkPlan, now string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("beginning transaction: %w", err)
+	}
+	defer closeutil.Rollback(tx)
+
 	// Whatever the request carries, a linked field keeps no copy in the config
-	// blob. This runs after config mirroring, so a stored copy is not mirrored back.
+	// blob. This runs after config mirroring, so a stored copy is not mirrored back,
+	// and the stored blob is read inside the transaction that rewrites it.
 	if linked := plan.linkedAfter(); input.Config != nil {
 		dropLinkedKeys(input.Config, linked)
-	} else if cleaned, changed, err := s.storedConfigWithout(ctx, id, linked); err != nil {
-		return nil, nil, err
+	} else if cleaned, changed, err := s.storedConfigWithout(ctx, tx, id, linked); err != nil {
+		return err
 	} else if changed {
 		input.Config = cleaned
 	}
-
-	now := time.Now().UTC().Format(time.RFC3339)
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return nil, nil, fmt.Errorf("beginning transaction: %w", err)
+	if afterStoredConfigRead != nil {
+		afterStoredConfigRead()
 	}
-	defer closeutil.Rollback(tx)
 
 	if input.Config != nil {
 		configValue, err := s.encodeConfig(input.Config)
 		if err != nil {
-			return nil, nil, err
+			return err
 		}
 		if _, err := tx.ExecContext(ctx, "UPDATE storage_locations SET config = ?, updated_at = ? WHERE id = ?", configValue, now, id); err != nil {
-			return nil, nil, fmt.Errorf("updating storage location config: %w", err)
+			return fmt.Errorf("updating storage location config: %w", err)
 		}
 	}
 
 	if err := updateText(ctx, tx, id, "name", input.Name, now); err != nil {
-		return nil, nil, err
+		return err
 	}
 	if err := updateText(ctx, tx, id, "location_type", input.LocationType, now); err != nil {
-		return nil, nil, err
+		return err
 	}
 	if input.Enabled != nil {
 		if _, err := tx.ExecContext(ctx, "UPDATE storage_locations SET enabled = ?, updated_at = ? WHERE id = ?", *input.Enabled, now, id); err != nil {
-			return nil, nil, fmt.Errorf("updating storage location enabled: %w", err)
+			return fmt.Errorf("updating storage location enabled: %w", err)
 		}
 	}
 	textFields := []struct {
@@ -354,17 +390,17 @@ func (s *Service) Update(ctx context.Context, userID, id string, input UpdateSto
 	}
 	for _, field := range textFields {
 		if err := updateText(ctx, tx, id, field.column, field.value, now); err != nil {
-			return nil, nil, err
+			return err
 		}
 	}
 	if input.Port != nil {
 		if _, err := tx.ExecContext(ctx, "UPDATE storage_locations SET port = ?, updated_at = ? WHERE id = ?", nullInt(*input.Port), now, id); err != nil {
-			return nil, nil, fmt.Errorf("updating storage location port: %w", err)
+			return fmt.Errorf("updating storage location port: %w", err)
 		}
 	}
 	if input.PassiveMode != nil {
 		if _, err := tx.ExecContext(ctx, "UPDATE storage_locations SET passive_mode = ?, updated_at = ? WHERE id = ?", *input.PassiveMode, now, id); err != nil {
-			return nil, nil, fmt.Errorf("updating storage location passive mode: %w", err)
+			return fmt.Errorf("updating storage location passive mode: %w", err)
 		}
 	}
 
@@ -392,11 +428,11 @@ func (s *Service) Update(ctx context.Context, userID, id string, input UpdateSto
 		}
 		encrypted, err := s.enc.Encrypt(*field.value)
 		if err != nil {
-			return nil, nil, fmt.Errorf("encrypting %s: %w", field.label, err)
+			return fmt.Errorf("encrypting %s: %w", field.label, err)
 		}
 		// The write nulls the vault pointer, which is what replaces a link.
 		if err := updateSecret(ctx, tx, id, field.column, encrypted, now); err != nil {
-			return nil, nil, fmt.Errorf("updating storage location %s: %w", field.label, err)
+			return fmt.Errorf("updating storage location %s: %w", field.label, err)
 		}
 		if f := plan.byColumn(field.column); f != nil {
 			f.wrote = true
@@ -404,15 +440,9 @@ func (s *Service) Update(ctx context.Context, userID, id string, input UpdateSto
 	}
 
 	if err := tx.Commit(); err != nil {
-		return nil, nil, fmt.Errorf("committing transaction: %w", err)
+		return fmt.Errorf("committing transaction: %w", err)
 	}
-	changes, err := s.applyPlan(ctx, userID, plan)
-	if err != nil {
-		return nil, changes, err
-	}
-
-	item, err := s.ByID(ctx, id)
-	return item, changes, err
+	return nil
 }
 
 // Delete removes a storage location.

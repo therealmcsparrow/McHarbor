@@ -24,6 +24,12 @@ type DeployHub struct {
 	runner  wfc.Runner
 	auditor *audit.Logger
 	busy    sync.Map
+
+	// excl guards deploying and scaling: the deploys running compose per stack, and the stacks a
+	// scale holds. A scale also takes busy, so a deploy with a before-hook is refused meanwhile.
+	excl      sync.Mutex
+	deploying map[string]int
+	scaling   map[string]bool
 }
 
 // NewDeployHub returns an empty hub: no bus, no runner (so hooks are unavailable), no audit log.
@@ -104,6 +110,65 @@ func (h *DeployHub) release(stackID string) {
 	if h != nil {
 		h.busy.Delete(stackID)
 	}
+}
+
+// beginDeploy records a deploy that is about to run compose and reports false while a scale of the
+// same stack holds it. Deploys may overlap one another as before; only a scale is exclusive.
+func (h *DeployHub) beginDeploy(stackID string) bool {
+	if h == nil {
+		return true
+	}
+	h.excl.Lock()
+	defer h.excl.Unlock()
+	if h.scaling[stackID] {
+		return false
+	}
+	if h.deploying == nil {
+		h.deploying = map[string]int{}
+	}
+	h.deploying[stackID]++
+	return true
+}
+
+func (h *DeployHub) endDeploy(stackID string) {
+	if h == nil {
+		return
+	}
+	h.excl.Lock()
+	defer h.excl.Unlock()
+	if h.deploying[stackID] <= 1 {
+		delete(h.deploying, stackID)
+		return
+	}
+	h.deploying[stackID]--
+}
+
+// beginScale takes the stack's busy flag, the one a deploy waiting on its before-hook holds, and
+// reports false while any deploy runs or waits, or another scale does.
+func (h *DeployHub) beginScale(stackID string) bool {
+	if h == nil {
+		return true
+	}
+	h.excl.Lock()
+	defer h.excl.Unlock()
+	if h.deploying[stackID] > 0 || !h.claim(stackID) {
+		return false
+	}
+	if h.scaling == nil {
+		h.scaling = map[string]bool{}
+	}
+	h.scaling[stackID] = true
+	return true
+}
+
+func (h *DeployHub) endScale(stackID string) {
+	if h == nil {
+		return
+	}
+	h.excl.Lock()
+	defer h.excl.Unlock()
+	delete(h.scaling, stackID)
+	h.release(stackID)
 }
 
 // ServiceOption configures a Service at construction.

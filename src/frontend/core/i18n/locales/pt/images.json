@@ -27,7 +27,8 @@
     "refused": {
       "title_one": "{{count}} imagem não pôde ser removida",
       "title_other": "{{count}} imagens não puderam ser removidas",
-      "details": "Detalhes"
+      "details": "Detalhes",
+      "operation": "Limpar imagens"
     },
     "skipped": {
       "maintenance": "Ignorado: o ambiente estava em manutenção"
@@ -256,6 +257,10 @@
       "contextPath": "Caminho do contexto",
       "dockerfilePath": "Caminho do Dockerfile",
       "dockerfileHint": "Relativo ao caminho do contexto.",
+      "planNetwork": "Permitir rede durante o planeamento",
+      "planNetworkHint": "O planeamento executa a ferramenta sobre os ficheiros do seu repositório num contentor auxiliar isolado e de raiz só de leitura. O Railpack descarrega as suas ferramentas ao planear e precisa da rede; o Nixpacks planeia sem ligação. Use um ambiente compilador dedicado: o planeamento trata entradas não fiáveis do repositório com acesso de rede de saída.",
+      "buildWith": "Compilar com",
+      "buildWithHint": "Um Dockerfile do repositório, ou o Railpack ou o Nixpacks, que detetam a linguagem e geram a compilação. Executam-se como contentores auxiliares fixados no compilador.",
       "target": "Etapa de compilação",
       "platform": "Plataforma de destino",
       "platformHint": "Opcional. Uma plataforma usa o compilador clássico; duas ou mais criam uma lista de manifestos com docker buildx e devem publicar. Vazio compila para a plataforma do próprio compilador.",
@@ -273,7 +278,18 @@
       "schedule": "Agendamento",
       "scheduleHint": "As compilações agendadas só são executadas no líder do cluster."
     },
+    "builder": {
+      "railpackNeedsPush": "As compilações Railpack publicam no registo: compila com docker buildx, que não pode manter a imagem no compilador. Ative Publicar.",
+      "planNetworkRequired": "O Railpack descarrega as suas ferramentas ao planear. Ative Permitir rede durante o planeamento para compilar com ele.",
+      "railpackLocalOnly": "Por agora o Railpack precisa de um compilador num socket Docker local; um compilador de agente ainda não pode escolher o seu frontend BuildKit."
+    },
+    "builderKind": {
+      "dockerfile": "Dockerfile",
+      "railpack": "Railpack",
+      "nixpacks": "Nixpacks"
+    },
     "multiPlatform": {
+      "railpackSingle": "O Railpack compila uma plataforma de cada vez. Mantenha no máximo uma plataforma, ou compile com o Nixpacks ou um Dockerfile.",
       "needsPush": "Uma compilação para várias plataformas deve publicar: só um registo pode guardar uma imagem multiplataforma. Ative Publicar ou mantenha uma só plataforma.",
       "unsupported": "Este compilador não consegue compilar para várias plataformas. Precisa de um agente 2026.12.01 ou mais recente com o plugin docker buildx no host, ou do socket próprio do McHarbor.",
       "connection": "Este compilador é acedido por TCP, TLS ou SSH e compila uma só plataforma. Use um compilador com socket local ou agente para várias."

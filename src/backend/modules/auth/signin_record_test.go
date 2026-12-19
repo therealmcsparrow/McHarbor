@@ -23,6 +23,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/contracts/signin"
 	"github.com/therealmcsparrow/mcharbor/core/contracts/usernotice"
 	coredb "github.com/therealmcsparrow/mcharbor/core/db"
+	"github.com/therealmcsparrow/mcharbor/core/firstrun"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
 
@@ -59,6 +60,12 @@ func (n *noticeRecorder) count() int {
 
 func newSignInFixture(t *testing.T) (*Handler, *noticeRecorder, *sql.DB) {
 	t.Helper()
+	return newSignInFixtureSeeded(t, true)
+}
+
+// newSignInFixtureSeeded builds the fixture, with or without the existing account "sam".
+func newSignInFixtureSeeded(t *testing.T, seedUser bool) (*Handler, *noticeRecorder, *sql.DB) {
+	t.Helper()
 	database, err := coredb.OpenSQLite(filepath.Join(t.TempDir(), "signin.db"))
 	if err != nil {
 		t.Fatalf("opening test database: %v", err)
@@ -75,8 +82,10 @@ func newSignInFixture(t *testing.T) (*Handler, *noticeRecorder, *sql.DB) {
 	if err != nil {
 		t.Fatalf("hashing: %v", err)
 	}
-	if _, err := database.Exec(`INSERT INTO users (id, username, password_hash, is_active) VALUES (?, 'sam', ?, 1)`, signInUserID, hash); err != nil {
-		t.Fatalf("seeding user: %v", err)
+	if seedUser {
+		if _, err := database.Exec(`INSERT INTO users (id, username, password_hash, is_active) VALUES (?, 'sam', ?, 1)`, signInUserID, hash); err != nil {
+			t.Fatalf("seeding user: %v", err)
+		}
 	}
 	app := &router.AppDeps{
 		Config:      &config.Config{},
@@ -331,5 +340,39 @@ func TestNoNotifierStillRecords(t *testing.T) {
 	signIn(t, h, "198.51.100.20", firefox133)
 	if n := queryInt(t, database, `SELECT COUNT(*) FROM login_attempts WHERE user_id = ? AND succeeded = 1`, signInUserID); n != 2 {
 		t.Fatalf("successful attempts = %d with no in-app module; want 2", n)
+	}
+}
+
+func TestFirstRunSetupIsRecordedAndMarked(t *testing.T) {
+	h, _, database := newSignInFixtureSeeded(t, false)
+	h.app.FirstRun = firstrun.NewWithToken("boot-token")
+	req := httptest.NewRequest(http.MethodPost, "/api/auth/setup", strings.NewReader(`{"username":"root","password":"Str0ng-Setup-Passw0rd!"}`))
+	req.Header.Set(firstrun.Header, "boot-token")
+	req.Header.Set("User-Agent", firefox133)
+	req.RemoteAddr = "203.0.113.7:40000"
+	rec := httptest.NewRecorder()
+	h.HandleSetup(rec, req)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("setup = %d %s", rec.Code, rec.Body.String())
+	}
+	if n := queryInt(t, database, `SELECT COUNT(*) FROM login_attempts WHERE succeeded = 1 AND username = 'root' AND ip_address = '203.0.113.7'`); n != 1 {
+		t.Fatalf("setup sign-ins recorded = %d; want 1", n)
+	}
+	if n := queryInt(t, database, `SELECT COUNT(*) FROM auth_sign_in_markers`); n != 1 {
+		t.Fatalf("markers after setup = %d; want 1, so the second sign-in can be judged", n)
+	}
+}
+
+func TestAMarkerWriteFailureReachesTheAuditLogAndNotTheUser(t *testing.T) {
+	h, _, database := newSignInFixture(t)
+	if _, err := database.Exec(`DROP TABLE auth_sign_in_markers`); err != nil {
+		t.Fatalf("dropping markers: %v", err)
+	}
+	signIn(t, h, "203.0.113.7", firefox133)
+	if n := queryInt(t, database, `SELECT COUNT(*) FROM login_attempts WHERE user_id = ? AND succeeded = 1`, signInUserID); n != 1 {
+		t.Fatalf("the sign-in row = %d; want it kept", n)
+	}
+	if n := queryInt(t, database, `SELECT COUNT(*) FROM audit_logs WHERE action = 'login.marker_failed' AND entity_id = ?`, signInUserID); n != 1 {
+		t.Fatalf("marker-failure audit rows = %d; want 1", n)
 	}
 }

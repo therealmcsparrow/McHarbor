@@ -24,6 +24,7 @@
                 "volumes":  "Volumes",
                 "networks":  "Networks",
                 "stacks":  "Stacks",
+                "importStacks":  "Import stacks",
                 "terminal":  "Terminal",
                 "backups":  "Backups",
                 "logging":  "Lifecycle Log",
@@ -537,7 +538,20 @@
                  "live":  "Live",
                  "invalidRegex":  "Enter a valid regular expression.",
                  "visibleLineCount":  "Showing {{count}} log records",
-                 "noMatchingLines":  "No matching log lines."
+                 "noMatchingLines":  "No matching log lines.",
+                 "sourceLabel":  "Log source",
+                 "sourceLive":  "Live",
+                 "sourceStored":  "Stored",
+                 "storedSearchPlaceholder":  "Search stored log lines...",
+                 "storedRange1h":  "Last hour",
+                 "storedRange6h":  "Last 6 hours",
+                 "storedRange24h":  "Last 24 hours",
+                 "storedRange7d":  "Last 7 days",
+                 "storedRange30d":  "Last 30 days",
+                 "storedAnyLabel":  "Any {{label}}",
+                 "storedEmpty":  "No stored log lines match this search.",
+                 "storedLoadOlder":  "Load older lines",
+                 "storedShared":  "Shared store: entries may come from any connected environment"
              },
     "activity":  {
                      "title":  "Activity",
@@ -1527,6 +1541,14 @@
                                         "approveOnBehalf":  { "title":  "Approve on behalf of a person", "description":  "A service principal, such as Home Assistant on a phone, can now decide an approval for a named user. McHarbor checks the person, the principal and the key together, refuses the requester and a second vote, and the approvals list shows the decision as via the principal." }
                                     },
                      "2026_12_02":  {
+                                        "importers":  {
+                                                          "title":  "Import from Portainer, Dockge and Arcane",
+                                                          "description":  "Docker → Import stacks reads a Portainer (through its API or a backup file), Dockge or Arcane, shows every stack for review with its mounts, ports and credentials, moves credentials into the vault and creates the stacks stopped. Deploy each one when you are ready. From a terminal: mcharbor import scan."
+                                                      },
+                                        "buildpacks":  {
+                                                           "title":  "Build without a Dockerfile",
+                                                           "description":  "Open an image build and choose Build with: Railpack or Nixpacks. They detect the language of the repository and generate the build, so it needs no Dockerfile. The run log names what was detected. From a terminal: mcharbor build set \u003cid\u003e --builder railpack."
+                                        },
                                         "scanExports":  {
                                                            "title":  "Scan exports, a fix filter and scan digests",
                                                            "description":  "Download any scan as SARIF for GitHub code scanning or DefectDojo, show only the findings that have a fix, and set up a scan digest under Security that sends a summary to your channels on a schedule."
@@ -1587,6 +1609,14 @@
                                                            "title":  "Run a workflow before or after a stack deploys",
                                                            "description":  "Open a managed stack's Deploy hooks tab to pick a workflow to wait for before each deploy, which can refuse the deploy or only warn if it fails or times out (5 minutes by default, 60 at most), and one to start afterwards. The new Stack Deploy trigger node fires when any stack deploy starts, succeeds or fails. A stack with a before-deploy hook now deploys in the background and shows its progress on the stack page. Setting hooks needs the new stacks.hooks.manage permission and workflows.run, and the new key was added to every role that holds both stacks.manage and workflows.run. mcharbor stack hooks does the same from a terminal."
                                                        },
+                                        "autoscaling":  {
+                                                           "title":  "Scale a service automatically by load",
+                                                           "description":  "Open a managed stack's Autoscaling tab to keep a service between a minimum and a maximum number of replicas by CPU, memory and request rate. It is off until you turn it on, and a service with container_name or a fixed host port is refused."
+                                                       },
+                                        "scaleToZero":  {
+                                                           "title":  "Let an idle stack sleep and wake it on the next request",
+                                                           "description":  "Open a managed stack's Sleep tab to stop it after a set time without requests through the ingress proxy. The next visitor sees a page saying it is starting while McHarbor starts it, and API calls wait for it. It needs the updated Ingress and TLS plugin, a route to the stack and the new stacks.sleep.manage permission, which every role with stacks.manage now has."
+                                                       },
                                         "updateRollback":  {
                                                            "title":  "Container updates roll back an unhealthy container",
                                                            "description":  "A policy update now keeps the old container until the new one reports healthy, or keeps running for the settle time when the image has no healthcheck, and restores the old one if it does not. It is on for every policy; turn it off or change the waits under Settings → Updates → Containers → Edit update safety."
@@ -1603,6 +1633,38 @@
                                                                 "title":  "IP-locked API keys and short-lived CI keys",
                                                                 "description":  "Security → API keys now takes an IP allow-list per key, and a key used from any other address is refused. A CI job can trade its stored key for one that expires within 15 to 60 minutes and can only do less, with mcharbor token exchange."
                                                             },
+                                        "lokiLogStore":  {
+                                                                "title":  "Search logs after their containers are gone",
+                                                                "description":  "The new Loki log store plugin deploys Grafana Loki behind a token-checking gateway, or connects to one you run, and ships every environment's container and pod logs to it. The Logs page gains a Stored mode with a time range of up to 30 days, stack, service, container, namespace and pod filters, and text search. Each environment is its own tenant with its own retention. Reading stored logs needs loki.query, which editors and operators have."
+                                                            },
+                                        "vaultAllowList":  {
+                                                                "title":  "Choose which vault secrets a repository may use",
+                                                                "description":  "A stack's Git tab now has Allowed vault secrets. A push, promotion or preview whose Compose or env file references any other ${secret:...} is refused before anything is deployed, naming the stack and the secret. Stacks already linked to Git were seeded once with the references they use today, so nothing that ran before breaks. Adding a secret needs stacks.manage and secrets.use on it; from the CLI, mcharbor stack git <stack> --allow-secret NAME."
+                                                            },
+                                        "ingressWaf":  {
+                                                                "title":  "A web application firewall in the ingress proxy",
+                                                                "description":  "The Ingress plugin's new Firewall tab runs the OWASP Core Rule Set per route: off, detect only or block. Read what it caught, exclude a false positive from the event, then switch to block. The proxy moves to McHarbor's firewall image only when you first enable it on an environment."
+                                                            },
+                                        "vaultUx":  {
+                                                        "title":  "The vault does more of the work",
+                                                        "description":  "Secret-looking stack variables get a Move to vault chip that moves the value on the server. Rotating is one dialog: new value, what restarts, confirm. A secret that running resources still use can no longer be deleted by accident; an administrator can still force it, and that is audited. Unused secrets are marked, and an administrator can allow revealing without a second person under Security → Secrets → Vault settings."
+                                                    },
+                                        "secretRefChecks":  {
+                                                                "title":  "Saving a vault reference needs secrets.use",
+                                                                "description":  "A ${secret:NAME} you add to stack variables, an App Store install, a workflow node or a build definition now needs secrets.use on that secret, and deploys, runs and builds resolve only references saved that way. Everything stored before the upgrade was recorded once; a reference whose secret did not exist yet needs one save by someone holding secrets.use. Security → Secrets shows what uses each secret."
+                                                            },
+                                        "secretManagers":  {
+                                                                "title":  "Read secrets from Vault, Infisical, Bitwarden, 1Password or Keeper",
+                                                                "description":  "Install a secret manager plugin, add a source under Security → Secrets → External sources, and reference a value as ${secret:ext://source/path#field}. Copy it into the vault once, cache it for a while, or fetch it on every deploy. The source's login stays a vault secret, every fetch is audited, and mcharbor secrets source and mcharbor secrets sync cover it from the CLI."
+                                                            },
+                                        "argoFlux":  {
+                                                          "title":  "See Argo CD and Flux drift, and sync from McHarbor",
+                                                          "description":  "The Kubernetes plugin has a GitOps page: Argo CD applications and Flux Kustomizations and HelmReleases with sync status, health and which resources drifted. Sync or refresh an application, reconcile, suspend or resume a Flux object; each needs the new kubernetes.gitops.manage permission and is audited. For each sync you choose Argo CD's API (its RBAC and sync windows apply) or the Kubernetes API (McHarbor's permissions only). An optional Argo CD token per cluster adds field-level differences. Update the Kubernetes plugin to 2026.12.01."
+                                                      },
+                                        "policyPacks":  {
+                                                          "title":  "See Pod Security levels and network isolation per Kubernetes namespace",
+                                                          "description":  "The Kubernetes plugin has a Policies page: per namespace, the Pod Security labels, the pods that break the enforced level or a target level with each failing check, and whether a default-deny network policy covers ingress and egress. Apply a Pod Security or network-policy pack after a dry run, and revert it cleanly. Enforcing over violating pods asks you to type the namespace, and system namespaces are protected. Needs the new kubernetes.policy.manage permission. Update the Kubernetes plugin to 2026.12.01."
+                                                      },
                                         "pushRedeploy":  {
                                                                 "title":  "Redeploy a stack when you push",
                                                                 "description":  "A stack's Git source now has a Redeploy on push switch. Point your GitHub, GitLab or Gitea webhook at the URL under GitOps → Push webhook, and a push redeploys only the opted-in stacks whose compose file, env file or folder changed. The same place lists the last 50 deliveries, and mcharbor gitops push-deliveries and mcharbor stack git cover it from the CLI. Turning it on needs stacks.manage and gitops.manage."

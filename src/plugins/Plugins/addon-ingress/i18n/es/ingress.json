@@ -15,6 +15,12 @@
     "summary": "Imagen {{image}} en la red {{network}}",
     "intro": "Instala un proxy Caddy gestionado para publicar contenedores con su propio nombre de host y HTTPS automático.",
     "reload": "Recargar",
+    "upgrade": "Actualizar controlador",
+    "upgradeTitle": "¿Actualizar el controlador de ingress?",
+    "upgradeDescription": "El contenedor de Caddy se recrea con la imagen actual. Las rutas y los certificados se conservan y la configuración se aplica de nuevo. Las conexiones se cortan un instante. Si el nuevo controlador no arranca, se restaura el anterior.",
+    "upgradeHint": "Hay una imagen de controlador más reciente. El autoescalado por tasa de peticiones la necesita.",
+    "upgraded": "Controlador de ingress actualizado",
+    "upgradeFailed": "Falló la actualización del controlador de ingress; se restauró el anterior",
     "uninstall": "Desinstalar",
     "install": "Instalar controlador",
     "installTitle": "Instalar el controlador de ingress",
@@ -88,6 +94,101 @@
     "routeSaved": "Ruta guardada",
     "routeSaveFailed": "Error al guardar la ruta",
     "routeDeleted": "Ruta eliminada"
+  },
+  "tabs": {
+    "label": "Vistas de ingress",
+    "routes": "Rutas",
+    "firewall": "Cortafuegos"
+  },
+  "waf": {
+    "title": "Cortafuegos de aplicaciones web",
+    "intro": "Ejecuta el OWASP Core Rule Set en el proxy, por ruta: desactivado, solo detectar o bloquear. Empiece detectando, lea los eventos, excluya los falsos positivos y después pase a bloquear.",
+    "notInstalled": "El controlador de ingress no está instalado. Los modos que fije ahora se aplican cuando se instale.",
+    "imageUnavailable": "Esta versión aún no tiene una imagen del cortafuegos fijada, así que el cortafuegos no se puede activar.",
+    "inactive": "El controlador usa la imagen estándar de Caddy. La primera ruta que ponga en detectar o bloquear lo pasa a la imagen del cortafuegos.",
+    "active": "Imagen del cortafuegos {{image}}",
+    "settings": {
+      "title": "Conjunto de reglas",
+      "paranoia": "Nivel de paranoia",
+      "paranoiaHelp": "El nivel 1 detecta ataques comunes con pocos falsos positivos. Cada nivel superior añade reglas más estrictas y más falsos positivos.",
+      "threshold": "Umbral de anomalía entrante",
+      "thresholdHelp": "Una solicitud se bloquea cuando su puntuación de anomalía alcanza este valor. El valor por defecto de OWASP es 5.",
+      "bodyLimit": "Límite del cuerpo de la solicitud (MiB)",
+      "bodyLimitHelp": "Cuánto del cuerpo de una solicitud lee el conjunto de reglas, de 1 a 1024 MiB. Por encima, una ruta en modo bloquear responde 413 y una ruta en modo detectar solo se inspecciona hasta el límite. Las respuestas nunca se almacenan en búfer.",
+      "save": "Guardar"
+    },
+    "routes": {
+      "title": "Rutas",
+      "address": "Dirección",
+      "mode": "Modo",
+      "exclusions": "Exclusiones",
+      "none": "Ninguna",
+      "modeLabel": "Modo del cortafuegos para {{address}}",
+      "prefixConflict": "Comparte su ruta de acceso con otra ruta salvo mayúsculas o una barra final. El proxy solo sirve una de ellas y el cortafuegos aplica el más estricto de sus modos hasta que cambie una.",
+      "empty": "Aún no hay rutas."
+    },
+    "mode": {
+      "off": "Desactivado",
+      "detect": "Solo detectar",
+      "block": "Bloquear"
+    },
+    "confirm": {
+      "switchTitle": "¿Activar el cortafuegos en este entorno?",
+      "switchDescription": "El contenedor del proxy se vuelve a crear con la imagen del cortafuegos para que {{address}} funcione en modo {{mode}}. Las conexiones se cortan un momento. Si el nuevo proxy no arranca, se restaura el anterior y la ruta queda desactivada.",
+      "switchConfirm": "Activar cortafuegos",
+      "downTitle": "¿Rebajar el cortafuegos de {{address}}?",
+      "downDescription": "{{address}} pasa de {{from}} a {{to}}. Las solicitudes que el conjunto de reglas detendría pasan, y el cambio se audita como advertencia.",
+      "downConfirm": "Rebajar la protección"
+    },
+    "exclusion": {
+      "rule": "Regla {{rule}}",
+      "target": "Regla {{rule}} en {{kind}} {{name}}",
+      "remove": "Quitar la exclusión {{label}}",
+      "removeTitle": "¿Quitar esta exclusión?",
+      "removeDescription": "{{label}} en {{address}} se vuelve a inspeccionar. Las solicitudes que antes pasaban ahora pueden bloquearse.",
+      "removeConfirm": "Quitar",
+      "kind": {
+        "args": "parámetro",
+        "header": "cabecera",
+        "cookie": "cookie"
+      }
+    },
+    "events": {
+      "title": "Eventos",
+      "empty": "Aún no hay eventos del cortafuegos.",
+      "time": "Hora",
+      "host": "Host",
+      "path": "Ruta de acceso",
+      "rule": "Regla",
+      "message": "Mensaje",
+      "action": "Acción",
+      "detected": "Detectado",
+      "blocked": "Bloqueado",
+      "route": "Ruta",
+      "allRoutes": "Todas las rutas",
+      "retention": "Los eventos se guardan 30 días. Las direcciones de los clientes se recortan a su red.",
+      "open": "Abrir el evento de la regla {{rule}}"
+    },
+    "drawer": {
+      "title": "Regla {{rule}}",
+      "client": "Red del cliente",
+      "severity": "Gravedad",
+      "excludeRule": "Excluir esta regla para esta ruta",
+      "excludeParam": "Excluir este parámetro",
+      "paramKind": "Dónde",
+      "paramName": "Nombre",
+      "paramHelp": "Solo letras, dígitos y . _ -, como máximo 64.",
+      "noRoute": "Este evento no se pudo asociar a una ruta, así que no se puede crear una exclusión a partir de él."
+    },
+    "toast": {
+      "settingsSaved": "Ajustes del cortafuegos guardados",
+      "settingsFailed": "No se pudieron guardar los ajustes del cortafuegos",
+      "modeSaved": "Modo del cortafuegos cambiado",
+      "modeFailed": "No se pudo cambiar el modo del cortafuegos",
+      "exclusionAdded": "Exclusión añadida",
+      "exclusionFailed": "No se pudo añadir la exclusión",
+      "exclusionRemoved": "Exclusión quitada"
+    }
   },
   "reporting": {
     "platform": {

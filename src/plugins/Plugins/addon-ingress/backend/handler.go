@@ -32,6 +32,7 @@ type Handler struct {
 	svc    *Service
 	logger pluginLogger
 	audits auditSink
+	rbac   permChecker
 }
 
 func (h *Handler) attach(svc *Service, logger pluginLogger, audits auditSink) {
@@ -103,6 +104,8 @@ func (h *Handler) fail(w http.ResponseWriter, r *http.Request, err error, fallba
 		response.Err(w, r, http.StatusNotFound, i18n.ErrRouteNotFound)
 	case errors.Is(err, ErrRouteExists):
 		response.Err(w, r, http.StatusConflict, i18n.ErrRouteExists)
+	case errors.Is(err, ErrRoutePrefixTaken):
+		response.Err(w, r, http.StatusConflict, i18n.ErrRoutePrefixTaken)
 	case errors.Is(err, ErrAlreadyInstalled):
 		response.Err(w, r, http.StatusConflict, i18n.ErrAlreadyInstalled)
 	case errors.Is(err, ErrNotInstalled), errors.Is(err, ErrNoController):

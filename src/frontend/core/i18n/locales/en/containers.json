@@ -299,6 +299,7 @@
       "gpuHelp": "Expose host GPUs to the container. Requires a GPU device plugin on the host."
     }
   },
+  "secretRefUnlinked": "The variable {{variable}} refers to a vault secret that is not linked to this container. Linking it needs the secrets.use permission.",
   "toast": {
     "started": "Container started",
     "stopped": "Container stopped",

@@ -30,9 +30,24 @@ func init() {
 		module.Provide(r, ServiceKey)
 		module.Provide(r, stacksc.Key)
 		module.Provide(r, stacksc.ComposeKey)
+		module.Provide(r, stacksc.EnvImporterKey)
+		module.Provide(r, stacksc.ScalerKey)
+		module.Provide(r, stacksc.SleeperKey)
 		module.Provide(r, dr.StacksParticipantKey)
+		var mounted *Service
+		var app *router.AppDeps
+		// References stored before saves were checked are recorded once, so they keep resolving.
+		// A seed another node holds or one that fails is retried in the background, for the
+		// application's lifetime.
+		r.OnStart(func(context.Context) error {
+			if mounted != nil {
+				mounted.StartSecretReferenceSeed(app.ContextOrBackground(), app.AuditLog) //nolint:contextcheck // the retries outlive boot; the app context ends them
+			}
+			return nil
+		})
 		r.OnMount(func(ctx context.Context, s *module.Scope) error {
-			app, err := module.Get(s, router.AppKey)
+			var err error
+			app, err = module.Get(s, router.AppKey)
 			if err != nil {
 				return err
 			}
@@ -57,10 +72,20 @@ func init() {
 			if err := module.Set(s, stacksc.ComposeKey, NewComposeDeployer(svc)); err != nil {
 				return err
 			}
+			if err := module.Set(s, stacksc.EnvImporterKey, NewEnvImporter(svc)); err != nil {
+				return err
+			}
+			if err := module.Set[stacksc.Scaler](s, stacksc.ScalerKey, svc); err != nil {
+				return err
+			}
+			if err := module.Set[stacksc.Sleeper](s, stacksc.SleeperKey, svc); err != nil {
+				return err
+			}
 			if err := module.Set(s, dr.StacksParticipantKey, NewDataRootParticipant(svc)); err != nil {
 				return err
 			}
 			maintainAtRest(ctx, app)
+			mounted = svc
 			return nil
 		})
 		return nil

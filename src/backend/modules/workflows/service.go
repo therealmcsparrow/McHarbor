@@ -134,6 +134,8 @@ type Service struct {
 	// secretResolver substitutes ${secret:NAME} in node configs at execution
 	// time. Built in NewService rather than injected — see resolveNodeSecrets.
 	secretResolver SecretResolver
+	// refSeed is the upgrade seed of stored node references; a run insists on recorded ones once done.
+	refSeed        *secrets.SeedGate
 	backupRunner   ContainerBackupRunner
 	stackLinker    StackContainerLinker
 	stackDeployer  stacksc.WorkflowDeployer
@@ -144,7 +146,7 @@ type Service struct {
 // NewService creates a new workflow service.
 func NewService(db *sql.DB, pool *docker.ClientPool, logger *slog.Logger, enc *encryption.Service, notifier *corenotify.Dispatcher, dataDir string, backupCrypto *backupcrypto.Service) *Service {
 	svc := &Service{db: db, pool: pool, logger: logger, enc: enc, notifier: notifier, dataDir: dataDir, backupCrypto: backupCrypto,
-		nodeAlias: plugincaps.Default.NodeAliasAction}
+		nodeAlias: plugincaps.Default.NodeAliasAction, refSeed: secrets.NewSeedGate(db, secretRefSeedTable)}
 	if db != nil && enc != nil {
 		svc.secretResolver = secrets.NewService(db, enc, nil)
 	}
@@ -447,6 +449,10 @@ func (s *Service) Import(ctx context.Context, input WorkflowExport) (*Workflow, 
 
 		SelfHostAuthorized: authorized,
 	}
+	// An imported node keeps a reference only if the importer may use its secret.
+	if err := s.approveCanvasReferences(ctx, wf.ID, wf.CanvasData, ""); err != nil {
+		return nil, err
+	}
 
 	storedCanvas, err := s.encryptWorkflowField(wf.CanvasData, "canvas data")
 	if err != nil {
@@ -510,6 +516,20 @@ func (s *Service) Update(ctx context.Context, id string, input UpdateInput) (*Wo
 	authorized, err := s.evaluateSelfHost(ctx, canvas)
 	if err != nil {
 		return nil, err
+	}
+	// A node reference the saver may not use refuses the whole edit before anything is written.
+	if input.CanvasData != nil {
+		current, err := s.Get(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		previous := ""
+		if current != nil {
+			previous = current.CanvasData
+		}
+		if err := s.approveCanvasReferences(ctx, id, *input.CanvasData, previous); err != nil {
+			return nil, err
+		}
 	}
 
 	now := time.Now().UTC().Format(time.RFC3339)
@@ -813,9 +833,7 @@ func (s *Service) executePluginNode(ctx context.Context, node *CanvasNode, msg M
 	}
 	if flowCtx != nil {
 		in.UserID = flowCtx.UserID
-		if id, ok := flowCtx.FlowVars["_workflowId"].(string); ok {
-			in.WorkflowID = id
-		}
+		in.WorkflowID = flowCtx.WorkflowID
 	}
 	port, outMsg, err := s.pluginNodes.ExecutePluginNode(ctx, node.Action, in)
 	if err != nil {
@@ -846,7 +864,11 @@ func (s *Service) ExecuteNode(ctx context.Context, node *CanvasNode, msg Msg, fl
 	// a copy — the plaintext must not reach the stored canvas — and a missing
 	// reference fails the node rather than running it with an empty
 	// credential.
-	resolvedNode, err := s.resolveNodeSecrets(ctx, node, nodeEnvID)
+	workflowID := ""
+	if flowCtx != nil {
+		workflowID = flowCtx.WorkflowID
+	}
+	resolvedNode, err := s.resolveNodeSecrets(ctx, node, nodeEnvID, workflowID)
 	if err != nil {
 		return "error", msg, err
 	}
@@ -947,6 +969,9 @@ func (s *Service) ExecuteNode(ctx context.Context, node *CanvasNode, msg Msg, fl
 		time.Sleep(100 * time.Millisecond)
 		name, _ := node.Config["name"].(string)
 		value := node.Config["value"]
+		if reservedFlowVar(name) {
+			return "error", msg, fmt.Errorf("set-variable: %q is reserved; a flow variable name may not start with _", name)
+		}
 		if flowCtx != nil && name != "" {
 			flowCtx.FlowVars[name] = value
 		}
@@ -979,6 +1004,9 @@ func (s *Service) ExecuteNode(ctx context.Context, node *CanvasNode, msg Msg, fl
 		var target map[string]interface{}
 		switch scope {
 		case "flow":
+			if reservedFlowVar(property) {
+				return "error", msg, fmt.Errorf("change: flow variable %q is reserved; a name may not start with _", property)
+			}
 			if flowCtx != nil {
 				target = flowCtx.FlowVars
 			}
@@ -1217,7 +1245,10 @@ func (s *Service) ExecuteNode(ctx context.Context, node *CanvasNode, msg Msg, fl
 
 	case "link-out":
 		name, _ := node.Config["name"].(string)
-		wfID, _ := flowCtx.FlowVars["_workflowId"].(string)
+		wfID := ""
+		if flowCtx != nil {
+			wfID = flowCtx.WorkflowID
+		}
 		if wfID != "" {
 			if err := s.StoreLinkMessage(ctx, wfID, node.ID, name, msg); err != nil {
 				s.logger.Error("link-out: store failed", "error", err, "node", node.ID)
@@ -5699,7 +5730,7 @@ func (s *Service) executeMetricRecord(ctx context.Context, node *CanvasNode, msg
 
 	workflowID := ""
 	if flowCtx != nil {
-		workflowID, _ = flowCtx.FlowVars["_workflowId"].(string)
+		workflowID = flowCtx.WorkflowID
 	}
 
 	recordedID, recordedAt, numericValue, err := s.recordWorkflowMetric(ctx, workflowID, node.ID, metricName, metricType, property, unit, raw, labels)

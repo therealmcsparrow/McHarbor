@@ -50,11 +50,11 @@ Add-SanityCheck -Report $report -Id 1 -Title 'Hardcoded plugin slugs in host mod
   -Command 'rg -n -e "(comm-telegram|...|storage-pcloud)" src/backend/modules src/frontend/modules'
 
 # 2. Direct imports of plugin backends
-$directImports = @(Find-Pattern -Root $Root -Paths $hostScope -Include @('*.go', '*.ts', '*.tsx') -Pattern 'Plugins/(comm-|email-|identity-|ai-provider-|storage-|addon-|logging-|scanner-|snapshot-)')
+$directImports = @(Find-Pattern -Root $Root -Paths $hostScope -Include @('*.go', '*.ts', '*.tsx') -Pattern 'Plugins/(comm-|email-|identity-|ai-provider-|storage-|addon-|logging-|scanner-|secrets-|snapshot-)')
 Add-SanityCheck -Report $report -Id 2 -Title 'Direct imports of plugin backend/frontend code' -Hits $directImports -Mode strict -Severity high -Remediation 'Plugin backends load via plugin.Open; never link them into the host binary or bundle.' -Command 'rg -n -e "Plugins/(comm-|email-|identity-|ai-provider-|storage-)" src/backend/modules src/frontend/modules'
 
 # 3. Hardcoded plugin keys in permissions
-$permKeys = @(Find-Pattern -Root $Root -Paths $permScope -Include @('*.go', '*.ts', '*.tsx') -Pattern '["''](comm-|email-|identity-|ai-provider-|storage-|addon-|logging-|scanner-|snapshot-)[a-z0-9-]+\.[a-z0-9-]+["'']')
+$permKeys = @(Find-Pattern -Root $Root -Paths $permScope -Include @('*.go', '*.ts', '*.tsx') -Pattern '["''](comm-|email-|identity-|ai-provider-|storage-|addon-|logging-|scanner-|secrets-|snapshot-)[a-z0-9-]+\.[a-z0-9-]+["'']')
 Add-SanityCheck -Report $report -Id 3 -Title 'Hardcoded plugin permission keys in host RBAC' -Hits $permKeys -Mode strict -Severity high -Remediation 'Plugin keys come from manifest adds_permissions or AccessRegistry.AddPermission.' -Command 'rg -n -e "[\x27\"](comm-|email-|identity-|ai-provider-|storage-)[a-z0-9-]+\.[a-z0-9-]+[\x27\"]" src/backend/core/security src/backend/modules/auth src/frontend/core/auth'
 
 # 4. Hardcoded plugin menu entries
@@ -64,7 +64,7 @@ Add-SanityCheck -Report $report -Id 4 -Title 'Hardcoded plugin menu labels in se
 
 # 5. Hardcoded plugin routes
 # identity-providers and storage-locations are host modules, not plugin families.
-$routes = @(Find-Pattern -Root $Root -Paths $routeScope -Include @('*.go') -ExcludeMatch @('_test\.go$') -Pattern '/api/(comm-|email-|identity-(?!providers\b)|ai-provider-|storage-(?!locations\b)|addon-|logging-|scanner-|snapshot-)')
+$routes = @(Find-Pattern -Root $Root -Paths $routeScope -Include @('*.go') -ExcludeMatch @('_test\.go$') -Pattern '/api/(comm-|email-|identity-(?!providers\b)|ai-provider-|storage-(?!locations\b)|addon-|logging-|scanner-|secrets-|snapshot-)')
 
 # The second half of check 5: the slug-shaped pattern above cannot see /api/vms, because a
 # route does not carry its plugin's name. So read every path any plugin manifest declares

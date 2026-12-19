@@ -300,12 +300,19 @@ func (s *Service) CreateRepo(ctx context.Context, userID string, input CreateRep
 		// The token and passphrase exist only beside a deploy key; any other auth carries its own.
 		input.APIToken, input.SSHPassphrase = "", ""
 	}
-	// A linked key or passphrase is not readable here, so the key is checked at its first sync.
+	// A linked key is not readable here, so it is checked at its first sync; an own key is
+	// parsed now, with the linked passphrase read from the secret being linked.
 	var keyToCheck *string
-	if input.CredentialRefSecretID == "" && input.SSHPassphraseSecretID == "" {
+	checkPassphrase := input.SSHPassphrase
+	if input.CredentialRefSecretID == "" {
 		keyToCheck = &input.CredentialRef
+		if input.SSHPassphraseSecretID != "" && input.AuthType == "ssh_key" {
+			if checkPassphrase, err = s.linkedValue(ctx, plan.passphrase); err != nil {
+				return nil, err
+			}
+		}
 	}
-	if err := validateRepoAccess(input.URL, input.AuthType, input.HostKeys, keyToCheck, input.SSHPassphrase); err != nil {
+	if err := validateRepoAccess(input.URL, input.AuthType, input.HostKeys, keyToCheck, checkPassphrase); err != nil {
 		return nil, err
 	}
 	apiToken, err := s.encryptOptional(input.APIToken)
@@ -476,7 +483,13 @@ func (s *Service) UpdateRepo(ctx context.Context, userID, id string, input Updat
 
 	changes, err = s.applyPlan(ctx, userID, plan)
 	if err != nil {
-		return nil, changes, err
+		// The column writes are committed, so the row comes back with the error
+		// and the steps that did complete can be audited.
+		repo, repoErr := s.RepoByID(ctx, id)
+		if repoErr != nil {
+			slog.Error("reading a repository after a failed link step", "id", id, "error", repoErr)
+		}
+		return repo, changes, err
 	}
 	repo, err := s.RepoByID(ctx, id)
 	return repo, changes, err

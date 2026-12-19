@@ -121,6 +121,8 @@ returns the same list at runtime, with any keys plugins have added.
 | `networks.delete` | environment | Remove networks |
 | `stacks.view` | environment | List and inspect Compose stacks |
 | `stacks.manage` | stack | Create, edit, deploy stacks |
+| `stacks.autoscale.manage` | stack | Set a stack's autoscaling policy (replica bounds, CPU, memory and request-rate targets) |
+| `stacks.sleep.manage` | stack | Set a stack's sleep policy (stop it after a time without requests, start it on the next) and wake it by hand |
 | `stacks.delete` | environment | Remove stacks |
 | `environments.view` | global | List and inspect environments |
 | `environments.manage` | global | Add, edit, remove environments |

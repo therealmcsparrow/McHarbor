@@ -30,6 +30,9 @@ type NewSecretPaneProps = {
   environmentId?: string;
   /** False when the secret is only inserted as text; the backend then checks secrets.use at save. */
   needsUse?: boolean;
+  /** Prefills, for the move-to-vault nudge on a create form: the value was typed in this browser. */
+  initialName?: string;
+  initialValue?: string;
   onCreated: (secret: Secret) => void;
   onCancel: () => void;
 };
@@ -51,6 +54,8 @@ export function NewSecretPane({
   allowedScopes,
   environmentId,
   needsUse = true,
+  initialName = '',
+  initialValue = '',
   onCreated,
   onCancel,
 }: NewSecretPaneProps) {
@@ -59,8 +64,8 @@ export function NewSecretPane({
   const createSecret = useCreateSecret();
   const currentEnvironmentId = useEnvironmentStore((s) => s.currentId);
 
-  const [secretName, setSecretName] = useState('');
-  const [value, setValue] = useState('');
+  const [secretName, setSecretName] = useState(initialName);
+  const [value, setValue] = useState(initialValue);
   const [kind, setKind] = useState<SecretKind>('password');
   const [scope, setScope] = useState<LinkScope>(defaultScope);
   const [stackName, setStackName] = useState('');

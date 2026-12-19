@@ -85,6 +85,8 @@ type fakeRedeployer struct {
 	err     error
 	// envs records the variables each redeploy was asked to store (nil when the push left them alone).
 	envs []map[string]string
+	// allowed records the allow-list each redeploy was handed.
+	allowed [][]string
 	// stored is what StackEnv answers; self makes TargetsMcHarbor answer yes.
 	stored map[string]string
 	self   bool
@@ -98,8 +100,9 @@ func (f *fakeRedeployer) TargetsMcHarbor(context.Context, string, string) (bool,
 	return f.self, nil
 }
 
-func (f *fakeRedeployer) RedeployFromGit(_ context.Context, _, name, _, compose string, env map[string]string) error {
+func (f *fakeRedeployer) RedeployFromGit(_ context.Context, _, name, _, compose string, env map[string]string, allowed []string) error {
 	f.mu.Lock()
+	f.allowed = append(f.allowed, allowed)
 	f.running++
 	f.maxRun = max(f.maxRun, f.running)
 	f.calls = append(f.calls, name+"="+compose)
@@ -153,7 +156,7 @@ func (h *pushHarness) stack(t *testing.T, name, composePath, envPath, branch str
 	mustExec(t, h.db,
 		`INSERT INTO gitops_stack_sources (id, stack_id, repo_id, branch, compose_path, env_path, last_commit, redeploy_on_push, watch_paths)
 		 VALUES (?, ?, 'repo-1', ?, ?, ?, ?, ?, ?)`,
-		"src-"+name, "id-"+name, branch, composePath, envPath, shaA, boolToInt(on), encodeWatchPaths(watch))
+		"src-"+name, "id-"+name, branch, composePath, envPath, shaA, boolToInt(on), encodeStringList(watch))
 }
 
 func (h *pushHarness) receive(t *testing.T, header http.Header, body string) (*PushOutcome, error) {

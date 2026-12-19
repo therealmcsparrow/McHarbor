@@ -351,6 +351,13 @@
         "src/cli/internal/cli/templates/plugin/frontend/vite-plugin.config.ts.tmpl"
       ],
       "baselines": {
+        "src/plugins/Plugins/comm-topdesk/frontend/vite-plugin.config.ts": {
+          "src/plugins/Plugins/secrets-1password/frontend/vite-plugin.config.ts": 0.7879,
+          "src/plugins/Plugins/secrets-bitwarden/frontend/vite-plugin.config.ts": 0.7879,
+          "src/plugins/Plugins/secrets-infisical/frontend/vite-plugin.config.ts": 0.7879,
+          "src/plugins/Plugins/secrets-keeper/frontend/vite-plugin.config.ts": 0.7879,
+          "src/plugins/Plugins/secrets-vault/frontend/vite-plugin.config.ts": 0.7879
+        },
         "src/plugins/Plugins/storage-google-drive/frontend/vite-plugin.config.ts": {
           "src/plugins/Plugins/comm-teams/frontend/vite-plugin.config.ts": 0.8305,
           "src/plugins/Plugins/comm-ntfy/frontend/vite-plugin.config.ts": 0.8305,
@@ -676,7 +683,12 @@
         "src/plugins/Plugins/comm-freshservice/backend/destination_guard.go",
         "src/plugins/Plugins/comm-topdesk/backend/destination_guard.go",
         "src/plugins/Plugins/comm-opentext-sm/backend/destination_guard.go",
-        "src/plugins/Plugins/comm-servicenow/backend/destination_guard.go"
+        "src/plugins/Plugins/comm-servicenow/backend/destination_guard.go",
+        "src/plugins/Plugins/secrets-vault/backend/destination_guard.go",
+        "src/plugins/Plugins/secrets-infisical/backend/destination_guard.go",
+        "src/plugins/Plugins/secrets-bitwarden/backend/destination_guard.go",
+        "src/plugins/Plugins/secrets-1password/backend/destination_guard.go",
+        "src/plugins/Plugins/secrets-keeper/backend/destination_guard.go"
       ],
       "baselines": {
         "src/plugins/Plugins/logging-syslog/backend/destination_guard.go": {
@@ -720,6 +732,29 @@
         "src/plugins/Plugins/comm-opentext-sm/backend/destination_guard.go": {
           "src/plugins/Plugins/comm-freshservice/backend/destination_guard.go": 0.8889,
           "src/plugins/Plugins/comm-servicenow/backend/destination_guard.go": 0.8889
+        },
+        "src/plugins/Plugins/comm-ntfy/backend/destination_guard.go": {
+          "src/plugins/Plugins/secrets-keeper/backend/destination_guard.go": 0.6148,
+          "src/plugins/Plugins/secrets-1password/backend/destination_guard.go": 0.619,
+          "src/plugins/Plugins/secrets-bitwarden/backend/destination_guard.go": 0.619,
+          "src/plugins/Plugins/secrets-infisical/backend/destination_guard.go": 0.619,
+          "src/plugins/Plugins/secrets-vault/backend/destination_guard.go": 0.619
+        }
+      }
+    },
+    {
+      "family": "secrets-source-plugin",
+      "decision": "D-2",
+      "permanent": false,
+      "reason": "The secrets-* plugins (vault, infisical, bitwarden, 1password, keeper) each implement the secret-source capability: a stateless plugin shell mounting the same two secrets.use-gated routes (get, test) the host calls in-process. Plugins share no code, so a fix to one shell or to its request decoding is owed to the four siblings.",
+      "patterns": [
+        "src/plugins/Plugins/secrets-*/backend/main.go"
+      ],
+      "baselines": {
+        "src/plugins/Plugins/secrets-keeper/backend/main.go": {
+          "src/plugins/Plugins/secrets-vault/backend/main.go": 0.697,
+          "src/plugins/Plugins/secrets-infisical/backend/main.go": 0.697,
+          "src/plugins/Plugins/secrets-bitwarden/backend/main.go": 0.8667
         }
       }
     }

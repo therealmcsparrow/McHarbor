@@ -240,6 +240,12 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		if writeDataRootError(w, r, err) {
 			return
 		}
+		var unlinked *SecretRefUnlinkedError
+		if errors.As(err, &unlinked) {
+			h.app.Logger.Warn("create refused: a vault reference the caller may not use", "env", envID, "variable", unlinked.Variable)
+			response.ErrCodeWithData(w, r, http.StatusForbidden, ErrContainerSecretRefUnlinked, map[string]string{"variable": unlinked.Variable})
+			return
+		}
 		h.app.Logger.Error("create container failed", "env", envID, "image", req.Image, "error", err)
 		response.InternalErrorCause(w, r, ErrContainerCreateFailed, err)
 		return
@@ -986,6 +992,12 @@ func (h *Handler) HandleRecreate(w http.ResponseWriter, r *http.Request) {
 		if errors.Is(err, ErrMaskedValueMoved) {
 			h.app.Logger.Warn("recreate refused: a withheld value would move", "env", envID, "id", id, "error", err)
 			response.BadRequestCause(w, r, i18n.ErrMaskedValueMoved, err)
+			return
+		}
+		var unlinked *SecretRefUnlinkedError
+		if errors.As(err, &unlinked) {
+			h.app.Logger.Warn("recreate refused: an unlinked vault reference", "env", envID, "id", id, "variable", unlinked.Variable)
+			response.ErrCodeWithData(w, r, http.StatusForbidden, ErrContainerSecretRefUnlinked, map[string]string{"variable": unlinked.Variable})
 			return
 		}
 		if writeProtectedError(w, r, err) {

@@ -27,7 +27,8 @@
     "refused": {
       "title_one": "{{count}} image kon niet worden verwijderd",
       "title_other": "{{count}} images konden niet worden verwijderd",
-      "details": "Details"
+      "details": "Details",
+      "operation": "Images opschonen"
     },
     "skipped": {
       "maintenance": "Overgeslagen: de omgeving stond in onderhoud"
@@ -256,6 +257,10 @@
       "contextPath": "Contextpad",
       "dockerfilePath": "Dockerfile-pad",
       "dockerfileHint": "Relatief ten opzichte van het contextpad.",
+      "planNetwork": "Netwerk toestaan tijdens plannen",
+      "planNetworkHint": "Plannen draait de tool op de bestanden van je repository in een geïsoleerde helpercontainer met alleen-lezen root. Railpack downloadt zijn gereedschap tijdens het plannen en heeft het netwerk nodig; Nixpacks plant offline. Gebruik een aparte builderomgeving: plannen verwerkt onvertrouwde repositoryinvoer met uitgaande netwerktoegang.",
+      "buildWith": "Bouwen met",
+      "buildWithHint": "Een Dockerfile in de repository, of Railpack of Nixpacks, die de taal herkennen en de build genereren. Ze draaien als vastgepinde hulpcontainers op de builder.",
       "target": "Buildfase",
       "platform": "Doelplatform",
       "platformHint": "Optioneel. Eén platform gebruikt de klassieke builder; twee of meer bouwen een manifestlijst met docker buildx en moeten pushen. Leeg bouwt voor het platform van de builder zelf.",
@@ -273,7 +278,18 @@
       "schedule": "Planning",
       "scheduleHint": "Geplande builds draaien alleen op de clusterleider."
     },
+    "builder": {
+      "railpackNeedsPush": "Railpack-builds pushen naar de registry: hij bouwt met docker buildx, dat het image niet op de builder kan bewaren. Zet Push aan.",
+      "planNetworkRequired": "Railpack downloadt zijn gereedschap tijdens het plannen. Zet Netwerk toestaan tijdens plannen aan om ermee te bouwen.",
+      "railpackLocalOnly": "Railpack heeft voorlopig een builder op een lokale Docker-socket nodig; een agent-builder kan het BuildKit-frontend nog niet kiezen."
+    },
+    "builderKind": {
+      "dockerfile": "Dockerfile",
+      "railpack": "Railpack",
+      "nixpacks": "Nixpacks"
+    },
     "multiPlatform": {
+      "railpackSingle": "Railpack bouwt één platform tegelijk. Houd hoogstens één platform, of bouw met Nixpacks of een Dockerfile.",
       "needsPush": "Een build voor meerdere platforms moet pushen: alleen een registry kan een image voor meerdere platforms bewaren. Zet Push aan of houd één platform.",
       "unsupported": "Deze builder kan niet voor meerdere platforms bouwen. Daarvoor is een agent van 2026.12.01 of nieuwer met de docker buildx-plugin op de host nodig, of de eigen socket van McHarbor.",
       "connection": "Deze builder wordt bereikt via TCP, TLS of SSH en bouwt één platform. Gebruik een builder met lokale socket of agent voor meerdere."

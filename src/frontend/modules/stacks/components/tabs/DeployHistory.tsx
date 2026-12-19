@@ -70,7 +70,10 @@ export function DeployHistory({ records }: { records: DeployRecord[] }) {
           {records.map((r) => (
             <tr key={r.id} className="border-b border-border/50 align-top">
               <td className="px-2 py-2 text-muted-foreground">{timeAgo(r.startedAt)}</td>
-              <td className="px-2 py-2">{t(`hooks.history.actions.${r.action}`)}</td>
+              <td className="px-2 py-2">
+                {t(`hooks.history.actions.${r.action}`)}
+                {r.detail && <span className="block text-xs text-muted-foreground">{r.detail}</span>}
+              </td>
               <td className="px-2 py-2 text-muted-foreground">{r.actor}</td>
               <td className="px-2 py-2">
                 <div className="flex items-center gap-1">

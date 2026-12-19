@@ -324,3 +324,89 @@ func TestSweepRemovesOnlyStaleHelpersOfItsPurpose(t *testing.T) {
 		t.Fatalf("swept %d, removed %v; want only old", n, d.removed)
 	}
 }
+
+// TestToolSpecWidensOnlyWhatItAsksFor: a Spec that sets the tool fields gets a network, limits,
+// an entrypoint, env and a working directory, while the zero Spec keeps the volume-browse
+// profile (no network, 64 MiB, 16 pids, no entrypoint override).
+func TestToolSpecWidensOnlyWhatItAsksFor(t *testing.T) {
+	d := newFake()
+	tool := Spec{Purpose: "buildpack", Volume: "v", Target: "/work", Network: "bridge", MemoryBytes: 1 << 30, PidsLimit: 256,
+		Entrypoint: []string{"/railpack"}, Env: []string{"HOME=/work/home"}, WorkingDir: "/work", Tmpfs: map[string]string{"/tmp": "rw,size=64m"}}
+	if _, _, err := Run(context.Background(), d, tool, []string{"prepare"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := Run(context.Background(), d, spec, []string{"ls"}); err != nil {
+		t.Fatal(err)
+	}
+	var wide, narrow client.ContainerCreateOptions
+	for _, o := range d.created {
+		if o.HostConfig.NetworkMode == "bridge" {
+			wide = o
+		} else {
+			narrow = o
+		}
+	}
+	if wide.HostConfig == nil || wide.HostConfig.Memory != 1<<30 || *wide.HostConfig.PidsLimit != 256 ||
+		wide.Config.Entrypoint[0] != "/railpack" || wide.Config.Env[0] != "HOME=/work/home" || wide.Config.WorkingDir != "/work" || wide.HostConfig.Tmpfs["/tmp"] != "rw,size=64m" {
+		t.Fatalf("tool spec not applied: %+v %+v", wide.HostConfig, wide.Config)
+	}
+	if narrow.HostConfig == nil || narrow.HostConfig.NetworkMode != "none" || narrow.HostConfig.Memory != 64<<20 ||
+		*narrow.HostConfig.PidsLimit != 16 || len(narrow.Config.Entrypoint) != 0 {
+		t.Fatalf("the zero Spec changed: %+v %+v", narrow.HostConfig, narrow.Config)
+	}
+}
+
+// TestRunReturnsAtMostOutputBytes: the default cap is 4 KiB and a tool spec can raise it.
+func TestRunReturnsAtMostOutputBytes(t *testing.T) {
+	d := newFake()
+	d.logs = bytes.Repeat([]byte("x"), 10<<10)
+	_, out, err := Run(context.Background(), d, spec, []string{"ls"})
+	if err != nil || len(out) != maxOutputBytes {
+		t.Fatalf("default: %d bytes, %v", len(out), err)
+	}
+	wide := spec
+	wide.OutputBytes = 64 << 10
+	if _, out, err = Run(context.Background(), d, wide, []string{"ls"}); err != nil || len(out) != 10<<10 {
+		t.Fatalf("raised: %d bytes, %v", len(out), err)
+	}
+}
+
+// TestEnsureImagePullsOnlyWhatIsMissing: a present reference is used as is, an absent one is
+// pulled once, and a failed pull names ErrImageUnavailable.
+func TestEnsureImagePullsOnlyWhatIsMissing(t *testing.T) {
+	d := newFake()
+	d.images["tool@sha256:aa"] = "sha256:img"
+	if err := EnsureImage(context.Background(), d, "tool@sha256:aa"); err != nil || len(d.pulls) != 0 {
+		t.Fatalf("present image: %v pulls=%v", err, d.pulls)
+	}
+	if err := EnsureImage(context.Background(), d, "tool@sha256:bb"); err != nil || len(d.pulls) != 1 {
+		t.Fatalf("absent image: %v pulls=%v", err, d.pulls)
+	}
+	d.pullErr = errors.New("offline")
+	if err := EnsureImage(context.Background(), d, "tool@sha256:cc"); !errors.Is(err, ErrImageUnavailable) {
+		t.Fatalf("failed pull: %v", err)
+	}
+}
+
+// TestBindsAreReadOnlyUnlessMarkedWritable: a host bind is read-only by default, a spec with
+// no volume mounts none, and only a bind marked Writable is read-write.
+func TestBindsAreReadOnlyUnlessMarkedWritable(t *testing.T) {
+	opts := createOptions(Spec{Purpose: "import", Binds: []Bind{
+		{Source: "/opt/stacks", Target: "/src"},
+		{Source: "/data/root/web", Target: "/dst", Writable: true},
+	}}, nil)
+	m := opts.HostConfig.Mounts
+	if len(m) != 2 {
+		t.Fatalf("want two bind mounts and no volume, got %+v", m)
+	}
+	if m[0].Type != mount.TypeBind || m[0].Source != "/opt/stacks" || !m[0].ReadOnly {
+		t.Fatalf("the source bind must be read-only: %+v", m[0])
+	}
+	if m[1].ReadOnly || m[1].Target != "/dst" {
+		t.Fatalf("only the writable bind is read-write: %+v", m[1])
+	}
+	vol := createOptions(spec, nil).HostConfig.Mounts
+	if len(vol) != 1 || vol[0].Type != mount.TypeVolume {
+		t.Fatalf("a volume spec keeps exactly its volume mount: %+v", vol)
+	}
+}

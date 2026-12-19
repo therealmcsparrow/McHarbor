@@ -19,6 +19,8 @@ export function emptyDraft(builderEnvironmentId: string): BuildDraft {
     gitTokenRef: '',
     contextPath: '.',
     dockerfilePath: 'Dockerfile',
+    builder: 'dockerfile',
+    planNetwork: false,
     target: '',
     buildArgsText: '',
     platforms: [],
@@ -42,6 +44,8 @@ export function draftFrom(d: BuildDefinition): BuildDraft {
     gitTokenRef: d.gitTokenRef,
     contextPath: d.contextPath,
     dockerfilePath: d.dockerfilePath,
+    builder: d.builder,
+    planNetwork: d.planNetwork,
     target: d.target,
     buildArgsText: Object.entries(d.buildArgs)
       .map(([key, value]) => `${key}=${value}`)
@@ -82,8 +86,11 @@ export function inputFrom(draft: BuildDraft): BuildDefinitionInput {
     gitUsername: draft.gitUsername,
     gitTokenRef: draft.gitTokenRef,
     contextPath: draft.contextPath,
-    dockerfilePath: draft.dockerfilePath,
-    target: draft.target,
+    // A buildpack has no Dockerfile or stages; the server stores the default path.
+    dockerfilePath: draft.builder === 'dockerfile' ? draft.dockerfilePath : 'Dockerfile',
+    builder: draft.builder,
+    planNetwork: draft.builder !== 'dockerfile' && draft.planNetwork,
+    target: draft.builder === 'dockerfile' ? draft.target : '',
     buildArgs,
     platforms: cleanPlatforms(draft.platforms),
     tagTemplates: lines(draft.tagsText),
@@ -102,13 +109,26 @@ const cleanPlatforms = (platforms: string[]) => platforms.map((p) => p.trim()).f
 export type DraftProblem =
   | 'builds.multiPlatform.needsPush'
   | 'builds.multiPlatform.unsupported'
-  | 'builds.multiPlatform.connection';
+  | 'builds.multiPlatform.connection'
+  | 'builds.multiPlatform.railpackSingle'
+  | 'builds.builder.railpackNeedsPush'
+  | 'builds.builder.planNetworkRequired';
 
 /**
  * Mirrors validate.go and validateForSave: several platforms build a manifest list, which
- * only a registry can hold, on a builder that runs docker buildx. Returns the key to show.
+ * only a registry can hold, on a builder that runs docker buildx; Railpack always builds
+ * through buildx, so it needs push, the planning-network switch and a buildx-capable builder.
+ * Returns the key to show.
  */
 export function draftProblem(draft: BuildDraft, builderMultiPlatform?: BuilderMultiPlatform): DraftProblem | null {
+  if (draft.builder === 'railpack') {
+    if (cleanPlatforms(draft.platforms).length > 1) return 'builds.multiPlatform.railpackSingle';
+    if (!draft.push) return 'builds.builder.railpackNeedsPush';
+    if (!draft.planNetwork) return 'builds.builder.planNetworkRequired';
+    if (builderMultiPlatform === 'unsupported') return 'builds.multiPlatform.unsupported';
+    if (builderMultiPlatform === 'connection') return 'builds.multiPlatform.connection';
+    return null;
+  }
   if (cleanPlatforms(draft.platforms).length < 2) return null;
   if (!draft.push) return 'builds.multiPlatform.needsPush';
   if (builderMultiPlatform === 'unsupported') return 'builds.multiPlatform.unsupported';

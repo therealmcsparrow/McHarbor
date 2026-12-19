@@ -74,6 +74,9 @@ type UpdateRequest struct {
 	// Nil leaves the stack's current setting alone; the flag is a property of
 	// the stack, not of one edit.
 	SecretFileMode *bool `json:"secretFileMode,omitempty"`
+	// AllowedSecrets is the stack's Git allow-list, set only by the GitOps push in-process (never
+	// from a request body): a listed vault reference with no person behind the save is recorded.
+	AllowedSecrets []string `json:"-"`
 }
 
 // ComposeResult holds stdout/stderr from a docker compose command.

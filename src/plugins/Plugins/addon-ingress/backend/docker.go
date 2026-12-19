@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	controllerImage   = "caddy:2"
+	controllerImage   = pinnedCaddyImage
 	ingressNetwork    = "mcharbor-ingress"
 	configVolume      = "mcharbor-ingress-config"
 	dataVolume        = "mcharbor-ingress-data"

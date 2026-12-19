@@ -8,11 +8,14 @@ import type { ColumnDef } from '@resources/components/table-features';
 import { Badge } from '@resources/components/ui/Badge';
 import { Button } from '@resources/components/ui/Button';
 import { StatusError } from '@resources/components/ui/StatusError';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@resources/components/ui/Tabs';
+import { PageHeader } from '@resources/layout/PageHeader';
 import { TablePage } from '@resources/layout/TablePage';
 import { formatDate } from '@resources/utils/format';
 import type { SearchMode } from '@resources/utils/search-filter';
 import { ControllerCard } from '../components/ControllerCard';
 import { DeleteRouteDialog } from '../components/DeleteRouteDialog';
+import { FirewallPanel } from '../components/FirewallPanel';
 import { RouteDialog } from '../components/RouteDialog';
 import { useControllerStatus, useRoutes } from '../hooks/useIngress';
 import { INGRESS_PERM } from '../permissions';
@@ -34,7 +37,33 @@ function CertCell({ route }: { route: IngressRoute }) {
   );
 }
 
+type IngressTab = 'routes' | 'firewall';
+
 export default function IngressPage() {
+  const { t } = useTranslation('ingress');
+  const [tab, setTab] = useState<IngressTab>('routes');
+  const routeCount = useControllerStatus().data?.routeCount ?? 0;
+
+  return (
+    <div className="flex h-full min-h-0 w-full flex-col gap-4">
+      <PageHeader title={t('page.title')} description={t('page.description', { count: routeCount })} />
+      <Tabs value={tab} onValueChange={(value) => setTab(value === 'firewall' ? 'firewall' : 'routes')}>
+        <TabsList aria-label={t('tabs.label')}>
+          <TabsTrigger value="routes">{t('tabs.routes')}</TabsTrigger>
+          <TabsTrigger value="firewall">{t('tabs.firewall')}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="routes" className="flex min-h-0 flex-1 flex-col">
+          <RoutesTab />
+        </TabsContent>
+        <TabsContent value="firewall" className="min-h-0 overflow-y-auto">
+          <FirewallPanel />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function RoutesTab() {
   const { t } = useTranslation('ingress');
   const controllerQuery = useControllerStatus();
   // ControllerCard is keyed on this, so its ACME email field reseeds from the
@@ -131,7 +160,7 @@ export default function IngressPage() {
       <TablePage
         id="ingress-routes"
         title={t('page.title')}
-        description={t('page.description', { count: routes.data?.length ?? 0 })}
+        header={false}
         banner={controllerQuery.data ? <ControllerCard key={String(installed)} status={controllerQuery.data} /> : undefined}
         search={{
           value: query,

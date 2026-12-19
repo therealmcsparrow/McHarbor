@@ -9,6 +9,7 @@ import (
 	"fmt"
 	cerrdefs "github.com/containerd/errdefs"
 	"github.com/moby/moby/client"
+	"github.com/rs/xid"
 	"log/slog"
 	"strings"
 
@@ -32,6 +33,18 @@ type secretReferenceBinder interface {
 	ClearReferences(ctx context.Context, resourceType, resourceID string) error
 }
 
+// nameSecretReferences replaces the placeholder name a nameless create resolved under with the
+// short id, so the vault's "used by" list shows something an operator can find.
+func (s *Service) nameSecretReferences(ctx context.Context, id string) {
+	binder, ok := s.resolver.(secretReferenceBinder)
+	if !ok || len(id) < 12 {
+		return
+	}
+	if err := binder.RebindReference(ctx, "container", id, id, id[:12]); err != nil {
+		slog.Warn("containers: naming secret references failed", "container", id, "error", err)
+	}
+}
+
 // bindSecretReferences moves the references just written under a container's
 // name onto the id Docker has now assigned, and drops the ones the container
 // it replaced left behind.
@@ -39,7 +52,8 @@ type secretReferenceBinder interface {
 // Resolution happens before the container exists, so the name is the only
 // identifier available at that moment. Rebinding afterwards is what makes a
 // reference survive a rename, which a name-keyed row would not.
-func (s *Service) bindSecretReferences(ctx context.Context, name, newID, replacedID string) {
+func (s *Service) bindSecretReferences(ctx context.Context, name, newID, replacedID, approvalID string) {
+	s.bindExternalApprovals(ctx, approvalID, newID)
 	binder, ok := s.resolver.(secretReferenceBinder)
 	if !ok || name == "" || newID == "" {
 		return
@@ -53,6 +67,60 @@ func (s *Service) bindSecretReferences(ctx context.Context, name, newID, replace
 	if err := binder.RebindReference(ctx, "container", name, newID, name); err != nil {
 		slog.Warn("containers: rebinding secret references failed",
 			"container", name, "error", err)
+	}
+}
+
+// externalApprovalBinder is the half of the vault that keeps external-reference approvals on a
+// container's own id. A name can be reused by an unrelated container; a Docker id cannot.
+type externalApprovalBinder interface {
+	RebindExternalApprovals(ctx context.Context, resourceType, fromID, toID string) error
+	ForgetExternalApprovals(ctx context.Context, resourceType, resourceID string) error
+}
+
+// newApprovalID is the one-off id a container's external references are approved under before
+// Docker has assigned it an id; it is moved onto that id, or dropped if the create fails.
+func newApprovalID() string { return "pending:" + xid.New().String() }
+
+// selfApprovalID is where McHarbor's own container's approvals wait across a self-recreate, whose
+// replacement the detached helper creates after this process has stopped. It is keyed by
+// environment, written only by the self-recreate path and claimed only by a container McHarbor
+// classifies as itself, never by name.
+func selfApprovalID(envID string) string { return "self:" + envID }
+
+// isOwnContainer reports whether id is the container this McHarbor process runs in on envID's
+// daemon, which is the only container that may claim selfApprovalID. A detection error says no.
+func (s *Service) isOwnContainer(ctx context.Context, envID, id string) bool {
+	if s.pool == nil || id == "" {
+		return false
+	}
+	host, err := s.pool.SelfHost(ctx, envID)
+	if err != nil {
+		slog.Warn("containers: detecting McHarbor's own container failed", "env", envID, "error", err)
+		return false
+	}
+	return host.Hosted && host.ContainerID != "" && host.ContainerID == id
+}
+
+// bindExternalApprovals moves the approvals recorded under fromID onto the container's id.
+func (s *Service) bindExternalApprovals(ctx context.Context, fromID, toID string) {
+	binder, ok := s.resolver.(externalApprovalBinder)
+	if !ok || fromID == "" || toID == "" {
+		return
+	}
+	if err := binder.RebindExternalApprovals(ctx, "container", fromID, toID); err != nil {
+		slog.Warn("containers: rebinding external secret approvals failed", "container", toID, "error", err)
+	}
+}
+
+// forgetExternalApprovals drops the approvals held under id: a removed container, or a create
+// that never produced one.
+func (s *Service) forgetExternalApprovals(ctx context.Context, id string) {
+	binder, ok := s.resolver.(externalApprovalBinder)
+	if !ok || id == "" {
+		return
+	}
+	if err := binder.ForgetExternalApprovals(ctx, "container", id); err != nil {
+		slog.Warn("containers: dropping external secret approvals failed", "container", id, "error", err)
 	}
 }
 
@@ -94,6 +162,10 @@ func (s *Service) RefreshContainerSecrets(ctx context.Context, envID, containerI
 	}
 
 	owner := strings.TrimPrefix(info.Name, "/")
+	// The refs label is any Docker client's to write, so only recorded links may be re-resolved.
+	if err := s.checkSecretLinks(ctx, envID, info, nil, restoreSecretRefs(info.Config.Env, refs)); err != nil {
+		return err
+	}
 	plan, _, err := planner.PlanFileModeSlice(ctx, restoreSecretRefs(info.Config.Env, refs), secrets.ResolveScope{
 		EnvironmentID: envID,
 		ResourceType:  "container",

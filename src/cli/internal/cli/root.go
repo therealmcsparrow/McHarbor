@@ -254,6 +254,8 @@ func NewRoot(stdout, stderr io.Writer) (*cobra.Command, *globals) {
 	addWidgetsCommands(root, g)
 	addLinksCommands(root, g)
 	addSecretsCommands(root, g)
+	addSecretSourceCommands(root, g)
+	addImportCommands(root, g)
 	addEncryptionCommands(root, g)
 	addPluginDevCommands(root, g)
 	addTUICommand(root, g)

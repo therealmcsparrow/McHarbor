@@ -181,6 +181,10 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 
 	conn, changes, err := h.svc.Update(r.Context(), actingUserID(r), id, input)
 	if err != nil {
+		if conn != nil {
+			// A link step failed after the column writes committed: both are on record.
+			h.auditUpdate(r, conn, changes)
+		}
 		if errors.Is(err, ErrInvalidConnection) || errors.Is(err, ErrPluginNotLoaded) {
 			response.BadRequestCode(w, r, i18n.ErrInvalidBody)
 			return
@@ -197,6 +201,12 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.auditUpdate(r, conn, changes)
+	response.OK(w, conn)
+}
+
+// auditUpdate records an update and the link steps it carried.
+func (h *Handler) auditUpdate(r *http.Request, conn *AIProviderConnection, changes UpdateLinkChanges) {
 	h.app.AuditLog.Log(r, audit.Entry{
 		Action:     "ai_provider.updated",
 		EntityType: "ai_provider_connection",
@@ -204,7 +214,6 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		EntityName: conn.Name,
 	})
 	h.auditLinks(r, conn, changes)
-	response.OK(w, conn)
 }
 
 // HandleDelete removes an AI provider connection.

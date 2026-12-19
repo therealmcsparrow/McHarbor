@@ -48,6 +48,26 @@ func TestRecreateKeepsTheEnvItWasNotAskedToChange(t *testing.T) {
 	}
 }
 
+// TestPlanRefusesAVaultReferenceFromGitThatIsNotTheContainersOwn: a desired state from Git that
+// names a vault secret must not get it resolved by a recreate; only the reference the container
+// was already built with may be carried on.
+func TestPlanRefusesAVaultReferenceFromGitThatIsNotTheContainersOwn(t *testing.T) {
+	ds := &DesiredState{Kind: KindContainer, ContainerName: "web", Config: `{"env":{"DB":"${secret:PROD_ROOT}"}}`}
+	report := &DriftReport{Diffs: []DriftDiff{{Class: ClassConfiguration, Field: "env.DB", Expected: "${secret:PROD_ROOT}", Actual: "x"}}}
+	steps := PlanFor(ds, report, inspected("web", []string{"DB=x"}, nil))
+	if len(steps) != 1 || steps[0].Action != ActionManual || steps[0].Reason != ReasonSecretReference || !slices.Equal(steps[0].Fields, []string{"env.DB"}) {
+		t.Fatalf("steps = %+v, want a manual secret_reference step for env.DB", steps)
+	}
+	escaped := &DesiredState{Kind: KindContainer, ContainerName: "web", Config: `{"env":{"DB":"$${secret:PROD_ROOT}"}}`}
+	if steps := PlanFor(escaped, report, inspected("web", []string{"DB=x"}, nil)); len(steps) != 1 || steps[0].Reason != ReasonSecretReference {
+		t.Fatalf("escaped reference: steps = %+v, want it refused too", steps)
+	}
+	own := inspected("web", []string{"DB=x"}, map[string]string{"com.mcharbor.secret-refs": `{"DB":"${secret:PROD_ROOT}"}`})
+	if steps := PlanFor(ds, report, own); len(steps) != 1 || steps[0].Action != ActionRecreate {
+		t.Fatalf("the container's own reference: steps = %+v, want a recreate", steps)
+	}
+}
+
 // TestPlanLeavesWhatItCannotDoToAPerson checks compose-managed containers,
 // ports and missing containers become manual steps, never guesses.
 func TestPlanLeavesWhatItCannotDoToAPerson(t *testing.T) {

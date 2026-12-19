@@ -6,6 +6,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -25,6 +26,9 @@ const (
 	alertDeploymentDegraded  = "deployment_degraded"
 	alertNodeNotReady        = "node_not_ready"
 	alertClusterUnreachable  = "cluster_unreachable"
+	// alertNamespacePolicyDrift fires when a namespace's live Pod Security labels or
+	// McHarbor pack objects no longer match what a policy pack applied.
+	alertNamespacePolicyDrift = "namespace_policy_drift"
 )
 
 // alertPollInterval is how often the host asks. Every condition here
@@ -117,6 +121,14 @@ func kubernetesAlertSpec() plugin.AlertSourceAdapterSpec {
 				DisplayName:  "Cluster unreachable",
 				Description:  "The cluster's API server stopped answering, or its credentials stopped working.",
 				Kind:         plugin.AlertKindDuration,
+				TargetKind:   plugin.AlertTargetNone,
+				PollInterval: alertPollInterval,
+			},
+			{
+				Key:          alertNamespacePolicyDrift,
+				DisplayName:  "Namespace policy drift",
+				Description:  "A namespace's Pod Security labels or McHarbor network-policy pack objects no longer match the pack McHarbor applied.",
+				Kind:         plugin.AlertKindEvent,
 				TargetKind:   plugin.AlertTargetNone,
 				PollInterval: alertPollInterval,
 			},
@@ -213,6 +225,10 @@ func (a *alertSource) evaluateCluster(ctx context.Context, cluster Cluster, cond
 	listCtx, cancel := context.WithTimeout(ctx, alertListTimeout)
 	defer cancel()
 
+	if conditionKey == alertNamespacePolicyDrift {
+		return a.policyDrift(listCtx, cluster)
+	}
+
 	clientset, err := a.plugin.pool.Get(listCtx, cluster.ID)
 	if err != nil {
 		return nil, err
@@ -297,6 +313,42 @@ func (a *alertSource) evaluateCluster(ctx context.Context, cluster Cluster, cond
 	default:
 		return nil, fmt.Errorf("unknown condition %q", conditionKey)
 	}
+}
+
+// policyDrift reports one observation per namespace carrying a policy pack; a namespace
+// without one is not a subject.
+func (a *alertSource) policyDrift(ctx context.Context, cluster Cluster) ([]plugin.AlertObservation, error) {
+	if a.plugin.policy == nil {
+		return nil, nil
+	}
+	drift, err := a.plugin.policy.svc.Drift(ctx, cluster.ID)
+	if err != nil {
+		return nil, err
+	}
+	return driftObservations(cluster, drift), nil
+}
+
+// driftObservations turns a drift map into observations, sorted by namespace.
+func driftObservations(cluster Cluster, drift map[string][]string) []plugin.AlertObservation {
+	namespaces := make([]string, 0, len(drift))
+	for ns := range drift {
+		namespaces = append(namespaces, ns)
+	}
+	sort.Strings(namespaces)
+	out := make([]plugin.AlertObservation, 0, len(namespaces))
+	for _, ns := range namespaces {
+		o := plugin.AlertObservation{
+			SubjectID:   cluster.ID + "/" + ns,
+			SubjectName: cluster.Name + "/" + ns,
+			Active:      len(drift[ns]) > 0,
+			Context:     map[string]string{"cluster": cluster.Name, "namespace": ns},
+		}
+		if o.Active {
+			o.ValueLabel = strings.Join(drift[ns], ", ")
+		}
+		out = append(out, o)
+	}
+	return out
 }
 
 // podObservation turns one pod into one observation, or nil when the pod

@@ -27,7 +27,8 @@
     "refused": {
       "title_one": "{{count}} Image konnte nicht entfernt werden",
       "title_other": "{{count}} Images konnten nicht entfernt werden",
-      "details": "Details"
+      "details": "Details",
+      "operation": "Images bereinigen"
     },
     "skipped": {
       "maintenance": "Übersprungen: Die Umgebung war in Wartung"
@@ -256,6 +257,10 @@
       "contextPath": "Kontextpfad",
       "dockerfilePath": "Dockerfile-Pfad",
       "dockerfileHint": "Relativ zum Kontextpfad.",
+      "planNetwork": "Netzwerk beim Planen erlauben",
+      "planNetworkHint": "Das Planen führt das Werkzeug auf den Dateien Ihres Repositorys in einem isolierten Hilfscontainer mit schreibgeschütztem Root aus. Railpack lädt beim Planen sein Werkzeug herunter und braucht das Netzwerk; Nixpacks plant offline. Nutzen Sie eine eigene Builder-Umgebung: Das Planen verarbeitet nicht vertrauenswürdige Repository-Eingaben mit ausgehendem Netzwerkzugriff.",
+      "buildWith": "Bauen mit",
+      "buildWithHint": "Ein Dockerfile im Repository oder Railpack bzw. Nixpacks, die die Sprache erkennen und den Build erzeugen. Sie laufen als fest angeheftete Hilfscontainer auf dem Builder.",
       "target": "Build-Stufe",
       "platform": "Zielplattform",
       "platformHint": "Optional. Eine Plattform nutzt den klassischen Builder; zwei oder mehr bauen mit docker buildx eine Manifestliste und müssen pushen. Leer baut für die Plattform des Builders.",
@@ -273,7 +278,18 @@
       "schedule": "Zeitplan",
       "scheduleHint": "Geplante Builds laufen nur auf dem Cluster-Leader."
     },
+    "builder": {
+      "railpackNeedsPush": "Railpack-Builds pushen in die Registry: Er baut mit docker buildx, das das Image nicht auf dem Builder behalten kann. Schalten Sie Push ein.",
+      "planNetworkRequired": "Railpack lädt beim Planen sein Werkzeug herunter. Schalten Sie Netzwerk beim Planen erlauben ein, um damit zu bauen.",
+      "railpackLocalOnly": "Railpack braucht vorerst einen Builder an einem lokalen Docker-Socket; ein Agent-Builder kann das BuildKit-Frontend noch nicht wählen."
+    },
+    "builderKind": {
+      "dockerfile": "Dockerfile",
+      "railpack": "Railpack",
+      "nixpacks": "Nixpacks"
+    },
     "multiPlatform": {
+      "railpackSingle": "Railpack baut jeweils eine Plattform. Behalten Sie höchstens eine Plattform oder bauen Sie mit Nixpacks oder einem Dockerfile.",
       "needsPush": "Ein Build für mehrere Plattformen muss pushen: Nur eine Registry kann ein Multiplattform-Image halten. Schalten Sie Push ein oder behalten Sie eine Plattform.",
       "unsupported": "Dieser Builder kann nicht für mehrere Plattformen bauen. Er braucht einen Agent ab 2026.12.01 mit dem docker-buildx-Plugin auf seinem Host oder den eigenen Socket von McHarbor.",
       "connection": "Dieser Builder wird über TCP, TLS oder SSH erreicht und baut eine Plattform. Nutzen Sie für mehrere einen Builder mit lokalem Socket oder Agent."

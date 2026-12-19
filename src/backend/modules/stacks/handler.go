@@ -24,6 +24,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 	"github.com/therealmcsparrow/mcharbor/core/router"
+	"github.com/therealmcsparrow/mcharbor/core/secrets"
 )
 
 // Handler holds dependencies for stack HTTP handlers.
@@ -143,9 +144,10 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		req.EnvironmentID = &envID
 	}
 
-	st, err := h.service.Create(r.Context(), req)
+	ctx, links := secrets.CollectLinks(r.Context())
+	st, err := h.service.Create(ctx, req)
 	if err != nil {
-		if writeHookRefusalError(w, r, err) || writeRefusalError(w, r, err) {
+		if writeHookRefusalError(w, r, err) || writeRefusalError(w, r, err) || writeSecretRefDenied(w, r, err) {
 			return
 		}
 		if writeComposeMaskError(w, r, err) {
@@ -164,6 +166,7 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		Action:     "create",
 		EntityType: "stack",
 		EntityName: req.Name,
+		Details:    links.String(),
 	})
 
 	h.app.Logger.Info("stack created", "name", st.Name, "user", user.Username)
@@ -249,9 +252,10 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	st, err := h.service.Update(r.Context(), name, req)
+	ctx, links := secrets.CollectLinks(r.Context())
+	st, err := h.service.Update(ctx, name, req)
 	if err != nil {
-		if writeRefusalError(w, r, err) {
+		if writeRefusalError(w, r, err) || writeSecretRefDenied(w, r, err) {
 			return
 		}
 		if writeProtectedError(w, r, err) {
@@ -275,6 +279,7 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		Action:     "update",
 		EntityType: "stack",
 		EntityName: name,
+		Details:    links.String(),
 	})
 
 	if st.ID != "" {
@@ -1221,8 +1226,9 @@ func (h *Handler) HandleUpdateEnvVars(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.service.UpdateEnvVars(r.Context(), name, envVars); err != nil {
-		if writeProtectedError(w, r, err) {
+	ctx, links := secrets.CollectLinks(r.Context())
+	if err := h.service.UpdateEnvVars(ctx, name, envVars); err != nil {
+		if writeProtectedError(w, r, err) || writeSecretRefDenied(w, r, err) {
 			return
 		}
 		h.app.Logger.Error("failed to update env vars", "name", name, "error", err)
@@ -1234,6 +1240,7 @@ func (h *Handler) HandleUpdateEnvVars(w http.ResponseWriter, r *http.Request) {
 		Action:     "update_env_vars",
 		EntityType: "stack",
 		EntityName: name,
+		Details:    links.String(),
 	})
 
 	h.app.Logger.Info("stack env vars updated", "name", name, "user", user.Username)

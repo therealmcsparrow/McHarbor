@@ -40,6 +40,7 @@ They are still listed below and in the [catalog](./catalog.md).
 | [Image scanners](./scanners/README.md) | 3 | Reports what is known to be wrong with an image |
 | [Audit log forwarders](./logging/README.md) | 2 | Ships the audit trail to a collector |
 | [Snapshot drivers](./snapshots/README.md) | 2 | Takes a consistent point in time to back up from; see [Backup](../backup/README.md) |
+| [Secret managers](./secret-managers/README.md) | 5 | Reads a value a stack references as `${secret:ext://...}` from Vault/OpenBao, Infisical, Bitwarden, 1Password or Keeper |
 
 63 plugins in total.
 

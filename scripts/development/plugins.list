@@ -54,11 +54,17 @@ identity-generic-oidc
 identity-google
 identity-ldap
 identity-saml
+logging-loki
 logging-siem
 logging-syslog
 scanner-clair
 scanner-grype
 scanner-trivy
+secrets-1password
+secrets-bitwarden
+secrets-infisical
+secrets-keeper
+secrets-vault
 snapshot-synology
 snapshot-truenas
 storage-azure-blob

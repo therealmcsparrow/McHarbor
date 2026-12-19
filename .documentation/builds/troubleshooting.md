@@ -16,6 +16,13 @@ run's message in full. See the [builds page](./README.md) for the fields.
 | *A build argument name must be letters, digits and underscores* | Also raised for a credential-named argument with a literal value; use `${secret:NAME}`. |
 | *The Git token must be a ${secret:NAME} reference to the secrets vault* | Paste a reference, not the token. |
 | *The schedule is not a valid five-field cron expression* | Also raised when **Run on a schedule** is on with no schedule. |
+| *The builder must be dockerfile, railpack or nixpacks, and a buildpack takes no build target* | Pick one of the three, and clear **Build stage** when building with Railpack or Nixpacks. |
+| *A Railpack build must push to the registry* | Turn on **Push to the registry**: Railpack builds with docker buildx, which cannot keep the image on the builder. |
+| *Railpack downloads its tooling while planning, so it needs outbound network access* | Turn on **Allow network during planning**; use a dedicated builder environment. |
+| *Railpack builds need a builder on a local Docker socket* | The builder is an agent environment; its buildx reserves the `BUILDKIT_SYNTAX` build argument. Use a local-socket builder, or build with Nixpacks or a Dockerfile. |
+| *Railpack builds with docker buildx, which this builder does not have* | The builder is an agent without the buildx plugin or older than the buildx release: update it and install the plugin, or use a local-socket builder. |
+| *… is reserved, because a buildx build passes argument values through the docker process environment* | Rename the build argument; Railpack and multi-platform builds refuse names such as `PATH`, `DOCKER_HOST` or `LD_PRELOAD`. |
+| *Railpack builds one platform at a time* | Keep at most one target platform, or build with Nixpacks or a Dockerfile for several. |
 | *That environment is not flagged as a builder* | Flag it under **Builders** first. |
 | *A build definition with that name already exists* | Names are unique (409). |
 | 403 naming `secrets.reveal` | The definition references a secret and you lack that key on the builder. |
@@ -39,6 +46,10 @@ run's message in full. See the [builds page](./README.md) for the fields.
 | context over the file or size limit | The context holds more than 50,000 files or 512 MiB; narrow the context path. |
 | *the build did not finish within 1h0m0s* | The run limit. |
 | *the build was interrupted: the server running it stopped* | The server restarted or lost the run; run it again. |
+| *the buildpack could not plan the build: railpack exited with code 1: …* (or `nixpacks`) | The tool's own message follows: for Railpack its error log (no provider detected, no start command, an invalid `railpack.json`), for Nixpacks its output. Fix the repository or add a `railpack.json` / `nixpacks.toml`. |
+| *railpack exited with code 75: … temporary failure fetching …* | Railpack could not download Mise from GitHub even after one retry: check the builder's outbound access (and that **Allow network during planning** is on). |
+| *creating the mcharbor-builder builder: exit status 1* | A local-socket Railpack or multi-platform build found the shared buildx builder stopped. Start it once with `docker buildx inspect --bootstrap mcharbor-builder` on the McHarbor host. |
+| *helper image is not present and could not be pulled* | The builder cannot reach `ghcr.io` (Railpack) or `docker.io` (Nixpacks base image); load the image by hand with `docker load`. |
 | An error line from the daemon | The Dockerfile build or the push failed; read the log. |
 
 ## Webhook

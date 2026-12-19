@@ -15,6 +15,12 @@
     "summary": "Imagem {{image}} na rede {{network}}",
     "intro": "Instale um proxy Caddy gerido para publicar contentores com o seu próprio nome de anfitrião e HTTPS automático.",
     "reload": "Recarregar",
+    "upgrade": "Atualizar controlador",
+    "upgradeTitle": "Atualizar o controlador de ingress?",
+    "upgradeDescription": "O contentor do Caddy é recriado com a imagem atual. As rotas e os certificados são mantidos e a configuração é aplicada de novo. As ligações são interrompidas por instantes. Se o novo controlador não arrancar, o anterior é restaurado.",
+    "upgradeHint": "Existe uma imagem de controlador mais recente. O autoescalonamento por taxa de pedidos precisa dela.",
+    "upgraded": "Controlador de ingress atualizado",
+    "upgradeFailed": "Falhou a atualização do controlador de ingress; o anterior foi restaurado",
     "uninstall": "Desinstalar",
     "install": "Instalar controlador",
     "installTitle": "Instalar o controlador de ingress",
@@ -88,6 +94,101 @@
     "routeSaved": "Rota guardada",
     "routeSaveFailed": "Falha ao guardar a rota",
     "routeDeleted": "Rota eliminada"
+  },
+  "tabs": {
+    "label": "Vistas do ingress",
+    "routes": "Rotas",
+    "firewall": "Firewall"
+  },
+  "waf": {
+    "title": "Firewall de aplicações web",
+    "intro": "Executa o OWASP Core Rule Set no proxy, por rota: desligado, só detetar ou bloquear. Comece por detetar, leia os eventos, exclua os falsos positivos e depois passe a bloquear.",
+    "notInstalled": "O controlador de ingress não está instalado. Os modos que definir agora são aplicados quando for instalado.",
+    "imageUnavailable": "Esta versão ainda não tem uma imagem da firewall fixada, por isso a firewall não pode ser ativada.",
+    "inactive": "O controlador usa a imagem padrão do Caddy. A primeira rota que puser em detetar ou bloquear passa-o para a imagem da firewall.",
+    "active": "Imagem da firewall {{image}}",
+    "settings": {
+      "title": "Conjunto de regras",
+      "paranoia": "Nível de paranoia",
+      "paranoiaHelp": "O nível 1 apanha ataques comuns com poucos falsos positivos. Cada nível acima acrescenta regras mais rigorosas e mais falsos positivos.",
+      "threshold": "Limiar de anomalia de entrada",
+      "thresholdHelp": "Um pedido é bloqueado quando a sua pontuação de anomalia atinge este valor. O padrão OWASP é 5.",
+      "bodyLimit": "Limite do corpo do pedido (MiB)",
+      "bodyLimitHelp": "Quanto do corpo de um pedido o conjunto de regras lê, de 1 a 1024 MiB. Acima disso, uma rota em modo bloquear responde 413 e uma rota em modo detetar só é inspecionada até ao limite. As respostas nunca são guardadas em memória intermédia.",
+      "save": "Guardar"
+    },
+    "routes": {
+      "title": "Rotas",
+      "address": "Endereço",
+      "mode": "Modo",
+      "exclusions": "Exclusões",
+      "none": "Nenhuma",
+      "modeLabel": "Modo da firewall para {{address}}",
+      "prefixConflict": "Partilha o caminho com outra rota, exceto maiúsculas ou uma barra final. O proxy só serve uma delas, e a firewall aplica o mais rigoroso dos seus modos até alterar uma.",
+      "empty": "Ainda não há rotas."
+    },
+    "mode": {
+      "off": "Desligado",
+      "detect": "Só detetar",
+      "block": "Bloquear"
+    },
+    "confirm": {
+      "switchTitle": "Ativar a firewall neste ambiente?",
+      "switchDescription": "O contentor do proxy é recriado com a imagem da firewall para que {{address}} funcione no modo {{mode}}. As ligações caem por um momento. Se o novo proxy não arrancar, o anterior é reposto e a rota fica desligada.",
+      "switchConfirm": "Ativar firewall",
+      "downTitle": "Baixar a firewall de {{address}}?",
+      "downDescription": "{{address}} passa de {{from}} para {{to}}. Os pedidos que o conjunto de regras pararia passam, e a alteração é auditada como aviso.",
+      "downConfirm": "Baixar a proteção"
+    },
+    "exclusion": {
+      "rule": "Regra {{rule}}",
+      "target": "Regra {{rule}} em {{kind}} {{name}}",
+      "remove": "Remover a exclusão {{label}}",
+      "removeTitle": "Remover esta exclusão?",
+      "removeDescription": "{{label}} em {{address}} volta a ser inspecionado. Pedidos que antes passavam podem agora ser bloqueados.",
+      "removeConfirm": "Remover",
+      "kind": {
+        "args": "parâmetro",
+        "header": "cabeçalho",
+        "cookie": "cookie"
+      }
+    },
+    "events": {
+      "title": "Eventos",
+      "empty": "Ainda não há eventos da firewall.",
+      "time": "Hora",
+      "host": "Anfitrião",
+      "path": "Caminho",
+      "rule": "Regra",
+      "message": "Mensagem",
+      "action": "Ação",
+      "detected": "Detetado",
+      "blocked": "Bloqueado",
+      "route": "Rota",
+      "allRoutes": "Todas as rotas",
+      "retention": "Os eventos são guardados durante 30 dias. Os endereços dos clientes são reduzidos à sua rede.",
+      "open": "Abrir o evento da regra {{rule}}"
+    },
+    "drawer": {
+      "title": "Regra {{rule}}",
+      "client": "Rede do cliente",
+      "severity": "Gravidade",
+      "excludeRule": "Excluir esta regra para esta rota",
+      "excludeParam": "Excluir este parâmetro",
+      "paramKind": "Onde",
+      "paramName": "Nome",
+      "paramHelp": "Só letras, dígitos e . _ -, no máximo 64.",
+      "noRoute": "Não foi possível ligar este evento a uma rota, por isso não se pode criar uma exclusão a partir dele."
+    },
+    "toast": {
+      "settingsSaved": "Definições da firewall guardadas",
+      "settingsFailed": "Não foi possível guardar as definições da firewall",
+      "modeSaved": "Modo da firewall alterado",
+      "modeFailed": "Não foi possível alterar o modo da firewall",
+      "exclusionAdded": "Exclusão adicionada",
+      "exclusionFailed": "Não foi possível adicionar a exclusão",
+      "exclusionRemoved": "Exclusão removida"
+    }
   },
   "reporting": {
     "platform": {

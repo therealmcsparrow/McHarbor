@@ -6,6 +6,9 @@ import { useTranslation } from 'react-i18next';
 import { api } from '@core/api/client';
 import { assertSuccess } from '@resources/utils/api-mutation';
 
+/** How a definition becomes an image; mirrors the Builder* constants in modules/builds/model.go. */
+export type BuildBuilderKind = 'dockerfile' | 'railpack' | 'nixpacks';
+
 /** Must stay in sync with `DefinitionInput` in modules/builds/model.go. */
 export type BuildDefinitionInput = {
   name: string;
@@ -15,6 +18,8 @@ export type BuildDefinitionInput = {
   gitTokenRef: string;
   contextPath: string;
   dockerfilePath: string;
+  builder: BuildBuilderKind;
+  planNetwork: boolean;
   target: string;
   buildArgs: Record<string, string>;
   platforms: string[];

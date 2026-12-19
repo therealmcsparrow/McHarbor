@@ -1,0 +1,42 @@
+{
+  "transport": {
+    "allowInsecureHttp": "Unverschlüsseltes HTTP",
+    "allowLoopback": "Dieser Host (Loopback)",
+    "off": "Nicht erlaubt",
+    "on": "Erlaubt",
+    "insecureWarning": "Unverschlüsseltes HTTP sendet die Anmeldung im Klartext. Nur in einem vertrauenswürdigen Netz erlauben.",
+    "loopbackHelp": "Standardmäßig aus: Eine Quelle darf keine Dienste auf dem McHarbor-Host selbst erreichen."
+  },
+  "source": {
+    "label": "HashiCorp Vault und OpenBao"
+  },
+  "fields": {
+    "address": "Adresse",
+    "namespace": "Namensraum",
+    "mount": "KV-v2-Einhängepunkt",
+    "authMethod": "Anmeldeverfahren",
+    "approleMount": "AppRole-Einhängepunkt"
+  },
+  "placeholders": {
+    "address": "https://vault.beispiel.de:8200",
+    "namespace": "Optional, Namensraum von Vault Enterprise oder OpenBao",
+    "mount": "secret (Standard)",
+    "approleMount": "approle (Standard)"
+  },
+  "help": {
+    "address": "Die Basisadresse des Servers. Außerhalb eines vertrauenswürdigen Netzes https verwenden.",
+    "namespace": "Leer lassen, sofern die Geheimnisse nicht in einem Namensraum liegen.",
+    "mount": "Der Pfad, unter dem die KV-Engine Version 2 eingehängt ist. Verweise nennen den Pfad darunter.",
+    "auth": {
+      "token": "Das Anmelde-Geheimnis enthält ein Token mit Leserechten auf die referenzierten Pfade.",
+      "approle": "Das Anmelde-Geheimnis enthält JSON: {\"role_id\": \"...\", \"secret_id\": \"...\"}."
+    }
+  },
+  "auth": {
+    "token": "Zugriffstoken",
+    "approle": "AppRole-Anmeldung"
+  },
+  "errors": {
+    "address": "Geben Sie eine http- oder https-Adresse ein."
+  }
+}

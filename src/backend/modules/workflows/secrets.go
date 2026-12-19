@@ -33,7 +33,10 @@ func (s *Service) SetSecretResolver(r SecretResolver) { s.secretResolver = r }
 // The node itself is never mutated. `ExecuteNode` is handed a node decoded
 // from the stored canvas, and writing plaintext into it risks that plaintext
 // being saved back the next time the canvas is persisted.
-func (s *Service) resolveNodeSecrets(ctx context.Context, node *CanvasNode, envID string) (*CanvasNode, error) {
+//
+// Only references recorded for this workflow's node resolve (LinkedOnly): node ids repeat across
+// workflows, so the record is keyed on `<workflowID>/<nodeID>`.
+func (s *Service) resolveNodeSecrets(ctx context.Context, node *CanvasNode, envID, workflowID string) (*CanvasNode, error) {
 	if s.secretResolver == nil || node == nil || len(node.Config) == 0 {
 		return node, nil
 	}
@@ -44,7 +47,11 @@ func (s *Service) resolveNodeSecrets(ctx context.Context, node *CanvasNode, envI
 	scope := secrets.ResolveScope{
 		EnvironmentID: envID,
 		ResourceType:  "workflow",
-		ResourceID:    node.ID,
+		ResourceID:    nodeResourceID(workflowID, node.ID),
+		// Only recorded references resolve once the upgrade seed has recorded what was stored before,
+		// or at once for a node saved after the upgrade. Until the seed is done, no run makes a link.
+		LinkedOnly:         s.refSeed.EnforceFor(ctx, "workflow", nodeResourceID(workflowID, node.ID), s.workflowCreatedAt(ctx, workflowID)),
+		RecordExistingOnly: !s.refSeed.Complete(ctx),
 	}
 
 	resolved, err := s.resolveConfigValue(ctx, node.Config, scope, "")

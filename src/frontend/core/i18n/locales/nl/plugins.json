@@ -161,7 +161,8 @@
     "all": "Alle",
     "addons": "Add-ons",
     "logging": "Auditlogdoorstuurders",
-    "scanners": "Kwetsbaarheidsscanners"
+    "scanners": "Kwetsbaarheidsscanners",
+    "secrets": "Geheimbeheerders"
   },
   "updates": {
     "empty": "Alle geïnstalleerde plugins zijn up-to-date.",
@@ -183,7 +184,8 @@
     "storage": "Opslag",
     "snapshots": "Snapshot-providers",
     "other": "Overig",
-    "scanners": "Kwetsbaarheidsscanners"
+    "scanners": "Kwetsbaarheidsscanners",
+    "secrets": "Geheimbeheerders"
   },
   "plugins": {
     "catalog": {

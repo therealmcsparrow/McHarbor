@@ -5,6 +5,7 @@ package stacks
 
 import (
 	"context"
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -69,10 +70,16 @@ func TestResolveSecretsSubstitutesBeforeTheDockerCall(t *testing.T) {
 	svc, vault := newResolverTestService(t)
 	ctx := context.Background()
 
-	if _, _, err := vault.Create(ctx, "", "", secrets.CreateRequest{
+	sec, _, err := vault.Create(ctx, "", "", secrets.CreateRequest{
 		Name: "DB_PASSWORD", Scope: secrets.ScopeGlobal, Value: "s3cr3t",
-	}); err != nil {
+	})
+	if err != nil {
 		t.Fatalf("creating secret: %v", err)
+	}
+	// Only a recorded reference resolves; the save that wrote this map would have recorded it.
+	field := "WORDPRESS_DB_PASSWORD"
+	if err := vault.TouchReference(ctx, secrets.SecretReference{SecretID: sec.ID, ResourceType: "stack", ResourceID: "wordpress", Field: &field}); err != nil {
+		t.Fatal(err)
 	}
 
 	stored := map[string]string{
@@ -108,6 +115,16 @@ func TestResolveSecretsFailsTheDeployOnAMiss(t *testing.T) {
 	msg := composeSecretError(err)
 	if !strings.Contains(msg, "NOT_THERE") {
 		t.Errorf("the operator-facing message must name the reference, got %q", msg)
+	}
+}
+
+// TestComposeSecretErrorNamesAnExternalReference proves a failed or timed-out external fetch
+// reaches the operator naming the reference, wrapped however the deploy path wraps it.
+func TestComposeSecretErrorNamesAnExternalReference(t *testing.T) {
+	err := fmt.Errorf("deploying: %w", &secrets.ExternalError{Ref: "ext://bao/db#pw", Reason: secrets.ReasonTimeout})
+	msg := composeSecretError(err)
+	if !strings.Contains(msg, "ext://bao/db#pw") {
+		t.Errorf("the operator-facing message must name the external reference, got %q", msg)
 	}
 }
 

@@ -1,0 +1,178 @@
+{
+  "gitops": {
+    "title": "GitOps",
+    "description": "Ce que dit Git est-il ce qui tourne : applications Argo CD et Kustomizations et HelmReleases Flux de ce cluster.",
+    "tabs": {
+      "label": "Contrôleurs GitOps",
+      "argocd": "Argo CD",
+      "flux": "Flux"
+    },
+    "columns": {
+      "name": "Nom",
+      "namespace": "Namespace",
+      "kind": "Type",
+      "source": "Source",
+      "revision": "Révision",
+      "sync": "État de synchronisation",
+      "health": "Santé",
+      "ready": "Prêt",
+      "drift": "Écart",
+      "lastOperation": "Dernière opération",
+      "actions": "Actions"
+    },
+    "empty": {
+      "argocdTitle": "Argo CD n'est pas installé sur ce cluster",
+      "argocdDescription": "Aucune ressource applications.argoproj.io n'est servie ici. Installez Argo CD ou choisissez un autre cluster.",
+      "fluxTitle": "Flux n'est pas installé sur ce cluster",
+      "fluxDescription": "Ni Kustomizations ni HelmReleases ne sont servies ici. Installez Flux ou choisissez un autre cluster.",
+      "noApplications": "Argo CD est installé, mais n'a encore aucune application.",
+      "noFluxObjects": "Flux est installé, mais n'a encore aucune Kustomization ni HelmRelease."
+    },
+    "denied": {
+      "title": "L'identifiant du cluster n'a pas le droit de lire ceci",
+      "description": "L'identifiant du cluster n'a pas le droit de faire {{verb}} sur {{resource}}. Accordez-le dans le RBAC du cluster ; McHarbor ne réessaie pas avec autre chose."
+    },
+    "errors": {
+      "loadFailed": "Impossible de lire les objets GitOps",
+      "detailFailed": "Impossible de lire l'application",
+      "diffFailed": "Impossible de lire les différences de champs depuis Argo CD"
+    },
+    "status": {
+      "inSync": "Synchronisé",
+      "outOfSync": "{{count}} non synchronisé(s)",
+      "toPrune": "{{count}} à élaguer",
+      "suspended": "Suspendu",
+      "operationRunning": "Opération en cours",
+      "autoSync": "Synchronisation automatique",
+      "deleting": "Suppression en cours",
+      "reconciling": "Réconciliation en cours",
+      "unknown": "Inconnu",
+      "notReady": "Pas prêt",
+      "ready": "Prêt",
+      "sources": "+{{count}} sources"
+    },
+    "reasons": {
+      "not_ready": "Pas prêt",
+      "revision_behind": "La révision appliquée est en retard sur la source",
+      "helm_drifted": "Écart Helm détecté"
+    },
+    "kinds": {
+      "kustomization": "Kustomization",
+      "helmRelease": "HelmRelease"
+    },
+    "actions": {
+      "sync": "Synchroniser",
+      "refresh": "Rafraîchir",
+      "hardRefresh": "Rafraîchissement complet",
+      "details": "Ressources non synchronisées",
+      "reconcile": "Réconcilier",
+      "suspend": "Suspendre",
+      "resume": "Reprendre",
+      "settings": "Connexion Argo CD",
+      "rowActions": "Actions pour {{name}}"
+    },
+    "drawer": {
+      "title": "{{name}} : ressources non synchronisées",
+      "description": "Ressources qu'Argo CD signale comme non synchronisées, et ressources présentes uniquement en direct qu'un élagage supprimerait. Les hooks ne sont pas listés.",
+      "empty": "Chaque ressource correspond à Git.",
+      "prune": "Serait élaguée",
+      "showDiff": "Afficher les différences de champs",
+      "hideDiff": "Masquer les différences de champs",
+      "diffUnavailable": "Ajoutez un jeton d'API Argo CD à la connexion Argo CD de ce cluster pour voir quels champs diffèrent. Sans lui, seules les ressources sont listées.",
+      "diffEmpty": "Argo CD ne signale aucune différence de champ.",
+      "redacted": "Ceci est un Secret : ses valeurs ne sont jamais affichées.",
+      "missing": "Absent du cluster",
+      "extra": "Absent de Git",
+      "notSet": "(non défini)",
+      "valueHidden": "(valeur Helm modifiée, contenu masqué)",
+      "target": "Git",
+      "live": "En direct",
+      "truncated": "Il existe plus de différences que celles listées."
+    },
+    "sync": {
+      "title": "Synchroniser {{name}}",
+      "description": "Appliquez au cluster ce que Git contient pour {{namespace}}/{{name}}.",
+      "via": "Synchroniser via",
+      "viaArgocd": "L'API d'Argo CD",
+      "viaKubernetes": "L'API Kubernetes",
+      "viaArgocdHint": "Utilise le jeton Argo CD de ce cluster. Le RBAC, les fenêtres de synchronisation et les contrôles de source d'Argo CD s'appliquent, et Argo CD peut refuser la synchronisation.",
+      "viaKubernetesHint": "Utilise uniquement les permissions de McHarbor. Cela contourne les fenêtres de synchronisation et le RBAC d'Argo CD : la synchronisation est demandée même là où Argo CD la refuserait.",
+      "noToken": "Seule l'API Kubernetes est disponible, car ce cluster n'a pas de jeton d'API Argo CD.",
+      "revision": "Révision",
+      "revisionPlaceholder": "La révision visée par l'application",
+      "revisionHint": "Facultatif : une branche, un tag, un commit ou une version de chart.",
+      "multiSourceHint": "Cette application a plusieurs sources, chacune se synchronise donc sur sa propre révision cible.",
+      "prune": "Élaguer",
+      "pruneHint": "Supprimer les ressources en direct que Git ne liste plus. Désactivé par défaut.",
+      "confirm": "Synchroniser"
+    },
+    "suspend": {
+      "title": "Suspendre {{name}}",
+      "description": "Flux cesse d'appliquer de nouvelles révisions à {{namespace}}/{{name}} et de corriger les écarts jusqu'à la reprise. L'objet apparaît comme suspendu partout.",
+      "confirm": "Suspendre"
+    },
+    "settings": {
+      "title": "Connexion Argo CD",
+      "description": "Facultatif. Avec un jeton d'API Argo CD, le panneau de détail montre les différences par champ et une synchronisation peut passer par l'API d'Argo CD.",
+      "serverUrl": "URL du serveur Argo CD",
+      "serverUrlHint": "L'adresse https du serveur d'API Argo CD, par exemple https://argocd.example.com.",
+      "token": "Jeton d'API",
+      "tokenHint": "Un jeton d'API d'un compte local ou un jeton de rôle de projet avec get sur les applications (et sync pour synchroniser via Argo CD). Les utilisateurs en authentification unique ne peuvent pas en créer via la connexion d'Argo CD. Stocké chiffré et plus jamais affiché.",
+      "tokenStored": "Un jeton est enregistré. Laissez ce champ vide pour le conserver.",
+      "caCert": "Certificat d'AC",
+      "caCertHint": "PEM. Laissez vide pour faire confiance aux autorités de certification du système. La connexion est toujours vérifiée.",
+      "caStored": "Un certificat d'AC est enregistré. Laissez ce champ vide pour le conserver.",
+      "defaultVia": "Voie de synchronisation par défaut",
+      "save": "Enregistrer",
+      "remove": "Supprimer la connexion",
+      "removeTitle": "Supprimer la connexion Argo CD ?",
+      "removeDescription": "Le jeton et le certificat d'AC enregistrés sont supprimés. Les différences de champs et les synchronisations via l'API d'Argo CD s'arrêtent jusqu'à l'enregistrement d'un nouveau jeton.",
+      "needsToken": "Enregistrez un jeton pour faire de l'API d'Argo CD la valeur par défaut.",
+      "hostChangeClearsToken": "C'est un autre serveur : l'enregistrement supprime le jeton enregistré. Saisissez un jeton pour le nouveau serveur pour continuer à utiliser l'API d'Argo CD."
+    },
+    "toast": {
+      "synced": "Synchronisation demandée",
+      "refreshed": "Rafraîchissement demandé",
+      "reconciled": "Réconciliation demandée",
+      "suspended": "Réconciliation suspendue",
+      "resumed": "Réconciliation reprise",
+      "settingsSaved": "Connexion Argo CD enregistrée",
+      "settingsRemoved": "Connexion Argo CD supprimée"
+    }
+  },
+  "err": {
+    "kubernetes": {
+      "gitops_invalid_name": "Ce n'est pas un namespace ou un nom Kubernetes valide.",
+      "gitops_invalid_kind": "Le type doit être kustomizations ou helmreleases.",
+      "gitops_invalid_revision": "Ce n'est pas une branche, un tag, un commit ou une version de chart valide.",
+      "gitops_invalid_revisions": "Une application à plusieurs sources prend une révision par source, et une application à source unique une seule révision.",
+      "gitops_invalid_via": "Une synchronisation passe par l'API d'Argo CD ou par l'API Kubernetes.",
+      "gitops_not_installed": "Ce contrôleur GitOps n'est pas installé sur le cluster.",
+      "gitops_cluster_forbidden": "L'identifiant du cluster n'a pas le droit de faire ceci.",
+      "gitops_operation_running": "Argo CD exécute déjà une opération sur cette application. Attendez qu'elle se termine.",
+      "gitops_conflict": "L'application a changé pendant la demande de synchronisation. Réessayez.",
+      "gitops_deleting": "L'application est en cours de suppression.",
+      "gitops_prune_forbidden": "Une synchronisation avec élagage nécessite aussi la permission kubernetes.delete.",
+      "gitops_read_failed": "Impossible de lire les objets GitOps depuis le cluster.",
+      "gitops_action_failed": "L'action GitOps a échoué.",
+      "argocd_not_configured": "Ce cluster n'a pas de jeton d'API Argo CD, seule la voie de l'API Kubernetes est donc disponible.",
+      "argocd_unauthorized": "Argo CD n'a pas accepté le jeton enregistré. Enregistrez-en un nouveau.",
+      "argocd_denied": "Le RBAC d'Argo CD n'autorise pas le jeton enregistré à faire ceci.",
+      "argocd_not_found": "Argo CD ne connaît pas cette application.",
+      "argocd_refused": "Argo CD a refusé la demande.",
+      "argocd_unreachable": "Argo CD n'a pas pu être joint par une connexion vérifiée.",
+      "argocd_settings_invalid": "La connexion Argo CD n'est pas valide.",
+      "argocd_settings_failed": "Impossible d'enregistrer la connexion Argo CD."
+    }
+  },
+  "msg": {
+    "kubernetes": {
+      "argocd_synced": "Synchronisation demandée.",
+      "argocd_refreshed": "Rafraîchissement demandé.",
+      "flux_reconciled": "Réconciliation demandée.",
+      "flux_suspended": "Réconciliation suspendue.",
+      "flux_resumed": "Réconciliation reprise.",
+      "argocd_settings_removed": "Connexion Argo CD supprimée."
+    }
+  }
+}

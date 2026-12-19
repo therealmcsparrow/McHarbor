@@ -167,6 +167,10 @@ func (h *Handler) HandleUpdateRepo(w http.ResponseWriter, r *http.Request) {
 	}
 
 	repo, changes, err := h.service.UpdateRepo(r.Context(), actingUserID(r), id, input)
+	if err != nil && repo != nil {
+		// A link step failed after the column writes committed: what did complete is on record.
+		h.auditLinkChanges(r, repo, changes)
+	}
 	if errors.Is(err, ErrRepoNotFound) {
 		response.NotFoundCode(w, r, ErrGitNotFound)
 		return

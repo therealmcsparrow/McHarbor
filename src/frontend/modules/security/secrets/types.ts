@@ -13,7 +13,9 @@ export type {
   SecretKind,
   SecretReference,
   SecretScope,
+  SecretUsage,
   SecretValueResponse,
+  VaultSettings,
 } from '@core/types/secrets';
 export { SECRET_ELEVATED_SCOPES, SECRET_KINDS, SECRET_SCOPES, secretReference } from '@core/types/secrets';
 

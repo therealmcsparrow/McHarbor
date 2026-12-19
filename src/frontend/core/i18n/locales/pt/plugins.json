@@ -161,7 +161,8 @@
     "all": "Todos",
     "addons": "Complementos",
     "logging": "Encaminhadores de logs",
-    "scanners": "Scanners de vulnerabilidades"
+    "scanners": "Scanners de vulnerabilidades",
+    "secrets": "Gestores de segredos"
   },
   "updates": {
     "empty": "Todos os plugins instalados estão atualizados.",
@@ -183,7 +184,8 @@
     "storage": "Armazenamento",
     "snapshots": "Provedores de snapshot",
     "other": "Outros",
-    "scanners": "Scanners de vulnerabilidades"
+    "scanners": "Scanners de vulnerabilidades",
+    "secrets": "Gestores de segredos"
   },
   "plugins": {
     "catalog": {

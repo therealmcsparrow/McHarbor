@@ -189,7 +189,9 @@
     "storage": "Opslag",
     "config": "Configuratie",
     "cluster": "Cluster",
-    "clusters": "Verbindingen"
+    "clusters": "Verbindingen",
+    "gitops": "GitOps",
+    "policies": "Beleid"
   },
   "clusters": {
     "title": "Clusterverbindingen",
@@ -400,7 +402,9 @@
     "targets": {
       "k8s_cluster": "Kubernetes-cluster",
       "k8s_pod": "Pod",
-      "k8s_deployment": "Deployment"
+      "k8s_deployment": "Deployment",
+      "k8s_argocd_app": "Argo CD-applicatie",
+      "k8s_flux_object": "Flux-Kustomization of -HelmRelease"
     },
     "steps": {
       "k8s_deployment_restart": "Ververs de pods van de deployment, zoals kubectl rollout restart",
@@ -408,13 +412,17 @@
       "k8s_pod_delete": "Verwijder de pod zodat de controller hem vervangt",
       "k8s_pod_state": "De fase, containers en herstarts van de pod",
       "k8s_pod_logs": "De laatste 150 regels van het logboek van de pod",
-      "k8s_deployment_state": "De replica's, rollout en condities van de deployment"
+      "k8s_policy_check": "Controleer per namespace het Pod Security-niveau, de overtredende pods en de network-policy-dekking",
+      "k8s_deployment_state": "De replica's, rollout en condities van de deployment",
+      "k8s_argocd_sync": "Een Argo CD-applicatie synchroniseren (standaardpad van het cluster, opruimen uit)",
+      "k8s_flux_reconcile": "Flux vragen een Kustomization of HelmRelease nu af te stemmen"
     }
   },
   "search": {
     "group": {
       "deployments": "Kubernetes-deployments",
-      "pods": "Kubernetes-pods"
+      "pods": "Kubernetes-pods",
+      "argocdApps": "Argo CD-applicaties"
     },
     "action": {
       "addCluster": "Kubernetes-cluster toevoegen",

@@ -891,6 +891,8 @@ type BuildsDefinition struct {
 	CreatedAt            string            `json:"createdAt"`
 	CreatedBy            string            `json:"createdBy"`
 	DockerfilePath       string            `json:"dockerfilePath"`
+	Builder              string            `json:"builder"`
+	PlanNetwork          bool              `json:"planNetwork"`
 	GitTokenRef          string            `json:"gitTokenRef"`
 	GitUsername          string            `json:"gitUsername"`
 	Id                   string            `json:"id"`
@@ -918,6 +920,8 @@ type BuildsDefinitionInput struct {
 	BuilderEnvironmentId string            `json:"builderEnvironmentId"`
 	ContextPath          string            `json:"contextPath"`
 	DockerfilePath       string            `json:"dockerfilePath"`
+	Builder              string            `json:"builder"`
+	PlanNetwork          bool              `json:"planNetwork"`
 	GitTokenRef          string            `json:"gitTokenRef"`
 	GitUsername          string            `json:"gitUsername"`
 	Name                 string            `json:"name"`

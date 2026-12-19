@@ -3,7 +3,10 @@
 
 package workflows
 
-import "errors"
+import (
+	"errors"
+	"strings"
+)
 
 // ErrInvalidWorkflowExport marks an import payload that is not a supported workflow export, so handlers can answer 400 instead of 500.
 var ErrInvalidWorkflowExport = errors.New("invalid workflow export")
@@ -207,7 +210,14 @@ type FlowContext struct {
 	// that must run as a user (a report collecting over the API) can
 	// run as the one who pressed Run.
 	UserID string `json:"-"`
+	// WorkflowID is the running workflow, set once by the executor. Secret references are recorded
+	// under it, so it lives outside FlowVars, which nodes may write.
+	WorkflowID string `json:"-"`
 }
+
+// reservedFlowVar reports a flow variable name only the executor may set (`_workflowId` and the
+// like); a node that tries to write one is refused.
+func reservedFlowVar(name string) bool { return strings.HasPrefix(name, "_") }
 
 // containerMetricSnapshot holds a point-in-time metric reading for a container.
 type containerMetricSnapshot struct {

@@ -53,8 +53,11 @@ export function SelectOptionRow({ option, showGroup, selected, onSelect }: Selec
       )}
       <PlainButton
         onClick={() => onSelect(option.value)}
+        disabled={option.disabled}
+        title={option.disabled ? option.disabledReason : undefined}
         className={cn(
           'flex w-full gap-x-2 rounded-md px-3 py-1.5 text-left text-sm transition-colors hover:bg-muted/50',
+          'disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent',
           option.description ? 'items-start' : 'items-center',
           selected ? 'bg-muted/70 font-medium text-foreground' : 'text-foreground',
         )}

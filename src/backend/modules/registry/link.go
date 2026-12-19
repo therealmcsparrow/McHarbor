@@ -40,6 +40,15 @@ func (s *Service) WithAuthorizer(a secrets.Authorizer) *Service {
 	return s
 }
 
+// requireVault refuses a link request when the service was built without an
+// authorizer, which would otherwise be a nil dereference.
+func (s *Service) requireVault() error {
+	if s.vault == nil {
+		return fmt.Errorf("%w: no authorizer", secrets.ErrLinkScopeDenied)
+	}
+	return nil
+}
+
 // validateCredentialInput refuses a request that names both an own value and a
 // secret for the password.
 func validateCredentialInput(value, secretID string) error {

@@ -104,6 +104,8 @@ type DeployRecord struct {
 	AfterRunID        string `json:"afterRunId"`
 	StartedAt         string `json:"startedAt"`
 	FinishedAt        string `json:"finishedAt"`
+	// Detail is the note of a scale: the service, its replica change and why.
+	Detail string `json:"detail"`
 }
 
 // HookRefusal is why a deploy did not run because of a hook or a loop guard: the before-hook
@@ -130,8 +132,12 @@ func (r *HookRefusal) Error() string {
 	return fmt.Sprintf("deploy refused: the before-deploy hook workflow %q (run %s) %s", r.WorkflowName, r.RunID, r.Outcome)
 }
 
-// SetPermissionChecker sets how the hook settings check the caller's workflows.run grant.
-func (s *Service) SetPermissionChecker(c PermissionChecker) { s.perms = c }
+// SetPermissionChecker sets how the hook settings check the caller's workflows.run grant, and
+// how a saved vault reference checks the saver's secrets.use.
+func (s *Service) SetPermissionChecker(c PermissionChecker) {
+	s.perms = c
+	s.authorizeVault(c)
+}
 
 // HooksAvailable reports whether the hub has a workflow runner.
 func (s *Service) HooksAvailable() bool { return s.hub.Runner() != nil }
@@ -285,7 +291,7 @@ func (s *Service) DeployHistory(ctx context.Context, name string, limit int) ([]
 	}
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, action, actor, status, error_code, error_detail, origin, compose_hash, before_workflow_id, before_workflow_name, before_run_id,
-		        before_outcome, after_workflow_id, after_workflow_name, after_run_id, started_at, finished_at
+		        before_outcome, after_workflow_id, after_workflow_name, after_run_id, started_at, finished_at, detail
 		   FROM stack_deploys WHERE stack_id = ? ORDER BY started_at DESC, id DESC LIMIT ?`, st.ID, limit)
 	if err != nil {
 		return nil, fmt.Errorf("reading the deploy history: %w", err)
@@ -295,7 +301,7 @@ func (s *Service) DeployHistory(ctx context.Context, name string, limit int) ([]
 	for rows.Next() {
 		var r DeployRecord
 		if err := rows.Scan(&r.ID, &r.Action, &r.Actor, &r.Status, &r.ErrorCode, &r.ErrorDetail, &r.Origin, &r.ComposeHash, &r.BeforeWorkflowID, &r.BeforeWorkflowName,
-			&r.BeforeRunID, &r.BeforeOutcome, &r.AfterWorkflowID, &r.AfterWorkflowName, &r.AfterRunID, &r.StartedAt, &r.FinishedAt); err != nil {
+			&r.BeforeRunID, &r.BeforeOutcome, &r.AfterWorkflowID, &r.AfterWorkflowName, &r.AfterRunID, &r.StartedAt, &r.FinishedAt, &r.Detail); err != nil {
 			return nil, fmt.Errorf("reading a deploy record: %w", err)
 		}
 		r.HookWarning = r.BeforeOutcome != "" && r.BeforeOutcome != "ok" && r.Status != deployRefused

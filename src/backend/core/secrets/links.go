@@ -146,6 +146,14 @@ func (s *Service) checkLink(ctx context.Context, userID string, t LinkTarget, se
 // and config-map links both call it, so the two cannot drift apart.
 func (s *Service) checkLinkSecret(ctx context.Context, userID string, t LinkTarget, secretID, rowEnv string) (*Secret, error) {
 	sec, err := s.ByID(ctx, secretID)
+	if errors.Is(err, ErrNotFound) {
+		// A missing secret answers the same as a refused one until the caller
+		// holds the global grant, so ids cannot be probed without secrets.use.
+		if useErr := s.requireSecretsUse(ctx, userID, ""); useErr != nil {
+			return nil, useErr
+		}
+		return nil, err
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -205,6 +213,27 @@ func (s *Service) writeLink(ctx context.Context, spec LegacyColumn, t LinkTarget
 		return fmt.Errorf("beginning link transaction: %w", err)
 	}
 	defer coredb.RollbackTx(tx)
+
+	// The secret is read again inside the transaction: it may have been deleted,
+	// adopted as a system copy or re-scoped since the checks ran.
+	var scope string
+	var system int
+	var envID sql.NullString
+	err = tx.QueryRowContext(ctx,
+		"SELECT scope, system, environment_id FROM secrets WHERE id = ?", sec.ID,
+	).Scan(&scope, &system, &envID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("re-reading linked secret: %w", err)
+	}
+	if system == 1 {
+		return fmt.Errorf("%w: secret %s for %s.%s", ErrLinkSystemSecret, sec.ID, t.Table, t.Field)
+	}
+	if scope != sec.Scope || envID.String != stringOrEmpty(sec.EnvironmentID) {
+		return fmt.Errorf("%w: secret %s changed scope while it was being linked", ErrLinkScopeDenied, sec.ID)
+	}
 
 	var previous sql.NullString
 	err = tx.QueryRowContext(ctx, fmt.Sprintf( // SQL identifier: table and column names come from the compiled-in LegacyCatalog
@@ -412,6 +441,13 @@ func (s *Service) readLegacy(legacyCiphertext string) (string, error) {
 	return s.decryptLegacy(legacyCiphertext, "")
 }
 
+func stringOrEmpty(p *string) string {
+	if p == nil {
+		return ""
+	}
+	return *p
+}
+
 func missingLinked(t LinkTarget, secretID string) error {
 	name := t.RowName
 	if name == "" {
@@ -424,16 +460,29 @@ func missingLinked(t LinkTarget, secretID string) error {
 // refused delete can name them. Resolver references are not included, nor are
 // links whose row has since been deleted (an environment delete cascades them).
 func (s *Service) LinkReferences(ctx context.Context, secretID string) ([]SecretReference, error) {
-	refs, err := s.References(ctx, secretID)
+	return linkReferences(ctx, s.db, secretID)
+}
+
+// querier is what *sql.DB and *sql.Tx both offer, so the link sweeps run on
+// either: a delete runs them inside its own transaction.
+type querier interface {
+	execer
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
+func linkReferences(ctx context.Context, q querier, secretID string) ([]SecretReference, error) {
+	refs, err := referencesOf(ctx, q, secretID)
 	if err != nil {
 		return nil, err
 	}
+	tables := linkTables()
 	out := make([]SecretReference, 0, len(refs))
 	for _, ref := range refs {
 		if !strings.HasPrefix(ref.ResourceType, linkResourcePrefix) {
 			continue
 		}
-		exists, err := s.linkTargetExists(ctx, ref.ResourceType, ref.ResourceID)
+		exists, err := linkTargetExists(ctx, q, tables, ref.ResourceType, ref.ResourceID)
 		if err != nil {
 			return nil, err
 		}
@@ -448,19 +497,32 @@ func (s *Service) LinkReferences(ctx context.Context, secretID string) ([]Secret
 // the git_repos an environment delete cascades away, and returns how many it
 // removed. A table the catalogue does not know is left untouched.
 func (s *Service) PruneOrphanedLinkReferences(ctx context.Context) (int, error) {
-	return s.pruneOrphanedLinks(ctx, "")
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, fmt.Errorf("beginning prune transaction: %w", err)
+	}
+	defer coredb.RollbackTx(tx)
+	removed, err := pruneOrphanedLinks(ctx, tx, "")
+	if err != nil {
+		return 0, err
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, fmt.Errorf("committing prune: %w", err)
+	}
+	return removed, nil
 }
 
 // pruneOrphanedLinks removes the orphaned link references of one secret, or of
-// every secret when secretID is empty.
-func (s *Service) pruneOrphanedLinks(ctx context.Context, secretID string) (int, error) {
+// every secret when secretID is empty, on q so a caller can make the read and
+// the deletes one transaction.
+func pruneOrphanedLinks(ctx context.Context, q querier, secretID string) (int, error) {
 	query := "SELECT id, resource_type, resource_id FROM secret_references WHERE resource_type LIKE 'link:%'"
 	var args []any
 	if secretID != "" {
 		query += " AND secret_id = ?"
 		args = append(args, secretID)
 	}
-	rows, err := s.db.QueryContext(ctx, query, args...) // No LIMIT: a sweep must see every link reference
+	rows, err := q.QueryContext(ctx, query, args...) // No LIMIT: a sweep must see every link reference
 	if err != nil {
 		return 0, fmt.Errorf("listing link references: %w", err)
 	}
@@ -481,9 +543,10 @@ func (s *Service) pruneOrphanedLinks(ctx context.Context, secretID string) (int,
 	}
 
 	// The rows are read out first so no cursor is open while the targets are probed.
+	tables := linkTables()
 	var orphaned []string
 	for _, r := range all {
-		exists, err := s.linkTargetExists(ctx, r.resourceType, r.resourceID)
+		exists, err := linkTargetExists(ctx, q, tables, r.resourceType, r.resourceID)
 		if err != nil {
 			return 0, err
 		}
@@ -494,7 +557,7 @@ func (s *Service) pruneOrphanedLinks(ctx context.Context, secretID string) (int,
 
 	removed := 0
 	for _, id := range orphaned {
-		result, err := s.db.ExecContext(ctx, "DELETE FROM secret_references WHERE id = ?", id)
+		result, err := q.ExecContext(ctx, "DELETE FROM secret_references WHERE id = ?", id)
 		if err != nil {
 			return removed, fmt.Errorf("deleting orphaned link reference: %w", err)
 		}
@@ -506,25 +569,35 @@ func (s *Service) pruneOrphanedLinks(ctx context.Context, secretID string) (int,
 // linkTargetExists reports whether the row a link reference names is still
 // there. A table outside the catalogue counts as existing, so an unfamiliar
 // reference is never discarded on a guess.
-func (s *Service) linkTargetExists(ctx context.Context, resourceType, resourceID string) (bool, error) {
-	table := strings.TrimPrefix(resourceType, linkResourcePrefix)
-	for _, spec := range linkCatalog() {
-		if spec.Table != table {
-			continue
-		}
-		var one int
-		err := s.db.QueryRowContext(ctx, fmt.Sprintf( // SQL identifier: table and column names come from the compiled-in LegacyCatalog
-			"SELECT 1 FROM %s WHERE %s = ?", spec.Table, spec.IDColumn,
-		), resourceID).Scan(&one)
-		if errors.Is(err, sql.ErrNoRows) {
-			return false, nil
-		}
-		if err != nil {
-			return false, fmt.Errorf("checking link target %s %s: %w", spec.Table, resourceID, err)
-		}
+func linkTargetExists(ctx context.Context, q querier, tables map[string]LegacyColumn, resourceType, resourceID string) (bool, error) {
+	spec, known := tables[strings.TrimPrefix(resourceType, linkResourcePrefix)]
+	if !known {
 		return true, nil
 	}
+	var one int
+	err := q.QueryRowContext(ctx, fmt.Sprintf( // SQL identifier: table and column names come from the compiled-in LegacyCatalog
+		"SELECT 1 FROM %s WHERE %s = ?", spec.Table, spec.IDColumn,
+	), resourceID).Scan(&one)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("checking link target %s %s: %w", spec.Table, resourceID, err)
+	}
 	return true, nil
+}
+
+// linkTables indexes the catalogue by table once per sweep, so a probe per
+// reference does not rebuild the whole catalogue.
+func linkTables() map[string]LegacyColumn {
+	catalog := linkCatalog()
+	out := make(map[string]LegacyColumn, len(catalog))
+	for _, spec := range catalog {
+		if _, seen := out[spec.Table]; !seen {
+			out[spec.Table] = spec
+		}
+	}
+	return out
 }
 
 // DeleteReference removes exactly one reference row, addressed by the same

@@ -22,9 +22,13 @@ func NewComposeDeployer(svc *Service) stacksc.ComposeDeployer {
 // running until Up replaces them.
 func (a composeDeployer) Create(ctx context.Context, req stacksc.StackCreate) error {
 	env := req.EnvironmentID
+	var desc *string
+	if req.Description != "" {
+		desc = &req.Description
+	}
 	_, err := a.svc.Create(ctx, CreateRequest{
 		Name: req.Name, Compose: req.Compose, EnvVars: req.EnvVars, EnvironmentID: &env,
-		AutoStart: false, SecretFileMode: req.SecretFileMode,
+		AutoStart: false, SecretFileMode: req.SecretFileMode, Description: desc,
 	})
 	return err
 }

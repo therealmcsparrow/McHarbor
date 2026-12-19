@@ -1,0 +1,49 @@
+# Copyright (c) 2026 McSparrow. All rights reserved.
+# McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+# Shared by src/backend/modules/stacks (SecretLike) and src/frontend/resources/utils/secret-likeness.ts.
+# One flow mapping per line, so the frontend reads it without a YAML dependency.
+# want says whether the move-to-vault nudge flags the (key, value) pair.
+cases:
+  - { key: "DB_PASSWORD", value: "hunter2hunter", want: true }
+  - { key: "POSTGRES_PASSWORD", value: "changeme", want: true }
+  - { key: "MYSQL_PWD", value: "rootpw", want: true }
+  - { key: "API_TOKEN", value: "abc123def", want: true }
+  - { key: "SESSION_SECRET", value: "a-long-random-value", want: true }
+  - { key: "GITHUB_CREDENTIALS", value: "json-blob-value", want: true }
+  - { key: "PRIVATE_SIGNING", value: "something-private", want: true }
+  - { key: "BASIC_AUTH", value: "user:pass", want: true }
+  - { key: "SENTRY_DSN", value: "https://abc@o1.ingest.sentry.io/1", want: true }
+  - { key: "STRIPE_KEY", value: "sk_live_1234567890abcdefXYZ", want: true }
+  - { key: "TLS_KEY", value: "-----BEGIN PRIVATE KEY-----", want: true }
+  - { key: "DATABASE_URL", value: "postgres://app:s3cret@db:5432/app", want: true }
+  - { key: "CONFIG", value: "ghp_abcdefghijklmnopqrstuvwxyz0123456789", want: true }
+  - { key: "JDBC", value: "jdbc:mysql://db/app?user=app&password=s3cret", want: true }
+  - { key: "SOME_VALUE", value: "Zx8!qP2#vL9@wR4$tY7%", want: true }
+  - { key: "BUILD_ID", value: "9f86d081884c7d659a2feaa0c55ad015", want: true }
+  - { key: "DB_PASSWORD", value: "${secret:DB_PASSWORD}", want: false }
+  - { key: "API_TOKEN", value: "${API_TOKEN}", want: false }
+  - { key: "DATABASE_URL", value: "postgres://app:${secret:DB}@db/app", want: false }
+  - { key: "DB_PASSWORD", value: "", want: false }
+  - { key: "ENABLE_AUTH", value: "true", want: false }
+  - { key: "AUTH_REQUIRED", value: "Off", want: false }
+  - { key: "TOKEN_TTL", value: "3600", want: false }
+  - { key: "KEY_RATIO", value: "0.75", want: false }
+  - { key: "SECRET_ID", value: "123e4567-e89b-12d3-a456-426614174000", want: false }
+  - { key: "AUTH_ENDPOINT", value: "https://auth.example.com/login", want: false }
+  - { key: "REDIS_URL", value: "redis://cache:6379/0", want: false }
+  - { key: "KEY_FILE", value: "/run/secrets/key.pem", want: false }
+  - { key: "TOKEN_DIR", value: "./data/tokens", want: false }
+  - { key: "WINDOWS_KEY_PATH", value: "C:\\keys\\app.pem", want: false }
+  - { key: "TOKEN_IMAGE", value: "ghcr.io/org/app:1.2.3", want: false }
+  - { key: "PASSWORD_IMAGE", value: "postgres:16-alpine", want: false }
+  - { key: "AUTH_PROXY", value: "nginx:latest", want: false }
+  - { key: "DB_HOST", value: "db.internal.example", want: false }
+  - { key: "AUTH_HOST", value: "Zx8!qP2#vL9@wR4$tY7%", want: false }
+  - { key: "DB_PORT", value: "5432", want: false }
+  - { key: "OAUTH_URL", value: "https://login.example.com/oauth2/authorize", want: false }
+  - { key: "TZ", value: "Europe/Amsterdam", want: false }
+  - { key: "PUID", value: "1000", want: false }
+  - { key: "PGID", value: "1000", want: false }
+  - { key: "APP_NAME", value: "wordpress", want: false }
+  - { key: "GREETING", value: "Hello there, how are you doing on this fine day", want: false }

@@ -46,6 +46,8 @@ func newImportService(t *testing.T) (*Service, string) {
 	if _, err := svc.db.Exec("UPDATE stacks SET project_path = ? WHERE id = 's1'", dir); err != nil {
 		t.Fatal(err)
 	}
+	// The save records each reference the import checked, which asks the vault for secrets.use too.
+	svc.SetPermissionChecker(allowAll{})
 	return svc, dir
 }
 
@@ -82,7 +84,7 @@ func readEnvFile(t *testing.T, dir string) string {
 
 func TestPreviewEnvImportNeverReturnsSecretLookingValues(t *testing.T) {
 	svc, _ := newImportService(t)
-	ctx := context.Background()
+	ctx := signedInCtx("u1")
 	if err := svc.saveEnvVars(ctx, "s1", map[string]string{"KEEP": "k", "SAME": "x", "OLD": "o"}); err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +122,7 @@ func TestImportEnvMergeKeepsAndReplaceDrops(t *testing.T) {
 	for _, mode := range []string{EnvImportModeMerge, EnvImportModeReplace} {
 		t.Run(mode, func(t *testing.T) {
 			svc, dir := newImportService(t)
-			ctx := context.Background()
+			ctx := signedInCtx("u1")
 			if err := svc.saveEnvVars(ctx, "s1", map[string]string{"OLD": "o", "SAME": "x", "KEEP": "k"}); err != nil {
 				t.Fatal(err)
 			}
@@ -150,7 +152,7 @@ func TestImportEnvMergeKeepsAndReplaceDrops(t *testing.T) {
 
 func TestImportEnvVaultRowsCreateSecretsAndStoreReferences(t *testing.T) {
 	svc, dir := newImportService(t)
-	ctx := context.Background()
+	ctx := signedInCtx("u1")
 	text := "DB_PASSWORD=" + importSecretValue + "\nPLAIN=hello"
 	res, err := svc.ImportEnv(ctx, "u1", "web", EnvImportRequest{
 		Text:  text,
@@ -180,7 +182,7 @@ func TestImportEnvVaultRowsCreateSecretsAndStoreReferences(t *testing.T) {
 
 func TestImportEnvEnvironmentScope(t *testing.T) {
 	svc, _ := newImportService(t)
-	ctx := context.Background()
+	ctx := signedInCtx("u1")
 	_, err := svc.ImportEnv(ctx, "u1", "web", EnvImportRequest{
 		Text: "API_TOKEN=abc123", VaultScope: EnvVaultScopeEnvironment,
 		Vault: []EnvImportVaultRow{{Key: "API_TOKEN", Name: "WEB_API_TOKEN"}},
@@ -196,7 +198,7 @@ func TestImportEnvEnvironmentScope(t *testing.T) {
 
 func TestImportEnvExistingVaultNameIsNeverOverwritten(t *testing.T) {
 	svc, _ := newImportService(t)
-	ctx := context.Background()
+	ctx := signedInCtx("u1")
 	envID := "envAAA"
 	orig, _, err := svc.vault.Create(ctx, "u1", envID, secrets.CreateRequest{Name: "WEB_DB_PASSWORD", Scope: secrets.ScopeEnvironment, EnvironmentID: &envID, Value: "original"})
 	if err != nil {
@@ -218,7 +220,13 @@ func TestImportEnvExistingVaultNameIsNeverOverwritten(t *testing.T) {
 		t.Fatalf("preview must flag the existing secret: %+v", pv.Rows[0])
 	}
 
+	// The imported value differs from the secret's, so a plain link is refused: linking would
+	// swap the value without anyone saying so.
 	req.Vault[0].Link = true
+	if _, err := svc.ImportEnv(ctx, "u1", "web", req, importAllowed()); !errors.Is(err, ErrEnvImportVaultDiffers) {
+		t.Fatalf("err = %v, want ErrEnvImportVaultDiffers", err)
+	}
+	req.Vault[0].AcceptDifferent = true
 	res, err := svc.ImportEnv(ctx, "u1", "web", req, importAllowed())
 	if err != nil {
 		t.Fatal(err)
@@ -236,7 +244,7 @@ func TestImportEnvExistingVaultNameIsNeverOverwritten(t *testing.T) {
 
 func TestImportEnvLinkNeedsSecretsUse(t *testing.T) {
 	svc, _ := newImportService(t)
-	ctx := context.Background()
+	ctx := signedInCtx("u1")
 	envID := "envAAA"
 	if _, _, err := svc.vault.Create(ctx, "u1", envID, secrets.CreateRequest{Name: "WEB_DB_PASSWORD", Scope: secrets.ScopeEnvironment, EnvironmentID: &envID, Value: "original"}); err != nil {
 		t.Fatal(err)
@@ -250,7 +258,7 @@ func TestImportEnvLinkNeedsSecretsUse(t *testing.T) {
 
 func TestImportEnvVaultRowsNeedPermission(t *testing.T) {
 	svc, _ := newImportService(t)
-	ctx := context.Background()
+	ctx := signedInCtx("u1")
 	req := EnvImportRequest{Text: "DB_PASSWORD=x", Vault: []EnvImportVaultRow{{Key: "DB_PASSWORD", Name: "WEB_DB_PASSWORD"}}}
 	if _, err := svc.ImportEnv(ctx, "u1", "web", req, EnvImportAuth{}); !errors.Is(err, ErrEnvImportVaultDenied) {
 		t.Fatalf("err = %v, want ErrEnvImportVaultDenied", err)
@@ -271,7 +279,7 @@ func TestImportEnvRollsBackCreatedSecretsWhenTheStackSaveFails(t *testing.T) {
 
 	t.Run("database save fails", func(t *testing.T) {
 		svc, dir := newImportService(t)
-		ctx := context.Background()
+		ctx := signedInCtx("u1")
 		// A trigger makes only the insert fail, so the secrets are created before the save is reached.
 		if _, err := svc.db.Exec("CREATE TRIGGER refuse_env_insert BEFORE INSERT ON stack_environment_variables BEGIN SELECT RAISE(ABORT, 'refused'); END"); err != nil {
 			t.Fatal(err)
@@ -288,7 +296,7 @@ func TestImportEnvRollsBackCreatedSecretsWhenTheStackSaveFails(t *testing.T) {
 	})
 	t.Run("file write fails", func(t *testing.T) {
 		svc, _ := newImportService(t)
-		ctx := context.Background()
+		ctx := signedInCtx("u1")
 		if _, err := svc.db.Exec("UPDATE stacks SET project_path = ? WHERE id = 's1'", filepath.Join(t.TempDir(), "missing", "dir")); err != nil {
 			t.Fatal(err)
 		}
@@ -303,7 +311,7 @@ func TestImportEnvRollsBackCreatedSecretsWhenTheStackSaveFails(t *testing.T) {
 
 func TestImportEnvRefusesInvalidText(t *testing.T) {
 	svc, _ := newImportService(t)
-	ctx := context.Background()
+	ctx := signedInCtx("u1")
 	_, err := svc.ImportEnv(ctx, "u1", "web", EnvImportRequest{Text: "A=1\n1BAD=2"}, importAllowed())
 	if !errors.Is(err, ErrEnvImportInvalid) || !strings.Contains(err.Error(), "line 2") {
 		t.Fatalf("err = %v", err)
@@ -315,7 +323,7 @@ func TestImportEnvRefusesInvalidText(t *testing.T) {
 
 func TestImportEnvMaskSentinelKeepsTheStoredValue(t *testing.T) {
 	svc, dir := newImportService(t)
-	ctx := context.Background()
+	ctx := signedInCtx("u1")
 	if err := svc.saveEnvVars(ctx, "s1", map[string]string{"DB_PASSWORD": "real-password-5521"}); err != nil {
 		t.Fatal(err)
 	}
@@ -338,7 +346,7 @@ func TestImportEnvMaskSentinelKeepsTheStoredValue(t *testing.T) {
 
 func TestImportEnvMaskSentinelWithNothingToKeepIsRefusedWithItsLine(t *testing.T) {
 	svc, _ := newImportService(t)
-	ctx := context.Background()
+	ctx := signedInCtx("u1")
 	text := "A=1\nDB_PASSWORD=" + EnvMaskSentinel
 
 	_, err := svc.ImportEnv(ctx, "u1", "web", EnvImportRequest{Text: text}, importAllowed())
@@ -356,7 +364,7 @@ func TestImportEnvMaskSentinelWithNothingToKeepIsRefusedWithItsLine(t *testing.T
 
 func TestImportEnvMaskSentinelOnAVaultRowIsRefused(t *testing.T) {
 	svc, _ := newImportService(t)
-	ctx := context.Background()
+	ctx := signedInCtx("u1")
 	if err := svc.saveEnvVars(ctx, "s1", map[string]string{"DB_PASSWORD": "real-password-5521"}); err != nil {
 		t.Fatal(err)
 	}
@@ -374,7 +382,7 @@ func TestImportEnvMaskSentinelOnAVaultRowIsRefused(t *testing.T) {
 
 func TestImportEnvReferenceNeedsSecretsUseAtTheSecretsScope(t *testing.T) {
 	svc, _ := newImportService(t)
-	ctx := context.Background()
+	ctx := signedInCtx("u1")
 	envID := "envAAA"
 	if _, _, err := svc.vault.Create(ctx, "u1", envID, secrets.CreateRequest{Name: "TEAM_DB_PASSWORD", Scope: secrets.ScopeEnvironment, EnvironmentID: &envID, Value: "v"}); err != nil {
 		t.Fatal(err)
@@ -418,7 +426,7 @@ func (noDeleteVault) Delete(context.Context, string, bool) error { return errors
 
 func TestImportEnvNamesTheSecretsItCouldNotRollBack(t *testing.T) {
 	svc, _ := newImportService(t)
-	ctx := context.Background()
+	ctx := signedInCtx("u1")
 	svc.SetSecretVault(noDeleteVault{svc.vault})
 	if _, err := svc.db.Exec("CREATE TRIGGER refuse_env_insert BEFORE INSERT ON stack_environment_variables BEGIN SELECT RAISE(ABORT, 'refused'); END"); err != nil {
 		t.Fatal(err)

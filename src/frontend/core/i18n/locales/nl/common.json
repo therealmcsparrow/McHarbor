@@ -24,6 +24,7 @@
                 "volumes":  "Volumes",
                 "networks":  "Netwerken",
                 "stacks":  "Stacks",
+                "importStacks":  "Stacks importeren",
                 "terminal":  "Terminal",
                 "backups":  "Back-ups",
                 "logging":  "Levenscycluslogboek",
@@ -537,7 +538,20 @@
                  "live":  "Live",
                  "invalidRegex":  "Voer een geldige reguliere expressie in.",
                  "visibleLineCount":  "{{count}} logregels getoond",
-                 "noMatchingLines":  "Geen overeenkomende logregels."
+                 "noMatchingLines":  "Geen overeenkomende logregels.",
+                 "sourceLabel":  "Logbron",
+                 "sourceLive":  "Live",
+                 "sourceStored":  "Opgeslagen",
+                 "storedSearchPlaceholder":  "Zoek in opgeslagen logregels...",
+                 "storedRange1h":  "Afgelopen uur",
+                 "storedRange6h":  "Afgelopen 6 uur",
+                 "storedRange24h":  "Afgelopen 24 uur",
+                 "storedRange7d":  "Afgelopen 7 dagen",
+                 "storedRange30d":  "Afgelopen 30 dagen",
+                 "storedAnyLabel":  "Elke {{label}}",
+                 "storedEmpty":  "Geen opgeslagen logregels komen overeen met deze zoekopdracht.",
+                 "storedLoadOlder":  "Oudere regels laden",
+                 "storedShared":  "Gedeelde opslag: regels kunnen uit elke gekoppelde omgeving komen"
              },
     "activity":  {
                      "title":  "Activiteit",
@@ -1527,6 +1541,14 @@
                                         "approveOnBehalf":  { "title":  "Goedkeuren namens een persoon", "description":  "Een serviceprincipal, zoals Home Assistant op een telefoon, kan nu een goedkeuring beslissen voor een genoemde gebruiker. McHarbor toetst de persoon, de principal en de sleutel samen, weigert de aanvrager en een tweede stem, en de lijst met goedkeuringen toont het besluit als via de principal." }
                                     },
                      "2026_12_02":  {
+                                        "importers":  {
+                                                          "title":  "Importeren uit Portainer, Dockge en Arcane",
+                                                          "description":  "Docker → Stacks importeren leest een Portainer (via de API of een back-upbestand), Dockge of Arcane, toont elke stack ter controle met mounts, poorten en inloggegevens, verplaatst inloggegevens naar de kluis en maakt de stacks gestopt aan. Zet ze uit wanneer u klaar bent. Vanuit een terminal: mcharbor import scan."
+                                                      },
+                                        "buildpacks":  {
+                                                           "title":  "Bouwen zonder Dockerfile",
+                                                           "description":  "Open een image-build en kies Bouwen met: Railpack of Nixpacks. Ze herkennen de taal van de repository en genereren de build, dus een Dockerfile is niet nodig. Het runlogboek noemt wat is herkend. Vanuit een terminal: mcharbor build set \u003cid\u003e --builder railpack."
+                                        },
                                         "scanExports":  {
                                                            "title":  "Scan-exports, een filter op oplosbaar en scansamenvattingen",
                                                            "description":  "Download elke scan als SARIF voor GitHub code scanning of DefectDojo, toon alleen de bevindingen waarvoor een oplossing bestaat, en stel onder Beveiliging een scansamenvatting in die volgens een schema een overzicht naar je kanalen stuurt."
@@ -1587,6 +1609,14 @@
                                                            "title":  "Voer een workflow uit vóór of na het uitrollen van een stack",
                                                            "description":  "Open het tabblad Uitrol-hooks van een beheerde stack om een workflow te kiezen waarop vóór elke uitrol wordt gewacht (die de uitrol kan weigeren of alleen waarschuwt als hij mislukt of een time-out krijgt, standaard 5 minuten, maximaal 60) en een workflow die daarna start. De nieuwe trigger-node Stack-uitrol start wanneer een stack-uitrol begint, slaagt of mislukt. Een stack met een hook vóór de uitrol rolt nu op de achtergrond uit en toont de voortgang op de stackpagina. Hooks instellen vereist de nieuwe machtiging stacks.hooks.manage en workflows.run; de nieuwe sleutel is toegevoegd aan elke rol met zowel stacks.manage als workflows.run. mcharbor stack hooks doet hetzelfde vanuit een terminal."
                                                        },
+                                        "autoscaling":  {
+                                                           "title":  "Een service automatisch schalen op belasting",
+                                                           "description":  "Open het tabblad Automatisch schalen van een beheerde stack om een service tussen een minimum en een maximum aantal replica's te houden op basis van CPU, geheugen en aanvraagsnelheid. Het staat uit totdat u het inschakelt, en een service met container_name of een vaste hostpoort wordt geweigerd."
+                                                       },
+                                        "scaleToZero":  {
+                                                           "title":  "Laat een inactieve stack slapen en wek hem bij het volgende verzoek",
+                                                           "description":  "Open het tabblad Slaap van een beheerde stack om hem te stoppen na een ingestelde tijd zonder verzoeken via de ingress-proxy. De volgende bezoeker ziet een pagina die meldt dat hij start terwijl McHarbor hem start, en API-aanroepen wachten erop. Het vereist de bijgewerkte plugin Ingress en TLS, een route naar de stack en de nieuwe permissie stacks.sleep.manage, die elke rol met stacks.manage nu heeft."
+                                                       },
                                         "updateRollback":  {
                                                            "title":  "Containerupdates draaien een ongezonde container terug",
                                                            "description":  "Een beleidsupdate bewaart de oude container nu tot de nieuwe gezond meldt, of zonder gezondheidscontrole de stabilisatietijd blijft draaien, en zet de oude terug als dat niet lukt. Het staat aan voor elk beleid; zet het uit of wijzig de wachttijden onder Instellingen → Updates → Containers → Updateveiligheid bewerken."
@@ -1603,6 +1633,38 @@
                                                                 "title":  "API-sleutels met IP-beperking en kortlevende CI-sleutels",
                                                                 "description":  "Beveiliging → API-sleutels neemt nu per sleutel een IP-toegangslijst, en een sleutel die vanaf een ander adres wordt gebruikt, wordt geweigerd. Een CI-job kan zijn opgeslagen sleutel met mcharbor token exchange inwisselen voor een sleutel die binnen 15 tot 60 minuten verloopt en alleen minder mag."
                                                             },
+                                        "lokiLogStore":  {
+                                                                "title":  "Doorzoek logs nadat hun containers weg zijn",
+                                                                "description":  "De nieuwe plugin Loki-logopslag rolt Grafana Loki uit achter een gateway die tokens controleert, of koppelt een Loki die u zelf draait, en verzendt de container- en podlogs van elke omgeving erheen. De pagina Logs krijgt een modus Opgeslagen met een periode tot 30 dagen, filters op stack, dienst, container, naamruimte en pod, en zoeken in tekst. Elke omgeving is een eigen tenant met een eigen bewaartermijn. Opgeslagen logs lezen vraagt loki.query, die editors en operators hebben."
+                                                            },
+                                        "vaultAllowList":  {
+                                                                "title":  "Kies welke kluisgeheimen een repository mag gebruiken",
+                                                                "description":  "Het Git-tabblad van een stack heeft nu Toegestane kluisgeheimen. Een push, promotie of preview waarvan het Compose- of env-bestand naar een andere ${secret:...} verwijst, wordt geweigerd voordat er iets wordt uitgerold, met de naam van de stack en het geheim. Stacks die al aan Git gekoppeld waren, kregen eenmalig de verwijzingen die ze nu gebruiken, dus niets wat eerder draaide gaat stuk. Een geheim toevoegen vraagt stacks.manage en secrets.use erop; via de CLI: mcharbor stack git <stack> --allow-secret NAME."
+                                                            },
+                                        "ingressWaf":  {
+                                                                "title":  "Een webapplicatiefirewall in de ingress-proxy",
+                                                                "description":  "Het nieuwe tabblad Firewall van de Ingress-plugin voert de OWASP Core Rule Set per route uit: uit, alleen detecteren of blokkeren. Lees wat hij tegenhield, sluit een valse melding uit vanuit de gebeurtenis en schakel dan over op blokkeren. De proxy gaat pas over op het firewall-image van McHarbor als je de firewall voor het eerst op een omgeving inschakelt."
+                                                            },
+                                        "vaultUx":  {
+                                                        "title":  "De kluis doet meer van het werk",
+                                                        "description":  "Stackvariabelen die op een geheim lijken krijgen een knop Naar de kluis verplaatsen die de waarde op de server verplaatst. Roteren is één dialoog: nieuwe waarde, wat herstart, bevestigen. Een geheim dat draaiende resources nog gebruiken kan niet meer per ongeluk worden verwijderd; een beheerder kan het nog forceren, en dat wordt geaudit. Ongebruikte geheimen worden gemarkeerd, en een beheerder kan tonen zonder tweede persoon toestaan onder Beveiliging → Geheimen → Kluisinstellingen."
+                                                    },
+                                        "secretRefChecks":  {
+                                                                "title":  "Een kluisverwijzing opslaan vraagt secrets.use",
+                                                                "description":  "Een ${secret:NAME} die je toevoegt aan stackvariabelen, een App Store-installatie, een workflowknooppunt of een builddefinitie vraagt nu secrets.use op dat geheim, en deploys, runs en builds lossen alleen verwijzingen op die zo zijn opgeslagen. Alles wat vóór de upgrade was opgeslagen is één keer vastgelegd; een verwijzing waarvan het geheim toen nog niet bestond, moet één keer worden opgeslagen door iemand met secrets.use. Beveiliging → Geheimen toont wat elk geheim gebruikt."
+                                                            },
+                                        "secretManagers":  {
+                                                                "title":  "Geheimen lezen uit Vault, Infisical, Bitwarden, 1Password of Keeper",
+                                                                "description":  "Installeer een plugin voor geheimbeheer, voeg een bron toe onder Beveiliging → Geheimen → Externe bronnen en verwijs naar een waarde als ${secret:ext://bron/pad#veld}. Kopieer hem één keer naar de kluis, bewaar hem een tijd of haal hem bij elke uitrol op. De aanmelding van de bron blijft een kluisgeheim, elke ophaling wordt vastgelegd en mcharbor secrets source en mcharbor secrets sync doen het vanaf de CLI."
+                                                            },
+                                        "argoFlux":  {
+                                                          "title":  "Zie afwijkingen in Argo CD en Flux, en synchroniseer vanuit McHarbor",
+                                                          "description":  "De Kubernetes-plugin heeft een GitOps-pagina: Argo CD-applicaties en Flux-Kustomizations en -HelmReleases met synchronisatiestatus, gezondheid en welke resources afwijken. Synchroniseer of vernieuw een applicatie, stem een Flux-object af, pauzeer of hervat het; elke actie vraagt het nieuwe recht kubernetes.gitops.manage en wordt gelogd. Per synchronisatie kiest u de API van Argo CD (de RBAC en synchronisatievensters gelden) of de Kubernetes-API (alleen de rechten van McHarbor). Een optioneel Argo CD-token per cluster voegt verschillen per veld toe. Werk de Kubernetes-plugin bij naar 2026.12.01."
+                                                      },
+                                        "policyPacks":  {
+                                                          "title":  "Zie Pod Security-niveaus en netwerkisolatie per Kubernetes-namespace",
+                                                          "description":  "De Kubernetes-plugin heeft een pagina Beleid: per namespace de Pod Security-labels, de pods die het afgedwongen niveau of een doelniveau overtreden met elke mislukte controle, en of een default-deny network policy inkomend en uitgaand verkeer dekt. Pas een Pod Security- of network-policy-pakket toe na een proefrun en draai het netjes terug. Afdwingen ondanks overtredende pods vraagt om de getypte namespacenaam, en systeem-namespaces zijn beschermd. Vereist de nieuwe permissie kubernetes.policy.manage. Werk de Kubernetes-plugin bij naar 2026.12.01."
+                                                      },
                                         "pushRedeploy":  {
                                                                 "title":  "Een stack opnieuw uitrollen bij een push",
                                                                 "description":  "De Git-bron van een stack heeft nu een schakelaar Opnieuw uitrollen bij push. Wijs je GitHub-, GitLab- of Gitea-webhook naar de URL onder GitOps → Push-webhook, dan rolt een push alleen de stacks opnieuw uit die dit aan hebben staan en waarvan het compose-bestand, het env-bestand of de map is gewijzigd. Op dezelfde plek staan de laatste 50 afleveringen, en mcharbor gitops push-deliveries en mcharbor stack git doen het vanaf de CLI. Aanzetten vraagt stacks.manage en gitops.manage."

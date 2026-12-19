@@ -48,11 +48,12 @@ type pluginCapDecl struct {
 	RunningValues    []string          `yaml:"running_values"`
 	Link             string            `yaml:"link"`
 
-	I18nNS  string                `yaml:"i18n_ns"`
-	Targets []pluginRunbookTarget `yaml:"targets"`
-	Steps   []pluginRunbookStep   `yaml:"steps"`
-	Sources []pluginSearchSource  `yaml:"sources"`
-	Actions []pluginSearchAction  `yaml:"actions"`
+	I18nNS  string                 `yaml:"i18n_ns"`
+	Targets []pluginRunbookTarget  `yaml:"targets"`
+	Steps   []pluginRunbookStep    `yaml:"steps"`
+	Sources []pluginSearchSource   `yaml:"sources"`
+	Actions []pluginSearchAction   `yaml:"actions"`
+	Filters []pluginLogStoreFilter `yaml:"filters"`
 }
 
 var (
@@ -86,6 +87,11 @@ var pluginCapKindFields = map[string][]string{
 	"hook-subscriber":       {"events"},
 	"data-root-participant": {"mode", "i18n_ns", "label_key", "routes"},
 	"availability-source":   {"subject_type", "label_key", "i18n_ns", "permission"},
+	"ingress-metrics":       {"routes"},
+	"secret-source":         {"provider_type", "i18n_ns", "label_key", "routes"},
+	"ingress-sleep":         {"routes"},
+	"log-store":             {"i18n_ns", "label_key", "routes", "filters"},
+	"kubernetes-apply":      {"routes"},
 }
 
 // pluginCapKindOptional names the fields a kind may carry without needing them, copied
@@ -133,7 +139,7 @@ func (c pluginCapDecl) discriminator() string {
 		return c.Metric
 	case "lifecycle-subject":
 		return c.SubjectType
-	case "login-endpoint":
+	case "login-endpoint", "secret-source":
 		return c.ProviderType
 	case "picker-source":
 		return c.Target
@@ -172,6 +178,7 @@ func (c pluginCapDecl) fieldSet() []string {
 		{"label_key", c.LabelKey != ""},
 		{"icon", c.Icon != ""}, {"env_scoped", c.EnvScoped}, {"running_field", c.RunningField != ""},
 		{"running_values", len(c.RunningValues) > 0}, {"link", c.Link != ""},
+		{"filters", len(c.Filters) > 0},
 	} {
 		if f.set {
 			out = append(out, f.name)
@@ -250,8 +257,14 @@ func validateCapDecl(slug string, m pluginManifest, c pluginCapDecl) error {
 		return validateCapMaintenanceDrain(m, c)
 	case "approval-source":
 		return validateCapApprovalSource(m, c)
+	case "secret-source":
+		return validateCapSecretSource(m, c)
 	case "hostname-provider":
 		return validateCapHostnameProvider(m, c)
+	case "ingress-metrics":
+		return validateCapIngressMetrics(m, c)
+	case "ingress-sleep":
+		return validateCapIngressSleep(m, c)
 	case "service-link-source":
 		return validateCapServiceLinkSource(m, c)
 	case "search-source":
@@ -264,6 +277,10 @@ func validateCapDecl(slug string, m pluginManifest, c pluginCapDecl) error {
 		return validateCapDataRoot(m, c)
 	case "availability-source":
 		return validateCapAvailability(m, c)
+	case "log-store":
+		return validateCapLogStore(m, c)
+	case "kubernetes-apply":
+		return validateCapKubernetesApply(m, c)
 	}
 	return nil
 }
@@ -369,6 +386,62 @@ func validateCapHostnameProvider(m pluginManifest, c pluginCapDecl) error {
 	return nil
 }
 
+// pluginIngressMetricsRoutes mirrors the host's plugincaps.IngressMetricsRoutes.
+var pluginIngressMetricsRoutes = map[string]string{"metrics": "GET", "upstream": "POST"}
+
+// validateCapIngressMetrics mirrors the host's plugincaps.validateIngressMetrics.
+func validateCapIngressMetrics(m pluginManifest, c pluginCapDecl) error {
+	keys := []string{"metrics", "upstream"}
+	if err := capExactKeys("routes", c.Routes, keys); err != nil {
+		return err
+	}
+	for _, k := range keys {
+		path := c.Routes[k]
+		if strings.Contains(path, "{") {
+			return fmt.Errorf("routes.%s: path %q must not carry placeholders; the host passes the environment as ?env= and the rest in the body or query", k, path)
+		}
+		route, err := capFindRoute(m, pluginIngressMetricsRoutes[k], path, false)
+		if err != nil {
+			return fmt.Errorf("routes.%s: %w", k, err)
+		}
+		if route.Public {
+			return fmt.Errorf("routes.%s: %s %s is public; an ingress route must carry the caller's identity", k, route.Method, path)
+		}
+		if route.Requires == "" {
+			return fmt.Errorf("routes.%s: %s %s declares no requires_permission, so nothing gates the proxy", k, route.Method, path)
+		}
+		if err := capOwnPermission(m, route.Requires); err != nil {
+			return fmt.Errorf("routes.%s: %w", k, err)
+		}
+	}
+	return nil
+}
+
+// validateCapIngressSleep mirrors the host's plugincaps.validateIngressSleep.
+func validateCapIngressSleep(m pluginManifest, c pluginCapDecl) error {
+	if err := capExactKeys("routes", c.Routes, []string{"sleep"}); err != nil {
+		return err
+	}
+	path := c.Routes["sleep"]
+	if strings.Contains(path, "{") {
+		return fmt.Errorf("routes.sleep: path %q must not carry placeholders; the host passes the environment as ?env= and the rest in the body", path)
+	}
+	route, err := capFindRoute(m, "POST", path, false)
+	if err != nil {
+		return fmt.Errorf("routes.sleep: %w", err)
+	}
+	if route.Public {
+		return fmt.Errorf("routes.sleep: %s %s is public; an ingress route must carry the caller's identity", route.Method, path)
+	}
+	if route.Requires == "" {
+		return fmt.Errorf("routes.sleep: %s %s declares no requires_permission, so nothing gates the proxy", route.Method, path)
+	}
+	if err := capOwnPermission(m, route.Requires); err != nil {
+		return fmt.Errorf("routes.sleep: %w", err)
+	}
+	return nil
+}
+
 // pluginMaintenanceDrainRoutes mirrors the host's plugincaps.MaintenanceDrainRoutes.
 var pluginMaintenanceDrainRoutes = map[string]string{"plan": "GET", "drain": "POST", "restore": "POST"}
 
@@ -447,6 +520,43 @@ func validateCapApprovalSource(m pluginManifest, c pluginCapDecl) error {
 		}
 		if route.Requires != pluginApprovalSourcePermissions[k] {
 			return fmt.Errorf("routes.%s: %s %s must require %s, not %q", k, route.Method, path, pluginApprovalSourcePermissions[k], route.Requires)
+		}
+		if err := capOwnPermission(m, route.Requires); err != nil {
+			return fmt.Errorf("routes.%s: %w", k, err)
+		}
+	}
+	return nil
+}
+
+// pluginSecretSourceRoutes mirrors the host's plugincaps.SecretSourceRoutes.
+var pluginSecretSourceRoutes = map[string]string{"get": "POST", "test": "POST"}
+
+// validateCapSecretSource mirrors the host's plugincaps.validateSecretSource.
+func validateCapSecretSource(m pluginManifest, c pluginCapDecl) error {
+	if err := capToken("provider_type", c.ProviderType); err != nil {
+		return err
+	}
+	if err := capToken("i18n_ns", c.I18nNS); err != nil {
+		return err
+	}
+	keys := []string{"get", "test"}
+	if err := capExactKeys("routes", c.Routes, keys); err != nil {
+		return err
+	}
+	for _, k := range keys {
+		path := c.Routes[k]
+		if strings.Contains(path, "{") {
+			return fmt.Errorf("routes.%s: path %q must not carry placeholders", k, path)
+		}
+		route, err := capFindRoute(m, pluginSecretSourceRoutes[k], path, false)
+		if err != nil {
+			return fmt.Errorf("routes.%s: %w", k, err)
+		}
+		if route.Public {
+			return fmt.Errorf("routes.%s: %s %s is public; a secret-source route must carry the caller's identity", k, route.Method, path)
+		}
+		if route.Requires != "secrets.use" {
+			return fmt.Errorf("routes.%s: %s %s must require secrets.use, not %q", k, route.Method, path, route.Requires)
 		}
 		if err := capOwnPermission(m, route.Requires); err != nil {
 			return fmt.Errorf("routes.%s: %w", k, err)

@@ -129,6 +129,18 @@
     "revealHide": "Ocultar secreto",
     "revealCopy": "Copiar secreto"
   },
+  "allowList": {
+    "title": "Secretos de la bóveda permitidos",
+    "description": "Los secretos de la bóveda a los que pueden hacer referencia los archivos compose y env de este repositorio. Un despliegue desde el repositorio, por push o promoción, que haga referencia a otro secreto se rechaza y no se despliega nada.",
+    "empty": "No se permite ningún secreto de la bóveda. Un despliegue desde el repositorio que haga referencia a uno se rechaza.",
+    "pick": "Secreto de la bóveda que permitir",
+    "placeholder": "Elija un secreto",
+    "save": "Guardar secretos permitidos",
+    "saved": "Secretos de la bóveda permitidos guardados",
+    "saveError": "No se pudieron guardar los secretos de la bóveda permitidos",
+    "needsKeys": "Cambiar esto requiere stacks.manage sobre este stack, y secrets.use sobre cada secreto que añada.",
+    "denied": "No puede permitir {{name}}: no existe para este stack, o no tiene secrets.use sobre él."
+  },
   "push": {
     "title": "Webhook de push",
     "description": "Apunta tu forja a la URL de un repositorio y un push vuelve a desplegar los stacks que lo activaron y cuyos archivos cambiaron.",

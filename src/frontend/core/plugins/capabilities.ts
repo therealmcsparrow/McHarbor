@@ -23,7 +23,11 @@ export type PluginCapabilityKind =
   | 'email-channel'
   | 'search-source'
   | 'search-action'
-  | 'service-link-source';
+  | 'service-link-source'
+  | 'ingress-metrics'
+  | 'secret-source'
+  | 'log-store'
+  | 'kubernetes-apply';
 
 /** The field each kind is looked up by, mirroring `discriminator()` on the backend. */
 const KEY_FIELD: Partial<Record<PluginCapabilityKind, keyof PluginCapability>> = {
@@ -32,6 +36,7 @@ const KEY_FIELD: Partial<Record<PluginCapabilityKind, keyof PluginCapability>> =
   'estate-source': 'metric',
   'lifecycle-subject': 'subjectType',
   'login-endpoint': 'providerType',
+  'secret-source': 'providerType',
   'picker-source': 'target',
   'workflow-node-alias': 'alias',
   'email-channel': 'channelType',

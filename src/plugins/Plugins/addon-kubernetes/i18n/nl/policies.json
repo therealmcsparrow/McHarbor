@@ -1,0 +1,163 @@
+{
+  "policies": {
+    "title": "Beleid",
+    "description": "Per namespace: welk Pod Security-niveau de pods halen en of een default-deny network policy hem dekt. Een pakket toont eerst een proefrun en is netjes terug te draaien.",
+    "target": {
+      "label": "Doelniveau",
+      "baseline": "Baseline",
+      "restricted": "Restricted"
+    },
+    "levels": {
+      "privileged": "Privileged",
+      "baseline": "Baseline",
+      "restricted": "Restricted"
+    },
+    "cni": {
+      "title": "Network policies hebben een netwerkplugin nodig die ze afdwingt",
+      "caveat": "Een NetworkPolicy werkt niet op een cluster waarvan de netwerkplugin hem negeert. De dekking hieronder is wat het beleid zegt, geen bewijs dat verkeer wordt geblokkeerd.",
+      "heuristic": "Herkend aan de DaemonSets in kube-system; een hernoemde DaemonSet wordt niet herkend.",
+      "detected": "Gevonden netwerkplugin: {{names}}.",
+      "none": "In kube-system is geen DaemonSet van een bekende netwerkplugin gevonden.",
+      "unknown": "De DaemonSets in kube-system konden niet worden gelezen, dus de netwerkplugin is onbekend.",
+      "ignores": "{{name}} dwingt NetworkPolicy niet zelf af: dit beleid heeft mogelijk geen effect."
+    },
+    "truncated": "Dit cluster heeft meer dan 200 namespaces of 5.000 pods. Alleen de eerste zijn gecontroleerd.",
+    "version": "Pakketten leggen Pod Security-versie {{version}} vast, de minorversie van dit cluster.",
+    "columns": {
+      "namespace": "Namespace",
+      "pss": "Pod Security (afdwingen / auditen / waarschuwen)",
+      "current": "Overtredingen nu",
+      "target": "Overtredingen op doelniveau",
+      "ingress": "Inkomend",
+      "egress": "Uitgaand",
+      "packs": "Pakketten",
+      "drift": "Afwijking",
+      "actions": "Acties"
+    },
+    "labels": {
+      "notSet": "niet ingesteld"
+    },
+    "coverage": {
+      "covered": "Default-deny",
+      "open": "Open"
+    },
+    "violations": {
+      "count": "Pods: {{count}}",
+      "none": "Geen"
+    },
+    "drift": {
+      "none": "Gelijk",
+      "drifted": "Afgeweken"
+    },
+    "status": {
+      "system": "Systeem"
+    },
+    "actions": {
+      "details": "Details",
+      "apply": "Pakket toepassen",
+      "revert": "Terugdraaien"
+    },
+    "empty": "Geen enkele namespace van dit cluster kon worden gelezen.",
+    "errors": {
+      "loadFailed": "De beleidscontrole is mislukt",
+      "packsFailed": "De pakketlijst kon niet worden geladen"
+    },
+    "drawer": {
+      "title": "Namespace {{namespace}}",
+      "description": "Mislukte Pod Security-controles per pod, van dezelfde evaluator die de API-server draait.",
+      "strictest": "Strengste niveau dat elke pod haalt: {{level}}",
+      "current": "Pods die het afgedwongen niveau overtreden ({{level}})",
+      "target": "Pods die {{level}} zouden overtreden",
+      "noViolations": "Geen pod overtreedt dit niveau.",
+      "drift": "Gewijzigd sinds McHarbor het pakket toepaste: {{items}}"
+    },
+    "packs": {
+      "pss-baseline": {
+        "name": "Baseline afgedwongen, Restricted gewaarschuwd en geaudit",
+        "description": "Weigert pods die Baseline overtreden; waarschuwt en audit bij pods die Restricted overtreden."
+      },
+      "pss-restricted": {
+        "name": "Restricted afgedwongen",
+        "description": "Weigert pods die Restricted overtreden."
+      },
+      "pss-observe": {
+        "name": "Alleen observeren",
+        "description": "Audit en waarschuwt op Restricted en weigert niets. Toegestaan op systeem-namespaces."
+      },
+      "default-deny-ingress": {
+        "name": "Default-deny inkomend",
+        "description": "Blokkeert al het inkomende verkeer naar de pods van de namespace, tenzij ander beleid het toestaat."
+      },
+      "default-deny-egress": {
+        "name": "Default-deny uitgaand, DNS toegestaan",
+        "description": "Blokkeert al het uitgaande verkeer van de pods van de namespace, behalve DNS naar de cluster-DNS-pods in kube-system."
+      },
+      "allow-same-namespace": {
+        "name": "Toestaan vanuit dezelfde namespace",
+        "description": "Staat inkomend verkeer toe van pods in dezelfde namespace."
+      },
+      "allow-from-namespace": {
+        "name": "Toestaan vanuit gelabelde namespaces",
+        "description": "Staat inkomend verkeer toe vanuit namespaces met een label naar keuze, bijvoorbeeld dat van de ingress-controller."
+      }
+    },
+    "apply": {
+      "title": "Pakket toepassen op {{namespace}}",
+      "description": "Kies een pakket. De voorvertoning draait een proefrun op de server en wijzigt niets.",
+      "pack": "Pakket",
+      "recommended": "Aanbevolen",
+      "labelKey": "Labelsleutel van de namespace",
+      "labelValue": "Labelwaarde van de namespace",
+      "preview": "Voorvertoning",
+      "cancel": "Annuleren"
+    },
+    "confirm": {
+      "title": "{{pack}} toepassen op {{namespace}}",
+      "description": "Dit is wat het pakket volgens de proefrun zou doen.",
+      "confirm": "Toepassen",
+      "labels": "In te stellen labels",
+      "objects": "Toe te passen NetworkPolicies",
+      "warnings": "Waarschuwingen van de API-server",
+      "noWarnings": "De API-server gaf geen waarschuwingen.",
+      "violations": "{{count}} draaiende pods overtreden {{level}}. Ze blijven draaien, maar de volgende uitrol van een overtredende workload wordt geweigerd.",
+      "typeName": "Typ {{namespace}} om te bevestigen",
+      "typeNameHint": "Afdwingen ondanks overtredingen en elk default-deny-pakket vragen om de getypte namespacenaam.",
+      "truncated": "Deze namespace heeft meer pods dan één controle leest, dus niet elke overtreding is bekend.",
+      "affectedPods": "{{count}} draaiende pods in {{namespace}} worden geraakt.",
+      "denyEgress": "Uitgaand verkeer van elke pod in {{namespace}} naar de Kubernetes-API-server, naar andere namespaces en naar externe hosts wordt afgesneden. Alleen DNS naar de cluster-DNS-pods blijft toegestaan.",
+      "denyIngress": "Inkomend verkeer naar elke pod in {{namespace}}, van andere pods, andere namespaces, ingress-controllers en van buiten het cluster, wordt afgesneden tenzij ander beleid het toestaat.",
+      "refused": "Dit pakket wordt geweigerd op {{namespace}}: een afgedwongen niveau of default-deny op een systeem- of McHarbor-namespace kan het cluster buitensluiten. Alleen observeren is toegestaan."
+    },
+    "revert": {
+      "title": "Terugdraaien op {{namespace}}",
+      "pss": "Pod Security-labels ({{pack}})",
+      "pssDescription": "Zet de Pod Security-labels van de namespace terug zoals ze waren voordat McHarbor voor het eerst een pakket toepaste.",
+      "netpolDescription": "Verwijdert alleen de NetworkPolicies die McHarbor voor {{pack}} heeft gemaakt en die beide McHarbor-pakketlabels dragen. Ander beleid blijft ongemoeid.",
+      "choose": "Wat terugdraaien",
+      "confirm": "Terugdraaien"
+    },
+    "toast": {
+      "applied": "Pakket toegepast.",
+      "reverted": "Pakket teruggedraaid."
+    }
+  },
+  "err": {
+    "kubernetes": {
+      "policy_invalid_namespace": "Dat is geen geldige namespacenaam.",
+      "policy_unknown_pack": "Dat beleidspakket bestaat niet.",
+      "policy_invalid_level": "Het Pod Security-niveau of de versie is niet toegestaan.",
+      "policy_invalid_params": "De labelsleutel of -waarde van de namespace voor het pakket is ongeldig.",
+      "policy_system_namespace": "Een afgedwongen niveau of default-deny op een systeem- of McHarbor-namespace wordt geweigerd.",
+      "policy_violations_unacknowledged": "Pods in deze namespace overtreden het niveau. Bevestig dat en typ de namespacenaam om toch af te dwingen.",
+      "policy_conflict": "De namespace is gewijzigd terwijl het pakket werd toegepast. Bekijk de voorvertoning opnieuw.",
+      "policy_preview_stale": "De namespace, de pods of de network policies zijn gewijzigd sinds de voorvertoning. Bekijk de voorvertoning opnieuw.",
+      "policy_foreign_object": "Er bestaat al een NetworkPolicy met de naam van het pakket die niet door McHarbor is gemaakt.",
+      "policy_not_assigned": "Er is geen McHarbor-pakket van die soort op deze namespace toegepast.",
+      "policy_version_unknown": "De Kubernetes-versie van het cluster kon niet worden gelezen.",
+      "policy_cluster_forbidden": "De clusterreferenties mogen dit niet. Het detail noemt het ontbrekende werkwoord en de resource.",
+      "policy_read_failed": "De beleidscontrole is mislukt.",
+      "policy_apply_failed": "Het toepassen van het pakket is mislukt.",
+      "policy_revert_failed": "Het terugdraaien van het pakket is mislukt."
+    }
+  }
+}

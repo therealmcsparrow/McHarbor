@@ -11,6 +11,9 @@ import (
 	"testing"
 )
 
+// failEnvironments makes the fake server refuse the environments list, for the fallback test.
+var failEnvironments bool
+
 func secretsServer(t *testing.T, secrets []map[string]any) (*fakeServer, *[]string) {
 	t.Helper()
 	var mu sync.Mutex
@@ -23,6 +26,12 @@ func secretsServer(t *testing.T, secrets []map[string]any) (*fakeServer, *[]stri
 		switch strings.TrimSuffix(r.URL.Path, "/") {
 		case "/api/secrets":
 			ok(w, map[string]any{"items": secrets, "total": len(secrets)})
+		case "/api/environments":
+			if failEnvironments {
+				fail(w, http.StatusInternalServerError, "err.internal", "environments are down")
+				return
+			}
+			ok(w, []map[string]any{{"id": "env1", "name": "Production"}})
 		case "/api/secrets/sec1/references":
 			ok(w, []map[string]any{
 				{"id": "r1", "resourceType": "link:git_repos", "resourceName": "infra", "field": "apiToken", "environmentId": "env1"},
@@ -104,7 +113,47 @@ func TestSecretsUsedByIDSkipsTheLookup(t *testing.T) {
 	if code != 0 || !strings.Contains(stdout, "infra") {
 		t.Fatalf("exit %d stdout %q stderr %q", code, stdout, stderr)
 	}
-	if len(*seen) != 1 {
-		t.Fatalf("requests %v; want only the references call", *seen)
+	for _, s := range *seen {
+		if strings.Contains(s, "/api/secrets?") {
+			t.Fatalf("requests %v; --id must not look the name up", *seen)
+		}
+	}
+}
+
+// TestSecretsUsedByFallsBackToIdsWhenEnvironmentsFail: the references still print, with ids and a note.
+func TestSecretsUsedByFallsBackToIdsWhenEnvironmentsFail(t *testing.T) {
+	failEnvironments = true
+	t.Cleanup(func() { failEnvironments = false })
+	f, _ := secretsServer(t, nil)
+	code, stdout, stderr := run(t, f, goodKey, "secrets", "used-by", "--id", "sec1")
+	if code != 0 {
+		t.Fatalf("exit %d stderr %q; the references were readable", code, stderr)
+	}
+	if !strings.Contains(stdout, "env1") || !strings.Contains(stdout, "infra") {
+		t.Errorf("stdout should list the references with the environment id:\n%s", stdout)
+	}
+	if !strings.Contains(stderr, "environment names could not be read") {
+		t.Errorf("stderr should carry the note, got %q", stderr)
+	}
+}
+
+// TestSecretsUsedByShowsTheEnvironmentName: the ENVIRONMENT column carries the name, not the id,
+// while json output keeps the raw reference.
+func TestSecretsUsedByShowsTheEnvironmentName(t *testing.T) {
+	f, _ := secretsServer(t, nil)
+	code, stdout, stderr := run(t, f, goodKey, "secrets", "used-by", "--id", "sec1")
+	if code != 0 {
+		t.Fatalf("exit %d stderr %q", code, stderr)
+	}
+	if !strings.Contains(stdout, "Production") || strings.Contains(stdout, "env1") {
+		t.Errorf("table should show the environment name only:\n%s", stdout)
+	}
+
+	code, stdout, stderr = run(t, f, goodKey, "secrets", "used-by", "--id", "sec1", "-o", "json")
+	if code != 0 {
+		t.Fatalf("json exit %d stderr %q", code, stderr)
+	}
+	if !strings.Contains(stdout, `"environmentId"`) || !strings.Contains(stdout, "env1") {
+		t.Errorf("json output should keep the raw environmentId:\n%s", stdout)
 	}
 }

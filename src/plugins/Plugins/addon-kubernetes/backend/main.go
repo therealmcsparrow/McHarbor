@@ -55,6 +55,10 @@ type KubernetesPlugin struct {
 	// availability reports pod status to the host's availability history;
 	// nil until Init, after Shutdown, or on a host without the recorder.
 	availability *availabilityFeed
+	// gitops is the Argo CD / Flux view (gitops_handler.go); nil until Init.
+	gitops *gitopsRuntime
+	// policy is the Pod Security and network-policy packs (policy_handler.go); nil until Init.
+	policy *policyRuntime
 }
 
 // Plugin is the symbol the host looks up after dlopen.
@@ -66,7 +70,7 @@ var manifest = plugin.Manifest{
 	Schema:   "mcharbor.plugin/v1",
 	Slug:     "addon-kubernetes",
 	Name:     "Kubernetes",
-	Version:  "2026.11.01",
+	Version:  "2026.12.01",
 	Author:   "McSparrow",
 	License:  "Apache-2.0",
 	Homepage: "https://www.mcharbor.eu/docs/plugins",
@@ -118,11 +122,36 @@ var manifest = plugin.Manifest{
 			Description: "Allows deleting pods and deployments.",
 		},
 		{
+			Key:      "kubernetes.apply",
+			Scope:    "env",
+			Category: "Plugins",
+			Description: "Allows applying a manifest another plugin generated, such as a log shipper, to a cluster. " +
+				"Only labelled, read-only-RBAC objects in their own namespaces are accepted.",
+		},
+		{
 			Key:      "kubernetes.clusters.manage",
 			Scope:    "global",
 			Category: "Plugins",
 			Description: "Allows adding, editing and removing cluster connections, including " +
 				"their kubeconfig and bearer-token credentials.",
+		},
+		{
+			// Separate from kubernetes.manage: a role that may scale a deployment does
+			// not thereby get to push Git's state or stop reconciliation.
+			Key:      "kubernetes.gitops.manage",
+			Scope:    "env",
+			Category: "Plugins",
+			Description: "Allows syncing and refreshing Argo CD applications and reconciling, " +
+				"suspending and resuming Flux Kustomizations and HelmReleases. A sync with prune also needs kubernetes.delete.",
+		},
+		{
+			// Separate from kubernetes.manage: a pack changes what the cluster admits for
+			// every workload in a namespace, not one deployment.
+			Key:      permPolicyManage,
+			Scope:    "env",
+			Category: "Plugins",
+			Description: "Allows applying and reverting Pod Security and network-policy packs on a namespace: " +
+				"namespace Pod Security labels and McHarbor-labelled NetworkPolicies.",
 		},
 	},
 }
@@ -149,6 +178,10 @@ func (p *KubernetesPlugin) RegisterRoutes(reg plugin.Registry) error {
 	reg.Protected(http.MethodPost, "/api/kubernetes/deployments/{namespace}/{name}/scale", p.handleScaleDeployment)
 	reg.Protected(http.MethodPost, "/api/kubernetes/deployments/{namespace}/{name}/restart", p.handleRestartDeployment)
 	reg.Protected(http.MethodDelete, "/api/kubernetes/deployments/{namespace}/{name}", p.handleDeleteDeployment)
+
+	p.registerGitOpsRoutes(reg)
+	p.registerPolicyRoutes(reg)
+	reg.Protected(http.MethodPost, "/api/kubernetes/manifests/apply", p.handleApplyManifest)
 	return nil
 }
 
@@ -189,6 +222,14 @@ func (p *KubernetesPlugin) RegisterMenu(reg plugin.MenuRegistry) error {
 		{
 			Parent: "kubernetes", LabelNS: "kubernetes", LabelKey: "nav.cluster",
 			Path: "/plugins/addon-kubernetes/nodes", Icon: "IconServer2", Required: "kubernetes.view",
+		},
+		{
+			Parent: "kubernetes", LabelNS: "kubernetes", LabelKey: "nav.gitops",
+			Path: "/plugins/addon-kubernetes/gitops", Icon: "IconGitBranch", Required: "kubernetes.view",
+		},
+		{
+			Parent: "kubernetes", LabelNS: "kubernetes", LabelKey: "nav.policies",
+			Path: "/plugins/addon-kubernetes/policies", Icon: "IconShieldLock", Required: "kubernetes.view",
 		},
 		{
 			Parent: "kubernetes", LabelNS: "kubernetes", LabelKey: "nav.clusters",
@@ -329,6 +370,12 @@ func (p *KubernetesPlugin) Init(ctx context.Context, host plugin.HostContext) er
 
 	p.pool = NewClientPool(p.store)
 	p.svc = NewService(p.pool, host.Logger)
+	if err := p.initGitOps(ctx); err != nil {
+		return err
+	}
+	if err := p.initPolicies(ctx); err != nil {
+		return err
+	}
 	p.startWatcher()
 	p.startAvailabilityFeed()
 

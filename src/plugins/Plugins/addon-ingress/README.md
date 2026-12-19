@@ -1,7 +1,7 @@
 # addon-ingress
 
 Ingress and automatic TLS for McHarbor. Installs a managed Caddy container (`mcharbor-ingress`,
-image `caddy:2`) on a Docker environment and publishes containers under their own hostname.
+image `caddy:2.10.2`, pinned by digest) on a Docker environment and publishes containers under their own hostname.
 
 - Controller: install, reload and uninstall per environment. Install is refused, naming the
   container, when another container already publishes port 80 or 443. Uninstall keeps the

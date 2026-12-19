@@ -33,6 +33,10 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
   if (version === '2026.12.02') {
     return [
       {
+        titleKey: 'whatsNew.2026_12_02.importers.title',
+        descriptionKey: 'whatsNew.2026_12_02.importers.description',
+      },
+      {
         titleKey: 'whatsNew.2026_12_02.upgradeSteps.title',
         descriptionKey: 'whatsNew.2026_12_02.upgradeSteps.description',
       },
@@ -105,6 +109,14 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
         descriptionKey: 'whatsNew.2026_12_02.deployHooks.description',
       },
       {
+        titleKey: 'whatsNew.2026_12_02.autoscaling.title',
+        descriptionKey: 'whatsNew.2026_12_02.autoscaling.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_02.scaleToZero.title',
+        descriptionKey: 'whatsNew.2026_12_02.scaleToZero.description',
+      },
+      {
         titleKey: 'whatsNew.2026_12_02.envImport.title',
         descriptionKey: 'whatsNew.2026_12_02.envImport.description',
       },
@@ -131,6 +143,42 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
       {
         titleKey: 'whatsNew.2026_12_02.previewRouting.title',
         descriptionKey: 'whatsNew.2026_12_02.previewRouting.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_02.buildpacks.title',
+        descriptionKey: 'whatsNew.2026_12_02.buildpacks.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_02.vaultAllowList.title',
+        descriptionKey: 'whatsNew.2026_12_02.vaultAllowList.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_02.secretManagers.title',
+        descriptionKey: 'whatsNew.2026_12_02.secretManagers.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_02.argoFlux.title',
+        descriptionKey: 'whatsNew.2026_12_02.argoFlux.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_02.policyPacks.title',
+        descriptionKey: 'whatsNew.2026_12_02.policyPacks.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_02.lokiLogStore.title',
+        descriptionKey: 'whatsNew.2026_12_02.lokiLogStore.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_02.secretRefChecks.title',
+        descriptionKey: 'whatsNew.2026_12_02.secretRefChecks.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_02.ingressWaf.title',
+        descriptionKey: 'whatsNew.2026_12_02.ingressWaf.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_02.vaultUx.title',
+        descriptionKey: 'whatsNew.2026_12_02.vaultUx.description',
       },
     ];
   }

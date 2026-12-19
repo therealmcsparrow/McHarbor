@@ -82,6 +82,21 @@ const (
 	// KindAvailabilitySource claims a subject type the plugin records availability spans for
 	// through the host's recorder, with its label and the plugin's own key that gates reading them.
 	KindAvailabilitySource Kind = "availability-source"
+	// KindIngressMetrics names the plugin's own routes through which the host reads the request
+	// counters of a reverse proxy and has the replicas of a compose service put behind one name.
+	KindIngressMetrics Kind = "ingress-metrics"
+	// KindSecretSource claims a provider type of external secret manager and names the plugin's own two
+	// routes, gated on secrets.use, through which the host fetches a referenced value and tests a source.
+	KindSecretSource Kind = "secret-source"
+	// KindIngressSleep names the plugin's own route through which the host parks the routes of a
+	// sleeping compose project behind its wake handler and gives them back once the project is up.
+	KindIngressSleep Kind = "ingress-sleep"
+	// KindLogStore names the plugin's own gated routes the host's Logs page searches stored
+	// container and pod logs through, with the label filters the store can apply.
+	KindLogStore Kind = "log-store"
+	// KindKubernetesApply names the plugin's own gated routes through which the host applies a
+	// manifest another plugin generated to a cluster the requester picks, so neither plugin names the other.
+	KindKubernetesApply Kind = "kubernetes-apply"
 )
 
 // Kinds lists every known kind, for validation messages and documentation.
@@ -90,7 +105,9 @@ func Kinds() []Kind {
 		KindLifecycleSubject, KindDocumentExport, KindLoginEndpoint, KindPickerSource,
 		KindWorkflowNodeAlias, KindEmailChannel, KindConsoleSubject, KindAgentRPC, KindRebootDrain,
 		KindSearchSource, KindSearchAction, KindMaintenanceDrain, KindHostnameProvider, KindServiceLinkSource,
-		KindApprovalSource, KindHookSubscriber, KindDataRootParticipant, KindAvailabilitySource}
+		KindApprovalSource, KindHookSubscriber, KindDataRootParticipant, KindAvailabilitySource, KindIngressMetrics,
+		KindSecretSource, KindIngressSleep,
+		KindLogStore, KindKubernetesApply}
 }
 
 // Capability is one declared fact. Only the fields its Kind uses are set; Validate
@@ -140,6 +157,13 @@ type Capability struct {
 	// capability's namespace (and a source with its route's key), so the palette reads them whole.
 	Sources []SearchSource `yaml:"sources,omitempty" json:"sources,omitempty"`
 	Actions []SearchAction `yaml:"actions,omitempty" json:"actions,omitempty"`
+
+	// Filters are a log-store's label filters, each titled in the capability's namespace.
+	Filters []LogStoreFilter `yaml:"filters,omitempty" json:"filters,omitempty"`
+
+	// RoutePermissions is resolved by Parse for a log-store or kubernetes-apply: the key each
+	// named route requires, so the host can gate its own route and UI on the plugin's real key.
+	RoutePermissions map[string]string `yaml:"-" json:"routePermissions,omitempty"`
 
 	// Picker is a picker-source's target resolved from the same manifest by Parse, so a
 	// host picker reads the list descriptor without seeing the runbook engine's own fields.
@@ -207,7 +231,8 @@ func Parse(slug string, manifestYAML []byte) ([]Capability, error) {
 			caps[i].Picker = resolvePicker(&doc, caps[i].Target)
 		}
 		resolveSearch(&doc, &caps[i])
-		if caps[i].Kind == KindBackupRowActions || caps[i].Kind == KindEstateSource || caps[i].Kind == KindMaintenanceDrain || caps[i].Kind == KindServiceLinkSource || caps[i].Kind == KindDataRootParticipant || caps[i].Kind == KindAvailabilitySource {
+		resolveRoutePermissions(&doc, &caps[i])
+		if caps[i].Kind == KindBackupRowActions || caps[i].Kind == KindEstateSource || caps[i].Kind == KindMaintenanceDrain || caps[i].Kind == KindServiceLinkSource || caps[i].Kind == KindDataRootParticipant || caps[i].Kind == KindAvailabilitySource || caps[i].Kind == KindLogStore || caps[i].Kind == KindSecretSource {
 			caps[i].LabelNS = caps[i].I18nNS
 		}
 		id := string(caps[i].Kind) + "/" + caps[i].discriminator()
@@ -230,7 +255,7 @@ func (c Capability) discriminator() string {
 		return c.Metric
 	case KindLifecycleSubject:
 		return c.SubjectType
-	case KindLoginEndpoint:
+	case KindLoginEndpoint, KindSecretSource:
 		return c.ProviderType
 	case KindPickerSource:
 		return c.Target
@@ -291,6 +316,7 @@ func (c Capability) fieldSet() []string {
 	add("running_field", c.RunningField != "")
 	add("running_values", len(c.RunningValues) > 0)
 	add("link", c.Link != "")
+	add("filters", len(c.Filters) > 0)
 	return out
 }
 
@@ -316,6 +342,11 @@ var kindFields = map[Kind][]string{
 	KindHookSubscriber:      {"events"},
 	KindDataRootParticipant: {"mode", "i18n_ns", "label_key", "routes"},
 	KindAvailabilitySource:  {"subject_type", "label_key", "i18n_ns", "permission"},
+	KindIngressMetrics:      {"routes"},
+	KindSecretSource:        {"provider_type", "i18n_ns", "label_key", "routes"},
+	KindIngressSleep:        {"routes"},
+	KindLogStore:            {"i18n_ns", "label_key", "routes", "filters"},
+	KindKubernetesApply:     {"routes"},
 }
 
 // kindOptional names the fields a kind may carry without being required to.
@@ -415,6 +446,16 @@ func validate(doc *manifestDoc, c Capability) error {
 		return validateDataRootParticipant(doc, c)
 	case KindAvailabilitySource:
 		return validateAvailabilitySource(doc, c)
+	case KindIngressMetrics:
+		return validateIngressMetrics(doc, c)
+	case KindSecretSource:
+		return validateSecretSource(doc, c)
+	case KindIngressSleep:
+		return validateIngressSleep(doc, c)
+	case KindLogStore:
+		return validateLogStore(doc, c)
+	case KindKubernetesApply:
+		return validateKubernetesApply(doc, c)
 	}
 	return nil
 }

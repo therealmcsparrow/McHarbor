@@ -24,6 +24,7 @@
                 "volumes":  "Volumes",
                 "networks":  "Netzwerke",
                 "stacks":  "Stacks",
+                "importStacks":  "Stacks importieren",
                 "terminal":  "Terminal",
                 "backups":  "Backups",
                 "logging":  "Lifecycle-Log",
@@ -537,7 +538,20 @@
                  "live":  "Live",
                  "invalidRegex":  "Geben Sie einen gültigen regulären Ausdruck ein.",
                  "visibleLineCount":  "{{count}} Protokolleinträge werden angezeigt",
-                 "noMatchingLines":  "Keine übereinstimmenden Protokollzeilen."
+                 "noMatchingLines":  "Keine übereinstimmenden Protokollzeilen.",
+                 "sourceLabel":  "Protokollquelle",
+                 "sourceLive":  "Echtzeit",
+                 "sourceStored":  "Gespeichert",
+                 "storedSearchPlaceholder":  "Gespeicherte Protokollzeilen durchsuchen...",
+                 "storedRange1h":  "Letzte Stunde",
+                 "storedRange6h":  "Letzte 6 Stunden",
+                 "storedRange24h":  "Letzte 24 Stunden",
+                 "storedRange7d":  "Letzte 7 Tage",
+                 "storedRange30d":  "Letzte 30 Tage",
+                 "storedAnyLabel":  "Beliebig: {{label}}",
+                 "storedEmpty":  "Keine gespeicherten Protokollzeilen passen zu dieser Suche.",
+                 "storedLoadOlder":  "Ältere Zeilen laden",
+                 "storedShared":  "Gemeinsamer Speicher: Einträge können aus jeder verbundenen Umgebung stammen"
              },
     "activity":  {
                      "title":  "Aktivität",
@@ -1527,6 +1541,14 @@
                                         "approveOnBehalf":  { "title":  "Im Namen einer Person genehmigen", "description":  "Ein Service-Principal, etwa Home Assistant auf einem Telefon, kann jetzt eine Genehmigung für einen benannten Benutzer entscheiden. McHarbor prüft die Person, den Principal und den Schlüssel gemeinsam, weist den Antragsteller und eine zweite Stimme ab, und die Genehmigungsliste zeigt die Entscheidung als über den Principal." }
                                     },
                      "2026_12_02":  {
+                                        "importers":  {
+                                                          "title":  "Import aus Portainer, Dockge und Arcane",
+                                                          "description":  "Docker → Stacks importieren liest ein Portainer (über die API oder eine Sicherungsdatei), Dockge oder Arcane, zeigt jeden Stack mit Mounts, Ports und Zugangsdaten zur Prüfung, verschiebt Zugangsdaten in den Tresor und legt die Stacks gestoppt an. Starten Sie jeden, wenn Sie bereit sind. Im Terminal: mcharbor import scan."
+                                                      },
+                                        "buildpacks":  {
+                                                           "title":  "Bauen ohne Dockerfile",
+                                                           "description":  "\u00d6ffnen Sie einen Image-Build und w\u00e4hlen Sie Bauen mit: Railpack oder Nixpacks. Sie erkennen die Sprache des Repositorys und erzeugen den Build, ein Dockerfile ist nicht n\u00f6tig. Das Lauf-Protokoll nennt, was erkannt wurde. Im Terminal: mcharbor build set \u003cid\u003e --builder railpack."
+                                        },
                                         "scanExports":  {
                                                            "title":  "Scan-Exporte, ein Filter für Behebbares und Scan-Zusammenfassungen",
                                                            "description":  "Laden Sie jeden Scan als SARIF für GitHub Code Scanning oder DefectDojo herunter, zeigen Sie nur Ergebnisse mit verfügbarer Korrektur und richten Sie unter Sicherheit eine Scan-Zusammenfassung ein, die nach Zeitplan eine Übersicht an Ihre Kanäle sendet."
@@ -1587,6 +1609,14 @@
                                                            "title":  "Einen Workflow vor oder nach dem Deployment eines Stacks ausführen",
                                                            "description":  "Öffnen Sie den Tab Deploy-Hooks eines verwalteten Stacks, um einen Workflow zu wählen, auf den vor jedem Deployment gewartet wird (er kann das Deployment ablehnen oder nur warnen, wenn er fehlschlägt oder das Zeitlimit überschreitet, standardmäßig 5 Minuten, höchstens 60), und einen, der danach startet. Der neue Trigger-Knoten Stack-Deployment startet, wenn ein Stack-Deployment beginnt, erfolgreich ist oder fehlschlägt. Ein Stack mit einem Hook vor dem Deployment wird jetzt im Hintergrund bereitgestellt und zeigt den Fortschritt auf der Stack-Seite. Zum Einrichten von Hooks sind die neue Berechtigung stacks.hooks.manage und workflows.run nötig; der neue Schlüssel wurde jeder Rolle hinzugefügt, die stacks.manage und workflows.run besitzt. mcharbor stack hooks erledigt dasselbe im Terminal."
                                                        },
+                                        "autoscaling":  {
+                                                           "title":  "Einen Dienst automatisch nach Last skalieren",
+                                                           "description":  "Öffnen Sie den Tab Automatische Skalierung eines verwalteten Stacks, um einen Dienst anhand von CPU, Arbeitsspeicher und Anfragerate zwischen einer Mindest- und einer Höchstzahl an Replikaten zu halten. Es ist aus, bis Sie es einschalten, und ein Dienst mit container_name oder festem Host-Port wird abgelehnt."
+                                                       },
+                                        "scaleToZero":  {
+                                                           "title":  "Einen ungenutzten Stack ruhen lassen und bei der nächsten Anfrage wecken",
+                                                           "description":  "Öffnen Sie den Tab Ruhezustand eines verwalteten Stacks, um ihn nach einer festgelegten Zeit ohne Anfragen über den Ingress-Proxy zu stoppen. Der nächste Besucher sieht eine Seite, die meldet, dass er startet, während McHarbor ihn startet, und API-Aufrufe warten darauf. Dafür braucht es das aktualisierte Plugin Ingress und TLS, eine Route zum Stack und die neue Berechtigung stacks.sleep.manage, die jede Rolle mit stacks.manage jetzt hat."
+                                                       },
                                         "updateRollback":  {
                                                            "title":  "Container-Updates setzen einen fehlerhaften Container zurück",
                                                            "description":  "Ein Richtlinien-Update behält den alten Container jetzt, bis der neue als gesund gemeldet wird oder ohne Zustandsprüfung die Beruhigungszeit lang läuft, und stellt sonst den alten wieder her. Es ist für jede Richtlinie aktiv; schalten Sie es aus oder ändern Sie die Wartezeiten unter Einstellungen → Updates → Container → Update-Sicherheit bearbeiten."
@@ -1603,6 +1633,38 @@
                                                                 "title":  "IP-gebundene API-Schlüssel und kurzlebige CI-Schlüssel",
                                                                 "description":  "Sicherheit → API-Schlüssel nimmt jetzt pro Schlüssel eine IP-Zulassungsliste an, und ein Schlüssel, der von einer anderen Adresse verwendet wird, wird abgewiesen. Ein CI-Job kann seinen gespeicherten Schlüssel mit mcharbor token exchange gegen einen tauschen, der nach 15 bis 60 Minuten abläuft und nur weniger darf."
                                                             },
+                                        "lokiLogStore":  {
+                                                                "title":  "Logs durchsuchen, nachdem ihre Container verschwunden sind",
+                                                                "description":  "Das neue Plugin Loki-Log-Speicher stellt Grafana Loki hinter einem tokenprüfenden Gateway bereit oder verbindet ein Loki, das Sie selbst betreiben, und versendet die Container- und Pod-Logs jeder Umgebung dorthin. Die Seite Logs erhält einen Modus Gespeichert mit einem Zeitraum von bis zu 30 Tagen, Filtern nach Stack, Dienst, Container, Namensraum und Pod sowie Textsuche. Jede Umgebung ist ein eigener Mandant mit eigener Aufbewahrung. Zum Lesen gespeicherter Logs ist loki.query nötig, das Bearbeiter und Operatoren haben."
+                                                            },
+                                        "vaultAllowList":  {
+                                                                "title":  "Festlegen, welche Tresor-Secrets ein Repository nutzen darf",
+                                                                "description":  "Der Git-Tab eines Stacks hat jetzt Erlaubte Tresor-Secrets. Ein Push, eine Promotion oder eine Vorschau, deren Compose- oder Env-Datei auf ein anderes ${secret:...} verweist, wird abgelehnt, bevor etwas bereitgestellt wird, mit dem Namen des Stacks und des Secrets. Bereits mit Git verknüpfte Stacks erhielten einmalig die Verweise, die sie heute nutzen, sodass nichts kaputtgeht, was vorher lief. Zum Hinzufügen eines Secrets sind stacks.manage und secrets.use dafür nötig; per CLI: mcharbor stack git <stack> --allow-secret NAME."
+                                                            },
+                                        "ingressWaf":  {
+                                                                "title":  "Eine Web Application Firewall im Ingress-Proxy",
+                                                                "description":  "Der neue Tab Firewall des Ingress-Plugins führt das OWASP Core Rule Set pro Route aus: aus, nur erkennen oder blockieren. Sieh nach, was sie erkannt hat, schließe einen Fehlalarm direkt aus dem Ereignis aus und schalte dann auf Blockieren. Der Proxy wechselt erst auf das Firewall-Image von McHarbor, wenn du die Firewall in einer Umgebung zum ersten Mal aktivierst."
+                                                            },
+                                        "vaultUx":  {
+                                                        "title":  "Der Tresor nimmt mehr Arbeit ab",
+                                                        "description":  "Stack-Variablen, die wie ein Geheimnis aussehen, bekommen einen Hinweis In den Tresor verschieben, der den Wert auf dem Server verschiebt. Rotieren ist ein Dialog: neuer Wert, was neu startet, bestätigen. Ein Geheimnis, das laufende Ressourcen noch verwenden, lässt sich nicht mehr versehentlich löschen; ein Administrator kann es weiterhin erzwingen, und das wird auditiert. Ungenutzte Geheimnisse werden markiert, und ein Administrator kann das Anzeigen ohne zweite Person unter Sicherheit → Geheimnisse → Tresoreinstellungen erlauben."
+                                                    },
+                                        "secretRefChecks":  {
+                                                                "title":  "Einen Tresor-Verweis zu speichern erfordert secrets.use",
+                                                                "description":  "Ein ${secret:NAME}, das du in Stack-Variablen, einer App-Store-Installation, einem Workflow-Knoten oder einer Build-Definition hinzufügst, erfordert jetzt secrets.use für dieses Geheimnis, und Deploys, Läufe und Builds lösen nur so gespeicherte Verweise auf. Alles, was vor dem Upgrade gespeichert war, wurde einmal erfasst; ein Verweis, dessen Geheimnis damals noch nicht existierte, muss einmal von jemandem mit secrets.use gespeichert werden. Sicherheit → Geheimnisse zeigt, was jedes Geheimnis verwendet."
+                                                            },
+                                        "secretManagers":  {
+                                                                "title":  "Geheimnisse aus Vault, Infisical, Bitwarden, 1Password oder Keeper lesen",
+                                                                "description":  "Installiere ein Plugin für eine Geheimnisverwaltung, lege unter Sicherheit → Geheimnisse → Externe Quellen eine Quelle an und verweise mit ${secret:ext://quelle/pfad#feld} auf einen Wert. Kopiere ihn einmal in den Tresor, halte ihn eine Weile im Cache oder hole ihn bei jedem Deployment. Die Anmeldung der Quelle bleibt ein Tresor-Geheimnis, jeder Abruf wird protokolliert, und mcharbor secrets source sowie mcharbor secrets sync decken es in der CLI ab."
+                                                            },
+                                        "argoFlux":  {
+                                                          "title":  "Abweichungen in Argo CD und Flux sehen und aus McHarbor synchronisieren",
+                                                          "description":  "Das Kubernetes-Plugin hat eine GitOps-Seite: Argo-CD-Anwendungen sowie Flux-Kustomizations und -HelmReleases mit Synchronisationsstatus, Zustand und den abweichenden Ressourcen. Eine Anwendung synchronisieren oder aktualisieren, ein Flux-Objekt abgleichen, anhalten oder fortsetzen; jede Aktion braucht die neue Berechtigung kubernetes.gitops.manage und wird protokolliert. Pro Synchronisation wählen Sie die API von Argo CD (deren RBAC und Synchronisationsfenster gelten) oder die Kubernetes-API (nur die Berechtigungen von McHarbor). Ein optionales Argo-CD-Token pro Cluster ergänzt Unterschiede pro Feld. Aktualisieren Sie das Kubernetes-Plugin auf 2026.12.01."
+                                                      },
+                                        "policyPacks":  {
+                                                          "title":  "Pod-Security-Stufen und Netzwerkisolierung pro Kubernetes-Namespace sehen",
+                                                          "description":  "Das Kubernetes-Plugin hat eine Seite Richtlinien: pro Namespace die Pod-Security-Labels, die Pods, die gegen die durchgesetzte Stufe oder eine Zielstufe verstoßen, mit jeder fehlgeschlagenen Prüfung, und ob eine Default-Deny-Network-Policy eingehenden und ausgehenden Verkehr abdeckt. Wenden Sie ein Pod-Security- oder Network-Policy-Paket nach einem Probelauf an und nehmen Sie es sauber zurück. Durchsetzen trotz verstoßender Pods verlangt den eingegebenen Namespace-Namen, und System-Namespaces sind geschützt. Erfordert die neue Berechtigung kubernetes.policy.manage. Aktualisieren Sie das Kubernetes-Plugin auf 2026.12.01."
+                                                      },
                                         "pushRedeploy":  {
                                                                 "title":  "Einen Stack bei einem Push neu bereitstellen",
                                                                 "description":  "Die Git-Quelle eines Stacks hat jetzt den Schalter Bei Push neu bereitstellen. Richte deinen GitHub-, GitLab- oder Gitea-Webhook auf die URL unter GitOps → Push-Webhook, dann stellt ein Push nur die Stacks neu bereit, die sich dafür entschieden haben und deren Compose-Datei, Env-Datei oder Ordner sich geändert hat. Dort stehen auch die letzten 50 Zustellungen, und mcharbor gitops push-deliveries sowie mcharbor stack git decken es in der CLI ab. Zum Einschalten sind stacks.manage und gitops.manage nötig."

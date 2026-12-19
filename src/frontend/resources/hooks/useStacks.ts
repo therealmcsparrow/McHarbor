@@ -7,3 +7,5 @@ export * from './stacks/detail';
 export * from './stacks/envImport';
 export * from './stacks/pruneWebhooks';
 export * from './stacks/deployHooks';
+export * from './stacks/autoscale';
+export * from './stacks/sleep';

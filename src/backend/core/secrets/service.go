@@ -85,12 +85,21 @@ type Service struct {
 	db   *sql.DB
 	enc  *encryption.Service
 	auth Authorizer
+	// external resolves `${secret:ext://...}`; externalTimeout bounds one fetch (tests shorten it).
+	external        *CallerRegistry
+	externalTimeout time.Duration
 }
 
 // NewService builds the secrets service from the specific dependencies it
 // needs rather than the whole of AppDeps.
 func NewService(db *sql.DB, enc *encryption.Service, authz Authorizer) *Service {
-	return &Service{db: db, enc: enc, auth: authz}
+	return NewServiceWithCallers(db, enc, authz, ExternalSources)
+}
+
+// NewServiceWithCallers is NewService resolving external references through callers instead of
+// the process-wide ExternalSources, so a test can wire its own fetcher.
+func NewServiceWithCallers(db *sql.DB, enc *encryption.Service, authz Authorizer, callers *CallerRegistry) *Service {
+	return &Service{db: db, enc: enc, auth: authz, external: callers, externalTimeout: ExternalFetchTimeout}
 }
 
 // ─── Key computation ──────────────────────────────────────────────────────
@@ -311,6 +320,8 @@ type ListFilter struct {
 	// the secrets that have none, which an empty string cannot express
 	// because empty already means "every group".
 	Group string
+	// Unused keeps the secrets with no references and no read within UnusedAfter.
+	Unused bool
 }
 
 // GroupUngrouped is the ListFilter.Group sentinel for "has no group".
@@ -357,6 +368,12 @@ func (s *Service) List(ctx context.Context, filter ListFilter, page, perPage int
 	default:
 		where = append(where, "s.group_name = ?")
 		args = append(args, filter.Group)
+	}
+	cutoff := unusedCutoff(time.Now())
+	if filter.Unused {
+		where = append(where, "NOT EXISTS (SELECT 1 FROM secret_references ur WHERE ur.secret_id = s.id)",
+			"(s.last_used_at IS NULL OR s.last_used_at < ?)")
+		args = append(args, cutoff)
 	}
 	clause := strings.Join(where, " AND ")
 
@@ -425,6 +442,7 @@ func (s *Service) List(ctx context.Context, filter ListFilter, page, perPage int
 		if environmentName.Valid {
 			sec.EnvironmentName = &environmentName.String
 		}
+		markUnused(&sec, cutoff)
 		out = append(out, sec)
 	}
 	if err := rows.Err(); err != nil {
@@ -450,13 +468,18 @@ func (s *Service) ByID(ctx context.Context, id string) (*Secret, error) {
 	`, sec.Version, id).Scan(&sec.ReferenceCount, &sec.StaleCount); err != nil {
 		return nil, fmt.Errorf("counting secret references: %w", err)
 	}
+	markUnused(sec, unusedCutoff(time.Now()))
 	return sec, nil
 }
 
 // References lists what uses a secret, so a delete can warn and a rotation
 // can say which stacks need a redeploy.
 func (s *Service) References(ctx context.Context, secretID string) ([]SecretReference, error) {
-	rows, err := s.db.QueryContext(ctx, `
+	return referencesOf(ctx, s.db, secretID)
+}
+
+func referencesOf(ctx context.Context, q querier, secretID string) ([]SecretReference, error) {
+	rows, err := q.QueryContext(ctx, `
 		SELECT id, secret_id, resource_type, resource_id, resource_name,
 		       environment_id, field, applied_version, created_at
 		FROM secret_references WHERE secret_id = ?
@@ -858,7 +881,28 @@ func (s *Service) Delete(ctx context.Context, id string, force bool) error {
 	if sec.System {
 		return ErrSystemImmutable
 	}
-	linked, err := s.LinkReferences(ctx, id)
+	return coredb.RetryOnBusy(ctx, 5, func() error { return s.deleteOnce(ctx, id, force) })
+}
+
+// afterDeleteChecks is a test seam that runs between the checks and the DELETE,
+// where a concurrent writer lands.
+var afterDeleteChecks func()
+
+// deleteOnce is one attempt of Delete: the link check, the orphan prune, the
+// use count and the DELETE share one transaction. On SQLite a link committed
+// meanwhile fails the transaction with a busy-snapshot error instead of slipping
+// between check and delete, and Delete runs the attempt again. On the other
+// backends the transaction reads committed rows, which narrows the window but
+// does not close it: a link written after the check and before the commit can
+// still be missed, because nothing locks the reference rows.
+func (s *Service) deleteOnce(ctx context.Context, id string, force bool) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("beginning delete transaction: %w", err)
+	}
+	defer coredb.RollbackTx(tx)
+
+	linked, err := linkReferences(ctx, tx, id)
 	if err != nil {
 		return err
 	}
@@ -866,23 +910,31 @@ func (s *Service) Delete(ctx context.Context, id string, force bool) error {
 		return ErrLinkedInUse
 	}
 	// Every link left is an orphan, and its dead row would otherwise count as a use.
-	pruned, err := s.pruneOrphanedLinks(ctx, id)
-	if err != nil {
+	if _, err := pruneOrphanedLinks(ctx, tx, id); err != nil {
 		return err
 	}
-	if pruned > 0 {
-		sec.ReferenceCount -= pruned
+	var uses int
+	if err := tx.QueryRowContext(ctx,
+		"SELECT COUNT(*) FROM secret_references WHERE secret_id = ?", id,
+	).Scan(&uses); err != nil {
+		return fmt.Errorf("counting secret references: %w", err)
 	}
-	if sec.ReferenceCount > 0 && !force {
+	if uses > 0 && !force {
 		return ErrInUse
 	}
+	if afterDeleteChecks != nil {
+		afterDeleteChecks()
+	}
 
-	result, err := s.db.ExecContext(ctx, "DELETE FROM secrets WHERE id = ?", id)
+	result, err := tx.ExecContext(ctx, "DELETE FROM secrets WHERE id = ?", id)
 	if err != nil {
 		return fmt.Errorf("deleting secret: %w", err)
 	}
 	if coredb.RowsAffected(result) == 0 {
 		return ErrNotFound
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("committing secret delete: %w", err)
 	}
 	return nil
 }
@@ -1038,7 +1090,8 @@ func isUniqueViolation(err error) bool {
 // §8 of the secrets plan requires that the decrypt paths be countable. They
 // are: the deploy resolver (`lookup`), the reveal handler (`Reveal`), the
 // module read-through (`SystemValue`), the linked credential read
-// (`ReadCredential`), config links and reference conversion — all through this
+// (`ReadCredential`), config links, reference conversion and the link-time
+// equality check (`ValueEquals`, which returns a boolean only) — all through this
 // one function, which binds the value to secretID (VaultAAD). If a second
 // opener appears, something has grown a cache or an export path that needs a
 // very hard look. A module's own legacy column goes through decryptLegacy.

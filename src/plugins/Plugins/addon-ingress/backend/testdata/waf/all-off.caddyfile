@@ -1,0 +1,24 @@
+{
+	email ops@example.com
+	metrics {
+		per_host
+	}
+}
+
+app.example.com {
+	# route r2api
+	handle /api* {
+		reverse_proxy api:9000
+	}
+	# route r1app
+	handle {
+		reverse_proxy web:8080
+	}
+}
+
+other.example.com {
+	# route r3other
+	handle {
+		reverse_proxy other:80
+	}
+}

@@ -104,6 +104,10 @@ func Mount(app *router.AppDeps, coord coordc.Leader, envs envc.EphemeralProvisio
 				r.With(rbac.RequirePermission(app.RBACService, PermGitopsView)).Get("/source", h.HandleGetStackSource, apispec.Response(StackSource{}))
 				r.With(rbac.RequirePermission(app.RBACService, PermGitopsManage)).Put("/source", h.HandleSetStackSource, apispec.Request(StackSourceInput{}), apispec.Response(StackSource{}))
 				r.With(rbac.RequirePermission(app.RBACService, PermGitopsManage)).Delete("/source", h.HandleDeleteStackSource)
+				// The vault secrets a deploy from the repository may reference. The handler adds
+				// stacks.manage on the stack and secrets.use on each newly listed secret.
+				r.With(rbac.RequirePermission(app.RBACService, PermGitopsManage)).Put("/allowed-secrets", h.HandleSetAllowedSecrets,
+					apispec.Request(AllowedSecretsInput{}), apispec.Response(StackSource{}))
 				r.With(rbac.RequirePermission(app.RBACService, PermGitopsManage)).Post("/writeback", h.HandleStackWriteback, apispec.Request(WritebackInput{}), apispec.Response(WritebackResult{}))
 				// Merging changes the shared remote, so it takes the approval key.
 				r.With(rbac.RequirePermission(app.RBACService, PermGitopsApprove)).Post("/pull-request/merge", h.HandleMergeStackPullRequest, apispec.Response(MergeResult{}))

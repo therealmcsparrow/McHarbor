@@ -63,6 +63,17 @@ export function useUninstallController() {
   });
 }
 
+export function useUpgradeController() {
+  const { t } = useTranslation('ingress');
+  const envId = useCurrentEnvironmentId();
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: () => api.post(`/ingress/controller/upgrade${envQuery(envId)}`, { confirm: true }).then(assertSuccess),
+    meta: { success: t('controller.upgraded'), error: t('controller.upgradeFailed') },
+    onSuccess: invalidate,
+  });
+}
+
 export function useReloadController() {
   const { t } = useTranslation('ingress');
   const envId = useCurrentEnvironmentId();

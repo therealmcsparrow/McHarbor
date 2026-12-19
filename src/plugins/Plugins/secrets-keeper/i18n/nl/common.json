@@ -1,0 +1,9 @@
+{
+  "source": {
+    "label": "Keeper-geheimbeheer"
+  },
+  "help": {
+    "credentials": "Open in de Keeper Admin Console de Secrets Manager-toepassing, voeg een apparaat toe en kies een base64-configuratie. Sla die configuratie op als geheim met inloggegevens; ze bevat de server en de sleutels, dus hier is verder niets nodig.",
+    "reference": "Verwijs naar een recordveld als ${secret:ext://<bron>/<record-uid>#<veld>}; het veld is standaard password. Voor een aangepast veld: ${secret:ext://<bron>/<record-uid>/custom_field#<label>}."
+  }
+}

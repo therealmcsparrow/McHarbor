@@ -1,0 +1,163 @@
+{
+  "policies": {
+    "title": "Políticas",
+    "description": "Por namespace: que nível de Pod Security os seus pods cumprem e se está coberto por uma network policy de negação por omissão. Um pacote é primeiro pré-visualizado com uma execução de teste e pode ser revertido sem resíduos.",
+    "target": {
+      "label": "Nível alvo",
+      "baseline": "Baseline",
+      "restricted": "Restricted"
+    },
+    "levels": {
+      "privileged": "Privileged",
+      "baseline": "Baseline",
+      "restricted": "Restricted"
+    },
+    "cni": {
+      "title": "As network policies precisam de um plugin de rede que as aplique",
+      "caveat": "Uma NetworkPolicy não tem efeito num cluster cujo plugin de rede a ignora. A cobertura abaixo é o que as políticas dizem, não a prova de que o tráfego é bloqueado.",
+      "heuristic": "Detetado pelos DaemonSets em kube-system; um DaemonSet com outro nome não é reconhecido.",
+      "detected": "Plugin de rede encontrado: {{names}}.",
+      "none": "Não foi encontrado em kube-system nenhum DaemonSet de um plugin de rede conhecido.",
+      "unknown": "Não foi possível ler os DaemonSets em kube-system, por isso o plugin de rede é desconhecido.",
+      "ignores": "{{name}} não aplica NetworkPolicy por si só: estas políticas podem não ter efeito."
+    },
+    "truncated": "Este cluster tem mais de 200 namespaces ou 5.000 pods. Só os primeiros foram verificados.",
+    "version": "Os pacotes fixam a versão de Pod Security {{version}}, a versão menor deste cluster.",
+    "columns": {
+      "namespace": "Namespace",
+      "pss": "Pod Security (aplicar / auditar / avisar)",
+      "current": "Violações agora",
+      "target": "Violações no alvo",
+      "ingress": "Entrada",
+      "egress": "Saída",
+      "packs": "Pacotes",
+      "drift": "Desvio",
+      "actions": "Ações"
+    },
+    "labels": {
+      "notSet": "não definido"
+    },
+    "coverage": {
+      "covered": "Negação por omissão",
+      "open": "Aberto"
+    },
+    "violations": {
+      "count": "Pods: {{count}}",
+      "none": "Nenhuma"
+    },
+    "drift": {
+      "none": "Sincronizado",
+      "drifted": "Desviado"
+    },
+    "status": {
+      "system": "Sistema"
+    },
+    "actions": {
+      "details": "Detalhes",
+      "apply": "Aplicar pacote",
+      "revert": "Reverter"
+    },
+    "empty": "Não foi possível ler nenhum namespace deste cluster.",
+    "errors": {
+      "loadFailed": "A verificação de políticas falhou",
+      "packsFailed": "Não foi possível carregar a lista de pacotes"
+    },
+    "drawer": {
+      "title": "Namespace {{namespace}}",
+      "description": "Verificações de Pod Security falhadas por pod, do mesmo avaliador que o servidor de API executa.",
+      "strictest": "Nível mais estrito que todos os pods cumprem: {{level}}",
+      "current": "Pods que violam o nível aplicado ({{level}})",
+      "target": "Pods que violariam {{level}}",
+      "noViolations": "Nenhum pod viola este nível.",
+      "drift": "Alterado desde que o McHarbor aplicou o pacote: {{items}}"
+    },
+    "packs": {
+      "pss-baseline": {
+        "name": "Baseline aplicado, Restricted com aviso e auditoria",
+        "description": "Recusa pods que violam Baseline; avisa e audita os que violam Restricted."
+      },
+      "pss-restricted": {
+        "name": "Restricted aplicado",
+        "description": "Recusa pods que violam Restricted."
+      },
+      "pss-observe": {
+        "name": "Apenas observar",
+        "description": "Audita e avisa em Restricted e não recusa nada. Permitido em namespaces de sistema."
+      },
+      "default-deny-ingress": {
+        "name": "Negar entrada por omissão",
+        "description": "Bloqueia todo o tráfego de entrada para os pods do namespace, salvo se outra política o permitir."
+      },
+      "default-deny-egress": {
+        "name": "Negar saída por omissão, permitir DNS",
+        "description": "Bloqueia todo o tráfego de saída dos pods do namespace, exceto DNS para os pods DNS do cluster em kube-system."
+      },
+      "allow-same-namespace": {
+        "name": "Permitir a partir do mesmo namespace",
+        "description": "Permite tráfego de entrada a partir de pods do mesmo namespace."
+      },
+      "allow-from-namespace": {
+        "name": "Permitir a partir de namespaces etiquetados",
+        "description": "Permite tráfego de entrada a partir de namespaces com uma etiqueta à sua escolha, por exemplo a do controlador de ingress."
+      }
+    },
+    "apply": {
+      "title": "Aplicar um pacote a {{namespace}}",
+      "description": "Escolha um pacote. A pré-visualização faz uma execução de teste no servidor e não altera nada.",
+      "pack": "Pacote",
+      "recommended": "Recomendado",
+      "labelKey": "Chave da etiqueta do namespace",
+      "labelValue": "Valor da etiqueta do namespace",
+      "preview": "Pré-visualizar",
+      "cancel": "Cancelar"
+    },
+    "confirm": {
+      "title": "Aplicar {{pack}} a {{namespace}}",
+      "description": "É isto que o pacote faria, segundo a execução de teste.",
+      "confirm": "Aplicar",
+      "labels": "Etiquetas a definir",
+      "objects": "NetworkPolicies a aplicar",
+      "warnings": "Avisos do servidor de API",
+      "noWarnings": "O servidor de API não devolveu avisos.",
+      "violations": "{{count}} pods em execução violam {{level}}. Continuam a correr, mas a próxima implementação de uma carga em violação será recusada.",
+      "typeName": "Escreva {{namespace}} para confirmar",
+      "typeNameHint": "Aplicar apesar das violações e qualquer pacote de negação por omissão exigem escrever o nome do namespace.",
+      "truncated": "Este namespace tem mais pods do que uma verificação lê, por isso nem todas as violações são conhecidas.",
+      "affectedPods": "São afetados {{count}} pods em execução em {{namespace}}.",
+      "denyEgress": "O tráfego de saída de todos os pods em {{namespace}} para o servidor de API do Kubernetes, para outros namespaces e para hosts externos será cortado. Só o DNS para os pods DNS do cluster continua permitido.",
+      "denyIngress": "O tráfego de entrada para todos os pods em {{namespace}}, vindo de outros pods, outros namespaces, controladores de ingress e de fora do cluster, será cortado, salvo se outra política o permitir.",
+      "refused": "Este pacote é recusado em {{namespace}}: aplicar um nível ou uma negação por omissão num namespace de sistema ou do McHarbor pode bloquear o cluster. Apenas observar é permitido."
+    },
+    "revert": {
+      "title": "Reverter em {{namespace}}",
+      "pss": "Etiquetas de Pod Security ({{pack}})",
+      "pssDescription": "Repõe as etiquetas de Pod Security do namespace como estavam antes de o McHarbor aplicar um pacote pela primeira vez.",
+      "netpolDescription": "Elimina apenas as NetworkPolicies que o McHarbor criou para {{pack}}, que têm ambas as etiquetas de pacote do McHarbor. As restantes políticas não são tocadas.",
+      "choose": "O que reverter",
+      "confirm": "Reverter"
+    },
+    "toast": {
+      "applied": "Pacote aplicado.",
+      "reverted": "Pacote revertido."
+    }
+  },
+  "err": {
+    "kubernetes": {
+      "policy_invalid_namespace": "Esse não é um nome de namespace válido.",
+      "policy_unknown_pack": "Esse pacote de políticas não existe.",
+      "policy_invalid_level": "O nível ou a versão de Pod Security não é permitido.",
+      "policy_invalid_params": "A chave ou o valor da etiqueta de namespace do pacote não é válido.",
+      "policy_system_namespace": "Aplicar um nível ou uma negação por omissão num namespace de sistema ou do McHarbor é recusado.",
+      "policy_violations_unacknowledged": "Há pods neste namespace que violam o nível. Confirme e escreva o nome do namespace para aplicar mesmo assim.",
+      "policy_conflict": "O namespace mudou enquanto o pacote era aplicado. Pré-visualize novamente.",
+      "policy_preview_stale": "O namespace, os seus pods ou as suas network policies mudaram desde a pré-visualização. Pré-visualize novamente.",
+      "policy_foreign_object": "Já existe uma NetworkPolicy com o nome do pacote que não foi criada pelo McHarbor.",
+      "policy_not_assigned": "Não há nenhum pacote do McHarbor desse tipo aplicado a este namespace.",
+      "policy_version_unknown": "Não foi possível ler a versão de Kubernetes do cluster.",
+      "policy_cluster_forbidden": "A credencial do cluster não tem permissão para isto. O detalhe indica o verbo e o recurso em falta.",
+      "policy_read_failed": "A verificação de políticas falhou.",
+      "policy_apply_failed": "Não foi possível aplicar o pacote.",
+      "policy_revert_failed": "Não foi possível reverter o pacote."
+    }
+  }
+}

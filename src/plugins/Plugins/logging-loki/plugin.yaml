@@ -1,0 +1,177 @@
+# Copyright (c) 2026 McSparrow. All rights reserved.
+# McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+schema: "mcharbor.plugin/v1"
+
+slug:     "logging-loki"
+name:     "Loki log store"
+version:  "2026.12.03"
+author:   "McSparrow"
+license:  "McHarbor"
+description: >-
+  Keep container and pod logs after their containers are gone, and search them from the Logs page.
+  Deploys Grafana Loki behind a token-checking gateway on one environment, or connects to an existing
+  Loki, and ships each environment's logs with Grafana Alloy. Each environment is its own Loki tenant,
+  with its own retention.
+
+mcharbor: ">=2026.12.03"
+go:       ">=1.23"
+
+permissions:
+  - docker.socket.read
+  - docker.socket.write
+  - menu.sidebar.add
+  - i18n.namespace.add:loki
+  - rbac.permission.register
+  - audit.emit
+  - db.migrations.run
+  - secrets.read
+
+adds_permissions:
+  - key:      "loki.view"
+    presets:      [viewer, editor, operator]
+    scope:    "env"
+    category: "Plugins"
+    label:    "View the log store"
+    description: "Allows viewing the log store's status, the shippers and each environment's retention."
+  - key:      "loki.query"
+    presets:      [editor, operator]
+    scope:    "env"
+    category: "Plugins"
+    label:    "Search stored logs"
+    description: "Allows searching an environment's stored container and pod logs. Logs often contain secrets."
+  - key:      "loki.manage"
+    presets:      [operator]
+    scope:    "env"
+    category: "Plugins"
+    label:    "Manage the log store"
+    description: "Allows deploying or connecting the log store, deploying log shippers, downloading their manifests and setting retention."
+  - key:      "loki.delete"
+    presets:      []
+    scope:    "env"
+    category: "Plugins"
+    label:    "Remove the log store"
+    description: "Allows removing the log store and log shippers. Removing the store deletes the stored logs."
+
+consumes_permissions:
+  - "logs.view"
+  - "secrets.view"
+  - "secrets.reveal"
+  - "containers.manage"
+
+contributes:
+  routes:
+    - method: GET
+      path: "/api/loki/store"
+      requires_permission: "loki.view"
+      audit_required: false
+    - method: POST
+      path: "/api/loki/store"
+      requires_permission: "loki.manage"
+      audit_required: true
+      audit_action: "plugin.loki.store.deployed"
+      audit_entity_type: "log_store"
+      audit_severity: "warning"
+    - method: POST
+      path: "/api/loki/store/connect"
+      requires_permission: "loki.manage"
+      audit_required: true
+      audit_action: "plugin.loki.store.connected"
+      audit_entity_type: "log_store"
+      audit_severity: "warning"
+    - method: DELETE
+      path: "/api/loki/store"
+      requires_permission: "loki.delete"
+      audit_required: true
+      audit_action: "plugin.loki.store.removed"
+      audit_entity_type: "log_store"
+      audit_severity: "warning"
+    - method: POST
+      path: "/api/loki/store/test"
+      requires_permission: "loki.manage"
+      audit_required: false
+    - method: GET
+      path: "/api/loki/shippers"
+      requires_permission: "loki.view"
+      audit_required: false
+    - method: POST
+      path: "/api/loki/shippers/{env}"
+      requires_permission: "loki.manage"
+      audit_required: true
+      audit_action: "plugin.loki.shipper.deployed"
+      audit_entity_type: "log_shipper"
+      audit_severity: "warning"
+    - method: DELETE
+      path: "/api/loki/shippers/{env}"
+      requires_permission: "loki.delete"
+      audit_required: true
+      audit_action: "plugin.loki.shipper.removed"
+      audit_entity_type: "log_shipper"
+      audit_severity: "warning"
+    - method: GET
+      path: "/api/loki/shippers/{env}/manifest"
+      requires_permission: "loki.manage"
+      audit_required: true
+      audit_action: "plugin.loki.shipper.manifest_issued"
+      audit_entity_type: "log_shipper"
+      audit_severity: "warning"
+    - method: GET
+      path: "/api/loki/kubernetes-manifest"
+      requires_permission: "loki.manage"
+      audit_required: true
+      audit_action: "plugin.loki.shipper.manifest_issued"
+      audit_entity_type: "log_shipper"
+      audit_severity: "warning"
+    - method: PUT
+      path: "/api/loki/tenants/{env}"
+      requires_permission: "loki.manage"
+      audit_required: true
+      audit_action: "plugin.loki.retention.changed"
+      audit_entity_type: "log_tenant"
+      audit_severity: "info"
+    - method: POST
+      path: "/api/loki/query"
+      requires_permission: "loki.query"
+      audit_required: true
+      audit_action: "plugin.loki.query.run"
+      audit_entity_type: "log_tenant"
+      audit_severity: "info"
+    - method: GET
+      path: "/api/loki/labels"
+      requires_permission: "loki.query"
+      audit_required: false
+
+  capabilities:
+    - kind: log-store
+      i18n_ns: loki
+      label_key: capability.label
+      routes:
+        query: "/api/loki/query"
+        labels: "/api/loki/labels"
+        manifest: "/api/loki/kubernetes-manifest"
+      filters:
+        - {key: stack, label_key: filters.stack}
+        - {key: service, label_key: filters.service}
+        - {key: container, label_key: filters.container}
+        - {key: namespace, label_key: filters.namespace}
+        - {key: pod, label_key: filters.pod}
+
+  menu:
+    - parent: ""
+      label_ns: "loki"
+      label_key: "nav.title"
+      path: "/plugins/logging-loki"
+      icon: "IconDatabase"
+      required_permission: "loki.view"
+
+  widgets: []
+  nodes: []
+
+  migrations:
+    - "migrations/0001_init.sql"
+
+  i18n_namespaces:
+    - "loki"
+
+signature: ""
+checksum:  ""

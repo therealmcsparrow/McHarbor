@@ -1,0 +1,137 @@
+{
+  "nav": {
+    "title": "Logopslag"
+  },
+  "capability": {
+    "label": "Loki"
+  },
+  "filters": {
+    "stack": "Stack",
+    "service": "Dienst",
+    "container": "Container",
+    "namespace": "Naamruimte",
+    "pod": "Pod"
+  },
+  "page": {
+    "title": "Logopslag",
+    "description": "Bewaar container- en podlogs nadat hun containers weg zijn. Doorzoek ze op de pagina Logs onder Opgeslagen."
+  },
+  "store": {
+    "title": "Opslag",
+    "notConfigured": "Nog geen logopslag. Zet Loki op deze omgeving neer, of koppel een Loki die u al draait.",
+    "deploy": "Loki uitrollen",
+    "connect": "Loki koppelen",
+    "test": "Verbinding testen",
+    "remove": "Opslag verwijderen",
+    "mode": "Modus",
+    "modeDeploy": "Uitgerold door McHarbor",
+    "modeConnect": "Gekoppeld",
+    "status": "Status",
+    "url": "Adres",
+    "environment": "Draait op",
+    "tenantMode": "Tenants",
+    "tenantPerEnvironment": "Eén per omgeving",
+    "tenantSingle": "Eén gedeelde tenant",
+    "errorTitle": "Waarom de opslag faalde",
+    "upstream": "Gekoppelde Loki",
+    "fingerprint": "Gatewaycertificaat (SHA-256)",
+    "fingerprintHelp": "De gateway gebruikt een eigen zelfondertekend certificaat. McHarbor en elke verzender vertrouwen alleen dit certificaat; vergelijk de vingerafdruk als u het adres zelf opent."
+  },
+  "status": {
+    "deploying": "Wordt uitgerold",
+    "running": "Actief",
+    "connected": "Gekoppeld",
+    "failed": "Mislukt",
+    "manifestIssued": "Manifest uitgegeven",
+    "unknown": "Onbekend"
+  },
+  "setup": {
+    "deployTitle": "Loki op deze omgeving uitrollen",
+    "deployDescription": "McHarbor draait Loki en een gateway die bij elke aanvraag een token controleert. Alleen de gateway publiceert een poort, en elke omgeving kan alleen haar eigen logs schrijven.",
+    "connectTitle": "Een bestaande Loki koppelen",
+    "connectDescription": "McHarbor leest en verzendt logs met een referentie uit de kluis. De bewaartermijn blijft in die Loki ingesteld.",
+    "url": "Adres dat verzenders en McHarbor gebruiken",
+    "urlHelp": "De gateway van McHarbor op deze omgeving, altijd https, bijvoorbeeld https://192.168.1.20:3100. Elke omgeving die logs verzendt moet het kunnen bereiken.",
+    "upstreamUrl": "Adres van uw Loki",
+    "upstreamUrlHelp": "Gebruik https. Gewoon http wordt alleen geaccepteerd voor een privé-IP-adres zoals http://10.0.0.5:3100. De referentie blijft in de gateway en McHarbor; verzenders krijgen haar nooit.",
+    "hostPort": "Gatewaypoort op deze host",
+    "authKind": "Authenticatie",
+    "authNone": "Geen",
+    "authBasic": "Basic (het kluisgeheim bevat gebruiker:wachtwoord)",
+    "authBearer": "Bearer-token",
+    "authSecret": "Kluisgeheim",
+    "secretPlaceholder": "Kies een geheim",
+    "enterManually": "Naam handmatig invoeren",
+    "noSecretAccess": "Kluisgeheimen tonen vereist secrets.view en secrets.reveal. Typ in plaats daarvan de naam van het geheim.",
+    "tenantMode": "Tenants",
+    "submitDeploy": "Uitrollen",
+    "submitConnect": "Koppelen"
+  },
+  "shippers": {
+    "title": "Omgevingen",
+    "empty": "Nog geen omgeving verzendt logs.",
+    "deploy": "Logs van deze omgeving verzenden",
+    "searchPlaceholder": "Omgevingen filteren...",
+    "errorTitle": "Waarom de verzender faalde",
+    "none": "Geen verzender"
+  },
+  "columns": {
+    "environment": "Omgeving",
+    "shipper": "Verzender",
+    "status": "Status",
+    "retention": "Bewaartermijn"
+  },
+  "kind": {
+    "docker": "Docker",
+    "kubernetes": "Kubernetes"
+  },
+  "retention": {
+    "days": "{{count}} dagen",
+    "readOnly": "Ingesteld in de gekoppelde Loki",
+    "title": "Bewaartermijn voor {{name}}",
+    "description": "Loki verwijdert regels die ouder zijn. Een wijziging geldt binnen een minuut en brengt verwijderde regels nooit terug.",
+    "daysLabel": "Logs bewaren (dagen, 1 tot 400)",
+    "ingestLabel": "Opnamelimiet (MB/s, 1 tot 100)",
+    "save": "Opslaan"
+  },
+  "deployShipper": {
+    "title": "Logs van deze omgeving verzenden",
+    "description": "Een verzender stuurt de logregels van elke container of pod naar de opslag, gelabeld met deze omgeving.",
+    "kind": "Waar de logs vandaan komen",
+    "docker": "Docker-containers op deze omgeving",
+    "kubernetes": "Pods in een Kubernetes-cluster",
+    "cluster": "Cluster",
+    "noClusters": "Hier kan geen cluster worden gekozen. Installeer een plugin die Kubernetes-manifesten toepast, of rol uit en download daarna het manifest.",
+    "submit": "Verzender uitrollen",
+    "sharedAck": "Ik begrijp dat omgevingen in deze gedeelde Loki elkaars logregels kunnen vervalsen",
+    "sharedAckNote": "Deze Loki houdt alle omgevingen in één tenant. Regels worden alleen onderscheiden door een label dat elke verzender zelf zet, dus elke omgeving die hierheen verzendt kan regels schrijven die op die van een andere lijken.",
+    "socketNote": "De verzender leest Docker via een alleen-lezen socketproxy. Hij kan nog steeds containerinstellingen lezen, ook omgevingsvariabelen, zoals elk hulpmiddel met leestoegang tot Docker."
+  },
+  "actions": {
+    "retention": "Bewaartermijn instellen",
+    "manifest": "Manifest downloaden",
+    "apply": "Op cluster toepassen",
+    "redeploy": "Verzender opnieuw uitrollen en token vernieuwen",
+    "removeShipper": "Verzender verwijderen"
+  },
+  "removeStore": {
+    "title": "Logopslag verwijderen?",
+    "description": "De containers en het datavolume van een uitgerolde opslag worden verwijderd, en elke opgeslagen logregel daarmee. Een gekoppelde Loki wordt alleen vergeten.",
+    "confirm": "Opslag verwijderen"
+  },
+  "removeShipper": {
+    "title": "De verzender van {{name}} verwijderen?",
+    "description": "Het pushtoken werkt dan niet meer. Al opgeslagen regels blijven tot de bewaartermijn ze verwijdert. De objecten van een Kubernetes-verzender blijven in het cluster tot u ze verwijdert.",
+    "confirm": "Verzender verwijderen"
+  },
+  "toast": {
+    "storeDeployed": "De logopslag draait.",
+    "storeConnected": "De logopslag is gekoppeld.",
+    "storeRemoved": "De logopslag is verwijderd.",
+    "storeReachable": "De logopslag gaf antwoord.",
+    "shipperDeployed": "De verzender is uitgerold.",
+    "shipperRemoved": "De verzender is verwijderd.",
+    "retentionSaved": "Bewaartermijn opgeslagen.",
+    "shipperApplied": "De verzender is op het cluster toegepast."
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "transport": {
+    "allowInsecureHttp": "Plain HTTP",
+    "allowLoopback": "This host (loopback)",
+    "off": "Not allowed",
+    "on": "Allowed",
+    "insecureWarning": "Plain HTTP sends the login unencrypted. Allow it only on a network you trust.",
+    "loopbackHelp": "Off by default: a source may not reach services on the McHarbor host itself."
+  },
+  "source": {
+    "label": "1Password"
+  },
+  "fields": {
+    "mode": "Connect through",
+    "connect_url": "Connect server address"
+  },
+  "modes": {
+    "service_account": "Service account",
+    "connect": "1Password Connect server"
+  },
+  "placeholders": {
+    "connect_url": "https://op-connect.example.com:8080"
+  },
+  "help": {
+    "service_account": "The credentials secret holds the service account token (ops_...). The account needs read access to the vaults you reference.",
+    "connect": "The credentials secret holds a Connect access token with read access to the vaults you reference.",
+    "reference": "Reference a field as ${secret:ext://<source>/<vault>/<item>#<field>}, or add a section: <vault>/<item>/<section>. The field defaults to password."
+  },
+  "errors": {
+    "connectUrl": "Enter the Connect server's http or https address."
+  }
+}

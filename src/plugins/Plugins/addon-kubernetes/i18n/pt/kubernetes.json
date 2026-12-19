@@ -189,7 +189,9 @@
     "storage": "Armazenamento",
     "config": "Configuração",
     "cluster": "Cluster",
-    "clusters": "Ligações"
+    "clusters": "Ligações",
+    "gitops": "GitOps",
+    "policies": "Políticas"
   },
   "clusters": {
     "title": "Ligações de cluster",
@@ -400,7 +402,9 @@
     "targets": {
       "k8s_cluster": "Cluster Kubernetes",
       "k8s_pod": "Pod",
-      "k8s_deployment": "Implantação"
+      "k8s_deployment": "Implantação",
+      "k8s_argocd_app": "Aplicação do Argo CD",
+      "k8s_flux_object": "Kustomization ou HelmRelease do Flux"
     },
     "steps": {
       "k8s_deployment_restart": "Reinicia progressivamente os pods da implantação, como kubectl rollout restart",
@@ -408,13 +412,17 @@
       "k8s_pod_delete": "Exclui o pod para que seu controlador o substitua",
       "k8s_pod_state": "A fase, os contêineres e as reinicializações do pod",
       "k8s_pod_logs": "As últimas 150 linhas do log do pod",
-      "k8s_deployment_state": "As réplicas, o rollout e as condições da implantação"
+      "k8s_policy_check": "Verificar em cada namespace o nível de Pod Security, os pods em violação e a cobertura de network policies",
+      "k8s_deployment_state": "As réplicas, o rollout e as condições da implantação",
+      "k8s_argocd_sync": "Sincronizar uma aplicação do Argo CD (via padrão do cluster, sem limpeza)",
+      "k8s_flux_reconcile": "Pedir ao Flux que reconcilie agora uma Kustomization ou um HelmRelease"
     }
   },
   "search": {
     "group": {
       "deployments": "Implantações do Kubernetes",
-      "pods": "Pods do Kubernetes"
+      "pods": "Pods do Kubernetes",
+      "argocdApps": "Aplicações do Argo CD"
     },
     "action": {
       "addCluster": "Adicionar cluster do Kubernetes",

@@ -13,7 +13,7 @@ Own a capability end to end: routes, pages, tables, widgets, nodes. Each has a s
 |---|---|---|---|
 | [Compute Foundation](../compute-foundation/README.md) | `addon-compute` | 1.0.0 | The shared foundation for running virtual machines and system containers on your own hosts: node capability probing, storage pools, guest networks and the image catalog. |
 | [Docker Swarm](../docker-swarm/README.md) | `addon-swarm` | 1.0.0 | Manage Docker Swarm from McHarbor: services, tasks, nodes, secrets, configs, swarm stacks and overlay networks, with cluster init, join, leave, join-token and unlock-key lifecycle, service scaling, rolling restarts and rollback. |
-| [Ingress and TLS](../ingress/README.md) | `addon-ingress` | 2026.12.01 | Publish containers under their own hostname with a managed Caddy proxy, automatic HTTPS certificates, basic-auth, IP allow-lists and certificate expiry; also the hostname provider status pages use for a custom domain. |
+| [Ingress and TLS](../ingress/README.md) | `addon-ingress` | 2026.12.02 | Publish containers under their own hostname with a managed Caddy proxy, automatic HTTPS certificates, basic-auth, IP allow-lists and certificate expiry; also the hostname provider status pages use for a custom domain. |
 | [Kubernetes](../kubernetes/README.md) | `addon-kubernetes` | 1.0.0 | Manage Kubernetes clusters from McHarbor: pods, deployments and other workloads, services and networking, storage, config, namespaces, nodes and events, with pod logs, deployment scaling and rolling restarts. |
 | [Reporting](../reporting/README.md) | `addon-reporting` | 1.0.0 | Generate board-presentable reports on environments, workloads, incidents, security, capacity, delivery and recovery. |
 | [System Containers](../system-containers/README.md) | `addon-lxc` | 1.0.0 | Run full-system LXC containers on your own hosts: a whole distribution with its own init, users and services, in a fraction of a VM's memory and starting in about a second. |
@@ -124,6 +124,14 @@ Ship the audit trail to a collector ([family overview](./logging/README.md))
 | [SIEM](./logging/siem/README.md) | `logging-siem` | 1.0.0 | Forward McHarbor audit events to an HTTP SIEM collector (Splunk HEC, Microsoft Sentinel, Elastic, Datadog). |
 | [Syslog](./logging/syslog/README.md) | `logging-syslog` | 1.0.0 | Forward McHarbor audit events to a syslog collector (rsyslog, syslog-ng, QRadar, ArcSight) as RFC5424 messages over UDP, TCP, or TCP+TLS. |
 
+## Log stores
+
+Keep container and pod logs and search them from the Logs page
+
+| Plugin | Slug | Version | What it is |
+|---|---|---|---|
+| [Loki log store](./logging/loki/README.md) | `logging-loki` | 2026.12.03 | Deploy Grafana Loki behind a token-checking gateway, or connect an existing one, and ship each environment's container and pod logs to it with Grafana Alloy. |
+
 ## Snapshot drivers
 
 Take a consistent point in time to back up from ([family overview](./snapshots/README.md))
@@ -132,6 +140,18 @@ Take a consistent point in time to back up from ([family overview](./snapshots/R
 |---|---|---|---|
 | [Synology DSM](./snapshots/synology/README.md) | `snapshot-synology` | 1.0.0 | Synology DSM snapshot repository via the DSM 7.x REST API. |
 | [TrueNAS](./snapshots/truenas/README.md) | `snapshot-truenas` | 1.0.0 | TrueNAS SCALE / CORE snapshot repository via the middleware API. |
+
+## Secret managers
+
+Serve `${secret:ext://...}` references from another secret manager ([family overview](./secret-managers/README.md))
+
+| Plugin | Slug | Version | What it is |
+|---|---|---|---|
+| [HashiCorp Vault and OpenBao](./secret-managers/README.md) | `secrets-vault` | 1.0.0 | KV version 2, token or AppRole. |
+| [Infisical](./secret-managers/README.md) | `secrets-infisical` | 1.0.0 | Projects in Infisical Cloud or self-hosted, machine identity universal auth. |
+| [Bitwarden Secrets Manager](./secret-managers/README.md) | `secrets-bitwarden` | 1.0.0 | Machine account access token; values decrypted in the plugin. |
+| [1Password](./secret-managers/README.md) | `secrets-1password` | 1.0.0 | Service account through the 1Password SDK, or a Connect server. |
+| [Keeper Secrets Manager](./secret-managers/README.md) | `secrets-keeper` | 1.0.0 | Application device configuration through Keeper's SDK. |
 
 ## Host compatibility
 

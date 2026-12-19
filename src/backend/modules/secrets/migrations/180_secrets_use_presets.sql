@@ -9,7 +9,9 @@ UPDATE role_presets
            SELECT value FROM json_each(json_array('secrets.use'))
        )
    )
- WHERE EXISTS (SELECT 1 FROM json_each(role_presets.permissions) WHERE value = 'secrets.manage');
+ WHERE json_valid(permissions)
+   AND json_type(permissions) = 'array'
+   AND EXISTS (SELECT 1 FROM json_each(role_presets.permissions) WHERE value = 'secrets.manage');
 
 UPDATE roles
    SET permissions = (

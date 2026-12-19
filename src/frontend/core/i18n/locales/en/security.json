@@ -2,6 +2,8 @@
   "title": "Security",
   "description": "Manage users, groups, roles, and API keys",
   "tabs": {
+    "secretSources": "External sources",
+    "secretSettings": "Vault settings",
     "users": "Users",
     "groups": "Groups",
     "roles": "Roles",
@@ -1096,7 +1098,9 @@
     "sections": "Security sections"
   },
   "sectionDescription": {
-    "scim": "SCIM 2.0 endpoints for identity provider provisioning and sync history",
+    "secretSources": "Read secrets from Vault, OpenBao, Infisical, Bitwarden, 1Password or Keeper and reference them as ${secret:ext://source/path#field}.",
+    "secretSettings": "Installation-wide vault settings, such as whether administrators may reveal without a second person.",
+    "scim":"SCIM 2.0 endpoints for identity provider provisioning and sync history",
     "password": "Password policy rules and reset link lifetime",
     "secrets": "Store a credential once, reference it as ${secret:NAME}, and let McHarbor substitute it at deploy time.",
     "access": "See what any user can do, by environment and stack, and where each permission comes from. Export the permission catalog for a security review."

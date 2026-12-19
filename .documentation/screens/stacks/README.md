@@ -59,6 +59,8 @@ What McHarbor will not do is pretend to own a file it never had.
 | **Layers** | Image layers across the stack, and the total size |
 | **Webhooks** | Per-stack webhooks |
 | **Deploy hooks** | Managed stacks only. The workflows run before and after each deploy, the deploy history and the hook runs ([Deploy hooks](./deploy-hooks.md)) |
+| **Autoscaling** | Managed stacks only. Per service: replica bounds, CPU, memory and request-rate targets, cooldowns, and the scaling history ([Autoscaling](./autoscaling.md)) |
+| **Sleep** | Managed stacks only. Stop the stack after a time without requests through the ingress proxy and start it on the next one; its state, last request and sleep history ([Sleep](./sleep.md)) |
 
 ## In this folder
 
@@ -66,6 +68,8 @@ What McHarbor will not do is pretend to own a file it never had.
 |---|---|
 | [Actions](./actions.md) | Everything you can do here, what gates it, and what it really does |
 | [Deploy hooks](./deploy-hooks.md) | The workflows a stack runs before and after it deploys, and how a before-hook can refuse a deploy |
+| [Autoscaling](./autoscaling.md) | Keeping a service between a minimum and a maximum number of replicas by CPU, memory and request rate |
+| [Sleep](./sleep.md) | Scale-to-zero: stopping an idle stack, the starting page a visitor sees, the held requests, the wake address and the security of the wake route |
 | [Fields](./fields.md) | Every column, filter and form field the screen exposes |
 | [Importing a .env file](./env-import.md) | The Environment tab's import: preview, merge or replace, and moving credentials to the vault |
 | [Troubleshooting](./troubleshooting.md) | Symptom, cause and fix |

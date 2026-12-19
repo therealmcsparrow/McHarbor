@@ -2,7 +2,7 @@
 
 **Deliver → Image builds** · `/builds`
 
-A build definition names a Git repository and ref, a Dockerfile, and a destination
+A build definition names a Git repository and ref, a Dockerfile (or Railpack or Nixpacks), and a destination
 repository. A run fetches the commit, sends its build context to a **builder
 environment**, builds the image there, tags it, and pushes the tags to the registry.
 Runs start manually, on a schedule, or from a push webhook, and each keeps its commit,
@@ -52,7 +52,9 @@ route takes `?all=true` to remove cache still referenced by an image too.
 | Git username | empty | Optional. When a token is set and this is empty, `mcharbor` is sent. |
 | Git token | empty | A `${secret:NAME}` reference, never the token. Leave empty for a public repository. |
 | Context path | `.` | Relative path inside the repository. Absolute paths and anything leaving the repository are refused. |
-| Dockerfile path | `Dockerfile` | Relative to the **context path** (it is looked up inside the context directory); it must stay inside the repository, and a missing file fails the run with *the Dockerfile was not found in the build context*. |
+| Build with | Dockerfile | `dockerfile`, `railpack` or `nixpacks`; see [Buildpacks](#buildpacks). Railpack and Nixpacks need no Dockerfile in the repository, hide the Dockerfile path and build stage, and Railpack builds one platform. |
+| Allow network during planning | off | Buildpacks only. Lets the planning helper reach the network; Railpack requires it. See [Buildpacks](#buildpacks). |
+| Dockerfile path | `Dockerfile` | Only for a Dockerfile build. Relative to the **context path** (it is looked up inside the context directory); it must stay inside the repository, and a missing file fails the run with *the Dockerfile was not found in the build context*. |
 | Build stage | empty | Optional `--target` stage name. |
 | Build arguments | none | `KEY=value` lines, at most 100, value up to 4096 characters. See [Secrets](#secrets). |
 | Target platforms | builder's own | Up to **eight** `os/arch` or `os/arch/variant` entries. Two or more build one manifest list and need *Push to the registry* on; see [Multi-platform builds](#multi-platform-builds). |
@@ -79,6 +81,52 @@ checked against sample values, not on the night it runs. Duplicate results are p
 
 The destination registry's stored login is used for the push, and the same login is offered
 to the builder so a private base image on that registry pulls.
+
+## Buildpacks
+
+A definition can **Build with** Railpack or Nixpacks instead of a Dockerfile. Both read the repository, detect its
+language and write the build plan; the same build and push flow then runs, so tags, the registry login, the SBOM,
+redeploys and the run log work as for a Dockerfile build. Nothing about permissions changes: `builds.manage` saves the
+definition and starts the run.
+
+How a run goes:
+
+1. The source is fetched and staged into a scratch Docker volume on the builder environment. This uses only the Docker
+   API, so planning works on a remote agent environment with no new agent message. The volume is removed when the
+   run ends; a janitor also removes any `mcharbor-buildpack-*` volume that carries McHarbor's helper label, is older
+   than an hour and is mounted by no container (a crashed run leaves one).
+2. A helper container runs the pinned tool against that volume: a read-only root, every capability dropped, no
+   privilege escalation, 1 GiB of memory, 256 processes and a memory-backed `/tmp`.
+3. The plan joins the build context and the build runs. The run log names what was detected, for example
+   `Detected: node`, the resolved packages, the plan steps and the start command.
+
+| | Railpack | Nixpacks |
+|---|---|---|
+| Version | v0.46.1 | v1.41.0 (upstream is in maintenance mode) |
+| Pinned as | `ghcr.io/railwayapp/railpack-frontend` by index digest `sha256:b496b103…59ef` (amd64 and arm64); its image carries the `railpack` CLI, and the same image is the BuildKit frontend | A helper image built on the builder from `alpine:3.22` by digest plus the release tarball, whose sha256 is checked for amd64 and arm64 |
+| Plan step | `railpack prepare`; it downloads Mise, so it **needs the planning network** (a transient failure, exit 75, is retried once) | `nixpacks build --out --no-cache` and `nixpacks plan`; works with no network |
+| Build | `docker buildx` with the Railpack frontend, selected by the `BUILDKIT_SYNTAX` build argument; the image is pushed | The generated `.nixpacks/Dockerfile` through the normal Dockerfile build (the plan's safe variables are written into the Dockerfile as `ARG` defaults, never passed as build arguments or into a process environment, and reserved or unsafe ones such as `DOCKER_HOST`, `PATH` or `LD_PRELOAD` are dropped and named in the log; `--no-cache` leaves out the cache mounts that the daemon's classic builder cannot run) |
+| Builder | A local-socket builder only for now: an agent reserves `BUILDKIT_*` build arguments, so the save and the run are refused on an agent environment | Local-socket, agent or remote daemon, as for a Dockerfile build |
+| Platforms and push | One platform, push on | One or several (several need push and buildx, as below); push optional |
+
+**Allow network during planning.** Planning runs the tool over files from your repository, so the helper starts with
+no network. Railpack cannot plan offline (it fetches its Mise tooling from GitHub, which was tested: with the network
+off it exits 75), so a Railpack definition cannot be saved without turning this switch on, and Nixpacks plans offline
+and leaves it off unless you need it. The helper is isolated and read-only, but it still handles untrusted repository
+input with outbound network access: use a dedicated builder environment. The switch is `planNetwork` in the API and
+`--plan-network` in the CLI. The Docker daemon API cannot run BuildKit frontends without a client session, which is why
+Railpack goes through buildx.
+
+Your own build arguments reach `docker buildx` (the Railpack and multi-platform routes) through its process
+environment, on purpose: a value on the command line would show in the process list. For that reason those routes
+refuse a reserved name (`PATH`, `DOCKER_*`, `LD_*`, `HTTPS_PROXY`, `SSL_CERT_FILE` and the like), when saving and again
+when the run starts.
+
+The builder environment needs to reach `ghcr.io` and `github.com` for Railpack, `docker.io` plus `github.com` for the
+first Nixpacks run. An offline builder loads the pinned images by hand instead (`docker load`); a missing image fails
+the run with the pull error. Build arguments reach the build but not the planning step, so keep configuration in the
+repository's `railpack.json` or `nixpacks.toml`. If the tool fails, the run fails with the tool's own message (for
+Railpack its error log), shown in the history behind **Why the build failed**.
 
 ## Multi-platform builds
 
@@ -159,6 +207,15 @@ digits and `_`, starting with a letter, up to 64 characters.
 - **`secrets.reveal` to save.** Creating or updating a definition that references a secret
   requires `secrets.reveal` on the builder environment, because a definition lets its
   author make a build read the vault. `builds.manage` alone is refused with a 403.
+- **`secrets.use` for a new reference.** A save that adds or changes a vault reference also
+  needs `secrets.use` at that secret's scope, and records the link for the definition and
+  the field (`gitToken`, or `buildArg:<KEY>`). Without it the save answers 403
+  `err.build.secret_reference_denied`, naming the field and the secret. An unchanged
+  reference saves for anyone holding `builds.manage`. A run resolves only recorded
+  references, so a reference typed in any other way fails the run with
+  `<field> references the vault secret NAME, which is not approved here`. Definitions
+  saved before this check were recorded once on upgrade; see
+  [Saving a reference needs `secrets.use`](../screens/security/secrets.md#saving-a-reference-needs-secretsuse).
 - **Secret-named arguments must be references.** A build argument whose name contains
   `PASSWORD`, `TOKEN`, `SECRET`, `KEY` or `CREDENTIAL` (any case) with a literal value is
   refused: `looks like a credential, so its value must be a ${secret:NAME} reference`.
@@ -267,7 +324,7 @@ and inspects them and can switch stack redeploy.
 | `build history <definition-id>` | `builds.view` | Runs, newest first. |
 | `build logs <run-id> [--follow]` | `builds.view` | Prints the log; `--follow` polls until the run finishes (use `--timeout 0`). |
 | `build cancel <run-id>` | `builds.manage` | Disruptive; asks for confirmation (`--yes`). |
-| `build set <definition-id> --redeploy-stacks[=bool] --platforms a,b` | `builds.manage` | Reads the definition, changes the named settings and saves it; with no flag it exits 2. `--platforms ""` clears the list. |
+| `build set <definition-id> --redeploy-stacks[=bool] --platforms a,b --builder dockerfile\|railpack\|nixpacks --plan-network[=bool]` | `builds.manage` | Reads the definition, changes the named settings and saves it; with no flag it exits 2. `--platforms ""` clears the list. `build list` shows a BUILDER column. |
 | `build delete <definition-id>` | `builds.delete` | Irreversible; `--confirm <id>`. |
 
 Builder flags and cache prune are interface and API only.

@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -308,12 +309,16 @@ func (s *Service) build(ctx context.Context, d *storedDefinition, run *Run, logb
 	}
 	// A builder that lost buildx since the definition was saved is refused before the
 	// repository is fetched or a secret resolved.
-	if len(d.Platforms) > 1 {
-		if _, err := s.multiPlatformTarget(ctx, d.BuilderEnvironmentID); err != nil {
-			return err
+	if len(d.Platforms) > 1 || d.Builder == BuilderRailpack {
+		target, err := s.multiPlatformTarget(ctx, d.BuilderEnvironmentID)
+		if err != nil {
+			return railpackBuildxErr(d.Builder, err)
+		}
+		if d.Builder == BuilderRailpack && isAgentTarget(target) {
+			return ErrRailpackNeedsLocalBuilder
 		}
 	}
-	scope := secrets.ResolveScope{EnvironmentID: d.BuilderEnvironmentID, ResourceType: "module", ResourceID: "builds:" + d.ID, ResourceName: d.Name}
+	scope := s.runScope(ctx, &d.Definition)
 	token, err := s.resolve(ctx, d.GitTokenRef, scope, "gitToken", logbuf)
 	if err != nil {
 		return err
@@ -350,7 +355,12 @@ func (s *Service) build(ctx context.Context, d *storedDefinition, run *Run, logb
 	}
 	run.ImageRefs = refs
 
-	files, err := contextFiles(commit, d.ContextPath, d.DockerfilePath)
+	pack := d.Builder == BuilderRailpack || d.Builder == BuilderNixpacks
+	wantDockerfile := d.DockerfilePath
+	if pack {
+		wantDockerfile = ""
+	}
+	files, err := contextFiles(commit, d.ContextPath, wantDockerfile)
 	if err != nil {
 		return err
 	}
@@ -358,14 +368,42 @@ func (s *Service) build(ctx context.Context, d *storedDefinition, run *Run, logb
 	if err := writeTarFile(tarPath, files, commit.Committer.When); err != nil {
 		return err
 	}
-	if len(d.Platforms) > 1 {
+	var plan *buildpackPlan
+	if pack {
+		cli, err := s.clients(ctx, d.BuilderEnvironmentID)
+		if err != nil {
+			return err
+		}
+		helperDocker, ok := cli.(buildpackDocker)
+		if !ok {
+			return fmt.Errorf("the builder's Docker client cannot run a %s helper", d.Builder)
+		}
+		if plan, err = s.planBuildpack(ctx, helperDocker, d, run.ID, tarPath, logbuf); err != nil {
+			return err
+		}
+		files = withGenerated(files, plan.files)
+		if err := writeTarFile(tarPath, files, commit.Committer.When); err != nil {
+			return err
+		}
+		planned := *d
+		planned.DockerfilePath = plan.dockerfile
+		if plan.syntax != "" && len(planned.Platforms) == 0 {
+			planned.Platforms = []string{plan.platform}
+		}
+		d = &planned
+	}
+	// A Railpack plan is built by its BuildKit frontend, which needs a client session the daemon API
+	// only offers over a hijacked connection, so it goes through docker buildx like several platforms.
+	if len(d.Platforms) > 1 || (plan != nil && plan.syntax != "") {
 		plain := make(map[string]string, len(args))
 		for k, v := range args {
 			plain[k] = *v
 		}
-		return s.buildMulti(ctx, d, run, logbuf, buildxJob{
-			tarPath: tarPath, dockerfile: readDockerfile(files, d.DockerfilePath), refs: refs, revision: sha, args: plain,
-		})
+		job := buildxJob{tarPath: tarPath, dockerfile: readDockerfile(files, d.DockerfilePath), refs: refs, revision: sha, args: plain}
+		if plan != nil {
+			job.syntax = plan.syntax
+		}
+		return s.buildMulti(ctx, d, run, logbuf, job)
 	}
 	ctxFile, err := os.Open(tarPath) //nolint:gosec // the path is built from the run id under the data directory
 	if err != nil {
@@ -424,6 +462,15 @@ func (s *Service) build(ctx context.Context, d *storedDefinition, run *Run, logb
 	return nil
 }
 
+// runScope is what a run resolves under: only references a save recorded for the definition
+// resolve, once the upgrade seed has finished or at once for a definition saved after the upgrade.
+// Until the seed is done, no run turns a reference into a link.
+func (s *Service) runScope(ctx context.Context, d *Definition) secrets.ResolveScope {
+	return secrets.ResolveScope{EnvironmentID: d.BuilderEnvironmentID, ResourceType: "module", ResourceID: "builds:" + d.ID,
+		ResourceName: d.Name, LinkedOnly: s.refSeed.EnforceFor(ctx, "module", "builds:"+d.ID, d.CreatedAt),
+		RecordExistingOnly: !s.refSeed.Complete(ctx)}
+}
+
 // resolve substitutes value's references from the builder environment's own
 // secrets only: a name with no environment-scoped secret is refused rather
 // than falling through to a global one. Each plaintext is registered with
@@ -449,12 +496,48 @@ func (s *Service) resolve(ctx context.Context, value string, scope secrets.Resol
 		}
 		logbuf.addSecret(plain)
 	}
+	// External references get the same two rules: the source must belong to the builder
+	// environment itself (an installation-wide source does not count, as a global secret does
+	// not), and each value is registered on its own, so it is masked inside a longer string too.
+	// Each is fetched once: its reference is swapped for a placeholder before the vault pass and
+	// the fetched value is put back after it, so the vault never parses a fetched value either.
+	var fetched []string
+	for i, name := range secrets.ExternalReferences(value) {
+		src, ok := s.secrets.(externalSourceScope)
+		if !ok {
+			return "", fmt.Errorf("resolving %s: %w: %s cannot be scoped", field, ErrSecretOutOfScope, name)
+		}
+		envID, found, err := src.ExternalSourceEnvironment(ctx, name)
+		if err != nil {
+			return "", fmt.Errorf("resolving %s: %w", field, err)
+		}
+		if !found || envID == "" || envID != scope.EnvironmentID {
+			return "", fmt.Errorf("resolving %s: %w: the source of %s is not scoped to %s", field, ErrSecretOutOfScope, name, scope.EnvironmentID)
+		}
+		plain, err := s.secrets.ResolveValue(ctx, "${secret:"+name+"}", scope, field)
+		if err != nil {
+			return "", fmt.Errorf("resolving %s: %w", field, err)
+		}
+		logbuf.addSecret(plain)
+		marker := externalPlaceholder(i)
+		value = strings.ReplaceAll(value, "${secret:"+name+"}", marker)
+		fetched = append(fetched, marker, plain)
+	}
 	out, err := s.secrets.ResolveValue(ctx, value, scope, field)
 	if err != nil {
 		return "", fmt.Errorf("resolving %s: %w", field, err)
 	}
+	if len(fetched) > 0 {
+		out = strings.NewReplacer(fetched...).Replace(out)
+	}
 	logbuf.addSecret(out)
 	return out, nil
+}
+
+// externalPlaceholder stands in for the i-th external reference during the vault pass. NUL bytes
+// cannot appear in a stored reference, so the marker cannot collide with real text.
+func externalPlaceholder(i int) string {
+	return "\x00mcharbor-ext-" + strconv.Itoa(i) + "\x00"
 }
 
 func (s *Service) workDir(runID string) (string, error) {

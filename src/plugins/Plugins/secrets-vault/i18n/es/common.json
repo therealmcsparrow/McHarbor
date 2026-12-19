@@ -1,0 +1,42 @@
+{
+  "transport": {
+    "allowInsecureHttp": "HTTP sin cifrar",
+    "allowLoopback": "Este host (loopback)",
+    "off": "No permitido",
+    "on": "Permitido",
+    "insecureWarning": "HTTP sin cifrar envía el inicio de sesión en claro. Permítalo solo en una red de confianza.",
+    "loopbackHelp": "Desactivado por defecto: una fuente no puede llegar a servicios del propio host de McHarbor."
+  },
+  "source": {
+    "label": "HashiCorp Vault y OpenBao"
+  },
+  "fields": {
+    "address": "Dirección",
+    "namespace": "Espacio de nombres",
+    "mount": "Montaje KV v2",
+    "authMethod": "Método de inicio de sesión",
+    "approleMount": "Montaje de AppRole"
+  },
+  "placeholders": {
+    "address": "https://vault.ejemplo.es:8200",
+    "namespace": "Opcional, espacio de nombres de Vault Enterprise u OpenBao",
+    "mount": "secret (predeterminado)",
+    "approleMount": "approle (predeterminado)"
+  },
+  "help": {
+    "address": "La dirección base del servidor. Use https fuera de una red de confianza.",
+    "namespace": "Déjelo vacío salvo que los secretos estén en un espacio de nombres.",
+    "mount": "La ruta donde está montado el motor KV versión 2. Las referencias nombran la ruta bajo ella.",
+    "auth": {
+      "token": "El secreto de credenciales contiene un token con lectura sobre las rutas referenciadas.",
+      "approle": "El secreto de credenciales contiene JSON: {\"role_id\": \"...\", \"secret_id\": \"...\"}."
+    }
+  },
+  "auth": {
+    "token": "Token de acceso",
+    "approle": "Inicio con AppRole"
+  },
+  "errors": {
+    "address": "Introduzca una dirección http o https."
+  }
+}

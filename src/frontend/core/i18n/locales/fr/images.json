@@ -27,7 +27,8 @@
     "refused": {
       "title_one": "{{count}} image n'a pas pu être supprimée",
       "title_other": "{{count}} images n'ont pas pu être supprimées",
-      "details": "Détails"
+      "details": "Détails",
+      "operation": "Nettoyer les images"
     },
     "skipped": {
       "maintenance": "Ignorée : l'environnement était en maintenance"
@@ -256,6 +257,10 @@
       "contextPath": "Chemin du contexte",
       "dockerfilePath": "Chemin du Dockerfile",
       "dockerfileHint": "Relatif au chemin du contexte.",
+      "planNetwork": "Autoriser le réseau pendant la planification",
+      "planNetworkHint": "La planification exécute l'outil sur les fichiers de votre dépôt dans un conteneur auxiliaire isolé à racine en lecture seule. Railpack télécharge ses outils pendant la planification et a besoin du réseau ; Nixpacks planifie hors ligne. Utilisez un environnement constructeur dédié : la planification traite une entrée de dépôt non fiable avec un accès réseau sortant.",
+      "buildWith": "Construire avec",
+      "buildWithHint": "Un Dockerfile du dépôt, ou Railpack ou Nixpacks, qui détectent le langage et génèrent le build. Ils s'exécutent comme conteneurs auxiliaires épinglés sur le constructeur.",
       "target": "Étape de build",
       "platform": "Plateforme cible",
       "platformHint": "Facultatif. Une plateforme utilise le constructeur classique ; deux ou plus construisent une liste de manifestes avec docker buildx et doivent pousser. Vide construit pour la plateforme du constructeur.",
@@ -273,7 +278,18 @@
       "schedule": "Planification",
       "scheduleHint": "Les builds planifiés ne s'exécutent que sur le leader du cluster."
     },
+    "builder": {
+      "railpackNeedsPush": "Les builds Railpack poussent vers le registre : il construit avec docker buildx, qui ne peut pas garder l'image sur le constructeur. Activez Pousser.",
+      "planNetworkRequired": "Railpack télécharge ses outils pendant la planification. Activez Autoriser le réseau pendant la planification pour construire avec lui.",
+      "railpackLocalOnly": "Railpack nécessite pour l'instant un constructeur sur un socket Docker local ; un constructeur à agent ne peut pas encore choisir son frontend BuildKit."
+    },
+    "builderKind": {
+      "dockerfile": "Dockerfile",
+      "railpack": "Railpack",
+      "nixpacks": "Nixpacks"
+    },
     "multiPlatform": {
+      "railpackSingle": "Railpack construit une plateforme à la fois. Gardez au plus une plateforme, ou construisez avec Nixpacks ou un Dockerfile.",
       "needsPush": "Un build pour plusieurs plateformes doit pousser : seul un registre peut conserver une image multiplateforme. Activez Pousser ou gardez une seule plateforme.",
       "unsupported": "Ce constructeur ne peut pas construire pour plusieurs plateformes. Il faut un agent 2026.12.01 ou plus récent avec le plugin docker buildx sur son hôte, ou le socket propre de McHarbor.",
       "connection": "Ce constructeur est joint par TCP, TLS ou SSH et construit une seule plateforme. Utilisez un constructeur à socket local ou à agent pour plusieurs."
