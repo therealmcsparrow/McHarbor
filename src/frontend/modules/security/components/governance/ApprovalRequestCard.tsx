@@ -75,6 +75,11 @@ export function ApprovalRequestCard({
               required: request.requiredApprovers,
             })}
           </TypographyText>
+          {request.status === 'cancelled' && request.cancelledByName && (
+            <TypographyText size="xs" tone="muted">
+              {t('governance.approvals.cancelledBy', { name: request.cancelledByName })}
+            </TypographyText>
+          )}
           {!request.sourcePlugin && !subject && (
             <TypographyText size="xs" tone="muted" className="font-mono break-all">
               {request.method} {request.path}

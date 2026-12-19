@@ -408,12 +408,14 @@ func (s *Store) ResolveUnseen(ctx context.Context, kinds []string, read func(kin
 // CopyFinding is an unresolved finding on an external source's copy.
 type CopyFinding struct {
 	ID, SourceID, Ref string
+	// Acknowledged marks a finding a person accepted; its reason is kept when it resolves.
+	Acknowledged bool
 }
 
-// UnresolvedCopyFindings lists the unresolved findings on external copies.
+// UnresolvedCopyFindings lists the open and acknowledged findings on external copies.
 func (s *Store) UnresolvedCopyFindings(ctx context.Context) ([]CopyFinding, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, source_id, external_ref FROM leak_findings
-		WHERE source_id <> '' AND status <> 'resolved' ORDER BY id LIMIT 1000`)
+	rows, err := s.db.QueryContext(ctx, `SELECT id, source_id, external_ref, status FROM leak_findings
+		WHERE source_id <> '' AND status <> ? ORDER BY id LIMIT 1000`, StatusResolved)
 	if err != nil {
 		return nil, fmt.Errorf("listing copy findings: %w", err)
 	}
@@ -421,15 +423,30 @@ func (s *Store) UnresolvedCopyFindings(ctx context.Context) ([]CopyFinding, erro
 	var out []CopyFinding
 	for rows.Next() {
 		var f CopyFinding
-		if err := rows.Scan(&f.ID, &f.SourceID, &f.Ref); err != nil {
+		var status string
+		if err := rows.Scan(&f.ID, &f.SourceID, &f.Ref, &status); err != nil {
 			return nil, fmt.Errorf("scanning a copy finding: %w", err)
 		}
+		f.Acknowledged = status == StatusAcknowledged
 		out = append(out, f)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("iterating copy findings: %w", err)
 	}
 	return out, nil
+}
+
+// ResolveAcknowledged marks an acknowledged finding resolved and appends note to its reason, so the
+// acknowledgement (who, when, why) stays on the record.
+func (s *Store) ResolveAcknowledged(ctx context.Context, id, note string) error {
+	var reason string
+	if err := s.db.QueryRowContext(ctx, "SELECT ack_reason FROM leak_findings WHERE id = ?", id).Scan(&reason); err != nil {
+		return fmt.Errorf("reading a leak finding's reason: %w", err)
+	}
+	if _, err := s.db.ExecContext(ctx, "UPDATE leak_findings SET status = ?, ack_reason = ?, updated_at = ? WHERE id = ?", StatusResolved, reason+" ("+note+")", s.stamp(), id); err != nil {
+		return fmt.Errorf("resolving an acknowledged leak finding: %w", err)
+	}
+	return nil
 }
 
 // Resolve marks one finding resolved.

@@ -45,6 +45,9 @@ export type ApprovalRequest = {
   resultCode: string;
   createdAt: string;
   decisions: ApprovalDecision[];
+  /** Who withdrew a cancelled request: the requester, or whoever's newer change replaced it. */
+  cancelledBy?: string;
+  cancelledByName?: string;
 };
 
 export type ApprovalRule = {

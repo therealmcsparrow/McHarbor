@@ -2011,6 +2011,12 @@
           "bodyRedacted": {
             "type": "string"
           },
+          "cancelledBy": {
+            "type": "string"
+          },
+          "cancelledByName": {
+            "type": "string"
+          },
           "category": {
             "type": "string"
           },
@@ -21630,6 +21636,15 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "widened": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object"
           }
         },
         "required": [
@@ -21842,6 +21857,37 @@
         },
         "required": [
           "secretId"
+        ],
+        "type": "object"
+      },
+      "Secrets.MoveReview": {
+        "properties": {
+          "fromFolder": {
+            "type": "string"
+          },
+          "movedAt": {
+            "type": "string"
+          },
+          "movedBy": {
+            "type": "string"
+          },
+          "referenceCount": {
+            "type": "integer"
+          },
+          "secretId": {
+            "type": "string"
+          },
+          "toFolder": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "secretId",
+          "fromFolder",
+          "toFolder",
+          "referenceCount",
+          "movedBy",
+          "movedAt"
         ],
         "type": "object"
       },
@@ -22075,6 +22121,12 @@
           },
           "secrets": {
             "type": "integer"
+          },
+          "widened": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -22196,6 +22248,9 @@
           },
           "lastUsedAt": {
             "type": "string"
+          },
+          "moveReview": {
+            "type": "boolean"
           },
           "name": {
             "type": "string"
@@ -48137,6 +48192,14 @@
             "description": "Only lines after this RFC3339 time or Unix timestamp.",
             "in": "query",
             "name": "since",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only lines before this RFC3339 time or Unix timestamp; with since it opens the window around one line.",
+            "in": "query",
+            "name": "until",
             "schema": {
               "type": "string"
             }
@@ -83424,6 +83487,153 @@
           }
         ],
         "summary": "Impact",
+        "tags": [
+          "secrets"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "env_param": "resource",
+            "keys": [
+              "secrets.view"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/secrets/{id}/move-review": {
+      "delete": {
+        "description": "Marks the move reviewed; needs manage on the secret, folder grants included. Audited as secret.move_reviewed.",
+        "operationId": "secretsMarkMoveReviewed",
+        "parameters": [
+          {
+            "description": "The movedAt of the move being marked; a newer move answers 409 err.secret.move_review_stale.",
+            "in": "query",
+            "name": "movedAt",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Mark move reviewed",
+        "tags": [
+          "secrets"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "env_param": "resource",
+            "keys": [
+              "secrets.manage"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      },
+      "get": {
+        "description": "The open flag of a secret moved to another folder while resources used it, or null. Its links keep resolving; the flag asks for a review.",
+        "operationId": "secretsGetMoveReview",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Secrets.MoveReview"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get move review",
         "tags": [
           "secrets"
         ],

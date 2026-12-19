@@ -28,10 +28,13 @@ type Route struct {
 	WakeURL      string `json:"-"`
 	WakeToken    string `json:"-"`
 	// WAFMode is off, detect or block; it is changed only through the firewall route, never by an edit.
-	WAFMode   WAFMode `json:"wafMode"`
-	CreatedAt string  `json:"createdAt"`
-	UpdatedAt string  `json:"updatedAt"`
-	AuthHash  string  `json:"-"`
+	WAFMode WAFMode `json:"wafMode"`
+	// PrefixConflict marks a route whose prefix tied an older route on its host when the unique key was
+	// introduced; Caddy serves only the older one, so this one needs a new prefix or to be deleted.
+	PrefixConflict bool   `json:"prefixConflict"`
+	CreatedAt      string `json:"createdAt"`
+	UpdatedAt      string `json:"updatedAt"`
+	AuthHash       string `json:"-"`
 	// Cert is filled from the controller's certificate storage on list.
 	Cert *CertInfo `json:"cert,omitempty"`
 }

@@ -49,6 +49,14 @@
       "none": "Gelijk",
       "drifted": "Afgeweken"
     },
+    "state": {
+      "applying": "Bezig met toepassen",
+      "failed": "Toepassen mislukt"
+    },
+    "stateHint": {
+      "applying": "Er loopt een toepassing of die is onderbroken. Het laatst correct toegepaste pakket blijft het record; terugdraaien ruimt op wat het cluster bevat.",
+      "failed": "De laatste toepassing is mislukt en waar mogelijk teruggedraaid. Het laatst correct toegepaste pakket blijft het record; terugdraaien ruimt op wat het cluster bevat."
+    },
     "status": {
       "system": "Systeem"
     },

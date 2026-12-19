@@ -23,8 +23,11 @@ var (
 	ErrRouteExists   = errors.New("ingress: route already exists")
 )
 
+// conflictedRouteMessage is what a flagged route reports in place of a proxy error.
+const conflictedRouteMessage = "This route's path prefix ties an older route on the same host, so the proxy serves only the older one. Change the prefix or delete this route."
+
 const routeColumns = `id, environment_id, host, path_prefix, strip_prefix, target, port, redirect_https,
-auth_user, auth_hash, allow_ips, last_error, managed_by, created_at, updated_at, sleep_project, wake_url, wake_token, waf_mode`
+auth_user, auth_hash, allow_ips, last_error, managed_by, created_at, updated_at, sleep_project, wake_url, wake_token, waf_mode, prefix_conflict`
 
 // store is the plugin's data layer over the host's scoped DB handle. enc is the host's AES-256-GCM
 // service (HostContext.Encryption). Two columns hold the wake token and are sealed with it on write and
@@ -181,11 +184,12 @@ func (s *store) scanRoute(rows services.Rows) (Route, error) {
 	var (
 		r               Route
 		strip, redirect int
+		conflict        int
 		allow           string
 	)
 	if err := rows.Scan(&r.ID, &r.EnvironmentID, &r.Host, &r.PathPrefix, &strip, &r.Target, &r.Port, &redirect,
 		&r.AuthUser, &r.AuthHash, &allow, &r.LastError, &r.ManagedBy, &r.CreatedAt, &r.UpdatedAt,
-		&r.SleepProject, &r.WakeURL, &r.WakeToken, &r.WAFMode); err != nil {
+		&r.SleepProject, &r.WakeURL, &r.WakeToken, &r.WAFMode, &conflict); err != nil {
 		return r, err
 	}
 	token, err := s.openValue(r.WakeToken)
@@ -200,6 +204,9 @@ func (s *store) scanRoute(rows services.Rows) (Route, error) {
 	}
 	r.WakeToken = token
 	r.Sleeping = r.SleepProject != ""
+	if r.PrefixConflict = conflict == 1; r.PrefixConflict {
+		r.LastError = conflictedRouteMessage
+	}
 	r.StripPrefix, r.RedirectHTTPS = strip == 1, redirect == 1
 	if r.WAFMode == "" {
 		r.WAFMode = WAFOff
@@ -258,14 +265,23 @@ func (s *store) insertRoute(ctx context.Context, r Route) error {
 	}
 	_, err = s.db.Exec(ctx, `INSERT INTO plugin_addon_ingress_routes
 (id, environment_id, host, path_prefix, strip_prefix, target, port, redirect_https, auth_user, auth_hash, allow_ips, last_error, managed_by, created_at, updated_at,
- sleep_project, wake_url, wake_token)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?)`,
+ sleep_project, wake_url, wake_token, prefix_key)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?)`,
 		r.ID, r.EnvironmentID, r.Host, r.PathPrefix, b2i(r.StripPrefix), r.Target, r.Port, b2i(r.RedirectHTTPS),
-		r.AuthUser, r.AuthHash, string(allow), r.ManagedBy, r.CreatedAt, r.UpdatedAt, r.SleepProject, r.WakeURL, wakeToken)
+		r.AuthUser, r.AuthHash, string(allow), r.ManagedBy, r.CreatedAt, r.UpdatedAt, r.SleepProject, r.WakeURL, wakeToken, prefixKey(r.PathPrefix))
 	if err != nil && strings.Contains(strings.ToLower(err.Error()), "unique") {
 		return ErrRouteExists
 	}
 	return err
+}
+
+// storedPrefixKey is the unique-index key of r: its normalized prefix, or a key of its own while it
+// is flagged (its id: a real key is empty or starts with a slash), so it never collides with the older route.
+func storedPrefixKey(r Route) string {
+	if r.PrefixConflict {
+		return r.ID
+	}
+	return prefixKey(r.PathPrefix)
 }
 
 func (s *store) updateRoute(ctx context.Context, r Route) error {
@@ -278,10 +294,10 @@ func (s *store) updateRoute(ctx context.Context, r Route) error {
 		return err
 	}
 	n, err := s.db.Exec(ctx, `UPDATE plugin_addon_ingress_routes SET host = ?, path_prefix = ?, strip_prefix = ?, target = ?, port = ?,
-redirect_https = ?, auth_user = ?, auth_hash = ?, allow_ips = ?, updated_at = ?, sleep_project = ?, wake_url = ?, wake_token = ?
+redirect_https = ?, auth_user = ?, auth_hash = ?, allow_ips = ?, updated_at = ?, sleep_project = ?, wake_url = ?, wake_token = ?, prefix_key = ?, prefix_conflict = ?
 WHERE environment_id = ? AND id = ?`,
 		r.Host, r.PathPrefix, b2i(r.StripPrefix), r.Target, r.Port, b2i(r.RedirectHTTPS), r.AuthUser, r.AuthHash,
-		string(allow), r.UpdatedAt, r.SleepProject, r.WakeURL, wakeToken, r.EnvironmentID, r.ID)
+		string(allow), r.UpdatedAt, r.SleepProject, r.WakeURL, wakeToken, storedPrefixKey(r), b2i(r.PrefixConflict), r.EnvironmentID, r.ID)
 	if err != nil {
 		if strings.Contains(strings.ToLower(err.Error()), "unique") {
 			return ErrRouteExists

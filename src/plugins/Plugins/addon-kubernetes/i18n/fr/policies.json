@@ -49,6 +49,14 @@
       "none": "Synchronisé",
       "drifted": "Dérivé"
     },
+    "state": {
+      "applying": "Application en cours",
+      "failed": "Échec de l'application"
+    },
+    "stateHint": {
+      "applying": "Une application est en cours ou a été interrompue. Le dernier pack appliqué sans erreur reste l'enregistrement ; l'annulation nettoie ce que contient le cluster.",
+      "failed": "La dernière application a échoué et a été annulée dans la mesure du possible. Le dernier pack appliqué sans erreur reste l'enregistrement ; l'annulation nettoie ce que contient le cluster."
+    },
     "status": {
       "system": "Système"
     },

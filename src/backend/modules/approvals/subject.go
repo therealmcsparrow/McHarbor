@@ -210,15 +210,56 @@ func NewProposer(svc *Service, notify func(*Request)) approvalsc.Proposer {
 	return &subjectProposer{svc: svc, notify: notify}
 }
 
-func (p *subjectProposer) Propose(ctx context.Context, in approvalsc.Proposal) (string, error) {
+func (p *subjectProposer) Propose(ctx context.Context, in approvalsc.Proposal) (approvalsc.Proposed, error) {
 	req, made, err := p.svc.Propose(ctx, in)
 	if err != nil {
-		return "", err
+		return approvalsc.Proposed{}, err
 	}
 	if made && p.notify != nil {
 		p.notify(req)
 	}
-	return req.ID, nil
+	expires, err := time.Parse(time.RFC3339, req.ExpiresAt)
+	if err != nil {
+		return approvalsc.Proposed{}, fmt.Errorf("reading the expiry of approval %s: %w", req.ID, err)
+	}
+	return approvalsc.Proposed{ID: req.ID, ExpiresAt: expires.UTC()}, nil
+}
+
+func (p *subjectProposer) Supersede(ctx context.Context, id, actorID, actorName string, subject approvalsc.Subject) error {
+	err := p.svc.Supersede(ctx, id, actorID, actorName, subject)
+	switch {
+	case errors.Is(err, ErrNotFound):
+		return approvalsc.ErrNotFound
+	case errors.Is(err, ErrNotPending):
+		return approvalsc.ErrNotRedeemable
+	}
+	return err
+}
+
+// Supersede cancels the open subject request id because actorID replaced the change it asks for.
+// Unlike Cancel it does not need the requester: the request is recorded as cancelled by actorID.
+func (s *Service) Supersede(ctx context.Context, id, actorID, actorName string, subject approvalsc.Subject) error {
+	if strings.TrimSpace(actorID) == "" {
+		return ErrNotRequester
+	}
+	req, err := s.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	if req.Method != MethodSubject || req.Path != subjectPath(subject) {
+		return ErrNotFound
+	}
+	now := s.stamp()
+	res, err := s.db.ExecContext(ctx, `UPDATE approval_requests SET status = ?, updated_at = ?, cancelled_by = ?, cancelled_by_name = ?
+		WHERE id = ? AND method = ? AND status IN (?, ?)`,
+		StatusCancelled, now, actorID, actorName, id, MethodSubject, StatusPending, StatusApproved)
+	if err != nil {
+		return fmt.Errorf("superseding approval: %w", err)
+	}
+	if db.RowsAffected(res) == 0 {
+		return ErrNotPending
+	}
+	return nil
 }
 
 func (p *subjectProposer) Redeem(ctx context.Context, id, requesterID string, subject approvalsc.Subject) error {

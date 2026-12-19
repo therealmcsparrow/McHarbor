@@ -56,7 +56,7 @@ audited or returned.
 |---|---|---|
 | Run now | Queues a scan; the elected node starts it at once (within seconds when you are on another node). It never overlaps a running scan: a second request waits behind it | `leakscan.manage` |
 | Rotate | Opens the vault with this secret's rotation dialog open (`/security?tab=secrets&rotate=<id>`), which shows what the new value reaches | `secrets.manage` |
-| Open in the log viewer | For a container log finding: the Logs page for that container, filtered to the second of the hit | `containers.view` |
+| Open in the log viewer | For a container log finding: the Logs page for that container, on the two minutes around the hit with that line marked | `containers.view` |
 | Replace with reference | For a leak in a stack variable (not an old value): rewrites it to `${secret:NAME}` through the stack's own save, which checks you may use the secret. Redeploy the stack to apply it | `stacks.manage` on the stack, and `secrets.use` |
 | Acknowledge | Marks the finding acknowledged with a reason of at least 10 characters, audited at warning as `leakscan.finding_acknowledged` | `leakscan.manage` |
 

@@ -1288,6 +1288,7 @@
       "summary": "Requested by {{requester}} on {{resource}} · {{count}} of {{required}} approvals",
       "expires": "Decide or run before {{date}}",
       "created": "Requested {{date}}",
+      "cancelledBy": "Cancelled by {{name}}",
       "approve": "Approve",
       "deny": "Deny",
       "execute": "Run now",

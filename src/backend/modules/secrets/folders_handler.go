@@ -98,6 +98,10 @@ func createLifecycleDetail(req coresecrets.CreateRequest) string {
 // respondFolderError maps the folder, tag and lifecycle errors; it reports whether it answered.
 func respondFolderError(w http.ResponseWriter, r *http.Request, err error) bool {
 	switch {
+	case errors.Is(err, coresecrets.ErrAccessLockMissing):
+		response.ServiceUnavailableCause(w, r, ErrSecretAccessLockMissing, err)
+	case errors.Is(err, coresecrets.ErrMoveWidensAccess):
+		response.ForbiddenCode(w, r, ErrSecretFolderRenameWidens)
 	case errors.Is(err, coresecrets.ErrAccessDenied):
 		response.ForbiddenCode(w, r, ErrSecretFolderDenied)
 	case errors.Is(err, coresecrets.ErrFolderInvalid):
@@ -182,6 +186,13 @@ func (h *Handler) HandleRenameFolder(w http.ResponseWriter, r *http.Request) {
 		Action: "secret_folder_renamed", Severity: "warning", EntityType: "secret_folder", EntityID: to, EntityName: to,
 		Details: "from=" + from + " to=" + to + " secrets=" + strconv.Itoa(moved.Secrets) + " folders=" + strconv.Itoa(moved.Folders),
 	})
+	if len(moved.Widened) > 0 {
+		// A rename that changes who may reach the secrets inside is a grant change in effect.
+		h.app.AuditLog.Log(r, audit.Entry{
+			Action: "secret_folder_rename_widened", Severity: "warning", EntityType: "secret_folder", EntityID: to, EntityName: to,
+			Details: "from=" + from + " to=" + to + " gains=" + strings.Join(moved.Widened, "; "),
+		})
+	}
 	response.OK(w, moved)
 }
 
@@ -245,5 +256,20 @@ func (h *Handler) HandleBulk(w http.ResponseWriter, r *http.Request) {
 		details += " ids=" + strings.Join(result.Updated, ",")
 	}
 	h.app.AuditLog.Log(r, audit.Entry{Action: "secrets_bulk_updated", EntityType: "secret", Details: details})
+	for _, id := range result.Updated {
+		h.auditMoveWidened(r, id, "", result.Widened[id])
+	}
 	response.OK(w, result)
+}
+
+// auditMoveWidened records, at warning, who gained access to a secret through a move a
+// secrets.manage_global holder made; a move that widened nothing writes no row.
+func (h *Handler) auditMoveWidened(r *http.Request, id, name string, gains []string) {
+	if len(gains) == 0 {
+		return
+	}
+	h.app.AuditLog.Log(r, audit.Entry{
+		Action: "secret_move_widened", Severity: "warning", EntityType: "secret", EntityID: id, EntityName: name,
+		Details: "gains=" + strings.Join(gains, "; "),
+	})
 }

@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS plugin_addon_ingress_waf_settings (
 
 CREATE TABLE IF NOT EXISTS plugin_addon_ingress_waf_exclusions (
     id          TEXT PRIMARY KEY,
-    route_id    TEXT NOT NULL REFERENCES plugin_addon_ingress_routes (id) ON DELETE CASCADE,
+    route_id    VARCHAR(191) NOT NULL REFERENCES plugin_addon_ingress_routes (id) ON DELETE CASCADE,
     kind        TEXT NOT NULL,
     rule_id     INTEGER NOT NULL,
     target_kind TEXT NOT NULL DEFAULT '',
@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS plugin_addon_ingress_waf_events (
     severity       TEXT NOT NULL DEFAULT '',
     action         TEXT NOT NULL,
     client_net     TEXT NOT NULL DEFAULT '',
-    at             TEXT NOT NULL,
+    at             VARCHAR(64) NOT NULL,
     event_key      TEXT NOT NULL,
     UNIQUE (environment_id, event_key)
 );

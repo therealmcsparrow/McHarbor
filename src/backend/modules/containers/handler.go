@@ -11,6 +11,7 @@ import (
 	cerrdefs "github.com/containerd/errdefs"
 	"io"
 	"log/slog"
+	"math"
 	"mime"
 	"mime/multipart"
 	"net/http"
@@ -1086,8 +1087,49 @@ func (h *Handler) HandleNetworkDisconnect(w http.ResponseWriter, r *http.Request
 	response.OKMsg(w, r, MsgContainerActionCompleted)
 }
 
+// parseLogsQuery reads the log window of a request: tail (1 to 2000, 100 by default) and the
+// optional since and until bounds, each an RFC 3339 time or a Unix timestamp. With both bounds a
+// caller can open the window around one line instead of only the last lines.
+func parseLogsQuery(r *http.Request) (LogsQuery, bool) {
+	values := r.URL.Query()
+	tail := values.Get("tail")
+	if tail == "" {
+		tail = "100"
+	}
+	tailCount, err := strconv.Atoi(tail)
+	if err != nil || tailCount < 1 || tailCount > 2000 {
+		return LogsQuery{}, false
+	}
+	since, until := values.Get("since"), values.Get("until")
+	if !validLogTime(since) || !validLogTime(until) {
+		return LogsQuery{}, false
+	}
+	return LogsQuery{
+		Stdout: values.Get("stdout") != "false",
+		Stderr: values.Get("stderr") != "false",
+		Tail:   strconv.Itoa(tailCount),
+		Since:  since,
+		Until:  until,
+	}, true
+}
+
+// validLogTime accepts an empty bound, a non-negative Unix timestamp or an RFC 3339 time.
+func validLogTime(value string) bool {
+	if value == "" {
+		return true
+	}
+	if len(value) > 64 {
+		return false
+	}
+	if n, err := strconv.ParseFloat(value, 64); err == nil {
+		return n >= 0 && !math.IsNaN(n) && !math.IsInf(n, 0)
+	}
+	_, err := time.Parse(time.RFC3339Nano, value)
+	return err == nil
+}
+
 // HandleLogs returns container logs.
-// GET /containers/{id}/logs?stdout=true&stderr=true&tail=100&since=timestamp
+// GET /containers/{id}/logs?stdout=true&stderr=true&tail=100&since=timestamp&until=timestamp
 func (h *Handler) HandleLogs(w http.ResponseWriter, r *http.Request) {
 	if user := auth.RequireAuth(r); user == nil {
 		response.UnauthorizedCode(w, r, i18n.ErrUnauthorized)
@@ -1096,21 +1138,10 @@ func (h *Handler) HandleLogs(w http.ResponseWriter, r *http.Request) {
 
 	envID := response.ParseEnvID(r)
 	id := chi.URLParam(r, "id")
-	tail := r.URL.Query().Get("tail")
-	if tail == "" {
-		tail = "100"
-	}
-	tailCount, err := strconv.Atoi(tail)
-	if err != nil || tailCount < 1 || tailCount > 2000 {
+	query, ok := parseLogsQuery(r)
+	if !ok {
 		response.BadRequestCode(w, r, i18n.ErrInvalidBody)
 		return
-	}
-
-	query := LogsQuery{
-		Stdout: r.URL.Query().Get("stdout") != "false",
-		Stderr: r.URL.Query().Get("stderr") != "false",
-		Tail:   strconv.Itoa(tailCount),
-		Since:  r.URL.Query().Get("since"),
 	}
 
 	logs, err := h.svc.Logs(r.Context(), envID, id, query)

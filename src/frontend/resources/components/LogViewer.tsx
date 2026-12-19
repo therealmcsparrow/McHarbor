@@ -16,6 +16,8 @@ type LogViewerProps = {
   lineIds?: string[];
   levels?: string[];
   colorizeSeverity?: boolean;
+  /** A line to mark and scroll into view, such as the one a finding links to. */
+  highlightIndex?: number;
 };
 
 function handleLineKeyDown(
@@ -50,6 +52,7 @@ export function LogViewer({
   lineIds,
   levels,
   colorizeSeverity = false,
+  highlightIndex = -1,
 }: LogViewerProps) {
   const ref = useRef<HTMLDivElement>(null);
   const resolvedLineIds = lines.map((line, index) => lineIds?.[index] ?? `log-line-${index + 1}-${line}`);
@@ -65,6 +68,11 @@ export function LogViewer({
       ref.current.scrollTop = ref.current.scrollHeight;
     }
   }, [lines, autoScroll]);
+
+  const hasLines = lines.length > 0;
+  useEffect(() => {
+    ref.current?.querySelector('[data-log-highlight]')?.scrollIntoView?.({ block: 'center' });
+  }, [highlightIndex, hasLines]);
 
   return (
     <div className={cn('min-h-[300px] overflow-hidden rounded-lg border border-border bg-background', className)}>
@@ -86,10 +94,13 @@ export function LogViewer({
               aria-label={getLineAriaLabel?.(line, i)}
               aria-haspopup="dialog"
               data-log-line
+              data-log-highlight={i === highlightIndex ? '' : undefined}
+              aria-current={i === highlightIndex ? 'true' : undefined}
               tabIndex={resolvedLineIds[i] === effectiveActiveLineId ? 0 : -1}
               className={cn(
                 'block h-auto min-h-11 w-full justify-start rounded-none px-0 py-0 text-left font-mono text-xs leading-5 whitespace-pre-wrap sm:min-h-5',
                 severityClasses[i],
+                i === highlightIndex && 'bg-primary/15',
               )}
             >
               {line || ' '}
@@ -97,7 +108,13 @@ export function LogViewer({
           ) : (
             <div
               key={`log-line-${i + 1}-${line}`}
-              className={cn('min-h-5 whitespace-pre-wrap hover:bg-muted/30', severityClasses[i])}
+              data-log-highlight={i === highlightIndex ? '' : undefined}
+              aria-current={i === highlightIndex ? 'true' : undefined}
+              className={cn(
+                'min-h-5 whitespace-pre-wrap hover:bg-muted/30',
+                severityClasses[i],
+                i === highlightIndex && 'bg-primary/15',
+              )}
             >
               {line}
             </div>

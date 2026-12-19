@@ -31,11 +31,16 @@ const (
 	networkScope         = "network/"
 	availabilityInterval = time.Minute
 	availabilityTimeout  = 90 * time.Second
-	poolSampleTimeout    = 10 * time.Second
+	// poolSampleConcurrency bounds the pools sampled at once, so a few slow pools cannot use up
+	// the pass for the rest.
+	poolSampleConcurrency = 4
 	// availabilityRefresh re-sends every subject even when nothing changed, so a host that
 	// restarted or changed leader converges without waiting for the next transition.
 	availabilityRefresh = 10 * time.Minute
 )
+
+// poolSampleTimeout is how long one pool sample may take; a variable so a test can shorten it.
+var poolSampleTimeout = 10 * time.Second
 
 // availabilityRecorder is the host's recorder as this plugin sees it.
 type availabilityRecorder interface {
@@ -170,28 +175,43 @@ func (f *availabilityFeed) reconcile(ctx context.Context, subjectType, scope str
 
 // listAvailabilitySubjects reads every pool and network. Nothing else samples a pool on a
 // schedule (its state only moved when someone pressed refresh), so each pass samples them
-// here, one at a time and each under its own timeout. A pool that cannot be sampled (agent
-// offline, timeout, pass out of time) reports unknown and its stored row is left untouched.
+// here, a few at a time and each under its own timeout. A pool that cannot be sampled (agent
+// offline, timeout, pass out of time) reports unknown and its stored row is left untouched; one
+// the reachable agent fails reports down.
 // Networks have no probe and report stored state.
 func (s *Service) listAvailabilitySubjects(ctx context.Context) ([]availabilitySubject, error) {
 	pools, err := s.ListPools(ctx, "")
 	if err != nil {
 		return nil, err
 	}
+	sem := make(chan struct{}, poolSampleConcurrency)
+	var wg sync.WaitGroup
 	for i := range pools {
-		if ctx.Err() != nil {
-			break
+		// A pool the pass never got to stays unknown, like one that could not be reached.
+		pools[i].State = StateUnknown
+		select {
+		case sem <- struct{}{}:
+		case <-ctx.Done():
+			continue
 		}
-		sampleCtx, cancel := context.WithTimeout(ctx, poolSampleTimeout)
-		fresh, sampled, rerr := s.samplePoolIfReachable(sampleCtx, pools[i].ID)
-		cancel()
-		if rerr == nil && sampled {
-			pools[i] = fresh
-		} else {
-			// Not reached is not broken: report unknown and leave the stored row alone.
-			pools[i].State = StateUnknown
-		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			defer func() { <-sem }()
+			sampleCtx, cancel := context.WithTimeout(ctx, poolSampleTimeout)
+			defer cancel()
+			fresh, outcome, rerr := s.samplePoolIfReachable(sampleCtx, pools[i].ID)
+			switch {
+			case rerr != nil || outcome == poolNotReached:
+				// Not reached is not broken: unknown, and the stored row is left alone.
+			case outcome == poolBroken:
+				pools[i].State = StateError
+			default:
+				pools[i] = fresh
+			}
+		}()
 	}
+	wg.Wait()
 	networks, err := s.ListNetworks(ctx, "")
 	if err != nil {
 		return nil, err

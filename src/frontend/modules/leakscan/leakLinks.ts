@@ -10,11 +10,12 @@ export function rotateLink(secretId: string) {
 
 /**
  * The log viewer at a container log finding: that container (by id, which the viewer's selector
- * uses), filtered to the hit's second. The caller switches to the finding's environment first. The
- * viewer and its API keep their own gate (containers.view).
+ * uses), opened on the window around the hit's timestamp with that line marked (`at`). The caller
+ * switches to the finding's environment first. The viewer and its API keep their own gate
+ * (containers.view).
  */
 export function logLink(finding: LeakFinding) {
   const params = new URLSearchParams({ container: finding.resourceId || finding.resourceName });
-  if (finding.location.timestamp) params.set('q', finding.location.timestamp.slice(0, 19));
+  if (finding.location.timestamp) params.set('at', finding.location.timestamp);
   return `/logs?${params.toString()}`;
 }

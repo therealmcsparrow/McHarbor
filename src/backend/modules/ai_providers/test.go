@@ -114,9 +114,9 @@ func (s *Service) TestConnection(ctx context.Context, id string) (*TestConnectio
 	decryptStart := newStep("decrypt")
 	cfg, err := s.PlaintextConfig(ctx, row)
 	if err != nil {
-		// A deleted linked secret is not a decryption failure either: the
-		// caller reports it by name instead of a generic step.
-		if errors.Is(err, secrets.ErrLinkedSecretMissing) {
+		// A deleted or expired linked secret is not a decryption failure
+		// either: the caller reports it by name instead of a generic step.
+		if _, expired := secrets.ExpiredSecretName(err); expired || errors.Is(err, secrets.ErrLinkedSecretMissing) {
 			return nil, err
 		}
 		// An OAuth connection with no token is not a decryption

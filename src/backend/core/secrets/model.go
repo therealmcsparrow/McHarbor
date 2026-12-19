@@ -95,6 +95,12 @@ type Secret struct {
 	// Policy summarises a non-default per-secret policy (reveal mode, approvers, counts of the
 	// principals it narrows to). Populated with the lifecycle fields; absent means the default.
 	Policy *PolicySummary `json:"policy,omitempty"`
+	// MoveReview is true when the secret moved to another folder while resources referenced it and
+	// nobody has reviewed those links since. Populated with the lifecycle fields.
+	MoveReview bool `json:"moveReview,omitempty"`
+	// MoveWidened is set by Patch only: who gained access through a move a secrets.manage_global
+	// holder made, for the handler's warning audit. Never serialised.
+	MoveWidened []string `json:"-"`
 }
 
 // SecretVersion is one entry of a secret's rotation history. Same rule: the

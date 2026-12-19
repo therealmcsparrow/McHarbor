@@ -301,25 +301,37 @@ type pendingVersion struct {
 // ring that cannot open some values does not log the same failures on every run.
 const unopenableRetryAfter = 24 * time.Hour
 
-// unprintedVersions lists retained versions with no print, plus those marked unopenable longer ago
-// than unopenableRetryAfter. Versions never tried come first, so permanently unopenable ones can
-// never crowd new work out of the batch.
-func (s *Service) unprintedVersions(ctx context.Context) ([]pendingVersion, error) {
-	retry := time.Now().UTC().Add(-unopenableRetryAfter).Format(time.RFC3339)
-	rows, err := s.db.QueryContext(ctx, `
+// unprintedVersionsSQL lists unprinted versions. The "tried" flag is a CASE over EXISTS because a
+// bare EXISTS is not a value expression on SQL Server; the CASE form runs on all four dialects.
+const unprintedVersionsSQL = `
 		SELECT s.id, s.version, s.value,
-		       EXISTS (SELECT 1 FROM secret_leak_prints m WHERE m.secret_id = s.id AND m.version = s.version) AS tried
+		       CASE WHEN EXISTS (SELECT 1 FROM secret_leak_prints m WHERE m.secret_id = s.id AND m.version = s.version) THEN 1 ELSE 0 END AS tried
 		  FROM secrets s
 		 WHERE NOT EXISTS (SELECT 1 FROM secret_leak_prints p WHERE p.secret_id = s.id AND p.version = s.version
 		                   AND (p.variant <> ? OR p.updated_at > ?))
 		UNION ALL
 		SELECT v.secret_id, v.version, v.value,
-		       EXISTS (SELECT 1 FROM secret_leak_prints m WHERE m.secret_id = v.secret_id AND m.version = v.version) AS tried
+		       CASE WHEN EXISTS (SELECT 1 FROM secret_leak_prints m WHERE m.secret_id = v.secret_id AND m.version = v.version) THEN 1 ELSE 0 END AS tried
 		  FROM secret_versions v
 		 WHERE NOT EXISTS (SELECT 1 FROM secret_leak_prints p WHERE p.secret_id = v.secret_id AND p.version = v.version
 		                   AND (p.variant <> ? OR p.updated_at > ?))
 		ORDER BY tried
-		LIMIT 1000`, LeakVariantUnopenable, retry, LeakVariantUnopenable, retry)
+		LIMIT 1000`
+
+// pruneVersionHistorySQL drops archived versions outside the retention window. The newest version
+// is read through a derived table: MySQL refuses a DELETE whose subquery names its own target
+// table (error 1093) and materialises a derived table first.
+const pruneVersionHistorySQL = `
+		DELETE FROM secret_versions
+		WHERE secret_id = ?
+		  AND version <= (SELECT newest FROM (SELECT MAX(version) AS newest FROM secret_versions WHERE secret_id = ?) AS mx) - ?`
+
+// unprintedVersions lists retained versions with no print, plus those marked unopenable longer ago
+// than unopenableRetryAfter. Versions never tried come first, so permanently unopenable ones can
+// never crowd new work out of the batch.
+func (s *Service) unprintedVersions(ctx context.Context) ([]pendingVersion, error) {
+	retry := time.Now().UTC().Add(-unopenableRetryAfter).Format(time.RFC3339)
+	rows, err := s.db.QueryContext(ctx, unprintedVersionsSQL, LeakVariantUnopenable, retry, LeakVariantUnopenable, retry)
 	if err != nil {
 		return nil, fmt.Errorf("listing unprinted secret versions: %w", err)
 	}
@@ -327,7 +339,7 @@ func (s *Service) unprintedVersions(ctx context.Context) ([]pendingVersion, erro
 	var todo []pendingVersion
 	for rows.Next() {
 		var p pendingVersion
-		var tried bool
+		var tried int
 		if err := rows.Scan(&p.id, &p.version, &p.ciphertext, &tried); err != nil {
 			return nil, fmt.Errorf("scanning an unprinted version: %w", err)
 		}

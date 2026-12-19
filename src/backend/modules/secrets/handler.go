@@ -309,6 +309,7 @@ func (h *Handler) HandlePatch(w http.ResponseWriter, r *http.Request) {
 		EntityName: sec.Name,
 		Details:    details,
 	})
+	h.auditMoveWidened(r, sec.ID, sec.Name, sec.MoveWidened)
 
 	full, err := h.service.WithLifecycle(r.Context(), sec)
 	if err != nil {

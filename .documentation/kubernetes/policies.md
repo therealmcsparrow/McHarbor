@@ -65,7 +65,7 @@ Two cases are destructive and need the namespace name typed (the request carries
 
 ### What happens if an apply fails part way
 
-McHarbor records the assignment as **applying** before it touches the cluster, and marks it **applied** only when every write succeeded. A network pack writes its allow objects (the DNS allowance) before its deny objects, so a failure never leaves a namespace denied without DNS. On any failure the objects this attempt created are deleted again, deny first; a Pod Security patch whose record cannot be completed is patched back to the labels it replaced. The record is then left **failed** (or still **applying** when the store itself is failing), and **Revert** works from it either way.
+McHarbor records the assignment as **applying** before it touches the cluster, and marks it **applied** only when every write succeeded. A network pack writes its allow objects (the DNS allowance) before its deny objects, so a failure never leaves a namespace denied without DNS. On any failure the objects this attempt created are deleted again, deny first, on a fresh 30 second context, so a timed-out request does not stop the rollback; a Pod Security patch whose record cannot be completed is patched back to the labels it replaced. The record is then left **failed** (or still **applying** when the store itself is failing), and **Revert** works from it either way. When the pack replaces one that was applied before, the last good pack, templates and labels stay in the record and the failed attempt is kept beside it; **Revert** deletes the objects of both. The Policies table shows **Applying** or **Apply failed** in the drift column, and the namespace dialog explains it.
 
 **Refused:** enforcing a level, and the two default-deny packs, on `kube-system`, `kube-public`, `kube-node-lease` and McHarbor's own `mcharbor-*` namespaces. **Observe only** and the allow packs are permitted there.
 
@@ -76,11 +76,11 @@ A held apply goes through the approvals queue like any other plugin action (`plu
 **Revert** on a row picks what to undo:
 
 - **Pod Security labels** put the six `pod-security.kubernetes.io/*` labels back the way they were before McHarbor first applied a pack to the namespace: a label that was absent is removed, one that was present gets its old value. Changing from one PSS pack to another keeps that original record.
-- **A network pack** deletes only the policies the stored record renders (`mcharbor-pack-<pack>-<n>`), and only while they still carry both McHarbor pack labels for that pack. Labels alone never select an object: a policy with copied labels but another name survives, and so does a recorded name whose labels someone removed.
+- **A network pack** deletes only the policies the stored record renders (`mcharbor-pack-<pack>-<n>`), and only while they still carry both McHarbor pack labels for that pack. Labels alone never select an object: a policy with copied labels but another name survives, and so does a recorded name whose labels someone removed. The default-deny objects are deleted before the allow objects, and a record that failed on a re-apply also clears whatever the failed attempt left behind.
 
 ## Drift and alerts
 
-McHarbor stores what it applied (`plugin_kubernetes_policy_assignments`, plugin migration `0003_policy_packs.sql`). A namespace is drifted when a label the pack set has another value, or a pack object is missing, lost a label or has a different spec. The alert condition **Namespace policy drift** (`namespace_policy_drift`, source Kubernetes) fires per drifted namespace; only namespaces with a pack are subjects.
+McHarbor stores what it applied (`plugin_kubernetes_policy_assignments`, plugin migration `0003_policy_packs.sql`). A namespace is drifted when a label the pack set has another value, or a pack object is missing, lost a label or has a different spec. The alert condition **Namespace policy drift** (`namespace_policy_drift`, source Kubernetes) fires per drifted namespace; only namespaces with a pack are subjects. Drift is measured only for an **applied** record: a failed or applying one is shown as its state and never counts as drift or fires the alert.
 
 ## Reports and runbooks
 

@@ -4,17 +4,21 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@core/api/client';
 import { useEnvironmentStore } from '@resources/stores/environment';
+import type { LogWindow } from '../lineWindow';
 
-export function useContainerLogs(containerId: string, tail = 500, live = false) {
+/** Reads a container's logs: the last `tail` lines, or the lines inside the window. */
+export function useContainerLogs(containerId: string, tail = 500, live = false, win?: LogWindow) {
   const envId = useEnvironmentStore((state) => state.currentId);
+  // A window sends no tail: Docker applies tail before the time filter, which would empty a window
+  // over older lines. The server bounds a window's size itself.
 
   return useQuery({
-    queryKey: ['container-logs', envId, containerId, tail],
+    queryKey: ['container-logs', envId, containerId, win ? 'window' : tail, win?.since ?? '', win?.until ?? ''],
     queryFn: () =>
       api
         .get<{ logs: string }>(`/containers/${containerId}/logs`, {
-          tail: String(tail),
           timestamps: 'true',
+          ...(win ? { since: win.since, until: win.until } : { tail: String(tail) }),
           ...(envId ? { env: envId } : {}),
         })
         .then((response) => response.data?.logs ?? ''),

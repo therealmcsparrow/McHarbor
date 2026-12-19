@@ -29,9 +29,14 @@ type spendOnce struct {
 	onRedeem  func()
 }
 
-func (s *spendOnce) Propose(_ context.Context, p approvalsc.Proposal) (string, error) {
+func (s *spendOnce) Propose(_ context.Context, p approvalsc.Proposal) (approvalsc.Proposed, error) {
 	s.proposed = append(s.proposed, p)
-	return "appr" + string(rune('0'+len(s.proposed))), nil
+	return approvalsc.Proposed{ID: "appr" + string(rune('0'+len(s.proposed)))}, nil
+}
+
+func (s *spendOnce) Supersede(_ context.Context, _, _, _ string, subject approvalsc.Subject) error {
+	s.cancelled = append(s.cancelled, subject)
+	return nil
 }
 
 func (s *spendOnce) Redeem(_ context.Context, id, requesterID string, subject approvalsc.Subject) error {

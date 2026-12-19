@@ -350,6 +350,16 @@ contributes:
       label_key: availability.pod
       i18n_ns: kubernetes
       permission: kubernetes.view
+    - kind: availability-source
+      subject_type: k8s_deployment
+      label_key: availability.deployment
+      i18n_ns: kubernetes
+      permission: kubernetes.view
+    - kind: availability-source
+      subject_type: k8s_statefulset
+      label_key: availability.statefulset
+      i18n_ns: kubernetes
+      permission: kubernetes.view
   routes:
     # The cluster listing is gated on `view`, not `clusters.manage`, because
     # every page's cluster picker reads it. The response carries names and

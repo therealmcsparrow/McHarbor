@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -16,6 +17,7 @@ import (
 	"github.com/rs/xid"
 
 	coredb "github.com/therealmcsparrow/mcharbor/core/db"
+	"github.com/therealmcsparrow/mcharbor/core/rbac"
 )
 
 // Folder limits. A folder is the `/`-separated path in a secret's group_name; the column's 64
@@ -396,6 +398,11 @@ func (s *Service) DeleteFolder(ctx context.Context, userID, envID, path string) 
 		return fmt.Errorf("beginning folder delete: %w", err)
 	}
 	defer coredb.RollbackTx(tx)
+	// Deleting a folder drops its grants, which can widen what its parent's subtree allows: it
+	// serializes with moves and grant changes like they do with each other.
+	if err := lockFolderAccess(ctx, tx); err != nil {
+		return err
+	}
 	inside, err := s.secretsUnder(ctx, tx, path)
 	if err != nil {
 		return err
@@ -424,16 +431,25 @@ func (s *Service) DeleteFolder(ctx context.Context, userID, envID, path string) 
 type RenameResult struct {
 	Secrets int `json:"secrets"`
 	Folders int `json:"folders"`
+	// Widened lists who gained access through a rename a secrets.manage_global holder made; the
+	// handler audits it at warning. Empty for a rename that changed nobody's access.
+	Widened []string `json:"widened,omitempty"`
 }
 
 // afterRenameChecks is a test seam between the first pass of checks and the transaction, where a
 // concurrent writer lands.
 var afterRenameChecks func()
 
+// afterGateRead is a test seam run once a folder gate has read the grants, where a concurrent grant
+// change lands; a check that reads them inside its transaction must not act on the stale copy.
+var afterGateRead func()
+
 // RenameFolder moves folder from (with everything under it, and its grants) to the path to. It is
-// all or nothing: every secret inside must pass the rule a single move does (secrets.manage at
-// its own scope, manage_global for a global or application one, and the folder rule on both
-// ends), every folder object below must too, and a system secret inside refuses the rename.
+// all or nothing: the mover needs manage on the folder and on the folder it moves into, every
+// secret inside needs secrets.manage at its own scope (manage_global for a global or application
+// one) and may not end up with wider access for the mover once the grants have travelled
+// (authorizeRenamed), every folder object below is held to the same, and a system secret inside
+// refuses the rename.
 //
 // The checks run twice: once before the transaction, so a refusal costs no write lock, and again
 // on the rows the transaction itself selects, so a secret filed in the folder meanwhile is both
@@ -449,7 +465,7 @@ func (s *Service) RenameFolder(ctx context.Context, userID, envID, from, to stri
 	if userID == "" {
 		return nil, fmt.Errorf("%w: no caller", ErrAccessDenied)
 	}
-	if _, _, err := s.planRename(ctx, s.db, userID, envID, from, to); err != nil {
+	if _, _, _, err := s.planRename(ctx, s.db, userID, envID, from, to); err != nil {
 		return nil, err
 	}
 	if afterRenameChecks != nil {
@@ -468,72 +484,274 @@ func (s *Service) RenameFolder(ctx context.Context, userID, envID, from, to stri
 }
 
 // planRename reads the subtree on q and checks every row of it, returning what would move.
-func (s *Service) planRename(ctx context.Context, q querier, userID, envID, from, to string) ([]folderSecret, []string, error) {
-	gate, err := s.folderGate(ctx, userID)
+// The last result lists who would gain access (see renameWidening); it is empty for a rename that
+// changes nobody's access, and non-empty only when the mover holds secrets.manage_global.
+func (s *Service) planRename(ctx context.Context, q querier, userID, envID, from, to string) ([]folderSecret, []string, []string, error) {
+	gate, err := s.folderGateOn(ctx, q, userID)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	inside, err := s.secretsUnder(ctx, q, from)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	folders, err := s.explicitFolders(ctx, q, from)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	if len(inside) == 0 && len(folders) == 0 {
-		return nil, nil, ErrFolderNotFound
+		return nil, nil, nil, ErrFolderNotFound
 	}
 	taken, err := s.secretsUnder(ctx, q, to)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	takenFolders, err := s.explicitFolders(ctx, q, to)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	if len(taken) > 0 || len(takenFolders) > 0 {
-		return nil, nil, ErrFolderExists
+		return nil, nil, nil, ErrFolderExists
 	}
 	if err := s.requireFolderManage(ctx, gate, envID, from); err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	if parent := folderParent(to); parent != "" {
 		if err := s.requireFolderManage(ctx, gate, envID, parent); err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 	}
-	// Folder objects with no secret still carry grants: each is moved like a secret would be.
+	// The renamed folder's grants travel with it, but the grants of the folders above it do not: the
+	// folders above the new path apply instead. When that could give anyone, the mover included, an
+	// action they lack today, the rename is a change of access and needs secrets.manage_global.
+	after, err := gate.renamed(from, to)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	widened := gate.renameWidening(from, to)
+	moverWidens := false
 	for _, p := range folders {
 		dst, ok := rebase(p, from, to)
 		if !ok {
-			return nil, nil, ErrFolderInvalid
+			return nil, nil, nil, ErrFolderInvalid
 		}
-		if err := gate.authorizeMove(ctx, envID, p, envID, dst); err != nil {
-			return nil, nil, err
+		w, err := gate.authorizeRenamed(ctx, after, envID, p, dst)
+		if err != nil {
+			return nil, nil, nil, err
 		}
+		moverWidens = moverWidens || w
 	}
 	for _, sec := range inside {
 		// Edit and bulk refuse a host-managed secret; a rename may not move one either.
 		if sec.system {
-			return nil, nil, fmt.Errorf("%w: secret %s in folder %q", ErrSystemImmutable, sec.id, sec.group)
+			return nil, nil, nil, fmt.Errorf("%w: secret %s in folder %q", ErrSystemImmutable, sec.id, sec.group)
 		}
 		dst, ok := rebase(sec.group, from, to)
 		if !ok {
-			return nil, nil, ErrFolderInvalid
+			return nil, nil, nil, ErrFolderInvalid
 		}
 		if err := ValidateFolderPath(dst); err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		row := &Secret{ID: sec.id, Scope: sec.scope, EnvironmentID: emptyToNil(&sec.env), Group: &sec.group}
 		if err := s.requireRole(ctx, AccessRequest{UserID: userID, Secret: row, Action: ActionManage}); err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
-		if err := gate.authorizeMove(ctx, sec.env, sec.group, sec.env, dst); err != nil {
-			return nil, nil, err
+		w, err := gate.authorizeRenamed(ctx, after, sec.env, sec.group, dst)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		moverWidens = moverWidens || w
+	}
+	if moverWidens && len(widened) == 0 {
+		widened = []string{"user:" + userID + " (the mover)"}
+	}
+	if len(widened) > 0 && userID != systemUserID {
+		if err := s.requirePermission(ctx, userID, "", rbac.PermSecretsManageGlobal); err != nil {
+			return nil, nil, nil, fmt.Errorf("%w (%s): %w", ErrMoveWidensAccess, strings.Join(widened, "; "), err)
 		}
 	}
-	return inside, folders, nil
+	return inside, folders, widened, nil
+}
+
+// ErrMoveWidensAccess refuses a folder rename or a secret move that would give someone an action on
+// a secret they lack today, for a mover without secrets.manage_global (the authority that edits
+// grants).
+var ErrMoveWidensAccess = fmt.Errorf("%w: the move would widen access to the secrets it moves", ErrAccessDenied)
+
+// renameWidening lists who could gain an action on the renamed folder's contents. The grants of
+// from and below travel; the grant-carrying folders above from are replaced by those above to.
+func (g *accessGate) renameWidening(from, to string) []string {
+	return widening(g.grantChain(folderParent(folderKey(from))), g.grantChain(folderParent(folderKey(to))), g.grants[folderKey(from)])
+}
+
+// secretMoveWidening lists who could gain an action on one secret moved from folder src to dst: a
+// secret carries no grants of its own, so the whole chain of src is replaced by that of dst.
+func (g *accessGate) secretMoveWidening(src, dst string) []string {
+	if folderKey(src) == folderKey(dst) {
+		return nil
+	}
+	return widening(g.grantChain(folderKey(src)), g.grantChain(folderKey(dst)), nil)
+}
+
+// widening lists who could gain an action when the grant chain before is replaced by afterChain
+// (own travels unchanged), as "<type>:<id> <actions>" ("anyone" for a holder of the role
+// permissions alone). Nothing widens when every level left behind is matched by one in afterChain
+// granting no more (a subset of its grants), so passing the new chain implies passing the old one.
+// Otherwise the per-principal gains are listed, or, when no single principal stands out, the
+// folders whose access stops applying.
+func widening(before, afterChain []grantLevel, own []folderGrant) []string {
+	var dropped []string
+	for _, left := range before {
+		if !slices.ContainsFunc(afterChain, func(stay grantLevel) bool { return grantSubset(stay.grants, left.grants) }) {
+			dropped = append(dropped, left.path)
+		}
+	}
+	if len(dropped) == 0 {
+		return nil
+	}
+	var out []string
+	for _, p := range chainPrincipals(before, afterChain, own) {
+		var gained []string
+		for _, a := range Actions() {
+			if chainAllows(afterChain, own, p, a) && !chainAllows(before, own, p, a) {
+				gained = append(gained, string(a))
+			}
+		}
+		if len(gained) > 0 {
+			out = append(out, p.label()+" "+strings.Join(gained, ","))
+		}
+	}
+	if len(out) == 0 {
+		out = []string{"access of " + strings.Join(dropped, ", ") + " no longer applies"}
+	}
+	return out
+}
+
+// grantLevel is one grant-carrying folder on a path and its grants.
+type grantLevel struct {
+	path   string
+	grants []folderGrant
+}
+
+// grantChain is every grant-carrying folder from the root down to folder (a folder key).
+func (g *accessGate) grantChain(folder string) []grantLevel {
+	var chain []grantLevel
+	for _, path := range FolderAncestors(folder) {
+		if grants, ok := g.grants[path]; ok {
+			chain = append(chain, grantLevel{path: path, grants: grants})
+		}
+	}
+	return chain
+}
+
+// grantSubset reports whether every grant in sub is also in super.
+func grantSubset(sub, super []folderGrant) bool {
+	for _, gr := range sub {
+		if !slices.Contains(super, gr) {
+			return false
+		}
+	}
+	return true
+}
+
+// grantee is one principal a widening is reported for; kind "*" stands for anyone.
+type grantee struct{ kind, id string }
+
+func (p grantee) label() string {
+	if p.kind == "*" {
+		return "anyone"
+	}
+	return p.kind + ":" + p.id
+}
+
+// chainPrincipals lists every principal named by the chains, plus anyone, in a stable order.
+func chainPrincipals(before, after []grantLevel, own []folderGrant) []grantee {
+	seen := map[grantee]bool{}
+	out := []grantee{{kind: "*"}}
+	add := func(grants []folderGrant) {
+		for _, gr := range grants {
+			p := grantee{kind: gr.principalType, id: gr.principalID}
+			if !seen[p] {
+				seen[p] = true
+				out = append(out, p)
+			}
+		}
+	}
+	for _, lvl := range append(slices.Clone(before), after...) {
+		add(lvl.grants)
+	}
+	add(own)
+	slices.SortStableFunc(out[1:], func(a, b grantee) int { return strings.Compare(a.label(), b.label()) })
+	return out
+}
+
+// chainAllows reports whether principal p alone passes every level of chain and the travelling
+// folder's own grants for action, with view implied by any grant, the rule allows applies.
+func chainAllows(chain []grantLevel, own []folderGrant, p grantee, action Action) bool {
+	levels := make([][]folderGrant, 0, len(chain)+1)
+	for _, lvl := range chain {
+		levels = append(levels, lvl.grants)
+	}
+	if own != nil {
+		levels = append(levels, own)
+	}
+	for _, grants := range levels {
+		if p.kind == "*" {
+			return false
+		}
+		if !slices.ContainsFunc(grants, func(gr folderGrant) bool {
+			return gr.principalType == p.kind && gr.principalID == p.id && (gr.action == action || action == ActionView)
+		}) {
+			return false
+		}
+	}
+	return true
+}
+
+// renamed is the gate as it will read once folder from is renamed to: the grants of from and of
+// every folder object under it are keyed by their new paths. A grant already stored at a new path
+// fails closed, since merging two grant lists could widen one with the other.
+func (g *accessGate) renamed(from, to string) (*accessGate, error) {
+	fromKey, toKey := folderKey(from), folderKey(to)
+	grants := make(map[string][]folderGrant, len(g.grants))
+	for key, list := range g.grants {
+		if moved, ok := rebase(key, fromKey, toKey); ok {
+			key = moved
+		}
+		if _, dup := grants[key]; dup {
+			return nil, fmt.Errorf("%w: folder %q already carries grants", ErrFolderExists, key)
+		}
+		grants[key] = list
+	}
+	return &accessGate{s: g.s, userID: g.userID, grants: grants, roles: g.roles}, nil
+}
+
+// authorizeRenamed reports whether carrying one row from src to dst inside a folder rename would let
+// the mover take an action on it (dst under after) they may not take now (src under g), with the
+// mover's own roles. Together with renameWidening, which covers every other grantee, it decides
+// whether the rename needs secrets.manage_global.
+func (g *accessGate) authorizeRenamed(ctx context.Context, after *accessGate, env, src, dst string) (bool, error) {
+	if g.userID == systemUserID {
+		return false, nil
+	}
+	for _, action := range Actions() {
+		now, err := after.allows(ctx, env, dst, action)
+		if err != nil {
+			return false, err
+		}
+		if !now {
+			continue
+		}
+		was, err := g.allows(ctx, env, src, action)
+		if err != nil {
+			return false, err
+		}
+		if !was {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 // renameOnce is one attempt: select the subtree inside the transaction, check it again, move it.
@@ -545,16 +763,22 @@ func (s *Service) renameOnce(ctx context.Context, userID, envID, from, to string
 		return nil, fmt.Errorf("beginning folder rename: %w", err)
 	}
 	defer coredb.RollbackTx(tx)
-	inside, folders, err := s.planRename(ctx, tx, userID, envID, from, to)
+	if err := lockFolderAccess(ctx, tx); err != nil {
+		return nil, err
+	}
+	inside, folders, widened, err := s.planRename(ctx, tx, userID, envID, from, to)
 	if err != nil {
 		return nil, err
 	}
 	now := time.Now().UTC().Format(time.RFC3339)
-	moved := &RenameResult{}
+	moved := &RenameResult{Widened: widened}
 	for _, sec := range inside {
 		newGroup, _ := rebase(sec.group, from, to) // checked in planRename
 		if _, err := tx.ExecContext(ctx, "UPDATE secrets SET group_name = ?, updated_at = ? WHERE id = ?", newGroup, now, sec.id); err != nil {
 			return nil, fmt.Errorf("moving secret to renamed folder: %w", err)
+		}
+		if err := flagMove(ctx, tx, sec.id, sec.group, newGroup, userID, now); err != nil {
+			return nil, err
 		}
 		moved.Secrets++
 	}
@@ -675,6 +899,9 @@ func (s *Service) SetFolderGrants(ctx context.Context, userID, path string, gran
 		return nil, nil, fmt.Errorf("beginning grant change: %w", err)
 	}
 	defer coredb.RollbackTx(tx)
+	if err := lockFolderAccess(ctx, tx); err != nil {
+		return nil, nil, err
+	}
 	folderID, err := s.ensureFolder(ctx, tx, userID, path)
 	if err != nil {
 		return nil, nil, err

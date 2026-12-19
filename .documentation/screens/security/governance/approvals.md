@@ -39,7 +39,9 @@ rather than queuing a second.
 `executed`. Nothing moves backwards. A request expires when its window (`expiry_minutes` on the
 rule, default 1440) passes, whether it was pending or approved but not yet run; expiry is
 applied on every read, so there is no background job to wait for. **Withdraw** lets the
-requester cancel an open request.
+requester cancel an open request. A cancelled request shows who cancelled it
+(`cancelledBy`, `cancelledByName`): the requester, or, for a held secret-policy change that
+another administrator replaced with a newer one, that administrator.
 
 An executed request records the replayed response's HTTP status and code. When the replay
 failed (status 400 or above) the row shows the error icon; open it for the status and code.

@@ -93,6 +93,19 @@ type NamespacePolicy struct {
 	Coverage          Coverage       `json:"coverage"`
 	Packs             []string       `json:"packs"`
 	Drift             []string       `json:"drift"`
+	// State is the least settled state among the namespace's records (failed, applying,
+	// applied), empty without one. Drift is only measured for an applied record, so a failed
+	// apply is shown as failed and not as drift.
+	State string `json:"state,omitempty"`
+}
+
+// worseState returns the less settled of two record states.
+func worseState(a, b string) string {
+	rank := map[string]int{"": 0, policyStateApplied: 1, policyStateApplying: 2, policyStateFailed: 3}
+	if rank[b] > rank[a] {
+		return b
+	}
+	return a
 }
 
 // PolicyOverview is the whole check for one cluster.
@@ -306,17 +319,21 @@ func namespaceRow(ns *corev1.Namespace, pods []corev1.Pod, policies []networking
 		return row, err
 	}
 	for _, a := range assigned {
+		row.State = worseState(row.State, a.State)
+		measure := a.State == policyStateApplied
 		switch a.Kind {
 		case policyKindPSS:
 			row.Packs = append(row.Packs, a.Pack)
-			if d := pssDrift(a.Labels, ns.Labels); len(d) > 0 {
+			if d := pssDrift(a.Labels, ns.Labels); measure && len(d) > 0 {
 				row.Drift = append(row.Drift, d...)
 			}
 		case policyKindNetpol:
 			for _, t := range a.Templates {
 				row.Packs = append(row.Packs, t.Pack)
 			}
-			row.Drift = append(row.Drift, netpolDrift(ns.Name, a.Templates, policies)...)
+			if measure {
+				row.Drift = append(row.Drift, netpolDrift(ns.Name, a.Templates, policies)...)
+			}
 		}
 	}
 	return row, nil
@@ -682,8 +699,14 @@ func (s *policyService) applyPSS(ctx context.Context, c policyCluster, cluster, 
 	if found {
 		previous = existing.Previous
 	}
-	if err := s.store.put(ctx, PolicyAssignment{ClusterID: cluster, Namespace: req.Namespace, Kind: policyKindPSS, Pack: req.Pack,
-		Labels: plan.labels, Previous: previous, AppliedBy: user, State: policyStateApplying}); err != nil {
+	rec := PolicyAssignment{ClusterID: cluster, Namespace: req.Namespace, Kind: policyKindPSS, Pack: req.Pack,
+		Labels: plan.labels, Previous: previous, AppliedBy: user, State: policyStateApplying}
+	final := rec
+	if found && hasGoodRecord(existing) {
+		rec.Pack, rec.Labels, rec.AppliedBy = existing.Pack, existing.Labels, existing.AppliedBy
+		rec.Attempt = &policyAttempt{Pack: req.Pack, Labels: plan.labels}
+	}
+	if err := s.store.put(ctx, rec); err != nil {
 		return err
 	}
 	warnings, err := c.patchNamespace(ctx, req.Namespace, pssApplyPatch(plan.ns.ResourceVersion, plan.labels), false)
@@ -695,7 +718,7 @@ func (s *policyService) applyPSS(ctx context.Context, c policyCluster, cluster, 
 		return err
 	}
 	out.Warnings = append(out.Warnings, warnings...)
-	if err := s.store.setState(ctx, cluster, req.Namespace, policyKindPSS, policyStateApplied); err != nil {
+	if err := s.store.complete(ctx, final); err != nil {
 		rollbackErr := s.rollbackLabels(ctx, c, req.Namespace, before)
 		s.markFailed(ctx, cluster, req.Namespace, policyKindPSS)
 		return errors.Join(err, rollbackErr)
@@ -705,6 +728,8 @@ func (s *policyService) applyPSS(ctx context.Context, c policyCluster, cluster, 
 
 // rollbackLabels patches the six PSS labels back to before, at the namespace's current version.
 func (s *policyService) rollbackLabels(ctx context.Context, c policyCluster, namespace string, before map[string]string) error {
+	ctx, cancel := cleanupContext(ctx)
+	defer cancel()
 	ns, err := c.namespace(ctx, namespace)
 	if err != nil {
 		return fmt.Errorf("rolling back Pod Security labels: %w", err)
@@ -718,6 +743,8 @@ func (s *policyService) rollbackLabels(ctx context.Context, c policyCluster, nam
 // markFailed leaves the record failed; a store that cannot write that either keeps applying,
 // which revert treats the same.
 func (s *policyService) markFailed(ctx context.Context, cluster, namespace, kind string) {
+	ctx, cancel := cleanupContext(ctx)
+	defer cancel()
 	if err := s.store.setState(ctx, cluster, namespace, kind, policyStateFailed); err != nil && s.log != nil {
 		s.log.Error("kubernetes: marking a policy assignment failed did not save", "cluster", cluster,
 			"namespace", namespace, "kind", kind, "error", err)
@@ -732,19 +759,32 @@ func (s *policyService) applyNetpol(ctx context.Context, c policyCluster, cluste
 	if err != nil {
 		return err
 	}
-	existing, _, err := s.store.get(ctx, cluster, req.Namespace, policyKindNetpol)
+	existing, found, err := s.store.get(ctx, cluster, req.Namespace, policyKindNetpol)
 	if err != nil {
 		return err
 	}
-	params, _ := validateNetpolParams(req.Pack, req.Params)
+	params, err := validateNetpolParams(req.Pack, req.Params)
+	if err != nil {
+		return err
+	}
 	templates := withTemplate(existing.Templates, netpolTemplate{Pack: req.Pack, Params: params})
-	if err := s.store.put(ctx, PolicyAssignment{ClusterID: cluster, Namespace: req.Namespace, Kind: policyKindNetpol,
-		Pack: templatePacks(templates), Templates: templates, AppliedBy: user, State: policyStateApplying}); err != nil {
+	final := PolicyAssignment{ClusterID: cluster, Namespace: req.Namespace, Kind: policyKindNetpol,
+		Pack: templatePacks(templates), Templates: templates, AppliedBy: user}
+	rec := final
+	rec.State = policyStateApplying
+	if found && hasGoodRecord(existing) {
+		rec.Pack, rec.Templates, rec.AppliedBy = existing.Pack, existing.Templates, existing.AppliedBy
+		rec.Attempt = &policyAttempt{Pack: final.Pack, Templates: templates}
+	}
+	if err := s.store.put(ctx, rec); err != nil {
 		return err
 	}
 	var created []string
 	fail := func(cause error) error {
 		var rollback []error
+		// The request context may be spent by now; the rollback gets its own bounded one.
+		ctx, cancel := cleanupContext(ctx)
+		defer cancel()
 		for i := len(created) - 1; i >= 0; i-- {
 			if err := c.deleteNetworkPolicy(ctx, req.Namespace, created[i]); err != nil && !apierrors.IsNotFound(err) {
 				rollback = append(rollback, err)
@@ -765,10 +805,34 @@ func (s *policyService) applyNetpol(ctx context.Context, c policyCluster, cluste
 		out.Objects = append(out.Objects, name)
 		out.Warnings = append(out.Warnings, warnings...)
 	}
-	if err := s.store.setState(ctx, cluster, req.Namespace, policyKindNetpol, policyStateApplied); err != nil {
+	if err := s.store.complete(ctx, final); err != nil {
 		return fail(err)
 	}
 	return nil
+}
+
+// cleanupContext is a fresh bounded context for undoing a failed apply; it keeps the
+// request's values but not its deadline, which a timeout may already have spent.
+func cleanupContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), requestTimeout)
+}
+
+// hasGoodRecord reports whether a stored assignment still holds a pack that was applied
+// successfully, which a failed re-apply must not overwrite.
+func hasGoodRecord(a PolicyAssignment) bool {
+	return a.State == policyStateApplied || a.Attempt != nil
+}
+
+// attemptObjects is what a revert may delete for a record: the objects of its last good
+// templates plus those of a failed attempt, which may have left some behind.
+func attemptObjects(namespace string, a PolicyAssignment, pack string) map[string]string {
+	out := recordedObjects(namespace, a.Templates, pack)
+	if a.Attempt != nil {
+		for name, p := range recordedObjects(namespace, a.Attempt.Templates, pack) {
+			out[name] = p
+		}
+	}
+	return out
 }
 
 // withTemplate adds or replaces t in a template set, keeping pack order stable.
@@ -863,7 +927,7 @@ func (s *policyService) Revert(ctx context.Context, clusterID string, req Revert
 	if err != nil {
 		return out, cluster, err
 	}
-	for _, name := range revertTargets(live, recordedObjects(req.Namespace, existing.Templates, req.Pack)) {
+	for _, name := range revertTargets(live, attemptObjects(req.Namespace, existing, req.Pack)) {
 		if err := c.deleteNetworkPolicy(ctx, req.Namespace, name); err != nil && !apierrors.IsNotFound(err) {
 			return out, cluster, err
 		}
@@ -873,6 +937,9 @@ func (s *policyService) Revert(ctx context.Context, clusterID string, req Revert
 	if len(remaining) == 0 {
 		return out, cluster, s.store.remove(ctx, cluster, req.Namespace, policyKindNetpol)
 	}
+	// The revert deleted whatever the failed attempt left of the named pack; the record is
+	// the remaining good set again.
+	existing.Attempt, existing.State = nil, policyStateApplied
 	existing.Templates, existing.Pack = remaining, templatePacks(remaining)
 	return out, cluster, s.store.put(ctx, existing)
 }
@@ -890,6 +957,9 @@ func (s *policyService) Drift(ctx context.Context, clusterID string) (map[string
 	}
 	out := map[string][]string{}
 	for _, a := range assignments {
+		if a.State != policyStateApplied {
+			continue
+		}
 		var drift []string
 		switch a.Kind {
 		case policyKindPSS:

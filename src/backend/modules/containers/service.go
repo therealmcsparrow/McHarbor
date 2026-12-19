@@ -1798,21 +1798,7 @@ func (s *Service) Logs(ctx context.Context, envID, id string, query LogsQuery) (
 		stderr = true
 	}
 
-	tail := query.Tail
-	if tail == "" {
-		tail = "100"
-	}
-
-	opts := client.ContainerLogsOptions{
-		ShowStdout: stdout,
-		ShowStderr: stderr,
-		Tail:       tail,
-		Timestamps: true,
-	}
-
-	if query.Since != "" {
-		opts.Since = query.Since
-	}
+	opts := logsOptions(query, stdout, stderr)
 
 	reader, err := cli.ContainerLogs(ctx, id, opts)
 	if err != nil {
@@ -1836,12 +1822,39 @@ func (s *Service) Logs(ctx context.Context, envID, id string, query LogsQuery) (
 	// Demux if container is not TTY
 	infoRes, inspectErr := cli.ContainerInspect(ctx, id, client.ContainerInspectOptions{})
 	info := infoRes.Container
+	text := buf.String()
 	if inspectErr == nil && !info.Config.Tty {
 		demuxed := docker.DemuxDockerStream(buf.Bytes())
-		return demuxed.Stdout + demuxed.Stderr, nil
+		text = demuxed.Stdout + demuxed.Stderr
 	}
+	if query.Until != "" {
+		text = windowLogLines(text, query.Since, query.Until, maxWindowLogLines)
+	}
+	return text, nil
+}
 
-	return buf.String(), nil
+// maxWindowLogLines bounds a time-windowed read, which carries no tail to limit it.
+const maxWindowLogLines = 5000
+
+// logsOptions builds the SDK options. A window (until set) is read without tail: Docker applies
+// tail to the whole log before the since/until filter, so a tail would empty a window over older
+// lines. The size is bounded after filtering instead.
+func logsOptions(query LogsQuery, stdout, stderr bool) client.ContainerLogsOptions {
+	tail := query.Tail
+	if tail == "" {
+		tail = "100"
+	}
+	if query.Until != "" {
+		tail = "all"
+	}
+	return client.ContainerLogsOptions{
+		ShowStdout: stdout,
+		ShowStderr: stderr,
+		Tail:       tail,
+		Since:      query.Since,
+		Until:      query.Until,
+		Timestamps: true,
+	}
 }
 
 // Stats returns container resource usage statistics.

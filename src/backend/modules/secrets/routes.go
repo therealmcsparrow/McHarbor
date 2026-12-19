@@ -88,6 +88,11 @@ func Mount(app *router.AppDeps, proposer approvalsc.Proposer) {
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsView)).Get("/impact", h.HandleImpact)
 				r.With(rbac.RequirePermission(app.RBACService, PermSecretsApply)).Post("/apply", h.HandleApply, apispec.Request(coresecrets.ApplyRequest{}))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsManage)).Post("/references/prune", h.HandlePruneReferences, apispec.Request(coresecrets.ApplyRequest{}))
+				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsView)).Get("/move-review", h.HandleGetMoveReview, apispec.Response(coresecrets.MoveReview{}),
+					apispec.Describe("The open flag of a secret moved to another folder while resources used it, or null. Its links keep resolving; the flag asks for a review."))
+				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsManage)).Delete("/move-review", h.HandleMarkMoveReviewed,
+					apispec.Query("movedAt", "The movedAt of the move being marked; a newer move answers 409 err.secret.move_review_stale."),
+					apispec.Describe("Marks the move reviewed; needs manage on the secret, folder grants included. Audited as secret.move_reviewed."))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsView)).Get("/versions", h.HandleVersions)
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsManage)).Post("/rollback", h.HandleRollback, apispec.Scoped(), apispec.Request(coresecrets.RollbackRequest{}))
 				r.With(rbac.RequireAnyPermission(app.RBACService, rbac.PermSecretsReveal, rbac.PermSecretsManageGlobal)).Post("/reveal", h.HandleReveal, apispec.Request(coresecrets.RevealRequest{}))

@@ -778,25 +778,55 @@ func (s *Service) RefreshPool(ctx context.Context, id string) (Pool, error) {
 	return s.applyPoolStats(ctx, pool, stats)
 }
 
-// samplePoolIfReachable samples a pool like RefreshPool but treats a failed sample as "not
-// reached": it writes nothing and returns false, so a transient agent outage is never stored
-// as the pool's state. The availability feed uses it; an operator's refresh keeps RefreshPool.
-func (s *Service) samplePoolIfReachable(ctx context.Context, id string) (Pool, bool, error) {
+// poolSample is what one availability sample of a pool found.
+type poolSample int
+
+const (
+	// poolNotReached means the agent could not be asked (offline, timeout, no bridge).
+	poolNotReached poolSample = iota
+	// poolSampled means the agent answered with stats, which are stored on the row.
+	poolSampled
+	// poolBroken means a reachable agent refused or failed the sample; nothing is stored.
+	poolBroken
+)
+
+// agentReportedFailure reports whether err is the agent answering with a failure. The host labels
+// every agent-side failure "refused"; the transport classes (no agent, offline, outdated, uplink
+// busy) and an error that did not come from the bridge mean the agent was not asked.
+func agentReportedFailure(err error) bool {
+	switch agentRPCCode(err) {
+	case "", rpcNotAgentEnv, rpcAgentOffline, rpcAgentOutdated, rpcUplinkBusy:
+		return false
+	}
+	return true
+}
+
+// samplePoolIfReachable samples a pool like RefreshPool but writes nothing on a failed sample,
+// so a transient agent outage is never stored as the pool's state. A failure that never reached
+// the agent (a bridge code, or the caller's context ending) is poolNotReached; one the agent
+// itself reported (host code "refused") is poolBroken. The availability feed uses it; an operator's refresh keeps RefreshPool.
+func (s *Service) samplePoolIfReachable(ctx context.Context, id string) (Pool, poolSample, error) {
 	pool, err := s.GetPool(ctx, id)
 	if err != nil {
-		return Pool{}, false, err
+		return Pool{}, poolNotReached, err
 	}
 	if s.rpc == nil {
-		return pool, false, nil
+		return pool, poolNotReached, nil
 	}
 	stats, err := s.rpc.PoolStats(ctx, pool.EnvironmentID, PoolRef{
 		ID: pool.ID, Name: pool.Name, Backend: pool.Backend, Target: pool.Target,
 	})
 	if err != nil {
-		return pool, false, nil
+		if ctx.Err() != nil || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) || !agentReportedFailure(err) {
+			return pool, poolNotReached, nil
+		}
+		return pool, poolBroken, nil
 	}
 	fresh, err := s.applyPoolStats(ctx, pool, stats)
-	return fresh, err == nil, err
+	if err != nil {
+		return pool, poolNotReached, err
+	}
+	return fresh, poolSampled, nil
 }
 
 // applyPoolStats stores a successful sample on the pool row and returns the updated pool.

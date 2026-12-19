@@ -32,6 +32,7 @@ const heartbeatEvery = 30 * time.Second
 // Vault is the slice of the secrets service the scanner needs; *coresecrets.Service implements it.
 type Vault interface {
 	BackfillLeakPrints(ctx context.Context) (coresecrets.LeakBackfill, error)
+	BackfillCopyLeakPrints(ctx context.Context) (coresecrets.LeakBackfill, error)
 	LeakIndex(ctx context.Context) (*coresecrets.LeakIndex, error)
 	DeliveredTo(ctx context.Context, secretID, envID, stack, container string) (bool, error)
 	LeakSecrets(ctx context.Context, ids []string) (map[string]coresecrets.LeakSecret, error)
@@ -194,6 +195,7 @@ func (sc *Scanner) Execute(ctx context.Context, id string, start time.Time) Run 
 		case res.Printed > 0:
 			sc.logger.Info("leakscan: fingerprinted secret versions", "count", res.Printed)
 		}
+		sc.backfillCopiesOnce(ctx, &run)
 	}
 	idx, err := sc.vault.LeakIndex(ctx)
 	if err != nil {
@@ -292,8 +294,9 @@ func (sc *Scanner) Execute(ctx context.Context, id string, start time.Time) Run 
 }
 
 // resolveGoneCopies resolves the findings of external copies that no longer exist (their source was
-// deleted or reconfigured, which drops the copy and its prints): nothing is left to rotate or
-// acknowledge, and an alert on one must not stay active forever.
+// deleted or reconfigured, which drops the copy and its prints): nothing is left to rotate, and an
+// alert on one must not stay active forever. An acknowledged finding resolves too, keeping who
+// accepted it and why, with a note that its source was removed.
 func (sc *Scanner) resolveGoneCopies(ctx context.Context) (int, error) {
 	open, err := sc.store.UnresolvedCopyFindings(ctx)
 	if err != nil || len(open) == 0 {
@@ -312,12 +315,74 @@ func (sc *Scanner) resolveGoneCopies(ctx context.Context) (int, error) {
 		if live[coresecrets.CopyKey{SourceID: f.SourceID, Ref: f.Ref}] {
 			continue
 		}
-		if err := sc.store.Resolve(ctx, f.ID); err != nil {
+		var err error
+		if f.Acknowledged {
+			err = sc.store.ResolveAcknowledged(ctx, f.ID, "source removed")
+		} else {
+			err = sc.store.Resolve(ctx, f.ID)
+		}
+		if err != nil {
 			return n, err
 		}
 		n++
 	}
 	return n, nil
+}
+
+// copyBackfillKind and copyBackfillKey name the cursor row that marks the one-time fingerprinting
+// of external copies stored before copies were printed at sync.
+const (
+	copyBackfillKind = "backfill"
+	copyBackfillKey  = "external-copies"
+)
+
+// copyBackfillRetryPrefix starts the marker of a backfill that finished with copies it could not
+// open: those are tried again once copyBackfillRetryAfter has passed, the rest are never revisited.
+const (
+	copyBackfillRetryPrefix = "retry:"
+	copyBackfillRetryAfter  = 24 * time.Hour
+)
+
+// copyBackfillPending reports whether the backfill still has work: no marker yet, or a retry marker
+// old enough that the copies it could not open are due again.
+func (sc *Scanner) copyBackfillPending(ctx context.Context) bool {
+	marker := sc.store.Cursor(ctx, copyBackfillKind, copyBackfillKey)
+	if marker == "" {
+		return true
+	}
+	stamp, ok := strings.CutPrefix(marker, copyBackfillRetryPrefix)
+	if !ok {
+		return false
+	}
+	at, err := time.Parse(time.RFC3339, stamp)
+	return err != nil || sc.store.now().Sub(at) > copyBackfillRetryAfter
+}
+
+// backfillCopiesOnce fingerprints pre-existing external copies on the leader. A copy that does not
+// open is marked and set aside, so one bad copy never keeps the walk going: the marker is written
+// when every other copy is done, as a retry marker when some could not open.
+func (sc *Scanner) backfillCopiesOnce(ctx context.Context, run *Run) {
+	if !sc.copyBackfillPending(ctx) {
+		return
+	}
+	res, err := sc.vault.BackfillCopyLeakPrints(ctx)
+	if err != nil {
+		sc.logger.Error("leakscan: fingerprinting existing external copies failed", "error", err)
+		run.Failed = append(run.Failed, failedFingerprints)
+		return
+	}
+	if res.Printed > 0 {
+		sc.logger.Info("leakscan: fingerprinted existing external copies", "count", res.Printed)
+	}
+	marker := sc.store.now().UTC().Format(time.RFC3339)
+	if res.Unopenable > 0 {
+		sc.logger.Warn("leakscan: external copies did not open; they are tried again after a day", "count", res.Unopenable)
+		run.Failed = append(run.Failed, failedFingerprints)
+		marker = copyBackfillRetryPrefix + marker
+	}
+	if err := sc.store.SetCursor(ctx, copyBackfillKind, copyBackfillKey, marker); err != nil {
+		sc.logger.Error("leakscan: recording the external copy backfill failed", "error", err)
+	}
 }
 
 // failedFingerprints names, in a run's failed list, the fingerprint step: some values did not open.

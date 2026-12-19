@@ -194,7 +194,18 @@ func revertTargets(policies []networkingv1.NetworkPolicy, recorded map[string]st
 			out = append(out, name)
 		}
 	}
-	sort.Strings(out)
+	// Deny objects (no allow rules) go first, so a failure part way never leaves a namespace
+	// denied with its allowances already gone; the order is stable by name within each group.
+	isDeny := map[string]bool{}
+	for i := range policies {
+		isDeny[policies[i].Name] = len(policies[i].Spec.Ingress) == 0 && len(policies[i].Spec.Egress) == 0
+	}
+	sort.Slice(out, func(a, b int) bool {
+		if isDeny[out[a]] != isDeny[out[b]] {
+			return isDeny[out[a]]
+		}
+		return out[a] < out[b]
+	})
 	return out
 }
 

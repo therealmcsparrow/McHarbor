@@ -91,6 +91,7 @@ const pssAssignment: PolicyAssignment = {
   namespace: 'shop',
   kind: 'pss',
   pack: 'pss-baseline',
+  state: 'applied',
   labels: { 'pod-security.kubernetes.io/enforce': 'baseline' },
   appliedBy: 'alice',
   appliedAt: '2026-12-18T10:00:00Z',
@@ -249,6 +250,19 @@ describe('PoliciesPage', () => {
     expect(screen.getByText(/Flannel does not enforce NetworkPolicy/)).toBeInTheDocument();
     expect(screen.getByText(/renamed DaemonSet is not recognised/)).toBeInTheDocument();
     expect(screen.getByText('shop')).toBeInTheDocument();
+  });
+
+  it('shows a failed apply as its record state, not as drift', async () => {
+    grantPermissions(['kubernetes.view']);
+    const failed: PolicyOverview = {
+      ...overview,
+      namespaces: overview.namespaces.map((ns) => ({ ...ns, packs: ['pss-baseline'], state: 'failed' as const })),
+    };
+    server.use(http.get('*/api/kubernetes/policies', () => HttpResponse.json({ success: true, data: failed })));
+    renderWithProviders(<PoliciesPage />);
+    expect(await screen.findByText('Apply failed')).toBeInTheDocument();
+    expect(screen.queryByText('Drifted')).not.toBeInTheDocument();
+    expect(screen.queryByText('In sync')).not.toBeInTheDocument();
   });
 
   it('disables Apply pack without kubernetes.policy.manage', async () => {

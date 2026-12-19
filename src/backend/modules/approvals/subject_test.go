@@ -198,13 +198,14 @@ func TestProposerAdapterMapsErrors(t *testing.T) {
 	var notified []string
 	p := NewProposer(f.svc, func(r *Request) { notified = append(notified, r.ID) })
 	ctx := context.Background()
-	id, err := p.Propose(ctx, revealProposal("alice"))
+	first, err := p.Propose(ctx, revealProposal("alice"))
 	if err != nil {
 		t.Fatal(err)
 	}
+	id := first.ID
 	again, err := p.Propose(ctx, revealProposal("alice"))
-	if err != nil || again != id {
-		t.Fatalf("repeat Propose = %q %v, want the open request %q", again, err, id)
+	if err != nil || again.ID != id {
+		t.Fatalf("repeat Propose = %q %v, want the open request %q", again.ID, err, id)
 	}
 	if len(notified) != 1 {
 		t.Fatalf("approvers notified %d times, want once", len(notified))

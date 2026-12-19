@@ -62,6 +62,9 @@ func NewHandlerWithRuntime(app *router.AppDeps, adapters any) *Handler {
 // respondLinkError answers a link failure with its i18n code and reports
 // whether it was one; a 403 carries no cause, every other status does.
 func (h *Handler) respondLinkError(w http.ResponseWriter, r *http.Request, err error) bool {
+	if secrets.RespondExpired(w, r, h.expiryViewer(), ErrIdentitySecretExpired, ErrIdentitySecretExpiredHidden, err) {
+		return true
+	}
 	code, status, ok := linkErrorStatus(err)
 	if !ok {
 		return false

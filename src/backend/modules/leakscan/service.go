@@ -106,7 +106,7 @@ func (s *Service) visible(ctx context.Context, userID string, rows []Finding) ([
 		if f.SecretID != "" {
 			ids = append(ids, f.SecretID)
 		} else {
-			copies = append(copies, coresecrets.CopyKey{SourceID: f.SourceID, Ref: f.ExternalRef})
+			copies = append(copies, coresecrets.CopyKey{SourceID: f.SourceID, Ref: f.ExternalRef, FallbackEnv: f.EnvironmentID})
 		}
 	}
 	secrets, err := s.vault.ViewableLeakSecrets(ctx, userID, ids)
@@ -127,7 +127,7 @@ func (s *Service) visible(ctx context.Context, userID string, rows []Finding) ([
 				continue
 			}
 			name = sec.Name
-		} else if !viewableCopies[coresecrets.CopyKey{SourceID: f.SourceID, Ref: f.ExternalRef}] {
+		} else if !viewableCopies[coresecrets.CopyKey{SourceID: f.SourceID, Ref: f.ExternalRef, FallbackEnv: f.EnvironmentID}] {
 			continue
 		}
 		allowed, seen := envOK[f.EnvironmentID]

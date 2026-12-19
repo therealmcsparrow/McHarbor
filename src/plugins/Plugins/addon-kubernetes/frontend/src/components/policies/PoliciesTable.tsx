@@ -109,7 +109,9 @@ function PolicyRow({ ns, onDetails, onApply, onRevert }: { ns: NamespacePolicy }
       </TableCell>
       <TableCell>
         {ns.packs.length > 0 &&
-          (ns.drift.length > 0 ? (
+          (ns.state === 'failed' || ns.state === 'applying' ? (
+            <Badge variant="destructive">{t(`policies.state.${ns.state}`)}</Badge>
+          ) : ns.drift.length > 0 ? (
             <Badge variant="warning">{t('policies.drift.drifted')}</Badge>
           ) : (
             <Badge variant="success">{t('policies.drift.none')}</Badge>

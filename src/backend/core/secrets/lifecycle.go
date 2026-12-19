@@ -185,6 +185,9 @@ func (s *Service) enrichLifecycle(ctx context.Context, secs []Secret) error {
 			secs[i].Tags = t
 		}
 	}
+	if err := s.enrichMoveReviews(ctx, secs); err != nil {
+		return err
+	}
 	return s.enrichPolicies(ctx, secs)
 }
 
@@ -451,6 +454,9 @@ type BulkSkip struct {
 type BulkResult struct {
 	Updated []string   `json:"updated"`
 	Skipped []BulkSkip `json:"skipped"`
+	// Widened maps a moved row to who gained access through it, for a mover holding
+	// secrets.manage_global; the handler audits each at warning.
+	Widened map[string][]string `json:"widened,omitempty"`
 }
 
 // Bulk skip reasons.
@@ -459,6 +465,9 @@ const (
 	SkipSystem   = "system"
 	SkipDenied   = "denied"
 	SkipTagLimit = "tag_limit"
+	// SkipWidens marks a move that would give someone access they lack, by a mover without
+	// secrets.manage_global.
+	SkipWidens = "widens"
 )
 
 // Bulk applies one folder move and tag change to many secrets. Each row is checked on its own,
@@ -493,7 +502,7 @@ func (s *Service) Bulk(ctx context.Context, userID string, req BulkRequest) (*Bu
 	out := &BulkResult{Updated: []string{}, Skipped: []BulkSkip{}}
 	// bounded by maxBulkIDs
 	for _, id := range ids {
-		reason, err := s.bulkRow(ctx, userID, id, folder, add, remove)
+		reason, err := s.bulkRow(ctx, out, userID, id, folder, add, remove)
 		if err != nil {
 			return nil, err
 		}
@@ -507,7 +516,7 @@ func (s *Service) Bulk(ctx context.Context, userID string, req BulkRequest) (*Bu
 }
 
 // bulkRow checks and writes one bulk row; a non-empty reason means it was skipped.
-func (s *Service) bulkRow(ctx context.Context, userID, id string, folder *string, add, remove []string) (string, error) {
+func (s *Service) bulkRow(ctx context.Context, res *BulkResult, userID, id string, folder *string, add, remove []string) (string, error) {
 	sec, err := s.ByID(ctx, id)
 	if errors.Is(err, ErrNotFound) {
 		return SkipNotFound, nil
@@ -529,10 +538,8 @@ func (s *Service) bulkRow(ctx context.Context, userID, id string, folder *string
 		return "", err
 	}
 	if folder != nil && *folder != groupOf(sec) {
-		if err := s.AuthorizeMove(ctx, userID, sec, *folder, secretEnv(sec)); errors.Is(err, ErrAccessDenied) {
-			return SkipDenied, nil
-		} else if err != nil {
-			return "", err
+		if reason, err := moveSkip(s.AuthorizeMove(ctx, userID, sec, *folder, secretEnv(sec))); reason != "" || err != nil {
+			return reason, err
 		}
 	}
 	current, err := s.WithLifecycle(ctx, sec)
@@ -556,9 +563,24 @@ func (s *Service) bulkRow(ctx context.Context, userID, id string, folder *string
 	}
 	defer coredb.RollbackTx(tx)
 	now := time.Now().UTC().Format(time.RFC3339)
+	var widened []string
+	if folder != nil && *folder != groupOf(sec) {
+		// Checked again on the row's transaction, so the move is judged by the grants it commits against.
+		if err := lockFolderAccess(ctx, tx); err != nil {
+			return "", err
+		}
+		var err error
+		widened, err = s.authorizeMoveOn(ctx, tx, userID, sec, *folder, secretEnv(sec))
+		if reason, err := moveSkip(err); reason != "" || err != nil {
+			return reason, err
+		}
+	}
 	if folder != nil {
 		if _, err := tx.ExecContext(ctx, "UPDATE secrets SET group_name = ?, updated_at = ? WHERE id = ?", nullIfEmpty(*folder), now, id); err != nil {
 			return "", fmt.Errorf("moving secret: %w", err)
+		}
+		if err := flagMove(ctx, tx, id, groupOf(sec), *folder, userID, now); err != nil {
+			return "", err
 		}
 	}
 	if len(add) > 0 || len(remove) > 0 {
@@ -570,5 +592,25 @@ func (s *Service) bulkRow(ctx context.Context, userID, id string, folder *string
 	if err := tx.Commit(); err != nil {
 		return "", fmt.Errorf("committing bulk row: %w", err)
 	}
+	if len(widened) > 0 {
+		if res.Widened == nil {
+			res.Widened = map[string][]string{}
+		}
+		res.Widened[id] = widened
+	}
 	return "", nil
+}
+
+// moveSkip maps a bulk row's move refusal onto its skip reason: widening someone else's access
+// without secrets.manage_global, or any other folder refusal. Other errors pass through.
+func moveSkip(err error) (string, error) {
+	switch {
+	case err == nil:
+		return "", nil
+	case errors.Is(err, ErrMoveWidensAccess):
+		return SkipWidens, nil
+	case errors.Is(err, ErrAccessDenied):
+		return SkipDenied, nil
+	}
+	return "", err
 }

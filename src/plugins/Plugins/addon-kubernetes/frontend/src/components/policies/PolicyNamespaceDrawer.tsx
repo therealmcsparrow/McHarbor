@@ -53,6 +53,9 @@ export function PolicyNamespaceDrawer({ ns, target, onOpenChange }: Props) {
         {ns && (
           <DialogBody className="flex max-h-[70vh] flex-col gap-4 overflow-y-auto">
             <p className="text-sm">{t('policies.drawer.strictest', { level: t(`policies.levels.${ns.level}`) })}</p>
+            {(ns.state === 'failed' || ns.state === 'applying') && (
+              <Alert variant="destructive" description={t(`policies.stateHint.${ns.state}`)} />
+            )}
             {ns.drift.length > 0 && (
               <Alert variant="warning" description={t('policies.drawer.drift', { items: ns.drift.join(', ') })} />
             )}

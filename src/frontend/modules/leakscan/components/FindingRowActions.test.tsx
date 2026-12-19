@@ -65,7 +65,7 @@ describe('FindingRowActions', () => {
     expect(screen.getByRole('status', { name: 'where' })).toHaveTextContent('/security?tab=secrets&rotate=s1');
   });
 
-  it('a container log finding opens the log viewer at its second', async () => {
+  it('a container log finding opens the log viewer at its line', async () => {
     const user = userEvent.setup();
     useEnvironmentStore.getState().setCurrentId('other-env');
     renderRow({
@@ -77,7 +77,7 @@ describe('FindingRowActions', () => {
     });
     await user.click(screen.getByRole('button', { name: 'Open in the log viewer' }));
     expect(screen.getByRole('status', { name: 'where' })).toHaveTextContent(
-      '/logs?container=abc123&q=2026-12-19T10%3A00%3A05',
+      '/logs?container=abc123&at=2026-12-19T10%3A00%3A05.5Z',
     );
     expect(useEnvironmentStore.getState().currentId).toBe('env1');
   });

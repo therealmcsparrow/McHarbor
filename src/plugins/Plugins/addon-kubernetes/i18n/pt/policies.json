@@ -49,6 +49,14 @@
       "none": "Sincronizado",
       "drifted": "Desviado"
     },
+    "state": {
+      "applying": "A aplicar",
+      "failed": "Falha ao aplicar"
+    },
+    "stateHint": {
+      "applying": "Uma aplicação está em curso ou foi interrompida. O último pacote aplicado com êxito continua a ser o registo; reverter limpa o que o cluster contém.",
+      "failed": "A última aplicação falhou e foi desfeita na medida do possível. O último pacote aplicado com êxito continua a ser o registo; reverter limpa o que o cluster contém."
+    },
     "status": {
       "system": "Sistema"
     },

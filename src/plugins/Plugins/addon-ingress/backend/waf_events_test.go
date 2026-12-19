@@ -17,7 +17,7 @@ import (
 
 func fixtureLines(t *testing.T) []string {
 	t.Helper()
-	raw, err := os.ReadFile("testdata/waf/coraza.log")
+	raw, err := os.ReadFile("testdata/waf/coraza-audit.txt")
 	if err != nil {
 		t.Fatal(err)
 	}

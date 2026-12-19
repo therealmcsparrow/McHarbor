@@ -33,7 +33,7 @@ type recorded struct {
 	env, subjectType, id, name, group, status, detail string
 }
 
-type marked struct{ env, scope, detail string }
+type marked struct{ env, scope, detail, subjectType string }
 
 type fakeAvailability struct {
 	inactive   bool
@@ -41,6 +41,7 @@ type fakeAvailability struct {
 	reconciled map[string][]string
 	marks      []marked
 	live       map[string][]string
+	liveTypes  map[string]map[string][]string
 }
 
 func (f *fakeAvailability) AvailabilityActive() bool { return !f.inactive }
@@ -50,21 +51,31 @@ func (f *fakeAvailability) RecordAvailability(_ context.Context, env, subjectTyp
 	return nil
 }
 
-func (f *fakeAvailability) ReconcileAvailability(_ context.Context, env, _, scope string, present []string, _ time.Time) error {
+func (f *fakeAvailability) ReconcileAvailability(_ context.Context, env, subjectType, scope string, present []string, _ time.Time) error {
 	if f.reconciled == nil {
 		f.reconciled = map[string][]string{}
 	}
-	f.reconciled[env+"|"+scope] = present
+	if subjectType == podSubjectType {
+		f.reconciled[env+"|"+scope] = present
+	} else {
+		f.reconciled[subjectType+"|"+env+"|"+scope] = present
+	}
 	return nil
 }
 
-func (f *fakeAvailability) ReconcileAvailabilityScopes(_ context.Context, _ string, live map[string][]string, _ time.Time) error {
-	f.live = live
+func (f *fakeAvailability) ReconcileAvailabilityScopes(_ context.Context, subjectType string, live map[string][]string, _ time.Time) error {
+	if f.liveTypes == nil {
+		f.liveTypes = map[string]map[string][]string{}
+	}
+	f.liveTypes[subjectType] = live
+	if subjectType == podSubjectType {
+		f.live = live
+	}
 	return nil
 }
 
-func (f *fakeAvailability) MarkAvailabilityUnknown(_ context.Context, env, _, scope, detail string, _ time.Time) error {
-	f.marks = append(f.marks, marked{env, scope, detail})
+func (f *fakeAvailability) MarkAvailabilityUnknown(_ context.Context, env, subjectType, scope, detail string, _ time.Time) error {
+	f.marks = append(f.marks, marked{env, scope, detail, subjectType})
 	return nil
 }
 
@@ -165,8 +176,8 @@ func TestReportClustersMarksWhatItCannotSee(t *testing.T) {
 		t.Fatalf("reconciled = %v, want one pod in each cluster's own scope", rec.reconciled)
 	}
 	want := map[string]string{"down/": "cluster_unreachable", "off/": "cluster_inactive"}
-	if len(rec.marks) != 2 {
-		t.Fatalf("marks = %+v", rec.marks)
+	if len(rec.marks) != 2*len(availabilityKinds) {
+		t.Fatalf("marks = %+v, want one per cluster and subject type", rec.marks)
 	}
 	for _, m := range rec.marks {
 		if want[m.scope] != m.detail || m.env != "env-1" {

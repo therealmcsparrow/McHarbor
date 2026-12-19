@@ -61,6 +61,89 @@ func (s *Service) WriteCopyLeakPrints(ctx context.Context, sourceID, envID, ref,
 	return nil
 }
 
+type pendingCopy struct {
+	sourceID, envID, ref, ciphertext string
+}
+
+// unprintedCopies lists up to 1000 stored external copies after (afterSource, afterRef) that have no
+// print, in key order, so a caller can walk them all even when weak copies never gain a print.
+func (s *Service) unprintedCopies(ctx context.Context, afterSource, afterRef string) ([]pendingCopy, error) {
+	retry := time.Now().UTC().Add(-unopenableRetryAfter).Format(time.RFC3339)
+	rows, err := s.db.QueryContext(ctx, `SELECT c.source_id, c.ref, COALESCE(src.environment_id, ''), c.value
+		FROM secret_source_copies c JOIN secret_sources src ON src.id = c.source_id
+		WHERE (c.source_id > ? OR (c.source_id = ? AND c.ref > ?))
+		  AND NOT EXISTS (SELECT 1 FROM secret_copy_leak_prints p WHERE p.source_id = c.source_id AND p.ref = c.ref
+		                AND (p.variant <> ? OR p.updated_at > ?))
+		ORDER BY c.source_id, c.ref LIMIT 1000`, afterSource, afterSource, afterRef, LeakVariantUnopenable, retry)
+	if err != nil {
+		return nil, fmt.Errorf("listing unprinted external copies: %w", err)
+	}
+	defer closeRows(rows)
+	var out []pendingCopy
+	for rows.Next() {
+		var p pendingCopy
+		if err := rows.Scan(&p.sourceID, &p.ref, &p.envID, &p.ciphertext); err != nil {
+			return nil, fmt.Errorf("scanning an unprinted external copy: %w", err)
+		}
+		out = append(out, p)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterating unprinted external copies: %w", err)
+	}
+	return out, nil
+}
+
+// BackfillCopyLeakPrints fingerprints external copies stored before copies were printed at sync.
+// A copy opens through the same column decryption a module's own credential column uses, once, and
+// only a copy with no print is touched, so a run is idempotent. A copy that does not open gets an unopenable
+// marker row, counts as Unopenable, and is tried again only after unopenableRetryAfter.
+func (s *Service) BackfillCopyLeakPrints(ctx context.Context) (LeakBackfill, error) {
+	var out LeakBackfill
+	if newLeakHasher(s.enc) == nil || !s.copyPrintsReady(ctx) {
+		return out, nil
+	}
+	var afterSource, afterRef string
+	for {
+		batch, err := s.unprintedCopies(ctx, afterSource, afterRef)
+		if err != nil {
+			return out, err
+		}
+		if len(batch) == 0 {
+			return out, nil
+		}
+		for _, c := range batch {
+			afterSource, afterRef = c.sourceID, c.ref
+			value, err := s.decryptLegacy(c.ciphertext, c.sourceID) //nolint:contextcheck // encryption.Decrypt takes no context; its ring reload bounds its own timeout
+			if err != nil {
+				if merr := s.markCopyUnopenable(ctx, c); merr != nil {
+					return out, merr
+				}
+				out.Unopenable++
+				continue
+			}
+			if err := s.WriteCopyLeakPrints(ctx, c.sourceID, c.envID, c.ref, value); err != nil {
+				return out, err
+			}
+			out.Printed++
+		}
+	}
+}
+
+// markCopyUnopenable records that a copy did not open, replacing any earlier marker, so the walk
+// moves past it and the index never loads it as a print.
+func (s *Service) markCopyUnopenable(ctx context.Context, c pendingCopy) error {
+	now := time.Now().UTC().Format(time.RFC3339)
+	if _, err := s.db.ExecContext(ctx, "DELETE FROM secret_copy_leak_prints WHERE source_id = ? AND ref = ?", c.sourceID, c.ref); err != nil {
+		return fmt.Errorf("clearing an unopenable copy's prints: %w", err)
+	}
+	if _, err := s.db.ExecContext(ctx, `INSERT INTO secret_copy_leak_prints
+		(id, source_id, ref, environment_id, variant, length, anchor, digest, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, 0, 0, '', ?, ?)`, xid.New().String(), c.sourceID, c.ref, c.envID, LeakVariantUnopenable, now, now); err != nil {
+		return fmt.Errorf("marking a copy unopenable: %w", err)
+	}
+	return nil
+}
+
 // ForgetCopyLeakPrints drops the prints of every copy of a source, when its copies are dropped.
 func (s *Service) ForgetCopyLeakPrints(ctx context.Context, sourceID string) error {
 	if !s.copyPrintsReady(ctx) {
@@ -77,7 +160,7 @@ func (s *Service) externalCopyPrints(ctx context.Context) ([]LeakPrint, error) {
 	if !s.copyPrintsReady(ctx) {
 		return nil, nil
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT source_id, ref, variant, length, anchor, digest FROM secret_copy_leak_prints`) // No LIMIT: a print left out is a leak never found
+	rows, err := s.db.QueryContext(ctx, `SELECT source_id, ref, variant, length, anchor, digest FROM secret_copy_leak_prints WHERE variant <> ?`, LeakVariantUnopenable) // No LIMIT: a print left out is a leak never found
 	if err != nil {
 		return nil, fmt.Errorf("loading copy prints: %w", err)
 	}
@@ -118,11 +201,14 @@ func (s *Service) reprintSystemValue(ctx context.Context, secretID, value string
 type CopyKey struct {
 	SourceID string
 	Ref      string
+	// FallbackEnv is the environment checked when the source itself is gone, so a finding that
+	// outlived its source stays visible to whoever may view secrets there.
+	FallbackEnv string
 }
 
 // ViewableCopies keeps the copies userID may see: secrets.view at the source's environment (read
 // from the source itself, so a copy dropped by a reconfiguration stays visible and acknowledgeable
-// until its finding resolves). A finding whose source is deleted names nothing anyone may see.
+// until its finding resolves). A finding whose source is deleted is judged at its own environment.
 func (s *Service) ViewableCopies(ctx context.Context, userID string, keys []CopyKey) (map[CopyKey]bool, error) {
 	out := map[CopyKey]bool{}
 	if len(keys) == 0 {
@@ -134,7 +220,8 @@ func (s *Service) ViewableCopies(ctx context.Context, userID string, keys []Copy
 		var env string
 		err := s.db.QueryRowContext(ctx, "SELECT COALESCE(environment_id, '') FROM secret_sources WHERE id = ?", k.SourceID).Scan(&env)
 		if err != nil {
-			continue // the source is gone (or the sources table is absent): nothing to show
+			// The source is gone (or the sources table is absent): judge by the finding's own environment.
+			env = k.FallbackEnv
 		}
 		allowed, seen := roleAt[env]
 		if !seen {

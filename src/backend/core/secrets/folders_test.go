@@ -21,9 +21,17 @@ import (
 // cannot register (the module imports this package). Reading the file keeps the test on the real DDL.
 func applySecretsModuleSchema(t *testing.T, database *sql.DB) {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join("..", "..", "modules", "secrets", "migrations", "183_secret_lifecycle_folders.sql"))
+	for _, file := range []string{"183_secret_lifecycle_folders.sql", "186_secret_move_reviews.sql", "187_secret_access_lock.sql"} {
+		applyMigrationFile(t, database, file)
+	}
+}
+
+// applyMigrationFile runs one of the secrets module's migrations, statement by statement.
+func applyMigrationFile(t *testing.T, database *sql.DB, file string) {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join("..", "..", "modules", "secrets", "migrations", file))
 	if err != nil {
-		t.Fatalf("reading migration 183: %v", err)
+		t.Fatalf("reading migration %s: %v", file, err)
 	}
 	for _, stmt := range strings.Split(string(raw), ";") {
 		lines := []string{}
@@ -34,7 +42,7 @@ func applySecretsModuleSchema(t *testing.T, database *sql.DB) {
 		}
 		if body := strings.TrimSpace(strings.Join(lines, "\n")); body != "" {
 			if _, err := database.Exec(body); err != nil {
-				t.Fatalf("applying migration 183: %v\n%s", err, body)
+				t.Fatalf("applying migration %s: %v\n%s", file, err, body)
 			}
 		}
 	}
@@ -304,8 +312,20 @@ func TestMoveBetweenFoldersNeedsManageOnBoth(t *testing.T) {
 	if _, err := svc.Patch(ctx, "user2", "", ops.ID, PatchRequest{Group: &into}); !errors.Is(err, ErrAccessDenied) {
 		t.Fatalf("move out of ops into ops/db: %v", err)
 	}
-	if _, err := svc.RenameFolder(ctx, "user2", "", "ops", "elsewhere"); !errors.Is(err, ErrAccessDenied) {
-		t.Fatalf("renaming ops needs manage on ops/db below it: %v", err)
+	// A folder rename needs manage on the folder and its new parent only: ops/db's grants travel
+	// with it, so user2 can still not manage what lands in elsewhere/db.
+	if _, err := svc.RenameFolder(ctx, "user2", "", "ops", "elsewhere"); err != nil {
+		t.Fatalf("renaming ops with manage on it: %v", err)
+	}
+	moved, err := svc.ByID(ctx, open.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if groupOf(moved) != "elsewhere/new" {
+		t.Fatalf("the secret in ops/new is in %q after the rename", groupOf(moved))
+	}
+	if err := svc.CreateFolder(ctx, "user2", "", "elsewhere/db/x"); !errors.Is(err, ErrAccessDenied) {
+		t.Fatalf("ops/db's restriction did not travel to elsewhere/db: %v", err)
 	}
 }
 

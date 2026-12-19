@@ -294,9 +294,10 @@ carries its own access.
 - **New folder** (the folder-plus button) makes an empty folder. **New subfolder**, **Rename
   or move folder** and **Delete folder** appear on a folder's row.
 - **Rename or move** moves the folder, every secret in it, its subfolders and its access to
-  the new path, all or nothing. Each secret inside is checked the way moving it alone would be:
-  `secrets.manage` in its own environment (`secrets.manage_global` for a global or application
-  secret) and the folder rules below; one refusal moves nothing. A secret filed in the folder
+  the new path, all or nothing. It needs manage on the folder and on the folder it moves into;
+  each secret inside needs `secrets.manage` in its own environment (`secrets.manage_global`
+  for a global or application secret) and may not end up with wider access for you (see the
+  folder rules below); one refusal moves nothing. A secret filed in the folder
   while the rename runs is checked and moved with the rest. A folder holding an application
   credential cannot be renamed.
 - **Delete** removes only an empty folder (no secret and no subfolder); anything else is
@@ -330,10 +331,24 @@ folder's row (**Access to &lt;folder&gt;**); reading and changing it needs
   access (audited at warning), but viewing, using, managing and revealing a secret in a
   restricted folder still need the folder's grant.
 - **A move never widens access.** Moving a secret out of a restricted folder (by **Edit
-  details**, **Move to folder** or renaming a folder) needs every action that folder path
-  restricts (view, use, manage and reveal) on both the folder it leaves and the folder it
-  enters, plus manage on both. Someone who may manage but not reveal cannot move a secret to
-  the root and reveal it there. Moving into a folder needs manage there.
+  details** or **Move to folder**) needs every action that folder path restricts (view, use,
+  manage and reveal) on both the folder it leaves and the folder it enters, plus manage on
+  both. Someone who may manage but not reveal cannot move a secret to the root and reveal it
+  there. Moving into a folder needs manage there. A move that would give anyone else, any role
+  or user the new folders grant more than the old ones, an action on the secret needs
+  `secrets.manage_global` too and is audited at warning as `secret_move_widened` with who gains
+  what; without it **Edit details** is refused (`err.secret.folder_rename_widens`) and **Move
+  to folder** skips the row (*the move would give someone access they do not have now*). The
+  check runs again inside the move's own transaction (on Postgres, MySQL and SQL Server, moves,
+  renames and grant changes also take one shared lock row), so a grant change made at the same moment
+  cannot slip through.
+- **Renaming or moving a folder needs manage on it and on the folder it moves into.** The
+  folder's own access travels with it; the access of the folders above it does not, and the
+  folders above the new path apply instead. When that could give anyone (you, or any role or
+  user the new parents grant more than the old ones did) an action on a secret inside that they
+  lack today, the rename is a change of access: it needs `secrets.manage_global` too, and is
+  audited at warning as `secret_folder_rename_widened` listing who gains what. Without it the
+  rename is refused (`err.secret.folder_rename_widens`) and nothing moves.
 - **Folder paths compare case-insensitively.** `OPS/db` is in the folder `ops`, and creating
   `OPS` when `ops` exists is refused (*A folder with that path already exists*); the database
   enforces one folder per case-folded path. `_` and `%` in a path are literal characters.
@@ -484,7 +499,7 @@ gives anyone access. It is checked after the role permission and the folder gran
 | **Approvals needed** | 1 to 3 | How many people must approve a two-person reveal |
 | **Who may reveal** | roles and users | With any listed, only they may reveal the secret or approve a reveal of it |
 | **Who may link** | roles and users | With any listed, only they may save a new `${secret:NAME}` reference to it or link it to a credential field. A refusal reads exactly like a missing secret |
-| **On expiry** | *Warn* (`warn`), *Block new use* (`block`) | After the secret's **Expires on** date, `block` refuses new references and every new resolution (a `${secret:NAME}` in a deploy, workflow or build, a credential field linked to it such as a registry or Git login, and a plugin or channel setting linked to it) with an error naming the secret; a stack deploy fails with *The vault secret NAME has expired and its policy blocks new use* (`err.stack.secret_expired`). Running workloads are not touched. `warn` only alerts |
+| **On expiry** | *Warn* (`warn`), *Block new use* (`block`) | After the secret's **Expires on** date, `block` refuses new references and every new resolution (a `${secret:NAME}` in a deploy, workflow or build, a credential field linked to it such as a registry or Git login, and a plugin or channel setting linked to it) with an error naming the secret; a stack deploy fails with *The vault secret NAME has expired and its policy blocks new use* (`err.stack.secret_expired`), and a registry, Git, AI provider, channel, identity provider or storage location whose linked credential or setting points at it answers 409 with its own code naming the secret (`err.registry.secret_expired`, `err.git.secret_expired`, `err.ai_provider.secret_expired`, `err.comm_channel.secret_expired`, `err.identity.secret_expired`, `err.storage_location.secret_expired`; the name is also in `data.secret`). The name is given only to someone who may view that secret; anyone else gets the same refusal without it (`err.<module>.secret_expired_hidden`). Running workloads are not touched. `warn` only alerts |
 
 The table shows a shield badge beside a two-person or never secret.
 
@@ -706,6 +721,14 @@ secret's value where it should not be, with its class and status; it needs `leak
 (see [Leak scan](./leak-scan/README.md)). Every value is fingerprinted when it is created, rotated
 or rolled back, so the leak scan can match it without a copy of the value.
 
+A secret moved to another folder (by **Edit details**, **Move to folder** or a folder rename)
+while something references it is flagged **Review links** in the list. Its links keep resolving,
+so nothing that uses it breaks, but they now reach it under the new folder's access. The **Used
+by** tab says where it moved from and to, when, and how many resources used it; someone holding
+`secrets.manage` on it clicks **Mark reviewed** once each user is confirmed (`DELETE
+/api/secrets/{id}/move-review`, audited as `secret.move_reviewed`). Moving it back where it came
+from clears the flag; a second move before the review keeps the first origin.
+
 A secret is **Unused** when nothing references it and nothing has read it for 90 days. The list
 marks it with a badge, and **Unused only** in the toolbar filters to those (`GET
 /api/secrets?unused=true` from a script).
@@ -792,7 +815,7 @@ GET    /api/secrets                  list metadata        secrets.view (?search=
 GET    /api/secrets/folders          the folder tree      secrets.view (folders you may not view are left out)
 POST   /api/secrets/folders          create a folder      secrets.manage + manage on the parent folder
 DELETE /api/secrets/folders?path=    delete an empty one  secrets.manage + manage on the folder
-POST   /api/secrets/folders/rename   move a folder        secrets.manage + manage on every folder moved and the new parent
+POST   /api/secrets/folders/rename   move a folder        secrets.manage + manage on the folder and the new parent; + secrets.manage_global when anyone would gain access
 GET    /api/secrets/folders/grants?path=  a folder's access   secrets.manage_global (global)
 PUT    /api/secrets/folders/grants   replace it           secrets.manage_global (global); audited at warning
 POST   /api/secrets/bulk             move and tag rows    secrets.manage, checked per row (skipped rows listed)
@@ -818,6 +841,8 @@ POST   /api/secrets/{id}/reveal      read a value         secrets.reveal (or man
 GET    /api/secrets/{id}/policy      the policy           secrets.view
 PUT    /api/secrets/{id}/policy      change it            secrets.manage_policy (+ manage_global for a global secret); 202 + approvalId when a loosening is held
 POST   /api/secrets/{id}/policy/apply  apply a held loosening   secrets.manage_policy
+GET    /api/secrets/{id}/move-review   the open move flag, or null   secrets.view
+DELETE /api/secrets/{id}/move-review   mark the move reviewed   secrets.manage + manage on the secret
 POST   /api/secrets/{id}/reveal-requests   ask a second person   secrets.reveal or manage_global (the reveal gate); 202 {approvalId, expiresAt}
 DELETE /api/secrets/{id}/reveal-requests/{approvalId}   cancel it   secrets.reveal or manage_global
 POST   /api/auth/sudo                open a step-up window (self-service)

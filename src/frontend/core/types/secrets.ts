@@ -42,6 +42,18 @@ export type Secret = {
   rotationDueAt?: string;
   /** Present only when the secret has a policy of its own (core/secrets PolicySummary). */
   policy?: SecretPolicySummary;
+  /** Moved to another folder while in use and not reviewed since (core/secrets MoveReview). */
+  moveReview?: boolean;
+};
+
+/** The open flag of a secret moved to another folder while resources referenced it. */
+export type SecretMoveReview = {
+  secretId: string;
+  fromFolder: string;
+  toFolder: string;
+  referenceCount: number;
+  movedBy: string;
+  movedAt: string;
 };
 
 /** How a secret may be revealed: as RBAC allows, never, or with a second person's approval. */

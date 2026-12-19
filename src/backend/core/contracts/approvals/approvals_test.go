@@ -14,9 +14,14 @@ type recorder struct {
 	err   error
 }
 
-func (r *recorder) Propose(_ context.Context, p Proposal) (string, error) {
+func (r *recorder) Propose(_ context.Context, p Proposal) (Proposed, error) {
 	r.calls = append(r.calls, "propose:"+p.Subject.Kind+"/"+p.Subject.ID)
-	return "a1", r.err
+	return Proposed{ID: "a1"}, r.err
+}
+
+func (r *recorder) Supersede(_ context.Context, id, actorID, _ string, s Subject) error {
+	r.calls = append(r.calls, "supersede:"+id+":"+actorID+":"+s.Kind+"/"+s.ID)
+	return r.err
 }
 
 func (r *recorder) Redeem(_ context.Context, id, requesterID string, s Subject) error {
@@ -40,14 +45,17 @@ func TestAbsentProposerFailsClosed(t *testing.T) {
 	if err := Cancel(ctx, nil, "a1", "u1", Subject{}); !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("Cancel with no approvals module = %v, want ErrUnavailable", err)
 	}
+	if err := Supersede(ctx, nil, "a1", "u2", "Bob", Subject{}); !errors.Is(err, ErrUnavailable) {
+		t.Fatalf("Supersede with no approvals module = %v, want ErrUnavailable", err)
+	}
 }
 
 func TestHelpersPassThroughInOrder(t *testing.T) {
 	ctx := context.Background()
 	r := &recorder{}
 	subject := Subject{Kind: "secret.reveal", ID: "s1"}
-	if id, err := Propose(ctx, r, Proposal{Subject: subject}); err != nil || id != "a1" {
-		t.Fatalf("Propose = %q, %v", id, err)
+	if got, err := Propose(ctx, r, Proposal{Subject: subject}); err != nil || got.ID != "a1" {
+		t.Fatalf("Propose = %q, %v", got.ID, err)
 	}
 	if err := Redeem(ctx, r, "a1", "u1", subject); err != nil {
 		t.Fatal(err)
@@ -55,7 +63,10 @@ func TestHelpersPassThroughInOrder(t *testing.T) {
 	if err := Cancel(ctx, r, "a1", "u1", subject); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"propose:secret.reveal/s1", "redeem:a1:u1:secret.reveal/s1", "cancel:a1:u1:secret.reveal/s1"}
+	if err := Supersede(ctx, r, "a1", "u2", "Bob", subject); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"propose:secret.reveal/s1", "redeem:a1:u1:secret.reveal/s1", "cancel:a1:u1:secret.reveal/s1", "supersede:a1:u2:secret.reveal/s1"}
 	if len(r.calls) != len(want) {
 		t.Fatalf("calls = %v, want %v", r.calls, want)
 	}

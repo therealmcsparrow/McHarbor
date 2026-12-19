@@ -144,7 +144,9 @@ func (s *Service) TestConnectionSteps(ctx context.Context, providerID string) (*
 	if err != nil {
 		s.logTestError("building provider config", providerID, err)
 		detail := "stored configuration could not be decrypted; check the server log"
-		if errors.Is(err, secrets.ErrLinkedSecretMissing) {
+		if d, expired := expiredStepDetail(ctx, s.expiryViewer(), err); expired {
+			detail = d
+		} else if errors.Is(err, secrets.ErrLinkedSecretMissing) {
 			if id := s.missingLinkedSecretID(ctx, provider); id != "" {
 				detail = fmt.Sprintf("the client secret links to vault secret %s, which no longer exists; link another secret or enter a value", id)
 			} else {

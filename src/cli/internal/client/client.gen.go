@@ -601,6 +601,8 @@ type ApprovalsRequest struct {
 	ApprovalsCount     int                 `json:"approvalsCount"`
 	ApproverPermission string              `json:"approverPermission"`
 	BodyRedacted       string              `json:"bodyRedacted"`
+	CancelledBy        *string             `json:"cancelledBy,omitempty"`
+	CancelledByName    *string             `json:"cancelledByName,omitempty"`
 	Category           string              `json:"category"`
 	CreatedAt          string              `json:"createdAt"`
 	DecidedAt          *string             `json:"decidedAt,omitempty"`
@@ -6762,8 +6764,9 @@ type SecretsBulkRequest struct {
 
 // SecretsBulkResult defines model for Secrets.BulkResult.
 type SecretsBulkResult struct {
-	Skipped []SecretsBulkSkip `json:"skipped"`
-	Updated []string          `json:"updated"`
+	Skipped []SecretsBulkSkip    `json:"skipped"`
+	Updated []string             `json:"updated"`
+	Widened *map[string][]string `json:"widened,omitempty"`
 }
 
 // SecretsBulkSkip defines model for Secrets.BulkSkip.
@@ -6837,6 +6840,16 @@ type SecretsLinkView struct {
 	Scope    *string `json:"scope,omitempty"`
 	SecretId string  `json:"secretId"`
 	Version  *int    `json:"version,omitempty"`
+}
+
+// SecretsMoveReview defines model for Secrets.MoveReview.
+type SecretsMoveReview struct {
+	FromFolder     string `json:"fromFolder"`
+	MovedAt        string `json:"movedAt"`
+	MovedBy        string `json:"movedBy"`
+	ReferenceCount int    `json:"referenceCount"`
+	SecretId       string `json:"secretId"`
+	ToFolder       string `json:"toFolder"`
 }
 
 // SecretsNotScannableRef defines model for Secrets.NotScannableRef.
@@ -6916,8 +6929,9 @@ type SecretsPrincipal struct {
 
 // SecretsRenameResult defines model for Secrets.RenameResult.
 type SecretsRenameResult struct {
-	Folders int `json:"folders"`
-	Secrets int `json:"secrets"`
+	Folders int       `json:"folders"`
+	Secrets int       `json:"secrets"`
+	Widened *[]string `json:"widened,omitempty"`
 }
 
 // SecretsRevealRequest defines model for Secrets.RevealRequest.
@@ -6965,6 +6979,7 @@ type SecretsSecret struct {
 	Kind            string                `json:"kind"`
 	LastRevealedAt  *string               `json:"lastRevealedAt,omitempty"`
 	LastUsedAt      *string               `json:"lastUsedAt,omitempty"`
+	MoveReview      *bool                 `json:"moveReview,omitempty"`
 	Name            string                `json:"name"`
 	OriginModule    *string               `json:"originModule,omitempty"`
 	Policy          *SecretsPolicySummary `json:"policy,omitempty"`
@@ -9335,6 +9350,9 @@ type ContainersLogsParams struct {
 
 	// Since Only lines after this RFC3339 time or Unix timestamp.
 	Since *string `form:"since,omitempty" json:"since,omitempty"`
+
+	// Until Only lines before this RFC3339 time or Unix timestamp; with since it opens the window around one line.
+	Until *string `form:"until,omitempty" json:"until,omitempty"`
 }
 
 // ContainersMoveParams defines parameters for ContainersMove.
@@ -10354,6 +10372,12 @@ type SecretsPatchParams struct {
 type SecretsRotateParams struct {
 	// Env Environment id the request applies to.
 	Env *string `form:"env,omitempty" json:"env,omitempty"`
+}
+
+// SecretsMarkMoveReviewedParams defines parameters for SecretsMarkMoveReviewed.
+type SecretsMarkMoveReviewedParams struct {
+	// MovedAt The movedAt of the move being marked; a newer move answers 409 err.secret.move_review_stale.
+	MovedAt *string `form:"movedAt,omitempty" json:"movedAt,omitempty"`
 }
 
 // SecretsRollbackParams defines parameters for SecretsRollback.
@@ -14608,6 +14632,12 @@ type ClientInterface interface {
 
 	// SecretsImpact request
 	SecretsImpact(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SecretsMarkMoveReviewed request
+	SecretsMarkMoveReviewed(ctx context.Context, id string, params *SecretsMarkMoveReviewedParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SecretsGetMoveReview request
+	SecretsGetMoveReview(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SecretsGetPolicy request
 	SecretsGetPolicy(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -27602,6 +27632,30 @@ func (c *Client) SecretsApply(ctx context.Context, id string, body SecretsApplyJ
 
 func (c *Client) SecretsImpact(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSecretsImpactRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SecretsMarkMoveReviewed(ctx context.Context, id string, params *SecretsMarkMoveReviewedParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSecretsMarkMoveReviewedRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SecretsGetMoveReview(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSecretsGetMoveReviewRequest(c.Server, id)
 	if err != nil {
 		return nil, err
 	}
@@ -45481,6 +45535,22 @@ func NewContainersLogsRequest(server string, id string, params *ContainersLogsPa
 		if params.Since != nil {
 
 			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "since", runtime.ParamLocationQuery, *params.Since); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Until != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "until", runtime.ParamLocationQuery, *params.Until); err != nil {
 				return nil, err
 			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
 				return nil, err
@@ -67221,6 +67291,96 @@ func NewSecretsImpactRequest(server string, id string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewSecretsMarkMoveReviewedRequest generates requests for SecretsMarkMoveReviewed
+func NewSecretsMarkMoveReviewedRequest(server string, id string, params *SecretsMarkMoveReviewedParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "id", runtime.ParamLocationPath, id)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/secrets/%s/move-review", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.MovedAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "movedAt", runtime.ParamLocationQuery, *params.MovedAt); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSecretsGetMoveReviewRequest generates requests for SecretsGetMoveReview
+func NewSecretsGetMoveReviewRequest(server string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "id", runtime.ParamLocationPath, id)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/secrets/%s/move-review", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewSecretsGetPolicyRequest generates requests for SecretsGetPolicy
 func NewSecretsGetPolicyRequest(server string, id string) (*http.Request, error) {
 	var err error
@@ -81029,6 +81189,12 @@ type ClientWithResponsesInterface interface {
 
 	// SecretsImpactWithResponse request
 	SecretsImpactWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*SecretsImpactResponse, error)
+
+	// SecretsMarkMoveReviewedWithResponse request
+	SecretsMarkMoveReviewedWithResponse(ctx context.Context, id string, params *SecretsMarkMoveReviewedParams, reqEditors ...RequestEditorFn) (*SecretsMarkMoveReviewedResponse, error)
+
+	// SecretsGetMoveReviewWithResponse request
+	SecretsGetMoveReviewWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*SecretsGetMoveReviewResponse, error)
 
 	// SecretsGetPolicyWithResponse request
 	SecretsGetPolicyWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*SecretsGetPolicyResponse, error)
@@ -104859,6 +105025,65 @@ func (r SecretsImpactResponse) StatusCode() int {
 	return 0
 }
 
+type SecretsMarkMoveReviewedResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r SecretsMarkMoveReviewedResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SecretsMarkMoveReviewedResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type SecretsGetMoveReviewResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *SecretsMoveReview `json:"data,omitempty"`
+		Message *string            `json:"message,omitempty"`
+		Success bool               `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r SecretsGetMoveReviewResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SecretsGetMoveReviewResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type SecretsGetPolicyResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -121101,6 +121326,24 @@ func (c *ClientWithResponses) SecretsImpactWithResponse(ctx context.Context, id 
 		return nil, err
 	}
 	return ParseSecretsImpactResponse(rsp)
+}
+
+// SecretsMarkMoveReviewedWithResponse request returning *SecretsMarkMoveReviewedResponse
+func (c *ClientWithResponses) SecretsMarkMoveReviewedWithResponse(ctx context.Context, id string, params *SecretsMarkMoveReviewedParams, reqEditors ...RequestEditorFn) (*SecretsMarkMoveReviewedResponse, error) {
+	rsp, err := c.SecretsMarkMoveReviewed(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSecretsMarkMoveReviewedResponse(rsp)
+}
+
+// SecretsGetMoveReviewWithResponse request returning *SecretsGetMoveReviewResponse
+func (c *ClientWithResponses) SecretsGetMoveReviewWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*SecretsGetMoveReviewResponse, error) {
+	rsp, err := c.SecretsGetMoveReview(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSecretsGetMoveReviewResponse(rsp)
 }
 
 // SecretsGetPolicyWithResponse request returning *SecretsGetPolicyResponse
@@ -167814,6 +168057,121 @@ func ParseSecretsImpactResponse(rsp *http.Response) (*SecretsImpactResponse, err
 		var dest struct {
 			Message *string `json:"message,omitempty"`
 			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSecretsMarkMoveReviewedResponse parses an HTTP response from a SecretsMarkMoveReviewedWithResponse call
+func ParseSecretsMarkMoveReviewedResponse(rsp *http.Response) (*SecretsMarkMoveReviewedResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SecretsMarkMoveReviewedResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSecretsGetMoveReviewResponse parses an HTTP response from a SecretsGetMoveReviewWithResponse call
+func ParseSecretsGetMoveReviewResponse(rsp *http.Response) (*SecretsGetMoveReviewResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SecretsGetMoveReviewResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *SecretsMoveReview `json:"data,omitempty"`
+			Message *string            `json:"message,omitempty"`
+			Success bool               `json:"success"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
