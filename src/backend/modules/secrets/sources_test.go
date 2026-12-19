@@ -158,7 +158,7 @@ func newSourceFixture(t *testing.T) *sourceFixture {
 	}
 	authz := fakeAuthz{"alice": {"": true, "env-a": true}, "carol": {"env-a": true}}
 	f.fetcher = NewSourceFetcher(FetcherDeps{Store: f.store, Vault: vault, Seal: enc, Authz: authz, Plugins: f.plugin,
-		Decl: decl, Audit: f.audit})
+		Decl: decl, Audit: f.audit, Prints: vault})
 	f.fetcher.now = func() time.Time { return f.clock }
 	return f
 }

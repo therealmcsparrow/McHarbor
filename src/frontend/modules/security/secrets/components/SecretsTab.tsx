@@ -15,6 +15,7 @@ import { useSecretColumns } from '../pages/useSecretColumns';
 import { useSecretGroups } from '../hooks/useSecretGroups';
 import { useSecretFolders } from '../hooks/useSecretFolders';
 import { useVaultFilters } from '../hooks/useVaultFilters';
+import { useRotateDeepLink, useRotateWanted } from '../hooks/useRotateDeepLink';
 import { FOLDER_ALL, FOLDER_NONE, isRestrictedPath } from '../folderPath';
 import { SecretEditDialog } from './SecretEditDialog';
 import { SecretFormDialog } from './SecretFormDialog';
@@ -40,7 +41,10 @@ export function SecretsTab() {
   // System secrets are the credentials McHarbor manages for itself. They are
   // hidden by default so the page does not open on fifty rows nobody typed.
   const [showSystem, setShowSystem] = useState(false);
-  const { data: secrets = [], isLoading, isFetching, refetch } = useSecrets({ includeSystem: showSystem });
+  const rotateWanted = useRotateWanted();
+  const { data: secrets = [], isLoading, isFetching, refetch } = useSecrets({
+    includeSystem: showSystem || rotateWanted !== null,
+  });
   const { data: folders = [] } = useSecretFolders();
 
   const [query, setQuery] = useState('');
@@ -55,6 +59,7 @@ export function SecretsTab() {
   const [editTarget, setEditTarget] = useState<Secret | null>(null);
   const [detailTarget, setDetailTarget] = useState<Secret | null>(null);
   const [bulk, setBulk] = useState<{ mode: 'move' | 'tag'; rows: Secret[] } | null>(null);
+  useRotateDeepLink(secrets, setRotateTarget);
 
   const { names: groupNames, kinds: kindNames } = useSecretGroups(secrets);
   const filters = useVaultFilters(secrets);

@@ -1,0 +1,147 @@
+{
+  "title": "Analyse des fuites",
+  "description": "Là où la valeur d'un secret du coffre apparaît là où elle ne devrait pas : collée dans un fichier compose ou une variable, écrite dans un journal ou intégrée à un build. Détectée par empreintes à clé ; aucune valeur ni aucun texte voisin n'est jamais conservé.",
+  "actions": {
+    "runNow": "Lancer maintenant",
+    "settings": "Sources et planification",
+    "rotate": "Renouveler",
+    "replace": "Remplacer par une référence",
+    "acknowledge": "Prendre en compte",
+    "rowActions": "Actions pour ce constat",
+    "openLog": "Ouvrir dans la visionneuse de journaux"
+  },
+  "filter": {
+    "status": "État",
+    "all": "Tous les états"
+  },
+  "column": {
+    "secret": "Secret",
+    "class": "Classe",
+    "where": "Où",
+    "firstSeen": "Vu la première fois",
+    "lastSeen": "Vu la dernière fois",
+    "status": "État"
+  },
+  "class": {
+    "leak": "Fuite",
+    "delivered": "Livré",
+    "old_value": "Ancienne valeur"
+  },
+  "classHint": {
+    "leak": "La valeur apparaît là où McHarbor ne l'a pas placée.",
+    "delivered": "McHarbor a livré cette valeur comme variable d'environnement par une référence enregistrée. Envisagez le mode fichier pour la garder hors de l'environnement du conteneur.",
+    "old_value": "Une version antérieure du secret. Elle peut encore être valide ailleurs."
+  },
+  "status": {
+    "open": "Ouvert",
+    "acknowledged": "Pris en compte",
+    "resolved": "Résolu"
+  },
+  "kind": {
+    "stack_env": "Variable de stack",
+    "compose": "Fichier compose",
+    "container_env": "Environnement du conteneur",
+    "container_logs": "Journal du conteneur",
+    "build_logs": "Journal de build",
+    "stored_logs": "Journaux stockés"
+  },
+  "variant": {
+    "raw": "tel quel",
+    "b64": "base64",
+    "b64url": "base64 URL",
+    "url": "encodé pour URL",
+    "json": "échappé en JSON",
+    "hex": "hexadécimal",
+    "hexupper": "hexadécimal en majuscules"
+  },
+  "location": {
+    "line": "ligne {{line}}",
+    "at": "à {{time}}"
+  },
+  "version": "version {{version}}",
+  "acknowledgedBy": "Pris en compte : {{reason}}",
+  "empty": {
+    "title": "Aucun constat",
+    "description": "La valeur d'aucun secret du coffre n'a été trouvée là où elle ne devrait pas être. Les analyses suivent la planification sous Sources et planification."
+  },
+  "ack": {
+    "title": "Prendre en compte le constat de {{name}}",
+    "description": "Le constat reste dans la liste comme pris en compte et votre raison est inscrite au journal d'audit. Renouveler le secret est généralement la meilleure réponse.",
+    "reasonLabel": "Raison",
+    "reasonPlaceholder": "Par exemple : renouvelé chez le fournisseur, le journal a été purgé",
+    "reasonHint_one": "Au moins {{count}} caractère.",
+    "reasonHint_other": "Au moins {{count}} caractères.",
+    "confirm": "Prendre en compte"
+  },
+  "replace": {
+    "title": "Remplacer la valeur collée par une référence",
+    "description": "La variable {{field}} du stack {{stack}} devient {{reference}}. L'enregistrement du stack vérifie lui-même que vous pouvez utiliser le secret. Redéployez le stack pour que le changement atteigne ses conteneurs.",
+    "confirm": "Remplacer"
+  },
+  "toast": {
+    "runStarted": "Analyse des fuites lancée",
+    "runQueued": "Analyse des fuites en file d'attente ; le nœud élu la lance sous peu",
+    "runFailed": "Impossible de lancer l'analyse des fuites",
+    "ackFailed": "Impossible de prendre en compte le constat",
+    "saved": "Paramètres de l'analyse des fuites enregistrés",
+    "saveFailed": "Impossible d'enregistrer les paramètres de l'analyse des fuites",
+    "replaced": "La variable fait maintenant référence au coffre",
+    "replaceFailed": "Impossible de remplacer la variable"
+  },
+  "settings": {
+    "title": "Sources et planification de l'analyse des fuites",
+    "description": "Ce que l'analyseur lit et quand. Les analyses tournent sur le nœud élu ; chacune lit au plus {{budget}} au total.",
+    "back": "Retour aux constats",
+    "schedule": "Planification",
+    "scheduleHint": "Quand une analyse se lance d'elle-même.",
+    "nextRun": "Prochaine analyse {{time}}",
+    "save": "Enregistrer",
+    "sources": "Sources",
+    "sourcesHint": "Chaque source est lue par le module qui possède les données. Les journaux de conteneurs via des agents distants consomment de la bande passante ; ils restent désactivés tant que vous ne les activez pas par environnement.",
+    "notLoaded": "Indisponible dans cette installation",
+    "defaultOn": "Activé par défaut",
+    "defaultOff": "Désactivé par défaut",
+    "agentEnvironments": "Journaux de conteneurs via les agents",
+    "agentHint": "Lire les journaux de conteneurs par l'agent de chaque environnement activé ici.",
+    "noAgents": "Aucun environnement n'est joint par un agent distant."
+  },
+  "runs": {
+    "title": "Analyses récentes",
+    "empty": "Aucune analyse n'a encore tourné.",
+    "column": {
+      "started": "Démarrée",
+      "trigger": "Déclencheur",
+      "status": "État",
+      "bytes": "Lu",
+      "found": "Nouveaux constats"
+    },
+    "status": {
+      "queued": "En file d'attente",
+      "running": "En cours",
+      "done": "Terminée",
+      "failed": "Échouée"
+    },
+    "trigger": {
+      "manual": "Lancer maintenant",
+      "schedule": "Planification",
+      "test": "Essai"
+    },
+    "partial": "Partielle",
+    "internal": "empreintes des valeurs du coffre (certaines ne s'ouvraient pas ; nouvel essai à la prochaine analyse)",
+    "problem": "Sources en échec : {{failed}}. Non terminées dans le budget de l'analyse : {{remainder}}."
+  },
+  "weak": {
+    "title": "Non analysés : valeurs faibles",
+    "description": "Ces valeurs sont trop courtes ou trop simples pour être reconnues sans fausse alerte ; elles ne reçoivent donc pas d'empreinte. Renouvelez-les avec une valeur générée.",
+    "empty": "Chaque secret visible pour vous a une empreinte."
+  },
+  "unopenable": {
+    "title": "Pas encore analysées : valeurs qui ne s'ouvrent pas",
+    "description": "Ces valeurs n'ont pas pu être déchiffrées au calcul de leur empreinte, elles ne sont donc pas analysées. Elles ne sont pas faibles ; la prochaine analyse réessaie."
+  },
+  "notScannable": {
+    "title": "Non analysables : références externes",
+    "description": "Ces références viennent d'une source externe qui ne conserve jamais de copie : il n'y a pas d'empreinte à comparer.",
+    "empty": "Aucune référence externe visible pour vous n'est hors de portée."
+  }
+}

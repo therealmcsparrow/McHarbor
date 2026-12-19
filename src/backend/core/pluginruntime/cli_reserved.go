@@ -21,7 +21,7 @@ var reservedCLINames = map[string]bool{
 	"context": true, "ctr": true, "docs": true, "doctor": true, "elevation": true,
 	"elevations": true, "env": true, "environment": true, "explain": true, "gitops": true, "group": true,
 	"groups": true, "help": true, "host": true, "identity": true, "image": true, "images": true,
-	"link": true, "links": true, "login": true, "logout": true, "mcp": true, "module": true, "network": true, "networks": true, "plugin": true,
+	"leakscan": true, "link": true, "links": true, "login": true, "logout": true, "mcp": true, "module": true, "network": true, "networks": true, "plugin": true,
 	"plugins": true, "policies": true, "policy": true, "runbooks": true, "runbook": true, "restore": true, "role": true,
 	"roles": true, "sbom": true, "scan": true, "scim": true, "settings": true, "stack": true, "stacks": true, "status": true, "status-page": true, "status-pages": true,
 	"support": true, "tui": true, "ui": true, "user": true, "users": true,

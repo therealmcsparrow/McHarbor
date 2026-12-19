@@ -59,6 +59,7 @@
                 "expandSidebar":  "Expandir barra lateral",
                 "securityScans":  "Escaneos de seguridad",
                 "scanDigests":  "Resúmenes de escaneos",
+                "leakScan":  "Análisis de fugas",
                 "sbomSearch":  "Búsqueda en SBOM",
                 "badges":  {
                                "containersRunning":  "{{count}} contenedores en ejecución",
@@ -1539,7 +1540,8 @@
                                         "alertsAcknowledge":  { "title":  "Reconocer alertas sin gestionarlas", "description":  "El nuevo permiso alerts.acknowledge permite que un rol, una integración o un teléfono reconozca una alerta activa sin alerts.manage. Todo lo que tenía alerts.manage lo tiene también tras la actualización." },
                                         "principalApiKeys":  { "title":  "Claves API para principales de servicio", "description":  "Seguridad → Usuarios → un principal de servicio tiene ahora el botón Crear clave API. Exige users.manage y api_keys.manage, muestra la clave una sola vez y nunca le da más permisos de los que tiene el principal." },
                                         "approveOnBehalf":  { "title":  "Aprobar en nombre de una persona", "description":  "Un principal de servicio, como Home Assistant en un teléfono, puede ahora decidir una aprobación para un usuario indicado. McHarbor comprueba a la vez a la persona, al principal y a la clave, rechaza al solicitante y un segundo voto, y la lista de aprobaciones muestra la decisión a través del principal." },
-                                        "secretPolicy":  { "title":  "Revelado de dos personas y política por secreto", "description":  "Seguridad → Secretos → un secreto → Política puede ahora hacer que una credencial sea de dos personas (otra persona con secrets.approve_reveal aprueba cada revelado en Seguridad → Aprobaciones), que no se revele nunca, que solo la vinculen roles concretos o que quede bloqueada tras su caducidad. Relajar una política protegida necesita una segunda persona." }
+                                        "secretPolicy":  { "title":  "Revelado de dos personas y política por secreto", "description":  "Seguridad → Secretos → un secreto → Política puede ahora hacer que una credencial sea de dos personas (otra persona con secrets.approve_reveal aprueba cada revelado en Seguridad → Aprobaciones), que no se revele nunca, que solo la vinculen roles concretos o que quede bloqueada tras su caducidad. Relajar una política protegida necesita una segunda persona." },
+                                        "leakScan":  { "title":  "Encuentra secretos pegados donde no deben estar", "description":  "Seguridad → Análisis de fugas compara la huella de cada secreto de la bóveda con variables de stack, archivos compose, entornos de contenedores y registros de contenedores y compilaciones, y muestra dónde se filtró un valor sin guardarlo nunca. Reconoce un hallazgo con un motivo o sustituye una variable de stack pegada por una referencia a la bóveda. Desde un terminal: mcharbor leakscan findings." }
                                     },
                      "2026_12_02":  {
                                         "envMigrate":  {

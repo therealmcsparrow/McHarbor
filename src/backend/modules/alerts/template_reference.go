@@ -126,6 +126,7 @@ var hostContextKeys = map[string][]TemplateContextKey{
 	sourcePlatform + "/" + conditionSecretRotationDue:     secretLifecycleKeys,
 	sourcePlatform + "/" + conditionSecretExpiring:        secretLifecycleKeys,
 	sourcePlatform + "/" + conditionSecretExpired:         secretLifecycleKeys,
+	sourcePlatform + "/" + conditionSecretLeakFound:       leakFindingsKeys,
 }
 
 var secretLifecycleKeys = []TemplateContextKey{

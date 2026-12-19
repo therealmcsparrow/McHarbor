@@ -1,0 +1,147 @@
+{
+  "title": "Lekscan",
+  "description": "Waar de waarde van een kluissecret opduikt waar die niet hoort: geplakt in een compose-bestand of variabele, geprint in een log of ingebakken in een build. Gevonden met vingerafdrukken met sleutel; een waarde of de tekst eromheen wordt nooit opgeslagen.",
+  "actions": {
+    "runNow": "Nu uitvoeren",
+    "settings": "Bronnen en schema",
+    "rotate": "Roteren",
+    "replace": "Vervangen door verwijzing",
+    "acknowledge": "Bevestigen",
+    "rowActions": "Acties voor deze bevinding",
+    "openLog": "Openen in de logviewer"
+  },
+  "filter": {
+    "status": "Status",
+    "all": "Alle statussen"
+  },
+  "column": {
+    "secret": "Secret",
+    "class": "Klasse",
+    "where": "Waar",
+    "firstSeen": "Eerst gezien",
+    "lastSeen": "Laatst gezien",
+    "status": "Status"
+  },
+  "class": {
+    "leak": "Lek",
+    "delivered": "Afgeleverd",
+    "old_value": "Oude waarde"
+  },
+  "classHint": {
+    "leak": "De waarde staat op een plek waar McHarbor hem niet heeft neergezet.",
+    "delivered": "McHarbor heeft deze waarde via een vastgelegde verwijzing als omgevingsvariabele afgeleverd. Overweeg bestandsmodus, zodat hij buiten de omgeving van de container blijft.",
+    "old_value": "Een eerdere versie van het secret. Die kan ergens nog geldig zijn."
+  },
+  "status": {
+    "open": "Open",
+    "acknowledged": "Bevestigd",
+    "resolved": "Opgelost"
+  },
+  "kind": {
+    "stack_env": "Stackvariabele",
+    "compose": "Compose-bestand",
+    "container_env": "Containeromgeving",
+    "container_logs": "Containerlog",
+    "build_logs": "Buildlog",
+    "stored_logs": "Opgeslagen logs"
+  },
+  "variant": {
+    "raw": "zoals het is",
+    "b64": "base64",
+    "b64url": "base64-URL",
+    "url": "URL-gecodeerd",
+    "json": "JSON-geëscaped",
+    "hex": "hex",
+    "hexupper": "hex in hoofdletters"
+  },
+  "location": {
+    "line": "regel {{line}}",
+    "at": "om {{time}}"
+  },
+  "version": "versie {{version}}",
+  "acknowledgedBy": "Bevestigd: {{reason}}",
+  "empty": {
+    "title": "Geen bevindingen",
+    "description": "De waarde van geen enkel kluissecret is gevonden waar die niet hoort. Scans volgen het schema onder Bronnen en schema."
+  },
+  "ack": {
+    "title": "Bevinding voor {{name}} bevestigen",
+    "description": "De bevinding blijft als bevestigd in de lijst en je reden komt in het auditlog. Het secret roteren is meestal het betere antwoord.",
+    "reasonLabel": "Reden",
+    "reasonPlaceholder": "Bijvoorbeeld: geroteerd bij de provider, het log is gewist",
+    "reasonHint_one": "Minstens {{count}} teken.",
+    "reasonHint_other": "Minstens {{count}} tekens.",
+    "confirm": "Bevestigen"
+  },
+  "replace": {
+    "title": "Geplakte waarde vervangen door een verwijzing",
+    "description": "Variabele {{field}} van stack {{stack}} wordt {{reference}}. Het opslaan van de stack controleert zelf of je het secret mag gebruiken. Rol de stack opnieuw uit om de wijziging bij de containers te krijgen.",
+    "confirm": "Vervangen"
+  },
+  "toast": {
+    "runStarted": "Lekscan gestart",
+    "runQueued": "Lekscan in de wachtrij; de gekozen node start hem zo",
+    "runFailed": "Kon de lekscan niet starten",
+    "ackFailed": "Kon de bevinding niet bevestigen",
+    "saved": "Instellingen van de lekscan opgeslagen",
+    "saveFailed": "Kon de instellingen van de lekscan niet opslaan",
+    "replaced": "Variabele verwijst nu naar de kluis",
+    "replaceFailed": "Kon de variabele niet vervangen"
+  },
+  "settings": {
+    "title": "Bronnen en schema van de lekscan",
+    "description": "Wat de scanner leest en wanneer. Scans draaien op de gekozen node; elke scan leest in totaal hoogstens {{budget}}.",
+    "back": "Terug naar bevindingen",
+    "schedule": "Schema",
+    "scheduleHint": "Wanneer een scan vanzelf draait.",
+    "nextRun": "Volgende scan {{time}}",
+    "save": "Opslaan",
+    "sources": "Bronnen",
+    "sourcesHint": "Elke bron wordt gelezen door de module die de gegevens bezit. Containerlogs via externe agents kosten bandbreedte en staan daarom uit tot je ze per omgeving aanzet.",
+    "notLoaded": "Niet beschikbaar in deze installatie",
+    "defaultOn": "Standaard aan",
+    "defaultOff": "Standaard uit",
+    "agentEnvironments": "Containerlogs via agents",
+    "agentHint": "Lees containerlogs via de agent van elke omgeving die je hier aanzet.",
+    "noAgents": "Geen enkele omgeving wordt via een externe agent bereikt."
+  },
+  "runs": {
+    "title": "Recente scans",
+    "empty": "Er is nog geen scan uitgevoerd.",
+    "column": {
+      "started": "Gestart",
+      "trigger": "Aanleiding",
+      "status": "Status",
+      "bytes": "Gelezen",
+      "found": "Nieuwe bevindingen"
+    },
+    "status": {
+      "queued": "In de wachtrij",
+      "running": "Bezig",
+      "done": "Klaar",
+      "failed": "Mislukt"
+    },
+    "trigger": {
+      "manual": "Nu uitvoeren",
+      "schedule": "Schema",
+      "test": "Test"
+    },
+    "partial": "Gedeeltelijk",
+    "internal": "vingerafdrukken van kluiswaarden maken (sommige gingen niet open; volgende scan opnieuw)",
+    "problem": "Mislukte bronnen: {{failed}}. Niet afgerond binnen het budget van de scan: {{remainder}}."
+  },
+  "weak": {
+    "title": "Niet gescand: zwakke waarden",
+    "description": "Deze waarden zijn te kort of te eenvoudig om zonder vals alarm te herkennen en krijgen daarom geen vingerafdruk. Roteer ze naar een gegenereerde waarde.",
+    "empty": "Elk secret dat je kunt zien heeft een vingerafdruk."
+  },
+  "unopenable": {
+    "title": "Nog niet gescand: waarden die niet opengingen",
+    "description": "Deze waarden konden bij het maken van de vingerafdruk niet worden ontsleuteld en worden daarom niet gescand. Ze zijn niet zwak; de volgende scan probeert het opnieuw."
+  },
+  "notScannable": {
+    "title": "Niet scanbaar: externe verwijzingen",
+    "description": "Deze verwijzingen komen uit een externe bron die nooit een kopie bewaart, dus er is geen vingerafdruk om mee te vergelijken.",
+    "empty": "Geen enkele externe verwijzing die je kunt zien valt erbuiten."
+  }
+}

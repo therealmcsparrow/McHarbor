@@ -28,6 +28,7 @@ func init() {
 			}
 			res, _ := module.Lookup(s, dr.Key)
 			MountWithDataRoot(app, res)
+			registerLeakSources(app.DockerPool, app.DB)
 			if err := module.Set(s, dr.ContainersParticipantKey, newParticipantService(app, res)); err != nil {
 				return err
 			}

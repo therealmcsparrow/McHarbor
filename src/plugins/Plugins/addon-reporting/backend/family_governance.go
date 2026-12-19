@@ -69,6 +69,8 @@ type governanceData struct {
 	// the secrets that were actually read; absence means "not read".
 	SecretVersions map[string][]govSecretVersionRow
 	SecretImpact   map[string]govSecretImpact
+	// Leaks are the leak scanner's open findings (family_governance_leaks.go).
+	Leaks []govLeakRow
 
 	Workflows    []govWorkflowRow
 	WorkflowRuns []govWorkflowRunRow
@@ -328,7 +330,7 @@ func governanceTypes(common []ReportOption) []ReportType {
 		{
 			Key: TypeSecretsHygiene, Category: "assurance", Icon: "lock",
 			Levels:      []Level{Strategic, Tactical, Operational},
-			Sources:     []string{srcSecrets},
+			Sources:     []string{srcSecrets, srcLeakFindings},
 			PointInTime: true, Options: common,
 		},
 		{
@@ -388,6 +390,7 @@ func governanceJobs(ctx context.Context, api *hostAPI, snap *Snapshot, period Pe
 			}
 			govCollectSecretDetail(ctx, api, g)
 		},
+		srcLeakFindings: func() { govCollectLeaks(ctx, api, g) },
 		srcWorkflows: func() {
 			api.getList(ctx, srcWorkflows, "Workflows", "/api/workflows",
 				map[string]string{"per_page": "1000"}, &g.Workflows)

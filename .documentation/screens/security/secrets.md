@@ -701,7 +701,10 @@ To see where a secret is used from a terminal, run `mcharbor secrets used-by <na
 
 Click a secret's name for its detail view. The **Used by** tab lists every stack, container and
 workflow that resolves it (with a link to each and a *No longer exists* mark for the gone ones)
-and every credential field that links it.
+and every credential field that links it. The **Leaks** tab lists where the leak scan saw this
+secret's value where it should not be, with its class and status; it needs `leakscan.view`
+(see [Leak scan](./leak-scan/README.md)). Every value is fingerprinted when it is created, rotated
+or rolled back, so the leak scan can match it without a copy of the value.
 
 A secret is **Unused** when nothing references it and nothing has read it for 90 days. The list
 marks it with a badge, and **Unused only** in the toolbar filters to those (`GET

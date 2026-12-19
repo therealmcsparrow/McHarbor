@@ -48,6 +48,7 @@ func init() {
 			}
 			svc := Mount(app, deps.Secrets, deps.Registries, deps.Post, coord) //nolint:contextcheck // the module's Mount takes its lifetime from app's background context, which outlives the boot ctx
 			mounted = svc
+			registerLeakSource(app.DB)
 			return registerContextHop(app.NodeLink, svc)
 		})
 		return nil

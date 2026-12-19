@@ -18,7 +18,7 @@ const DeviceApprovePage = lazy(() => import('./pages/DeviceApprovePage'));
 
 export default defineModule({
   id: 'security',
-  namespaces: ['access', 'secrets', 'security'],
+  namespaces: ['access', 'leakscan', 'secrets', 'security'],
   permissions: [
     PERM.ACCOUNT_MANAGE,
     PERM.ACCOUNT_PASSWORD_RESET,
@@ -31,6 +31,7 @@ export default defineModule({
     PERM.GROUPS_VIEW,
     PERM.IDENTITY_PROVIDERS_MANAGE,
     PERM.IDENTITY_PROVIDERS_VIEW,
+    PERM.LEAKSCAN_VIEW,
     PERM.PERMISSIONS_ASSIGN,
     PERM.PERMISSIONS_VIEW,
     PERM.RBAC_POLICIES_VIEW,

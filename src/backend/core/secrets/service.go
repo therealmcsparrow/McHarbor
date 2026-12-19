@@ -796,6 +796,9 @@ func (s *Service) Create(ctx context.Context, userID, envID string, req CreateRe
 		}
 		return nil, "", fmt.Errorf("inserting secret: %w", err)
 	}
+	if err := s.writeLeakPrints(ctx, tx, id, 1, value); err != nil {
+		return nil, "", err
+	}
 	if !lifecycle.empty() {
 		if err := setLifecycle(ctx, tx, id, lifecycle, expiry); err != nil {
 			return nil, "", err
@@ -849,7 +852,10 @@ func (s *Service) Rotate(ctx context.Context, userID, envID, id string, req Rota
 		return nil, "", fmt.Errorf("encrypting secret value: %w", err)
 	}
 
-	if err := s.archiveAndSet(ctx, userID, sec, ciphertext); err != nil {
+	printNew := func(ctx context.Context, q querier, version int) error {
+		return s.writeLeakPrints(ctx, q, sec.ID, version, value)
+	}
+	if err := s.archiveAndSet(ctx, userID, sec, ciphertext, printNew); err != nil {
 		return nil, "", err
 	}
 
@@ -866,8 +872,8 @@ func (s *Service) Rotate(ctx context.Context, userID, envID, id string, req Rota
 // archiveAndSet moves the current ciphertext into secret_versions, writes the
 // new one, bumps the version, and prunes the history. One transaction: a
 // half-applied rotation would either lose the old value or leave the version
-// counter lying about what is stored.
-func (s *Service) archiveAndSet(ctx context.Context, userID string, sec *Secret, ciphertext string) error {
+// counter lying about what is stored. prints writes the new version's leak prints.
+func (s *Service) archiveAndSet(ctx context.Context, userID string, sec *Secret, ciphertext string, prints func(context.Context, querier, int) error) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("beginning rotation transaction: %w", err)
@@ -905,6 +911,12 @@ func (s *Service) archiveAndSet(ctx context.Context, userID string, sec *Secret,
 		  AND version <= (SELECT MAX(version) FROM secret_versions WHERE secret_id = ?) - ?
 	`, sec.ID, sec.ID, versionRetention); err != nil {
 		return fmt.Errorf("pruning secret versions: %w", err)
+	}
+	if err := prints(ctx, tx, sec.Version+1); err != nil {
+		return err
+	}
+	if err := s.pruneLeakPrints(ctx, tx, sec.ID); err != nil {
+		return err
 	}
 
 	if err := tx.Commit(); err != nil {
@@ -1063,7 +1075,10 @@ func (s *Service) Rollback(ctx context.Context, userID, envID, id string, versio
 		return nil, fmt.Errorf("loading secret version: %w", err)
 	}
 
-	if err := s.archiveAndSet(ctx, userID, sec, ciphertext); err != nil {
+	copyPrints := func(ctx context.Context, q querier, to int) error {
+		return s.copyLeakPrints(ctx, q, sec.ID, version, to)
+	}
+	if err := s.archiveAndSet(ctx, userID, sec, ciphertext, copyPrints); err != nil {
 		return nil, err
 	}
 	return s.ByID(ctx, id)
@@ -1294,8 +1309,9 @@ func isUniqueViolation(err error) bool {
 // §8 of the secrets plan requires that the decrypt paths be countable. They
 // are: the deploy resolver (`lookup`), the reveal handler (`Reveal`), the
 // module read-through (`SystemValue`), the linked credential read
-// (`ReadCredential`), config links, reference conversion and the link-time
-// equality check (`ValueEquals`, which returns a boolean only) — all through this
+// (`ReadCredential`), config links, reference conversion, the link-time
+// equality check (`ValueEquals`, which returns a boolean only) and the one-time
+// leak-print backfill (`BackfillLeakPrints`, each version once) — all through this
 // one function, which binds the value to secretID (VaultAAD). If a second
 // opener appears, something has grown a cache or an export path that needs a
 // very hard look. A module's own legacy column goes through decryptLegacy.

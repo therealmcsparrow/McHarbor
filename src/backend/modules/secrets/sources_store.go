@@ -295,6 +295,9 @@ func (s *SourceStore) Update(ctx context.Context, id string, req SourceRequest) 
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM secret_source_copies WHERE source_id = ?`, id); err != nil {
 		return nil, fmt.Errorf("dropping external source copies: %w", err)
 	}
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM secret_copy_leak_prints WHERE source_id = ?`, id); err != nil {
+		return nil, fmt.Errorf("dropping external copy prints: %w", err)
+	}
 	return s.ByRef(ctx, id)
 }
 

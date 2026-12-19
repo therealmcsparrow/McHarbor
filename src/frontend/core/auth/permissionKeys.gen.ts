@@ -130,6 +130,8 @@ export const PERM = {
   INSTANCE_BACKUP_MANAGE: 'instance_backup.manage',
   INSTANCE_BACKUP_RESTORE: 'instance_backup.restore',
   INSTANCE_BACKUP_RESTORE_AUDIT: 'instance_backup.restore_audit',
+  LEAKSCAN_VIEW: 'leakscan.view',
+  LEAKSCAN_MANAGE: 'leakscan.manage',
   LICENSE_VIEW: 'license.view',
   LICENSE_MANAGE: 'license.manage',
   ENVIRONMENTS_MAINTENANCE: 'environments.maintenance',

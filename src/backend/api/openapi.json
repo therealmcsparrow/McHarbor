@@ -15561,6 +15561,349 @@
         ],
         "type": "object"
       },
+      "Leakscan.AcknowledgeInput": {
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
+      "Leakscan.Coverage": {
+        "properties": {
+          "notScannable": {
+            "items": {
+              "$ref": "#/components/schemas/Secrets.NotScannableRef"
+            },
+            "type": "array"
+          },
+          "unopenable": {
+            "items": {
+              "$ref": "#/components/schemas/Leakscan.WeakSecret"
+            },
+            "type": "array"
+          },
+          "weak": {
+            "items": {
+              "$ref": "#/components/schemas/Leakscan.WeakSecret"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "weak",
+          "unopenable",
+          "notScannable"
+        ],
+        "type": "object"
+      },
+      "Leakscan.Finding": {
+        "properties": {
+          "ackAt": {
+            "type": "string"
+          },
+          "ackBy": {
+            "type": "string"
+          },
+          "ackReason": {
+            "type": "string"
+          },
+          "class": {
+            "type": "string"
+          },
+          "environmentId": {
+            "type": "string"
+          },
+          "externalRef": {
+            "type": "string"
+          },
+          "firstSeen": {
+            "type": "string"
+          },
+          "history": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "lastSeen": {
+            "type": "string"
+          },
+          "location": {
+            "$ref": "#/components/schemas/Leakscan.Location"
+          },
+          "resourceId": {
+            "type": "string"
+          },
+          "resourceName": {
+            "type": "string"
+          },
+          "resourceType": {
+            "type": "string"
+          },
+          "secretId": {
+            "type": "string"
+          },
+          "secretName": {
+            "type": "string"
+          },
+          "secretVersion": {
+            "type": "integer"
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "variant": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "secretId",
+          "secretName",
+          "secretVersion",
+          "variant",
+          "kind",
+          "environmentId",
+          "resourceType",
+          "resourceId",
+          "resourceName",
+          "location",
+          "class",
+          "status",
+          "history",
+          "firstSeen",
+          "lastSeen"
+        ],
+        "type": "object"
+      },
+      "Leakscan.KindInfo": {
+        "properties": {
+          "defaultEnabled": {
+            "type": "boolean"
+          },
+          "defaultOverAgents": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "registered": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "registered",
+          "defaultEnabled",
+          "defaultOverAgents"
+        ],
+        "type": "object"
+      },
+      "Leakscan.Location": {
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "offset"
+        ],
+        "type": "object"
+      },
+      "Leakscan.Run": {
+        "properties": {
+          "bytesScanned": {
+            "type": "integer"
+          },
+          "failed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "findingsNew": {
+            "type": "integer"
+          },
+          "finishedAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "partial": {
+            "type": "boolean"
+          },
+          "remainder": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "startedBy": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "trigger": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "trigger",
+          "startedAt",
+          "status",
+          "bytesScanned",
+          "findingsNew",
+          "partial",
+          "remainder",
+          "failed"
+        ],
+        "type": "object"
+      },
+      "Leakscan.RunStarted": {
+        "properties": {
+          "queued": {
+            "type": "boolean"
+          },
+          "runId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "runId",
+          "queued"
+        ],
+        "type": "object"
+      },
+      "Leakscan.ScheduleInput": {
+        "properties": {
+          "cron": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "cron"
+        ],
+        "type": "object"
+      },
+      "Leakscan.Settings": {
+        "properties": {
+          "budget": {
+            "type": "integer"
+          },
+          "cron": {
+            "type": "string"
+          },
+          "kinds": {
+            "items": {
+              "$ref": "#/components/schemas/Leakscan.KindInfo"
+            },
+            "type": "array"
+          },
+          "nextRunAt": {
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/Leakscan.SourceSetting"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "cron",
+          "nextRunAt",
+          "sources",
+          "kinds",
+          "budget"
+        ],
+        "type": "object"
+      },
+      "Leakscan.SourceSetting": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "environmentId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "maxBytes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "enabled",
+          "maxBytes"
+        ],
+        "type": "object"
+      },
+      "Leakscan.SourcesInput": {
+        "properties": {
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/Leakscan.SourceSetting"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "sources"
+        ],
+        "type": "object"
+      },
+      "Leakscan.WeakSecret": {
+        "properties": {
+          "environmentId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "scope"
+        ],
+        "type": "object"
+      },
       "License.ActivateInput": {
         "properties": {
           "key": {
@@ -21499,6 +21842,28 @@
         },
         "required": [
           "secretId"
+        ],
+        "type": "object"
+      },
+      "Secrets.NotScannableRef": {
+        "properties": {
+          "environmentId": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "ref",
+          "mode"
         ],
         "type": "object"
       },
@@ -65904,6 +66269,609 @@
         ]
       }
     },
+    "/api/leakscan/coverage": {
+      "get": {
+        "operationId": "leakscanCoverage",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Leakscan.Coverage"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Coverage",
+        "tags": [
+          "leakscan"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "leakscan.view"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/leakscan/findings": {
+      "get": {
+        "operationId": "leakscanFindings",
+        "parameters": [
+          {
+            "description": "Environment id the request applies to.",
+            "in": "query",
+            "name": "env",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "1-based page number.",
+            "example": "1",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Rows per page; default 25, maximum 1000.",
+            "example": "25",
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "open, acknowledged or resolved",
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "only findings naming this secret",
+            "in": "query",
+            "name": "secretId",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Leakscan.Finding"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Findings",
+        "tags": [
+          "leakscan"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "leakscan.view"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/leakscan/findings/{id}/acknowledge": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "leakscanAcknowledge",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Leakscan.AcknowledgeInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Acknowledge",
+        "tags": [
+          "leakscan"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "leakscan.manage"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/leakscan/run": {
+      "post": {
+        "operationId": "leakscanRun",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Leakscan.RunStarted"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Run",
+        "tags": [
+          "leakscan"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "leakscan.manage"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/leakscan/runs": {
+      "get": {
+        "operationId": "leakscanRuns",
+        "parameters": [
+          {
+            "description": "how many runs, 1-500 (default 50)",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Leakscan.Run"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Runs",
+        "tags": [
+          "leakscan"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "leakscan.view"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/leakscan/schedule": {
+      "put": {
+        "operationId": "leakscanSchedule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Leakscan.ScheduleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Schedule",
+        "tags": [
+          "leakscan"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "leakscan.manage"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/leakscan/settings": {
+      "get": {
+        "operationId": "leakscanSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Leakscan.Settings"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Settings",
+        "tags": [
+          "leakscan"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "leakscan.view"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/leakscan/sources": {
+      "put": {
+        "operationId": "leakscanSources",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Leakscan.SourcesInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Sources",
+        "tags": [
+          "leakscan"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "leakscan.manage"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
     "/api/license": {
       "get": {
         "operationId": "licenseGet",
@@ -100793,6 +101761,9 @@
     },
     {
       "name": "itsm"
+    },
+    {
+      "name": "leakscan"
     },
     {
       "name": "license"
