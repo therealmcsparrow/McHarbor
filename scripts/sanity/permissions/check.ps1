@@ -178,7 +178,7 @@ if ($hardFailure) {
 }
 
 # 6. Mutating route with no permission middleware
-$gate = 'Require(Permission|PermissionV2|GlobalPermission|AnyPermission|AnyGlobalPermission|StackPermission|AnyStackPermission|OwnerOrPermission|AccountPermission|SelfService)\b'
+$gate = 'Require(Permission|PermissionV2|GlobalPermission|AnyPermission|AnyGlobalPermission|StackPermission|AnyStackPermission|OwnerOrPermission|AccountPermission|SelfService|SelfServiceOr)\b'
 $mut = '(?:\.|^\s*)(Post|Put|Patch|Delete)\('
 $tot = 0; $gated = 0; $ungated = @()
 $exemptRx = '^\s*//.*(pre-auth|self-service|self|public|unauthenticated|signature|one-shot|bearer|AuditExempt|exempt|no permission)'
