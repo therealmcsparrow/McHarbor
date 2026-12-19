@@ -100,17 +100,57 @@ they were created with.
 | `GET /api/approvals` | `approvals.view` or `approvals.decide` |
 | `GET /api/approvals/mine` | signed in; the caller's own requests |
 | `GET /api/approvals/{id}` | the requester, or `approvals.view` / `approvals.decide` |
-| `POST /api/approvals/{id}/decide` `{approve, note}` | `approvals.decide`, plus the rule's approver permission |
+| `POST /api/approvals/{id}/decide` `{approve, note, onBehalfOf}` | `approvals.decide`, plus the rule's approver permission; `onBehalfOf` only from a service principal |
 | `POST /api/approvals/{id}/execute` | the requester only; the replayed route re-checks its own key |
 | `POST /api/approvals/{id}/cancel` | the requester only |
 | `GET /api/approvals/categories`, `GET /api/approvals/rules` | `approvals.view` or `approvals.manage` |
 | `POST /api/approvals/rules`, `PUT/DELETE /api/approvals/rules/{id}` | `approvals.manage` |
+
+## Deciding on behalf of a person
+
+A [service principal](../service-principals/README.md) can send `onBehalfOf`, a McHarbor
+username, with `POST /api/approvals/{id}/decide`. The vote then counts as that person's. The
+main use is Home Assistant approving from a phone.
+
+```json
+{ "approve": true, "note": "ok", "onBehalfOf": "alice" }
+```
+
+McHarbor checks the person, the principal and the API key together:
+
+- The person must hold `approvals.decide` and the rule's approver permission in the request's
+  environment.
+- The principal's own permissions bound the vote as well, and the key's scopes still gate the route.
+- Neither the person nor the principal may be the requester.
+- The person must not have voted already.
+
+| Answer | Reason in `data.reason` | When |
+|---|---|---|
+| 403 | `on_behalf_service_only` | The caller is not a service principal |
+| 403 | `on_behalf_rejected` | The username is unknown, belongs to a service principal, or belongs to a user who is inactive, disabled or locked |
+| 403 | `separation_of_duties` | The person or the principal filed the request |
+| 403 | `approver_permission` | The person, or the principal, lacks the permission |
+| 409 | `already_decided` | The person already voted |
+
+Every username the principal may not name gets the same `on_behalf_rejected`, so a caller
+cannot find out which usernames exist. The audit row keeps the real reason.
+
+The decision lists the person as approver and shows **via <principal>** in the approvals list
+(`via` and `viaId` on the decision). A call without `onBehalfOf` decides as the caller, as before.
+
+`GET /api/auth/me/permissions` returns `features: ["approvals.on_behalf"]` on a server that
+supports this, so a client can tell it from an older one.
 
 ## Audit
 
 `approval.request` (warning), `approval.approve`, `approval.deny`, `approval.cancel`,
 `approval.execute` (error severity when the replay failed), and `approval_rule.create` /
 `.update` / `.delete`. The replayed action itself is audited by its own route as usual.
+
+An on-behalf decision is audited with both names (`decided_by` and `via`). A refused one is
+audited as `approval.on_behalf_refused` (warning) with the reason: `on_behalf_service_only`,
+`unknown_user`, `on_behalf_not_person`, `on_behalf_user_unavailable`, `separation_of_duties`,
+`approver_permission` or `already_decided`.
 
 ## What goes wrong
 

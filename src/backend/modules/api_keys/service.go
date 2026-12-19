@@ -384,6 +384,20 @@ func (s *Service) CanViewAll(ctx context.Context, userID string) (bool, error) {
 	return s.rbac.HasPermission(ctx, userID, "", PermAPIKeysView)
 }
 
+// PrincipalKind returns the principal_kind of a user ("user" or "service") and whether
+// the user exists, so the principal-key routes can tell a missing account from a person.
+func (s *Service) PrincipalKind(ctx context.Context, userID string) (string, bool, error) {
+	var kind string
+	err := s.db.QueryRowContext(ctx, `SELECT COALESCE(principal_kind, ?) FROM users WHERE id = ?`, rbac.PrincipalKindUser, userID).Scan(&kind)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, fmt.Errorf("reading principal kind: %w", err)
+	}
+	return kind, true, nil
+}
+
 // GrantOptions lists what the caller may put on a key.
 func (s *Service) GrantOptions(ctx context.Context, userID string) (*GrantOptions, error) {
 	callerPerms, err := s.rbac.EffectivePermissions(ctx, userID, "")

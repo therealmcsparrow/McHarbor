@@ -25,11 +25,19 @@ type APIKeyFormDialogProps = {
   /** null = create; a key = edit (name and grants only, never the secret). */
   existing: APIKey | null;
   onCreated: (result: CreateAPIKeyResult) => void;
+  /** Create the key for this service principal instead of the caller. Ignored when editing. */
+  principalId?: string;
 };
 
-export function APIKeyFormDialog({ open: isOpen, onOpenChange, existing, onCreated }: APIKeyFormDialogProps) {
+export function APIKeyFormDialog({
+  open: isOpen,
+  onOpenChange,
+  existing,
+  onCreated,
+  principalId,
+}: APIKeyFormDialogProps) {
   const { t } = useTranslation('security');
-  const createKey = useCreateAPIKey();
+  const createKey = useCreateAPIKey(principalId);
   const updateKey = useUpdateAPIKey();
   const { data: options, isLoading: optionsLoading } = useAPIKeyGrantOptions(isOpen);
   const form = useAPIKeyForm(existing, isOpen);

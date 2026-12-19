@@ -18,6 +18,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/contracts/usernotice"
 	"github.com/therealmcsparrow/mcharbor/core/httpx"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
+	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 	coreSettings "github.com/therealmcsparrow/mcharbor/core/settings"
@@ -559,11 +560,26 @@ func (h *Handler) HandleMyPermissions(w http.ResponseWriter, r *http.Request) {
 		response.OK(w, struct {
 			Permissions []string `json:"permissions"`
 			Wildcard    bool     `json:"wildcard"`
+			Kind        string   `json:"kind"`
+			Features    []string `json:"features"`
 		}{
 			Permissions: nil,
 			Wildcard:    true,
+			Kind:        rbac.PrincipalKindUser,
+			Features:    serverFeatures(),
 		})
 		return
+	}
+
+	service, err := h.app.RBACService.IsServicePrincipal(r.Context(), user.ID)
+	if err != nil {
+		h.app.Logger.Error("auth: my permissions principal lookup failed", "userId", user.ID, "error", err)
+		response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
+		return
+	}
+	kind := rbac.PrincipalKindUser
+	if service {
+		kind = rbac.PrincipalKindService
 	}
 
 	perms, err := h.app.RBACService.EffectivePermissions(r.Context(), user.ID, "")
@@ -591,18 +607,32 @@ func (h *Handler) HandleMyPermissions(w http.ResponseWriter, r *http.Request) {
 	response.OK(w, MyPermissionsView{
 		Permissions:  values,
 		Wildcard:     hasWildcard,
+		Kind:         kind,
+		Features:     serverFeatures(),
 		Environments: h.environmentPermissions(r.Context(), user.ID, values, hasWildcard),
 	})
 }
 
 // MyPermissionsView is the /auth/me/permissions payload. Environments maps an environment
 // id to the keys a role on that environment adds beyond the global set, so a gate for a
-// resource of that environment can tell a scoped grant from none.
+// resource of that environment can tell a scoped grant from none. Kind is "service" for a
+// service principal and "user" for every other account, so a client holding an API key
+// can tell whether it belongs to an unattended account. Features lists the optional
+// capabilities this server has, on every response, so a client can tell an older server
+// (no such list) from one that lacks a feature.
 type MyPermissionsView struct {
 	Permissions  []string            `json:"permissions"`
 	Wildcard     bool                `json:"wildcard"`
+	Kind         string              `json:"kind"`
+	Features     []string            `json:"features"`
 	Environments map[string][]string `json:"environments,omitempty"`
 }
+
+// featureApprovalsOnBehalf says POST /approvals/{id}/decide accepts onBehalfOf from a service principal.
+const featureApprovalsOnBehalf = "approvals.on_behalf"
+
+// serverFeatures is the capability list of GET /auth/me/permissions; a fresh slice each call.
+func serverFeatures() []string { return []string{featureApprovalsOnBehalf} }
 
 // environmentPermissions expands the user's per-environment grants. A failure leaves the
 // map empty, which only means a scoped grant reads as absent until the next refresh: the

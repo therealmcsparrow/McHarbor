@@ -42,7 +42,7 @@ func Mount(app *router.AppDeps, incidents *alertingc.IncidentRoute) {
 			// Test-fire sends real messages to real channels, so it
 			// takes the manage key rather than the view key.
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermAlertsManage)).Post("/{id}/test", h.HandleTest)
-			r.With(rbac.RequirePermission(app.RBACService, rbac.PermAlertsManage)).Post("/{id}/acknowledge", h.HandleAcknowledge, apispec.Request(AcknowledgeInput{}))
+			r.With(rbac.RequireAnyPermission(app.RBACService, PermAlertsAcknowledge, rbac.PermAlertsManage)).Post("/{id}/acknowledge", h.HandleAcknowledge, apispec.Request(AcknowledgeInput{}))
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermAlertsDelete)).Delete("/{id}", h.HandleDelete)
 		})
 	})

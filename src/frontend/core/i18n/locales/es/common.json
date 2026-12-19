@@ -1535,6 +1535,11 @@
                      "description":  "Un recorrido rápido por los últimos cambios.",
                      "dismiss":  "Descartar",
                      "gotIt":  "Entendido",
+                     "2026_12_03":  {
+                                        "alertsAcknowledge":  { "title":  "Reconocer alertas sin gestionarlas", "description":  "El nuevo permiso alerts.acknowledge permite que un rol, una integración o un teléfono reconozca una alerta activa sin alerts.manage. Todo lo que tenía alerts.manage lo tiene también tras la actualización." },
+                                        "principalApiKeys":  { "title":  "Claves API para principales de servicio", "description":  "Seguridad → Usuarios → un principal de servicio tiene ahora el botón Crear clave API. Exige users.manage y api_keys.manage, muestra la clave una sola vez y nunca le da más permisos de los que tiene el principal." },
+                                        "approveOnBehalf":  { "title":  "Aprobar en nombre de una persona", "description":  "Un principal de servicio, como Home Assistant en un teléfono, puede ahora decidir una aprobación para un usuario indicado. McHarbor comprueba a la vez a la persona, al principal y a la clave, rechaza al solicitante y un segundo voto, y la lista de aprobaciones muestra la decisión a través del principal." }
+                                    },
                      "2026_12_02":  {
                                         "importers":  {
                                                           "title":  "Importar desde Portainer, Dockge y Arcane",

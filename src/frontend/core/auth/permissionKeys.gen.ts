@@ -79,6 +79,7 @@ export const PERM = {
   ACTIVITY_VIEW: 'activity.view',
   AI_ASSISTANT_VIEW: 'ai_assistant.view',
   AI_ASSISTANT_MCP: 'ai_assistant.mcp',
+  ALERTS_ACKNOWLEDGE: 'alerts.acknowledge',
   API_KEYS_VIEW: 'api_keys.view',
   APPROVALS_VIEW: 'approvals.view',
   APPROVALS_MANAGE: 'approvals.manage',

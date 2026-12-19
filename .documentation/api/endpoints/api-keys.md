@@ -76,6 +76,9 @@ revoked credentials alone: an operator clearing history is saying "forget what h
 |---|---|---|---|---|
 | `GET` | `/api/api-keys` | `api_keys.view` or `api_keys.manage` | Returns API keys | — |
 | `POST` | `/api/api-keys` | `api_keys.manage` | Creates a new API key for the caller | — |
+| `POST` | `/api/users/{id}/api-keys` | `users.manage` and `api_keys.manage`, both global | Creates a key for a service principal, checked against the principal's own permissions; the secret is returned once. A person's account answers 400. Audited as `api_key.created_for_principal` | `{id}` |
+| `GET` | `/api/users/{id}/api-keys` | `users.manage` and `api_keys.manage`, both global | Lists a service principal's keys, without secrets | `{id}` |
+| `DELETE` | `/api/users/{id}/api-keys/{keyId}` | `users.manage` and `api_keys.manage`, both global | Revokes an active key of a service principal, or deletes one already revoked; another account's key answers 404 | `{id}`, `{keyId}` |
 | `POST` | `/api/api-keys/exchange` | none; exempt as self-service, Bearer key only | Mints a short-lived child of the calling key, never wider than it; the new secret is returned once | — |
 | `GET` | `/api/api-keys/options` | `api_keys.manage` | Returns the roles, environments, and permissions the caller may put on a key | — |
 | `DELETE` | `/api/api-keys/usage` | `settings.manage` | Destroys all usage history and every deleted-key tombstone | — |

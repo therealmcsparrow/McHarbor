@@ -56,6 +56,10 @@ type Decision struct {
 	Decision     string `json:"decision"`
 	Note         string `json:"note"`
 	CreatedAt    string `json:"createdAt"`
+	// ViaID and Via name the service principal that carried the decision for ApproverID; both are
+	// empty for a person who decided for themselves.
+	ViaID string `json:"viaId,omitempty"`
+	Via   string `json:"via,omitempty"`
 }
 
 // Request is a held destructive call. BodyRedacted is the canonical snapshot
@@ -99,6 +103,10 @@ type Request struct {
 type DecideInput struct {
 	Approve bool   `json:"approve"`
 	Note    string `json:"note"`
+	// OnBehalfOf is the McHarbor username a service principal decides for. Only a service principal
+	// may set it; the checks run against that user and the principal alike, and the decision is the user's, carried via the principal.
+	// Any user the principal may not name answers 403 on_behalf_rejected, whatever the cause.
+	OnBehalfOf string `json:"onBehalfOf,omitempty"`
 }
 
 // HeldResponse is the data payload of the 202 the gate answers with.

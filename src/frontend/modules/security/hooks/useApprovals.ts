@@ -15,6 +15,9 @@ export type ApprovalDecision = {
   decision: 'approve' | 'deny';
   note: string;
   createdAt: string;
+  /** The service principal that carried this decision for approverName; absent when they decided themselves. */
+  via?: string;
+  viaId?: string;
 };
 
 export type ApprovalRequest = {

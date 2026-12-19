@@ -4,13 +4,13 @@ How McHarbor compares with Arcane, Portainer and Dockhand, and who needs a licen
 
 ## How to read the table
 
-- The McHarbor column lists what McHarbor 2026.12.02 ships. Every row is in the [README](../../README.md) or in these docs.
+- The McHarbor column lists what McHarbor 2026.12.03 ships. Every row is in the [README](../../README.md) or in these docs.
 - Competitor cells reflect vendor documentation, repositories and pricing pages read on 2026-12-16 (sources listed below). Vendors change; check them. "not verified" means we did not confirm it, not that it is absent.
 - A feature McHarbor does not ship has no row here.
 
 ## Comparison
 
-| | McHarbor 2026.12.02 | Arcane | Portainer (CE and Business) | Dockhand |
+| | McHarbor 2026.12.03 | Arcane | Portainer (CE and Business) | Dockhand |
 |---|---|---|---|---|
 | Licence | McHarbor License: free for personal and homelab use, licence needed for commercial use (see below) | BSD-3, free | not verified | BSL |
 | Price | Commercial licence on request: info@mcsparrow.eu | Free | not verified | $499 per host per year for business |
