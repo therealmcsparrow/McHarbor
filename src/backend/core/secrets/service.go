@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"log/slog"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -179,15 +180,12 @@ func ValidateName(name string) error {
 	return nil
 }
 
-// NormalizeGroup trims a submitted group label and caps it at groupMaxLength.
-// An empty result means "ungrouped", which is stored as NULL rather than as an
-// empty string so the index has exactly one representation of it.
+// NormalizeGroup normalizes a submitted folder path (the group label is a folder path); it is not
+// truncated, because a cut path would land a secret in a folder nobody asked for. ValidateFolderPath
+// then refuses one that is too long or malformed. An empty result means "ungrouped", stored as NULL
+// so the index has exactly one representation of it.
 func NormalizeGroup(group string) string {
-	trimmed := strings.TrimSpace(group)
-	if len(trimmed) > groupMaxLength {
-		trimmed = strings.TrimSpace(trimmed[:groupMaxLength])
-	}
-	return trimmed
+	return NormalizeFolderPath(group)
 }
 
 func validateScope(scope string) error {
@@ -322,6 +320,138 @@ type ListFilter struct {
 	Group string
 	// Unused keeps the secrets with no references and no read within UnusedAfter.
 	Unused bool
+	// Query is the vault page's search: case-insensitive over name, description, folder, tag,
+	// kind, environment name, stack name and used-by resource name. Never the value. Search above
+	// stays the name-only lookup other modules use to find a secret by name.
+	Query string
+	// Folder keeps the secrets in that folder and below it.
+	Folder string
+	// Tags keeps the secrets carrying every one of these tags.
+	Tags []string
+	// Due is DueRotation, DueExpiring or DueExpired.
+	Due string
+	// ViewerID hides the secrets in folders that user may not view. Every listing a person reads
+	// sets it; only the host's own lookups leave it empty.
+	ViewerID string
+	// Lifecycle fills tags and the lifecycle fields on each row.
+	Lifecycle bool
+}
+
+// queryMaxLength caps a search string; a longer one is not a search.
+const queryMaxLength = 64
+
+// listClauses adds the vault page's search, folder, tag, due and viewer filters to where.
+func (s *Service) listClauses(ctx context.Context, filter ListFilter, where []string, args []any) ([]string, []any, error) {
+	if q := strings.TrimSpace(filter.Query); q != "" {
+		if len(q) > queryMaxLength {
+			q = q[:queryMaxLength]
+		}
+		like := "%" + likeEscape(strings.ToLower(q)) + "%"
+		where = append(where, `(LOWER(s.name) LIKE ? ESCAPE '!' OR LOWER(COALESCE(s.description, '')) LIKE ? ESCAPE '!'
+			OR LOWER(COALESCE(s.group_name, '')) LIKE ? ESCAPE '!' OR LOWER(s.kind) LIKE ? ESCAPE '!'
+			OR LOWER(COALESCE(s.stack_name, '')) LIKE ? ESCAPE '!'
+			OR EXISTS (SELECT 1 FROM environments qe WHERE qe.id = s.environment_id AND LOWER(qe.name) LIKE ? ESCAPE '!')
+			OR EXISTS (SELECT 1 FROM secret_tags qt WHERE qt.secret_id = s.id AND qt.tag LIKE ? ESCAPE '!')
+			OR EXISTS (SELECT 1 FROM secret_references qr WHERE qr.secret_id = s.id AND LOWER(COALESCE(qr.resource_name, '')) LIKE ? ESCAPE '!'))`)
+		for range 8 {
+			args = append(args, like)
+		}
+	}
+	if folder := NormalizeFolderPath(filter.Folder); folder != "" {
+		clause, a := folderMatch("s.group_name", folder) // SQL identifier: the column is a constant
+		where = append(where, clause)
+		args = append(args, a...)
+	}
+	tags, err := NormalizeTags(filter.Tags)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, tag := range tags {
+		where = append(where, "EXISTS (SELECT 1 FROM secret_tags ft WHERE ft.secret_id = s.id AND ft.tag = ?)")
+		args = append(args, tag)
+	}
+	if filter.Due != "" {
+		clause, a, err := s.dueClause(ctx, filter.Due, time.Now())
+		if err != nil {
+			return nil, nil, err
+		}
+		where = append(where, clause)
+		args = append(args, a...)
+	}
+	if filter.ViewerID != "" {
+		clauses, a, err := s.viewerClauses(ctx, filter)
+		if err != nil {
+			return nil, nil, err
+		}
+		where = append(where, clauses...)
+		args = append(args, a...)
+	}
+	return where, args, nil
+}
+
+// viewerClauses hides the secrets in folders the viewer may not view. Roles differ per
+// environment, so the denied folders are worked out per environment the listing can contain.
+func (s *Service) viewerClauses(ctx context.Context, filter ListFilter) ([]string, []any, error) {
+	gate, err := s.folderGate(ctx, filter.ViewerID)
+	if err != nil {
+		return nil, nil, err
+	}
+	if gate.empty() || filter.ViewerID == systemUserID {
+		return nil, nil, nil
+	}
+	envs := []string{"", filter.EnvironmentID}
+	if filter.EnvironmentID == "" {
+		if envs, err = s.folderedEnvironments(ctx); err != nil {
+			return nil, nil, err
+		}
+	}
+	var where []string
+	var args []any
+	// bounded by the environments holding a secret in a folder
+	for _, env := range slices.Compact(envs) {
+		denied, err := gate.deniedFolders(ctx, env, ActionView)
+		if err != nil {
+			return nil, nil, err
+		}
+		if len(denied) == 0 {
+			continue
+		}
+		parts := make([]string, 0, len(denied))
+		local := []any{env}
+		for _, folder := range denied {
+			// COALESCE: on a NULL group the match is NULL, and NOT (NULL) would hide every
+			// ungrouped secret along with the denied folder.
+			clause, a := folderMatch("COALESCE(s.group_name, '')", folder) // SQL identifier: the expression is a constant
+			parts = append(parts, clause)
+			local = append(local, a...)
+		}
+		where = append(where, "NOT (COALESCE(s.environment_id, '') = ? AND ("+strings.Join(parts, " OR ")+"))")
+		args = append(args, local...)
+	}
+	return where, args, nil
+}
+
+// folderedEnvironments lists the environments ("" for none) that hold a secret in a folder.
+func (s *Service) folderedEnvironments(ctx context.Context) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx,
+		"SELECT DISTINCT COALESCE(environment_id, '') FROM secrets WHERE group_name IS NOT NULL AND group_name <> '' LIMIT 1000")
+	if err != nil {
+		return nil, fmt.Errorf("listing foldered environments: %w", err)
+	}
+	defer closeRows(rows)
+	envs := []string{""}
+	for rows.Next() {
+		var env string
+		if err := rows.Scan(&env); err != nil {
+			return nil, fmt.Errorf("scanning foldered environment: %w", err)
+		}
+		envs = append(envs, env)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterating foldered environments: %w", err)
+	}
+	slices.Sort(envs)
+	return envs, nil
 }
 
 // GroupUngrouped is the ListFilter.Group sentinel for "has no group".
@@ -366,14 +496,19 @@ func (s *Service) List(ctx context.Context, filter ListFilter, page, perPage int
 	case GroupUngrouped:
 		where = append(where, "(s.group_name IS NULL OR s.group_name = '')")
 	default:
-		where = append(where, "s.group_name = ?")
-		args = append(args, filter.Group)
+		// Exactly this folder, compared case-insensitively like every other folder match.
+		where = append(where, "LOWER(s.group_name) = ?")
+		args = append(args, folderKey(filter.Group))
 	}
 	cutoff := unusedCutoff(time.Now())
 	if filter.Unused {
 		where = append(where, "NOT EXISTS (SELECT 1 FROM secret_references ur WHERE ur.secret_id = s.id)",
 			"(s.last_used_at IS NULL OR s.last_used_at < ?)")
 		args = append(args, cutoff)
+	}
+	where, args, err := s.listClauses(ctx, filter, where, args)
+	if err != nil {
+		return nil, 0, err
 	}
 	clause := strings.Join(where, " AND ")
 
@@ -447,6 +582,11 @@ func (s *Service) List(ctx context.Context, filter ListFilter, page, perPage int
 	}
 	if err := rows.Err(); err != nil {
 		return nil, 0, fmt.Errorf("iterating secrets: %w", err)
+	}
+	if filter.Lifecycle {
+		if err := s.enrichLifecycle(ctx, out); err != nil {
+			return nil, 0, err
+		}
 	}
 	return out, total, nil
 }
@@ -573,6 +713,22 @@ func (s *Service) Create(ctx context.Context, userID, envID string, req CreateRe
 	if err := s.requireGlobalAuthority(ctx, userID, envID, req.Scope); err != nil {
 		return nil, "", err
 	}
+	req.Group = NormalizeGroup(req.Group)
+	if err := ValidateFolderPath(req.Group); err != nil {
+		return nil, "", err
+	}
+	lifecycle, expiry, err := req.lifecycle().normalized()
+	if err != nil {
+		return nil, "", err
+	}
+	if req.Group != "" {
+		// Filing a secret in a restricted folder needs manage there; the route settled the role.
+		group := req.Group
+		target := &Secret{Scope: req.Scope, EnvironmentID: emptyToNil(req.EnvironmentID), Group: &group}
+		if err := s.Authorize(ctx, AccessRequest{UserID: userID, Secret: target, Action: ActionManage, RoleChecked: true}); err != nil {
+			return nil, "", err
+		}
+	}
 
 	// The scope fields must match the declared scope, or a "stack" secret
 	// with no stack name would sit at the same scope_key as an environment
@@ -620,12 +776,17 @@ func (s *Service) Create(ctx context.Context, userID, envID string, req CreateRe
 		generatedFlag = 1
 	}
 
-	_, err = s.db.ExecContext(ctx, `
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, "", fmt.Errorf("beginning secret insert: %w", err)
+	}
+	defer coredb.RollbackTx(tx)
+	_, err = tx.ExecContext(ctx, `
 		INSERT INTO secrets (id, name, description, kind, group_name, scope,
 			environment_id, stack_name, scope_key, value, version, generated,
 			system, auto_apply, created_by, created_at, updated_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 0, ?, ?, ?, ?)
-	`, id, req.Name, req.Description, req.Kind, nullIfEmpty(NormalizeGroup(req.Group)),
+	`, id, req.Name, req.Description, req.Kind, nullIfEmpty(req.Group),
 		req.Scope, environmentID, stackName,
 		scopeKeyFor(req.Scope, req.Name, environmentID, stackName), ciphertext, generatedFlag,
 		boolToInt(req.AutoApply), nullIfEmpty(userID), now, now)
@@ -634,6 +795,14 @@ func (s *Service) Create(ctx context.Context, userID, envID string, req CreateRe
 			return nil, "", ErrDuplicate
 		}
 		return nil, "", fmt.Errorf("inserting secret: %w", err)
+	}
+	if !lifecycle.empty() {
+		if err := setLifecycle(ctx, tx, id, lifecycle, expiry); err != nil {
+			return nil, "", err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, "", fmt.Errorf("committing secret insert: %w", err)
 	}
 
 	sec, err := s.ByID(ctx, id)
@@ -784,6 +953,13 @@ func (s *Service) Patch(ctx context.Context, userID, envID, id string, req Patch
 	}
 	if req.Group != nil {
 		group = NormalizeGroup(*req.Group)
+		if err := ValidateFolderPath(group); err != nil {
+			return nil, err
+		}
+	}
+	lifecycle, expiry, err := req.Lifecycle().normalized()
+	if err != nil {
+		return nil, err
 	}
 
 	environmentID := sec.EnvironmentID
@@ -818,9 +994,24 @@ func (s *Service) Patch(ctx context.Context, userID, envID, id string, req Patch
 	if err := s.requireGlobalAuthority(ctx, userID, envID, sec.Scope); err != nil {
 		return nil, err
 	}
+	// The folder half for both ends of a change: manage where the secret is now (the handler checks
+	// it too, but a service caller must not skip it), and manage where it lands, at its new scope.
+	if err := s.Authorize(ctx, AccessRequest{UserID: userID, Secret: sec, Action: ActionManage, RoleChecked: true}); err != nil {
+		return nil, err
+	}
+	if group != groupOf(sec) || stringOrEmpty(environmentID) != secretEnv(sec) {
+		if err := s.AuthorizeMove(ctx, userID, sec, group, stringOrEmpty(environmentID)); err != nil {
+			return nil, err
+		}
+	}
 
 	now := time.Now().UTC().Format(time.RFC3339)
-	_, err = s.db.ExecContext(ctx, `
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, fmt.Errorf("beginning secret update: %w", err)
+	}
+	defer coredb.RollbackTx(tx)
+	_, err = tx.ExecContext(ctx, `
 		UPDATE secrets
 		SET description = ?, kind = ?, group_name = ?, scope = ?, environment_id = ?,
 		    stack_name = ?, scope_key = ?, auto_apply = ?, updated_at = ?
@@ -832,6 +1023,14 @@ func (s *Service) Patch(ctx context.Context, userID, envID, id string, req Patch
 			return nil, ErrDuplicate
 		}
 		return nil, fmt.Errorf("updating secret: %w", err)
+	}
+	if !lifecycle.empty() {
+		if err := setLifecycle(ctx, tx, id, lifecycle, expiry); err != nil {
+			return nil, err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, fmt.Errorf("committing secret update: %w", err)
 	}
 
 	return s.ByID(ctx, id)

@@ -32,6 +32,48 @@ export type Secret = {
   staleCount: number;
   /** Nothing references it and nothing has read it for 90 days (core/secrets UnusedAfter). */
   unused?: boolean;
+  tags?: string[];
+  /** The credential's own end date, RFC 3339. */
+  expiresAt?: string;
+  rotateEveryDays?: number;
+  /** When the current value took over: the last rotation or rollback, else creation. */
+  rotatedAt?: string;
+  /** rotatedAt plus rotateEveryDays; computed by the server. */
+  rotationDueAt?: string;
+};
+
+/** One node of the folder tree (GET /api/secrets/folders). */
+export type SecretFolder = {
+  path: string;
+  explicit: boolean;
+  hasGrants: boolean;
+  restricted: boolean;
+  secretCount: number;
+  canManage: boolean;
+};
+
+export type SecretFolderAction = 'view' | 'use' | 'manage' | 'reveal';
+
+export const SECRET_FOLDER_ACTIONS: SecretFolderAction[] = ['view', 'use', 'manage', 'reveal'];
+
+/** One folder grant: a role or a user may take one action in the folder. */
+export type SecretFolderGrant = {
+  principalType: 'role' | 'user';
+  principalId: string;
+  action: SecretFolderAction;
+  principalName?: string;
+};
+
+export type SecretBulkInput = {
+  ids: string[];
+  folder?: string;
+  addTags?: string[];
+  removeTags?: string[];
+};
+
+export type SecretBulkResult = {
+  updated: string[];
+  skipped: { id: string; reason: string }[];
 };
 
 /** One secret a resource uses, seen from the resource. Names only. */
@@ -58,6 +100,11 @@ export type PatchSecretInput = {
   kind?: SecretKind;
   group?: string;
   autoApply?: boolean;
+  /** A date (YYYY-MM-DD); "" clears it. */
+  expiresAt?: string;
+  /** 0 clears it. */
+  rotateEveryDays?: number;
+  tags?: string[];
 };
 
 export const SECRET_SCOPES: SecretScope[] = ['global', 'environment', 'stack', 'application'];
@@ -141,6 +188,9 @@ export type CreateSecretInput = {
   generate?: boolean;
   generateLength?: number;
   autoApply?: boolean;
+  expiresAt?: string;
+  rotateEveryDays?: number;
+  tags?: string[];
 };
 
 export type ApplySecretInput = {

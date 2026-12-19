@@ -77,6 +77,9 @@ func (h *Handler) respondServiceError(w http.ResponseWriter, r *http.Request, op
 	case errors.Is(err, coresecrets.ErrRateLimited):
 		response.ErrCode(w, r, http.StatusTooManyRequests, ErrSecretRevealRateLimited)
 	default:
+		if respondFolderError(w, r, err) {
+			return
+		}
 		h.app.Logger.Error("secrets: "+op+" failed", "error", err)
 		response.InternalErrorCause(w, r, fallback, err)
 	}
@@ -85,14 +88,31 @@ func (h *Handler) respondServiceError(w http.ResponseWriter, r *http.Request, op
 // HandleList returns a page of secret metadata. Never values.
 // GET /api/secrets
 func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
+	// The folder filter needs the caller; without one nothing would be hidden.
+	if auth.RequireAuth(r) == nil {
+		response.UnauthorizedCode(w, r, i18n.ErrUnauthorized)
+		return
+	}
 	page, perPage := response.ParsePagination(r)
 
+	q := r.URL.Query()
 	filter := coresecrets.ListFilter{
 		EnvironmentID: response.ParseEnvID(r),
-		IncludeSystem: r.URL.Query().Get("includeSystem") == "true",
-		Search:        strings.TrimSpace(r.URL.Query().Get("search")),
-		Group:         strings.TrimSpace(r.URL.Query().Get("group")),
-		Unused:        r.URL.Query().Get("unused") == "true",
+		IncludeSystem: q.Get("includeSystem") == "true",
+		Query:         strings.TrimSpace(q.Get("search")),
+		Group:         strings.TrimSpace(q.Get("group")),
+		Unused:        q.Get("unused") == "true",
+		Folder:        strings.TrimSpace(q.Get("folder")),
+		Tags:          q["tag"],
+		Due:           strings.TrimSpace(q.Get("due")),
+		ViewerID:      callerID(r),
+		Lifecycle:     true,
+	}
+	switch filter.Due {
+	case "", coresecrets.DueRotation, coresecrets.DueExpiring, coresecrets.DueExpired:
+	default:
+		response.BadRequestCode(w, r, i18n.ErrInvalidBody)
+		return
 	}
 
 	items, total, err := h.service.List(r.Context(), filter, page, perPage)
@@ -107,17 +127,24 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 // HandleGet returns one secret's metadata. Never its value.
 // GET /api/secrets/{id}
 func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
-	sec, err := h.service.ByID(r.Context(), chi.URLParam(r, "id"))
+	sec, ok := h.loadSecret(w, r, "get", coresecrets.ActionView, ErrSecretListFailed)
+	if !ok {
+		return
+	}
+	full, err := h.service.WithLifecycle(r.Context(), sec)
 	if err != nil {
 		h.respondServiceError(w, r, "get", err, ErrSecretListFailed)
 		return
 	}
-	response.OK(w, sec)
+	response.OK(w, full)
 }
 
 // HandleReferences lists what uses a secret.
 // GET /api/secrets/{id}/references
 func (h *Handler) HandleReferences(w http.ResponseWriter, r *http.Request) {
+	if _, ok := h.loadSecret(w, r, "references", coresecrets.ActionView, ErrSecretListFailed); !ok {
+		return
+	}
 	refs, err := h.service.References(r.Context(), chi.URLParam(r, "id"))
 	if err != nil {
 		h.respondServiceError(w, r, "references", err, ErrSecretListFailed)
@@ -129,6 +156,9 @@ func (h *Handler) HandleReferences(w http.ResponseWriter, r *http.Request) {
 // HandleVersions lists a secret's rotation history — metadata only.
 // GET /api/secrets/{id}/versions
 func (h *Handler) HandleVersions(w http.ResponseWriter, r *http.Request) {
+	if _, ok := h.loadSecret(w, r, "versions", coresecrets.ActionView, ErrSecretListFailed); !ok {
+		return
+	}
 	versions, err := h.service.Versions(r.Context(), chi.URLParam(r, "id"))
 	if err != nil {
 		h.respondServiceError(w, r, "versions", err, ErrSecretListFailed)
@@ -174,7 +204,7 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		EntityType: "secret",
 		EntityID:   sec.ID,
 		EntityName: sec.Name,
-		Details:    "scope=" + sec.Scope + " kind=" + sec.Kind + groupDetail(sec),
+		Details:    "scope=" + sec.Scope + " kind=" + sec.Kind + groupDetail(sec) + createLifecycleDetail(req),
 	})
 
 	// A generated value is shown once, in this response, so the common case
@@ -206,6 +236,9 @@ func (h *Handler) HandleRotate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if _, ok := h.loadSecret(w, r, "rotate", coresecrets.ActionManage, ErrSecretRotateFailed); !ok {
+		return
+	}
 	id := chi.URLParam(r, "id")
 	sec, generated, err := h.service.Rotate(r.Context(), user.ID, response.ParseEnvID(r), id, req)
 	if err != nil {
@@ -249,6 +282,10 @@ func (h *Handler) HandlePatch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	before, ok := h.loadSecret(w, r, "patch", coresecrets.ActionManage, ErrSecretCreateFailed)
+	if !ok {
+		return
+	}
 	id := chi.URLParam(r, "id")
 	sec, err := h.service.Patch(r.Context(), user.ID, response.ParseEnvID(r), id, req)
 	if err != nil {
@@ -256,15 +293,27 @@ func (h *Handler) HandlePatch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	details := "scope=" + sec.Scope + " kind=" + sec.Kind + groupDetail(sec)
+	if groupDetail(before) != groupDetail(sec) {
+		details += " moved_from=" + strings.TrimPrefix(groupDetail(before), " group=")
+	}
+	if changed := req.Lifecycle().Changed(); len(changed) > 0 {
+		details += " lifecycle=" + strings.Join(changed, ",")
+	}
 	h.app.AuditLog.Log(r, audit.Entry{
 		Action:     "update_secret",
 		EntityType: "secret",
 		EntityID:   sec.ID,
 		EntityName: sec.Name,
-		Details:    "scope=" + sec.Scope + " kind=" + sec.Kind + groupDetail(sec),
+		Details:    details,
 	})
 
-	response.OK(w, sec)
+	full, err := h.service.WithLifecycle(r.Context(), sec)
+	if err != nil {
+		h.respondServiceError(w, r, "patch", err, ErrSecretCreateFailed)
+		return
+	}
+	response.OK(w, full)
 }
 
 // HandleRollback restores a historical value as the current one. It does not
@@ -287,6 +336,9 @@ func (h *Handler) HandleRollback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if _, ok := h.loadSecret(w, r, "rollback", coresecrets.ActionManage, ErrSecretRollbackFailed); !ok {
+		return
+	}
 	id := chi.URLParam(r, "id")
 	sec, err := h.service.Rollback(r.Context(), user.ID, response.ParseEnvID(r), id, req.Version)
 	if err != nil {
@@ -319,9 +371,8 @@ func (h *Handler) HandleDelete(w http.ResponseWriter, r *http.Request) {
 	}
 
 	id := chi.URLParam(r, "id")
-	sec, err := h.service.ByID(r.Context(), id)
-	if err != nil {
-		h.respondServiceError(w, r, "delete", err, ErrSecretDeleteFailed)
+	sec, ok := h.loadSecret(w, r, "delete", coresecrets.ActionManage, ErrSecretDeleteFailed)
+	if !ok {
 		return
 	}
 
@@ -496,9 +547,8 @@ func (h *Handler) HandleReveal(w http.ResponseWriter, r *http.Request) {
 	}
 
 	id := chi.URLParam(r, "id")
-	sec, err := h.service.ByID(r.Context(), id)
-	if err != nil {
-		h.respondServiceError(w, r, "reveal", err, ErrSecretRevealFailed)
+	sec, ok := h.loadSecret(w, r, "reveal", coresecrets.ActionView, ErrSecretRevealFailed)
+	if !ok {
 		return
 	}
 
@@ -509,6 +559,10 @@ func (h *Handler) HandleReveal(w http.ResponseWriter, r *http.Request) {
 
 	path, ok := h.revealPath(w, r, sec)
 	if !ok {
+		return
+	}
+	// The role half is settled (an elevation, or solo reveal); the folder must grant reveal too.
+	if !h.permitted(w, r, sec, coresecrets.ActionReveal, ErrSecretRevealFailed) {
 		return
 	}
 

@@ -11,6 +11,7 @@ import { formatDate } from '@resources/utils/format';
 import { SecretRowActions, type SecretRowHandlers } from '../components/SecretRowActions';
 import { kindLabel } from '@resources/utils/secret-kind';
 import { useSecretOptionalColumns } from './useSecretOptionalColumns';
+import { SecretLifecycleBadges } from '../components/SecretLifecycleBadges';
 import type { Secret } from '../types';
 
 /**
@@ -28,7 +29,12 @@ export function useSecretColumns({
   onReviewImpact,
   onEdit,
   onOpenDetail,
-}: SecretRowHandlers & { onOpenDetail: (secret: Secret) => void }) {
+  isRestricted,
+}: SecretRowHandlers & {
+  onOpenDetail: (secret: Secret) => void;
+  /** Whether the secret sits under a folder that carries grants, for the lock badge. */
+  isRestricted?: (secret: Secret) => boolean;
+}) {
   const { t } = useTranslation('secrets');
   const { t: tc } = useTranslation('common');
   const optionalColumns = useSecretOptionalColumns();
@@ -63,6 +69,7 @@ export function useSecretColumns({
                 <TooltipContent>{t('vaultUx.unused.hint')}</TooltipContent>
               </Tooltip>
             )}
+            <SecretLifecycleBadges secret={row.original} restricted={isRestricted?.(row.original)} />
           </div>
         ),
       },
@@ -151,6 +158,6 @@ export function useSecretColumns({
         ),
       },
     ],
-    [t, tc, optionalColumns, onReveal, onRotate, onDelete, onReviewImpact, onEdit, onOpenDetail],
+    [t, tc, optionalColumns, onReveal, onRotate, onDelete, onReviewImpact, onEdit, onOpenDetail, isRestricted],
   );
 }

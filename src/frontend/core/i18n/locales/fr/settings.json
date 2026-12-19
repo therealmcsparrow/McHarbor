@@ -1605,6 +1605,7 @@
       "integrity_failed": "Échec du contrôle d'intégrité",
       "clock_drift": "Dérive d'horloge",
       "revealed": "Révélé",
+      "rotation_due": "Rotation due ou expiration proche",
       "message": "Message de workflow",
       "other": "Autre"
     }

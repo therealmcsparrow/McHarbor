@@ -1605,6 +1605,7 @@
       "integrity_failed": "Integrity check failed",
       "clock_drift": "Clock drift",
       "revealed": "Revealed",
+      "rotation_due": "Due for rotation or expiring",
       "message": "Workflow message",
       "other": "Other"
     }

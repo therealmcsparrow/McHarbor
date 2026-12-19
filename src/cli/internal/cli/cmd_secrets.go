@@ -114,6 +114,7 @@ func addSecretsCommands(root *cobra.Command, g *globals) {
 	usedBy.Flags().StringVar(&resource, "resource", "", "list the secrets one resource uses: stack:<name>, container:<id>, workflow:<id>, module:<id> or link:<table>:<id>")
 	sx.AddCommand(usedBy)
 	addSecretsSettingsCommands(sx, g)
+	addSecretsLifecycleCommands(sx, g)
 }
 
 // environmentNames maps environment ids to names for the rows that carry one, so the

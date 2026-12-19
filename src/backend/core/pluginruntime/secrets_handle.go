@@ -102,7 +102,7 @@ func (p *pluginSecrets) Resolve(ctx context.Context, userID, environmentID, name
 		return "", &SecretError{Code: "denied"}
 	}
 
-	scope := secrets.ResolveScope{EnvironmentID: environmentID}
+	scope := secrets.ResolveScope{EnvironmentID: environmentID, ActingUserID: userID}
 	if strings.TrimSpace(resourceID) != "" {
 		scope.ResourceType = pluginSecretResourceType
 		scope.ResourceID = p.slug + ":" + resourceID

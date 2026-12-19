@@ -22,6 +22,8 @@ import { PERM } from '@core/auth/permissionKeys';
 import { usePermission } from '@core/auth/usePermission';
 import { SECRET_NAME_PATTERN, type Secret, type SecretKind, type SecretScope } from '../types';
 import { SecretFormCreateFields } from './SecretFormCreateFields';
+import { SecretLifecycleFields } from './SecretLifecycleFields';
+import { EMPTY_LIFECYCLE, invalidTags, lifecycleChanges, type LifecycleDraft } from '../lifecycle';
 import { useCreateSecret, useGenerateSecretValue, useRotateSecret } from '@resources/hooks/useSecrets';
 
 type SecretFormDialogProps = {
@@ -31,6 +33,8 @@ type SecretFormDialogProps = {
   secret?: Secret | null;
   groupSuggestions?: string[];
   kindSuggestions?: string[];
+  /** The folder a new secret starts in: the one selected in the tree. */
+  defaultGroup?: string;
 };
 
 /**
@@ -43,6 +47,7 @@ export function SecretFormDialog({
   secret,
   groupSuggestions = [],
   kindSuggestions = [],
+  defaultGroup = '',
 }: SecretFormDialogProps) {
   const { t } = useTranslation('secrets');
   const envId = useEnvironmentStore((s) => s.currentId);
@@ -61,6 +66,7 @@ export function SecretFormDialog({
   const [group, setGroup] = useState('');
   const [value, setValue] = useState('');
   const [autoApply, setAutoApply] = useState(false);
+  const [lifecycle, setLifecycle] = useState<LifecycleDraft>(EMPTY_LIFECYCLE);
 
   const [seeded, setSeeded] = useState<{ o: boolean; s: Secret | null | undefined; g: boolean }>({
     o: false,
@@ -77,15 +83,17 @@ export function SecretFormDialog({
       // does not open on one.
       setScope(secret?.scope ?? (canManageGlobal ? 'global' : 'environment'));
       setStackName(secret?.stackName ?? '');
-      setGroup(secret?.group ?? '');
+      setGroup(secret?.group ?? defaultGroup);
       setAutoApply(secret?.autoApply ?? false);
+      setLifecycle(EMPTY_LIFECYCLE);
       setValue('');
     }
   }
 
   const nameValid = SECRET_NAME_PATTERN.test(itemName);
   const pending = createSecret.isPending || rotateSecret.isPending;
-  const canSubmit = value.trim() !== '' && (isRotate || nameValid) && !pending;
+  const canSubmit =
+    value.trim() !== '' && (isRotate || nameValid) && !pending && (isRotate || invalidTags(lifecycle).length === 0);
 
   const handleGenerate = () => {
     generateValue.mutate(undefined, { onSuccess: (minted) => setValue(minted) });
@@ -108,6 +116,7 @@ export function SecretFormDialog({
         group: group.trim(),
         value,
         autoApply,
+        ...lifecycleChanges(EMPTY_LIFECYCLE, lifecycle),
       },
       { onSuccess: () => onOpenChange(false) },
     );
@@ -180,6 +189,7 @@ export function SecretFormDialog({
                 onAutoApplyChange={setAutoApply}
                 canManageGlobal={canManageGlobal}
               />
+              <SecretLifecycleFields value={lifecycle} onChange={setLifecycle} />
             </>
           )}
         </div>

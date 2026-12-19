@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/therealmcsparrow/mcharbor/core/auth"
 	"github.com/therealmcsparrow/mcharbor/core/envredact"
 	"github.com/therealmcsparrow/mcharbor/core/secrets"
 )
@@ -120,13 +121,9 @@ func (s *Service) checkRows(ctx context.Context, envID, stack string, entries []
 				case authz.Use == nil:
 					ok = false
 				default:
-					target := ""
-					if sec.EnvironmentID != nil {
-						target = *sec.EnvironmentID
-					}
 					var uerr error
-					if ok, uerr = authz.Use(ctx, target); uerr != nil {
-						return nil, nil, fmt.Errorf("checking secrets.use: %w", uerr)
+					if ok, uerr = s.mayUseSecret(ctx, authz, sec); uerr != nil {
+						return nil, nil, uerr
 					}
 				}
 				usable[name] = ok
@@ -145,6 +142,38 @@ type SecretVault interface {
 	Delete(ctx context.Context, id string, force bool) error
 	List(ctx context.Context, filter secrets.ListFilter, page, perPage int) ([]secrets.Secret, int, error)
 	ValueEquals(ctx context.Context, id, candidate string) (bool, error)
+	Authorize(ctx context.Context, req secrets.AccessRequest) error
+}
+
+// mayUseSecret is the import's use check: authz.Use answers secrets.use where the secret lives,
+// then the vault's Authorize answers the folder grants for the signed-in caller.
+func (s *Service) mayUseSecret(ctx context.Context, authz EnvImportAuth, sec *secrets.Secret) (bool, error) {
+	if authz.Use == nil {
+		return false, nil
+	}
+	target := ""
+	if sec.EnvironmentID != nil {
+		target = *sec.EnvironmentID
+	}
+	ok, err := authz.Use(ctx, target)
+	if err != nil {
+		return false, fmt.Errorf("checking secrets.use: %w", err)
+	}
+	if !ok || s.vault == nil {
+		return ok, nil
+	}
+	userID := ""
+	if user := auth.UserFromContext(ctx); user != nil {
+		userID = user.ID
+	}
+	err = s.vault.Authorize(ctx, secrets.AccessRequest{UserID: userID, Secret: sec, Action: secrets.ActionUse, RoleChecked: true})
+	if errors.Is(err, secrets.ErrAccessDenied) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("checking the secret's folder grants: %w", err)
+	}
+	return true, nil
 }
 
 // SetSecretVault overrides the vault an import writes to; for tests and external adapters.
@@ -602,16 +631,14 @@ func (s *Service) planVault(ctx context.Context, stack, envID string, rows []Env
 			if existing.System {
 				return nil, fmt.Errorf("%w: %s is host-managed", ErrEnvImportVaultInvalid, row.Name)
 			}
-			target := ""
-			if existing.EnvironmentID != nil {
-				target = *existing.EnvironmentID
-			}
 			if authz.Use == nil {
 				return nil, ErrEnvImportVaultDenied
 			}
-			allowed, uerr := authz.Use(ctx, target)
+			// Before the value comparison below: a secret the caller may not use must not answer
+			// whether a guess matches it.
+			allowed, uerr := s.mayUseSecret(ctx, authz, existing)
 			if uerr != nil {
-				return nil, fmt.Errorf("checking secrets.use: %w", uerr)
+				return nil, uerr
 			}
 			if !allowed {
 				return nil, ErrEnvImportVaultDenied
