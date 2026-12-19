@@ -47,6 +47,10 @@ type ResolveScope struct {
 	// RecordExistingOnly lets a resolve refresh a recorded reference row but never add one. A module
 	// sets it while its upgrade seed is incomplete, so an unchecked reference never becomes a link.
 	RecordExistingOnly bool
+	// ActingUserID, when set, is the person this resolve runs for right now (a plugin backend
+	// reading a secret on a user's request). A secret in a folder that user may not use resolves
+	// as missing. The caller has checked the user's role grant; this adds the folder half.
+	ActingUserID string
 }
 
 // ErrUnresolved names a reference that matched nothing. It is deliberately
@@ -240,6 +244,11 @@ func (s *Service) ResolveValue(ctx context.Context, value string, scope ResolveS
 		if err != nil {
 			return "", err
 		}
+		if scope.ActingUserID != "" {
+			if err := s.authorizeActing(ctx, scope.ActingUserID, id, name); err != nil {
+				return "", err
+			}
+		}
 		if scope.LinkedOnly {
 			if err := s.checkLinkedOnly(ctx, scope, field, name, id); err != nil {
 				return "", err
@@ -249,6 +258,20 @@ func (s *Service) ResolveValue(ctx context.Context, value string, scope ResolveS
 		s.recordUse(ctx, id, version, scope, field)
 	}
 	return resolved, nil
+}
+
+// authorizeActing refuses a resolve for a user the secret's folders do not let use it, as the same
+// unresolved error a missing name gives.
+func (s *Service) authorizeActing(ctx context.Context, userID, id, name string) error {
+	sec, err := s.ByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	err = s.Authorize(ctx, AccessRequest{UserID: userID, Secret: sec, Action: ActionUse, RoleChecked: true})
+	if errors.Is(err, ErrAccessDenied) {
+		return &ErrUnresolved{Name: name}
+	}
+	return err
 }
 
 // ResolveMap resolves a whole environment map. Values are resolved into a new

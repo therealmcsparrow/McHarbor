@@ -1605,6 +1605,7 @@
       "integrity_failed": "Falha na verificação de integridade",
       "clock_drift": "Desvio do relógio",
       "revealed": "Revelado",
+      "rotation_due": "Rotação pendente ou a expirar",
       "message": "Mensagem de fluxo de trabalho",
       "other": "Outros"
     }

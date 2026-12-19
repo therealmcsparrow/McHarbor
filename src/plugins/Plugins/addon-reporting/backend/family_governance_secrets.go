@@ -48,10 +48,14 @@ type secretFacts struct {
 	DanglingRefs     int
 	WideReach        []secretState
 	RevealedRecently []secretState
-	AgeBuckets       [5]int
-	ByKind           map[string]int
-	ByScope          map[string]int
-	TotalRefs        int
+	// DueForRotation passed the interval set on the secret; Expiring ends within 30 days.
+	DueForRotation []secretState
+	Expiring       []secretState
+	Expired        []secretState
+	AgeBuckets     [5]int
+	ByKind         map[string]int
+	ByScope        map[string]int
+	TotalRefs      int
 }
 
 func govSecrets(snap *Snapshot) secretFacts {
@@ -150,8 +154,68 @@ func govSecrets(snap *Snapshot) secretFacts {
 		if r := parseTS(govStr(s.LastRevealedAt)); !r.IsZero() && govDaysBetween(r, now) <= 30 {
 			f.RevealedRecently = append(f.RevealedRecently, st)
 		}
+		if due := parseTS(govStr(s.RotationDueAt)); !due.IsZero() && !now.Before(due) {
+			f.DueForRotation = append(f.DueForRotation, st)
+		}
+		if exp := parseTS(govStr(s.ExpiresAt)); !exp.IsZero() {
+			switch {
+			case !now.Before(exp):
+				f.Expired = append(f.Expired, st)
+			case govDaysBetween(now, exp) <= govExpiringDays:
+				f.Expiring = append(f.Expiring, st)
+			}
+		}
 	}
 	return f
+}
+
+// govExpiringDays is how far ahead the report looks for expiring secrets.
+const govExpiringDays = 30
+
+// secretLifecycleFindings reports the secrets past their own rotation interval or near their end date.
+func secretLifecycleFindings(f secretFacts) []Finding {
+	var out []Finding
+	if n := len(f.DueForRotation); n > 0 {
+		out = append(out, Finding{
+			Severity:       SevMedium,
+			Title:          plural(n, "secret is past its own rotation interval", "secrets are past their own rotation interval"),
+			Detail:         "Each carries a rotation interval set in the vault, and its current value is older than that interval.",
+			Recommendation: "Rotate each one, then apply the new value to the workloads that use it.",
+			Owner:          "Security",
+		})
+	}
+	if n := len(f.Expired) + len(f.Expiring); n > 0 {
+		sev := SevMedium
+		if len(f.Expired) > 0 {
+			sev = SevHigh
+		}
+		out = append(out, Finding{
+			Severity:       sev,
+			Title:          plural(n, "secret has expired or expires within 30 days", "secrets have expired or expire within 30 days"),
+			Detail:         "The expiry date is the credential's own end date, such as a provider token's; past it the issuer stops accepting it.",
+			Recommendation: "Renew the credential at its issuer, store the new value in the vault, and update the expiry date.",
+			Owner:          "Security",
+		})
+	}
+	return out
+}
+
+func secretDueTable(list []secretState, caption, dateLabel string, date func(govSecretRow) string) Block {
+	rows := make([][]Cell, 0, len(list))
+	for _, s := range list {
+		rows = append(rows, []Cell{
+			cell(s.Row.Name),
+			cell(titleCase(orDash(s.Row.Scope))),
+			cell(orDash(fmtDate(parseTS(date(s.Row))))),
+			cell(fmtInt(s.Row.ReferenceCount)),
+		})
+	}
+	return table([]Column{
+		{Label: "Secret", Width: 2.4},
+		{Label: "Scope", Width: 1.2},
+		{Label: dateLabel, Width: 1.4},
+		{Label: "References", Width: 1, Align: "right"},
+	}, rows, caption, "")
 }
 
 func (f secretFacts) neverRotatedOverdue() int {
@@ -258,7 +322,7 @@ func secretFindings(f secretFacts) []Finding {
 			Owner:          "Security",
 		})
 	}
-	return out
+	return append(out, secretLifecycleFindings(f)...)
 }
 
 func secretLead(f secretFacts) string {
@@ -313,6 +377,16 @@ func buildSecretsHygiene(b *buildCtx) []Section {
 		keyvalue(govKindPairs(f.ByScope, "Scope: ")...))
 	if len(f.Unreferenced) > 0 {
 		ta.Blocks = append(ta.Blocks, heading(2, "Secrets nothing uses"), secretListTable(f.Unreferenced, "Unreferenced secrets"))
+	}
+	if len(f.DueForRotation) > 0 {
+		ta.Blocks = append(ta.Blocks, heading(2, "Due for rotation"),
+			secretDueTable(f.DueForRotation, "Secrets past their rotation interval", "Due since",
+				func(r govSecretRow) string { return govStr(r.RotationDueAt) }))
+	}
+	if expiring := append(append([]secretState{}, f.Expired...), f.Expiring...); len(expiring) > 0 {
+		ta.Blocks = append(ta.Blocks, heading(2, "Expiring in 30 days"),
+			secretDueTable(expiring, "Secrets expired or expiring within 30 days", "Expires",
+				func(r govSecretRow) string { return govStr(r.ExpiresAt) }))
 	}
 	out = append(out, ta)
 

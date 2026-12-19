@@ -161,11 +161,15 @@ func (s *Service) checkLinkSecret(ctx context.Context, userID string, t LinkTarg
 		return nil, fmt.Errorf("%w: secret %s for %s.%s", ErrLinkSystemSecret, secretID, t.Table, t.Field)
 	}
 
-	permEnv, err := checkLinkScope(sec, t, rowEnv)
-	if err != nil {
+	if _, err := checkLinkScope(sec, t, rowEnv); err != nil {
 		return nil, err
 	}
-	if err := s.requireSecretsUse(ctx, userID, permEnv); err != nil {
+	// secrets.use at the secret's scope (checkLinkScope's environment is the secret's own), then
+	// the folder grants: one Authorize, answered as the same scope refusal either way.
+	if err := s.Authorize(ctx, AccessRequest{UserID: userID, Secret: sec, Action: ActionUse}); err != nil {
+		if errors.Is(err, ErrAccessDenied) && !errors.Is(err, ErrLinkScopeDenied) {
+			return nil, fmt.Errorf("%w: %w", ErrLinkScopeDenied, err)
+		}
 		return nil, err
 	}
 	return sec, nil

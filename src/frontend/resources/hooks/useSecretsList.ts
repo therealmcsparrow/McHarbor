@@ -24,7 +24,8 @@ export function useSecretsList(options: { includeSystem?: boolean } = {}) {
         .get<PaginatedData<Secret>>('/secrets', {
           ...(envId ? { env: envId } : {}),
           ...(includeSystem ? { includeSystem: 'true' } : {}),
-          per_page: '100',
+          // The vault page filters folders, tags and due dates client-side; 500 keeps a 300-secret vault whole.
+          per_page: '500',
         })
         .then((r) => r.data?.items ?? []),
   });

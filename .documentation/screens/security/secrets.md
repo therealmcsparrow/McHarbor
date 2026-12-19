@@ -278,41 +278,116 @@ Linking needs `secrets.use`, checked at the linked secret's scope: a global secr
 
 **Not linkable yet.** Environment TLS certificates and keys, and environment SSH keys, cannot be linked. The create dialogs for channels and identity providers have no **Link settings to the vault** block: use Shift + right-click in the plugin form, or link after you create the row. Both are planned for a later release.
 
-### Groups
+### Folders
 
-A secret can carry an optional **group**: a free-text label such as `Databases`,
-`Registries` or `Customer A`. It is a filing label and nothing more: it is not part of the
-secret's name, it does not appear in a `${secret:NAME}` reference, and it never changes
-what a reference resolves to. Two secrets in different groups still collide if they share a
-name at the same scope, exactly as before.
+A secret can sit in a **folder**: a `/`-separated path such as `prod/db` (at most four
+levels, each a letter or digit followed by letters, digits, spaces, dots, dashes and
+underscores, 64 characters in all). A folder is never part of the secret's name, never
+appears in a `${secret:NAME}` reference, and never changes what a reference resolves to.
+Two secrets in different folders still collide if they share a name at the same scope.
 
-What it changes is the list. The Secrets table gains a **Group** column, a row of group
-chips above it that filters to one group (plus **Ungrouped** for everything with no label),
-and the search box matches group names alongside the name, description and stack.
+The **Folders** tree beside the table lists every folder you may see, with the number of
+secrets in it and below it. Selecting one narrows the table to that folder and everything
+under it; **All secrets** and **No folder** are always there. A lock marks a folder that
+carries its own access.
 
-Setting one is optional everywhere:
+- **New folder** (the folder-plus button) makes an empty folder. **New subfolder**, **Rename
+  or move folder** and **Delete folder** appear on a folder's row.
+- **Rename or move** moves the folder, every secret in it, its subfolders and its access to
+  the new path, all or nothing. Each secret inside is checked the way moving it alone would be:
+  `secrets.manage` in its own environment (`secrets.manage_global` for a global or application
+  secret) and the folder rules below; one refusal moves nothing. A secret filed in the folder
+  while the rename runs is checked and moved with the rest. A folder holding an application
+  credential cannot be renamed.
+- **Delete** removes only an empty folder (no secret and no subfolder); anything else is
+  refused with *Only an empty folder can be deleted*.
+- **Filing a secret**: the Folder field on create (it starts on the folder selected in the
+  tree) and in **Edit details**, or **Move to folder** on a selection of rows.
 
-- **On create**: the Group field sits next to Description. It is a selector over the
-  groups already in use, and typing a name that does not exist yet offers **Create
-  "<name>"**, so a new group is made by using it rather than by managing a list first.
-  Leaving it empty is normal, and the secret lands under **Ungrouped**.
-- **Afterwards**: the pencil button in the row's action column opens **Edit details**,
-  which edits exactly two things: the group and the description. Not the name, not the
-  value, not the scope: re-filing a credential must never be a path to reissuing it. It is
-  a `PATCH`, so nothing that uses the secret is restarted. Choosing **Remove from group**
-  clears the label.
-
-Both need `secrets.manage`; seeing the column and the chips needs only `secrets.view`.
-Application credentials (the `System` rows) cannot be edited here; they are filed and
-described by the module that owns them.
+Before folders this field was a free-text *group*. Existing labels keep working as folders;
+a new or changed one must follow the path rules above.
 
 **Grouped view.** The **Group** switch above the table swaps the flat list for collapsible
-sections, one per group, each with its row count. Collapsing is per session and independent
-of the chips: the chips narrow to one group, the switch changes how whatever is on screen
-is drawn.
+sections, one per folder.
 
-Description is no longer a table column. It is in the search index and in the Edit dialog,
-which is where it is useful, rather than costing a column to show a sentence truncated.
+### Folder access
+
+A folder can carry its own **access**: grants that name a role or a user and one of four
+actions, **View**, **Use**, **Manage** or **Reveal**. Open it with the shield button on a
+folder's row (**Access to &lt;folder&gt;**); reading and changing it needs
+`secrets.manage_global`.
+
+- **A grant only narrows.** Access to a secret in a restricted folder needs both the role
+  permission (`secrets.view`, `secrets.use`, `secrets.manage` or `secrets.reveal`) and the
+  folder's grant for that action. Ticking a box never gives a permission the role lacks.
+- **Every restricted folder on the path counts.** A secret in `prod/db` needs the grant of
+  `prod` (if it has any) and of `prod/db` (if it has any). A folder with no grants inherits
+  from its parent, up to plain scope and role permissions.
+- **Any grant on a folder lets its holder see it.** View is implied by Use, Manage and Reveal.
+- **Roles are matched where the secret lives**: a role assigned globally, or in the secret's
+  environment.
+- **`secrets.manage_global` is bound by folder grants too.** It reads and changes a folder's
+  access (audited at warning), but viewing, using, managing and revealing a secret in a
+  restricted folder still need the folder's grant.
+- **A move never widens access.** Moving a secret out of a restricted folder (by **Edit
+  details**, **Move to folder** or renaming a folder) needs every action that folder path
+  restricts (view, use, manage and reveal) on both the folder it leaves and the folder it
+  enters, plus manage on both. Someone who may manage but not reveal cannot move a secret to
+  the root and reveal it there. Moving into a folder needs manage there.
+- **Folder paths compare case-insensitively.** `OPS/db` is in the folder `ops`, and creating
+  `OPS` when `ops` exists is refused (*A folder with that path already exists*); the database
+  enforces one folder per case-folded path. `_` and `%` in a path are literal characters.
+- A secret you may not view is left out of the list, the tree, the usage panel and every
+  picker, and opening it by id answers **not found**. One you may view but not use, manage or
+  reveal answers *This secret's folder does not grant you that action*, and the refusal is
+  audited (`secret_access_denied`, warning).
+- Every change is audited at warning as `secret_folder_grants_changed`, with the grants
+  before and after. Creating, renaming and deleting folders are audited too
+  (`secret_folder_created`, `secret_folder_renamed`, `secret_folder_deleted`).
+
+Where folder access applies: the list and search, the detail, references, impact and
+versions, rotate, edit, move, roll back, apply, prune and delete, reveal, saving a
+`${secret:NAME}` reference (stacks, App Store installs, workflows, builds, the `.env`
+import), linking a secret to a credential field, a GitOps allow-list, the SSH credential
+picker on an environment's Access tab, a plugin reading a secret for you, bulk edits and the
+CLI. A deploy, a workflow run or a scheduled job that resolves a reference saved earlier is
+not a person and is not checked again: moving a secret into a restricted folder does not
+break what already uses it.
+
+### Expiry, rotation reminders and tags
+
+**Edit details** and the create form carry three more fields:
+
+- **Expires on**: the credential's own end date, such as a provider token's.
+- **Rotate every**: 30, 90, 180 or 365 days, a custom number of days (1 to 3650), or **No
+  reminder**. The secret is *due* once its current value is older than that. The current
+  value's age counts from its last rotation or rollback, or from creation.
+- **Tags**: lowercase words (letters, digits, dots, dashes, underscores, up to 32
+  characters), at most ten per secret.
+
+The table shows **Due**, **Expiring** (within 14 days) and **Expired** badges and the tags
+beside the name; the **Rotation and expiry** and **Tag** filters narrow to them, and a banner
+above the table says how many are due ("3 secrets are due for rotation · Review"). Rotating
+a secret clears its due state.
+
+The alert rules (**Alerts → New rule → Platform**) gain three conditions: **Secret due for
+rotation** (`secret_rotation_due`), **Secret expiring** (`secret_expiring`, days left, `<= 14`
+by default) and **Secret expired** (`secret_expired`). No rule is created for you, the same
+as the API-key conditions. Each fires once per
+secret and resolves when it is rotated, re-dated or deleted; application credentials never
+fire. Alerts go to channels whatever the reader's folder access, so secrets in restricted
+folders are never named: they fire together as one subject, *N secrets in restricted folders*. The elected node also posts an in-app notice (*Secrets need attention*, item *Secrets
+→ Due for rotation or expiring*) when the set of due secrets changes. It names counts only,
+never a secret.
+
+**Bulk edits.** Selecting rows offers **Move to folder** and **Tag**. Each row is checked on
+its own; rows you may not change are skipped and listed with the reason, never half-changed.
+
+**Search** matches the name, description, folder, tag, kind, environment, stack and the
+names of the resources that use a secret. It never touches a value.
+
+Application credentials (the `System` rows) cannot be edited here; they are filed and
+described by the module that owns them.
 
 ### Kinds
 
@@ -638,12 +713,20 @@ From a terminal: `mcharbor stack env vault <stack> KEY[=NAME]... [--scope stack|
 `secrets.reveal` is in no preset by design, and is unreachable via an API key; reveals are
 interactive sessions only. With solo reveal on, `secrets.manage_global` also reveals (still only
 in an interactive session). `secrets.manage_global` is also what forces a delete past a live
-reference.
+reference, and what reads and changes a folder's access. A folder's grants narrow every key
+above for the secrets in it; they never add one (see *Folder access*).
 
 ## Routes
 
 ```
-GET    /api/secrets                  list metadata        secrets.view (?group=, ?unused=true narrow)
+GET    /api/secrets                  list metadata        secrets.view (?search=, ?folder=, ?tag=, ?due=rotation|expiring|expired, ?unused=true, ?group= narrow)
+GET    /api/secrets/folders          the folder tree      secrets.view (folders you may not view are left out)
+POST   /api/secrets/folders          create a folder      secrets.manage + manage on the parent folder
+DELETE /api/secrets/folders?path=    delete an empty one  secrets.manage + manage on the folder
+POST   /api/secrets/folders/rename   move a folder        secrets.manage + manage on every folder moved and the new parent
+GET    /api/secrets/folders/grants?path=  a folder's access   secrets.manage_global (global)
+PUT    /api/secrets/folders/grants   replace it           secrets.manage_global (global); audited at warning
+POST   /api/secrets/bulk             move and tag rows    secrets.manage, checked per row (skipped rows listed)
 GET    /api/secrets/usage            secrets one resource uses   secrets.view + the resource's view key
 GET    /api/secrets/settings         vault settings       secrets.view
 PUT    /api/secrets/settings         change them          secrets.manage_global (global) + a step-up to turn solo reveal on
@@ -653,7 +736,7 @@ POST   /api/stacks/{name}/env-vars/vault-nudges/dismiss   "not a secret"   stack
 POST   /api/secrets                  create               secrets.manage (+ manage_global if scope=global)
 GET    /api/secrets/{id}             metadata             secrets.view
 PUT    /api/secrets/{id}             rotate               secrets.manage
-PATCH  /api/secrets/{id}             metadata only (incl. group)  secrets.manage
+PATCH  /api/secrets/{id}             metadata only (incl. folder, expiresAt, rotateEveryDays, tags)  secrets.manage + manage on both folders when it moves
 DELETE /api/secrets/{id}             delete               secrets.delete (?force=true past live references: + manage_global)
 GET    /api/secrets/{id}/references  list usages          secrets.view
 GET    /api/secrets/{id}/impact      usages + staleness   secrets.view

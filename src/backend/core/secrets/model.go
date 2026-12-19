@@ -3,6 +3,8 @@
 
 package secrets
 
+import "strings"
+
 // Scope values. A secret resolves stack -> environment -> global, first match
 // wins, so the narrower the scope the higher its precedence.
 const (
@@ -79,6 +81,17 @@ type Secret struct {
 	// Unused is true when nothing references the secret and nothing has read it for
 	// UnusedAfter. Populated by List and ByID, the same rule the unused filter applies.
 	Unused bool `json:"unused"`
+	// Tags and the lifecycle fields below are populated by the vault's own list and detail
+	// routes only (ListFilter.Lifecycle, WithLifecycle); other readers leave them empty.
+	Tags []string `json:"tags,omitempty"`
+	// ExpiresAt is the credential's own end date (RFC 3339), such as a provider token's.
+	ExpiresAt *string `json:"expiresAt,omitempty"`
+	// RotateEveryDays is how often the secret should be rotated.
+	RotateEveryDays *int `json:"rotateEveryDays,omitempty"`
+	// RotatedAt is when the current value took over: the last rotation or rollback, else creation.
+	RotatedAt *string `json:"rotatedAt,omitempty"`
+	// RotationDueAt is RotatedAt plus RotateEveryDays; computed, never stored.
+	RotationDueAt *string `json:"rotationDueAt,omitempty"`
 }
 
 // SecretVersion is one entry of a secret's rotation history. Same rule: the
@@ -129,6 +142,27 @@ type CreateRequest struct {
 	GenerateLength int `json:"generateLength"`
 	// AutoApply opts this secret into propagating its own rotations.
 	AutoApply bool `json:"autoApply"`
+	// ExpiresAt is an optional expiry date (YYYY-MM-DD or RFC 3339).
+	ExpiresAt string `json:"expiresAt,omitempty"`
+	// RotateEveryDays is an optional rotation interval, 1 to 3650 days.
+	RotateEveryDays int `json:"rotateEveryDays,omitempty"`
+	// Tags are optional labels, at most ten.
+	Tags []string `json:"tags,omitempty"`
+}
+
+// lifecycle is the lifecycle half of a create, or the empty patch when it sets nothing.
+func (r CreateRequest) lifecycle() LifecyclePatch {
+	var p LifecyclePatch
+	if strings.TrimSpace(r.ExpiresAt) != "" {
+		p.ExpiresAt = &r.ExpiresAt
+	}
+	if r.RotateEveryDays != 0 {
+		p.RotateEveryDays = &r.RotateEveryDays
+	}
+	if len(r.Tags) > 0 {
+		p.Tags = &r.Tags
+	}
+	return p
 }
 
 // RotateRequest is the body of PUT /api/secrets/{id} — a new value for an
@@ -150,6 +184,17 @@ type PatchRequest struct {
 	EnvironmentID *string `json:"environmentId"`
 	StackName     *string `json:"stackName"`
 	AutoApply     *bool   `json:"autoApply"`
+	// ExpiresAt sets the expiry date; "" clears it.
+	ExpiresAt *string `json:"expiresAt"`
+	// RotateEveryDays sets the rotation interval; 0 clears it.
+	RotateEveryDays *int `json:"rotateEveryDays"`
+	// Tags replaces the secret's tags; an empty list clears them.
+	Tags *[]string `json:"tags"`
+}
+
+// Lifecycle is the lifecycle half of the patch.
+func (r PatchRequest) Lifecycle() LifecyclePatch {
+	return LifecyclePatch{ExpiresAt: r.ExpiresAt, RotateEveryDays: r.RotateEveryDays, Tags: r.Tags}
 }
 
 // RollbackRequest is the body of POST /api/secrets/{id}/rollback.

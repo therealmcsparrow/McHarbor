@@ -35,7 +35,14 @@ cannot see, so `secrets.manage_global` is enforced by the service for a `global`
 
 | Method | Path | Permission | What it does | Parameters |
 |---|---|---|---|---|
-| `GET` | `/api/secrets` | `secrets.view` | Returns a page of secret metadata, never values | `?group=`, `?includeSystem=`, `?search=` |
+| `GET` | `/api/secrets` | `secrets.view` | Returns a page of secret metadata with `tags`, `expiresAt`, `rotateEveryDays`, `rotatedAt` and `rotationDueAt`, never values. Secrets in folders whose grants hide them from the caller are left out. `search` matches name, description, folder, tag, kind, environment, stack and used-by names | `?group=`, `?includeSystem=`, `?search=`, `?unused=`, `?folder=`, `?tag=` (repeatable), `?due=rotation\|expiring\|expired` |
+| `GET` | `/api/secrets/folders` | `secrets.view` | The folder tree the caller may see: `{path, explicit, hasGrants, restricted, secretCount, canManage}` | — |
+| `POST` | `/api/secrets/folders` | `secrets.manage` | Creates an empty folder `{path}`; inside a restricted folder needs its manage grant | — |
+| `DELETE` | `/api/secrets/folders` | `secrets.manage` | Deletes an empty folder and its grants; `409 err.secret.folder_not_empty` otherwise | `?path=` |
+| `POST` | `/api/secrets/folders/rename` | `secrets.manage` | Moves `{from}` with its secrets, subfolders and grants to `{to}`, all or nothing; answers `{secrets, folders}` | — |
+| `GET` | `/api/secrets/folders/grants` | `secrets.manage_global` (global) | A folder's grants: `[{principalType: role\|user, principalId, action: view\|use\|manage\|reveal, principalName}]` | `?path=` |
+| `PUT` | `/api/secrets/folders/grants` | `secrets.manage_global` (global) | Replaces a folder's grants `{path, grants}`; an empty list makes it inherit again. Audited at warning with before and after | — |
+| `POST` | `/api/secrets/bulk` | `secrets.manage` | `{ids, folder?, addTags?, removeTags?}`; each row is checked on its own and answered `{updated, skipped: [{id, reason}]}` with `reason` one of `not_found`, `system`, `denied`, `tag_limit` | — |
 | `POST` | `/api/secrets` | `secrets.manage` | Stores a new secret. With `generate: true` the response is `{secret, value}` and the generated value is shown here only, once | — |
 | `POST` | `/api/secrets/generate` | `secrets.manage` | Mints a value without storing it, so a client can show a strong password before deciding to keep it | — |
 | `DELETE` | `/api/secrets/{id}` | `secrets.delete` | Removes a secret | `{id}`, `?force=` |
@@ -58,11 +65,11 @@ cannot see, so `secrets.manage_global` is enforced by the service for a `global`
 
 ## Request bodies
 
-**`POST` `/api/secrets`**: `name`, `description`, `kind`, `group`, `scope`, `environmentId`?, `stackName`?, `value`, `generate`, `generateLength`, `autoApply`
+**`POST` `/api/secrets`**: `name`, `description`, `kind`, `group` (the folder path), `scope`, `environmentId`?, `stackName`?, `value`, `generate`, `generateLength`, `autoApply`, `expiresAt`? (YYYY-MM-DD or RFC 3339), `rotateEveryDays`? (1–3650), `tags`? (at most 10)
 
 **`POST` `/api/secrets/generate`**: `length`
 
-**`PATCH` `/api/secrets/{id}`**: `description`?, `kind`?, `group`?, `scope`?, `environmentId`?, `stackName`?, `autoApply`?
+**`PATCH` `/api/secrets/{id}`**: `description`?, `kind`?, `group`?, `scope`?, `environmentId`?, `stackName`?, `autoApply`?, `expiresAt`? (`""` clears), `rotateEveryDays`? (`0` clears), `tags`? (replaces; `[]` clears). Moving to another folder needs manage on both folders.
 
 **`PUT` `/api/secrets/{id}`**: `value`, `generate`, `generateLength`
 

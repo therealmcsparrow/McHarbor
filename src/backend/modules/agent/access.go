@@ -55,8 +55,9 @@ type AccessUpdateRequest struct {
 }
 
 // Access returns the saved SSH access for an environment, decorated with the
-// vault row's name so the tab can say which secret is in use.
-func (s *Service) Access(ctx context.Context, envID string) (*AccessSettings, error) {
+// vault row's name so the tab can say which secret is in use. The name and kind
+// are left out when the secret sits in a folder userID may not view.
+func (s *Service) Access(ctx context.Context, envID, userID string, authz secrets.Authorizer) (*AccessSettings, error) {
 	saved, err := s.SavedDeploymentFor(ctx, envID)
 	if err != nil {
 		if errors.Is(err, ErrNoSavedDeployment) {
@@ -77,19 +78,62 @@ func (s *Service) Access(ctx context.Context, envID string) (*AccessSettings, er
 		SecretID:    saved.SecretID,
 	}
 	if s.vault != nil && saved.SecretID != "" {
-		if secret, err := s.vault.ByID(ctx, saved.SecretID); err == nil && secret != nil {
-			settings.SecretName = secret.Name
-			settings.SecretKind = secret.Kind
+		vault := s.vault.WithAuthorizer(authz)
+		if secret, err := vault.ByID(ctx, saved.SecretID); err == nil && secret != nil {
+			err := vault.Authorize(ctx, secrets.AccessRequest{UserID: userID, Secret: secret, Action: secrets.ActionView, RoleChecked: true})
+			switch {
+			case err == nil:
+				settings.SecretName = secret.Name
+				settings.SecretKind = secret.Kind
+			case !errors.Is(err, secrets.ErrAccessDenied):
+				return nil, err
+			}
 		}
 	}
 	return settings, nil
 }
 
+// ErrAccessSecretDenied refuses a chosen vault row the caller's folder grants do not let them use.
+var ErrAccessSecretDenied = errors.New("agent: the chosen secret is not usable by you")
+
+// mayUseAccessSecret refuses a chosen vault row unless the caller may use it. Keeping the row the
+// environment already holds is not a new use, so editing the port never needs secrets.use.
+func (s *Service) mayUseAccessSecret(ctx context.Context, envID, userID string, authz secrets.Authorizer, chosen string) error {
+	if s.vault == nil {
+		return ErrAccessSecretDenied
+	}
+	if existing, err := s.SavedDeploymentFor(ctx, envID); err == nil && existing.SecretID == chosen {
+		return nil
+	}
+	vault := s.vault.WithAuthorizer(authz)
+	sec, err := vault.ByID(ctx, chosen)
+	if errors.Is(err, secrets.ErrNotFound) {
+		return ErrAccessSecretDenied
+	}
+	if err != nil {
+		return err
+	}
+	if err := vault.Authorize(ctx, secrets.AccessRequest{UserID: userID, Secret: sec, Action: secrets.ActionUse}); err != nil {
+		if errors.Is(err, secrets.ErrAccessDenied) {
+			return ErrAccessSecretDenied
+		}
+		return err
+	}
+	return nil
+}
+
 // SaveAccess stores the SSH access an operator entered on the Access tab.
 //
 // A literal key or password is filed in the vault first, so the environments
-// row still only ever holds an id.
-func (s *Service) SaveAccess(ctx context.Context, envID string, req AccessUpdateRequest) error {
+// row still only ever holds an id. A chosen vault row must be one the caller may
+// use: secrets.use at the secret's own scope and its folder grants (authz is the
+// RBAC service).
+func (s *Service) SaveAccess(ctx context.Context, envID, userID string, authz secrets.Authorizer, req AccessUpdateRequest) error {
+	if chosen := strings.TrimSpace(req.SSHSecretID); chosen != "" && strings.TrimSpace(req.SSHKey) == "" && strings.TrimSpace(req.SSHPassword) == "" {
+		if err := s.mayUseAccessSecret(ctx, envID, userID, authz, chosen); err != nil {
+			return err
+		}
+	}
 	if strings.TrimSpace(req.SSHHost) == "" || strings.TrimSpace(req.SSHUser) == "" {
 		return errors.New("agent: a host and user are required")
 	}
@@ -163,14 +207,16 @@ func (s *Service) ForgetAccess(ctx context.Context, envID string) error {
 	return nil
 }
 
-// SSHSecrets lists the vault rows an operator can pick as an SSH credential.
-func (s *Service) SSHSecrets(ctx context.Context, envID string) ([]AccessSecretOption, error) {
+// SSHSecrets lists the vault rows an operator can pick as an SSH credential, minus the ones in a
+// folder userID may not view; authz names the roles a folder grant may match.
+func (s *Service) SSHSecrets(ctx context.Context, envID, userID string, authz secrets.Authorizer) ([]AccessSecretOption, error) {
 	if s.vault == nil {
 		return []AccessSecretOption{}, nil
 	}
-	rows, _, err := s.vault.List(ctx, secrets.ListFilter{
+	rows, _, err := s.vault.WithAuthorizer(authz).List(ctx, secrets.ListFilter{
 		EnvironmentID: envID,
 		IncludeSystem: true,
+		ViewerID:      userID,
 	}, 1, 200)
 	if err != nil {
 		return nil, fmt.Errorf("listing vault secrets: %w", err)
@@ -198,13 +244,14 @@ type AccessSecretOption struct {
 
 // HandleAccess returns the saved SSH access for an environment.
 func (h *Handler) HandleAccess(w http.ResponseWriter, r *http.Request) {
-	if user := auth.RequireAuth(r); user == nil {
+	user := auth.RequireAuth(r)
+	if user == nil {
 		response.UnauthorizedCode(w, r, i18n.ErrAuthRequired)
 		return
 	}
 
 	envID := chi.URLParam(r, "envId")
-	settings, err := h.service.Access(r.Context(), envID)
+	settings, err := h.service.Access(r.Context(), envID, user.ID, h.app.RBACService)
 	if err != nil {
 		h.app.Logger.Error("agent: reading access settings failed", "env", envID, "error", err)
 		response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
@@ -215,13 +262,14 @@ func (h *Handler) HandleAccess(w http.ResponseWriter, r *http.Request) {
 
 // HandleAccessSecrets lists vault rows usable as an SSH credential.
 func (h *Handler) HandleAccessSecrets(w http.ResponseWriter, r *http.Request) {
-	if user := auth.RequireAuth(r); user == nil {
+	user := auth.RequireAuth(r)
+	if user == nil {
 		response.UnauthorizedCode(w, r, i18n.ErrAuthRequired)
 		return
 	}
 
 	envID := chi.URLParam(r, "envId")
-	options, err := h.service.SSHSecrets(r.Context(), envID)
+	options, err := h.service.SSHSecrets(r.Context(), envID, user.ID, h.app.RBACService)
 	if err != nil {
 		h.app.Logger.Error("agent: listing ssh secrets failed", "env", envID, "error", err)
 		response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
@@ -245,7 +293,11 @@ func (h *Handler) HandleSaveAccess(w http.ResponseWriter, r *http.Request) {
 	}
 
 	envID := chi.URLParam(r, "envId")
-	if err := h.service.SaveAccess(r.Context(), envID, req); err != nil {
+	if err := h.service.SaveAccess(r.Context(), envID, user.ID, h.app.RBACService, req); err != nil {
+		if errors.Is(err, ErrAccessSecretDenied) {
+			response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
+			return
+		}
 		h.app.Logger.Error("agent: saving access settings failed", "env", envID, "error", err)
 		response.BadRequestCause(w, r, i18n.ErrInvalidBody, err)
 		return
