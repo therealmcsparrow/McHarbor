@@ -38,24 +38,32 @@ func TestHasPermissionUnlessDenied(t *testing.T) {
 	t.Run("a deny for this environment refuses, for another does not", func(t *testing.T) {
 		svc, db := overrideGateFixture(t)
 		addOverride(t, db, "o1", PermContainersDelete, "deny", "env-2", "", "")
-		if ok, _ := svc.HasPermissionUnlessDenied(ctx, "user-1", "env-1", PermContainersDelete); !ok {
+		if ok, err := svc.HasPermissionUnlessDenied(ctx, "user-1", "env-1", PermContainersDelete); err != nil {
+			t.Fatal(err)
+		} else if !ok {
 			t.Fatal("a deny for env-2 refused env-1")
 		}
-		if ok, _ := svc.HasPermissionUnlessDenied(ctx, "user-1", "env-2", PermContainersDelete); ok {
+		if ok, err := svc.HasPermissionUnlessDenied(ctx, "user-1", "env-2", PermContainersDelete); err != nil {
+			t.Fatal(err)
+		} else if ok {
 			t.Fatal("a deny for env-2 did not refuse env-2")
 		}
 	})
 	t.Run("a deny on another key does not refuse", func(t *testing.T) {
 		svc, db := overrideGateFixture(t)
 		addOverride(t, db, "o1", PermContainersView, "deny", "", "", "")
-		if ok, _ := svc.HasPermissionUnlessDenied(ctx, "user-1", "env-1", PermContainersDelete); !ok {
+		if ok, err := svc.HasPermissionUnlessDenied(ctx, "user-1", "env-1", PermContainersDelete); err != nil {
+			t.Fatal(err)
+		} else if !ok {
 			t.Fatal("a deny on containers.view refused containers.delete")
 		}
 	})
 	t.Run("a grant opens nothing", func(t *testing.T) {
 		svc, db := overrideGateFixture(t)
 		addOverride(t, db, "g1", PermUsersManage, "grant", "", "", "")
-		if ok, _ := svc.HasPermissionUnlessDenied(ctx, "user-1", "env-1", PermUsersManage); ok {
+		if ok, err := svc.HasPermissionUnlessDenied(ctx, "user-1", "env-1", PermUsersManage); err != nil {
+			t.Fatal(err)
+		} else if ok {
 			t.Fatal("a grant override opened users.manage")
 		}
 	})
@@ -103,7 +111,9 @@ func TestHasStackPermissionUnlessDenied(t *testing.T) {
 	t.Run("an unscoped deny refuses every stack", func(t *testing.T) {
 		svc, db := overrideGateFixture(t)
 		addOverride(t, db, "o1", PermContainersDelete, "deny", "", "", "")
-		if ok, _ := svc.HasStackPermissionUnlessDenied(ctx, "user-1", "env-1", "web", PermContainersDelete); ok {
+		if ok, err := svc.HasStackPermissionUnlessDenied(ctx, "user-1", "env-1", "web", PermContainersDelete); err != nil {
+			t.Fatal(err)
+		} else if ok {
 			t.Fatal("an unscoped deny did not refuse the stack")
 		}
 	})

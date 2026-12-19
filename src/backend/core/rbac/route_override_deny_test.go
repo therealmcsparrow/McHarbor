@@ -55,12 +55,8 @@ var overrideGates = []overrideGate{
 	{"any-stack", func(s *Service, p ...Permission) func(http.Handler) http.Handler {
 		return RequireAnyStackPermission(s, p[0])
 	}},
-	{"any-global", func(s *Service, p ...Permission) func(http.Handler) http.Handler {
-		return RequireAnyGlobalPermission(s, p...)
-	}},
-	{"any", func(s *Service, p ...Permission) func(http.Handler) http.Handler {
-		return RequireAnyPermission(s, p...)
-	}},
+	{"any-global", RequireAnyGlobalPermission},
+	{"any", RequireAnyPermission},
 }
 
 func serveGate(t *testing.T, mw func(http.Handler) http.Handler, userID string) int {

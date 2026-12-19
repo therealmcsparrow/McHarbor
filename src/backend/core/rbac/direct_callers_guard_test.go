@@ -61,7 +61,10 @@ func TestNoNewDirectPermissionCallers(t *testing.T) {
 			if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 				return err
 			}
-			rel, _ := filepath.Rel(root, path)
+			rel, relErr := filepath.Rel(root, path)
+			if relErr != nil {
+				return relErr
+			}
 			rel = filepath.ToSlash(rel)
 			if strings.HasPrefix(rel, "core/rbac/") {
 				return nil
