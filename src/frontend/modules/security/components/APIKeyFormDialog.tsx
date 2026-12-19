@@ -8,8 +8,8 @@ import { Label } from '@resources/components/ui/Label';
 import { Select } from '@resources/components/ui/Select';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@resources/components/ui/Dialog';
 import { PERM } from '@core/auth/permissionKeys';
+import { usePrincipalGrantOptions } from '../hooks/usePrincipalGrantOptions';
 import {
-  useAPIKeyGrantOptions,
   useCreateAPIKey,
   useUpdateAPIKey,
   type APIKey,
@@ -39,7 +39,11 @@ export function APIKeyFormDialog({
   const { t } = useTranslation('security');
   const createKey = useCreateAPIKey(principalId);
   const updateKey = useUpdateAPIKey();
-  const { data: options, isLoading: optionsLoading } = useAPIKeyGrantOptions(isOpen);
+  const {
+    data: options,
+    isLoading: optionsLoading,
+    unverified,
+  } = usePrincipalGrantOptions(isOpen, existing ? undefined : principalId);
   const form = useAPIKeyForm(existing, isOpen);
 
   const expiryOptions = [
@@ -89,6 +93,12 @@ export function APIKeyFormDialog({
               <Label>{t('apiKeys.expiresAt')}</Label>
               <Select value={form.state.expiry} onChange={form.setExpiry} options={expiryOptions} />
             </div>
+          )}
+
+          {unverified && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {t('apiKeys.principalGrantsUnverified')}
+            </p>
           )}
 
           <APIKeyGrantFields

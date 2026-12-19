@@ -298,6 +298,8 @@
     "noExpiry": "Geen vervaldatum",
     "createKey": "API-sleutel aanmaken",
     "createKeyForPrincipal": "API-sleutel aanmaken",
+    "createKeyForPrincipalRequires": "Vereist zowel de rechten {{usersManage}} als {{apiKeysManage}}",
+    "principalGrantsUnverified": "De rechten van de serviceprincipal konden niet worden gelezen, dus alles wat u mag toekennen wordt getoond. De server controleert de sleutel aan de rechten van de serviceprincipal en weigert wat die niet heeft.",
     "revokeKey": "Intrekken",
     "revokeKeyConfirm": "Weet u zeker dat u deze API-sleutel wilt intrekken? Deze kan dan niet meer worden gebruikt.",
     "copyKey": "Sleutel kopiëren",

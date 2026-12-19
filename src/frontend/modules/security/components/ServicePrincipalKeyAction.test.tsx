@@ -65,6 +65,21 @@ describe('ServicePrincipalKeyAction', () => {
     ownRoute.mockReset();
     server.use(
       http.get('*/api/api-keys/options', () => HttpResponse.json({ success: true, data: options })),
+      http.get('*/api/access-review/effective-permissions', () =>
+        HttpResponse.json({
+          success: true,
+          data: {
+            userId: 'svc-1',
+            username: 'svc-1',
+            wildcard: false,
+            permissions: [
+              { key: 'containers.view', effective: true, authorizeGrant: true, sources: [] },
+              { key: 'containers.manage', effective: false, authorizeGrant: false, sources: [] },
+            ],
+            environmentNames: {},
+          },
+        }),
+      ),
       http.post('*/api/api-keys', () => {
         ownRoute();
         return HttpResponse.json({ success: true, data: created }, { status: 201 });
@@ -95,6 +110,97 @@ describe('ServicePrincipalKeyAction', () => {
     const closers = screen.getAllByRole('button', { name: 'Close' });
     await user.click(closers[closers.length - 1] as HTMLElement);
     await waitFor(() => expect(screen.queryByText('mch_the-one-time-secret')).not.toBeInTheDocument());
+  });
+
+  it('offers only what the principal holds, not what the signed-in admin holds', async () => {
+    grantPermissions(['users.manage', 'api_keys.manage']);
+    // The admin may grant both roles and both permissions; the principal holds only the read role.
+    server.use(
+      http.get('*/api/api-keys/options', () =>
+        HttpResponse.json({
+          success: true,
+          data: {
+            ...options,
+            roles: [
+              ...options.roles,
+              {
+                id: 'r-admin',
+                name: 'Container admin',
+                description: '',
+                permissions: ['containers.manage'],
+                grantable: true,
+              },
+            ],
+            permissions: ['containers.view', 'containers.manage'],
+          },
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<ServicePrincipalKeyAction userId="svc-1" />);
+
+    await user.click(screen.getByRole('button', { name: 'Create API key' }));
+    await user.click(await screen.findByRole('button', { name: 'Roles' }));
+    const roles = await screen.findByRole('listbox', { name: 'Roles' });
+    await waitFor(() => expect(within(roles).getByRole('option', { name: /Container admin/ })).toBeDisabled());
+    expect(within(roles).getByRole('option', { name: /Read only/ })).toBeEnabled();
+  });
+
+  it('offers the admin options with a hint when the principal permissions cannot be read', async () => {
+    grantPermissions(['users.manage', 'api_keys.manage']);
+    server.use(
+      http.get('*/api/access-review/effective-permissions', () =>
+        HttpResponse.json({ success: false, error: 'forbidden' }, { status: 403 }),
+      ),
+      http.get('*/api/api-keys/options', () =>
+        HttpResponse.json({
+          success: true,
+          data: {
+            ...options,
+            roles: [
+              ...options.roles,
+              {
+                id: 'r-admin',
+                name: 'Container admin',
+                description: '',
+                permissions: ['containers.manage'],
+                grantable: true,
+              },
+            ],
+          },
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<ServicePrincipalKeyAction userId="svc-1" />);
+
+    await user.click(screen.getByRole('button', { name: 'Create API key' }));
+    expect(await screen.findByText(/checks the key against the service principal/)).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Roles' }));
+    const roles = await screen.findByRole('listbox', { name: 'Roles' });
+    expect(within(roles).getByRole('option', { name: /Container admin/ })).toBeEnabled();
+    expect(within(roles).getByRole('option', { name: /Read only/ })).toBeEnabled();
+  });
+
+  it('shows no hint when the principal permissions were read', async () => {
+    grantPermissions(['users.manage', 'api_keys.manage']);
+    const user = userEvent.setup();
+    renderWithProviders(<ServicePrincipalKeyAction userId="svc-1" />);
+    await user.click(screen.getByRole('button', { name: 'Create API key' }));
+    await user.click(await screen.findByRole('button', { name: 'Roles' }));
+    await screen.findByRole('listbox', { name: 'Roles' });
+    expect(screen.queryByText(/checks the key against the service principal/)).not.toBeInTheDocument();
+  });
+
+  it('names both required permissions in the tooltip when the button is disabled', async () => {
+    grantPermissions(['users.manage']);
+    const user = userEvent.setup();
+    renderWithProviders(<ServicePrincipalKeyAction userId="svc-1" />);
+    const button = screen.getByRole('button', { name: 'Create API key' });
+    expect(button).toBeDisabled();
+    await user.hover(button.parentElement as HTMLElement);
+    const tips = await screen.findAllByText(/users\.manage/);
+    expect(tips.some((el) => /api_keys\.manage/.test(el.textContent ?? ''))).toBe(true);
   });
 
   it('is disabled without api_keys.manage, since the route needs both grants', () => {

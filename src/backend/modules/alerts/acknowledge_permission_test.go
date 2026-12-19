@@ -179,6 +179,111 @@ func TestMigrationCopiesManagePolicyBindingsToAcknowledge(t *testing.T) {
 	}
 }
 
+// ackAs posts an acknowledge for the fixture alert as user, with the request environment in the query.
+func (f *ackFixture) ackAs(user, env string) *httptest.ResponseRecorder {
+	target := "/a1/acknowledge"
+	if env != "" {
+		target += "?env=" + env
+	}
+	return f.call(user, http.MethodPost, target, ackBody)
+}
+
+// Policies written after the upgrade are never copied by the migration, so the ack route has to
+// honour a deny on alerts.manage by itself: whoever may not manage alerts may not acknowledge them.
+func TestLaterDenyPolicyOnManageBlocksAck(t *testing.T) {
+	f := newAckFixture(t)
+	f.enableABAC(t)
+	// Ack-only users are denied too: the safer reading of a deny on the broader key.
+	for _, user := range []string{"mgr", "acker"} {
+		if rec := f.ackAs(user, ""); rec.Code != http.StatusOK {
+			t.Fatalf("%s before any policy: HTTP %d %s, want 200", user, rec.Code, rec.Body)
+		}
+	}
+
+	mustExec(t, f.db, `INSERT INTO rbac_policies (id, name, description, effect, resource_type, expression, priority, enabled, created_by)
+		VALUES ('later-deny', 'later-deny', '', 'deny', '', 'true', 10, 1, 'mgr')`)
+	mustExec(t, f.db, `INSERT INTO rbac_policy_bindings (id, policy_id, permission_key) VALUES ('b-later', 'later-deny', 'alerts.manage')`)
+	mustExec(t, f.db, `INSERT INTO rbac_policies (id, name, description, effect, resource_type, expression, priority, enabled, created_by)
+		VALUES ('later-off', 'later-off', '', 'deny', '', 'true', 20, 0, 'mgr')`)
+	mustExec(t, f.db, `INSERT INTO rbac_policy_bindings (id, policy_id, permission_key) VALUES ('b-later-off', 'later-off', 'alerts.manage')`)
+
+	for _, user := range []string{"mgr", "acker"} {
+		if rec := f.ackAs(user, ""); rec.Code != http.StatusForbidden {
+			t.Errorf("%s under a deny policy bound only to alerts.manage: HTTP %d %s, want 403", user, rec.Code, rec.Body)
+		}
+	}
+	if rec := f.ackAs("viewer", ""); rec.Code != http.StatusForbidden {
+		t.Errorf("viewer: HTTP %d, want 403", rec.Code)
+	}
+
+	// A policy that does not match this user leaves the ack alone.
+	mustExec(t, f.db, `UPDATE rbac_policies SET expression = 'user.id == "someone-else"' WHERE id = 'later-deny'`)
+	for _, user := range []string{"mgr", "acker"} {
+		if rec := f.ackAs(user, ""); rec.Code != http.StatusOK {
+			t.Errorf("%s with a non-matching deny policy: HTTP %d %s, want 200", user, rec.Code, rec.Body)
+		}
+	}
+}
+
+func TestLaterDenyPolicyOnManageIgnoredWhileABACIsOff(t *testing.T) {
+	f := newAckFixture(t)
+	mustExec(t, f.db, `INSERT INTO rbac_policies (id, name, description, effect, resource_type, expression, priority, enabled, created_by)
+		VALUES ('later-deny', 'later-deny', '', 'deny', '', 'true', 10, 1, 'mgr')`)
+	mustExec(t, f.db, `INSERT INTO rbac_policy_bindings (id, policy_id, permission_key) VALUES ('b-later', 'later-deny', 'alerts.manage')`)
+
+	// Policies are inert until an admin opts into rbac v3, for alerts.manage itself as much as for ack.
+	if rec := f.ackAs("mgr", ""); rec.Code != http.StatusOK {
+		t.Errorf("deny policy with policy evaluation off: HTTP %d %s, want 200", rec.Code, rec.Body)
+	}
+}
+
+func TestLaterDenyOverrideOnManageBlocksAck(t *testing.T) {
+	f := newAckFixture(t)
+	deny := func(id, user string, env, expires any) {
+		t.Helper()
+		mustExec(t, f.db, `INSERT INTO user_permissions (id, user_id, permission_key, effect, environment_id, granted_by, expires_at)
+			VALUES (?, ?, 'alerts.manage', 'deny', ?, 'admin', ?)`, id, user, env, expires)
+	}
+
+	// An ack-only user is denied by an override on the broader key too.
+	deny("d-acker", "acker", nil, nil)
+	if rec := f.ackAs("acker", ""); rec.Code != http.StatusForbidden {
+		t.Errorf("acker with a deny override on alerts.manage: HTTP %d %s, want 403", rec.Code, rec.Body)
+	}
+	deny("d-mgr", "mgr", nil, nil)
+	if rec := f.ackAs("mgr", ""); rec.Code != http.StatusForbidden {
+		t.Errorf("manager with a deny override on alerts.manage: HTTP %d %s, want 403", rec.Code, rec.Body)
+	}
+
+	// Scope and expiry follow the override rules everywhere else.
+	mustExec(t, f.db, `UPDATE user_permissions SET expires_at = '2000-01-01T00:00:00Z' WHERE id = 'd-mgr'`)
+	if rec := f.ackAs("mgr", ""); rec.Code != http.StatusOK {
+		t.Errorf("an expired deny override must not block: HTTP %d %s, want 200", rec.Code, rec.Body)
+	}
+	mustExec(t, f.db, `UPDATE user_permissions SET expires_at = NULL, environment_id = 'other-env' WHERE id = 'd-mgr'`)
+	if rec := f.ackAs("mgr", "e1"); rec.Code != http.StatusOK {
+		t.Errorf("a deny override on another environment must not block: HTTP %d %s, want 200", rec.Code, rec.Body)
+	}
+	mustExec(t, f.db, `UPDATE user_permissions SET environment_id = 'e1' WHERE id = 'd-mgr'`)
+	if rec := f.ackAs("mgr", "e1"); rec.Code != http.StatusForbidden {
+		t.Errorf("a deny override on the request environment: HTTP %d, want 403", rec.Code)
+	}
+	// The environment the body names is the one acknowledged, so a deny on it holds without ?env=.
+	if rec := f.ackAs("mgr", ""); rec.Code != http.StatusForbidden {
+		t.Errorf("a deny override on the alert's environment, no ?env=: HTTP %d, want 403", rec.Code)
+	}
+
+	// Someone else's deny, and a grant, change nothing for this user.
+	mustExec(t, f.db, `DELETE FROM user_permissions WHERE id = 'd-mgr'`)
+	mustExec(t, f.db, `INSERT INTO user_permissions (id, user_id, permission_key, effect, granted_by) VALUES ('g-mgr', 'mgr', 'alerts.manage', 'grant', 'admin')`)
+	if rec := f.ackAs("mgr", ""); rec.Code != http.StatusOK {
+		t.Errorf("manager with only a grant override: HTTP %d %s, want 200", rec.Code, rec.Body)
+	}
+	if rec := f.ackAs("viewer", ""); rec.Code != http.StatusForbidden {
+		t.Errorf("viewer: HTTP %d, want 403", rec.Code)
+	}
+}
+
 func TestMigrationCopiesManageToAcknowledge(t *testing.T) {
 	database := migratedAlertsDB(t)
 	sqlText, err := os.ReadFile(ackMigrationFile)

@@ -298,6 +298,8 @@
     "noExpiry": "Pas d'expiration",
     "createKey": "Créer une clé API",
     "createKeyForPrincipal": "Créer une clé API",
+    "createKeyForPrincipalRequires": "Nécessite les deux autorisations {{usersManage}} et {{apiKeysManage}}",
+    "principalGrantsUnverified": "Les autorisations du principal de service n'ont pas pu être lues, donc tout ce que vous pouvez accorder est affiché. Le serveur vérifie la clé selon les autorisations du principal de service et refuse ce qu'il ne possède pas.",
     "revokeKey": "Révoquer",
     "revokeKeyConfirm": "Êtes-vous sûr de vouloir révoquer cette clé API ? Il ne sera plus utilisable.",
     "copyKey": "Copier la clé",

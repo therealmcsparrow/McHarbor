@@ -298,6 +298,8 @@
     "noExpiry": "Sin caducidad",
     "createKey": "Crear clave API",
     "createKeyForPrincipal": "Crear clave API",
+    "createKeyForPrincipalRequires": "Requiere los dos permisos {{usersManage}} y {{apiKeysManage}}",
+    "principalGrantsUnverified": "No se pudieron leer los permisos de la entidad de servicio, por lo que se muestra todo lo que puede conceder. El servidor comprueba la clave con los permisos de la entidad de servicio y rechaza lo que esta no tiene.",
     "revokeKey": "Revocar",
     "revokeKeyConfirm": "¿Está seguro de que desea revocar esta clave API? Ya no será utilizable.",
     "copyKey": "Copiar clave",

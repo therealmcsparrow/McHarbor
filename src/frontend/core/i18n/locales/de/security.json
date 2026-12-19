@@ -298,6 +298,8 @@
     "noExpiry": "Kein Ablaufdatum",
     "createKey": "API-Schlüssel erstellen",
     "createKeyForPrincipal": "API-Schlüssel erstellen",
+    "createKeyForPrincipalRequires": "Erfordert beide Berechtigungen {{usersManage}} und {{apiKeysManage}}",
+    "principalGrantsUnverified": "Die Berechtigungen des Dienst-Principals konnten nicht gelesen werden, daher wird alles angezeigt, was Sie vergeben dürfen. Der Server prüft den Schlüssel anhand der Berechtigungen des Dienst-Principals und lehnt ab, was dieser nicht besitzt.",
     "revokeKey": "Widerrufen",
     "revokeKeyConfirm": "Sind Sie sicher, dass Sie diesen API-Schlüssel widerrufen möchten? Er kann dann nicht mehr verwendet werden.",
     "copyKey": "Schlüssel kopieren",
