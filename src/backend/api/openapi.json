@@ -97114,14 +97114,14 @@
               "users.manage"
             ],
             "match": "all",
-            "scope": "environment"
+            "scope": "global"
           },
           {
             "keys": [
               "api_keys.manage"
             ],
             "match": "all",
-            "scope": "environment"
+            "scope": "global"
           }
         ]
       },
@@ -97203,14 +97203,14 @@
               "users.manage"
             ],
             "match": "all",
-            "scope": "environment"
+            "scope": "global"
           },
           {
             "keys": [
               "api_keys.manage"
             ],
             "match": "all",
-            "scope": "environment"
+            "scope": "global"
           }
         ]
       }
@@ -97271,14 +97271,14 @@
               "users.manage"
             ],
             "match": "all",
-            "scope": "environment"
+            "scope": "global"
           },
           {
             "keys": [
               "api_keys.manage"
             ],
             "match": "all",
-            "scope": "environment"
+            "scope": "global"
           }
         ]
       },

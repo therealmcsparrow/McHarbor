@@ -73,10 +73,10 @@ install type.
 
 | Stage | Base image | Links |
 |---|---|---|
-| `backend` (the host binary) | `golang:1.27.4-bookworm` | glibc |
+| `backend` (the host binary) | `golang:1.27.5-bookworm` | glibc |
 | `production` (the runtime image) | `debian:bookworm-slim` | glibc |
-| `plugin-packager` (plugin `.so` builds) | `golang:1.27.4-bookworm` | glibc |
-| native payload (`.deb`, `.rpm`, tarball) | `golang:1.27.4-bookworm` | glibc |
+| `plugin-packager` (plugin `.so` builds) | `golang:1.27.5-bookworm` | glibc |
+| native payload (`.deb`, `.rpm`, tarball) | `golang:1.27.5-bookworm` | glibc |
 | `frontend` | `node:26-bookworm-slim` | n/a |
 
 Before this, the container was Alpine and linked musl while the `.deb` and `.rpm` linked

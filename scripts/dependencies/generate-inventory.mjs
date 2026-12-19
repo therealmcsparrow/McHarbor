@@ -109,7 +109,7 @@ const backend = generateCoreGo(
   join('src', 'backend'),
   'Backend — Go dependencies',
   'Everything `src/backend` compiles against. This is the module a plugin `.so` must agree with byte for byte: bumping anything here changes the per-package ABI hashes and every installed plugin has to be rebuilt and reinstalled.',
-  `## Build constraints\n\n- Built with \`CGO_ENABLED=1\` in \`docker/Dockerfile\` (stage \`backend\`, \`golang:1.27.4-bookworm\`, plus \`git gcc libc6-dev\`).\n- SQLite is \`modernc.org/sqlite\` — pure Go, chosen so the backend has no libsqlite3 dependency. Do not replace it with a CGO driver.\n- \`go.work\` at the repo root joins the backend and every bundled plugin into one module graph at plugin-build time. It is deliberately **not** used for the host image build; see the comment at the top of \`docker/Dockerfile\`.\n`,
+  `## Build constraints\n\n- Built with \`CGO_ENABLED=1\` in \`docker/Dockerfile\` (stage \`backend\`, \`golang:1.27.5-bookworm\`, plus \`git gcc libc6-dev\`).\n- SQLite is \`modernc.org/sqlite\` — pure Go, chosen so the backend has no libsqlite3 dependency. Do not replace it with a CGO driver.\n- \`go.work\` at the repo root joins the backend and every bundled plugin into one module graph at plugin-build time. It is deliberately **not** used for the host image build; see the comment at the top of \`docker/Dockerfile\`.\n`,
 );
 
 generateCoreGo(
@@ -117,7 +117,7 @@ generateCoreGo(
   join('src', 'agent'),
   'Remote agent — Go dependencies',
   'Everything `src/agent` compiles against. The agent is a separate Go module and a separate release artifact, but it carries the same `VERSION` as the core.',
-  `## Build constraints\n\n- **CGO is mandatory.** \`libcontainer/nsenter\` carries a C constructor that runs before the Go runtime starts, so \`CGO_ENABLED=0\` produces a binary that compiles and then fails every container start.\n- Statically linked against **musl** (\`golang:1.27.4-alpine\` + \`gcc musl-dev libseccomp-dev libseccomp-static pkgconfig\`) so one binary runs on both glibc and musl hosts.\n- Built with \`-tags "seccomp urfave_cli_no_docs"\`. Without the \`seccomp\` tag libcontainer applies **no syscall filter at all** — the capability probe reports which way the binary was built.\n- \`-X main.agentBuild=$MCHARBOR_BUILD\` must be injected on every compile. An unstamped agent reports \`dev\` in the Updates table and is indistinguishable from an old build.\n\n## Runtime host dependencies\n\nSee \`core/host-runtime.md\` — the agent is where almost every host-level dependency lands.\n`,
+  `## Build constraints\n\n- **CGO is mandatory.** \`libcontainer/nsenter\` carries a C constructor that runs before the Go runtime starts, so \`CGO_ENABLED=0\` produces a binary that compiles and then fails every container start.\n- Statically linked against **musl** (\`golang:1.27.5-alpine\` + \`gcc musl-dev libseccomp-dev libseccomp-static pkgconfig\`) so one binary runs on both glibc and musl hosts.\n- Built with \`-tags "seccomp urfave_cli_no_docs"\`. Without the \`seccomp\` tag libcontainer applies **no syscall filter at all** — the capability probe reports which way the binary was built.\n- \`-X main.agentBuild=$MCHARBOR_BUILD\` must be injected on every compile. An unstamped agent reports \`dev\` in the Updates table and is indistinguishable from an old build.\n\n## Runtime host dependencies\n\nSee \`core/host-runtime.md\` — the agent is where almost every host-level dependency lands.\n`,
 );
 
 {

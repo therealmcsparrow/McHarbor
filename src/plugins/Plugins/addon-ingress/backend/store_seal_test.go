@@ -133,22 +133,21 @@ func TestWakeTokenFailsSafelyOnWrongKeyOrCorruptValue(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// A different master key cannot open the value.
+	// A different master key cannot open the value: the route comes back, the token does not.
 	other := &store{db: sqlDB{db}, enc: newTestEncryption(t)}
-	if got, err := other.route(ctx, "env1", "r1"); err == nil || got.WakeToken != "" || strings.Contains(err.Error(), testWakeToken) {
-		t.Fatalf("wrong key route() = (%q, %v), want an error and no token", got.WakeToken, err)
+	got, err := other.route(ctx, "env1", "r1")
+	if err != nil || got.WakeToken != "" || got.LastError == "" || strings.Contains(got.LastError, testWakeToken) {
+		t.Fatalf("wrong key route() = (%q, %q, %v), want the route with a blank token and last_error set", got.WakeToken, got.LastError, err)
 	}
 
-	// A truncated ciphertext is refused, never passed through as the token.
+	// A truncated ciphertext is never passed through as the token.
 	raw := rawWakeToken(t, writer, "r1")
 	if _, err := db.Exec(`UPDATE plugin_addon_ingress_routes SET wake_token = ? WHERE id = 'r1'`, raw[:len(raw)-6]); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := writer.route(ctx, "env1", "r1"); err == nil || got.WakeToken != "" {
-		t.Fatalf("corrupt route() = (%q, %v), want an error and no token", got.WakeToken, err)
-	}
-	if _, err := writer.routes(ctx, "env1"); err == nil {
-		t.Fatal("corrupt routes() = nil error, want an error")
+	got, err = writer.route(ctx, "env1", "r1")
+	if err != nil || got.WakeToken != "" || got.LastError == "" {
+		t.Fatalf("corrupt route() = (%q, %q, %v), want a blank token and last_error set", got.WakeToken, got.LastError, err)
 	}
 
 	// The backfill leaves an unreadable sealed value alone rather than sealing it twice.

@@ -377,10 +377,14 @@ $c9 = @(Find-Pattern -Root $Root -Paths $feWidgetNodeScope -Include @('*.ts', '*
 Add-SanityCheck -Report $report -Id 9 -Title 'Bare permission string literals in the UI' -Hits $c9 -Mode strict -Severity low -Remediation 'Replace with the PERM constant so renames are caught at compile time.' -Command "rg -n `"permission=\{?'[a-z_]+\.[a-z_.]+'|usePermission\('...`" src/frontend"
 
 # 10. Middleware variant inconsistent per key
-# A RequireGlobalPermission gate whose line ends in `// host-reconfig: <reason>` is left out:
-# the route reconfigures the host itself, so it takes the global grant on purpose even though
-# the key is environment-scoped elsewhere. The reason must say why.
-$hostReconfigRx = '//\s*host-reconfig:\s*\S'
+# A RequireGlobalPermission gate whose line ends in `// global-gate: <reason>` is left out:
+# the route takes the global grant on purpose (RequirePermission would let an ABAC allow policy
+# decide, skipping API-key scope limits), so mixing the two variants is deliberate. The reason
+# must say why. The exemption holds only for a key whose seeded scope is known and is not
+# 'environment' (scopes: global | environment | stack | owner | account): an environment-level
+# key gated globally in one place and per environment in another is the very drift this check
+# hunts, so a marker never hides it.
+$globalGateRx = '//\s*global-gate:\s*\S'
 $variants = @{}
 $globalOnSelf = @{}
 $gateUseRx = 'Require(Global)?Permission\(app\.RBACService,\s*rbac\.(Perm\w+)\)'
@@ -389,7 +393,7 @@ foreach ($f in @(Get-SanityFiles -Root $Root -Paths $routesScope -Include @('rou
   $gateVarMap = @{}
   foreach ($m in [regex]::Matches((Get-SanityText $f.Full), '(?m)^\s*(\w+)\s*:?=\s*rbac\.' + $gateUseRx)) {
     $declLine = ((Get-SanityText $f.Full).Substring($m.Index) -split '\r?\n', 2)[0]
-    $gateVarMap[$m.Groups[1].Value] = @{ Global = ($m.Groups[2].Value -eq 'Global'); Const = $m.Groups[3].Value; HostReconfig = (($m.Groups[2].Value -eq 'Global') -and ($declLine -match $hostReconfigRx)) }
+    $gateVarMap[$m.Groups[1].Value] = @{ Global = ($m.Groups[2].Value -eq 'Global'); Const = $m.Groups[3].Value; GlobalGate = (($m.Groups[2].Value -eq 'Global') -and ($declLine -match $globalGateRx)) }
   }
   $depth = 0; $stack = @()
   for ($i = 0; $i -lt $lines.Length; $i++) {
@@ -404,7 +408,7 @@ foreach ($f in @(Get-SanityFiles -Root $Root -Paths $routesScope -Include @('rou
     }
     $uses = @()
     if ($line -notmatch '^\s*\w+\s*:?=\s*rbac\.') {
-      foreach ($m in [regex]::Matches($line, $gateUseRx)) { $uses += @{ Global = ($m.Groups[1].Value -eq 'Global'); Const = $m.Groups[2].Value; HostReconfig = (($m.Groups[1].Value -eq 'Global') -and ($line -match $hostReconfigRx)) } }
+      foreach ($m in [regex]::Matches($line, $gateUseRx)) { $uses += @{ Global = ($m.Groups[1].Value -eq 'Global'); Const = $m.Groups[2].Value; GlobalGate = (($m.Groups[1].Value -eq 'Global') -and ($line -match $globalGateRx)) } }
     }
     foreach ($vm in [regex]::Matches($line, '\.With\((\w+)\)')) {
       if ($gateVarMap.ContainsKey($vm.Groups[1].Value)) { $uses += $gateVarMap[$vm.Groups[1].Value] }
@@ -413,7 +417,7 @@ foreach ($f in @(Get-SanityFiles -Root $Root -Paths $routesScope -Include @('rou
       $paths = @($permVerbRx.Matches($line) | ForEach-Object { (($prefix + $_.Groups[2].Value) -replace '/+', '/') })
       $onSelf = ($paths.Count -gt 0) -and (@($paths | Where-Object { $_ -notmatch '(^|/)self(/|$)' }).Count -eq 0)
       foreach ($u in $uses) {
-        if ($u.HostReconfig) { continue }
+        if ($u.GlobalGate -and $seedMap.ContainsKey($u.Const) -and $seedMap[$u.Const].scope -ne 'environment') { continue }
         $c = $u.Const; $g = if ($u.Global) { 'RequireGlobalPermission' } else { 'RequirePermission' }
         if (-not $variants.ContainsKey($c)) { $variants[$c] = New-Object 'System.Collections.Generic.HashSet[string]' }
         $variants[$c].Add($g) | Out-Null

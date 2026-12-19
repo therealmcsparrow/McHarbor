@@ -17,7 +17,7 @@
 # musl hosts. A dynamically linked agent that runs on Debian and fails on Alpine
 # is a support problem, and the agent self-updates onto hosts nobody inspected
 # first.
-FROM golang:1.27.4-alpine AS builder
+FROM golang:1.27.5-alpine AS builder
 
 # musl-dev supplies the C toolchain nsenter needs; libseccomp-dev supplies the
 # library behind the seccomp build tag below.

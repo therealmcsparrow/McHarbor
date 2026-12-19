@@ -4,7 +4,8 @@ name: PR to main
 
 # Verification only, for pull requests that target `main`.
 # Runs the same checks as the `build` job in test.yml plus the full Go test
-# suite with the race detector. It never publishes, pushes, signs or uploads
+# suite of the backend and agent (without the race detector, see the `race`
+# job). It never publishes, pushes, signs or uploads
 # anything and needs no secret: the default read-only GITHUB_TOKEN is enough.
 #
 # The steps of `build` are copied from test.yml on purpose. Calling them as a
@@ -198,7 +199,7 @@ jobs:
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
           status=0
-          for dir in src/backend src/agent; do
+          for dir in src/backend src/agent src/terraform-provider-mcharbor src/cli; do
             (cd "$dir" && "$(go env GOPATH)/bin/govulncheck" ./...) || status=1
           done
           exit "$status"

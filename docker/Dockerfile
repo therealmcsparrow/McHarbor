@@ -2,7 +2,7 @@
 # McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 # Stage 1: the Go backend. Plugins are built and published separately.
-ARG GO_BASE=golang:1.27.4-bookworm
+ARG GO_BASE=golang:1.27.5-bookworm
 FROM ${GO_BASE} AS backend
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git gcc libc6-dev \
@@ -46,7 +46,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 # The agent needs CGO against musl — libcontainer/nsenter carries a C
 # constructor that runs before the Go runtime starts — which is why this is a
 # separate stage from the pure-Go backend above rather than another line in it.
-FROM golang:1.27.4-alpine AS agentbin
+FROM golang:1.27.5-alpine AS agentbin
 RUN apk add --no-cache gcc musl-dev libseccomp-dev libseccomp-static pkgconfig
 WORKDIR /src/agent
 COPY src/agent/ .
@@ -103,7 +103,7 @@ FROM scratch AS busyboxexport
 COPY --from=busybox-amd64 /out/ /
 COPY --from=busybox-arm64 /out/ /
 
-FROM golang:1.27.4-bookworm AS cli
+FROM golang:1.27.5-bookworm AS cli
 COPY src/cli /src/cli
 COPY VERSION BUILD /src/
 RUN --mount=type=cache,target=/go/pkg/mod \

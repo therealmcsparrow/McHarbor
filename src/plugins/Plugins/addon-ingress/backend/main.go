@@ -139,6 +139,9 @@ func (p *IngressPlugin) Init(ctx context.Context, host plugin.HostContext) error
 		host.Logger.Warn("ingress: no docker pool from host; every request will fail to connect")
 	}
 	st := &store{db: host.DB, enc: host.Encryption}
+	if host.Logger != nil {
+		st.log = host.Logger
+	}
 	p.svc = &Service{st: st, eng: &moby{pool: pool}}
 	p.handler.attach(p.svc, host.Logger, host.Audit)
 	if host.RBAC != nil {
@@ -153,6 +156,15 @@ func (p *IngressPlugin) Init(ctx context.Context, host plugin.HostContext) error
 				host.Logger.Error("ingress: sealing stored wake tokens failed", "error", err)
 			} else if sealed > 0 {
 				host.Logger.Info("ingress: sealed stored wake tokens", "routes", sealed)
+			}
+		}
+		// The last-good config embeds those tokens, so it is sealed the same way.
+		configs, err := st.sealExistingConfigs(ctx)
+		if host.Logger != nil {
+			if err != nil {
+				host.Logger.Error("ingress: sealing stored configs failed", "error", err)
+			} else if configs > 0 {
+				host.Logger.Info("ingress: sealed stored configs", "controllers", configs)
 			}
 		}
 		p.poller = startWAFPoller(p.svc, host.Logger)

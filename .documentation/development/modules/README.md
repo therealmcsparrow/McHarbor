@@ -95,7 +95,7 @@ cd src/frontend && npx tsc -b
 
 `go test .` in `src/backend` boots the real binary and compares its route table with
 `testdata/routes_<GOOS>.golden`; a new route changes both the Windows and the Linux golden. Re-record with
-`MCHARBOR_UPDATE_ROUTE_GOLDEN=1`, the Linux one in a `golang:1.27.4-bookworm` container.
+`MCHARBOR_UPDATE_ROUTE_GOLDEN=1`, the Linux one in a `golang:1.27.5-bookworm` container.
 
 The `arch/*` hook rules block, at the Stop gate, a new `LookupService`, a new `AppDeps` field, a package-level
 `SetX` in core, a core import of a module and a `core/` or `resources/` import of a module. An upward import

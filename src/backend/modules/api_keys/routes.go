@@ -36,14 +36,14 @@ func Mount(app *router.AppDeps) {
 func mountRoutes(r *apispec.Router, app *router.AppDeps, h *Handler) {
 	// Keys of a service principal, managed by an administrator rather than by the owner.
 	// Both permissions are required: users.manage says the caller may administer that
-	// account, api_keys.manage says they may mint credentials at all. Both keys are
-	// account-scoped, so an environment-scoped role assignment never grants them and the
-	// check is global in effect, while the gate stays the one every other route on these
-	// keys uses.
+	// account, api_keys.manage says they may mint credentials at all. Both gates are global
+	// on purpose: RequirePermission lets an ABAC allow policy decide without the key-scope
+	// limits HasPermission applies, and a policy must never grant minting credentials for
+	// another principal.
 	// The /api-keys routes cannot serve this: a service principal never signs in, and
 	// another owner's keys are reachable there only with api_keys.view.
-	usersManage := rbac.RequirePermission(app.RBACService, rbac.PermUsersManage)
-	keysManage := rbac.RequirePermission(app.RBACService, rbac.PermAPIKeysManage)
+	usersManage := rbac.RequireGlobalPermission(app.RBACService, rbac.PermUsersManage)  // global-gate: an ABAC allow must not grant credential minting
+	keysManage := rbac.RequireGlobalPermission(app.RBACService, rbac.PermAPIKeysManage) // global-gate: an ABAC allow must not grant credential minting
 	r.With(usersManage, keysManage).Post("/users/{id}/api-keys", h.HandleCreateForPrincipal, apispec.Request(CreateAPIKeyInput{}), apispec.Response(CreateAPIKeyResult{}))
 	r.With(usersManage, keysManage).Get("/users/{id}/api-keys", h.HandleListForPrincipal, apispec.Response([]APIKey{}))
 	r.With(usersManage, keysManage).Delete("/users/{id}/api-keys/{keyId}", h.HandleRevokeForPrincipal)

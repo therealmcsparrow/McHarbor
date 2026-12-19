@@ -21,7 +21,18 @@ targetRules = ["generic-api-key"]
 paths = [
   '''backend/core/db/squash\.go$''',
   '''frontend/resources/stores/navigation\.ts$''',
+]
+
+[[allowlists]]
+description = "Permission identifier in the Kubernetes add-on manifest (key: k8s.flux.reconcile), not a key"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = [
   '''plugins/Plugins/addon-kubernetes/plugin\.yaml$''',
+]
+regexes = [
+  '''key:\s*k8s\.flux\.reconcile\s*$''',
 ]
 
 [[allowlists]]

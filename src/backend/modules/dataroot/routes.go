@@ -23,7 +23,7 @@ func Mount(app *router.AppDeps, h *Handler) {
 // reveal paths, sizes and errors.
 func MountRoutes(r *apispec.Router, app *router.AppDeps, h *Handler) {
 	view := rbac.RequirePermission(app.RBACService, rbac.PermEnvironmentsView)
-	manage := rbac.RequireGlobalPermission(app.RBACService, rbac.PermEnvironmentsManage) // host-reconfig: the data root decides where every later workload on the host writes
+	manage := rbac.RequireGlobalPermission(app.RBACService, rbac.PermEnvironmentsManage) // global-gate: the data root decides where every later workload on the host writes
 	move := rbac.RequireGlobalPermission(app.RBACService, PermDataRootMove)
 	browse := rbac.RequirePermission(app.RBACService, PermDataRootBrowse)
 	r.Route("/data-root", func(r *apispec.Router) {

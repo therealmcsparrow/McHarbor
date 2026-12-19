@@ -54,7 +54,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
-          go-version: '1.27.4'
+          go-version: '1.27.5'
           cache: true
 
       - name: Set up Node
@@ -157,7 +157,7 @@ jobs:
 
       - name: i18n translation ratchet
         shell: pwsh
-        run: ./scripts/sanity/i18n-untranslated/check.ps1 -Ratchet .instructions/sanity/baselines/i18n-untranslated-ratchet.json
+        run: ./scripts/sanity/i18n-untranslated/check.ps1 -Ratchet scripts/sanity/i18n-untranslated/ratchet-baseline.json
 
       - name: Hook guardrail tests
         run: node --test scripts/hooks/__tests__/*.test.mjs
