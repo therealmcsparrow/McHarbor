@@ -124,6 +124,8 @@ jobs:
 
       - name: Verify Agent build
         working-directory: src/agent
+        env:
+          GOWORK: 'off'
         run: go build ./...
 
       - name: Install npm dependencies
