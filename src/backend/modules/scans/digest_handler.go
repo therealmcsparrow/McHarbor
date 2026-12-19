@@ -79,7 +79,7 @@ func (h *Handler) allowedScope(w http.ResponseWriter, r *http.Request, environme
 		allowed := user.ID == "system"
 		if !allowed {
 			var err error
-			if allowed, err = h.app.RBACService.HasPermission(r.Context(), user.ID, "", PermScansView); err != nil {
+			if allowed, err = h.app.RBACService.HasPermissionUnlessDenied(r.Context(), user.ID, "", PermScansView); err != nil {
 				h.app.Logger.Error("scans: checking the global scan view grant failed", "error", err)
 				response.InternalErrorCause(w, r, ErrDigestFailed, err)
 				return false

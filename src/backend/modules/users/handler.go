@@ -395,7 +395,7 @@ func (h *Handler) HandleChangePassword(w http.ResponseWriter, r *http.Request) {
 	}
 	isSelf := currentUser.ID == id
 	if !isSelf && currentUser.ID != "system" {
-		allowed, permErr := h.app.RBACService.HasPermission(r.Context(), currentUser.ID, "", PermAccountPasswordReset)
+		allowed, permErr := h.app.RBACService.HasPermissionUnlessDenied(r.Context(), currentUser.ID, "", PermAccountPasswordReset)
 		if permErr != nil {
 			h.app.Logger.Error("users: password permission check error", "error", permErr, "id", id)
 			response.InternalErrorCause(w, r, i18n.ErrInternalServer, permErr)

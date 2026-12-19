@@ -51,7 +51,7 @@ func (h *Handler) canRevealSecrets(r *http.Request, envID string) bool {
 	if user == nil || h.app.RBACService == nil {
 		return false
 	}
-	allowed, err := h.app.RBACService.HasPermission(r.Context(), user.ID, envID, rbac.PermSecretsReveal)
+	allowed, err := h.app.RBACService.HasPermissionUnlessDenied(r.Context(), user.ID, envID, rbac.PermSecretsReveal)
 	if err != nil {
 		h.app.Logger.Error("checking secrets.reveal for file browser failed",
 			"env", envID, "user", user.ID, "error", err)

@@ -54,7 +54,7 @@ func NewHandlerWithRuntime(app *router.AppDeps, adapters any) *Handler {
 	}
 	svc := NewService(app.DB, app.Encryption, app.AuthService, runtime)
 	if app.RBACService != nil {
-		svc.WithAuthorizer(app.RBACService)
+		svc.WithAuthorizer(app.RBACService.DenyAware())
 	}
 	return &Handler{app: app, service: svc}
 }

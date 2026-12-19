@@ -25,6 +25,32 @@ func observeDenied(perms ...Permission) {
 	telemetry.PermissionDenied(strings.Join(keys, "|"))
 }
 
+// globalAllowed is HasPermission at global scope with a live per-user deny
+// override applied on top: a deny refuses, a grant never opens the route.
+func (s *Service) globalAllowed(r *http.Request, userID string, perm Permission) (bool, error) {
+	if denied, err := s.routeOverrideDenied(r, userID, "", "", perm); err != nil || denied {
+		return false, err
+	}
+	return s.HasPermission(r.Context(), userID, "", perm)
+}
+
+// anyStackAllowed is HasAnyStackPermission behind the same deny check. The
+// request names no stack, so only a deny that is not tied to one applies.
+func (s *Service) anyStackAllowed(r *http.Request, userID, envID string, perm Permission) (bool, error) {
+	if denied, err := s.routeOverrideDenied(r, userID, envID, "", perm); err != nil || denied {
+		return false, err
+	}
+	return s.HasAnyStackPermission(r.Context(), userID, envID, perm)
+}
+
+// stackAllowed is HasStackPermission behind the same deny check, for the named stack.
+func (s *Service) stackAllowed(r *http.Request, userID, envID, stackName string, perm Permission) (bool, error) {
+	if denied, err := s.routeOverrideDenied(r, userID, envID, stackName, perm); err != nil || denied {
+		return false, err
+	}
+	return s.HasStackPermission(r.Context(), userID, envID, stackName, perm)
+}
+
 // RequirePermission returns middleware that checks if the authenticated user
 // has the specified permission for the requested environment.
 func RequirePermission(svc *Service, perm Permission) func(http.Handler) http.Handler {
@@ -82,13 +108,13 @@ func RequireGlobalPermission(svc *Service, perm Permission) func(http.Handler) h
 				return
 			}
 
-			allowed, err := svc.HasPermission(r.Context(), user.ID, "", perm)
+			allowed, err := svc.globalAllowed(r, user.ID, perm)
 			if err != nil {
 				response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
 				return
 			}
 			if !allowed {
-				observeDenied(perm)
+				svc.RecordDenied(r, user, perm, "")
 				response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
 				return
 			}
@@ -118,13 +144,13 @@ func RequireAnyStackPermission(svc *Service, perm Permission) func(http.Handler)
 			}
 
 			envID := response.ParseEnvID(r)
-			allowed, err := svc.HasAnyStackPermission(r.Context(), user.ID, envID, perm)
+			allowed, err := svc.anyStackAllowed(r, user.ID, envID, perm)
 			if err != nil {
 				response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
 				return
 			}
 			if !allowed {
-				observeDenied(perm)
+				svc.RecordDenied(r, user, perm, envID)
 				response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
 				return
 			}
@@ -155,13 +181,13 @@ func RequireStackPermission(svc *Service, perm Permission, param string) func(ht
 			envID := response.ParseEnvID(r)
 			stackName := chi.URLParam(r, param)
 
-			allowed, err := svc.HasStackPermission(r.Context(), user.ID, envID, stackName, perm)
+			allowed, err := svc.stackAllowed(r, user.ID, envID, stackName, perm)
 			if err != nil {
 				response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
 				return
 			}
 			if !allowed {
-				observeDenied(perm)
+				svc.RecordDenied(r, user, perm, envID)
 				response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
 				return
 			}
@@ -193,7 +219,7 @@ func RequireAnyGlobalPermission(svc *Service, perms ...Permission) func(http.Han
 			}
 
 			for _, perm := range perms {
-				allowed, err := svc.HasPermission(r.Context(), user.ID, "", perm)
+				allowed, err := svc.globalAllowed(r, user.ID, perm)
 				if err != nil {
 					response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
 					return
@@ -204,7 +230,9 @@ func RequireAnyGlobalPermission(svc *Service, perms ...Permission) func(http.Han
 				}
 			}
 
-			observeDenied(perms...)
+			if len(perms) > 0 {
+				svc.RecordDenied(r, user, perms[0], "")
+			}
 			response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
 		})
 	}

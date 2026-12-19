@@ -25,7 +25,7 @@ func init() {
 			Mount(app)
 			svc := NewService(app.DB, app.Encryption)
 			if app.RBACService != nil {
-				svc.WithAuthorizer(app.RBACService)
+				svc.WithAuthorizer(app.RBACService.DenyAware())
 			}
 			return module.Set(s, regc.Key, NewCreator(svc))
 		})

@@ -30,7 +30,7 @@ type Handler struct {
 func NewHandler(app *router.AppDeps) *Handler {
 	svc := NewService(app.DB, app.Encryption, app.PluginAdapters)
 	if app.RBACService != nil {
-		svc.WithAuthorizer(app.RBACService)
+		svc.WithAuthorizer(app.RBACService.DenyAware())
 	}
 	return &Handler{app: app, svc: svc}
 }

@@ -24,7 +24,11 @@ no rules.
    finds the request already executed.
 
 A caller who would be refused by the route anyway is **not** queued; they get the route's own
-403. An approval can therefore never widen what someone is allowed to do.
+403. That includes a user whose own per-user deny override on the route's permission is live: the
+request is refused at once, nothing is queued and no approver is notified. A deny scoped to one
+resource (for example one stack by resource ID) is not checked at this point: that request is queued,
+and the replay after approval refuses it with 403. An approval can therefore never widen what someone
+is allowed to do.
 
 Clicking the same destructive button twice while a request is open returns the same approval
 rather than queuing a second.
@@ -124,8 +128,8 @@ they were created with.
 | `GET /api/approvals/mine` | signed in; the caller's own requests |
 | `GET /api/approvals/{id}` | the requester, or `approvals.view` / `approvals.decide` |
 | `POST /api/approvals/{id}/decide` `{approve, note, onBehalfOf}` | `approvals.decide`, plus the rule's approver permission; `onBehalfOf` only from a service principal |
-| `POST /api/approvals/{id}/execute` | the requester only; the replayed route re-checks its own key |
-| `POST /api/approvals/{id}/cancel` | the requester only |
+| `POST /api/approvals/{id}/execute` | the requester only; an API key needs `approvals.run` or `account.self.manage`; the replayed route re-checks its own key |
+| `POST /api/approvals/{id}/cancel` | the requester only; an API key needs `approvals.run` or `account.self.manage` |
 | `GET /api/approvals/categories`, `GET /api/approvals/rules` | `approvals.view` or `approvals.manage` |
 | `POST /api/approvals/rules`, `PUT/DELETE /api/approvals/rules/{id}` | `approvals.manage` |
 

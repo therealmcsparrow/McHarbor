@@ -61,8 +61,8 @@ func init() {
 			backup, _ := module.Lookup(s, ibc.Key)
 			svc = NewService(Deps{
 				DB: app.DB, Stacks: rehomer, Copier: copier, Mover: mover, Hosts: dockerHosts{pool: app.DockerPool},
-				Vault: secrets.NewService(app.DB, app.Encryption, app.RBACService), DataRoot: root, Moves: moves, Maint: maint,
-				Backup: backup, Authz: app.RBACService, Audit: app.AuditLog, Log: app.Logger,
+				Vault: secrets.NewService(app.DB, app.Encryption, app.RBACService.DenyAware()), DataRoot: root, Moves: moves, Maint: maint,
+				Backup: backup, Authz: app.RBACService.DenyAware(), Audit: app.AuditLog, Log: app.Logger,
 				Holds:  func() bool { return coord.Holds(runnerJob) },
 				NodeID: app.Config.NodeID,
 			})

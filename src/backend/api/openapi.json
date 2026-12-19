@@ -33080,9 +33080,10 @@
         "x-mcharbor-permission": [
           {
             "keys": [
-              "account.self.manage"
+              "account.self.manage",
+              "approvals.run"
             ],
-            "match": "all",
+            "match": "any",
             "scope": "account"
           }
         ]
@@ -33238,9 +33239,10 @@
         "x-mcharbor-permission": [
           {
             "keys": [
-              "account.self.manage"
+              "account.self.manage",
+              "approvals.run"
             ],
-            "match": "all",
+            "match": "any",
             "scope": "account"
           }
         ]

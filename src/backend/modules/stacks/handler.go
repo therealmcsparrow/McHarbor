@@ -37,7 +37,7 @@ type Handler struct {
 func NewHandler(app *router.AppDeps, opts ...ServiceOption) *Handler {
 	svc := NewService(app.DB, app.DockerPool, app.Config.DataDir, app.Encryption, opts...)
 	svc.SetPinnedSecrets(stackPinned(app))
-	svc.SetPermissionChecker(app.RBACService)
+	svc.SetPermissionChecker(app.RBACService.DenyAware())
 	return &Handler{app: app, service: svc}
 }
 
@@ -685,7 +685,7 @@ func (h *Handler) mayRevealStackEnv(w http.ResponseWriter, r *http.Request, user
 	allowed := false
 	if h.app.RBACService != nil {
 		var err error
-		allowed, err = h.app.RBACService.HasStackPermission(r.Context(), user.ID, envID, name, rbac.PermStacksManage)
+		allowed, err = h.app.RBACService.HasStackPermissionUnlessDenied(r.Context(), user.ID, envID, name, rbac.PermStacksManage)
 		if err != nil {
 			h.app.Logger.Error("checking the stack env reveal permission failed", "name", name, "error", err)
 			response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)

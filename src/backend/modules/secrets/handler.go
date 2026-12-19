@@ -47,7 +47,7 @@ type Handler struct {
 func NewHandler(app *router.AppDeps) *Handler {
 	return &Handler{
 		app:      app,
-		service:  coresecrets.NewService(app.DB, app.Encryption, app.RBACService),
+		service:  coresecrets.NewService(app.DB, app.Encryption, app.RBACService.DenyAware()),
 		settings: NewSettingsStore(app.DB),
 	}
 }
@@ -468,7 +468,7 @@ func (h *Handler) allowedOnStack(r *http.Request, envID, stack string, perm rbac
 	if user.ID == "system" {
 		return true, nil
 	}
-	return h.app.RBACService.HasStackPermission(r.Context(), user.ID, envID, stack, perm)
+	return h.app.RBACService.HasStackPermissionUnlessDenied(r.Context(), user.ID, envID, stack, perm)
 }
 
 // checkSudo runs the step-up check through the test seam when one is set.

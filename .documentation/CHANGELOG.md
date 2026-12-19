@@ -10,6 +10,24 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-19 16:10 — McHarbor 2026.12.03 — approvals.run in role templates; approval gate honours per-user denies
+
+### Changed
+- `api/conventions/permissions.md` — every built-in role template holding `account.self.manage` also carries `approvals.run`; roles already created from a template are unchanged.
+- `screens/security/governance/approvals.md` — a user whose own deny override would refuse the route is refused at once with 403: nothing is queued and no approver is notified. A deny scoped to one resource is still queued and refused at replay.
+
+## 2026-12-19 14:30 — McHarbor 2026.12.03 — approvals.run, and per-user denies refuse routes and handler checks
+
+### Added
+- `api/conventions/permissions.md` — catalog row for `approvals.run` (scope `account`); the Self-service routes section says the two approvals routes accept `approvals.run` or `account.self.manage`, that a key holding only `approvals.run` stays out of the other self-service routes, and that a deny refuses an API key on those two routes only (a session is never refused by a deny on a self-service route).
+- `api/conventions/permissions.md` — new "Per-user deny overrides" section: route gates and handler checks refuse a live deny; `HasPermission` ignores denies; on an "any of" gate a deny on one key is bypassed by holding another; a stack-scoped deny does not match an environment-wide gate; grants never open a route; the system principals are never denied.
+- `screens/security/governance/README.md`, `screens/security/README.md` — `approvals.run` in the permission tables.
+
+### Changed
+- `api/endpoints/governance.md`, `screens/security/governance/approvals.md` — execute and cancel gates read "API key needs `approvals.run` or `account.self.manage`"; a deny refuses a key, not a session.
+- `api/endpoints/api-keys.md` — approval execution and cancellation no longer listed as needing `account.self.manage`.
+- `screens/security/access-review/README.md` — route gates and handler checks read per-user deny overrides (a live deny refuses); grants are still read only by the policy engine, so the two columns can still differ; names the any-of and stack-scope limits.
+
 ## 2026-12-19 13:30 — McHarbor 2026.12.03 — Status pages: service dropdowns and plugin services
 
 ### Added

@@ -32,17 +32,17 @@ func TestSavingServicesCheckSecretsUse(t *testing.T) {
 	if j := strings.Index(ai[1:], "wiring("); j > 0 {
 		ai = ai[:j+1]
 	}
-	if !regexp.MustCompile(`Stacks:\s+stacks\.NewService\([^\n]*stacks\.WithPermissionChecker\(p\.rbacSvc\)`).MatchString(ai) {
-		t.Error("the AI tools' stacks service must be built WithPermissionChecker(p.rbacSvc)")
+	if !regexp.MustCompile(`Stacks:\s+stacks\.NewService\([^\n]*stacks\.WithPermissionChecker\(p\.rbacSvc\.DenyAware\(\)\)`).MatchString(ai) {
+		t.Error("the AI tools' stacks service must be built WithPermissionChecker(p.rbacSvc.DenyAware())")
 	}
-	if !strings.Contains(ai, "aiWorkflows.SetSecretAuthorizer(p.rbacSvc)") || !regexp.MustCompile(`Workflows:\s+aiWorkflows,`).MatchString(ai) {
+	if !strings.Contains(ai, "aiWorkflows.SetSecretAuthorizer(p.rbacSvc.DenyAware())") || !regexp.MustCompile(`Workflows:\s+aiWorkflows,`).MatchString(ai) {
 		t.Error("the AI tools' workflows service must have SetSecretAuthorizer(p.rbacSvc)")
 	}
-	if !strings.Contains(read("supply.go"), "stacks.NewAppInstaller(stacks.NewService(database, p.dockerPool, p.cfg.DataDir, enc, stacks.WithDeployHub(p.deployHub), stacks.WithPermissionChecker(p.rbacSvc)))") {
-		t.Error("the App Store installer's stacks service must be built WithPermissionChecker(p.rbacSvc)")
+	if !strings.Contains(read("supply.go"), "stacks.NewAppInstaller(stacks.NewService(database, p.dockerPool, p.cfg.DataDir, enc, stacks.WithDeployHub(p.deployHub), stacks.WithPermissionChecker(p.rbacSvc.DenyAware())))") {
+		t.Error("the App Store installer's stacks service must be built WithPermissionChecker(p.rbacSvc.DenyAware())")
 	}
 	cs := read("internal/bootstrap/configsync_kinds.go")
-	if !strings.Contains(cs, "workflowSvc.SetSecretAuthorizer(app.RBACService)") || !regexp.MustCompile(`Workflows:\s+workflowSvc,`).MatchString(cs) {
-		t.Error("config-as-code's workflows service must have SetSecretAuthorizer(app.RBACService)")
+	if !strings.Contains(cs, "workflowSvc.SetSecretAuthorizer(app.RBACService.DenyAware())") || !regexp.MustCompile(`Workflows:\s+workflowSvc,`).MatchString(cs) {
+		t.Error("config-as-code's workflows service must have SetSecretAuthorizer(app.RBACService.DenyAware())")
 	}
 }

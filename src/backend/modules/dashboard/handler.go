@@ -92,7 +92,7 @@ func (h *Handler) allows(ctx context.Context, userID, envID string, perm rbac.Pe
 	if h.app.RBACService == nil {
 		return true
 	}
-	ok, err := h.app.RBACService.HasPermission(ctx, userID, envID, perm)
+	ok, err := h.app.RBACService.HasPermissionUnlessDenied(ctx, userID, envID, perm)
 	if err != nil {
 		h.app.Logger.Warn("dashboard: permission check failed", "env", envID, "permission", perm, "error", err)
 		return false

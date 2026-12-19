@@ -39,7 +39,7 @@ type allowAll struct{ allowed map[string]bool }
 func (a allowAll) RouteDecision(_ *http.Request, userID, _ string, _ rbac.Permission) (bool, error) {
 	return a.allowed[userID], nil
 }
-func (a allowAll) HasStackPermission(_ context.Context, userID, _, _ string, _ rbac.Permission) (bool, error) {
+func (a allowAll) HasStackPermissionUnlessDenied(_ context.Context, userID, _, _ string, _ rbac.Permission) (bool, error) {
 	return a.allowed[userID], nil
 }
 

@@ -75,7 +75,7 @@ func init() {
 				}
 				unsub = stop
 			}
-			Mount(app, NewHandler(svc, plugincaps.Default, app.RBACService, app.AuditLog, app.Logger))
+			Mount(app, NewHandler(svc, plugincaps.Default, app.RBACService.DenyAware(), app.AuditLog, app.Logger))
 			return nil
 		})
 		r.OnStart(func(boot context.Context) error {

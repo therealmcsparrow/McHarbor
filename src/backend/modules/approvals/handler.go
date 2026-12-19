@@ -234,7 +234,7 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) holdsAny(ctx context.Context, userID, env string, perms ...rbac.Permission) (bool, error) {
 	for _, p := range perms {
-		ok, err := h.app.RBACService.HasPermission(ctx, userID, env, p)
+		ok, err := h.app.RBACService.HasPermissionUnlessDenied(ctx, userID, env, p)
 		if err != nil || ok {
 			return ok, err
 		}
@@ -276,15 +276,15 @@ func (h *Handler) HandleDecide(w http.ResponseWriter, r *http.Request) {
 		if approver.onBehalf {
 			// The route gates a caller on approvals.decide, so the named user must hold it too, or a
 			// user who may not decide at all could be given a vote through the principal.
-			if ok, err := h.app.RBACService.HasPermission(ctx, approver.id, "", PermApprovalsDecide); err != nil || !ok {
+			if ok, err := h.app.RBACService.HasPermissionUnlessDenied(ctx, approver.id, "", PermApprovalsDecide); err != nil || !ok {
 				return false, err
 			}
 			// The principal carries the vote, so its own rights bound it as well (key, principal and named user).
-			if ok, err := h.app.RBACService.HasPermission(ctx, via.ID, env, rbac.Permission(perm)); err != nil || !ok {
+			if ok, err := h.app.RBACService.HasPermissionUnlessDenied(ctx, via.ID, env, rbac.Permission(perm)); err != nil || !ok {
 				return false, err
 			}
 		}
-		return h.app.RBACService.HasPermission(ctx, approver.id, env, rbac.Permission(perm))
+		return h.app.RBACService.HasPermissionUnlessDenied(ctx, approver.id, env, rbac.Permission(perm))
 	}
 	req, err := h.svc.DecideVia(r.Context(), chi.URLParam(r, "id"), approver.id, approver.name, via, in, can)
 	if err != nil {

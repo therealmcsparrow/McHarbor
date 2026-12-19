@@ -31,8 +31,10 @@ user or to a group the user belongs to.
 | With overrides | The verdict after per-user grant/deny overrides, as the policy engine computes it |
 | Granted by | Every source, e.g. "Role Operator via group Ops, in Production", "Elevation until …", "Deny override, global" |
 
-The two columns can differ because route gates do not read per-user overrides today; overrides
-are only consulted by the policy engine (`Authorize`). An override bound to one resource is
+The two columns can differ because route gates and handler checks read only per-user deny overrides, never grants: a live
+deny refuses the route, while a grant is consulted only by the policy engine (`Authorize`). A deny on one key of an "any of" route is
+bypassed by holding another listed key, and a stack-scoped deny does not match an environment-wide gate (see
+[Permissions](../../../api/conventions/permissions.md#per-user-deny-overrides)). An override bound to one resource is
 shown as "only for &lt;resource&gt;" and changes neither column.
 
 Banners call out a **wildcard** role (every permission, including ones added later), an open

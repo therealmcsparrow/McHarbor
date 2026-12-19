@@ -15,6 +15,9 @@ const (
 	PermApprovalsManage rbac.Permission = "approvals.manage"
 	// PermApprovalsDecide approves or denies another user's request.
 	PermApprovalsDecide rbac.Permission = "approvals.decide"
+	// PermApprovalsRun lets an API key run or cancel the key owner's own approval request,
+	// without account.self.manage, which would also open MFA, sudo, profile and elevations.
+	PermApprovalsRun rbac.Permission = "approvals.run"
 )
 
 // permissionEntries is the catalog half of the constants above.
@@ -22,6 +25,7 @@ var permissionEntries = []rbac.PermissionEntry{
 	{Key: PermApprovalsView, Category: "approvals", Action: "view", Description: "View every approval request and its decisions", Scope: "global"},
 	{Key: PermApprovalsManage, Category: "approvals", Action: "manage", Description: "Create, edit, and delete approval rules for destructive actions", Scope: "global"},
 	{Key: PermApprovalsDecide, Category: "approvals", Action: "decide", Description: "Approve or deny another user's approval request", Scope: "global"},
+	{Key: PermApprovalsRun, Category: "approvals", Action: "run", Description: "Run or cancel your own approved approval request, for API keys", Scope: "account"},
 }
 
 func init() {

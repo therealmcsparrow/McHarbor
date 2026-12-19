@@ -71,6 +71,10 @@ type RBACPluginDecider struct{ RBAC *rbac.Service }
 // resource type decides when one matches, otherwise the role check stands. pattern is the
 // route's declared absolute path, which is what resource-type prefixes are matched against.
 func (d RBACPluginDecider) DecidePluginRoute(r *http.Request, userID, envID, perm, pattern string) (bool, error) {
+	// A per-user deny override refuses first, before any policy can allow and before the role check.
+	if denied, err := d.RBAC.RouteDenied(r, userID, envID, perm); err != nil || denied {
+		return false, err
+	}
 	resType, resID := rbac.ResourceFromPattern(pattern, r.URL.Path)
 	matched, allow := d.RBAC.PolicyDecision(r.Context(), rbac.AuthzRequest{
 		UserID: userID, Permission: rbac.Permission(perm), EnvironmentID: envID,

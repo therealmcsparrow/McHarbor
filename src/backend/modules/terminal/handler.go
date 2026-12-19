@@ -249,7 +249,7 @@ func (h *Handler) canOpenContainerShell(ctx context.Context, userID, envID strin
 		return false
 	}
 	for _, perm := range []rbac.Permission{rbac.PermTerminalAccess, rbac.PermContainersManage} {
-		allowed, err := h.app.RBACService.HasPermission(ctx, userID, envID, perm)
+		allowed, err := h.app.RBACService.HasPermissionUnlessDenied(ctx, userID, envID, perm)
 		if err != nil {
 			h.app.Logger.Error("terminal: permission check failed", "error", err, "env", envID, "permission", perm)
 			continue
@@ -270,7 +270,7 @@ func (h *Handler) hasPermission(ctx context.Context, userID, envID string, perm 
 	if h.app.RBACService == nil {
 		return false
 	}
-	allowed, err := h.app.RBACService.HasPermission(ctx, userID, envID, perm)
+	allowed, err := h.app.RBACService.HasPermissionUnlessDenied(ctx, userID, envID, perm)
 	if err != nil {
 		h.app.Logger.Error("terminal: permission check failed", "error", err, "env", envID, "permission", perm)
 		return false

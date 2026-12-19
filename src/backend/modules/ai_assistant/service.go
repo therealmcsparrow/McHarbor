@@ -318,7 +318,7 @@ func (s *Service) authorizeEnvironmentAccess(ctx context.Context, userID, enviro
 		rbac.PermNetworksView,
 		rbac.PermStacksView,
 	} {
-		allowed, err := s.rbac.HasPermission(ctx, userID, environmentID, permission)
+		allowed, err := s.rbac.HasPermissionUnlessDenied(ctx, userID, environmentID, permission)
 		if err != nil {
 			return fmt.Errorf("checking environment permission: %w", err)
 		}
@@ -904,7 +904,7 @@ func (a rbacAuthorizer) HasPermission(ctx context.Context, userID, envID string,
 	if a.svc == nil {
 		return false, nil
 	}
-	return a.svc.HasPermission(ctx, userID, envID, perm)
+	return a.svc.HasPermissionUnlessDenied(ctx, userID, envID, perm)
 }
 
 // envSnapshotText formats the env summary as a compact context block.

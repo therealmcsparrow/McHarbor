@@ -69,7 +69,7 @@ func init() {
 				},
 				Deployer: deployer, Env: envImp, Registries: registries, DataRoot: root,
 				Docker: dockerFor, Folder: NewHelperFolder, Copier: helperCopier{docker: dockerFor},
-				Authz: app.RBACService, Log: app.Logger,
+				Authz: app.RBACService.DenyAware(), Log: app.Logger,
 			})
 			Mount(app, NewHandler(app, svc, tmpDir))
 			return nil

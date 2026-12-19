@@ -163,6 +163,7 @@ returns the same list at runtime, with any keys plugins have added.
 | `sessions.view` | account | List active sessions |
 | `sessions.manage` | account | Revoke any user's sessions |
 | `account.self.manage` | account | Update own profile, email, password, MFA. A session needs no key for these; an API key must carry it |
+| `approvals.run` | account | Run or cancel your own approved approval request. A session needs no key; an API key carries it instead of `account.self.manage`, which would also open MFA, sudo, profile and elevations |
 | `account.manage` | account | Create, disable, enable, delete accounts |
 | `account.password.reset` | account | Issue admin-set password or email reset link |
 | `audit.view` | global | Read the audit log |
@@ -305,11 +306,53 @@ sessions or approve its own elevation. The routes it covers:
 | Second factor | `POST /api/auth/mfa/enroll/begin`, `POST /api/auth/mfa/enroll/confirm`, `DELETE /api/auth/mfa` |
 | Sessions | `DELETE /api/auth/sessions/{sessionId}`, `POST /api/auth/sessions/revoke-all` |
 | Elevations | `POST /api/elevations`, `DELETE /api/elevations/{id}` |
-| Approvals | `POST /api/approvals/{id}/execute`, `POST /api/approvals/{id}/cancel` |
+| Approvals | `POST /api/approvals/{id}/execute`, `POST /api/approvals/{id}/cancel`, which also accept a key holding `approvals.run` (below) |
 | Licence | `POST /api/license/notice-ack` |
+
+The two approvals routes use `RequireSelfServiceOr`: an API key passes with `account.self.manage` **or**
+`approvals.run` (scope `account`: run or cancel your own approved request). A key holding only
+`approvals.run` is refused on every other route in the table. On these two routes a per-user deny
+override on either key refuses an API key (a signed-in session is not refused by a deny, as on every
+self-service route), and the service still limits both routes to the request's own requester.
+A key minted for Home Assistant needs `approvals.run` and no longer `account.self.manage`; existing keys
+that hold `account.self.manage` keep working. Every built-in role template that holds
+`account.self.manage` also carries `approvals.run`; roles already created from a template are not
+changed.
 
 Logout, session touch, preferences, notifications, table views and break-glass are not in the list:
 they are harmless for a narrow key, or (break-glass) already refuse an API key outright.
+
+## Per-user deny overrides
+
+A per-user override (`user_permissions`) can deny a key to one user, optionally limited to an
+environment, a stack, a resource and an expiry. A live **deny** is honoured everywhere the key is
+checked, not only by the policy engine:
+
+- **Route gates.** `RequirePermission` and the global, stack, any-stack, any-global and any-of
+  variants answer 403 when a live deny matches the key (and, for environment gates, the request's
+  environment). The refusal is audited like a role refusal. A failed override lookup answers 500.
+- **Handler and service checks.** Code that decides on a user's request inside a handler (AI assistant
+  and MCP actions, terminal shells, stack env reveal and import, container secret paths and the file
+  browser, environment connection details, dashboard and maintenance visibility, vault secret use,
+  plugin routes and plugin-runtime checks, and similar) uses `HasPermissionUnlessDenied`,
+  `HasStackPermissionUnlessDenied` or `rbac.DenyAware`. `HasPermission` and `HasStackPermission`
+  themselves read roles, groups and elevations only and **ignore denies**; a test
+  (`TestNoNewDirectPermissionCallers`) fails when a new file calls them directly.
+- **Grants never open a route.** A grant override is read only by the policy engine, so it cannot
+  open a gate a role keeps shut.
+- **The system principals** (`system`, the legacy owner) are never denied.
+
+Two limits to know when writing a deny:
+
+- **On an "any of" gate a deny removes only that key.** A route that accepts `a` or `b` stays open
+  to a user denied `a` who holds `b`, so deny every key the route accepts to close it.
+- **A stack-scoped deny does not match an environment-wide gate.** A deny written for stack `web`
+  applies to routes that name that stack; a gate that checks the whole environment (a list, a
+  bulk action) does not see it.
+
+Self-service routes keep their own rule: a session is never refused by a deny there, so a user
+cannot be locked out of MFA enrolment, sudo or break-glass activation. Only an API key is refused,
+on the two approvals routes above.
 
 ## Adding a permission
 

@@ -251,7 +251,7 @@ func (h *Handler) HandleAccess(w http.ResponseWriter, r *http.Request) {
 	}
 
 	envID := chi.URLParam(r, "envId")
-	settings, err := h.service.Access(r.Context(), envID, user.ID, h.app.RBACService)
+	settings, err := h.service.Access(r.Context(), envID, user.ID, h.app.RBACService.DenyAware())
 	if err != nil {
 		h.app.Logger.Error("agent: reading access settings failed", "env", envID, "error", err)
 		response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
@@ -269,7 +269,7 @@ func (h *Handler) HandleAccessSecrets(w http.ResponseWriter, r *http.Request) {
 	}
 
 	envID := chi.URLParam(r, "envId")
-	options, err := h.service.SSHSecrets(r.Context(), envID, user.ID, h.app.RBACService)
+	options, err := h.service.SSHSecrets(r.Context(), envID, user.ID, h.app.RBACService.DenyAware())
 	if err != nil {
 		h.app.Logger.Error("agent: listing ssh secrets failed", "env", envID, "error", err)
 		response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
@@ -293,7 +293,7 @@ func (h *Handler) HandleSaveAccess(w http.ResponseWriter, r *http.Request) {
 	}
 
 	envID := chi.URLParam(r, "envId")
-	if err := h.service.SaveAccess(r.Context(), envID, user.ID, h.app.RBACService, req); err != nil {
+	if err := h.service.SaveAccess(r.Context(), envID, user.ID, h.app.RBACService.DenyAware(), req); err != nil {
 		if errors.Is(err, ErrAccessSecretDenied) {
 			response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
 			return

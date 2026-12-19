@@ -42,7 +42,7 @@ func init() {
 				return nil, fmt.Errorf("list users: %w", err)
 			}
 			// Redact email unless the requester has users.manage.
-			manage, permErr := d.RBAC.HasPermission(ctx, sc.UserID, sc.EnvID, rbac.PermUsersManage)
+			manage, permErr := d.RBAC.HasPermissionUnlessDenied(ctx, sc.UserID, sc.EnvID, rbac.PermUsersManage)
 			if permErr != nil {
 				slog.Warn("ai tool: users.manage check failed, redacting user fields", "error", permErr)
 			}

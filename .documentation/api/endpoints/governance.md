@@ -56,9 +56,9 @@ everyone who manages accounts.
 | `DELETE` | `/api/approvals/rules/{id}` | `approvals.manage` | Removes a rule; requests already held keep their terms | `{id}` |
 | `PUT` | `/api/approvals/rules/{id}` | `approvals.manage` | Replaces a rule; requests already held keep their terms | `{id}` |
 | `GET` | `/api/approvals/{id}` | — | Returns one request to its requester, or to anyone who may read the queue; the handler checks, not the route | `{id}` |
-| `POST` | `/api/approvals/{id}/cancel` | signed in; API key needs `account.self.manage` | Lets the requester withdraw an open request. Exempt: self-service, withdraws the caller's own request | `{id}` |
+| `POST` | `/api/approvals/{id}/cancel` | signed in; API key needs `approvals.run` or `account.self.manage` | Lets the requester withdraw an open request. Exempt: self-service, withdraws the caller's own request | `{id}` |
 | `POST` | `/api/approvals/{id}/decide` | `approvals.decide` | Records an approve or deny from someone other than the requester; the rule's approver permission is checked on top | `{id}` |
-| `POST` | `/api/approvals/{id}/execute` | signed in; API key needs `account.self.manage` | Replays an approved request exactly once, as its requester; a second call or a race finds it already spent (`409`). An API key needs `account.self.manage` to call it. Exempt: the replayed route re-checks its own permission | `{id}` |
+| `POST` | `/api/approvals/{id}/execute` | signed in; API key needs `approvals.run` or `account.self.manage` | Replays an approved request exactly once, as its requester; a second call or a race finds it already spent (`409`). An API key needs `approvals.run` (or the older `account.self.manage`, which still works) to call it; `approvals.run` opens only this route and cancel, not MFA, sudo, profile or elevations. A per-user deny on either key refuses an API key (not a session). Exempt: the replayed route re-checks its own permission | `{id}` |
 | `GET` | `/api/break-glass/accounts` | `users.view` | Lists the accounts designated for break-glass | — |
 | `DELETE` | `/api/break-glass/accounts/{userId}` | `account.manage` | Removes a designation | `{userId}` |
 | `PUT` | `/api/break-glass/accounts/{userId}` | `account.manage` | Designates an account for break-glass, or updates its limit and note | `{userId}` |
