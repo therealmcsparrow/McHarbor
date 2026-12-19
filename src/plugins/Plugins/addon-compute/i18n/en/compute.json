@@ -1,4 +1,8 @@
 {
+  "availability": {
+    "pool": "Storage pools",
+    "network": "Guest networks"
+  },
   "title": "Compute",
   "description": "Run virtual machines and system containers on your own hosts. This section holds what both need: what each host can run, where guest disks live, which network guests attach to, and which images are available.",
   "nav": {

@@ -85,6 +85,9 @@
     "quadletActionDone": "Serviceactie in de wachtrij gezet.",
     "quadletActionFailed": "Serviceactie is mislukt"
   },
+  "availability": {
+    "pod": "Podman-pods"
+  },
   "estate": {
     "pods": "Podman-pods"
   },

@@ -775,6 +775,33 @@ func (s *Service) RefreshPool(ctx context.Context, id string) (Pool, error) {
 		return pool, nil
 	}
 
+	return s.applyPoolStats(ctx, pool, stats)
+}
+
+// samplePoolIfReachable samples a pool like RefreshPool but treats a failed sample as "not
+// reached": it writes nothing and returns false, so a transient agent outage is never stored
+// as the pool's state. The availability feed uses it; an operator's refresh keeps RefreshPool.
+func (s *Service) samplePoolIfReachable(ctx context.Context, id string) (Pool, bool, error) {
+	pool, err := s.GetPool(ctx, id)
+	if err != nil {
+		return Pool{}, false, err
+	}
+	if s.rpc == nil {
+		return pool, false, nil
+	}
+	stats, err := s.rpc.PoolStats(ctx, pool.EnvironmentID, PoolRef{
+		ID: pool.ID, Name: pool.Name, Backend: pool.Backend, Target: pool.Target,
+	})
+	if err != nil {
+		return pool, false, nil
+	}
+	fresh, err := s.applyPoolStats(ctx, pool, stats)
+	return fresh, err == nil, err
+}
+
+// applyPoolStats stores a successful sample on the pool row and returns the updated pool.
+func (s *Service) applyPoolStats(ctx context.Context, pool Pool, stats PoolStats) (Pool, error) {
+	id := pool.ID
 	now := time.Now().UTC()
 	pool.CapacityBytes = stats.CapacityBytes
 	pool.UsedBytes = stats.UsedBytes
@@ -784,7 +811,7 @@ func (s *Service) RefreshPool(ctx context.Context, id string) (Pool, error) {
 	pool.State = StateReady
 	pool.LastError = ""
 
-	_, err = s.db.Exec(ctx, `
+	_, err := s.db.Exec(ctx, `
 		UPDATE plugin_addon_compute_pools
 		   SET capacity_bytes = ?, used_bytes = ?, allocated_bytes = ?, volume_count = ?,
 		       sampled_at = ?, state = ?, last_error = NULL, updated_at = ?

@@ -1,4 +1,8 @@
 {
+  "availability": {
+    "pool": "Pools de armazenamento",
+    "network": "Redes de convidados"
+  },
   "title": "Computação",
   "description": "Execute máquinas virtuais e contêineres de sistema nos seus próprios hosts. Esta seção reúne o que ambos precisam: o que cada host pode executar, onde ficam os discos dos convidados, a qual rede os convidados se conectam e quais imagens estão disponíveis.",
   "nav": {

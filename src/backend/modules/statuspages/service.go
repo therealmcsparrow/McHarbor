@@ -13,6 +13,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	readc "github.com/therealmcsparrow/mcharbor/core/contracts/availabilityread"
 	spc "github.com/therealmcsparrow/mcharbor/core/contracts/statuspage"
 	"github.com/therealmcsparrow/mcharbor/core/hooks"
 )
@@ -61,6 +62,9 @@ type Service struct {
 	health    HealthSource
 	incidents IncidentSource
 	access    EnvAccess
+	// sources and reader are set together by UsePluginSources; without them no plugin kind is offered.
+	sources   SourceDirectory
+	reader    readc.Reader
 	now       func() time.Time
 	hostnames HostnameProvider
 	warn      func(msg string, args ...any)
@@ -87,10 +91,31 @@ func NewService(store *Store, health HealthSource, incidents IncidentSource, acc
 		cache: map[string]cachedPage{}, flights: map[string]*flight{}}
 }
 
+// UsePluginSources lets pages hold items of the kinds loaded plugins declare, reading their
+// history through reader. Without it a plugin kind is neither offered nor accepted on a new item.
+func (s *Service) UsePluginSources(dir SourceDirectory, reader readc.Reader) {
+	s.sources, s.reader = dir, reader
+}
+
+// offered reports whether kind is one this page may take on a new item: a host kind, or a
+// plugin kind some loaded plugin declares while the history reader is present.
+func (s *Service) offered(kind string) bool {
+	if kind == KindStack || kind == KindContainer {
+		return true
+	}
+	if s.sources == nil || s.reader == nil {
+		return false
+	}
+	_, ok := s.sources.Source(kind)
+	return ok
+}
+
 // ValidSlug reports whether s has the shape of a page address.
 func ValidSlug(s string) bool { return slugPattern.MatchString(s) }
 
-func (s *Service) validate(ctx context.Context, in *PageInput, f *viewFilter) error {
+// validate checks in for userID's filter f. keep is the page's stored items, so an item of
+// a plugin kind that is no longer offered (its plugin uninstalled) survives an edit unchanged.
+func (s *Service) validate(ctx context.Context, in *PageInput, f *viewFilter, keep []Item) error {
 	in.Slug = strings.ToLower(strings.TrimSpace(in.Slug))
 	in.Title = strings.TrimSpace(in.Title)
 	in.Description = strings.TrimSpace(in.Description)
@@ -111,7 +136,7 @@ func (s *Service) validate(ctx context.Context, in *PageInput, f *viewFilter) er
 		it := &in.Items[i]
 		it.Ref = strings.TrimSpace(it.Ref)
 		it.DisplayName = strings.TrimSpace(it.DisplayName)
-		if (it.Kind != KindStack && it.Kind != KindContainer) || it.Ref == "" || len(it.Ref) > maxRef ||
+		if !s.offered(it.Kind) && !stored(keep, *it) || it.Ref == "" || len(it.Ref) > maxRef ||
 			it.DisplayName == "" || utf8.RuneCountInString(it.DisplayName) > maxDisplayName {
 			return ErrInvalidItem
 		}
@@ -135,6 +160,62 @@ func (s *Service) validate(ctx context.Context, in *PageInput, f *viewFilter) er
 		}
 	}
 	return nil
+}
+
+// stored reports whether the page already holds an item of the same kind, environment and reference.
+func stored(keep []Item, in ItemInput) bool {
+	for _, k := range keep {
+		if k.Kind == in.Kind && k.EnvironmentID == in.EnvironmentID && k.Ref == in.Ref {
+			return true
+		}
+	}
+	return false
+}
+
+// Sources lists the plugin item kinds loaded plugins declare, each marked Allowed when
+// userID holds its read key in envID. It is empty while no history reader is present.
+func (s *Service) Sources(ctx context.Context, userID, envID string) ([]Source, error) {
+	out := []Source{}
+	if s.sources == nil || s.reader == nil {
+		return out, nil
+	}
+	f := s.filterFor(userID)
+	for _, src := range s.sources.Sources() {
+		ok, err := f.can(ctx, envID, src.Kind)
+		if err != nil {
+			return nil, err
+		}
+		src.Allowed = ok
+		out = append(out, src)
+	}
+	return out, nil
+}
+
+// maxPickerSubjects bounds the subjects one picker lists.
+const maxPickerSubjects = 1000
+
+// SourceSubjects lists the services of a plugin kind in envID for the editor's picker.
+// It refuses a kind no loaded plugin declares and a caller without that kind's read key there.
+func (s *Service) SourceSubjects(ctx context.Context, userID, envID, kind string) ([]SourceSubject, error) {
+	if !s.offered(kind) || kind == KindStack || kind == KindContainer {
+		return nil, ErrInvalidItem
+	}
+	ok, err := s.filterFor(userID).can(ctx, envID, kind)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, ErrEnvironmentForbidden
+	}
+	subs, err := s.reader.Subjects(ctx, envID, kind, maxPickerSubjects)
+	if err != nil {
+		return nil, fmt.Errorf("listing %s subjects: %w", kind, err)
+	}
+	out := make([]SourceSubject, 0, len(subs))
+	for _, sub := range subs {
+		out = append(out, SourceSubject{ID: sub.ID, Name: sub.Name})
+	}
+	return out, nil
 }
 
 // List returns every page for userID, showing only the items that user may view.
@@ -167,7 +248,7 @@ func (s *Service) Get(ctx context.Context, id, userID string) (*Page, error) {
 // Create validates and stores a page; every item must be in an environment userID may view.
 func (s *Service) Create(ctx context.Context, in PageInput, by, userID string) (*Page, error) {
 	f := s.filterFor(userID)
-	if err := s.validate(ctx, &in, f); err != nil {
+	if err := s.validate(ctx, &in, f, nil); err != nil {
 		return nil, err
 	}
 	p, err := s.store.Create(ctx, in, by)
@@ -186,11 +267,11 @@ func (s *Service) Create(ctx context.Context, in PageInput, by, userID string) (
 // so an editor without access to every environment never deletes what it cannot see.
 func (s *Service) Update(ctx context.Context, id string, in PageInput, userID string) (*Page, bool, error) {
 	f := s.filterFor(userID)
-	if err := s.validate(ctx, &in, f); err != nil {
-		return nil, false, err
-	}
 	before, err := s.store.Get(ctx, id)
 	if err != nil {
+		return nil, false, err
+	}
+	if err := s.validate(ctx, &in, f, before.Items); err != nil {
 		return nil, false, err
 	}
 	_, hidden, err := f.split(ctx, before.Items)
@@ -338,6 +419,22 @@ func (s *Service) load(ctx context.Context, slug string) (PublicPage, error) {
 	return s.render(ctx, *p)
 }
 
+// splitTargets separates the targets the container samples answer for from those a loaded
+// plugin declared; a plugin target whose plugin is gone is in neither, so it renders unknown.
+func (s *Service) splitTargets(targets []Target) (host, plugin []Target) {
+	for _, t := range targets {
+		switch {
+		case t.Kind == KindStack || t.Kind == KindContainer:
+			host = append(host, t)
+		case s.sources != nil && s.reader != nil:
+			if _, ok := s.sources.Source(t.Kind); ok {
+				plugin = append(plugin, t)
+			}
+		}
+	}
+	return host, plugin
+}
+
 func (s *Service) render(ctx context.Context, p Page) (PublicPage, error) {
 	now := s.now()
 	targets := make([]Target, len(p.Items))
@@ -346,12 +443,26 @@ func (s *Service) render(ctx context.Context, p Page) (PublicPage, error) {
 	}
 	var health []TargetHealth
 	var incidents []TargetIncident
-	if len(targets) > 0 && s.health != nil {
-		h, err := s.health.Health(ctx, targets, uptimeWindowDays, now)
+	hostTargets, pluginTargets := s.splitTargets(targets)
+	if len(hostTargets) > 0 && s.health != nil {
+		h, err := s.health.Health(ctx, hostTargets, uptimeWindowDays, now)
 		if err != nil {
 			return PublicPage{}, fmt.Errorf("reading health history: %w", err)
 		}
 		health = h
+	}
+	if len(pluginTargets) > 0 {
+		refs := make([]readc.Ref, len(pluginTargets))
+		for i, t := range pluginTargets {
+			refs[i] = readc.Ref{Index: t.Index, EnvironmentID: t.EnvironmentID, SubjectType: t.Kind, SubjectID: t.Ref}
+		}
+		h, err := s.reader.Health(ctx, refs, uptimeWindowDays, now)
+		if err != nil {
+			return PublicPage{}, fmt.Errorf("reading plugin health history: %w", err)
+		}
+		for _, one := range h {
+			health = append(health, pluginHealth(one))
+		}
 	}
 	if len(targets) > 0 && p.ShowIncidents && s.incidents != nil {
 		in, err := s.incidents.Incidents(ctx, targets, now.AddDate(0, 0, -uptimeWindowDays))

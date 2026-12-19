@@ -1,7 +1,7 @@
 # Status pages
 
-A status page shows chosen stacks and containers, and their uptime over the last 30 days, to anyone
-who has the link. Visitors need no account. Find it under Incidents and runbooks in the sidebar,
+A status page shows chosen stacks, containers and plugin services (virtual machines, LXC containers, pods and
+the like), and their uptime over the last 30 days, to anyone who has the link. Visitors need no account. Find it under Incidents and runbooks in the sidebar,
 **Status pages**.
 
 ## What a visitor sees
@@ -42,12 +42,41 @@ could otherwise open a new bucket on every request. An IPv4 client is counted by
 | Description | At most 500 characters. |
 | Show incidents | Lists recent disruptions of the page's services, by your service name and time only. |
 | Publish immediately | A page is reachable only while published. Unpublishing takes effect at once. |
-| Services | Up to 50. Each has a kind (stack or container), an environment, the exact compose project or container name, and the name shown publicly. |
+| Services | Up to 50. Each has an environment, a kind (stack, container, or a plugin's kind), the service itself, and the name shown publicly. |
+
+Each service row reads left to right in the order the choices depend on each other. Pick the **Environment**, then the
+**Kind**, then the **Service** from a dropdown of what that environment has for that kind; the **Name shown
+publicly** is filled in from the service's name while it is empty. Changing the environment or the kind clears the
+service, because a name only means something in the one it was picked for. **Enter manually** at the end of the
+service dropdown lets you type a name or id that is not listed yet, and **Choose from list** returns to the dropdown.
+Nothing sits under the fields, so a row lines up whatever the choices are.
 
 A stack matches the containers of that compose project. Uptime comes from the container health
 history McHarbor already records (daily rollups plus the recent samples) and needs the environment's
 container metrics collection to be on. A name that matches nothing shows **No data**; the
 **Public preview** of a page, `GET /api/status-pages/{id}/preview`, shows what visitors would see.
+
+## Plugin services
+
+An installed plugin can put its own workloads on a page by declaring an `availability-source` capability (see
+[capabilities](../development/contracts/capabilities.md)): each declared subject type becomes a **Kind** in the
+editor, labelled in the plugin's own language files, and the **Service** dropdown lists the subjects that plugin
+reports in the chosen environment. Nothing in McHarbor names a plugin or a kind; whichever plugins are loaded decide
+what is offered.
+
+The state and the 30-day strip of a plugin service come from the availability history the plugin reports
+([Availability](../observability/availability/README.md) holds the same spans), so a plugin service has exactly
+the history that plugin recorded: a day with no recorded time reads **No data**, and a degraded stretch shows as
+degraded. The public page shows only the name you typed and the state. No service id, environment or plugin name
+reaches it.
+
+- Listing a kind's services and saving an item of that kind need `status_pages.manage` and the read permission the
+  plugin declared for that kind, held on that environment. A kind whose permission you lack is not offered.
+- Without the availability module's history reader, plugin kinds are not offered and a plugin item reads **No data**.
+- When a plugin is uninstalled its items stay on the page, read **No data**, and the editor shows the kind as
+  `<kind> (provider not installed)`. They survive an edit unchanged; a new item of that kind is refused. An editor
+  needs `availability.view` on the environment to see such an item.
+- Incidents are matched for stacks and containers only. A plugin service shows no incidents on the public page.
 
 ## Who can see and change which services
 
@@ -131,6 +160,8 @@ its services on a page, and that environment's view of the service decides what 
 | `GET`, `PUT`, `DELETE /api/status-pages/{id}` | `status_pages.view`, `.manage`, `.manage` |
 | `GET /api/status-pages/{id}/preview` | `status_pages.view` |
 | `POST /api/status-pages/{id}/publish` | `status_pages.manage` (body `published`) |
+| `GET /api/status-pages/sources?env=` | `status_pages.manage`; lists the plugin kinds the caller may read in that environment |
+| `GET /api/status-pages/sources/{kind}/subjects?env=` | `status_pages.manage` and the kind's own read key in that environment |
 | `GET /api/status-pages/hostname-support` | `status_pages.view` |
 | `GET /api/status-pages/hostname-check` | `status_pages.manage` |
 | `GET`, `PUT`, `DELETE /api/status-pages/{id}/hostname` | `status_pages.view`, `.manage`, `.manage` |
@@ -145,7 +176,7 @@ its services on a page, and that environment's view of the service decides what 
 | 400 | `err.status_page.invalid_slug` | The address must be 1 to 63 lowercase letters, digits or hyphens, and cannot start with a hyphen |
 | 400 | `err.status_page.invalid_title`, `.invalid_description` | The page needs a title of at most 120 characters; the description is at most 500 characters |
 | 400 | `err.status_page.too_many_items` | A status page can show between 0 and 50 services |
-| 400 | `err.status_page.invalid_item` | Every service needs a display name of at most 80 characters, a kind of stack or container, an environment and a name |
+| 400 | `err.status_page.invalid_item` | Every service needs a display name of at most 80 characters, a kind of stack, container or a loaded plugin's kind, an environment and a name |
 | 403 | `err.status_page.environment_forbidden` | See above |
 | 400 | `err.status_page.invalid_hostname` | Enter a full domain name such as status.example.com |
 | 409 | `err.status_page.hostname_taken` | Another status page already uses that hostname |

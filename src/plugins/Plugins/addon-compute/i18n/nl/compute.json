@@ -1,4 +1,8 @@
 {
+  "availability": {
+    "pool": "Opslagpools",
+    "network": "Gastnetwerken"
+  },
   "title": "Compute",
   "description": "Draai virtuele machines en systeemcontainers op je eigen hosts. Dit onderdeel bevat wat beide nodig hebben: wat elke host kan draaien, waar gastschijven staan, aan welk netwerk gasten worden gekoppeld en welke images beschikbaar zijn.",
   "nav": {

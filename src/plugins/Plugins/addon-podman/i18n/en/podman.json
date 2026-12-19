@@ -85,6 +85,9 @@
     "quadletActionDone": "Service action queued.",
     "quadletActionFailed": "Service action failed"
   },
+  "availability": {
+    "pod": "Podman pods"
+  },
   "estate": {
     "pods": "Podman pods"
   },

@@ -772,6 +772,8 @@ var byOperation = map[string][]string{
 	"statuspagesList":                          []string{"status_pages.view"},
 	"statuspagesPreview":                       []string{"status_pages.view"},
 	"statuspagesPublish":                       []string{"status_pages.manage"},
+	"statuspagesSourceSubjects":                []string{"status_pages.manage"},
+	"statuspagesSources":                       []string{"status_pages.manage"},
 	"statuspagesUpdate":                        []string{"status_pages.manage"},
 	"storageLocationsCreate":                   []string{"settings.manage", "storage_locations.manage"},
 	"storageLocationsDelete":                   []string{"settings.manage", "storage_locations.delete"},

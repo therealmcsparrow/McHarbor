@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { IconPlus, IconX } from '@tabler/icons-react';
+import { IconPlus } from '@tabler/icons-react';
 import { Button } from '@resources/components/ui/Button';
 import {
   Dialog,
@@ -16,7 +16,6 @@ import {
 } from '@resources/components/ui/Dialog';
 import { FormField } from '@resources/components/ui/FormField';
 import { Input } from '@resources/components/ui/Input';
-import { Select } from '@resources/components/ui/Select';
 import { Switch } from '@resources/components/ui/Switch';
 import { Textarea } from '@resources/components/ui/Textarea';
 import { PERM } from '@core/auth/permissionKeys';
@@ -27,6 +26,7 @@ import {
   type StatusPageInput,
   type StatusPageItemInput,
 } from '../hooks/useStatusPages';
+import { StatusItemRow } from './StatusItemRow';
 
 type EditorProps = { open: boolean; page: StatusPage | null; onClose: () => void };
 
@@ -60,13 +60,9 @@ function EditorBody({ page, onClose }: { page: StatusPage | null; onClose: () =>
   // client id beside it; an index key would move typed text to the wrong row.
   const [rowIds, setRowIds] = useState<string[]>(() => draft.items.map(newRowId));
   const envOptions = environments.map((env) => ({ value: env.id, label: env.name }));
-  const kindOptions = [
-    { value: 'stack', label: t('kind.stack') },
-    { value: 'container', label: t('kind.container') },
-  ];
 
-  const patchItem = (index: number, patch: Partial<StatusPageItemInput>) =>
-    setDraft((d) => ({ ...d, items: d.items.map((item, i) => (i === index ? { ...item, ...patch } : item)) }));
+  const replaceItem = (index: number, next: StatusPageItemInput) =>
+    setDraft((d) => ({ ...d, items: d.items.map((item, i) => (i === index ? next : item)) }));
   const addItem = () => {
     setDraft((d) => ({
       ...d,
@@ -88,7 +84,7 @@ function EditorBody({ page, onClose }: { page: StatusPage | null; onClose: () =>
         <DialogDescription>{t('description')}</DialogDescription>
       </DialogHeader>
       <DialogBody className="space-y-6">
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid items-start gap-5 sm:grid-cols-2">
           <FormField label={t('editor.pageTitle')} htmlFor="sp-title">
             <Input
               id="sp-title"
@@ -134,45 +130,13 @@ function EditorBody({ page, onClose }: { page: StatusPage | null; onClose: () =>
             <p className="text-sm text-muted-foreground">{t('editor.hiddenItems', { n: page?.hiddenItems })}</p>
           )}
           {rows.map(({ rowId, item, index }) => (
-            <div
+            <StatusItemRow
               key={rowId}
-              className="grid items-end gap-3 rounded-md border border-border p-3 sm:grid-cols-[8rem_1fr_1fr_1fr_auto]"
-            >
-              <FormField label={t('editor.kind')}>
-                <Select
-                  value={item.kind}
-                  onChange={(value) => patchItem(index, { kind: value === 'container' ? 'container' : 'stack' })}
-                  options={kindOptions}
-                  ariaLabel={t('editor.kind')}
-                />
-              </FormField>
-              <FormField label={t('editor.environment')}>
-                <Select
-                  value={item.environmentId}
-                  onChange={(value) => patchItem(index, { environmentId: value })}
-                  options={envOptions}
-                  ariaLabel={t('editor.environment')}
-                />
-              </FormField>
-              <FormField label={t('editor.ref')} description={t('editor.refHelp')}>
-                <Input value={item.ref} maxLength={255} onChange={(e) => patchItem(index, { ref: e.target.value })} />
-              </FormField>
-              <FormField label={t('editor.displayName')} description={t('editor.displayNameHelp')}>
-                <Input
-                  value={item.displayName}
-                  maxLength={80}
-                  onChange={(e) => patchItem(index, { displayName: e.target.value })}
-                />
-              </FormField>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={t('editor.removeService')}
-                onClick={() => removeItem(index)}
-              >
-                <IconX className="size-4" aria-hidden="true" />
-              </Button>
-            </div>
+              item={item}
+              environments={envOptions}
+              onChange={(next) => replaceItem(index, next)}
+              onRemove={() => removeItem(index)}
+            />
           ))}
           {/* maxItems in modules/statuspages/model.go. An update also counts hiddenItems toward
               it server-side, so a page with hidden items can be refused below 50 here. */}

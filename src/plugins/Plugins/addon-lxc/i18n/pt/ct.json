@@ -1,4 +1,7 @@
 {
+  "availability": {
+    "lxc": "Contêineres de sistema"
+  },
   "title": "Contêineres de sistema",
   "description": "Uma distribuição inteira com seu próprio init, usuários e serviços, usando uma fração da memória de uma máquina virtual.",
   "nav": {

@@ -1,4 +1,7 @@
 {
+  "availability": {
+    "vm": "Virtuelle Maschinen"
+  },
   "title": "Virtuelle Maschinen",
   "description": "Führen Sie KVM-Virtuelle-Maschinen auf Ihren eigenen Hosts aus. Erstellen Sie eine aus einem Cloud-Image und erreichen Sie in unter zwei Minuten eine Anmeldeaufforderung im Browser, oder installieren Sie von einem Datenträger.",
   "nav": {

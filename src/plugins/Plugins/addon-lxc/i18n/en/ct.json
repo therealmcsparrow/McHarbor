@@ -1,4 +1,7 @@
 {
+  "availability": {
+    "lxc": "System containers"
+  },
   "title": "System Containers",
   "description": "A whole distribution with its own init, users and services, in a fraction of a virtual machine's memory.",
   "nav": {

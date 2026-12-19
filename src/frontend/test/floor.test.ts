@@ -454,6 +454,8 @@ const FLOOR: Record<string, number> = {
   'modules/builds/components/BuildRunOutcomes.test.tsx': 6,
   'modules/statuspages/components/DeleteStatusPageDialog.test.tsx': 5,
   'modules/statuspages/pages/PublicStatusPage.test.tsx': 2,
+  'modules/statuspages/components/StatusItemRow.test.tsx': 10,
+  'modules/statuspages/hooks/statusItemDraft.test.ts': 5,
   'modules/statuspages/components/RemoveStatusPageHostnameDialog.test.tsx': 5,
   'modules/statuspages/components/StatusPageHostnameDialog.test.tsx': 4,
   'core/module/registry.test.ts': 6,

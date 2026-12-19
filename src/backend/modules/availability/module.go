@@ -10,6 +10,7 @@ import (
 	"fmt"
 
 	availabilityc "github.com/therealmcsparrow/mcharbor/core/contracts/availability"
+	readc "github.com/therealmcsparrow/mcharbor/core/contracts/availabilityread"
 	containersc "github.com/therealmcsparrow/mcharbor/core/contracts/containers"
 	"github.com/therealmcsparrow/mcharbor/core/coordinator"
 	"github.com/therealmcsparrow/mcharbor/core/hooks"
@@ -42,6 +43,7 @@ func init() {
 		module.Require(r, router.AppKey)
 		module.Require(r, coordinator.Key)
 		module.Provide(r, availabilityc.RecorderKey)
+		module.Provide(r, readc.ReaderKey)
 		var (
 			svc    *Service
 			rec    *Reconciler
@@ -61,6 +63,9 @@ func init() {
 			rec = NewReconciler(svc, app.DockerPool, plugincaps.Default, owner, nodeID, app.Logger)
 			leader := func() bool { return coord.Holds(reconcileJob) }
 			if err := module.Set(s, availabilityc.RecorderKey, availabilityc.PluginRecorder(NewPluginBridge(svc.Store(), plugincaps.Default, leader))); err != nil {
+				return err
+			}
+			if err := module.Set(s, readc.ReaderKey, readc.Reader(NewReader(svc))); err != nil {
 				return err
 			}
 			if bus := r.Hooks(); bus != nil {

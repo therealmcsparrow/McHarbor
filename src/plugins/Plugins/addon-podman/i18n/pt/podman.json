@@ -85,6 +85,9 @@
     "quadletActionDone": "Ação do serviço colocada em fila.",
     "quadletActionFailed": "A ação do serviço falhou"
   },
+  "availability": {
+    "pod": "Pods do Podman"
+  },
   "estate": {
     "pods": "Pods do Podman"
   },

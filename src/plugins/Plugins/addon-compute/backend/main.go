@@ -64,6 +64,8 @@ type ComputePlugin struct {
 	rpc *agentBridge
 	// stop ends the pool registrations Init and agent handshakes start.
 	stop context.CancelFunc
+
+	availability *availabilityFeed
 }
 
 // Plugin is the symbol the host looks up after dlopen.
@@ -75,7 +77,7 @@ var manifest = plugin.Manifest{
 	Schema:   "mcharbor.plugin/v1",
 	Slug:     "addon-compute",
 	Name:     "Compute Foundation",
-	Version:  "2026.12.03",
+	Version:  "2026.12.04",
 	Author:   "McSparrow",
 	License:  "Apache-2.0",
 	Homepage: "https://www.mcharbor.eu/docs/plugins",
@@ -221,12 +223,15 @@ func (p *ComputePlugin) Init(ctx context.Context, host plugin.HostContext) error
 		go p.svc.RunDataRootDriver(bg)
 	}
 
+	p.startAvailabilityFeed()
+
 	p.logger.Info("compute foundation ready")
 	return nil
 }
 
 // Shutdown releases the plugin.
 func (p *ComputePlugin) Shutdown(_ context.Context) error {
+	p.stopAvailabilityFeed()
 	// The service holds no goroutines of its own. The subscription is dropped
 	// here as well as by the host's teardown, so no frame reaches a plugin that
 	// has stopped serving.

@@ -5,7 +5,7 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "addon-lxc"
 name:     "System Containers"
-version:  "2026.11.01"
+version:  "2026.12.01"
 author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"
@@ -18,7 +18,7 @@ description: >-
   templates. McHarbor drives libcontainer directly and supervises it with
   systemd; there is no LXD, no Incus and no lxc-* toolchain.
 
-mcharbor: ">=2026.12.01"
+mcharbor: ">=2026.12.03"
 go:       ">=1.25"
 
 # Compute Foundation carries the pools, networks, images and capability probe
@@ -264,6 +264,11 @@ contributes:
       subject_type: ct
       consoles: [tty, exec]
       permission: ct.console
+    - kind: availability-source
+      subject_type: lxc
+      label_key: availability.lxc
+      i18n_ns: ct
+      permission: ct.view
     - kind: reboot-drain
       subject_type: ct
       routes:

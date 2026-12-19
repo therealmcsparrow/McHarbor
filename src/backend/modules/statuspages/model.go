@@ -35,7 +35,8 @@ const (
 	uptimeWindowDays = 30
 )
 
-// Item is one stack or container a page shows. Only DisplayName ever reaches the public.
+// Item is one stack, container or plugin service a page shows. Kind is stack, container
+// or a subject type a loaded plugin declares. Only DisplayName ever reaches the public.
 type Item struct {
 	ID            string `json:"id"`
 	Kind          string `json:"kind"`

@@ -1,4 +1,7 @@
 {
+  "availability": {
+    "lxc": "Systeemcontainers"
+  },
   "title": "Systeemcontainers",
   "description": "Een complete distributie met eigen init, gebruikers en services, in een fractie van het geheugen van een virtuele machine.",
   "nav": {

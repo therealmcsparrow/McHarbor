@@ -79,6 +79,8 @@ type LXCPlugin struct {
 	handler  *Handler
 	backups  *backupScheduler
 	logger   pluginLogger
+
+	availability *availabilityFeed
 }
 
 // Plugin is the symbol the host looks up after dlopen.
@@ -90,7 +92,7 @@ var manifest = plugin.Manifest{
 	Schema:   "mcharbor.plugin/v1",
 	Slug:     "addon-lxc",
 	Name:     "System Containers",
-	Version:  "2026.11.01",
+	Version:  "2026.12.01",
 	Author:   "McSparrow",
 	License:  "Apache-2.0",
 	Homepage: "https://www.mcharbor.eu/docs/plugins",
@@ -235,12 +237,15 @@ func (p *LXCPlugin) Init(ctx context.Context, host plugin.HostContext) error {
 		go p.backups.Start(context.WithoutCancel(ctx))
 	}
 
+	p.startAvailabilityFeed()
+
 	p.logger.Info("system containers ready")
 	return nil
 }
 
 // Shutdown releases the plugin.
 func (p *LXCPlugin) Shutdown(_ context.Context) error {
+	p.stopAvailabilityFeed()
 	if p.svc != nil && p.svc.rpc != nil {
 		p.svc.rpc.Subscribe(nil)
 	}

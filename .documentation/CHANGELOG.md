@@ -10,6 +10,13 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-19 13:30 — McHarbor 2026.12.03 — Status pages: service dropdowns and plugin services
+
+### Added
+- `status-pages/README.md` — a **Plugin services** section: plugin kinds from `availability-source` declarations, their history from the availability store, the two permissions needed, the uninstalled-plugin behaviour and that incidents match stacks and containers only; the two `sources` routes in the Routes table.
+
+### Changed
+- `status-pages/README.md` — the Services row and the paragraph after it describe the environment, kind, service, name order, the dropdown, **Enter manually** and the cleared service on a change; the intro and the `invalid_item` row name plugin kinds.
 ## 2026-12-19 12:55 — McHarbor 2026.12.03 — Leak scan: second review fixes
 
 ### Changed
