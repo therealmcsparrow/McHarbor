@@ -1,4 +1,7 @@
 {
+  "availability": {
+    "vm": "Máquinas virtuais"
+  },
   "title": "Máquinas virtuais",
   "description": "Execute máquinas virtuais KVM nos seus próprios hosts. Crie uma a partir de uma imagem de nuvem e chegue a um prompt de login no navegador em menos de dois minutos, ou instale a partir de um disco.",
   "nav": {

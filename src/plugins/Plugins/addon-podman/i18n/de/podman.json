@@ -85,6 +85,9 @@
     "quadletActionDone": "Dienstaktion eingereiht.",
     "quadletActionFailed": "Dienstaktion fehlgeschlagen"
   },
+  "availability": {
+    "pod": "Podman-Pods"
+  },
   "estate": {
     "pods": "Podman-Pods"
   },

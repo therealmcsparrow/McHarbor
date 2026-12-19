@@ -5,7 +5,7 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "addon-kvm"
 name:     "Virtual Machines"
-version:  "2026.11.01"
+version:  "2026.12.01"
 author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"
@@ -17,7 +17,7 @@ description: >-
   and serial console. McHarbor drives QEMU directly over QMP and supervises it
   with systemd; there is no libvirt, no Proxmox and no third-party hypervisor UI.
 
-mcharbor: ">=2026.12.01"
+mcharbor: ">=2026.12.03"
 go:       ">=1.25"
 
 # Compute Foundation carries the pools, networks, images and capability probe
@@ -336,6 +336,11 @@ contributes:
       running_field: state
       running_values: [running]
       link: "/plugins/addon-kvm"
+    - kind: availability-source
+      subject_type: vm
+      label_key: availability.vm
+      i18n_ns: vm
+      permission: vm.view
     - kind: lifecycle-subject
       subject_type: vm
       page: "/plugins/addon-kvm"

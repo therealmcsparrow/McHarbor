@@ -20,6 +20,9 @@ type PodmanPlugin struct {
 	host     plugin.HostContext
 	handler  *Handler
 	svc      *Service
+	// availability reports pod state to the host's availability history; nil until
+	// Init, after Shutdown, or on a host without the recorder.
+	availability *availabilityFeed
 }
 
 // Plugin is the symbol the host looks up after dlopen. The handler exists
@@ -32,7 +35,7 @@ var manifest = plugin.Manifest{
 	Schema:  "mcharbor.plugin/v1",
 	Slug:    "addon-podman",
 	Name:    "Podman",
-	Version: "2026.12.04",
+	Version: "2026.12.05",
 	Author:  "McSparrow",
 	License: "McHarbor",
 	Desc: "Podman pods, Kubernetes YAML and quadlets on Podman environments: list, inspect, start, stop and " +
@@ -141,8 +144,12 @@ func (p *PodmanPlugin) Init(_ context.Context, host plugin.HostContext) error {
 		}
 	}
 	p.handler.attach(p.svc, host.Logger, host.Audit, host.RBAC)
+	p.startAvailabilityFeed()
 	return nil
 }
 
-// Shutdown has nothing to release: idle libpod connections close with the process.
-func (p *PodmanPlugin) Shutdown(_ context.Context) error { return nil }
+// Shutdown stops the availability poller; idle libpod connections close with the process.
+func (p *PodmanPlugin) Shutdown(_ context.Context) error {
+	p.stopAvailabilityFeed()
+	return nil
+}

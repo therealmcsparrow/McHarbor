@@ -1,4 +1,7 @@
 {
+  "availability": {
+    "lxc": "Systemcontainer"
+  },
   "title": "Systemcontainer",
   "description": "Eine vollständige Distribution mit eigenem Init, eigenen Benutzern und Diensten, bei einem Bruchteil des Arbeitsspeichers einer virtuellen Maschine.",
   "nav": {

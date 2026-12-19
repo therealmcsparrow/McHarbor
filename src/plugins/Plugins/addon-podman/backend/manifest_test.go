@@ -141,10 +141,10 @@ func TestPermissionsAgreeAndAreEnvironmentScoped(t *testing.T) {
 
 func TestVersionAgreesAcrossManifestAndSymbol(t *testing.T) {
 	m := readManifest(t)
-	if m.Version != "2026.12.04" || manifest.Version != m.Version {
+	if m.Version != "2026.12.05" || manifest.Version != m.Version {
 		t.Fatalf("plugin.yaml %q, main.go %q", m.Version, manifest.Version)
 	}
-	if m.Mcharbor != ">=2026.12.01" {
+	if m.Mcharbor != ">=2026.12.03" {
 		t.Fatalf("mcharbor floor %q", m.Mcharbor)
 	}
 	for _, tok := range []string{"docker.socket.read", "docker.socket.write"} {

@@ -74,6 +74,9 @@ type SwarmPlugin struct {
 	// watcher feeds the swarm-event trigger; nil until Init and after
 	// Shutdown, or when the host wired no workflow bridge.
 	watcher *swarmWatcher
+	// availability reports service state to the host's availability history;
+	// nil until Init, after Shutdown, or on a host without the recorder.
+	availability *availabilityFeed
 }
 
 // Plugin is the symbol the host looks up after dlopen.
@@ -91,7 +94,7 @@ var manifest = plugin.Manifest{
 	Schema:   "mcharbor.plugin/v1",
 	Slug:     "addon-swarm",
 	Name:     "Docker Swarm",
-	Version:  "2026.12.02",
+	Version:  "2026.12.03",
 	Author:   "McSparrow",
 	License:  "Apache-2.0",
 	Homepage: "https://www.mcharbor.eu/docs/plugins",
@@ -462,6 +465,7 @@ func (p *SwarmPlugin) Init(ctx context.Context, host plugin.HostContext) error {
 
 	p.handler.attach(pool, host.Logger, host.Audit)
 	p.startWatcher()
+	p.startAvailabilityFeed()
 
 	if host.Audit != nil {
 		_ = host.Audit.Emit("plugin.swarm.init", map[string]any{
@@ -477,6 +481,7 @@ func (p *SwarmPlugin) Init(ctx context.Context, host plugin.HostContext) error {
 
 func (p *SwarmPlugin) Shutdown(_ context.Context) error {
 	p.stopWatcher()
+	p.stopAvailabilityFeed()
 	// Nothing to tear down. The Docker clients belong to the host's pool, not
 	// to this plugin, and the only state it holds is the capability cache —
 	// which goes with the plugin's own memory.

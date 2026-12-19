@@ -24079,6 +24079,44 @@
         ],
         "type": "object"
       },
+      "Statuspages.Source": {
+        "properties": {
+          "allowed": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "labelKey": {
+            "type": "string"
+          },
+          "labelNs": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "labelKey",
+          "labelNs",
+          "allowed"
+        ],
+        "type": "object"
+      },
+      "Statuspages.SourceSubject": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
       "StorageLocations.CreateStorageLocationInput": {
         "properties": {
           "accessKeyId": {
@@ -89564,6 +89602,170 @@
           }
         ]
       }
+    },
+    "/api/status-pages/sources": {
+      "get": {
+        "operationId": "statuspagesSources",
+        "parameters": [
+          {
+            "description": "The environment whose plugin kinds are listed; allowed says whether the caller holds the kind's read key there.",
+            "in": "query",
+            "name": "env",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Statuspages.Source"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Sources",
+        "tags": [
+          "statuspages"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "status_pages.manage"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/status-pages/sources/{kind}/subjects": {
+      "get": {
+        "operationId": "statuspagesSourceSubjects",
+        "parameters": [
+          {
+            "description": "The environment whose services are listed.",
+            "in": "query",
+            "name": "env",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Statuspages.SourceSubject"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Source subjects",
+        "tags": [
+          "statuspages"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "status_pages.manage"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "kind",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
     },
     "/api/status-pages/{id}": {
       "delete": {

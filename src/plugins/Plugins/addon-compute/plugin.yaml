@@ -5,7 +5,7 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "addon-compute"
 name:     "Compute Foundation"
-version:  "2026.12.03"
+version:  "2026.12.04"
 author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"
@@ -17,7 +17,7 @@ description: >-
   (addon-kvm) or System Containers (addon-lxc) and this is installed with them,
   and removed again when the last one goes.
 
-mcharbor: ">=2026.12.02"
+mcharbor: ">=2026.12.03"
 go:       ">=1.25"
 
 # This plugin is a dependency rather than a destination.
@@ -188,6 +188,16 @@ contributes:
           call:
             method: GET
             path: "/api/compute/environments/{$env}/capability"
+    - kind: availability-source
+      subject_type: compute_pool
+      label_key: availability.pool
+      i18n_ns: compute
+      permission: compute.view
+    - kind: availability-source
+      subject_type: compute_network
+      label_key: availability.network
+      i18n_ns: compute
+      permission: compute.view
     - kind: lifecycle-subject
       subject_type: pool
       page: "/plugins/addon-compute/pools"

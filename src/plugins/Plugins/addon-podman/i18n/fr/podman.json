@@ -85,6 +85,9 @@
     "quadletActionDone": "Action de service mise en file d’attente.",
     "quadletActionFailed": "L’action de service a échoué"
   },
+  "availability": {
+    "pod": "Pods Podman"
+  },
   "estate": {
     "pods": "Pods Podman"
   },

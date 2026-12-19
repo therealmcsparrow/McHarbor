@@ -497,6 +497,9 @@
       "swarm_node_state": "The swarm node's role, availability and state"
     }
   },
+  "availability": {
+    "service": "Swarm services"
+  },
   "maintenanceDrain": {
     "subject": "Swarm services"
   },

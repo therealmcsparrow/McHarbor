@@ -1,4 +1,7 @@
 {
+  "availability": {
+    "vm": "Virtual machines"
+  },
   "title": "Virtual Machines",
   "description": "Run KVM virtual machines on your own hosts. Create one from a cloud image and reach a login prompt in the browser in under two minutes, or install from a disc.",
   "nav": {

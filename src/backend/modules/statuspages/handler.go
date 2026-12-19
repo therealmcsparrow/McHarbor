@@ -90,6 +90,36 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 	response.OK(w, pages)
 }
 
+// HandleSources lists the plugin item kinds the caller may pick in ?env=, with the label each plugin declared.
+func (h *Handler) HandleSources(w http.ResponseWriter, r *http.Request) {
+	envID := response.ParseEnvID(r)
+	if envID == "" {
+		response.BadRequestCode(w, r, ErrStatusPageUnknownEnvironment)
+		return
+	}
+	out, err := h.service.Sources(r.Context(), userID(r), envID)
+	if err != nil {
+		h.fail(w, r, "listing source kinds", ErrStatusPageLoadFailed, err)
+		return
+	}
+	response.OK(w, out)
+}
+
+// HandleSourceSubjects lists the services of one plugin kind in ?env= for the editor's picker.
+func (h *Handler) HandleSourceSubjects(w http.ResponseWriter, r *http.Request) {
+	envID := response.ParseEnvID(r)
+	if envID == "" {
+		response.BadRequestCode(w, r, ErrStatusPageUnknownEnvironment)
+		return
+	}
+	out, err := h.service.SourceSubjects(r.Context(), userID(r), envID, chi.URLParam(r, "kind"))
+	if err != nil {
+		h.fail(w, r, "listing source subjects", ErrStatusPageLoadFailed, err)
+		return
+	}
+	response.OK(w, out)
+}
+
 // HandleGet returns one page.
 func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	p, err := h.service.Get(r.Context(), chi.URLParam(r, "id"), userID(r))

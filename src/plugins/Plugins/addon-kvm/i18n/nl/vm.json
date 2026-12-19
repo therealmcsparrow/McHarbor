@@ -1,4 +1,7 @@
 {
+  "availability": {
+    "vm": "Virtuele machines"
+  },
   "title": "Virtuele machines",
   "description": "Draai KVM-virtuele machines op je eigen hosts. Maak er een aan vanuit een cloudimage en bereik in minder dan twee minuten een loginprompt in de browser, of installeer vanaf een schijf.",
   "nav": {

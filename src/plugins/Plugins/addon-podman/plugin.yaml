@@ -5,7 +5,7 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "addon-podman"
 name:     "Podman"
-version:  "2026.12.04"
+version:  "2026.12.05"
 author:   "McSparrow"
 license:  "McHarbor"
 description: >-
@@ -15,7 +15,7 @@ description: >-
   libpod API, directly or through its agent. On an agent host it also lists,
   writes, removes, starts and stops quadlet units.
 
-mcharbor: ">=2026.12.02"
+mcharbor: ">=2026.12.03"
 go:       ">=1.23"
 
 permissions:
@@ -192,6 +192,11 @@ contributes:
       running_field: status
       running_values: [Running]
       link: "/plugins/addon-podman"
+    - kind: availability-source
+      subject_type: podman_pod
+      label_key: availability.pod
+      i18n_ns: podman
+      permission: podman.pods.view
     - kind: search-source
       i18n_ns: podman
       sources:

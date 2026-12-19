@@ -497,6 +497,9 @@
       "swarm_node_state": "Le rôle, la disponibilité et l'état du nœud Swarm"
     }
   },
+  "availability": {
+    "service": "Services Swarm"
+  },
   "maintenanceDrain": {
     "subject": "Services Swarm"
   },

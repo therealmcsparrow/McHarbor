@@ -1,4 +1,7 @@
 {
+  "availability": {
+    "vm": "Machines virtuelles"
+  },
   "title": "Machines virtuelles",
   "description": "Exécutez des machines virtuelles KVM sur vos propres hôtes. Créez-en une à partir d'une image cloud et accédez à une invite de connexion dans le navigateur en moins de deux minutes, ou installez depuis un disque.",
   "nav": {

@@ -1,4 +1,8 @@
 {
+  "availability": {
+    "pool": "Pools de stockage",
+    "network": "Réseaux invités"
+  },
   "title": "Calcul",
   "description": "Exécutez des machines virtuelles et des conteneurs système sur vos propres hôtes. Cette section regroupe ce dont les deux ont besoin : ce que chaque hôte peut exécuter, où se trouvent les disques des invités, à quel réseau les invités se connectent et quelles images sont disponibles.",
   "nav": {

@@ -1,4 +1,8 @@
 {
+  "availability": {
+    "pool": "Speicherpools",
+    "network": "Gastnetzwerke"
+  },
   "title": "Compute",
   "description": "Führen Sie virtuelle Maschinen und Systemcontainer auf Ihren eigenen Hosts aus. Dieser Bereich enthält, was beide benötigen: was jeder Host ausführen kann, wo Gastdatenträger liegen, an welches Netzwerk Gäste angebunden sind und welche Images verfügbar sind.",
   "nav": {

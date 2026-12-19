@@ -1,4 +1,8 @@
 {
+  "availability": {
+    "pool": "Grupos de almacenamiento",
+    "network": "Redes de invitados"
+  },
   "title": "Cómputo",
   "description": "Ejecute máquinas virtuales y contenedores de sistema en sus propios hosts. Esta sección reúne lo que ambos necesitan: qué puede ejecutar cada host, dónde se guardan los discos de los invitados, a qué red se conectan los invitados y qué imágenes están disponibles.",
   "nav": {

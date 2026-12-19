@@ -29,6 +29,8 @@ func Mount(app *router.AppDeps, health HealthSource, incidents IncidentSource, a
 		r.Route("/status-pages", func(r *apispec.Router) {
 			r.With(view).Get("/", h.HandleList, apispec.Response([]Page{}))
 			r.With(view).Get("/hostname-support", h.HandleHostnameSupport, apispec.Response(HostnameSupport{}))
+			r.With(manage).Get("/sources", h.HandleSources, apispec.Query("env", "The environment whose plugin kinds are listed; allowed says whether the caller holds the kind's read key there."), apispec.Response([]Source{}))
+			r.With(manage).Get("/sources/{kind}/subjects", h.HandleSourceSubjects, apispec.Query("env", "The environment whose services are listed."), apispec.Response([]SourceSubject{}))
 			r.With(manage).Get("/hostname-check", h.HandleHostnameCheck, apispec.Response(DNSCheck{}))
 			r.With(manage).Post("/", h.HandleCreate, apispec.Request(PageInput{}), apispec.Response(Page{}))
 			r.With(view).Get("/{id}", h.HandleGet, apispec.Response(Page{}))

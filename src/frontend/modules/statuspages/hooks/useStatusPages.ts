@@ -6,7 +6,14 @@ import { useTranslation } from 'react-i18next';
 import { api, envelopeStatus } from '@core/api/client';
 import { assertSuccess } from '@resources/utils/api-mutation';
 
-export type StatusItemKind = 'stack' | 'container';
+/** `stack`, `container`, or a subject type a loaded plugin declares as an availability source. */
+export type StatusItemKind = string;
+
+/** Must stay in sync with `Source` in modules/statuspages/sources.go. */
+export type StatusSourceKind = { kind: string; labelKey: string; labelNs: string; allowed: boolean };
+
+/** Must stay in sync with `SourceSubject` in modules/statuspages/sources.go. */
+export type StatusSourceSubject = { id: string; name: string };
 
 /** Must stay in sync with `Item` in modules/statuspages/model.go. */
 export type StatusPageItem = {
@@ -72,6 +79,27 @@ export function useStatusPages() {
   return useQuery({
     queryKey: [...STATUS_PAGES_KEY, 'list'],
     queryFn: () => api.get<StatusPage[]>('/status-pages').then(assertSuccess),
+  });
+}
+
+/** The plugin item kinds the caller may pick in an environment; empty while no history reader is installed. */
+export function useStatusSourceKinds(envId: string) {
+  return useQuery({
+    queryKey: [...STATUS_PAGES_KEY, 'sources', envId],
+    queryFn: () => api.get<StatusSourceKind[]>('/status-pages/sources', { env: envId }).then(assertSuccess),
+    enabled: envId !== '',
+  });
+}
+
+/** The services of one plugin kind in an environment, for the editor's picker. */
+export function useStatusSourceSubjects(envId: string, kind: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...STATUS_PAGES_KEY, 'sources', envId, kind, 'subjects'],
+    queryFn: () =>
+      api
+        .get<StatusSourceSubject[]>(`/status-pages/sources/${encodeURIComponent(kind)}/subjects`, { env: envId })
+        .then(assertSuccess),
+    enabled: enabled && envId !== '' && kind !== '',
   });
 }
 
