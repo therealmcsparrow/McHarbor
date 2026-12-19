@@ -1606,6 +1606,7 @@
       "clock_drift": "Klokafwijking",
       "revealed": "Onthuld",
       "rotation_due": "Rotatie nodig of verloopt binnenkort",
+      "leak_found": "Waarde gevonden door de lekscan",
       "message": "Workflowbericht",
       "other": "Overig"
     }

@@ -1606,6 +1606,7 @@
       "clock_drift": "Zeitabweichung",
       "revealed": "Offengelegt",
       "rotation_due": "Rotation fällig oder läuft ab",
+      "leak_found": "Wert vom Leck-Scan gefunden",
       "message": "Workflow-Nachricht",
       "other": "Sonstiges"
     }

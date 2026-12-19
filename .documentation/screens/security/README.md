@@ -1,6 +1,6 @@
 # Security
 
-`/security` · `/security/users/:id` · `/security/groups/:id` · `/security/api-keys/:id` · `/security/scans` · `/security/policies`
+`/security` · `/security/users/:id` · `/security/groups/:id` · `/security/api-keys/:id` · `/security/scans` · `/security/leaks` · `/security/policies`
 
 Eighteen sections in seven groups, covering how McHarbor is served, who can get in and as what,
 where identities come from, what gets scanned, how strong secrets have to be, and what
@@ -21,6 +21,7 @@ credentials the application itself holds.
 | `identity_providers.view` / `.manage` | Identity providers |
 | `scans.view` / `scans.manage` | Image scanning |
 | `secrets.view` / `.manage` / `.reveal` / `.delete` / `.apply` | The credential vault |
+| `leakscan.view` / `leakscan.manage` | The leak scan: findings, runs, sources and schedule |
 | `settings.manage` | HTTPS, and the password and session policy |
 
 Everywhere except navigation, a control you lack the key for renders **disabled with a
@@ -89,6 +90,7 @@ save without it.
 | [Effective access](./access-review/README.md) | A user's permissions by environment and stack with their sources, and the catalog export |
 | [Actions](./actions.md) | Everything you can do here, what gates it, and what it really does |
 | [Fields](./fields.md) | Every column, filter and form field the screen exposes |
+| [Leak scan](./leak-scan/README.md) | Where a vault secret's value shows up where it should not, found by keyed fingerprints with no value stored; sources, schedule, acknowledge and replace with a reference |
 | [Scan digests](./scan-digests.md) | Scheduled scan summaries sent to notification channels; the fixable filter and SARIF export live on the scan history |
 | [Troubleshooting](./troubleshooting.md) | Symptom, cause and fix |
 

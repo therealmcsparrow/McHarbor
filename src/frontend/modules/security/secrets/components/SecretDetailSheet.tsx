@@ -12,6 +12,7 @@ import { kindLabel } from '@resources/utils/secret-kind';
 import type { Secret } from '../types';
 import { SecretReferenceList, isLinkReference } from './SecretReferenceList';
 import { LiveReferenceList } from './LiveReferenceList';
+import { SecretLeaksTab } from './SecretLeaksTab';
 import { SecretPolicyTab } from './SecretPolicyTab';
 
 type SecretDetailSheetProps = {
@@ -40,6 +41,7 @@ export function SecretDetailSheet({ open: isOpen, onOpenChange, secret }: Secret
           <TabsList>
             <TabsTrigger value="overview">{t('vaultUx.detail.overview')}</TabsTrigger>
             <TabsTrigger value="usedBy">{t('vaultUx.detail.usedBy')}</TabsTrigger>
+            <TabsTrigger value="leaks">{t('vaultUx.detail.leaks')}</TabsTrigger>
             <TabsTrigger value="policy">{t('policy.tab')}</TabsTrigger>
           </TabsList>
           <TabsContent value="policy">{secret && isOpen && <SecretPolicyTab secret={secret} />}</TabsContent>
@@ -77,6 +79,9 @@ export function SecretDetailSheet({ open: isOpen, onOpenChange, secret }: Secret
                 {links.length > 0 && <SecretReferenceList references={links} />}
               </>
             )}
+          </TabsContent>
+          <TabsContent value="leaks">
+            <SecretLeaksTab secretId={id} />
           </TabsContent>
         </Tabs>
       </DialogContent>

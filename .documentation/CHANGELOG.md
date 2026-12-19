@@ -10,6 +10,27 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-19 12:55 — McHarbor 2026.12.03 — Leak scan: second review fixes
+
+### Changed
+- `screens/security/leak-scan/README.md` — a stored-log window over the 100,000-line cap is finished over the next runs.
+
+## 2026-12-19 12:20 — McHarbor 2026.12.03 — Leak scan: review fixes
+
+### Changed
+- `screens/security/leak-scan/README.md` — seven encodings; external copies fingerprinted at sync and gated by the source's environment; values that do not open are listed as *Not scanned yet* and retried (never weak); cache and live references listed as not scannable; delivered matched by reference under any variable name and never alerting or notifying; Run now queues for the elected node and never overlaps; Rotate opens the secret's rotation dialog; Open in the log viewer; container logs and stored logs resume from what was actually read; disabled environments' findings stay as they were; notice severity.
+
+## 2026-12-19 11:45 — McHarbor 2026.12.03 — Leak scan
+
+### Added
+- `screens/security/leak-scan/README.md` — the leak scan: how a value is fingerprinted and matched with nothing stored, what it does not detect, weak values, the findings table and its classes, resolve and acknowledge rules, actions with their keys, sources with defaults and bounds (container logs over agents and stored logs opt-in), schedule and run budget, the alert condition and the in-app notice, permissions, routes, CLI, reports and troubleshooting.
+
+### Changed
+- `screens/security/README.md` — the `/security/leaks` route, the `leakscan.view` / `leakscan.manage` row and the index entry.
+- `screens/security/secrets.md` — the detail view's new **Leaks** tab, and that every value is fingerprinted on create, rotate and rollback.
+- `cli/README.md` — a row for `leakscan run`, `runs`, `findings` and `ack`.
+- `reporting/reports/README.md` — Secrets Hygiene also reads the open leak findings, with `leakscan.view`.
+
 ## 2026-12-19 12:05 — McHarbor 2026.12.03 — Per-secret policy: review fixes
 
 ### Changed

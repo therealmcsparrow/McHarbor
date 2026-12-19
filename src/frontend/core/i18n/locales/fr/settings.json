@@ -1606,6 +1606,7 @@
       "clock_drift": "Dérive d'horloge",
       "revealed": "Révélé",
       "rotation_due": "Rotation due ou expiration proche",
+      "leak_found": "Valeur trouvée par l'analyse des fuites",
       "message": "Message de workflow",
       "other": "Autre"
     }

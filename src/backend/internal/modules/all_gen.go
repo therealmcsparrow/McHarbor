@@ -62,6 +62,7 @@ import (
 	_ "github.com/therealmcsparrow/mcharbor/modules/incidents"
 	_ "github.com/therealmcsparrow/mcharbor/modules/instancebackup"
 	_ "github.com/therealmcsparrow/mcharbor/modules/itsm"
+	_ "github.com/therealmcsparrow/mcharbor/modules/leakscan"
 	_ "github.com/therealmcsparrow/mcharbor/modules/license"
 	_ "github.com/therealmcsparrow/mcharbor/modules/lifecycle"
 	_ "github.com/therealmcsparrow/mcharbor/modules/logs"

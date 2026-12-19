@@ -118,7 +118,7 @@ type sourceDescriptor struct {
 // the installed platform plugins declare, plus Docker's own, so the menu
 // offers exactly the platforms this installation can answer for.
 func sourceCatalog() []sourceDescriptor {
-	return append(append(builtinSourceCatalog(), integrationSourceCatalog()...), facetSourceCatalog()...)
+	return append(append(append(builtinSourceCatalog(), leakSourceCatalog()...), integrationSourceCatalog()...), facetSourceCatalog()...)
 }
 
 func builtinSourceCatalog() []sourceDescriptor {
@@ -734,6 +734,9 @@ func projectSource(snap *Snapshot, key string, cap int) any {
 			})
 		}
 		return out
+	}
+	if v := projectLeaks(snap, key, cap); v != nil {
+		return v
 	}
 	if v := projectIntegration(snap, key, cap); v != nil {
 		return v

@@ -1,0 +1,147 @@
+{
+  "title": "Leck-Scan",
+  "description": "Wo der Wert eines Tresor-Secrets auftaucht, wo er nicht hingehört: in eine Compose-Datei oder Variable eingefügt, in ein Log geschrieben oder in einen Build eingebaut. Gefunden über verschlüsselte Fingerabdrücke; kein Wert und kein umgebender Text wird je gespeichert.",
+  "actions": {
+    "runNow": "Jetzt ausführen",
+    "settings": "Quellen und Zeitplan",
+    "rotate": "Rotieren",
+    "replace": "Durch Verweis ersetzen",
+    "acknowledge": "Bestätigen",
+    "rowActions": "Aktionen für diesen Befund",
+    "openLog": "Im Log-Viewer öffnen"
+  },
+  "filter": {
+    "status": "Status",
+    "all": "Alle Status"
+  },
+  "column": {
+    "secret": "Secret",
+    "class": "Klasse",
+    "where": "Wo",
+    "firstSeen": "Zuerst gesehen",
+    "lastSeen": "Zuletzt gesehen",
+    "status": "Status"
+  },
+  "class": {
+    "leak": "Leck",
+    "delivered": "Ausgeliefert",
+    "old_value": "Alter Wert"
+  },
+  "classHint": {
+    "leak": "Der Wert steht dort, wo McHarbor ihn nicht abgelegt hat.",
+    "delivered": "McHarbor hat diesen Wert über einen erfassten Verweis als Umgebungsvariable ausgeliefert. Erwäge den Dateimodus, damit er nicht in der Umgebung des Containers steht.",
+    "old_value": "Eine frühere Version des Secrets. Sie kann anderswo noch gültig sein."
+  },
+  "status": {
+    "open": "Offen",
+    "acknowledged": "Bestätigt",
+    "resolved": "Behoben"
+  },
+  "kind": {
+    "stack_env": "Stack-Variable",
+    "compose": "Compose-Datei",
+    "container_env": "Container-Umgebung",
+    "container_logs": "Container-Log",
+    "build_logs": "Build-Log",
+    "stored_logs": "Gespeicherte Logs"
+  },
+  "variant": {
+    "raw": "unverändert",
+    "b64": "Base64",
+    "b64url": "Base64-URL",
+    "url": "URL-kodiert",
+    "json": "JSON-maskiert",
+    "hex": "Hex",
+    "hexupper": "Hex in Großbuchstaben"
+  },
+  "location": {
+    "line": "Zeile {{line}}",
+    "at": "um {{time}}"
+  },
+  "version": "Version {{version}}",
+  "acknowledgedBy": "Bestätigt: {{reason}}",
+  "empty": {
+    "title": "Keine Befunde",
+    "description": "Der Wert keines Tresor-Secrets wurde dort gefunden, wo er nicht hingehört. Scans folgen dem Zeitplan unter Quellen und Zeitplan."
+  },
+  "ack": {
+    "title": "Befund für {{name}} bestätigen",
+    "description": "Der Befund bleibt als bestätigt in der Liste und dein Grund wird ins Audit-Log geschrieben. Das Secret zu rotieren ist meist die bessere Antwort.",
+    "reasonLabel": "Grund",
+    "reasonPlaceholder": "Zum Beispiel: beim Anbieter rotiert, das Log wurde gelöscht",
+    "reasonHint_one": "Mindestens {{count}} Zeichen.",
+    "reasonHint_other": "Mindestens {{count}} Zeichen.",
+    "confirm": "Bestätigen"
+  },
+  "replace": {
+    "title": "Eingefügten Wert durch einen Verweis ersetzen",
+    "description": "Die Variable {{field}} des Stacks {{stack}} wird zu {{reference}}. Das Speichern des Stacks prüft selbst, ob du das Secret verwenden darfst. Stelle den Stack neu bereit, damit die Änderung die Container erreicht.",
+    "confirm": "Ersetzen"
+  },
+  "toast": {
+    "runStarted": "Leck-Scan gestartet",
+    "runQueued": "Leck-Scan eingereiht; der gewählte Knoten startet ihn gleich",
+    "runFailed": "Der Leck-Scan konnte nicht gestartet werden",
+    "ackFailed": "Der Befund konnte nicht bestätigt werden",
+    "saved": "Einstellungen des Leck-Scans gespeichert",
+    "saveFailed": "Die Einstellungen des Leck-Scans konnten nicht gespeichert werden",
+    "replaced": "Die Variable verweist jetzt auf den Tresor",
+    "replaceFailed": "Die Variable konnte nicht ersetzt werden"
+  },
+  "settings": {
+    "title": "Quellen und Zeitplan des Leck-Scans",
+    "description": "Was der Scanner liest und wann. Scans laufen auf dem gewählten Knoten; jeder Scan liest insgesamt höchstens {{budget}}.",
+    "back": "Zurück zu den Befunden",
+    "schedule": "Zeitplan",
+    "scheduleHint": "Wann ein Scan von selbst läuft.",
+    "nextRun": "Nächster Scan {{time}}",
+    "save": "Speichern",
+    "sources": "Quellen",
+    "sourcesHint": "Jede Quelle wird von dem Modul gelesen, dem die Daten gehören. Container-Logs über Remote-Agents kosten Bandbreite und bleiben daher aus, bis du sie pro Umgebung einschaltest.",
+    "notLoaded": "In dieser Installation nicht verfügbar",
+    "defaultOn": "Standardmäßig an",
+    "defaultOff": "Standardmäßig aus",
+    "agentEnvironments": "Container-Logs über Agents",
+    "agentHint": "Lies Container-Logs über den Agent jeder Umgebung, die du hier einschaltest.",
+    "noAgents": "Keine Umgebung wird über einen Remote-Agent erreicht."
+  },
+  "runs": {
+    "title": "Letzte Scans",
+    "empty": "Es ist noch kein Scan gelaufen.",
+    "column": {
+      "started": "Gestartet",
+      "trigger": "Auslöser",
+      "status": "Status",
+      "bytes": "Gelesen",
+      "found": "Neue Befunde"
+    },
+    "status": {
+      "queued": "Eingereiht",
+      "running": "Läuft",
+      "done": "Fertig",
+      "failed": "Fehlgeschlagen"
+    },
+    "trigger": {
+      "manual": "Jetzt ausführen",
+      "schedule": "Zeitplan",
+      "test": "Test"
+    },
+    "partial": "Teilweise",
+    "internal": "Fingerabdrücke der Tresorwerte (einige ließen sich nicht öffnen; nächster Scan versucht es erneut)",
+    "problem": "Fehlgeschlagene Quellen: {{failed}}. Nicht innerhalb des Budgets des Scans fertig: {{remainder}}."
+  },
+  "weak": {
+    "title": "Nicht gescannt: schwache Werte",
+    "description": "Diese Werte sind zu kurz oder zu einfach, um ohne Fehlalarm erkannt zu werden, und erhalten daher keinen Fingerabdruck. Rotiere sie auf einen generierten Wert.",
+    "empty": "Jedes Secret, das du sehen kannst, hat einen Fingerabdruck."
+  },
+  "unopenable": {
+    "title": "Noch nicht gescannt: Werte, die sich nicht öffnen ließen",
+    "description": "Diese Werte ließen sich beim Erstellen des Fingerabdrucks nicht entschlüsseln und werden daher nicht gescannt. Sie sind nicht schwach; der nächste Scan versucht es erneut."
+  },
+  "notScannable": {
+    "title": "Nicht scanbar: externe Verweise",
+    "description": "Diese Verweise stammen aus einer externen Quelle, die nie eine Kopie speichert, daher gibt es keinen Fingerabdruck zum Abgleich.",
+    "empty": "Kein externer Verweis, den du sehen kannst, liegt außer Reichweite."
+  }
+}

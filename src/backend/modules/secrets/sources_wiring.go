@@ -16,7 +16,7 @@ import (
 // second mount in the same process keeps the first registration, which deploys already use.
 func newSourcesHandler(app *router.AppDeps, h *Handler) *sourcesHandler {
 	store := NewSourceStore(app.DB, h.service)
-	deps := FetcherDeps{Store: store, Vault: h.service, Decl: plugincaps.Default.SecretSource, Logger: app.Logger}
+	deps := FetcherDeps{Store: store, Vault: h.service, Prints: h.service, Decl: plugincaps.Default.SecretSource, Logger: app.Logger}
 	if app.Encryption != nil {
 		deps.Seal = app.Encryption
 	}

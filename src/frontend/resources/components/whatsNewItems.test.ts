@@ -11,17 +11,20 @@ describe('getReleaseItems', () => {
     expect(getReleaseItems('2026.12.01-rc.1')).toEqual(release);
   });
 
-  it('gives 2026.12.03 its own four highlights and keeps them out of 2026.12.02', () => {
+  it('gives 2026.12.03 its own five highlights and keeps them out of 2026.12.02', () => {
     const keys = getReleaseItems('2026.12.03').map((item) => item.titleKey);
     expect(keys).toEqual([
       'whatsNew.2026_12_03.alertsAcknowledge.title',
       'whatsNew.2026_12_03.principalApiKeys.title',
       'whatsNew.2026_12_03.approveOnBehalf.title',
       'whatsNew.2026_12_03.secretPolicy.title',
+      'whatsNew.2026_12_03.leakScan.title',
     ]);
     const previous = getReleaseItems('2026.12.02').map((item) => item.titleKey);
     expect(previous.length).toBeGreaterThan(0);
-    expect(previous.some((key) => /alertsAcknowledge|principalApiKeys|approveOnBehalf|secretPolicy/.test(key))).toBe(false);
+    expect(
+      previous.some((key) => /alertsAcknowledge|principalApiKeys|approveOnBehalf|secretPolicy|leakScan/.test(key)),
+    ).toBe(false);
   });
 
   it('returns nothing for a version without a branch', () => {

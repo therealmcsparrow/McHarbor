@@ -32,6 +32,10 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
         titleKey: 'whatsNew.2026_12_03.secretPolicy.title',
         descriptionKey: 'whatsNew.2026_12_03.secretPolicy.description',
       },
+      {
+        titleKey: 'whatsNew.2026_12_03.leakScan.title',
+        descriptionKey: 'whatsNew.2026_12_03.leakScan.description',
+      },
     ];
   }
   if (version === '2026.12.02') {

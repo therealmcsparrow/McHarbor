@@ -318,7 +318,7 @@ func (s *Service) SetSystemValue(ctx context.Context, secretID, plaintext string
 	if coreRowsAffected(result) == 0 {
 		return ErrNotFound
 	}
-	return nil
+	return s.reprintSystemValue(ctx, secretID, plaintext)
 }
 
 // PruneOrphanedSystemSecrets deletes adopted secrets nothing points at any

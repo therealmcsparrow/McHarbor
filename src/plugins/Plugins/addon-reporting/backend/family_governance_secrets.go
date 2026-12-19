@@ -389,7 +389,7 @@ func buildSecretsHygiene(b *buildCtx) []Section {
 				func(r govSecretRow) string { return govStr(r.ExpiresAt) }))
 	}
 	ta.Blocks = append(ta.Blocks, protectedSecretsBlocks(f)...)
-	out = append(out, ta)
+	out = append(out, ta, leakSection(snap))
 
 	op := section(Operational, "Vault inventory")
 	op.Blocks = append(op.Blocks, secretInventoryTable(f))

@@ -59,6 +59,7 @@ func init() {
 				hub = NewDeployHub()
 			}
 			svc := Mount(app, WithDeployHub(hub))
+			registerLeakSources(svc)
 			if res, ok := module.Lookup(s, dr.Key); ok {
 				svc.SetDataRoot(res)
 			}

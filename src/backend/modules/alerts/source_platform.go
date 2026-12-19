@@ -250,6 +250,7 @@ func platformSourceSpec() alerting.AlertSourceAdapterSpec {
 				TargetKind:   alerting.TargetNone,
 				PollInterval: platformPollInterval,
 			},
+			leakFindingsDecl(),
 			{
 				Key:              conditionFailedLogins,
 				DisplayName:      "Repeated failed sign-ins",
@@ -332,6 +333,8 @@ func (s *platformSource) Evaluate(ctx context.Context, req alerting.EvaluateRequ
 		return s.apiKeysExpiring(ctx)
 	case conditionSecretRotationDue, conditionSecretExpiring, conditionSecretExpired:
 		return s.secretLifecycle(ctx, req.ConditionKey)
+	case conditionSecretLeakFound:
+		return s.secretLeaks(ctx)
 	default:
 		return nil, fmt.Errorf("platform source: unknown condition %q", req.ConditionKey)
 	}

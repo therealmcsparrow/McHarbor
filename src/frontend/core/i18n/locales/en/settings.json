@@ -1606,6 +1606,7 @@
       "clock_drift": "Clock drift",
       "revealed": "Revealed",
       "rotation_due": "Due for rotation or expiring",
+      "leak_found": "Value found by the leak scan",
       "message": "Workflow message",
       "other": "Other"
     }

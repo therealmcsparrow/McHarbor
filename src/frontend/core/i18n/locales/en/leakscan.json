@@ -1,0 +1,147 @@
+{
+  "title": "Leak scan",
+  "description": "Where a vault secret's value shows up where it should not: pasted into a compose file or variable, printed in a log, or baked into a build. Matched by keyed fingerprints; no value or surrounding text is ever stored.",
+  "actions": {
+    "runNow": "Run now",
+    "settings": "Sources and schedule",
+    "rotate": "Rotate",
+    "replace": "Replace with reference",
+    "acknowledge": "Acknowledge",
+    "rowActions": "Actions for this finding",
+    "openLog": "Open in the log viewer"
+  },
+  "filter": {
+    "status": "Status",
+    "all": "All statuses"
+  },
+  "column": {
+    "secret": "Secret",
+    "class": "Class",
+    "where": "Where",
+    "firstSeen": "First seen",
+    "lastSeen": "Last seen",
+    "status": "Status"
+  },
+  "class": {
+    "leak": "Leak",
+    "delivered": "Delivered",
+    "old_value": "Old value"
+  },
+  "classHint": {
+    "leak": "The value appears where McHarbor did not put it.",
+    "delivered": "McHarbor delivered this value as an environment variable through a recorded reference. Consider file mode so it stays out of the container's environment.",
+    "old_value": "An earlier version of the secret. It may still be valid somewhere."
+  },
+  "status": {
+    "open": "Open",
+    "acknowledged": "Acknowledged",
+    "resolved": "Resolved"
+  },
+  "kind": {
+    "stack_env": "Stack variable",
+    "compose": "Compose file",
+    "container_env": "Container environment",
+    "container_logs": "Container log",
+    "build_logs": "Build log",
+    "stored_logs": "Stored logs"
+  },
+  "variant": {
+    "raw": "as is",
+    "b64": "base64",
+    "b64url": "base64 URL",
+    "url": "URL-encoded",
+    "json": "JSON-escaped",
+    "hex": "hex",
+    "hexupper": "upper-case hex"
+  },
+  "location": {
+    "line": "line {{line}}",
+    "at": "at {{time}}"
+  },
+  "version": "version {{version}}",
+  "acknowledgedBy": "Acknowledged: {{reason}}",
+  "empty": {
+    "title": "No findings",
+    "description": "No vault secret's value was found where it should not be. Runs follow the schedule under Sources and schedule."
+  },
+  "ack": {
+    "title": "Acknowledge the finding for {{name}}",
+    "description": "The finding stays in the list as acknowledged and your reason is written to the audit log. Rotating the secret is usually the better answer.",
+    "reasonLabel": "Reason",
+    "reasonPlaceholder": "For example: rotated at the provider, the log was purged",
+    "reasonHint_one": "At least {{count}} character.",
+    "reasonHint_other": "At least {{count}} characters.",
+    "confirm": "Acknowledge"
+  },
+  "replace": {
+    "title": "Replace the pasted value with a reference",
+    "description": "Variable {{field}} of stack {{stack}} becomes {{reference}}. The stack's own save checks that you may use the secret. Redeploy the stack for the change to reach its containers.",
+    "confirm": "Replace"
+  },
+  "toast": {
+    "runStarted": "Leak scan started",
+    "runQueued": "Leak scan queued; the elected node starts it shortly",
+    "runFailed": "Could not start the leak scan",
+    "ackFailed": "Could not acknowledge the finding",
+    "saved": "Leak scan settings saved",
+    "saveFailed": "Could not save the leak scan settings",
+    "replaced": "Variable now references the vault",
+    "replaceFailed": "Could not replace the variable"
+  },
+  "settings": {
+    "title": "Leak scan sources and schedule",
+    "description": "What the scanner reads and when. Runs happen on the elected node; each run reads at most {{budget}} in total.",
+    "back": "Back to findings",
+    "schedule": "Schedule",
+    "scheduleHint": "When a scan runs on its own.",
+    "nextRun": "Next run {{time}}",
+    "save": "Save",
+    "sources": "Sources",
+    "sourcesHint": "Each source is read from the module that owns the data. Container logs over remote agents cost bandwidth, so they are off until you turn them on per environment.",
+    "notLoaded": "Not available in this installation",
+    "defaultOn": "On by default",
+    "defaultOff": "Off by default",
+    "agentEnvironments": "Container logs over agents",
+    "agentHint": "Read container logs through the agent of each environment you turn on here.",
+    "noAgents": "No environment is reached through a remote agent."
+  },
+  "runs": {
+    "title": "Recent runs",
+    "empty": "No scan has run yet.",
+    "column": {
+      "started": "Started",
+      "trigger": "Trigger",
+      "status": "Status",
+      "bytes": "Read",
+      "found": "New findings"
+    },
+    "status": {
+      "queued": "Queued",
+      "running": "Running",
+      "done": "Done",
+      "failed": "Failed"
+    },
+    "trigger": {
+      "manual": "Run now",
+      "schedule": "Schedule",
+      "test": "Test"
+    },
+    "partial": "Partial",
+    "internal": "fingerprinting vault values (some did not open; retried next run)",
+    "problem": "Sources that failed: {{failed}}. Not finished within the run's budget: {{remainder}}."
+  },
+  "weak": {
+    "title": "Not scanned: weak values",
+    "description": "These values are too short or too plain to match without false alarms, so they are not fingerprinted. Rotate them to a generated value.",
+    "empty": "Every secret you can see is fingerprinted."
+  },
+  "unopenable": {
+    "title": "Not scanned yet: values that did not open",
+    "description": "These values could not be decrypted when they were fingerprinted, so they are not scanned. They are not weak; the next run tries again."
+  },
+  "notScannable": {
+    "title": "Not scannable: external references",
+    "description": "These references come from an external source that never stores a copy, so there is no fingerprint to match.",
+    "empty": "No external reference you can see is out of reach."
+  }
+}

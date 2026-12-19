@@ -22,7 +22,7 @@ var hostReservedCLINames = []string{
 	"compliance", "completion", "config", "container", "containers", "context", "ctr", "docs",
 	"doctor", "elevation", "elevations", "env", "environment", "explain", "gitops",
 	"group", "groups", "help", "host", "identity", "image", "images",
-	"link", "links", "login", "logout", "mcp", "module", "network", "networks", "plugin", "plugins",
+	"leakscan", "link", "links", "login", "logout", "mcp", "module", "network", "networks", "plugin", "plugins",
 	"policies", "policy", "runbooks", "runbook", "restore", "role", "roles", "sbom", "scan", "scim",
 	"settings", "stack", "stacks", "status", "status-page", "status-pages", "support", "tui", "ui",
 	"user", "users", "version", "volume", "volumes", "whoami", "widgets",

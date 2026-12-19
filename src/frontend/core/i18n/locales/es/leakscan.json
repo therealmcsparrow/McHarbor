@@ -1,0 +1,147 @@
+{
+  "title": "Análisis de fugas",
+  "description": "Dónde aparece el valor de un secreto de la bóveda donde no debe: pegado en un archivo compose o una variable, impreso en un registro o incluido en una compilación. Se detecta con huellas con clave; nunca se guarda un valor ni el texto que lo rodea.",
+  "actions": {
+    "runNow": "Ejecutar ahora",
+    "settings": "Orígenes y programación",
+    "rotate": "Rotar",
+    "replace": "Sustituir por referencia",
+    "acknowledge": "Reconocer",
+    "rowActions": "Acciones para este hallazgo",
+    "openLog": "Abrir en el visor de registros"
+  },
+  "filter": {
+    "status": "Estado",
+    "all": "Todos los estados"
+  },
+  "column": {
+    "secret": "Secreto",
+    "class": "Clase",
+    "where": "Dónde",
+    "firstSeen": "Visto por primera vez",
+    "lastSeen": "Visto por última vez",
+    "status": "Estado"
+  },
+  "class": {
+    "leak": "Fuga",
+    "delivered": "Entregado",
+    "old_value": "Valor antiguo"
+  },
+  "classHint": {
+    "leak": "El valor aparece donde McHarbor no lo puso.",
+    "delivered": "McHarbor entregó este valor como variable de entorno mediante una referencia registrada. Considera el modo archivo para que no quede en el entorno del contenedor.",
+    "old_value": "Una versión anterior del secreto. Puede seguir siendo válida en algún sitio."
+  },
+  "status": {
+    "open": "Abierto",
+    "acknowledged": "Reconocido",
+    "resolved": "Resuelto"
+  },
+  "kind": {
+    "stack_env": "Variable de stack",
+    "compose": "Archivo compose",
+    "container_env": "Entorno del contenedor",
+    "container_logs": "Registro del contenedor",
+    "build_logs": "Registro de compilación",
+    "stored_logs": "Registros almacenados"
+  },
+  "variant": {
+    "raw": "tal cual",
+    "b64": "base64",
+    "b64url": "base64 URL",
+    "url": "codificado para URL",
+    "json": "escapado en JSON",
+    "hex": "hexadecimal",
+    "hexupper": "hexadecimal en mayúsculas"
+  },
+  "location": {
+    "line": "línea {{line}}",
+    "at": "a las {{time}}"
+  },
+  "version": "versión {{version}}",
+  "acknowledgedBy": "Reconocido: {{reason}}",
+  "empty": {
+    "title": "Sin hallazgos",
+    "description": "No se ha encontrado el valor de ningún secreto de la bóveda donde no debe estar. Los análisis siguen la programación de Orígenes y programación."
+  },
+  "ack": {
+    "title": "Reconocer el hallazgo de {{name}}",
+    "description": "El hallazgo queda en la lista como reconocido y tu motivo se escribe en el registro de auditoría. Rotar el secreto suele ser la mejor respuesta.",
+    "reasonLabel": "Motivo",
+    "reasonPlaceholder": "Por ejemplo: rotado en el proveedor, el registro se borró",
+    "reasonHint_one": "Al menos {{count}} carácter.",
+    "reasonHint_other": "Al menos {{count}} caracteres.",
+    "confirm": "Reconocer"
+  },
+  "replace": {
+    "title": "Sustituir el valor pegado por una referencia",
+    "description": "La variable {{field}} del stack {{stack}} pasa a ser {{reference}}. El guardado del propio stack comprueba que puedes usar el secreto. Vuelve a desplegar el stack para que el cambio llegue a sus contenedores.",
+    "confirm": "Sustituir"
+  },
+  "toast": {
+    "runStarted": "Análisis de fugas iniciado",
+    "runQueued": "Análisis de fugas en cola; el nodo elegido lo iniciará en breve",
+    "runFailed": "No se pudo iniciar el análisis de fugas",
+    "ackFailed": "No se pudo reconocer el hallazgo",
+    "saved": "Ajustes del análisis de fugas guardados",
+    "saveFailed": "No se pudieron guardar los ajustes del análisis de fugas",
+    "replaced": "La variable ahora hace referencia a la bóveda",
+    "replaceFailed": "No se pudo sustituir la variable"
+  },
+  "settings": {
+    "title": "Orígenes y programación del análisis de fugas",
+    "description": "Qué lee el analizador y cuándo. Los análisis se ejecutan en el nodo elegido; cada uno lee como máximo {{budget}} en total.",
+    "back": "Volver a los hallazgos",
+    "schedule": "Programación",
+    "scheduleHint": "Cuándo se ejecuta un análisis por sí solo.",
+    "nextRun": "Próximo análisis {{time}}",
+    "save": "Guardar",
+    "sources": "Orígenes",
+    "sourcesHint": "Cada origen lo lee el módulo propietario de los datos. Los registros de contenedores a través de agentes remotos consumen ancho de banda, por eso están desactivados hasta que los actives por entorno.",
+    "notLoaded": "No disponible en esta instalación",
+    "defaultOn": "Activado por defecto",
+    "defaultOff": "Desactivado por defecto",
+    "agentEnvironments": "Registros de contenedores a través de agentes",
+    "agentHint": "Lee los registros de contenedores a través del agente de cada entorno que actives aquí.",
+    "noAgents": "Ningún entorno se alcanza a través de un agente remoto."
+  },
+  "runs": {
+    "title": "Análisis recientes",
+    "empty": "Todavía no se ha ejecutado ningún análisis.",
+    "column": {
+      "started": "Iniciado",
+      "trigger": "Origen",
+      "status": "Estado",
+      "bytes": "Leído",
+      "found": "Hallazgos nuevos"
+    },
+    "status": {
+      "queued": "En cola",
+      "running": "En curso",
+      "done": "Terminado",
+      "failed": "Fallido"
+    },
+    "trigger": {
+      "manual": "Ejecutar ahora",
+      "schedule": "Programación",
+      "test": "Prueba"
+    },
+    "partial": "Parcial",
+    "internal": "huellas de los valores de la bóveda (algunos no se abrieron; se reintenta en el próximo análisis)",
+    "problem": "Orígenes que fallaron: {{failed}}. Sin terminar dentro del presupuesto del análisis: {{remainder}}."
+  },
+  "weak": {
+    "title": "Sin analizar: valores débiles",
+    "description": "Estos valores son demasiado cortos o simples para detectarlos sin falsas alarmas, así que no reciben huella. Rótalos a un valor generado.",
+    "empty": "Todos los secretos que puedes ver tienen huella."
+  },
+  "unopenable": {
+    "title": "Aún sin analizar: valores que no se abrieron",
+    "description": "Estos valores no se pudieron descifrar al crear su huella, así que no se analizan. No son débiles; el próximo análisis lo vuelve a intentar."
+  },
+  "notScannable": {
+    "title": "No analizables: referencias externas",
+    "description": "Estas referencias vienen de un origen externo que nunca guarda una copia, así que no hay huella que comparar.",
+    "empty": "Ninguna referencia externa que puedas ver queda fuera de alcance."
+  }
+}

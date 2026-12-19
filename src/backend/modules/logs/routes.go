@@ -12,6 +12,7 @@ import (
 // Mount registers log streaming module routes.
 func Mount(app *router.AppDeps) {
 	h := NewHandler(app)
+	registerLeakSource(app.DB, h.stored)
 
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/logs", func(r *apispec.Router) {

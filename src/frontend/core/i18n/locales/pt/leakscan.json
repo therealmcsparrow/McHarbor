@@ -1,0 +1,147 @@
+{
+  "title": "Análise de fugas",
+  "description": "Onde o valor de um segredo do cofre aparece onde não devia: colado num ficheiro compose ou numa variável, impresso num registo ou incluído numa compilação. Detetado por impressões com chave; nenhum valor nem o texto à volta é alguma vez guardado.",
+  "actions": {
+    "runNow": "Executar agora",
+    "settings": "Origens e agendamento",
+    "rotate": "Rodar",
+    "replace": "Substituir por referência",
+    "acknowledge": "Reconhecer",
+    "rowActions": "Ações para esta constatação",
+    "openLog": "Abrir no visualizador de registos"
+  },
+  "filter": {
+    "status": "Estado",
+    "all": "Todos os estados"
+  },
+  "column": {
+    "secret": "Segredo",
+    "class": "Classe",
+    "where": "Onde",
+    "firstSeen": "Visto pela primeira vez",
+    "lastSeen": "Visto pela última vez",
+    "status": "Estado"
+  },
+  "class": {
+    "leak": "Fuga",
+    "delivered": "Entregue",
+    "old_value": "Valor antigo"
+  },
+  "classHint": {
+    "leak": "O valor aparece onde o McHarbor não o colocou.",
+    "delivered": "O McHarbor entregou este valor como variável de ambiente através de uma referência registada. Considere o modo ficheiro para o manter fora do ambiente do contentor.",
+    "old_value": "Uma versão anterior do segredo. Pode ainda ser válida noutro sítio."
+  },
+  "status": {
+    "open": "Aberta",
+    "acknowledged": "Reconhecida",
+    "resolved": "Resolvida"
+  },
+  "kind": {
+    "stack_env": "Variável da stack",
+    "compose": "Ficheiro compose",
+    "container_env": "Ambiente do contentor",
+    "container_logs": "Registo do contentor",
+    "build_logs": "Registo da compilação",
+    "stored_logs": "Registos armazenados"
+  },
+  "variant": {
+    "raw": "tal como está",
+    "b64": "base64",
+    "b64url": "base64 URL",
+    "url": "codificado para URL",
+    "json": "escapado em JSON",
+    "hex": "hexadecimal",
+    "hexupper": "hexadecimal em maiúsculas"
+  },
+  "location": {
+    "line": "linha {{line}}",
+    "at": "às {{time}}"
+  },
+  "version": "versão {{version}}",
+  "acknowledgedBy": "Reconhecida: {{reason}}",
+  "empty": {
+    "title": "Sem constatações",
+    "description": "O valor de nenhum segredo do cofre foi encontrado onde não devia estar. As análises seguem o agendamento em Origens e agendamento."
+  },
+  "ack": {
+    "title": "Reconhecer a constatação de {{name}}",
+    "description": "A constatação fica na lista como reconhecida e o seu motivo é escrito no registo de auditoria. Rodar o segredo costuma ser a melhor resposta.",
+    "reasonLabel": "Motivo",
+    "reasonPlaceholder": "Por exemplo: rodado no fornecedor, o registo foi apagado",
+    "reasonHint_one": "Pelo menos {{count}} carácter.",
+    "reasonHint_other": "Pelo menos {{count}} caracteres.",
+    "confirm": "Reconhecer"
+  },
+  "replace": {
+    "title": "Substituir o valor colado por uma referência",
+    "description": "A variável {{field}} da stack {{stack}} passa a ser {{reference}}. A gravação da própria stack verifica se pode usar o segredo. Volte a implementar a stack para que a alteração chegue aos contentores.",
+    "confirm": "Substituir"
+  },
+  "toast": {
+    "runStarted": "Análise de fugas iniciada",
+    "runQueued": "Análise de fugas em fila; o nó eleito inicia-a em breve",
+    "runFailed": "Não foi possível iniciar a análise de fugas",
+    "ackFailed": "Não foi possível reconhecer a constatação",
+    "saved": "Definições da análise de fugas guardadas",
+    "saveFailed": "Não foi possível guardar as definições da análise de fugas",
+    "replaced": "A variável passou a referir o cofre",
+    "replaceFailed": "Não foi possível substituir a variável"
+  },
+  "settings": {
+    "title": "Origens e agendamento da análise de fugas",
+    "description": "O que o analisador lê e quando. As análises correm no nó eleito; cada uma lê no máximo {{budget}} no total.",
+    "back": "Voltar às constatações",
+    "schedule": "Agendamento",
+    "scheduleHint": "Quando uma análise corre sozinha.",
+    "nextRun": "Próxima análise {{time}}",
+    "save": "Guardar",
+    "sources": "Origens",
+    "sourcesHint": "Cada origem é lida pelo módulo dono dos dados. Os registos de contentores através de agentes remotos gastam largura de banda, por isso ficam desligados até os ligar por ambiente.",
+    "notLoaded": "Indisponível nesta instalação",
+    "defaultOn": "Ligado por omissão",
+    "defaultOff": "Desligado por omissão",
+    "agentEnvironments": "Registos de contentores através de agentes",
+    "agentHint": "Ler os registos de contentores através do agente de cada ambiente que ligar aqui.",
+    "noAgents": "Nenhum ambiente é alcançado através de um agente remoto."
+  },
+  "runs": {
+    "title": "Análises recentes",
+    "empty": "Ainda não correu nenhuma análise.",
+    "column": {
+      "started": "Iniciada",
+      "trigger": "Origem",
+      "status": "Estado",
+      "bytes": "Lido",
+      "found": "Novas constatações"
+    },
+    "status": {
+      "queued": "Em fila",
+      "running": "A decorrer",
+      "done": "Concluída",
+      "failed": "Falhada"
+    },
+    "trigger": {
+      "manual": "Executar agora",
+      "schedule": "Agendamento",
+      "test": "Teste"
+    },
+    "partial": "Parcial",
+    "internal": "impressões dos valores do cofre (alguns não abriram; nova tentativa na próxima análise)",
+    "problem": "Origens que falharam: {{failed}}. Por concluir dentro do orçamento da análise: {{remainder}}."
+  },
+  "weak": {
+    "title": "Não analisados: valores fracos",
+    "description": "Estes valores são demasiado curtos ou simples para serem reconhecidos sem falsos alarmes, por isso não recebem impressão. Rode-os para um valor gerado.",
+    "empty": "Todos os segredos que pode ver têm impressão."
+  },
+  "unopenable": {
+    "title": "Ainda não analisados: valores que não abriram",
+    "description": "Estes valores não puderam ser decifrados ao criar a impressão, por isso não são analisados. Não são fracos; a próxima análise tenta de novo."
+  },
+  "notScannable": {
+    "title": "Não analisáveis: referências externas",
+    "description": "Estas referências vêm de uma origem externa que nunca guarda uma cópia, por isso não há impressão para comparar.",
+    "empty": "Nenhuma referência externa que possa ver fica fora de alcance."
+  }
+}

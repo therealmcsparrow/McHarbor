@@ -68,6 +68,7 @@ type SourceFetcher struct {
 	plugins PluginRouteServer
 	decl    func(providerType string) (plugincaps.Capability, bool)
 	audit   auditRecorder
+	prints  copyPrinter
 	logger  *slog.Logger
 	now     func() time.Time
 	timeout time.Duration
@@ -86,7 +87,14 @@ type FetcherDeps struct {
 	Plugins PluginRouteServer
 	Decl    func(string) (plugincaps.Capability, bool)
 	Audit   auditRecorder
-	Logger  *slog.Logger
+	// Prints fingerprints a copy for the leak scan when it is stored or synced; nil prints nothing.
+	Prints copyPrinter
+	Logger *slog.Logger
+}
+
+// copyPrinter fingerprints an external copy; *coresecrets.Service implements it.
+type copyPrinter interface {
+	WriteCopyLeakPrints(ctx context.Context, sourceID, envID, ref, value string) error
 }
 
 // NewSourceFetcher builds the fetcher.
@@ -95,7 +103,7 @@ func NewSourceFetcher(d FetcherDeps) *SourceFetcher {
 		d.Logger = slog.Default()
 	}
 	return &SourceFetcher{store: d.Store, vault: d.Vault, seal: d.Seal, authz: d.Authz, plugins: d.Plugins, decl: d.Decl,
-		audit: d.Audit, logger: d.Logger, now: time.Now, timeout: coresecrets.ExternalFetchTimeout, cache: map[string]cacheEntry{}}
+		audit: d.Audit, prints: d.Prints, logger: d.Logger, now: time.Now, timeout: coresecrets.ExternalFetchTimeout, cache: map[string]cacheEntry{}}
 }
 
 func extErr(ref coresecrets.ExternalRef, reason string) error {
@@ -293,7 +301,16 @@ func (f *SourceFetcher) storeCopy(ctx context.Context, src *SecretSource, ref co
 	if err != nil {
 		return err
 	}
-	return f.store.PutCopy(ctx, src.ID, ref.Raw, sealed)
+	if err := f.store.PutCopy(ctx, src.ID, ref.Raw, sealed); err != nil {
+		return err
+	}
+	if f.prints != nil {
+		// A missed print only hides this copy from the leak scan; the copy itself is stored.
+		if err := f.prints.WriteCopyLeakPrints(ctx, src.ID, src.envID(), ref.Raw, value); err != nil {
+			f.logger.Error("secrets: fingerprinting an external copy for the leak scan", "source", src.Name, "error", err)
+		}
+	}
+	return nil
 }
 
 // Sync refreshes the sealed copy of a reference from its source, for the refresh action.
