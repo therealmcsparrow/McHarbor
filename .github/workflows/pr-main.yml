@@ -142,6 +142,12 @@ jobs:
         working-directory: src/frontend
         run: npm ci --legacy-peer-deps
 
+      - name: Install KVM add-on dependencies
+        # The frontend tests import the add-on's sources, which need its own
+        # @novnc and spice packages.
+        working-directory: src/plugins/Plugins/addon-kvm/frontend
+        run: npm ci --legacy-peer-deps
+
       - name: Verify TypeScript build
         continue-on-error: true  # TEMP: list every failure
         working-directory: src/frontend
@@ -221,7 +227,6 @@ jobs:
         run: npm run lint && npm run format:check
 
       - name: Unused files and exports (knip report)
-        continue-on-error: true  # TEMP: list every failure
         working-directory: src/frontend
         continue-on-error: true
         run: npm run knip:report

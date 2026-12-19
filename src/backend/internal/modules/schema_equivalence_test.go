@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/therealmcsparrow/mcharbor/core/db"
@@ -41,7 +42,9 @@ func freshSchema(t *testing.T) []string {
 		if err := rows.Scan(&typ, &name, &text); err != nil {
 			t.Fatal(err)
 		}
-		out = append(out, typ+" "+name+": "+text)
+		// A Windows checkout gives the migration files CRLF line ends, which SQLite
+		// keeps in the stored SQL; compare the text, not the line ends.
+		out = append(out, typ+" "+name+": "+strings.ReplaceAll(text, "\r\n", "\n"))
 	}
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
