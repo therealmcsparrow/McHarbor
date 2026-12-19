@@ -32,7 +32,10 @@ func TestPrepareConsoleInitAdaptsTheImagesInittabAndKeepsTheOriginal(t *testing.
 	inittab := filepath.Join(root, "etc", "inittab")
 	must(t, os.WriteFile(inittab, []byte(alpineInittab), 0o644))
 
-	done, err := PrepareConsoleInit(root, IDShift{})
+	// Map the container's root onto the test's own ids, so handing the file to
+	// it needs no privilege on a runner that is not root.
+	self := IDShift{UIDStart: int64(os.Getuid()), UIDCount: 1, GIDStart: int64(os.Getgid()), GIDCount: 1}
+	done, err := PrepareConsoleInit(root, self)
 	if err != nil || done != InittabAdapted {
 		t.Fatalf("PrepareConsoleInit = %q, %v", done, err)
 	}
