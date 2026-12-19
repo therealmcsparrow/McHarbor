@@ -9,7 +9,7 @@ import { StatusError } from '@resources/components/ui/StatusError';
 import { Text as TypographyText } from '@resources/components/ui/Typography';
 import { formatDate } from '@resources/utils/format';
 import { PERM } from '@core/auth/permissionKeys';
-import type { ApprovalRequest, ApprovalStatus } from '../../hooks/useApprovals';
+import { SUBJECT_METHOD, type ApprovalRequest, type ApprovalStatus } from '../../hooks/useApprovals';
 
 type Variant = 'default' | 'secondary' | 'success' | 'warning' | 'destructive' | 'info';
 
@@ -43,6 +43,7 @@ export function ApprovalRequestCard({
   const mine = request.requesterId === currentUserId;
   const isOpen = request.status === 'pending' || request.status === 'approved';
   const failed = request.status === 'executed' && (request.resultStatus ?? 0) >= 400;
+  const subject = request.method === SUBJECT_METHOD;
 
   return (
     <li className="rounded-lg border border-border p-4">
@@ -74,7 +75,7 @@ export function ApprovalRequestCard({
               required: request.requiredApprovers,
             })}
           </TypographyText>
-          {!request.sourcePlugin && (
+          {!request.sourcePlugin && !subject && (
             <TypographyText size="xs" tone="muted" className="font-mono break-all">
               {request.method} {request.path}
             </TypographyText>
@@ -103,7 +104,8 @@ export function ApprovalRequestCard({
           )}
           {/* A plugin proposal is handed back to its plugin when the decide call approves it;
               the execute route refuses it with ErrPluginSourced, so there is nothing to replay. */}
-          {mine && request.status === 'approved' && !request.sourcePlugin && (
+          {/* A subject request (a secret reveal or policy change) is redeemed where it was asked, never replayed here. */}
+          {mine && request.status === 'approved' && !request.sourcePlugin && !subject && (
             <Button size="sm" onClick={() => onExecute(request)}>
               {t('governance.approvals.execute')}
             </Button>

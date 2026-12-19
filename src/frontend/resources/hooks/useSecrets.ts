@@ -303,8 +303,9 @@ export function useRevealSecret() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
-      api.post<SecretValueResponse>(`/secrets/${id}/reveal`, { reason }).then((r) => {
+    // approvalId spends an approved reveal request of a two-person secret; one approval, one reveal.
+    mutationFn: ({ id, reason, approvalId }: { id: string; reason: string; approvalId?: string }) =>
+      api.post<SecretValueResponse>(`/secrets/${id}/reveal`, { reason, approvalId }).then((r) => {
         assertSuccess(r);
         return r.data?.value ?? '';
       }),

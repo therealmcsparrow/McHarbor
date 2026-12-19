@@ -1263,7 +1263,9 @@
       "environment.migrate": "Migrate environment (start, commit)",
       "plugin.uninstall": "Uninstall plugin",
       "user.delete": "Delete user",
-      "role.delete": "Delete role"
+      "role.delete": "Delete role",
+      "secret.reveal": "Reveal a two-person secret",
+      "secret.policy": "Loosen a protected secret's policy"
     },
     "status": {
       "any": "Any status",
@@ -1297,6 +1299,9 @@
       "note": "Note",
       "notePlaceholder": "Why you decided this way (recorded in the audit log)",
       "noteQuoted": "“{{note}}”",
+      "stepUpHint": "Deciding a secret request needs a fresh confirmation that it is you: your password or an authenticator code.",
+      "password": "Password",
+      "totp": "Authentication code",
       "executeTitle": "Run the approved action?",
       "executeDescription": "This runs {{category}} on {{resource}} exactly as it was requested, as you, and only once. Your permissions are checked again now.",
       "cancelTitle": "Withdraw this request?",

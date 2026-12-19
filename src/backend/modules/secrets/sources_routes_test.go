@@ -19,7 +19,7 @@ import (
 // (secrets.use).
 func TestSourceRoutesAreGated(t *testing.T) {
 	app := &router.AppDeps{Config: &config.Config{}, Logger: slog.Default()}
-	Mount(app)
+	Mount(app, nil)
 	mux := chi.NewRouter()
 	mux.Route("/api", func(r chi.Router) { app.MountProtectedRoutes(r) })
 

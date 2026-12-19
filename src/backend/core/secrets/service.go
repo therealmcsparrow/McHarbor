@@ -1220,6 +1220,11 @@ func (s *Service) RevealRateLimit(ctx context.Context, userID string) error {
 // application manages for itself; the owning module's own UI governs them,
 // and most were write-once by design before the vault existed.
 func (s *Service) Reveal(ctx context.Context, id string) (string, error) {
+	// The per-secret policy is checked here as well as in the handler, so no path reads a never
+	// secret or a two-person one without a redeemed approval.
+	if err := s.revealAllowed(ctx, id); err != nil {
+		return "", err
+	}
 	var ciphertext string
 	var system int
 	err := s.db.QueryRowContext(ctx,

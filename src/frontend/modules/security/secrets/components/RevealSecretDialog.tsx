@@ -2,7 +2,7 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { useTranslation } from 'react-i18next';
-import { IconAlertTriangle, IconCopy } from '@tabler/icons-react';
+import { IconAlertTriangle, IconCopy, IconLock } from '@tabler/icons-react';
 import { Alert } from '@resources/components/ui/Alert';
 import { Button } from '@resources/components/ui/Button';
 import {
@@ -19,6 +19,8 @@ import { PasswordInput } from '@resources/components/ui/PasswordInput';
 import { Input } from '@resources/components/ui/Input';
 import { type Secret } from '../types';
 import { useRevealFlow } from '../hooks/useRevealFlow';
+import { formatCountdown, useRevealGate } from '../hooks/useRevealGate';
+import { CancelRequestButton, RevealRequestPanel } from './RevealRequestPanel';
 
 type RevealSecretDialogProps = {
   open: boolean;
@@ -37,6 +39,8 @@ type RevealSecretDialogProps = {
  */
 export function RevealSecretDialog({ open: isOpen, onOpenChange, secret }: RevealSecretDialogProps) {
   const { t } = useTranslation('secrets');
+  const gate = useRevealGate(isOpen, secret);
+  const canRevealNow = gate.state === 'open' || gate.state === 'approved';
   const {
     reason,
     setReason,
@@ -49,7 +53,7 @@ export function RevealSecretDialog({ open: isOpen, onOpenChange, secret }: Revea
     steppedUp,
     submit,
     submitDisabled,
-  } = useRevealFlow(isOpen, secret);
+  } = useRevealFlow(isOpen, secret, gate.state === 'approved' ? gate.request?.id : undefined);
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -64,7 +68,24 @@ export function RevealSecretDialog({ open: isOpen, onOpenChange, secret }: Revea
             {t('reveal.auditedBody')}
           </Alert>
 
-          {value === '' ? (
+          {gate.state === 'never' && (
+            <Alert variant="destructive" icon={<IconLock className="size-4" />} title={t('policy.never.title')}>
+              {t('policy.never.body')}
+            </Alert>
+          )}
+          {secret && (gate.state === 'request' || gate.state === 'waiting') && (
+            <RevealRequestPanel secret={secret} gate={gate} />
+          )}
+          {secret && gate.state === 'approved' && gate.request && value === '' && (
+            <div className="space-y-2">
+              <Alert variant="success" title={t('policy.request.approvedTitle')}>
+                {t('policy.request.approvedBody', { time: formatCountdown(gate.secondsLeft) })}
+              </Alert>
+              <CancelRequestButton secret={secret} request={gate.request} />
+            </div>
+          )}
+
+          {!canRevealNow ? null : value === '' ? (
             <>
               <FormField label={t('reveal.reason')} description={t('reveal.reasonHint')}>
                 <Textarea
@@ -121,7 +142,7 @@ export function RevealSecretDialog({ open: isOpen, onOpenChange, secret }: Revea
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {value === '' ? t('actions.cancel', { ns: 'common' }) : t('actions.close', { ns: 'common' })}
           </Button>
-          {value === '' && (
+          {value === '' && canRevealNow && (
             <Button onClick={submit} disabled={submitDisabled}>
               {t('reveal.submit')}
             </Button>

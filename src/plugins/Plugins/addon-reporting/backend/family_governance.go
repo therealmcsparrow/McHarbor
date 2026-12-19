@@ -170,6 +170,8 @@ type govSecretRow struct {
 	// ExpiresAt and RotationDueAt are the vault's lifecycle dates; a host before them sends neither.
 	ExpiresAt     *string `json:"expiresAt"`
 	RotationDueAt *string `json:"rotationDueAt"`
+	// Policy is the secret's own policy when it is not the default; a host before it sends none.
+	Policy *govSecretPolicy `json:"policy"`
 }
 
 type govSecretVersionRow struct {

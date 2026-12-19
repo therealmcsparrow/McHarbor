@@ -160,6 +160,11 @@ func (s *Service) lookup(ctx context.Context, name string, scope ResolveScope) (
 		if err != nil {
 			return "", "", 0, fmt.Errorf("looking up secret %s: %w", name, err)
 		}
+		// An expired secret whose policy blocks on expiry resolves for nothing new; workloads already
+		// running keep the value they started with.
+		if err := s.expiryBlocked(ctx, id, name); err != nil {
+			return "", "", 0, err
+		}
 
 		// One of three named callers of decryptValue, which is the single
 		// place this module calls encryption.Decrypt. See its comment.

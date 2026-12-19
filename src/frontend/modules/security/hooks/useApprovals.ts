@@ -84,6 +84,14 @@ export type ApprovalScope = 'all' | 'mine';
 
 const KEY = ['approvals'] as const;
 
+/** Matches `MethodSubject` in src/backend/modules/approvals/subject.go: a held subject, never a replayable route. */
+export const SUBJECT_METHOD = 'SUBJECT';
+
+/** Subject categories whose decision needs the approver's own step-up window (a secret disclosure or policy). */
+export function needsStepUp(request: Pick<ApprovalRequest, 'method' | 'category'> | null): boolean {
+  return request?.method === SUBJECT_METHOD && request.category.startsWith('secret.');
+}
+
 export function useApprovalRequests(scope: ApprovalScope, statusValue: string, enabled = true) {
   return useQuery({
     queryKey: [...KEY, 'requests', scope, statusValue],
@@ -149,8 +157,24 @@ export function useDecideApproval() {
   const { t } = useTranslation('security');
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: ({ id, approve, note }: { id: string; approve: boolean; note: string }) =>
-      api.post<ApprovalRequest>(`/approvals/${id}/decide`, { approve, note }).then(assertSuccess),
+    // stepUp opens the approver's own sudo window first: deciding a secret request needs one, and
+    // the proof is sent once and kept nowhere.
+    mutationFn: async ({
+      id,
+      approve,
+      note,
+      stepUp,
+    }: {
+      id: string;
+      approve: boolean;
+      note: string;
+      stepUp?: { password?: string; totpCode?: string };
+    }) => {
+      if (stepUp) {
+        assertSuccess(await api.post('/auth/sudo', { scope: 'secrets.reveal', ...stepUp }));
+      }
+      return api.post<ApprovalRequest>(`/approvals/${id}/decide`, { approve, note }).then(assertSuccess);
+    },
     meta: {
       success: (_data: unknown, vars: unknown) =>
         (vars as { approve: boolean }).approve ? t('governance.approvals.approved') : t('governance.approvals.denied'),

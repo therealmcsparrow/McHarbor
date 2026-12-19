@@ -153,6 +153,8 @@ export const PERM = {
   SCIM_MANAGE: 'scim.manage',
   SECRETS_APPLY: 'secrets.apply',
   SECRETS_USE: 'secrets.use',
+  SECRETS_MANAGE_POLICY: 'secrets.manage_policy',
+  SECRETS_APPROVE_REVEAL: 'secrets.approve_reveal',
   STACKS_HOOKS_MANAGE: 'stacks.hooks.manage',
   STACKS_SLEEP_MANAGE: 'stacks.sleep.manage',
   STATUS_PAGES_VIEW: 'status_pages.view',

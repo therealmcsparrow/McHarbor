@@ -59,8 +59,16 @@ type RoleLister interface {
 // Authorize is the one access check for a vault secret. Access needs the role grant (secrets.view,
 // .use, .manage or .reveal at the secret's environment) and, for a secret in a folder, the folder
 // grant of every folder on its path that carries grants. A folder grant only narrows: it is never
-// consulted unless the role grant already allowed the action.
+// consulted unless the role grant already allowed the action. The secret's own policy narrows last.
 func (s *Service) Authorize(ctx context.Context, req AccessRequest) error {
+	if err := s.authorizeFolders(ctx, req); err != nil {
+		return err
+	}
+	return s.policyAllows(ctx, req)
+}
+
+// authorizeFolders is the role grant and the folder grants of Authorize.
+func (s *Service) authorizeFolders(ctx context.Context, req AccessRequest) error {
 	if req.Secret == nil {
 		return ErrNotFound
 	}

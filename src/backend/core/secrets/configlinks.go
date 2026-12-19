@@ -342,6 +342,9 @@ func (s *Service) ResolveConfigLinks(ctx context.Context, owner LinkTarget, cfg 
 		if scope != ScopeGlobal {
 			return nil, fmt.Errorf("%w: %s secret %s linked by %s.%s", ErrLinkScopeDenied, scope, id, owner.Table, field)
 		}
+		if err := s.expiryBlocked(ctx, id, ""); err != nil {
+			return nil, err
+		}
 		value, err := s.decryptValue(ciphertext, id)
 		if err != nil {
 			return nil, fmt.Errorf("reading linked secret %s for %s.%s: %w", id, owner.Table, field, err)

@@ -1263,7 +1263,9 @@
       "environment.migrate": "Umgebung migrieren (starten, abschließen)",
       "plugin.uninstall": "Plugin deinstallieren",
       "user.delete": "Benutzer löschen",
-      "role.delete": "Rolle löschen"
+      "role.delete": "Rolle löschen",
+      "secret.reveal": "Ein Secret mit zwei Personen anzeigen",
+      "secret.policy": "Die Richtlinie eines geschützten Secrets lockern"
     },
     "status": {
       "any": "Beliebiger Status",
@@ -1297,6 +1299,9 @@
       "note": "Notiz",
       "notePlaceholder": "Warum Sie so entschieden haben (wird im Audit-Log festgehalten)",
       "noteQuoted": "“{{note}}”",
+      "stepUpHint": "Über einen Secret-Antrag zu entscheiden braucht eine frische Bestätigung, dass Sie es sind: Ihr Passwort oder einen Code aus Ihrer Authenticator-App.",
+      "password": "Passwort",
+      "totp": "Bestätigungscode",
       "executeTitle": "Genehmigte Aktion ausführen?",
       "executeDescription": "Dies führt {{category}} auf {{resource}} genau wie beantragt aus, als Sie und nur einmal. Ihre Berechtigungen werden jetzt erneut geprüft.",
       "cancelTitle": "Diese Anfrage zurückziehen?",

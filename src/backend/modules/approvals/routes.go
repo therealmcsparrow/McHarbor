@@ -12,8 +12,9 @@ import (
 
 // Mount registers the approvals API and installs the gate on the protected
 // router. Rules are empty on a fresh install, so the gate changes nothing until
-// an admin adds one. push notifies the approvers of a held request; nil sends nothing.
-func Mount(app *router.AppDeps, push pushc.Notifier) {
+// an admin adds one. push notifies the approvers of a held request; nil sends nothing. It returns
+// the handler so the module can provide the subject Proposer over the same service.
+func Mount(app *router.AppDeps, push pushc.Notifier) *Handler {
 	h := NewHandler(app)
 	h.push = push
 	// Both chains: a plugin action a rule names (plugin:<permission key>) is held like a host one.
@@ -46,4 +47,5 @@ func Mount(app *router.AppDeps, push pushc.Notifier) {
 			r.With(rbac.RequireSelfService(app.RBACService)).Post("/{id}/cancel", h.HandleCancel, apispec.Response(Request{}))
 		})
 	})
+	return h
 }

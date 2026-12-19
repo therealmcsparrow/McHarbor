@@ -40,7 +40,55 @@ export type Secret = {
   rotatedAt?: string;
   /** rotatedAt plus rotateEveryDays; computed by the server. */
   rotationDueAt?: string;
+  /** Present only when the secret has a policy of its own (core/secrets PolicySummary). */
+  policy?: SecretPolicySummary;
 };
+
+/** How a secret may be revealed: as RBAC allows, never, or with a second person's approval. */
+export type SecretRevealMode = 'default' | 'never' | 'two_person';
+
+export type SecretOnExpiry = 'warn' | 'block';
+
+export type SecretPolicyPrincipal = { type: 'role' | 'user'; id: string };
+
+/** The settable half of a per-secret policy; a null principal list does not narrow. */
+export type SecretPolicySpec = {
+  revealMode: SecretRevealMode;
+  revealApprovers: number;
+  revealPrincipals: SecretPolicyPrincipal[] | null;
+  usePrincipals: SecretPolicyPrincipal[] | null;
+  onExpiry: SecretOnExpiry;
+};
+
+/** GET /api/secrets/{id}/policy: the policy in force and any loosening held for approval. */
+export type SecretPolicy = SecretPolicySpec & {
+  secretId: string;
+  pending?: SecretPolicySpec;
+  pendingApprovalId?: string;
+  updatedBy?: string;
+  updatedAt?: string;
+};
+
+/** What a list row says about a non-default policy: counts, never principal ids. */
+export type SecretPolicySummary = {
+  revealMode: SecretRevealMode;
+  revealApprovers: number;
+  onExpiry: SecretOnExpiry;
+  revealPrincipals: number;
+  usePrincipals: number;
+  pending: boolean;
+};
+
+/** PUT /api/secrets/{id}/policy: applied at once, or held with an approval id. */
+export type SecretPolicyResult = {
+  policy: SecretPolicy;
+  applied: boolean;
+  approvalId?: string;
+  expiresAt?: string;
+};
+
+/** POST /api/secrets/{id}/reveal-requests (202). */
+export type RevealRequestResult = { approvalId: string; expiresAt: string };
 
 /** One node of the folder tree (GET /api/secrets/folders). */
 export type SecretFolder = {

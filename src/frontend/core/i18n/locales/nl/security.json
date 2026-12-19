@@ -1263,7 +1263,9 @@
       "environment.migrate": "Omgeving migreren (starten, vastleggen)",
       "plugin.uninstall": "Plugin verwijderen",
       "user.delete": "Gebruiker verwijderen",
-      "role.delete": "Rol verwijderen"
+      "role.delete": "Rol verwijderen",
+      "secret.reveal": "Een secret met twee personen tonen",
+      "secret.policy": "Het beleid van een beschermd secret versoepelen"
     },
     "status": {
       "any": "Elke status",
@@ -1297,6 +1299,9 @@
       "note": "Notitie",
       "notePlaceholder": "Waarom je zo hebt besloten (vastgelegd in het auditlogboek)",
       "noteQuoted": "“{{note}}”",
+      "stepUpHint": "Over een secret-aanvraag beslissen vereist een nieuwe bevestiging dat jij het bent: je wachtwoord of een code uit je authenticator.",
+      "password": "Wachtwoord",
+      "totp": "Verificatiecode",
       "executeTitle": "De goedgekeurde actie uitvoeren?",
       "executeDescription": "Dit voert {{category}} uit op {{resource}} precies zoals aangevraagd, als jij, en slechts eenmaal. Je machtigingen worden nu opnieuw gecontroleerd.",
       "cancelTitle": "Dit verzoek intrekken?",

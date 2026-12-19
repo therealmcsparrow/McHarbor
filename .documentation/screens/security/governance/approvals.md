@@ -79,6 +79,29 @@ declares (400 `err.invalid_body`, reason `unknown_plugin_permission`).
 From the CLI: `mcharbor approvals categories` lists the host categories, and `mcharbor approvals rules list|create|delete`
 manages rules, with `--category plugin:<permission key>` for a plugin action (see [CLI](../../../cli/README.md)).
 
+### Secret requests
+
+Two requests come from the secrets vault rather than from a rule: *Reveal a two-person secret*
+(`secret.reveal`) and *Loosen a protected secret's policy* (`secret.policy`). They show the
+secret's name and the reason, never the value, and no route. Neither is replayed: there is no
+**Run now**, and execute answers 409 with reason `subject_redeem_only`. The requester spends
+the approval in the vault itself, once, within 15 minutes of the last approval (see
+[Secrets](../secrets.md#per-secret-policy)).
+
+Deciding one needs `approvals.decide`, the request's own approver key at the secret's
+environment (`secrets.approve_reveal` for a reveal, `secrets.manage_policy` for a policy), and
+a step-up: the decision dialog asks for your password or an authenticator code (403
+`err.auth.sudo_required`, reason `step_up_required`, without one). A request that names
+principals (the secret's *Who may reveal*) refuses anyone else with 403 reason
+`approver_not_listed`. A service principal cannot decide one on someone's behalf, and a decision
+made with an API key is refused too: the step-up must be on the approver's own signed-in session,
+and a session cookie that belongs to someone else does not count.
+
+An open secret request is reused only while it is still pending and asks for the same change; an
+approved, spent or lapsed one is never handed back, so asking again after a missed 15-minute
+window queues a new request. A policy approval is bound to the exact change it showed (the policy
+it starts from and the one it asks for) and is refused for any other.
+
 ## Rules
 
 | Field | Meaning |

@@ -14,7 +14,7 @@ import { REVEAL_AUTO_HIDE_SECONDS, REVEAL_REASON_MIN_LENGTH, type Secret } from 
  * auto-hidden after REVEAL_AUTO_HIDE_SECONDS even if the dialog stays open,
  * because the realistic exposure is an unattended screen.
  */
-export function useRevealFlow(isOpen: boolean, secret: Secret | null) {
+export function useRevealFlow(isOpen: boolean, secret: Secret | null, approvalId?: string) {
   const reveal = useRevealSecret();
   const { reset: resetReveal } = reveal;
   const stepUp = useStepUp();
@@ -55,7 +55,7 @@ export function useRevealFlow(isOpen: boolean, secret: Secret | null) {
 
   const revealNow = (secretId: string) => {
     reveal.mutate(
-      { id: secretId, reason: reason.trim() },
+      { id: secretId, reason: reason.trim(), approvalId },
       {
         onSuccess: (plaintext) => {
           setValue(plaintext);
