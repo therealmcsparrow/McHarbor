@@ -5,13 +5,13 @@ go 1.27.4
 require (
 	github.com/pkg/sftp v1.13.11
 	github.com/therealmcsparrow/mcharbor v0.0.0
-	golang.org/x/crypto v0.57.0
+	golang.org/x/crypto v0.60.0
 )
 
 require (
 	github.com/kr/fs v0.1.0 // indirect
 	github.com/stretchr/testify v1.12.1 // indirect
-	golang.org/x/sys v0.48.0 // indirect
+	golang.org/x/sys v0.50.0 // indirect
 )
 
 // `core/plugin` is now a subpackage of the main backend module

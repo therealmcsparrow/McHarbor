@@ -364,7 +364,7 @@ func xattrValue(fd int, name string) ([]byte, error) {
 
 // copier holds one copy's state; links maps an inode with more than one name to its first copied path.
 type copier struct {
-	ctx      context.Context
+	ctx      context.Context //nolint:containedctx // one copy's lifetime: the struct is built and dropped inside a single call and its recursive steps share that call's cancellation
 	dev      uint64
 	mnt      uint64
 	dstItem  int
@@ -758,7 +758,7 @@ func (m *linuxMover) walkWith(ctx context.Context, root, rel string, o walkOpts)
 }
 
 type walker struct {
-	ctx   context.Context
+	ctx   context.Context //nolint:containedctx // one tree walk's lifetime: built and dropped inside a single call and its recursive steps share that call's cancellation
 	o     walkOpts
 	dev   uint64
 	mnt   uint64
@@ -1137,7 +1137,7 @@ func (m *linuxMover) removeItem(ctx context.Context, root, rel string, avoid []s
 }
 
 type remover struct {
-	ctx      context.Context
+	ctx      context.Context //nolint:containedctx // one removal's lifetime: built and dropped inside a single call and its recursive steps share that call's cancellation
 	mnt      uint64
 	progress progressThrottle
 }
@@ -1219,7 +1219,7 @@ func (m *linuxMover) measure(ctx context.Context, root, rel string) (PlanItemRes
 }
 
 type measurer struct {
-	ctx  context.Context
+	ctx  context.Context //nolint:containedctx // one measurement's lifetime: built and dropped inside a single call and its recursive steps share that call's cancellation
 	dev  uint64
 	mnt  uint64
 	seen map[devIno]bool

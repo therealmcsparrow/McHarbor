@@ -21,4 +21,19 @@ targetRules = ["generic-api-key"]
 paths = [
   '''backend/core/db/squash\.go$''',
   '''frontend/resources/stores/navigation\.ts$''',
+  '''plugins/Plugins/addon-kubernetes/plugin\.yaml$''',
+]
+
+[[allowlists]]
+description = "Content hash in the appstore compose golden file, not a Confluent token"
+targetRules = ["confluent-access-token"]
+paths = [
+  '''backend/modules/appstore/testdata/compose_no_root_golden\.json$''',
+]
+
+[[allowlists]]
+description = "Deliberately secret-looking sample values in the secretlike contract cases"
+targetRules = ["stripe-access-token"]
+paths = [
+  '''contracts/secretlike/cases\.yaml$''',
 ]

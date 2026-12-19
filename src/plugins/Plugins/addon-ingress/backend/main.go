@@ -138,12 +138,23 @@ func (p *IngressPlugin) Init(ctx context.Context, host plugin.HostContext) error
 	if pool == nil && host.Logger != nil {
 		host.Logger.Warn("ingress: no docker pool from host; every request will fail to connect")
 	}
-	p.svc = &Service{st: &store{db: host.DB}, eng: &moby{pool: pool}}
+	st := &store{db: host.DB, enc: host.Encryption}
+	p.svc = &Service{st: st, eng: &moby{pool: pool}}
 	p.handler.attach(p.svc, host.Logger, host.Audit)
 	if host.RBAC != nil {
 		p.handler.rbac = host.RBAC
 	}
 	if host.DB != nil {
+		// Wake tokens stored before the store sealed on write are sealed once here. A failure is logged,
+		// not returned: those routes still work, because the read accepts a plaintext value.
+		sealed, err := st.sealExistingWakeTokens(ctx)
+		if host.Logger != nil {
+			if err != nil {
+				host.Logger.Error("ingress: sealing stored wake tokens failed", "error", err)
+			} else if sealed > 0 {
+				host.Logger.Info("ingress: sealed stored wake tokens", "routes", sealed)
+			}
+		}
 		p.poller = startWAFPoller(p.svc, host.Logger)
 		p.warnPrefixConflicts(ctx)
 	}

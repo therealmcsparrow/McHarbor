@@ -10,13 +10,8 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"path/filepath"
-	"strings"
 	_ "time/tzdata"
 
-	"github.com/go-chi/chi/v5"
-
-	"github.com/therealmcsparrow/mcharbor/core/apispec"
 	"github.com/therealmcsparrow/mcharbor/core/docker"
 	"github.com/therealmcsparrow/mcharbor/core/helpermode"
 	"github.com/therealmcsparrow/mcharbor/core/module"
@@ -24,7 +19,6 @@ import (
 	// Blank import: keeps the third-party SDKs plugins compile against pinned
 	// as direct dependencies of the host module (see core/sdkcompat).
 	_ "github.com/therealmcsparrow/mcharbor/core/sdkcompat"
-	appversion "github.com/therealmcsparrow/mcharbor/core/version"
 	// Blank import: links every module, each of which registers itself from init().
 	_ "github.com/therealmcsparrow/mcharbor/internal/modules"
 	"github.com/therealmcsparrow/mcharbor/modules/settings"
@@ -105,38 +99,6 @@ func run() int {
 		return code
 	}
 	return p.serve(r)
-}
-
-// emit writes the route table or the OpenAPI document when asked to and reports that
-// the process should exit instead of serving.
-func (p *platform) emit(r chi.Router) (int, bool) {
-	if path := os.Getenv(routeDumpEnv); path != "" {
-		if err := writeRouteTable(path, r); err != nil {
-			p.logger.Error("failed to write the route table", "path", path, "error", err)
-			return 1, true
-		}
-		return 0, true
-	}
-	path := os.Getenv(apispec.EmitEnv)
-	if path == "" {
-		return 0, false
-	}
-	if err := apispec.WriteDocument(path, p.app.Spec, appversion.Current()); err != nil {
-		p.logger.Error("failed to write OpenAPI document", "path", path, "error", err)
-		return 1, true
-	}
-	unrecorded, err := apispec.Unrecorded(p.app.Spec, r)
-	if err != nil {
-		p.logger.Error("failed to walk the router for unrecorded routes", "error", err)
-		return 1, true
-	}
-	driftPath := filepath.Join(filepath.Dir(path), "unrecorded-routes.txt")
-	if err := os.WriteFile(driftPath, []byte(strings.Join(unrecorded, "\n")+"\n"), 0o644); err != nil {
-		p.logger.Error("failed to write the unrecorded route list", "path", driftPath, "error", err)
-		return 1, true
-	}
-	p.logger.Info("wrote OpenAPI document", "path", path, "operations", p.app.Spec.Len(), "unrecorded", len(unrecorded))
-	return 0, true
 }
 
 // describeModules is what GET /api/system/modules reports: the host's modules in boot

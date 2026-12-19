@@ -196,7 +196,7 @@ func keptCounterpart(p string, relocs []keptReloc) (string, bool) {
 
 // keepRun is one keep-source relocation: the store it records into and what it copied.
 type keepRun struct {
-	ctx    context.Context
+	ctx    context.Context //nolint:containedctx // one relocation's lifetime: built and dropped inside a single call, and its copier and walker read it from every recursive step
 	store  *keepStore
 	m      *linuxMover
 	relocs []keptReloc

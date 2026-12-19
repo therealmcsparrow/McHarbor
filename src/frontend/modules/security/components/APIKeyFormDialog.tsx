@@ -9,12 +9,7 @@ import { Select } from '@resources/components/ui/Select';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@resources/components/ui/Dialog';
 import { PERM } from '@core/auth/permissionKeys';
 import { usePrincipalGrantOptions } from '../hooks/usePrincipalGrantOptions';
-import {
-  useCreateAPIKey,
-  useUpdateAPIKey,
-  type APIKey,
-  type CreateAPIKeyResult,
-} from '../hooks/useAPIKeys';
+import { useCreateAPIKey, useUpdateAPIKey, type APIKey, type CreateAPIKeyResult } from '../hooks/useAPIKeys';
 import { useAPIKeyForm } from '../hooks/useAPIKeyForm';
 import { APIKeyGrantFields } from './APIKeyGrantFields';
 import { APIKeyAllowListField } from './APIKeyAllowListField';
@@ -96,9 +91,7 @@ export function APIKeyFormDialog({
           )}
 
           {unverified && (
-            <p role="status" className="text-sm text-muted-foreground">
-              {t('apiKeys.principalGrantsUnverified')}
-            </p>
+            <output className="block text-sm text-muted-foreground">{t('apiKeys.principalGrantsUnverified')}</output>
           )}
 
           <APIKeyGrantFields

@@ -70895,7 +70895,7 @@
               "settings.view"
             ],
             "match": "all",
-            "scope": "environment"
+            "scope": "global"
           }
         ]
       },
@@ -70967,7 +70967,7 @@
               "settings.manage"
             ],
             "match": "all",
-            "scope": "environment"
+            "scope": "global"
           }
         ]
       }
@@ -97114,14 +97114,14 @@
               "users.manage"
             ],
             "match": "all",
-            "scope": "global"
+            "scope": "environment"
           },
           {
             "keys": [
               "api_keys.manage"
             ],
             "match": "all",
-            "scope": "global"
+            "scope": "environment"
           }
         ]
       },
@@ -97203,14 +97203,14 @@
               "users.manage"
             ],
             "match": "all",
-            "scope": "global"
+            "scope": "environment"
           },
           {
             "keys": [
               "api_keys.manage"
             ],
             "match": "all",
-            "scope": "global"
+            "scope": "environment"
           }
         ]
       }
@@ -97271,14 +97271,14 @@
               "users.manage"
             ],
             "match": "all",
-            "scope": "global"
+            "scope": "environment"
           },
           {
             "keys": [
               "api_keys.manage"
             ],
             "match": "all",
-            "scope": "global"
+            "scope": "environment"
           }
         ]
       },

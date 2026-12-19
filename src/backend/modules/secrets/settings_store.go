@@ -6,7 +6,6 @@ package secrets
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"time"
 
@@ -35,13 +34,12 @@ func NewSettingsStore(db *sql.DB) *SettingsStore { return &SettingsStore{db: db}
 
 // Load returns the settings; a missing row is the default, which is solo reveal off.
 func (s *SettingsStore) Load(ctx context.Context) (VaultSettings, error) {
-	var value string
-	err := s.db.QueryRowContext(ctx, "SELECT value FROM secrets_meta WHERE id = ?", soloRevealKey).Scan(&value)
-	if errors.Is(err, sql.ErrNoRows) {
-		return VaultSettings{}, nil
-	}
+	value, found, err := metaStore{db: s.db}.get(ctx, soloRevealKey)
 	if err != nil {
 		return VaultSettings{}, fmt.Errorf("reading the solo-reveal setting: %w", err)
+	}
+	if !found {
+		return VaultSettings{}, nil
 	}
 	return VaultSettings{SoloReveal: value == "on"}, nil
 }
@@ -53,10 +51,7 @@ func (s *SettingsStore) SetSoloReveal(ctx context.Context, on bool) error {
 		value = "on"
 	}
 	now := time.Now().UTC().Format(time.RFC3339)
-	if _, err := s.db.ExecContext(ctx, `
-		INSERT INTO secrets_meta (id, value, created_at, updated_at) VALUES (?, ?, ?, ?)
-		ON CONFLICT (id) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
-	`, soloRevealKey, value, now, now); err != nil {
+	if err := (metaStore{db: s.db}).put(ctx, soloRevealKey, value, now); err != nil {
 		return fmt.Errorf("saving the solo-reveal setting: %w", err)
 	}
 	return nil

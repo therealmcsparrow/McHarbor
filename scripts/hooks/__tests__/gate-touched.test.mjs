@@ -328,7 +328,8 @@ test('parseGofmtDiff: maps removed lines to their current-file line numbers', ()
 
 test('parseGoVet: reads relative .\\ paths and vet.exe-prefixed lines against the module dir', () => {
   const out = '# x/modules/a\nvet.exe: .\\modules\\a\\a.go:6:13: string literal not terminated\nmodules/a/b.go:9:2: fmt.Printf format %d has arg "s" of wrong type string\n';
-  const findings = parseGoVet(out, 'Z:\\repo\\src\\backend');
+  // A module dir native to this platform: a Windows drive path is not absolute on Linux.
+  const findings = parseGoVet(out, join(tmpdir(), 'repo', 'src', 'backend'));
   assert.equal(findings.length, 2);
   assert.equal(findings[0].line, 6);
   assert.match(findings[0].file, /src[\\/]backend[\\/]modules[\\/]a[\\/]a\.go$/);

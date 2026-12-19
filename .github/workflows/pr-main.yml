@@ -38,7 +38,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
-          go-version: '1.27.4'
+          go-version: '1.27.5'
           cache: true
 
       - name: Set up Node
@@ -49,22 +49,18 @@ jobs:
           cache-dependency-path: src/frontend/package-lock.json
 
       - name: Verify Go build
-        continue-on-error: true  # TEMP: list every failure
         working-directory: src/backend
         run: go build ./...
 
       - name: Verify Go vet
-        continue-on-error: true  # TEMP: list every failure
         working-directory: src/backend
         run: go vet ./...
 
       - name: Permission and route contract
-        continue-on-error: true  # TEMP: list every failure
         working-directory: src/backend
         run: go test ./core/rbac/ ./core/apispec/ ./api/
 
       - name: OpenAPI document is current
-        continue-on-error: true  # TEMP: list every failure
         working-directory: src/backend
         shell: bash
         run: |
@@ -77,11 +73,9 @@ jobs:
           fi
 
       - name: OpenAPI document is valid
-        continue-on-error: true  # TEMP: list every failure
         run: npx -y @redocly/cli@2 lint --extends=minimal src/backend/api/openapi.json
 
       - name: Terraform provider matches the current spec
-        continue-on-error: true  # TEMP: list every failure
         working-directory: src/terraform-provider-mcharbor
         shell: bash
         env:
@@ -98,7 +92,6 @@ jobs:
           go test ./...
 
       - name: mcharbor CLI matches the current spec
-        continue-on-error: true  # TEMP: list every failure
         working-directory: src/cli
         shell: bash
         env:
@@ -116,7 +109,6 @@ jobs:
           CGO_ENABLED=0 go build -o /dev/null .
 
       - name: OpenAPI document generates a Go client
-        continue-on-error: true  # TEMP: list every failure
         shell: bash
         run: |
           set -euo pipefail
@@ -131,14 +123,12 @@ jobs:
           go build ./...
 
       - name: Verify Agent build
-        continue-on-error: true  # TEMP: list every failure
         working-directory: src/agent
         env:
           GOWORK: 'off'
         run: go build ./...
 
       - name: Install npm dependencies
-        continue-on-error: true  # TEMP: list every failure
         working-directory: src/frontend
         run: npm ci --legacy-peer-deps
 
@@ -149,22 +139,18 @@ jobs:
         run: npm ci --legacy-peer-deps
 
       - name: Verify TypeScript build
-        continue-on-error: true  # TEMP: list every failure
         working-directory: src/frontend
         run: npx tsc -b
 
       - name: Frontend tests
-        continue-on-error: true  # TEMP: list every failure
         working-directory: src/frontend
         run: npm test
 
       - name: Verify frontend build
-        continue-on-error: true  # TEMP: list every failure
         working-directory: src/frontend
         run: npm run build
 
       - name: Prepare ruleguard DSL
-        continue-on-error: true  # TEMP: list every failure
         shell: bash
         run: |
           set -euo pipefail
@@ -176,7 +162,6 @@ jobs:
           GO111MODULE=off go install github.com/quasilyte/go-ruleguard/dsl
 
       - name: golangci-lint (backend)
-        continue-on-error: true  # TEMP: list every failure
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a
         env:
           GOWORK: off
@@ -187,7 +172,6 @@ jobs:
           only-new-issues: ${{ github.event_name == 'pull_request' }}
 
       - name: golangci-lint (agent)
-        continue-on-error: true  # TEMP: list every failure
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a
         env:
           GOWORK: off
@@ -198,7 +182,6 @@ jobs:
           only-new-issues: ${{ github.event_name == 'pull_request' }}
 
       - name: golangci-lint (cli)
-        continue-on-error: true  # TEMP: list every failure
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a
         env:
           GOWORK: off
@@ -209,7 +192,6 @@ jobs:
           only-new-issues: ${{ github.event_name == 'pull_request' }}
 
       - name: govulncheck
-        continue-on-error: true  # TEMP: list every failure
         shell: bash
         env:
           GOWORK: off
@@ -222,7 +204,6 @@ jobs:
           exit "$status"
 
       - name: Lint (Oxlint) and format check
-        continue-on-error: true  # TEMP: list every failure
         working-directory: src/frontend
         run: npm run lint && npm run format:check
 
@@ -232,27 +213,22 @@ jobs:
         run: npm run knip:report
 
       - name: i18n keys resolve and locales are in sync
-        continue-on-error: true  # TEMP: list every failure
         run: |
           node scripts/sanity/i18n/verify-keys.mjs
           node scripts/sanity/i18n/sync-locales.mjs
 
       - name: i18n translation ratchet
-        continue-on-error: true  # TEMP: list every failure
         shell: pwsh
-        run: ./scripts/sanity/i18n-untranslated/check.ps1 -Ratchet .instructions/sanity/baselines/i18n-untranslated-ratchet.json
+        run: ./scripts/sanity/i18n-untranslated/check.ps1 -Ratchet scripts/sanity/i18n-untranslated/ratchet-baseline.json
 
       - name: Hook guardrail tests
-        continue-on-error: true  # TEMP: list every failure
         run: node --test scripts/hooks/__tests__/*.test.mjs
 
       - name: Sanity checks
-        continue-on-error: true  # TEMP: list every failure
         shell: pwsh
         run: ./scripts/sanity/run-all.ps1 -Check security,code-quality,modularity,ui-consistency,error-visualization,copyright,code-comments,go-standards,react-standards,permissions,plugin-host-coupling,plugin-isolation,duplication -FailOn fail -SkipNetwork
 
       - name: gitleaks
-        continue-on-error: true  # TEMP: list every failure
         shell: bash
         run: |
           set -euo pipefail
@@ -260,7 +236,6 @@ jobs:
           "$RUNNER_TEMP/gitleaks" detect --no-git -s src --config .gitleaks.toml --redact --verbose
 
       - name: Verify version lockstep
-        continue-on-error: true  # TEMP: list every failure
         shell: bash
         run: |
           set -euo pipefail
@@ -286,7 +261,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
-          go-version: '1.27.4'
+          go-version: '1.27.5'
           cache-dependency-path: |
             src/backend/go.sum
             src/agent/go.sum

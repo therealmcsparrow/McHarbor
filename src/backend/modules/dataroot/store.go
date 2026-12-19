@@ -139,7 +139,24 @@ func (s *Store) Allocations(ctx context.Context, envID string) ([]Allocation, er
 // Claim takes a.Name on envID in one transaction. A live owner, or a released folder of another
 // kind, refuses with a NameTakenError; a released folder of the same kind is reclaimed and
 // reported as reused. The unique (environment, name) key makes a concurrent loser fail the same way.
+//
+// The transaction reads before it writes, so a rival that commits in between leaves it a stale
+// snapshot (SQLITE_BUSY_SNAPSHOT), which busy_timeout cannot wait out. It is re-run whole, and
+// the second pass then sees the winner's row and refuses with NameTakenError.
 func (s *Store) Claim(ctx context.Context, envID string, a Allocation) (Allocation, bool, error) {
+	var (
+		got    Allocation
+		reused bool
+	)
+	err := coredb.RetryOnBusy(ctx, 8, func() error {
+		var err error
+		got, reused, err = s.claimOnce(ctx, envID, a)
+		return err
+	})
+	return got, reused, err
+}
+
+func (s *Store) claimOnce(ctx context.Context, envID string, a Allocation) (Allocation, bool, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return Allocation{}, false, fmt.Errorf("claiming %s: %w", a.Name, err)

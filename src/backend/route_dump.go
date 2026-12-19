@@ -7,12 +7,16 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"path/filepath"
 	"reflect"
 	"runtime"
 	"sort"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
+
+	"github.com/therealmcsparrow/mcharbor/core/apispec"
+	appversion "github.com/therealmcsparrow/mcharbor/core/version"
 )
 
 // routeDumpEnv names the file the route table is written to before the process
@@ -70,4 +74,36 @@ func funcName(f any) string {
 		return fn.Name()
 	}
 	return "?"
+}
+
+// emit writes the route table or the OpenAPI document when asked to and reports that
+// the process should exit instead of serving.
+func (p *platform) emit(r chi.Router) (int, bool) {
+	if path := os.Getenv(routeDumpEnv); path != "" {
+		if err := writeRouteTable(path, r); err != nil {
+			p.logger.Error("failed to write the route table", "path", path, "error", err)
+			return 1, true
+		}
+		return 0, true
+	}
+	path := os.Getenv(apispec.EmitEnv)
+	if path == "" {
+		return 0, false
+	}
+	if err := apispec.WriteDocument(path, p.app.Spec, appversion.Current()); err != nil {
+		p.logger.Error("failed to write OpenAPI document", "path", path, "error", err)
+		return 1, true
+	}
+	unrecorded, err := apispec.Unrecorded(p.app.Spec, r)
+	if err != nil {
+		p.logger.Error("failed to walk the router for unrecorded routes", "error", err)
+		return 1, true
+	}
+	driftPath := filepath.Join(filepath.Dir(path), "unrecorded-routes.txt")
+	if err := os.WriteFile(driftPath, []byte(strings.Join(unrecorded, "\n")+"\n"), 0o644); err != nil {
+		p.logger.Error("failed to write the unrecorded route list", "path", driftPath, "error", err)
+		return 1, true
+	}
+	p.logger.Info("wrote OpenAPI document", "path", path, "operations", p.app.Spec.Len(), "unrecorded", len(unrecorded))
+	return 0, true
 }

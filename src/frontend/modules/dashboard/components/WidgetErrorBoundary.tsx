@@ -49,7 +49,7 @@ class WidgetErrorBoundaryInner extends Component<
       <div className="flex h-full flex-col items-center justify-center gap-2 px-4 py-3 text-center">
         <IconAlertTriangle className="size-5 text-warning" aria-hidden="true" />
         <p className="text-sm font-medium text-foreground">{t('widget.failed', { title })}</p>
-        <p className="line-clamp-2 text-xs text-muted-foreground">{error.message}</p>
+        <p className="max-h-24 overflow-y-auto text-xs break-words text-muted-foreground">{error.message}</p>
         <Button variant="outline" size="sm" onClick={() => this.setState({ error: null })}>
           <IconRefresh className="size-3.5" />
           {t('widget.retry')}
