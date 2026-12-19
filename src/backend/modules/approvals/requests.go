@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/rs/xid"
@@ -187,7 +188,7 @@ func (s *Service) Get(ctx context.Context, id string) (*Request, error) {
 }
 
 func (s *Service) decisions(ctx context.Context, id string) ([]Decision, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, approver_id, approver_name, decision, note, created_at
+	rows, err := s.db.QueryContext(ctx, `SELECT id, approver_id, approver_name, decision, note, created_at, via_id, via_name
 		FROM approval_decisions WHERE request_id = ? ORDER BY created_at LIMIT 100`, id)
 	if err != nil {
 		return nil, fmt.Errorf("listing decisions: %w", err)
@@ -196,7 +197,7 @@ func (s *Service) decisions(ctx context.Context, id string) ([]Decision, error) 
 	out := []Decision{}
 	for rows.Next() {
 		var d Decision
-		if err := rows.Scan(&d.ID, &d.ApproverID, &d.ApproverName, &d.Decision, &d.Note, &d.CreatedAt); err != nil {
+		if err := rows.Scan(&d.ID, &d.ApproverID, &d.ApproverName, &d.Decision, &d.Note, &d.CreatedAt, &d.ViaID, &d.Via); err != nil {
 			return nil, fmt.Errorf("scanning decision: %w", err)
 		}
 		out = append(out, d)
@@ -212,11 +213,18 @@ type PermissionCheck func(ctx context.Context, perm, envID string) (bool, error)
 // of duties), any deny closes the request, and the request is approved only
 // once the rule's count of distinct approvers is reached.
 func (s *Service) Decide(ctx context.Context, id, approverID, approverName string, in DecideInput, can PermissionCheck) (*Request, error) {
+	return s.DecideVia(ctx, id, approverID, approverName, nil, in, can)
+}
+
+// DecideVia is Decide for a decision a service principal carries for the approver: every check
+// runs against approverID, and the stored decision names via. A principal that filed the request
+// cannot carry its approval either. A nil via is a plain Decide.
+func (s *Service) DecideVia(ctx context.Context, id, approverID, approverName string, via *Via, in DecideInput, can PermissionCheck) (*Request, error) {
 	req, err := s.Get(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	if req.RequesterID == approverID {
+	if req.RequesterID == approverID || (via != nil && req.RequesterID == via.ID) {
 		return nil, ErrSelfApproval
 	}
 	switch req.Status {
@@ -250,9 +258,16 @@ func (s *Service) Decide(ctx context.Context, id, approverID, approverName strin
 		decision = "approve"
 	}
 	now := s.stamp()
+	var viaID, viaName string
+	if via != nil {
+		viaID, viaName = via.ID, via.Name
+	}
 	err = s.inTx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO approval_decisions (id, request_id, approver_id, approver_name, decision, note, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, xid.New().String(), id, approverID, approverName, decision, in.Note, now, now); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO approval_decisions (id, request_id, approver_id, approver_name, decision, note, via_id, via_name, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, xid.New().String(), id, approverID, approverName, decision, in.Note, viaID, viaName, now, now); err != nil {
+			if isUniqueViolation(err) {
+				return ErrAlreadyDecided
+			}
 			return fmt.Errorf("recording decision: %w", err)
 		}
 		var res sql.Result
@@ -359,6 +374,13 @@ func (s *Service) Finish(ctx context.Context, id string, status int, code string
 		return nil, fmt.Errorf("finishing approval: %w", err)
 	}
 	return s.Get(ctx, id)
+}
+
+// isUniqueViolation reports a unique-index violation on any supported driver, which on a decision means a
+// concurrent vote by the same approver committed between the duplicate check and the insert.
+func isUniqueViolation(err error) bool {
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "unique") || strings.Contains(msg, "duplicate")
 }
 
 // inTx runs fn in a transaction bound to ctx, so a cancelled request abandons the decision instead of committing it.

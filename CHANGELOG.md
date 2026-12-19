@@ -2,6 +2,18 @@
 
 All notable changes to McHarbor are documented in this file.
 
+## [2026.12.03] - 2026-12-19
+
+Alert acknowledgement with its own permission, API keys for service principals, and approvals decided on behalf of a
+person, so a phone or an integration such as Home Assistant can act with narrow rights. Upgrade migrations give
+existing roles the new permission and add two columns to approval decisions.
+
+### Added
+
+- **`alerts.acknowledge` permission.** Acknowledging a firing alert (`POST /api/alerts/{id}/acknowledge`, `mcharbor alert ack`) now accepts `alerts.acknowledge` or `alerts.manage`, so a phone, an integration or an on-call role can acknowledge alerts without being able to edit, test or delete rules. The key is global, like `alerts.view` and `alerts.manage`. On upgrade a migration gives `alerts.acknowledge` to every role, role preset and API key scope that holds `alerts.manage`. It also copies every per-user override on `alerts.manage` (a grant or a deny) and every binding in an RBAC deny policy to `alerts.acknowledge`, with the same scope and expiry, so a user denied `alerts.manage` stays denied. Nobody loses the ability to acknowledge.
+- **API keys for service principals.** An admin holding both `users.manage` and `api_keys.manage`, both global, can create, list and revoke API keys for a service principal (`POST` and `GET /api/users/{id}/api-keys`, `DELETE /api/users/{id}/api-keys/{keyId}`). The service principal's page has a **Create API key** button that shows the key once. A person's account is refused with 400, and the grants are checked against the service principal's own permissions, so a key can never exceed them, whatever the admin holds. Each creation is audited as `api_key.created_for_principal` (warning) with the principal and the key name, never the key. `GET /api/auth/me/permissions` now also returns `kind`, `user` or `service`.
+- **Decide an approval on behalf of a person.** `POST /api/approvals/{id}/decide` takes `onBehalfOf`, a McHarbor username, from a service principal only; any other caller gets 403 with reason `on_behalf_service_only`. The vote counts as that person's, and McHarbor checks the person, the principal and the key together: the person needs `approvals.decide` and the rule's approver permission in the request's environment, the principal's own permissions bound the vote too, and the key's scopes still gate the route. These are refused with 403: the requester, whether that is the named person or the principal itself (`separation_of_duties`), and a person without the permission (`approver_permission`). A second vote by the same person is refused with 409 (`already_decided`). A username the principal may not name, that is an unknown name, another service principal, or a user who is inactive, disabled or locked, always gets the same 403 with reason `on_behalf_rejected`, so a caller cannot find out which usernames exist; the audit row keeps the real reason. The decision shows the person as approver and "via <principal>" in the approvals list (`via` and `viaId` on each decision). Every refusal is audited as `approval.on_behalf_refused` (warning), and an accepted decision as `approval.approve` or `approval.deny` with both names. A service principal that names nobody decides as itself, as before. `GET /api/auth/me/permissions` now returns `features` on every response, with `approvals.on_behalf` on a server that supports this, so a client such as Home Assistant can tell an older server from a newer one. A migration adds two columns to `approval_decisions`; existing decisions have an empty `via`.
+
 ## [2026.12.02] - 2026-12-06
 
 A data root per environment, with a safe move of existing workloads, and Podman and Compute that follow it. Update

@@ -248,7 +248,7 @@ const FLOOR: Record<string, number> = {
   'modules/security/components/governance/BulkUserActionDialog.test.tsx': 5,
   'modules/security/components/governance/UserLifecycleTab.test.tsx': 4,
   'modules/security/components/governance/BreakGlassSelfPanel.test.tsx': 1,
-  'modules/security/components/governance/ApprovalRequestCard.test.tsx': 3,
+  'modules/security/components/governance/ApprovalRequestCard.test.tsx': 5,
   'modules/abac/components/PolicyEditor.test.tsx': 2,
   'resources/components/security/PoliciesSection.grant.test.tsx': 1,
   'modules/security/components/ElevationsTab.test.tsx': 2,
@@ -464,6 +464,8 @@ const FLOOR: Record<string, number> = {
   'modules/stacks/components/tabs/EnvImportDialog.test.tsx': 9,
   'modules/stacks/components/tabs/EnvironmentTab.import.test.tsx': 3,
   'modules/gitops/components/PreviewRouting.test.tsx': 7,
+  'core/auth/alertsAcknowledgePermission.test.ts': 2,
+  'modules/security/components/ServicePrincipalKeyAction.test.tsx': 4,
 };
 
 function countTests(source: string): number {

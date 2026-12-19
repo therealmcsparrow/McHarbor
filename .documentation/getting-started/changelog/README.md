@@ -38,6 +38,20 @@ backing up the data volume is step 1.
 
 ## Current release
 
+### 2026.12.03 (2026-12-19)
+
+Acknowledging a firing alert now accepts the new `alerts.acknowledge` permission as well as `alerts.manage`, so a
+phone, an integration or an on-call role can acknowledge alerts without editing, testing or deleting rules. An admin
+holding `users.manage` and `api_keys.manage` can create, list and revoke API keys for a service principal. A service
+principal can decide an approval on behalf of a named person with `onBehalfOf`, and `GET /api/auth/me/permissions`
+returns `kind` and `features` so a client such as Home Assistant can tell an older server from a newer one. See
+[Service principals](../../screens/security/service-principals/README.md) and
+[Approvals](../../screens/security/governance/approvals.md).
+
+**What an upgrade asks of you:** nothing to do by hand. Upgrade migrations give `alerts.acknowledge` to every role,
+role preset and API key scope that held `alerts.manage`, copy each per-user override and RBAC deny binding on
+`alerts.manage` so a denied user stays denied, and add two columns to `approval_decisions`.
+
 ### 2026.12.02 (2026-12-06)
 
 An environment can have a data root: a folder on its host where new stacks, App Store apps and containers keep
@@ -171,6 +185,7 @@ The full 2026.10.01 entry, including Fixed and Security, is in
 
 | Version | Date | What landed |
 |---|---|---|
+| **2026.12.03** | 2026-12-19 | New `alerts.acknowledge` permission, API keys for service principals, and approvals decided on behalf of a person. |
 | **2026.12.02** | 2026-12-06 | Data root per environment, with a safe move of existing workloads; Podman and Compute follow it; new `data_root.move` permission. |
 | **2026.12.01** | 2026-12-05 | Safe container updates, builds from Git, two-way GitOps, SBOMs, configuration as code, maintenance mode, public status pages, Podman environments, MCP server; signed generic webhooks and no SOCKS proxy for Git. |
 | **2026.11.03** | 2026-11-09 | Configurable backup temp location with startup, hourly and on-demand cleanup; `mcharbor backup temp status` and `clean`; every plugin rebuilt and requiring 2026.11.03. |

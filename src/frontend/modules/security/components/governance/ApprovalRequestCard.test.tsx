@@ -66,3 +66,27 @@ describe('ApprovalRequestCard for a plugin proposal', () => {
     expect(screen.getByRole('button', { name: 'Run now' })).toBeInTheDocument();
   });
 });
+
+describe('ApprovalRequestCard decisions made through a service principal', () => {
+  const held: ApprovalRequest = { ...sourced, sourcePlugin: undefined, sourceSubject: undefined, category: 'container.remove' };
+  const decision = {
+    id: 'd1',
+    approverId: 'u-bob',
+    approverName: 'bob',
+    decision: 'approve' as const,
+    note: '',
+    createdAt: '2026-12-03T00:00:00Z',
+  };
+
+  it('shows "via <principal>" next to the person who decided', () => {
+    renderCard({ ...held, decisions: [{ ...decision, via: 'home-assistant', viaId: 'svc1' }] }, 'someone-else');
+    expect(screen.getByText('via home-assistant')).toBeInTheDocument();
+    expect(screen.getByText(/Approved by bob/)).toBeInTheDocument();
+  });
+
+  it('shows no via for a person who decided for themselves', () => {
+    renderCard({ ...held, decisions: [decision] }, 'someone-else');
+    expect(screen.getByText(/Approved by bob/)).toBeInTheDocument();
+    expect(screen.queryByText(/^via /)).not.toBeInTheDocument();
+  });
+});

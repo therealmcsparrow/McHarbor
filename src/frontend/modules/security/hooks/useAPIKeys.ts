@@ -127,13 +127,20 @@ export function useAPIKeyGrantOptions(enabled: boolean) {
   });
 }
 
-export function useCreateAPIKey() {
+/**
+ * Create a key. With `principalId` the key is minted for that service
+ * principal through POST /users/{id}/api-keys (users.manage and
+ * api_keys.manage); the server checks the grants against the principal, not
+ * the caller. Without it the key belongs to the caller.
+ */
+export function useCreateAPIKey(principalId?: string) {
   const queryClient = useQueryClient();
   const { t } = useTranslation('security');
+  const path = principalId ? `/users/${encodeURIComponent(principalId)}/api-keys` : '/api-keys';
 
   return useMutation({
     mutationFn: (body: { name: string; expiresAt?: string } & APIKeyGrantInput) =>
-      api.post<CreateAPIKeyResult>('/api-keys', body).then(assertSuccess),
+      api.post<CreateAPIKeyResult>(path, body).then(assertSuccess),
     meta: { success: () => t('toast.keyCreated') },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['api-keys'] });

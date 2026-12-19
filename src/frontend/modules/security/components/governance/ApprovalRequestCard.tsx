@@ -131,6 +131,7 @@ export function ApprovalRequestCard({
                   date: formatDate(d.createdAt),
                 },
               )}
+              {d.via && <span className="ml-1">{t('governance.approvals.decisionVia', { principal: d.via })}</span>}
               {d.note && (
                 <span className="ml-1 text-foreground">{t('governance.approvals.noteQuoted', { note: d.note })}</span>
               )}

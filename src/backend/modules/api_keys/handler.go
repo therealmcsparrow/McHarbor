@@ -263,12 +263,17 @@ func (h *Handler) HandleRevoke(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	id := chi.URLParam(r, "id")
-	key, ok := h.loadAccessible(w, r, user, id)
+	key, ok := h.loadAccessible(w, r, user, chi.URLParam(r, "id"))
 	if !ok {
 		return
 	}
+	h.retire(w, r, key, "")
+}
 
+// retire revokes an active key or deletes a revoked one and writes the response and the
+// audit row; details, when set, is recorded on that row. The ownership check is the caller's.
+func (h *Handler) retire(w http.ResponseWriter, r *http.Request, key *APIKey, details string) {
+	id := key.ID
 	if !key.IsActive {
 		if err := h.svc.Delete(r.Context(), id); err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
@@ -285,6 +290,7 @@ func (h *Handler) HandleRevoke(w http.ResponseWriter, r *http.Request) {
 			EntityType: "api_key",
 			EntityID:   id,
 			EntityName: key.Name,
+			Details:    details,
 		})
 
 		response.OKMsg(w, r, MsgAPIKeyDeleted)
@@ -306,6 +312,7 @@ func (h *Handler) HandleRevoke(w http.ResponseWriter, r *http.Request) {
 		EntityType: "api_key",
 		EntityID:   id,
 		EntityName: key.Name,
+		Details:    details,
 	})
 
 	response.OKMsg(w, r, MsgAPIKeyRevoked)

@@ -43,6 +43,10 @@ Values are normalised rather than rejected, so an unknown time format silently f
 **`GET /api/auth/me/permissions`** returns the caller's effective permission set: the union
 of direct roles, group-inherited roles, per-user overrides, ABAC policies and active
 elevations. The frontend gates affordances on it; the server still checks every request.
+The response also carries `kind`, `service` for a service principal and `user` for every other
+account, and `features`, the optional capabilities this server has. `features` holds
+`approvals.on_behalf` when a service principal may decide an approval for a named person. A
+response with no `features` field comes from an older server.
 
 **Session touch is not audited and takes no permission.** The session id comes from the
 cookie, never from the body, so there is no other session it could touch.

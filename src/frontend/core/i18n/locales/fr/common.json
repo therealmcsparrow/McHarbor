@@ -1521,6 +1521,11 @@
                      "description":  "Un aperçu rapide des derniers changements.",
                      "dismiss":  "Ignorer",
                      "gotIt":  "Compris",
+                     "2026_12_03":  {
+                                        "alertsAcknowledge":  { "title":  "Acquitter les alertes sans les gérer", "description":  "La nouvelle permission alerts.acknowledge permet à un rôle, à une intégration ou à un téléphone d'acquitter une alerte en cours sans alerts.manage. Tout ce qui avait alerts.manage l'a aussi après la mise à jour." },
+                                        "principalApiKeys":  { "title":  "Clés API pour les principaux de service", "description":  "Sécurité → Utilisateurs → un principal de service a désormais le bouton Créer une clé API. Il exige users.manage et api_keys.manage, affiche la clé une seule fois et ne lui donne jamais plus de droits que n'en a le principal." },
+                                        "approveOnBehalf":  { "title":  "Approuver au nom d'une personne", "description":  "Un principal de service, comme Home Assistant sur un téléphone, peut désormais trancher une approbation pour un utilisateur nommé. McHarbor vérifie ensemble la personne, le principal et la clé, refuse le demandeur et un second vote, et la liste des approbations affiche la décision via le principal." }
+                                    },
                      "2026_12_02":  {
                                         "scanExports":  {
                                                            "title":  "Export des analyses, filtre des correctifs et résumés d'analyses",

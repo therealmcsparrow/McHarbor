@@ -179,7 +179,8 @@ returns the same list at runtime, with any keys plugins have added.
 | `webhooks.manage` | global | Create / edit webhooks |
 | `webhooks.delete` | global | Delete webhooks |
 | `alerts.view` | global | List alert rules |
-| `alerts.manage` | global | Create / edit alert rules |
+| `alerts.manage` | global | Create / edit alert rules; also acknowledges a firing alert |
+| `alerts.acknowledge` | global | Acknowledge a firing alert, without editing, testing or deleting rules |
 | `alerts.delete` | global | Delete alert rules |
 | `autoheal.view` | environment | List autoheal configurations |
 | `autoheal.manage` | environment | Configure autoheal |

@@ -9,8 +9,16 @@ Rules that watch metrics and container state, and where they deliver.
 | Key | What it unlocks |
 |---|---|
 | `alerts.view` | See rules and history |
-| `alerts.manage` | Create and change rules |
+| `alerts.manage` | Create and change rules; also acknowledge a firing alert |
+| `alerts.acknowledge` | Acknowledge a firing alert and nothing else |
 | `alerts.delete` | Delete a rule |
+
+Acknowledging marks one firing state (an environment and a subject) as seen, which stops
+cooldown re-notification. `alerts.acknowledge` exists so a phone, an integration or an
+on-call role can do this without being able to edit, test or delete rules. On upgrade every
+role, role preset, API key and deny policy that held `alerts.manage` also got
+`alerts.acknowledge`, and a per-user grant or deny on `alerts.manage` was copied with the
+same scope and expiry, so nobody lost the ability and nobody who was denied gained it.
 
 A section you lack the key for renders **disabled with a tooltip naming it**, rather than
 opening onto an empty panel.

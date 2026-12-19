@@ -14,6 +14,22 @@ export type WhatsNewItem = {
  * which WhatsNewOverlay records as seen without opening, so a release needs its own branch here.
  */
 export function getReleaseItems(version: string): WhatsNewItem[] {
+  if (version === '2026.12.03') {
+    return [
+      {
+        titleKey: 'whatsNew.2026_12_03.alertsAcknowledge.title',
+        descriptionKey: 'whatsNew.2026_12_03.alertsAcknowledge.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_03.principalApiKeys.title',
+        descriptionKey: 'whatsNew.2026_12_03.principalApiKeys.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_03.approveOnBehalf.title',
+        descriptionKey: 'whatsNew.2026_12_03.approveOnBehalf.description',
+      },
+    ];
+  }
   if (version === '2026.12.02') {
     return [
       {

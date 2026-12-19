@@ -6,7 +6,7 @@
 package permissions
 
 // SpecVersion is the McHarbor version whose API this CLI was generated from.
-const SpecVersion = "2026.12.02"
+const SpecVersion = "2026.12.03"
 
 var byOperation = map[string][]string{
 	"accessreviewCatalogExport":                []string{"permissions.view"},
@@ -60,7 +60,7 @@ var byOperation = map[string][]string{
 	"aiProvidersTest":                          []string{"settings.manage", "ai_assistant.manage"},
 	"aiProvidersUpdate":                        []string{"settings.manage", "ai_assistant.manage"},
 	"aiexplainExplain":                         []string{"ai_assistant.use", "containers.view"},
-	"alertsAcknowledge":                        []string{"alerts.manage"},
+	"alertsAcknowledge":                        []string{"alerts.acknowledge", "alerts.manage"},
 	"alertsConditions":                         []string{"alerts.view"},
 	"alertsCreate":                             []string{"alerts.manage"},
 	"alertsDelete":                             []string{"alerts.delete"},

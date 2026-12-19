@@ -64,7 +64,7 @@ count installs. It is on by default and you can turn it off.
 |---|---|
 | `install_id` | A random UUID generated once on this install. It is not derived from the hardware, the hostname or the licence instance id |
 | `instance_type` | `server` |
-| `version` | The McHarbor version, for example `2026.12.02` |
+| `version` | The McHarbor version, for example `2026.12.03` |
 | `build` | The build stamp of this release, for example `202612101013`. It tells two builds of one version apart. Left out when unknown |
 
 The daily licence check and an activation, which an install with a key sends, also carry the build beside the version.

@@ -1937,6 +1937,9 @@
           },
           "note": {
             "type": "string"
+          },
+          "onBehalfOf": {
+            "type": "string"
           }
         },
         "required": [
@@ -1963,6 +1966,12 @@
             "type": "string"
           },
           "note": {
+            "type": "string"
+          },
+          "via": {
+            "type": "string"
+          },
+          "viaId": {
             "type": "string"
           }
         },
@@ -2678,6 +2687,15 @@
             },
             "type": "object"
           },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "type": "string"
+          },
           "permissions": {
             "items": {
               "type": "string"
@@ -2690,7 +2708,9 @@
         },
         "required": [
           "permissions",
-          "wildcard"
+          "wildcard",
+          "kind",
+          "features"
         ],
         "type": "object"
       },
@@ -23937,7 +23957,7 @@
     },
     "description": "McHarbor exposes a self-hosted control plane API for Docker, remote agents, workflows, notifications, store content, and operational telemetry. Most routes return the shared { success, data?, error?, message?, code? } envelope and require either the session cookie or a Bearer API key. Environment-scoped routes select the target runtime with ?env=\u003cenvironmentId\u003e.\n\nThis document is generated from the running router. Every operation carries the permission it enforces as x-mcharbor-permission, or x-mcharbor-exempt naming why it enforces none.",
     "title": "McHarbor API",
-    "version": "2026.12.02"
+    "version": "2026.12.03"
   },
   "openapi": "3.0.3",
   "paths": {
@@ -27971,9 +27991,10 @@
         "x-mcharbor-permission": [
           {
             "keys": [
+              "alerts.acknowledge",
               "alerts.manage"
             ],
-            "match": "all",
+            "match": "any",
             "scope": "environment"
           }
         ]
@@ -88677,6 +88698,255 @@
           }
         ]
       }
+    },
+    "/api/users/{id}/api-keys": {
+      "get": {
+        "operationId": "apiKeysListForPrincipal",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/ApiKeys.APIKey"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List for principal",
+        "tags": [
+          "api_keys"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "users.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          },
+          {
+            "keys": [
+              "api_keys.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "apiKeysCreateForPrincipal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiKeys.CreateAPIKeyInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ApiKeys.CreateAPIKeyResult"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Create for principal",
+        "tags": [
+          "api_keys"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "users.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          },
+          {
+            "keys": [
+              "api_keys.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/users/{id}/api-keys/{keyId}": {
+      "delete": {
+        "operationId": "apiKeysRevokeForPrincipal",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Revoke for principal",
+        "tags": [
+          "api_keys"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "users.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          },
+          {
+            "keys": [
+              "api_keys.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "path",
+          "name": "keyId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
     },
     "/api/users/{id}/disable": {
       "parameters": [

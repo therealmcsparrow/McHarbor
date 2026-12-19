@@ -66,6 +66,11 @@ func (h *Handler) writeError(w http.ResponseWriter, r *http.Request, op string, 
 		response.ErrCodeWithData(w, r, http.StatusForbidden, i18n.ErrForbidden, reasonData{Reason: "separation_of_duties"})
 	case errors.Is(err, ErrApproverLacksPerm):
 		response.ErrCodeWithData(w, r, http.StatusForbidden, i18n.ErrRBACPermissionDenied, reasonData{Reason: "approver_permission"})
+	case errors.Is(err, ErrOnBehalfServiceOnly):
+		response.ErrCodeWithData(w, r, http.StatusForbidden, i18n.ErrForbidden, reasonData{Reason: "on_behalf_service_only"})
+	case errors.Is(err, ErrOnBehalfUnknownUser), errors.Is(err, ErrOnBehalfNotPerson), errors.Is(err, ErrOnBehalfUnavailable):
+		// One answer for every reason, so a caller cannot probe which usernames exist; the audit row keeps the reason.
+		response.ErrCodeWithData(w, r, http.StatusForbidden, i18n.ErrForbidden, reasonData{Reason: "on_behalf_rejected"})
 	case errors.Is(err, ErrNotRequester):
 		response.ErrCodeWithData(w, r, http.StatusForbidden, i18n.ErrForbidden, reasonData{Reason: "not_requester"})
 	case errors.Is(err, ErrAlreadyDecided):
@@ -238,14 +243,39 @@ func (h *Handler) HandleDecide(w http.ResponseWriter, r *http.Request) {
 		response.BadRequestCause(w, r, i18n.ErrInvalidBody, err)
 		return
 	}
+	approver := decider{id: user.ID, name: user.Username}
+	var via *Via
+	if in.OnBehalfOf != "" {
+		person, err := h.resolveOnBehalf(r, user, in.OnBehalfOf)
+		if err != nil {
+			h.writeError(w, r, "decide on behalf", err)
+			return
+		}
+		approver = decider{id: person.ID, name: person.Username, onBehalf: true}
+		via = &Via{ID: user.ID, Name: user.Username}
+	}
 	can := func(ctx context.Context, perm, env string) (bool, error) {
-		if user.ID == "system" {
+		if !approver.onBehalf && approver.id == "system" {
 			return true, nil
 		}
-		return h.app.RBACService.HasPermission(ctx, user.ID, env, rbac.Permission(perm))
+		if approver.onBehalf {
+			// The route gates a caller on approvals.decide, so the named user must hold it too, or a
+			// user who may not decide at all could be given a vote through the principal.
+			if ok, err := h.app.RBACService.HasPermission(ctx, approver.id, "", PermApprovalsDecide); err != nil || !ok {
+				return false, err
+			}
+			// The principal carries the vote, so its own rights bound it as well (key, principal and named user).
+			if ok, err := h.app.RBACService.HasPermission(ctx, via.ID, env, rbac.Permission(perm)); err != nil || !ok {
+				return false, err
+			}
+		}
+		return h.app.RBACService.HasPermission(ctx, approver.id, env, rbac.Permission(perm))
 	}
-	req, err := h.svc.Decide(r.Context(), chi.URLParam(r, "id"), user.ID, user.Username, in, can)
+	req, err := h.svc.DecideVia(r.Context(), chi.URLParam(r, "id"), approver.id, approver.name, via, in, can)
 	if err != nil {
+		if via != nil {
+			h.auditOnBehalfDecisionRefused(r, err, approver.name, via.Name)
+		}
 		h.writeError(w, r, "decide", err)
 		return
 	}
@@ -255,7 +285,12 @@ func (h *Handler) HandleDecide(w http.ResponseWriter, r *http.Request) {
 		action = "approval.approve"
 		severity = "success"
 	}
-	h.auditRequest(r, action, severity, req, "note="+in.Note)
+	extra := fmt.Sprintf("note=%q", in.Note)
+	if via != nil {
+		// The identities come first and the note is quoted last, so free text cannot pose as a field.
+		extra = fmt.Sprintf("decided_by=%s via=%s %s", approver.name, via.Name, extra)
+	}
+	h.auditRequest(r, action, severity, req, extra)
 	if req.SourcePlugin != "" {
 		h.sources.Deliver(r.Context(), user)
 		if fresh, err := h.svc.Get(r.Context(), req.ID); err == nil {
@@ -263,6 +298,74 @@ func (h *Handler) HandleDecide(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	response.OK(w, req)
+}
+
+// decider is who a decision counts as: the caller, or the person a service principal named.
+type decider struct {
+	id, name string
+	onBehalf bool
+}
+
+// resolveOnBehalf admits onBehalfOf only from a service principal and resolves the named person.
+// Every refusal is audited, because a person trying to vote as someone else is worth a reviewer's look.
+func (h *Handler) resolveOnBehalf(r *http.Request, caller *auth.User, username string) (*Person, error) {
+	service, err := h.app.RBACService.IsServicePrincipal(r.Context(), caller.ID)
+	if err != nil {
+		return nil, err
+	}
+	if !service {
+		h.auditOnBehalfRefused(r, "on_behalf_service_only", username)
+		return nil, ErrOnBehalfServiceOnly
+	}
+	person, err := h.svc.ResolvePerson(r.Context(), username)
+	if err != nil {
+		switch {
+		case errors.Is(err, ErrOnBehalfUnknownUser):
+			h.auditOnBehalfRefused(r, "unknown_user", username)
+		case errors.Is(err, ErrOnBehalfNotPerson):
+			h.auditOnBehalfRefused(r, "on_behalf_not_person", username)
+		case errors.Is(err, ErrOnBehalfUnavailable):
+			h.auditOnBehalfRefused(r, "on_behalf_user_unavailable", username)
+		}
+		return nil, err
+	}
+	return person, nil
+}
+
+// auditOnBehalfDecisionRefused records a refused on-behalf decision with both identities; the errors that
+// are not about who may vote (expired, no longer pending) leave no row.
+func (h *Handler) auditOnBehalfDecisionRefused(r *http.Request, err error, decidedBy, via string) {
+	var reason string
+	switch {
+	case errors.Is(err, ErrSelfApproval):
+		reason = "separation_of_duties"
+	case errors.Is(err, ErrApproverLacksPerm):
+		reason = "approver_permission"
+	case errors.Is(err, ErrAlreadyDecided):
+		reason = "already_decided"
+	default:
+		return
+	}
+	h.app.AuditLog.Log(r, audit.Entry{
+		Action:     "approval.on_behalf_refused",
+		Severity:   "warning",
+		EntityType: "approval",
+		EntityID:   chi.URLParam(r, "id"),
+		Details:    fmt.Sprintf("reason=%s decided_by=%q via=%q", reason, decidedBy, via),
+	})
+}
+
+func (h *Handler) auditOnBehalfRefused(r *http.Request, reason, username string) {
+	if len(username) > 64 {
+		username = username[:64]
+	}
+	h.app.AuditLog.Log(r, audit.Entry{
+		Action:     "approval.on_behalf_refused",
+		Severity:   "warning",
+		EntityType: "approval",
+		EntityID:   chi.URLParam(r, "id"),
+		Details:    fmt.Sprintf("reason=%s on_behalf_of=%q", reason, username),
+	})
 }
 
 // HandleCancel lets the requester withdraw an open request.

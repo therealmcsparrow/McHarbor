@@ -29,34 +29,49 @@ const exchangesPerMinute = 30
 // exactly that.
 func Mount(app *router.AppDeps) {
 	h := NewHandler(app)
+	app.RegisterProtectedRoutes(func(r *apispec.Router) { mountRoutes(r, app, h) })
+}
 
-	app.RegisterProtectedRoutes(func(r *apispec.Router) {
-		r.Route("/api-keys", func(r *apispec.Router) {
-			read := rbac.RequireAnyPermission(app.RBACService, PermAPIKeysView, rbac.PermAPIKeysManage)
-			manage := rbac.RequirePermission(app.RBACService, rbac.PermAPIKeysManage)
-			settings := rbac.RequireGlobalPermission(app.RBACService, rbac.PermSettingsManage)
+// mountRoutes registers the routes on r, so a test can mount them behind the real gates.
+func mountRoutes(r *apispec.Router, app *router.AppDeps, h *Handler) {
+	// Keys of a service principal, managed by an administrator rather than by the owner.
+	// Both permissions are required and both are global: users.manage says the caller may
+	// administer that account, api_keys.manage says they may mint credentials at all.
+	// The /api-keys routes cannot serve this: a service principal never signs in, and
+	// another owner's keys are reachable there only with api_keys.view.
+	principal := r.With(
+		rbac.RequireGlobalPermission(app.RBACService, rbac.PermUsersManage),
+		rbac.RequireGlobalPermission(app.RBACService, rbac.PermAPIKeysManage),
+	)
+	principal.Post("/users/{id}/api-keys", h.HandleCreateForPrincipal, apispec.Request(CreateAPIKeyInput{}), apispec.Response(CreateAPIKeyResult{}))
+	principal.Get("/users/{id}/api-keys", h.HandleListForPrincipal, apispec.Response([]APIKey{}))
+	principal.Delete("/users/{id}/api-keys/{keyId}", h.HandleRevokeForPrincipal)
 
-			r.With(read).Get("/", h.HandleList, apispec.Response([]APIKey{}),
-				apispec.Query("rotateAfterDays", "Flag active keys older than this many days as due for rotation; 90 when empty."),
-				apispec.Query("expiringWithinDays", "Flag active keys expiring within this many days; 14 when empty."))
-			r.With(manage).Get("/options", h.HandleGrantOptions)
-			// Declared before /{id} so the static segment reads first, even
-			// though chi would prefer it regardless of order.
-			r.With(settings).Delete("/usage", h.HandleClearUsage)
-			r.With(read).Get("/{id}", h.HandleDetail, apispec.Response(APIKeyDetail{}))
-			r.With(read).Get("/{id}/usage", h.HandleUsageSeries, apispec.Query("from", ""), apispec.Query("range", ""), apispec.Query("to", ""))
-			r.With(read).Get("/{id}/usage/events", h.HandleUsageEvents, apispec.Paginated(), apispec.Query("auth_outcome", ""), apispec.Query("environment_id", ""), apispec.Query("from", ""), apispec.Query("method", ""), apispec.Query("status_class", ""), apispec.Query("to", ""))
-			r.With(manage).Post("/", h.HandleCreate, apispec.Request(CreateAPIKeyInput{}), apispec.Response(CreateAPIKeyResult{}))
-			r.With(manage).Patch("/{id}", h.HandleUpdate, apispec.Request(UpdateAPIKeyInput{}), apispec.Response(APIKey{}))
-			r.With(manage).Delete("/{id}", h.HandleRevoke)
-			// Rotation revokes the old secret and issues a new one with the same
-			// grants; it is a change to the key, so manage is the right key.
-			r.With(manage).Post("/{id}/rotate", h.HandleRotate, apispec.Response(CreateAPIKeyResult{}))
-			// Exchange needs no permission key: a CI key rarely holds api_keys.manage, and the
-			// child it mints can never exceed the calling key. Throttled per client address.
-			r.With(middleware.RateLimit(exchangesPerMinute, app.ClientKey)).Post("/exchange", h.HandleExchange,
-				apispec.Request(ExchangeAPIKeyInput{}), apispec.Response(CreateAPIKeyResult{}),
-				apispec.Exempt("self-service: mints a short-lived child of the calling API key, never wider than it"))
-		})
+	r.Route("/api-keys", func(r *apispec.Router) {
+		read := rbac.RequireAnyPermission(app.RBACService, PermAPIKeysView, rbac.PermAPIKeysManage)
+		manage := rbac.RequirePermission(app.RBACService, rbac.PermAPIKeysManage)
+		settings := rbac.RequireGlobalPermission(app.RBACService, rbac.PermSettingsManage)
+
+		r.With(read).Get("/", h.HandleList, apispec.Response([]APIKey{}),
+			apispec.Query("rotateAfterDays", "Flag active keys older than this many days as due for rotation; 90 when empty."),
+			apispec.Query("expiringWithinDays", "Flag active keys expiring within this many days; 14 when empty."))
+		r.With(manage).Get("/options", h.HandleGrantOptions)
+		// Declared before /{id} so the static segment reads first, even
+		// though chi would prefer it regardless of order.
+		r.With(settings).Delete("/usage", h.HandleClearUsage)
+		r.With(read).Get("/{id}", h.HandleDetail, apispec.Response(APIKeyDetail{}))
+		r.With(read).Get("/{id}/usage", h.HandleUsageSeries, apispec.Query("from", ""), apispec.Query("range", ""), apispec.Query("to", ""))
+		r.With(read).Get("/{id}/usage/events", h.HandleUsageEvents, apispec.Paginated(), apispec.Query("auth_outcome", ""), apispec.Query("environment_id", ""), apispec.Query("from", ""), apispec.Query("method", ""), apispec.Query("status_class", ""), apispec.Query("to", ""))
+		r.With(manage).Post("/", h.HandleCreate, apispec.Request(CreateAPIKeyInput{}), apispec.Response(CreateAPIKeyResult{}))
+		r.With(manage).Patch("/{id}", h.HandleUpdate, apispec.Request(UpdateAPIKeyInput{}), apispec.Response(APIKey{}))
+		r.With(manage).Delete("/{id}", h.HandleRevoke)
+		// Rotation revokes the old secret and issues a new one with the same
+		// grants; it is a change to the key, so manage is the right key.
+		r.With(manage).Post("/{id}/rotate", h.HandleRotate, apispec.Response(CreateAPIKeyResult{}))
+		// Exchange needs no permission key: a CI key rarely holds api_keys.manage, and the
+		// child it mints can never exceed the calling key. Throttled per client address.
+		r.With(middleware.RateLimit(exchangesPerMinute, app.ClientKey)).Post("/exchange", h.HandleExchange,
+			apispec.Request(ExchangeAPIKeyInput{}), apispec.Response(CreateAPIKeyResult{}),
+			apispec.Exempt("self-service: mints a short-lived child of the calling API key, never wider than it"))
 	})
 }

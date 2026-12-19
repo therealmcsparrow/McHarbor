@@ -10,6 +10,26 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-19 01:17 — McHarbor 2026.12.03 — Core version bump
+
+### Changed
+- `getting-started/changelog/README.md` — a 2026.12.03 entry (the alerts.acknowledge permission, API keys for service principals, approvals on behalf of a person, and what the upgrade migrations do) and a row in the release history.
+- `comparison/README.md` — the McHarbor column now names 2026.12.03.
+- `settings/system/license/README.md` — the example `version` is 2026.12.03.
+
+## 2026-12-18 19:18 — McHarbor 2026.12.03 — M0: acknowledge permission, service-principal keys, approvals on behalf
+
+### Added
+- `screens/security/service-principals/README.md` — an API keys section (the three `/api/users/{id}/api-keys` routes, the two global permissions, the **Create API key** button) and a pointer to deciding approvals for a person.
+- `screens/security/governance/approvals.md` — a Deciding on behalf of a person section: `onBehalfOf`, the checks, the 403 and 409 reasons, `on_behalf_rejected`, the audit reasons.
+
+### Changed
+- `settings/monitoring/alerts/README.md`, `api/endpoints/monitoring.md`, `api/conventions/permissions.md`, `cli/README.md` — `alerts.acknowledge` beside `alerts.manage` for acknowledging an alert, and what the upgrade migration copied.
+- `api/endpoints/api-keys.md` — the three service-principal key routes.
+- `api/endpoints/auth.md` — `kind` and `features` on `GET /api/auth/me/permissions`.
+- `screens/security/service-principals/README.md` — the API keys row no longer says a principal's key would not authenticate.
+- `screens/security/governance/approvals.md` — the decide route row and the audit section.
+
 ## 2026-12-18 11:40 — McHarbor 2026.12.02 — Tunnels plugin
 
 ### Added

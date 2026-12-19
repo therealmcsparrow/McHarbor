@@ -10,6 +10,7 @@ import { Text as TypographyText } from '@resources/components/ui/Typography';
 import { useEnableAccount, useUnlockAccount } from '../hooks/useAccountManagement';
 import { ResetPasswordDialog } from './ResetPasswordDialog';
 import { DisableAccountDialog } from './DisableAccountDialog';
+import { ServicePrincipalKeyAction } from './ServicePrincipalKeyAction';
 import { isUserLockedOut } from './user-status';
 import type { UserItem } from '@resources/hooks/useUsers';
 import { PERM } from '@core/auth/permissionKeys';
@@ -88,6 +89,7 @@ export function UserAccountActions({ user }: UserAccountActionsProps) {
             <IconLockOpen className="mr-1 size-3.5" />
             {t('account.clearLockout')}
           </Button>
+          {user.kind === 'service' && <ServicePrincipalKeyAction userId={user.id} />}
         </Flex>
       </div>
 
