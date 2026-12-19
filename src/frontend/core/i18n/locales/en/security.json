@@ -298,6 +298,8 @@
     "noExpiry": "No expiry",
     "createKey": "Create API Key",
     "createKeyForPrincipal": "Create API key",
+    "createKeyForPrincipalRequires": "Requires both the {{usersManage}} and {{apiKeysManage}} permissions",
+    "principalGrantsUnverified": "The service principal's permissions could not be read, so everything you may grant is shown. The server checks the key against the service principal's permissions and refuses anything it does not hold.",
     "revokeKey": "Revoke",
     "revokeKeyConfirm": "Are you sure you want to revoke this API key? It will no longer be usable.",
     "copyKey": "Copy Key",

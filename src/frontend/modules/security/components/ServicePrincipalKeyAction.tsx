@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconKey } from '@tabler/icons-react';
 import { Button } from '@resources/components/ui/Button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@resources/components/ui/Tooltip';
+import { TooltipFocusTarget } from '@resources/components/ui/TooltipFocusTarget';
 import { PERM } from '@core/auth/permissionKeys';
 import { usePermission } from '@core/auth/usePermission';
 import type { CreateAPIKeyResult } from '../hooks/useAPIKeys';
@@ -29,21 +31,41 @@ export function ServicePrincipalKeyAction({ userId }: ServicePrincipalKeyActionP
   const [formOpen, setFormOpen] = useState(false);
   const [created, setCreated] = useState<CreateAPIKeyResult | null>(null);
   const canManageKeys = usePermission(PERM.API_KEYS_MANAGE);
+  const canManageUsers = usePermission(PERM.USERS_MANAGE);
+  const allowed = canManageKeys && canManageUsers;
+
+  const button = (
+    <Button
+      variant="outline"
+      size="sm"
+      disabled={!allowed}
+      aria-disabled={!allowed || undefined}
+      onClick={() => setFormOpen(true)}
+    >
+      <IconKey className="mr-1 size-3.5" />
+      {t('apiKeys.createKeyForPrincipal')}
+    </Button>
+  );
 
   return (
     <>
-      {/* The route needs both grants. The gate names users.manage; a caller
-          who has it but not api_keys.manage still sees the button disabled. */}
-      <Button
-        permission={PERM.USERS_MANAGE}
-        variant="outline"
-        size="sm"
-        disabled={!canManageKeys}
-        onClick={() => setFormOpen(true)}
-      >
-        <IconKey className="mr-1 size-3.5" />
-        {t('apiKeys.createKeyForPrincipal')}
-      </Button>
+      {/* The route needs both grants, so the hint names both. A disabled
+          button fires no pointer events; the focusable span carries the tip. */}
+      {allowed ? (
+        button
+      ) : (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <TooltipFocusTarget>{button}</TooltipFocusTarget>
+          </TooltipTrigger>
+          <TooltipContent>
+            {t('apiKeys.createKeyForPrincipalRequires', {
+              usersManage: PERM.USERS_MANAGE,
+              apiKeysManage: PERM.API_KEYS_MANAGE,
+            })}
+          </TooltipContent>
+        </Tooltip>
+      )}
 
       <APIKeyFormDialog
         open={formOpen}

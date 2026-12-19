@@ -10,6 +10,12 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-19 10:40 — McHarbor 2026.12.03 — Alert acknowledge honours a later deny on alerts.manage; plugin matrix regenerated
+
+### Changed
+- `settings/monitoring/alerts/README.md` — acknowledging is refused when `alerts.manage` is explicitly denied (deny override or matching deny policy), including for a user holding only `alerts.acknowledge`; no migration copy is needed for a deny written after the upgrade.
+- `api/endpoints/monitoring.md` — the acknowledge route's 403 on a deny of `alerts.manage`.
+- `plugins/compatibility.md` — regenerated with `node scripts/reference/generate-plugin-compatibility.mjs`: current `VERSION` 2026.12.03, previous release 2026.12.02, 83 plugins.
 ## 2026-12-19 02:55 — McHarbor 2026.12.03 — Vault folders: second review
 
 ### Changed

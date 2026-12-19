@@ -65,7 +65,7 @@ caller's own rows, so they carry no permission; listing and the unread count do 
 | `DELETE` | `/api/alerts/{id}` | `alerts.delete` | Removes an alert rule | `{id}` |
 | `PUT` | `/api/alerts/{id}` | `alerts.manage` | Updates an alert rule | `{id}` |
 | `POST` | `/api/alerts/{id}/test` | `alerts.manage` | Fires a sample alert through a rule's real destinations | `{id}` |
-| `POST` | `/api/alerts/{id}/acknowledge` | `alerts.acknowledge` or `alerts.manage` | Marks one firing state (environment and subject) as acknowledged, which stops cooldown re-notification; body `environmentId`, `subjectId`; 409 `err.alert.ack_not_firing` when it is not firing | `{id}` |
+| `POST` | `/api/alerts/{id}/acknowledge` | `alerts.acknowledge` or `alerts.manage` | Marks one firing state (environment and subject) as acknowledged, which stops cooldown re-notification; body `environmentId`, `subjectId`; 409 `err.alert.ack_not_firing` when it is not firing; 403 when `alerts.manage` is explicitly denied to the caller (a deny override or a matching deny policy), even if the caller holds `alerts.acknowledge` | `{id}` |
 | `DELETE` | `/api/audit` | `settings.manage` | Deletes audit entries older than the retention cutoff, and records the purge | `?vacuum=` |
 | `GET` | `/api/audit` | `audit.view` | Deletes audit entries older than the retention cutoff, and records the purge | `?expand=` |
 | `GET` | `/api/audit/actions` | `audit.view` | Returns the catalog of auditable actions, optionally for one module | `?module=` |

@@ -16,6 +16,7 @@ import (
 	coreauth "github.com/therealmcsparrow/mcharbor/core/auth"
 	"github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
+	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 )
 
@@ -60,6 +61,17 @@ func (h *Handler) HandleAcknowledge(w http.ResponseWriter, r *http.Request) {
 	in.SubjectID = strings.TrimSpace(in.SubjectID)
 	if in.EnvironmentID == "" || in.SubjectID == "" {
 		response.BadRequestCode(w, r, ErrAlertAckInvalid)
+		return
+	}
+	// alerts.acknowledge sits under alerts.manage: a deny on manage, whenever it was written, holds here.
+	denied, err := h.app.RBACService.ExplicitlyDenied(r, user.ID, rbac.PermAlertsManage, response.ParseEnvID(r), in.EnvironmentID)
+	if err != nil {
+		response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
+		return
+	}
+	if denied {
+		h.app.RBACService.RecordDenied(r, user, PermAlertsAcknowledge, in.EnvironmentID)
+		response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
 		return
 	}
 	ok, err := h.service.Acknowledge(r.Context(), id, in.EnvironmentID, in.SubjectID, user.ID)

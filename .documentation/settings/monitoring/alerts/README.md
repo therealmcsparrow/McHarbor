@@ -20,6 +20,13 @@ role, role preset, API key and deny policy that held `alerts.manage` also got
 `alerts.acknowledge`, and a per-user grant or deny on `alerts.manage` was copied with the
 same scope and expiry, so nobody lost the ability and nobody who was denied gained it.
 
+A deny written after the upgrade needs no copy: acknowledging is refused with 403 whenever
+`alerts.manage` is explicitly denied for the caller, by a per-user deny override (matched on the
+`?env=` environment and on the environment named in the request body, and ignored once it has
+expired) or by a matching deny policy while policy evaluation (rbac v3) is on. That includes a
+user who holds only `alerts.acknowledge`. Holding `alerts.acknowledge` or `alerts.manage` with no
+deny on `alerts.manage` still acknowledges.
+
 A section you lack the key for renders **disabled with a tooltip naming it**, rather than
 opening onto an empty panel.
 
