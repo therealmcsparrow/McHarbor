@@ -40895,7 +40895,7 @@
         }
       ],
       "post": {
-        "operationId": "cluster1",
+        "operationId": "clusterInstancesDrain",
         "responses": {
           "201": {
             "content": {
@@ -40969,7 +40969,7 @@
         }
       ],
       "post": {
-        "operationId": "cluster1Post",
+        "operationId": "clusterInstancesResume",
         "responses": {
           "201": {
             "content": {
@@ -59346,7 +59346,7 @@
     },
     "/api/health": {
       "get": {
-        "operationId": "health1",
+        "operationId": "healthGet",
         "responses": {
           "200": {
             "content": {
@@ -65590,7 +65590,7 @@
         }
       ],
       "post": {
-        "operationId": "nodelink1",
+        "operationId": "nodelinkInternalNodeAgentRpc",
         "responses": {
           "201": {
             "content": {
@@ -65621,7 +65621,7 @@
     },
     "/api/internal/node/agent-stream/{envId}": {
       "get": {
-        "operationId": "nodelink2",
+        "operationId": "nodelinkInternalNodeAgentStream",
         "responses": {
           "101": {
             "description": "Protocol upgrade; the exchange that follows is not HTTP."
@@ -65654,7 +65654,7 @@
     },
     "/api/internal/node/cluster-event": {
       "post": {
-        "operationId": "nodelink5",
+        "operationId": "nodelinkInternalNodeClusterEvent",
         "responses": {
           "201": {
             "content": {
@@ -65694,7 +65694,7 @@
     },
     "/api/internal/node/stats/{envId}": {
       "get": {
-        "operationId": "nodelink3",
+        "operationId": "nodelinkInternalNodeStats",
         "responses": {
           "200": {
             "content": {
@@ -65744,7 +65744,7 @@
     },
     "/api/internal/node/stream/{hop}/{key}": {
       "get": {
-        "operationId": "nodelink6",
+        "operationId": "nodelinkInternalNodeStream",
         "responses": {
           "200": {
             "content": {
@@ -65793,7 +65793,7 @@
     },
     "/api/internal/node/workflow-trigger/fire": {
       "post": {
-        "operationId": "nodelink4",
+        "operationId": "nodelinkInternalNodeWorkflowTriggerFire",
         "responses": {
           "201": {
             "content": {
@@ -67662,7 +67662,7 @@
     },
     "/api/livez": {
       "get": {
-        "operationId": "health2",
+        "operationId": "healthLivez",
         "responses": {
           "200": {
             "content": {
@@ -73497,7 +73497,7 @@
     },
     "/api/readyz": {
       "get": {
-        "operationId": "health3",
+        "operationId": "healthReadyz",
         "responses": {
           "200": {
             "content": {
@@ -81286,7 +81286,7 @@
     },
     "/api/scim/v2/Schemas": {
       "get": {
-        "operationId": "scim2",
+        "operationId": "scimV2Schemas",
         "responses": {
           "200": {
             "content": {
@@ -81325,7 +81325,7 @@
     },
     "/api/scim/v2/ServiceProviderConfig": {
       "get": {
-        "operationId": "scim1",
+        "operationId": "scimV2ServiceProviderConfig",
         "responses": {
           "200": {
             "content": {
@@ -88586,7 +88586,7 @@
         }
       ],
       "post": {
-        "operationId": "stacks1",
+        "operationId": "stacksReinstall",
         "responses": {
           "201": {
             "content": {
@@ -88658,7 +88658,7 @@
         }
       ],
       "post": {
-        "operationId": "stacks1Post",
+        "operationId": "stacksRestart",
         "parameters": [
           {
             "description": "Environment id the request applies to.",
@@ -88822,7 +88822,7 @@
         }
       ],
       "post": {
-        "operationId": "stacks1Post",
+        "operationId": "stacksUp",
         "parameters": [
           {
             "description": "Environment id the request applies to.",
@@ -88904,7 +88904,7 @@
         }
       ],
       "post": {
-        "operationId": "stacks1Post",
+        "operationId": "stacksUpdatePost",
         "responses": {
           "201": {
             "content": {

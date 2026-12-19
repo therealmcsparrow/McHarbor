@@ -62,7 +62,7 @@ func addVersionCommands(root *cobra.Command, g *globals) {
 				return err
 			}
 			out := map[string]any{"url": a.target.URL, "context": a.target.ContextName, "environment": a.target.Env}
-			if _, err := g.fetch(cmd, "health1", func(ctx context.Context, a *API) (*http.Response, error) { return a.c.Health1(ctx) }); err != nil {
+			if _, err := g.fetch(cmd, "healthGet", func(ctx context.Context, a *API) (*http.Response, error) { return a.c.HealthGet(ctx) }); err != nil {
 				return err
 			}
 			out["health"] = "ok"

@@ -86,7 +86,7 @@ func runDoctor(cmd *cobra.Command, g *globals) []check {
 	defer cancel()
 	resp, err := a.rawGet(ctx, "/api/health", nil, nil)
 	if err != nil {
-		e := transportError("health1", err)
+		e := transportError("healthGet", err)
 		add("reachability", "fail", e.Message, e.Code)
 		return out
 	}
