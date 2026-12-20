@@ -96,6 +96,9 @@ type Request struct {
 	// person whose newer change superseded it.
 	CancelledBy     string `json:"cancelledBy,omitempty"`
 	CancelledByName string `json:"cancelledByName,omitempty"`
+	// StepUpScope is set on a call parked because its caller could not hold the step-up window the
+	// route needs; approving it needs the approver's own live window for this scope.
+	StepUpScope string `json:"stepUpScope,omitempty"`
 
 	bodyEncrypted string
 	apiKeyID      string

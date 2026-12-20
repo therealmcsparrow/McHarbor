@@ -18,6 +18,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/auth"
 	dr "github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
+	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 	"github.com/therealmcsparrow/mcharbor/core/selfguard"
@@ -192,8 +193,12 @@ func changedKeys(c Change) string {
 }
 
 // sudoWindow reports whether r's session holds a live step-up window for the move scope. Without
-// an auth service or a session cookie there is no window, so the move fails closed.
+// an auth service or a session cookie there is no window, so the move fails closed. An API-key call
+// holds none whatever cookie rides beside the key: that cookie could be anybody's session.
 func (h *Handler) sudoWindow(r *http.Request) bool {
+	if rbac.APIKeyFromContext(r.Context()) != nil {
+		return false
+	}
 	if h.sudo != nil {
 		return h.sudo(r)
 	}
@@ -229,19 +234,25 @@ func (h *Handler) audit(r *http.Request, e audit.Entry) {
 }
 
 // HandleStartMove starts a move after the step-up check: the root is committed at once and the
-// ticked workloads move one at a time in the background. Audited once for the move and once per workload.
+// ticked workloads move one at a time in the background. Audited once for the move and once per
+// workload. From an API key the call is parked for approval instead (stepUp), and its one approved
+// replay runs here.
 func (h *Handler) HandleStartMove(w http.ResponseWriter, r *http.Request) {
 	if auth.RequireAuth(r) == nil {
 		response.UnauthorizedCode(w, r, i18n.ErrAuthRequired)
 		return
 	}
-	if !h.sudoWindow(r) {
-		response.ForbiddenCode(w, r, i18n.ErrSudoRequired)
+	body, err := readBody(r)
+	if err != nil {
+		response.BadRequestCause(w, r, i18n.ErrInvalidBody, err)
 		return
 	}
 	var in MoveStartInput
 	if err := response.DecodeBody(r, &in); err != nil {
 		response.BadRequestCause(w, r, i18n.ErrInvalidBody, err)
+		return
+	}
+	if !h.stepUp(w, r, body, in.ToRoot) {
 		return
 	}
 	envID := chi.URLParam(r, "envId")
@@ -325,16 +336,15 @@ func (h *Handler) HandleKeepItem(w http.ResponseWriter, r *http.Request) {
 	response.OK(w, it.View(i18n.FromContext(r.Context())))
 }
 
-// HandleDeleteItemNow starts deleting an old copy after the step-up check and answers 202 with the
-// item; the gates, the backup and the delete run in the background, where the service writes the
+// HandleDeleteItemNow starts deleting an old copy after the step-up check (from an API key, parked
+// for approval instead) and answers 202 with the item; the gates, the backup and the delete run in the background, where the service writes the
 // warning audit row before the files go and a failing gate keeps the copy with its reason.
 func (h *Handler) HandleDeleteItemNow(w http.ResponseWriter, r *http.Request) {
 	if auth.RequireAuth(r) == nil {
 		response.UnauthorizedCode(w, r, i18n.ErrAuthRequired)
 		return
 	}
-	if !h.sudoWindow(r) {
-		response.ForbiddenCode(w, r, i18n.ErrSudoRequired)
+	if !h.stepUp(w, r, nil, chi.URLParam(r, "itemId")) {
 		return
 	}
 	it, err := h.svc.DeleteItemNow(r.Context(), chi.URLParam(r, "envId"), chi.URLParam(r, "moveId"), chi.URLParam(r, "itemId"), actorOf(r))

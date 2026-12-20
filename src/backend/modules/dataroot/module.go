@@ -8,6 +8,7 @@ package dataroot
 import (
 	"context"
 
+	approvalsc "github.com/therealmcsparrow/mcharbor/core/contracts/approvals"
 	"github.com/therealmcsparrow/mcharbor/core/contracts/backup"
 	coordc "github.com/therealmcsparrow/mcharbor/core/contracts/coordinator"
 	dr "github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
@@ -94,8 +95,8 @@ func coreModule() module.Module {
 	})
 }
 
-// moveModule gives the service the participants, the backup lookup and runner and the cluster
-// leader once their modules have mounted, and builds the recovery job; each is optional, and an
+// moveModule gives the service the participants, the backup lookup and runner, the cluster leader
+// and the step-up parker once their modules have mounted, and builds the recovery job; each is optional, and an
 // absent participant plans as nothing to move.
 func moveModule() module.Module {
 	return module.New("dataroot.move", func(r module.Registrar) error {
@@ -105,6 +106,7 @@ func moveModule() module.Module {
 		module.Optional(r, backup.PlanLookupKey)
 		module.Optional(r, backup.Key)
 		module.Optional(r, coordc.Key)
+		module.Optional(r, approvalsc.StepUpKey)
 		module.Provide(r, RecoveryJobKey)
 		r.OnMount(func(_ context.Context, s *module.Scope) error {
 			svc, err := module.Get(s, serviceKey)
@@ -117,6 +119,9 @@ func moveModule() module.Module {
 			svc.useMoveDeps([]dr.Participant{stacks, containers}, plans)
 			if runner, ok := module.Lookup(s, backup.Key); ok {
 				svc.backups = runner
+			}
+			if parker, ok := module.Lookup(s, approvalsc.StepUpKey); ok {
+				svc.parker = parker
 			}
 			if leader, ok := module.Lookup(s, coordc.Key); ok && leader != nil {
 				svc.leads = func(ctx context.Context) bool { return leader.LeaderOf(ctx, LeaderLease) }

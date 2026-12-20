@@ -258,6 +258,8 @@ const FLOOR: Record<string, number> = {
   'modules/security/components/governance/ApprovalRequestCard.test.tsx': 5,
   'modules/security/components/governance/ApprovalRequestCard.subject.test.tsx': 3,
   'modules/security/components/governance/ApprovalDecisionDialog.stepup.test.tsx': 2,
+  'modules/security/components/governance/ApprovalDecisionDialog.parked.test.tsx': 4,
+  'modules/security/components/governance/ApprovalSettingsGroup.test.tsx': 4,
   'modules/security/secrets/components/CancelRevealRequestDialog.test.tsx': 5,
   'modules/security/secrets/components/RevealSecretDialog.policy.test.tsx': 7,
   'modules/security/secrets/components/SecretPolicyTab.test.tsx': 3,

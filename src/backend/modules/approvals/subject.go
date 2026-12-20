@@ -300,6 +300,11 @@ func needsSubjectSudo(req *Request) bool {
 // the cookie, and it must be the approver's: a cookie that belongs to anyone else proves nothing
 // about the person deciding.
 func (h *Handler) sessionSudo(r *http.Request) (bool, error) {
+	return h.sessionSudoFor(r, auth.SudoScopeSecretsReveal)
+}
+
+// sessionSudoFor checks the approver's own session for a live step-up window for scope.
+func (h *Handler) sessionSudoFor(r *http.Request, scope string) (bool, error) {
 	user := auth.UserFromContext(r.Context())
 	if h.app.AuthService == nil || user == nil {
 		return false, nil
@@ -318,7 +323,7 @@ func (h *Handler) sessionSudo(r *http.Request) (bool, error) {
 	if err != nil || owner == nil || owner.ID != user.ID {
 		return false, nil //nolint:nilerr // an invalid or foreign session is a missing step-up, not a server fault
 	}
-	ok, err := h.app.AuthService.HasSudoWindow(r.Context(), cookie.Value, auth.SudoScopeSecretsReveal)
+	ok, err := h.app.AuthService.HasSudoWindow(r.Context(), cookie.Value, scope)
 	if err != nil {
 		return false, fmt.Errorf("checking the approver's step-up window: %w", err)
 	}

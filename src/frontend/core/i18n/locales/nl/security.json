@@ -1265,7 +1265,8 @@
       "user.delete": "Gebruiker verwijderen",
       "role.delete": "Rol verwijderen",
       "secret.reveal": "Een secret met twee personen tonen",
-      "secret.policy": "Het beleid van een beschermd secret versoepelen"
+      "secret.policy": "Het beleid van een beschermd secret versoepelen",
+      "data_root.move": "Een data root verplaatsen of een oude kopie verwijderen (gevraagd via een API-sleutel)"
     },
     "status": {
       "any": "Elke status",
@@ -1301,6 +1302,8 @@
       "notePlaceholder": "Waarom je zo hebt besloten (vastgelegd in het auditlogboek)",
       "noteQuoted": "“{{note}}”",
       "stepUpHint": "Over een secret-aanvraag beslissen vereist een nieuwe bevestiging dat jij het bent: je wachtwoord of een code uit je authenticator.",
+      "stepUpHintScope": "Goedkeuren voert een actie uit die een nieuwe aanmelding voor {{scope}} vereist. Een API-sleutel kan die niet geven, dus jouw bevestiging telt in de plaats: je wachtwoord of een code uit je authenticator.",
+      "stepUpParkHint": "Gevraagd via een API-sleutel. Na goedkeuring draait het één keer vanaf die sleutel (mcharbor approvals execute), niet vanaf hier.",
       "password": "Wachtwoord",
       "totp": "Verificatiecode",
       "executeTitle": "De goedgekeurde actie uitvoeren?",
@@ -1316,6 +1319,13 @@
       "denied": "Verzoek geweigerd",
       "executed": "Goedgekeurde actie uitgevoerd",
       "cancelled": "Verzoek ingetrokken"
+    },
+    "approvalSettings": {
+      "title": "Goedkeuringsinstellingen",
+      "description": "Hoe lang een verzoek dat geparkeerd is omdat een API-sleutel zich niet opnieuw kon aanmelden, open blijft om goed te keuren en uit te voeren.",
+      "parkExpiry": "Vervaltijd geparkeerd verzoek (minuten)",
+      "parkExpiryHint": "{{min}} tot {{max}} minuten, standaard {{default}}. Een verzoek dat al geparkeerd is, houdt zijn deadline.",
+      "saved": "Goedkeuringsinstellingen opgeslagen"
     },
     "rules": {
       "title": "Goedkeuringsregels",

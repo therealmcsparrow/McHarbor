@@ -48,6 +48,8 @@ export type ApprovalRequest = {
   /** Who withdrew a cancelled request: the requester, or whoever's newer change replaced it. */
   cancelledBy?: string;
   cancelledByName?: string;
+  /** Set on a call parked because its API-key caller could not step up; approving it needs the approver's own step-up for this scope. */
+  stepUpScope?: string;
 };
 
 export type ApprovalRule = {
@@ -85,14 +87,37 @@ export type ExecuteResult = {
 
 export type ApprovalScope = 'all' | 'mine';
 
+/** The approvals module's own settings, with the bounds the server enforces. */
+export type ApprovalSettings = {
+  stepUpParkExpiryMinutes: number;
+  defaultMinutes: number;
+  minMinutes: number;
+  maxMinutes: number;
+};
+
 const KEY = ['approvals'] as const;
 
 /** Matches `MethodSubject` in src/backend/modules/approvals/subject.go: a held subject, never a replayable route. */
 export const SUBJECT_METHOD = 'SUBJECT';
 
-/** Subject categories whose decision needs the approver's own step-up window (a secret disclosure or policy). */
-export function needsStepUp(request: Pick<ApprovalRequest, 'method' | 'category'> | null): boolean {
+/** The scope a secret subject decision steps up for, matching `SudoScopeSecretsReveal` in core/auth/sudo.go. */
+export const SECRETS_STEP_UP_SCOPE = 'secrets.reveal';
+
+/**
+ * Whether deciding needs the approver's own step-up window: any decision on a secret subject, and
+ * approving (not denying) a call parked because its API-key caller could not step up.
+ */
+export function needsStepUp(
+  request: Pick<ApprovalRequest, 'method' | 'category' | 'stepUpScope'> | null,
+  approve = true,
+): boolean {
+  if (request?.stepUpScope) return approve;
   return request?.method === SUBJECT_METHOD && request.category.startsWith('secret.');
+}
+
+/** The scope the approver steps up for before deciding request. */
+export function stepUpScopeOf(request: Pick<ApprovalRequest, 'stepUpScope'> | null): string {
+  return request?.stepUpScope || SECRETS_STEP_UP_SCOPE;
 }
 
 export function useApprovalRequests(scope: ApprovalScope, statusValue: string, enabled = true) {
@@ -156,12 +181,31 @@ export function useDeleteApprovalRule() {
   });
 }
 
+export function useApprovalSettings(enabled = true) {
+  return useQuery({
+    queryKey: [...KEY, 'settings'],
+    enabled,
+    queryFn: () => api.get<ApprovalSettings>('/approvals/settings').then(assertSuccess),
+  });
+}
+
+export function useSaveApprovalSettings() {
+  const { t } = useTranslation('security');
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: { stepUpParkExpiryMinutes: number }) =>
+      api.put<ApprovalSettings>('/approvals/settings', input).then(assertSuccess),
+    meta: { success: () => t('governance.approvalSettings.saved') },
+    onSuccess: invalidate,
+  });
+}
+
 export function useDecideApproval() {
   const { t } = useTranslation('security');
   const invalidate = useInvalidate();
   return useMutation({
-    // stepUp opens the approver's own sudo window first: deciding a secret request needs one, and
-    // the proof is sent once and kept nowhere.
+    // stepUp opens the approver's own sudo window for its scope first: deciding a secret request, or
+    // approving a parked step-up call, needs one, and the proof is sent once and kept nowhere.
     mutationFn: async ({
       id,
       approve,
@@ -171,10 +215,10 @@ export function useDecideApproval() {
       id: string;
       approve: boolean;
       note: string;
-      stepUp?: { password?: string; totpCode?: string };
+      stepUp?: { scope: string; password?: string; totpCode?: string };
     }) => {
       if (stepUp) {
-        assertSuccess(await api.post('/auth/sudo', { scope: 'secrets.reveal', ...stepUp }));
+        assertSuccess(await api.post('/auth/sudo', stepUp));
       }
       return api.post<ApprovalRequest>(`/approvals/${id}/decide`, { approve, note }).then(assertSuccess);
     },
