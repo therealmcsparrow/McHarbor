@@ -51,6 +51,28 @@
       "ready": "Gereed",
       "sources": "+{{count}} bronnen"
     },
+    "argo": {
+      "sync": {
+        "Synced": "Gesynchroniseerd",
+        "OutOfSync": "Niet gesynchroniseerd",
+        "Unknown": "Onbekend"
+      },
+      "health": {
+        "Healthy": "Gezond",
+        "Progressing": "Bezig",
+        "Degraded": "Verslechterd",
+        "Suspended": "Gepauzeerd",
+        "Missing": "Ontbreekt",
+        "Unknown": "Onbekend"
+      },
+      "phase": {
+        "Running": "Actief",
+        "Succeeded": "Geslaagd",
+        "Failed": "Mislukt",
+        "Error": "Fout",
+        "Terminating": "Wordt beëindigd"
+      }
+    },
     "reasons": {
       "not_ready": "Niet gereed",
       "revision_behind": "Toegepaste revisie loopt achter op de bron",

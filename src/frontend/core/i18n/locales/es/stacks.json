@@ -468,6 +468,8 @@
     "vaultDenied": "Guardar valores en la bóveda requiere los permisos secrets.manage y secrets.use",
     "vaultExists": "Ya existe un secreto de la bóveda llamado {{name}}",
     "linkExisting": "Vincular {{name}} en lugar de crearlo",
+    "acceptDifferent": "Aceptar el valor del secreto si difiere del del archivo",
+    "acceptDifferentAria": "Conservar el valor del secreto de la bóveda para {{key}} aunque difiera del archivo",
     "renameToContinue": "Vincúlelo o cambie el nombre de esta fila para continuar",
     "vaultNameInvalid": "Use mayúsculas, dígitos y guiones bajos, empezando por una letra",
     "errorsTitle": "Estas líneas no se pueden leer",

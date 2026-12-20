@@ -468,6 +468,8 @@
     "vaultDenied": "Guardar valores no cofre exige as permissões secrets.manage e secrets.use",
     "vaultExists": "Já existe um segredo do cofre chamado {{name}}",
     "linkExisting": "Vincular {{name}} em vez de criá-lo",
+    "acceptDifferent": "Aceitar o valor do segredo se for diferente do do ficheiro",
+    "acceptDifferentAria": "Manter o valor do segredo do cofre para {{key}} mesmo que difira do ficheiro",
     "renameToContinue": "Vincule-o ou renomeie esta linha para continuar",
     "vaultNameInvalid": "Use letras maiúsculas, dígitos e sublinhados, começando por uma letra",
     "errorsTitle": "Estas linhas não podem ser lidas",

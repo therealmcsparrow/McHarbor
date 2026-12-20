@@ -468,6 +468,8 @@
     "vaultDenied": "Storing values in the vault needs the secrets.manage and secrets.use permissions",
     "vaultExists": "A vault secret named {{name}} already exists",
     "linkExisting": "Link {{name}} instead of creating it",
+    "acceptDifferent": "Accept the secret's value if it differs from the one in the file",
+    "acceptDifferentAria": "Keep the vault secret's value for {{key}} even when it differs from the file",
     "renameToContinue": "Link it or rename this row to continue",
     "vaultNameInvalid": "Use capital letters, digits and underscores, starting with a letter",
     "errorsTitle": "These lines cannot be read",

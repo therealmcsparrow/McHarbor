@@ -468,6 +468,8 @@
     "vaultDenied": "Waarden in de kluis opslaan vereist de rechten secrets.manage en secrets.use",
     "vaultExists": "Er bestaat al een kluisgeheim met de naam {{name}}",
     "linkExisting": "{{name}} koppelen in plaats van aan te maken",
+    "acceptDifferent": "Accepteer de waarde van het geheim als die van het bestand verschilt",
+    "acceptDifferentAria": "Behoud de waarde van het kluisgeheim voor {{key}} ook als die van het bestand verschilt",
     "renameToContinue": "Koppel het of hernoem deze rij om door te gaan",
     "vaultNameInvalid": "Gebruik hoofdletters, cijfers en underscores en begin met een letter",
     "errorsTitle": "Deze regels kunnen niet gelezen worden",

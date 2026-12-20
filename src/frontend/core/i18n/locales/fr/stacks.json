@@ -468,6 +468,8 @@
     "vaultDenied": "Stocker des valeurs dans le coffre exige les droits secrets.manage et secrets.use",
     "vaultExists": "Un secret du coffre nommé {{name}} existe déjà",
     "linkExisting": "Lier {{name}} au lieu de le créer",
+    "acceptDifferent": "Accepter la valeur du secret si elle diffère de celle du fichier",
+    "acceptDifferentAria": "Conserver la valeur du secret du coffre pour {{key}} même si elle diffère du fichier",
     "renameToContinue": "Liez-le ou renommez cette ligne pour continuer",
     "vaultNameInvalid": "Utilisez des majuscules, des chiffres et des tirets bas, en commençant par une lettre",
     "errorsTitle": "Ces lignes sont illisibles",

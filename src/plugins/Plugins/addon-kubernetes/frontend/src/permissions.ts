@@ -20,6 +20,8 @@ export const KUBE_PERM = {
   MANAGE: 'kubernetes.manage',
   DELETE: 'kubernetes.delete',
   CLUSTERS_MANAGE: 'kubernetes.clusters.manage',
+  DEPLOY: 'kubernetes.deploy',
+  DATA_ROOT_MANAGE: 'kubernetes.data_root.manage',
   GITOPS_MANAGE: 'kubernetes.gitops.manage',
   POLICY_MANAGE: 'kubernetes.policy.manage',
 } as const;

@@ -196,6 +196,10 @@ It does not move anything:
 To move existing data to the new root, use a move: see [moving workloads](move.md). Named
 Docker volumes are never affected.
 
+**Kubernetes is separate.** A cluster is not a McHarbor environment, so this setting does not
+apply to it and a move does not include it. A cluster has its own data root, checked on a
+node and used by the deployment template: see [Deploy and the data root](../../kubernetes/deploy.md).
+
 ## Limits
 
 - **Containerized agent: the mount check is a best guess.** The agent must see the root at

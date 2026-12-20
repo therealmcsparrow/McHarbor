@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -22,6 +23,7 @@ import (
 
 	"github.com/moby/moby/client"
 	"github.com/therealmcsparrow/mcharbor/core/apppaths"
+	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/internal/closeutil"
 	"golang.org/x/crypto/ssh"
 )
@@ -534,12 +536,20 @@ func (s *Service) executeStackDeployRuntime(ctx context.Context, node *CanvasNod
 		s.logger.Warn("workflows: stack deploy failed", "stack", stackName, "error", err)
 		out := CloneMsg(msg)
 		out = EnsureMsgID(out)
-		out["payload"] = map[string]interface{}{
+		payload := map[string]interface{}{
 			"error":  "stack deploy failed",
 			"stack":  stackName,
 			"source": sourceDesc,
 			"output": err.Error(),
 		}
+		// A refusal by a hook or a loop guard carries its i18n code: the payload keeps the code and
+		// the message rendered in the run's language rather than the refusal's English fallback.
+		var coded codedDeployRefusal
+		if errors.As(err, &coded) {
+			payload["code"] = coded.MsgCode()
+			payload["output"] = i18n.Tf(i18n.FromContext(ctx), i18n.MsgCode(coded.MsgCode()), coded.MsgArgs()...)
+		}
+		out["payload"] = payload
 		return "error", out, nil
 	}
 
