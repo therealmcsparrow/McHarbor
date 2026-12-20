@@ -230,9 +230,10 @@ func incrementNonce(n []byte) {
 	}
 }
 
-// storeKeys are the keys a Portainer secret file can stand for: the SHA-256 of its content as
-// given, and of its content without trailing whitespace, because a pasted file gains or loses a
-// final newline. Each is checked by GCM authentication, so trying both guesses nothing.
+// storeKeys are the keys a Portainer secret file can stand for. Portainer hashes the file's raw
+// bytes (loadEncryptionSecretKey, api/cmd/portainer/main.go), so the content as given is the
+// exact key; the trimmed forms only forgive a pasted file that gained or lost its final newline.
+// Each is checked by GCM authentication, so trying all of them guesses nothing.
 func storeKeys(secret string) [][]byte {
 	trimmed := bytes.TrimRight([]byte(secret), " \t\r\n")
 	var keys [][]byte

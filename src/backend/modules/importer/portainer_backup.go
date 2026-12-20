@@ -223,10 +223,10 @@ func (s portainerBackupSource) Scan(ctx context.Context, in ScanInput) (*Staged,
 	return out, nil
 }
 
-// pickStackFile finds a stack's current compose file under compose/<id>/: a Git stack's commit
-// folder first, then the v<N> folder of its file version, then the folder itself, then the
-// highest v<N> there is. Which folder Portainer treats as current was not confirmed from its
-// source, so this order is the import's own and the review shows what it picked.
+// pickStackFile finds a stack's current compose file. Portainer keeps it flat in compose/<id>/
+// (filesystem.go StoreStackFileFromBytes in 2.19.5 and 2.45.6, and a Git stack is cloned into the
+// same folder); the <id>/v<N> and <id>/<commit> folders belong to helpers only the edge stacks
+// were seen to call, so they are tried after the flat file, for a store that differs.
 func pickStackFile(st portainerStack, files map[string]string) (string, bool) {
 	entry := st.EntryPoint
 	if entry == "" {
@@ -236,14 +236,13 @@ func pickStackFile(st portainerStack, files map[string]string) (string, bool) {
 		entry = strings.TrimPrefix(path.Clean("/"+st.GitConfig.ConfigFilePath), "/")
 	}
 	base := "compose/" + strconv.Itoa(st.ID)
-	var dirs []string
+	dirs := []string{base}
 	if st.GitConfig != nil && st.GitConfig.ConfigHash != "" {
 		dirs = append(dirs, base+"/"+st.GitConfig.ConfigHash)
 	}
 	if st.StackFileVersion > 0 {
 		dirs = append(dirs, base+"/v"+strconv.Itoa(st.StackFileVersion))
 	}
-	dirs = append(dirs, base)
 	var versions []int
 	for name := range files {
 		rest, ok := strings.CutPrefix(name, base+"/v")

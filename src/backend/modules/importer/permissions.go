@@ -14,6 +14,8 @@ const PermImportsManage rbac.Permission = "imports.manage"
 const (
 	permSecretsUse     rbac.Permission = "secrets.use"
 	permRegistryManage rbac.Permission = "registry.manage"
+	permGitManage      rbac.Permission = "git.manage"
+	permGitopsManage   rbac.Permission = "gitops.manage"
 )
 
 // permissionEntries is the catalog half of the constant above.

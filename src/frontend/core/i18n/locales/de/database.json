@@ -7,7 +7,7 @@
     },
     "postgres": {
       "name": "PostgreSQL",
-      "description": "Ein externes PostgreSQL 12 oder neuer. Die vollständigste Wahl für eine gemeinsame Datenbank, auch für Aktiv/Passiv mit mehreren Knoten."
+      "description": "Ein externes PostgreSQL 16 oder neuer. Die vollständigste Wahl für eine gemeinsame Datenbank, auch für Aktiv/Passiv mit mehreren Knoten."
     },
     "mysql": {
       "name": "MySQL / MariaDB",
@@ -98,7 +98,7 @@
       },
       "version": {
         "title": "Version unterstützt",
-        "description": "PostgreSQL 12+, MySQL 8+, MariaDB 10.6+ oder SQL Server 2022+; ältere Server kennen Syntax nicht, die das McHarbor-Schema verwendet."
+        "description": "PostgreSQL 16+, MySQL 8+, MariaDB 10.6+ oder SQL Server 2022+; ältere Server kennen Syntax nicht, die das McHarbor-Schema verwendet."
       },
       "privileges": {
         "title": "Schreibzugriff",

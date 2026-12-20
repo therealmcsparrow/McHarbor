@@ -18,6 +18,14 @@ convention carry a date only.
 - `api/endpoints/environments.md` — `PUT /api/environments/{id}` takes `tlsCaSecretId`, `tlsCertSecretId`, `tlsKeySecretId` and the `*Unlink` flags.
 - `plugins/communication/microsoft-teams/README.md`, `configuration.md` — version 2026.12.01; `webhook_url` is a secret field with a vault link control.
 
+## 2026-12-20 13:20 — McHarbor 2026.12.03 — Importer: GitOps source for Git stacks, upstream checks
+
+### Added
+- `importers/README.md` — the **GitOps source** choice for a Git-backed Portainer stack (repository, vault login and stack Git source, its keys and its failure code `err.importer.gitops_failed`), and the "Checked against upstream" section.
+
+### Changed
+- `importers/README.md` — Portainer backups: the current compose file is the flat `compose/<id>/` one, and a Git source of Portainer 2.43 and later is read from the `workflows` and `sources` records; Dockge's `global.env` exists only on its unreleased master.
+
 ## 2026-12-20 12:25 — McHarbor 2026.12.03 — Leak alert past 1000 findings
 
 ### Changed

@@ -25,11 +25,6 @@ type portainerData struct {
 	Endpoints  []portainerEndpoint
 }
 
-// workflowBuckets are where a newer Portainer may keep a stack's Git source once GitConfig on the
-// stack is deprecated. Their names were not confirmed against a release, so the reader looks for
-// the record by id in each and accepts whichever holds a repository URL.
-var workflowBuckets = []string{"workflows", "sources", "git_sources"}
-
 // storeDecoder turns a stored value into JSON bytes, decrypting it when the store is encrypted.
 type storeDecoder func([]byte) ([]byte, error)
 
@@ -197,73 +192,86 @@ func storeVersion(tx *bolt.Tx, decode storeDecoder) (string, error) {
 	return "", fmt.Errorf("%w: no version record", ErrUnsupportedVersion)
 }
 
-// fillWorkflowGit fills GitConfig for a stack whose repository moved to a workflow record.
+// intKey is how Portainer's bolt store keys a record: the id as an 8-byte big-endian number
+// (ConvertToKey in api/database/boltdb/db.go).
+func intKey(id int) []byte {
+	key := make([]byte, 8)
+	for k := 0; k < 8; k++ {
+		key[7-k] = byte(id >> (8 * k))
+	}
+	return key
+}
+
+// workflowRecord is the part of a record in the "workflows" bucket the import reads: per stack,
+// the files it deploys and the source each came from (Portainer 2.43 and later).
+type workflowRecord struct {
+	Artifacts []struct {
+		StackID int `json:"stackId"`
+		Files   []struct {
+			SourceID int    `json:"sourceId"`
+			Path     string `json:"path"`
+			Ref      string `json:"ref"`
+			Hash     string `json:"hash"`
+		} `json:"files"`
+	} `json:"artifacts"`
+}
+
+// sourceRecord is the part of a record in the "sources" bucket the import reads: the Git
+// repository and its login.
+type sourceRecord struct {
+	Git *struct {
+		URL            string
+		Authentication *portainerGitAuth
+	} `json:"git"`
+}
+
+// fillWorkflowGit fills GitConfig for a stack whose repository moved out of the stack record.
+// Portainer 2.43 deprecated Stack.GitConfig for a WorkflowID: the workflows bucket names the
+// stack's files and the source of each, and the sources bucket holds the repository (upstream
+// api/dataservices/workflow and api/dataservices/source, release 2.45.6). A stack whose records
+// are missing or unreadable keeps no Git source rather than a guessed one.
 func fillWorkflowGit(tx *bolt.Tx, decode storeDecoder, stacks []portainerStack) {
 	for i := range stacks {
 		s := &stacks[i]
 		if s.GitConfig != nil || s.WorkflowID == 0 {
 			continue
 		}
-		for _, name := range workflowBuckets {
-			b := tx.Bucket([]byte(name))
-			if b == nil {
+		var wf workflowRecord
+		if !readRecord(tx, "workflows", decode, s.WorkflowID, &wf) {
+			continue
+		}
+	artifacts:
+		for _, art := range wf.Artifacts {
+			if art.StackID != s.ID {
 				continue
 			}
-			key := make([]byte, 8)
-			for k, id := 0, s.WorkflowID; k < 8; k++ {
-				key[7-k] = byte(id >> (8 * k))
-			}
-			v := b.Get(key)
-			if v == nil {
-				continue
-			}
-			plain, err := decode(v)
-			if err != nil {
-				continue
-			}
-			var rec any
-			if json.Unmarshal(plain, &rec) != nil {
-				continue
-			}
-			if g := findGit(rec, 0); g != nil {
-				s.GitConfig = g
-				break
+			for _, f := range art.Files {
+				var src sourceRecord
+				if !readRecord(tx, "sources", decode, f.SourceID, &src) || src.Git == nil || src.Git.URL == "" {
+					continue
+				}
+				s.GitConfig = &portainerGit{URL: src.Git.URL, ReferenceName: f.Ref, ConfigFilePath: f.Path, ConfigHash: f.Hash,
+					Authentication: src.Git.Authentication}
+				break artifacts
 			}
 		}
 	}
 }
 
-// findGit looks for an object carrying URL and ReferenceName anywhere in a decoded record.
-func findGit(v any, depth int) *portainerGit {
-	if depth > 6 {
-		return nil
+// readRecord decodes the record of one id in a bucket into out and reports whether it was there
+// and readable.
+func readRecord(tx *bolt.Tx, bucket string, decode storeDecoder, id int, out any) bool {
+	b := tx.Bucket([]byte(bucket))
+	if b == nil {
+		return false
 	}
-	switch t := v.(type) {
-	case map[string]any:
-		if u, ok := t["URL"].(string); ok && u != "" {
-			if _, ok := t["ReferenceName"]; ok {
-				g := &portainerGit{URL: u}
-				g.ReferenceName, _ = t["ReferenceName"].(string)
-				g.ConfigFilePath, _ = t["ConfigFilePath"].(string)
-				g.ConfigHash, _ = t["ConfigHash"].(string)
-				if a, ok := t["Authentication"].(map[string]any); ok && a != nil {
-					g.Authentication = &struct{ Username string }{}
-					g.Authentication.Username, _ = a["Username"].(string)
-				}
-				return g
-			}
-		}
-		for _, child := range t {
-			if g := findGit(child, depth+1); g != nil {
-				return g
-			}
-		}
-	case []any:
-		for _, child := range t {
-			if g := findGit(child, depth+1); g != nil {
-				return g
-			}
-		}
+	v := b.Get(intKey(id))
+	if v == nil {
+		return false
 	}
-	return nil
+	plain, err := decode(v)
+	if err != nil {
+		return false
+	}
+	return json.Unmarshal(plain, out) == nil
 }

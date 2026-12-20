@@ -31,7 +31,7 @@ So is copying back out of SQL Server into SQLite, and, where `MCHARBOR_TEST_PG_D
 `MCHARBOR_TEST_MYSQL_DSN` name a server, into PostgreSQL and MySQL, each checked table by
 table against the source's row counts.
 
-**Test connection** refuses a server older than its minimum: PostgreSQL 12, MySQL 8,
+**Test connection** refuses a server older than its minimum: PostgreSQL 16, MySQL 8,
 MariaDB 10.6, SQL Server 2022 (engine build 16). The
 migration files themselves are written in SQLite's dialect and are never rewritten;
 statements are translated as they are applied, and SQLite receives every file byte for

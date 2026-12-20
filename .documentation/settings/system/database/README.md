@@ -26,7 +26,7 @@ opening onto an empty panel.
 | Backend | What it is |
 |---|---|
 | **SQLite** | "A single file inside the McHarbor data directory. No server to run, no credentials to keep. **Single node only.**" |
-| **PostgreSQL** | "An external PostgreSQL 12 or newer. The most complete choice for a shared database, including multi-node active/passive." |
+| **PostgreSQL** | "An external PostgreSQL 16 or newer. The most complete choice for a shared database, including multi-node active/passive." |
 | **MySQL / MariaDB** | "An external MySQL 8 or MariaDB 10.6 or newer. Same capabilities as PostgreSQL; pick the one you already run" |
 | **Microsoft SQL Server** | "An external Microsoft SQL Server 2022 or newer. Validated for multi-node active/passive, like PostgreSQL, MySQL and MariaDB." |
 

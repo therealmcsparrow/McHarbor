@@ -35,6 +35,7 @@ type fixtureDB struct {
 	registries []map[string]any
 	endpoints  []map[string]any
 	workflows  map[int]map[string]any
+	sources    map[int]map[string]any
 	// secret, when set, encrypts every value the way an encrypted Portainer store does.
 	secret string
 }
@@ -102,6 +103,9 @@ func (f fixtureDB) build(t testing.TB) []byte {
 		for id, w := range f.workflows {
 			put(tx, "workflows", idKey(id), w)
 		}
+		for id, src := range f.sources {
+			put(tx, "sources", idKey(id), src)
+		}
 		return nil
 	})
 	if err != nil {
@@ -130,7 +134,14 @@ func standardDB() fixtureDB {
 		},
 		registries: []map[string]any{{"Id": 1, "Name": "private", "URL": "reg.example", "Username": "u", "Password": "regpass", "Authentication": true}},
 		endpoints:  []map[string]any{{"Id": 1, "Name": "local", "Type": 1}},
-		workflows:  map[int]map[string]any{9: {"Id": 9, "Source": map[string]any{"GitConfig": map[string]any{"URL": "https://git.example/new.git", "ReferenceName": "refs/heads/dev", "ConfigFilePath": "c.yml"}}}},
+		workflows: map[int]map[string]any{9: {"id": 9, "artifacts": []map[string]any{
+			{"stackId": 99, "files": []map[string]any{{"sourceId": 6, "path": "other.yml", "ref": "refs/heads/x", "hash": "zzz"}}},
+			{"stackId": 3, "files": []map[string]any{{"sourceId": 5, "path": "c.yml", "ref": "refs/heads/dev", "hash": "h1"}}},
+		}}},
+		sources: map[int]map[string]any{
+			5: {"id": 5, "type": 1, "git": map[string]any{"URL": "https://git.example/new.git", "Authentication": map[string]any{"Username": "bob", "Password": "git-pw"}}},
+			6: {"id": 6, "type": 1, "git": map[string]any{"URL": "https://git.example/other.git"}},
+		},
 	}
 }
 
@@ -162,10 +173,10 @@ func standardArchive(t *testing.T, prefix string, db []byte, dbName string) []by
 	return targz(t,
 		archiveFile{prefix + dbName, string(db)},
 		archiveFile{prefix + "export-1700000000.json", "{}"},
-		archiveFile{prefix + "compose/1/docker-compose.yml", "services:\n  web:\n    image: nginx:old\n"},
+		archiveFile{prefix + "compose/1/docker-compose.yml", "services:\n  web:\n    image: nginx:current\n"},
+		archiveFile{prefix + "compose/1/docker-compose.yml.bak", "ignored"},
 		archiveFile{prefix + "compose/1/v2/docker-compose.yml", "services:\n  web:\n    image: nginx:v2\n"},
-		archiveFile{prefix + "compose/1/v2/docker-compose.yml.bak", "ignored"},
-		archiveFile{prefix + "compose/2/abc123/docker-compose.yml", "services:\n  repo:\n    image: repo\n"},
+		archiveFile{prefix + "compose/2/docker-compose.yml", "services:\n  repo:\n    image: repo\n"},
 		archiveFile{prefix + "compose/3/c.yml", "services:\n  ng:\n    image: ng\n"},
 		archiveFile{prefix + "portainer.key", "PRIVATE KEY"},
 	)
@@ -284,8 +295,8 @@ func TestBackupLayoutsAndFormats(t *testing.T) {
 				t.Fatalf("%s %q: %v", name, prefix, err)
 			}
 			items := byName(st)
-			if !strings.Contains(items["web"].Compose, "nginx:v2") {
-				t.Fatalf("%s %q: the v2 file is current: %q", name, prefix, items["web"].Compose)
+			if !strings.Contains(items["web"].Compose, "nginx:current") {
+				t.Fatalf("%s %q: the flat file is current, not the v2 folder: %q", name, prefix, items["web"].Compose)
 			}
 			if !strings.Contains(items["web"].Env, "API_TOKEN=tok-123") {
 				t.Fatalf("%s: env comes from the database record: %q", name, items["web"].Env)
@@ -293,7 +304,8 @@ func TestBackupLayoutsAndFormats(t *testing.T) {
 			if !strings.Contains(items["repo"].Compose, "image: repo") || items["repo"].Git == nil || items["repo"].Git.Commit != "abc123" {
 				t.Fatalf("%s: git stack: %+v", name, items["repo"])
 			}
-			if items["newgit"].Git == nil || items["newgit"].Git.URL != "https://git.example/new.git" || !strings.Contains(items["newgit"].Compose, "ng") {
+			if g := items["newgit"].Git; g == nil || g.URL != "https://git.example/new.git" || g.Branch != "refs/heads/dev" || g.Path != "c.yml" ||
+				g.Commit != "h1" || g.Username != "bob" || !g.HasCredentials || items["newgit"].GitPassword != "git-pw" || !strings.Contains(items["newgit"].Compose, "ng") {
 				t.Fatalf("%s: workflow-held git source: %+v", name, items["newgit"])
 			}
 			if items["swarmy"].SkipReason != skipStackType || items["swarmy"].StackType != StackSwarm {
@@ -410,4 +422,30 @@ func FuzzReadPortainerDB(f *testing.F) {
 			t.Fatalf("untyped error: %v", err)
 		}
 	})
+}
+
+// TestPickStackFileOrder: the flat compose/<id>/ file is current; a commit or version folder is
+// only a fallback for a store that has no flat file, and a .bak copy is never a candidate.
+func TestPickStackFileOrder(t *testing.T) {
+	st := portainerStack{ID: 7, EntryPoint: "docker-compose.yml", StackFileVersion: 2,
+		GitConfig: &portainerGit{ConfigFilePath: "docker-compose.yml", ConfigHash: "abc"}}
+	files := map[string]string{
+		"compose/7/docker-compose.yml":     "flat",
+		"compose/7/abc/docker-compose.yml": "commit",
+		"compose/7/v2/docker-compose.yml":  "v2",
+	}
+	if got, _ := pickStackFile(st, files); got != "flat" {
+		t.Fatalf("flat file must win, got %q", got)
+	}
+	delete(files, "compose/7/docker-compose.yml")
+	if got, _ := pickStackFile(st, files); got != "commit" {
+		t.Fatalf("commit folder is the first fallback, got %q", got)
+	}
+	delete(files, "compose/7/abc/docker-compose.yml")
+	if got, _ := pickStackFile(st, files); got != "v2" {
+		t.Fatalf("version folder is the next fallback, got %q", got)
+	}
+	if _, ok := pickStackFile(st, map[string]string{"compose/7/docker-compose.yml.bak": "old"}); ok {
+		t.Fatal("a .bak copy must never be picked")
+	}
 }

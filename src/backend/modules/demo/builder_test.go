@@ -103,3 +103,33 @@ func TestBuildDatabaseCopiesAccountsAndPluginsButNothingReal(t *testing.T) {
 		t.Fatal("plugin migration not recorded, so a later repair would run it twice")
 	}
 }
+
+// TestPluginMigrationFileIsAtomic pins that a file failing midway leaves neither its
+// earlier statements nor a ledger row behind, as the installer's transaction does.
+func TestPluginMigrationFileIsAtomic(t *testing.T) {
+	dir := t.TempDir()
+	conn, err := openDemoDB(filepath.Join(dir, "demo.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := conn.Close(); err != nil {
+			t.Log(err)
+		}
+	}()
+	if err := db.Migrate(conn, db.DriverSQLite); err != nil {
+		t.Fatal(err)
+	}
+	s := NewService(conn, dir, slog.New(slog.NewTextHandler(io.Discard, nil)), nil)
+	bad := "CREATE TABLE plugin_probe_half (id TEXT PRIMARY KEY);\nINSERT INTO plugin_probe_missing (id) VALUES ('x');"
+	if err := s.applyPluginMigrationFile(context.Background(), conn, "addon-probe", "0001_bad.sql", bad); err == nil {
+		t.Fatal("a failing migration file reported success")
+	}
+	var n int
+	if err := conn.QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE name = 'plugin_probe_half'").Scan(&n); err != nil || n != 0 {
+		t.Fatalf("the failed file left its first statement behind (n=%d err=%v)", n, err)
+	}
+	if err := conn.QueryRow("SELECT COUNT(*) FROM plugin_migrations WHERE origin = 'addon-probe'").Scan(&n); err != nil || n != 0 {
+		t.Fatalf("the failed file was recorded in the ledger (n=%d err=%v)", n, err)
+	}
+}

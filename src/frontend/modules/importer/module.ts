@@ -14,7 +14,14 @@ export default defineModule({
   id: 'importer',
   // The review reuses the stack .env import table, whose labels live in the stacks namespace.
   namespaces: ['importer', 'stacks'],
-  permissions: [PERM.IMPORTS_MANAGE, PERM.STACKS_MANAGE],
+  permissions: [
+    PERM.GIT_MANAGE,
+    PERM.GITOPS_MANAGE,
+    PERM.IMPORTS_MANAGE,
+    PERM.SECRETS_MANAGE,
+    PERM.SECRETS_MANAGE_GLOBAL,
+    PERM.STACKS_MANAGE,
+  ],
   commands: [{ order: 61, to: '/stacks/import', labelKey: 'nav.importStacks', icon: IconFileImport }],
   routes: [
     { path: 'stacks/import', page: ImportPage, handle: SCROLL.data },
