@@ -173,3 +173,26 @@ func TestPluginIssuedSessionIsReportedWithoutARequest(t *testing.T) {
 		t.Fatalf("recorded %+v; want the plugin's session, without a request", spy.got)
 	}
 }
+
+// TestPluginIssuedSessionForRequestIsRecordedWithTheClient: a plugin that signs a user in on its
+// own callback hands the host that request, and the recorder gets it, so the session is stamped
+// with the client and the new-location check runs.
+func TestPluginIssuedSessionForRequestIsRecordedWithTheClient(t *testing.T) {
+	_, database := openIdentityTestDB(t)
+	mustExec(t, database, "INSERT INTO users (id, username, password_hash) VALUES ('user1', 'user1', 'x')")
+	spy := &signInSpy{}
+	issuer := NewHostSessionIssuerWithRecorder(auth.NewService(database), spy)
+	req := httptest.NewRequest(http.MethodGet, "/api/plugins/sso/callback", nil)
+	req.RemoteAddr = "203.0.113.9:4444"
+	sessionID, expires, err := issuer.IssueSessionForRequest(req, "user1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if expires != int(auth.SessionDuration.Seconds()) {
+		t.Fatalf("expires = %d; want the host session lifetime", expires)
+	}
+	if len(spy.got) != 1 || spy.got[0].s.SessionID != sessionID || spy.got[0].s.UserID != "user1" ||
+		!spy.got[0].hasRequest || spy.got[0].remote != "203.0.113.9:4444" {
+		t.Fatalf("recorded %+v; want the plugin's session with its callback request", spy.got)
+	}
+}

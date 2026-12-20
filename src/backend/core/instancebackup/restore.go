@@ -71,6 +71,9 @@ type tableTarget struct {
 	cols     map[string]bool
 	datetime map[string]bool
 	pk       string
+	// unique lists every unique key (the primary key included) in keep mode, so a row that would
+	// collide on any of them is kept as the target has it instead of failing the restore.
+	unique [][]string
 }
 
 // Restore applies an artifact to t. open is called twice: once to verify and
@@ -199,6 +202,9 @@ func writeDatabase(ctx context.Context, t Target, open func() (io.ReadCloser, er
 			pk, err := coredb.PrimaryKeyColumn(ctx, t.DB, t.Driver, tbl.Name)
 			if err == nil {
 				tt.pk = pk
+			}
+			if keys, err := coredb.UniqueKeys(ctx, t.DB, t.Driver, tbl.Name); err == nil {
+				tt.unique = keys
 			}
 		}
 		targets[strings.ToLower(tbl.Name)] = tt
@@ -389,8 +395,12 @@ func insertTable(ctx context.Context, tx *sql.Tx, driver coredb.Driver, a *Artif
 	if len(cols) == 0 {
 		return 0, nil
 	}
-	if conflict == ConflictKeep && pkIndex < 0 {
-		return 0, nil
+	var checks []keepCheck
+	if conflict == ConflictKeep {
+		checks = keepChecks(driver, e.Name, cols, tt)
+		if pkIndex < 0 || len(checks) == 0 {
+			return 0, nil
+		}
 	}
 	batch := coredb.MaxBindParameters(driver) / len(cols)
 	if batch > 200 {
@@ -413,10 +423,6 @@ func insertTable(ctx context.Context, tx *sql.Tx, driver coredb.Driver, a *Artif
 		pending, rows = pending[:0], 0
 		return nil
 	}
-	existsSQL := ""
-	if conflict == ConflictKeep {
-		existsSQL = "SELECT 1 FROM " + coredb.QuoteIdent(driver, e.Name) + " WHERE " + coredb.QuoteIdent(driver, tt.pk) + " = " + coredb.Placeholder(driver, 1)
-	}
 	for {
 		row, err := a.Row()
 		if errors.Is(err, io.EOF) {
@@ -426,16 +432,16 @@ func insertTable(ctx context.Context, tx *sql.Tx, driver coredb.Driver, a *Artif
 			return n, err
 		}
 		// The keep-mode check runs before conversion, so a row that is skipped is never opened
-		// and a bad value in it cannot refuse the restore. Primary keys are never sealed.
-		if existsSQL != "" {
-			pk := forTarget(row[keep[pkIndex]], driver, tt.datetime[strings.ToLower(cols[pkIndex])])
-			var one int
-			err := tx.QueryRowContext(ctx, existsSQL, pk).Scan(&one)
-			if err == nil {
-				continue
-			}
-			if !errors.Is(err, sql.ErrNoRows) {
+		// and a bad value in it cannot refuse the restore. Key columns are never sealed.
+		if len(checks) > 0 {
+			exists, err := keptByTarget(ctx, tx, checks, func(i int) any {
+				return forTarget(row[keep[i]], driver, tt.datetime[strings.ToLower(cols[i])])
+			})
+			if err != nil {
 				return n, fmt.Errorf("checking %s: %w", e.Name, err)
+			}
+			if exists {
+				continue
 			}
 		}
 		if reenc != nil {
@@ -461,6 +467,76 @@ func insertTable(ctx context.Context, tx *sql.Tx, driver coredb.Driver, a *Artif
 		}
 	}
 	return n, flush()
+}
+
+// keepCheck is one unique key a keep-mode row is looked up by: its SELECT and the positions of its
+// columns among the restored ones.
+type keepCheck struct {
+	sql  string
+	cols []int
+}
+
+// keepChecks builds one lookup per unique key whose columns are all restored, the primary key first;
+// a key naming a column the artifact lacks cannot collide on a restored value and is left out.
+func keepChecks(driver coredb.Driver, table string, cols []string, tt tableTarget) []keepCheck {
+	index := map[string]int{}
+	for i, c := range cols {
+		index[strings.ToLower(c)] = i
+	}
+	keys := append([][]string{{tt.pk}}, tt.unique...)
+	seen := map[string]bool{}
+	var out []keepCheck
+	for _, key := range keys {
+		var where []string
+		var at []int
+		for _, c := range key {
+			i, ok := index[strings.ToLower(c)]
+			if c == "" || !ok {
+				at = nil
+				break
+			}
+			at = append(at, i)
+			where = append(where, coredb.QuoteIdent(driver, c)+" = "+coredb.Placeholder(driver, len(at)))
+		}
+		if len(at) == 0 {
+			continue
+		}
+		q := "SELECT 1 FROM " + coredb.QuoteIdent(driver, table) + " WHERE " + strings.Join(where, " AND ")
+		if seen[q] {
+			continue
+		}
+		seen[q] = true
+		out = append(out, keepCheck{sql: q, cols: at})
+	}
+	return out
+}
+
+// keptByTarget reports whether the target already holds a row equal to this one on any unique key.
+// A key with a NULL value is skipped, since NULLs never collide.
+func keptByTarget(ctx context.Context, tx *sql.Tx, checks []keepCheck, value func(int) any) (bool, error) {
+	for _, c := range checks {
+		args := make([]any, 0, len(c.cols))
+		for _, i := range c.cols {
+			v := value(i)
+			if v == nil {
+				args = nil
+				break
+			}
+			args = append(args, v)
+		}
+		if args == nil {
+			continue
+		}
+		var one int
+		err := tx.QueryRowContext(ctx, c.sql, args...).Scan(&one)
+		if err == nil {
+			return true, nil
+		}
+		if !errors.Is(err, sql.ErrNoRows) {
+			return false, err
+		}
+	}
+	return false, nil
 }
 
 func insertSQL(driver coredb.Driver, table string, cols []string, rows int) string {

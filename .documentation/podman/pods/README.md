@@ -119,9 +119,11 @@ refused with `podman.yaml_unparsable` (400).
 - **Ctrl+K**: pods appear under **Podman pods**; a hit opens the page filtered to that pod.
 - **Reports**: pods are rows of the shared `inventory` facet, platform `podman`, kind `pod`. The
   caller's own `podman.pods.view` grant on the environment is checked before anything is read.
-- **CLI**: `mcharbor podman status`, `podman pods list|get|action|rm`, `podman kube generate|play|down`.
-  `kube play` and `kube down` take `--data <file>` holding `{"yaml": "..."}`, for example
-  `jq -Rs '{yaml: .}' app.yaml > app.json`.
+- **CLI**: `mcharbor podman status`, `podman pods list|get|action|rm`, `podman kube generate|play|down`,
+  `podman quadlets list|get|put|rm|action` and `podman data-root list|health` (the data-root commands also need the global
+  `data_root.move`). `kube play` and `kube down` take the YAML as `--kube-yaml "$(cat app.yaml)"`, or `--data <file>` holding
+  `{"yaml": "..."}`, for example `jq -Rs '{yaml: .}' app.yaml > app.json`. `pods rm` takes `--remove-containers` and `kube down`
+  takes `--remove-volumes`.
 
 ## Not in this version
 

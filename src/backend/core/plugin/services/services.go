@@ -258,6 +258,10 @@ type IdentityProvisioner interface {
 // the source of truth for cookie name, lifetime, and persistence.
 type SessionIssuer interface {
 	IssueSession(userID string) (sessionID string, expiresInSec int, err error)
+	// IssueSessionForRequest is IssueSession for a sign-in that arrived on r, the plugin's own
+	// callback request. The host resolves the client address and browser from r itself, through
+	// its trusted-proxy rules, so the sign-in history and the new-location notice see the client.
+	IssueSessionForRequest(r *http.Request, userID string) (sessionID string, expiresInSec int, err error)
 	// SessionCookieName returns the name of the auth cookie the host
 	// expects on protected routes. The plugin writes the cookie
 	// with this name in its public callback handlers.

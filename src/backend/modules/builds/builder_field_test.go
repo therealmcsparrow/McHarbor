@@ -100,13 +100,17 @@ func TestRailpackNeedsPushAndTheNetworkSwitch(t *testing.T) {
 	if _, err := svc.FlagBuilder(context.Background(), "env-builder", "admin"); err != nil {
 		t.Fatal(err)
 	}
-	svc.buildxFor = func(context.Context, string) (buildxTarget, error) { return fakeAgentTarget{&fakeTarget{}}, nil }
+	svc.buildxFor = func(context.Context, string) (buildxTarget, error) { return oldAgent(), nil }
 	in.PlanNetwork = true
-	if _, err := svc.Create(context.Background(), in, "u", "admin"); !errors.Is(err, ErrRailpackNeedsLocalBuilder) {
-		t.Fatalf("agent builder: %v", err)
+	if _, err := svc.Create(context.Background(), in, "u", "admin"); !errors.Is(err, ErrRailpackNeedsNewerAgent) {
+		t.Fatalf("old agent builder: %v", err)
 	}
-	if code, ok := codeFor(ErrRailpackNeedsLocalBuilder); !ok || code != ErrBuildRailpackLocalBuilder {
+	if code, ok := codeFor(ErrRailpackNeedsNewerAgent); !ok || code != ErrBuildRailpackAgentTooOld {
 		t.Fatalf("code = %q %v", code, ok)
+	}
+	svc.buildxFor = func(context.Context, string) (buildxTarget, error) { return fakeAgentTarget{&fakeTarget{}, nil}, nil }
+	if _, err := svc.Create(context.Background(), in, "u", "admin"); err != nil {
+		t.Fatalf("an agent that accepts the Railpack frontend is refused: %v", err)
 	}
 }
 

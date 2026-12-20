@@ -122,7 +122,7 @@ A controller on the firewall image upgrades to the newest pinned firewall image 
 [Web application firewall](#web-application-firewall).
 
 A controller installed before the image was pinned runs the floating `caddy:2` and has no request metrics. Its card
-shows **Upgrade controller** (and `mcharbor ingress controller upgrade --confirm` does the same), which needs
+shows **Upgrade controller** (and `mcharbor ingress controller upgrade --confirm-recreate` does the same), which needs
 `ingress.manage` and a confirmation, and is audited as `plugin.ingress.controller.upgraded`.
 
 - It removes the controller container **without** its volumes, creates it again on the pinned image, waits a few
@@ -383,12 +383,18 @@ The plugin adds an `ingress` command group. Every command takes `--env` and call
 | `mcharbor ingress cert list` | `GET /api/ingress/certificates` | `ingress.view` |
 | `mcharbor ingress controller status` | `GET /api/ingress/controller` | `ingress.view` |
 | `mcharbor ingress controller reload` | `POST /api/ingress/controller/reload` | `ingress.manage` |
-| `mcharbor ingress controller upgrade --confirm` | `POST /api/ingress/controller/upgrade` | `ingress.manage` |
+| `mcharbor ingress controller upgrade --confirm-recreate` | `POST /api/ingress/controller/upgrade` | `ingress.manage` |
+| `mcharbor ingress waf status` | `GET /api/ingress/waf` | `ingress.waf.view` |
+| `mcharbor ingress waf settings --paranoia N --threshold N --body-limit-mib N` | `PUT /api/ingress/waf` | `ingress.waf.manage` |
+| `mcharbor ingress waf mode <route-id> --mode off\|detect\|block [--confirm-switch]` | `PUT /api/ingress/routes/{id}/waf` | `ingress.waf.manage` |
+| `mcharbor ingress waf exclude <route-id> --rule N [--kind target --target-kind args\|header\|cookie --target-name NAME] [--note TEXT]` | `POST /api/ingress/routes/{id}/waf/exclusions` | `ingress.waf.manage` |
+| `mcharbor ingress waf exclusion rm <route-id> <exclusion-id>` | `DELETE /api/ingress/routes/{id}/waf/exclusions/{exId}` | `ingress.waf.manage` |
+| `mcharbor ingress waf events [--route ID] [--since RFC3339]` | `GET /api/ingress/waf/events` | `ingress.waf.view` |
 
 `route add` also takes `--path-prefix`, `--strip-prefix`, `--redirect-https` and `--auth-user`; the basic-auth password and the IP
 allow-list go in a `--data` file so they stay out of shell history. `route rm` asks for confirmation (`--yes` skips it). There is
 no `cert renew`: Caddy renews on its own and the plugin declares no renew route. Installing and removing the controller, updating a
-route, the hostname routes and the firewall have no command yet.
+route and the hostname routes have no command yet. `waf settings` replaces all three values, so it takes all three flags; `waf mode`, `waf exclude` and `waf exclusion rm` ask for confirmation (`--yes` skips it).
 
 ## Not covered
 

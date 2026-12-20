@@ -290,6 +290,10 @@ func (h *Handler) HandlePatch(w http.ResponseWriter, r *http.Request) {
 	}
 	id := chi.URLParam(r, "id")
 	sec, err := h.service.Patch(r.Context(), user.ID, response.ParseEnvID(r), id, req)
+	if errors.Is(err, coresecrets.ErrLinkedScopeChange) {
+		h.respondLinked(w, r, id, ErrSecretLinkedScope, "patch", ErrSecretCreateFailed)
+		return
+	}
 	if err != nil {
 		h.respondServiceError(w, r, "patch", err, ErrSecretCreateFailed)
 		return
@@ -483,12 +487,18 @@ func (h *Handler) checkSudo(r *http.Request) error {
 // respondLinkedInUse answers a refused delete with the fields that still link
 // the secret, so the operator can unlink them; the rows carry names, never values.
 func (h *Handler) respondLinkedInUse(w http.ResponseWriter, r *http.Request, id string) {
+	h.respondLinked(w, r, id, ErrSecretLinkedInUse, "delete", ErrSecretDeleteFailed)
+}
+
+// respondLinked answers a change a credential-field link blocks with code and the
+// fields that link the secret, so the operator knows where to unlink it.
+func (h *Handler) respondLinked(w http.ResponseWriter, r *http.Request, id string, code i18n.MsgCode, op string, fallback i18n.MsgCode) {
 	usedBy, err := h.service.LinkReferences(r.Context(), id)
 	if err != nil {
-		h.respondServiceError(w, r, "delete", err, ErrSecretDeleteFailed)
+		h.respondServiceError(w, r, op, err, fallback)
 		return
 	}
-	response.ErrCodeWithData(w, r, http.StatusConflict, ErrSecretLinkedInUse, map[string]any{"usedBy": usedBy})
+	response.ErrCodeWithData(w, r, http.StatusConflict, code, map[string]any{"usedBy": usedBy})
 }
 
 // HandleGenerate mints a value without storing it, so a client can show the

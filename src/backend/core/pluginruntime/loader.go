@@ -339,6 +339,7 @@ type IdentityProvisionerSource interface {
 // that satisfies plugin.SessionIssuer.
 type SessionIssuerSource interface {
 	IssueSession(userID string) (sessionID string, expiresInSec int, err error)
+	IssueSessionForRequest(r *http.Request, userID string) (sessionID string, expiresInSec int, err error)
 	SessionCookieName() string
 	SessionIsSecure(r *http.Request) bool
 }
@@ -1221,6 +1222,10 @@ type sessionIssuerAdapter struct {
 
 func (a *sessionIssuerAdapter) IssueSession(userID string) (string, int, error) {
 	return a.source.IssueSession(userID)
+}
+
+func (a *sessionIssuerAdapter) IssueSessionForRequest(r *http.Request, userID string) (string, int, error) {
+	return a.source.IssueSessionForRequest(r, userID)
 }
 
 func (a *sessionIssuerAdapter) SessionCookieName() string {

@@ -50,6 +50,8 @@ export type CreateChannelInput = {
   password?: string;
   priority?: string;
   config?: Record<string, string>;
+  /** Links config fields to vault secrets (field to secret id); never sent with a value for the same field. */
+  configLinks?: Record<string, string>;
 };
 
 export type UpdateChannelInput = {
