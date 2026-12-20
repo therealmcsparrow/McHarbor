@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { IconClockHour4 } from '@tabler/icons-react';
 import { SettingsGroup } from '@resources/components/settings/SettingsGroup';
 import { Button } from '@resources/components/ui/Button';
-import { Input } from '@resources/components/ui/Input';
+import { NumberInput } from '@resources/components/ui/NumberInput';
 import { Label } from '@resources/components/ui/Label';
 import { Text as TypographyText } from '@resources/components/ui/Typography';
 import { PERM } from '@core/auth/permissionKeys';
@@ -37,13 +37,10 @@ export function ApprovalSettingsGroup() {
 function ParkExpiryForm({ settings }: { settings: ApprovalSettings }) {
   const { t } = useTranslation('security');
   const save = useSaveApprovalSettings();
-  const [draft, setDraft] = useState(String(settings.stepUpParkExpiryMinutes));
-  const minutes = Number(draft);
+  const [draft, setDraft] = useState<number | null>(settings.stepUpParkExpiryMinutes);
+  const minutes = draft ?? Number.NaN;
   const valid =
-    draft.trim() !== '' &&
-    Number.isInteger(minutes) &&
-    minutes >= settings.minMinutes &&
-    minutes <= settings.maxMinutes;
+    draft !== null && Number.isInteger(minutes) && minutes >= settings.minMinutes && minutes <= settings.maxMinutes;
 
   return (
     <form
@@ -55,15 +52,14 @@ function ParkExpiryForm({ settings }: { settings: ApprovalSettings }) {
     >
       <div className="space-y-1">
         <Label htmlFor="approval-park-expiry">{t('governance.approvalSettings.parkExpiry')}</Label>
-        <Input
+        <NumberInput
           id="approval-park-expiry"
-          type="number"
-          inputMode="numeric"
+          nullable
           min={settings.minMinutes}
           max={settings.maxMinutes}
           step={1}
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={setDraft}
           aria-invalid={!valid}
           className="w-40"
         />

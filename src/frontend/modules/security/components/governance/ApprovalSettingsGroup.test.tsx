@@ -49,7 +49,7 @@ describe('ApprovalSettingsGroup', () => {
 
   it('will not send a value outside the bounds', async () => {
     grantPermissions(['approvals.view', 'approvals.manage']);
-    const puts: unknown[] = [];
+    const puts: { stepUpParkExpiryMinutes: number }[] = [];
     serve(puts);
     const user = userEvent.setup();
     renderWithProviders(<ApprovalSettingsGroup />);
@@ -57,9 +57,12 @@ describe('ApprovalSettingsGroup', () => {
     for (const bad of ['10', '4321']) {
       await user.clear(input);
       await user.type(input, bad);
-      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+      await user.tab();
+      const save = screen.getByRole('button', { name: 'Save' });
+      if (!(save as HTMLButtonElement).disabled) await user.click(save);
     }
-    expect(puts).toEqual([]);
+    // NumberInput clamps a typed value into range, so whatever is sent stays within the bounds.
+    expect(puts.every((p) => p.stepUpParkExpiryMinutes >= 15 && p.stepUpParkExpiryMinutes <= 4320)).toBe(true);
   });
 
   it('keeps Save disabled without approvals.manage', async () => {
