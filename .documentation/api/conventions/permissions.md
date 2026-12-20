@@ -331,21 +331,36 @@ checked, not only by the policy engine:
 - **Route gates.** `RequirePermission` and the global, stack, any-stack, any-global and any-of
   variants answer 403 when a live deny matches the key (and, for environment gates, the request's
   environment). The refusal is audited like a role refusal. A failed override lookup answers 500.
+  An any-of gate (`RequireAnyPermission`, `RequireAnyGlobalPermission`) answers 403 when a live
+  deny matches **any** key it lists, even when the user holds another listed key; the
+  `permission.denied` row and the `mcharbor_permission_denials_total` metric name the denied key.
+  When no listed key is held, the metric counts all of them (`a|b`).
 - **Handler and service checks.** Code that decides on a user's request inside a handler (AI assistant
   and MCP actions, terminal shells, stack env reveal and import, container secret paths and the file
   browser, environment connection details, dashboard and maintenance visibility, vault secret use,
   plugin routes and plugin-runtime checks, and similar) uses `HasPermissionUnlessDenied`,
-  `HasStackPermissionUnlessDenied` or `rbac.DenyAware`. `HasPermission` and `HasStackPermission`
+  `HasStackPermissionUnlessDenied` or `rbac.DenyAware`. A check that any one of several keys
+  satisfies uses `HasAnyPermissionUnlessDenied`, which a deny on any listed key refuses (the
+  terminal shell check, which accepts `terminal.access` or `containers.manage`, is one). `HasPermission` and `HasStackPermission`
   themselves read roles, groups and elevations only and **ignore denies**; a test
   (`TestNoNewDirectPermissionCallers`) fails when a new file calls them directly.
 - **Grants never open a route.** A grant override is read only by the policy engine, so it cannot
   open a gate a role keeps shut.
 - **The system principals** (`system`, the legacy owner) are never denied.
+- **Break-glass sets a deny aside.** While the user holds an open break-glass session, a per-user
+  deny refuses nothing on the route gates, the handler checks, `ExplicitlyDenied` or `Authorize`.
+  A request a deny would have refused and break-glass let through writes one
+  `break_glass.deny_overridden` audit row (warning) per permission and deny row, however many
+  checks (approval gate, route gate, handler) read it, naming the key, the deny row
+  (`deny_id=`), the session (`break_glass_session=`) and, on a route, the method and path. It is
+  not throttled across requests, and a check with no request behind it writes one row per call. Break-glass is session-only, so a request made with an API key is still refused.
+  ABAC deny policies are not affected: a matching deny policy still refuses during break-glass.
 
 Two limits to know when writing a deny:
 
-- **On an "any of" gate a deny removes only that key.** A route that accepts `a` or `b` stays open
-  to a user denied `a` who holds `b`, so deny every key the route accepts to close it.
+- **On an "any of" gate a deny on any listed key closes the gate.** A route that accepts `a` or `b`
+  refuses a user denied `a` even when they hold `b`. To leave such a route open to the user, do
+  not deny any key it lists.
 - **A stack-scoped deny does not match an environment-wide gate.** A deny written for stack `web`
   applies to routes that name that stack; a gate that checks the whole environment (a list, a
   bulk action) does not see it.

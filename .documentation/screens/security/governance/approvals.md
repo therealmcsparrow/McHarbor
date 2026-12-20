@@ -25,7 +25,9 @@ no rules.
 
 A caller who would be refused by the route anyway is **not** queued; they get the route's own
 403. That includes a user whose own per-user deny override on the route's permission is live: the
-request is refused at once, nothing is queued and no approver is notified. A deny scoped to one
+request is refused at once, nothing is queued and no approver is notified. On a route that accepts
+several keys (plugin uninstall takes `plugins.manage` or `plugins.delete`) a deny on any one of them
+refuses, as the route does. A deny scoped to one
 resource (for example one stack by resource ID) is not checked at this point: that request is queued,
 and the replay after approval refuses it with 403. An approval can therefore never widen what someone
 is allowed to do.

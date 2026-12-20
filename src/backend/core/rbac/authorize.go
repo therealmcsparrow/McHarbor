@@ -97,8 +97,9 @@ func (s *Service) authorize(ctx context.Context, req AuthzRequest, record bool) 
 		}
 	}
 
-	// 1. Check user-level deny overrides first (deny wins).
-	denied, err := s.matchOverride(ctx, req, "deny")
+	// 1. Check user-level deny overrides first (deny wins, unless an open
+	// break-glass session sets it aside, which is audited when record is set).
+	denied, err := s.overrideDeniedFor(ctx, nil, req, record)
 	if err != nil {
 		return false, err
 	}
@@ -147,8 +148,15 @@ func (s *Service) authorize(ctx context.Context, req AuthzRequest, record bool) 
 // request for the given effect. Rows are walked most-specific first and the
 // first one whose non-null fields all match wins; expired rows are ignored.
 func (s *Service) matchOverride(ctx context.Context, req AuthzRequest, effect string) (bool, error) {
+	id, err := s.matchOverrideID(ctx, req, effect)
+	return id != "", err
+}
+
+// matchOverrideID is matchOverride that names the row which matched, so an audit
+// row can point at the exact deny; "" means no row matches.
+func (s *Service) matchOverrideID(ctx context.Context, req AuthzRequest, effect string) (string, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT environment_id, stack_name, resource_type, resource_id, expires_at
+		SELECT id, environment_id, stack_name, resource_type, resource_id, expires_at
 		  FROM user_permissions
 		 WHERE user_id = ? AND permission_key = ? AND effect = ?
 		 ORDER BY
@@ -160,15 +168,16 @@ func (s *Service) matchOverride(ctx context.Context, req AuthzRequest, effect st
 		 LIMIT 1000
 	`, req.UserID, string(req.Permission), effect)
 	if err != nil {
-		return false, err
+		return "", err
 	}
 	defer closeRows(rows)
 
 	for rows.Next() {
+		var id string
 		var envID, stackName, resType, resID sql.NullString
 		var expiresAt sql.NullString
-		if err := rows.Scan(&envID, &stackName, &resType, &resID, &expiresAt); err != nil {
-			return false, err
+		if err := rows.Scan(&id, &envID, &stackName, &resType, &resID, &expiresAt); err != nil {
+			return "", err
 		}
 		if !overrideApplies(overrideRow{
 			EnvironmentID: envID,
@@ -179,9 +188,9 @@ func (s *Service) matchOverride(ctx context.Context, req AuthzRequest, effect st
 		}, req, time.Now()) {
 			continue
 		}
-		return true, nil
+		return id, nil
 	}
-	return false, rows.Err()
+	return "", rows.Err()
 }
 
 // isOwner returns true if the request's permission scope is 'owner'

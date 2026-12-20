@@ -10,13 +10,15 @@ then either a **Permission** or an **API route** (method and path, for example
 
 The answer comes from the live authorization code, not a copy of it:
 
-- The decision per key is what the route gate would decide: for an environment-scoped gate the
+- The decision per key is what the route gate would decide: a live per-user deny refuses first
+  (unless an open break-glass session sets it aside), then for an environment-scoped gate the
   ABAC policy decision the gate consults first (when policies are enforced), then the role check;
   stack-scoped gates use the stack check; global gates the global check.
 - For a route, every gate in its middleware chain is read from the registered router, so the
   simulator knows the same keys and scopes the route really enforces. All gates must pass; a gate
   that accepts several keys passes on any one of them ("Any one of these permissions passes this
-  gate."). A route with no gate says so, and an exempt route shows its exemption reason.
+  gate."), unless a live per-user deny matches any of its keys, which closes the gate as it does
+  the real route. A route with no gate says so, and an exempt route shows its exemption reason.
 - A caller's own API key never narrows the answer; the simulation is always of the user's
   interactive access.
 

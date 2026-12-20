@@ -51,6 +51,22 @@ func WithABACDeniedHook(h ABACDeniedHook) ServiceOption {
 // `envID` may be empty for global-scope permissions.
 func (s *Service) RecordDenied(r *http.Request, user *auth.User, perm Permission, envID string) {
 	observeDenied(perm)
+	s.runDeniedHooks(r, user, perm, envID)
+}
+
+// recordDeniedAny records an any-of gate that refused because no listed key is held:
+// telemetry counts all of perms, the keys that decided; the audit row and the alert
+// keep naming the first key, so the denials filter by key still finds them.
+func (s *Service) recordDeniedAny(r *http.Request, user *auth.User, envID string, perms []Permission) {
+	if len(perms) == 0 {
+		return
+	}
+	observeDenied(perms...)
+	s.runDeniedHooks(r, user, perms[0], envID)
+}
+
+// runDeniedHooks runs the audit and alert hooks for one refusal.
+func (s *Service) runDeniedHooks(r *http.Request, user *auth.User, perm Permission, envID string) {
 	if s == nil {
 		return
 	}

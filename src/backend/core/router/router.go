@@ -46,6 +46,8 @@ func New(app *AppDeps) chi.Router {
 	// Global middleware
 	// Outside Recovery, so a recovered panic is still counted as the 500 it became.
 	r.Use(requestid.Middleware)
+	// One break-glass deny-override audit row per request, however many checks read the deny.
+	r.Use(rbac.OverrideMemoMiddleware)
 	r.Use(telemetry.HTTPMiddleware)
 	r.Use(middleware.Recovery(app.Logger))
 	r.Use(middleware.Logger(app.Logger))

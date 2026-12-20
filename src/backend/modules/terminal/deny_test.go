@@ -89,3 +89,52 @@ func TestShellWebSocketHonoursPerUserDenies(t *testing.T) {
 		t.Fatalf("debug shell with a deny on containers.debug_shell: HTTP %d, want 403", got)
 	}
 }
+
+// TestShellWebSocketAnyOfClosedByADenyOnEitherKey: terminal.access or containers.manage
+// opens a shell, but a live deny on either closes it, even on the key the user does not use.
+func TestShellWebSocketAnyOfClosedByADenyOnEitherKey(t *testing.T) {
+	database, err := sql.Open("sqlite", "file:"+filepath.Join(t.TempDir(), "term-anyof.db")+"?_pragma=foreign_keys(0)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	database.SetMaxOpenConns(1)
+	t.Cleanup(func() {
+		if err := database.Close(); err != nil {
+			t.Errorf("closing test database: %v", err)
+		}
+	})
+	if err := db.Migrate(database, db.DriverSQLite); err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{
+		`INSERT INTO users (id, username, password_hash) VALUES ('ops', 'ops', 'x')`,
+		`INSERT INTO roles (id, name, permissions) VALUES ('r-ops', 'r-ops', '["terminal.access"]')`,
+		`INSERT INTO user_roles (id, user_id, role_id, environment_id) VALUES ('u1', 'ops', 'r-ops', NULL)`,
+	} {
+		if _, err := database.Exec(q); err != nil {
+			t.Fatalf("seed %q: %v", q, err)
+		}
+	}
+	h := NewHandler(&router.AppDeps{
+		DB: database, Config: &config.Config{}, RBACService: rbac.NewService(database),
+		AuditLog: audit.NewLogger(database, ""), Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+	})
+	r := chi.NewRouter()
+	r.Get("/terminal/ws", h.HandleWS)
+	open := func() int {
+		req := httptest.NewRequest(http.MethodGet, "/terminal/ws?env=envA", nil)
+		req = req.WithContext(context.WithValue(req.Context(), auth.UserContextKey, &auth.User{ID: "ops", Username: "ops"}))
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	if got := open(); got != http.StatusBadRequest {
+		t.Fatalf("shell before any deny: HTTP %d, want 400 (past the permission check)", got)
+	}
+	if _, err := database.Exec(`INSERT INTO user_permissions (id, user_id, permission_key, effect, granted_by) VALUES ('d1', 'ops', 'containers.manage', 'deny', 'admin')`); err != nil {
+		t.Fatal(err)
+	}
+	if got := open(); got != http.StatusForbidden {
+		t.Fatalf("shell with a deny on containers.manage, terminal.access held: HTTP %d, want 403", got)
+	}
+}

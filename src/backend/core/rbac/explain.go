@@ -47,15 +47,35 @@ const (
 )
 
 // Explanation is the simulator's answer. Allowed is the decision the route gates
-// (RequirePermission and friends) take; PolicyAllowed is Authorize's, which also
-// applies per-user overrides, owner rules and ABAC policies when those are on.
+// (RequirePermission and friends) take, a live per-user deny included; PolicyAllowed is
+// Authorize's, which also applies grant overrides, owner rules and ABAC policies when on.
+// OverrideDenied is a live per-user deny on the key in the gate's scope, which also closes
+// an any-of gate listing it; DenyWaived is such a deny an open break-glass session sets aside.
 type Explanation struct {
-	Permission    string          `json:"permission"`
-	Scope         string          `json:"scope"`
-	Allowed       bool            `json:"allowed"`
-	PolicyAllowed bool            `json:"policyAllowed"`
-	ABACEnabled   bool            `json:"abacEnabled"`
-	Reasons       []ExplainReason `json:"reasons"`
+	Permission     string          `json:"permission"`
+	Scope          string          `json:"scope"`
+	Allowed        bool            `json:"allowed"`
+	PolicyAllowed  bool            `json:"policyAllowed"`
+	ABACEnabled    bool            `json:"abacEnabled"`
+	OverrideDenied bool            `json:"overrideDenied"`
+	DenyWaived     bool            `json:"denyWaived"`
+	Reasons        []ExplainReason `json:"reasons"`
+}
+
+// AnyOfAllowed is the any-of gate's answer over one Explanation per listed key: it passes
+// when one key is allowed and no key carries a live per-user deny, as the route gates decide.
+func AnyOfAllowed(decisions []*Explanation) bool {
+	allowed := false
+	for _, d := range decisions {
+		if d == nil {
+			continue
+		}
+		if d.OverrideDenied {
+			return false
+		}
+		allowed = allowed || d.Allowed
+	}
+	return allowed
 }
 
 // Explain computes a decision with the same functions the live gates call and
@@ -92,6 +112,27 @@ func (s *Service) Explain(ctx context.Context, req ExplainRequest) (*Explanation
 	}
 	if err != nil {
 		return nil, err
+	}
+	// The route gates refuse a live per-user deny before anything else, in their own
+	// scope: a global gate names no environment and only a stack gate names a stack.
+	gate := AuthzRequest{UserID: req.UserID, Permission: req.Permission}
+	switch scope {
+	case ScopeGlobal:
+	case ScopeStack:
+		gate.EnvironmentID, gate.StackName = req.EnvironmentID, req.StackName
+	default:
+		gate.EnvironmentID = req.EnvironmentID
+	}
+	denyID, err := s.matchOverrideID(ctx, gate, "deny")
+	if err != nil {
+		return nil, err
+	}
+	if denyID != "" {
+		if out.OverrideDenied, err = s.overrideDeniedFor(ctx, nil, gate, false); err != nil {
+			return nil, err
+		}
+		out.DenyWaived = !out.OverrideDenied
+		out.Allowed = out.Allowed && !out.OverrideDenied
 	}
 	authz := AuthzRequest{UserID: req.UserID, Permission: req.Permission, EnvironmentID: req.EnvironmentID, StackName: req.StackName}
 	if out.PolicyAllowed, err = s.authorize(ctx, authz, false); err != nil {
