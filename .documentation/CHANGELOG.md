@@ -21,6 +21,15 @@ convention carry a date only.
 - `podman/pods/README.md` — CLI line lists quadlets and data-root, and the `--kube-yaml`, `--remove-containers` and `--remove-volumes` flags.
 - `ingress/README.md` — `controller upgrade` takes `--confirm-recreate`.
 
+## 2026-12-20 10:30 — McHarbor 2026.12.03 — CLI: TLS certificate, data-root move start, vault move review
+
+### Added
+- `cli/README.md` — `settings tls status|upload|import|chain fix|ca download`, `env data-root move start|delete-now` and `secrets move-review get|done`, each with its permission key.
+
+### Changed
+- `cli/README.md` — starting a move and deleting a copy early are no longer UI-only: the CLI sends the request and explains the server's step-up refusal.
+- `importers/README.md` — the 10-minute single-copy limit and the offline helper image under Limits.
+
 ## 2026-12-19 20:20 — McHarbor 2026.12.03 — Vault access lock on server databases
 
 ### Changed

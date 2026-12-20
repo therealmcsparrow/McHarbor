@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -166,14 +167,31 @@ func countdown(item map[string]any, now time.Time) string {
 	return ""
 }
 
-// envDataRootMoveCommand is `mcharbor env data-root move`: plan a move, follow it and keep an old
-// copy. Starting a move and deleting a copy early stay in the UI because both need a step-up window.
+// sudoRequiredCode is the server code of a route that needs a step-up window the caller does not hold.
+const sudoRequiredCode = "err.auth.sudo_required"
+
+// explainStepUp rewrites the server's bare step-up refusal into what the operator can do about it: a
+// step-up is a re-authentication of a browser session, which an API key cannot hold.
+func explainStepUp(err error, what string) error {
+	var e *Error
+	if !errors.As(err, &e) || e.ServerCode != sudoRequiredCode {
+		return err
+	}
+	e.Message = what + " needs a step-up window (a fresh password or one-time code) for data_root.move, which only a signed-in " +
+		"browser session can hold; do it in the web interface under Environments, Data root, then follow it here with `env data-root move status`"
+	return e
+}
+
+// envDataRootMoveCommand is `mcharbor env data-root move`: plan a move, start it, follow it, keep an old
+// copy or delete one early. Starting and deleting early need a step-up window; the commands send the
+// request and explain the server's refusal when the caller holds none.
 func envDataRootMoveCommand(g *globals) *cobra.Command {
 	mv := &cobra.Command{
 		Use:   "move",
-		Short: "Plan and follow moving an environment's workload data to another data root",
-		Long: "Planning and reading need data_root.move and environments.manage granted globally; keeping a\n" +
-			"copy needs data_root.move. Starting a move and deleting a copy early need a step-up and stay in the UI.",
+		Short: "Plan, start and follow moving an environment's workload data to another data root",
+		Long: "Planning, starting and reading need data_root.move and environments.manage granted globally; keeping a\n" +
+			"copy or deleting one early needs data_root.move. Starting a move and deleting a copy early also need a\n" +
+			"live step-up window, which only a signed-in browser session can open: from an API key the server refuses.",
 	}
 
 	var items []string
@@ -338,8 +356,92 @@ func envDataRootMoveCommand(g *globals) *cobra.Command {
 		},
 	}
 
-	mv.AddCommand(plan, status, keep)
+	mv.AddCommand(plan, status, keep, moveStartCommand(g), moveDeleteNowCommand(g))
 	return mv
+}
+
+// moveStartCommand is `move start`: re-plans the ticked items and starts the move. Disruptive because
+// every ticked workload is stopped while its data copies.
+func moveStartCommand(g *globals) *cobra.Command {
+	var items []string
+	var grace int
+	c := &cobra.Command{
+		Use: "start <env-id> <to-root>", Short: "Start moving the environment's workload data to <to-root>", Args: cobra.ExactArgs(2),
+		Long: "Re-plans the ticked workloads exactly as plan does, commits <to-root> as the data root at once, then moves\n" +
+			"each workload in turn: stop, copy, verify, repoint, start and a 30-minute health window. A failing workload\n" +
+			"is rolled back and the move continues. Without --item every movable workload moves. --grace-hours (0 to 720)\n" +
+			"overrides the environment's grace period for this move. Disruptive: asks on a terminal, --yes skips the prompt.\n" +
+			"Needs a step-up window; read the result with move status.",
+		Example: "  mcharbor env data-root move start k3x9 /srv/mcharbor --item stack:web --grace-hours 48 --yes",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			id, err := maintenanceEnvArg(args[0])
+			if err != nil {
+				return err
+			}
+			sel, err := parseMoveItems(items)
+			if err != nil {
+				return err
+			}
+			body := map[string]any{"toRoot": args[1]}
+			if len(sel) > 0 {
+				body["items"] = sel
+			}
+			if cmd.Flags().Changed("grace-hours") {
+				if grace < 0 || grace > 720 {
+					return usageError("--grace-hours must be 0 to 720, not %d", grace)
+				}
+				body["graceHours"] = grace
+			}
+			payload, err := json.Marshal(body)
+			if err != nil {
+				return err
+			}
+			p, err := g.printer()
+			if err != nil {
+				return err
+			}
+			if err := g.confirm(Disruptive, "move the workload data of "+id+" to", args[1]); err != nil {
+				return err
+			}
+			v, err := g.fetch(cmd, "datarootStartMove", func(ctx context.Context, a *API) (*http.Response, error) {
+				return a.rawRequest(ctx, http.MethodPost, "/api/data-root/"+id+"/moves", nil, payload)
+			})
+			if err != nil {
+				return explainStepUp(err, "starting a move")
+			}
+			if p.format == "table" {
+				moveID := render(lookup(v, "id"))
+				p.Message("move %s started; follow it with: mcharbor env data-root move status %s %s", moveID, id, moveID)
+				return nil
+			}
+			return p.Object(v, nil)
+		},
+	}
+	c.Flags().StringArrayVar(&items, "item", nil, "limit the move to one workload, as kind:ref (repeatable)")
+	c.Flags().IntVar(&grace, "grace-hours", 0, "hours the old copy is kept before it is deleted, 0 to 720 (default: the environment's)")
+	return c
+}
+
+// moveDeleteNowCommand is `move delete-now`: deletes an old copy before its grace period ends.
+func moveDeleteNowCommand(g *globals) *cobra.Command {
+	return &cobra.Command{
+		Use: "delete-now <env-id> <move-id> <item-id>", Short: "Delete an old copy now instead of after the grace period", Args: cobra.ExactArgs(3),
+		Long: "Skips the rest of the grace period, or deletes a kept copy or one a failed item still holds. The delete gates\n" +
+			"(manifest, committed paths, nothing binding the old copy, a fresh backup when the workload has a plan) run in the\n" +
+			"background and a failing gate keeps the copy: read the item's phase with move status. Irreversible: the files go.\n" +
+			"Pass --confirm <item-id> when not at a terminal. Needs a step-up window.",
+		Example: "  mcharbor env data-root move delete-now k3x9 c1a2b3 i7d8e9 --confirm i7d8e9",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			id, err := maintenanceEnvArg(args[0])
+			if err != nil {
+				return err
+			}
+			err = g.runAction(cmd, "datarootDeleteItemNow", Irreversible, "delete the old copy", args[2], func(ctx context.Context, a *API) (*http.Response, error) {
+				return a.rawRequest(ctx, http.MethodPost, "/api/data-root/"+id+"/moves/"+url.PathEscape(args[1])+"/items/"+url.PathEscape(args[2])+"/delete-now", nil, nil)
+			})
+			return explainStepUp(err, "deleting an old copy")
+		},
+	}
 }
 
 func mustInt(cmd *cobra.Command, name string) int {
