@@ -127,6 +127,7 @@
     "deployAllDescription": "This runs compose up for every imported stack on its target environment, one after the other.",
     "deployed": "Deploy started",
     "openStack": "Open stack",
+    "recordedIn": "Recorded in {{provider}}, not deployed. Deploy it from there.",
     "readOnly": "This session is {{status}} and can no longer be changed."
   },
   "item": {
@@ -196,6 +197,21 @@
     "version_unknown": "The tool's version could not be read; its folder layout was read as a supported version.",
     "registry_passwords_api": "Registries read through the API need their passwords entered again."
   },
+  "provider": {
+    "title": "Recorded in",
+    "hint": "A {{type}} stack is recorded by a plugin, not started: you deploy it later from that plugin's page.",
+    "plugin": "Plugin",
+    "choose": "Choose a plugin",
+    "denied": "Your role lacks {{key}}, which this plugin's import needs.",
+    "cluster": "Cluster",
+    "chooseCluster": "Choose a cluster",
+    "targetsFailed": "The clusters could not be listed. Listing them needs {{key}}.",
+    "namespace": "Namespace",
+    "namespaceFrom": "Portainer deployed it to {{namespace}}.",
+    "stopped": "Nothing is deployed or applied when this stack is imported.",
+    "none": "No installed plugin can take a {{type}} stack, so this stack cannot be imported. Install the plugin that manages {{type}} to import it stopped.",
+    "unknown": "its plugin"
+  },
   "findings": {
     "invalid_compose": "The compose file cannot be read.",
     "container_name": "Sets a fixed container name ({{detail}}), which clashes if the old container still exists.",
@@ -216,6 +232,12 @@
     "shared_env": "Takes shared variables from {{detail}}.",
     "in_use": "{{detail}} running containers of the old stack.",
     "stack_type_not_supported": "{{detail}} stacks are listed but not imported in this release: importing one needs the {{detail}} plugin to accept a stack.",
+    "stack_import_unavailable": "No installed plugin can take a {{detail}} stack. Install the plugin that manages {{detail}}, then open this review again.",
+    "stack_import_no_provider": "Choose where this stack is recorded.",
+    "stack_import_provider_missing": "The chosen plugin ({{detail}}) is no longer installed. Choose another.",
+    "no_target_cluster": "Choose the cluster this stack is recorded for.",
+    "invalid_namespace": "The namespace must be a lower-case DNS label of at most 63 characters.",
+    "env_not_carried": "Kubernetes stacks carry no variables; the Portainer variables of this stack are not imported.",
     "file_missing": "The compose file was not found in the source.",
     "git_unsaved_changes": "Portainer holds unsaved redeploy changes for this Git stack, so it did not return the file.",
     "file_too_large": "The compose file is larger than 1 MiB.",

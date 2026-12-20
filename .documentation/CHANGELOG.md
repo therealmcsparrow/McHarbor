@@ -10,6 +10,17 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-20 23:36 — McHarbor 2026.12.03 — Importer: Portainer Swarm and Kubernetes stacks, stopped
+
+### Added
+- `development/contracts/capabilities.md` — the `stack-import` capability kind: its fields, validation, the importer's in-process call and the "store, never deploy" contract ("Stack import").
+- `kubernetes/README.md` — "Imported stacks": record, apply and discard, the `kubernetes.stacks.manage` key, migration `0005_stack_imports.sql`, four routes, the sidebar entry.
+- `docker-swarm/README.md`, `docker-swarm/configuration.md` — "Imported, not deployed": stack drafts, variable substitution on deploy, the four routes and migration `0001_stack_drafts.sql`.
+
+### Changed
+- `importers/README.md` — Swarm and Kubernetes stacks are imported through a plugin chosen in the review (with cluster and namespace for Kubernetes) instead of skipped; apply and permissions rows updated.
+- `docker-swarm/README.md` — no longer says the plugin stores nothing; version 2026.12.04. `kubernetes/README.md` version 2026.12.02.
+
 ## 2026-12-20 23:35 — McHarbor 2026.12.03 — Stack deploys: live output and cancel
 
 ### Added

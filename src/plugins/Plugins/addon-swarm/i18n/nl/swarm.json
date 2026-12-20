@@ -75,6 +75,24 @@
     "empty": "Er zijn geen stacks uitgerold.",
     "deploy": "Stack uitrollen"
   },
+  "stackDrafts": {
+    "title": "Geïmporteerd, niet uitgerold",
+    "description": "Stacks die de stack-import op deze omgeving heeft vastgelegd. Er draait niets tot je er een uitrolt; de opgeslagen variabelen worden eerst in het Compose-bestand ingevuld.",
+    "noOrigin": "Geïmporteerde stack",
+    "envKeys_one": "{{count}} variabele",
+    "envKeys_other": "{{count}} variabelen",
+    "deploy": "Uitrollen",
+    "deployLabel": "{{name}} uitrollen",
+    "deployTitle": "{{name}} uitrollen?",
+    "deployDescription": "De services van de stack worden op de Swarm aangemaakt met de opgeslagen variabelen ingevuld. De geïmporteerde kopie verdwijnt zodra het uitrollen slaagt.",
+    "remove": "Verwerpen",
+    "removeLabel": "{{name}} verwerpen",
+    "removeTitle": "{{name}} verwerpen?",
+    "removeDescription": "De geïmporteerde stack en zijn opgeslagen variabelen worden verwijderd. Er is niets uitgerold, dus in het cluster verandert niets."
+  },
+  "stackImport": {
+    "label": "Docker Swarm"
+  },
   "networks": {
     "title": "Overlay-netwerken",
     "description": "{{count}} netwerk(en) met swarm-scope.",
@@ -380,6 +398,7 @@
     "deployFailed": "De stack kon niet worden uitgerold."
   },
   "toast": {
+    "stackDraftRemoved": "Geïmporteerde stack verworpen",
     "initialised": "Swarm geïnitialiseerd",
     "joined": "Deelgenomen aan de Swarm",
     "left": "Swarm verlaten",

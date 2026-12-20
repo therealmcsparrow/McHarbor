@@ -194,7 +194,32 @@
     "clusters": "Verbindungen",
     "gitops": "GitOps",
     "policies": "Richtlinien",
+    "imports": "Importierte Stacks",
     "deploy": "Bereitstellen"
+  },
+  "stackImport": {
+    "label": "Kubernetes"
+  },
+  "stackImports": {
+    "title": "Importierte Stacks",
+    "description": "Stacks, die der Stack-Import für diesen Cluster erfasst hat. Nichts wird angewendet, bis du einen anwendest.",
+    "loadFailed": "Die importierten Stacks konnten nicht geladen werden",
+    "empty": "Für diesen Cluster warten keine importierten Stacks.",
+    "noOrigin": "Importierter Stack",
+    "objects_one": "{{count}} Objekt: {{names}}",
+    "objects_other": "{{count}} Objekte: {{names}}",
+    "apply": "Anwenden",
+    "applyLabel": "{{name}} anwenden",
+    "applyTitle": "{{name}} auf {{namespace}} anwenden?",
+    "applyDescription": "Jedes Objekt wird serverseitig auf Cluster und Namespace des Stacks angewendet und übernimmt Felder, die das alte Werkzeug verwaltet hat. Fehlt der Namespace, wird er angelegt. Der Eintrag wird entfernt, sobald das Anwenden gelingt.",
+    "remove": "Verwerfen",
+    "removeLabel": "{{name}} verwerfen",
+    "removeTitle": "{{name}} verwerfen?",
+    "removeDescription": "Die erfassten Manifeste werden gelöscht. Es wurde nichts angewendet, der Cluster ändert sich also nicht.",
+    "toast": {
+      "applied": "Stack angewendet",
+      "removed": "Importierter Stack verworfen"
+    }
   },
   "clusters": {
     "title": "Cluster-Verbindungen",

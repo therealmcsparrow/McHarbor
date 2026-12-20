@@ -3996,16 +3996,17 @@ type ImagesTagRequest struct {
 
 // ImporterApplyItemResult defines model for Importer.ApplyItemResult.
 type ImporterApplyItemResult struct {
-	Code    *string  `json:"code,omitempty"`
-	Detail  *string  `json:"detail,omitempty"`
-	GitRepo *string  `json:"gitRepo,omitempty"`
-	ItemId  string   `json:"itemId"`
-	Kind    string   `json:"kind"`
-	Message *string  `json:"message,omitempty"`
-	Name    string   `json:"name"`
-	Ok      bool     `json:"ok"`
-	Secrets []string `json:"secrets"`
-	Stack   *string  `json:"stack,omitempty"`
+	Code     *string  `json:"code,omitempty"`
+	Detail   *string  `json:"detail,omitempty"`
+	GitRepo  *string  `json:"gitRepo,omitempty"`
+	ItemId   string   `json:"itemId"`
+	Kind     string   `json:"kind"`
+	Message  *string  `json:"message,omitempty"`
+	Name     string   `json:"name"`
+	Ok       bool     `json:"ok"`
+	Provider *string  `json:"provider,omitempty"`
+	Secrets  []string `json:"secrets"`
+	Stack    *string  `json:"stack,omitempty"`
 }
 
 // ImporterApplyRequest defines model for Importer.ApplyRequest.
@@ -4035,9 +4036,12 @@ type ImporterBindMount struct {
 
 // ImporterChoices defines model for Importer.Choices.
 type ImporterChoices struct {
-	GitMode string             `json:"gitMode"`
-	Mounts  map[string]string  `json:"mounts"`
-	Vault   []ImporterVaultRow `json:"vault"`
+	Cluster   *string            `json:"cluster,omitempty"`
+	GitMode   string             `json:"gitMode"`
+	Mounts    map[string]string  `json:"mounts"`
+	Namespace *string            `json:"namespace,omitempty"`
+	Provider  *string            `json:"provider,omitempty"`
+	Vault     []ImporterVaultRow `json:"vault"`
 }
 
 // ImporterDetection defines model for Importer.Detection.
@@ -4092,33 +4096,46 @@ type ImporterGitSource struct {
 	Username       *string `json:"username,omitempty"`
 }
 
+// ImporterImportProvider defines model for Importer.ImportProvider.
+type ImporterImportProvider struct {
+	Allowed           bool    `json:"allowed"`
+	LabelKey          string  `json:"labelKey"`
+	LabelNs           string  `json:"labelNs"`
+	NeedsTarget       bool    `json:"needsTarget"`
+	Permission        string  `json:"permission"`
+	Plugin            string  `json:"plugin"`
+	TargetsPath       *string `json:"targetsPath,omitempty"`
+	TargetsPermission *string `json:"targetsPermission,omitempty"`
+}
+
 // ImporterItem defines model for Importer.Item.
 type ImporterItem struct {
-	Choices             ImporterChoices      `json:"choices"`
-	Compose             *string              `json:"compose,omitempty"`
-	CreatedAt           string               `json:"createdAt"`
-	Decision            string               `json:"decision"`
-	Env                 []ImporterEnvRow     `json:"env"`
-	Findings            []ImporterFinding    `json:"findings"`
-	GitOpsAvailable     bool                 `json:"gitOpsAvailable"`
-	HasPassword         bool                 `json:"hasPassword"`
-	Id                  string               `json:"id"`
-	Kind                string               `json:"kind"`
-	LastError           *string              `json:"lastError,omitempty"`
-	LastErrorDetail     *string              `json:"lastErrorDetail,omitempty"`
-	LastErrorMessage    *string              `json:"lastErrorMessage,omitempty"`
-	Meta                ImporterItemMeta     `json:"meta"`
-	Name                string               `json:"name"`
-	Overrides           *[]ImporterNamedFile `json:"overrides,omitempty"`
-	PortainerEndpoint   *string              `json:"portainerEndpoint,omitempty"`
-	ResultSecrets       []string             `json:"resultSecrets"`
-	ResultStack         *string              `json:"resultStack,omitempty"`
-	SessionId           string               `json:"sessionId"`
-	SourceRef           string               `json:"sourceRef"`
-	State               string               `json:"state"`
-	TargetEnvironmentId string               `json:"targetEnvironmentId"`
-	UpdatedAt           string               `json:"updatedAt"`
-	VaultAllowed        bool                 `json:"vaultAllowed"`
+	Choices             ImporterChoices          `json:"choices"`
+	Compose             *string                  `json:"compose,omitempty"`
+	CreatedAt           string                   `json:"createdAt"`
+	Decision            string                   `json:"decision"`
+	Env                 []ImporterEnvRow         `json:"env"`
+	Findings            []ImporterFinding        `json:"findings"`
+	GitOpsAvailable     bool                     `json:"gitOpsAvailable"`
+	HasPassword         bool                     `json:"hasPassword"`
+	Id                  string                   `json:"id"`
+	Kind                string                   `json:"kind"`
+	LastError           *string                  `json:"lastError,omitempty"`
+	LastErrorDetail     *string                  `json:"lastErrorDetail,omitempty"`
+	LastErrorMessage    *string                  `json:"lastErrorMessage,omitempty"`
+	Meta                ImporterItemMeta         `json:"meta"`
+	Name                string                   `json:"name"`
+	Overrides           *[]ImporterNamedFile     `json:"overrides,omitempty"`
+	PortainerEndpoint   *string                  `json:"portainerEndpoint,omitempty"`
+	Providers           []ImporterImportProvider `json:"providers"`
+	ResultSecrets       []string                 `json:"resultSecrets"`
+	ResultStack         *string                  `json:"resultStack,omitempty"`
+	SessionId           string                   `json:"sessionId"`
+	SourceRef           string                   `json:"sourceRef"`
+	State               string                   `json:"state"`
+	TargetEnvironmentId string                   `json:"targetEnvironmentId"`
+	UpdatedAt           string                   `json:"updatedAt"`
+	VaultAllowed        bool                     `json:"vaultAllowed"`
 }
 
 // ImporterItemMeta defines model for Importer.ItemMeta.
@@ -4126,6 +4143,7 @@ type ImporterItemMeta struct {
 	Git           *ImporterGitSource    `json:"git,omitempty"`
 	GlobalEnvKeys *[]string             `json:"globalEnvKeys,omitempty"`
 	Mounts        []ImporterBindMount   `json:"mounts"`
+	Namespace     *string               `json:"namespace,omitempty"`
 	OriginalDir   *string               `json:"originalDir,omitempty"`
 	OverrideNames *[]string             `json:"overrideNames,omitempty"`
 	Registry      *ImporterRegistryData `json:"registry,omitempty"`
@@ -4135,11 +4153,14 @@ type ImporterItemMeta struct {
 
 // ImporterItemUpdate defines model for Importer.ItemUpdate.
 type ImporterItemUpdate struct {
+	Cluster             *string             `json:"cluster,omitempty"`
 	Decision            *string             `json:"decision,omitempty"`
 	GitMode             *string             `json:"gitMode,omitempty"`
 	GitPassword         *string             `json:"gitPassword,omitempty"`
 	Mounts              *map[string]string  `json:"mounts,omitempty"`
 	Name                *string             `json:"name,omitempty"`
+	Namespace           *string             `json:"namespace,omitempty"`
+	Provider            *string             `json:"provider,omitempty"`
 	RegistryPassword    *string             `json:"registryPassword,omitempty"`
 	TargetEnvironmentId *string             `json:"targetEnvironmentId,omitempty"`
 	Vault               *[]ImporterVaultRow `json:"vault,omitempty"`

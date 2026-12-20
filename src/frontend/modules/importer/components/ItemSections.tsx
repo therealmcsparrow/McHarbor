@@ -28,7 +28,7 @@ export function formatKiB(kib: number): string {
 
 /** A skipped stack's detail is its stack type, shown by its label rather than the raw key. */
 export function findingDetail(t: TFunction<'importer'>, f: Pick<Finding, 'code' | 'detail'>): string {
-  if (f.code === 'stack_type_not_supported' && f.detail)
+  if ((f.code === 'stack_type_not_supported' || f.code === 'stack_import_unavailable') && f.detail)
     return t(`review.stackType.${f.detail as 'swarm' | 'kubernetes' | 'compose'}`);
   return f.detail ?? '';
 }

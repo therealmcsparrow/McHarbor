@@ -18,13 +18,11 @@ const (
 	KindStack    = "stack"
 	KindRegistry = "registry"
 
+	// StackSwarm and StackKubernetes are the subjects of the stack-import capability: a plugin that
+	// declares one records such a stack without starting it, and the importer never names the plugin.
 	StackCompose    = "compose"
 	StackSwarm      = "swarm"
 	StackKubernetes = "kubernetes"
-
-	// skipStackType is the skip reason of a stack McHarbor cannot take yet; the finding's detail
-	// names the stack type.
-	skipStackType = "stack_type_not_supported"
 )
 
 // Session states and item decisions.
@@ -136,12 +134,14 @@ type StagedItem struct {
 	Name              string
 	StackType         string
 	PortainerEndpoint string
-	Compose           string
-	Overrides         []NamedFile
-	Env               string
-	GlobalEnvKeys     []string
-	OriginalDir       string
-	Git               *GitSource
+	// Namespace is the Kubernetes namespace a Portainer Kubernetes stack was deployed to.
+	Namespace     string
+	Compose       string
+	Overrides     []NamedFile
+	Env           string
+	GlobalEnvKeys []string
+	OriginalDir   string
+	Git           *GitSource
 	// GitPassword is the Git login's password or token when the source carried it; it is staged
 	// encrypted and only the GitOps choice uses it.
 	GitPassword string
@@ -200,11 +200,30 @@ type VaultRow struct {
 	Link bool   `json:"link"`
 }
 
-// Choices are the operator's review decisions for one item.
+// Choices are the operator's review decisions for one item. Provider is the plugin a Swarm or
+// Kubernetes stack is recorded in, picked from the stack-import providers the host lists; Cluster
+// and Namespace are where a Kubernetes stack is recorded for, from that plugin's own target list.
 type Choices struct {
-	Vault   []VaultRow        `json:"vault"`
-	Mounts  map[string]string `json:"mounts"`
-	GitMode string            `json:"gitMode"`
+	Vault     []VaultRow        `json:"vault"`
+	Mounts    map[string]string `json:"mounts"`
+	GitMode   string            `json:"gitMode"`
+	Provider  string            `json:"provider,omitempty"`
+	Cluster   string            `json:"cluster,omitempty"`
+	Namespace string            `json:"namespace,omitempty"`
+}
+
+// ImportProvider is one loaded plugin that can record a Swarm or Kubernetes stack, as the review
+// offers it: its label in its own namespace, the key its import route enforces and whether the
+// caller holds it at the item's target, and the route a Kubernetes cluster is picked from.
+type ImportProvider struct {
+	Plugin            string `json:"plugin"`
+	LabelKey          string `json:"labelKey"`
+	LabelNS           string `json:"labelNs"`
+	Permission        string `json:"permission"`
+	Allowed           bool   `json:"allowed"`
+	NeedsTarget       bool   `json:"needsTarget"`
+	TargetsPath       string `json:"targetsPath,omitempty"`
+	TargetsPermission string `json:"targetsPermission,omitempty"`
 }
 
 // ItemMeta is the non-secret detail of an item, stored as JSON beside its encrypted files.
@@ -217,6 +236,8 @@ type ItemMeta struct {
 	Registry      *RegistryData `json:"registry,omitempty"`
 	Mounts        []BindMount   `json:"mounts"`
 	OverrideNames []string      `json:"overrideNames,omitempty"`
+	// Namespace is the namespace a Portainer Kubernetes stack ran in, the review's default.
+	Namespace string `json:"namespace,omitempty"`
 }
 
 // Session is one scan and its review, as the list and the page show it.
@@ -261,19 +282,22 @@ type Item struct {
 	Meta                ItemMeta  `json:"meta"`
 	Choices             Choices   `json:"choices"`
 	// GitOpsAvailable is true when this host can create a GitOps source, so the review offers it.
-	GitOpsAvailable  bool        `json:"gitOpsAvailable"`
-	Compose          string      `json:"compose,omitempty"`
-	Overrides        []NamedFile `json:"overrides,omitempty"`
-	Env              []EnvRow    `json:"env"`
-	VaultAllowed     bool        `json:"vaultAllowed"`
-	ResultStack      string      `json:"resultStack,omitempty"`
-	ResultSecrets    []string    `json:"resultSecrets"`
-	LastError        string      `json:"lastError,omitempty"`
-	LastErrorMessage string      `json:"lastErrorMessage,omitempty"`
-	LastErrorDetail  string      `json:"lastErrorDetail,omitempty"`
-	HasPassword      bool        `json:"hasPassword"`
-	CreatedAt        string      `json:"createdAt"`
-	UpdatedAt        string      `json:"updatedAt"`
+	GitOpsAvailable bool `json:"gitOpsAvailable"`
+	// Providers lists the loaded plugins that can record a Swarm or Kubernetes stack; empty for a
+	// compose stack and when no plugin declares the stack type.
+	Providers        []ImportProvider `json:"providers"`
+	Compose          string           `json:"compose,omitempty"`
+	Overrides        []NamedFile      `json:"overrides,omitempty"`
+	Env              []EnvRow         `json:"env"`
+	VaultAllowed     bool             `json:"vaultAllowed"`
+	ResultStack      string           `json:"resultStack,omitempty"`
+	ResultSecrets    []string         `json:"resultSecrets"`
+	LastError        string           `json:"lastError,omitempty"`
+	LastErrorMessage string           `json:"lastErrorMessage,omitempty"`
+	LastErrorDetail  string           `json:"lastErrorDetail,omitempty"`
+	HasPassword      bool             `json:"hasPassword"`
+	CreatedAt        string           `json:"createdAt"`
+	UpdatedAt        string           `json:"updatedAt"`
 }
 
 // Item states the review table shows as chips.
@@ -300,6 +324,10 @@ type ItemUpdate struct {
 	Vault               *[]VaultRow       `json:"vault,omitempty"`
 	Mounts              map[string]string `json:"mounts,omitempty"`
 	GitMode             *string           `json:"gitMode,omitempty"`
+	// Provider, Cluster and Namespace are a Swarm or Kubernetes stack's target choices.
+	Provider  *string `json:"provider,omitempty"`
+	Cluster   *string `json:"cluster,omitempty"`
+	Namespace *string `json:"namespace,omitempty"`
 	// RegistryPassword supplies the password a registry arrived without; stored encrypted until apply.
 	RegistryPassword *string `json:"registryPassword,omitempty"`
 	// GitPassword supplies the Git password or token a Git stack arrived without; stored encrypted
@@ -325,6 +353,9 @@ type ApplyItemResult struct {
 	Secrets []string `json:"secrets"`
 	// GitRepo is the id of the repository a GitOps import created for the stack.
 	GitRepo string `json:"gitRepo,omitempty"`
+	// Provider is the plugin a Swarm or Kubernetes stack was recorded in, stopped; Stack is then
+	// that plugin's reference for it.
+	Provider string `json:"provider,omitempty"`
 }
 
 // ApplyResult reports every item an apply touched.

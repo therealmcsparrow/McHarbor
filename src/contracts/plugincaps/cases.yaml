@@ -2820,6 +2820,91 @@ cases:
       - kind: kubernetes-apply
         i18n_ns: demo
         routes: {apply: "/api/demo/manifests/apply", targets: "/api/demo/clusters"}
+  - name: stack-import for swarm with its import route
+    error: ""
+    manifest: *logstore
+    capabilities: |
+      - kind: stack-import
+        subject_type: swarm
+        i18n_ns: demo
+        label_key: stackImport.label
+        routes: {import: "/api/demo/manifests/apply"}
+  - name: stack-import for kubernetes with its import and targets routes
+    error: ""
+    manifest: *logstore
+    capabilities: |
+      - kind: stack-import
+        subject_type: kubernetes
+        i18n_ns: demo
+        label_key: stackImport.label
+        routes: {import: "/api/demo/manifests/apply", targets: "/api/demo/clusters"}
+  - name: stack-import for kubernetes missing its targets route
+    error: routes.targets is required
+    manifest: *logstore
+    capabilities: |
+      - kind: stack-import
+        subject_type: kubernetes
+        i18n_ns: demo
+        label_key: stackImport.label
+        routes: {import: "/api/demo/manifests/apply"}
+  - name: stack-import claiming the host compose stacks
+    error: subject_type "compose" must be one of
+    manifest: *logstore
+    capabilities: |
+      - kind: stack-import
+        subject_type: compose
+        i18n_ns: demo
+        label_key: stackImport.label
+        routes: {import: "/api/demo/manifests/apply"}
+  - name: stack-import naming an ungated import route
+    error: "routes.import: POST /api/demo/logs/open declares no requires_permission, so nothing gates the import"
+    manifest: *logstore
+    capabilities: |
+      - kind: stack-import
+        subject_type: swarm
+        i18n_ns: demo
+        label_key: stackImport.label
+        routes: {import: "/api/demo/logs/open"}
+  - name: stack-import gated by a borrowed key
+    error: permission "compute.view" is not in adds_permissions
+    manifest: *logstore
+    capabilities: |
+      - kind: stack-import
+        subject_type: swarm
+        i18n_ns: demo
+        label_key: stackImport.label
+        routes: {import: "/api/demo/logs/borrowed"}
+  - name: stack-import with a placeholder in its import route
+    error: must not carry placeholders
+    manifest: *logstore
+    capabilities: |
+      - kind: stack-import
+        subject_type: swarm
+        i18n_ns: demo
+        label_key: stackImport.label
+        routes: {import: "/api/demo/logs/{id}"}
+  - name: stack-import without its label
+    error: field label_key is required
+    manifest: *logstore
+    capabilities: |
+      - kind: stack-import
+        subject_type: swarm
+        i18n_ns: demo
+        routes: {import: "/api/demo/manifests/apply"}
+  - name: stack-import declared twice for one subject
+    error: stack-import/swarm declared twice
+    manifest: *logstore
+    capabilities: |
+      - kind: stack-import
+        subject_type: swarm
+        i18n_ns: demo
+        label_key: stackImport.label
+        routes: {import: "/api/demo/manifests/apply"}
+      - kind: stack-import
+        subject_type: swarm
+        i18n_ns: demo
+        label_key: stackImport.other
+        routes: {import: "/api/demo/manifests/apply"}
   - name: data-root participant whose plugin does not consume data_root.move
     error: consumes_permissions must include data_root.move
     manifest: |

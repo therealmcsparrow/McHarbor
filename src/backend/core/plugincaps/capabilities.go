@@ -97,6 +97,9 @@ const (
 	// KindKubernetesApply names the plugin's own gated routes through which the host applies a
 	// manifest another plugin generated to a cluster the requester picks, so neither plugin names the other.
 	KindKubernetesApply Kind = "kubernetes-apply"
+	// KindStackImport names the plugin's own gated routes through which the host importer records a
+	// Swarm or Kubernetes stack read from another tool without starting it, for a later deploy.
+	KindStackImport Kind = "stack-import"
 )
 
 // Kinds lists every known kind, for validation messages and documentation.
@@ -107,7 +110,7 @@ func Kinds() []Kind {
 		KindSearchSource, KindSearchAction, KindMaintenanceDrain, KindHostnameProvider, KindServiceLinkSource,
 		KindApprovalSource, KindHookSubscriber, KindDataRootParticipant, KindAvailabilitySource, KindIngressMetrics,
 		KindSecretSource, KindIngressSleep,
-		KindLogStore, KindKubernetesApply}
+		KindLogStore, KindKubernetesApply, KindStackImport}
 }
 
 // Capability is one declared fact. Only the fields its Kind uses are set; Validate
@@ -161,7 +164,7 @@ type Capability struct {
 	// Filters are a log-store's label filters, each titled in the capability's namespace.
 	Filters []LogStoreFilter `yaml:"filters,omitempty" json:"filters,omitempty"`
 
-	// RoutePermissions is resolved by Parse for a log-store or kubernetes-apply: the key each
+	// RoutePermissions is resolved by Parse for a log-store, kubernetes-apply or stack-import: the key each
 	// named route requires, so the host can gate its own route and UI on the plugin's real key.
 	RoutePermissions map[string]string `yaml:"-" json:"routePermissions,omitempty"`
 
@@ -232,7 +235,7 @@ func Parse(slug string, manifestYAML []byte) ([]Capability, error) {
 		}
 		resolveSearch(&doc, &caps[i])
 		resolveRoutePermissions(&doc, &caps[i])
-		if caps[i].Kind == KindBackupRowActions || caps[i].Kind == KindEstateSource || caps[i].Kind == KindMaintenanceDrain || caps[i].Kind == KindServiceLinkSource || caps[i].Kind == KindDataRootParticipant || caps[i].Kind == KindAvailabilitySource || caps[i].Kind == KindLogStore || caps[i].Kind == KindSecretSource {
+		if caps[i].Kind == KindBackupRowActions || caps[i].Kind == KindEstateSource || caps[i].Kind == KindMaintenanceDrain || caps[i].Kind == KindServiceLinkSource || caps[i].Kind == KindDataRootParticipant || caps[i].Kind == KindAvailabilitySource || caps[i].Kind == KindLogStore || caps[i].Kind == KindSecretSource || caps[i].Kind == KindStackImport {
 			caps[i].LabelNS = caps[i].I18nNS
 		}
 		id := string(caps[i].Kind) + "/" + caps[i].discriminator()
@@ -263,7 +266,7 @@ func (c Capability) discriminator() string {
 		return c.Alias
 	case KindEmailChannel:
 		return c.ChannelType
-	case KindConsoleSubject, KindRebootDrain, KindMaintenanceDrain, KindApprovalSource, KindAvailabilitySource:
+	case KindConsoleSubject, KindRebootDrain, KindMaintenanceDrain, KindApprovalSource, KindAvailabilitySource, KindStackImport:
 		return c.SubjectType
 	case KindServiceLinkSource:
 		return c.Path
@@ -347,6 +350,7 @@ var kindFields = map[Kind][]string{
 	KindIngressSleep:        {"routes"},
 	KindLogStore:            {"i18n_ns", "label_key", "routes", "filters"},
 	KindKubernetesApply:     {"routes"},
+	KindStackImport:         {"subject_type", "i18n_ns", "label_key", "routes"},
 }
 
 // kindOptional names the fields a kind may carry without being required to.
@@ -456,6 +460,8 @@ func validate(doc *manifestDoc, c Capability) error {
 		return validateLogStore(doc, c)
 	case KindKubernetesApply:
 		return validateKubernetesApply(doc, c)
+	case KindStackImport:
+		return validateStackImport(doc, c)
 	}
 	return nil
 }

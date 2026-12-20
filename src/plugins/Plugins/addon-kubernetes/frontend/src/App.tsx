@@ -23,6 +23,7 @@ import { DeployPage } from './pages/DeployPage';
 import { GitOpsPage } from './pages/GitOpsPage';
 import { KubernetesPage } from './pages/KubernetesPage';
 import { PoliciesPage } from './pages/PoliciesPage';
+import { StackImportsPage } from './pages/StackImportsPage';
 import type { PluginNavContext } from './index';
 
 type Props = {
@@ -51,6 +52,7 @@ export function App({ initial, subscribe }: Props) {
   else if (section === 'gitops') page = <GitOpsPage />;
   else if (section === 'policies') page = <PoliciesPage />;
   else if (section === 'deploy') page = <DeployPage />;
+  else if (section === 'imports') page = <StackImportsPage />;
 
   return <PluginNavProvider value={ctx}>{page}</PluginNavProvider>;
 }

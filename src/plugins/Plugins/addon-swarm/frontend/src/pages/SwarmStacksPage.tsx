@@ -13,6 +13,7 @@ import { ConfirmDialog } from '@resources/components/ui/ConfirmDialog';
 import type { SearchMode } from '@resources/utils/search-filter';
 import { usePermissionGate } from '@resources/hooks/usePermissionGate';
 import { DeployStackDialog } from '../components/DeployStackDialog';
+import { StackDraftsPanel } from '../components/StackDraftsPanel';
 import { StatusBadge } from '../components/StatusBadge';
 import { SwarmGuard } from '../components/SwarmGuard';
 import { useRemoveSwarmStack, useSwarmStacks } from '../hooks/useSwarmStacks';
@@ -121,6 +122,7 @@ function SwarmStacks() {
     <>
       <TablePage
         id="swarm-stacks"
+        banner={<StackDraftsPanel />}
         title={t('stacks.title')}
         description={t('stacks.description', { count: stacks.length })}
         search={{
