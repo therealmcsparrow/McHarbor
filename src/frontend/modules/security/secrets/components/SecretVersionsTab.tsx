@@ -27,7 +27,10 @@ export function SecretVersionsTab({ secret }: { secret: Secret }) {
     return <ErrorState error={error} onRetry={() => void refetch()} />;
   }
   return (
-    <ul className="max-h-60 space-y-1 overflow-auto rounded border border-border p-2 text-xs" aria-label={t('vaultUx.detail.versions')}>
+    <ul
+      className="max-h-60 space-y-1 overflow-auto rounded border border-border p-2 text-xs"
+      aria-label={t('vaultUx.detail.versions')}
+    >
       <li className="font-medium text-foreground">{t('vaultUx.detail.versionCurrent', { version: secret.version })}</li>
       {versions.map((v) => (
         <li key={v.id} className="text-muted-foreground">
