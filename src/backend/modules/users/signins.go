@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/therealmcsparrow/mcharbor/core/useragent"
 	"github.com/therealmcsparrow/mcharbor/internal/closeutil"
@@ -142,4 +143,52 @@ func (s *Service) pruneSignInsOlderThan(ctx context.Context, days, batch int) (i
 			return total, fmt.Errorf("pruning sign-in history: %w", err)
 		}
 	}
+}
+
+// SignInFeedEntry is one row of the installation-wide sign-in feed: the attempted username with
+// the same address, browser and outcome fields a user's own history carries.
+type SignInFeedEntry struct {
+	Username  string `json:"username"`
+	CreatedAt string `json:"createdAt"`
+	IPAddress string `json:"ipAddress"`
+	Browser   string `json:"browser"`
+	Succeeded bool   `json:"succeeded"`
+	Reason    string `json:"reason,omitempty"`
+}
+
+// ListSignInFeed returns one page of every user's sign-in attempts inside [since, until], newest
+// first, and the total. A zero bound is open; the retention setting limits what exists at all.
+func (s *Service) ListSignInFeed(ctx context.Context, since, until time.Time, page, perPage int) ([]SignInFeedEntry, int64, error) {
+	lo, hi := "", ""
+	if !since.IsZero() {
+		lo = since.UTC().Format(time.RFC3339)
+	}
+	if !until.IsZero() {
+		hi = until.UTC().Format(time.RFC3339)
+	}
+	const inWindow = `(? = '' OR julianday(created_at) >= julianday(?)) AND (? = '' OR julianday(created_at) <= julianday(?))`
+	var total int64
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM login_attempts WHERE `+inWindow, lo, lo, hi, hi).Scan(&total); err != nil { // SQL identifier: inWindow is a constant
+		return nil, 0, fmt.Errorf("counting the sign-in feed: %w", err)
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT COALESCE(username, ''), created_at, COALESCE(ip_address, ''), COALESCE(user_agent, ''), succeeded, COALESCE(reason, '') FROM login_attempts WHERE `+inWindow+` ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`, lo, lo, hi, hi, perPage, (page-1)*perPage) // SQL identifier: inWindow is a constant
+	if err != nil {
+		return nil, 0, fmt.Errorf("listing the sign-in feed: %w", err)
+	}
+	defer func() { closeutil.Report(rows.Close(), "rows") }()
+
+	out := []SignInFeedEntry{}
+	for rows.Next() {
+		var e SignInFeedEntry
+		var ua, reason string
+		if err := rows.Scan(&e.Username, &e.CreatedAt, &e.IPAddress, &ua, &e.Succeeded, &reason); err != nil {
+			return nil, 0, fmt.Errorf("scanning the sign-in feed: %w", err)
+		}
+		e.Browser = useragent.Browser(ua)
+		if !e.Succeeded {
+			e.Reason = signInReason(reason)
+		}
+		out = append(out, e)
+	}
+	return out, total, rows.Err()
 }

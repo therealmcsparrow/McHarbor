@@ -54,6 +54,9 @@ func facetIntegrationPlatforms() map[string][]facetIntegrationPlatform {
 			{facetPlatformGitBackup, "Stack Git backups", srcStackGitBackups, gitBackupProtection},
 			{facetPlatformUpdatePosture, "Container update posture", srcUpdateHistory, updatePostureProtection},
 		},
+		plugin.ReportFacetCapacity: {
+			{facetPlatformDataRoot, "Data root", srcDataRoot, dataRootCapacity},
+		},
 		plugin.ReportFacetInventory: {
 			{facetPlatformSBOM, "Image SBOMs", srcImageSBOM, sbomInventory},
 		},

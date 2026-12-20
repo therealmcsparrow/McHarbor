@@ -124,6 +124,11 @@
     "description": "Its push token stops working. Lines already stored stay until retention deletes them. A Kubernetes shipper's objects stay in the cluster until you delete them.",
     "confirm": "Remove shipper"
   },
+  "reporting": {
+    "platform": {
+      "label": "Loki"
+    }
+  },
   "toast": {
     "storeDeployed": "The log store is running.",
     "storeConnected": "The log store is connected.",

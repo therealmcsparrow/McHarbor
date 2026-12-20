@@ -86,20 +86,32 @@ export type NotScannableRef = { source: string; ref: string; mode: string; envir
 /** What the scan cannot see: weak values, values that did not open (retried), fetch-only references. */
 export type LeakCoverage = { weak: WeakSecret[]; unopenable: WeakSecret[]; notScannable: NotScannableRef[] };
 
-export type LeakFindingFilter = { status?: LeakStatus | ''; secretId?: string; envId?: string | null };
+export type LeakFindingFilter = {
+  status?: LeakStatus | '';
+  secretId?: string;
+  envId?: string | null;
+  page?: number;
+  perPage?: number;
+};
 
-/** Findings the caller may see; the server drops what they may not, it never masks. */
+/** One page of the findings the caller may see; the server drops what they may not, it never masks. */
 export function useLeakFindings(filter: LeakFindingFilter, enabled = true) {
   return useQuery({
-    queryKey: [LEAK_FINDINGS_KEY, filter.envId ?? '', filter.status ?? '', filter.secretId ?? ''],
+    queryKey: [
+      LEAK_FINDINGS_KEY,
+      filter.envId ?? '',
+      filter.status ?? '',
+      filter.secretId ?? '',
+      filter.page ?? 1,
+      filter.perPage ?? 25,
+    ],
+    placeholderData: (previous) => previous,
     queryFn: () => {
-      const params: Record<string, string> = { per_page: '1000' };
+      const params: Record<string, string> = { page: String(filter.page ?? 1), per_page: String(filter.perPage ?? 25) };
       if (filter.envId) params.env = filter.envId;
       if (filter.status) params.status = filter.status;
       if (filter.secretId) params.secretId = filter.secretId;
-      return api
-        .get<PaginatedData<LeakFinding>>('/leakscan/findings', params)
-        .then((r) => assertSuccess(r)?.items ?? []);
+      return api.get<PaginatedData<LeakFinding>>('/leakscan/findings', params).then((r) => assertSuccess(r));
     },
     enabled,
   });

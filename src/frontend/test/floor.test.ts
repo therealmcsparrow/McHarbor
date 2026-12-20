@@ -294,6 +294,7 @@ const FLOOR: Record<string, number> = {
   'modules/leakscan/components/FindingRowActions.test.tsx': 3,
   'modules/security/secrets/hooks/useRotateDeepLink.test.tsx': 3,
   'modules/leakscan/components/LeakRunsCard.test.tsx': 1,
+  'modules/leakscan/hooks/useLeakFindings.test.tsx': 1,
   'modules/security/secrets/components/SecretFolderTree.test.tsx': 3,
   'resources/components/secrets/secret-field-request.test.ts': 9,
   'modules/docker/components/RegistryDialogs.test.tsx': 5,

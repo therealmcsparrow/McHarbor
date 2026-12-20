@@ -65,3 +65,35 @@ func TestApplyRefusesAnUnsafeResolvedPathFromConfig(t *testing.T) {
 		}
 	}
 }
+
+// TestCommittedRootKeepsItsLastCheckForReports: the reporting plugin reads the filesystem and free
+// space from the stored reading, so saving a root records one and a what-if validation does not.
+func TestCommittedRootKeepsItsLastCheckForReports(t *testing.T) {
+	f := newRouteFixture(t)
+	f.link.validate = ValidateResult{Resolved: "/srv/data", OK: true, Errors: []Check{}, Warnings: []Check{}, FsType: "ext4", FreeBytes: 42 << 30}
+	wantStatus(t, f.call(t, userGlob, http.MethodPut, envAgent, SettingsUpdate{DataRoot: "/srv/data"}), http.StatusOK, "PUT")
+	got, err := f.svc.Settings(context.Background(), envAgent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.CheckFsType != "ext4" || got.CheckFreeBytes != 42<<30 || got.CheckedAt == "" {
+		t.Fatalf("settings after PUT = %+v", got)
+	}
+
+	f.link.validate = ValidateResult{Resolved: "/mnt/other", OK: true, Errors: []Check{}, Warnings: []Check{}, FsType: "xfs", FreeBytes: 1}
+	wantStatus(t, f.call(t, userGlob, http.MethodPost, envAgent+"/validate", Candidate{DataRoot: "/mnt/other"}), http.StatusOK, "validate")
+	got, err = f.svc.Settings(context.Background(), envAgent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.CheckFsType != "ext4" {
+		t.Fatalf("a what-if validation overwrote the committed reading: %+v", got)
+	}
+
+	f.link.validate = ValidateResult{Resolved: "/srv/data", OK: true, Errors: []Check{}, Warnings: []Check{}, FsType: "ext4", FreeBytes: 7 << 30}
+	wantStatus(t, f.call(t, userGlob, http.MethodPost, envAgent+"/validate", Candidate{DataRoot: "/srv/data"}), http.StatusOK, "revalidate")
+	got, err = f.svc.Settings(context.Background(), envAgent)
+	if err != nil || got.CheckFreeBytes != 7<<30 {
+		t.Fatalf("revalidating the committed root did not refresh the reading: %+v", got)
+	}
+}

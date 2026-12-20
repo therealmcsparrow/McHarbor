@@ -101,3 +101,28 @@ func TestClusterCredentialBackfill(t *testing.T) {
 		t.Fatalf("the backfill overwrote a concurrent write: %q", kc)
 	}
 }
+
+// TestClusterCredentialBackfillSkipsEveryRingFormat leaves v2 and v2a ciphertext alone
+// while still sealing plaintext beside it.
+func TestClusterCredentialBackfillSkipsEveryRingFormat(t *testing.T) {
+	store := legacyStore(t)
+	if err := store.ensureSchema(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	insertCluster(t, store, "ring", "enc:v2:k1:kube", "enc:v2a:k1:tok", "")
+	insertCluster(t, store, "plain", "apiVersion: v1", "", "")
+
+	got, err := store.backfillEncryption(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got["kubeconfig"] != 1 || got["bearer_token"] != 0 {
+		t.Fatalf("backfill = %v, want only the plaintext kubeconfig sealed", got)
+	}
+	if kc, tok, _ := storedCredentials(t, store, "ring"); kc != "enc:v2:k1:kube" || tok != "enc:v2a:k1:tok" {
+		t.Fatalf("a ring-sealed row changed: %q %q", kc, tok)
+	}
+	if kc, _, _ := storedCredentials(t, store, "plain"); kc != "enc:v1:apiVersion: v1" {
+		t.Fatalf("plaintext row after backfill = %q", kc)
+	}
+}

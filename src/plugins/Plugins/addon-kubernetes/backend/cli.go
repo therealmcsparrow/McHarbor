@@ -74,11 +74,16 @@ func (p *KubernetesPlugin) RegisterCLI(reg plugin.CLIRegistry) error {
 // cliCommands is the whole command table, kept as data so the test can walk it
 // against the manifest rather than against a second copy of the same list.
 //
-// Thirteen commands for thirteen routes: there is deliberately no `k8s pod list`
+// The first thirteen commands are one per route: there is deliberately no `k8s pod list`
 // or `k8s deployment list`, because the plugin exposes no such route — the
 // interface finds a pod through the one `/summary` response, and so does `k8s
 // summary`.
 func cliCommands() []plugin.CLICommand {
+	return append(append(coreCommands(), gitopsCommands()...), policyCommands()...)
+}
+
+// coreCommands is the cluster, pod and deployment set.
+func coreCommands() []plugin.CLICommand {
 	return []plugin.CLICommand{
 		{
 			Path:    []string{"cluster", "list"},

@@ -82,6 +82,8 @@ func mountRoutes(app *router.AppDeps, h *Handler) {
 			// Lifecycle view and bulk actions. Static segments, so chi reads them
 			// ahead of /{id}. Bulk delete is its own route so it carries
 			// users.manage and falls under the user.delete approval rule.
+			// Static segment, read ahead of /{id}: the installation-wide sign-in feed the reporting plugin reads.
+			r.With(rbac.RequirePermission(app.RBACService, rbac.PermSessionsView)).Get("/sign-ins", h.HandleSignInFeed, apispec.Paginated(), apispec.Response([]SignInFeedEntry{}), apispec.Query("since", "RFC3339 start of the window; empty is open."), apispec.Query("until", "RFC3339 end of the window; empty is open."))
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermUsersView)).Get("/lifecycle", h.HandleLifecycle, apispec.Response(LifecycleReport{}), apispec.Query("inactiveDays", "Days without a sign-in before an account counts as inactive; 90 when empty."), apispec.Query("elevatedDays", "Days an elevation or break-glass session counts as recent; 7 when empty."))
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermAccountManage)).Post("/bulk/account", h.HandleBulkAccount, apispec.Request(BulkInput{}), apispec.Response(BulkResult{}))
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermUsersManage)).Post("/bulk/delete", h.HandleBulkDelete, apispec.Request(BulkInput{}), apispec.Response(BulkResult{}))

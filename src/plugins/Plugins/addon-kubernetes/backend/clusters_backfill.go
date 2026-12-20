@@ -9,9 +9,10 @@ import (
 	"strings"
 )
 
-// ciphertextPrefix marks a value the host encryption service wrote. The plugin checks
-// it itself rather than importing the host's encryption package.
-const ciphertextPrefix = "enc:v1:"
+// ciphertextPrefix marks a value the host encryption service wrote, whichever format
+// version (enc:v1:, enc:v2:, enc:v2a:) sealed it. The plugin checks it itself rather than
+// importing the host encryption package.
+const ciphertextPrefix = "enc:"
 
 // clusterCredentialColumns are the credential columns the store encrypts on write.
 var clusterCredentialColumns = []string{"kubeconfig", "bearer_token", "ca_cert"}
@@ -23,7 +24,7 @@ type plaintextCredential struct{ id, value string }
 // returning, so the caller can write on a single-connection database.
 func (s *clusterStore) pendingPlaintext(ctx context.Context, column string) ([]plaintextCredential, error) {
 	rows, err := s.db.Query(ctx, `SELECT id, `+column+` FROM plugin_kubernetes_clusters
-		WHERE `+column+` <> '' AND `+column+` NOT LIKE 'enc:v1:%' ORDER BY id LIMIT 1000`) // SQL identifier: column is one of clusterCredentialColumns
+		WHERE `+column+` <> '' AND `+column+` NOT LIKE 'enc:%' ORDER BY id LIMIT 1000`) // SQL identifier: column is one of clusterCredentialColumns
 	if err != nil {
 		return nil, fmt.Errorf("selecting plaintext %s: %w", column, err)
 	}

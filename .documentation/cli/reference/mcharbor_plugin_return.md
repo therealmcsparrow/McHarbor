@@ -24,25 +24,25 @@ mcharbor plugin return <slug> [flags]
 ### Options
 
 ```
-      --allow-unsigned   return even when no trusted key verifies the package (it runs with full host privileges)
-      --check            only report whether the return could happen now; changes nothing
-  -h, --help             help for return
+      --allow-unsigned[=true|false]   return even when no trusted key verifies the package (it runs with full host privileges)
+      --check[=true|false]            only report whether the return could happen now; changes nothing
+  -h, --help[=true|false]             help for return
 ```
 
 ### Options inherited from parent commands
 
 ```
-      --ca-file string     PEM root to trust for the server certificate ($MCHARBOR_CA_FILE)
-      --confirm string     name the target of an irreversible change to confirm it non-interactively
-      --context string     context to use instead of the current one ($MCHARBOR_CONTEXT)
-      --env string         environment id for scoped commands ($MCHARBOR_ENV)
-      --insecure           skip certificate verification; for labs only ($MCHARBOR_INSECURE=true)
-      --json               shorthand for --output json
-  -o, --output string      output format: table, json, yaml or tsv (default "table")
-      --timeout duration   give up on a request after this long; 0 waits forever (default 1m0s)
-      --url string         McHarbor URL, overriding the context ($MCHARBOR_URL)
-      --yaml               shorthand for --output yaml
-      --yes                skip the prompt for disruptive but reversible changes
+      --ca-file string          PEM root to trust for the server certificate ($MCHARBOR_CA_FILE)
+      --confirm string          name the target of an irreversible change to confirm it non-interactively
+      --context string          context to use instead of the current one ($MCHARBOR_CONTEXT)
+      --env string              environment id for scoped commands ($MCHARBOR_ENV)
+      --insecure[=true|false]   skip certificate verification; for labs only ($MCHARBOR_INSECURE=true)
+      --json[=true|false]       shorthand for --output json
+  -o, --output string           output format: table, json, yaml or tsv (default "table")
+      --timeout duration        give up on a request after this long; 0 waits forever (default 1m0s)
+      --url string              McHarbor URL, overriding the context ($MCHARBOR_URL)
+      --yaml[=true|false]       shorthand for --output yaml
+      --yes[=true|false]        skip the prompt for disruptive but reversible changes
 ```
 
 ### SEE ALSO

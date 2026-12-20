@@ -2503,6 +2503,9 @@ type DatarootSelection struct {
 type DatarootSettings struct {
 	AppliedAt         string  `json:"appliedAt"`
 	AppliedRoot       string  `json:"appliedRoot"`
+	CheckFreeBytes    int     `json:"checkFreeBytes"`
+	CheckFsType       string  `json:"checkFsType"`
+	CheckedAt         string  `json:"checkedAt"`
 	DataRoot          string  `json:"dataRoot"`
 	EnvironmentId     string  `json:"environmentId"`
 	GraceHours        int     `json:"graceHours"`
@@ -2512,6 +2515,7 @@ type DatarootSettings struct {
 	SuggestedPlatform string  `json:"suggestedPlatform"`
 	SuggestedRoot     string  `json:"suggestedRoot"`
 	Supported         bool    `json:"supported"`
+	Workloads         int     `json:"workloads"`
 }
 
 // DatarootSettingsUpdate defines model for Dataroot.SettingsUpdate.
@@ -7016,6 +7020,21 @@ type SecretsSecretSource struct {
 	UpdatedAt           string            `json:"updatedAt"`
 }
 
+// SecretsSourceInventoryRow defines model for Secrets.SourceInventoryRow.
+type SecretsSourceInventoryRow struct {
+	Available       bool               `json:"available"`
+	CacheTtlSeconds int                `json:"cacheTtlSeconds"`
+	EnvironmentId   *string            `json:"environmentId,omitempty"`
+	Id              string             `json:"id"`
+	LastTestAt      *string            `json:"lastTestAt,omitempty"`
+	LastTestCode    *string            `json:"lastTestCode,omitempty"`
+	LastTestOk      *bool              `json:"lastTestOk,omitempty"`
+	Mode            string             `json:"mode"`
+	Name            string             `json:"name"`
+	ProviderType    string             `json:"providerType"`
+	Usage           SecretsSourceUsage `json:"usage"`
+}
+
 // SecretsSourceRequest defines model for Secrets.SourceRequest.
 type SecretsSourceRequest struct {
 	CacheTtlSeconds     int               `json:"cacheTtlSeconds"`
@@ -7031,6 +7050,13 @@ type SecretsSourceRequest struct {
 type SecretsSourceTestResult struct {
 	Ok     bool    `json:"ok"`
 	Reason *string `json:"reason,omitempty"`
+}
+
+// SecretsSourceUsage defines model for Secrets.SourceUsage.
+type SecretsSourceUsage struct {
+	Approvals    int     `json:"approvals"`
+	Copies       int     `json:"copies"`
+	LastSyncedAt *string `json:"lastSyncedAt,omitempty"`
 }
 
 // SecretsSyncRequest defines model for Secrets.SyncRequest.
@@ -8323,6 +8349,16 @@ type UsersResetPasswordRequest struct {
 // UsersSetUserOverridesInput defines model for Users.SetUserOverridesInput.
 type UsersSetUserOverridesInput struct {
 	Overrides []UsersUserPermissionOverride `json:"overrides"`
+}
+
+// UsersSignInFeedEntry defines model for Users.SignInFeedEntry.
+type UsersSignInFeedEntry struct {
+	Browser   string  `json:"browser"`
+	CreatedAt string  `json:"createdAt"`
+	IpAddress string  `json:"ipAddress"`
+	Reason    *string `json:"reason,omitempty"`
+	Succeeded bool    `json:"succeeded"`
+	Username  string  `json:"username"`
 }
 
 // UsersSignInView defines model for Users.SignInView.
@@ -10689,6 +10725,21 @@ type UsersLifecycleParams struct {
 
 	// ElevatedDays Days an elevation or break-glass session counts as recent; 7 when empty.
 	ElevatedDays *string `form:"elevatedDays,omitempty" json:"elevatedDays,omitempty"`
+}
+
+// UsersSignInFeedParams defines parameters for UsersSignInFeed.
+type UsersSignInFeedParams struct {
+	// Page 1-based page number.
+	Page *string `form:"page,omitempty" json:"page,omitempty"`
+
+	// PerPage Rows per page; default 25, maximum 1000.
+	PerPage *string `form:"per_page,omitempty" json:"per_page,omitempty"`
+
+	// Since RFC3339 start of the window; empty is open.
+	Since *string `form:"since,omitempty" json:"since,omitempty"`
+
+	// Until RFC3339 end of the window; empty is open.
+	Until *string `form:"until,omitempty" json:"until,omitempty"`
 }
 
 // UsersRevokeAllSessionsParams defines parameters for UsersRevokeAllSessions.
@@ -14590,6 +14641,9 @@ type ClientInterface interface {
 
 	SecretsSourceCreate(ctx context.Context, body SecretsSourceCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// SecretsSourceInventory request
+	SecretsSourceInventory(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// SecretsSourceSyncWithBody request with any body
 	SecretsSourceSyncWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -15325,6 +15379,9 @@ type ClientInterface interface {
 
 	// UsersLifecycle request
 	UsersLifecycle(ctx context.Context, params *UsersLifecycleParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UsersSignInFeed request
+	UsersSignInFeed(ctx context.Context, params *UsersSignInFeedParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UsersDelete request
 	UsersDelete(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -27450,6 +27507,18 @@ func (c *Client) SecretsSourceCreate(ctx context.Context, body SecretsSourceCrea
 	return c.Client.Do(req)
 }
 
+func (c *Client) SecretsSourceInventory(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSecretsSourceInventoryRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) SecretsSourceSyncWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSecretsSourceSyncRequestWithBody(c.Server, contentType, body)
 	if err != nil {
@@ -30656,6 +30725,18 @@ func (c *Client) UsersBulkDelete(ctx context.Context, body UsersBulkDeleteJSONRe
 
 func (c *Client) UsersLifecycle(ctx context.Context, params *UsersLifecycleParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUsersLifecycleRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UsersSignInFeed(ctx context.Context, params *UsersSignInFeedParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUsersSignInFeedRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -66746,6 +66827,33 @@ func NewSecretsSourceCreateRequestWithBody(server string, contentType string, bo
 	return req, nil
 }
 
+// NewSecretsSourceInventoryRequest generates requests for SecretsSourceInventory
+func NewSecretsSourceInventoryRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/secrets/sources/inventory")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewSecretsSourceSyncRequest calls the generic SecretsSourceSync builder with application/json body
 func NewSecretsSourceSyncRequest(server string, body SecretsSourceSyncJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -75208,6 +75316,103 @@ func NewUsersLifecycleRequest(server string, params *UsersLifecycleParams) (*htt
 	return req, nil
 }
 
+// NewUsersSignInFeedRequest generates requests for UsersSignInFeed
+func NewUsersSignInFeedRequest(server string, params *UsersSignInFeedParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/users/sign-ins")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Page != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "page", runtime.ParamLocationQuery, *params.Page); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.PerPage != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "per_page", runtime.ParamLocationQuery, *params.PerPage); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Since != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "since", runtime.ParamLocationQuery, *params.Since); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Until != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "until", runtime.ParamLocationQuery, *params.Until); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewUsersDeleteRequest generates requests for UsersDelete
 func NewUsersDeleteRequest(server string, id string) (*http.Request, error) {
 	var err error
@@ -81147,6 +81352,9 @@ type ClientWithResponsesInterface interface {
 
 	SecretsSourceCreateWithResponse(ctx context.Context, body SecretsSourceCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*SecretsSourceCreateResponse, error)
 
+	// SecretsSourceInventoryWithResponse request
+	SecretsSourceInventoryWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SecretsSourceInventoryResponse, error)
+
 	// SecretsSourceSyncWithBodyWithResponse request with any body
 	SecretsSourceSyncWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SecretsSourceSyncResponse, error)
 
@@ -81882,6 +82090,9 @@ type ClientWithResponsesInterface interface {
 
 	// UsersLifecycleWithResponse request
 	UsersLifecycleWithResponse(ctx context.Context, params *UsersLifecycleParams, reqEditors ...RequestEditorFn) (*UsersLifecycleResponse, error)
+
+	// UsersSignInFeedWithResponse request
+	UsersSignInFeedWithResponse(ctx context.Context, params *UsersSignInFeedParams, reqEditors ...RequestEditorFn) (*UsersSignInFeedResponse, error)
 
 	// UsersDeleteWithResponse request
 	UsersDeleteWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*UsersDeleteResponse, error)
@@ -104699,6 +104910,36 @@ func (r SecretsSourceCreateResponse) StatusCode() int {
 	return 0
 }
 
+type SecretsSourceInventoryResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *[]SecretsSourceInventoryRow `json:"data,omitempty"`
+		Message *string                      `json:"message,omitempty"`
+		Success bool                         `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r SecretsSourceInventoryResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SecretsSourceInventoryResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type SecretsSourceSyncResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -110550,6 +110791,36 @@ func (r UsersLifecycleResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r UsersLifecycleResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type UsersSignInFeedResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *[]UsersSignInFeedEntry `json:"data,omitempty"`
+		Message *string                 `json:"message,omitempty"`
+		Success bool                    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r UsersSignInFeedResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UsersSignInFeedResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -121189,6 +121460,15 @@ func (c *ClientWithResponses) SecretsSourceCreateWithResponse(ctx context.Contex
 	return ParseSecretsSourceCreateResponse(rsp)
 }
 
+// SecretsSourceInventoryWithResponse request returning *SecretsSourceInventoryResponse
+func (c *ClientWithResponses) SecretsSourceInventoryWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SecretsSourceInventoryResponse, error) {
+	rsp, err := c.SecretsSourceInventory(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSecretsSourceInventoryResponse(rsp)
+}
+
 // SecretsSourceSyncWithBodyWithResponse request with arbitrary body returning *SecretsSourceSyncResponse
 func (c *ClientWithResponses) SecretsSourceSyncWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SecretsSourceSyncResponse, error) {
 	rsp, err := c.SecretsSourceSyncWithBody(ctx, contentType, body, reqEditors...)
@@ -123531,6 +123811,15 @@ func (c *ClientWithResponses) UsersLifecycleWithResponse(ctx context.Context, pa
 		return nil, err
 	}
 	return ParseUsersLifecycleResponse(rsp)
+}
+
+// UsersSignInFeedWithResponse request returning *UsersSignInFeedResponse
+func (c *ClientWithResponses) UsersSignInFeedWithResponse(ctx context.Context, params *UsersSignInFeedParams, reqEditors ...RequestEditorFn) (*UsersSignInFeedResponse, error) {
+	rsp, err := c.UsersSignInFeed(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUsersSignInFeedResponse(rsp)
 }
 
 // UsersDeleteWithResponse request returning *UsersDeleteResponse
@@ -167462,6 +167751,64 @@ func ParseSecretsSourceCreateResponse(rsp *http.Response) (*SecretsSourceCreateR
 	return response, nil
 }
 
+// ParseSecretsSourceInventoryResponse parses an HTTP response from a SecretsSourceInventoryWithResponse call
+func ParseSecretsSourceInventoryResponse(rsp *http.Response) (*SecretsSourceInventoryResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SecretsSourceInventoryResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *[]SecretsSourceInventoryRow `json:"data,omitempty"`
+			Message *string                      `json:"message,omitempty"`
+			Success bool                         `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseSecretsSourceSyncResponse parses an HTTP response from a SecretsSourceSyncWithResponse call
 func ParseSecretsSourceSyncResponse(rsp *http.Response) (*SecretsSourceSyncResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -178778,6 +179125,64 @@ func ParseUsersLifecycleResponse(rsp *http.Response) (*UsersLifecycleResponse, e
 			Data    *UsersLifecycleReport `json:"data,omitempty"`
 			Message *string               `json:"message,omitempty"`
 			Success bool                  `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUsersSignInFeedResponse parses an HTTP response from a UsersSignInFeedWithResponse call
+func ParseUsersSignInFeedResponse(rsp *http.Response) (*UsersSignInFeedResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UsersSignInFeedResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *[]UsersSignInFeedEntry `json:"data,omitempty"`
+			Message *string                 `json:"message,omitempty"`
+			Success bool                    `json:"success"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err

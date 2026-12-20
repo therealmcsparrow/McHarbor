@@ -36,7 +36,7 @@ func mssqlTimeFormat(sqliteFormat string) string {
 // translateJSONMSSQL rewrites the JSON primitives and the epoch strftime into
 // T-SQL.
 func translateJSONMSSQL(stmt string) string {
-	out := stmt
+	out := translateJSONScalarsMSSQL(stmt)
 
 	// There is no json_object. Building the object by hand would mean parsing
 	// the key/value list; JSON_MODIFY over an empty object does it in SQL and

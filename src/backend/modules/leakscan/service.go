@@ -84,18 +84,57 @@ func (s *Service) Findings(ctx context.Context, userID string, filter FindingFil
 	if filter.Status != "" && filter.Status != StatusOpen && filter.Status != StatusAcknowledged && filter.Status != StatusResolved {
 		return FindingPage{}, ErrStatusInvalid
 	}
-	rows, err := s.store.Findings(ctx, filter)
+	// Environment access is part of the query: environments the caller cannot view never leave the database.
+	envs, err := s.viewableEnvironments(ctx, userID, filter)
 	if err != nil {
 		return FindingPage{}, err
 	}
-	visible, err := s.visible(ctx, userID, rows)
-	if err != nil {
-		return FindingPage{}, err
+	from, to := (page-1)*perPage, page*perPage
+	out := FindingPage{Items: []Finding{}}
+	var cursor FindingCursor
+	for len(envs) > 0 {
+		rows, next, err := s.store.FindingsAfter(ctx, filter, envs, cursor, findingBatch)
+		if err != nil {
+			return FindingPage{}, err
+		}
+		if len(rows) == 0 {
+			break
+		}
+		cursor = next
+		visible, err := s.visible(ctx, userID, rows)
+		if err != nil {
+			return FindingPage{}, err
+		}
+		for _, f := range visible {
+			if out.Total >= from && out.Total < to {
+				out.Items = append(out.Items, f)
+			}
+			out.Total++
+		}
+		if len(rows) < findingBatch {
+			break
+		}
 	}
-	total := len(visible)
-	from := min((page-1)*perPage, total)
-	to := min(from+perPage, total)
-	return FindingPage{Items: visible[from:to], Total: total}, nil
+	return out, nil
+}
+
+// viewableEnvironments lists the environments with matching findings where userID holds leakscan.view.
+func (s *Service) viewableEnvironments(ctx context.Context, userID string, filter FindingFilter) ([]string, error) {
+	all, err := s.store.FindingEnvironments(ctx, filter)
+	if err != nil {
+		return nil, err
+	}
+	allowed := []string{}
+	for _, env := range all {
+		ok, err := s.can(ctx, userID, env, PermLeakscanView)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			allowed = append(allowed, env)
+		}
+	}
+	return allowed, nil
 }
 
 // visible filters rows to what userID may see and names each secret.

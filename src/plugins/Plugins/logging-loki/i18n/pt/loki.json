@@ -124,6 +124,11 @@
     "description": "O token de envio deixa de funcionar. As linhas já armazenadas ficam até a retenção as eliminar. Os objetos de um remetente Kubernetes ficam no cluster até os eliminar.",
     "confirm": "Remover remetente"
   },
+  "reporting": {
+    "platform": {
+      "label": "Loki"
+    }
+  },
   "toast": {
     "storeDeployed": "O armazenamento de logs está em execução.",
     "storeConnected": "O armazenamento de logs está ligado.",
