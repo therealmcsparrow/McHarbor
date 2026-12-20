@@ -109,7 +109,7 @@ func matchParen(s string, start int) (int, bool) {
 
 // translateJSONPostgres rewrites the three primitives into Postgres.
 func translateJSONPostgres(stmt string) string {
-	out := stmt
+	out := translateJSONScalarsPostgres(stmt)
 
 	// json_object(k, v, …) builds an object; Postgres spells it
 	// json_build_object, and the column it lands in is text.

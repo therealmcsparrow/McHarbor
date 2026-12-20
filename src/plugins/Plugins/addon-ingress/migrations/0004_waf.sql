@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS plugin_addon_ingress_waf_settings (
 
 CREATE TABLE IF NOT EXISTS plugin_addon_ingress_waf_exclusions (
     id          TEXT PRIMARY KEY,
-    route_id    VARCHAR(191) NOT NULL REFERENCES plugin_addon_ingress_routes (id) ON DELETE CASCADE,
+    route_id    TEXT NOT NULL REFERENCES plugin_addon_ingress_routes (id) ON DELETE CASCADE,
     kind        TEXT NOT NULL,
     rule_id     INTEGER NOT NULL,
     target_kind TEXT NOT NULL DEFAULT '',

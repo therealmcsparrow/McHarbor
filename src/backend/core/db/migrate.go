@@ -397,6 +397,15 @@ func execMigrationBody(ctx context.Context, tx migrationExecutor, driver Driver,
 	return nil
 }
 
+// ApplyMigrationText runs one SQLite-idiom migration file on tx the way the core
+// set runs: split, classified and translated statement by statement off SQLite.
+func ApplyMigrationText(ctx context.Context, tx *sql.Tx, driver Driver, name, sqlText string) error {
+	if driver == "" {
+		driver = DriverSQLite
+	}
+	return execMigrationBody(ctx, tx, driver, name, sqlText)
+}
+
 // runMigrationStep runs the Go step bound to a migration file, if it has one,
 // on the same transaction as the file, so a failed step rolls the file back too.
 func runMigrationStep(ctx context.Context, q migrationQuerier, driver Driver, name string) error {

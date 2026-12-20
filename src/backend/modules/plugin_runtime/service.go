@@ -18,6 +18,8 @@ import (
 
 	"github.com/google/uuid"
 	"gopkg.in/yaml.v3"
+
+	coredb "github.com/therealmcsparrow/mcharbor/core/db"
 )
 
 // ErrReloadUnsupported is returned by Service.Reload when no reload
@@ -562,12 +564,25 @@ func (s *Service) applyPluginMigrations(ctx context.Context, root, pluginDir, sl
 		}
 		return err
 	}
-	// One applied-check per migration file, bounded by the plugin's own
-	// migrations directory and run once at install or upgrade.
+	// The whole set is noted first, so a column an index in a later file keys is
+	// widened where an earlier file creates it, on MySQL and SQL Server.
+	var files []os.DirEntry
+	var bodies []string
 	for _, f := range entries {
 		if f.IsDir() || !strings.HasSuffix(f.Name(), ".sql") {
 			continue
 		}
+		b, err := os.ReadFile(filepath.Join(migDir, f.Name()))
+		if err != nil {
+			return fmt.Errorf("reading %s: %w", f.Name(), err)
+		}
+		files = append(files, f)
+		bodies = append(bodies, string(b))
+	}
+	coredb.NoteMigrationCorpus(bodies...)
+	// One applied-check per migration file, bounded by the plugin's own
+	// migrations directory and run once at install or upgrade.
+	for i, f := range files {
 		var seen int
 		err := s.db.QueryRowContext(ctx,
 			`SELECT COUNT(*) FROM plugin_migrations WHERE origin = ? AND filename = ?`,
@@ -579,33 +594,21 @@ func (s *Service) applyPluginMigrations(ctx context.Context, root, pluginDir, sl
 		if seen > 0 {
 			continue
 		}
-		b, err := os.ReadFile(filepath.Join(migDir, f.Name()))
-		if err != nil {
-			return fmt.Errorf("reading %s: %w", f.Name(), err)
-		}
 		migCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Minute)
-		if err := runPluginMigrationTx(migCtx, s.db, string(b)); err != nil {
-			cancel()
-			return fmt.Errorf("applying %s: %w", f.Name(), err)
-		}
+		err = runPluginMigrationTx(migCtx, s.db, slug, f.Name(), bodies[i])
 		cancel()
-		now := time.Now().UTC().Format(time.RFC3339)
-		if _, err := s.db.ExecContext(ctx,
-			`INSERT OR IGNORE INTO plugin_migrations
-				(id, origin, filename, applied_at, created_at, updated_at)
-			 VALUES (?, ?, ?, ?, ?, ?)`,
-			uuid.NewString(), slug, f.Name(), now, now, now,
-		); err != nil {
-			return fmt.Errorf("recording %s: %w", f.Name(), err)
+		if err != nil {
+			return fmt.Errorf("applying %s: %w", f.Name(), err)
 		}
 	}
 	return nil
 }
 
-// runPluginMigrationTx executes one SQL file inside a transaction.
+// runPluginMigrationTx applies one SQL file and its ledger row in one
+// transaction, through the core runner's splitter and dialect translator.
 // Duplicated from the installer's runMigrationTx to avoid an
 // import cycle through modules/appstore.
-func runPluginMigrationTx(ctx context.Context, db *sql.DB, sqlText string) error {
+func runPluginMigrationTx(ctx context.Context, db *sql.DB, slug, filename, sqlText string) error {
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -615,8 +618,17 @@ func runPluginMigrationTx(ctx context.Context, db *sql.DB, sqlText string) error
 			slog.Warn("plugin runtime: rolling back a migration", "error", err)
 		}
 	}()
-	if _, err := tx.ExecContext(ctx, sqlText); err != nil {
+	if err := coredb.ApplyMigrationText(ctx, tx, coredb.DriverOf(), slug+"/"+filename, sqlText); err != nil {
 		return err
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	if _, err := tx.ExecContext(ctx,
+		`INSERT OR IGNORE INTO plugin_migrations
+			(id, origin, filename, applied_at, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?)`,
+		uuid.NewString(), slug, filename, now, now, now,
+	); err != nil {
+		return fmt.Errorf("recording %s: %w", filename, err)
 	}
 	return tx.Commit()
 }
