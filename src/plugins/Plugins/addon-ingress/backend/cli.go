@@ -58,6 +58,12 @@ func (p *IngressPlugin) RegisterCLI(reg plugin.CLIRegistry) error {
 // ingressCLICommands is the whole command table. There is no `cert renew`:
 // Caddy renews on its own and the plugin declares no renew route.
 func ingressCLICommands() []plugin.CLICommand {
+	cmds := ingressRouteCommands()
+	return append(cmds, ingressWAFCommands()...)
+}
+
+// ingressRouteCommands is the route, certificate and controller commands.
+func ingressRouteCommands() []plugin.CLICommand {
 	return []plugin.CLICommand{
 		{
 			Path: []string{"route", "list"}, Kind: plugin.CLIList,
@@ -136,7 +142,98 @@ func ingressCLICommands() []plugin.CLICommand {
 			Long: "Recreates the proxy container on the pinned Caddy image, keeping routes and certificates, and applies the routes again; " +
 				"connections drop for a moment. If the new controller does not come up, the previous one is restored. " +
 				"Controllers installed before the pin need this for request-rate autoscaling.",
-			Flags: []plugin.CLIFlag{{Name: "confirm", Type: plugin.FlagBool, Target: plugin.TargetBody, Field: "confirm", Help: "confirm the proxy is recreated", Required: true}},
+			Flags: []plugin.CLIFlag{{Name: "confirm-recreate", Type: plugin.FlagBool, Target: plugin.TargetBody, Field: "confirm", Help: "confirm the proxy is recreated", Required: true}},
+		},
+	}
+}
+
+// cliBodyInt sets an integer body field.
+func cliBodyInt(name, field, help string, required bool) plugin.CLIFlag {
+	return plugin.CLIFlag{Name: name, Type: plugin.FlagInt, Target: plugin.TargetBody,
+		Field: field, Required: required, Help: help}
+}
+
+// ingressWAFCommands are the firewall commands: the overview, settings, per-route mode,
+// exclusions and the event feed.
+func ingressWAFCommands() []plugin.CLICommand {
+	routeArg := []string{"id"}
+	return []plugin.CLICommand{
+		{
+			Path: []string{"waf", "status"}, Kind: plugin.CLIGet,
+			Method: http.MethodGet, Route: "/api/ingress/waf",
+			Needs: "ingress.waf.view", Risk: plugin.RiskSafe, EnvScoped: true,
+			Columns: []plugin.CLIColumn{
+				cliCol("PARANOIA", "settings.paranoiaLevel"), cliCol("THRESHOLD", "settings.inboundThreshold"),
+				cliCol("BODY-LIMIT-MIB", "settings.requestBodyLimitMiB"), cliCol("ACTIVE", "active"),
+				cliCol("IMAGE-AVAILABLE", "imageAvailable"), cliCol("IMAGE", "image"),
+			},
+			Short:   "Show the firewall settings and whether the controller enforces them",
+			Long:    "The JSON output (--json) also lists every route with its mode and exclusions.",
+			Example: "mcharbor ingress waf status --env homelab",
+		},
+		{
+			Path: []string{"waf", "settings"}, Kind: plugin.CLIAction,
+			Method: http.MethodPut, Route: "/api/ingress/waf",
+			Needs: "ingress.waf.manage", Risk: plugin.RiskSafe, EnvScoped: true, Body: plugin.BodyFlags,
+			Flags: []plugin.CLIFlag{
+				cliBodyInt("paranoia", "paranoiaLevel", "paranoia level, 1-4", true),
+				cliBodyInt("threshold", "inboundThreshold", "inbound anomaly threshold, 1-100", true),
+				cliBodyInt("body-limit-mib", "requestBodyLimitMiB", "request body the rules read, 1-1024 MiB (the default is 32)", true),
+			},
+			Short:   "Set the firewall paranoia level, threshold and body limit",
+			Long:    "The route replaces all three values, so all three flags are required; read the current ones with waf status --json.",
+			Example: "mcharbor ingress waf settings --env homelab --paranoia 2 --threshold 5 --body-limit-mib 32",
+		},
+		{
+			Path: []string{"waf", "mode"}, Kind: plugin.CLIAction,
+			Method: http.MethodPut, Route: "/api/ingress/routes/{id}/waf", Args: routeArg,
+			Needs: "ingress.waf.manage", Risk: plugin.RiskDisruptive, EnvScoped: true, Body: plugin.BodyFlags,
+			Flags: []plugin.CLIFlag{
+				cliBodyStringRequired("mode", "mode", "off, detect or block"),
+				cliBodyBool("confirm-switch", "confirm", "acknowledge that the first enable recreates the proxy on the firewall image"),
+			},
+			Short: "Set a route's firewall mode",
+			Long: "The first enable on an environment recreates the proxy on the firewall image and needs --confirm-switch, " +
+				"and ingress.manage as well. Lowering a mode lowers protection and is recorded at warning.",
+			Example: "mcharbor ingress waf mode ROUTE_ID --env homelab --mode block --yes",
+		},
+		{
+			Path: []string{"waf", "exclude"}, Kind: plugin.CLIAction,
+			Method: http.MethodPost, Route: "/api/ingress/routes/{id}/waf/exclusions", Args: routeArg,
+			Needs: "ingress.waf.manage", Risk: plugin.RiskDisruptive, EnvScoped: true, Body: plugin.BodyFlags,
+			Flags: []plugin.CLIFlag{
+				{Name: "kind", Type: plugin.FlagString, Target: plugin.TargetBody, Field: "kind", Default: "rule",
+					Help: "rule drops the rule for the route; target drops it for one named input"},
+				cliBodyInt("rule", "ruleId", "the CRS rule id to exclude", true),
+				cliBodyString("target-kind", "targetKind", "args, header or cookie, with --kind target"),
+				cliBodyString("target-name", "targetName", "the argument, header or cookie name, with --kind target"),
+				cliBodyString("note", "note", "why, up to 200 characters"),
+			},
+			Short:   "Exclude a firewall rule from a route",
+			Long:    "Weakens the firewall for the route, so it is recorded at warning. Nothing typed here is rule syntax.",
+			Example: "mcharbor ingress waf exclude ROUTE_ID --env homelab --rule 942100 --kind target --target-kind args --target-name q --yes",
+		},
+		{
+			Path: []string{"waf", "exclusion", "rm"}, Kind: plugin.CLIAction,
+			Method: http.MethodDelete, Route: "/api/ingress/routes/{id}/waf/exclusions/{exId}", Args: []string{"id", "exId"},
+			Needs: "ingress.waf.manage", Risk: plugin.RiskDisruptive, EnvScoped: true,
+			Short:   "Remove a firewall exclusion from a route",
+			Example: "mcharbor ingress waf exclusion rm ROUTE_ID EXCLUSION_ID --env homelab --yes",
+		},
+		{
+			Path: []string{"waf", "events"}, Kind: plugin.CLIList,
+			Method: http.MethodGet, Route: "/api/ingress/waf/events",
+			Needs: "ingress.waf.view", Risk: plugin.RiskSafe, EnvScoped: true,
+			Flags: []plugin.CLIFlag{
+				{Name: "route", Type: plugin.FlagString, Target: plugin.TargetQuery, Field: "route", Help: "only this route id"},
+				{Name: "since", Type: plugin.FlagString, Target: plugin.TargetQuery, Field: "since", Help: "only events after this RFC 3339 time"},
+			},
+			Columns: []plugin.CLIColumn{
+				cliCol("AT", "at"), cliCol("HOST", "host"), cliCol("PATH", "path"), cliCol("RULE", "ruleId"),
+				cliCol("ACTION", "action"), cliCol("MESSAGE", "message"), cliCol("CLIENT-NET", "clientNet"),
+			},
+			Short:   "List recent firewall events",
+			Example: "mcharbor ingress waf events --env homelab --since 2026-12-20T00:00:00Z",
 		},
 	}
 }

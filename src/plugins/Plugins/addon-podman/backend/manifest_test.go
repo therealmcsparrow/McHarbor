@@ -141,7 +141,7 @@ func TestPermissionsAgreeAndAreEnvironmentScoped(t *testing.T) {
 
 func TestVersionAgreesAcrossManifestAndSymbol(t *testing.T) {
 	m := readManifest(t)
-	if m.Version != "2026.12.05" || manifest.Version != m.Version {
+	if m.Version != "2026.12.06" || manifest.Version != m.Version {
 		t.Fatalf("plugin.yaml %q, main.go %q", m.Version, manifest.Version)
 	}
 	if m.Mcharbor != ">=2026.12.03" {

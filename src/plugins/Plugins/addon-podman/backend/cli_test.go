@@ -18,21 +18,13 @@ type cliRecorder struct {
 func (c *cliRecorder) Root(r plugin.CLIRoot) error     { c.root = r; return nil }
 func (c *cliRecorder) Add(cmd plugin.CLICommand) error { c.cmds = append(c.cmds, cmd); return nil }
 
-// cliDeferred are routes whose commands are written down but not built yet:
-// .references/todo/2026-12-04-1545-addon-podman-cli.md, "Deferred: quadlets".
+// cliDeferred are routes deliberately left without a command.
 var cliDeferred = map[string]bool{
-	"GET /api/podman/quadlets":                  true,
-	"GET /api/podman/quadlets/{name}":           true,
-	"PUT /api/podman/quadlets/{name}":           true,
-	"DELETE /api/podman/quadlets/{name}":        true,
-	"POST /api/podman/quadlets/{name}/{action}": true,
-	// The data-root steps are driven by the host's move (mcharbor env data-root move); a plugin
-	// command for them is written down in .references/todo/2026-12-05-1759-addon-podman-cli.md.
-	"GET " + dataRootPath:               true,
+	// The data-root stop, start and repoint steps are the host move engine's: run by hand they
+	// can leave a pod pointing at a folder the engine does not know about.
 	"POST " + dataRootPath + "/stop":    true,
 	"POST " + dataRootPath + "/repoint": true,
 	"POST " + dataRootPath + "/start":   true,
-	"GET " + dataRootPath + "/health":   true,
 }
 
 // The host refuses a command whose route is undeclared or whose Needs differs
@@ -77,6 +69,63 @@ func TestCLICommandsMatchDeclaredRoutes(t *testing.T) {
 		}
 		if !covered {
 			t.Errorf("%s has no CLI command", route)
+		}
+	}
+}
+
+// reservedCLIFlags are the mcharbor CLI's persistent flags; the CLI silently drops a plugin flag
+// with one of these names, so the flag would never reach the route.
+var reservedCLIFlags = map[string]bool{
+	"context": true, "url": true, "env": true, "ca-file": true, "insecure": true,
+	"output": true, "json": true, "yaml": true, "yes": true, "confirm": true,
+	"timeout": true, "help": true, "data": true, "output-file": true, "force": true,
+	"console": true, "listen": true,
+}
+
+func TestCLIFlagsAvoidReservedNames(t *testing.T) {
+	rec := &cliRecorder{}
+	if err := Plugin.(plugin.CLIProvider).RegisterCLI(rec); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range rec.cmds {
+		for _, f := range c.Flags {
+			if reservedCLIFlags[f.Name] {
+				t.Errorf("%q: --%s is a persistent CLI flag and would be dropped", strings.Join(c.Path, " "), f.Name)
+			}
+		}
+	}
+}
+
+// TestCLIQuadletAndDataRootCommands pins the shape the commands rely on: the unit text and the
+// kube YAML travel as body strings, and the health ref is a required query flag.
+func TestCLIQuadletAndDataRootCommands(t *testing.T) {
+	rec := &cliRecorder{}
+	if err := Plugin.(plugin.CLIProvider).RegisterCLI(rec); err != nil {
+		t.Fatal(err)
+	}
+	by := map[string]plugin.CLICommand{}
+	for _, c := range rec.cmds {
+		by[strings.Join(c.Path, " ")] = c
+	}
+	for _, name := range []string{"quadlets list", "quadlets get", "quadlets put", "quadlets rm", "quadlets action", "data-root list", "data-root health"} {
+		if _, ok := by[name]; !ok {
+			t.Errorf("command %q is missing", name)
+		}
+	}
+	if c := by["quadlets rm"]; c.Risk != plugin.RiskIrreversible {
+		t.Errorf("quadlets rm risk %v", c.Risk)
+	}
+	put := by["quadlets put"]
+	if put.Body != plugin.BodyBoth || len(put.Flags) != 1 || put.Flags[0].Field != "content" || put.Flags[0].Target != plugin.TargetBody {
+		t.Errorf("quadlets put must send --content as the body field %q: %+v", "content", put.Flags)
+	}
+	health := by["data-root health"]
+	if len(health.Flags) != 1 || health.Flags[0].Field != "ref" || !health.Flags[0].Required || health.Flags[0].Target != plugin.TargetQuery {
+		t.Errorf("data-root health needs a required query flag ref: %+v", health.Flags)
+	}
+	for _, name := range []string{"stop", "start", "repoint"} {
+		if _, ok := by["data-root "+name]; ok {
+			t.Errorf("data-root %s belongs to the host move engine and must stay without a command", name)
 		}
 	}
 }

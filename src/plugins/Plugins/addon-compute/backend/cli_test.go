@@ -169,8 +169,8 @@ func TestCLIRootIsAccepted(t *testing.T) {
 	if reg.root.Name != cliRoot {
 		t.Fatalf("root name = %q, want %q", reg.root.Name, cliRoot)
 	}
-	if len(reg.cmds) != 46 {
-		t.Fatalf("declared %d commands, want 46 — one per Protected route", len(reg.cmds))
+	if len(reg.cmds) != 47 {
+		t.Fatalf("declared %d commands, want 47 — one per Protected route but the data-root apply", len(reg.cmds))
 	}
 }
 
@@ -302,5 +302,46 @@ func TestUploadCommandMatchesTheHandlersFieldName(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("no upload command declared; POST /api/compute/images/upload is the one route that takes bytes")
+	}
+}
+
+// reservedCLIFlags are the mcharbor CLI's persistent flags; the CLI silently drops a plugin flag
+// with one of these names, so the flag would never reach the route.
+var reservedCLIFlags = map[string]bool{
+	"context": true, "url": true, "env": true, "ca-file": true, "insecure": true,
+	"output": true, "json": true, "yaml": true, "yes": true, "confirm": true,
+	"timeout": true, "help": true, "data": true, "output-file": true, "force": true,
+	"console": true, "listen": true,
+}
+
+// TestCLIFlagsAvoidReservedNames fails when a command declares a flag the CLI would drop.
+func TestCLIFlagsAvoidReservedNames(t *testing.T) {
+	for _, cmd := range declared(t).cmds {
+		for _, f := range cmd.Flags {
+			if reservedCLIFlags[f.Name] {
+				t.Errorf("command %q: --%s is a persistent CLI flag and would be dropped", strings.Join(cmd.Path, " "), f.Name)
+			}
+		}
+	}
+}
+
+// TestDataRootCLIIsStatusOnly pins the status command and keeps apply off the CLI: the host's
+// move engine owns its ids and gates.
+func TestDataRootCLIIsStatusOnly(t *testing.T) {
+	var found bool
+	for _, cmd := range declared(t).cmds {
+		if cmd.Route == "/api/compute/data-root/apply" {
+			t.Errorf("command %q reaches data-root apply, which only the host's move engine may call", strings.Join(cmd.Path, " "))
+		}
+		if cmd.Route != "/api/compute/data-root/status" {
+			continue
+		}
+		found = true
+		if !cmd.EnvScoped || cmd.Needs != "compute.view" || len(cmd.Flags) != 1 || cmd.Flags[0].Field != "moveId" || cmd.Flags[0].Target != plugin.TargetQuery {
+			t.Errorf("data-root status must be env scoped, need compute.view and pass moveId as a query flag: %+v", cmd)
+		}
+	}
+	if !found {
+		t.Fatal("no command for GET /api/compute/data-root/status")
 	}
 }
