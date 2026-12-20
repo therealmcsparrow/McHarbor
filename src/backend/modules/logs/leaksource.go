@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -90,7 +91,7 @@ func (l storedLeakSource) scanEnvironments(ctx context.Context, envs []string, s
 		if winEnd.Sub(w.start) > storedMaxRange {
 			w.start = winEnd.Add(-storedMaxRange)
 		}
-		oldest, capped, err := l.scanWindow(ctx, store, path, env, w.start, winEnd, emit)
+		oldest, atOldest, capped, err := l.scanWindow(ctx, store, path, env, w.start, winEnd, w.skip, emit)
 		if errors.Is(err, leakscanc.ErrBudget) || ctx.Err() != nil {
 			return err
 		}
@@ -102,8 +103,9 @@ func (l storedLeakSource) scanEnvironments(ctx context.Context, envs []string, s
 		after := windowState{start: next}
 		if capped {
 			// Pages come newest first, so the cap leaves [start, oldest] unread: the next run reads
-			// that part (oldest itself again, deduped) before moving on to next.
-			after = windowState{start: w.start, until: oldest.Add(time.Nanosecond), next: next}
+			// that part before moving on to next. The lines already read at oldest's own timestamp
+			// are counted in skip, so a timestamp shared by more lines than the cap still advances.
+			after = windowState{start: w.start, until: oldest.Add(time.Nanosecond), next: next, skip: atOldest}
 		}
 		if scope.SetCursor != nil {
 			if err := scope.SetCursor(ctx, key, after.String()); err != nil {
@@ -116,16 +118,22 @@ func (l storedLeakSource) scanEnvironments(ctx context.Context, envs []string, s
 
 // windowState is a stored-log environment's position: the next window starts at start; when a
 // window was cut by the line cap, until is where the unread part ends and next is where the window
-// after it starts.
+// after it starts. skip is how many lines stamped just before until were read already, so the
+// resumed read drops them: a (timestamp, offset) position.
 type windowState struct {
 	start, until, next time.Time
+	skip               int
 }
 
 func (w windowState) String() string {
 	if w.until.IsZero() {
 		return w.start.Format(time.RFC3339Nano)
 	}
-	return w.start.Format(time.RFC3339Nano) + "|" + w.until.Format(time.RFC3339Nano) + "|" + w.next.Format(time.RFC3339Nano)
+	s := w.start.Format(time.RFC3339Nano) + "|" + w.until.Format(time.RFC3339Nano) + "|" + w.next.Format(time.RFC3339Nano)
+	if w.skip > 0 {
+		s += "|" + strconv.Itoa(w.skip)
+	}
+	return s
 }
 
 func parseWindow(s string) (windowState, bool) {
@@ -135,20 +143,29 @@ func parseWindow(s string) (windowState, bool) {
 	if w.start, err = time.Parse(time.RFC3339Nano, parts[0]); err != nil {
 		return w, false
 	}
-	if len(parts) == 3 {
+	if len(parts) == 3 || len(parts) == 4 {
 		if w.until, err = time.Parse(time.RFC3339Nano, parts[1]); err != nil {
 			return windowState{start: w.start}, true
 		}
 		if w.next, err = time.Parse(time.RFC3339Nano, parts[2]); err != nil {
 			return windowState{start: w.start}, true
 		}
+		if len(parts) == 4 {
+			if w.skip, err = strconv.Atoi(parts[3]); err != nil || w.skip < 0 {
+				w.skip = 0
+			}
+		}
 	}
 	return w, true
 }
 
 // scanWindow pages through one environment's stored lines in [start, end), newest first, and emits
-// them. It reports the oldest line read and whether it stopped at the line cap with lines left.
-func (l storedLeakSource) scanWindow(ctx context.Context, store plugincaps.Capability, path, env string, start, end time.Time, emit func(leakscanc.Chunk) error) (time.Time, bool, error) {
+// them. The first skip lines stamped end-1ns were read by an earlier run and are dropped. It reports
+// the oldest line read, how many lines (dropped ones included) carry that timestamp, and whether it
+// stopped at the line cap with lines left.
+func (l storedLeakSource) scanWindow(ctx context.Context, store plugincaps.Capability, path, env string, start, end time.Time, skip int, emit func(leakscanc.Chunk) error) (time.Time, int, bool, error) {
+	skipStamp := end.Add(-time.Nanosecond).UTC()
+	atOldest := 0
 	// The scanner's own principal: the run has no requester, and the store's key gate treats the
 	// system user as the host itself, the same way a secret source sync does.
 	system := &auth.User{ID: "system", Username: "system"}
@@ -160,42 +177,54 @@ func (l storedLeakSource) scanWindow(ctx context.Context, store plugincaps.Capab
 	cursor, lines := "", 0
 	for {
 		if lines >= maxLines {
-			return oldest, true, nil
+			return oldest, atOldest, true, nil
 		}
 		q := StoredQuery{Start: start, End: end, Mode: "contains", Limit: storedMaxLimit, Cursor: cursor}
 		body, err := json.Marshal(q)
 		if err != nil {
-			return oldest, false, fmt.Errorf("encoding the stored-log window: %w", err)
+			return oldest, atOldest, false, fmt.Errorf("encoding the stored-log window: %w", err)
 		}
 		callCtx, cancel := context.WithTimeout(ctx, storedTimeout)
 		var page StoredPage
 		err = callPlugin(callCtx, l.stored.plugins, store.Plugin, system, http.MethodPost, path, env, nil, body, &page)
 		cancel()
 		if err != nil {
-			return oldest, false, fmt.Errorf("reading stored logs of %s: %w", env, err)
+			return oldest, atOldest, false, fmt.Errorf("reading stored logs of %s: %w", env, err)
 		}
 		if len(page.Lines) == 0 {
-			return oldest, false, nil
+			return oldest, atOldest, false, nil
 		}
 		var text strings.Builder
+		emitted := 0
 		for _, line := range page.Lines {
-			text.WriteString(line.Time.UTC().Format(time.RFC3339Nano))
+			stamp := line.Time.UTC()
+			switch {
+			case oldest.IsZero() || stamp.Before(oldest):
+				oldest, atOldest = stamp, 1
+			case stamp.Equal(oldest):
+				atOldest++
+			}
+			if skip > 0 && stamp.Equal(skipStamp) {
+				skip--
+				continue
+			}
+			text.WriteString(stamp.Format(time.RFC3339Nano))
 			text.WriteByte(' ')
 			text.WriteString(line.Line)
 			text.WriteByte('\n')
-			if oldest.IsZero() || line.Time.Before(oldest) {
-				oldest = line.Time.UTC()
+			emitted++
+		}
+		lines += emitted
+		if emitted > 0 {
+			if err := emit(leakscanc.Chunk{
+				EnvironmentID: env, ResourceType: "stored_logs", ResourceID: env, ResourceName: store.Plugin,
+				Location: "stored", History: true, Timestamps: true, Text: []byte(text.String()),
+			}); err != nil {
+				return oldest, atOldest, false, err
 			}
 		}
-		lines += len(page.Lines)
-		if err := emit(leakscanc.Chunk{
-			EnvironmentID: env, ResourceType: "stored_logs", ResourceID: env, ResourceName: store.Plugin,
-			Location: "stored", History: true, Timestamps: true, Text: []byte(text.String()),
-		}); err != nil {
-			return oldest, false, err
-		}
 		if page.NextCursor == "" || page.NextCursor == cursor {
-			return oldest, false, nil
+			return oldest, atOldest, false, nil
 		}
 		cursor = page.NextCursor
 	}

@@ -228,6 +228,7 @@ contributes:
     - "migrations/0002_route_managed_by.sql"
     - "migrations/0003_route_sleep.sql"
     - "migrations/0004_waf.sql"
+    - "migrations/0005_route_prefix_key.sql"
 
   i18n_namespaces:
     - "ingress"

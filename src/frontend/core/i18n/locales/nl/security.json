@@ -1288,6 +1288,7 @@
       "summary": "Aangevraagd door {{requester}} voor {{resource}} · {{count}} van {{required}} goedkeuringen",
       "expires": "Beslis of voer uit vóór {{date}}",
       "created": "Aangevraagd {{date}}",
+      "cancelledBy": "Geannuleerd door {{name}}",
       "approve": "Goedkeuren",
       "deny": "Weigeren",
       "execute": "Nu uitvoeren",

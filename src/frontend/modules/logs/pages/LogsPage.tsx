@@ -29,6 +29,7 @@ import { usePermissionGate } from '@resources/hooks/usePermissionGate';
 import { useEnvironmentStore } from '@resources/stores/environment';
 import { useContainerLogs } from '../hooks/useContainerLogs';
 import { StoredLogsPanel } from '../components/StoredLogsPanel';
+import { logWindowAround, nearestLineIndex } from '../lineWindow';
 import { placeholderKeys } from '@resources/utils/listKeys';
 
 const LOG_SKELETON_IDS = placeholderKeys('log-skeleton', 14);
@@ -81,6 +82,8 @@ function LiveLogs({ header, toggle }: { header: ReactNode; toggle: ReactNode }) 
   const { t } = useTranslation('common');
   const { data: containers = [] } = useContainers();
   const [selectedId, setSelectedId] = useUrlSearchState<string>('', { param: 'container' });
+  // A finding links here with the time of its line (`at`); the viewer then reads that window.
+  const [at, setAt] = useUrlSearchState<string>('', { param: 'at' });
   const [live, setLive] = useState(false);
   const [newestFirst, setNewestFirst] = useState(true);
   const [query, setQuery] = useUrlSearchState<string>('');
@@ -95,7 +98,7 @@ function LiveLogs({ header, toggle }: { header: ReactNode; toggle: ReactNode }) 
     failureCount,
     errorUpdatedAt,
     refetch,
-  } = useContainerLogs(selectedId, 500, live);
+  } = useContainerLogs(selectedId, 500, live, live ? undefined : logWindowAround(at));
   const tableViewQuery = useTableViewQuery('logs');
   useTableFiltersImport('logs', tableViewQuery);
   const savedFilters = useTableSavedFilters('logs', {
@@ -113,6 +116,11 @@ function LiveLogs({ header, toggle }: { header: ReactNode; toggle: ReactNode }) 
   const autoScroll = !newestFirst && live;
   const matcher = useMemo(() => createSearchMatcher(query, mode), [mode, query]);
   const filteredLines = useMemo(() => orderedLines.filter((line) => matcher.matches(line)), [matcher, orderedLines]);
+
+  const highlightIndex = useMemo(
+    () => (at && !live ? nearestLineIndex(filteredLines, at) : -1),
+    [at, filteredLines, live],
+  );
 
   const handleExportLogs = () => {
     const content = filteredLines.join('\n');
@@ -159,7 +167,11 @@ function LiveLogs({ header, toggle }: { header: ReactNode; toggle: ReactNode }) 
           <>
             <Select
               value={selectedId}
-              onChange={setSelectedId}
+              onChange={(id) => {
+                setSelectedId(id);
+                // The window belongs to the container the link named.
+                setAt('');
+              }}
               options={[
                 { value: '', label: t('logs.selectContainerPlaceholder') },
                 ...containers.map((c) => ({
@@ -214,7 +226,13 @@ function LiveLogs({ header, toggle }: { header: ReactNode; toggle: ReactNode }) 
           ))}
         </div>
       ) : (
-        <LogViewer colorizeSeverity lines={filteredLines} autoScroll={autoScroll} className="min-h-0 flex-1" />
+        <LogViewer
+          colorizeSeverity
+          lines={filteredLines}
+          autoScroll={autoScroll}
+          highlightIndex={highlightIndex}
+          className="min-h-0 flex-1"
+        />
       )}
     </div>
   );

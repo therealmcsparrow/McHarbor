@@ -18,12 +18,23 @@ import (
 
 // Proposer queues an approval for a host subject that is not a replayable route, such as a secret reveal.
 type Proposer interface {
-	Propose(ctx context.Context, p Proposal) (id string, err error)
+	// Propose answers the queued proposal, or the requester's still-open one for the same subject
+	// and change, with the expiry that proposal really has.
+	Propose(ctx context.Context, p Proposal) (Proposed, error)
 	// Redeem atomically spends an approved proposal for its requester and subject; it fails when the
 	// proposal is pending, denied, expired, spent, or older than its redeem window.
 	Redeem(ctx context.Context, id, requesterID string, subject Subject) error
 	// Cancel withdraws the requester's open proposal for subject; an id for another subject is not found.
 	Cancel(ctx context.Context, id, requesterID string, subject Subject) error
+	// Supersede withdraws an open proposal for subject because actorID replaced the change it asks
+	// for, recording actorID, not the requester, as the one who cancelled it.
+	Supersede(ctx context.Context, id, actorID, actorName string, subject Subject) error
+}
+
+// Proposed is the proposal Propose queued or reused: its id and when it stops being decidable.
+type Proposed struct {
+	ID        string
+	ExpiresAt time.Time
 }
 
 // Subject names what a proposal is about. Kind is also the request's category, so it reads as
@@ -64,9 +75,9 @@ var (
 )
 
 // Propose queues p through proposer, failing closed with ErrUnavailable when none is linked.
-func Propose(ctx context.Context, proposer Proposer, p Proposal) (string, error) {
+func Propose(ctx context.Context, proposer Proposer, p Proposal) (Proposed, error) {
 	if proposer == nil {
-		return "", ErrUnavailable
+		return Proposed{}, ErrUnavailable
 	}
 	return proposer.Propose(ctx, p)
 }
@@ -85,4 +96,13 @@ func Cancel(ctx context.Context, proposer Proposer, id, requesterID string, subj
 		return ErrUnavailable
 	}
 	return proposer.Cancel(ctx, id, requesterID, subject)
+}
+
+// Supersede withdraws approval id for actorID through proposer, failing closed with ErrUnavailable
+// when none is linked.
+func Supersede(ctx context.Context, proposer Proposer, id, actorID, actorName string, subject Subject) error {
+	if proposer == nil {
+		return ErrUnavailable
+	}
+	return proposer.Supersede(ctx, id, actorID, actorName, subject)
 }

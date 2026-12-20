@@ -33,15 +33,20 @@ func newApprovalPort(p approvalsc.Proposer) coresecrets.ApprovalPort {
 	return approvalPort{p: p}
 }
 
-func (a approvalPort) Propose(ctx context.Context, req coresecrets.ApprovalRequest) (string, error) {
-	id, err := approvalsc.Propose(ctx, a.p, approvalsc.Proposal{
+func (a approvalPort) Propose(ctx context.Context, req coresecrets.ApprovalRequest) (coresecrets.ProposedApproval, error) {
+	proposed, err := approvalsc.Propose(ctx, a.p, approvalsc.Proposal{
 		Subject: approvalsc.Subject{Kind: req.Kind, ID: req.SubjectID, Name: req.SubjectName, EnvironmentID: req.EnvironmentID,
 			Fingerprint: req.Fingerprint},
 		RequesterID: req.RequesterID, RequesterName: req.RequesterName, Reason: req.Reason,
 		RequiredApprovers: req.Approvers, ApproverPermission: req.ApproverPermission, ApproverPrincipals: req.ApproverPrincipals,
 		Expires: req.Expires, RedeemWindow: req.RedeemWindow, Summary: req.Summary,
 	})
-	return id, mapApprovalErr(err)
+	return coresecrets.ProposedApproval{ID: proposed.ID, ExpiresAt: proposed.ExpiresAt}, mapApprovalErr(err)
+}
+
+func (a approvalPort) Supersede(ctx context.Context, id string, actor coresecrets.Actor, s coresecrets.ApprovalSubject) error {
+	return mapApprovalErr(approvalsc.Supersede(ctx, a.p, id, actor.ID, actor.Name,
+		approvalsc.Subject{Kind: s.Kind, ID: s.ID, Fingerprint: s.Fingerprint}))
 }
 
 func (a approvalPort) Redeem(ctx context.Context, id, requesterID string, s coresecrets.ApprovalSubject) error {

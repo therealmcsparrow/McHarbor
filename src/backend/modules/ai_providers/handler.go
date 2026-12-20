@@ -38,6 +38,9 @@ func NewHandler(app *router.AppDeps) *Handler {
 // respondLinkError answers a link failure with its i18n code and reports
 // whether it was one; a 403 carries no cause, every other status does.
 func (h *Handler) respondLinkError(w http.ResponseWriter, r *http.Request, err error) bool {
+	if secrets.RespondExpired(w, r, h.expiryViewer(), ErrAIProviderSecretExpired, ErrAIProviderSecretExpiredHidden, err) {
+		return true
+	}
 	code, status, ok := linkErrorStatus(err)
 	if !ok {
 		return false
@@ -494,6 +497,8 @@ func (h *Handler) respondOAuthError(w http.ResponseWriter, r *http.Request, id, 
 	switch {
 	case errors.Is(err, ErrConnectionNotFound):
 		response.NotFoundCode(w, r, ErrAIProviderNotFound)
+	case secrets.RespondExpired(w, r, h.expiryViewer(), ErrAIProviderSecretExpired, ErrAIProviderSecretExpiredHidden, err):
+		h.app.Logger.Warn("ai providers: linked secret expired", "error", err, "id", id, "step", step)
 	case errors.Is(err, secrets.ErrLinkedSecretMissing):
 		h.app.Logger.Error("ai providers: linked secret missing", "error", err, "id", id, "step", step)
 		response.ConflictCause(w, r, ErrAIProviderLinkedSecretMissing, err)

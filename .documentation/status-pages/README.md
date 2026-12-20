@@ -64,6 +64,11 @@ editor, labelled in the plugin's own language files, and the **Service** dropdow
 reports in the chosen environment. Nothing in McHarbor names a plugin or a kind; whichever plugins are loaded decide
 what is offered.
 
+The Kubernetes plugin offers three kinds: **Kubernetes pods**, **Kubernetes deployments** and **Kubernetes statefulsets**
+(permission `kubernetes.view`). A deployment or statefulset is up when every desired replica is ready, degraded when
+some are, and down when none are; one scaled to zero is not listed. Only the elected node reads the cluster, a page at
+a time, and a kind the cluster refuses to list reads unknown without affecting the others.
+
 The state and the 30-day strip of a plugin service come from the availability history the plugin reports
 ([Availability](../observability/availability/README.md) holds the same spans), so a plugin service has exactly
 the history that plugin recorded: a day with no recorded time reads **No data**, and a degraded stretch shows as

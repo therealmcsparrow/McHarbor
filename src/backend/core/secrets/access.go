@@ -178,8 +178,17 @@ type accessGate struct {
 // folderGate loads the folder grants for userID's questions. With no grant anywhere it answers
 // every question yes without touching another table.
 func (s *Service) folderGate(ctx context.Context, userID string) (*accessGate, error) {
+	return s.folderGateOn(ctx, s.db, userID)
+}
+
+// folderGateOn is folderGate read on q, so a check inside a transaction sees the grants the
+// transaction's own write will commit against.
+func (s *Service) folderGateOn(ctx context.Context, q querier, userID string) (*accessGate, error) {
 	gate := &accessGate{s: s, userID: userID, grants: map[string][]folderGrant{}, roles: map[string][]string{}}
-	rows, err := s.db.QueryContext(ctx, `
+	if afterGateRead != nil {
+		defer afterGateRead()
+	}
+	rows, err := q.QueryContext(ctx, `
 		SELECT f.id, f.path_key, g.principal_type, g.principal_id, g.action
 		  FROM secret_folder_grants g JOIN secret_folders f ON f.id = g.folder_id`) // No LIMIT: an access check that missed a grant would open its folder
 	if err != nil {
@@ -389,20 +398,41 @@ func (g *accessGate) authorizeMove(ctx context.Context, srcEnv, src, dstEnv, dst
 }
 
 // AuthorizeMove checks moving sec to folder dst in environment dstEnv for userID: the folder half
-// (authorizeMove). Patch, bulk and folder rename all go through it.
+// (authorizeMove) and the widening rule. Patch and bulk check it early, then again inside their
+// transaction (authorizeMoveOn), which is the check the write relies on.
 func (s *Service) AuthorizeMove(ctx context.Context, userID string, sec *Secret, dst, dstEnv string) error {
+	_, err := s.authorizeMoveOn(ctx, s.db, userID, sec, dst, dstEnv)
+	return err
+}
+
+// authorizeMoveOn is AuthorizeMove read on q (the move's own transaction, so the check and the
+// write see the same grants), plus the rule that a move may not widen anyone's access: when the
+// folders above dst would give any principal an action the folders above the secret's current
+// folder do not, the move needs secrets.manage_global (else ErrMoveWidensAccess). It returns who
+// gains what, for the warning audit, when the mover holds it.
+func (s *Service) authorizeMoveOn(ctx context.Context, q querier, userID string, sec *Secret, dst, dstEnv string) ([]string, error) {
 	if userID == systemUserID {
-		return nil
+		return nil, nil
 	}
 	if groupOf(sec) == "" && dst == "" {
-		return nil
+		return nil, nil
 	}
 	if userID == "" {
-		return fmt.Errorf("%w: no caller", ErrAccessDenied)
+		return nil, fmt.Errorf("%w: no caller", ErrAccessDenied)
 	}
-	gate, err := s.folderGate(ctx, userID)
+	gate, err := s.folderGateOn(ctx, q, userID)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	return gate.authorizeMove(ctx, secretEnv(sec), groupOf(sec), dstEnv, dst)
+	if err := gate.authorizeMove(ctx, secretEnv(sec), groupOf(sec), dstEnv, dst); err != nil {
+		return nil, err
+	}
+	widened := gate.secretMoveWidening(groupOf(sec), dst)
+	if len(widened) == 0 {
+		return nil, nil
+	}
+	if err := s.requirePermission(ctx, userID, "", rbac.PermSecretsManageGlobal); err != nil {
+		return nil, fmt.Errorf("%w (%s): %w", ErrMoveWidensAccess, strings.Join(widened, "; "), err)
+	}
+	return widened, nil
 }

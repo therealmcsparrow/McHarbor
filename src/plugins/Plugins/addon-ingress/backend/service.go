@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -36,6 +37,8 @@ func (e *PortConflictError) Error() string {
 type Service struct {
 	st  *store
 	eng engineAPI
+
+	routeMu sync.Mutex
 }
 
 // Status reports the persisted settings and the live container together.
@@ -287,12 +290,9 @@ func (s *Service) createRoute(ctx context.Context, envID string, in RouteInput, 
 		return r, err
 	}
 	r.ManagedBy = managedBy
-	if err := s.refuseTiedPrefix(ctx, envID, r); err != nil {
-		return r, err
-	}
 	r.ID, r.CreatedAt = newID(), now()
 	r.UpdatedAt = r.CreatedAt
-	if err := s.st.insertRoute(ctx, r); err != nil {
+	if err := s.writeUnlessTied(ctx, envID, r, func() error { return s.st.insertRoute(ctx, r) }); err != nil {
 		return r, err
 	}
 	if err := s.reapply(ctx, envID); err != nil {
@@ -304,6 +304,24 @@ func (s *Service) createRoute(ctx context.Context, envID string, in RouteInput, 
 		return r, err
 	}
 	return s.st.route(ctx, envID, r.ID)
+}
+
+// writeUnlessTied refuses a tied prefix, then writes. The unique index on the stored prefix key is what
+// stops two nodes of an active-active pair both passing the check; the lock only spares one node the
+// failed insert. A unique violation is re-read so it maps to the same coded refusal as the check.
+func (s *Service) writeUnlessTied(ctx context.Context, envID string, r Route, write func() error) error {
+	s.routeMu.Lock()
+	defer s.routeMu.Unlock()
+	if err := s.refuseTiedPrefix(ctx, envID, r); err != nil {
+		return err
+	}
+	err := write()
+	if errors.Is(err, ErrRouteExists) {
+		if tied := s.refuseTiedPrefix(ctx, envID, r); tied != nil {
+			return tied
+		}
+	}
+	return err
 }
 
 // refuseTiedPrefix refuses a route whose prefix Caddy would read as another route's on the same host:
@@ -334,11 +352,9 @@ func (s *Service) UpdateRoute(ctx context.Context, envID, id string, in RouteInp
 	if err != nil {
 		return r, err
 	}
-	if err := s.refuseTiedPrefix(ctx, envID, r); err != nil {
-		return r, err
-	}
 	r.UpdatedAt = now()
-	if err := s.st.updateRoute(ctx, r); err != nil {
+	r.PrefixConflict = false
+	if err := s.writeUnlessTied(ctx, envID, r, func() error { return s.st.updateRoute(ctx, r) }); err != nil {
 		return r, err
 	}
 	if err := s.reapply(ctx, envID); err != nil {

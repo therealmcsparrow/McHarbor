@@ -97,6 +97,7 @@ type LogsQuery struct {
 	Stderr bool
 	Tail   string
 	Since  string
+	Until  string
 }
 
 // ShellResult represents a detected shell in a container.

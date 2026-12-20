@@ -39,6 +39,14 @@ export function SecretLifecycleBadges({ secret, restricted }: { secret: Secret; 
           </TooltipContent>
         </Tooltip>
       )}
+      {secret.moveReview && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Badge variant="warning">{t('moveReview.badge')}</Badge>
+          </TooltipTrigger>
+          <TooltipContent>{t('moveReview.badgeHint')}</TooltipContent>
+        </Tooltip>
+      )}
       {state.rotationDue && (
         <Tooltip>
           <TooltipTrigger asChild>

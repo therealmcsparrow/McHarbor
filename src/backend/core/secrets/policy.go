@@ -80,7 +80,11 @@ var (
 
 // SecretExpiredError refuses a new reference or resolution of an expired secret whose policy
 // blocks on expiry. It names the secret, because the operator must know which one to rotate.
-type SecretExpiredError struct{ Name string }
+type SecretExpiredError struct {
+	Name string
+	// ID lets a caller's message check that the person asking may view the secret before naming it.
+	ID string
+}
 
 func (e *SecretExpiredError) Error() string {
 	return fmt.Sprintf("the vault secret %s has expired and its policy blocks its use until it is rotated", e.Name)
@@ -197,11 +201,22 @@ type ApprovalSubject struct{ Kind, ID, Fingerprint string }
 // ApprovalPort is the approvals engine as the policy sees it. The secrets module adapts the
 // approvals contract to it; a nil port means no engine is linked, and two-person rules fail closed.
 type ApprovalPort interface {
-	Propose(ctx context.Context, req ApprovalRequest) (string, error)
+	// Propose queues req, or hands back the requester's open approval for the same change, with
+	// the expiry that approval really has.
+	Propose(ctx context.Context, req ApprovalRequest) (ProposedApproval, error)
 	// Redeem spends approval id for requesterID and the subject (and its fingerprint), once; it
 	// answers ErrRevealApprovalInvalid for any approval that cannot be spent.
 	Redeem(ctx context.Context, id, requesterID string, subject ApprovalSubject) error
 	Cancel(ctx context.Context, id, requesterID string, subject ApprovalSubject) error
+	// Supersede withdraws approval id because actor replaced the change it waits on; the approval
+	// is recorded as cancelled by actor, not by its requester.
+	Supersede(ctx context.Context, id string, actor Actor, subject ApprovalSubject) error
+}
+
+// ProposedApproval is the approval Propose queued or reused, and when it stops being decidable.
+type ProposedApproval struct {
+	ID        string
+	ExpiresAt time.Time
 }
 
 // DefaultPolicy is the policy of a secret with no row: nothing narrowed.
@@ -486,7 +501,7 @@ func (s *Service) SetPolicy(ctx context.Context, port ApprovalPort, actor Actor,
 	if samePolicy(prev, next) && current.Pending == nil {
 		return &PolicyResult{Policy: current, Applied: true}, nil
 	}
-	s.cancelHeld(ctx, port, sec, current)
+	s.cancelHeld(ctx, port, actor, sec, current)
 	if err := s.writePolicy(ctx, sec.ID, actor.ID, next, nil, "", nil); err != nil {
 		return nil, err
 	}
@@ -503,8 +518,8 @@ func (s *Service) holdLoosening(ctx context.Context, port ApprovalPort, actor Ac
 	if port == nil {
 		return nil, ErrPolicyApprovalsUnavailable
 	}
-	s.cancelHeld(ctx, port, sec, current)
-	id, err := port.Propose(ctx, ApprovalRequest{
+	s.cancelHeld(ctx, port, actor, sec, current)
+	proposed, err := port.Propose(ctx, ApprovalRequest{
 		Kind: SubjectSecretPolicy, SubjectID: sec.ID, SubjectName: sec.Name, EnvironmentID: secretEnv(sec),
 		RequesterID: actor.ID, RequesterName: actor.Name, Reason: "loosen the secret's policy",
 		ApproverPermission: string(PermSecretsManagePolicy), Approvers: 1,
@@ -518,25 +533,34 @@ func (s *Service) holdLoosening(ctx context.Context, port ApprovalPort, actor Ac
 	if err != nil {
 		return nil, err
 	}
-	if err := s.writePolicy(ctx, sec.ID, actor.ID, current.Spec(), &next, id, nil); err != nil {
+	if err := s.writePolicy(ctx, sec.ID, actor.ID, current.Spec(), &next, proposed.ID, nil); err != nil {
 		return nil, err
 	}
 	stored, err := s.PolicyOf(ctx, sec.ID)
 	if err != nil {
 		return nil, err
 	}
-	return &PolicyResult{Policy: stored, ApprovalID: id, ExpiresAt: time.Now().UTC().Add(policyRequestExpiry).Format(time.RFC3339)}, nil
+	return &PolicyResult{Policy: stored, ApprovalID: proposed.ID, ExpiresAt: proposedExpiry(proposed, policyRequestExpiry)}, nil
 }
 
-// cancelHeld withdraws the approval a superseded held change waits on, as the person who asked for
-// it (the row's updated_by when it was held), whoever supersedes it. Best-effort: the held change is
-// replaced either way, and the fingerprint keeps an orphaned approval from applying anything else.
-func (s *Service) cancelHeld(ctx context.Context, port ApprovalPort, sec *Secret, current *Policy) {
+// proposedExpiry is the approval's own expiry, so a reused request reports when it really lapses;
+// an engine that names none falls back to a fresh request's lifetime.
+func proposedExpiry(p ProposedApproval, fallback time.Duration) string {
+	if p.ExpiresAt.IsZero() {
+		return time.Now().UTC().Add(fallback).Format(time.RFC3339)
+	}
+	return p.ExpiresAt.UTC().Format(time.RFC3339)
+}
+
+// cancelHeld withdraws the approval a superseded held change waits on, recorded as cancelled by
+// actor, the person whose change replaces it. Best-effort: the held change is replaced either way,
+// and the fingerprint keeps an orphaned approval from applying anything else.
+func (s *Service) cancelHeld(ctx context.Context, port ApprovalPort, actor Actor, sec *Secret, current *Policy) {
 	if port == nil || current == nil || current.PendingApprovalID == "" || current.Pending == nil {
 		return
 	}
 	subject := ApprovalSubject{Kind: SubjectSecretPolicy, ID: sec.ID, Fingerprint: loosenFingerprint(current.Spec(), *current.Pending)}
-	if err := port.Cancel(ctx, current.PendingApprovalID, current.UpdatedBy, subject); err != nil {
+	if err := port.Supersede(ctx, current.PendingApprovalID, actor, subject); err != nil {
 		slog.Warn("secrets: withdrawing a superseded policy approval failed", "approval_id", current.PendingApprovalID, "error", err)
 	}
 }
@@ -620,7 +644,7 @@ func (s *Service) RequestReveal(ctx context.Context, port ApprovalPort, actor Ac
 	for _, p := range policy.RevealPrincipals {
 		principals = append(principals, p.Type+":"+p.ID)
 	}
-	id, err := port.Propose(ctx, ApprovalRequest{
+	proposed, err := port.Propose(ctx, ApprovalRequest{
 		Kind: SubjectSecretReveal, SubjectID: sec.ID, SubjectName: sec.Name, EnvironmentID: secretEnv(sec),
 		RequesterID: actor.ID, RequesterName: actor.Name, Reason: reason,
 		ApproverPermission: string(PermSecretsApproveReveal), Approvers: policy.RevealApprovers,
@@ -631,7 +655,7 @@ func (s *Service) RequestReveal(ctx context.Context, port ApprovalPort, actor Ac
 	if err != nil {
 		return nil, err
 	}
-	return &RevealRequestResult{ApprovalID: id, ExpiresAt: time.Now().UTC().Add(revealRequestExpiry).Format(time.RFC3339)}, nil
+	return &RevealRequestResult{ApprovalID: proposed.ID, ExpiresAt: proposedExpiry(proposed, revealRequestExpiry)}, nil
 }
 
 // CancelRevealRequest withdraws actor's own reveal request for sec; an id for anything else is not found.
@@ -769,7 +793,7 @@ func (s *Service) expiryBlocked(ctx context.Context, id, name string) error {
 			name = id
 		}
 	}
-	return &SecretExpiredError{Name: name}
+	return &SecretExpiredError{Name: name, ID: id}
 }
 
 // principalMatch reports whether userID is in principals, by id or by a role held at env. A nil

@@ -10,6 +10,42 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-19 20:20 — McHarbor 2026.12.03 — Vault access lock on server databases
+
+### Changed
+- `screens/security/secrets.md` — on Postgres, MySQL and SQL Server, moves, renames and grant changes serialize on one lock row.
+
+## 2026-12-19 19:59 — McHarbor 2026.12.03 — Vault secret moves cannot widen access
+
+### Changed
+- `screens/security/secrets.md` — moving one secret that would give anyone more access needs `secrets.manage_global` (`secret_move_widened`), checked inside the move's transaction.
+- `api/endpoints/secrets.md` — bulk skip reason `widens`, the `widened` result, and the same rule on `PATCH /api/secrets/{id}`.
+
+## 2026-12-19 19:48 — McHarbor 2026.12.03 — Vault folder rename widening, expired name withheld
+
+### Changed
+- `screens/security/secrets.md` — a folder rename that would give anyone more access needs `secrets.manage_global` and is audited as `secret_folder_rename_widened`; the expired secret is named only to someone who may view it.
+- `api/endpoints/secrets.md` — the rename's `widened` result and `err.secret.folder_rename_widens`; `DELETE …/move-review?movedAt=` and `err.secret.move_review_stale`.
+
+## 2026-12-19 18:55 — McHarbor 2026.12.03 — Vault folders and secret policy follow-ups
+
+### Changed
+- `screens/security/secrets.md` — *Block new use* lists the per-caller codes that name an expired linked secret; a folder rename needs manage on the folder and the new parent, with each secret checked against the access as it reads afterwards; the **Review links** flag and **Mark reviewed** on the Used by tab; the two move-review routes.
+- `api/endpoints/secrets.md` — the folder rename rule and `GET`/`DELETE /api/secrets/{id}/move-review`.
+- `screens/security/governance/approvals.md` — a cancelled request names who cancelled it, including an administrator who replaced a held policy change.
+
+## 2026-12-19 18:50 — McHarbor 2026.12.03 — Leak scan: log viewer link
+
+### Changed
+- `screens/security/leak-scan/README.md` — **Open in the log viewer** opens the two minutes around the hit with the line marked, not the last 500 lines.
+
+## 2026-12-19 15:45 — McHarbor 2026.12.03 — Kubernetes policy packs and workload status services
+
+### Added
+- `status-pages/README.md` — the Kubernetes plugin's pod, deployment and statefulset kinds, how ready against desired replicas maps to up, degraded and down, and that a kind that fails to list reads unknown on its own.
+
+### Changed
+- `kubernetes/policies.md` — the rollback runs on a fresh context, a failed re-apply keeps the last good record with the attempt beside it, the table shows **Applying** and **Apply failed** instead of drift, drift and the alert measure applied records only, and a revert deletes the default-deny objects first.
 ## 2026-12-19 16:10 — McHarbor 2026.12.03 — approvals.run in role templates; approval gate honours per-user denies
 
 ### Changed

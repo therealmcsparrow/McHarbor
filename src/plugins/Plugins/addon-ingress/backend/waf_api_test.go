@@ -200,6 +200,10 @@ func TestTiedPrefixesAreRefusedAndExistingOnesFlagged(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.PathPrefix = "/API"
+	// A database that predates the unique key is simulated by dropping it.
+	if _, err := g.h.svc.st.db.Exec(context.Background(), "DROP INDEX uq_plugin_addon_ingress_routes_prefix"); err != nil {
+		t.Fatal(err)
+	}
 	if err := g.h.svc.st.updateRoute(context.Background(), r); err != nil {
 		t.Fatal(err)
 	}

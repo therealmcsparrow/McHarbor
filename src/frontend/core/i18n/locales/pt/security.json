@@ -1288,6 +1288,7 @@
       "summary": "Solicitado por {{requester}} em {{resource}} · {{count}} de {{required}} aprovações",
       "expires": "Decida ou execute antes de {{date}}",
       "created": "Solicitado {{date}}",
+      "cancelledBy": "Cancelado por {{name}}",
       "approve": "Aprovar",
       "deny": "Negar",
       "execute": "Executar agora",

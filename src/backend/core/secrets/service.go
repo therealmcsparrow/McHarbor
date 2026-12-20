@@ -905,11 +905,7 @@ func (s *Service) archiveAndSet(ctx context.Context, userID string, sec *Secret,
 
 	// Prune to the retention window. Expressed as "delete anything not in the
 	// newest N" rather than a LIMIT/OFFSET delete, which MySQL rejects.
-	if _, err := tx.ExecContext(ctx, `
-		DELETE FROM secret_versions
-		WHERE secret_id = ?
-		  AND version <= (SELECT MAX(version) FROM secret_versions WHERE secret_id = ?) - ?
-	`, sec.ID, sec.ID, versionRetention); err != nil {
+	if _, err := tx.ExecContext(ctx, pruneVersionHistorySQL, sec.ID, sec.ID, versionRetention); err != nil {
 		return fmt.Errorf("pruning secret versions: %w", err)
 	}
 	if err := prints(ctx, tx, sec.Version+1); err != nil {
@@ -1018,34 +1014,60 @@ func (s *Service) Patch(ctx context.Context, userID, envID, id string, req Patch
 	}
 
 	now := time.Now().UTC().Format(time.RFC3339)
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return nil, fmt.Errorf("beginning secret update: %w", err)
-	}
-	defer coredb.RollbackTx(tx)
-	_, err = tx.ExecContext(ctx, `
+	moving := group != groupOf(sec) || stringOrEmpty(environmentID) != secretEnv(sec)
+	var widened []string
+	// One attempt is one transaction. A grant change committed after a move's check read the grants
+	// on SQLite fails the write with a stale snapshot; the attempt then runs again and re-checks.
+	err = coredb.RetryOnBusy(ctx, 5, func() error {
+		tx, err := s.db.BeginTx(ctx, nil)
+		if err != nil {
+			return fmt.Errorf("beginning secret update: %w", err)
+		}
+		defer coredb.RollbackTx(tx)
+		if moving {
+			if err := lockFolderAccess(ctx, tx); err != nil {
+				return err
+			}
+			// Checked again on the transaction, so the grants the move is judged by are the ones it commits against.
+			if widened, err = s.authorizeMoveOn(ctx, tx, userID, sec, group, stringOrEmpty(environmentID)); err != nil {
+				return err
+			}
+		}
+		if _, err := tx.ExecContext(ctx, `
 		UPDATE secrets
 		SET description = ?, kind = ?, group_name = ?, scope = ?, environment_id = ?,
 		    stack_name = ?, scope_key = ?, auto_apply = ?, updated_at = ?
 		WHERE id = ?
 	`, description, kind, nullIfEmpty(group), scope, environmentID, stackName,
-		scopeKeyFor(scope, sec.Name, environmentID, stackName), boolToInt(autoApply), now, id)
+			scopeKeyFor(scope, sec.Name, environmentID, stackName), boolToInt(autoApply), now, id); err != nil {
+			if isUniqueViolation(err) {
+				return ErrDuplicate
+			}
+			return fmt.Errorf("updating secret: %w", err)
+		}
+		if err := flagMove(ctx, tx, id, groupOf(sec), group, userID, now); err != nil {
+			return err
+		}
+		if !lifecycle.empty() {
+			if err := setLifecycle(ctx, tx, id, lifecycle, expiry); err != nil {
+				return err
+			}
+		}
+		if err := tx.Commit(); err != nil {
+			return fmt.Errorf("committing secret update: %w", err)
+		}
+		return nil
+	})
 	if err != nil {
-		if isUniqueViolation(err) {
-			return nil, ErrDuplicate
-		}
-		return nil, fmt.Errorf("updating secret: %w", err)
-	}
-	if !lifecycle.empty() {
-		if err := setLifecycle(ctx, tx, id, lifecycle, expiry); err != nil {
-			return nil, err
-		}
-	}
-	if err := tx.Commit(); err != nil {
-		return nil, fmt.Errorf("committing secret update: %w", err)
+		return nil, err
 	}
 
-	return s.ByID(ctx, id)
+	updated, err := s.ByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	updated.MoveWidened = widened
+	return updated, nil
 }
 
 // Rollback restores a historical value as the current one. It does not

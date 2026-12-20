@@ -12,6 +12,7 @@ import { kindLabel } from '@resources/utils/secret-kind';
 import type { Secret } from '../types';
 import { SecretReferenceList, isLinkReference } from './SecretReferenceList';
 import { LiveReferenceList } from './LiveReferenceList';
+import { MoveReviewNotice } from './MoveReviewNotice';
 import { SecretLeaksTab } from './SecretLeaksTab';
 import { SecretPolicyTab } from './SecretPolicyTab';
 
@@ -67,6 +68,7 @@ export function SecretDetailSheet({ open: isOpen, onOpenChange, secret }: Secret
             )}
           </TabsContent>
           <TabsContent value="usedBy" className="space-y-3">
+            <MoveReviewNotice secretId={id} />
             {refsLoading || impactLoading ? (
               <div className="flex justify-center py-4">
                 <Spinner />

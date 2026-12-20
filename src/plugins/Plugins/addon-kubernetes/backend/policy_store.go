@@ -48,15 +48,26 @@ type PolicyAssignment struct {
 	Labels    map[string]string `json:"labels,omitempty"`
 	Templates []netpolTemplate  `json:"templates,omitempty"`
 	Previous  map[string]string `json:"previous,omitempty"`
-	AppliedBy string            `json:"appliedBy"`
-	AppliedAt string            `json:"appliedAt"`
-	UpdatedAt string            `json:"updatedAt"`
+	// Attempt is a re-apply in flight or failed over a last good record: Labels and Templates
+	// keep what last succeeded, and Attempt holds what was being written.
+	Attempt   *policyAttempt `json:"attempt,omitempty"`
+	AppliedBy string         `json:"appliedBy"`
+	AppliedAt string         `json:"appliedAt"`
+	UpdatedAt string         `json:"updatedAt"`
+}
+
+// policyAttempt is the pack a re-apply was writing when it failed or was interrupted.
+type policyAttempt struct {
+	Pack      string            `json:"pack"`
+	Labels    map[string]string `json:"labels,omitempty"`
+	Templates []netpolTemplate  `json:"templates,omitempty"`
 }
 
 // policySpec is the JSON in the spec column.
 type policySpec struct {
 	Labels    map[string]string `json:"labels,omitempty"`
 	Templates []netpolTemplate  `json:"templates,omitempty"`
+	Attempt   *policyAttempt    `json:"attempt,omitempty"`
 }
 
 func (s *policyStore) ensureSchema(ctx context.Context) error {
@@ -122,7 +133,7 @@ func decodeAssignment(a *PolicyAssignment, spec, previous string) error {
 	if err := json.Unmarshal([]byte(spec), &sp); err != nil {
 		return fmt.Errorf("decoding policy spec %s: %w", a.ID, err)
 	}
-	a.Labels, a.Templates = sp.Labels, sp.Templates
+	a.Labels, a.Templates, a.Attempt = sp.Labels, sp.Templates, sp.Attempt
 	if err := json.Unmarshal([]byte(previous), &a.Previous); err != nil {
 		return fmt.Errorf("decoding policy previous %s: %w", a.ID, err)
 	}
@@ -147,7 +158,7 @@ func (s *policyStore) get(ctx context.Context, clusterID, namespace, kind string
 // time and the previous labels of an existing row are kept: previous is what the namespace
 // looked like before McHarbor first touched it, not before the latest change.
 func (s *policyStore) put(ctx context.Context, a PolicyAssignment) error {
-	spec, err := json.Marshal(policySpec{Labels: a.Labels, Templates: a.Templates})
+	spec, err := json.Marshal(policySpec{Labels: a.Labels, Templates: a.Templates, Attempt: a.Attempt})
 	if err != nil {
 		return fmt.Errorf("encoding policy spec: %w", err)
 	}
@@ -195,4 +206,19 @@ func nonNilMap(m map[string]string) map[string]string {
 		return map[string]string{}
 	}
 	return m
+}
+
+// complete marks an assignment applied with its final content, in one statement, and clears
+// any attempt it carried: the new pack is now the last good record.
+func (s *policyStore) complete(ctx context.Context, a PolicyAssignment) error {
+	spec, err := json.Marshal(policySpec{Labels: a.Labels, Templates: a.Templates})
+	if err != nil {
+		return fmt.Errorf("encoding policy spec: %w", err)
+	}
+	if _, err := s.db.Exec(ctx, `UPDATE plugin_kubernetes_policy_assignments SET state = ?, pack = ?, spec = ?, applied_by = ?, updated_at = ?
+		WHERE cluster_id = ? AND namespace = ? AND kind = ?`,
+		policyStateApplied, a.Pack, string(spec), a.AppliedBy, time.Now().UTC().Format(time.RFC3339), a.ClusterID, a.Namespace, a.Kind); err != nil {
+		return fmt.Errorf("completing policy assignment: %w", err)
+	}
+	return nil
 }

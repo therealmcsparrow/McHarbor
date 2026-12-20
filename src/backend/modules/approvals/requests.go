@@ -34,7 +34,8 @@ type HoldInput struct {
 const requestColumns = `id, COALESCE(rule_id, ''), category, requester_id, requester_name, environment_id, method, path,
 	route_pattern, resource_name, body_redacted, body_encrypted, COALESCE(api_key_id, ''), status, required_approvers,
 	approvals_count, approver_permission, expires_at, decided_at, executed_at, result_status, result_code,
-	created_at, updated_at, source_plugin, source_subject, source_key, source_state, redeem_window_seconds, approver_principals, subject_fingerprint`
+	created_at, updated_at, source_plugin, source_subject, source_key, source_state, redeem_window_seconds, approver_principals, subject_fingerprint,
+	cancelled_by, cancelled_by_name`
 
 func scanRequest(row interface{ Scan(...any) error }) (*Request, error) {
 	var r Request
@@ -43,7 +44,8 @@ func scanRequest(row interface{ Scan(...any) error }) (*Request, error) {
 	if err := row.Scan(&r.ID, &r.RuleID, &r.Category, &r.RequesterID, &r.RequesterName, &env, &r.Method, &r.Path,
 		&r.RoutePattern, &r.ResourceName, &r.BodyRedacted, &r.bodyEncrypted, &r.apiKeyID, &r.Status, &r.RequiredApprovers,
 		&r.ApprovalsCount, &r.ApproverPermission, &r.ExpiresAt, &decided, &executed, &result, &r.ResultCode,
-		&r.CreatedAt, &r.UpdatedAt, &r.SourcePlugin, &r.SourceSubject, &r.sourceKey, &r.sourceState, &r.redeemWindow, &r.approverPrincipals, &r.subjectFingerprint); err != nil {
+		&r.CreatedAt, &r.UpdatedAt, &r.SourcePlugin, &r.SourceSubject, &r.sourceKey, &r.sourceState, &r.redeemWindow, &r.approverPrincipals, &r.subjectFingerprint,
+		&r.CancelledBy, &r.CancelledByName); err != nil {
 		return nil, err
 	}
 	if env.Valid && env.String != "" {
@@ -314,8 +316,8 @@ func (s *Service) Cancel(ctx context.Context, id, requesterID string) (*Request,
 		return nil, ErrNotRequester
 	}
 	now := s.stamp()
-	res, err := s.db.ExecContext(ctx, `UPDATE approval_requests SET status = ?, updated_at = ?
-		WHERE id = ? AND status IN (?, ?)`, StatusCancelled, now, id, StatusPending, StatusApproved)
+	res, err := s.db.ExecContext(ctx, `UPDATE approval_requests SET status = ?, updated_at = ?, cancelled_by = ?, cancelled_by_name = ?
+		WHERE id = ? AND status IN (?, ?)`, StatusCancelled, now, requesterID, req.RequesterName, id, StatusPending, StatusApproved)
 	if err != nil {
 		return nil, fmt.Errorf("cancelling approval: %w", err)
 	}

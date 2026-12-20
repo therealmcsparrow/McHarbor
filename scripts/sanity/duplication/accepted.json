@@ -611,7 +611,7 @@
       "baselines": {}
     },
     {
-      "family": "addon-compute-availability-feed",
+      "family": "compute-workload-availability-feed",
       "decision": "D-2",
       "permanent": true,
       "reason": "PERMANENT. addon-kvm, addon-lxc and addon-compute each report workload state to the host's availability recorder through their own feed (recorder interface, leader check, change-only reporting, refresh pass). Each states its own subject types and state mapping; D-1 and D-2 forbid a shared plugin library.",
@@ -773,8 +773,8 @@
     {
       "family": "docker-availability-feed",
       "decision": "D-2",
-      "permanent": false,
-      "reason": "addon-swarm and addon-podman each run a minute poller over the Docker environments and report to the host through the asserted availabilityRecorder interface (recorder lookup, leader gate, per-environment reconcile, unknown on failure). Plugins share no code, so a fix to one feed is owed to the other.",
+      "permanent": true,
+      "reason": "PERMANENT. addon-swarm and addon-podman each run a minute poller over the Docker environments and report to the host through the asserted availabilityRecorder interface (recorder lookup, leader gate, per-environment reconcile, unknown on failure). Plugins share no code, so a fix to one feed is owed to the other.",
       "patterns": [
         "src/plugins/Plugins/addon-swarm/backend/availability.go",
         "src/plugins/Plugins/addon-podman/backend/availability.go"

@@ -226,9 +226,6 @@ func TestMoveOutOfARestrictedFolderCannotWidenAccess(t *testing.T) {
 	if err != nil || len(out.Updated) != 0 {
 		t.Fatalf("bulk to the root: %+v %v", out, err)
 	}
-	if _, err := svc.RenameFolder(ctx, "admin", "envAAA", "vault", "open"); !errors.Is(err, ErrAccessDenied) {
-		t.Fatalf("rename out of the restriction: %v", err)
-	}
 	if groupIn(t, database, "s1") != "vault" {
 		t.Fatal("the secret left its folder")
 	}

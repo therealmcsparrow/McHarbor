@@ -3,6 +3,7 @@
 
 export type PssLevel = 'privileged' | 'baseline' | 'restricted';
 export type PolicyKind = 'pss' | 'netpol';
+export type PolicyRecordState = 'applying' | 'applied' | 'failed';
 
 export type PolicyCheck = { reason: string; detail?: string };
 export type PodViolation = { pod: string; checks: PolicyCheck[] };
@@ -30,6 +31,7 @@ export type NamespacePolicy = {
   coverage: Coverage;
   packs: string[];
   drift: string[];
+  state?: PolicyRecordState;
 };
 
 export type CniInfo = { name: string; enforcesPolicy: boolean };
@@ -42,6 +44,7 @@ export type PolicyAssignment = {
   namespace: string;
   kind: PolicyKind;
   pack: string;
+  state: PolicyRecordState;
   labels?: Record<string, string>;
   templates?: NetpolTemplate[];
   appliedBy: string;

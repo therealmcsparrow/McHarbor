@@ -7,8 +7,10 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 )
@@ -87,9 +89,9 @@ func TestPolicyApplyIsACompareAndSwap(t *testing.T) {
 	}
 }
 
-// TestPolicySupersededApprovalIsWithdrawnAsItsRequester: when someone else replaces a held change,
-// the old approval is cancelled in the name of the person who asked for it.
-func TestPolicySupersededApprovalIsWithdrawnAsItsRequester(t *testing.T) {
+// TestPolicySupersededApprovalIsWithdrawnByTheReplacer: when someone else replaces a held change,
+// the old approval is recorded as cancelled by that person, not by the one who asked for it.
+func TestPolicySupersededApprovalIsWithdrawnByTheReplacer(t *testing.T) {
 	svc, _, sec := policyFixture(t, twoAdmins)
 	port := &fakePort{}
 	held := heldLoosening(t, svc, sec, port)
@@ -97,13 +99,33 @@ func TestPolicySupersededApprovalIsWithdrawnAsItsRequester(t *testing.T) {
 		RevealPrincipals: []Principal{{Type: "user", ID: "user1"}}}); err != nil || !res.Applied {
 		t.Fatalf("tighten = %+v %v", res, err)
 	}
-	want := held.ApprovalID + ":admin"
-	for _, c := range port.cancelled {
-		if c == want {
-			return
-		}
+	want := held.ApprovalID + ":boss"
+	if !slices.Contains(port.cancelled, want) || slices.Contains(port.cancelled, held.ApprovalID+":admin") {
+		t.Fatalf("cancelled %v, want only %s", port.cancelled, want)
 	}
-	t.Fatalf("cancelled %v, want %s", port.cancelled, want)
+}
+
+// TestReusedRequestReportsTheApprovalsOwnExpiry: the engine hands back an open request when the
+// same change is asked for again; the answer carries that request's expiry, not a fresh 24 h.
+func TestReusedRequestReportsTheApprovalsOwnExpiry(t *testing.T) {
+	svc, _, sec := policyFixture(t, twoAdmins)
+	lapses := time.Now().UTC().Add(3 * time.Hour).Truncate(time.Second)
+	port := &fakePort{expiresAt: lapses}
+	held := heldLoosening(t, svc, sec, port)
+	if held.ExpiresAt != lapses.Format(time.RFC3339) {
+		t.Fatalf("held loosening expiresAt = %s, want the approval's own %s", held.ExpiresAt, lapses.Format(time.RFC3339))
+	}
+	ctx := context.Background()
+	if _, err := svc.SetPolicy(ctx, port, Actor{ID: "admin", Name: "admin"}, sec, PolicySpec{RevealMode: RevealModeTwoPerson}); err != nil {
+		t.Fatal(err)
+	}
+	res, err := svc.RequestReveal(ctx, port, Actor{ID: "user1", Name: "user1"}, sec, "restore drill")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.ExpiresAt != lapses.Format(time.RFC3339) {
+		t.Fatalf("reveal request expiresAt = %s, want the approval's own %s", res.ExpiresAt, lapses.Format(time.RFC3339))
+	}
 }
 
 // TestPolicyLockoutCountsOnlyApproveRevealHolders: a person with approvals.decide but without

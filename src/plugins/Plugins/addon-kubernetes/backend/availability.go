@@ -10,7 +10,6 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/plugin"
 	corev1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 )
 
@@ -90,41 +89,7 @@ func podAvailability(pod *corev1.Pod) (status, detail string, skip bool) {
 // that cluster's pods it no longer has. A cluster not linked to an environment has nowhere
 // to report to.
 func reportClusterPods(ctx context.Context, rec availabilityRecorder, cs kubernetes.Interface, c Cluster, at time.Time) error {
-	if c.EnvironmentID == "" {
-		return nil
-	}
-	ns := metav1.NamespaceAll
-	if c.Namespace != "" {
-		ns = c.Namespace
-	}
-	scope := clusterScope(c)
-	var present []string
-	opts := metav1.ListOptions{Limit: availabilityPageSize}
-	for {
-		list, err := cs.CoreV1().Pods(ns).List(ctx, opts)
-		if err != nil {
-			// A list that fails part way cannot say which pods are gone; the caller marks
-			// the cluster's pods unknown instead of reconciling a partial set.
-			return err
-		}
-		for i := range list.Items {
-			pod := &list.Items[i]
-			status, detail, skip := podAvailability(pod)
-			if skip || pod.UID == "" {
-				continue
-			}
-			id := scope + string(pod.UID)
-			if err := rec.RecordAvailability(ctx, c.EnvironmentID, podSubjectType, id, pod.Name, pod.Namespace, status, detail, at); err != nil {
-				return err
-			}
-			present = append(present, id)
-		}
-		if list.Continue == "" {
-			break
-		}
-		opts.Continue = list.Continue
-	}
-	return rec.ReconcileAvailability(ctx, c.EnvironmentID, podSubjectType, scope, present, at)
+	return reportClusterKind(ctx, rec, cs, c, availabilityKinds[0], at)
 }
 
 // clusterClient is the part of the client pool the feed uses.
@@ -144,33 +109,45 @@ func reportClusters(ctx context.Context, rec availabilityRecorder, get clusterCl
 		}
 	}
 	defer func() {
-		if err := rec.ReconcileAvailabilityScopes(ctx, podSubjectType, live, time.Now()); err != nil {
-			logger("kubernetes: closing the pods of removed clusters failed", "error", err)
+		for _, k := range availabilityKinds {
+			if err := rec.ReconcileAvailabilityScopes(ctx, k.subjectType, live, time.Now()); err != nil {
+				logger("kubernetes: closing the subjects of removed clusters failed", "error", err, "subjectType", k.subjectType)
+			}
 		}
 	}()
+	markAll := func(c Cluster, detail string) {
+		for _, k := range availabilityKinds {
+			if err := rec.MarkAvailabilityUnknown(ctx, c.EnvironmentID, k.subjectType, clusterScope(c), detail, time.Now()); err != nil {
+				logger("kubernetes: marking a cluster's subjects unknown failed", "error", err, "cluster", c.ID, "subjectType", k.subjectType)
+			}
+		}
+	}
 	for _, c := range clusters {
 		if c.EnvironmentID == "" {
 			continue
 		}
-		now := time.Now()
 		if !c.IsActive {
-			if err := rec.MarkAvailabilityUnknown(ctx, c.EnvironmentID, podSubjectType, clusterScope(c), "cluster_inactive", now); err != nil {
-				logger("kubernetes: marking an inactive cluster's pods unknown failed", "error", err, "cluster", c.ID)
-			}
+			markAll(c, "cluster_inactive")
 			continue
 		}
 		pollCtx, cancel := context.WithTimeout(ctx, availabilityTimeout)
 		cs, err := get(pollCtx, c.ID)
-		if err == nil {
-			err = reportClusterPods(pollCtx, rec, cs, c, now)
-		}
-		cancel()
 		if err != nil {
-			logger("kubernetes: pod availability report failed; marking the cluster's pods unknown", "error", err, "cluster", c.ID)
-			if merr := rec.MarkAvailabilityUnknown(ctx, c.EnvironmentID, podSubjectType, clusterScope(c), "cluster_unreachable", time.Now()); merr != nil {
-				logger("kubernetes: marking an unreachable cluster's pods unknown failed", "error", merr, "cluster", c.ID)
+			cancel()
+			logger("kubernetes: availability report failed; marking the cluster's subjects unknown", "error", err, "cluster", c.ID)
+			markAll(c, "cluster_unreachable")
+			continue
+		}
+		// Each kind stands alone: a cluster that denies listing deployments still reports its pods.
+		for _, k := range availabilityKinds {
+			if err := reportClusterKind(pollCtx, rec, cs, c, k, time.Now()); err != nil {
+				logger("kubernetes: availability report failed; marking the cluster's subjects unknown", "error", err, "cluster", c.ID, "subjectType", k.subjectType)
+				if merr := rec.MarkAvailabilityUnknown(ctx, c.EnvironmentID, k.subjectType, clusterScope(c), "cluster_unreachable", time.Now()); merr != nil {
+					logger("kubernetes: marking a cluster's subjects unknown failed", "error", merr, "cluster", c.ID, "subjectType", k.subjectType)
+				}
 			}
 		}
+		cancel()
 	}
 }
 

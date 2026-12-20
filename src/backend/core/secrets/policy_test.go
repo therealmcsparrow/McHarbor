@@ -44,14 +44,21 @@ type fakePort struct {
 	cancelled []string
 	redeemErr error
 	onRedeem  func()
+	// expiresAt is the expiry the engine reports for every proposal; zero reports none.
+	expiresAt time.Time
 }
 
-func (f *fakePort) Propose(_ context.Context, req ApprovalRequest) (string, error) {
+func (f *fakePort) Propose(_ context.Context, req ApprovalRequest) (ProposedApproval, error) {
 	f.proposed = append(f.proposed, req)
 	if len(f.proposed) == 1 {
-		return "appr-" + req.Kind, nil
+		return ProposedApproval{ID: "appr-" + req.Kind, ExpiresAt: f.expiresAt}, nil
 	}
-	return fmt.Sprintf("appr-%s-%d", req.Kind, len(f.proposed)), nil
+	return ProposedApproval{ID: fmt.Sprintf("appr-%s-%d", req.Kind, len(f.proposed)), ExpiresAt: f.expiresAt}, nil
+}
+
+func (f *fakePort) Supersede(_ context.Context, id string, actor Actor, _ ApprovalSubject) error {
+	f.cancelled = append(f.cancelled, id+":"+actor.ID)
+	return nil
 }
 
 func (f *fakePort) Redeem(_ context.Context, id, requesterID string, s ApprovalSubject) error {

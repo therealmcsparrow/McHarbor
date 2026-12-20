@@ -81,7 +81,8 @@ func MountWithDataRoot(app *router.AppDeps, res dr.Resolver) {
 					apispec.Query("tail", "Number of lines from the end."),
 					apispec.Query("stdout", "Include stdout; true by default."),
 					apispec.Query("stderr", "Include stderr; true by default."),
-					apispec.Query("since", "Only lines after this RFC3339 time or Unix timestamp."))
+					apispec.Query("since", "Only lines after this RFC3339 time or Unix timestamp."),
+					apispec.Query("until", "Only lines before this RFC3339 time or Unix timestamp; with since it opens the window around one line."))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermContainersView)).Get("/stats", h.HandleStats, apispec.Scoped(), apispec.Query("stream", ""))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermContainersView)).Get("/top", h.HandleTop, apispec.Scoped())
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermContainersView)).Get("/health/history", h.HandleHealthHistory, apispec.Scoped(), apispec.Query("limit", ""))

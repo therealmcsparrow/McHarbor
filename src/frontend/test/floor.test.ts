@@ -505,12 +505,16 @@ const FLOOR: Record<string, number> = {
   '../plugins/Plugins/addon-kubernetes/frontend/src/components/gitops/ArgoSyncDialog.test.tsx': 5,
   '../plugins/Plugins/addon-kubernetes/frontend/src/components/gitops/FluxSuspendDialog.test.tsx': 5,
   'test/plugins/k8s-gitops-sync.test.tsx': 7,
-  'test/plugins/k8s-policy-packs.test.tsx': 16,
+  'test/plugins/k8s-policy-packs.test.tsx': 17,
   'modules/logs/pages/LogsPage.stored.test.tsx': 5,
+  'modules/logs/pages/LogsPage.around.test.tsx': 3,
+  'modules/logs/lineWindow.test.ts': 4,
   '../plugins/Plugins/logging-loki/frontend/src/components/RemoveDialogs.test.tsx': 10,
   'modules/security/secrets/components/RotateSecretDialog.test.tsx': 4,
   'modules/security/secrets/components/SecretSettingsTab.test.tsx': 3,
   'resources/utils/secret-likeness.test.ts': 3,
+  'modules/security/secrets/components/MoveReviewNotice.test.tsx': 3,
+  'modules/security/components/governance/ApprovalRequestCard.cancelled.test.tsx': 1,
 };
 
 function countTests(source: string): number {

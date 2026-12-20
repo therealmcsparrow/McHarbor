@@ -1,6 +1,8 @@
 {
   "availability": {
-    "pod": "Pods Kubernetes"
+    "pod": "Pods Kubernetes",
+    "deployment": "Deployments Kubernetes",
+    "statefulset": "StatefulSets Kubernetes"
   },
   "estate": {
     "clusters": "Clusters Kubernetes"

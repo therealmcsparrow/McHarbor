@@ -49,6 +49,14 @@
       "none": "Synchron",
       "drifted": "Abgewichen"
     },
+    "state": {
+      "applying": "Wird angewendet",
+      "failed": "Anwenden fehlgeschlagen"
+    },
+    "stateHint": {
+      "applying": "Eine Anwendung läuft oder wurde unterbrochen. Das zuletzt sauber angewendete Paket bleibt der Eintrag; Zurücksetzen entfernt, was der Cluster enthält.",
+      "failed": "Die letzte Anwendung ist fehlgeschlagen und wurde, soweit möglich, zurückgerollt. Das zuletzt sauber angewendete Paket bleibt der Eintrag; Zurücksetzen entfernt, was der Cluster enthält."
+    },
     "status": {
       "system": "System"
     },

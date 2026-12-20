@@ -68,6 +68,7 @@ type fixture struct {
 	scanner *Scanner
 	svc     *Service
 	sources []leakscanc.Source
+	enc     *encryption.Service
 }
 
 func newFixture(t *testing.T, authz permAuthz) *fixture {
@@ -104,7 +105,7 @@ func newFixture(t *testing.T, authz permAuthz) *fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := &fixture{db: database, vault: coresecrets.NewService(database, enc, authz), store: NewStore(database)}
+	f := &fixture{db: database, enc: enc, vault: coresecrets.NewService(database, enc, authz), store: NewStore(database)}
 	f.scanner = NewScanner(f.store, f.vault, nil)
 	f.scanner.sources = func() []leakscanc.Source { return f.sources }
 	f.svc = NewService(database, f.store, f.scanner, f.vault, authz)

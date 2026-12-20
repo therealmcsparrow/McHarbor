@@ -1288,6 +1288,7 @@
       "summary": "Beantragt von {{requester}} für {{resource}} · {{count}} von {{required}} Genehmigungen",
       "expires": "Vor dem {{date}} entscheiden oder ausführen",
       "created": "Beantragt am {{date}}",
+      "cancelledBy": "Abgebrochen von {{name}}",
       "approve": "Genehmigen",
       "deny": "Ablehnen",
       "execute": "Jetzt ausführen",

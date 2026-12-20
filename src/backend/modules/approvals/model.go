@@ -92,6 +92,10 @@ type Request struct {
 	// through an approval-source; both are empty for a request the gate held.
 	SourcePlugin  string `json:"sourcePlugin,omitempty"`
 	SourceSubject string `json:"sourceSubject,omitempty"`
+	// CancelledBy and CancelledByName name who withdrew a cancelled request: the requester, or the
+	// person whose newer change superseded it.
+	CancelledBy     string `json:"cancelledBy,omitempty"`
+	CancelledByName string `json:"cancelledByName,omitempty"`
 
 	bodyEncrypted string
 	apiKeyID      string

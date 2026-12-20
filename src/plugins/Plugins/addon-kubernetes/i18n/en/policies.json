@@ -49,6 +49,14 @@
       "none": "In sync",
       "drifted": "Drifted"
     },
+    "state": {
+      "applying": "Applying",
+      "failed": "Apply failed"
+    },
+    "stateHint": {
+      "applying": "An apply is in progress or was interrupted. The last pack that applied cleanly is still the record; revert clears whatever the cluster holds.",
+      "failed": "The last apply failed and was rolled back where it could be. The last pack that applied cleanly is still the record; revert clears whatever the cluster holds."
+    },
     "status": {
       "system": "System"
     },
