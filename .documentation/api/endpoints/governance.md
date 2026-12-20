@@ -32,15 +32,19 @@ removed in the meantime is refused then. It runs exactly once.
 **The simulator and the effective-permissions answers use the real evaluator.** The explanation
 of why a key is granted or denied, which the simulator, the effective-permissions view and the
 access review read, runs the same policy evaluation as an actual authorisation check, so an ABAC
-policy that would deny a request is reported as denying it. Explaining records nothing: it writes
-no ABAC-denied audit entry and raises no alert.
+policy that would deny a request is reported as denying it. Each key's answer carries
+`overrideDenied` (a live per-user deny on the key in the gate's scope; it also closes an any-of
+gate listing the key) and `denyWaived` (such a deny that an open break-glass session sets aside).
+Explaining records nothing: it writes no ABAC-denied or `break_glass.deny_overridden` audit entry
+and raises no alert.
 
 **The ungated routes act only on the caller.** Withdraw, run, break-glass activate and end are
 exempt from permission middleware because the target is the caller's own request or session;
 the handler refuses anyone else. Only an account designated for break-glass can activate.
 
 **Break-glass is meant to be loud.** Activating raises an error-severity audit row and pages
-everyone who manages accounts.
+everyone who manages accounts. While it is open, per-user denies do not refuse the account, and
+each request one would have refused writes one `break_glass.deny_overridden` warning row per permission.
 
 ## Endpoints
 

@@ -541,7 +541,9 @@ func (p *platform) buildSecurity() error {
 		rbac.WithDeniedHooks(rbac.DefaultDeniedAuditHook(p.auditLog), func(r *http.Request, user *auth.User, perm rbac.Permission, recent int) {
 			logger.Warn("repeated permission denials", "user", user.Username, "permission", perm, "path", r.URL.Path, "count", recent)
 		}),
-		rbac.WithABACDeniedHook(rbac.DefaultABACDeniedHook(p.auditLog)))
+		rbac.WithABACDeniedHook(rbac.DefaultABACDeniedHook(p.auditLog)),
+		// Each per-user deny an open break-glass session sets aside is audited.
+		rbac.WithBreakGlassOverrideHook(rbac.DefaultBreakGlassOverrideHook(p.auditLog)))
 	rbac.RegisterHostResourceTypes(database, p.dockerPool, logger)
 	auditSvc := modAudit.NewService(database, enc, logger, cfg.Secret)
 	// Audit log forwarding is a plugin family (logging-siem, logging-syslog). The host

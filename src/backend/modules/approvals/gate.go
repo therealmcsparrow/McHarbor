@@ -35,9 +35,11 @@ func replayID(ctx context.Context) string {
 
 // PermissionChecker is the part of the RBAC service the gate needs. RouteDecision
 // is the environment-scoped route gate itself, policies and per-user denies included;
-// HasStackPermissionUnlessDenied answers the stack gate's question the same way.
+// HasStackPermissionUnlessDenied answers the stack gate's question the same way, and
+// RouteDecisionAny the any-of gate's, where a deny on any listed key refuses.
 type PermissionChecker interface {
 	RouteDecision(r *http.Request, userID, envID string, perm rbac.Permission) (bool, error)
+	RouteDecisionAny(r *http.Request, userID, envID string, perms ...rbac.Permission) (bool, error)
 	HasStackPermissionUnlessDenied(ctx context.Context, userID, envID, stackName string, perm rbac.Permission) (bool, error)
 }
 
@@ -127,6 +129,10 @@ func (g *Gate) Middleware(next http.Handler) http.Handler {
 // bound to a plugin resource type applies here, not only at replay): a caller it would refuse is sent
 // on to that refusal rather than queued, so an approval can never widen access.
 func (g *Gate) callerMayRun(r *http.Request, userID, env string, route *guardedRoute, params map[string]string) (bool, error) {
+	// A host route that lists several keys is an any-of gate: a deny on any one closes it.
+	if len(route.Perms) > 1 && route.PluginPattern == "" && route.StackParam == "" {
+		return g.rbac.RouteDecisionAny(r, userID, env, route.Perms...)
+	}
 	for _, perm := range route.Perms {
 		var ok bool
 		var err error

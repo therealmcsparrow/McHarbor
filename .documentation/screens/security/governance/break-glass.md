@@ -30,6 +30,12 @@ Then, until the window ends:
   the window passes or the session is ended;
 - the grant applies to the interactive session only; API keys owned by the account never
   receive it, and activating through an API key is refused;
+- a **per-user deny** on the account refuses nothing while the session is open (on the route
+  gates, the handler checks and the policy path alike). Every request such a deny would have
+  refused writes one **`break_glass.deny_overridden`** audit entry per permission at **warning** severity naming
+  the permission, the deny row (`deny_id=`) and the session (`break_glass_session=`), so each use
+  of the override is on the trail. API-key requests stay refused, and an ABAC deny policy still
+  refuses;
 - a **`break_glass.activate`** audit entry is written at **error** severity with the reason and
   the end time, an in-app notification is posted, and every holder of `account.manage` gets a
   critical push notification.
@@ -55,5 +61,6 @@ activation, including two requests racing, answers `409` with `reason: already_a
 ## Audit
 
 `break_glass.designate`, `break_glass.undesignate`, `break_glass.activate` (error),
-`break_glass.end`. The policy simulator and the effective-access view both show an open
+`break_glass.end`, and `break_glass.deny_overridden` (warning, one per request and permission a
+per-user deny would have refused). The policy simulator and the effective-access view both show an open
 session as the reason a permission is held.

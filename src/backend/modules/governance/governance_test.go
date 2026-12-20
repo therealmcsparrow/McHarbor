@@ -9,6 +9,7 @@ import (
 	"errors"
 	"path/filepath"
 	"testing"
+	"time"
 
 	_ "modernc.org/sqlite"
 
@@ -101,5 +102,49 @@ func TestConflictsReadsRolesAndPolicies(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("the built-in admin wildcard should be reported as info: %+v", out)
+	}
+}
+
+// TestSimulateAnyOfGateClosedByADenyOnAnyListedKey: the simulator answers an any-of
+// route the way the live gate does: a deny on one listed key refuses although another
+// listed key is held, and an open break-glass session sets that deny aside.
+func TestSimulateAnyOfGateClosedByADenyOnAnyListedKey(t *testing.T) {
+	database := openDB(t)
+	for _, q := range []string{
+		`INSERT INTO roles (id, name, description, permissions, created_at, updated_at) VALUES ('r_f16_view', 'F16 container reader', '', '["containers.view","containers.manage"]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+		`INSERT INTO user_roles (id, user_id, role_id, environment_id, created_at, updated_at) VALUES ('ur-v', 'dev', 'r_f16_view', 'env-1', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+	} {
+		if _, err := database.Exec(q); err != nil {
+			t.Fatalf("seed %s: %v", q, err)
+		}
+	}
+	anyRoute := func() []apispec.Operation {
+		return []apispec.Operation{{Method: "GET", Path: "/api/containers/list", Perms: []rbac.PermRequirement{{
+			Keys: []rbac.Permission{rbac.PermContainersManage, rbac.PermContainersView}, Scope: rbac.ScopeEnvironment, Any: true}}}}
+	}
+	svc := NewService(database, rbac.NewService(database), anyRoute)
+	simulate := func() bool {
+		t.Helper()
+		got, err := svc.Simulate(context.Background(), SimulateInput{UserID: "dev", EnvironmentID: "env-1", Method: "GET", Path: "/api/containers/list"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got.Allowed
+	}
+	if !simulate() {
+		t.Fatal("both keys held, no deny: want allowed")
+	}
+	if _, err := database.Exec(`INSERT INTO user_permissions (id, user_id, permission_key, effect, granted_by) VALUES ('d1', 'dev', 'containers.manage', 'deny', 'dev')`); err != nil {
+		t.Fatal(err)
+	}
+	if simulate() {
+		t.Fatal("a deny on containers.manage must close the any-of gate although containers.view is held")
+	}
+	if _, err := database.Exec(`INSERT INTO break_glass_sessions (id, user_id, reason, started_at, expires_at) VALUES ('bg', 'dev', 'outage', ?, ?)`,
+		time.Now().UTC().Format(time.RFC3339), time.Now().Add(time.Hour).UTC().Format(time.RFC3339)); err != nil {
+		t.Fatal(err)
+	}
+	if !simulate() {
+		t.Fatal("break-glass sets the deny aside")
 	}
 }

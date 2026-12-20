@@ -18480,6 +18480,12 @@
           "allowed": {
             "type": "boolean"
           },
+          "denyWaived": {
+            "type": "boolean"
+          },
+          "overrideDenied": {
+            "type": "boolean"
+          },
           "permission": {
             "type": "string"
           },
@@ -18502,6 +18508,8 @@
           "allowed",
           "policyAllowed",
           "abacEnabled",
+          "overrideDenied",
+          "denyWaived",
           "reasons"
         ],
         "type": "object"
