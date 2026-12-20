@@ -65,6 +65,7 @@ export function ItemDialog({ session, item, editable, onClose }: Props) {
   const [mounts, setMounts] = useState<Record<string, MountChoice>>(item.choices.mounts ?? {});
   const [gitMode, setGitMode] = useState(item.choices.gitMode);
   const [password, setPassword] = useState('');
+  const [gitPassword, setGitPassword] = useState('');
   const [vault, setVault] = useState<VaultChoices>(() => choicesOf(item));
   const preview = previewOf(item);
   const vaultBlocked = item.kind === 'stack' && item.env.length > 0 && blocker(preview, vault) !== null;
@@ -80,6 +81,7 @@ export function ItemDialog({ session, item, editable, onClose }: Props) {
       });
     }
     if (item.kind === 'registry' && password) changes.registryPassword = password;
+    if (item.kind === 'stack' && gitMode === 'gitops' && gitPassword) changes.gitPassword = gitPassword;
     update.mutate({ itemId: item.id, update: changes }, { onSuccess: onClose });
   };
 
@@ -131,7 +133,14 @@ export function ItemDialog({ session, item, editable, onClose }: Props) {
             disabled={!editable}
             onChange={(id, c) => setMounts({ ...mounts, [id]: c })}
           />
-          <GitSection item={item} mode={gitMode} disabled={!editable} onChange={setGitMode} />
+          <GitSection
+            item={item}
+            mode={gitMode}
+            disabled={!editable}
+            onChange={setGitMode}
+            password={gitPassword}
+            onPassword={setGitPassword}
+          />
 
           {item.kind === 'registry' && item.meta.registry && (
             <section className="space-y-2">

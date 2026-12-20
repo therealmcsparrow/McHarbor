@@ -47,6 +47,7 @@ const (
 	ErrImporterCopyNeedsStop         i18n.MsgCode = "err.importer.copy_needs_stop"
 	ErrImporterRegistryFailed        i18n.MsgCode = "err.importer.registry_failed"
 	ErrImporterRegistryExists        i18n.MsgCode = "err.importer.registry_exists"
+	ErrImporterGitOpsFailed          i18n.MsgCode = "err.importer.gitops_failed"
 	MsgImporterDiscarded             i18n.MsgCode = "msg.importer.discarded"
 )
 
@@ -93,6 +94,7 @@ var importerMessages = i18n.Messages{
 		ErrImporterCopyNeedsStop:         "The old stack is still running. Stop it in the old tool before its data is copied",
 		ErrImporterRegistryFailed:        "The registry could not be created",
 		ErrImporterRegistryExists:        "A registry of that name already exists",
+		ErrImporterGitOpsFailed:          "The GitOps source could not be created",
 		MsgImporterDiscarded:             "Import discarded",
 	},
 	i18n.NL: { //nolint:gosec // G101 reads "password" in i18n message codes; none of these is a credential
@@ -136,6 +138,7 @@ var importerMessages = i18n.Messages{
 		ErrImporterCopyNeedsStop:         "De oude stack draait nog. Stop hem in de oude tool voordat de gegevens worden gekopieerd",
 		ErrImporterRegistryFailed:        "Het register kon niet worden aangemaakt",
 		ErrImporterRegistryExists:        "Er bestaat al een register met die naam",
+		ErrImporterGitOpsFailed:          "De GitOps-bron kon niet worden aangemaakt",
 		MsgImporterDiscarded:             "Import verworpen",
 	},
 	i18n.DE: { //nolint:gosec // G101 reads "password" in i18n message codes; none of these is a credential
@@ -179,6 +182,7 @@ var importerMessages = i18n.Messages{
 		ErrImporterCopyNeedsStop:         "Der alte Stack läuft noch. Stoppen Sie ihn im alten Werkzeug, bevor seine Daten kopiert werden",
 		ErrImporterRegistryFailed:        "Die Registry konnte nicht angelegt werden",
 		ErrImporterRegistryExists:        "Eine Registry mit diesem Namen existiert bereits",
+		ErrImporterGitOpsFailed:          "Die GitOps-Quelle konnte nicht angelegt werden",
 		MsgImporterDiscarded:             "Import verworfen",
 	},
 	i18n.ES: { //nolint:gosec // G101 reads "password" in i18n message codes; none of these is a credential
@@ -222,6 +226,7 @@ var importerMessages = i18n.Messages{
 		ErrImporterCopyNeedsStop:         "El stack antiguo sigue en ejecución. Deténgalo en la herramienta antigua antes de copiar sus datos",
 		ErrImporterRegistryFailed:        "No se pudo crear el registro",
 		ErrImporterRegistryExists:        "Ya existe un registro con ese nombre",
+		ErrImporterGitOpsFailed:          "No se pudo crear el origen GitOps",
 		MsgImporterDiscarded:             "Importación descartada",
 	},
 	i18n.FR: { //nolint:gosec // G101 reads "password" in i18n message codes; none of these is a credential
@@ -265,6 +270,7 @@ var importerMessages = i18n.Messages{
 		ErrImporterCopyNeedsStop:         "L'ancienne pile tourne encore. Arrêtez-la dans l'ancien outil avant de copier ses données",
 		ErrImporterRegistryFailed:        "Le registre n'a pas pu être créé",
 		ErrImporterRegistryExists:        "Un registre de ce nom existe déjà",
+		ErrImporterGitOpsFailed:          "La source GitOps n'a pas pu être créée",
 		MsgImporterDiscarded:             "Import abandonné",
 	},
 	i18n.PT: { //nolint:gosec // G101 reads "password" in i18n message codes; none of these is a credential
@@ -308,6 +314,7 @@ var importerMessages = i18n.Messages{
 		ErrImporterCopyNeedsStop:         "A stack antiga ainda está em execução. Pare-a na ferramenta antiga antes de copiar os dados",
 		ErrImporterRegistryFailed:        "Não foi possível criar o registo",
 		ErrImporterRegistryExists:        "Já existe um registo com esse nome",
+		ErrImporterGitOpsFailed:          "Não foi possível criar a origem GitOps",
 		MsgImporterDiscarded:             "Importação descartada",
 	},
 }

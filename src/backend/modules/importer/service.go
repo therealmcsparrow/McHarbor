@@ -15,6 +15,7 @@ import (
 	"time"
 
 	dr "github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
+	gitc "github.com/therealmcsparrow/mcharbor/core/contracts/gitops"
 	regc "github.com/therealmcsparrow/mcharbor/core/contracts/registries"
 	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
@@ -34,13 +35,14 @@ type DataCopier interface {
 	Copy(ctx context.Context, envID, src, dataDir, rel string) error
 }
 
-// Deps is what the service is built from; Registries, DataRoot, Docker and Copier may be nil.
+// Deps is what the service is built from; Registries, GitOps, DataRoot, Docker and Copier may be nil.
 type Deps struct {
 	Store      *store
 	Sources    map[string]Source
 	Deployer   stacksc.ComposeDeployer
 	Env        stacksc.EnvImporter
 	Registries regc.Creator
+	GitOps     gitc.Creator
 	DataRoot   dr.Resolver
 	Docker     func(ctx context.Context, envID string) (DockerAPI, error)
 	Folder     func(DockerAPI) FolderReader
@@ -190,6 +192,9 @@ func (s *Service) stage(ctx context.Context, st *Staged) []storedItem {
 		if it.Registry != nil {
 			row.Secret = it.Registry.Password
 		}
+		if it.Kind == KindStack {
+			row.Secret = it.GitPassword
+		}
 		if it.SkipReason != "" {
 			row.Decision = DecisionSkipped
 		}
@@ -301,7 +306,7 @@ func (s *Service) findings(ctx context.Context, it *storedItem) []Finding {
 	}
 	out = append(out, analyzeCompose(it.ComposeText, analyzeInput{OriginalDir: it.Meta.OriginalDir, Project: it.OriginalName, Name: it.Name}).Findings...)
 	if it.Choices.GitMode == GitGitOps {
-		out = append(out, Finding{Code: "gitops_unavailable", Severity: SeverityBlocking})
+		out = append(out, s.gitOpsFindings(it)...)
 	}
 	for _, m := range it.Meta.Mounts {
 		switch it.Choices.Mounts[m.ID] {
@@ -318,6 +323,39 @@ func (s *Service) findings(ctx context.Context, it *storedItem) []Finding {
 		}
 	}
 	return out
+}
+
+// gitOpsFindings are the blockers of the GitOps choice: no creator on this host, no Git source on
+// the stack, a ref that is not a branch, or a login whose password the source did not carry.
+func (s *Service) gitOpsFindings(it *storedItem) []Finding {
+	g := it.Meta.Git
+	switch {
+	case s.d.GitOps == nil:
+		return []Finding{{Code: "gitops_unavailable", Severity: SeverityBlocking}}
+	case g == nil || g.URL == "":
+		return []Finding{{Code: "gitops_no_source", Severity: SeverityBlocking}}
+	}
+	var out []Finding
+	if _, ok := branchOf(g.Branch); !ok {
+		out = append(out, Finding{Code: "gitops_ref_not_branch", Severity: SeverityBlocking, Detail: g.Branch})
+	}
+	if g.HasCredentials && it.Secret == "" {
+		out = append(out, Finding{Code: "git_password_needed", Severity: SeverityBlocking})
+	}
+	return out
+}
+
+// branchOf reads a Portainer ReferenceName as a branch name: refs/heads/x is x, a bare name is
+// itself, empty means the default, and a tag or other ref is refused.
+func branchOf(ref string) (string, bool) {
+	ref = strings.TrimSpace(ref)
+	if b, ok := strings.CutPrefix(ref, "refs/heads/"); ok {
+		return b, b != ""
+	}
+	if strings.HasPrefix(ref, "refs/") {
+		return "", false
+	}
+	return ref, true
 }
 
 // registryFindings are a registry's blockers: no registry module, a taken name, or no password.
@@ -437,6 +475,7 @@ func (s *Service) Get(ctx context.Context, userID, id string, lang i18n.Lang) (*
 		view.Compose = it.ComposeText
 		view.Overrides = it.Overrides
 		view.HasPassword = it.Secret != ""
+		view.GitOpsAvailable = s.d.GitOps != nil
 		if view.LastError != "" {
 			view.LastErrorMessage = i18n.T(lang, i18n.MsgCode(view.LastError))
 		}
@@ -582,6 +621,12 @@ func (s *Service) applyUpdate(ctx context.Context, userID string, it *storedItem
 		}
 		it.Choices.GitMode = *upd.GitMode
 	}
+	if upd.GitPassword != nil {
+		if it.Kind != KindStack || it.Meta.Git == nil {
+			return fmt.Errorf("%w: git password", ErrInvalidChoice)
+		}
+		it.Secret = *upd.GitPassword
+	}
 	if upd.RegistryPassword != nil {
 		if it.Kind != KindRegistry {
 			return fmt.Errorf("%w: password", ErrInvalidChoice)
@@ -701,7 +746,7 @@ func (s *Service) applyItem(ctx context.Context, userID string, sess Session, it
 			return fail(code, err)
 		}
 	}
-	res.OK, res.Stack, res.Secrets = true, it.ResultStack, it.ResultSecrets
+	res.OK, res.Stack, res.Secrets, res.GitRepo = true, it.ResultStack, it.ResultSecrets, it.resultGitRepo
 	if rerr := s.d.Store.recordResult(ctx, it, true, "", ""); rerr != nil {
 		s.d.Log.Error("recording an import result failed", "item", it.ID, "error", rerr)
 	}
@@ -775,6 +820,11 @@ func (s *Service) applyStack(ctx context.Context, userID string, sess Session, i
 	if len(it.Choices.Vault) > 0 && !vault {
 		return ErrImporterVaultForbidden, nil
 	}
+	if it.Choices.GitMode == GitGitOps {
+		if code, err := s.checkGitOpsAllowed(ctx, userID, it); code != "" || err != nil {
+			return code, err
+		}
+	}
 	var copies []BindMount
 	for _, m := range it.Meta.Mounts {
 		if it.Choices.Mounts[m.ID] == MountCopy {
@@ -808,6 +858,21 @@ func (s *Service) applyStack(ctx context.Context, userID string, sess Session, i
 		}
 	}
 	it.ResultSecrets = []string{}
+	// The Git source goes before the env import: that import is the last step that can fail and
+	// rolls its own vault rows back, so a failure after the link also takes the link away.
+	var linked *gitc.Linked
+	if it.Choices.GitMode == GitGitOps {
+		l, err := s.linkGitOps(ctx, userID, it)
+		if err != nil {
+			discard()
+			return ErrImporterGitOpsFailed, err
+		}
+		linked = l
+		it.resultGitRepo = l.RepoID
+		if l.SecretID != "" {
+			it.ResultSecrets = append(it.ResultSecrets, gitSecretName(it.Name))
+		}
+	}
 	if strings.TrimSpace(it.EnvText) != "" {
 		rows := make([]stacksc.EnvImportVaultRow, 0, len(it.Choices.Vault))
 		for _, v := range it.Choices.Vault {
@@ -818,6 +883,12 @@ func (s *Service) applyStack(ctx context.Context, userID string, sess Session, i
 		}}
 		res, err := s.d.Env.ImportEnv(ctx, userID, it.Name, stacksc.EnvImport{Text: it.EnvText, Mode: "merge", VaultScope: "stack", Vault: rows}, authz)
 		if err != nil {
+			if linked != nil {
+				if rerr := s.d.GitOps.RemoveStackSource(context.WithoutCancel(ctx), it.Name, *linked); rerr != nil {
+					s.d.Log.Error("removing the Git source after a failed env import failed", "stack", it.Name, "repo", linked.RepoID, "error", rerr)
+				}
+				it.resultGitRepo = ""
+			}
 			discard()
 			return ErrImporterEnvImportFailed, err
 		}
@@ -825,6 +896,61 @@ func (s *Service) applyStack(ctx context.Context, userID string, sess Session, i
 	}
 	it.ResultStack = it.Name
 	return "", nil
+}
+
+// checkGitOpsAllowed re-checks the keys a GitOps source needs before anything is created: the
+// repository and the pipeline module's manage keys, and the vault's when a login is stored.
+func (s *Service) checkGitOpsAllowed(ctx context.Context, userID string, it *storedItem) (i18n.MsgCode, error) {
+	perms := []rbac.Permission{permGitManage, permGitopsManage}
+	if it.Secret != "" {
+		perms = append(perms, rbac.PermSecretsManage, rbac.PermSecretsManageGlobal)
+	}
+	for _, perm := range perms {
+		ok, err := s.can(ctx, userID, "", perm)
+		if err != nil {
+			return ErrImporterApplyFailed, err
+		}
+		if !ok {
+			return ErrImporterItemForbidden, nil
+		}
+	}
+	return "", nil
+}
+
+// linkGitOps creates the repository, its vault login and the stack's Git source through the
+// gitops contract; the stack already exists, stopped.
+func (s *Service) linkGitOps(ctx context.Context, userID string, it *storedItem) (*gitc.Linked, error) {
+	if s.d.GitOps == nil {
+		return nil, errors.New("the gitops module is not loaded")
+	}
+	g := it.Meta.Git
+	if g == nil {
+		return nil, errors.New("no Git source staged")
+	}
+	branch, _ := branchOf(g.Branch)
+	in := gitc.StackSource{StackName: it.Name, RepoName: it.Name + " (imported)", URL: g.URL, Branch: branch, ComposePath: g.Path}
+	if it.Secret != "" {
+		in.Username, in.Password, in.SecretName = g.Username, it.Secret, gitSecretName(it.Name)
+	}
+	linked, err := s.d.GitOps.CreateStackSource(ctx, userID, in)
+	if err != nil {
+		return nil, err
+	}
+	return linked, nil
+}
+
+var gitNameUnsafe = regexp.MustCompile(`[^A-Z0-9_]+`)
+
+// gitSecretName is GIT_<NAME>_CREDENTIAL in the vault's name grammar.
+func gitSecretName(name string) string {
+	n := strings.Trim(gitNameUnsafe.ReplaceAllString(strings.ToUpper(name), "_"), "_")
+	if n == "" {
+		n = "IMPORTED"
+	}
+	if len(n) > 44 {
+		n = n[:44]
+	}
+	return "GIT_" + strings.TrimRight(n, "_") + "_CREDENTIAL"
 }
 
 // checkStopped refuses a copy while the old project still runs containers: copying live data

@@ -10,6 +10,14 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-20 13:20 — McHarbor 2026.12.03 — Importer: GitOps source for Git stacks, upstream checks
+
+### Added
+- `importers/README.md` — the **GitOps source** choice for a Git-backed Portainer stack (repository, vault login and stack Git source, its keys and its failure code `err.importer.gitops_failed`), and the "Checked against upstream" section.
+
+### Changed
+- `importers/README.md` — Portainer backups: the current compose file is the flat `compose/<id>/` one, and a Git source of Portainer 2.43 and later is read from the `workflows` and `sources` records; Dockge's `global.env` exists only on its unreleased master.
+
 ## 2026-12-20 12:25 — McHarbor 2026.12.03 — Leak alert past 1000 findings
 
 ### Changed

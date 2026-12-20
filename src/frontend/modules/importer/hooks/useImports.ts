@@ -57,7 +57,7 @@ export type ImportItem = {
     stackType: 'compose' | 'swarm' | 'kubernetes';
     skipReason?: string;
     originalDir?: string;
-    git?: { url: string; branch: string; path: string; commit?: string; hasCredentials: boolean };
+    git?: { url: string; branch: string; path: string; commit?: string; hasCredentials: boolean; username?: string };
     registry?: { url: string; username: string; needsPassword: boolean };
     mounts: BindMount[];
     overrideNames?: string[];
@@ -77,6 +77,7 @@ export type ImportItem = {
   lastErrorMessage?: string;
   lastErrorDetail?: string;
   hasPassword: boolean;
+  gitOpsAvailable: boolean;
 };
 
 export type ImportDetail = ImportSession & { items: ImportItem[] };
@@ -89,6 +90,7 @@ export type ItemUpdate = Partial<{
   mounts: Record<string, MountChoice>;
   gitMode: 'plain' | 'gitops';
   registryPassword: string;
+  gitPassword: string;
 }>;
 
 export type ApplyResult = {
@@ -102,6 +104,7 @@ export type ApplyResult = {
     detail?: string;
     stack?: string;
     secrets: string[];
+    gitRepo?: string;
   }[];
 };
 

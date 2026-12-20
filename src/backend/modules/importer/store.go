@@ -36,6 +36,8 @@ type storedItem struct {
 	Notes        []Finding
 	// sourceEnv is the session's source environment, filled by the service, never stored here.
 	sourceEnv string
+	// resultGitRepo is the repository an apply created for the GitOps choice, kept for the audit.
+	resultGitRepo string
 }
 
 func nowUTC() string { return time.Now().UTC().Format(time.RFC3339) }
