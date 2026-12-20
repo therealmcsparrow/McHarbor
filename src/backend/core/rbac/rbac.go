@@ -36,6 +36,8 @@ type Service struct {
 	deniedAudit DeniedAuditHook
 	deniedAlert DeniedAlertHook
 	abacDenied  ABACDeniedHook
+	// breakGlassOverride records a per-user deny an open break-glass session set aside (WithBreakGlassOverrideHook).
+	breakGlassOverride BreakGlassOverrideHook
 
 	// admissions holds the module checks the Bearer middleware runs after the expiry check.
 	admissions *APIKeyAdmissionRegistry

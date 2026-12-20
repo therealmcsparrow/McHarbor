@@ -5780,12 +5780,14 @@ type RbacExplainedPermission struct {
 
 // RbacExplanation defines model for Rbac.Explanation.
 type RbacExplanation struct {
-	AbacEnabled   bool                `json:"abacEnabled"`
-	Allowed       bool                `json:"allowed"`
-	Permission    string              `json:"permission"`
-	PolicyAllowed bool                `json:"policyAllowed"`
-	Reasons       []RbacExplainReason `json:"reasons"`
-	Scope         string              `json:"scope"`
+	AbacEnabled    bool                `json:"abacEnabled"`
+	Allowed        bool                `json:"allowed"`
+	DenyWaived     bool                `json:"denyWaived"`
+	OverrideDenied bool                `json:"overrideDenied"`
+	Permission     string              `json:"permission"`
+	PolicyAllowed  bool                `json:"policyAllowed"`
+	Reasons        []RbacExplainReason `json:"reasons"`
+	Scope          string              `json:"scope"`
 }
 
 // RbacPermissionSource defines model for Rbac.PermissionSource.

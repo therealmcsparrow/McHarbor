@@ -3,14 +3,12 @@
 
 package rbac
 
-import (
-	"context"
-	"net/http"
-)
+import "net/http"
 
 // ExplicitlyDenied reports whether perm is refused to userID by something an admin wrote
 // against that key: a per-user deny override, or a deny policy that matches (policies count
 // only while rbac v3 is on). It does not look at roles, so "not granted" is not "denied".
+// An open break-glass session sets the per-user deny aside (audited), never a policy deny.
 //
 // A narrower key that sits under a broader one, such as alerts.acknowledge under alerts.manage,
 // asks this about the broader key, so a deny written for it after the narrower key existed
@@ -34,18 +32,18 @@ func (s *Service) ExplicitlyDenied(r *http.Request, userID string, perm Permissi
 			ResourceType: resType, ResourceID: resID, Request: RequestFromHTTP(r),
 			APIKey: APIKeyFromContext(r.Context()),
 		}
-		if denied, err := s.explicitlyDenied(r.Context(), req); err != nil || denied {
+		if denied, err := s.explicitlyDenied(r, req); err != nil || denied {
 			return denied, err
 		}
 	}
 	return false, nil
 }
 
-func (s *Service) explicitlyDenied(ctx context.Context, req AuthzRequest) (bool, error) {
-	denied, err := s.matchOverride(ctx, req, "deny")
+func (s *Service) explicitlyDenied(r *http.Request, req AuthzRequest) (bool, error) {
+	denied, err := s.overrideDeniedFor(r.Context(), r, req, true)
 	if err != nil || denied {
 		return denied, err
 	}
-	matched, allow := s.PolicyDecision(ctx, req)
+	matched, allow := s.PolicyDecision(r.Context(), req)
 	return matched && !allow, nil
 }

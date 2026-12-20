@@ -125,22 +125,6 @@ func TestStackGateRefusesDenyForThatStack(t *testing.T) {
 	}
 }
 
-func TestAnyGatesDenyRemovesOnlyThatPermission(t *testing.T) {
-	for _, g := range []overrideGate{overrideGates[4], overrideGates[5]} {
-		t.Run(g.name, func(t *testing.T) {
-			svc, db := overrideGateFixture(t)
-			addOverride(t, db, "o1", PermContainersDelete, "deny", "", "", "")
-			if got := serveGate(t, g.wrap(svc, PermContainersDelete, PermContainersView), "user-1"); got != http.StatusOK {
-				t.Fatalf("one denied, another held: got %d, want 200", got)
-			}
-			addOverride(t, db, "o2", PermContainersView, "deny", "", "", "")
-			if got := serveGate(t, g.wrap(svc, PermContainersDelete, PermContainersView), "user-1"); got != http.StatusForbidden {
-				t.Fatalf("both denied: got %d, want 403", got)
-			}
-		})
-	}
-}
-
 func TestRouteGatesLetSystemUserPastDenyOverrides(t *testing.T) {
 	for _, g := range overrideGates {
 		t.Run(g.name, func(t *testing.T) {

@@ -11,3 +11,17 @@ import "net/http"
 func (s *Service) RouteDecision(r *http.Request, userID, envID string, perm Permission) (bool, error) {
 	return s.decideRoute(r, userID, envID, perm)
 }
+
+// RouteDecisionAny answers exactly what RequireAnyPermission would for r: a live per-user
+// deny on any of perms refuses, otherwise one key the route gate allows is enough.
+func (s *Service) RouteDecisionAny(r *http.Request, userID, envID string, perms ...Permission) (bool, error) {
+	if denied, err := s.anyOfRouteDenied(r, userID, envID, perms); err != nil || denied != "" {
+		return false, err
+	}
+	for _, perm := range perms {
+		if ok, err := s.decideRouteGrant(r, userID, envID, perm); err != nil || ok {
+			return ok, err
+		}
+	}
+	return false, nil
+}
