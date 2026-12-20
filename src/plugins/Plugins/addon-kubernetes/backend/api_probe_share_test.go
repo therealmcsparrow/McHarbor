@@ -6,6 +6,7 @@ package main
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"strings"
 	"sync"
@@ -21,7 +22,10 @@ func TestVersionProbe_OversizedReplyIsUnverified(t *testing.T) {
 	pad := strings.Repeat("x", 4<<20)
 	f := newFakeAPI(t, func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		writeBody(t, w, `{"major":"1","minor":"30","gitVersion":"v1.30.2","pad":"`+pad+`"}`)
+		// The probe stops reading past its limit and hangs up, so a failed write here is the expected outcome.
+		if _, err := io.WriteString(w, `{"major":"1","minor":"30","gitVersion":"v1.30.2","pad":"`+pad+`"}`); err != nil {
+			t.Logf("the probe hung up on the oversized reply: %v", err)
+		}
 	})
 	pool, id := probePool(t, f)
 	if _, err := pool.Get(context.Background(), id); !errors.Is(err, errAPIUnverified) {
