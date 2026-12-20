@@ -19,7 +19,17 @@ one worth knowing: deleting a service from the Compose file leaves its container
 | **Save policy** (Autoscaling tab) | `stacks.autoscale.manage` | One service's replica bounds, targets and cooldowns. Off until switched on; refused for a service with `container_name` or a fixed host port. See [Autoscaling](./autoscaling.md) |
 | **Save sleep policy** (Sleep tab) | `stacks.sleep.manage` | Sleep after N minutes without requests, the hold time and the wake address. Off until switched on; refused for McHarbor's own stack, without the ingress plugin or a route, and without a wake address. Turning it off wakes a sleeping stack first. See [Sleep](./sleep.md) |
 | **Wake now** (Sleep tab) | `stacks.sleep.manage` | Starts a sleeping stack with `compose start`, gives its routes back and answers once it is up. Recorded as **Wake** on the history and audited |
+| **Cancel deploy** (deploy output panel) | `stacks.manage` | Stops a running deploy after a confirmation. Compose is stopped where it is, so the stack may be half updated; deploy again to finish. Recorded as **Cancelled** on the history and audited. See [Deploy output](#deploy-output) |
 | **Save deploy hooks** | `stacks.hooks.manage`, `workflows.view` and `workflows.run` | The workflow to run before a deploy (with its timeout and what a failure means) and the one to start after. See [Deploy hooks](./deploy-hooks.md) |
+
+## Deploy output
+
+While a deploy runs, the stack page shows its output as Compose prints it, with **Cancel
+deploy**. A dropped connection picks up where it stopped. The panel stays after the deploy
+ends, with how it ended (a failure behind **View the error**), until you close it. Only the
+newest 256 KiB of output is kept, and a finished deploy's output for 15 minutes. On an agent
+older than 2026.12.03 build 202612201530 the output appears when each Compose command ends
+instead of live; cancel works on every agent that runs Compose.
 
 ## Prune services is the one to know about
 

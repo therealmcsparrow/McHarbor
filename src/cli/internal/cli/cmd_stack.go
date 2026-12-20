@@ -102,12 +102,18 @@ func addStackCommands(root *cobra.Command, g *globals) {
 		s := s
 		// A deploy can wait on a before-deploy hook, so the server runs it in the background.
 		deploys := s.action == "up" || s.action == "restart"
-		var noWait bool
+		var noWait, follow bool
 		c := &cobra.Command{
 			Use: s.use + " <name>", Short: s.short, Args: cobra.ExactArgs(1),
 			RunE: func(cmd *cobra.Command, args []string) error {
 				call := func(ctx context.Context, a *API) (*http.Response, error) {
 					return s.call(ctx, a, args[0])
+				}
+				if deploys && follow {
+					if noWait {
+						return usageError("--follow and --no-wait cannot be combined")
+					}
+					return g.runStackDeployFollow(cmd, s.op, s.risk, s.action, args[0], call)
 				}
 				if deploys {
 					return g.runStackDeploy(cmd, s.op, s.risk, s.action, args[0], noWait, call)
@@ -121,8 +127,10 @@ func addStackCommands(root *cobra.Command, g *globals) {
 		}
 		if deploys {
 			c.Flags().BoolVar(&noWait, "no-wait", false, "return at once when the stack's before-deploy hook runs the deploy in the background, instead of following it")
+			c.Flags().BoolVar(&follow, "follow", false, "print compose's output while the deploy runs, then exit with its outcome; Ctrl-C stops following, not the deploy")
 		}
 		st.AddCommand(c)
 	}
+	st.AddCommand(newStackCancelDeployCmd(g))
 	root.AddCommand(st)
 }

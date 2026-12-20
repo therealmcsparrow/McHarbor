@@ -181,6 +181,8 @@ func pastTense(action string) string {
 		return "unpaused"
 	case "test":
 		return "connection ok"
+	case "cancel-deploy":
+		return "cancel requested; compose stops within a few seconds"
 	case "up", "down", "set", "unset":
 		return action
 	}

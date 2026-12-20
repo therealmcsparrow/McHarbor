@@ -75,15 +75,42 @@ type ExecSession struct {
 	reason string
 }
 
+// composeOutputBuffer bounds the output frames queued for one compose run; the agent paces
+// them like buildx output, so this is about a minute of backlog before frames are dropped.
+const composeOutputBuffer = 256
+
+// ComposeCancelWait is how long a cancelled compose run waits for the agent's result, so the
+// stack is not released while the agent is still stopping compose; the agent's own grace
+// before it kills the process group is shorter.
+const ComposeCancelWait = 20 * time.Second
+
+// composeWaiter is one in-flight compose run: output frames and the single result travel on
+// separate channels so a slow output consumer can never block the result.
+type composeWaiter struct {
+	output chan string
+	result chan *WSMessage
+}
+
 // RunCompose sends a compose command to the agent and waits for completion.
-func (t *AgentTransport) RunCompose(ctx context.Context, payload ComposePayload) (r0 *ComposePayload, err error) {
+func (t *AgentTransport) RunCompose(ctx context.Context, payload ComposePayload) (*ComposePayload, error) {
+	return t.RunComposeStream(ctx, payload, nil)
+}
+
+// RunComposeStream runs a compose command on the agent. With onOutput set and an agent that
+// streams (SupportsComposeStream), Stream is sent and onOutput receives every compose_output
+// frame, in order, before the result is returned. When ctx ends the agent is sent
+// compose_cancel and the run waits up to ComposeCancelWait for the agent to confirm it
+// stopped; it returns ctx's error either way.
+func (t *AgentTransport) RunComposeStream(ctx context.Context, payload ComposePayload, onOutput func(string)) (r0 *ComposePayload, err error) {
 	observe := telemetry.AgentRPC(t.conn.EnvID, "compose")
 	defer func() { observe(err) }()
 	reqID := xid.New().String()
-	ch := make(chan *WSMessage, 1)
+	w := &composeWaiter{output: make(chan string, composeOutputBuffer), result: make(chan *WSMessage, 1)}
+	payload.Stream = onOutput != nil && clearsBuildFloor(t.conn, ComposeStreamMinVersion, ComposeStreamMinBuild)
 
+	// Registered before the write, so a fast agent's first frame finds its waiter.
 	t.mu.Lock()
-	t.composeWaiters[reqID] = ch
+	t.composeWaiters[reqID] = w
 	t.mu.Unlock()
 	defer func() {
 		t.mu.Lock()
@@ -99,19 +126,91 @@ func (t *AgentTransport) RunCompose(ctx context.Context, payload ComposePayload)
 		return nil, fmt.Errorf("sending compose command to agent: %w", err)
 	}
 
-	select {
-	case <-ctx.Done():
-		if err := t.conn.WriteJSON(WSMessage{Type: MsgComposeCancel, ID: reqID}); err != nil {
-			t.logger.Debug("agent compose cancel failed", "id", reqID, "error", err)
+	emit := func(chunk string) {
+		if onOutput != nil && chunk != "" {
+			onOutput(chunk)
 		}
-		return nil, ctx.Err()
-	case msg := <-ch:
-		if msg == nil || msg.Compose == nil {
-			return nil, fmt.Errorf("empty compose response from agent")
+	}
+	drain := func() {
+		for {
+			select {
+			case chunk := <-w.output:
+				emit(chunk)
+			default:
+				return
+			}
 		}
-		return msg.Compose, nil
-	case <-t.done:
-		return nil, fmt.Errorf("agent transport closed")
+	}
+	for {
+		select {
+		case <-ctx.Done():
+			if err := t.conn.WriteJSON(WSMessage{Type: MsgComposeCancel, ID: reqID}); err != nil {
+				t.logger.Debug("agent compose cancel failed", "id", reqID, "error", err)
+			}
+			t.awaitCancelledCompose(w, emit)
+			return nil, ctx.Err()
+		case chunk := <-w.output:
+			emit(chunk)
+		case msg := <-w.result:
+			// The read loop queues output before it delivers the result, so what is still
+			// buffered came first and is handed over before returning.
+			drain()
+			if msg == nil || msg.Compose == nil {
+				return nil, fmt.Errorf("empty compose response from agent")
+			}
+			return msg.Compose, nil
+		case <-t.done:
+			return nil, fmt.Errorf("agent transport closed")
+		}
+	}
+}
+
+// awaitCancelledCompose waits, bounded by ComposeCancelWait, for the result a cancelled run
+// still sends once the agent has stopped compose, passing on the output that comes first.
+func (t *AgentTransport) awaitCancelledCompose(w *composeWaiter, emit func(string)) {
+	timer := time.NewTimer(ComposeCancelWait)
+	defer timer.Stop()
+	for {
+		select {
+		case chunk := <-w.output:
+			emit(chunk)
+		case <-w.result:
+			return
+		case <-timer.C:
+			t.logger.Warn("agent did not confirm a cancelled compose run", "env", t.conn.EnvID)
+			return
+		case <-t.done:
+			return
+		}
+	}
+}
+
+// deliverCompose hands a compose_output or compose_result frame to its waiter without ever
+// blocking the read loop; a frame for a run nobody waits on is dropped.
+func (t *AgentTransport) deliverCompose(msg WSMessage) {
+	t.mu.Lock()
+	w := t.composeWaiters[msg.ID]
+	t.mu.Unlock()
+	if w == nil {
+		t.logger.Debug("agent compose frame for no waiter dropped", "type", msg.Type, "id", msg.ID)
+		return
+	}
+	switch msg.Type {
+	case MsgComposeOutput:
+		if msg.Compose == nil {
+			return
+		}
+		select {
+		case w.output <- msg.Compose.Output:
+		default:
+			t.logger.Warn("agent compose output dropped", "id", msg.ID)
+		}
+	case MsgComposeResult:
+		select {
+		case w.result <- &msg:
+		default:
+			t.logger.Warn("agent compose result dropped", "id", msg.ID)
+		}
 	}
 }
 
@@ -691,7 +790,7 @@ type AgentTransport struct {
 	db               *sql.DB
 	pending          map[string]*pendingReq
 	execSessions     map[string]*ExecSession
-	composeWaiters   map[string]chan *WSMessage
+	composeWaiters   map[string]*composeWaiter
 	buildxWaiters    map[string]*buildxWaiter
 	dataRootWaiters  map[string]*dataRootWaiter
 	hostStatsWaiters map[string]chan *WSMessage
@@ -749,7 +848,7 @@ func NewAgentTransport(conn *AgentConnection, db *sql.DB, logger *slog.Logger, o
 		db:                  db,
 		pending:             make(map[string]*pendingReq),
 		execSessions:        make(map[string]*ExecSession),
-		composeWaiters:      make(map[string]chan *WSMessage),
+		composeWaiters:      make(map[string]*composeWaiter),
 		buildxWaiters:       make(map[string]*buildxWaiter),
 		dataRootWaiters:     make(map[string]*dataRootWaiter),
 		hostStatsWaiters:    make(map[string]chan *WSMessage),
@@ -1775,17 +1874,8 @@ func (t *AgentTransport) ReadLoopContext(ctx context.Context) (loopErr error) {
 		case MsgDataRootProgress, MsgDataRootResponse:
 			t.deliverDataRoot(msg)
 
-		case MsgComposeResult:
-			t.mu.Lock()
-			ch := t.composeWaiters[msg.ID]
-			t.mu.Unlock()
-			if ch != nil {
-				select {
-				case ch <- &msg:
-				default:
-					t.logger.Warn("agent compose result dropped", "id", msg.ID)
-				}
-			}
+		case MsgComposeOutput, MsgComposeResult:
+			t.deliverCompose(msg)
 
 		case MsgOfflineBatch:
 			if msg.Offline == nil {

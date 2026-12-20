@@ -214,7 +214,7 @@ func TestComposeRunsWhatTheHostSent(t *testing.T) {
 		gotEnv, eerr = os.ReadFile(env)
 		return errors.Join(cerr, eerr)
 	}
-	res := a.executeCompose(context.Background(), ComposePayload{ProjectName: "web", Files: sent, Args: []string{"up", "-d"}})
+	res := a.executeCompose(context.Background(), ComposePayload{ProjectName: "web", Files: sent, Args: []string{"up", "-d"}}, nil)
 	if !res.Success {
 		t.Fatalf("compose run failed: %+v", res)
 	}

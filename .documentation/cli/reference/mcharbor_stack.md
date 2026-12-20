@@ -32,6 +32,7 @@ mcharbor stack [flags]
 
 * [mcharbor](mcharbor.md)	 - Operate McHarbor from a terminal or a CI job
 * [mcharbor stack autoscale](mcharbor_stack_autoscale.md)	 - Keep a service's replica count between a minimum and a maximum by load
+* [mcharbor stack cancel-deploy](mcharbor_stack_cancel-deploy.md)	 - Cancel a running deploy of a stack (the newest running one when no id is given); compose is stopped where it is
 * [mcharbor stack compose](mcharbor_stack_compose.md)	 - Print a stack's compose file
 * [mcharbor stack down](mcharbor_stack_down.md)	 - Stop and remove a stack's containers; the stack definition stays
 * [mcharbor stack env](mcharbor_stack_env.md)	 - Show a stack's environment variables, or change them with set and unset

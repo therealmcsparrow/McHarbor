@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path"
@@ -23,21 +24,31 @@ var composeProjectNameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`)
 // runComposeCmd runs a compose command; a test stands in for it to see what compose reads.
 var runComposeCmd = (*exec.Cmd).Run
 
+// runCompose runs one compose command and reports it on conn: compose_output frames while it
+// runs when the host set Stream, then exactly one compose_result. Every write goes through
+// writeMu so a deploy cannot starve stats or exec.
 func (a *Agent) runCompose(ctx context.Context, conn *websocket.Conn, id string, payload ComposePayload) {
-	result := a.executeCompose(ctx, payload)
-	writeMu.Lock()
-	err := conn.WriteJSON(WSMessage{
-		Type:    MsgComposeResult,
-		ID:      id,
-		Compose: result,
-	})
-	writeMu.Unlock()
-	if err != nil {
-		a.logger.Warn("compose result write failed", "id", id, "project", payload.ProjectName, "error", err)
+	send := func(msg WSMessage) {
+		writeMu.Lock()
+		err := conn.WriteJSON(msg)
+		writeMu.Unlock()
+		if err != nil {
+			a.logger.Warn("compose frame write failed", "id", id, "type", msg.Type, "project", payload.ProjectName, "error", err)
+		}
 	}
+	var emit func(string)
+	if payload.Stream {
+		emit = func(chunk string) {
+			send(WSMessage{Type: MsgComposeOutput, ID: id, Compose: &ComposePayload{Output: chunk}})
+		}
+	}
+	result := a.executeCompose(ctx, payload, emit)
+	send(WSMessage{Type: MsgComposeResult, ID: id, Compose: result})
 }
 
-func (a *Agent) executeCompose(ctx context.Context, payload ComposePayload) *ComposePayload {
+// executeCompose does the whole run and never returns nil. emit, when set, receives paced
+// output while compose runs; the result still carries the whole output.
+func (a *Agent) executeCompose(ctx context.Context, payload ComposePayload, emit func(string)) *ComposePayload {
 	projectName := strings.TrimSpace(payload.ProjectName)
 	if !composeProjectNameRe.MatchString(projectName) {
 		return &ComposePayload{Success: false, Error: "invalid compose project name"}
@@ -85,11 +96,22 @@ func (a *Agent) executeCompose(ctx context.Context, payload ComposePayload) *Com
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
+	isolateCompose(cmd, composeCancelGrace)
+	if emit != nil {
+		out := newBuildxOutput(emit, buildxFrameBytes, buildxFrameInterval, buildxOutputBacklog)
+		cmd.Stdout = io.MultiWriter(&stdout, out)
+		cmd.Stderr = io.MultiWriter(&stderr, out)
+		// Close drains the paced backlog, so every frame is on the wire before the result.
+		defer out.Close()
+	}
 
 	if err := runComposeCmd(cmd); err != nil {
 		errText := strings.TrimSpace(stderr.String())
 		if errText == "" {
 			errText = err.Error()
+		}
+		if ctx.Err() != nil {
+			errText = "compose was cancelled: " + errText
 		}
 		return &ComposePayload{
 			Success: false,

@@ -10,6 +10,17 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-20 23:35 — McHarbor 2026.12.03 — Stack deploys: live output and cancel
+
+### Added
+- `screens/stacks/actions.md` — **Cancel deploy** and the "Deploy output" section: live output, resume, the 256 KiB and 15-minute bounds, older agents.
+- `api/endpoints/stacks.md` — `GET /api/stacks/{name}/deploys/{deployId}/output`, its `/output/stream` SSE form, and `POST .../cancel`.
+- `agents/protocol/README.md` — `compose_output`, and what `compose_cancel` now does to the process group.
+- `cli/reference/` — `mcharbor_stack_cancel-deploy.md`; `mcharbor_stack.md`, `mcharbor_stack_up.md` and `mcharbor_stack_restart.md` regenerated for `--follow`.
+
+### Changed
+- `cli/README.md` — the deploy-hooks row covers `--follow` and `stack cancel-deploy`.
+
 ## 2026-12-20 20:09 — McHarbor 2026.12.03 — Approval settings: parked request expiry
 
 ### Added

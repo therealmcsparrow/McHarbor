@@ -70,7 +70,8 @@ a streaming family, this is the failure mode to test for.
 |---|---|
 | `compose_run` | Run a Compose command in a staged project under `MCHARBOR_COMPOSE_DIR` |
 | `compose_result` | The outcome |
-| `compose_cancel` | Cancel it |
+| `compose_cancel` | Cancel it: the agent sends SIGTERM to Compose's process group and SIGKILL after 10 seconds, then still sends `compose_result` |
+| `compose_output` | A chunk of Compose's output while it runs, paced like `buildx_output`; only when `compose_run` set `stream`, which the host does for agents from 2026.12.03 build 202612201530. An older agent sends the whole output with `compose_result` |
 
 ## Direct transfers
 

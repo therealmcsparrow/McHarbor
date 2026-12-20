@@ -10,7 +10,7 @@ import { useEnvironmentStore } from '@resources/stores/environment';
 
 import type { DeployHooks, DeployHooksView, DeployRecord, HookWorkflowChoice } from '@resources/types/stack-hooks';
 
-const IN_FLIGHT = new Set(['before_hook', 'deploying']);
+export const DEPLOY_IN_FLIGHT: ReadonlySet<string> = new Set(['before_hook', 'deploying']);
 
 export function useStackDeployHooks(stackName: string | null) {
   const envId = useEnvironmentStore((s) => s.currentId);
@@ -39,8 +39,9 @@ export function useUpdateStackDeployHooks() {
 /**
  * The stack's deploy history. It polls every two seconds while a deploy is in flight, so the
  * "running before-deploy hook" step shows up and clears without a manual refresh, and slowly otherwise.
+ * `following` polls fast too, for a caller that waits for a deploy it just started to appear.
  */
-export function useStackDeploys(stackName: string | null, enabled = true) {
+export function useStackDeploys(stackName: string | null, enabled = true, following = false) {
   const envId = useEnvironmentStore((s) => s.currentId);
   return useQuery({
     queryKey: ['stack-deploys', stackName],
@@ -49,7 +50,7 @@ export function useStackDeploys(stackName: string | null, enabled = true) {
     enabled: enabled && !!stackName,
     refetchInterval: (query) => {
       const latest = query.state.data?.[0];
-      return latest && IN_FLIGHT.has(latest.status) ? 2_000 : 15_000;
+      return following || (latest && DEPLOY_IN_FLIGHT.has(latest.status)) ? 2_000 : 15_000;
     },
   });
 }

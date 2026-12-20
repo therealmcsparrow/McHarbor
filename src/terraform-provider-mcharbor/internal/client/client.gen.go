@@ -7319,6 +7319,16 @@ type StacksDeployHooksView struct {
 	BeforeWorkflowName   string `json:"beforeWorkflowName"`
 }
 
+// StacksDeployOutputChunk defines model for Stacks.DeployOutputChunk.
+type StacksDeployOutputChunk struct {
+	Data      string               `json:"data"`
+	Done      bool                 `json:"done"`
+	Next      int                  `json:"next"`
+	Offset    int                  `json:"offset"`
+	State     StacksDeployRunState `json:"state"`
+	Truncated bool                 `json:"truncated"`
+}
+
 // StacksDeployRecord defines model for Stacks.DeployRecord.
 type StacksDeployRecord struct {
 	Action             string `json:"action"`
@@ -7340,6 +7350,16 @@ type StacksDeployRecord struct {
 	Origin             string `json:"origin"`
 	StartedAt          string `json:"startedAt"`
 	Status             string `json:"status"`
+}
+
+// StacksDeployRunState defines model for Stacks.DeployRunState.
+type StacksDeployRunState struct {
+	Cancelled   bool    `json:"cancelled"`
+	CancelledBy *string `json:"cancelledBy,omitempty"`
+	DeployId    string  `json:"deployId"`
+	Finished    bool    `json:"finished"`
+	Notice      *string `json:"notice,omitempty"`
+	Status      string  `json:"status"`
 }
 
 // StacksDismissNudgeRequest defines model for Stacks.DismissNudgeRequest.
@@ -10524,6 +10544,18 @@ type StacksGetComposeParams struct {
 type StacksGetContainersParams struct {
 	// Env Environment id the request applies to.
 	Env *string `form:"env,omitempty" json:"env,omitempty"`
+}
+
+// StacksDeployOutputParams defines parameters for StacksDeployOutput.
+type StacksDeployOutputParams struct {
+	// Offset Byte offset to read from; a reader resumes at the previous chunk's next.
+	Offset *string `form:"offset,omitempty" json:"offset,omitempty"`
+}
+
+// StacksDeployOutputStreamParams defines parameters for StacksDeployOutputStream.
+type StacksDeployOutputStreamParams struct {
+	// Offset Byte offset to start from; a reconnect sends Last-Event-ID instead.
+	Offset *string `form:"offset,omitempty" json:"offset,omitempty"`
 }
 
 // StacksDownParams defines parameters for StacksDown.
@@ -14953,6 +14985,15 @@ type ClientInterface interface {
 
 	// StacksDeployHistory request
 	StacksDeployHistory(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// StacksCancelDeploy request
+	StacksCancelDeploy(ctx context.Context, name string, deployId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// StacksDeployOutput request
+	StacksDeployOutput(ctx context.Context, name string, deployId string, params *StacksDeployOutputParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// StacksDeployOutputStream request
+	StacksDeployOutputStream(ctx context.Context, name string, deployId string, params *StacksDeployOutputStreamParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// StacksDown request
 	StacksDown(ctx context.Context, name string, params *StacksDownParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -28785,6 +28826,42 @@ func (c *Client) StacksGetContainers(ctx context.Context, name string, params *S
 
 func (c *Client) StacksDeployHistory(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewStacksDeployHistoryRequest(c.Server, name)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) StacksCancelDeploy(ctx context.Context, name string, deployId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewStacksCancelDeployRequest(c.Server, name, deployId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) StacksDeployOutput(ctx context.Context, name string, deployId string, params *StacksDeployOutputParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewStacksDeployOutputRequest(c.Server, name, deployId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) StacksDeployOutputStream(ctx context.Context, name string, deployId string, params *StacksDeployOutputStreamParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewStacksDeployOutputStreamRequest(c.Server, name, deployId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -69975,6 +70052,173 @@ func NewStacksDeployHistoryRequest(server string, name string) (*http.Request, e
 	return req, nil
 }
 
+// NewStacksCancelDeployRequest generates requests for StacksCancelDeploy
+func NewStacksCancelDeployRequest(server string, name string, deployId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "name", runtime.ParamLocationPath, name)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "deployId", runtime.ParamLocationPath, deployId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/stacks/%s/deploys/%s/cancel", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewStacksDeployOutputRequest generates requests for StacksDeployOutput
+func NewStacksDeployOutputRequest(server string, name string, deployId string, params *StacksDeployOutputParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "name", runtime.ParamLocationPath, name)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "deployId", runtime.ParamLocationPath, deployId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/stacks/%s/deploys/%s/output", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Offset != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "offset", runtime.ParamLocationQuery, *params.Offset); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewStacksDeployOutputStreamRequest generates requests for StacksDeployOutputStream
+func NewStacksDeployOutputStreamRequest(server string, name string, deployId string, params *StacksDeployOutputStreamParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "name", runtime.ParamLocationPath, name)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "deployId", runtime.ParamLocationPath, deployId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/stacks/%s/deploys/%s/output/stream", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Offset != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "offset", runtime.ParamLocationQuery, *params.Offset); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewStacksDownRequest generates requests for StacksDown
 func NewStacksDownRequest(server string, name string, params *StacksDownParams) (*http.Request, error) {
 	var err error
@@ -81775,6 +82019,15 @@ type ClientWithResponsesInterface interface {
 
 	// StacksDeployHistoryWithResponse request
 	StacksDeployHistoryWithResponse(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*StacksDeployHistoryResponse, error)
+
+	// StacksCancelDeployWithResponse request
+	StacksCancelDeployWithResponse(ctx context.Context, name string, deployId string, reqEditors ...RequestEditorFn) (*StacksCancelDeployResponse, error)
+
+	// StacksDeployOutputWithResponse request
+	StacksDeployOutputWithResponse(ctx context.Context, name string, deployId string, params *StacksDeployOutputParams, reqEditors ...RequestEditorFn) (*StacksDeployOutputResponse, error)
+
+	// StacksDeployOutputStreamWithResponse request
+	StacksDeployOutputStreamWithResponse(ctx context.Context, name string, deployId string, params *StacksDeployOutputStreamParams, reqEditors ...RequestEditorFn) (*StacksDeployOutputStreamResponse, error)
 
 	// StacksDownWithResponse request
 	StacksDownWithResponse(ctx context.Context, name string, params *StacksDownParams, reqEditors ...RequestEditorFn) (*StacksDownResponse, error)
@@ -107200,6 +107453,91 @@ func (r StacksDeployHistoryResponse) StatusCode() int {
 	return 0
 }
 
+type StacksCancelDeployResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *StacksDeployRunState `json:"data,omitempty"`
+		Message *string               `json:"message,omitempty"`
+		Success bool                  `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r StacksCancelDeployResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r StacksCancelDeployResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type StacksDeployOutputResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *StacksDeployOutputChunk `json:"data,omitempty"`
+		Message *string                  `json:"message,omitempty"`
+		Success bool                     `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r StacksDeployOutputResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r StacksDeployOutputResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type StacksDeployOutputStreamResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON400      *BadRequest
+	JSON401      *Unauthorized
+	JSON403      *Forbidden
+	JSON500      *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r StacksDeployOutputStreamResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r StacksDeployOutputStreamResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type StacksDownResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -122574,6 +122912,33 @@ func (c *ClientWithResponses) StacksDeployHistoryWithResponse(ctx context.Contex
 		return nil, err
 	}
 	return ParseStacksDeployHistoryResponse(rsp)
+}
+
+// StacksCancelDeployWithResponse request returning *StacksCancelDeployResponse
+func (c *ClientWithResponses) StacksCancelDeployWithResponse(ctx context.Context, name string, deployId string, reqEditors ...RequestEditorFn) (*StacksCancelDeployResponse, error) {
+	rsp, err := c.StacksCancelDeploy(ctx, name, deployId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseStacksCancelDeployResponse(rsp)
+}
+
+// StacksDeployOutputWithResponse request returning *StacksDeployOutputResponse
+func (c *ClientWithResponses) StacksDeployOutputWithResponse(ctx context.Context, name string, deployId string, params *StacksDeployOutputParams, reqEditors ...RequestEditorFn) (*StacksDeployOutputResponse, error) {
+	rsp, err := c.StacksDeployOutput(ctx, name, deployId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseStacksDeployOutputResponse(rsp)
+}
+
+// StacksDeployOutputStreamWithResponse request returning *StacksDeployOutputStreamResponse
+func (c *ClientWithResponses) StacksDeployOutputStreamWithResponse(ctx context.Context, name string, deployId string, params *StacksDeployOutputStreamParams, reqEditors ...RequestEditorFn) (*StacksDeployOutputStreamResponse, error) {
+	rsp, err := c.StacksDeployOutputStream(ctx, name, deployId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseStacksDeployOutputStreamResponse(rsp)
 }
 
 // StacksDownWithResponse request returning *StacksDownResponse
@@ -172114,6 +172479,169 @@ func ParseStacksDeployHistoryResponse(rsp *http.Response) (*StacksDeployHistoryR
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseStacksCancelDeployResponse parses an HTTP response from a StacksCancelDeployWithResponse call
+func ParseStacksCancelDeployResponse(rsp *http.Response) (*StacksCancelDeployResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &StacksCancelDeployResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *StacksDeployRunState `json:"data,omitempty"`
+			Message *string               `json:"message,omitempty"`
+			Success bool                  `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseStacksDeployOutputResponse parses an HTTP response from a StacksDeployOutputWithResponse call
+func ParseStacksDeployOutputResponse(rsp *http.Response) (*StacksDeployOutputResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &StacksDeployOutputResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *StacksDeployOutputChunk `json:"data,omitempty"`
+			Message *string                  `json:"message,omitempty"`
+			Success bool                     `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseStacksDeployOutputStreamResponse parses an HTTP response from a StacksDeployOutputStreamWithResponse call
+func ParseStacksDeployOutputStreamResponse(rsp *http.Response) (*StacksDeployOutputStreamResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &StacksDeployOutputStreamResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest BadRequest
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {

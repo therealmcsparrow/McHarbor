@@ -44,6 +44,7 @@ const (
 	MsgComposeRun    = "compose_run"    // Server->Agent: run docker compose in a staged project
 	MsgComposeResult = "compose_result" // Agent->Server: compose command result
 	MsgComposeCancel = "compose_cancel" // Server->Agent: cancel compose command
+	MsgComposeOutput = "compose_output" // Agent->Server: a chunk of compose output, 0..n per run that set Stream
 
 	// Multi-platform image builds (docker buildx)
 	MsgBuildxRun    = "buildx_run"    // Server->Agent: build and push from a context fetched from McHarbor
@@ -598,9 +599,12 @@ type ComposePayload struct {
 	// ProjectDirectory is the stack's pinned data directory; the agent passes it as
 	// --project-directory and refuses one outside its data root and compose dir.
 	ProjectDirectory string `json:"projectDirectory,omitempty"`
-	Success          bool   `json:"success,omitempty"`
-	Output           string `json:"output,omitempty"`
-	Error            string `json:"error,omitempty"`
+	// Stream asks the agent for compose_output frames while compose runs; an agent that predates
+	// them ignores the field and sends only the result, which still carries the whole output.
+	Stream  bool   `json:"stream,omitempty"`
+	Success bool   `json:"success,omitempty"`
+	Output  string `json:"output,omitempty"`
+	Error   string `json:"error,omitempty"`
 }
 
 // DataRootPayload carries one data-root op: Op and Body travel in data_root_request, Body

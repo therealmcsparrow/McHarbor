@@ -337,3 +337,27 @@ func SupportsDataRoot(version, build string) bool {
 	}
 	return build >= DataRootMinBuild
 }
+
+// ComposeStreamMinVersion is the first agent that answers a compose_run with Stream set with
+// compose_output frames and stops a cancelled compose by its whole process group.
+const ComposeStreamMinVersion = "2026.12.03"
+
+// ComposeStreamMinBuild is the build stamp within ComposeStreamMinVersion that first carried
+// compose_output; an agent at exactly that version with an older or dev build is not asked.
+const ComposeStreamMinBuild = "202612201530"
+
+// SupportsComposeStream reports whether an agent streams compose output while a deploy runs.
+// An older agent still runs and cancels compose; its output arrives with the result instead.
+func SupportsComposeStream(version, build string) bool {
+	if !AgentVersionAtLeast(version, ComposeStreamMinVersion) {
+		return false
+	}
+	if strings.TrimPrefix(strings.TrimSpace(version), "v") != ComposeStreamMinVersion {
+		return true
+	}
+	build = strings.TrimSpace(build)
+	if build == "" || build == "dev" {
+		return false
+	}
+	return build >= ComposeStreamMinBuild
+}

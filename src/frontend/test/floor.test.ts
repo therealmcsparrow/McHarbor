@@ -97,6 +97,8 @@ const FLOOR: Record<string, number> = {
   'modules/volumes/components/VolumeFilesPanel.test.tsx': 5,
   'modules/networks/components/RemoveNetworkDialog.test.tsx': 5,
   'modules/stacks/components/StackDownDialog.test.tsx': 5,
+  'modules/stacks/components/CancelDeployDialog.test.tsx': 5,
+  'modules/stacks/components/DeployOutputPanel.test.tsx': 6,
   'modules/appstore/components/UninstallConfirmDialog.test.tsx': 5,
   'modules/appstore/components/PluginInstallDialog.unsigned.test.tsx': 5,
   'modules/appstore/pages/AppStorePage.test.tsx': 4,

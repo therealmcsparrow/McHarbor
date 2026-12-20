@@ -41,13 +41,15 @@ const (
 // module's key, named here because modules do not import each other.
 const permWorkflowsRun rbac.Permission = "workflows.run"
 
-// Deploy history statuses. A row is before_hook while the hook runs and deploying while compose does.
+// Deploy history statuses. A row is before_hook while the hook runs and deploying while compose does;
+// cancelled is a deploy someone stopped while it ran.
 const (
 	deployBeforeHook = "before_hook"
 	deployDeploying  = "deploying"
 	deploySucceeded  = "succeeded"
 	deployFailed     = "failed"
 	deployRefused    = "refused"
+	deployCancelled  = "cancelled"
 )
 
 // ErrHooksInvalid is returned for hook settings that fail validation.
@@ -128,6 +130,8 @@ func (r *HookRefusal) Error() string {
 		return "a hook or deploy-event workflow deployed this stack in a loop, or a hook workflow tried to deploy its own stack"
 	case ErrStackDeployInProgress:
 		return "a deploy of this stack is already running its before-deploy hook"
+	case ErrStackDeployCancelled:
+		return "the deploy was cancelled"
 	}
 	return fmt.Sprintf("deploy refused: the before-deploy hook workflow %q (run %s) %s", r.WorkflowName, r.RunID, r.Outcome)
 }

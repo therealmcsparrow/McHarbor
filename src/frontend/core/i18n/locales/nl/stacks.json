@@ -284,7 +284,8 @@
         "deploying": "Wordt uitgerold",
         "succeeded": "Geslaagd",
         "failed": "Mislukt",
-        "refused": "Geweigerd door hook"
+        "refused": "Geweigerd door hook",
+        "cancelled": "Geannuleerd"
       },
       "actions": {
         "create": "Aanmaken",
@@ -511,5 +512,25 @@
     "dismiss": "Geen geheim",
     "moved": "Naar de kluis verplaatst",
     "moveFailed": "Kon niet naar de kluis verplaatsen"
+  },
+  "deployOutput": {
+    "title": "Uitvoer van de uitrol",
+    "cancel": "Uitrol annuleren",
+    "close": "Uitvoer van de uitrol sluiten",
+    "confirmTitle": "Deze uitrol annuleren?",
+    "confirmBody": "Compose stopt waar hij is op {{name}}: services die hij al heeft gewijzigd blijven zoals ze zijn, dus de stack kan half bijgewerkt zijn. Rol opnieuw uit om af te ronden.",
+    "confirmAction": "Uitrol annuleren",
+    "cancelRequested": "Annulering aangevraagd; de uitrol stopt binnen enkele seconden",
+    "cancelFailed": "De uitrol kon niet worden geannuleerd",
+    "cancelledBy": "Geannuleerd door {{user}}",
+    "truncated": "Eerdere uitvoer is weggelaten; alleen de nieuwste uitvoer wordt bewaard.",
+    "waiting": "Wachten op uitvoer…",
+    "unavailable": "De uitvoer van deze uitrol is niet beschikbaar op deze server: hij is een tijd geleden geëindigd, of een andere node voerde hem uit.",
+    "failedTitle": "Uitrol mislukt",
+    "failedNoDetail": "Compose gaf geen reden; zie de uitvoer hierboven.",
+    "logLabel": "Compose-uitvoer",
+    "notice": {
+      "agent_no_stream": "Deze agent is te oud om de uitvoer live te tonen; de uitvoer verschijnt wanneer elk compose-commando klaar is. Werk de agent bij om hem live te zien."
+    }
   }
 }
