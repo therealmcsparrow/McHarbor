@@ -206,13 +206,13 @@ func TestHealthFailureAfterTheSwitchRollsBackToTheKeptSource(t *testing.T) {
 	svc, now := switchedMove(t, rpc)
 	ctx := context.Background()
 
-	// The operator starts the guest from the new location; it runs, then dies.
+	// The operator starts the guest from the new location; it runs, then crashes.
 	rpc.setRunning("vm-1")
 	svc.DriveDataRootMoves(ctx, now)
 	if got := svc.DataRootMoveStatus(ctx, "env1"); got.Phase != moveSwitched || got.HealthySince == nil {
 		t.Fatalf("healthy sample: %+v", got)
 	}
-	rpc.setRunning()
+	rpc.setVM("vm-1", "crashed", "")
 	svc.DriveDataRootMoves(ctx, now.Add(5*time.Minute))
 
 	got := svc.DataRootMoveStatus(ctx, "env1")

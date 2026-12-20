@@ -1213,7 +1213,7 @@
         "title": "Some plugins could not list their workloads",
         "item": "{{name}}: {{reason}}",
         "reason": {
-          "participant_forbidden": "you do not hold the permission this plugin needs, so its workloads are left out of the plan.",
+          "participant_forbidden": "your account lacks the plugin's own permission to list its workloads, so they are not in this plan. Ask an administrator to grant it, then plan the move again.",
           "participant_unavailable": "the plugin did not answer, so its workloads are left out of the plan."
         }
       },

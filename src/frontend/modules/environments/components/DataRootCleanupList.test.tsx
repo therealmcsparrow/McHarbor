@@ -3,8 +3,9 @@
 
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PERM } from '@core/auth/permissionKeys';
 import { grantPermissions } from '../../../test/permissions';
 import { renderWithProviders } from '../../../test/render';
@@ -120,6 +121,38 @@ beforeEach(() => {
 });
 
 describe('DataRootCleanupList', () => {
+  beforeAll(() => {
+    i18n.addResourceBundle('en', 'computelabels', { kind: { compute: 'Compute (VMs and containers)' } }, true, true);
+  });
+
+  it('names each old copy by what it is, a plugin workload in its own namespace', async () => {
+    serveMoves([
+      ...copies,
+      {
+        ...move.items[0],
+        id: 'it-compute',
+        kind: 'plugin:addon-compute',
+        name: 'compute',
+        labelNs: 'computelabels',
+        labelKey: 'kind.compute',
+      },
+      {
+        ...move.items[0],
+        id: 'it-other',
+        kind: 'plugin:addon-other',
+        name: 'other',
+        labelNs: 'notloaded',
+        labelKey: 'kind.x',
+      },
+    ]);
+    renderWithProviders(<DataRootCleanupList envId="env-1" />);
+    const row = async (name: string) => (await screen.findByText(name)).closest('li') as HTMLElement;
+    expect(within(await row('web')).getByText('Stack')).toBeInTheDocument();
+    expect(within(await row('redis')).getByText('Container')).toBeInTheDocument();
+    expect(within(await row('compute')).getByText('Compute (VMs and containers)')).toBeInTheDocument();
+    expect(within(await row('other')).getByText('Workload')).toBeInTheDocument();
+  });
+
   it('lists the old copies that still exist, with size and grace remaining', async () => {
     renderWithProviders(<DataRootCleanupList envId="env-1" />);
     expect(await screen.findByText('web')).toBeInTheDocument();

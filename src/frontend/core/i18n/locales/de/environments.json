@@ -1213,7 +1213,7 @@
         "title": "Einige Plugins konnten ihre Workloads nicht auflisten",
         "item": "{{name}}: {{reason}}",
         "reason": {
-          "participant_forbidden": "Ihnen fehlt die Berechtigung, die dieses Plugin braucht, daher bleiben seine Workloads außerhalb des Plans.",
+          "participant_forbidden": "Ihrem Konto fehlt die eigene Berechtigung des Plugins zum Auflisten seiner Workloads, daher fehlen sie in diesem Plan. Bitten Sie einen Administrator, sie zu erteilen, und planen Sie die Verschiebung danach erneut.",
           "participant_unavailable": "das Plugin hat nicht geantwortet, daher bleiben seine Workloads außerhalb des Plans."
         }
       },

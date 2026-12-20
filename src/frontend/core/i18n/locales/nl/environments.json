@@ -1213,7 +1213,7 @@
         "title": "Sommige plug-ins konden hun workloads niet tonen",
         "item": "{{name}}: {{reason}}",
         "reason": {
-          "participant_forbidden": "je hebt de rechten niet die deze plug-in nodig heeft, dus haar workloads blijven buiten het plan.",
+          "participant_forbidden": "je account mist de eigen rechten van de plug-in om haar workloads te tonen, dus ze staan niet in dit plan. Vraag een beheerder ze toe te kennen en plan de verplaatsing daarna opnieuw.",
           "participant_unavailable": "de plug-in antwoordde niet, dus haar workloads blijven buiten het plan."
         }
       },

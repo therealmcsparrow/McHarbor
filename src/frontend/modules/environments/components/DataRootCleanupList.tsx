@@ -25,7 +25,7 @@ import {
   type DataRootMoveItem,
 } from '../hooks/useDataRootMove';
 import { DataRootCopyNotes } from './DataRootCopyNotes';
-import { formatRemaining, kindLabel } from './DataRootMoveRow';
+import { formatRemaining, useKindName } from './DataRootMoveRow';
 
 function DeleteCopyDialog({ envId, item, onClose }: { envId: string; item: DataRootMoveItem; onClose: () => void }) {
   const { t } = useTranslation('environments');
@@ -120,6 +120,7 @@ function CleanupRow({
   onDelete: () => void;
 }) {
   const { t } = useTranslation('environments');
+  const kindName = useKindName();
   const canKeep = item.phase === 'healthy' || item.phase === 'grace';
   const canDelete = item.phase === 'grace' || item.phase === 'kept' || item.phase === 'failed';
   return (
@@ -127,7 +128,7 @@ function CleanupRow({
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium text-foreground">{item.name}</span>
-          <Badge variant="outline">{kindLabel(item.kind, t)}</Badge>
+          <Badge variant="outline">{kindName(item.kind, item.labelNs, item.labelKey)}</Badge>
           <span className="text-xs text-foreground">{formatBytes(item.bytes)}</span>
         </div>
         <p className="font-mono text-xs break-all text-muted-foreground">{item.oldPath}</p>

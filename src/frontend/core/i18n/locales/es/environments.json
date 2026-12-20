@@ -1213,7 +1213,7 @@
         "title": "Algunos complementos no pudieron listar sus cargas de trabajo",
         "item": "{{name}}: {{reason}}",
         "reason": {
-          "participant_forbidden": "no tienes el permiso que necesita este complemento, así que sus cargas de trabajo quedan fuera del plan.",
+          "participant_forbidden": "tu cuenta no tiene el permiso propio del complemento para listar sus cargas de trabajo, así que no figuran en este plan. Pide a un administrador que lo conceda y vuelve a planificar el traslado.",
           "participant_unavailable": "el complemento no respondió, así que sus cargas de trabajo quedan fuera del plan."
         }
       },

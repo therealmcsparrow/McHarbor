@@ -10,6 +10,11 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-20 12:45 — McHarbor 2026.12.03 — Data root: compute move follow-ups
+
+### Changed
+- `environments/data-root/move.md` — Compute following the root: a move shuts down system containers as well as virtual machines and waits for each to run from the new location; a guest you stop or delete during the health window no longer rolls the move back, only a crash or a disk error does; the purge repoints linked clones at the base's copy first; the old copies list names each row's kind; `participant_forbidden` now says which permission is missing and what to do.
+
 ## 2026-12-19 20:20 — McHarbor 2026.12.03 — Vault access lock on server databases
 
 ### Changed

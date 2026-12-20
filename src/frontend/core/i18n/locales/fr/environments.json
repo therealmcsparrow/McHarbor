@@ -1213,7 +1213,7 @@
         "title": "Certains plugins n'ont pas pu lister leurs charges de travail",
         "item": "{{name}} : {{reason}}",
         "reason": {
-          "participant_forbidden": "vous n'avez pas l'autorisation dont ce plugin a besoin, ses charges de travail sont donc exclues du plan.",
+          "participant_forbidden": "votre compte n'a pas l'autorisation propre au plugin pour lister ses charges de travail, elles ne figurent donc pas dans ce plan. Demandez à un administrateur de l'accorder, puis planifiez à nouveau le déplacement.",
           "participant_unavailable": "le plugin n'a pas répondu, ses charges de travail sont donc exclues du plan."
         }
       },

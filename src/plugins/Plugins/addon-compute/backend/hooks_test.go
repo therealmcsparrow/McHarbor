@@ -10,6 +10,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"sync"
 	"testing"
@@ -18,12 +19,19 @@ import (
 // rootsRPC is an agent that keeps compute roots, runs guests and moves data, recording
 // every root change and relocation it is asked for.
 type rootsRPC struct {
-	mu       sync.Mutex
-	current  agentRoots
-	running  []string
-	applied  []agentRoots
-	migrates []agentMigrate
-	shutdown []string
+	mu      sync.Mutex
+	current agentRoots
+	running []string
+	// vmOther holds VMs that are not running (id -> state), vmRunState the QEMU run state of one,
+	// and ctStates the system containers (id -> state) a ct_query reports.
+	vmOther    map[string]string
+	vmRunState map[string]string
+	ctStates   map[string]string
+	ctShutdown []string
+	ctQueryErr error
+	applied    []agentRoots
+	migrates   []agentMigrate
+	shutdown   []string
 	// echoKeepSource is an agent that honours keepSource and says so on a plan reply.
 	echoKeepSource bool
 	refuseConfig   error
@@ -85,13 +93,36 @@ func (r *rootsRPC) Call(_ context.Context, _, msgType string, payload []byte, _ 
 		}
 		return json.Marshal(agentComputePayload{Success: true, Roots: &r.current})
 	case msgVMQuery:
-		out := map[string]any{}
-		states := []map[string]string{}
+		entries := map[string]map[string]string{}
 		for _, id := range r.running {
-			states = append(states, map[string]string{"vmId": id, "state": "running"})
+			entries[id] = map[string]string{"vmId": id, "state": "running"}
 		}
-		out["states"] = states
-		return json.Marshal(out)
+		for id, state := range r.vmOther {
+			entries[id] = map[string]string{"vmId": id, "state": state}
+			if rs := r.vmRunState[id]; rs != "" {
+				entries[id]["runState"] = rs
+			}
+		}
+		return queryAnswer(payload, "vmId", entries, func(id string) string { return "mcharbor-vm-" + id + ".service" })
+	case msgCTQuery:
+		if r.ctQueryErr != nil {
+			return nil, r.ctQueryErr
+		}
+		entries := map[string]map[string]string{}
+		for id, state := range r.ctStates {
+			entries[id] = map[string]string{"containerId": id, "state": state}
+		}
+		return queryAnswer(payload, "containerId", entries, func(id string) string { return id })
+	case msgCTShutdown:
+		var in struct {
+			ContainerID string `json:"containerId"`
+		}
+		_ = json.Unmarshal(payload, &in)
+		r.ctShutdown = append(r.ctShutdown, in.ContainerID)
+		if _, ok := r.ctStates[in.ContainerID]; ok {
+			r.ctStates[in.ContainerID] = "stopped"
+		}
+		return []byte(`{"success":true}`), nil
 	case msgVMShutdown:
 		var in struct {
 			VMID string `json:"vmId"`
@@ -156,10 +187,82 @@ func (r *rootsRPC) Call(_ context.Context, _, msgType string, payload []byte, _ 
 	return nil, errors.New("unexpected " + msgType)
 }
 
+// queryAnswer answers vm_query and ct_query as the agent does: a state only for an id the request
+// names (stopped for one it has nothing for) and every other guest as an orphan.
+func queryAnswer(payload []byte, field string, entries map[string]map[string]string, orphan func(id string) string) ([]byte, error) {
+	var in struct {
+		States []map[string]string `json:"states"`
+	}
+	_ = json.Unmarshal(payload, &in)
+	known := map[string]bool{}
+	for _, state := range in.States {
+		known[state[field]] = true
+	}
+	states := []map[string]string{}
+	orphans := []string{}
+	ids := make([]string, 0, len(entries))
+	for id := range entries {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		if known[id] {
+			states = append(states, entries[id])
+		} else {
+			orphans = append(orphans, orphan(id))
+		}
+	}
+	for id := range known {
+		if _, have := entries[id]; !have {
+			states = append(states, map[string]string{field: id, "state": "stopped"})
+		}
+	}
+	return json.Marshal(map[string]any{"success": true, "states": states, "orphans": orphans})
+}
+
 func (r *rootsRPC) purgeCalls() []agentPurge {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return append([]agentPurge(nil), r.purges...)
+}
+
+// setVM sets a VM that is not running to state (and its QEMU run state), or one that was running.
+func (r *rootsRPC) setVM(id, state, runState string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.running = slices.DeleteFunc(r.running, func(have string) bool { return have == id })
+	if r.vmOther == nil {
+		r.vmOther, r.vmRunState = map[string]string{}, map[string]string{}
+	}
+	if state == "running" {
+		delete(r.vmOther, id)
+		r.running = append(r.running, id)
+		return
+	}
+	r.vmOther[id], r.vmRunState[id] = state, runState
+}
+
+// dropVM removes a VM from the agent altogether, as a delete does.
+func (r *rootsRPC) dropVM(id string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.running = slices.DeleteFunc(r.running, func(have string) bool { return have == id })
+	delete(r.vmOther, id)
+	delete(r.vmRunState, id)
+}
+
+// setCT sets a system container to state; "" removes it (deleted).
+func (r *rootsRPC) setCT(id, state string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.ctStates == nil {
+		r.ctStates = map[string]string{}
+	}
+	if state == "" {
+		delete(r.ctStates, id)
+		return
+	}
+	r.ctStates[id] = state
 }
 
 func (r *rootsRPC) setRunning(ids ...string) {
