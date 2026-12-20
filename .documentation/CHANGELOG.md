@@ -10,6 +10,27 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-20 20:09 — McHarbor 2026.12.03 — Approval settings: parked request expiry
+
+### Added
+- `screens/security/governance/approvals.md` — "Approval settings": **Parked request expiry (minutes)**, default 60, 15 to 4320, its permissions, audit row and CLI.
+- `api/endpoints/governance.md` — `GET` and `PUT /api/approvals/settings`.
+- `cli/reference/` — `mcharbor_approvals_settings.md`, `_get.md`, `_set.md`; the `approvals`, `approvals execute`, `move start` and `move delete-now` pages regenerated.
+
+### Changed
+- `environments/data-root/move.md`, `cli/README.md` — a parked call's expiry is the configurable setting, not a fixed hour; `--wait-for` now defaults to waiting until the request expires.
+
+## 2026-12-20 15:34 — McHarbor 2026.12.03 — Data root move from an API key: parked for approval
+
+### Added
+- `environments/data-root/move.md` — "From an API key: parked for approval": the 202 `err.data_root.step_up_parked` answer and its data, who may approve (`approvals.decide`, `data_root.move` and the approver's own step-up), running it once through the same key, the one-time replay token, the audit rows, and the new code.
+- `screens/security/governance/approvals.md` — "Calls parked from an API key".
+- `api/endpoints/governance.md` — a parked call's `stepUpScope` and the same-key execute rule.
+- `cli/reference/` — `mcharbor_approvals_get.md`, `mcharbor_approvals_execute.md`, `mcharbor_env_data-root_move_start.md` and `mcharbor_env_data-root_move_delete-now.md`, generated with `mcharbor docs markdown`; `mcharbor_approvals.md` and `mcharbor_env_data-root_move.md` regenerated. The rest of the reference set was not regenerated.
+
+### Changed
+- `environments/data-root/move.md`, `cli/README.md` — `move start` and `move delete-now` from an API key now wait for the approval and run it (`--no-wait`, `--wait-for`) instead of being refused; `approvals get` and `approvals execute [--wait]` added to the CLI commands table.
+
 ## 2026-12-20 13:20 — McHarbor 2026.12.03 — Importer: GitOps source for Git stacks, upstream checks
 
 ### Added

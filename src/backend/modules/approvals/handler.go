@@ -31,6 +31,8 @@ type Handler struct {
 	push pushc.Notifier
 	// sudo reports the caller's live secrets step-up window; nil reads the session cookie. A test seam.
 	sudo func(r *http.Request) (bool, error)
+	// stepUpSudo reports the caller's live step-up window for a scope; nil reads the session cookie. A test seam.
+	stepUpSudo func(r *http.Request, scope string) (bool, error)
 }
 
 // NewHandler builds the handler; the stored bodies are encrypted with the
@@ -267,6 +269,10 @@ func (h *Handler) HandleDecide(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := h.checkSubjectDecision(r, chi.URLParam(r, "id"), via != nil); err != nil {
 		h.writeError(w, r, "decide step-up", err)
+		return
+	}
+	if err := h.checkStepUpDecisionByID(r, chi.URLParam(r, "id"), via != nil, in.Approve); err != nil {
+		h.writeError(w, r, "decide step-up park", err)
 		return
 	}
 	can := func(ctx context.Context, perm, env string) (bool, error) {

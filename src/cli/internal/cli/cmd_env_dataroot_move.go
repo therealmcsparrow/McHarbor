@@ -170,16 +170,24 @@ func countdown(item map[string]any, now time.Time) string {
 // sudoRequiredCode is the server code of a route that needs a step-up window the caller does not hold.
 const sudoRequiredCode = "err.auth.sudo_required"
 
-// explainStepUp rewrites the server's bare step-up refusal into what the operator can do about it: a
-// step-up is a re-authentication of a browser session, which an API key cannot hold.
+// explainStepUp rewrites the server's bare step-up refusal into what the operator can do about it. A
+// current server parks an API key's call for approval instead, so the refusal means a server that
+// predates that, or one without the approvals module.
 func explainStepUp(err error, what string) error {
 	var e *Error
 	if !errors.As(err, &e) || e.ServerCode != sudoRequiredCode {
 		return err
 	}
-	e.Message = what + " needs a step-up window (a fresh password or one-time code) for data_root.move, which only a signed-in " +
-		"browser session can hold; do it in the web interface under Environments, Data root, then follow it here with `env data-root move status`"
+	e.Message = what + " needs a step-up window (a fresh password or one-time code) for data_root.move, which an API key cannot " +
+		"hold, and this server did not park the request for approval (it predates that, or approvals are not available); do it " +
+		"in the web interface under Environments, Data root, then follow it here with `env data-root move status`"
 	return e
+}
+
+// addApprovalWaitFlags adds --no-wait and --wait-for to a command whose call the server may park for approval.
+func addApprovalWaitFlags(c *cobra.Command, noWait *bool, wait *time.Duration) {
+	c.Flags().BoolVar(noWait, "no-wait", false, "when the server parks the request for approval, print the approval id and exit instead of waiting")
+	c.Flags().DurationVar(wait, "wait-for", 0, "how long to wait for an approval before giving up (default: until the request expires; the request stays open)")
 }
 
 // envDataRootMoveCommand is `mcharbor env data-root move`: plan a move, start it, follow it, keep an old
@@ -191,7 +199,9 @@ func envDataRootMoveCommand(g *globals) *cobra.Command {
 		Short: "Plan, start and follow moving an environment's workload data to another data root",
 		Long: "Planning, starting and reading need data_root.move and environments.manage granted globally; keeping a\n" +
 			"copy or deleting one early needs data_root.move. Starting a move and deleting a copy early also need a\n" +
-			"live step-up window, which only a signed-in browser session can open: from an API key the server refuses.",
+			"live step-up window, which an API key cannot hold: the server parks such a call for approval instead. An\n" +
+			"operator holding data_root.move approves it in the web interface after stepping up, and the command then\n" +
+			"runs it once (the key needs approvals.run for that). --no-wait prints the approval id and exits.",
 	}
 
 	var items []string
@@ -365,14 +375,19 @@ func envDataRootMoveCommand(g *globals) *cobra.Command {
 func moveStartCommand(g *globals) *cobra.Command {
 	var items []string
 	var grace int
+	var noWait bool
+	var wait time.Duration
 	c := &cobra.Command{
 		Use: "start <env-id> <to-root>", Short: "Start moving the environment's workload data to <to-root>", Args: cobra.ExactArgs(2),
 		Long: "Re-plans the ticked workloads exactly as plan does, commits <to-root> as the data root at once, then moves\n" +
 			"each workload in turn: stop, copy, verify, repoint, start and a 30-minute health window. A failing workload\n" +
 			"is rolled back and the move continues. Without --item every movable workload moves. --grace-hours (0 to 720)\n" +
 			"overrides the environment's grace period for this move. Disruptive: asks on a terminal, --yes skips the prompt.\n" +
-			"Needs a step-up window; read the result with move status.",
-		Example: "  mcharbor env data-root move start k3x9 /srv/mcharbor --item stack:web --grace-hours 48 --yes",
+			"From an API key the server parks the start for approval: the command prints the approval id, waits for an\n" +
+			"operator to approve it after stepping up, then runs it once. --no-wait exits after printing the id; continue\n" +
+			"later with `mcharbor approvals execute <id> --wait`. Read the result with move status.",
+		Example: "  mcharbor env data-root move start k3x9 /srv/mcharbor --item stack:web --grace-hours 48 --yes\n" +
+			"  mcharbor env data-root move start k3x9 /srv/mcharbor --yes --no-wait",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := maintenanceEnvArg(args[0])
 			if err != nil {
@@ -409,6 +424,11 @@ func moveStartCommand(g *globals) *cobra.Command {
 			if err != nil {
 				return explainStepUp(err, "starting a move")
 			}
+			if parkedApprovalID(v) != "" {
+				if v, err = g.followParked(cmd, p, v, noWait, wait); err != nil || v == nil {
+					return err
+				}
+			}
 			if p.format == "table" {
 				moveID := render(lookup(v, "id"))
 				p.Message("move %s started; follow it with: mcharbor env data-root move status %s %s", moveID, id, moveID)
@@ -419,29 +439,54 @@ func moveStartCommand(g *globals) *cobra.Command {
 	}
 	c.Flags().StringArrayVar(&items, "item", nil, "limit the move to one workload, as kind:ref (repeatable)")
 	c.Flags().IntVar(&grace, "grace-hours", 0, "hours the old copy is kept before it is deleted, 0 to 720 (default: the environment's)")
+	addApprovalWaitFlags(c, &noWait, &wait)
 	return c
 }
 
 // moveDeleteNowCommand is `move delete-now`: deletes an old copy before its grace period ends.
 func moveDeleteNowCommand(g *globals) *cobra.Command {
-	return &cobra.Command{
+	var noWait bool
+	var wait time.Duration
+	c := &cobra.Command{
 		Use: "delete-now <env-id> <move-id> <item-id>", Short: "Delete an old copy now instead of after the grace period", Args: cobra.ExactArgs(3),
 		Long: "Skips the rest of the grace period, or deletes a kept copy or one a failed item still holds. The delete gates\n" +
 			"(manifest, committed paths, nothing binding the old copy, a fresh backup when the workload has a plan) run in the\n" +
 			"background and a failing gate keeps the copy: read the item's phase with move status. Irreversible: the files go.\n" +
-			"Pass --confirm <item-id> when not at a terminal. Needs a step-up window.",
+			"Pass --confirm <item-id> when not at a terminal. From an API key the server parks the delete for approval, as\n" +
+			"move start does: the command waits for the approval and then runs it once, or exits at once with --no-wait.",
 		Example: "  mcharbor env data-root move delete-now k3x9 c1a2b3 i7d8e9 --confirm i7d8e9",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := maintenanceEnvArg(args[0])
 			if err != nil {
 				return err
 			}
-			err = g.runAction(cmd, "datarootDeleteItemNow", Irreversible, "delete the old copy", args[2], func(ctx context.Context, a *API) (*http.Response, error) {
+			p, err := g.printer()
+			if err != nil {
+				return err
+			}
+			if err := g.confirm(Irreversible, "delete the old copy", args[2]); err != nil {
+				return err
+			}
+			v, err := g.fetch(cmd, "datarootDeleteItemNow", func(ctx context.Context, a *API) (*http.Response, error) {
 				return a.rawRequest(ctx, http.MethodPost, "/api/data-root/"+id+"/moves/"+url.PathEscape(args[1])+"/items/"+url.PathEscape(args[2])+"/delete-now", nil, nil)
 			})
-			return explainStepUp(err, "deleting an old copy")
+			if err != nil {
+				return explainStepUp(err, "deleting an old copy")
+			}
+			if parkedApprovalID(v) != "" {
+				if v, err = g.followParked(cmd, p, v, noWait, wait); err != nil || v == nil {
+					return err
+				}
+			}
+			if p.format == "table" {
+				p.Message("%s: delete started; follow it with: mcharbor env data-root move status %s %s", args[2], id, args[1])
+				return nil
+			}
+			return p.Object(v, nil)
 		},
 	}
+	addApprovalWaitFlags(c, &noWait, &wait)
+	return c
 }
 
 func mustInt(cmd *cobra.Command, name string) int {

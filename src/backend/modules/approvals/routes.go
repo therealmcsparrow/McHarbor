@@ -40,6 +40,15 @@ func Mount(app *router.AppDeps, push pushc.Notifier) *Handler {
 			r.With(manage).Post("/rules", h.HandleCreateRule, apispec.Request(RuleInput{}), apispec.Response(Rule{}))
 			r.With(manage).Put("/rules/{id}", h.HandleUpdateRule, apispec.Request(RuleInput{}), apispec.Response(Rule{}))
 			r.With(manage).Delete("/rules/{id}", h.HandleDeleteRule)
+			r.With(rules).Get("/settings", h.HandleGetSettings,
+				apispec.Summary("Read the approvals settings"),
+				apispec.Describe("Needs approvals.view or approvals.manage granted globally. stepUpParkExpiryMinutes is how long a call parked because its API key could not step up stays decidable and runnable (default 60, 15 to 4320); the bounds come with it."),
+				apispec.Response(Settings{}))
+			r.With(manage).Put("/settings", h.HandleUpdateSettings,
+				apispec.Summary("Change the approvals settings"),
+				apispec.Describe("Needs approvals.manage granted globally. stepUpParkExpiryMinutes must be 15 to 4320 (400 err.approvals.park_expiry_out_of_range otherwise). Read when a call is parked, so a request already waiting keeps its deadline. Audited as approvals.settings.update at warning severity."),
+				apispec.Request(SettingsInput{}),
+				apispec.Response(Settings{}))
 
 			r.Get("/{id}", h.HandleGet, apispec.Response(Request{}))
 			r.With(decide).Post("/{id}/decide", h.HandleDecide, apispec.Request(DecideInput{}), apispec.Response(Request{}))

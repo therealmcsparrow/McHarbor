@@ -2083,6 +2083,9 @@
           "status": {
             "type": "string"
           },
+          "stepUpScope": {
+            "type": "string"
+          },
           "updatedAt": {
             "type": "string"
           }
@@ -2205,6 +2208,40 @@
           "approverPermission",
           "expiryMinutes",
           "description"
+        ],
+        "type": "object"
+      },
+      "Approvals.Settings": {
+        "properties": {
+          "defaultMinutes": {
+            "type": "integer"
+          },
+          "maxMinutes": {
+            "type": "integer"
+          },
+          "minMinutes": {
+            "type": "integer"
+          },
+          "stepUpParkExpiryMinutes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "stepUpParkExpiryMinutes",
+          "defaultMinutes",
+          "minMinutes",
+          "maxMinutes"
+        ],
+        "type": "object"
+      },
+      "Approvals.SettingsInput": {
+        "properties": {
+          "stepUpParkExpiryMinutes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "stepUpParkExpiryMinutes"
         ],
         "type": "object"
       },
@@ -33131,6 +33168,145 @@
         ]
       }
     },
+    "/api/approvals/settings": {
+      "get": {
+        "description": "Needs approvals.view or approvals.manage granted globally. stepUpParkExpiryMinutes is how long a call parked because its API key could not step up stays decidable and runnable (default 60, 15 to 4320); the bounds come with it.",
+        "operationId": "approvalsGetSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Approvals.Settings"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Read the approvals settings",
+        "tags": [
+          "approvals"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "approvals.view",
+              "approvals.manage"
+            ],
+            "match": "any",
+            "scope": "global"
+          }
+        ]
+      },
+      "put": {
+        "description": "Needs approvals.manage granted globally. stepUpParkExpiryMinutes must be 15 to 4320 (400 err.approvals.park_expiry_out_of_range otherwise). Read when a call is parked, so a request already waiting keeps its deadline. Audited as approvals.settings.update at warning severity.",
+        "operationId": "approvalsUpdateSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Approvals.SettingsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Approvals.Settings"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Change the approvals settings",
+        "tags": [
+          "approvals"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "approvals.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
     "/api/approvals/{id}": {
       "get": {
         "operationId": "approvalsGet",
@@ -50895,7 +51071,7 @@
         }
       ],
       "post": {
-        "description": "Needs data_root.move and environments.manage, both granted globally, and a live step-up window for scope data_root.move (403 err.auth.sudo_required otherwise). Re-plans the ticked items exactly as move-plan does, commits toRoot as the root at once, then moves each ticked workload in turn: stop, copy, verify, seal, repoint, start and a 30-minute health window; a failing workload is rolled back and the move continues. graceHours (0-720) overrides the environment's grace for this move. Answers 202 with the move id. Audited as data_root.move.started plus one data_root.move.workload row per item, at warning severity.",
+        "description": "Needs data_root.move and environments.manage, both granted globally, and a live step-up window for scope data_root.move (403 err.auth.sudo_required otherwise). An API key cannot hold a window: its call is parked as a pending approval instead and answers 202 err.data_root.step_up_parked with data {reason: approval_required, approvalId, category, stepUpScope, requiredApprovers, expiresAt}; an approver holding data_root.move approves it inside their own step-up window, the requester runs it once with POST /api/approvals/{id}/execute, and that one replay passes the step-up check. Re-plans the ticked items exactly as move-plan does, commits toRoot as the root at once, then moves each ticked workload in turn: stop, copy, verify, seal, repoint, start and a 30-minute health window; a failing workload is rolled back and the move continues. graceHours (0-720) overrides the environment's grace for this move. Answers 202 with the move id. Audited as data_root.move.started plus one data_root.move.workload row per item, at warning severity.",
         "operationId": "datarootStartMove",
         "requestBody": {
           "content": {
@@ -51086,7 +51262,7 @@
         }
       ],
       "post": {
-        "description": "Needs data_root.move granted globally and a live step-up window for scope data_root.move (403 err.auth.sudo_required otherwise). Skips the rest of the grace period, or deletes a kept copy or one a failed item still holds (409 err.data_root.item_not_deletable otherwise, or while a delete of it runs). Answers 202 with the item at once; the delete gates (manifest, committed paths, nothing binding the old copy, a fresh backup when the workload has a plan) and the delete run in the background, and the item's phase (backing_up, deleting, done) shows the progress. A failing gate keeps the copy (phase kept) with its reason. One data_root.old_copy.deleted warning audit row with the manifest SHA-256 is written before the files go.",
+        "description": "Needs data_root.move granted globally and a live step-up window for scope data_root.move (403 err.auth.sudo_required otherwise). An API key cannot hold a window: its call is parked as a pending approval instead and answers 202 err.data_root.step_up_parked with data {reason: approval_required, approvalId, category, stepUpScope, requiredApprovers, expiresAt}; an approver holding data_root.move approves it inside their own step-up window, the requester runs it once with POST /api/approvals/{id}/execute, and that one replay passes the step-up check. Skips the rest of the grace period, or deletes a kept copy or one a failed item still holds (409 err.data_root.item_not_deletable otherwise, or while a delete of it runs). Answers 202 with the item at once; the delete gates (manifest, committed paths, nothing binding the old copy, a fresh backup when the workload has a plan) and the delete run in the background, and the item's phase (backing_up, deleting, done) shows the progress. A failing gate keeps the copy (phase kept) with its reason. One data_root.old_copy.deleted warning audit row with the manifest SHA-256 is written before the files go.",
         "operationId": "datarootDeleteItemNow",
         "responses": {
           "201": {

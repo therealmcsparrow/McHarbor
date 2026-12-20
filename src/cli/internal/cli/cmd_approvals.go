@@ -7,6 +7,7 @@ import (
 	"context"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -86,5 +87,132 @@ func addApprovalsCommands(root *cobra.Command, g *globals) {
 		},
 	})
 	ap.AddCommand(rules)
+	ap.AddCommand(approvalGetCommand(g), approvalExecuteCommand(g), approvalSettingsCommand(g))
 	root.AddCommand(ap)
+}
+
+// approvalColumns is the one-request view of get.
+var approvalColumns = []Column{
+	{Header: "ID", Path: "id"}, {Header: "CATEGORY", Path: "category"}, {Header: "STATUS", Path: "status"},
+	{Header: "REQUESTER", Path: "requesterName"}, {Header: "RESOURCE", Path: "resourceName"},
+	{Header: "APPROVALS", Path: "approvalsCount"}, {Header: "REQUIRED", Path: "requiredApprovers"},
+	{Header: "STEP-UP", Path: "stepUpScope"}, {Header: "EXPIRES", Path: "expiresAt"}, {Header: "RESULT", Path: "resultStatus"},
+}
+
+// approvalGetCommand is `approvals get`: one request's state, for a script following a held or parked call.
+func approvalGetCommand(g *globals) *cobra.Command {
+	return &cobra.Command{
+		Use: "get <approval-id>", Short: "Show one approval request and its status", Args: cobra.ExactArgs(1),
+		Long: "Status is pending, approved, denied, expired, cancelled, executing or executed. Your own requests are\n" +
+			"always readable; anyone else's needs approvals.view or approvals.decide.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			p, err := g.printer()
+			if err != nil {
+				return err
+			}
+			v, err := g.fetch(cmd, "approvalsGet", func(ctx context.Context, a *API) (*http.Response, error) {
+				return a.c.ApprovalsGet(ctx, args[0])
+			})
+			if err != nil {
+				return err
+			}
+			return p.Object(v, approvalColumns)
+		},
+	}
+}
+
+// approvalExecuteCommand is `approvals execute`: runs an approved request once, as its requester. With
+// --wait it first waits for the decision, which is how a call parked with --no-wait is picked up again.
+func approvalExecuteCommand(g *globals) *cobra.Command {
+	var waitFor bool
+	var wait time.Duration
+	c := &cobra.Command{
+		Use: "execute <approval-id>", Short: "Run your own approved request once", Args: cobra.ExactArgs(1),
+		Long: "Replays the request exactly as it was held, once; every permission is checked again now. Only the\n" +
+			"requester may run it, and a request parked because an API key could not step up runs only through that\n" +
+			"same key. Needs approvals.run (or account.self.manage) on the key. --wait first waits for the decision.\n" +
+			"Disruptive: asks on a terminal, --yes skips the prompt.",
+		Example: "  mcharbor approvals execute cq1a2b3 --yes\n  mcharbor approvals execute cq1a2b3 --wait --yes",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			p, err := g.printer()
+			if err != nil {
+				return err
+			}
+			if err := g.confirm(Disruptive, "run the approved request", args[0]); err != nil {
+				return err
+			}
+			var v any
+			if waitFor {
+				v, err = g.waitForApproval(cmd, args[0], wait)
+			} else {
+				v, err = g.executeApproval(cmd, args[0])
+			}
+			if err != nil {
+				return err
+			}
+			if p.format == "table" {
+				p.Message("approval %s: ran", args[0])
+				if v != nil {
+					return p.Object(v, nil)
+				}
+				return nil
+			}
+			return p.Object(v, nil)
+		},
+	}
+	c.Flags().BoolVar(&waitFor, "wait", false, "wait for the request to be approved, then run it")
+	c.Flags().DurationVar(&wait, "wait-for", 0, "how long --wait waits before giving up (default: until the request expires; the request stays open)")
+	return c
+}
+
+// approvalSettingsColumns is the view of `approvals settings get`.
+var approvalSettingsColumns = []Column{
+	{Header: "PARKED EXPIRY (MIN)", Path: "stepUpParkExpiryMinutes"}, {Header: "DEFAULT", Path: "defaultMinutes"},
+	{Header: "MIN", Path: "minMinutes"}, {Header: "MAX", Path: "maxMinutes"},
+}
+
+// approvalSettingsCommand is `approvals settings get|set`: how long a call parked because its API key
+// could not step up stays open.
+func approvalSettingsCommand(g *globals) *cobra.Command {
+	st := &cobra.Command{Use: "settings", Short: "Read or change the approvals settings"}
+	st.AddCommand(&cobra.Command{
+		Use: "get", Short: "Show the approvals settings", Args: cobra.NoArgs,
+		Long: "PARKED EXPIRY is how many minutes a call parked because its API key could not step up stays open\n" +
+			"to approve and run. Needs approvals.view or approvals.manage.",
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			p, err := g.printer()
+			if err != nil {
+				return err
+			}
+			v, err := g.fetch(cmd, "approvalsGetSettings", func(ctx context.Context, a *API) (*http.Response, error) {
+				return a.c.ApprovalsGetSettings(ctx)
+			})
+			if err != nil {
+				return err
+			}
+			return p.Object(v, approvalSettingsColumns)
+		},
+	})
+	var expiry time.Duration
+	set := &cobra.Command{
+		Use: "set", Short: "Change the approvals settings", Args: cobra.NoArgs,
+		Long: "--parked-expiry is 15m to 72h, whole minutes. A request already parked keeps its deadline. Needs\n" +
+			"approvals.manage. Reversible: runs without asking.",
+		Example: "  mcharbor approvals settings set --parked-expiry 4h",
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if !cmd.Flags().Changed("parked-expiry") {
+				return usageError("--parked-expiry is required")
+			}
+			if expiry%time.Minute != 0 || expiry < 15*time.Minute || expiry > 72*time.Hour {
+				return usageError("--parked-expiry must be whole minutes from 15m to 72h, not %s", expiry)
+			}
+			in := client.ApprovalsSettingsInput{StepUpParkExpiryMinutes: int(expiry / time.Minute)}
+			return g.runAction(cmd, "approvalsUpdateSettings", Reversible, "update", "approvals settings", func(ctx context.Context, a *API) (*http.Response, error) {
+				return a.c.ApprovalsUpdateSettings(ctx, in)
+			})
+		},
+	}
+	set.Flags().DurationVar(&expiry, "parked-expiry", 0, "how long a parked step-up request stays open, 15m to 72h")
+	st.AddCommand(set)
+	return st
 }

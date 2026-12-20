@@ -624,6 +624,7 @@ type ApprovalsRequest struct {
 	SourcePlugin       *string             `json:"sourcePlugin,omitempty"`
 	SourceSubject      *string             `json:"sourceSubject,omitempty"`
 	Status             string              `json:"status"`
+	StepUpScope        *string             `json:"stepUpScope,omitempty"`
 	UpdatedAt          string              `json:"updatedAt"`
 }
 
@@ -657,6 +658,19 @@ type ApprovalsRuleInput struct {
 	EnvironmentId      *string `json:"environmentId,omitempty"`
 	ExpiryMinutes      int     `json:"expiryMinutes"`
 	RequiredApprovers  int     `json:"requiredApprovers"`
+}
+
+// ApprovalsSettings defines model for Approvals.Settings.
+type ApprovalsSettings struct {
+	DefaultMinutes          int `json:"defaultMinutes"`
+	MaxMinutes              int `json:"maxMinutes"`
+	MinMinutes              int `json:"minMinutes"`
+	StepUpParkExpiryMinutes int `json:"stepUpParkExpiryMinutes"`
+}
+
+// ApprovalsSettingsInput defines model for Approvals.SettingsInput.
+type ApprovalsSettingsInput struct {
+	StepUpParkExpiryMinutes int `json:"stepUpParkExpiryMinutes"`
 }
 
 // AppstoreInstallRequest defines model for Appstore.InstallRequest.
@@ -10975,6 +10989,9 @@ type ApprovalsCreateRuleJSONRequestBody = ApprovalsRuleInput
 // ApprovalsUpdateRuleJSONRequestBody defines body for ApprovalsUpdateRule for application/json ContentType.
 type ApprovalsUpdateRuleJSONRequestBody = ApprovalsRuleInput
 
+// ApprovalsUpdateSettingsJSONRequestBody defines body for ApprovalsUpdateSettings for application/json ContentType.
+type ApprovalsUpdateSettingsJSONRequestBody = ApprovalsSettingsInput
+
 // ApprovalsDecideJSONRequestBody defines body for ApprovalsDecide for application/json ContentType.
 type ApprovalsDecideJSONRequestBody = ApprovalsDecideInput
 
@@ -12183,6 +12200,14 @@ type ClientInterface interface {
 	ApprovalsUpdateRuleWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	ApprovalsUpdateRule(ctx context.Context, id string, body ApprovalsUpdateRuleJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ApprovalsGetSettings request
+	ApprovalsGetSettings(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ApprovalsUpdateSettingsWithBody request with any body
+	ApprovalsUpdateSettingsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	ApprovalsUpdateSettings(ctx context.Context, body ApprovalsUpdateSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ApprovalsGet request
 	ApprovalsGet(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -16893,6 +16918,42 @@ func (c *Client) ApprovalsUpdateRuleWithBody(ctx context.Context, id string, con
 
 func (c *Client) ApprovalsUpdateRule(ctx context.Context, id string, body ApprovalsUpdateRuleJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewApprovalsUpdateRuleRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApprovalsGetSettings(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApprovalsGetSettingsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApprovalsUpdateSettingsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApprovalsUpdateSettingsRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApprovalsUpdateSettings(ctx context.Context, body ApprovalsUpdateSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApprovalsUpdateSettingsRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -35631,6 +35692,73 @@ func NewApprovalsUpdateRuleRequestWithBody(server string, id string, contentType
 	}
 
 	operationPath := fmt.Sprintf("/api/approvals/rules/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PUT", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewApprovalsGetSettingsRequest generates requests for ApprovalsGetSettings
+func NewApprovalsGetSettingsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/approvals/settings")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewApprovalsUpdateSettingsRequest calls the generic ApprovalsUpdateSettings builder with application/json body
+func NewApprovalsUpdateSettingsRequest(server string, body ApprovalsUpdateSettingsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewApprovalsUpdateSettingsRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewApprovalsUpdateSettingsRequestWithBody generates requests for ApprovalsUpdateSettings with any type of body
+func NewApprovalsUpdateSettingsRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/approvals/settings")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -78895,6 +79023,14 @@ type ClientWithResponsesInterface interface {
 
 	ApprovalsUpdateRuleWithResponse(ctx context.Context, id string, body ApprovalsUpdateRuleJSONRequestBody, reqEditors ...RequestEditorFn) (*ApprovalsUpdateRuleResponse, error)
 
+	// ApprovalsGetSettingsWithResponse request
+	ApprovalsGetSettingsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ApprovalsGetSettingsResponse, error)
+
+	// ApprovalsUpdateSettingsWithBodyWithResponse request with any body
+	ApprovalsUpdateSettingsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApprovalsUpdateSettingsResponse, error)
+
+	ApprovalsUpdateSettingsWithResponse(ctx context.Context, body ApprovalsUpdateSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*ApprovalsUpdateSettingsResponse, error)
+
 	// ApprovalsGetWithResponse request
 	ApprovalsGetWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*ApprovalsGetResponse, error)
 
@@ -84747,6 +84883,66 @@ func (r ApprovalsUpdateRuleResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r ApprovalsUpdateRuleResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ApprovalsGetSettingsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *ApprovalsSettings `json:"data,omitempty"`
+		Message *string            `json:"message,omitempty"`
+		Success bool               `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r ApprovalsGetSettingsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ApprovalsGetSettingsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ApprovalsUpdateSettingsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *ApprovalsSettings `json:"data,omitempty"`
+		Message *string            `json:"message,omitempty"`
+		Success bool               `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r ApprovalsUpdateSettingsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ApprovalsUpdateSettingsResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -113699,6 +113895,32 @@ func (c *ClientWithResponses) ApprovalsUpdateRuleWithResponse(ctx context.Contex
 	return ParseApprovalsUpdateRuleResponse(rsp)
 }
 
+// ApprovalsGetSettingsWithResponse request returning *ApprovalsGetSettingsResponse
+func (c *ClientWithResponses) ApprovalsGetSettingsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ApprovalsGetSettingsResponse, error) {
+	rsp, err := c.ApprovalsGetSettings(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApprovalsGetSettingsResponse(rsp)
+}
+
+// ApprovalsUpdateSettingsWithBodyWithResponse request with arbitrary body returning *ApprovalsUpdateSettingsResponse
+func (c *ClientWithResponses) ApprovalsUpdateSettingsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApprovalsUpdateSettingsResponse, error) {
+	rsp, err := c.ApprovalsUpdateSettingsWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApprovalsUpdateSettingsResponse(rsp)
+}
+
+func (c *ClientWithResponses) ApprovalsUpdateSettingsWithResponse(ctx context.Context, body ApprovalsUpdateSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*ApprovalsUpdateSettingsResponse, error) {
+	rsp, err := c.ApprovalsUpdateSettings(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApprovalsUpdateSettingsResponse(rsp)
+}
+
 // ApprovalsGetWithResponse request returning *ApprovalsGetResponse
 func (c *ClientWithResponses) ApprovalsGetWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*ApprovalsGetResponse, error) {
 	rsp, err := c.ApprovalsGet(ctx, id, reqEditors...)
@@ -129165,6 +129387,122 @@ func ParseApprovalsUpdateRuleResponse(rsp *http.Response) (*ApprovalsUpdateRuleR
 			Data    *ApprovalsRule `json:"data,omitempty"`
 			Message *string        `json:"message,omitempty"`
 			Success bool           `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseApprovalsGetSettingsResponse parses an HTTP response from a ApprovalsGetSettingsWithResponse call
+func ParseApprovalsGetSettingsResponse(rsp *http.Response) (*ApprovalsGetSettingsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ApprovalsGetSettingsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *ApprovalsSettings `json:"data,omitempty"`
+			Message *string            `json:"message,omitempty"`
+			Success bool               `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseApprovalsUpdateSettingsResponse parses an HTTP response from a ApprovalsUpdateSettingsWithResponse call
+func ParseApprovalsUpdateSettingsResponse(rsp *http.Response) (*ApprovalsUpdateSettingsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ApprovalsUpdateSettingsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *ApprovalsSettings `json:"data,omitempty"`
+			Message *string            `json:"message,omitempty"`
+			Success bool               `json:"success"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err

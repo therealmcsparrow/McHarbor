@@ -9,7 +9,7 @@ import { MutationConfirmDialog } from '@resources/components/ui/MutationConfirmD
 import { PasswordInput } from '@resources/components/ui/PasswordInput';
 import { Textarea } from '@resources/components/ui/Textarea';
 import { PERM } from '@core/auth/permissionKeys';
-import { needsStepUp, useDecideApproval, type ApprovalRequest } from '../../hooks/useApprovals';
+import { needsStepUp, stepUpScopeOf, useDecideApproval, type ApprovalRequest } from '../../hooks/useApprovals';
 
 type ApprovalDecisionDialogProps = {
   request: ApprovalRequest | null;
@@ -24,7 +24,8 @@ export function ApprovalDecisionDialog({ request, approve, onOpenChange }: Appro
   const [note, setNote] = useState('');
   const [password, setPassword] = useState('');
   const [totpCode, setTotpCode] = useState('');
-  const stepUp = needsStepUp(request);
+  const stepUp = needsStepUp(request, approve);
+  const scope = stepUpScopeOf(request);
 
   const values = {
     category: request ? categoryLabel(request.category) : '',
@@ -58,7 +59,7 @@ export function ApprovalDecisionDialog({ request, approve, onOpenChange }: Appro
         id: request?.id ?? '',
         approve,
         note,
-        stepUp: stepUp ? { password: password || undefined, totpCode: totpCode || undefined } : undefined,
+        stepUp: stepUp ? { scope, password: password || undefined, totpCode: totpCode || undefined } : undefined,
       }}
     >
       <label className="block space-y-1">
@@ -72,7 +73,11 @@ export function ApprovalDecisionDialog({ request, approve, onOpenChange }: Appro
       </label>
       {stepUp && (
         <div className="space-y-2">
-          <p className="text-xs text-muted-foreground">{t('governance.approvals.stepUpHint')}</p>
+          <p className="text-xs text-muted-foreground">
+            {request?.stepUpScope
+              ? t('governance.approvals.stepUpHintScope', { scope })
+              : t('governance.approvals.stepUpHint')}
+          </p>
           <label className="block space-y-1">
             <span className="text-xs font-medium text-muted-foreground">{t('governance.approvals.password')}</span>
             <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} />

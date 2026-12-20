@@ -1265,7 +1265,8 @@
       "user.delete": "Supprimer un utilisateur",
       "role.delete": "Supprimer un rôle",
       "secret.reveal": "Afficher un secret à deux personnes",
-      "secret.policy": "Assouplir la politique d'un secret protégé"
+      "secret.policy": "Assouplir la politique d'un secret protégé",
+      "data_root.move": "Déplacer une racine de données ou supprimer une ancienne copie (demandé depuis une clé d'API)"
     },
     "status": {
       "any": "Tous les statuts",
@@ -1301,6 +1302,8 @@
       "notePlaceholder": "Pourquoi vous avez décidé ainsi (consigné dans le journal d'audit)",
       "noteQuoted": "“{{note}}”",
       "stepUpHint": "Décider d'une demande de secret exige une nouvelle confirmation que c'est bien vous : votre mot de passe ou un code de votre authentificateur.",
+      "stepUpHintScope": "Approuver exécute une action qui exige une réauthentification pour {{scope}}. Une clé d'API ne peut pas la fournir, votre confirmation la remplace donc : votre mot de passe ou un code de votre authentificateur.",
+      "stepUpParkHint": "Demandé depuis une clé d'API. Une fois approuvé, il s'exécute une seule fois depuis cette clé (mcharbor approvals execute), pas d'ici.",
       "password": "Mot de passe",
       "totp": "Code d'authentification",
       "executeTitle": "Exécuter l'action approuvée ?",
@@ -1316,6 +1319,13 @@
       "denied": "Demande refusée",
       "executed": "Action approuvée exécutée",
       "cancelled": "Demande retirée"
+    },
+    "approvalSettings": {
+      "title": "Paramètres d'approbation",
+      "description": "Durée pendant laquelle une demande mise en attente, parce qu'une clé d'API n'a pas pu se réauthentifier, reste ouverte à l'approbation et à l'exécution.",
+      "parkExpiry": "Expiration des demandes en attente (minutes)",
+      "parkExpiryHint": "De {{min}} à {{max}} minutes, {{default}} par défaut. Une demande déjà en attente garde son échéance.",
+      "saved": "Paramètres d'approbation enregistrés"
     },
     "rules": {
       "title": "Règles d'approbation",

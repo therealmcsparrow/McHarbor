@@ -236,6 +236,9 @@ You need all three:
 - a live **step-up** window for the scope `data_root.move`. Without it the answer is 403
   `err.auth.sudo_required`.
 
+From an API key the server does not refuse: an API key cannot hold a step-up window, so the call
+is **parked as an approval** instead (see [From an API key: parked for approval](#from-an-api-key-parked-for-approval)).
+
 The route plans the ticked items again, exactly as `move-plan` does, so a plan that no longer
 fits is refused. It answers 202 with `{ "id": "<move id>" }` and the move runs on in the
 background. Audit rows, at `warning` severity: one `data_root.move.started` with the old and
@@ -248,8 +251,49 @@ the total downtime, warns that writes made during the health window are lost if 
 is rolled back, and asks for your password or authenticator code (the step-up).
 
 Starting a move and deleting an old copy early need a step-up window, which only a signed-in
-browser session can hold. The CLI has both commands, but with an API key the server answers
-403 `err.auth.sudo_required` and the CLI tells you to do it in the web interface.
+browser session can hold. From an API key (the CLI, a script) the request is parked for approval
+instead of refused.
+
+### From an API key: parked for approval
+
+When `POST /moves` or `POST …/items/{itemId}/delete-now` comes from an API key, the route still
+checks `data_root.move` (and `environments.manage` for a start) first; a key that lacks them is
+refused as before. A key that holds them is **parked**: the server stores the exact request
+(body encrypted) as a pending approval and answers 202 `err.data_root.step_up_parked` with
+`data`:
+
+| Field | Meaning |
+|---|---|
+| `reason` | `approval_required`, the same reason a rule-held request carries |
+| `approvalId` | The approval to follow |
+| `category` | `data_root.move` (shown as *Move a data root or delete an old copy (asked from an API key)*) |
+| `stepUpScope` | `data_root.move` |
+| `requiredApprovers` | 1 |
+| `expiresAt` | The parked request expiry after parking (default one hour; an administrator sets 15 minutes to 72 hours under **Approval settings**, read when the call is parked); an approved request must also be run before then |
+
+Nothing changes on disk and the root is not committed. Sending the same call again while it is
+open hands back the same approval.
+
+To approve, an operator needs `approvals.decide` and `data_root.move`, and must step up for
+`data_root.move` on their own signed-in session: the decision dialog asks for a password or an
+authenticator code. That step-up stands in for the one the key could not give. Denying needs no
+step-up. A service principal deciding on someone's behalf, or an API key, cannot approve one.
+The requester cannot approve their own.
+
+Once approved, the requester runs it with `POST /api/approvals/{id}/execute` **through the same
+API key** that parked it (the key needs `approvals.run` or `account.self.manage`); another key or
+a browser session gets 403 reason `not_requester` and the approval stays unspent. The execute
+call arms a one-time replay token, bound to the approval id, the requester, the key, the method
+and the path, valid for two minutes and stored only as a hash, and replays the request through
+the full router. Every route gate runs again, per-user and resource-scoped denies included, and
+the step-up check accepts that one replay once; a second execute, a reused or forged token, or
+one past its two minutes is refused (403 `err.auth.sudo_required` for the token, 409 for a
+second execute). The **Run now** button is not shown for a parked request.
+
+Audit rows: `approval.request` when parked (details name the step-up scope),
+`approval.approve` or `approval.deny`, `approval.execute` with the replay's result, and
+`data_root.step_up.replayed` (warning) when the route accepts the replay, followed by the
+move's own rows.
 
 ### Progress
 
@@ -392,16 +436,19 @@ decides the group of new files. The old copy keeps its original bits.
 ## Command line
 
 `mcharbor env data-root move` plans, starts and follows a move, keeps an old copy and deletes
-one early. `start` and `delete-now` need the step-up window, so from an API key they are refused
-by the server (403 `err.auth.sudo_required`).
+one early. `start` and `delete-now` need the step-up window, which an API key cannot hold: the
+server parks them for approval, and the command prints the approval id, waits for an operator to
+approve it, then runs it once and prints the result. `--no-wait` prints the id and exits; continue
+later with `mcharbor approvals execute <id> --wait`. `--wait-for <duration>`
+bounds the wait (default: until the request expires); a denied, expired or withdrawn request exits 1 with nothing run.
 
 | Command | What it does | Permissions |
 |---|---|---|
 | `mcharbor env data-root move plan <env-id> <to-root> [--item kind:ref …]` | Prints the plan. Exits 1 when the ticked workloads do not fit the target; the plan is still printed. | `environments.manage` and `data_root.move`, both global |
 | `mcharbor env data-root move status <env-id> [move-id]` | Lists the moves, or shows one move with each item's phase and countdown. `--page`, `--per-page`. | `environments.manage`, global |
 | `mcharbor env data-root move keep <env-id> <move-id> <item-id>` | Cancels the scheduled delete of an old copy. | `data_root.move`, global |
-| `mcharbor env data-root move start <env-id> <to-root> [--item kind:ref …] [--grace-hours 0-720]` | Starts the move. Disruptive: asks unless `--yes`. Prints the move id. | `environments.manage` and `data_root.move`, both global, plus a step-up |
-| `mcharbor env data-root move delete-now <env-id> <move-id> <item-id>` | Deletes an old copy now. Irreversible: needs `--confirm <item-id>`. | `data_root.move`, global, plus a step-up |
+| `mcharbor env data-root move start <env-id> <to-root> [--item kind:ref …] [--grace-hours 0-720] [--no-wait] [--wait-for <duration>]` | Starts the move. Disruptive: asks unless `--yes`. From an API key it waits for the approval, runs it and prints the move id. | `environments.manage` and `data_root.move`, both global; `approvals.run` to run the approved request |
+| `mcharbor env data-root move delete-now <env-id> <move-id> <item-id> [--no-wait] [--wait-for <duration>]` | Deletes an old copy now. Irreversible: needs `--confirm <item-id>`. Waits for the approval as `start` does. | `data_root.move`, global; `approvals.run` to run the approved request |
 
 ## Routes
 
@@ -411,12 +458,12 @@ permission check.
 | Method and path | Permissions |
 |---|---|
 | `POST /move-plan` | `environments.manage` and `data_root.move`, both global |
-| `POST /moves` | `environments.manage` and `data_root.move`, both global, plus a step-up window for `data_root.move` |
+| `POST /moves` | `environments.manage` and `data_root.move`, both global, plus a step-up window for `data_root.move` (an API key's call is parked for approval) |
 | `GET /moves` | `environments.manage`, global |
 | `GET /moves/{moveId}` | `environments.manage`, global |
 | `GET /old-copies` | `environments.manage`, global |
 | `POST /moves/{moveId}/items/{itemId}/keep` | `data_root.move`, global |
-| `POST /moves/{moveId}/items/{itemId}/delete-now` | `data_root.move`, global, plus a step-up window for `data_root.move` |
+| `POST /moves/{moveId}/items/{itemId}/delete-now` | `data_root.move`, global, plus a step-up window for `data_root.move` (an API key's call is parked for approval) |
 
 `data_root.move` is not in any role preset. Grant it on purpose.
 
@@ -476,4 +523,5 @@ Responses carry the code in `code`. A reason on a move item (`errorCode`) uses t
 | `err.data_root.participant_forbidden` | Your account lacks the plugin's own permission to list its workloads, so they are not in the plan. Ask an administrator to grant it, then plan the move again. |
 | `err.data_root.participant_unavailable` | A plugin participant could not answer the plan. It is listed as unavailable. |
 | `err.data_root.daemon_not_local` | The environment's Docker daemon does not run on the host McHarbor runs on, so a local check is refused. |
-| `err.auth.sudo_required` | The route needs a live step-up window for `data_root.move`. 403. |
+| `err.auth.sudo_required` | The route needs a live step-up window for `data_root.move`, or a replay token was reused, forged or expired. 403. |
+| `err.data_root.step_up_parked` | 202, not an error: an API key's call was parked for approval; `data.approvalId` names it. |

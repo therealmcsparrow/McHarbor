@@ -1265,7 +1265,8 @@
       "user.delete": "Excluir usuário",
       "role.delete": "Excluir função",
       "secret.reveal": "Revelar um segredo de duas pessoas",
-      "secret.policy": "Aliviar a política de um segredo protegido"
+      "secret.policy": "Aliviar a política de um segredo protegido",
+      "data_root.move": "Mover uma raiz de dados ou eliminar uma cópia antiga (pedido a partir de uma chave de API)"
     },
     "status": {
       "any": "Qualquer status",
@@ -1301,6 +1302,8 @@
       "notePlaceholder": "Por que você decidiu assim (registrado no log de auditoria)",
       "noteQuoted": "“{{note}}”",
       "stepUpHint": "Decidir um pedido de segredo precisa de uma confirmação recente de que é você: a sua palavra-passe ou um código do autenticador.",
+      "stepUpHintScope": "Aprovar executa uma ação que precisa de uma reautenticação para {{scope}}. Uma chave de API não a pode dar, por isso a sua confirmação toma o seu lugar: a sua palavra-passe ou um código do autenticador.",
+      "stepUpParkHint": "Pedido a partir de uma chave de API. Depois de aprovado, corre uma vez a partir dessa chave (mcharbor approvals execute), não a partir daqui.",
       "password": "Palavra-passe",
       "totp": "Código de autenticação",
       "executeTitle": "Executar a ação aprovada?",
@@ -1316,6 +1319,13 @@
       "denied": "Solicitação negada",
       "executed": "Ação aprovada executada",
       "cancelled": "Solicitação retirada"
+    },
+    "approvalSettings": {
+      "title": "Definições de aprovação",
+      "description": "Durante quanto tempo um pedido em espera, porque uma chave de API não se pôde reautenticar, fica aberto para aprovar e executar.",
+      "parkExpiry": "Expiração de pedidos em espera (minutos)",
+      "parkExpiryHint": "De {{min}} a {{max}} minutos, predefinição {{default}}. Um pedido já em espera mantém o seu prazo.",
+      "saved": "Definições de aprovação guardadas"
     },
     "rules": {
       "title": "Regras de aprovação",

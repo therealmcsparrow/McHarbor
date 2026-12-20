@@ -18,6 +18,7 @@ import (
 
 	coreagent "github.com/therealmcsparrow/mcharbor/core/agent"
 	"github.com/therealmcsparrow/mcharbor/core/audit"
+	approvalsc "github.com/therealmcsparrow/mcharbor/core/contracts/approvals"
 	"github.com/therealmcsparrow/mcharbor/core/contracts/backup"
 	dr "github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
 	"github.com/therealmcsparrow/mcharbor/core/hooks"
@@ -153,6 +154,9 @@ type Service struct {
 	requesterOK func(ctx context.Context, userID string) (bool, error)
 	holds       func(envID string) bool
 	leads       func(ctx context.Context) bool
+	// parker parks a move start or early delete from an API key for approval and spends the one
+	// approved replay; nil (no approvals module) refuses such a call with 403 as before.
+	parker approvalsc.StepUpParker
 }
 
 // auditRecorder is the part of *audit.Logger the engine writes through; RecordContext returns
