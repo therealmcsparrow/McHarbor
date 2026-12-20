@@ -712,24 +712,53 @@ func TestPlanningNetworkFollowsTheDefinition(t *testing.T) {
 	}
 }
 
-// fakeAgentTarget is a recording target that says it runs on an agent.
-type fakeAgentTarget struct{ *fakeTarget }
+// fakeAgentTarget is a recording target that says it runs on an agent; syntaxErr is what its
+// BUILDKIT_SYNTAX readiness answers (nil for an agent new enough).
+type fakeAgentTarget struct {
+	*fakeTarget
+	syntaxErr error
+}
 
-func (fakeAgentTarget) agent() {}
+func (f fakeAgentTarget) syntaxReady() error { return f.syntaxErr }
 
-// TestRailpackOnAnAgentBuilderIsRefusedBeforeAnythingRuns: an agent reserves BUILDKIT_SYNTAX, so
-// the run stops before it stages a volume or starts a helper, with a message that says why.
-func TestRailpackOnAnAgentBuilderIsRefusedBeforeAnythingRuns(t *testing.T) {
+// oldAgent is an agent target below coreagent.BuildxSyntaxMinBuild.
+func oldAgent() fakeAgentTarget {
+	return fakeAgentTarget{&fakeTarget{}, fmt.Errorf("%w: %w", ErrRailpackNeedsNewerAgent, coreagent.ErrBuildxSyntaxUnsupported)}
+}
+
+// TestRailpackOnAnOldAgentBuilderIsRefusedBeforeAnythingRuns: an agent that predates the
+// BUILDKIT_SYNTAX exception would refuse the frontend argument, so the run stops before it
+// stages a volume or starts a helper, with a message that says why.
+func TestRailpackOnAnOldAgentBuilderIsRefusedBeforeAnythingRuns(t *testing.T) {
 	repoDir, branch := localRepo(t, map[string]string{"package.json": "{}"})
 	svc, _ := newTestService(t)
 	fake := newFakeBP()
 	wire(svc, fake)
-	svc.buildxFor = func(context.Context, string) (buildxTarget, error) { return fakeAgentTarget{&fakeTarget{}}, nil }
+	svc.buildxFor = func(context.Context, string) (buildxTarget, error) { return oldAgent(), nil }
 	err := svc.build(context.Background(), packDef(BuilderRailpack, repoDir, branch), &Run{ID: "r-ag"}, &runLog{})
-	if !errors.Is(err, ErrRailpackNeedsLocalBuilder) {
+	if !errors.Is(err, ErrRailpackNeedsNewerAgent) {
 		t.Fatalf("err = %v", err)
 	}
 	if len(fake.order) != 0 || len(fake.volumes) != 0 {
 		t.Fatalf("helpers ran before the refusal: %d containers, %d volumes", len(fake.order), len(fake.volumes))
+	}
+}
+
+// TestRailpackRunsOnANewAgentBuilder: an agent that accepts BUILDKIT_SYNTAX builds Railpack like
+// a local builder, and the payload carries exactly the frontend the agent allows.
+func TestRailpackRunsOnANewAgentBuilder(t *testing.T) {
+	repoDir, branch := localRepo(t, map[string]string{"package.json": "{}"})
+	svc, _ := newTestService(t)
+	fake := newFakeBP()
+	fake.tool = railpackTool(t)
+	target := wire(svc, fake)
+	svc.buildxFor = func(context.Context, string) (buildxTarget, error) {
+		return fakeAgentTarget{fakeTarget: target}, nil
+	}
+	if err := svc.build(context.Background(), packDef(BuilderRailpack, repoDir, branch), &Run{ID: "r-ag2"}, &runLog{}); err != nil {
+		t.Fatalf("build on a new agent: %v", err)
+	}
+	if target.runs != 1 || target.got.BuildArgs[coreagent.BuildxSyntaxArg] != coreagent.RailpackFrontendImage {
+		t.Fatalf("runs = %d, payload args = %v", target.runs, target.got.BuildArgs)
 	}
 }

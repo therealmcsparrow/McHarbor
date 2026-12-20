@@ -32,6 +32,10 @@ var (
 	// ErrLinkedInUse means a credential field still links the secret; Delete
 	// returns it whatever force says, because removing it would empty the field.
 	ErrLinkedInUse = errors.New("secret is linked by a credential field")
+	// ErrLinkedScopeChange means a scope change was refused because a credential
+	// field links the secret: config links would stop reading it while column
+	// links kept doing so, so the two kinds of link would disagree.
+	ErrLinkedScopeChange = errors.New("a linked secret cannot change scope")
 )
 
 // linkResourcePrefix starts a link reference's resource_type, so the delete
@@ -500,7 +504,47 @@ func linkReferences(ctx context.Context, q querier, secretID string) ([]SecretRe
 			out = append(out, ref)
 		}
 	}
+	if err := withLiveLinkNames(ctx, q, out); err != nil {
+		return nil, err
+	}
 	return out, nil
+}
+
+// identityProviderLabel addresses identity_providers, a config-link owner the
+// LegacyCatalog does not list because it has no credential column.
+var identityProviderLabel = LegacyColumn{Table: "identity_providers", IDColumn: "id", LabelColumn: "name"}
+
+// withLiveLinkNames replaces the resource name a link reference recorded at link
+// time with the row's current name, so a renamed registry, repository, location,
+// provider or channel shows under its new name. A row that is gone or a table
+// without a name column keeps the recorded one.
+func withLiveLinkNames(ctx context.Context, q querier, refs []SecretReference) error {
+	tables := linkTables()
+	tables[identityProviderLabel.Table] = identityProviderLabel
+	for i := range refs {
+		if !strings.HasPrefix(refs[i].ResourceType, linkResourcePrefix) {
+			continue
+		}
+		spec, known := tables[strings.TrimPrefix(refs[i].ResourceType, linkResourcePrefix)]
+		if !known || spec.LabelColumn == "" {
+			continue
+		}
+		var name sql.NullString
+		err := q.QueryRowContext(ctx, fmt.Sprintf( // SQL identifier: table and column names come from the compiled-in LegacyCatalog
+			"SELECT %s FROM %s WHERE %s = ?", spec.LabelColumn, spec.Table, spec.IDColumn,
+		), refs[i].ResourceID).Scan(&name)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return fmt.Errorf("reading the name of link target %s %s: %w", spec.Table, refs[i].ResourceID, err)
+		}
+		if name.Valid && name.String != "" {
+			live := name.String
+			refs[i].ResourceName = &live
+		}
+	}
+	return nil
 }
 
 // PruneOrphanedLinkReferences deletes link references whose row is gone, such as

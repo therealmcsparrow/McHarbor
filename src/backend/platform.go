@@ -480,7 +480,7 @@ func (p *platform) startCollectors() error {
 	// that node, and its pushed stats are read from there rather than re-pulled here.
 	p.agentPool.SetRemoteResolver(p.nodeLink.RemoteAgent)
 
-	p.dockerPool = docker.NewClientPool(database, p.agentPool, logger, dockerRelay(p.nodeLink))
+	p.dockerPool = docker.NewClientPool(database, p.agentPool, logger, dockerRelay(p.nodeLink), dockerCredentials(database, p.enc))
 	p.onClose(p.dockerPool.Close)
 
 	p.authSvc = auth.NewService(database, auth.WithAuthEnabled(!cfg.AuthDisable))

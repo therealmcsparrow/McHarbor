@@ -78,7 +78,7 @@ cannot see, so `secrets.manage_global` is enforced by the service for a `global`
 
 **`POST` `/api/secrets/generate`**: `length`
 
-**`PATCH` `/api/secrets/{id}`**: `description`?, `kind`?, `group`?, `scope`?, `environmentId`?, `stackName`?, `autoApply`?, `expiresAt`? (`""` clears), `rotateEveryDays`? (`0` clears), `tags`? (replaces; `[]` clears). Moving to another folder needs manage on both folders.
+**`PATCH` `/api/secrets/{id}`**: `description`?, `kind`?, `group`?, `scope`?, `environmentId`?, `stackName`?, `autoApply`?, `expiresAt`? (`""` clears), `rotateEveryDays`? (`0` clears), `tags`? (replaces; `[]` clears). Moving to another folder needs manage on both folders. Changing the scope, environment or stack of a secret a credential field links answers `409 err.secret.linked_scope_change` with `data.usedBy` (the linking rows, as on a refused delete); unlink first.
 
 **`PUT` `/api/secrets/{id}`**: `value`, `generate`, `generateLength`
 

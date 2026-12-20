@@ -63,6 +63,10 @@ func register(r module.Registrar) error {
 	return nil
 }
 
+// refingerprintAtStartTimeout bounds the boot-time pass so a slow database delays start-up by
+// seconds, not a minute; what it does not finish, the next boot or the encryption sweep moves.
+const refingerprintAtStartTimeout = 15 * time.Second
+
 // refingerprintAtStart moves agent-token fingerprints to the ring key once per boot (the ring is
 // loaded before modules start), so agents that never reconnect do not hold the status count up.
 // A failure is logged and boot continues: the on-handshake fallback still authenticates them.
@@ -70,7 +74,7 @@ func refingerprintAtStart(boot context.Context, app *router.AppDeps) {
 	if app == nil || app.DB == nil || app.Encryption == nil {
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(boot), time.Minute)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(boot), refingerprintAtStartTimeout)
 	defer cancel()
 	moved, err := NewService(app.DB, app.Encryption, nil, "").RefingerprintLegacy(ctx)
 	if err != nil {

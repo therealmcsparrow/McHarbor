@@ -302,7 +302,8 @@ func TestLinkClearsLegacyAndWritesOneReference(t *testing.T) {
 	if ref.Field == nil || *ref.Field != "password" {
 		t.Errorf("reference field = %v, want password", ref.Field)
 	}
-	if ref.ResourceName == nil || *ref.ResourceName != "reg reg1" {
+	// The row's current name, not the RowName the link recorded ("reg reg1").
+	if ref.ResourceName == nil || *ref.ResourceName != "ghcr" {
 		t.Errorf("reference name = %v", ref.ResourceName)
 	}
 
@@ -520,6 +521,8 @@ func TestLinkableCatalogue(t *testing.T) {
 		"storage_locations.secret_access_key": false, "storage_locations.client_secret": false,
 		"ai_provider_connections.api_key": false, "ai_provider_connections.oauth_client_secret": false,
 		"identity_providers.client_secret": false,
+		// The environment TLS columns are linkable and scoped to their environment.
+		"environments.tls_ca": true, "environments.tls_cert": true, "environments.tls_key": true,
 	}
 	seen := 0
 	for _, spec := range LegacyCatalog() {
@@ -528,8 +531,8 @@ func TestLinkableCatalogue(t *testing.T) {
 		if spec.Linkable != linkable {
 			t.Errorf("%s Linkable = %v, want %v", key, spec.Linkable, linkable)
 		}
-		if spec.EnvScoped && linkable {
-			t.Errorf("%s EnvScoped = true, want false", key)
+		if linkable && spec.EnvScoped != want[key] {
+			t.Errorf("%s EnvScoped = %v, want %v", key, spec.EnvScoped, want[key])
 		}
 		if spec.Linkable {
 			seen++
@@ -540,11 +543,10 @@ func TestLinkableCatalogue(t *testing.T) {
 	}
 }
 
-// TestEnvironmentCredentialsNotLinkableYet pins the deferral of Task 9:
-// core/docker/connection.go reads the environment TLS/SSH columns directly, so
-// linking them would need a plugin rebuild. The env-scope entries stay in the
-// catalogue, EnvScoped, for the day that lands.
-func TestEnvironmentCredentialsNotLinkableYet(t *testing.T) {
+// TestEnvironmentTLSIsLinkableAndSSHKeyIsNot: core/docker reads the TLS columns
+// through the vault, so they link; no Docker connection uses the SSH key, so a
+// link there would point at nothing and is refused.
+func TestEnvironmentTLSIsLinkableAndSSHKeyIsNot(t *testing.T) {
 	svc, _ := newTestService(t, fakeAuthorizer{global: true})
 	ctx := context.Background()
 	global := createSecret(t, svc, "ANY_ENV_SECRET", ScopeGlobal, "", "v")
@@ -552,8 +554,8 @@ func TestEnvironmentCredentialsNotLinkableYet(t *testing.T) {
 	for _, spec := range LegacyCatalog() {
 		if _, ok := fields[spec.ValueColumn]; ok && spec.Table == "environments" {
 			fields[spec.ValueColumn] = true
-			if spec.Linkable {
-				t.Errorf("environments.%s is Linkable", spec.ValueColumn)
+			if spec.Linkable != (spec.ValueColumn != "ssh_key") {
+				t.Errorf("environments.%s Linkable = %v", spec.ValueColumn, spec.Linkable)
 			}
 			if !spec.EnvScoped {
 				t.Errorf("environments.%s lost EnvScoped", spec.ValueColumn)
@@ -564,8 +566,12 @@ func TestEnvironmentCredentialsNotLinkableYet(t *testing.T) {
 		if !found {
 			t.Errorf("environments.%s missing from the catalogue", field)
 		}
-		if err := svc.Link(ctx, "user1", envTarget("envAAA", field), global.ID); !errors.Is(err, ErrNotLinkable) {
-			t.Errorf("Link environments.%s: err = %v, want ErrNotLinkable", field, err)
+		err := svc.Link(ctx, "user1", envTarget("envAAA", field), global.ID)
+		if field == "ssh_key" && !errors.Is(err, ErrNotLinkable) {
+			t.Errorf("Link environments.ssh_key: err = %v, want ErrNotLinkable", err)
+		}
+		if field != "ssh_key" && err != nil {
+			t.Errorf("Link environments.%s: %v", field, err)
 		}
 	}
 }

@@ -83,14 +83,19 @@ func fakeDockerMain(args []string) int {
 		}
 		fmt.Println("github.com/docker/buildx v0.19.0")
 		return 0
+	case strings.HasPrefix(joined, "buildx inspect --bootstrap") && strings.Contains(mode, "missingbuilder") && readLogFile(dir, "argv.log", "buildx create") == "":
+		return 1
 	case strings.HasPrefix(joined, "buildx inspect --bootstrap"):
 		fmt.Println("Name:   mcharbor-builder\nDriver: docker-container\nNodes:\nName:      mcharbor-builder0\nPlatforms: linux/amd64*, linux/amd64/v2, linux/arm64,\n           linux/arm/v7")
 		return 0
+	case strings.Contains(mode, "stoppedbuilder") && (strings.HasPrefix(joined, "buildx inspect") || strings.HasPrefix(joined, "buildx create")):
+		// A stopped builder: a plain inspect fails and the name is taken, so only --bootstrap works.
+		return 1
 	case strings.HasPrefix(joined, "buildx inspect"), strings.HasPrefix(joined, "buildx create"):
 		return 0
 	case strings.HasPrefix(joined, "buildx build"):
 		for _, kv := range os.Environ() {
-			if strings.HasPrefix(kv, "DOCKER_CONFIG=") || strings.HasPrefix(kv, "BUILDX_CONFIG=") || strings.HasPrefix(kv, "DOCKER_HOST=") || strings.HasPrefix(kv, "SECRET_ARG=") {
+			if strings.HasPrefix(kv, "DOCKER_CONFIG=") || strings.HasPrefix(kv, "BUILDX_CONFIG=") || strings.HasPrefix(kv, "DOCKER_HOST=") || strings.HasPrefix(kv, "SECRET_ARG=") || strings.HasPrefix(kv, "BUILDKIT_SYNTAX=") {
 				record("env.log", kv)
 			}
 		}
@@ -615,5 +620,111 @@ func TestBuildxDockerConfigListsUserPluginDirs(t *testing.T) {
 	cfg = read([]string{"HOME=" + empty, "USERPROFILE=" + empty})
 	if _, present := cfg["cliPluginsExtraDirs"]; present {
 		t.Fatalf("missing plugin dir must be omitted, got %v", cfg["cliPluginsExtraDirs"])
+	}
+}
+
+// TestBuildxSyntaxAcceptsOnlyThePinnedRailpackFrontend: BUILDKIT_SYNTAX picks the image BuildKit
+// runs as the frontend, so the agent lets through exactly one name with exactly one value; every
+// near miss (another repo, a tag, another or differently cased digest, padding, another
+// BUILDKIT_ name, a different spelling of the name) is still refused as reserved.
+func TestBuildxSyntaxAcceptsOnlyThePinnedRailpackFrontend(t *testing.T) {
+	body := contextTar(t, map[string]string{"Dockerfile": "FROM alpine\n"})
+	const repo = "ghcr.io/railwayapp/railpack-frontend"
+	digest := strings.TrimPrefix(RailpackFrontendImage, repo+"@sha256:")
+	if len(digest) != 64 {
+		t.Fatalf("RailpackFrontendImage %q is not a digest-pinned %s reference", RailpackFrontendImage, repo)
+	}
+	refused := []struct{ name, value string }{
+		{BuildxSyntaxArg, repo + ":latest"},
+		{BuildxSyntaxArg, repo},
+		{BuildxSyntaxArg, repo + "@sha256:" + strings.Repeat("0", 64)},
+		{BuildxSyntaxArg, repo + "@sha256:" + strings.ToUpper(digest)},
+		{BuildxSyntaxArg, "docker.io/evil/frontend@sha256:" + digest},
+		{BuildxSyntaxArg, "ghcr.io/railwayapp/railpack-frontend-evil@sha256:" + digest},
+		{BuildxSyntaxArg, "docker-image://" + RailpackFrontendImage},
+		{BuildxSyntaxArg, RailpackFrontendImage + "\n"},
+		{BuildxSyntaxArg, " " + RailpackFrontendImage},
+		{BuildxSyntaxArg, RailpackFrontendImage + ",evil"},
+		{BuildxSyntaxArg, ""},
+		{"buildkit_syntax", RailpackFrontendImage},
+		{"Buildkit_Syntax", RailpackFrontendImage},
+		{"BUILDKIT_SYNTAX_X", RailpackFrontendImage},
+		{"BUILDKIT_CONTEXT_KEEP_GIT_DIR", RailpackFrontendImage},
+		{"BUILDKIT_INLINE_CACHE", "1"},
+	}
+	for _, tc := range refused {
+		req := buildxRequest(body)
+		req.BuildArgs = map[string]string{tc.name: tc.value}
+		if _, err := validateBuildx(req); err == nil || !strings.Contains(err.Error(), "reserved") {
+			t.Errorf("%s=%q: err = %v, want a reserved-arg refusal", tc.name, tc.value, err)
+		}
+	}
+	req := buildxRequest(body)
+	req.BuildArgs = map[string]string{BuildxSyntaxArg: RailpackFrontendImage, "APP": "1"}
+	if _, err := validateBuildx(req); err != nil {
+		t.Fatalf("the pinned Railpack frontend was refused: %v", err)
+	}
+}
+
+// TestBuildxPassesThePinnedFrontendToDocker: the accepted BUILDKIT_SYNTAX reaches docker as a
+// build arg whose value comes from the environment, the same way as every other argument.
+func TestBuildxPassesThePinnedFrontendToDocker(t *testing.T) {
+	dir := useFakeDocker(t, "")
+	body := contextTar(t, map[string]string{"Dockerfile": "FROM alpine\n"})
+	srv := serveContext(t, body)
+	a := buildxAgent(t, srv.URL)
+	req := buildxRequest(body)
+	req.BuildArgs = map[string]string{BuildxSyntaxArg: RailpackFrontendImage}
+	if res := a.executeBuildx(context.Background(), req, func(string) {}); !res.Success {
+		t.Fatalf("result = %+v", res)
+	}
+	if argv := readLog(t, dir, "argv.log"); !strings.Contains(argv, "--build-arg "+BuildxSyntaxArg) {
+		t.Fatalf("argv lacks the frontend argument:\n%s", argv)
+	}
+	if got := envValue(readLog(t, dir, "env.log"), BuildxSyntaxArg); got != RailpackFrontendImage {
+		t.Fatalf("%s in the environment = %q", BuildxSyntaxArg, got)
+	}
+}
+
+// readLogFile returns the lines of a fake-docker log that contain substr, for the fake itself.
+func readLogFile(dir, name, substr string) string {
+	b, err := os.ReadFile(filepath.Join(dir, name))
+	if err != nil {
+		return ""
+	}
+	var hits []string
+	for _, line := range strings.Split(string(b), "\n") {
+		if strings.Contains(line, substr) {
+			hits = append(hits, line)
+		}
+	}
+	return strings.Join(hits, "\n")
+}
+
+// TestBuildxBootstrapsAStoppedBuilderInsteadOfCreatingIt: a stopped shared builder fails a
+// plain inspect and refuses a create (the name is taken), so the run must bootstrap it.
+func TestBuildxBootstrapsAStoppedBuilderInsteadOfCreatingIt(t *testing.T) {
+	dir := useFakeDocker(t, "stoppedbuilder")
+	platforms, err := ensureBuildxBuilder(context.Background(), os.Environ())
+	if err != nil {
+		t.Fatalf("a stopped builder was not started: %v", err)
+	}
+	if len(platforms) == 0 {
+		t.Fatal("no platforms read from the bootstrap")
+	}
+	if argv := readLog(t, dir, "argv.log"); strings.Contains(argv, "buildx create") {
+		t.Fatalf("a builder that bootstraps was created again:\n%s", argv)
+	}
+}
+
+// TestBuildxCreatesAMissingBuilder: a builder that will not bootstrap is created, then
+// bootstrapped.
+func TestBuildxCreatesAMissingBuilder(t *testing.T) {
+	dir := useFakeDocker(t, "missingbuilder")
+	if _, err := ensureBuildxBuilder(context.Background(), os.Environ()); err != nil {
+		t.Fatalf("a missing builder was not created: %v", err)
+	}
+	if argv := readLog(t, dir, "argv.log"); !strings.Contains(argv, "buildx create --name mcharbor-builder") {
+		t.Fatalf("the missing builder was never created:\n%s", argv)
 	}
 }
