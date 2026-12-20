@@ -32,5 +32,8 @@ mcharbor approvals [flags]
 
 * [mcharbor](mcharbor.md)	 - Operate McHarbor from a terminal or a CI job
 * [mcharbor approvals categories](mcharbor_approvals_categories.md)	 - List the host risk categories a rule can name
+* [mcharbor approvals execute](mcharbor_approvals_execute.md)	 - Run your own approved request once
+* [mcharbor approvals get](mcharbor_approvals_get.md)	 - Show one approval request and its status
 * [mcharbor approvals rules](mcharbor_approvals_rules.md)	 - Manage approval rules
+* [mcharbor approvals settings](mcharbor_approvals_settings.md)	 - Read or change the approvals settings
 

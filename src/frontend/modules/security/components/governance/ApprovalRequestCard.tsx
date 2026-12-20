@@ -85,6 +85,11 @@ export function ApprovalRequestCard({
               {request.method} {request.path}
             </TypographyText>
           )}
+          {request.stepUpScope && (
+            <TypographyText size="xs" tone="muted">
+              {t('governance.approvals.stepUpParkHint')}
+            </TypographyText>
+          )}
           <TypographyText size="xs" tone="muted">
             {isOpen
               ? t('governance.approvals.expires', { date: formatDate(request.expiresAt) })
@@ -110,7 +115,8 @@ export function ApprovalRequestCard({
           {/* A plugin proposal is handed back to its plugin when the decide call approves it;
               the execute route refuses it with ErrPluginSourced, so there is nothing to replay. */}
           {/* A subject request (a secret reveal or policy change) is redeemed where it was asked, never replayed here. */}
-          {mine && request.status === 'approved' && !request.sourcePlugin && !subject && (
+          {/* A parked step-up call runs from the API key that asked for it; the replay refuses any other caller. */}
+          {mine && request.status === 'approved' && !request.sourcePlugin && !subject && !request.stepUpScope && (
             <Button size="sm" onClick={() => onExecute(request)}>
               {t('governance.approvals.execute')}
             </Button>

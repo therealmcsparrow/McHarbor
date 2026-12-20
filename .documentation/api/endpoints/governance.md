@@ -29,6 +29,13 @@ than the requester approves it and the requester runs it.
 request through the full router as the requester, so every gate runs again and a permission
 removed in the meantime is refused then. It runs exactly once.
 
+**A call parked from an API key.** A route that needs a step-up window (today the data-root move
+start and early delete) parks an API key's call here instead of refusing it: the request carries
+`stepUpScope`, approving it needs the approver's own step-up for that scope, and only the API key
+that parked it may execute it (403 reason `not_requester` otherwise, without spending it). The
+replay carries a one-time token the route spends once. See
+[Data root move](../../environments/data-root/move.md#from-an-api-key-parked-for-approval).
+
 **The simulator and the effective-permissions answers use the real evaluator.** The explanation
 of why a key is granted or denied, which the simulator, the effective-permissions view and the
 access review read, runs the same policy evaluation as an actual authorisation check, so an ABAC
@@ -56,6 +63,8 @@ each request one would have refused writes one `break_glass.deny_overridden` war
 | `GET` | `/api/approvals/categories` | `approvals.view` or `approvals.manage` | Lists the risk categories a rule can name | — |
 | `GET` | `/api/approvals/mine` | — | Returns the caller's own requests. Signed in; no key | `?status=` |
 | `GET` | `/api/approvals/rules` | `approvals.view` or `approvals.manage` | Returns every approval rule | — |
+| `GET` | `/api/approvals/settings` | `approvals.view` or `approvals.manage` | Returns `stepUpParkExpiryMinutes` (how long a call parked from an API key stays open; default 60) with `defaultMinutes`, `minMinutes` (15) and `maxMinutes` (4320) | — |
+| `PUT` | `/api/approvals/settings` | `approvals.manage` | Stores `stepUpParkExpiryMinutes`, 15 to 4320 (400 `err.approvals.park_expiry_out_of_range` otherwise); read when a call is parked, so waiting requests keep their deadline. Audited as `approvals.settings.update` | — |
 | `POST` | `/api/approvals/rules` | `approvals.manage` | Stores a new rule | — |
 | `DELETE` | `/api/approvals/rules/{id}` | `approvals.manage` | Removes a rule; requests already held keep their terms | `{id}` |
 | `PUT` | `/api/approvals/rules/{id}` | `approvals.manage` | Replaces a rule; requests already held keep their terms | `{id}` |
@@ -81,6 +90,8 @@ each request one would have refused writes one `break_glass.deny_overridden` war
 **`PUT` `/api/approvals/rules/{id}`**: `category`, `environmentId`?, `enabled`?, `requiredApprovers`, `approverPermission`, `expiryMinutes`, `description`
 
 **`POST` `/api/approvals/{id}/decide`**: `approve`, `note`
+
+**`PUT` `/api/approvals/settings`**: `stepUpParkExpiryMinutes`
 
 **`PUT` `/api/break-glass/accounts/{userId}`**: `maxMinutes`, `note`
 

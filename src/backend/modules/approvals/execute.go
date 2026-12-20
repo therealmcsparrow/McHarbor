@@ -13,6 +13,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/therealmcsparrow/mcharbor/core/auth"
+	approvalsc "github.com/therealmcsparrow/mcharbor/core/contracts/approvals"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 )
@@ -71,12 +72,34 @@ func (h *Handler) HandleExecute(w http.ResponseWriter, r *http.Request) {
 		response.InternalErrorCode(w, r, i18n.ErrInternalServer)
 		return
 	}
+	// A parked step-up call replays only through the API key that asked for it, so another key or
+	// the requester's browser session is turned away before the claim rather than spending it.
+	if err := h.svc.CheckStepUpExecutor(r.Context(), chi.URLParam(r, "id")); err != nil {
+		h.writeError(w, r, "step-up executor", err)
+		return
+	}
 	req, body, err := h.svc.Claim(r.Context(), chi.URLParam(r, "id"), user.ID)
 	if err != nil {
 		h.writeError(w, r, "claim", err)
 		return
 	}
-	cw := replay(r.Context(), h.app.Root, r, req, body)
+	ctx := r.Context()
+	stepUp := ""
+	if req.StepUpScope != "" {
+		// The parked call's route accepts this one replay in place of a step-up window: the token is
+		// armed once and spent by the route, so neither a retry nor any other request can reuse it.
+		token, err := h.svc.ArmStepUpReplay(ctx, req.ID, user.ID)
+		if err != nil {
+			if _, ferr := h.svc.Finish(ctx, req.ID, http.StatusInternalServerError, string(i18n.ErrInternalServer)); ferr != nil {
+				h.app.Logger.Error("approvals: finishing an unarmed step-up replay", "error", ferr)
+			}
+			h.writeError(w, r, "arm step-up replay", err)
+			return
+		}
+		ctx = approvalsc.WithStepUpReplay(ctx, approvalsc.StepUpReplay{ApprovalID: req.ID, Token: token})
+		stepUp = " step_up_scope=" + req.StepUpScope
+	}
+	cw := replay(ctx, h.app.Root, r, req, body)
 
 	var parsed any
 	code := ""
@@ -94,6 +117,6 @@ func (h *Handler) HandleExecute(w http.ResponseWriter, r *http.Request) {
 	if cw.status >= 400 {
 		severity = "error"
 	}
-	h.auditRequest(r, "approval.execute", severity, done, fmt.Sprintf("result_status=%d result_code=%s", cw.status, code))
+	h.auditRequest(r, "approval.execute", severity, done, fmt.Sprintf("result_status=%d result_code=%s%s", cw.status, code, stepUp))
 	response.OK(w, ExecuteResult{Approval: done, ResultStatus: cw.status, Response: parsed})
 }

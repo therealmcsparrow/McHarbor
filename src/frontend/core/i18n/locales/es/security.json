@@ -1265,7 +1265,8 @@
       "user.delete": "Eliminar usuario",
       "role.delete": "Eliminar rol",
       "secret.reveal": "Revelar un secreto de dos personas",
-      "secret.policy": "Relajar la política de un secreto protegido"
+      "secret.policy": "Relajar la política de un secreto protegido",
+      "data_root.move": "Mover una raíz de datos o eliminar una copia antigua (solicitado desde una clave de API)"
     },
     "status": {
       "any": "Cualquier estado",
@@ -1301,6 +1302,8 @@
       "notePlaceholder": "Por qué decidió así (se registra en el registro de auditoría)",
       "noteQuoted": "“{{note}}”",
       "stepUpHint": "Decidir una solicitud de secreto necesita una confirmación reciente de que es usted: su contraseña o un código de su autenticador.",
+      "stepUpHintScope": "Aprobar ejecuta una acción que necesita una reautenticación para {{scope}}. Una clave de API no puede darla, así que su confirmación ocupa su lugar: su contraseña o un código de su autenticador.",
+      "stepUpParkHint": "Solicitado desde una clave de API. Una vez aprobado se ejecuta una vez desde esa clave (mcharbor approvals execute), no desde aquí.",
       "password": "Contraseña",
       "totp": "Código de autenticación",
       "executeTitle": "¿Ejecutar la acción aprobada?",
@@ -1316,6 +1319,13 @@
       "denied": "Solicitud denegada",
       "executed": "Se ejecutó la acción aprobada",
       "cancelled": "Solicitud retirada"
+    },
+    "approvalSettings": {
+      "title": "Ajustes de aprobación",
+      "description": "Cuánto tiempo sigue abierta para aprobar y ejecutar una solicitud aparcada porque una clave de API no pudo reautenticarse.",
+      "parkExpiry": "Caducidad de solicitudes aparcadas (minutos)",
+      "parkExpiryHint": "De {{min}} a {{max}} minutos, {{default}} por defecto. Una solicitud ya aparcada conserva su plazo.",
+      "saved": "Ajustes de aprobación guardados"
     },
     "rules": {
       "title": "Reglas de aprobación",

@@ -1265,7 +1265,8 @@
       "user.delete": "Delete user",
       "role.delete": "Delete role",
       "secret.reveal": "Reveal a two-person secret",
-      "secret.policy": "Loosen a protected secret's policy"
+      "secret.policy": "Loosen a protected secret's policy",
+      "data_root.move": "Move a data root or delete an old copy (asked from an API key)"
     },
     "status": {
       "any": "Any status",
@@ -1301,6 +1302,8 @@
       "notePlaceholder": "Why you decided this way (recorded in the audit log)",
       "noteQuoted": "“{{note}}”",
       "stepUpHint": "Deciding a secret request needs a fresh confirmation that it is you: your password or an authenticator code.",
+      "stepUpHintScope": "Approving this runs an action that needs a step-up for {{scope}}. An API key could not give one, so your confirmation stands in for it: your password or an authenticator code.",
+      "stepUpParkHint": "Asked from an API key. Once approved it runs once from that key (mcharbor approvals execute), not from here.",
       "password": "Password",
       "totp": "Authentication code",
       "executeTitle": "Run the approved action?",
@@ -1316,6 +1319,13 @@
       "denied": "Request denied",
       "executed": "Approved action ran",
       "cancelled": "Request withdrawn"
+    },
+    "approvalSettings": {
+      "title": "Approval settings",
+      "description": "How long a request parked because an API key could not step up stays open to approve and run.",
+      "parkExpiry": "Parked request expiry (minutes)",
+      "parkExpiryHint": "{{min}} to {{max}} minutes, default {{default}}. A request already parked keeps its deadline.",
+      "saved": "Approval settings saved"
     },
     "rules": {
       "title": "Approval rules",

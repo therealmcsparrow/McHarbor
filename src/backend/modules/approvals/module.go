@@ -13,12 +13,14 @@ import (
 )
 
 // init registers the module; it notifies approvers through the push contract and provides the
-// subject Proposer, which holds a host subject such as a secret reveal on the same tables.
+// subject Proposer, which holds a host subject such as a secret reveal on the same tables, and the
+// step-up parker, which holds a route call its API-key caller could not step up for.
 func init() {
 	module.Register(module.New("approvals", func(r module.Registrar) error {
 		module.Require(r, router.AppKey)
 		module.Require(r, pushc.Key)
 		module.Provide(r, approvalsc.ProposerKey)
+		module.Provide(r, approvalsc.StepUpKey)
 		r.OnMount(func(_ context.Context, s *module.Scope) error {
 			var err error
 			app := module.Need(s, router.AppKey, &err)
@@ -27,6 +29,9 @@ func init() {
 				return err
 			}
 			h := Mount(app, push)
+			if err := module.Set(s, approvalsc.StepUpKey, NewStepUpParker(h.svc, h.notifyApprovers, h.auditPark)); err != nil {
+				return err
+			}
 			return module.Set(s, approvalsc.ProposerKey, NewProposer(h.svc, h.notifyApprovers))
 		})
 		return nil

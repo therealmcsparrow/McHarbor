@@ -38,6 +38,7 @@ import { EndpointsSection } from '@resources/components/security/EndpointsSectio
 import { EffectiveAccessTab } from '../components/access/EffectiveAccessTab';
 import { ApprovalsTab } from '../components/governance/ApprovalsTab';
 import { ApprovalRulesTab } from '../components/governance/ApprovalRulesTab';
+import { ApprovalSettingsGroup } from '../components/governance/ApprovalSettingsGroup';
 import { PolicySimulatorTab } from '../components/governance/PolicySimulatorTab';
 import { UserLifecycleTab } from '../components/governance/UserLifecycleTab';
 import { BreakGlassTab } from '../components/governance/BreakGlassTab';
@@ -155,7 +156,12 @@ export default function SecurityPage() {
           {showBuiltIn && activeTab === 'elevations' && <ElevationsTab />}
           {showBuiltIn && activeTab === 'access' && <EffectiveAccessTab />}
           {showBuiltIn && activeTab === 'approvals' && <ApprovalsTab />}
-          {showBuiltIn && activeTab === 'approval-rules' && <ApprovalRulesTab />}
+          {showBuiltIn && activeTab === 'approval-rules' && (
+            <div className="space-y-6">
+              <ApprovalRulesTab />
+              <ApprovalSettingsGroup />
+            </div>
+          )}
           {showBuiltIn && activeTab === 'simulator' && <PolicySimulatorTab />}
           {showBuiltIn && activeTab === 'lifecycle' && <UserLifecycleTab />}
           {showBuiltIn && activeTab === 'break-glass' && <BreakGlassTab />}

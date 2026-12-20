@@ -1265,7 +1265,8 @@
       "user.delete": "Benutzer löschen",
       "role.delete": "Rolle löschen",
       "secret.reveal": "Ein Secret mit zwei Personen anzeigen",
-      "secret.policy": "Die Richtlinie eines geschützten Secrets lockern"
+      "secret.policy": "Die Richtlinie eines geschützten Secrets lockern",
+      "data_root.move": "Ein Datenverzeichnis verschieben oder eine alte Kopie löschen (über einen API-Schlüssel angefragt)"
     },
     "status": {
       "any": "Beliebiger Status",
@@ -1301,6 +1302,8 @@
       "notePlaceholder": "Warum Sie so entschieden haben (wird im Audit-Log festgehalten)",
       "noteQuoted": "“{{note}}”",
       "stepUpHint": "Über einen Secret-Antrag zu entscheiden braucht eine frische Bestätigung, dass Sie es sind: Ihr Passwort oder einen Code aus Ihrer Authenticator-App.",
+      "stepUpHintScope": "Die Freigabe führt eine Aktion aus, die eine erneute Anmeldung für {{scope}} braucht. Ein API-Schlüssel kann sie nicht liefern, daher tritt Ihre Bestätigung an ihre Stelle: Ihr Passwort oder ein Code aus Ihrer Authenticator-App.",
+      "stepUpParkHint": "Über einen API-Schlüssel angefragt. Nach der Freigabe läuft es einmal von diesem Schlüssel aus (mcharbor approvals execute), nicht von hier.",
       "password": "Passwort",
       "totp": "Bestätigungscode",
       "executeTitle": "Genehmigte Aktion ausführen?",
@@ -1316,6 +1319,13 @@
       "denied": "Anfrage abgelehnt",
       "executed": "Genehmigte Aktion ausgeführt",
       "cancelled": "Anfrage zurückgezogen"
+    },
+    "approvalSettings": {
+      "title": "Freigabe-Einstellungen",
+      "description": "Wie lange eine Anfrage, die geparkt wurde, weil sich ein API-Schlüssel nicht erneut authentifizieren konnte, zur Freigabe und Ausführung offen bleibt.",
+      "parkExpiry": "Ablaufzeit geparkter Anfragen (Minuten)",
+      "parkExpiryHint": "{{min}} bis {{max}} Minuten, Standard {{default}}. Eine bereits geparkte Anfrage behält ihre Frist.",
+      "saved": "Freigabe-Einstellungen gespeichert"
     },
     "rules": {
       "title": "Genehmigungsregeln",

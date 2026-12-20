@@ -63,15 +63,18 @@ const (
 	ErrDataRootBrowseDenied      i18n.MsgCode = "err.data_root.browse_denied"
 	ErrDataRootBrowseFailed      i18n.MsgCode = "err.data_root.browse_failed"
 	// Move codes: the moves routes and the reason an item ended rolled back, failed or kept.
-	ErrDataRootMoveNotFound           i18n.MsgCode = "err.data_root.move_not_found"
-	ErrDataRootMoveItemNotFound       i18n.MsgCode = "err.data_root.move_item_not_found"
-	ErrDataRootNothingTicked          i18n.MsgCode = "err.data_root.nothing_ticked"
-	ErrDataRootMoveStartFailed        i18n.MsgCode = "err.data_root.move_start_failed"
-	ErrDataRootMoveLoadFailed         i18n.MsgCode = "err.data_root.move_load_failed"
-	ErrDataRootItemNotKeepable        i18n.MsgCode = "err.data_root.item_not_keepable"
-	ErrDataRootItemNotDeletable       i18n.MsgCode = "err.data_root.item_not_deletable"
-	ErrDataRootDeleteFailed           i18n.MsgCode = "err.data_root.delete_failed"
-	ErrDataRootKeepFailed             i18n.MsgCode = "err.data_root.keep_failed"
+	ErrDataRootMoveNotFound     i18n.MsgCode = "err.data_root.move_not_found"
+	ErrDataRootMoveItemNotFound i18n.MsgCode = "err.data_root.move_item_not_found"
+	ErrDataRootNothingTicked    i18n.MsgCode = "err.data_root.nothing_ticked"
+	ErrDataRootMoveStartFailed  i18n.MsgCode = "err.data_root.move_start_failed"
+	ErrDataRootMoveLoadFailed   i18n.MsgCode = "err.data_root.move_load_failed"
+	ErrDataRootItemNotKeepable  i18n.MsgCode = "err.data_root.item_not_keepable"
+	ErrDataRootItemNotDeletable i18n.MsgCode = "err.data_root.item_not_deletable"
+	ErrDataRootDeleteFailed     i18n.MsgCode = "err.data_root.delete_failed"
+	ErrDataRootKeepFailed       i18n.MsgCode = "err.data_root.keep_failed"
+	// ErrDataRootStepUpParked answers 202 to an API-key call that needed a step-up window: the call
+	// waits in the approvals queue for an operator who steps up to approve it.
+	ErrDataRootStepUpParked           i18n.MsgCode = "err.data_root.step_up_parked"
 	ErrDataRootInterrupted            i18n.MsgCode = "err.data_root.interrupted"
 	ErrDataRootStopFailed             i18n.MsgCode = "err.data_root.stop_failed"
 	ErrDataRootRepointFailed          i18n.MsgCode = "err.data_root.repoint_failed"
@@ -181,6 +184,7 @@ var dataRootMessages = i18n.Messages{
 		ErrDataRootItemNotDeletable:        "Only an old copy that is waiting for its delete or was kept can be deleted now",
 		ErrDataRootDeleteFailed:            "Could not delete the old copy; it is still on disk",
 		ErrDataRootKeepFailed:              "Could not keep the old copy",
+		ErrDataRootStepUpParked:            "Held for approval: an API key cannot step up, so an operator who steps up for data_root.move must approve it",
 		ErrDataRootInterrupted:             "McHarbor stopped while this workload was moving, so it was rolled back to its old folder",
 		ErrDataRootStopFailed:              "The workload could not be stopped, so it was not moved",
 		ErrDataRootRepointFailed:           "The workload could not be pointed at its new folder, so it was rolled back",
@@ -251,6 +255,7 @@ var dataRootMessages = i18n.Messages{
 		ErrDataRootItemNotDeletable:        "Alleen een oude kopie die op verwijdering wacht of is bewaard, kan nu worden verwijderd",
 		ErrDataRootDeleteFailed:            "Kan de oude kopie niet verwijderen; ze staat nog op schijf",
 		ErrDataRootKeepFailed:              "Kan de oude kopie niet bewaren",
+		ErrDataRootStepUpParked:            "Wacht op goedkeuring: een API-sleutel kan zich niet opnieuw aanmelden, dus een operator die dat voor data_root.move doet, moet het goedkeuren",
 		ErrDataRootInterrupted:             "McHarbor stopte terwijl deze workload werd verplaatst, dus is hij teruggezet naar zijn oude map",
 		ErrDataRootStopFailed:              "De workload kon niet worden gestopt, dus is hij niet verplaatst",
 		ErrDataRootRepointFailed:           "De workload kon niet naar zijn nieuwe map worden omgezet, dus is hij teruggezet",
@@ -321,6 +326,7 @@ var dataRootMessages = i18n.Messages{
 		ErrDataRootItemNotDeletable:        "Nur eine alte Kopie, die auf ihre Löschung wartet oder behalten wurde, kann jetzt gelöscht werden",
 		ErrDataRootDeleteFailed:            "Die alte Kopie konnte nicht gelöscht werden; sie liegt noch auf dem Datenträger",
 		ErrDataRootKeepFailed:              "Die alte Kopie konnte nicht behalten werden",
+		ErrDataRootStepUpParked:            "Wartet auf Freigabe: Ein API-Schlüssel kann sich nicht erneut authentifizieren, daher muss eine Person mit erneuter Anmeldung für data_root.move zustimmen",
 		ErrDataRootInterrupted:             "McHarbor wurde beendet, während dieser Workload verschoben wurde, daher wurde er auf seinen alten Ordner zurückgesetzt",
 		ErrDataRootStopFailed:              "Der Workload konnte nicht gestoppt werden und wurde daher nicht verschoben",
 		ErrDataRootRepointFailed:           "Der Workload konnte nicht auf seinen neuen Ordner umgestellt werden und wurde daher zurückgesetzt",
@@ -391,6 +397,7 @@ var dataRootMessages = i18n.Messages{
 		ErrDataRootItemNotDeletable:        "Solo se puede eliminar ahora una copia antigua que espera su eliminación o que se conservó",
 		ErrDataRootDeleteFailed:            "No se pudo eliminar la copia antigua; sigue en el disco",
 		ErrDataRootKeepFailed:              "No se pudo conservar la copia antigua",
+		ErrDataRootStepUpParked:            "Pendiente de aprobación: una clave de API no puede reautenticarse, así que debe aprobarlo un operador que se reautentique para data_root.move",
 		ErrDataRootInterrupted:             "McHarbor se detuvo mientras esta carga de trabajo se trasladaba, así que se revirtió a su carpeta antigua",
 		ErrDataRootStopFailed:              "No se pudo detener la carga de trabajo, así que no se trasladó",
 		ErrDataRootRepointFailed:           "No se pudo apuntar la carga de trabajo a su nueva carpeta, así que se revirtió",
@@ -461,6 +468,7 @@ var dataRootMessages = i18n.Messages{
 		ErrDataRootItemNotDeletable:        "Seule une ancienne copie en attente de suppression ou conservée peut être supprimée maintenant",
 		ErrDataRootDeleteFailed:            "Impossible de supprimer l'ancienne copie ; elle est toujours sur le disque",
 		ErrDataRootKeepFailed:              "Impossible de conserver l'ancienne copie",
+		ErrDataRootStepUpParked:            "En attente d'approbation : une clé d'API ne peut pas se réauthentifier, un opérateur qui se réauthentifie pour data_root.move doit donc l'approuver",
 		ErrDataRootInterrupted:             "McHarbor s'est arrêté pendant le déplacement de cette charge de travail, elle a donc été ramenée à son ancien dossier",
 		ErrDataRootStopFailed:              "La charge de travail n'a pas pu être arrêtée, elle n'a donc pas été déplacée",
 		ErrDataRootRepointFailed:           "La charge de travail n'a pas pu être redirigée vers son nouveau dossier, elle a donc été ramenée",
@@ -531,6 +539,7 @@ var dataRootMessages = i18n.Messages{
 		ErrDataRootItemNotDeletable:        "Só pode ser eliminada agora uma cópia antiga que aguarda a eliminação ou que foi mantida",
 		ErrDataRootDeleteFailed:            "Não foi possível eliminar a cópia antiga; continua no disco",
 		ErrDataRootKeepFailed:              "Não foi possível manter a cópia antiga",
+		ErrDataRootStepUpParked:            "A aguardar aprovação: uma chave de API não pode reautenticar-se, por isso um operador que se reautentique para data_root.move tem de aprovar",
 		ErrDataRootInterrupted:             "O McHarbor parou enquanto esta carga de trabalho era movida, por isso foi revertida para a sua pasta antiga",
 		ErrDataRootStopFailed:              "Não foi possível parar a carga de trabalho, por isso não foi movida",
 		ErrDataRootRepointFailed:           "Não foi possível apontar a carga de trabalho para a sua nova pasta, por isso foi revertida",

@@ -110,6 +110,31 @@ approved, spent or lapsed one is never handed back, so asking again after a miss
 window queues a new request. A policy approval is bound to the exact change it showed (the policy
 it starts from and the one it asks for) and is refused for any other.
 
+### Calls parked from an API key
+
+Starting a data-root move and deleting an old copy early need a step-up window, which an API key
+cannot hold. Such a call from an API key is parked here rather than refused, with no rule needed:
+category *Move a data root or delete an old copy (asked from an API key)* (`data_root.move`), one
+approver, and the parked request expiry (below) to decide and run. The card says it runs from the key that asked, and offers
+no **Run now**.
+
+Approving needs `approvals.decide`, `data_root.move`, and a step-up for `data_root.move` on your
+own signed-in session: the decision dialog asks for your password or an authenticator code (403
+`err.auth.sudo_required`, reason `step_up_required`, without one). Denying needs no step-up. An
+API key, or a service principal deciding on someone's behalf, cannot approve one. The requester
+runs it once through the same key (`mcharbor approvals execute <id>`, or the move command that
+waits for it); see [Data root move](../../../environments/data-root/move.md#from-an-api-key-parked-for-approval).
+
+### Approval settings
+
+The **Approval settings** group under the rules holds **Parked request expiry (minutes)**: how long a
+call parked from an API key stays open to approve and run. Default 60, from 15 to 4320 (72 hours);
+the server refuses anything else with 400 `err.approvals.park_expiry_out_of_range`. The value is read
+when a call is parked, so a request already waiting keeps its deadline. Reading needs
+`approvals.view` or `approvals.manage`; **Save** needs `approvals.manage` and names it when you lack
+it. A change is audited as `approvals.settings.update` (warning) with the old and new value. From the
+CLI: `mcharbor approvals settings get` and `mcharbor approvals settings set --parked-expiry 4h`.
+
 ## Rules
 
 | Field | Meaning |
@@ -176,7 +201,9 @@ supports this, so a client can tell it from an older one.
 
 `approval.request` (warning), `approval.approve`, `approval.deny`, `approval.cancel`,
 `approval.execute` (error severity when the replay failed), and `approval_rule.create` /
-`.update` / `.delete`. The replayed action itself is audited by its own route as usual.
+`.update` / `.delete`. The replayed action itself is audited by its own route as usual. A
+parked step-up call's `approval.request` and `approval.execute` rows name its
+`step_up_scope`.
 
 An on-behalf decision is audited with both names (`decided_by` and `via`). A refused one is
 audited as `approval.on_behalf_refused` (warning) with the reason: `on_behalf_service_only`,
