@@ -104,18 +104,13 @@ func (c *Client) commentRequest(ctx context.Context, cfg jsmConfig, key, text st
 // servicedeskapi transitions are customer transitions; it retries once without the resolution
 // when the transition screen does not carry that field.
 func (c *Client) resolveRequest(ctx context.Context, cfg jsmConfig, key string) error {
-	var tr struct {
-		Transitions []struct {
-			ID   string `json:"id"`
-			Name string `json:"name"`
-		} `json:"transitions"`
-	}
-	path := cfg.Site + "/rest/api/2/issue/" + url.PathEscape(key) + "/transitions"
-	if err := c.do(ctx, cfg, http.MethodGet, path, nil, &tr); err != nil {
+	transitions, err := c.transitions(ctx, cfg, key)
+	if err != nil {
 		return err
 	}
-	id, names := "", make([]string, 0, len(tr.Transitions))
-	for _, t := range tr.Transitions {
+	path := transitionsPath(cfg, key)
+	id, names := "", make([]string, 0, len(transitions))
+	for _, t := range transitions {
 		names = append(names, t.Name)
 		if strings.EqualFold(t.Name, cfg.ResolveTransition) {
 			id = t.ID
@@ -132,12 +127,36 @@ func (c *Client) resolveRequest(ctx context.Context, cfg jsmConfig, key string) 
 	if cfg.ResolutionName != "" {
 		body["fields"] = map[string]any{"resolution": map[string]string{"name": cfg.ResolutionName}}
 	}
-	err := c.do(ctx, cfg, http.MethodPost, path, body, nil)
+	err = c.do(ctx, cfg, http.MethodPost, path, body, nil)
 	if err != nil && cfg.ResolutionName != "" && errors.Is(err, incident.ErrOperatorMessage) && strings.Contains(err.Error(), "resolution") {
 		delete(body, "fields")
 		return c.do(ctx, cfg, http.MethodPost, path, body, nil)
 	}
 	return err
+}
+
+// jiraTransition is one agent transition available from an issue's current status.
+type jiraTransition struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	To   struct {
+		Name string `json:"name"`
+	} `json:"to"`
+}
+
+func transitionsPath(cfg jsmConfig, key string) string {
+	return cfg.Site + "/rest/api/2/issue/" + url.PathEscape(key) + "/transitions"
+}
+
+// transitions lists the agent transitions of key through the Jira platform API.
+func (c *Client) transitions(ctx context.Context, cfg jsmConfig, key string) ([]jiraTransition, error) {
+	var tr struct {
+		Transitions []jiraTransition `json:"transitions"`
+	}
+	if err := c.do(ctx, cfg, http.MethodGet, transitionsPath(cfg, key), nil, &tr); err != nil {
+		return nil, err
+	}
+	return tr.Transitions, nil
 }
 
 func issueRef(cfg jsmConfig, id, key string) incident.Ref {

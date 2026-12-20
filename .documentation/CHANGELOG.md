@@ -10,6 +10,16 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-20 15:30 — McHarbor 2026.12.03 — ITSM plugin CLI and the Comms ChannelConfig handle
+
+### Added
+- `development/contracts/host-services.md` — **Comms: ChannelConfig**: the asserted method a comm plugin uses to read one of its own channels' settings, the order of the host's checks, the refusal codes (a channel of another plugin's type answers `not_found`, so the id is never revealed), that disabled channels are returned, and the audit event.
+- `plugins/cli-commands/README.md` — **Commands that need a channel's settings**: how a comm plugin gates a `?channel=` route and reads the channel through the handle.
+- `plugins/communication/jira-service-management/README.md`, `servicenow/README.md`, `topdesk/README.md` — a **Command line** section each (`jsm`, `servicenow`, `topdesk`).
+
+### Changed
+- `cli/README.md` — Plugin commands: rows for the `jsm`, `servicenow` and `topdesk` roots; the table no longer claims to list every plugin root.
+
 ## 2026-12-20 13:20 — McHarbor 2026.12.03 — Importer: GitOps source for Git stacks, upstream checks
 
 ### Added

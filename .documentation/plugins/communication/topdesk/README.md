@@ -106,3 +106,14 @@ forged body can trigger a re-read and nothing else. Set **Poll interval** to 0 w
 sequence is the only source.
 
 See [configuration](./configuration.md) and [troubleshooting](./troubleshooting.md).
+
+## Command line
+
+Two read-only commands, each naming one TOPdesk channel by id. They need the **Route alerts to TOPdesk** permission (`channels.use_comm_topdesk`), which McHarbor checks again before it hands the plugin the channel's settings. Nothing is written to TOPdesk.
+
+| Command | What it shows |
+|---|---|
+| `mcharbor topdesk test --channel <id>` | Runs the same check as Test connection: read access and every configured name. |
+| `mcharbor topdesk incidents --channel <id> [--limit 50]` | The open incidents whose external number McHarbor set, newest first, with the TOPdesk processing status and McHarbor's state. Searched among the newest 1000 open incidents; at most 200 listed. |
+
+Rotating the inbound webhook secret writes the channel, so it stays on the channel form. On a McHarbor older than this plugin version the commands answer `topdesk.host_too_old`.

@@ -20,6 +20,11 @@ func (c *Client) Test(ctx context.Context, raw map[string]string) error {
 	if err != nil {
 		return err
 	}
+	return c.testConfig(ctx, cfg)
+}
+
+// testConfig is Test on an already parsed config.
+func (c *Client) testConfig(ctx context.Context, cfg tdConfig) error {
 	if _, err := c.do(ctx, cfg, http.MethodGet, "/incidents?pageSize=1&fields=id", nil, nil); err != nil {
 		return err
 	}
