@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -105,5 +106,66 @@ func TestGateRefusesWhatAUserDenyWouldRefuse(t *testing.T) {
 	}
 	if notified.Load() != 0 || ran.Load() != 0 {
 		t.Fatalf("notified=%d ran=%d, want 0 and 0", notified.Load(), ran.Load())
+	}
+}
+
+// TestGateRefusesAnAnyOfRouteADenyOnOneKeyCloses: plugin uninstall accepts plugins.manage or
+// plugins.delete. A user who holds plugins.manage but is denied plugins.delete is refused by the
+// route, so the gate refuses too instead of queueing a request the replay would refuse.
+func TestGateRefusesAnAnyOfRouteADenyOnOneKeyCloses(t *testing.T) {
+	database, err := sql.Open("sqlite", "file:"+filepath.Join(t.TempDir(), "anyof.db")+"?_pragma=foreign_keys(1)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := database.Close(); err != nil {
+			t.Errorf("closing test database: %v", err)
+		}
+	})
+	if err := db.Migrate(database, db.DriverSQLite); err != nil {
+		t.Fatal(err)
+	}
+	if err := rbac.UpsertCatalog(database); err != nil {
+		t.Fatal(err)
+	}
+	execSQL(t, database, `INSERT INTO users (id, username, password_hash) VALUES ('u1', 'u1', 'x')`)
+	execSQL(t, database, `INSERT INTO roles (id, name, permissions) VALUES ('r-pl', 'r-pl', '["plugins.manage"]')`)
+	execSQL(t, database, `INSERT INTO user_roles (id, user_id, role_id, environment_id) VALUES ('ur-1', 'u1', 'r-pl', NULL)`)
+
+	rbacSvc := rbac.NewService(database)
+	svc := NewService(database, fakeEnc{})
+	var notified atomic.Int32
+	gate := NewGate(svc, rbacSvc, audit.NewLogger(database, "s"), slog.Default(), func(*Request) { notified.Add(1) })
+	r := chi.NewRouter()
+	r.Route("/api", func(r chi.Router) {
+		r.Use(func(next http.Handler) http.Handler {
+			return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+				req = req.WithContext(context.WithValue(req.Context(), auth.UserContextKey, &auth.User{ID: "u1", Username: "u1"}))
+				next.ServeHTTP(w, req)
+			})
+		})
+		r.Use(gate.Middleware)
+		r.With(rbac.RequireAnyPermission(rbacSvc, rbac.PermPluginsManage, rbac.PermPluginsDelete)).Post("/appstore/plugins/uninstall",
+			func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	})
+	send := func() int {
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/appstore/plugins/uninstall", strings.NewReader(`{"slug":"addon-x"}`)))
+		return rec.Code
+	}
+	if _, err := svc.CreateRule(context.Background(), RuleInput{Category: CategoryPluginUninstall, RequiredApprovers: 1, ExpiryMinutes: 60}, "admin"); err != nil {
+		t.Fatal(err)
+	}
+	if got := send(); got != http.StatusAccepted || notified.Load() != 1 {
+		t.Fatalf("without a deny: %d notified=%d, want 202 and 1", got, notified.Load())
+	}
+	execSQL(t, database, `DELETE FROM approval_requests`)
+	notified.Store(0)
+	execSQL(t, database, `INSERT INTO user_permissions (id, user_id, permission_key, effect, granted_by) VALUES ('d1', 'u1', 'plugins.delete', 'deny', 'admin')`)
+	if got := send(); got != http.StatusForbidden {
+		t.Fatalf("denied plugins.delete, holding plugins.manage: %d, want 403", got)
+	}
+	if notified.Load() != 0 {
+		t.Fatalf("a request the route refuses notified %d approvers", notified.Load())
 	}
 }

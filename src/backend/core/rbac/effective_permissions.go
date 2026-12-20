@@ -262,7 +262,8 @@ func (s *Service) ExplainPermissions(ctx context.Context, userID, envID, stackNa
 		if granted[key] {
 			authorize = true
 		}
-		if denied[key] {
+		// An open break-glass session sets a per-user deny aside, as Authorize does.
+		if denied[key] && !breakGlass {
 			authorize = false
 		}
 		list := sources[key]

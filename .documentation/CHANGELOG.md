@@ -10,6 +10,11 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-20 20:02 — McHarbor 2026.12.03 — Break-glass deny override audited once per request
+
+### Changed
+- `api/conventions/permissions.md`, `screens/security/governance/break-glass.md`, `api/endpoints/governance.md` — `break_glass.deny_overridden` is written once per HTTP request per permission (and deny row), not once per check; a call with no request behind it still writes one row per call.
+
 ## 2026-12-20 15:30 — McHarbor 2026.12.03 — ITSM plugin CLI and the Comms ChannelConfig handle
 
 ### Added
@@ -19,6 +24,16 @@ convention carry a date only.
 
 ### Changed
 - `cli/README.md` — Plugin commands: rows for the `jsm`, `servicenow` and `topdesk` roots; the table no longer claims to list every plugin root.
+
+## 2026-12-20 15:28 — McHarbor 2026.12.03 — Denies: break-glass overrides them, any listed key closes an any-of gate
+
+### Changed
+- `api/conventions/permissions.md` — Per-user deny overrides: an any-of gate refuses on a deny on any listed key; `HasAnyPermissionUnlessDenied` for handler any-of checks; break-glass sets a per-user deny aside and each use is audited as `break_glass.deny_overridden` (API keys and ABAC deny policies unaffected); the denial metric names the key(s) that decided.
+- `screens/security/governance/break-glass.md` — an open session sets per-user denies aside, with the `break_glass.deny_overridden` audit row; the audit list gains it.
+- `screens/security/governance/simulator.md` — the per-key decision applies a live deny first, and a deny on any key closes an any-of gate.
+- `api/endpoints/governance.md` — the explanation's `overrideDenied` and `denyWaived` fields; break-glass and denies.
+- `screens/security/access-review/README.md` — the any-of and break-glass rules in "Reading the table".
+- `screens/security/governance/approvals.md` — on a route that accepts several keys, a deny on any one refuses at the approval gate.
 
 ## 2026-12-20 13:25 — McHarbor 2026.12.03 — Environment TLS vault links and secret versions
 

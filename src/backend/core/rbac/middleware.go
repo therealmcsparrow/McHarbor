@@ -200,7 +200,8 @@ func RequireStackPermission(svc *Service, perm Permission, param string) func(ht
 // RequireAnyGlobalPermission is RequireAnyPermission without an
 // environment scope: the request passes when the principal holds at least
 // one of perms globally. Use it where a host-level key (settings.*) and a
-// narrower feature key both unlock the same route.
+// narrower feature key both unlock the same route. A live per-user deny on
+// any listed key refuses, even when another listed key is held.
 func RequireAnyGlobalPermission(svc *Service, perms ...Permission) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		if p, ok := probed(next, ScopeGlobal, true, perms...); ok {
@@ -218,8 +219,18 @@ func RequireAnyGlobalPermission(svc *Service, perms ...Permission) func(http.Han
 				return
 			}
 
+			denied, err := svc.anyOfRouteDenied(r, user.ID, "", perms)
+			if err != nil {
+				response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
+				return
+			}
+			if denied != "" {
+				svc.RecordDenied(r, user, denied, "")
+				response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
+				return
+			}
 			for _, perm := range perms {
-				allowed, err := svc.globalAllowed(r, user.ID, perm)
+				allowed, err := svc.HasPermission(r.Context(), user.ID, "", perm)
 				if err != nil {
 					response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
 					return
@@ -230,9 +241,7 @@ func RequireAnyGlobalPermission(svc *Service, perms ...Permission) func(http.Han
 				}
 			}
 
-			if len(perms) > 0 {
-				svc.RecordDenied(r, user, perms[0], "")
-			}
+			svc.recordDeniedAny(r, user, "", perms)
 			response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
 		})
 	}
@@ -240,7 +249,8 @@ func RequireAnyGlobalPermission(svc *Service, perms ...Permission) func(http.Han
 
 // RequireAnyPermission allows the request when the principal holds at
 // least one of perms for the requested environment. Use it for read
-// routes that a "view" and a "manage" key both unlock.
+// routes that a "view" and a "manage" key both unlock. A live per-user
+// deny on any listed key refuses, even when another listed key is held.
 func RequireAnyPermission(svc *Service, perms ...Permission) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		if p, ok := probed(next, ScopeEnvironment, true, perms...); ok {
@@ -260,8 +270,18 @@ func RequireAnyPermission(svc *Service, perms ...Permission) func(http.Handler) 
 			}
 
 			envID := response.ParseEnvID(r)
+			denied, err := svc.anyOfRouteDenied(r, user.ID, envID, perms)
+			if err != nil {
+				response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
+				return
+			}
+			if denied != "" {
+				svc.RecordDenied(r, user, denied, envID)
+				response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
+				return
+			}
 			for _, perm := range perms {
-				allowed, err := svc.decideRoute(r, user.ID, envID, perm)
+				allowed, err := svc.decideRouteGrant(r, user.ID, envID, perm)
 				if err != nil {
 					response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
 					return
@@ -272,9 +292,7 @@ func RequireAnyPermission(svc *Service, perms ...Permission) func(http.Handler) 
 				}
 			}
 
-			if len(perms) > 0 {
-				svc.RecordDenied(r, user, perms[0], envID)
-			}
+			svc.recordDeniedAny(r, user, envID, perms)
 			response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
 		})
 	}

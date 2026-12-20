@@ -108,26 +108,23 @@ func (s *Service) policyDecision(ctx context.Context, req AuthzRequest, record b
 }
 
 // routeOverrideDenied reports whether a live per-user deny override refuses perm
-// for this request. Only deny rows count: a grant override never opens a route.
+// for this request. Only deny rows count: a grant override never opens a route, and
+// an open break-glass session sets the deny aside (audited, see overrideDeniedFor).
 // The request facts are built as ExplicitlyDenied builds them. stackName is empty
 // for gates that are not stack-scoped; the system users bypass, as everywhere.
 func (s *Service) routeOverrideDenied(r *http.Request, userID, envID, stackName string, perm Permission) (bool, error) {
 	resType, resID := ResourceFromRoute(r)
-	return s.overrideDenied(r.Context(), AuthzRequest{
+	return s.overrideDeniedFor(r.Context(), r, AuthzRequest{
 		UserID: userID, Permission: perm, EnvironmentID: envID, StackName: stackName,
 		ResourceType: resType, ResourceID: resID, Request: RequestFromHTTP(r),
 		APIKey: APIKeyFromContext(r.Context()),
-	})
+	}, true)
 }
 
-// overrideDenied is the one deny lookup behind the route gates and the handler
-// helpers: a live deny row for req, never a grant. The system principals bypass,
-// as everywhere, so a stray row against them refuses nothing.
+// overrideDenied is the deny lookup behind the handler helpers, which hold only a
+// context: overrideDeniedFor with no request, recording a deny break-glass sets aside.
 func (s *Service) overrideDenied(ctx context.Context, req AuthzRequest) (bool, error) {
-	if s == nil || s.db == nil || req.UserID == "" || req.UserID == "system" || req.UserID == "__legacy_owner__" {
-		return false, nil
-	}
-	return s.matchOverride(ctx, req, "deny")
+	return s.overrideDeniedFor(ctx, nil, req, true)
 }
 
 // HasPermissionUnlessDenied is HasPermission for a handler or service that decides on a
@@ -142,6 +139,42 @@ func (s *Service) HasPermissionUnlessDenied(ctx context.Context, userID, envID s
 		return false, err
 	}
 	return s.HasPermission(ctx, userID, envID, perm)
+}
+
+// HasAnyPermissionUnlessDenied is HasPermissionUnlessDenied for a check that any one of
+// perms satisfies: a live per-user deny on any listed key refuses outright, even when
+// another listed key is held, so a deny closes the whole check, as it does an any-of gate.
+func (s *Service) HasAnyPermissionUnlessDenied(ctx context.Context, userID, envID string, perms ...Permission) (bool, error) {
+	for _, perm := range perms {
+		denied, err := s.overrideDenied(ctx, AuthzRequest{
+			UserID: userID, Permission: perm, EnvironmentID: envID, APIKey: APIKeyFromContext(ctx),
+		})
+		if err != nil || denied {
+			return false, err
+		}
+	}
+	for _, perm := range perms {
+		allowed, err := s.HasPermission(ctx, userID, envID, perm)
+		if err != nil || allowed {
+			return allowed, err
+		}
+	}
+	return false, nil
+}
+
+// anyOfRouteDenied returns the first of perms that a live per-user deny refuses on this
+// request, or "" when none is. An any-of gate refuses on any hit: a deny closes the gate.
+func (s *Service) anyOfRouteDenied(r *http.Request, userID, envID string, perms []Permission) (Permission, error) {
+	for _, perm := range perms {
+		denied, err := s.routeOverrideDenied(r, userID, envID, "", perm)
+		if err != nil {
+			return "", err
+		}
+		if denied {
+			return perm, nil
+		}
+	}
+	return "", nil
 }
 
 // HasStackPermissionUnlessDenied is HasPermissionUnlessDenied for one stack, so a deny
@@ -188,6 +221,12 @@ func (s *Service) decideRoute(r *http.Request, userID, envID string, perm Permis
 	if denied, err := s.routeOverrideDenied(r, userID, envID, "", perm); err != nil || denied {
 		return false, err
 	}
+	return s.decideRouteGrant(r, userID, envID, perm)
+}
+
+// decideRouteGrant is decideRoute after the deny check: a matching policy decides,
+// otherwise roles do. An any-of gate calls it once it has checked every key's deny.
+func (s *Service) decideRouteGrant(r *http.Request, userID, envID string, perm Permission) (bool, error) {
 	if s.abacEnabled(r.Context()) {
 		resType, resID := ResourceFromRoute(r)
 		matched, allow := s.PolicyDecision(r.Context(), AuthzRequest{
