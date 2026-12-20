@@ -73,7 +73,7 @@ func (g *globals) followDeploy(cmd *cobra.Command, name, id string) (map[string]
 				continue
 			}
 			switch lookupString(rec, "status") {
-			case "succeeded", "failed", "refused":
+			case "succeeded", "failed", "refused", "cancelled":
 				return rec, nil
 			}
 		}
@@ -91,6 +91,9 @@ func deployOutcome(name string, rec map[string]any) error {
 	switch lookupString(rec, "status") {
 	case "succeeded":
 		return nil
+	case "cancelled":
+		return &Error{Code: ExitConflict, ServerCode: lookupString(rec, "errorCode"), Message: fmt.Sprintf(
+			"the deploy of %s was cancelled: %s", name, firstNonEmpty(lookupString(rec, "errorDetail"), lookupString(rec, "errorCode")))}
 	case "refused":
 		return &Error{Code: ExitConflict, ServerCode: lookupString(rec, "errorCode"), Message: fmt.Sprintf(
 			"the deploy of %s was refused: %s (workflow %q, run %s)", name, firstNonEmpty(lookupString(rec, "errorDetail"), lookupString(rec, "errorCode")),

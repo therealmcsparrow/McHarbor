@@ -21,6 +21,17 @@ convention carry a date only.
 - `importers/README.md` — Swarm and Kubernetes stacks are imported through a plugin chosen in the review (with cluster and namespace for Kubernetes) instead of skipped; apply and permissions rows updated.
 - `docker-swarm/README.md` — no longer says the plugin stores nothing; version 2026.12.04. `kubernetes/README.md` version 2026.12.02.
 
+## 2026-12-20 23:35 — McHarbor 2026.12.03 — Stack deploys: live output and cancel
+
+### Added
+- `screens/stacks/actions.md` — **Cancel deploy** and the "Deploy output" section: live output, resume, the 256 KiB and 15-minute bounds, older agents.
+- `api/endpoints/stacks.md` — `GET /api/stacks/{name}/deploys/{deployId}/output`, its `/output/stream` SSE form, and `POST .../cancel`.
+- `agents/protocol/README.md` — `compose_output`, and what `compose_cancel` now does to the process group.
+- `cli/reference/` — `mcharbor_stack_cancel-deploy.md`; `mcharbor_stack.md`, `mcharbor_stack_up.md` and `mcharbor_stack_restart.md` regenerated for `--follow`.
+
+### Changed
+- `cli/README.md` — the deploy-hooks row covers `--follow` and `stack cancel-deploy`.
+
 ## 2026-12-20 23:09 — McHarbor 2026.12.03 — Nits batch 4: vault names, import link option, SARIF links
 
 ### Changed

@@ -67,6 +67,12 @@ func Mount(app *router.AppDeps, opts ...ServiceOption) *Service {
 				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksView, "name")).Get("/hooks", h.HandleGetDeployHooks, apispec.Response(DeployHooksView{}))
 				r.With(deployHooksWriteGates(app.RBACService)...).Put("/hooks", h.HandlePutDeployHooks, apispec.Request(DeployHooks{}), apispec.Response(DeployHooksView{}))
 				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksView, "name")).Get("/deploys", h.HandleDeployHistory, apispec.Response([]DeployRecord{}))
+				// A running deploy's live output, and its cancel: the key that starts a deploy stops one.
+				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksView, "name")).Get("/deploys/{deployId}/output", h.HandleDeployOutput, apispec.Response(DeployOutputChunk{}),
+					apispec.Query("offset", "Byte offset to read from; a reader resumes at the previous chunk's next."))
+				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksView, "name")).Get("/deploys/{deployId}/output/stream", h.HandleDeployOutputStream, apispec.SSE(),
+					apispec.Query("offset", "Byte offset to start from; a reconnect sends Last-Event-ID instead."))
+				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksManage, "name")).Post("/deploys/{deployId}/cancel", h.HandleCancelDeploy, apispec.Response(DeployRunState{}))
 
 				// Webhooks
 				r.With(rbac.RequireStackPermission(app.RBACService, rbac.PermStacksView, "name")).Get("/webhooks", h.HandleListWebhooks)

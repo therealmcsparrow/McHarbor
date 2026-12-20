@@ -9,6 +9,7 @@ mcharbor stack up <name> [flags]
 ### Options
 
 ```
+      --follow[=true|false]    print compose's output while the deploy runs, then exit with its outcome; Ctrl-C stops following, not the deploy
   -h, --help[=true|false]      help for up
       --no-wait[=true|false]   return at once when the stack's before-deploy hook runs the deploy in the background, instead of following it
 ```

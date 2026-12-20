@@ -34,6 +34,7 @@ import { useStackSiblings } from '../hooks/useStackSiblings';
 import { StackDetailTabs } from '../components/StackDetailTabs';
 import { StackDetailTabContent } from '../components/StackDetailTabContent';
 import { DeployHookStatus } from '../components/DeployHookStatus';
+import { DeployOutputPanel } from '../components/DeployOutputPanel';
 import { DETAIL_TAB_IDS, DETAIL_TAB_ICONS, type DetailTabId } from '../components/stackDetailTabConfig';
 import { StackDetailHeader } from './StackDetailHeader';
 
@@ -167,6 +168,7 @@ export default function StackDetailPage() {
         </Card>
 
         {isManaged && <DeployHookStatus stackName={stack.name} />}
+        {isManaged && <DeployOutputPanel stackName={stack.name} />}
 
         <div
           id="stack-detail-panel"

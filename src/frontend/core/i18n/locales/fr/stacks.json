@@ -284,7 +284,8 @@
         "deploying": "Déploiement en cours",
         "succeeded": "Réussi",
         "failed": "Échoué",
-        "refused": "Refusé par le hook"
+        "refused": "Refusé par le hook",
+        "cancelled": "Annulé"
       },
       "actions": {
         "create": "Créer",
@@ -513,5 +514,25 @@
     "dismiss": "Pas un secret",
     "moved": "Déplacé dans le coffre",
     "moveFailed": "Impossible de déplacer dans le coffre"
+  },
+  "deployOutput": {
+    "title": "Sortie du déploiement",
+    "cancel": "Annuler le déploiement",
+    "close": "Fermer la sortie du déploiement",
+    "confirmTitle": "Annuler ce déploiement ?",
+    "confirmBody": "Compose s’arrête là où il en est sur {{name}} : les services déjà modifiés restent tels quels, la stack peut donc être à moitié mise à jour. Redéployez pour terminer.",
+    "confirmAction": "Annuler le déploiement",
+    "cancelRequested": "Annulation demandée ; le déploiement s’arrête dans quelques secondes",
+    "cancelFailed": "Impossible d’annuler le déploiement",
+    "cancelledBy": "Annulé par {{user}}",
+    "truncated": "La sortie antérieure a été supprimée ; seule la plus récente est conservée.",
+    "waiting": "En attente de la sortie…",
+    "unavailable": "La sortie de ce déploiement n’est pas disponible sur ce serveur : il s’est terminé il y a un moment, ou un autre nœud l’a exécuté.",
+    "failedTitle": "Échec du déploiement",
+    "failedNoDetail": "Compose n’a donné aucune raison ; voir la sortie ci-dessus.",
+    "logLabel": "Sortie de Compose",
+    "notice": {
+      "agent_no_stream": "Cet agent est trop ancien pour diffuser la sortie du déploiement ; elle apparaît à la fin de chaque commande compose. Mettez l’agent à jour pour la voir en direct."
+    }
   }
 }

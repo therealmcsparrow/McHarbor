@@ -32,6 +32,11 @@ type DeployHub struct {
 	deploying map[string]int
 	scaling   map[string]bool
 	migrating map[string]bool
+
+	// runs holds the deploys this server runs or ran lately, by deploy id, for their live output
+	// and cancel.
+	runsMu sync.Mutex
+	runs   map[string]*deployRun
 }
 
 // NewDeployHub returns an empty hub: no bus, no runner (so hooks are unavailable), no audit log.

@@ -33,7 +33,29 @@ export type DeployHooksView = DeployHooks & {
   available: boolean;
 };
 
-export type DeployStatus = 'before_hook' | 'deploying' | 'succeeded' | 'failed' | 'refused';
+export type DeployStatus = 'before_hook' | 'deploying' | 'succeeded' | 'failed' | 'refused' | 'cancelled';
+
+/** What a viewer knows about a running or recent deploy besides its output. */
+export type DeployRunState = {
+  deployId: string;
+  status: DeployStatus;
+  cancelled: boolean;
+  cancelledBy?: string;
+  /** A note the panel translates, such as `agent_no_stream` for an agent too old to stream. */
+  notice?: string;
+  finished: boolean;
+};
+
+/** One read of a deploy's live output; `next` is the offset a reconnect resumes at. */
+export type DeployOutputChunk = {
+  offset: number;
+  next: number;
+  data: string;
+  /** Bytes before `offset` were dropped: the server keeps only the newest output. */
+  truncated: boolean;
+  done: boolean;
+  state: DeployRunState;
+};
 
 export type DeployRecord = {
   id: string;

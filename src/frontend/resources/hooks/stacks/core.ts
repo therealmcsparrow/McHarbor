@@ -28,11 +28,15 @@ export function useStacksForEnvironment(envId?: string, enabled = true) {
   return useScopedStacksForEnvironment(envId, enabled);
 }
 
+export const STACK_ACTION_KEY = ['stack-action'] as const;
+
 export function useStackAction() {
   const queryClient = useQueryClient();
   const envId = useEnvironmentStore((s) => s.currentId);
   const { t } = useTranslation('stacks');
   return useMutation({
+    // The deploy output panel watches for a running stack action by this key.
+    mutationKey: STACK_ACTION_KEY,
     mutationFn: ({ stack, action }: { stack: StackInfo; action: string }) => {
       const request = () =>
         api.post(`/stacks/${stack.name}/${action}${envId ? `?env=${envId}` : ''}`).then(assertSuccess);

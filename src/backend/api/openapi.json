@@ -23328,6 +23328,37 @@
         ],
         "type": "object"
       },
+      "Stacks.DeployOutputChunk": {
+        "properties": {
+          "data": {
+            "type": "string"
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "next": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "state": {
+            "$ref": "#/components/schemas/Stacks.DeployRunState"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "offset",
+          "next",
+          "data",
+          "truncated",
+          "done",
+          "state"
+        ],
+        "type": "object"
+      },
       "Stacks.DeployRecord": {
         "properties": {
           "action": {
@@ -23408,6 +23439,35 @@
           "startedAt",
           "finishedAt",
           "detail"
+        ],
+        "type": "object"
+      },
+      "Stacks.DeployRunState": {
+        "properties": {
+          "cancelled": {
+            "type": "boolean"
+          },
+          "cancelledBy": {
+            "type": "string"
+          },
+          "deployId": {
+            "type": "string"
+          },
+          "finished": {
+            "type": "boolean"
+          },
+          "notice": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "deployId",
+          "status",
+          "cancelled",
+          "finished"
         ],
         "type": "object"
       },
@@ -88172,6 +88232,262 @@
         {
           "in": "path",
           "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/stacks/{name}/deploys/{deployId}/cancel": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "path",
+          "name": "deployId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "stacksCancelDeploy",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Stacks.DeployRunState"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Cancel deploy",
+        "tags": [
+          "stacks"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "env_param": "resource",
+            "keys": [
+              "stacks.manage"
+            ],
+            "match": "all",
+            "scope": "stack"
+          }
+        ]
+      }
+    },
+    "/api/stacks/{name}/deploys/{deployId}/output": {
+      "get": {
+        "operationId": "stacksDeployOutput",
+        "parameters": [
+          {
+            "description": "Byte offset to read from; a reader resumes at the previous chunk's next.",
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Stacks.DeployOutputChunk"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Deploy output",
+        "tags": [
+          "stacks"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "env_param": "resource",
+            "keys": [
+              "stacks.view"
+            ],
+            "match": "all",
+            "scope": "stack"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "path",
+          "name": "deployId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/stacks/{name}/deploys/{deployId}/output/stream": {
+      "get": {
+        "operationId": "stacksDeployOutputStream",
+        "parameters": [
+          {
+            "description": "Byte offset to start from; a reconnect sends Last-Event-ID instead.",
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Event stream; the connection stays open until the client closes it."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Deploy output stream",
+        "tags": [
+          "stacks"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "env_param": "resource",
+            "keys": [
+              "stacks.view"
+            ],
+            "match": "all",
+            "scope": "stack"
+          }
+        ],
+        "x-mcharbor-stream": "sse"
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "path",
+          "name": "deployId",
           "required": true,
           "schema": {
             "type": "string"

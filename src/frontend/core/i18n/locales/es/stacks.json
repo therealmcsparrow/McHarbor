@@ -284,7 +284,8 @@
         "deploying": "Desplegando",
         "succeeded": "Correcto",
         "failed": "Fallido",
-        "refused": "Rechazado por el hook"
+        "refused": "Rechazado por el hook",
+        "cancelled": "Cancelado"
       },
       "actions": {
         "create": "Crear",
@@ -513,5 +514,25 @@
     "dismiss": "No es un secreto",
     "moved": "Movido al almacén",
     "moveFailed": "No se pudo mover al almacén"
+  },
+  "deployOutput": {
+    "title": "Salida del despliegue",
+    "cancel": "Cancelar despliegue",
+    "close": "Cerrar la salida del despliegue",
+    "confirmTitle": "¿Cancelar este despliegue?",
+    "confirmBody": "Compose se detiene donde está en {{name}}: los servicios que ya cambió se quedan como están, así que el stack puede quedar a medio actualizar. Vuelva a desplegar para terminar.",
+    "confirmAction": "Cancelar despliegue",
+    "cancelRequested": "Cancelación solicitada; el despliegue se detiene en unos segundos",
+    "cancelFailed": "No se pudo cancelar el despliegue",
+    "cancelledBy": "Cancelado por {{user}}",
+    "truncated": "Se descartó la salida anterior; solo se conserva la más reciente.",
+    "waiting": "Esperando la salida…",
+    "unavailable": "La salida de este despliegue no está disponible en este servidor: terminó hace un rato, u otro nodo lo ejecutó.",
+    "failedTitle": "El despliegue falló",
+    "failedNoDetail": "Compose no dio ningún motivo; consulte la salida de arriba.",
+    "logLabel": "Salida de Compose",
+    "notice": {
+      "agent_no_stream": "Este agente es demasiado antiguo para transmitir la salida del despliegue; aparece cuando termina cada comando de compose. Actualice el agente para verla en directo."
+    }
   }
 }

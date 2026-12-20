@@ -284,7 +284,8 @@
         "deploying": "Deploying",
         "succeeded": "Succeeded",
         "failed": "Failed",
-        "refused": "Refused by hook"
+        "refused": "Refused by hook",
+        "cancelled": "Cancelled"
       },
       "actions": {
         "create": "Create",
@@ -513,5 +514,25 @@
     "dismiss": "Not a secret",
     "moved": "Moved to the vault",
     "moveFailed": "Could not move to the vault"
+  },
+  "deployOutput": {
+    "title": "Deploy output",
+    "cancel": "Cancel deploy",
+    "close": "Close deploy output",
+    "confirmTitle": "Cancel this deploy?",
+    "confirmBody": "Compose is stopped where it is on {{name}}: services it already changed stay as they are, so the stack may be half updated. Deploy again to finish.",
+    "confirmAction": "Cancel deploy",
+    "cancelRequested": "Cancel requested; the deploy stops within a few seconds",
+    "cancelFailed": "Could not cancel the deploy",
+    "cancelledBy": "Cancelled by {{user}}",
+    "truncated": "Earlier output was dropped; only the newest output is kept.",
+    "waiting": "Waiting for output…",
+    "unavailable": "The output of this deploy is not available on this server: it ended a while ago, or another node ran it.",
+    "failedTitle": "Deploy failed",
+    "failedNoDetail": "Compose gave no reason; see the output above.",
+    "logLabel": "Compose output",
+    "notice": {
+      "agent_no_stream": "This agent is too old to stream deploy output; the output appears when each compose command ends. Update the agent to see it live."
+    }
   }
 }

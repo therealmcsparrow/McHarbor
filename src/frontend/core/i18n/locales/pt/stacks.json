@@ -284,7 +284,8 @@
         "deploying": "Implantando",
         "succeeded": "Concluída",
         "failed": "Falhou",
-        "refused": "Recusada pelo hook"
+        "refused": "Recusada pelo hook",
+        "cancelled": "Cancelada"
       },
       "actions": {
         "create": "Criar",
@@ -513,5 +514,25 @@
     "dismiss": "Não é um segredo",
     "moved": "Movido para o cofre",
     "moveFailed": "Não foi possível mover para o cofre"
+  },
+  "deployOutput": {
+    "title": "Saída da implantação",
+    "cancel": "Cancelar implantação",
+    "close": "Fechar a saída da implantação",
+    "confirmTitle": "Cancelar esta implantação?",
+    "confirmBody": "O Compose para onde está em {{name}}: os serviços que já alterou ficam como estão, por isso a stack pode ficar meio atualizada. Implante novamente para terminar.",
+    "confirmAction": "Cancelar implantação",
+    "cancelRequested": "Cancelamento pedido; a implantação para dentro de alguns segundos",
+    "cancelFailed": "Não foi possível cancelar a implantação",
+    "cancelledBy": "Cancelada por {{user}}",
+    "truncated": "A saída anterior foi descartada; só a mais recente é mantida.",
+    "waiting": "À espera da saída…",
+    "unavailable": "A saída desta implantação não está disponível neste servidor: terminou há algum tempo, ou outro nó a executou.",
+    "failedTitle": "A implantação falhou",
+    "failedNoDetail": "O Compose não deu motivo; veja a saída acima.",
+    "logLabel": "Saída do Compose",
+    "notice": {
+      "agent_no_stream": "Este agente é demasiado antigo para transmitir a saída da implantação; ela aparece quando cada comando do compose termina. Atualize o agente para a ver em direto."
+    }
   }
 }

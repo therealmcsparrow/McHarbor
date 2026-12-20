@@ -54,6 +54,8 @@ type deployJob struct {
 	claimed bool
 	started atomic.Bool
 	once    sync.Once
+	// rec is the run's live output and cancel handle, registered on the hub while it runs.
+	rec *deployRun
 }
 
 func (j *deployJob) release() {
@@ -150,6 +152,8 @@ func (s *Service) prepareDeploy(ctx context.Context, tgt deployTarget) (*deployJ
 		status = deployBeforeHook
 	}
 	s.openDeploy(ctx, d, status, origin)
+	job.rec = newDeployRun(d.DeployID, d.StackID, d.StackName, d.EnvironmentID, string(d.Action), status)
+	s.hub.addRun(job.rec)
 	return job, nil
 }
 
@@ -187,7 +191,54 @@ func (s *Service) runDeploy(ctx context.Context, tgt deployTarget, run func(cont
 	return job.run(ctx, run)
 }
 
-func (j *deployJob) run(ctx context.Context, run func(context.Context) *ComposeResult) *ComposeResult {
+// run brackets the deploy with its live output and cancel handle: the run's context ends when
+// someone cancels it, and its output stays readable after it finished.
+func (j *deployJob) run(ctx context.Context, run func(context.Context) *ComposeResult) (res *ComposeResult) {
+	runCtx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	j.rec.attach(cancel)
+	defer func() { j.rec.finish(runOutcome(res)) }()
+	return j.runInner(withDeployRun(runCtx, j.rec), run)
+}
+
+// runOutcome is the history status a finished run reports to its viewers.
+func runOutcome(res *ComposeResult) string {
+	switch {
+	case res == nil:
+		return deployFailed
+	case res.Success:
+		return deploySucceeded
+	case res.HookRefusal != nil && res.HookRefusal.Code == ErrStackDeployCancelled:
+		return deployCancelled
+	case res.HookRefusal != nil:
+		return deployRefused
+	}
+	return deployFailed
+}
+
+// cancelled reports whether someone cancelled the run.
+func (j *deployJob) cancelled() bool {
+	c, _ := j.rec.isCancelled()
+	return c
+}
+
+// finishCancelled ends the job as a cancelled deploy: its own status, the failed event and the
+// after-hook as for a failure, and a refusal the handlers answer with 409 and the code.
+func (j *deployJob) finishCancelled(ctx context.Context) *ComposeResult {
+	ctx = context.WithoutCancel(ctx)
+	_, by := j.rec.isCancelled()
+	d := j.d
+	d.ErrorCode = string(ErrStackDeployCancelled)
+	detail := "cancelled by " + by
+	j.svc.setDeployStatus(ctx, d.DeployID, deployCancelled, d.ErrorCode, detail)
+	j.rec.note("deploy cancelled")
+	hooks.Publish(j.svc.hub.Bus(), stacksc.DeployFailedEvent, d)
+	j.svc.runAfterHook(ctx, d, j.cfg, false)
+	ref := &HookRefusal{Code: ErrStackDeployCancelled, Outcome: "cancelled", Detail: detail}
+	return &ComposeResult{Success: false, Error: ref.Error(), HookRefusal: ref}
+}
+
+func (j *deployJob) runInner(ctx context.Context, run func(context.Context) *ComposeResult) *ComposeResult {
 	j.started.Store(true)
 	s, d := j.svc, j.d
 	// A deploy a hook workflow starts must not pick this job up from the context it inherits.
@@ -215,14 +266,21 @@ func (j *deployJob) run(ctx context.Context, run func(context.Context) *ComposeR
 	if j.cfg.BeforeWorkflowID != "" {
 		ref := s.runBeforeHook(ctx, d, j.cfg)
 		j.release()
+		if j.cancelled() {
+			return j.finishCancelled(ctx)
+		}
 		if ref != nil {
 			s.finishRefused(ctx, d, ref)
 			return refusalResult(ref)
 		}
 		s.setDeployStatus(store, d.DeployID, deployDeploying, "", "")
+		j.rec.setStatus(deployDeploying)
 	}
 	// A deploy whose context ended while the hook ran (shutdown) must not start compose, in warn mode too.
 	if err := ctx.Err(); err != nil {
+		if j.cancelled() {
+			return j.finishCancelled(ctx)
+		}
 		return j.fail(ctx, fmt.Sprintf("the deploy was cancelled before compose ran: %v", err))
 	}
 	hooks.Publish(s.hub.Bus(), stacksc.DeployStartedEvent, d)
@@ -230,6 +288,10 @@ func (j *deployJob) run(ctx context.Context, run func(context.Context) *ComposeR
 	res := run(ctx)
 	if res == nil {
 		res = &ComposeResult{Error: "the deploy returned no result"}
+	}
+	// A cancel that came after compose had already succeeded leaves the success standing.
+	if !res.Success && j.cancelled() {
+		return j.finishCancelled(ctx)
 	}
 	if res.Success {
 		s.setDeployStatus(store, d.DeployID, deploySucceeded, "", "")
@@ -261,6 +323,7 @@ func (j *deployJob) abandon(ctx context.Context) {
 		return
 	}
 	j.release()
+	j.rec.finish(deployFailed)
 	ctx = context.WithoutCancel(ctx)
 	j.svc.setDeployStatus(ctx, j.d.DeployID, deployFailed, string(ErrStackDeployFailed), "the deploy did not start")
 	d := j.d

@@ -14,6 +14,7 @@ const STATUS_VARIANT: Record<DeployStatus, 'success' | 'destructive' | 'warning'
   succeeded: 'success',
   failed: 'destructive',
   refused: 'warning',
+  cancelled: 'warning',
 };
 
 /** The sentence a refused deploy carries; an operator reads it through StatusError, with the run link beside it. */

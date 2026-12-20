@@ -33,6 +33,7 @@ import (
 	"github.com/rs/xid"
 	"gopkg.in/yaml.v3"
 
+	coreagent "github.com/therealmcsparrow/mcharbor/core/agent"
 	dr "github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
 	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
 	mdb "github.com/therealmcsparrow/mcharbor/core/db"
@@ -2003,16 +2004,31 @@ func (s *Service) runDockerCompose(ctx context.Context, args []string, projectPa
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
+	// A deploy's output also goes, scrubbed, to its live viewers; a cancel stops compose's whole
+	// process group, the plugin the docker CLI starts included.
+	if sink := deployRunFrom(ctx).sink(args, secrets); sink != nil {
+		cmd.Stdout = io.MultiWriter(&stdout, sink)
+		cmd.Stderr = io.MultiWriter(&stderr, sink)
+		defer sink.flush()
+	}
+	isolateCompose(cmd, deployCancelGrace)
 
 	run := (*exec.Cmd).Run
 	if s.composeRunner != nil {
 		run = s.composeRunner
 	}
 	if err := run(cmd); err != nil {
+		if errors.Is(context.Cause(ctx), errDeployCancelled) {
+			return &ComposeResult{
+				Success: false,
+				Output:  scrubComposeOutput(stdout.String(), secrets),
+				Error:   "stack operation cancelled",
+			}
+		}
 		if cmdCtx.Err() != nil {
 			return &ComposeResult{
 				Success: false,
-				Output:  stdout.String(),
+				Output:  scrubComposeOutput(stdout.String(), secrets),
 				Error:   "stack operation timed out",
 			}
 		}
@@ -2088,8 +2104,33 @@ func (s *Service) runAgentDockerCompose(ctx context.Context, args []string, proj
 	cmdCtx, cancel := context.WithTimeout(ctx, composeCommandTimeout)
 	defer cancel()
 
-	result, err := conn.Transport.RunCompose(cmdCtx, agentComposePayload(projectPath, dataDir, files, envVars, args))
+	rec := deployRunFrom(ctx)
+	sink := rec.sink(args, secrets)
+	var onOutput func(string)
+	if sink != nil {
+		if coreagent.SupportsComposeStream(conn.Version, conn.Build) {
+			onOutput = sink.writeString
+		} else {
+			rec.setNotice(noticeAgentNoStream)
+			rec.note(fmt.Sprintf("mcharbor-agent %s does not stream compose output; it shows here when the command ends. Update the agent to see it live.", conn.Version))
+		}
+	}
+	result, err := conn.Transport.RunComposeStream(cmdCtx, agentComposePayload(projectPath, dataDir, files, envVars, args), onOutput)
+	if sink != nil {
+		// An agent that streamed nothing (too old, or compose printed nothing until the end)
+		// still sends the whole output with its result.
+		if !sink.flush() && result != nil {
+			sink.writeString(strings.TrimSpace(result.Output + "\n" + result.Error))
+			sink.flush()
+		}
+	}
 	if err != nil {
+		if errors.Is(context.Cause(ctx), errDeployCancelled) {
+			return &ComposeResult{
+				Success: false,
+				Error:   "stack operation cancelled",
+			}
+		}
 		if cmdCtx.Err() != nil {
 			return &ComposeResult{
 				Success: false,
