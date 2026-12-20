@@ -18,6 +18,17 @@ convention carry a date only.
 - `api/endpoints/environments.md` — `PUT /api/environments/{id}` takes `tlsCaSecretId`, `tlsCertSecretId`, `tlsKeySecretId` and the `*Unlink` flags.
 - `plugins/communication/microsoft-teams/README.md`, `configuration.md` — version 2026.12.01; `webhook_url` is a secret field with a vault link control.
 
+## 2026-12-20 11:30 — McHarbor 2026.12.03 — Plugin CLI: quadlets, data-root, firewall
+
+### Added
+- `podman/quadlets/README.md` — the quadlet command table.
+- `ingress/README.md` — the `waf` commands.
+- `environments/data-root/README.md` — the read-only plugin data-root commands.
+
+### Changed
+- `podman/pods/README.md` — CLI line lists quadlets and data-root, and the `--kube-yaml`, `--remove-containers` and `--remove-volumes` flags.
+- `ingress/README.md` — `controller upgrade` takes `--confirm-recreate`.
+
 ## 2026-12-19 20:20 — McHarbor 2026.12.03 — Vault access lock on server databases
 
 ### Changed
@@ -115,7 +126,6 @@ convention carry a date only.
 - `screens/security/governance/approvals.md` — new *Secret requests* subsection: the `secret.reveal` and `secret.policy` categories, no replay, the approver key, the step-up and the principal check.
 - `cli/README.md` — a row for `secrets policy get|set|apply` and `secrets reveal request|cancel`.
 - `reporting/reports/README.md` — the Secrets Hygiene report's *Protected secrets* table.
-
 
 ## 2026-12-19 10:40 — McHarbor 2026.12.03 — Alert acknowledge honours a later deny on alerts.manage; plugin matrix regenerated
 
