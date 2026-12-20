@@ -38,8 +38,11 @@ really mounts the library; switching it on tells McHarbor that the host mounts
 **Storage locations** resolve per field, in this order: what is set for this host, then the
 McHarbor-wide default, then the agent's own. Each field's badge says which of the three it
 came from. Paths must be absolute. What is shown after a save is **what the agent took**,
-not what it was asked for. A host declines a move that would strand a running guest, and
-the section then says *Not applied on the host* and offers **Retry on host**. Clearing an
+not what it was asked for. A host declines a move of the virtual machine location while any
+virtual machine has a live QEMU process on it (running, paused, stopping, migrating, or
+running with a monitor that does not answer), whether or not McHarbor knows that machine; a
+stopped or crashed one does not block it. The section
+then says *Not applied on the host* and offers **Retry on host**. Clearing an
 override returns the field to what it inherits; it moves no data by itself.
 
 ## Tests

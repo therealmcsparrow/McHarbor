@@ -35,6 +35,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/docker"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
 	"github.com/therealmcsparrow/mcharbor/core/envredact"
+	"github.com/therealmcsparrow/mcharbor/core/helperctr"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/secrets"
 	"github.com/therealmcsparrow/mcharbor/core/statshub"
@@ -426,7 +427,9 @@ func (s *Service) Remove(ctx context.Context, envID, id string, force, removeVol
 	if len(bindMounts) > 0 {
 		kept, ok := s.withoutDataRootBinds(ctx, envID, info, bindMounts)
 		if ok && len(kept) > 0 {
-			docker.RemoveBindMounts(ctx, cli, kept)
+			if err := helperctr.RemoveHostPaths(ctx, cli, kept); err != nil {
+				slog.Warn("containers: removing bind folders failed", "env", envID, "container", id, "error", err)
+			}
 		}
 	}
 	if inspErr == nil {

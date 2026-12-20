@@ -29,6 +29,7 @@ import (
 
 	coreagent "github.com/therealmcsparrow/mcharbor/core/agent"
 	"github.com/therealmcsparrow/mcharbor/core/docker"
+	"github.com/therealmcsparrow/mcharbor/core/helperctr"
 )
 
 const composeProjectLabel = "com.docker.compose.project"
@@ -265,7 +266,7 @@ func (s *Service) move(ctx context.Context, envID, id string, req MoveContainerR
 	}
 	if bindSources := moveBindMountSources(plan.Volumes); len(bindSources) > 0 {
 		emitMoveProgress(emit, 6, "volumes", "Preparing target bind mount paths.", "progress")
-		if err := docker.EnsureBindMountPaths(opCtx, targetCli, bindSources); err != nil {
+		if err := helperctr.EnsureHostPaths(opCtx, targetCli, bindSources); err != nil {
 			return MoveContainerResult{}, fmt.Errorf("preparing target bind mount paths: %w", err)
 		}
 	}

@@ -44,7 +44,8 @@ type AgentPool interface {
 const (
 	// CodeNotAgentEnv means the environment is not reached through an agent at all.
 	CodeNotAgentEnv = "not_agent_env"
-	// CodeAgentOffline means no agent is connected, or it left mid-call. Never buffered.
+	// CodeAgentOffline means no agent is connected, it left mid-call, or the request could not be
+	// written to its socket: in every case the agent was not asked. Never buffered.
 	CodeAgentOffline = "agent_offline"
 	// CodeAgentOutdated means the agent is below a floor; the message says "needs agent".
 	CodeAgentOutdated = "agent_outdated"
@@ -92,7 +93,7 @@ func classify(err error) error {
 	switch {
 	case errors.Is(err, coreagent.ErrComputeUnsupported):
 		code = CodeAgentOutdated
-	case errors.Is(err, coreagent.ErrAgentOffline):
+	case errors.Is(err, coreagent.ErrAgentOffline), errors.Is(err, coreagent.ErrAgentSend):
 		code = CodeAgentOffline
 	case errors.Is(err, coreagent.ErrUplinkBusy):
 		code = CodeUplinkBusy

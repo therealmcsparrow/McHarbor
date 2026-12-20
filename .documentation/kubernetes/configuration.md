@@ -44,7 +44,8 @@ the manifest. The host mounts only what the manifest declares.
 
 Secrets are encrypted with the host's AES-256-GCM service before they are written, and
 the API never returns them once saved. Editing an existing entry leaves a stored secret
-in place unless you replace it.
+in place unless you replace it. A value that already looks encrypted (it starts with
+`enc:`) is encrypted again like any other text, so it is used as typed.
 
 ## Setting it up
 

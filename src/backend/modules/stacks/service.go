@@ -39,6 +39,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/docker"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
 	"github.com/therealmcsparrow/mcharbor/core/envredact"
+	"github.com/therealmcsparrow/mcharbor/core/helperctr"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/procenv"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
@@ -1309,7 +1310,9 @@ func (s *Service) DownStack(ctx context.Context, envID, name string) error {
 	}
 
 	// 6. Remove bind-mount host directories via a temporary cleanup container.
-	docker.RemoveBindMounts(ctx, cli, bindMounts)
+	if err := helperctr.RemoveHostPaths(ctx, cli, bindMounts); err != nil {
+		slog.Warn("stacks: removing bind-mount folders failed during teardown", "error", err, "stack", name)
+	}
 
 	return nil
 }
@@ -1400,7 +1403,9 @@ func (s *Service) RemoveStackWithProgress(ctx context.Context, envID, name strin
 			}
 		}
 	}
-	docker.RemoveBindMounts(opCtx, cli, bindMounts)
+	if err := helperctr.RemoveHostPaths(opCtx, cli, bindMounts); err != nil {
+		slog.Warn("stacks: removing bind-mount folders failed during removal", "error", err, "stack", name)
+	}
 
 	emit(5, "Removing stack networks...", "networks")
 	netsRes, err := cli.NetworkList(opCtx, sdkclient.NetworkListOptions{

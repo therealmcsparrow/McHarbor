@@ -16,6 +16,7 @@ import (
 	"strings"
 
 	"github.com/therealmcsparrow/mcharbor-agent/compute/lxc"
+	"github.com/therealmcsparrow/mcharbor-agent/compute/supervisor"
 	"github.com/therealmcsparrow/mcharbor-agent/compute/vm"
 	"github.com/therealmcsparrow/mcharbor-agent/internal/errlog"
 )
@@ -211,20 +212,45 @@ func (rt *computeRuntime) applyRoots(ctx context.Context, a *Agent, msg WSMessag
 	return nil
 }
 
-// runningVMs names the guests that would be stranded by a move.
+// runningVMs names the guests that would be stranded by a move: every VM with a live unit on this
+// host, named or not. Query reports a state only for the ids it is given and returns every other
+// unit as an orphan, so the first, unnamed call finds the ids and the second asks for their states.
 func (rt *computeRuntime) runningVMs(ctx context.Context) ([]string, error) {
 	if rt.vms == nil {
 		return nil, nil
 	}
-	states, _, err := rt.vms.Query(ctx, nil)
+	_, orphans, err := rt.vms.Query(ctx, nil)
+	if err != nil {
+		return nil, fmt.Errorf("compute: checking for running guests: %w", err)
+	}
+	var ids []string
+	for _, unit := range orphans {
+		if kind, id, ok := supervisor.GuestIDFromUnit(unit); ok && kind == "vm" && id != "" {
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	states, _, err := rt.vms.Query(ctx, ids)
 	if err != nil {
 		return nil, fmt.Errorf("compute: checking for running guests: %w", err)
 	}
 	var busy []string
 	for _, state := range states {
-		if state.State == vm.StateRunning || state.State == vm.StatePaused {
+		if vmHoldsItsDisks(state.State) {
 			busy = append(busy, state.VMID)
 		}
 	}
 	return busy, nil
+}
+
+// vmHoldsItsDisks reports a guest whose QEMU process is alive. Unknown counts: the unit is running
+// but the monitor did not answer, and that process still has its disks open.
+func vmHoldsItsDisks(state string) bool {
+	switch state {
+	case vm.StateStopped, vm.StateCrashed, vm.StateDefined, "":
+		return false
+	}
+	return true
 }

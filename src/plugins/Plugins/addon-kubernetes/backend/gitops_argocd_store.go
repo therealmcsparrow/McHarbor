@@ -229,13 +229,7 @@ func (s *argoSettingsStore) remove(ctx context.Context, clusterID string) error 
 }
 
 func (s *argoSettingsStore) encrypt(plain string) (string, error) {
-	if plain == "" {
-		return "", nil
-	}
-	if s.enc == nil {
-		return "", errClusterEncryptionUnavailable
-	}
-	return s.enc.EncryptString(plain)
+	return sealCredential(s.enc, plain)
 }
 
 func (s *argoSettingsStore) decrypt(cipher string) (string, error) {

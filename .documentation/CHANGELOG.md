@@ -10,6 +10,13 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-20 23:08 — McHarbor 2026.12.03 — Key-ring leftovers: plugin values always sealed, VM move backstop
+
+### Changed
+- `plugins/overview.md` — every value a plugin hands the host encryption service is sealed, one that already looks sealed (`enc:...`) included.
+- `kubernetes/configuration.md` — a cluster credential that starts with `enc:` is encrypted again like any text and used as typed.
+- `compute-foundation/host-detail.md` — when a host declines a move of the virtual machine location: any VM with a live QEMU process, known to McHarbor or not; stopped and crashed ones do not block it.
+
 ## 2026-12-20 20:09 — McHarbor 2026.12.03 — Approval settings: parked request expiry
 
 ### Added

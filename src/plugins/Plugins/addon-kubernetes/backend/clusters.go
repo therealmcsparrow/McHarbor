@@ -445,14 +445,34 @@ func (s *clusterStore) ensureOneDefault(ctx context.Context) error {
 // without the host encryption service, rather than keeping credentials in plaintext.
 var errClusterEncryptionUnavailable = errors.New("kubernetes: cluster credentials cannot be stored without encryption")
 
+// errClusterCredentialNotSealed refuses a credential the encryption service handed back unchanged.
+// A host that passed sealed-looking input through would let a user store another column's ciphertext
+// as a cluster credential and have the plugin decrypt it, so the plugin never relies on the host here.
+var errClusterCredentialNotSealed = errors.New("kubernetes: the encryption service returned the credential unsealed")
+
+// encrypt seals user input unconditionally: a value that already starts with enc: is sealed like any
+// text. Only the backfill (clusters_backfill.go) skips values that are already sealed.
 func (s *clusterStore) encrypt(plain string) (string, error) {
+	return sealCredential(s.enc, plain)
+}
+
+// sealCredential seals plain with enc and refuses a result equal to its input, which a sealing call
+// never produces (every seal draws a fresh nonce).
+func sealCredential(enc pluginEncryption, plain string) (string, error) {
 	if plain == "" {
 		return "", nil
 	}
-	if s.enc == nil {
+	if enc == nil {
 		return "", errClusterEncryptionUnavailable
 	}
-	return s.enc.EncryptString(plain)
+	sealed, err := enc.EncryptString(plain)
+	if err != nil {
+		return "", err
+	}
+	if sealed == plain {
+		return "", errClusterCredentialNotSealed
+	}
+	return sealed, nil
 }
 
 func (s *clusterStore) decrypt(cipher string) (string, error) {

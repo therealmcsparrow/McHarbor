@@ -3250,12 +3250,9 @@ type encryptionAdapter struct {
 	service *encryption.Service
 }
 
-// EncryptString seals plain for a plugin. A well-formed v2/v2a value is returned unchanged here and
-// only here, because older plugin backfills re-seal anything not v1 and would otherwise nest it.
+// EncryptString seals plain for a plugin, always. A value that already looks sealed is sealed again,
+// because a plugin passes user input here and must never store a caller's ciphertext as its own.
 func (e encryptionAdapter) EncryptString(plain string) (string, error) {
-	if encryption.IsRingSealed(plain) {
-		return plain, nil
-	}
 	return e.service.Encrypt(plain)
 }
 func (e encryptionAdapter) DecryptString(cipher string) (string, error) {

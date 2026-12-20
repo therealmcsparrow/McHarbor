@@ -6,7 +6,6 @@ package pluginruntime
 import (
 	"bytes"
 	"encoding/base64"
-	"strings"
 	"testing"
 
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
@@ -33,43 +32,50 @@ func adapterWithRing(t *testing.T) (encryptionAdapter, *encryption.Service) {
 	return encryptionAdapter{service: svc}, svc
 }
 
-// TestPluginBackfillCannotDoubleSealV2 replays what addon-kubernetes' backfill does through the
-// host adapter: select a value that is not enc:v1:, EncryptString it, write it back. The host no
-// longer passes ring ciphertext through, so the adapter must, or the backfill nests it.
-func TestPluginBackfillCannotDoubleSealV2(t *testing.T) {
+// TestPluginAdapterSealsCallerCiphertext closes the pass-through hole: a plugin hands the adapter
+// user input, so a caller who pastes another column's v2 ciphertext as a credential must get that
+// text sealed, and opening it must give back the pasted text, never the other column's secret.
+func TestPluginAdapterSealsCallerCiphertext(t *testing.T) {
 	adapter, _ := adapterWithRing(t)
-	stored, err := adapter.EncryptString("kubeconfig-body")
+	victim, err := adapter.EncryptString("another column's secret")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for pass := 0; pass < 2; pass++ {
-		rewritten := stored
-		if !strings.HasPrefix(stored, "enc:v1:") {
-			if rewritten, err = adapter.EncryptString(stored); err != nil {
-				t.Fatal(err)
-			}
-		}
-		if rewritten != stored {
-			t.Fatalf("backfill pass %d rewrote %q to %q", pass, stored, rewritten)
-		}
+	stored, err := adapter.EncryptString(victim)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if got, err := adapter.DecryptString(stored); err != nil || got != "kubeconfig-body" {
-		t.Fatalf("DecryptString = %q, %v", got, err)
+	if stored == victim {
+		t.Fatalf("EncryptString stored the caller's ciphertext verbatim: %q", stored)
+	}
+	got, err := adapter.DecryptString(stored)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != victim {
+		t.Fatalf("DecryptString = %q, want the pasted text %q back", got, victim)
 	}
 }
 
-// TestPluginAdapterSealsEverythingElse keeps the adapter's pass-through to well-formed ring values:
-// plaintext, v1 and a malformed ring prefix are still sealed.
-func TestPluginAdapterSealsEverythingElse(t *testing.T) {
+// TestPluginAdapterSealsEverything: plaintext, v1, v2, v2a and a malformed ring prefix all come
+// back as a fresh ring value that opens to exactly what went in.
+func TestPluginAdapterSealsEverything(t *testing.T) {
 	adapter, svc := adapterWithRing(t)
 	v1, err := svc.EncryptMaster("x")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, in := range []string{"plain", v1, "enc:v2:nokid"} {
+	v2, err := svc.Encrypt("y")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, in := range []string{"plain", v1, v2, "enc:v2a:kid:QUJD", "enc:v2:nokid"} {
 		out, err := adapter.EncryptString(in)
 		if err != nil || out == in || !encryption.IsRingSealed(out) {
 			t.Fatalf("EncryptString(%q) = %q, %v; want it sealed", in, out, err)
+		}
+		if back, err := adapter.DecryptString(out); err != nil || back != in {
+			t.Fatalf("DecryptString(EncryptString(%q)) = %q, %v", in, back, err)
 		}
 	}
 }
