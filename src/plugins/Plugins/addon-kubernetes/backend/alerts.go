@@ -29,6 +29,11 @@ const (
 	// alertNamespacePolicyDrift fires when a namespace's live Pod Security labels or
 	// McHarbor pack objects no longer match what a policy pack applied.
 	alertNamespacePolicyDrift = "namespace_policy_drift"
+	// The GitOps conditions read Argo CD Applications and Flux objects through gitopsService.
+	alertArgoOutOfSync = "argocd_out_of_sync"
+	alertArgoDegraded  = "argocd_degraded"
+	alertFluxNotReady  = "flux_not_ready"
+	alertFluxSuspended = "flux_suspended"
 )
 
 // alertPollInterval is how often the host asks. Every condition here
@@ -132,6 +137,38 @@ func kubernetesAlertSpec() plugin.AlertSourceAdapterSpec {
 				TargetKind:   plugin.AlertTargetNone,
 				PollInterval: alertPollInterval,
 			},
+			{
+				Key:          alertArgoOutOfSync,
+				DisplayName:  "Argo CD application out of sync",
+				Description:  "An Argo CD application's live state differs from Git.",
+				Kind:         plugin.AlertKindDuration,
+				TargetKind:   plugin.AlertTargetNone,
+				PollInterval: alertPollInterval,
+			},
+			{
+				Key:          alertArgoDegraded,
+				DisplayName:  "Argo CD application degraded",
+				Description:  "An Argo CD application reports a Degraded or Missing health status.",
+				Kind:         plugin.AlertKindDuration,
+				TargetKind:   plugin.AlertTargetNone,
+				PollInterval: alertPollInterval,
+			},
+			{
+				Key:          alertFluxNotReady,
+				DisplayName:  "Flux object not ready",
+				Description:  "A Flux Kustomization or HelmRelease has Ready=False.",
+				Kind:         plugin.AlertKindDuration,
+				TargetKind:   plugin.AlertTargetNone,
+				PollInterval: alertPollInterval,
+			},
+			{
+				Key:          alertFluxSuspended,
+				DisplayName:  "Flux object suspended",
+				Description:  "A Flux Kustomization or HelmRelease is suspended, which hides drift.",
+				Kind:         plugin.AlertKindDuration,
+				TargetKind:   plugin.AlertTargetNone,
+				PollInterval: alertPollInterval,
+			},
 		},
 	}
 }
@@ -227,6 +264,9 @@ func (a *alertSource) evaluateCluster(ctx context.Context, cluster Cluster, cond
 
 	if conditionKey == alertNamespacePolicyDrift {
 		return a.policyDrift(listCtx, cluster)
+	}
+	if isGitOpsCondition(conditionKey) {
+		return a.gitopsObservations(listCtx, cluster, conditionKey)
 	}
 
 	clientset, err := a.plugin.pool.Get(listCtx, cluster.ID)
