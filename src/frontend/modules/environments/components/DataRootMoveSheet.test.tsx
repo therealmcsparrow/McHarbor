@@ -433,7 +433,9 @@ describe('DataRootMoveSheet plugin participants', () => {
     const alert = (await screen.findByText('Some plugins could not list their workloads')).closest(
       '[role="alert"]',
     ) as HTMLElement;
-    expect(within(alert).getByText(/Podman pod: your account lacks the plugin's own permission to list its workloads/)).toBeInTheDocument();
+    expect(
+      within(alert).getByText(/Podman pod: your account lacks the plugin's own permission to list its workloads/),
+    ).toBeInTheDocument();
     expect(within(alert).getByText(/addon-compute: the plugin did not answer/)).toBeInTheDocument();
     expect(within(alert).getByText(/addon-other: the plugin did not answer/)).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Move web' })).toBeInTheDocument();
