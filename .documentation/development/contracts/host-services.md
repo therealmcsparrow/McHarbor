@@ -58,7 +58,7 @@ if !ok {
 | `Secrets` | `any`, asserted against a local interface | see [below](#secrets) | yes |
 | `Storage` | `StorageHandle` | `Upload(ctx, locationID, key string, data []byte) error` · `Locations() []StorageLocationRef` · `Available() bool` | yes |
 | `Reporting` | `ReportingHandle` | `Providers()` · `Build(ctx, typeKey, req)` · `Subjects(ctx, typeKey, kind, req)` · `Available()` | yes |
-| `Comms` | `CommsHandle` | `Send(ctx, channelID, CommsMessage) error` · `Channels() []CommsChannelRef` · `Available() bool` | yes |
+| `Comms` | `CommsHandle` | `Send(ctx, channelID, CommsMessage) error` · `Channels() []CommsChannelRef` · `Available() bool`; a comm plugin also asserts `ChannelConfig`, see [below](#comms-channelconfig) | yes |
 | `Catalogs` | `CatalogHandle` | `Sources(ctx, kind) ([]CatalogSourceRef, error)` · `Available() bool` | yes, unless the manifest declares `catalog.source.register` |
 | `Workflows` | `WorkflowHandle` | `TriggerBindings(ctx, key)` · `Fire(ctx, key, payload, match) (int, error)` · `DockerEnvironmentIDs(ctx)` | yes |
 | `WorkDir` | `string` | The host data directory. Derive a subtree of your own, and never enter another plugin's. | |
@@ -125,6 +125,36 @@ A refused `Resolve` returns an error carrying `SecretCode() string`: `denied`, `
 value reaches your backend only; never send it to a browser, and treat it as a one-time copy — the
 vault does not know how to apply a rotation to a plugin's resource. List `secrets.view` under
 `consumes_permissions` if your frontend lists secret names (`GET /api/secrets?env=`).
+
+### Comms: ChannelConfig
+
+A comm plugin that needs one of **its own** channels' settings outside a send (a CLI diagnostic,
+say) asserts a second method on the `Comms` handle. It is not part of `CommsHandle`, so a plugin
+built before it keeps loading; declare the interface in your own code with builtin types and
+assert it:
+
+```go
+type channelConfigReader interface {
+    ChannelConfig(ctx context.Context, channelID, permission string) (map[string]string, error)
+}
+
+reader, ok := host.Comms.(channelConfigReader) // false on an older host: answer "update McHarbor"
+```
+
+The host checks, in order and before anything is decrypted: the request carries an
+authenticated caller; `permission` is one of the keys **your** manifest adds under
+`adds_permissions`; the caller holds it (an API key's own fence applies); the channel exists;
+and its channel type is one **your** plugin registered. Only then is the config decrypted, with
+vault links resolved and the same aliases a send applies, and the read is audited as
+`plugin.communication.config_read` with the channel id and the caller, never a value. Pass the
+request's context: the caller is read from it, so a background job has none and is refused.
+
+A refusal carries `ChannelConfigCode() string`: `denied`, `not_found` or `unavailable`. A
+channel of another plugin's type answers `not_found`, exactly like an unknown id, so the handle
+never reveals that the id exists; the real reason stays in the error's text for your server log.
+Disabled channels are returned too, so a diagnostic can check one before it is enabled. The map
+is for your backend only: never log it and never put it in a response.
+`comm-jira-service-management`, `comm-servicenow` and `comm-topdesk` are worked examples.
 
 ## Frontend host services
 

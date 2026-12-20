@@ -6,8 +6,10 @@ package communications
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
+	"github.com/therealmcsparrow/mcharbor/core/auth"
 	corenotify "github.com/therealmcsparrow/mcharbor/core/notify"
 	"github.com/therealmcsparrow/mcharbor/core/plugin"
 	"github.com/therealmcsparrow/mcharbor/core/pluginruntime"
@@ -176,3 +178,52 @@ type channelCapability struct {
 	SupportsFileAttachments bool
 	Recipient               pluginruntime.NotificationRecipientDecl
 }
+
+// ChannelTypeOf reads a channel's type for the plugin loader's ChannelConfig gate, before any
+// decrypt, so a plugin asking for another plugin's channel is refused without a credential read.
+func (b *HostBridge) ChannelTypeOf(ctx context.Context, channelID string) (string, error) {
+	channelType, err := b.service.ChannelType(ctx, channelID)
+	if errors.Is(err, ErrChannelNotFound) {
+		return "", pluginruntime.ErrCommsChannelNotFound
+	}
+	return channelType, err
+}
+
+// DecryptedChannelConfig hands the owning plugin one channel's config, after the loader checked
+// the caller's permission and the channel type. The read is audited with the channel id and the
+// outcome only: no config key or value reaches the audit row or a log line.
+func (b *HostBridge) DecryptedChannelConfig(ctx context.Context, pluginSlug, channelID string) (map[string]string, error) {
+	b.bindRuntime()
+	_, cfg, err := b.service.AdapterConfig(ctx, channelID)
+	if errors.Is(err, ErrChannelNotFound) {
+		err = pluginruntime.ErrCommsChannelNotFound
+	}
+	if b.app != nil && b.app.AuditLog != nil {
+		fields := map[string]any{"channel_id": channelID, "outcome": "success"}
+		if caller := auth.UserFromContext(ctx); caller != nil {
+			fields["user_id"], fields["username"] = caller.ID, caller.Username
+		}
+		severity := "warning"
+		if err != nil {
+			severity = "error"
+			fields["outcome"] = "failure"
+			fields["error"] = pluginruntime.RedactAuditError(err)
+		}
+		if auditErr := b.app.AuditLog.EmitPluginSeverityContext(ctx, pluginSlug, "plugin.communication.config_read", severity, fields); auditErr != nil && b.app.Logger != nil {
+			b.app.Logger.Warn("communications bridge: recording config read audit", "plugin", pluginSlug, "error", auditErr)
+		}
+	}
+	if err != nil {
+		return nil, err
+	}
+	return cfg, nil
+}
+
+// bindRuntime hands the service the plugin runtime once boot has built it; see Send.
+func (b *HostBridge) bindRuntime() {
+	if b.service != nil && b.app != nil && b.app.PluginAdapters != nil {
+		b.service.SetPluginRuntime(b.app.PluginAdapters)
+	}
+}
+
+var _ pluginruntime.CommsConfigSource = (*HostBridge)(nil)

@@ -159,6 +159,18 @@ A Flow Designer flow (trigger **Incident updated**, a REST step to the URL) work
 Set the integration user's **Time zone** to GMT. `sys_updated_on` is rendered in that user's time
 zone and McHarbor reads it as UTC.
 
+## Command line
+
+Three read-only commands, each naming one ServiceNow channel by id. They need the **Route alerts to ServiceNow** permission (`channels.use_comm_servicenow`), which McHarbor checks again before it hands the plugin the channel's settings. Nothing is written to the instance.
+
+| Command | What it shows |
+|---|---|
+| `mcharbor servicenow test --channel <id>` | Runs the same check as Test connection. |
+| `mcharbor servicenow probe --channel <id>` | The length of `task.correlation_id` and whether it fits McHarbor's keys, and whether the configured `close_code` is an active Resolution code. A value is empty when the integration user may not read `sys_dictionary` or `sys_choice`. |
+| `mcharbor servicenow incidents --channel <id> [--limit 50]` | The active incidents whose correlation display is McHarbor, newest first, with their state in McHarbor's terms. Incident mode only; at most 200. |
+
+The incident list reads the instance, not McHarbor's ticket links. On a McHarbor older than this plugin version the commands answer `servicenow.host_too_old`.
+
 ## Troubleshooting
 
 | Symptom | Cause |

@@ -220,8 +220,8 @@ and its changes read as its own.
 ## Plugin commands
 
 A plugin can contribute its own command group, so a VM, a system container, a Swarm service,
-a compute pool or a report is reachable from a terminal and not only from the interface. The
-six that ship contribute these roots:
+a compute pool or a report is reachable from a terminal and not only from the interface. Among
+the plugins that ship, these contribute roots:
 
 | Root | Plugin | Covers | Permission keys |
 |---|---|---|---|
@@ -231,6 +231,9 @@ six that ship contribute these roots:
 | `swarm` (alias `swarms`) | Docker Swarm | the cluster, services, tasks, nodes, secrets, configs, stacks, networks | `swarm.view`, `swarm.manage`, and the per-object `swarm_services.*`, `swarm_nodes.*`, `swarm_secrets.*`, `swarm_configs.*`, `swarm_stacks.*`, `swarm_networks.view`, `swarm_tasks.view` |
 | `k8s` (alias `kube`) | Kubernetes | clusters, pods, deployments, services, namespaces, pod logs | `kubernetes.view`, `kubernetes.manage`, `kubernetes.delete`, `kubernetes.logs`, `kubernetes.clusters.manage` |
 | `report` (alias `reporting`) | Reporting | report types, jobs, schedules, delivery targets, the ad-hoc studio, exports | `reporting.read`, `reporting.generate`, `reporting.manage`, `reporting.schedule` |
+| `jsm` | Jira Service Management | read-only channel diagnostics: `test`, `detect-cloud-id`, `transitions --issue <key>`, each with `--channel <id>` | `channels.use_comm_jira_service_management` |
+| `servicenow` | ServiceNow | read-only channel diagnostics: `test`, `probe` (correlation_id length, close_code choice), `incidents` (open incidents McHarbor opened), each with `--channel <id>` | `channels.use_comm_servicenow` |
+| `topdesk` | TOPdesk | read-only channel diagnostics: `test`, `incidents` (open incidents McHarbor opened), each with `--channel <id>` | `channels.use_comm_topdesk` |
 
 Run `mcharbor plugin cli list` for the tree your instance actually offers, and
 `mcharbor plugin cli explain <root> <path>` to see which route a command calls and what it

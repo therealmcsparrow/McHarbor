@@ -24,9 +24,6 @@ type JSMPlugin struct {
 // Manifest returns the manifest compiled into the .so, which the loader compares with plugin.yaml.
 func (p *JSMPlugin) Manifest() plugin.Manifest { return p.manifest }
 
-// RegisterRoutes is empty because inbound webhooks use the host's incident-webhook route.
-func (p *JSMPlugin) RegisterRoutes(_ plugin.Registry) error { return nil }
-
 // RegisterMenu is empty because the plugin surfaces only as a channel type.
 func (p *JSMPlugin) RegisterMenu(_ plugin.MenuRegistry) error { return nil }
 
@@ -76,6 +73,13 @@ func (p *JSMPlugin) Shutdown(_ context.Context) error {
 	return nil
 }
 
+// logError writes to the host log once Init has handed the plugin one.
+func (p *JSMPlugin) logError(msg string, args ...any) {
+	if p.host.Logger != nil {
+		p.host.Logger.Error(msg, args...)
+	}
+}
+
 var _ plugin.Plugin = (*JSMPlugin)(nil)
 
 // Plugin is the symbol plugin.Open looks up; Version must equal plugin.yaml's version.
@@ -83,5 +87,5 @@ var Plugin plugin.Plugin = &JSMPlugin{manifest: plugin.Manifest{
 	Schema:  "mcharbor.plugin/v1",
 	Slug:    "comm-jira-service-management",
 	Name:    "Jira Service Management",
-	Version: "2026.12.01",
+	Version: "2026.12.02",
 }}

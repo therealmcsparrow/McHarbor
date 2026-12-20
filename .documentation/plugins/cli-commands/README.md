@@ -177,6 +177,16 @@ When a plugin is uninstalled its rows go with it, so its root disappears from th
 every operator fetches. Until they refresh, their cached tree still offers commands that
 now 404. `doctor` says so.
 
+## Commands that need a channel's settings
+
+A comm plugin registers no routes of its own for sending, yet a diagnostic command (test a
+channel, list the tickets it opened) needs that channel's decrypted settings, which only the
+host holds. Declare a plain gated route that takes `?channel=<id>`, gate it on the key your
+plugin adds, and read the settings through `Comms.ChannelConfig` ([Host services](../../development/contracts/host-services.md#comms-channelconfig));
+the host checks the caller's permission and your channel type again. Give the command a
+required `--channel` flag with `Target: plugin.TargetQuery`. The ITSM plugins
+(`jsm`, `servicenow`, `topdesk`) do exactly this.
+
 ## What goes wrong
 
 | Symptom | Cause |

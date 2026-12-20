@@ -1003,7 +1003,7 @@ func (r *Runtime) loadOne(ctx context.Context, slug, version, dir string) (err e
 		}
 	}
 
-	hctx := r.buildHostContext(slug, manifest.TablePrefix, manifest.Perms, agentRPCDeclFor(slug, dir))
+	hctx := r.buildHostContext(slug, manifest.TablePrefix, manifest.Perms, permissionKeys(manifest.AddsPerms), agentRPCDeclFor(slug, dir))
 	if err := plg.Init(ctx, hctx); err != nil {
 		return fmt.Errorf("init: %w", err)
 	}
@@ -1118,7 +1118,7 @@ func (r *Runtime) recordManifestCatalogs(ctx context.Context, slug string, manif
 // can drive container ops through the same pool the host uses.
 // Step 6 (Phase C-extras, identity plugins) wires Identity and
 // Sessions for plugins that authenticate external users.
-func (r *Runtime) buildHostContext(slug, tablePrefix string, perms []string, agentRPC *plugincaps.Capability) plugin.HostContext {
+func (r *Runtime) buildHostContext(slug, tablePrefix string, perms, ownKeys []string, agentRPC *plugincaps.Capability) plugin.HostContext {
 	var dockerPool plugin.PoolHandle
 	if r.host.DockerPool != nil {
 		dockerPool = &dockerPoolAdapter{source: r.host.DockerPool}
@@ -1138,7 +1138,7 @@ func (r *Runtime) buildHostContext(slug, tablePrefix string, perms []string, age
 		Environments: environmentHandleFor(r.host.Environments),
 		AI:           &aiAdapter{source: r.host.AI, slug: slug},
 		Storage:      storageHandleFor(r.host.Storage, slug),
-		Comms:        commsHandleFor(r.host.Comms, slug),
+		Comms:        r.commsHandle(slug, ownKeys),
 		Workflows:    workflowHandleFor(r.host.Workflows, slug),
 		// RBAC is how a plugin re-checks its *own* permission keys.
 		// It matters most for a plugin whose data is reached through
@@ -3867,6 +3867,8 @@ func commsHandleFor(source CommsDispatchSource, slug string) plugin.CommsHandle 
 type commsAdapter struct {
 	source CommsDispatchSource
 	slug   string
+	// config gates ChannelConfig; nil until Runtime.commsHandle attaches it.
+	config *channelConfigGate
 }
 
 func (a *commsAdapter) Send(ctx context.Context, channelID string, msg plugin.CommsMessage) error {

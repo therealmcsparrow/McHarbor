@@ -308,6 +308,40 @@
           "src/plugins/Plugins/comm-pagerduty/backend/main.go": 0.8387,
           "src/plugins/Plugins/comm-itop/backend/main.go": 1,
           "src/plugins/Plugins/comm-zammad/backend/main.go": 1
+        },
+        "src/plugins/Plugins/comm-topdesk/backend/main.go": {
+          "src/plugins/Plugins/comm-freshservice/backend/main.go": 0.5606,
+          "src/plugins/Plugins/comm-servicenow/backend/main.go": 0.7188
+        }
+      }
+    },
+    {
+      "family": "comm-itsm-cli",
+      "decision": "D-1",
+      "permanent": false,
+      "reason": "The ITSM channel plugins (Jira Service Management, ServiceNow, TOPdesk) each read a channel config through the host ChannelConfig handle and answer the CLI routes in the host envelope with their own six-language codes. No shared plugin code (D-1), so each carries its own copy of the handle assertion, the responder, the code table and the CLI route/flag test. A fix to one (a new ChannelConfigCode, a reserved CLI flag) is owed to the other two.",
+      "patterns": [
+        "src/plugins/Plugins/comm-jira-service-management/backend/channel_handle.go",
+        "src/plugins/Plugins/comm-servicenow/backend/channel_handle.go",
+        "src/plugins/Plugins/comm-topdesk/backend/channel_handle.go",
+        "src/plugins/Plugins/comm-jira-service-management/backend/respond.go",
+        "src/plugins/Plugins/comm-servicenow/backend/respond.go",
+        "src/plugins/Plugins/comm-topdesk/backend/respond.go",
+        "src/plugins/Plugins/comm-jira-service-management/backend/codes.go",
+        "src/plugins/Plugins/comm-servicenow/backend/codes.go",
+        "src/plugins/Plugins/comm-topdesk/backend/codes.go",
+        "src/plugins/Plugins/comm-jira-service-management/backend/cli_test.go",
+        "src/plugins/Plugins/comm-servicenow/backend/cli_test.go",
+        "src/plugins/Plugins/comm-topdesk/backend/cli_test.go"
+      ],
+      "baselines": {
+        "src/plugins/Plugins/comm-servicenow/backend/cli_test.go": {
+          "src/plugins/Plugins/comm-jira-service-management/backend/cli_test.go": 0.6846,
+          "src/plugins/Plugins/comm-topdesk/backend/cli_test.go": 0.918
+        },
+        "src/plugins/Plugins/comm-jira-service-management/backend/respond.go": {
+          "src/plugins/Plugins/comm-servicenow/backend/respond.go": 0.8065,
+          "src/plugins/Plugins/comm-topdesk/backend/respond.go": 0.8197
         }
       }
     },
