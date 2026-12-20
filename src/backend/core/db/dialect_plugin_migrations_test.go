@@ -36,8 +36,8 @@ func TestPostgresTranslatesBlob(t *testing.T) {
 
 func TestMSSQLSizedVarcharIsUnicode(t *testing.T) {
 	got := TranslateStatement(DriverMSSQL, "ALTER TABLE plugin_x_routes ADD COLUMN prefix_key VARCHAR(191) NOT NULL DEFAULT '';")
-	if !strings.Contains(got, "NVARCHAR(191)") || strings.Contains(got, " VARCHAR(191)") {
-		t.Fatalf("VARCHAR(191) not widened to NVARCHAR:\n%s", got)
+	if !strings.Contains(got, "NVARCHAR(450)") || strings.Contains(got, " VARCHAR(191)") {
+		t.Fatalf("VARCHAR(191) not widened to the keyed NVARCHAR(450):\n%s", got)
 	}
 }
 
