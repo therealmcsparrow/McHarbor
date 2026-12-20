@@ -314,8 +314,10 @@ func (s *Service) build(ctx context.Context, d *storedDefinition, run *Run, logb
 		if err != nil {
 			return railpackBuildxErr(d.Builder, err)
 		}
-		if d.Builder == BuilderRailpack && isAgentTarget(target) {
-			return ErrRailpackNeedsLocalBuilder
+		if d.Builder == BuilderRailpack {
+			if err := railpackReady(target); err != nil {
+				return err
+			}
 		}
 	}
 	scope := s.runScope(ctx, &d.Definition)

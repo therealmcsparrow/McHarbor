@@ -52,13 +52,13 @@ var ipv4Regex = regexp.MustCompile(
 var highEntropyRegex = regexp.MustCompile(
 	`[A-Za-z0-9+/=_-]{32,}`)
 
-// encryptedBlobRegex matches McHarbor's own ciphertext envelope
-// (`core/encryption`, `enc:v1:` + base64). A blob is useless to the model and
+// encryptedBlobRegex matches McHarbor's own ciphertext envelopes (`core/encryption`): `enc:v1:`
+// + base64, and the key-ring forms `enc:v2:<kid>:` and `enc:v2a:<kid>:` + base64. A blob is useless to the model and
 // it is a stored credential, so it never crosses the LLM boundary — not even
 // as ciphertext, which would otherwise be one offline key compromise away
 // from a plaintext leak through whatever the model's transcript is retained
 // in.
-var encryptedBlobRegex = regexp.MustCompile(`enc:v1:[A-Za-z0-9+/=]+`)
+var encryptedBlobRegex = regexp.MustCompile(`enc:(?:v1|v2a?:[A-Za-z0-9_-]{1,64}):[A-Za-z0-9+/=]+`)
 
 // A `${secret:NAME}` reference is deliberately NOT redacted: it is a name,
 // not a value, and it is useful context for the model. Only the resolved
@@ -117,7 +117,7 @@ func redactString(s string, onlyKeys bool) string {
 	if !onlyKeys {
 		s = redactEnvLine(s)
 	}
-	// Ciphertext first: an enc:v1: blob is base64 and would otherwise be
+	// Ciphertext first: an enc: blob is base64 and would otherwise be
 	// caught by highEntropyRegex only when it happens to be long enough and
 	// only when onlyKeys is false. It is a stored credential either way.
 	s = encryptedBlobRegex.ReplaceAllString(s, Placeholder)

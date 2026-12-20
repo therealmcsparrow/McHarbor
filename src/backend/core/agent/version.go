@@ -286,6 +286,14 @@ const BuildxMinVersion = "2026.12.01-rc.1"
 // exactly BuildxMinVersion is compared against it, so a stray dev build is refused.
 const BuildxMinBuild = "202612041711"
 
+// BuildxSyntaxMinVersion is the first agent release whose buildx_run accepts BuildxSyntaxArg
+// (set to RailpackFrontendImage), the argument a Railpack build selects its frontend with.
+const BuildxSyntaxMinVersion = "2026.12.03"
+
+// BuildxSyntaxMinBuild is the build stamp that first accepted BuildxSyntaxArg; an older agent
+// refuses the argument as reserved, so the host refuses Railpack on it before staging anything.
+const BuildxSyntaxMinBuild = "202612200130"
+
 // CapsReportMinVersion is the first prerelease agent that probes compose_cli, buildx and
 // podman_socket at handshake, so only from here is a missing entry "absent", not "unknown".
 const CapsReportMinVersion = "2026.12.01-rc.1"

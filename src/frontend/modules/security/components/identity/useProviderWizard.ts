@@ -8,6 +8,9 @@ import {
   type IdentityProvider as IdentityProviderValue,
 } from '../../hooks/useIdentityProviders';
 import type { MappingConfig } from '../../hooks/useIdentitySetup';
+import type { SecretFieldValue } from '@resources/components/secrets/SecretField';
+import { secretFieldRequest } from '@resources/components/secrets/secret-field-request';
+import { configWithoutLinkEdits, useConfigLinkEdits } from '@resources/components/secrets/config-links-request';
 
 export type WizardStep = 'type' | 'configure' | 'access' | 'review' | 'done';
 
@@ -26,6 +29,9 @@ export function useProviderWizard() {
   const [autoImportGroups, setAutoImportGroups] = useState(false);
   const [created, setCreated] = useState<IdentityProviderValue | null>(null);
   const create = useCreateProvider();
+  const configLinkEdits = useConfigLinkEdits();
+  const { reset: resetLinkEdits } = configLinkEdits;
+  const [clientSecretEdit, setClientSecretEdit] = useState<SecretFieldValue | undefined>(undefined);
 
   const reset = () => {
     setStep('type');
@@ -37,12 +43,16 @@ export function useProviderWizard() {
     setGroupMappings([]);
     setAutoImportGroups(false);
     setCreated(null);
+    resetLinkEdits();
+    setClientSecretEdit(undefined);
     create.reset();
   };
 
   const selectType = (type: string) => {
     setProviderType(type);
     setConfig(EMPTY);
+    resetLinkEdits();
+    setClientSecretEdit(undefined);
     setStep('configure');
   };
 
@@ -63,7 +73,10 @@ export function useProviderWizard() {
       {
         name: itemName ?? '',
         providerType,
-        config: pluginConfig,
+        // A value typed beside a link for the same field is refused, so the link edit wins.
+        config: configWithoutLinkEdits(pluginConfig, configLinkEdits.request),
+        ...configLinkEdits.request,
+        ...secretFieldRequest('clientSecret', clientSecretEdit),
         autoProvision,
         defaultRoleId: defaultRoleId || undefined,
         groupMappingEnabled,
@@ -102,6 +115,9 @@ export function useProviderWizard() {
     create,
     submit,
     reset,
+    onConfigLinkChange: configLinkEdits.onChange,
+    clientSecretEdit,
+    setClientSecretEdit,
     nameValid: Boolean(config.name?.trim()),
   };
 }

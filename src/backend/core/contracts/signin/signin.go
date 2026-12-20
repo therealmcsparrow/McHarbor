@@ -23,8 +23,8 @@ type SignIn struct {
 }
 
 // RequestInfo carries the request the sign-in arrived on. Request is nil when the caller has
-// none (a plugin minting a session through the host); the sign-in is then recorded without an
-// address or browser and raises no new-location notice.
+// none (a plugin job calling IssueSession); the sign-in is then recorded without an address or
+// browser and raises no new-location notice.
 type RequestInfo struct {
 	Request *http.Request
 }

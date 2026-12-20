@@ -19,6 +19,8 @@ import { useCreateChannel, type ChannelType } from '../hooks/useNotificationChan
 import { useNotificationAdapters } from '../hooks/useCommunicationAdapters';
 import { communicationChannelOptionsWithPlugins, type CommunicationCreateType } from './communication-channel-options';
 import { PERM } from '@core/auth/permissionKeys';
+import { ConfigLinksBlock } from '@resources/components/secrets/ConfigLinksBlock';
+import { configWithoutLinkEdits, useConfigLinkEdits } from '@resources/components/secrets/config-links-request';
 
 type CreateChannelDialogProps = {
   open: boolean;
@@ -33,7 +35,9 @@ export function CreateChannelDialog({ open: isOpen, onOpenChange }: CreateChanne
   const [pluginConfig, setPluginConfig] = useState<Record<string, string>>({});
   const [pluginErrors, setPluginErrors] = useState<Record<string, string>>({});
   const createChannel = useCreateChannel();
-  const { data: pluginAdapters } = useNotificationAdapters();
+  const { data: pluginAdapters, isLoading: adaptersLoading } = useNotificationAdapters();
+  const linkEdits = useConfigLinkEdits();
+  const { reset: resetLinkEdits } = linkEdits;
   const mergedOptions = communicationChannelOptionsWithPlugins(pluginAdapters);
 
   function reset() {
@@ -42,6 +46,7 @@ export function CreateChannelDialog({ open: isOpen, onOpenChange }: CreateChanne
     setHelpOpen(false);
     setPluginConfig({});
     setPluginErrors({});
+    resetLinkEdits();
   }
 
   function handleOpenChange(value: boolean) {
@@ -53,6 +58,7 @@ export function CreateChannelDialog({ open: isOpen, onOpenChange }: CreateChanne
     setCommunicationType(type);
     setPluginConfig({});
     setPluginErrors({});
+    resetLinkEdits();
     setStep('config');
   }
 
@@ -71,11 +77,23 @@ export function CreateChannelDialog({ open: isOpen, onOpenChange }: CreateChanne
     // channel row, so it is split out of config before the create request.
     const { name: channelName, ...config } = pluginConfig;
 
-    createChannel.mutate({ ...base, name: channelName ?? '', config }, { onSuccess: () => handleOpenChange(false) });
+    // A value typed beside a link for the same field is refused, so the link edit wins.
+    createChannel.mutate(
+      {
+        ...base,
+        name: channelName ?? '',
+        config: configWithoutLinkEdits(config, linkEdits.request),
+        ...linkEdits.request,
+      },
+      { onSuccess: () => handleOpenChange(false) },
+    );
   }
 
   const selectedOption = mergedOptions.find((opt) => opt.type === communicationType);
-  const isValid = !!communicationType && !!pluginConfig.name && Object.keys(pluginErrors).length === 0;
+  // A field linked to a vault secret needs no typed value, so the plugin form's "required" error for it does not count.
+  const linkedFields = linkEdits.request.configLinks ?? {};
+  const blockingErrors = Object.keys(pluginErrors).filter((field) => !linkedFields[field]);
+  const isValid = !!communicationType && !!pluginConfig.name && blockingErrors.length === 0;
   const isPending = createChannel.isPending;
 
   function handlePluginError(field: string, message: string | null) {
@@ -151,6 +169,14 @@ export function CreateChannelDialog({ open: isOpen, onOpenChange }: CreateChanne
               onChange={setPluginConfig}
               onError={handlePluginError}
               i18nPrefix="commSmtp"
+            />
+          )}
+
+          {step === 'config' && communicationType && (
+            <ConfigLinksBlock
+              schema={pluginAdapters?.[communicationType]?.ConfigSchema}
+              onChange={linkEdits.onChange}
+              loading={adaptersLoading}
             />
           )}
 

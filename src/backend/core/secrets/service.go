@@ -615,7 +615,14 @@ func (s *Service) ByID(ctx context.Context, id string) (*Secret, error) {
 // References lists what uses a secret, so a delete can warn and a rotation
 // can say which stacks need a redeploy.
 func (s *Service) References(ctx context.Context, secretID string) ([]SecretReference, error) {
-	return referencesOf(ctx, s.db, secretID)
+	refs, err := referencesOf(ctx, s.db, secretID)
+	if err != nil {
+		return nil, err
+	}
+	if err := withLiveLinkNames(ctx, s.db, refs); err != nil {
+		return nil, err
+	}
+	return refs, nil
 }
 
 func referencesOf(ctx context.Context, q querier, secretID string) ([]SecretReference, error) {
@@ -1024,6 +1031,16 @@ func (s *Service) Patch(ctx context.Context, userID, envID, id string, req Patch
 			return fmt.Errorf("beginning secret update: %w", err)
 		}
 		defer coredb.RollbackTx(tx)
+		// Read on the transaction, so a link added after Patch loaded the secret still refuses it.
+		if scopeChanged(sec, scope, environmentID, stackName) {
+			links, err := linkReferences(ctx, tx, id)
+			if err != nil {
+				return err
+			}
+			if len(links) > 0 {
+				return fmt.Errorf("%w: %d credential fields link secret %s", ErrLinkedScopeChange, len(links), id)
+			}
+		}
 		if moving {
 			if err := lockFolderAccess(ctx, tx); err != nil {
 				return err
@@ -1068,6 +1085,12 @@ func (s *Service) Patch(ctx context.Context, userID, envID, id string, req Patch
 	}
 	updated.MoveWidened = widened
 	return updated, nil
+}
+
+// scopeChanged reports whether a patch moves sec to another scope, environment or stack.
+func scopeChanged(sec *Secret, scope string, environmentID, stackName *string) bool {
+	return scope != sec.Scope || stringOrEmpty(environmentID) != stringOrEmpty(sec.EnvironmentID) ||
+		stringOrEmpty(stackName) != stringOrEmpty(sec.StackName)
 }
 
 // Rollback restores a historical value as the current one. It does not

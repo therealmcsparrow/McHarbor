@@ -10,6 +10,17 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-20 11:30 — McHarbor 2026.12.03 — Plugin CLI: quadlets, data-root, firewall
+
+### Added
+- `podman/quadlets/README.md` — the quadlet command table.
+- `ingress/README.md` — the `waf` commands.
+- `environments/data-root/README.md` — the read-only plugin data-root commands.
+
+### Changed
+- `podman/pods/README.md` — CLI line lists quadlets and data-root, and the `--kube-yaml`, `--remove-containers` and `--remove-volumes` flags.
+- `ingress/README.md` — `controller upgrade` takes `--confirm-recreate`.
+
 ## 2026-12-20 10:30 — McHarbor 2026.12.03 — CLI: TLS certificate, data-root move start, vault move review
 
 ### Added
