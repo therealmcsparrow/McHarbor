@@ -55,6 +55,7 @@ Each entry has a `kind` and the fields that kind uses. Any other field is refuse
 | `search-source` | `i18n_ns`, `sources` | — (one per plugin) | The Ctrl+K palette (`GlobalSearch`). Lists the palette searches while open, one group per source. See [Search palette](./search/README.md). |
 | `search-action` | `i18n_ns`, `actions` | — (one per plugin) | The Ctrl+K palette's Actions group. Navigation-only entries into the plugin's own pages, each gated on a key the plugin owns or consumes. See [Search palette](./search/README.md). |
 | `log-store` | `i18n_ns`, `label_key`, `routes` {`query`, `labels`, optional `manifest`}, `filters` | — (one per plugin; the first slug wins) | The Logs page's Stored mode (`modules/logs`, `GET /api/logs/stored`, `/stored/labels`). Searches stored container and pod logs through the plugin, as the requester. See [Log store](#log-store). |
+| `stack-import` | `subject_type`, `i18n_ns`, `label_key`, `routes` {`import`, `targets`} | `subject_type` | The stack importer (`modules/importer`). Records a Portainer Swarm or Kubernetes stack in the plugin without starting it. See [Stack import](#stack-import). |
 | `kubernetes-apply` | `routes` {`apply`, `targets`} | — (one per plugin; the first slug wins) | The pod-log shipper broker (`POST /api/logs/stored/shipper/apply`, `GET /api/logs/stored/shipper/targets`). Applies a manifest another plugin generated to a cluster, as the requester. See [Log store](#log-store). |
 
 Placeholders in `pages` and `routes`: `{subject}` is the backed-up object's id and `{id}` is the
@@ -369,6 +370,7 @@ reboot calls).
 - A `data-root-participant` is held to the rules in [Data-root participant](#data-root-participant): a mode, its exact set of routes, each declared, not public and gated by a key the plugin adds, and `data_root.move` under `consumes_permissions`.
 - A `log-store` names a `POST` `query` and a `GET` `labels` route, and optionally a `GET` `manifest` route, each declared, without placeholders, not public and gated by a key the plugin adds; lists `logs.view` under `consumes_permissions`; and declares one to five `filters`, each a distinct key from `stack`, `service`, `container`, `namespace`, `pod` with a `label_key`.
 - A `kubernetes-apply` names a `POST` `apply` and a `GET` `targets` route, each declared, without placeholders, not public and gated by a key the plugin adds.
+- A `stack-import` has a `subject_type` of `swarm` or `kubernetes` (a compose stack is the host's own), an `i18n_ns`, a `label_key` that is an i18n key, and a `POST` `import` route, plus a `GET` `targets` route that a `kubernetes` import must name; each declared, without placeholders, not public and gated by a key the plugin adds.
 - An `availability-source` has a token `subject_type`, a `label_key` that is an i18n key, an `i18n_ns`, and a `permission` the plugin adds itself. The recorder also refuses the host's own types, `container` and `environment`, at report time.
 - A `workflow-node-alias` names a bare `alias` and exactly one of a `node` listed under
   `contributes.nodes` or a `channel_type`.
@@ -703,6 +705,26 @@ Events, each delivered as a JSON object of builtin values (keys are only ever ad
 Delivery never blocks the bus. Each plugin has its own queue of 256 events and one worker. When a handler cannot keep up, further events for that plugin are dropped and counted, and a log line names the plugin. A panic in a handler is recovered and counted. The plugin is unsubscribed when it unloads, is disabled or is uninstalled, and a reload replaces its subscriptions. Events are not replayed after a restart, with one exception: `environment.data_root_changed` is replayed with reason `replay`.
 
 The event list is `plugincaps.HookEvents`; `pluginhooks.Events()` must equal it (a test holds them together), and `mcharbor plugin dev validate` carries the same list, checked by the shared cases in `src/contracts/plugincaps/cases.yaml`.
+
+## Stack import
+
+A `stack-import` lets the [stack importer](../../importers/README.md) take a Portainer stack the host cannot create itself. The importer asks `plugincaps.Default.StackImporters(subject)` for every loaded declaration of the stack's type and never names a plugin.
+
+```yaml
+  capabilities:
+    - kind: stack-import
+      subject_type: kubernetes        # or swarm
+      i18n_ns: kubernetes
+      label_key: stackImport.label    # the provider's name in the review
+      routes:
+        import: "/api/kubernetes/stacks/import"
+        targets: "/api/kubernetes/clusters"   # required for kubernetes
+```
+
+- The review lists each provider with its label, the key its `import` route requires (`routePermissions.import`, resolved by Parse), and whether the operator holds it at the item's target environment; a provider they may not use is shown disabled with that key. For a `kubernetes` provider the review reads the `targets` route at that environment, as the operator, and expects `[{id, name}]`.
+- On apply the importer re-checks the `import` key, then calls `POST <import>?env=<target>` in-process as the operator (the route must be served by the declaring plugin) with `{name, content, env, namespace, target, origin}`: `content` is the stack file as read (a compose file, or the manifests), `env` its `KEY=VALUE` text (Swarm only), `namespace` and `target` the namespace and target id (Kubernetes only). The plugin answers `{ref, name}`, the reference of what it stored, which the importer shows as the result.
+- **The plugin stores; it never deploys or applies on import.** It keeps what it needs for a later explicit deploy on its own pages, gated by its own key. A refusal (4xx with the plugin's code and message) fails that item with the plugin's own message; a 403 reads as the operator lacking the key.
+- With no provider loaded, a stack of that type starts skipped with `stack_import_unavailable`; a chosen provider that is uninstalled later blocks the item with `stack_import_provider_missing`.
 
 ## Log store
 

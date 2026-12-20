@@ -324,11 +324,11 @@ func TestApplyReChecksEachKey(t *testing.T) {
 }
 
 // TestBlockingFindingsStopApply: a name collision with a managed stack, a registry without its
-// password and a skipped Swarm stack are never applied.
+// password and a Swarm stack no plugin can take (staged skipped) are never applied.
 func TestBlockingFindingsStopApply(t *testing.T) {
 	st := dockgeStaged()
 	st.Items = append(st.Items,
-		StagedItem{Kind: KindStack, Name: "swarmy", StackType: StackSwarm, SkipReason: skipStackType},
+		StagedItem{Kind: KindStack, Name: "swarmy", StackType: StackSwarm, Compose: "services: {}\n"},
 		StagedItem{Kind: KindRegistry, Name: "ghcr", Registry: &RegistryData{URL: "ghcr.io", Username: "me", NeedsPassword: true}},
 	)
 	h := newHarness(t, st)

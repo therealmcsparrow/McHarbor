@@ -75,6 +75,24 @@
     "empty": "No hay stacks desplegados.",
     "deploy": "Desplegar stack"
   },
+  "stackDrafts": {
+    "title": "Importadas, sin desplegar",
+    "description": "Stacks que el importador registró en este entorno. Nada se ejecuta hasta que despliegues uno; antes se sustituyen sus variables guardadas en el archivo Compose.",
+    "noOrigin": "Stack importada",
+    "envKeys_one": "{{count}} variable de entorno",
+    "envKeys_other": "{{count}} variables de entorno",
+    "deploy": "Desplegar",
+    "deployLabel": "Desplegar {{name}}",
+    "deployTitle": "¿Desplegar {{name}}?",
+    "deployDescription": "Los servicios de la stack se crean en el Swarm con sus variables guardadas sustituidas. La copia importada se elimina cuando el despliegue tiene éxito.",
+    "remove": "Descartar",
+    "removeLabel": "Descartar {{name}}",
+    "removeTitle": "¿Descartar {{name}}?",
+    "removeDescription": "Se eliminan la stack importada y sus variables guardadas. No se desplegó nada, así que nada cambia en el clúster."
+  },
+  "stackImport": {
+    "label": "Docker Swarm"
+  },
   "networks": {
     "title": "Redes overlay",
     "description": "{{count}} red(es) con ámbito swarm.",
@@ -380,6 +398,7 @@
     "deployFailed": "No se pudo desplegar el stack."
   },
   "toast": {
+    "stackDraftRemoved": "Stack importada descartada",
     "initialised": "Swarm inicializado",
     "joined": "Se unió al Swarm",
     "left": "Abandonó el Swarm",

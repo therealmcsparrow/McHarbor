@@ -797,8 +797,8 @@ func swarmPayloadCommands() []plugin.CLICommand {
 	}
 }
 
-// swarmStackCommands covers stacks and the overlay networks they create: five
-// commands.
+// swarmStackCommands covers stacks, the imported stacks waiting to be deployed and the overlay
+// networks stacks create: eight commands.
 func swarmStackCommands() []plugin.CLICommand {
 	return []plugin.CLICommand{
 		{
@@ -869,6 +869,51 @@ func swarmStackCommands() []plugin.CLICommand {
 			Short:     "Remove a stack and every service in it",
 			Long:      "Every service in the namespace is removed. McHarbor does not keep the Compose document, so redeploying means still having the file.",
 			Example:   "mcharbor swarm stack delete shop --env env_2f81 --confirm shop",
+		},
+		{
+			Path:      []string{"stack-draft", "list"},
+			Kind:      plugin.CLIList,
+			Method:    http.MethodGet,
+			Route:     "/api/swarm/stack-drafts",
+			Needs:     "swarm_stacks.view",
+			Risk:      plugin.RiskSafe,
+			EnvScoped: true,
+			Short:     "List imported stacks waiting to be deployed",
+			Long:      "A stack the stack importer read from Portainer is recorded here, not deployed. Its env values never leave the plugin; ENV names the variables the deploy substitutes.",
+			Example:   "mcharbor swarm stack-draft list --env env_2f81",
+			Columns: []plugin.CLIColumn{
+				{Header: "ID", Path: "id"},
+				{Header: "NAME", Path: "name"},
+				{Header: "ENV", Path: "envKeys"},
+				{Header: "ORIGIN", Path: "origin"},
+				{Header: "AGE", Path: "createdAt", Format: "age"},
+			},
+		},
+		{
+			Path:      []string{"stack-draft", "deploy"},
+			Kind:      plugin.CLIAction,
+			Method:    http.MethodPost,
+			Route:     "/api/swarm/stack-drafts/{id}/deploy",
+			Args:      []string{"id"},
+			Needs:     "swarm_stacks.manage",
+			Risk:      plugin.RiskDisruptive,
+			EnvScoped: true,
+			Short:     "Deploy an imported stack, then forget the draft",
+			Long:      "The draft's env is substituted into its Compose file as docker stack deploy would. A deploy the cluster rejects keeps the draft and reports the per-service reasons.",
+			Example:   "mcharbor swarm stack-draft deploy 9f1c2a7e0b3d4c5e6f708192 --env env_2f81 --yes",
+		},
+		{
+			Path:      []string{"stack-draft", "delete"},
+			Kind:      plugin.CLIAction,
+			Method:    http.MethodDelete,
+			Route:     "/api/swarm/stack-drafts/{id}",
+			Args:      []string{"id"},
+			Needs:     "swarm_stacks.manage",
+			Risk:      plugin.RiskIrreversible,
+			EnvScoped: true,
+			Short:     "Discard an imported stack that was never deployed",
+			Long:      "Only the draft and its sealed env go; nothing was deployed, so nothing in the cluster changes.",
+			Example:   "mcharbor swarm stack-draft delete 9f1c2a7e0b3d4c5e6f708192 --env env_2f81 --confirm 9f1c2a7e0b3d4c5e6f708192",
 		},
 		{
 			Path:      []string{"network", "list"},

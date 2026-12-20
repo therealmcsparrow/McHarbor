@@ -12,6 +12,7 @@ import type {
   SwarmOverlayNetwork,
   SwarmStack,
   SwarmStackDetail,
+  SwarmStackDraft,
   SwarmStackServiceError,
 } from '../types';
 
@@ -106,5 +107,49 @@ export function useRemoveSwarmStack() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['swarm'] });
     },
+  });
+}
+
+/** The stacks the stack importer recorded on this environment, waiting to be deployed. */
+export function useSwarmStackDrafts(enabled = true) {
+  const envId = useEnvironmentStore((s) => s.currentId);
+  return useQuery({
+    queryKey: ['swarm', 'stack-drafts', envId],
+    queryFn: () =>
+      api.get<SwarmStackDraft[]>('/swarm/stack-drafts', envParams(envId)).then((r) => assertSuccess(r) ?? []),
+    enabled,
+  });
+}
+
+/** Deploys a recorded stack with its env substituted; a refused deploy keeps the draft and its reasons. */
+export function useDeploySwarmStackDraft() {
+  const { t } = useTranslation('swarm');
+  const envId = useEnvironmentStore((s) => s.currentId);
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const res: ApiResponse<SwarmDeployResult> = await api.post<SwarmDeployResult>(
+        `/swarm/stack-drafts/${encodeURIComponent(id)}/deploy${envSuffix(envId)}`,
+      );
+      if (!res.success) {
+        throw new SwarmDeployRejectedError(res.error ?? t('errors.deployFailed'), res.data?.rejected ?? []);
+      }
+      return res.data as SwarmDeployResult;
+    },
+    meta: { success: t('toast.stackDeployed') },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['swarm'] }),
+  });
+}
+
+/** Discards a recorded stack that was never deployed. */
+export function useRemoveSwarmStackDraft() {
+  const { t } = useTranslation('swarm');
+  const envId = useEnvironmentStore((s) => s.currentId);
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      api.del(`/swarm/stack-drafts/${encodeURIComponent(id)}`, envParams(envId)).then(assertSuccess),
+    meta: { success: t('toast.stackDraftRemoved') },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['swarm', 'stack-drafts'] }),
   });
 }

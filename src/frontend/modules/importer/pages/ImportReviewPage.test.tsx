@@ -61,6 +61,25 @@ const session = {
       state: 'skipped',
       meta: { stackType: 'swarm', skipReason: 'stack_type_not_supported', mounts: [] },
     }),
+    item({
+      id: 'i4',
+      name: 'kube',
+      decision: 'applied',
+      state: 'applied',
+      resultStack: 'draft-1',
+      meta: { stackType: 'kubernetes', mounts: [] },
+      choices: { vault: [], mounts: {}, gitMode: 'plain', provider: 'addon-fixture', cluster: 'c1', namespace: 'shop' },
+      providers: [
+        {
+          plugin: 'addon-fixture',
+          labelKey: 'stackImport.label',
+          labelNs: 'fixture',
+          permission: 'fixture.stacks.manage',
+          allowed: true,
+          needsTarget: true,
+        },
+      ],
+    }),
   ],
 };
 
@@ -123,6 +142,13 @@ describe('ImportReviewPage', () => {
     await user.click(screen.getByRole('button', { name: 'Import approved items' }));
     await waitFor(() => expect(applied).toHaveBeenCalledTimes(1));
     expect(applied).toHaveBeenCalledWith({ items: [] });
+  });
+
+  it('shows a Swarm or Kubernetes stack as recorded in its plugin, with no host deploy', async () => {
+    grantPermissions(['imports.manage', 'stacks.manage']);
+    mount();
+    expect(await screen.findByText(/Recorded in stackImport\.label, not deployed/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Deploy draft-1/ })).not.toBeInTheDocument();
   });
 
   it('names the environment the session is pinned to on every session call', async () => {

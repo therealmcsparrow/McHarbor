@@ -92,6 +92,7 @@ var pluginCapKindFields = map[string][]string{
 	"ingress-sleep":         {"routes"},
 	"log-store":             {"i18n_ns", "label_key", "routes", "filters"},
 	"kubernetes-apply":      {"routes"},
+	"stack-import":          {"subject_type", "i18n_ns", "label_key", "routes"},
 }
 
 // pluginCapKindOptional names the fields a kind may carry without needing them, copied
@@ -147,7 +148,7 @@ func (c pluginCapDecl) discriminator() string {
 		return c.Alias
 	case "email-channel":
 		return c.ChannelType
-	case "console-subject", "reboot-drain", "maintenance-drain", "approval-source", "availability-source":
+	case "console-subject", "reboot-drain", "maintenance-drain", "approval-source", "availability-source", "stack-import":
 		return c.SubjectType
 	case "service-link-source":
 		return c.Path
@@ -281,6 +282,8 @@ func validateCapDecl(slug string, m pluginManifest, c pluginCapDecl) error {
 		return validateCapLogStore(m, c)
 	case "kubernetes-apply":
 		return validateCapKubernetesApply(m, c)
+	case "stack-import":
+		return validateCapStackImport(m, c)
 	}
 	return nil
 }

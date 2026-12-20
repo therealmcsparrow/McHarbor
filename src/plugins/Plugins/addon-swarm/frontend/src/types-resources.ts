@@ -116,6 +116,17 @@ export type SwarmDeployResult = {
   rejected: SwarmStackServiceError[] | null;
 };
 
+/** A stack the host's stack importer recorded and nobody deployed yet; env values never leave the plugin. */
+export type SwarmStackDraft = {
+  id: string;
+  environmentId: string;
+  name: string;
+  origin: string;
+  envKeys: string[];
+  createdBy: string;
+  createdAt: string;
+};
+
 export type SwarmOverlayNetwork = {
   id: string;
   name: string;

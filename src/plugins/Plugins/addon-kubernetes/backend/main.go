@@ -59,6 +59,10 @@ type KubernetesPlugin struct {
 	gitops *gitopsRuntime
 	// policy is the Pod Security and network-policy packs (policy_handler.go); nil until Init.
 	policy *policyRuntime
+	// stackImports and stackApply hold and apply the stacks the host importer recorded through
+	// the stack-import capability (stack_imports.go); nil until Init.
+	stackImports *stackImportStore
+	stackApply   stackApplier
 	// dataRoots is each cluster's validated data root (template_handler.go); nil until Init.
 	dataRoots *dataRootStore
 }
@@ -172,6 +176,15 @@ var manifest = plugin.Manifest{
 			Description: "Allows setting or clearing the folder on a cluster node that McHarbor template workloads keep their data under. " +
 				"Setting one runs a short-lived Pod on that node to check the folder.",
 		},
+		{
+			// Its own key, not kubernetes.manage: applying an imported stack writes whatever its
+			// manifests declare, which is far more than scaling or restarting a deployment.
+			Key:      permStacksManage,
+			Scope:    "env",
+			Category: "Plugins",
+			Description: "Allows recording a stack the stack importer read from another tool without applying it, " +
+				"applying such a stack to its cluster and namespace, and discarding it.",
+		},
 	},
 }
 
@@ -202,6 +215,7 @@ func (p *KubernetesPlugin) RegisterRoutes(reg plugin.Registry) error {
 	p.registerPolicyRoutes(reg)
 	p.registerTemplateRoutes(reg)
 	reg.Protected(http.MethodPost, "/api/kubernetes/manifests/apply", p.handleApplyManifest)
+	p.registerStackImportRoutes(reg)
 	return nil
 }
 
@@ -254,6 +268,10 @@ func (p *KubernetesPlugin) RegisterMenu(reg plugin.MenuRegistry) error {
 		{
 			Parent: "kubernetes", LabelNS: "kubernetes", LabelKey: "nav.deploy",
 			Path: "/plugins/addon-kubernetes/deploy", Icon: "IconRocket", Required: "kubernetes.view",
+		},
+		{
+			Parent: "kubernetes", LabelNS: "kubernetes", LabelKey: "nav.imports",
+			Path: "/plugins/addon-kubernetes/imports", Icon: "IconStack2", Required: "kubernetes.view",
 		},
 		{
 			Parent: "kubernetes", LabelNS: "kubernetes", LabelKey: "nav.clusters",
@@ -401,6 +419,9 @@ func (p *KubernetesPlugin) Init(ctx context.Context, host plugin.HostContext) er
 		return err
 	}
 	if err := p.initDataRoot(ctx); err != nil {
+		return err
+	}
+	if err := p.initStackImports(ctx); err != nil {
 		return err
 	}
 	p.startWatcher()
