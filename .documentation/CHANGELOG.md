@@ -10,6 +10,12 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-20 12:25 — McHarbor 2026.12.03 — Leak alert past 1000 findings
+
+### Changed
+
+- The "Secret leak found" alert condition now reads every open leak finding, not only the first 1000, so it fires and resolves correctly on installations with more.
+
 ## 2026-12-20 11:30 — McHarbor 2026.12.03 — Plugin CLI: quadlets, data-root, firewall
 
 ### Added
@@ -127,7 +133,6 @@ convention carry a date only.
 - `screens/security/governance/approvals.md` — new *Secret requests* subsection: the `secret.reveal` and `secret.policy` categories, no replay, the approver key, the step-up and the principal check.
 - `cli/README.md` — a row for `secrets policy get|set|apply` and `secrets reveal request|cancel`.
 - `reporting/reports/README.md` — the Secrets Hygiene report's *Protected secrets* table.
-
 
 ## 2026-12-19 10:40 — McHarbor 2026.12.03 — Alert acknowledge honours a later deny on alerts.manage; plugin matrix regenerated
 

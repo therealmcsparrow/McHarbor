@@ -61,3 +61,24 @@ func TestFindingsReachRowsPastTheOldCap(t *testing.T) {
 		t.Fatalf("admin page 3 = total %d, %d items, want 1103 and 103", last.Total, len(last.Items))
 	}
 }
+
+// TestOpenFindingsReadsPastTheCap: the alert reader returns every open finding, not the first 1000.
+func TestOpenFindingsReadsPastTheCap(t *testing.T) {
+	f := newFixture(t, permAuthz{})
+	sec := f.secret(t, "API_KEY", leakValue)
+	f.seedFindings(t, sec.ID, "envA", 1100, 0)
+	open, err := f.svc.OpenFindings(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(open) != 1100 {
+		t.Fatalf("OpenFindings returned %d findings, want 1100", len(open))
+	}
+	seen := map[string]bool{}
+	for _, o := range open {
+		if seen[o.ID] {
+			t.Fatalf("finding %s returned twice across batches", o.ID)
+		}
+		seen[o.ID] = true
+	}
+}
