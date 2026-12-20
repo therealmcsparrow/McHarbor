@@ -91,7 +91,7 @@ func (p *ComputePlugin) RegisterCLI(reg plugin.CLIRegistry) error {
 // cliCommands is the whole command table, kept as data so the test can walk it
 // against the manifest rather than against a second copy of the same list.
 //
-// Forty-two commands for the forty-two Protected routes. The forty-third,
+// One command per Protected route, except the data-root apply, which the host's move engine drives. The one public route,
 // `GET /api/compute/internal/library/{grantId}`, deliberately has none: it is
 // public, it authenticates by redeeming a one-shot transfer grant an agent was
 // handed moments earlier, and there is nothing for an operator to type at it.
@@ -309,12 +309,12 @@ func computePoolCommands() []plugin.CLICommand {
 			Route:  "/api/compute/pools/{id}",
 			Args:   []string{"id"},
 			Flags: []plugin.CLIFlag{
-				{Name: "force", Type: plugin.FlagBool, Target: plugin.TargetQuery, Field: "force", Help: "remove a pool that still holds guest volumes"},
+				{Name: "with-volumes", Type: plugin.FlagBool, Target: plugin.TargetQuery, Field: "force", Help: "remove a pool that still holds guest volumes"},
 			},
 			Needs:   "compute.delete",
 			Risk:    plugin.RiskIrreversible,
 			Short:   "Remove a storage pool",
-			Long:    "--force removes a pool that still holds guest volumes, and those volumes are not recoverable afterwards. Without it the pool must be empty.",
+			Long:    "--with-volumes removes a pool that still holds guest volumes, and those volumes are not recoverable afterwards. Without it the pool must be empty.",
 			Example: "mcharbor compute pool delete pl_91ab --confirm pl_91ab",
 		},
 		{
@@ -917,6 +917,32 @@ func computeLocationCommands() []plugin.CLICommand {
 			Risk:    plugin.RiskSafe,
 			Short:   "Show the progress of a locations move",
 			Example: "mcharbor compute location move status env_2f81",
+		},
+		{
+			// Status only: apply stops guests and copies data, and the host's move engine owns
+			// its ids and gates, so a hand run would skip the host's plan, step-up and audit trail.
+			Path:      []string{"data-root", "status"},
+			Kind:      plugin.CLIGet,
+			Method:    http.MethodGet,
+			Route:     "/api/compute/data-root/status",
+			Needs:     "compute.view",
+			Risk:      plugin.RiskSafe,
+			EnvScoped: true,
+			Flags: []plugin.CLIFlag{{Name: "move", Type: plugin.FlagString, Target: plugin.TargetQuery, Field: "moveId",
+				Help: "the host's move id; the latest move when left out"}},
+			Columns: []plugin.CLIColumn{
+				{Header: "STATE", Path: "state"},
+				{Header: "PHASE", Path: "phase"},
+				{Header: "PROGRESS", Path: "progress"},
+				{Header: "MESSAGE", Path: "message"},
+				{Header: "DATA ROOT", Path: "dataRoot"},
+				{Header: "MOVE", Path: "moveId"},
+				{Header: "GUESTS TO START", Path: "guestsToStart"},
+				{Header: "ERROR", Path: "error"},
+			},
+			Short:   "Show how a data-root move is going for compute on a host",
+			Long:    "Reports the move's state (pending, running, done or failed) and its journal phase. The host's move engine starts the move; this only reads it.",
+			Example: "mcharbor compute data-root status --env env_2f81 --move mv_01",
 		},
 	}
 }

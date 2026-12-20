@@ -44,7 +44,7 @@ const (
 	ErrBuildBuilderSingleArch        i18n.MsgCode = "err.build.builder_single_platform"
 	ErrBuildRailpackNeedsPush        i18n.MsgCode = "err.build.railpack_needs_push"
 	ErrBuildPlanNetworkRequired      i18n.MsgCode = "err.build.plan_network_required"
-	ErrBuildRailpackLocalBuilder     i18n.MsgCode = "err.build.railpack_local_builder"
+	ErrBuildRailpackAgentTooOld      i18n.MsgCode = "err.build.railpack_agent_too_old"
 	ErrBuildRailpackNeedsBuildx      i18n.MsgCode = "err.build.railpack_needs_buildx"
 
 	ErrBuildContextNodeDown    i18n.MsgCode = "err.build.context_node_down"
@@ -90,7 +90,7 @@ var buildMessages = i18n.Messages{
 		ErrBuildBuilderSingleArch:        "Railpack builds one platform at a time; give at most one target platform, or use Nixpacks or a Dockerfile for several",
 		ErrBuildRailpackNeedsPush:        "A Railpack build must push to the registry: it builds with docker buildx, which cannot keep the image on the builder",
 		ErrBuildPlanNetworkRequired:      "Railpack downloads its tooling while planning, so it needs outbound network access: turn on Allow network during planning",
-		ErrBuildRailpackLocalBuilder:     "Railpack builds need a builder on a local Docker socket: an agent builder cannot select the Railpack BuildKit frontend yet",
+		ErrBuildRailpackAgentTooOld:      "Railpack builds on an agent builder need a newer agent: this agent refuses the Railpack BuildKit frontend argument. Update the agent",
 		ErrBuildRailpackNeedsBuildx:      "Railpack builds with docker buildx, which this builder does not have: update the agent and install the buildx plugin on its host, or use a local-socket builder",
 		ErrBuildContextNodeDown:          "The cluster node that started this build cannot be reached, so its build context cannot be handed to the agent",
 		ErrBuildContextUnavailable:       "The build context could not be handed to the agent",
@@ -132,7 +132,7 @@ var buildMessages = i18n.Messages{
 		ErrBuildBuilderSingleArch:        "Railpack bouwt één platform tegelijk; geef hoogstens één doelplatform op, of gebruik Nixpacks of een Dockerfile voor meerdere",
 		ErrBuildRailpackNeedsPush:        "Een Railpack-build moet naar de registry pushen: hij bouwt met docker buildx, dat het image niet op de builder kan bewaren",
 		ErrBuildPlanNetworkRequired:      "Railpack downloadt zijn gereedschap tijdens het plannen en heeft dus uitgaande netwerktoegang nodig: zet Netwerk toestaan tijdens plannen aan",
-		ErrBuildRailpackLocalBuilder:     "Railpack-builds hebben een builder op een lokale Docker-socket nodig: een agent-builder kan het Railpack BuildKit-frontend nog niet kiezen",
+		ErrBuildRailpackAgentTooOld:      "Railpack-builds op een agent-builder hebben een nieuwere agent nodig: deze agent weigert het argument voor het Railpack BuildKit-frontend. Werk de agent bij",
 		ErrBuildRailpackNeedsBuildx:      "Railpack bouwt met docker buildx, dat deze builder niet heeft: werk de agent bij en installeer de buildx-plugin op de host, of gebruik een builder met lokale socket",
 		ErrBuildContextNodeDown:          "Het clusterknooppunt dat deze build startte is niet bereikbaar, dus de buildcontext kan niet aan de agent worden gegeven",
 		ErrBuildContextUnavailable:       "De buildcontext kon niet aan de agent worden gegeven",
@@ -174,7 +174,7 @@ var buildMessages = i18n.Messages{
 		ErrBuildBuilderSingleArch:        "Railpack baut jeweils eine Plattform; geben Sie höchstens eine Zielplattform an oder nutzen Sie Nixpacks oder ein Dockerfile für mehrere",
 		ErrBuildRailpackNeedsPush:        "Ein Railpack-Build muss in die Registry pushen: Er baut mit docker buildx, das das Image nicht auf dem Builder behalten kann",
 		ErrBuildPlanNetworkRequired:      "Railpack lädt beim Planen sein Werkzeug herunter und braucht daher ausgehenden Netzwerkzugriff: Schalten Sie Netzwerk beim Planen erlauben ein",
-		ErrBuildRailpackLocalBuilder:     "Railpack-Builds brauchen einen Builder an einem lokalen Docker-Socket: Ein Agent-Builder kann das Railpack-BuildKit-Frontend noch nicht wählen",
+		ErrBuildRailpackAgentTooOld:      "Railpack-Builds auf einem Agent-Builder brauchen einen neueren Agent: Dieser Agent lehnt das Argument für das Railpack-BuildKit-Frontend ab. Aktualisieren Sie den Agent",
 		ErrBuildRailpackNeedsBuildx:      "Railpack baut mit docker buildx, das dieser Builder nicht hat: Aktualisieren Sie den Agent und installieren Sie das buildx-Plugin auf seinem Host, oder nutzen Sie einen Builder mit lokalem Socket",
 		ErrBuildContextNodeDown:          "Der Cluster-Knoten, der diesen Build gestartet hat, ist nicht erreichbar, daher kann der Build-Kontext nicht an den Agent übergeben werden",
 		ErrBuildContextUnavailable:       "Der Build-Kontext konnte nicht an den Agent übergeben werden",
@@ -216,7 +216,7 @@ var buildMessages = i18n.Messages{
 		ErrBuildBuilderSingleArch:        "Railpack compila una plataforma a la vez; indique como máximo una plataforma de destino, o use Nixpacks o un Dockerfile para varias",
 		ErrBuildRailpackNeedsPush:        "Una compilación de Railpack debe publicarse en el registro: compila con docker buildx, que no puede conservar la imagen en el compilador",
 		ErrBuildPlanNetworkRequired:      "Railpack descarga sus herramientas al planificar, así que necesita acceso de red saliente: active Permitir red durante la planificación",
-		ErrBuildRailpackLocalBuilder:     "Las compilaciones de Railpack necesitan un compilador en un socket Docker local: un compilador de agente aún no puede elegir el frontend BuildKit de Railpack",
+		ErrBuildRailpackAgentTooOld:      "Las compilaciones de Railpack en un compilador de agente necesitan un agente más reciente: este agente rechaza el argumento del frontend BuildKit de Railpack. Actualice el agente",
 		ErrBuildRailpackNeedsBuildx:      "Railpack compila con docker buildx, que este compilador no tiene: actualice el agente e instale el complemento buildx en su host, o use un compilador con socket local",
 		ErrBuildContextNodeDown:          "No se puede contactar con el nodo del clúster que inició esta compilación, así que su contexto de compilación no puede entregarse al agente",
 		ErrBuildContextUnavailable:       "No se pudo entregar el contexto de compilación al agente",
@@ -258,7 +258,7 @@ var buildMessages = i18n.Messages{
 		ErrBuildBuilderSingleArch:        "Railpack construit une plateforme à la fois ; indiquez au plus une plateforme cible, ou utilisez Nixpacks ou un Dockerfile pour plusieurs",
 		ErrBuildRailpackNeedsPush:        "Un build Railpack doit pousser vers le registre : il construit avec docker buildx, qui ne peut pas garder l'image sur le constructeur",
 		ErrBuildPlanNetworkRequired:      "Railpack télécharge ses outils pendant la planification et a donc besoin d'un accès réseau sortant : activez Autoriser le réseau pendant la planification",
-		ErrBuildRailpackLocalBuilder:     "Les builds Railpack nécessitent un constructeur sur un socket Docker local : un constructeur à agent ne peut pas encore choisir le frontend BuildKit de Railpack",
+		ErrBuildRailpackAgentTooOld:      "Les builds Railpack sur un constructeur à agent nécessitent un agent plus récent : cet agent refuse l'argument du frontend BuildKit de Railpack. Mettez l'agent à jour",
 		ErrBuildRailpackNeedsBuildx:      "Railpack construit avec docker buildx, que ce constructeur n'a pas : mettez l'agent à jour et installez le plugin buildx sur son hôte, ou utilisez un constructeur à socket local",
 		ErrBuildContextNodeDown:          "Le nœud du cluster qui a lancé ce build est injoignable, son contexte de build ne peut donc pas être remis à l'agent",
 		ErrBuildContextUnavailable:       "Le contexte de build n'a pas pu être remis à l'agent",
@@ -300,7 +300,7 @@ var buildMessages = i18n.Messages{
 		ErrBuildBuilderSingleArch:        "O Railpack compila uma plataforma de cada vez; indique no máximo uma plataforma de destino, ou use o Nixpacks ou um Dockerfile para várias",
 		ErrBuildRailpackNeedsPush:        "Uma compilação Railpack deve publicar no registo: compila com docker buildx, que não pode manter a imagem no compilador",
 		ErrBuildPlanNetworkRequired:      "O Railpack descarrega as suas ferramentas ao planear, por isso precisa de acesso de rede de saída: ative Permitir rede durante o planeamento",
-		ErrBuildRailpackLocalBuilder:     "As compilações Railpack precisam de um compilador num socket Docker local: um compilador de agente ainda não pode escolher o frontend BuildKit do Railpack",
+		ErrBuildRailpackAgentTooOld:      "As compilações Railpack num compilador de agente precisam de um agente mais recente: este agente recusa o argumento do frontend BuildKit do Railpack. Atualize o agente",
 		ErrBuildRailpackNeedsBuildx:      "O Railpack compila com docker buildx, que este compilador não tem: atualize o agente e instale o plugin buildx no seu anfitrião, ou use um compilador com socket local",
 		ErrBuildContextNodeDown:          "Não é possível contactar o nó do cluster que iniciou esta compilação, por isso o seu contexto de compilação não pode ser entregue ao agente",
 		ErrBuildContextUnavailable:       "Não foi possível entregar o contexto de compilação ao agente",

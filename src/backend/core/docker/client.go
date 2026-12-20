@@ -38,6 +38,8 @@ type ClientPool struct {
 	agentPool *agent.AgentPool
 	nodeLink  NodeRelay
 	logger    *slog.Logger
+	// credentials opens an environment's TLS material; nil reads only plain stored PEM.
+	credentials CredentialReader
 }
 
 // NodeRelay is the node-to-node link as this pool uses it; core/nodelink implements it
@@ -56,6 +58,12 @@ type PoolOption func(*ClientPool)
 // pool local, as a pool built without the option is.
 func WithNodeRelay(relay NodeRelay) PoolOption {
 	return func(p *ClientPool) { p.nodeLink = relay }
+}
+
+// WithCredentialReader opens a TLS environment's certificate and key columns through read, which
+// follows a vault link or decrypts the stored value; a pool without it reads only plain PEM.
+func WithCredentialReader(read CredentialReader) PoolOption {
+	return func(p *ClientPool) { p.credentials = read }
 }
 
 // SetNodeLink gives the pool the node-to-node link, so an agent held by another node is

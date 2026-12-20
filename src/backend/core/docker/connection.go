@@ -73,14 +73,17 @@ func (p *ClientPool) resolveConnection(ctx context.Context, envID string) (*Conn
 	}
 
 	// Look up environment from database
-	var connType, socketPath, host, tlsCa, tlsCert, tlsKey, sshHost, sshUser, sshKey, runtime sql.NullString
+	var connType, socketPath, host, sshHost, sshUser, runtime, name sql.NullString
 	var port, sshPort sql.NullInt64
+	var stored tlsColumns
 
 	err := p.db.QueryRowContext(ctx,
 		`SELECT connection_type, socket_path, host, port, tls_ca, tls_cert, tls_key,
-		        ssh_host, ssh_port, ssh_user, ssh_key, runtime
+		        tls_ca_secret_id, tls_cert_secret_id, tls_key_secret_id,
+		        ssh_host, ssh_port, ssh_user, runtime, name
 		 FROM environments WHERE id = ?`, envID,
-	).Scan(&connType, &socketPath, &host, &port, &tlsCa, &tlsCert, &tlsKey, &sshHost, &sshPort, &sshUser, &sshKey, &runtime)
+	).Scan(&connType, &socketPath, &host, &port, &stored.ca, &stored.cert, &stored.key,
+		&stored.caLink, &stored.certLink, &stored.keyLink, &sshHost, &sshPort, &sshUser, &runtime, &name)
 
 	if err == sql.ErrNoRows {
 		return nil, fmt.Errorf("environment not found: %s", envID)
@@ -124,14 +127,14 @@ func (p *ClientPool) resolveConnection(ctx context.Context, envID string) (*Conn
 
 	case "tls":
 		h := host.String
-		p := int(port.Int64)
-		if p == 0 {
-			p = 2376
+		tlsPort := int(port.Int64)
+		if tlsPort == 0 {
+			tlsPort = 2376
 		}
-		conn.Host = fmt.Sprintf("tcp://%s:%d", h, p)
-		conn.TLSCa = tlsCa.String
-		conn.TLSCert = tlsCert.String
-		conn.TLSKey = tlsKey.String
+		conn.Host = fmt.Sprintf("tcp://%s:%d", h, tlsPort)
+		if err := p.openTLS(ctx, envID, name.String, stored, conn); err != nil {
+			return nil, err
+		}
 
 	case "ssh":
 		h := sshHost.String
@@ -170,20 +173,20 @@ func (p *ClientPool) resolveDefault() (*Connection, error) {
 	return nil, fmt.Errorf("no Docker connection available; configure an environment or ensure a container socket is accessible")
 }
 
-// createClient creates a Docker SDK client from the connection config.
+// createClient creates a Docker SDK client from the connection config. A TLS connection gets
+// its own HTTP client first, so WithHost then configures that client's transport.
 func (c *Connection) createClient() (*client.Client, error) {
 	var opts []client.Opt
-
+	if c.Type == "tls" {
+		httpClient, err := c.tlsHTTPClient()
+		if err != nil {
+			return nil, err
+		}
+		opts = append(opts, client.WithHTTPClient(httpClient))
+	}
 	if c.Host != "" {
 		opts = append(opts, client.WithHost(c.Host))
 	}
-
-	if c.Type == "tls" && c.TLSCa != "" && c.TLSCert != "" && c.TLSKey != "" {
-		// For TLS, we'd write temp cert files and use client.WithTLSClientConfig
-		// For now, just set the host (full TLS cert handling can be added later)
-		opts = append(opts, client.WithHost(c.Host))
-	}
-
 	return client.New(opts...)
 }
 

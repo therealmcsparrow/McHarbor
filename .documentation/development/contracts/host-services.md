@@ -51,7 +51,7 @@ if !ok {
 | `Lifecycle` | `LifecycleHandle` | `Record(ctx, LifecycleEvent) error` | yes |
 | `RBAC` | `RBACHandle` | `HasPermission(userID, envID, perm) (bool, error)` · `RegisterLabel(key, ns, labelKey)` · `UnregisterLabel(key)` | |
 | `Identity` | `IdentityProvisioner` | `ProvisionUser(ctx, ProvisionRequest) (*ProvisionedUser, error)` | |
-| `Sessions` | `SessionIssuer` | `IssueSession(userID) (sessionID string, expiresInSec int, err error)` · `SessionCookieName() string` · `SessionIsSecure(r) bool` | |
+| `Sessions` | `SessionIssuer` | `IssueSession(userID) (sessionID string, expiresInSec int, err error)` · `IssueSessionForRequest(r, userID)` (a sign-in on the plugin's own callback: the host records the client from `r`) · `SessionCookieName() string` · `SessionIsSecure(r) bool` | |
 | `AI` | `AIHandle` | `Complete(ctx, AIRequest) (AIResponse, error)` · `Available() bool` · `Connections() []AIConnection` | |
 | `SnapshotRPC` | `SnapshotRPCHandle` | `Capability(ctx, envID)` · `Create(ctx, envID, SnapshotCreateRequest)` · `Remove(ctx, envID, SnapshotRef)` | yes |
 | `AgentRPC` | `any`, asserted against a local interface | see [below](#agentrpc) | yes |

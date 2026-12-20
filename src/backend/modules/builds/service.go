@@ -150,8 +150,10 @@ func (s *Service) validateForSave(ctx context.Context, in DefinitionInput) (Defi
 		if err != nil {
 			return in, railpackBuildxErr(in.Builder, err)
 		}
-		if in.Builder == BuilderRailpack && isAgentTarget(target) {
-			return in, ErrRailpackNeedsLocalBuilder
+		if in.Builder == BuilderRailpack {
+			if err := railpackReady(target); err != nil {
+				return in, err
+			}
 		}
 	}
 	return in, nil

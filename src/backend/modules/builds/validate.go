@@ -44,9 +44,10 @@ var (
 	// ErrRailpackNeedsBuildx refuses Railpack on a builder without docker buildx (an agent that
 	// lacks the plugin or is too old); several platforms get the multi-platform message instead.
 	ErrRailpackNeedsBuildx = errors.New("railpack builds with docker buildx, which this builder does not have")
-	// ErrRailpackNeedsLocalBuilder refuses Railpack on an agent builder: buildx on an agent reserves
-	// the BUILDKIT_SYNTAX build argument the Railpack frontend is selected with.
-	ErrRailpackNeedsLocalBuilder = errors.New("railpack builds need a local-socket builder until agents accept the BuildKit frontend argument")
+	// ErrRailpackNeedsNewerAgent refuses Railpack on an agent builder older than
+	// coreagent.BuildxSyntaxMinBuild, which refuses the BUILDKIT_SYNTAX argument the Railpack
+	// frontend is selected with.
+	ErrRailpackNeedsNewerAgent = errors.New("railpack builds on an agent builder need a newer agent")
 	// ErrMultiPlatformNeedsPush refuses a multi-platform definition that keeps its image on
 	// the builder, where no manifest list can be stored.
 	ErrMultiPlatformNeedsPush = errors.New("a multi-platform build must push")
@@ -140,8 +141,8 @@ func codeFor(err error) (i18n.MsgCode, bool) {
 		return ErrBuildRailpackNeedsPush, true
 	case errors.Is(err, ErrPlanNetworkRequired):
 		return ErrBuildPlanNetworkRequired, true
-	case errors.Is(err, ErrRailpackNeedsLocalBuilder):
-		return ErrBuildRailpackLocalBuilder, true
+	case errors.Is(err, ErrRailpackNeedsNewerAgent):
+		return ErrBuildRailpackAgentTooOld, true
 	case errors.Is(err, ErrMultiPlatformNeedsPush):
 		return ErrBuildMultiPlatformNeedsPush, true
 	case errors.Is(err, ErrMultiPlatformUnsupported):
