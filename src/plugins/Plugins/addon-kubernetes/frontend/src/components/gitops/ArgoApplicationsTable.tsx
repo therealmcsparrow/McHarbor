@@ -9,6 +9,7 @@ import { StatusError } from '@resources/components/ui/StatusError';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@resources/components/ui/Table';
 import { KUBE_PERM } from '../../permissions';
 import type { ArgoApplication, ArgoRef } from '../../gitops-types';
+import { ArgoStatusText } from './ArgoStatusText';
 import { argoSource, healthTone, operationFailed, shortRevision, syncTone } from './gitops-format';
 
 type Props = {
@@ -78,10 +79,14 @@ function ArgoRow({ app, onSync, onRefresh, onDetails }: { app: ArgoApplication }
         {app.syncRevision && <p className="text-muted-foreground">{shortRevision(app.syncRevision)}</p>}
       </TableCell>
       <TableCell>
-        <Badge variant={syncTone(app.syncStatus)}>{app.syncStatus}</Badge>
+        <Badge variant={syncTone(app.syncStatus)}>
+          <ArgoStatusText group="sync" value={app.syncStatus} />
+        </Badge>
       </TableCell>
       <TableCell>
-        <Badge variant={healthTone(app.healthStatus)}>{app.healthStatus}</Badge>
+        <Badge variant={healthTone(app.healthStatus)}>
+          <ArgoStatusText group="health" value={app.healthStatus} />
+        </Badge>
       </TableCell>
       <TableCell>
         <div className="flex flex-wrap gap-1">
@@ -105,7 +110,9 @@ function ArgoRow({ app, onSync, onRefresh, onDetails }: { app: ArgoApplication }
         ) : (
           op && (
             <div className="flex items-center gap-2">
-              <Badge variant={operationFailed(op.phase) ? 'destructive' : 'secondary'}>{op.phase}</Badge>
+              <Badge variant={operationFailed(op.phase) ? 'destructive' : 'secondary'}>
+                <ArgoStatusText group="phase" value={op.phase} />
+              </Badge>
               {operationFailed(op.phase) && <StatusError error={op.message} title={op.phase} />}
             </div>
           )

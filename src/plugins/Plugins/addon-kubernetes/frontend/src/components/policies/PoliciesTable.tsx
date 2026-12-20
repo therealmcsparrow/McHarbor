@@ -109,7 +109,9 @@ function PolicyRow({ ns, onDetails, onApply, onRevert }: { ns: NamespacePolicy }
       </TableCell>
       <TableCell>
         {ns.packs.length > 0 &&
-          (ns.state === 'failed' || ns.state === 'applying' ? (
+          (ns.state === 'applying' ? (
+            <Badge variant="info">{t(`policies.state.${ns.state}`)}</Badge>
+          ) : ns.state === 'failed' ? (
             <Badge variant="destructive">{t(`policies.state.${ns.state}`)}</Badge>
           ) : ns.drift.length > 0 ? (
             <Badge variant="warning">{t('policies.drift.drifted')}</Badge>
@@ -119,7 +121,12 @@ function PolicyRow({ ns, onDetails, onApply, onRevert }: { ns: NamespacePolicy }
       </TableCell>
       <TableCell>
         <div className="flex justify-end gap-1">
-          <Button variant="ghost" size="icon-sm" aria-label={t('policies.actions.details')} onClick={() => onDetails(ns.name)}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t('policies.actions.details')}
+            onClick={() => onDetails(ns.name)}
+          >
             <IconListDetails className="size-4" />
           </Button>
           <Button

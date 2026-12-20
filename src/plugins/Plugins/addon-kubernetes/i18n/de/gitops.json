@@ -51,6 +51,28 @@
       "ready": "Bereit",
       "sources": "+{{count}} Quellen"
     },
+    "argo": {
+      "sync": {
+        "Synced": "Synchronisiert",
+        "OutOfSync": "Nicht synchron",
+        "Unknown": "Unbekannt"
+      },
+      "health": {
+        "Healthy": "Gesund",
+        "Progressing": "In Arbeit",
+        "Degraded": "Beeinträchtigt",
+        "Suspended": "Angehalten",
+        "Missing": "Fehlt",
+        "Unknown": "Unbekannt"
+      },
+      "phase": {
+        "Running": "Läuft",
+        "Succeeded": "Erfolgreich",
+        "Failed": "Fehlgeschlagen",
+        "Error": "Fehler",
+        "Terminating": "Wird beendet"
+      }
+    },
     "reasons": {
       "not_ready": "Nicht bereit",
       "revision_behind": "Angewendete Revision liegt hinter der Quelle",

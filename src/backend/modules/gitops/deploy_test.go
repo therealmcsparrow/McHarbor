@@ -7,11 +7,13 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
 
 	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
+	"github.com/therealmcsparrow/mcharbor/core/i18n"
 )
 
 // seedDeployPipeline creates a repository, a target environment and a two-stage
@@ -147,6 +149,50 @@ func TestPromoteSurfacesAStackThatLivesInAnotherEnvironment(t *testing.T) {
 	}
 	if n := countRows(t, database, `SELECT COUNT(*) FROM gitops_approvals`); n != 0 {
 		t.Fatalf("an approval was requested for a refused deploy (%d rows)", n)
+	}
+}
+
+// testHookRefusal is a deploy refusal carrying an i18n code and its message arguments, the shape of
+// the stacks module's hook refusals.
+type testHookRefusal struct{}
+
+const testHookRefusalCode i18n.MsgCode = "err.gitops_test.hook_refusal"
+
+func (testHookRefusal) Error() string   { return "deploy refused: english fallback text" }
+func (testHookRefusal) MsgCode() string { return string(testHookRefusalCode) }
+func (testHookRefusal) MsgArgs() []any  { return []any{"pre-flight"} }
+
+func init() {
+	msgs := i18n.Messages{}
+	for _, lang := range i18n.Supported() {
+		msgs[lang] = map[i18n.MsgCode]string{testHookRefusalCode: "refused by the hook workflow %s (" + string(lang) + ")"} //nolint:gosec // G101: test message text keyed by a code, not a credential
+	}
+	if err := i18n.ModuleMessages.RegisterModule("gitops-test-hook-refusal", msgs); err != nil {
+		panic(err) // panic-ok: test fixture; a duplicate code is a broken test
+	}
+}
+
+// TestPromoteRecordsAHookRefusalAsACodeAndTranslatedText: a deploy a before-deploy hook refused is
+// recorded with its i18n code and the message rendered from it, never the refusal's English fallback.
+func TestPromoteRecordsAHookRefusalAsACodeAndTranslatedText(t *testing.T) {
+	database := newTestDB(t)
+	seedDeployPipeline(t, database, true)
+	svc, _ := newPreviewService(t, database, allowAll{})
+	deployerOf(t, svc).deployErr = fmt.Errorf("deploying: %w", testHookRefusal{})
+
+	prom, err := svc.Promote(context.Background(), "pipe-d", PromoteInput{StageID: "stage-1", CommitSHA: deploySHA})
+	if err != nil {
+		t.Fatalf("promote: %v", err)
+	}
+	status, lastError, _, _ := promotionRow(t, database, prom.ID)
+	if status != promotionFailed {
+		t.Fatalf("status = %q, want failed", status)
+	}
+	if !strings.Contains(lastError, "["+string(testHookRefusalCode)+"]") || !strings.Contains(lastError, "refused by the hook workflow pre-flight") {
+		t.Fatalf("last_error = %q, want the code and the rendered message", lastError)
+	}
+	if strings.Contains(lastError, "english fallback") {
+		t.Fatalf("last_error carries the English fallback: %q", lastError)
 	}
 }
 
