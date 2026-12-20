@@ -1,0 +1,68 @@
+{
+  "deploy": {
+    "title": "Deploy",
+    "description": "Deploy a workload from a McHarbor template. Its data lives under the cluster's data root when one is set, otherwise on the cluster's default storage.",
+    "dataRoot": {
+      "title": "Data root",
+      "description": "The folder on one node where template workloads keep their data. A volume lives on one node, so every template volume is pinned to the node the folder was checked on.",
+      "active": "Data root: {{root}}",
+      "pinned": "Volumes are pinned to node {{node}}.",
+      "validated": "Checked {{at}} by {{by}}.",
+      "none": "No data root is set. Templates request storage from the cluster's default StorageClass.",
+      "rootLabel": "Folder on the node",
+      "rootHint": "An absolute path such as /srv/mcharbor. Volumes go under <root>/k8s/<namespace>/<claim>. System folders are refused.",
+      "nodeLabel": "Node",
+      "nodePlaceholder": "Choose a node",
+      "nodeHint": "The check runs on this node, and every volume is pinned to it.",
+      "save": "Check and save",
+      "clear": "Clear",
+      "confirmTitle": "Set the data root?",
+      "confirm": "A short-lived Pod runs on node {{node}}, mounts {{root}}, writes and reads back a marker file and is deleted. The root is saved only if that passes. Volumes that already exist keep their paths.",
+      "confirmClearTitle": "Clear the data root?",
+      "confirmClear": "New template workloads will use the cluster's default StorageClass. Existing volumes and their data stay where they are.",
+      "toast": {
+        "saved": "Data root saved."
+      }
+    },
+    "template": {
+      "title": "Deployment template",
+      "description": "One container, one replica and a volume for its data. The namespace must exist, and a name that is already taken is refused.",
+      "name": "Name",
+      "namespace": "Namespace",
+      "namespacePlaceholder": "Choose a namespace",
+      "image": "Image",
+      "port": "Container port (optional)",
+      "storageSize": "Storage size",
+      "mountPath": "Mount path",
+      "env": "Environment variables (optional)",
+      "envHint": "One NAME=value per line. Plain values only: do not put secrets here.",
+      "preview": "Preview",
+      "deploy": "Deploy",
+      "confirmTitle": "Deploy {{name}} to {{namespace}}?",
+      "confirmDescription": "These objects are created. Nothing exists on the cluster until you confirm.",
+      "storageRoot": "Data goes to {{path}} on node {{node}}",
+      "storageRootHint": "A hostPath volume pinned to that node, kept when the claim is deleted. A container that runs as a non-root user may need that folder prepared.",
+      "storageDefault": "Storage comes from the cluster's default StorageClass.",
+      "objects": "Objects",
+      "manifest": "Manifest",
+      "toast": {
+        "deployed": "Workload deployed."
+      }
+    }
+  },
+  "err": {
+    "kubernetes": {
+      "template_invalid": "The template is not valid. The detail says which field.",
+      "template_namespace_missing": "That namespace does not exist.",
+      "template_exists": "An object with that name already exists. Choose another name.",
+      "template_failed": "Deploying the template failed.",
+      "data_root_invalid": "That folder cannot be a data root.",
+      "data_root_node_not_found": "That node does not exist in the cluster.",
+      "data_root_node_not_ready": "That node is not Ready.",
+      "data_root_check_failed": "The check Pod could not write to the folder. The detail says why.",
+      "data_root_check_timeout": "The check Pod did not finish in time.",
+      "data_root_read_failed": "Reading the data root failed.",
+      "data_root_save_failed": "Saving the data root failed."
+    }
+  }
+}

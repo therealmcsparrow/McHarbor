@@ -10,6 +10,15 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-20 20:15 — McHarbor 2026.12.03 — Kubernetes: deploy from a template, per-cluster data root
+
+### Added
+- `kubernetes/deploy.md` — the **Deploy** page: the single-container Deployment template with its volume claim, where the data lives with and without a data root, the per-cluster data root and the node-pinned check Pod that validates it, the new keys `kubernetes.deploy` and `kubernetes.data_root.manage`, the `mcharbor k8s data-root` and `k8s deploy` commands, and the error codes.
+
+### Changed
+- `kubernetes/README.md` — version 2026.12.02, route, sidebar and permission counts, migration `0004_data_root.sql`, and a link to the new page.
+- `environments/data-root/README.md` — says Kubernetes is outside the environment data root and points to its own.
+
 ## 2026-12-20 13:20 — McHarbor 2026.12.03 — Importer: GitOps source for Git stacks, upstream checks
 
 ### Added

@@ -79,7 +79,7 @@ func (p *KubernetesPlugin) RegisterCLI(reg plugin.CLIRegistry) error {
 // interface finds a pod through the one `/summary` response, and so does `k8s
 // summary`.
 func cliCommands() []plugin.CLICommand {
-	return append(append(coreCommands(), gitopsCommands()...), policyCommands()...)
+	return append(append(append(coreCommands(), gitopsCommands()...), policyCommands()...), deployCommands()...)
 }
 
 // coreCommands is the cluster, pod and deployment set.

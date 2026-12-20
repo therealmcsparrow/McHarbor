@@ -9,7 +9,7 @@ slug:     "addon-kubernetes"
 # uninstall still finds them.
 table_prefix: "plugin_kubernetes_"
 name:     "Kubernetes"
-version:  "2026.12.01"
+version:  "2026.12.02"
 author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"
@@ -107,6 +107,21 @@ adds_permissions:
     category: "Plugins"
     label:    "Apply Kubernetes policy packs"
     description: "Allows applying and reverting Pod Security and network-policy packs on a namespace: namespace Pod Security labels and McHarbor-labelled NetworkPolicies."
+  # Separate from kubernetes.manage: it creates new workloads and volumes, which scaling or
+  # restarting an existing deployment does not.
+  - key:      "kubernetes.deploy"
+    presets:      [operator]
+    scope:    "env"
+    category: "Plugins"
+    label:    "Deploy Kubernetes templates"
+    description: "Allows deploying a workload from a McHarbor template: a Deployment and the volume claim for its data, on the cluster's default storage or under the cluster's data root."
+  # Global: the root decides where every later template workload writes on a node's disk.
+  - key:      "kubernetes.data_root.manage"
+    presets:      []
+    scope:    "global"
+    category: "Plugins"
+    label:    "Manage the Kubernetes data root"
+    description: "Allows setting or clearing the folder on a cluster node that McHarbor template workloads keep their data under. Setting one runs a short-lived Pod on that node to check the folder."
 
 consumes_permissions: []
 
@@ -532,6 +547,30 @@ contributes:
       audit_entity_type: "kubernetes_namespace"
       audit_severity: "warning"
 
+    # Data root and deployment templates (backend/template_handler.go). Reading the root and the
+    # dry-run preview change nothing and ride on kubernetes.view; a create needs kubernetes.deploy
+    # and setting or clearing a root needs kubernetes.data_root.manage, which is global.
+    - method: GET
+      path: "/api/kubernetes/data-root"
+      requires_permission: "kubernetes.view"
+    - method: PUT
+      path: "/api/kubernetes/data-root"
+      requires_permission: "kubernetes.data_root.manage"
+      audit_required: true
+      audit_action: "plugin.kubernetes.data_root.changed"
+      audit_entity_type: "kubernetes_cluster"
+      audit_severity: "warning"
+    - method: POST
+      path: "/api/kubernetes/templates/deployment/preview"
+      requires_permission: "kubernetes.view"
+      audit_required: false
+    - method: POST
+      path: "/api/kubernetes/templates/deployment"
+      requires_permission: "kubernetes.deploy"
+      audit_required: true
+      audit_action: "plugin.kubernetes.template.deployed"
+      audit_entity_type: "kubernetes_deployment"
+
   # `parent` is the sidebar section id, so all seven entries render as one
   # "Kubernetes" section rather than seven loose entries under Plugins. The
   # section label resolves from this plugin's namespace as
@@ -595,6 +634,12 @@ contributes:
       required_permission: "kubernetes.view"
     - parent: "kubernetes"
       label_ns: "kubernetes"
+      label_key: "nav.deploy"
+      path: "/plugins/addon-kubernetes/deploy"
+      icon: "IconRocket"
+      required_permission: "kubernetes.view"
+    - parent: "kubernetes"
+      label_ns: "kubernetes"
       label_key: "nav.clusters"
       path: "/plugins/addon-kubernetes/clusters"
       icon: "IconCloudNetwork"
@@ -620,6 +665,7 @@ contributes:
     - "migrations/0001_init.sql"
     - "migrations/0002_argocd.sql"
     - "migrations/0003_policy_packs.sql"
+    - "migrations/0004_data_root.sql"
 
   i18n_namespaces:
     - "kubernetes"

@@ -193,7 +193,8 @@
     "cluster": "Cluster",
     "clusters": "Connexions",
     "gitops": "GitOps",
-    "policies": "Stratégies"
+    "policies": "Stratégies",
+    "deploy": "Déployer"
   },
   "clusters": {
     "title": "Connexions de cluster",

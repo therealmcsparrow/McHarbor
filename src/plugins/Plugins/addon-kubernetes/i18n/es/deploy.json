@@ -1,0 +1,68 @@
+{
+  "deploy": {
+    "title": "Desplegar",
+    "description": "Despliega una carga de trabajo desde una plantilla de McHarbor. Sus datos van bajo la raíz de datos del clúster si hay una, y si no en el almacenamiento predeterminado del clúster.",
+    "dataRoot": {
+      "title": "Raíz de datos",
+      "description": "La carpeta de un nodo donde las cargas de plantilla guardan sus datos. Un volumen vive en un nodo, así que cada volumen de plantilla queda fijado al nodo donde se comprobó la carpeta.",
+      "active": "Raíz de datos: {{root}}",
+      "pinned": "Los volúmenes están fijados al nodo {{node}}.",
+      "validated": "Comprobada el {{at}} por {{by}}.",
+      "none": "No hay raíz de datos. Las plantillas piden almacenamiento a la StorageClass predeterminada del clúster.",
+      "rootLabel": "Carpeta en el nodo",
+      "rootHint": "Una ruta absoluta como /srv/mcharbor. Los volúmenes van en <raíz>/k8s/<espacio de nombres>/<claim>. Se rechazan las carpetas del sistema.",
+      "nodeLabel": "Nodo",
+      "nodePlaceholder": "Elige un nodo",
+      "nodeHint": "La comprobación se ejecuta en este nodo y cada volumen queda fijado a él.",
+      "save": "Comprobar y guardar",
+      "clear": "Quitar",
+      "confirmTitle": "¿Definir la raíz de datos?",
+      "confirm": "Un Pod efímero se ejecuta en el nodo {{node}}, monta {{root}}, escribe y lee un archivo marcador y se elimina. La raíz solo se guarda si todo va bien. Los volúmenes existentes conservan sus rutas.",
+      "confirmClearTitle": "¿Quitar la raíz de datos?",
+      "confirmClear": "Las nuevas cargas de plantilla usarán la StorageClass predeterminada del clúster. Los volúmenes existentes y sus datos se quedan donde están.",
+      "toast": {
+        "saved": "Raíz de datos guardada."
+      }
+    },
+    "template": {
+      "title": "Plantilla de Deployment",
+      "description": "Un contenedor, una réplica y un volumen para sus datos. El espacio de nombres debe existir y se rechaza un nombre ya usado.",
+      "name": "Nombre",
+      "namespace": "Espacio de nombres",
+      "namespacePlaceholder": "Elige un espacio de nombres",
+      "image": "Imagen",
+      "port": "Puerto del contenedor (opcional)",
+      "storageSize": "Tamaño de almacenamiento",
+      "mountPath": "Ruta de montaje",
+      "env": "Variables de entorno (opcional)",
+      "envHint": "Una línea NOMBRE=valor por variable. Solo valores simples: no pongas secretos aquí.",
+      "preview": "Vista previa",
+      "deploy": "Desplegar",
+      "confirmTitle": "¿Desplegar {{name}} en {{namespace}}?",
+      "confirmDescription": "Se crean estos objetos. No existe nada en el clúster hasta que confirmes.",
+      "storageRoot": "Los datos van a {{path}} en el nodo {{node}}",
+      "storageRootHint": "Un volumen hostPath fijado a ese nodo, que se conserva al borrar el claim. Un contenedor que se ejecuta sin root puede necesitar la carpeta preparada.",
+      "storageDefault": "El almacenamiento viene de la StorageClass predeterminada del clúster.",
+      "objects": "Objetos",
+      "manifest": "Manifiesto",
+      "toast": {
+        "deployed": "Carga de trabajo desplegada."
+      }
+    }
+  },
+  "err": {
+    "kubernetes": {
+      "template_invalid": "La plantilla no es válida. El detalle indica el campo.",
+      "template_namespace_missing": "Ese espacio de nombres no existe.",
+      "template_exists": "Ya existe un objeto con ese nombre. Elige otro.",
+      "template_failed": "No se pudo desplegar la plantilla.",
+      "data_root_invalid": "Esa carpeta no puede ser una raíz de datos.",
+      "data_root_node_not_found": "Ese nodo no existe en el clúster.",
+      "data_root_node_not_ready": "Ese nodo no está Ready.",
+      "data_root_check_failed": "El Pod de comprobación no pudo escribir en la carpeta. El detalle indica el motivo.",
+      "data_root_check_timeout": "El Pod de comprobación no terminó a tiempo.",
+      "data_root_read_failed": "No se pudo leer la raíz de datos.",
+      "data_root_save_failed": "No se pudo guardar la raíz de datos."
+    }
+  }
+}
