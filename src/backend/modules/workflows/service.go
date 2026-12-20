@@ -870,7 +870,7 @@ func (s *Service) ExecuteNode(ctx context.Context, node *CanvasNode, msg Msg, fl
 	}
 	resolvedNode, err := s.resolveNodeSecrets(ctx, node, nodeEnvID, workflowID)
 	if err != nil {
-		return "error", msg, err
+		return "error", msg, s.nodeSecretError(ctx, err)
 	}
 	node = resolvedNode
 

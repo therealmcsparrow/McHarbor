@@ -48,6 +48,8 @@ const (
 	ErrImporterRegistryFailed        i18n.MsgCode = "err.importer.registry_failed"
 	ErrImporterRegistryExists        i18n.MsgCode = "err.importer.registry_exists"
 	ErrImporterGitOpsFailed          i18n.MsgCode = "err.importer.gitops_failed"
+	ErrImporterNoStackImporter       i18n.MsgCode = "err.importer.stack_import_unavailable"
+	ErrImporterStackImportFailed     i18n.MsgCode = "err.importer.stack_import_failed"
 	MsgImporterDiscarded             i18n.MsgCode = "msg.importer.discarded"
 )
 
@@ -95,6 +97,8 @@ var importerMessages = i18n.Messages{
 		ErrImporterRegistryFailed:        "The registry could not be created",
 		ErrImporterRegistryExists:        "A registry of that name already exists",
 		ErrImporterGitOpsFailed:          "The GitOps source could not be created",
+		ErrImporterNoStackImporter:       "No loaded plugin can take this stack type, or the chosen one is no longer installed",
+		ErrImporterStackImportFailed:     "The plugin did not store the stack",
 		MsgImporterDiscarded:             "Import discarded",
 	},
 	i18n.NL: { //nolint:gosec // G101 reads "password" in i18n message codes; none of these is a credential
@@ -139,6 +143,8 @@ var importerMessages = i18n.Messages{
 		ErrImporterRegistryFailed:        "Het register kon niet worden aangemaakt",
 		ErrImporterRegistryExists:        "Er bestaat al een register met die naam",
 		ErrImporterGitOpsFailed:          "De GitOps-bron kon niet worden aangemaakt",
+		ErrImporterNoStackImporter:       "Geen geladen plug-in kan dit stacktype opnemen, of de gekozen plug-in is niet meer geïnstalleerd",
+		ErrImporterStackImportFailed:     "De plug-in heeft de stack niet opgeslagen",
 		MsgImporterDiscarded:             "Import verworpen",
 	},
 	i18n.DE: { //nolint:gosec // G101 reads "password" in i18n message codes; none of these is a credential
@@ -183,6 +189,8 @@ var importerMessages = i18n.Messages{
 		ErrImporterRegistryFailed:        "Die Registry konnte nicht angelegt werden",
 		ErrImporterRegistryExists:        "Eine Registry mit diesem Namen existiert bereits",
 		ErrImporterGitOpsFailed:          "Die GitOps-Quelle konnte nicht angelegt werden",
+		ErrImporterNoStackImporter:       "Kein geladenes Plugin kann diesen Stack-Typ aufnehmen, oder das gewählte ist nicht mehr installiert",
+		ErrImporterStackImportFailed:     "Das Plugin hat den Stack nicht gespeichert",
 		MsgImporterDiscarded:             "Import verworfen",
 	},
 	i18n.ES: { //nolint:gosec // G101 reads "password" in i18n message codes; none of these is a credential
@@ -227,6 +235,8 @@ var importerMessages = i18n.Messages{
 		ErrImporterRegistryFailed:        "No se pudo crear el registro",
 		ErrImporterRegistryExists:        "Ya existe un registro con ese nombre",
 		ErrImporterGitOpsFailed:          "No se pudo crear el origen GitOps",
+		ErrImporterNoStackImporter:       "Ningún plugin cargado puede recibir este tipo de stack, o el elegido ya no está instalado",
+		ErrImporterStackImportFailed:     "El plugin no guardó la stack",
 		MsgImporterDiscarded:             "Importación descartada",
 	},
 	i18n.FR: { //nolint:gosec // G101 reads "password" in i18n message codes; none of these is a credential
@@ -271,6 +281,8 @@ var importerMessages = i18n.Messages{
 		ErrImporterRegistryFailed:        "Le registre n'a pas pu être créé",
 		ErrImporterRegistryExists:        "Un registre de ce nom existe déjà",
 		ErrImporterGitOpsFailed:          "La source GitOps n'a pas pu être créée",
+		ErrImporterNoStackImporter:       "Aucun plugin chargé ne peut recevoir ce type de stack, ou celui choisi n'est plus installé",
+		ErrImporterStackImportFailed:     "Le plugin n'a pas enregistré la stack",
 		MsgImporterDiscarded:             "Import abandonné",
 	},
 	i18n.PT: { //nolint:gosec // G101 reads "password" in i18n message codes; none of these is a credential
@@ -315,6 +327,8 @@ var importerMessages = i18n.Messages{
 		ErrImporterRegistryFailed:        "Não foi possível criar o registo",
 		ErrImporterRegistryExists:        "Já existe um registo com esse nome",
 		ErrImporterGitOpsFailed:          "Não foi possível criar a origem GitOps",
+		ErrImporterNoStackImporter:       "Nenhum plugin carregado consegue receber este tipo de stack, ou o escolhido já não está instalado",
+		ErrImporterStackImportFailed:     "O plugin não guardou a stack",
 		MsgImporterDiscarded:             "Importação descartada",
 	},
 }

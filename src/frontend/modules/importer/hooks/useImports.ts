@@ -43,6 +43,20 @@ export type BindMount = {
   copyBlocked?: string;
 };
 
+/** A loaded plugin that can record a Swarm or Kubernetes stack, found through the stack-import capability. */
+export type ImportProvider = {
+  plugin: string;
+  labelKey: string;
+  labelNs: string;
+  /** The key the plugin's import route enforces, and whether the caller holds it at the item's target. */
+  permission: string;
+  allowed: boolean;
+  /** A Kubernetes provider records the stack for a cluster picked from its own targets route. */
+  needsTarget: boolean;
+  targetsPath?: string;
+  targetsPermission?: string;
+};
+
 export type ImportItem = {
   id: string;
   kind: 'stack' | 'registry';
@@ -61,12 +75,17 @@ export type ImportItem = {
     registry?: { url: string; username: string; needsPassword: boolean };
     mounts: BindMount[];
     overrideNames?: string[];
+    namespace?: string;
   };
   choices: {
     vault: { key: string; name: string; link: boolean }[] | null;
     mounts: Record<string, MountChoice> | null;
     gitMode: 'plain' | 'gitops';
+    provider?: string;
+    cluster?: string;
+    namespace?: string;
   };
+  providers: ImportProvider[];
   compose?: string;
   overrides?: { name: string; content: string }[];
   env: (EnvImportRow & { shared: boolean })[];
@@ -91,6 +110,9 @@ export type ItemUpdate = Partial<{
   gitMode: 'plain' | 'gitops';
   registryPassword: string;
   gitPassword: string;
+  provider: string;
+  cluster: string;
+  namespace: string;
 }>;
 
 export type ApplyResult = {
@@ -105,6 +127,7 @@ export type ApplyResult = {
     stack?: string;
     secrets: string[];
     gitRepo?: string;
+    provider?: string;
   }[];
 };
 
@@ -234,5 +257,23 @@ export function useDeployImported() {
       }
     },
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['stacks'] }),
+  });
+}
+/** One target a stack-import provider offers, such as a Kubernetes cluster. */
+export type ImportTarget = { id: string; name: string };
+
+/**
+ * The targets a provider lists (its declared targets route, read from the registry, never named
+ * here), at the item's target environment, through the provider's own gate.
+ */
+export function useProviderTargets(path: string | undefined, envId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['imports', 'targets', path, envId],
+    queryFn: () =>
+      api
+        .get<ImportTarget[]>((path ?? '').replace(/^\/api(?=\/)/, ''), envId ? { env: envId } : undefined)
+        .then((r) => assertSuccess(r) ?? []),
+    enabled: enabled && Boolean(path),
+    retry: false,
   });
 }

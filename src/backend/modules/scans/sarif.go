@@ -8,8 +8,10 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"net"
 	"net/url"
 	"strings"
+	"unicode"
 
 	"github.com/therealmcsparrow/mcharbor/internal/closeutil"
 )
@@ -170,13 +172,41 @@ func sarifFingerprint(vulnID, pkg, repository string) string {
 	return hex.EncodeToString(sum[:16])
 }
 
-// sarifHelpURI keeps a reference link only when it is an absolute http or https URL; anything else is dropped.
+// sarifMaxHelpURI bounds a reference link; an advisory page address is never near it.
+const sarifMaxHelpURI = 2048
+
+// sarifInternalSuffixes are host name endings that only resolve on a private network.
+var sarifInternalSuffixes = []string{".localhost", ".local", ".internal", ".lan", ".home", ".corp", ".intranet", ".home.arpa"}
+
+// sarifHelpURI keeps a reference link only when it is an absolute http or https URL to a public
+// DNS name, since the link goes to whoever reads the report. A link with credentials in it, an IP
+// literal, a single-label or private-network host, or control characters is dropped: a scanner
+// feed is not trusted to point a reader's browser at an internal address.
 func sarifHelpURI(raw string) string {
-	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || len(raw) > sarifMaxHelpURI || strings.ContainsFunc(raw, unicode.IsControl) {
+		return ""
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.User != nil || (u.Scheme != "http" && u.Scheme != "https") || !publicHostName(u.Hostname()) {
 		return ""
 	}
 	return u.String()
+}
+
+// publicHostName reports whether host is a dotted DNS name that is not an IP literal or a name
+// that only a private network resolves.
+func publicHostName(host string) bool {
+	host = strings.ToLower(strings.TrimSuffix(host, "."))
+	if host == "" || !strings.Contains(host, ".") || net.ParseIP(host) != nil {
+		return false
+	}
+	for _, suffix := range sarifInternalSuffixes {
+		if strings.HasSuffix(host, suffix) {
+			return false
+		}
+	}
+	return true
 }
 
 // BuildSARIF turns a scan and its findings into a SARIF 2.1.0 document. total is how many findings the

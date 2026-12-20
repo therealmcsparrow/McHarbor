@@ -190,6 +190,31 @@ describe('EnvImportDialog', () => {
     expect(lastApply()).toMatchObject({ vault: [{ key: 'DB_PASSWORD', name: 'WEB_DB_PASSWORD', link: true }] });
   });
 
+  it('offers to accept a differing secret value only on a linked row and sends it', async () => {
+    const user = await openReview({
+      rows: [
+        row({
+          key: 'DB_PASSWORD',
+          secret: true,
+          masked: true,
+          value: ENV_REDACTION_MARKER,
+          vaultExists: true,
+          vaultExistsLinkable: true,
+        }),
+      ],
+    });
+    const accept = { name: "Keep the vault secret's value for DB_PASSWORD even when it differs from the file" };
+    expect(screen.queryByRole('checkbox', accept)).toBeNull();
+
+    await user.click(screen.getByRole('checkbox', { name: 'Link WEB_DB_PASSWORD instead of creating it' }));
+    await user.click(screen.getByRole('checkbox', accept));
+    await user.click(screen.getByRole('button', { name: 'Import' }));
+    await waitFor(() => expect(applyCalls).toHaveBeenCalledTimes(1));
+    expect(lastApply()).toMatchObject({
+      vault: [{ key: 'DB_PASSWORD', name: 'WEB_DB_PASSWORD', link: true, acceptDifferent: true }],
+    });
+  });
+
   it('blocks the import and lists the line when the text has unreadable lines', async () => {
     await openReview({ errors: [{ line: 3, code: 'invalid_name' }] });
     expect(screen.getByText('Line 3: the variable name is not valid')).toBeInTheDocument();

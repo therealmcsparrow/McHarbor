@@ -167,6 +167,10 @@ const (
 	ErrSwarmStackNameRequired       MsgCode = "err.swarm_stack.name_required"
 	ErrSwarmStackComposeRequired    MsgCode = "err.swarm_stack.compose_required"
 	ErrSwarmStackRejected           MsgCode = "err.swarm_stack.rejected"
+	ErrSwarmStackDraftNotFound      MsgCode = "err.swarm_stack.draft_not_found"
+	ErrSwarmStackDraftExists        MsgCode = "err.swarm_stack.draft_exists"
+	ErrSwarmStackDraftInvalid       MsgCode = "err.swarm_stack.draft_invalid"
+	ErrSwarmStackDraftFailed        MsgCode = "err.swarm_stack.draft_failed"
 	ErrSwarmNetworkListFailed       MsgCode = "err.swarm_network.list_failed"
 
 	MsgSwarmInitialised  MsgCode = "msg.swarm.initialised"
@@ -253,6 +257,10 @@ var messagesEN = map[MsgCode]string{
 	ErrSwarmStackNameRequired:    "A stack name is required",
 	ErrSwarmStackComposeRequired: "A Compose file is required",
 	ErrSwarmStackRejected:        "The Compose file cannot be deployed to a Swarm",
+	ErrSwarmStackDraftNotFound:   "Imported stack not found",
+	ErrSwarmStackDraftExists:     "An imported stack of that name already waits on this environment",
+	ErrSwarmStackDraftInvalid:    "The imported stack is not a valid Compose file or has an invalid name",
+	ErrSwarmStackDraftFailed:     "The imported stacks could not be read or saved",
 
 	ErrSwarmNetworkListFailed: "Failed to list Swarm networks",
 

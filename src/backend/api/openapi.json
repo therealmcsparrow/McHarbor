@@ -12951,6 +12951,9 @@
           "ok": {
             "type": "boolean"
           },
+          "provider": {
+            "type": "string"
+          },
           "secrets": {
             "items": {
               "type": "string"
@@ -13049,6 +13052,9 @@
       },
       "Importer.Choices": {
         "properties": {
+          "cluster": {
+            "type": "string"
+          },
           "gitMode": {
             "type": "string"
           },
@@ -13057,6 +13063,12 @@
               "type": "string"
             },
             "type": "object"
+          },
+          "namespace": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
           },
           "vault": {
             "items": {
@@ -13230,6 +13242,43 @@
         ],
         "type": "object"
       },
+      "Importer.ImportProvider": {
+        "properties": {
+          "allowed": {
+            "type": "boolean"
+          },
+          "labelKey": {
+            "type": "string"
+          },
+          "labelNs": {
+            "type": "string"
+          },
+          "needsTarget": {
+            "type": "boolean"
+          },
+          "permission": {
+            "type": "string"
+          },
+          "plugin": {
+            "type": "string"
+          },
+          "targetsPath": {
+            "type": "string"
+          },
+          "targetsPermission": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "plugin",
+          "labelKey",
+          "labelNs",
+          "permission",
+          "allowed",
+          "needsTarget"
+        ],
+        "type": "object"
+      },
       "Importer.Item": {
         "properties": {
           "choices": {
@@ -13292,6 +13341,12 @@
           "portainerEndpoint": {
             "type": "string"
           },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/Importer.ImportProvider"
+            },
+            "type": "array"
+          },
           "resultSecrets": {
             "items": {
               "type": "string"
@@ -13333,6 +13388,7 @@
           "meta",
           "choices",
           "gitOpsAvailable",
+          "providers",
           "env",
           "vaultAllowed",
           "resultSecrets",
@@ -13358,6 +13414,9 @@
               "$ref": "#/components/schemas/Importer.BindMount"
             },
             "type": "array"
+          },
+          "namespace": {
+            "type": "string"
           },
           "originalDir": {
             "type": "string"
@@ -13386,6 +13445,9 @@
       },
       "Importer.ItemUpdate": {
         "properties": {
+          "cluster": {
+            "type": "string"
+          },
           "decision": {
             "type": "string"
           },
@@ -13402,6 +13464,12 @@
             "type": "object"
           },
           "name": {
+            "type": "string"
+          },
+          "namespace": {
+            "type": "string"
+          },
+          "provider": {
             "type": "string"
           },
           "registryPassword": {
@@ -63167,7 +63235,7 @@
         }
       ],
       "post": {
-        "description": "Creates the approved stacks (stopped) and registries. Each item re-checks stacks.manage, secrets.manage and secrets.use, or registry.manage, and each stack is all or nothing. Nothing is deployed.",
+        "description": "Creates the approved stacks (stopped) and registries. Each item re-checks stacks.manage, secrets.manage and secrets.use, or registry.manage, and each stack is all or nothing. A Swarm or Kubernetes stack is recorded, not deployed, in the plugin chosen from the stack-import providers, re-checking that plugin's own import key. Nothing is deployed.",
         "operationId": "importerApply",
         "requestBody": {
           "content": {
@@ -63260,7 +63328,7 @@
         }
       ],
       "put": {
-        "description": "Saves one item's review: decision, target environment, name, vault rows, mount choices, Git mode, or a registry's password.",
+        "description": "Saves one item's review: decision, target environment, name, vault rows, mount choices, Git mode, a registry's password, or a Swarm or Kubernetes stack's provider, cluster and namespace.",
         "operationId": "importerUpdateItem",
         "requestBody": {
           "content": {

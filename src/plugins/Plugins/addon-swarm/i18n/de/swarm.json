@@ -75,6 +75,24 @@
     "empty": "Es sind keine Stacks bereitgestellt.",
     "deploy": "Stack bereitstellen"
   },
+  "stackDrafts": {
+    "title": "Importiert, nicht bereitgestellt",
+    "description": "Stacks, die der Stack-Import in dieser Umgebung erfasst hat. Nichts läuft, bis du einen bereitstellst; seine gespeicherten Variablen werden vorher in die Compose-Datei eingesetzt.",
+    "noOrigin": "Importierter Stack",
+    "envKeys_one": "{{count}} Variable",
+    "envKeys_other": "{{count}} Variablen",
+    "deploy": "Bereitstellen",
+    "deployLabel": "{{name}} bereitstellen",
+    "deployTitle": "{{name}} bereitstellen?",
+    "deployDescription": "Die Services des Stacks werden mit den gespeicherten Variablen im Swarm angelegt. Die importierte Kopie wird entfernt, sobald die Bereitstellung gelingt.",
+    "remove": "Verwerfen",
+    "removeLabel": "{{name}} verwerfen",
+    "removeTitle": "{{name}} verwerfen?",
+    "removeDescription": "Der importierte Stack und seine gespeicherten Variablen werden gelöscht. Es wurde nichts bereitgestellt, im Cluster ändert sich also nichts."
+  },
+  "stackImport": {
+    "label": "Docker Swarm"
+  },
   "networks": {
     "title": "Overlay-Netzwerke",
     "description": "{{count}} Netzwerk(e) mit Swarm-Scope.",
@@ -380,6 +398,7 @@
     "deployFailed": "Der Stack konnte nicht bereitgestellt werden."
   },
   "toast": {
+    "stackDraftRemoved": "Importierter Stack verworfen",
     "initialised": "Swarm initialisiert",
     "joined": "Dem Swarm beigetreten",
     "left": "Swarm verlassen",

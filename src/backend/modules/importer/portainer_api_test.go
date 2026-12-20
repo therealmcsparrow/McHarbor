@@ -90,9 +90,9 @@ func TestPortainerAPIScanListsEverythingAndSkipsWithReasons(t *testing.T) {
 		if !strings.Contains(byName["web"].Compose, "nginx") || !strings.Contains(byName["web"].Env, "DB_PASSWORD=s3cret") {
 			t.Fatalf("web: %+v", byName["web"])
 		}
-		if byName["swarmy"].SkipReason != skipStackType || byName["swarmy"].StackType != StackSwarm ||
-			byName["kube"].SkipReason != skipStackType || byName["kube"].StackType != StackKubernetes {
-			t.Fatalf("skips: %+v %+v", byName["swarmy"], byName["kube"])
+		if byName["swarmy"].SkipReason != "" || byName["swarmy"].StackType != StackSwarm ||
+			byName["kube"].SkipReason != "" || byName["kube"].StackType != StackKubernetes {
+			t.Fatalf("swarm and kubernetes stacks are staged for a stack-import plugin: %+v %+v", byName["swarmy"], byName["kube"])
 		}
 		g := byName["gitstack"]
 		if g.Git == nil || strings.Contains(g.Git.URL, "pw") || g.Git.Branch != "refs/heads/main" || !g.Git.HasCredentials {

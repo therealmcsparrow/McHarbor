@@ -94,7 +94,7 @@ var manifest = plugin.Manifest{
 	Schema:   "mcharbor.plugin/v1",
 	Slug:     "addon-swarm",
 	Name:     "Docker Swarm",
-	Version:  "2026.12.03",
+	Version:  "2026.12.04",
 	Author:   "McSparrow",
 	License:  "Apache-2.0",
 	Homepage: "https://www.mcharbor.eu/docs/plugins",
@@ -297,6 +297,10 @@ func (p *SwarmPlugin) RegisterRoutes(reg plugin.Registry) error {
 	reg.Protected(http.MethodPost, "/api/swarm/stacks", h.HandleStackDeploy)
 	reg.Protected(http.MethodGet, "/api/swarm/stacks/{name}", h.HandleStackInspect)
 	reg.Protected(http.MethodDelete, "/api/swarm/stacks/{name}", h.HandleStackRemove)
+	reg.Protected(http.MethodPost, "/api/swarm/stacks/import", h.HandleStackImport)
+	reg.Protected(http.MethodGet, "/api/swarm/stack-drafts", h.HandleStackDraftList)
+	reg.Protected(http.MethodPost, "/api/swarm/stack-drafts/{id}/deploy", h.HandleStackDraftDeploy)
+	reg.Protected(http.MethodDelete, "/api/swarm/stack-drafts/{id}", h.HandleStackDraftRemove)
 
 	// --- overlay networks ------------------------------------------------
 	reg.Protected(http.MethodGet, "/api/swarm/networks", h.HandleNetworkList)
@@ -464,6 +468,13 @@ func (p *SwarmPlugin) Init(ctx context.Context, host plugin.HostContext) error {
 	}
 
 	p.handler.attach(pool, host.Logger, host.Audit)
+	if host.DB != nil && host.Encryption != nil {
+		p.handler.drafts = &draftStore{db: host.DB, enc: host.Encryption}
+		// An install updated into this version may not have run the new migration yet.
+		if err := p.handler.drafts.ensureSchema(ctx); err != nil && host.Logger != nil {
+			host.Logger.Error("swarm: preparing the stack drafts table failed", "error", err)
+		}
+	}
 	p.startWatcher()
 	p.startAvailabilityFeed()
 

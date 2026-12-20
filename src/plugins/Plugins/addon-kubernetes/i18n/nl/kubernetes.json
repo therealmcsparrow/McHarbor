@@ -193,7 +193,33 @@
     "cluster": "Cluster",
     "clusters": "Verbindingen",
     "gitops": "GitOps",
-    "policies": "Beleid"
+    "policies": "Beleid",
+    "imports": "Geïmporteerde stacks",
+    "deploy": "Uitrollen"
+  },
+  "stackImport": {
+    "label": "Kubernetes"
+  },
+  "stackImports": {
+    "title": "Geïmporteerde stacks",
+    "description": "Stacks die de stack-import voor dit cluster heeft vastgelegd. Er wordt niets toegepast tot je er een toepast.",
+    "loadFailed": "De geïmporteerde stacks konden niet worden geladen",
+    "empty": "Er wachten geen geïmporteerde stacks op dit cluster.",
+    "noOrigin": "Geïmporteerde stack",
+    "objects_one": "{{count}} object: {{names}}",
+    "objects_other": "{{count}} objecten: {{names}}",
+    "apply": "Toepassen",
+    "applyLabel": "{{name}} toepassen",
+    "applyTitle": "{{name}} toepassen op {{namespace}}?",
+    "applyDescription": "Elk object wordt server-side toegepast op het cluster en de namespace van de stack en neemt velden over die de oude tool beheerde. De namespace wordt aangemaakt als die ontbreekt. De vastlegging verdwijnt zodra het toepassen slaagt.",
+    "remove": "Verwerpen",
+    "removeLabel": "{{name}} verwerpen",
+    "removeTitle": "{{name}} verwerpen?",
+    "removeDescription": "De vastgelegde manifests worden verwijderd. Er is niets toegepast, dus het cluster verandert niet.",
+    "toast": {
+      "applied": "Stack toegepast",
+      "removed": "Geïmporteerde stack verworpen"
+    }
   },
   "clusters": {
     "title": "Clusterverbindingen",

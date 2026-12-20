@@ -186,8 +186,8 @@ func TestCLIRootIsAccepted(t *testing.T) {
 	if reg.root.Name != cliRoot {
 		t.Fatalf("root name = %q, want %q", reg.root.Name, cliRoot)
 	}
-	if len(reg.cmds) != 46 {
-		t.Fatalf("declared %d commands, want 46 — one per registered route", len(reg.cmds))
+	if len(reg.cmds) != 49 {
+		t.Fatalf("declared %d commands, want 49 — one per registered route", len(reg.cmds))
 	}
 }
 

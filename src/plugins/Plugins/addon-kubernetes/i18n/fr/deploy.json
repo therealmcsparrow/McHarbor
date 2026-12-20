@@ -1,0 +1,68 @@
+{
+  "deploy": {
+    "title": "Déployer",
+    "description": "Déploie une charge de travail à partir d'un modèle McHarbor. Ses données sont placées sous la racine de données du cluster si elle est définie, sinon sur le stockage par défaut du cluster.",
+    "dataRoot": {
+      "title": "Racine de données",
+      "description": "Le dossier d'un nœud où les charges issues de modèles gardent leurs données. Un volume vit sur un nœud : chaque volume de modèle est donc épinglé au nœud sur lequel le dossier a été vérifié.",
+      "active": "Racine de données : {{root}}",
+      "pinned": "Les volumes sont épinglés au nœud {{node}}.",
+      "validated": "Vérifiée le {{at}} par {{by}}.",
+      "none": "Aucune racine de données. Les modèles demandent du stockage à la StorageClass par défaut du cluster.",
+      "rootLabel": "Dossier sur le nœud",
+      "rootHint": "Un chemin absolu comme /srv/mcharbor. Les volumes vont sous <racine>/k8s/<espace de noms>/<claim>. Les dossiers système sont refusés.",
+      "nodeLabel": "Nœud",
+      "nodePlaceholder": "Choisir un nœud",
+      "nodeHint": "La vérification s'exécute sur ce nœud et chaque volume y est épinglé.",
+      "save": "Vérifier et enregistrer",
+      "clear": "Retirer",
+      "confirmTitle": "Définir la racine de données ?",
+      "confirm": "Un Pod éphémère s'exécute sur le nœud {{node}}, monte {{root}}, écrit et relit un fichier témoin puis est supprimé. La racine n'est enregistrée que si tout réussit. Les volumes existants gardent leurs chemins.",
+      "confirmClearTitle": "Retirer la racine de données ?",
+      "confirmClear": "Les nouvelles charges de modèle utiliseront la StorageClass par défaut du cluster. Les volumes existants et leurs données restent où ils sont.",
+      "toast": {
+        "saved": "Racine de données enregistrée."
+      }
+    },
+    "template": {
+      "title": "Modèle de Deployment",
+      "description": "Un conteneur, un réplica et un volume pour ses données. L'espace de noms doit exister et un nom déjà pris est refusé.",
+      "name": "Nom",
+      "namespace": "Espace de noms",
+      "namespacePlaceholder": "Choisir un espace de noms",
+      "image": "Image",
+      "port": "Port du conteneur (facultatif)",
+      "storageSize": "Taille de stockage",
+      "mountPath": "Chemin de montage",
+      "env": "Variables d'environnement (facultatif)",
+      "envHint": "Une ligne NOM=valeur par variable. Valeurs simples uniquement : ne mettez pas de secrets ici.",
+      "preview": "Aperçu",
+      "deploy": "Déployer",
+      "confirmTitle": "Déployer {{name}} dans {{namespace}} ?",
+      "confirmDescription": "Ces objets sont créés. Rien n'existe sur le cluster avant votre confirmation.",
+      "storageRoot": "Les données vont dans {{path}} sur le nœud {{node}}",
+      "storageRootHint": "Un volume hostPath épinglé à ce nœud, conservé à la suppression du claim. Un conteneur qui tourne sans root peut avoir besoin d'un dossier préparé.",
+      "storageDefault": "Le stockage vient de la StorageClass par défaut du cluster.",
+      "objects": "Objets",
+      "manifest": "Manifeste",
+      "toast": {
+        "deployed": "Charge de travail déployée."
+      }
+    }
+  },
+  "err": {
+    "kubernetes": {
+      "template_invalid": "Le modèle n'est pas valide. Le détail indique le champ.",
+      "template_namespace_missing": "Cet espace de noms n'existe pas.",
+      "template_exists": "Un objet de ce nom existe déjà. Choisissez un autre nom.",
+      "template_failed": "Le déploiement du modèle a échoué.",
+      "data_root_invalid": "Ce dossier ne peut pas être une racine de données.",
+      "data_root_node_not_found": "Ce nœud n'existe pas dans le cluster.",
+      "data_root_node_not_ready": "Ce nœud n'est pas Ready.",
+      "data_root_check_failed": "Le Pod de vérification n'a pas pu écrire dans le dossier. Le détail donne la raison.",
+      "data_root_check_timeout": "Le Pod de vérification n'a pas fini à temps.",
+      "data_root_read_failed": "La lecture de la racine de données a échoué.",
+      "data_root_save_failed": "L'enregistrement de la racine de données a échoué."
+    }
+  }
+}

@@ -75,7 +75,9 @@ function ReviewRow({ row, choice, vaultAllowed, onChange }: RowProps) {
               aria-label={t('envImport.vaultName', { key: row.key })}
               aria-invalid={invalid || undecided}
               value={choice.name}
-              onChange={(evt) => onChange({ ...choice, name: evt.target.value.toUpperCase(), link: false })}
+              onChange={(evt) =>
+                onChange({ ...choice, name: evt.target.value.toUpperCase(), link: false, acceptDifferent: false })
+              }
             />
             {invalid && <p className="text-xs text-destructive">{t('envImport.vaultNameInvalid')}</p>}
             {row.vaultExists && choice.name === row.suggestedName && (
@@ -86,9 +88,19 @@ function ReviewRow({ row, choice, vaultAllowed, onChange }: RowProps) {
                     <Checkbox
                       aria-label={t('envImport.linkExisting', { name: choice.name })}
                       checked={choice.link}
-                      onCheckedChange={(next) => onChange({ ...choice, link: next === true })}
+                      onCheckedChange={(next) => onChange({ ...choice, link: next === true, acceptDifferent: false })}
                     />
                     <span>{t('envImport.linkExisting', { name: choice.name })}</span>
+                  </label>
+                )}
+                {choice.link && (
+                  <label className="flex items-center gap-2">
+                    <Checkbox
+                      aria-label={t('envImport.acceptDifferentAria', { key: row.key })}
+                      checked={choice.acceptDifferent === true}
+                      onCheckedChange={(next) => onChange({ ...choice, acceptDifferent: next === true })}
+                    />
+                    <span>{t('envImport.acceptDifferent')}</span>
                   </label>
                 )}
                 {undecided && <p className="text-warning">{t('envImport.renameToContinue')}</p>}

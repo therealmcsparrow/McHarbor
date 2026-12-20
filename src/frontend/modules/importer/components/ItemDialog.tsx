@@ -29,6 +29,7 @@ import {
   type MountChoice,
 } from '../hooks/useImports';
 import { FindingsList, GitSection, MountChoices } from './ItemSections';
+import { ProviderSection, type ProviderChoice } from './ProviderSection';
 
 type Props = { session: ImportDetail; item: ImportItem; editable: boolean; onClose: () => void };
 
@@ -67,8 +68,14 @@ export function ItemDialog({ session, item, editable, onClose }: Props) {
   const [password, setPassword] = useState('');
   const [gitPassword, setGitPassword] = useState('');
   const [vault, setVault] = useState<VaultChoices>(() => choicesOf(item));
+  const pluginStack = item.kind === 'stack' && item.meta.stackType !== 'compose';
+  const [placement, setPlacement] = useState<ProviderChoice>({
+    provider: item.choices.provider ?? '',
+    cluster: item.choices.cluster ?? '',
+    namespace: item.choices.namespace ?? '',
+  });
   const preview = previewOf(item);
-  const vaultBlocked = item.kind === 'stack' && item.env.length > 0 && blocker(preview, vault) !== null;
+  const vaultBlocked = item.kind === 'stack' && !pluginStack && item.env.length > 0 && blocker(preview, vault) !== null;
   const endpointName = session.endpoints.find((e) => e.id === item.portainerEndpoint)?.name;
 
   const save = () => {
@@ -79,6 +86,14 @@ export function ItemDialog({ session, item, editable, onClose }: Props) {
         const c = vault[row.key];
         return c?.on ? [{ key: row.key, name: c.name, link: c.link }] : [];
       });
+    }
+    if (pluginStack) {
+      changes.vault = [];
+      changes.provider = placement.provider;
+      if (item.meta.stackType === 'kubernetes') {
+        changes.cluster = placement.cluster;
+        changes.namespace = placement.namespace;
+      }
     }
     if (item.kind === 'registry' && password) changes.registryPassword = password;
     if (item.kind === 'stack' && gitMode === 'gitops' && gitPassword) changes.gitPassword = gitPassword;
@@ -127,6 +142,9 @@ export function ItemDialog({ session, item, editable, onClose }: Props) {
             <FindingsList findings={item.findings} />
           </section>
 
+          {pluginStack && (
+            <ProviderSection item={item} value={placement} onChange={setPlacement} disabled={!editable} />
+          )}
           <MountChoices
             mounts={item.meta.mounts}
             choices={mounts}

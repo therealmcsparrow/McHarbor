@@ -33,6 +33,18 @@ const STATE_VARIANT = {
   failed: 'destructive',
 } as const;
 
+/** A Swarm or Kubernetes stack is recorded in a plugin, which deploys it; the host never does. */
+function isPluginStack(item: ImportItem): boolean {
+  return item.kind === 'stack' && item.meta.stackType !== 'compose';
+}
+
+function RecordedIn({ item }: { item: ImportItem }) {
+  const { t } = useTranslation('importer');
+  const p = item.providers.find((x) => x.plugin === item.choices.provider);
+  const where = p ? t(p.labelKey, { ns: p.labelNs }) : t('provider.unknown');
+  return <span className="text-xs text-muted-foreground">{t('review.recordedIn', { provider: where })}</span>;
+}
+
 type RowProps = {
   session: ImportDetail;
   item: ImportItem;
@@ -92,7 +104,8 @@ function ItemRow({ session, item, editable, envName, onOpen }: RowProps) {
         <Button size="sm" variant="ghost" aria-label={t('review.detailsLabel', { name: item.name })} onClick={onOpen}>
           {t('review.details')}
         </Button>
-        {item.state === 'applied' && item.kind === 'stack' && item.resultStack && (
+        {item.state === 'applied' && isPluginStack(item) && <RecordedIn item={item} />}
+        {item.state === 'applied' && item.kind === 'stack' && !isPluginStack(item) && item.resultStack && (
           <>
             <DeployButton
               stacks={[{ name: item.resultStack, envId: item.targetEnvironmentId }]}
@@ -136,7 +149,9 @@ export default function ImportReviewPage() {
   const s = session.data;
   if (!s) return null;
   const editable = s.status === 'staged';
-  const imported = s.items.filter((i) => i.kind === 'stack' && i.state === 'applied' && i.resultStack);
+  const imported = s.items.filter(
+    (i) => i.kind === 'stack' && !isPluginStack(i) && i.state === 'applied' && i.resultStack,
+  );
   const opened = s.items.find((i) => i.id === openId);
   const failed = apply.data?.results.filter((r) => !r.ok).length ?? 0;
 

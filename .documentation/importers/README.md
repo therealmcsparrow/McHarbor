@@ -77,8 +77,17 @@ keeps the server's message behind its error button.
 - **Registry password**: Portainer's API never returns registry passwords, so every API registry asks for
   its password. A backup of an unencrypted database carries them.
 
-Swarm and Kubernetes stacks are listed with the reason they are skipped: importing one needs the Swarm
-or Kubernetes plugin to accept a stack, which no plugin offers yet.
+- **Recorded in** (Portainer Swarm and Kubernetes stacks): McHarbor does not run a Swarm or Kubernetes
+  stack itself, so it hands one to a plugin that declares a `stack-import` capability for that stack type
+  (Docker Swarm and Kubernetes ship one each). The review lists every such plugin found through the
+  capability registry, preselects the only one, and shows a plugin as disabled, naming its key, when your
+  role lacks the key its import route enforces. A Kubernetes stack also needs a **cluster**, picked from the
+  plugin's own cluster list, and a **namespace**, which defaults to the one Portainer deployed it to; an object
+  in the manifests that names another namespace is refused. With no such plugin installed the stack starts
+  skipped and says why; install the plugin and open the review again. A Swarm stack's variables go to the
+  plugin with it (stored encrypted, substituted into the Compose file when it is deployed), never to the vault;
+  a Kubernetes stack carries no variables, and a Portainer stack that had some shows a warning. The GitOps
+  choice is for compose stacks only.
 
 ## Applying and deploying
 
@@ -88,8 +97,15 @@ as a vault secret `REGISTRY_<NAME>_PASSWORD` linked to the registry. Each stack 
 environment import, the copy or the Git source fails, the stack is removed again and the vault secrets, the
 repository and the Git source the import made are removed with it.
 
-Nothing is started. Each imported row offers **Deploy** (a confirm, then the stack's own deploy route);
-**Deploy all imported stacks** deploys them one after the other.
+A Swarm or Kubernetes stack is sent to the chosen plugin's import route, as you, after the importer re-checks
+that plugin's own key at the target environment. The plugin only records it: Docker Swarm keeps it under
+**Imported, not deployed** on its Stacks page, Kubernetes under **Imported stacks**, and each is deployed or
+applied from there (see [Docker Swarm](../docker-swarm/README.md) and [Kubernetes](../kubernetes/README.md)).
+A plugin that refuses the stack fails that row with the plugin's own message.
+
+Nothing is started. Each imported compose row offers **Deploy** (a confirm, then the stack's own deploy
+route); **Deploy all imported stacks** deploys them one after the other. A row recorded in a plugin says
+where it waits instead.
 
 **Discard import** deletes the session's staged files and credentials. Imported stacks stay.
 
@@ -102,6 +118,7 @@ Nothing is started. Each imported row offers **Deploy** (a confirm, then the sta
 | Importing a stack | also `stacks.manage` on the target environment |
 | Vault rows | also `secrets.manage` and `secrets.use` on the target environment |
 | Importing a registry | also `registry.manage` and `secrets.manage` |
+| Importing a Swarm or Kubernetes stack | instead of `stacks.manage`, the key the chosen plugin's import route enforces, at the target environment: `swarm_stacks.manage` (Docker Swarm) or `kubernetes.stacks.manage` (Kubernetes). Listing Kubernetes clusters in the review needs `kubernetes.view` |
 | Importing a stack with the GitOps source choice | also `git.manage` and `gitops.manage`, and for a stored Git login `secrets.manage` and `secrets.manage_global` |
 | Deploying an imported stack | `stacks.manage` (the stack deploy route) |
 

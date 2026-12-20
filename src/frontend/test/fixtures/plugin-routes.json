@@ -517,6 +517,30 @@
   },
   {
     "slug": "addon-kubernetes",
+    "method": "POST",
+    "path": "/api/kubernetes/stacks/import",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "GET",
+    "path": "/api/kubernetes/stack-imports",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "POST",
+    "path": "/api/kubernetes/stack-imports/{id}/apply",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "DELETE",
+    "path": "/api/kubernetes/stack-imports/{id}",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
     "method": "GET",
     "path": "/api/kubernetes/gitops/argocd/applications",
     "public": false
@@ -615,6 +639,30 @@
     "slug": "addon-kubernetes",
     "method": "POST",
     "path": "/api/kubernetes/policies/revert",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "GET",
+    "path": "/api/kubernetes/data-root",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "PUT",
+    "path": "/api/kubernetes/data-root",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "POST",
+    "path": "/api/kubernetes/templates/deployment/preview",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "POST",
+    "path": "/api/kubernetes/templates/deployment",
     "public": false
   },
   {
@@ -2019,6 +2067,30 @@
     "slug": "addon-swarm",
     "method": "DELETE",
     "path": "/api/swarm/stacks/{name}",
+    "public": false
+  },
+  {
+    "slug": "addon-swarm",
+    "method": "POST",
+    "path": "/api/swarm/stacks/import",
+    "public": false
+  },
+  {
+    "slug": "addon-swarm",
+    "method": "GET",
+    "path": "/api/swarm/stack-drafts",
+    "public": false
+  },
+  {
+    "slug": "addon-swarm",
+    "method": "POST",
+    "path": "/api/swarm/stack-drafts/{id}/deploy",
+    "public": false
+  },
+  {
+    "slug": "addon-swarm",
+    "method": "DELETE",
+    "path": "/api/swarm/stack-drafts/{id}",
     "public": false
   },
   {
