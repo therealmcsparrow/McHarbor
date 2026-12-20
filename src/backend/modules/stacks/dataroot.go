@@ -115,10 +115,7 @@ func (s *Service) takeComposeSnapshot(projectPath, composeFile string) (*compose
 	if err != nil {
 		return nil, fmt.Errorf("reading the stack .env: %w", err)
 	}
-	parent := filepath.Join(s.dataDir, "compose-runs")
-	if s.dataDir == "" {
-		parent = filepath.Join(os.TempDir(), "mcharbor-compose-runs")
-	}
+	parent := s.composeRunsDir()
 	if err := os.MkdirAll(parent, 0o700); err != nil {
 		return nil, fmt.Errorf("creating the compose snapshot folder: %w", err)
 	}

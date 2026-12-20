@@ -19,6 +19,7 @@ import (
 func addSettingsCommands(root *cobra.Command, g *globals) {
 	settings := settingsCommand(g)
 	settings.AddCommand(notificationItemCommand(g))
+	settings.AddCommand(settingsTLSCommand(g))
 	root.AddCommand(settings)
 }
 

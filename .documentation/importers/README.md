@@ -123,6 +123,10 @@ warning), `import.host_path_read`, `import.applied` (per item, with the vaulted 
   limit, a cap on its answer, no inherited environment, and on Linux its own process group and an
   address-space limit. A child that crashes, hangs or answers garbage is reported as
   `err.importer.database_corrupt`.
+- A data copy runs in one helper container with a 10-minute limit. A very large folder fails and the stack is
+  discarded, so import it in pieces or copy the data by hand.
+- A folder scan pulls the pinned busybox helper image when the environment does not have it; an offline host
+  needs it loaded by hand, as for volume browsing.
 - A copied bind into a nested folder (`./data/db`) gets its missing parent folders, created inside the
   stack's data folder only.
 - The access token, the backup password and the Portainer secret key are used for the one scan and never
