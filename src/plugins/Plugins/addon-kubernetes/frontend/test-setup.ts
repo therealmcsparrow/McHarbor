@@ -3,23 +3,28 @@
 
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import i18n from 'i18next';
-import { initReactI18next } from 'react-i18next';
-import { afterEach, beforeAll } from 'vitest';
+import { afterAll, afterEach, beforeAll } from 'vitest';
+import { i18n, initTestI18n } from '../../../../frontend/test/i18n';
+import { resetPermissions } from '../../../../frontend/test/permissions';
+import { server } from '../../../../frontend/test/server';
 import kubernetes from '../i18n/en/kubernetes.json';
 
+// Mirrors the host's test/setup.ts: the shared dialogs read the common namespace and the
+// destructive-dialog helpers answer requests through the host's msw server.
 beforeAll(async () => {
-  if (i18n.isInitialized) return;
-  await i18n.use(initReactI18next).init({
-    lng: 'en',
-    fallbackLng: 'en',
-    defaultNS: 'kubernetes',
-    ns: ['kubernetes'],
-    resources: { en: { kubernetes } },
-    interpolation: { escapeValue: false },
-  });
+  await initTestI18n();
+  i18n.addResourceBundle('en', 'kubernetes', kubernetes, true, true);
+  i18n.setDefaultNamespace('kubernetes');
+  server.listen({ onUnhandledFrame: 'error' });
 });
 
 afterEach(() => {
   cleanup();
+  server.resetHandlers();
+  resetPermissions();
+  localStorage.clear();
+});
+
+afterAll(() => {
+  server.close();
 });
