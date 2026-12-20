@@ -25,9 +25,6 @@ type TopdeskPlugin struct {
 // Manifest returns the identity the loader checks against plugin.yaml.
 func (p *TopdeskPlugin) Manifest() plugin.Manifest { return p.manifest }
 
-// RegisterRoutes is empty: the host owns the channel CRUD and the inbound webhook route.
-func (p *TopdeskPlugin) RegisterRoutes(_ plugin.Registry) error { return nil }
-
 // RegisterMenu is empty: channels are managed under Settings → Communication.
 func (p *TopdeskPlugin) RegisterMenu(_ plugin.MenuRegistry) error { return nil }
 
@@ -74,6 +71,13 @@ func (p *TopdeskPlugin) Init(_ context.Context, host plugin.HostContext) error {
 // Shutdown has nothing to release because Basic auth keeps no session.
 func (p *TopdeskPlugin) Shutdown(_ context.Context) error { return nil }
 
+// logError writes to the host log once Init has handed the plugin one.
+func (p *TopdeskPlugin) logError(msg string, args ...any) {
+	if p.host.Logger != nil {
+		p.host.Logger.Error(msg, args...)
+	}
+}
+
 var _ plugin.Plugin = (*TopdeskPlugin)(nil)
 
 // Plugin is the symbol plugin.Open looks up; Version must equal plugin.yaml's version.
@@ -82,7 +86,7 @@ var Plugin plugin.Plugin = &TopdeskPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "comm-topdesk",
 		Name:    "TOPdesk",
-		Version: "2026.12.01",
+		Version: "2026.12.02",
 		Desc:    "TOPdesk incident channel. Opens, updates and closes TOPdesk incidents for McHarbor alerts and reads their status back through an action sequence or polling.",
 	},
 }

@@ -5,14 +5,14 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "comm-jira-service-management"
 name:     "Jira Service Management"
-version:  "2026.12.01"
+version:  "2026.12.02"
 author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"
 homepage: "https://www.mcharbor.eu/docs/plugins"
 description: "Jira Service Management channel. Raises requests or JSM Operations alerts from McHarbor alerts, resolves them on recovery, and syncs their status back. Cloud and Data Center."
 
-mcharbor: ">=2026.12.01"
+mcharbor: ">=2026.12.03"
 go:       ">=1.23"
 
 permissions:
@@ -28,7 +28,19 @@ adds_permissions:
     description: "Required to route alert, workflow or backup events to a Jira Service Management communication channel."
 
 contributes:
-  routes: []
+  routes:
+    - method: GET
+      path: "/api/jsm/test"
+      requires_permission: "channels.use_comm_jira_service_management"
+      audit_required: false
+    - method: GET
+      path: "/api/jsm/cloud-id"
+      requires_permission: "channels.use_comm_jira_service_management"
+      audit_required: false
+    - method: GET
+      path: "/api/jsm/transitions"
+      requires_permission: "channels.use_comm_jira_service_management"
+      audit_required: false
   widgets: []
   nodes: []
   i18n_namespaces:

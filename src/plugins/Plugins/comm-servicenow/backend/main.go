@@ -25,9 +25,6 @@ type ServiceNowPlugin struct {
 // Manifest returns the identity the loader checks against plugin.yaml.
 func (p *ServiceNowPlugin) Manifest() plugin.Manifest { return p.manifest }
 
-// RegisterRoutes is empty: the host owns the channel CRUD and the inbound webhook route.
-func (p *ServiceNowPlugin) RegisterRoutes(_ plugin.Registry) error { return nil }
-
 // RegisterMenu is empty: channels are managed under Settings → Communication.
 func (p *ServiceNowPlugin) RegisterMenu(_ plugin.MenuRegistry) error { return nil }
 
@@ -77,6 +74,13 @@ func (p *ServiceNowPlugin) Shutdown(_ context.Context) error {
 	return nil
 }
 
+// logError writes to the host log once Init has handed the plugin one.
+func (p *ServiceNowPlugin) logError(msg string, args ...any) {
+	if p.host.Logger != nil {
+		p.host.Logger.Error(msg, args...)
+	}
+}
+
 var _ plugin.Plugin = (*ServiceNowPlugin)(nil)
 
 // Plugin is the symbol plugin.Open looks up; Version must equal plugin.yaml's version.
@@ -85,6 +89,6 @@ var Plugin plugin.Plugin = &ServiceNowPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "comm-servicenow",
 		Name:    "ServiceNow",
-		Version: "2026.12.01",
+		Version: "2026.12.02",
 	},
 }

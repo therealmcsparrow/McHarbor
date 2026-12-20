@@ -28,3 +28,11 @@ cd ../frontend && npm install && npm run build
 
 `npm run build` writes `frontend/comm-topdesk.umd.cjs`, which is committed and copied
 verbatim into the tarball, so a source edit ships nothing until it is rebuilt.
+
+## CLI
+
+`mcharbor topdesk test|incidents --channel <id>` — read-only channel diagnostics, gated on
+`channels.use_comm_topdesk`. The routes (`backend/routes.go`) read the channel's settings
+through the host's `Comms.ChannelConfig` handle (`backend/channel_handle.go`); on an older host
+they answer `topdesk.host_too_old`. Operator docs:
+`.documentation/plugins/communication/topdesk/README.md`.

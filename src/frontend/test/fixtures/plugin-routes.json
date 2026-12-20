@@ -2118,6 +2118,54 @@
     "public": false
   },
   {
+    "slug": "comm-jira-service-management",
+    "method": "GET",
+    "path": "/api/jsm/test",
+    "public": false
+  },
+  {
+    "slug": "comm-jira-service-management",
+    "method": "GET",
+    "path": "/api/jsm/cloud-id",
+    "public": false
+  },
+  {
+    "slug": "comm-jira-service-management",
+    "method": "GET",
+    "path": "/api/jsm/transitions",
+    "public": false
+  },
+  {
+    "slug": "comm-servicenow",
+    "method": "GET",
+    "path": "/api/servicenow/test",
+    "public": false
+  },
+  {
+    "slug": "comm-servicenow",
+    "method": "GET",
+    "path": "/api/servicenow/probe",
+    "public": false
+  },
+  {
+    "slug": "comm-servicenow",
+    "method": "GET",
+    "path": "/api/servicenow/incidents",
+    "public": false
+  },
+  {
+    "slug": "comm-topdesk",
+    "method": "GET",
+    "path": "/api/topdesk/test",
+    "public": false
+  },
+  {
+    "slug": "comm-topdesk",
+    "method": "GET",
+    "path": "/api/topdesk/incidents",
+    "public": false
+  },
+  {
     "slug": "identity-ldap",
     "method": "POST",
     "path": "/api/identity-ldap/auth",

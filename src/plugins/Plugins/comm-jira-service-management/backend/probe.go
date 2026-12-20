@@ -19,10 +19,7 @@ func (c *Client) Test(ctx context.Context, raw map[string]string) error {
 	if err != nil {
 		return configError(err)
 	}
-	if cfg.Mode == "alerts" {
-		return c.testAlerts(ctx, cfg)
-	}
-	return c.testRequest(ctx, cfg)
+	return c.runTest(ctx, cfg)
 }
 
 func (c *Client) testRequest(ctx context.Context, cfg jsmConfig) error {
@@ -58,13 +55,23 @@ func (c *Client) testRequest(ctx context.Context, cfg jsmConfig) error {
 
 func (c *Client) testAlerts(ctx context.Context, cfg jsmConfig) error {
 	if cfg.CloudID == "" {
-		var tenant struct {
-			CloudID string `json:"cloudId"`
-		}
-		if err := c.do(ctx, cfg, http.MethodGet, cfg.Site+"/_edge/tenant_info", nil, &tenant); err != nil {
+		id, err := c.detectCloudID(ctx, cfg)
+		if err != nil {
 			return err
 		}
-		return fmt.Errorf("%w: Detected Cloud ID %s; paste it into Cloud ID and save", incident.ErrOperatorMessage, sanitize(tenant.CloudID))
+		return fmt.Errorf("%w: Detected Cloud ID %s; paste it into Cloud ID and save", incident.ErrOperatorMessage, id)
 	}
 	return c.do(ctx, cfg, http.MethodGet, c.opsURL(cfg, "?size=1"), nil, nil)
+}
+
+// detectCloudID reads the site's Cloud ID from its public tenant_info endpoint, which alerts mode
+// needs because the Operations API is addressed by it rather than by the site URL.
+func (c *Client) detectCloudID(ctx context.Context, cfg jsmConfig) (string, error) {
+	var tenant struct {
+		CloudID string `json:"cloudId"`
+	}
+	if err := c.do(ctx, cfg, http.MethodGet, cfg.Site+"/_edge/tenant_info", nil, &tenant); err != nil {
+		return "", err
+	}
+	return sanitize(tenant.CloudID, cfg.secrets()...), nil
 }

@@ -120,22 +120,13 @@ func (s *Service) TestChannel(ctx context.Context, id string) (*TestChannelResul
 
 	// A linked field whose secret is gone fails the request (409) rather than
 	// sending an empty credential the provider would reject for the wrong reason.
-	cfg, err := s.resolveChannelConfig(ctx, ch, ch.Config)
+	// adapterConfig also applies the dispatcher's aliases (ntfy's token ->
+	// access_token, signal's rest_api -> rest); without them those plugins
+	// receive an incomplete config and the test fails for the wrong reason.
+	cfg, err := s.adapterConfig(ctx, ch)
 	if err != nil {
 		return nil, err
 	}
-	if cfg == nil {
-		cfg = map[string]string{}
-	}
-	cfg["channel_type"] = ch.ChannelType
-	if ch.Method != "" {
-		cfg["method"] = ch.Method
-	}
-	// Same normalisation the dispatcher applies before a real send —
-	// ntfy's token -> access_token, signal's rest_api -> rest and
-	// username/password -> auth_*. Without it those plugins receive an
-	// incomplete config and the test fails for the wrong reason.
-	applyPluginConfigAliases(ch.ChannelType, cfg)
 
 	pluginStart := newStep("plugin")
 	client, ok := s.lookupNotificationAdapter(ch.ChannelType)
