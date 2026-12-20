@@ -55,6 +55,11 @@ type integrationsData struct {
 	UpdateHistory  []updateHistoryOpRow
 	Previews       []previewOpRow
 	Promotions     []promotionOpRow
+
+	EnvMigrations []envMigrationRow
+	SignIns       []signInRow
+	SecretSources []secretSourceRow
+	DataRoots     []dataRootRow
 }
 
 type buildRunRow struct {
@@ -240,6 +245,9 @@ func integrationJobs(ctx context.Context, api *hostAPI, snap *Snapshot, period P
 	for k, j := range operationsJobs(ctx, api, d, period) {
 		jobs[k] = j
 	}
+	for k, j := range lifecycleJobs(ctx, api, d, period) {
+		jobs[k] = j
+	}
 	return jobs
 }
 
@@ -252,7 +260,8 @@ var integrationEnvScoped = map[string]bool{
 // integrationReportSources maps a built-in report type to the integration
 // sources it also collects and prints.
 var integrationReportSources = map[string][]string{
-	TypeChangeDelivery:   {srcBuildRuns},
+	TypeChangeDelivery:   {srcBuildRuns, srcEnvMigrations},
+	TypeSecretsHygiene:   {srcSecretSources},
 	TypeAvailability:     {srcMaintenance, srcStatusPages, srcAvailability},
 	TypeBackupRecovery:   {srcStackGitBackups},
 	TypeDriftEnforcement: {srcStackWriteback, srcConfigSyncRuns},
@@ -619,7 +628,7 @@ func shortSHA(s string) string {
 
 // integrationSourceCatalog is the planner's menu entry for each integration source.
 func integrationSourceCatalog() []sourceDescriptor {
-	return append(operationsSourceCatalog(), []sourceDescriptor{
+	return append(append(operationsSourceCatalog(), lifecycleSourceCatalog()...), []sourceDescriptor{
 		{srcBuildRuns, "Image builds from Git: each build run inside the period, which definition, how it was triggered, the commit built, the image tags pushed, who started it, how it ended, whether a CycloneDX SBOM and an SPDX document were stored for the image and what happened to each stack redeployed from it", []string{"definition", "status", "trigger", "ref", "commit", "images", "digest", "started_by", "started_at", "finished_at", "sbom_id", "sbom_status", "spdx_id", "spdx_status", "redeploys"}},
 		{srcImageSBOM, "Software bill of materials per image: whether an SBOM exists, its format, the scanner that made it and the package count (coverage of the SBOM, not vulnerabilities)", []string{"image", "sbom_present", "format", "scanner", "packages", "generated_at"}},
 		{srcStackWriteback, "Stacks linked to a Git repository: write-back mode, branch and the last commit McHarbor pushed back (or pull request it opened)", []string{"stack", "mode", "branch", "last_commit_at", "last_commit", "pushed_branch", "pull_request", "updated_by"}},
@@ -717,6 +726,9 @@ func projectIntegration(snap *Snapshot, key string, cap int) any {
 			}
 		}
 	default:
+		if v := projectLifecycle(&d, key, cap); v != nil {
+			return v
+		}
 		return projectOperations(&d, key, cap)
 	}
 	return out
@@ -726,6 +738,7 @@ func projectIntegration(snap *Snapshot, key string, cap int) any {
 // sources. A source that did not answer prints nothing rather than a zero.
 var integrationExtras = map[string]func(*buildCtx) []Section{
 	TypeChangeDelivery:   buildChangeIntegrations,
+	TypeSecretsHygiene:   buildSecretSourceSection,
 	TypeAvailability:     buildAvailabilityIntegrations,
 	TypeBackupRecovery:   buildBackupIntegrations,
 	TypeDriftEnforcement: buildDriftIntegrations,
@@ -741,6 +754,10 @@ func withIntegrationSections(base sectionBuilder, extra func(*buildCtx) []Sectio
 }
 
 func buildChangeIntegrations(b *buildCtx) []Section {
+	return append(buildBuildRunSection(b), buildEnvMigrationSection(b)...)
+}
+
+func buildBuildRunSection(b *buildCtx) []Section {
 	if !b.snap.available(srcBuildRuns) {
 		return nil
 	}

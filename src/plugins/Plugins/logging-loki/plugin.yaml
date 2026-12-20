@@ -5,7 +5,7 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "logging-loki"
 name:     "Loki log store"
-version:  "2026.12.03"
+version:  "2026.12.04"
 author:   "McSparrow"
 license:  "McHarbor"
 description: >-
@@ -26,6 +26,7 @@ permissions:
   - audit.emit
   - db.migrations.run
   - secrets.read
+  - reporting.adapter.register
 
 adds_permissions:
   - key:      "loki.view"
