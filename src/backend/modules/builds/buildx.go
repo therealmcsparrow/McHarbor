@@ -64,13 +64,22 @@ func (a agentBuildx) ready(context.Context) error {
 
 func (agentBuildx) remote() bool { return true }
 
-// agent marks a target that runs on a remote agent, whose buildx reserves BUILDKIT_* build arguments.
-func (agentBuildx) agent() {}
+// syntaxReady refuses an agent that predates the BUILDKIT_SYNTAX exception: it would refuse the
+// Railpack frontend argument as reserved, after the context was staged.
+func (a agentBuildx) syntaxReady() error {
+	if err := a.transport.BuildxSyntaxReady(); err != nil {
+		return fmt.Errorf("%w: %w", ErrRailpackNeedsNewerAgent, err)
+	}
+	return nil
+}
 
-// isAgentTarget reports whether target runs on a remote agent.
-func isAgentTarget(target buildxTarget) bool {
-	_, ok := target.(interface{ agent() })
-	return ok
+// railpackReady reports whether target accepts the Railpack frontend argument. A local builder
+// always does; an agent does from coreagent.BuildxSyntaxMinBuild.
+func railpackReady(target buildxTarget) error {
+	if t, ok := target.(interface{ syntaxReady() error }); ok {
+		return t.syntaxReady()
+	}
+	return nil
 }
 
 func (a agentBuildx) run(ctx context.Context, p coreagent.BuildxPayload, _ string, onOutput func(string)) (*coreagent.BuildxPayload, error) {

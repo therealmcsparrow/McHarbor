@@ -268,15 +268,17 @@ To link a field:
 
 A row with no environment links **global** secrets only.
 
-For plugin settings, open the edit dialog of the channel or identity provider and use the **Link settings to the vault** block. Typing stays in the plugin's own form: there, Shift + right-click a field and choose a secret. That inserts `${secret:NAME}`, and McHarbor turns it into a link when you save. A storage location's edit dialog has a **Link credentials to the vault** block for its credentials. A channel saved while its plugin is not loaded cannot say which fields are secret, so a `${secret:NAME}` typed in it is stored as that literal text and is not linked. Load the plugin and save again, or link the field from the edit dialog.
+For plugin settings, use the **Link settings to the vault** block in the create or edit dialog of the channel or identity provider; the identity-provider wizard shows it on its Configure step, with the client secret link above it. A field linked while creating needs no typed value. Typing stays in the plugin's own form: there, Shift + right-click a field and choose a secret. That inserts `${secret:NAME}`, and McHarbor turns it into a link when you save. A storage location's edit dialog has a **Link credentials to the vault** block for its credentials. A channel saved while its plugin is not loaded cannot say which fields are secret, so a `${secret:NAME}` typed in it is stored as that literal text and is not linked. Load the plugin and save again, or link the field from the edit dialog.
 
 A linked field always uses the secret's current value. Rotate the secret and every store follows. Registry pulls, git, backups, notification sends and sign-in read the vault each time they run, and nothing is cached. If the linked secret is missing, the action fails with an error that names the secret and the store. It never sends an empty credential.
 
 Typing `${secret:NAME}` into a credential field is refused: link it instead. Text saved that way before 2026.12.02 is converted into a link once, at start-up. Only a value that is exactly one reference and matches exactly one allowed secret is converted. McHarbor leaves the others as they are and logs them.
 
+A linked secret keeps its scope: changing the scope, environment or stack of a secret a credential field links is refused, and the refusal lists the fields to unlink first. **Used by** shows each linking row under its current name, so a renamed registry, repository, location, provider or channel appears renamed.
+
 Linking needs `secrets.use`, checked at the linked secret's scope: a global secret needs a global grant, while the key itself is environment-scoped in the role editor. It was added to every role and role preset that already holds `secrets.manage`.
 
-**Not linkable yet.** Environment TLS certificates and keys, and environment SSH keys, cannot be linked. The create dialogs for channels and identity providers have no **Link settings to the vault** block: use Shift + right-click in the plugin form, or link after you create the row. Both are planned for a later release.
+**Environment TLS and SSH.** An environment's TLS CA certificate, client certificate and client key are linkable, scoped to that environment, and McHarbor follows the link when it connects. The environment form has no link control for them yet. Environment SSH keys are not linkable: no Docker connection uses them.
 
 ### Folders
 

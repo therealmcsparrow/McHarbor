@@ -281,7 +281,7 @@
     "builder": {
       "railpackNeedsPush": "Las compilaciones de Railpack se publican en el registro: compilan con docker buildx, que no puede conservar la imagen en el compilador. Active Publicar.",
       "planNetworkRequired": "Railpack descarga sus herramientas al planificar. Active Permitir red durante la planificación para compilar con él.",
-      "railpackLocalOnly": "Por ahora Railpack necesita un compilador en un socket Docker local; un compilador de agente aún no puede elegir su frontend BuildKit."
+      "railpackLocalOnly": "Railpack compila en un compilador con socket Docker local, o en un compilador de agente con el agente actual; un agente anterior rechaza su frontend BuildKit."
     },
     "builderKind": {
       "dockerfile": "Dockerfile",

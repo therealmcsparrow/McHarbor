@@ -13,6 +13,7 @@ import { PluginAssetImage } from '@core/plugins/PluginAssetImage';
 import type { IdentityAdapterSpec } from '@resources/hooks/useIdentityAdapters';
 import { MetadataImportPanel } from './MetadataImportPanel';
 import { ProviderEndpointUrls } from './ProviderEndpointUrls';
+import { WizardSecretLinks } from './WizardSecretLinks';
 import type { ProviderWizard } from './useProviderWizard';
 
 const EMPTY: Record<string, string> = {};
@@ -93,6 +94,7 @@ export function WizardConfigureStep({ wizard, spec }: { wizard: ProviderWizard; 
         onChange={wizard.setConfig}
         i18nPrefix="plugin"
       />
+      <WizardSecretLinks wizard={wizard} spec={spec} />
       <div>
         <p className="mb-1 text-sm font-medium text-foreground">{t('endpoints.title', { ns: 'access' })}</p>
         <ProviderEndpointUrls capabilities={spec?.Capabilities} />
