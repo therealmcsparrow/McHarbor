@@ -76,6 +76,8 @@ All writes are refused in demo mode (`err.data_root.demo_mode`).
   and the command stops with exit 2 before any change.
 - `--yes`: skip the confirmation, which `set` always asks for because it is disruptive.
 
+The plugins that move data add read-only status commands: `mcharbor compute data-root status --env <env> [--move <id>]`, `mcharbor podman data-root list --env <env>` and `mcharbor podman data-root health --env <env> --ref pod:<name>`. The stop, start, repoint and apply steps stay with the host move, which owns their gates and audit trail.
+
 Exit code 1 means a check failed or the request was refused; exit code 2 means a usage
 problem, including unacknowledged warnings or a `--grace-hours` outside 0 to 720.
 

@@ -526,6 +526,9 @@ func (s *Service) Update(ctx context.Context, id string, req UpdateRequest) (*En
 		autoUpdateEnabledInt = 1
 	}
 
+	// A *_secret_id pointer is cleared only when its own value is rewritten, so a new
+	// certificate or key is never shadowed by a stale vault copy, while an edit that leaves
+	// the TLS material alone keeps a vault link. The start-up adoption pass re-links own values.
 	_, err = s.db.ExecContext(ctx, `
 		UPDATE environments
 		SET name = ?, connection_type = ?, socket_path = ?, host = ?, port = ?,
@@ -533,11 +536,10 @@ func (s *Service) Update(ctx context.Context, id string, req UpdateRequest) (*En
 		    tls_key = COALESCE(?, tls_key),
 		    ssh_host = ?, ssh_port = ?, ssh_user = ?,
 		    ssh_key = COALESCE(?, ssh_key),
-		    -- The four *_secret_id pointers are cleared on every update so a
-		    -- rewritten certificate or key can never be shadowed by a stale
-		    -- vault copy. The start-up adoption pass re-links them.
-		    tls_ca_secret_id = NULL, tls_cert_secret_id = NULL,
-		    tls_key_secret_id = NULL, ssh_key_secret_id = NULL,
+		    tls_ca_secret_id = CASE WHEN ? IS NULL THEN tls_ca_secret_id END,
+		    tls_cert_secret_id = CASE WHEN ? IS NULL THEN tls_cert_secret_id END,
+		    tls_key_secret_id = CASE WHEN ? IS NULL THEN tls_key_secret_id END,
+		    ssh_key_secret_id = CASE WHEN ? IS NULL THEN ssh_key_secret_id END,
 		    is_default = ?, is_active = ?,
 		    scheduled_update_check_enabled = ?, automatic_image_pruning_enabled = ?,
 		    track_container_events_enabled = ?, collect_container_metrics_enabled = ?,
@@ -552,6 +554,7 @@ func (s *Service) Update(ctx context.Context, id string, req UpdateRequest) (*En
 	`, name, connType, socketPath, host, port,
 		tlsCa, tlsCert, tlsKey,
 		sshHost, sshPort, sshUser, sshKey,
+		tlsCa, tlsCert, tlsKey, sshKey,
 		defaultInt, activeInt,
 		scheduledUpdateCheckEnabledInt, automaticImagePruningEnabledInt,
 		trackContainerEventsEnabledInt, collectContainerMetricsEnabledInt,

@@ -292,6 +292,10 @@ type fakeDocker struct {
 	platforms  string
 	onBuild    func(ctx context.Context, args, env []string, out io.Writer) error
 	configSeen string
+	// builder is "" for a running builder, "stopped" for one that only answers --bootstrap
+	// (a plain inspect fails and the name is taken), or "missing" until it is created.
+	builder string
+	created bool
 }
 
 func (f *fakeDocker) run(ctx context.Context, args, env []string, _ io.Reader, out io.Writer) error {
@@ -299,6 +303,13 @@ func (f *fakeDocker) run(ctx context.Context, args, env []string, _ io.Reader, o
 	switch {
 	case slices.Equal(args, []string{"buildx", "version"}):
 		return nil
+	case f.builder == "stopped" && len(args) >= 2 && (args[1] == "create" || (args[1] == "inspect" && (len(args) < 3 || args[2] != "--bootstrap"))):
+		return errors.New("exit status 1")
+	case len(args) >= 2 && args[1] == "create":
+		f.created = true
+		return nil
+	case f.builder == "missing" && !f.created && len(args) >= 3 && args[1] == "inspect":
+		return errors.New("exit status 1")
 	case len(args) >= 3 && args[1] == "inspect" && args[2] == "--bootstrap":
 		_, err := fmt.Fprintf(out, "Name: mcharbor-builder\nPlatforms: %s\n", f.platforms)
 		return err
@@ -421,5 +432,21 @@ func TestLocalBuildxRefusesAPlatformTheBuilderLacks(t *testing.T) {
 	res, err := local.run(context.Background(), localPayload(), writeTestTar(t, map[string]string{"Dockerfile": "FROM alpine\n"}), func(string) {})
 	if err != nil || res == nil || res.ErrorCode != coreagent.BuildxErrPlatformUnsupported || !strings.Contains(res.Error, "linux/arm64") {
 		t.Fatalf("res = %+v, err = %v", res, err)
+	}
+}
+
+// TestEnsureBuilderStartsAStoppedBuilder: a stopped shared builder fails a plain inspect and
+// refuses a create because its name is taken; bootstrapping it is what makes the run work.
+func TestEnsureBuilderStartsAStoppedBuilder(t *testing.T) {
+	for _, state := range []string{"", "stopped", "missing"} {
+		docker := &fakeDocker{platforms: "linux/amd64*, linux/arm64", builder: state}
+		local := &localBuildx{dockerHost: "unix:///var/run/docker.sock", buildxConfig: t.TempDir(), tmpDir: t.TempDir(), docker: docker.run}
+		platforms, err := local.ensureBuilder(context.Background(), nil)
+		if err != nil || !slices.Equal(platforms, []string{"linux/amd64", "linux/arm64"}) {
+			t.Fatalf("builder %q: platforms %v, err %v", state, platforms, err)
+		}
+		if docker.created != (state == "missing") {
+			t.Fatalf("builder %q: created = %v; only a missing builder is created", state, docker.created)
+		}
 	}
 }

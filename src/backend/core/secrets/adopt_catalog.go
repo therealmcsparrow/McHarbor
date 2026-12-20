@@ -152,18 +152,18 @@ func LegacyCatalog() []LegacyColumn {
 
 		// 5b.9 — environment TLS and SSH material. Kubernetes moved to a plugin
 		// in migration 077, so the kubeconfig and bearer-token columns §5.11
-		// names no longer exist here. Not Linkable yet: core/docker/connection.go
-		// reads these columns directly and is plugin-linked, so linking them waits
-		// for a planned plugin rebuild.
+		// names no longer exist here. The TLS columns are Linkable: core/docker
+		// reads them through the vault. The SSH key is not: no Docker connection
+		// uses it yet, so a link would point at nothing.
 		{Table: "environments", IDColumn: "id", LabelColumn: "name", //nolint:gosec // column name, not a credential
 			ValueColumn: "tls_ca", SecretIDColumn: "tls_ca_secret_id",
-			NamePrefix: "ENV_CA", Module: "environments", Kind: KindCert, EnvScoped: true},
+			NamePrefix: "ENV_CA", Module: "environments", Kind: KindCert, EnvScoped: true, Linkable: true},
 		{Table: "environments", IDColumn: "id", LabelColumn: "name", //nolint:gosec // column name, not a credential
 			ValueColumn: "tls_cert", SecretIDColumn: "tls_cert_secret_id",
-			NamePrefix: "ENV_CERT", Module: "environments", Kind: KindCert, EnvScoped: true},
+			NamePrefix: "ENV_CERT", Module: "environments", Kind: KindCert, EnvScoped: true, Linkable: true},
 		{Table: "environments", IDColumn: "id", LabelColumn: "name",
 			ValueColumn: "tls_key", SecretIDColumn: "tls_key_secret_id",
-			NamePrefix: "ENV_TLSKEY", Module: "environments", Kind: KindPrivateKey, EnvScoped: true},
+			NamePrefix: "ENV_TLSKEY", Module: "environments", Kind: KindPrivateKey, EnvScoped: true, Linkable: true},
 		{Table: "environments", IDColumn: "id", LabelColumn: "name", //nolint:gosec // column name, not a credential
 			ValueColumn: "ssh_key", SecretIDColumn: "ssh_key_secret_id",
 			NamePrefix: "ENV_SSHKEY", Module: "environments", Kind: KindSSHKey, EnvScoped: true},

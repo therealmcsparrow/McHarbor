@@ -80,6 +80,10 @@ export type CreateProviderInput = {
   config?: Record<string, string>;
   clientId?: string;
   clientSecret?: string;
+  /** Links the client secret to a vault secret; never sent with `clientSecret`. */
+  clientSecretSecretId?: string;
+  /** Links plugin config fields to vault secrets (field to secret id); never sent with a value for the same field. */
+  configLinks?: Record<string, string>;
   tenantId?: string;
   domain?: string;
   issuerUrl?: string;

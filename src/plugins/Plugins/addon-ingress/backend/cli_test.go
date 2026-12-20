@@ -182,15 +182,27 @@ func TestCLIColumnsAreResponseFields(t *testing.T) {
 		"/api/ingress/routes":       tags(Route{}),
 		"/api/ingress/certificates": tags(CertInfo{}),
 		"/api/ingress/controller":   tags(ControllerStatus{}),
+		"/api/ingress/waf/events":   tags(WAFEvent{}),
 	}
+	wafSettings, wafMode, wafExclusion := tags(WAFSettingsRequest{}), tags(WAFModeRequest{}), tags(WAFExclusionRequest{})
 	routeInput := tags(RouteInput{})
 	for _, c := range declared(t).commands {
 		input := routeInput
-		if c.Route == "/api/ingress/controller/upgrade" {
+		switch c.Route {
+		case "/api/ingress/controller/upgrade":
 			input = tags(UpgradeRequest{})
+		case "/api/ingress/waf":
+			input = wafSettings
+		case "/api/ingress/routes/{id}/waf":
+			input = wafMode
+		case "/api/ingress/routes/{id}/waf/exclusions":
+			input = wafExclusion
 		}
 		p := strings.Join(c.Path, " ")
 		for _, col := range c.Columns {
+			if c.Route == "/api/ingress/waf" {
+				continue
+			}
 			if !byRoute[c.Route][col.Path] {
 				t.Errorf("%s: column %s reads %q, which the response does not carry", p, col.Header, col.Path)
 			}
@@ -201,7 +213,65 @@ func TestCLIColumnsAreResponseFields(t *testing.T) {
 			}
 		}
 	}
+	for _, c := range declared(t).commands {
+		for _, f := range c.Flags {
+			if f.Target == plugin.TargetQuery && c.Route == "/api/ingress/waf/events" && f.Field != "route" && f.Field != "since" {
+				t.Errorf("waf events reads only route and since, not %q", f.Field)
+			}
+		}
+	}
 	if _, err := json.Marshal(Route{}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// cliReservedFlags are the mcharbor CLI's persistent flags; the CLI silently drops a plugin flag
+// with one of these names, so the flag would never reach the route.
+var cliReservedFlags = map[string]bool{
+	"context": true, "url": true, "env": true, "ca-file": true, "insecure": true,
+	"output": true, "json": true, "yaml": true, "yes": true, "confirm": true,
+	"timeout": true, "help": true, "data": true, "output-file": true, "force": true,
+	"console": true, "listen": true,
+}
+
+func TestCLIFlagsAvoidReservedNames(t *testing.T) {
+	for _, c := range declared(t).commands {
+		for _, f := range c.Flags {
+			if cliReservedFlags[f.Name] {
+				t.Errorf("%s: --%s is a persistent CLI flag and would be dropped", strings.Join(c.Path, " "), f.Name)
+			}
+		}
+	}
+}
+
+func TestCLIWAFCommands(t *testing.T) {
+	by := map[string]plugin.CLICommand{}
+	for _, c := range declared(t).commands {
+		by[strings.Join(c.Path, " ")] = c
+	}
+	for _, name := range []string{"waf status", "waf settings", "waf mode", "waf exclude", "waf exclusion rm", "waf events"} {
+		if _, ok := by[name]; !ok {
+			t.Errorf("command %q is missing", name)
+		}
+	}
+	if c := by["waf mode"]; c.Risk != plugin.RiskDisruptive || !reflect.DeepEqual(c.Args, []string{"id"}) {
+		t.Errorf("waf mode risk %v args %v", c.Risk, c.Args)
+	}
+	if c := by["waf exclusion rm"]; c.Risk != plugin.RiskDisruptive || !reflect.DeepEqual(c.Args, []string{"id", "exId"}) {
+		t.Errorf("waf exclusion rm risk %v args %v", c.Risk, c.Args)
+	}
+	set := by["waf settings"]
+	if len(set.Flags) != 3 {
+		t.Fatalf("waf settings carries %d flags; the route replaces all three values", len(set.Flags))
+	}
+	for _, f := range set.Flags {
+		if !f.Required {
+			t.Errorf("waf settings --%s must be required: an omitted value is sent as 0 and refused", f.Name)
+		}
+	}
+	for _, name := range []string{"waf status", "waf events"} {
+		if by[name].Needs != "ingress.waf.view" {
+			t.Errorf("%s needs %q", name, by[name].Needs)
+		}
 	}
 }

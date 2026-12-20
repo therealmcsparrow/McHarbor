@@ -617,6 +617,14 @@ type DataRootPayload struct {
 // is the transport's own frame and never a caller's op.
 const DataRootOpCancel = "cancel"
 
+// BuildxSyntaxArg is the one BUILDKIT_ build argument a buildx_run may carry: it selects
+// the BuildKit frontend, and the agent accepts it only with RailpackFrontendImage as its value.
+const BuildxSyntaxArg = "BUILDKIT_SYNTAX"
+
+// RailpackFrontendImage is the digest-pinned Railpack BuildKit frontend, the only frontend an
+// agent lets a build select. Changing it needs an agent release and a BuildxSyntaxMinBuild bump.
+const RailpackFrontendImage = "ghcr.io/railwayapp/railpack-frontend@sha256:b496b103f716c43992c61bb525411f505942136811c336b30329421a038a59ef"
+
 // BuildxPayload carries one multi-platform build: the request fields travel in
 // buildx_run, Output in buildx_output, and the outcome fields in buildx_result.
 type BuildxPayload struct {
