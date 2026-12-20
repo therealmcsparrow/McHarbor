@@ -10,6 +10,12 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+
+## 2026-12-20 12:25 — McHarbor 2026.12.03 — Leak alert past 1000 findings
+
+### Changed
+
+- The "Secret leak found" alert condition now reads every open leak finding, not only the first 1000, so it fires and resolves correctly on installations with more.
 ## 2026-12-19 20:20 — McHarbor 2026.12.03 — Vault access lock on server databases
 
 ### Changed
