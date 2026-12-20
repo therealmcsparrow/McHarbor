@@ -508,40 +508,103 @@ func scanFinding(row interface{ Scan(...any) error }) (Finding, error) {
 	return f, nil
 }
 
-// Findings lists findings matching filter, newest sighting first.
+// findingBatch is the keyset-paged read size: one batch is filtered for access, then the next
+// continues after its last row, so no row is out of reach however many precede it.
+const findingBatch = 500
+
+// FindingCursor is the (last_seen, id) position a batch continues after; the zero value starts at the top.
+type FindingCursor struct {
+	LastSeen string
+	ID       string
+	set      bool
+}
+
+// Findings lists the first 1000 findings matching filter, newest sighting first. It serves
+// the alert reader; the page uses FindingsAfter so access filtering never sees a truncated set.
 func (s *Store) Findings(ctx context.Context, filter FindingFilter) ([]Finding, error) {
-	query := "SELECT " + findingColumns + " FROM leak_findings WHERE 1 = 1"
+	rows, _, err := s.FindingsAfter(ctx, filter, nil, FindingCursor{}, 1000)
+	return rows, err
+}
+
+// FindingEnvironments lists the distinct environments holding findings that match filter.
+func (s *Store) FindingEnvironments(ctx context.Context, filter FindingFilter) ([]string, error) {
+	where, args := findingWhere(filter, nil, FindingCursor{})
+	rows, err := s.db.QueryContext(ctx, "SELECT DISTINCT environment_id FROM leak_findings"+where+" ORDER BY environment_id LIMIT 1000", args...) //nolint:gosec // where is fixed predicates with bound arguments
+	if err != nil {
+		return nil, fmt.Errorf("listing leak finding environments: %w", err)
+	}
+	defer closeRows(rows)
+	var out []string
+	for rows.Next() {
+		var env string
+		if err := rows.Scan(&env); err != nil {
+			return nil, fmt.Errorf("scanning a leak finding environment: %w", err)
+		}
+		out = append(out, env)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterating leak finding environments: %w", err)
+	}
+	return out, nil
+}
+
+func findingWhere(filter FindingFilter, envs []string, after FindingCursor) (string, []any) {
+	where := " WHERE 1 = 1"
 	var args []any
 	if filter.EnvironmentID != "" {
-		query += " AND environment_id = ?"
+		where += " AND environment_id = ?"
 		args = append(args, filter.EnvironmentID)
 	}
+	if envs != nil {
+		if len(envs) == 0 {
+			return " WHERE 1 = 0", nil
+		}
+		marks := strings.TrimSuffix(strings.Repeat("?,", len(envs)), ",")
+		where += " AND environment_id IN (" + marks + ")"
+		for _, e := range envs {
+			args = append(args, e)
+		}
+	}
 	if filter.Status != "" {
-		query += " AND status = ?"
+		where += " AND status = ?"
 		args = append(args, filter.Status)
 	}
 	if filter.SecretID != "" {
-		query += " AND secret_id = ?"
+		where += " AND secret_id = ?"
 		args = append(args, filter.SecretID)
 	}
-	query += " ORDER BY last_seen DESC, id LIMIT 1000"
-	rows, err := s.db.QueryContext(ctx, query, args...)
+	if after.set {
+		where += " AND (last_seen < ? OR (last_seen = ? AND id > ?))"
+		args = append(args, after.LastSeen, after.LastSeen, after.ID)
+	}
+	return where, args
+}
+
+// FindingsAfter reads up to limit findings after the cursor, newest sighting first, restricted to
+// envs when it is non-nil, and returns the cursor of the last row for the next call.
+func (s *Store) FindingsAfter(ctx context.Context, filter FindingFilter, envs []string, after FindingCursor, limit int) ([]Finding, FindingCursor, error) {
+	where, args := findingWhere(filter, envs, after)
+	args = append(args, limit)
+	rows, err := s.db.QueryContext(ctx, "SELECT "+findingColumns+" FROM leak_findings"+where+" ORDER BY last_seen DESC, id LIMIT ?", args...) //nolint:gosec // where is fixed predicates with bound arguments
 	if err != nil {
-		return nil, fmt.Errorf("listing leak findings: %w", err)
+		return nil, after, fmt.Errorf("listing leak findings: %w", err)
 	}
 	defer closeRows(rows)
 	out := []Finding{}
 	for rows.Next() {
 		f, err := scanFinding(rows)
 		if err != nil {
-			return nil, fmt.Errorf("scanning a leak finding: %w", err)
+			return nil, after, fmt.Errorf("scanning a leak finding: %w", err)
 		}
 		out = append(out, f)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterating leak findings: %w", err)
+		return nil, after, fmt.Errorf("iterating leak findings: %w", err)
 	}
-	return out, nil
+	if n := len(out); n > 0 {
+		after = FindingCursor{LastSeen: out[n-1].LastSeen, ID: out[n-1].ID, set: true}
+	}
+	return out, after, nil
 }
 
 // FindingByID reads one finding.
