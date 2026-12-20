@@ -308,7 +308,7 @@
       "rejectedTitle": "O Swarm não consegue aplicar estas chaves",
       "reasons": {
         "build": "build — um nó do cluster não tem contexto de build; publique antes uma imagem",
-        "restart": "restart — use deploy.restart_policy",
+        "restart": "restart — utilize deploy.restart_policy",
         "depends_on.condition": "condições depends_on — o Swarm agenda cada tarefa de forma independente",
         "image": "image é obrigatório"
       }
