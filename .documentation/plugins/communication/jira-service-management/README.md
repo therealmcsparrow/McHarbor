@@ -68,6 +68,18 @@ Three options, strongest first:
 
 Issues without the `mcharbor` label are ignored. The outgoing Ops Webhook integration needs a Premium or Enterprise plan. Without a webhook the plugin polls (request mode: one `key in (...)` search per 50 requests; a key missing from Jira is reported cancelled).
 
+## Command line
+
+Three read-only commands, each naming one Jira Service Management channel by id. They need the **Route alerts to Jira Service Management** permission (`channels.use_comm_jira_service_management`), which McHarbor checks again before it hands the plugin the channel's settings. Nothing is created in Jira.
+
+| Command | What it shows |
+|---|---|
+| `mcharbor jsm test --channel <id>` | Runs the same check as Test connection. |
+| `mcharbor jsm detect-cloud-id --channel <id>` | The site's Cloud ID, the one saved on the channel, and whether they match. Jira Cloud only; alerts mode needs it. |
+| `mcharbor jsm transitions --channel <id> --issue <key>` | The transitions available from the issue's current status. `RESOLVE` marks the one whose name matches **Resolve transition name**. |
+
+On a McHarbor older than this plugin version the commands answer `jsm.host_too_old`: the host cannot hand a plugin a channel's settings yet.
+
 ## Troubleshooting
 
 - `Jira has no transition "..." from the current status`: the message lists the available names; set Resolve transition name to one of them.

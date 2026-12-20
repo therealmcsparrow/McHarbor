@@ -75,3 +75,11 @@ A built plugin reaches a running instance only after
 - `Shutdown(ctx)` is called on graceful stop, and emits another.
 - The UMD bundle loads on demand when the operator opens the plugin's config form, through
   the `<PluginSlot slot="plugin.config_form.comm-jira-service-management">` outlet.
+
+## CLI
+
+`mcharbor jsm test|detect-cloud-id|transitions --channel <id>` — read-only channel diagnostics,
+gated on `channels.use_comm_jira_service_management`. The routes (`backend/routes.go`) read the
+channel's settings through the host's `Comms.ChannelConfig` handle (`backend/channel_handle.go`);
+on an older host they answer `jsm.host_too_old`. Operator docs:
+`.documentation/plugins/communication/jira-service-management/README.md`.

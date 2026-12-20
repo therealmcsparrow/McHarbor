@@ -5,14 +5,14 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "comm-topdesk"
 name:     "TOPdesk"
-version:  "2026.12.01"
+version:  "2026.12.02"
 author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"
 homepage: "https://www.mcharbor.eu/docs/plugins"
 description: "TOPdesk incident channel. Opens, updates and closes TOPdesk incidents for McHarbor alerts and reads their status back through an action sequence or polling."
 
-mcharbor: ">=2026.12.01"
+mcharbor: ">=2026.12.03"
 go:       ">=1.23"
 
 permissions:
@@ -28,7 +28,15 @@ adds_permissions:
     description: "Required to route alert, workflow or backup events to a TOPdesk incident channel."
 
 contributes:
-  routes: []
+  routes:
+    - method: GET
+      path: "/api/topdesk/test"
+      requires_permission: "channels.use_comm_topdesk"
+      audit_required: false
+    - method: GET
+      path: "/api/topdesk/incidents"
+      requires_permission: "channels.use_comm_topdesk"
+      audit_required: false
   widgets: []
   nodes: []
   i18n_namespaces:
