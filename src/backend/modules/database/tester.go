@@ -30,11 +30,11 @@ import (
 // isolates one of them, and the UI shows which one stopped.
 
 // Minimum server versions. Below these, the portable migration set starts
-// relying on syntax the server does not have: Postgres 12 for generated
-// columns and the modern ON CONFLICT forms, MySQL 8.0 / MariaDB 10.6 for
-// the JSON functions the RBAC preset migrations use.
+// relying on syntax the server does not have: Postgres 16 for the IS JSON predicate
+// and subqueries without an alias (15 and older refuse 067_rbac.sql), MySQL 8.0 /
+// MariaDB 10.6 for the JSON functions the RBAC preset migrations use.
 const (
-	minPostgresMajor = 12
+	minPostgresMajor = 16
 	minMySQLMajor    = 8
 	minMariaDBMajor  = 10
 	minMariaDBMinor  = 6

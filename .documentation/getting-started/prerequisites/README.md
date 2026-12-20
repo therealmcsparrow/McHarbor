@@ -83,7 +83,7 @@ in front of McHarbor has to allow WebSocket upgrades.
 |---|---|
 | To manage a host that is not this one | Either a reachable Docker TCP endpoint with TLS, or the McHarbor agent on that host |
 | Containers behind NAT or a firewall | The agent. It dials **outbound** over WebSocket, so the remote host needs no inbound port and no exposed socket |
-| Multi-node McHarbor (active/passive) | PostgreSQL 12+ or MySQL 8 / MariaDB 10.6+. The default SQLite database is single-node only |
+| Multi-node McHarbor (active/passive) | PostgreSQL 16+ or MySQL 8 / MariaDB 10.6+. The default SQLite database is single-node only |
 | Email, chat or push notifications | A communication-channel plugin and credentials for it |
 | Backups to anywhere but a local path | A storage-destination plugin and credentials for it |
 | Image vulnerability scanning | Nothing extra for Trivy or Grype; both binaries ship in the image. Clair needs a Clair v4 server you run |

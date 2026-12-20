@@ -36,8 +36,8 @@ func TestPostgresTranslatesBlob(t *testing.T) {
 
 func TestMSSQLSizedVarcharIsUnicode(t *testing.T) {
 	got := TranslateStatement(DriverMSSQL, "ALTER TABLE plugin_x_routes ADD COLUMN prefix_key VARCHAR(191) NOT NULL DEFAULT '';")
-	if !strings.Contains(got, "NVARCHAR(191)") || strings.Contains(got, " VARCHAR(191)") {
-		t.Fatalf("VARCHAR(191) not widened to NVARCHAR:\n%s", got)
+	if !strings.Contains(got, "NVARCHAR(450)") || strings.Contains(got, " VARCHAR(191)") {
+		t.Fatalf("VARCHAR(191) not widened to the keyed NVARCHAR(450):\n%s", got)
 	}
 }
 
@@ -69,5 +69,19 @@ func TestJSONScalarsTranslate(t *testing.T) {
 	}
 	if my := TranslateStatement(DriverMySQL, stmt); !strings.Contains(my, "JSON_UNQUOTE(JSON_EXTRACT(document, '$.meta.report_type'))") {
 		t.Fatalf("MySQL nested json_extract not unquoted:\n%s", my)
+	}
+}
+
+// TestMSSQLSpelledOutKeyWidthMatchesKeyedText pins that VARCHAR(191), the MySQL key width a
+// plugin writes by hand on a foreign-key column, becomes the NVARCHAR(450) the referenced
+// TEXT primary key becomes; SQL Server refuses a foreign key between differing lengths.
+func TestMSSQLSpelledOutKeyWidthMatchesKeyedText(t *testing.T) {
+	parent := TranslateStatement(DriverMSSQL, "CREATE TABLE p (id TEXT PRIMARY KEY);")
+	child := TranslateStatement(DriverMSSQL, "CREATE TABLE c (route_id VARCHAR(191) NOT NULL REFERENCES p (id), note VARCHAR(40));")
+	if !strings.Contains(parent, "id NVARCHAR(450)") || !strings.Contains(child, "route_id NVARCHAR(450)") {
+		t.Fatalf("key widths differ:\n%s\n%s", parent, child)
+	}
+	if !strings.Contains(child, "note NVARCHAR(40)") {
+		t.Fatalf("an unrelated VARCHAR width changed:\n%s", child)
 	}
 }
