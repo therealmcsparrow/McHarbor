@@ -12869,6 +12869,9 @@
           "detail": {
             "type": "string"
           },
+          "gitRepo": {
+            "type": "string"
+          },
           "itemId": {
             "type": "string"
           },
@@ -13150,6 +13153,9 @@
           },
           "url": {
             "type": "string"
+          },
+          "username": {
+            "type": "string"
           }
         },
         "required": [
@@ -13185,6 +13191,9 @@
               "$ref": "#/components/schemas/Importer.Finding"
             },
             "type": "array"
+          },
+          "gitOpsAvailable": {
+            "type": "boolean"
           },
           "hasPassword": {
             "type": "boolean"
@@ -13259,6 +13268,7 @@
           "findings",
           "meta",
           "choices",
+          "gitOpsAvailable",
           "env",
           "vaultAllowed",
           "resultSecrets",
@@ -13316,6 +13326,9 @@
             "type": "string"
           },
           "gitMode": {
+            "type": "string"
+          },
+          "gitPassword": {
             "type": "string"
           },
           "mounts": {

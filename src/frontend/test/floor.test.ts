@@ -497,6 +497,7 @@ const FLOOR: Record<string, number> = {
   'modules/stacks/components/tabs/EnvImportDialog.test.tsx': 9,
   'modules/importer/components/ImportActions.test.tsx': 10,
   'modules/importer/pages/ImportReviewPage.test.tsx': 3,
+  'modules/importer/components/GitSection.test.tsx': 4,
   'modules/envmigrate/components/MigrationDialogs.test.tsx': 22,
   'modules/envmigrate/pages/MigratePage.test.tsx': 6,
   'modules/stacks/components/tabs/EnvironmentTab.import.test.tsx': 3,

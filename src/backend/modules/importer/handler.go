@@ -378,7 +378,7 @@ func (h *Handler) HandleUpdateItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err := h.svc.UpdateItem(r.Context(), user.ID, chi.URLParam(r, "id"), chi.URLParam(r, "itemId"), upd)
-	upd.RegistryPassword = nil
+	upd.RegistryPassword, upd.GitPassword = nil, nil
 	if err != nil {
 		h.fail(w, r, "update", ErrImporterFailed, err)
 		return
@@ -409,7 +409,7 @@ func (h *Handler) HandleApply(w http.ResponseWriter, r *http.Request) {
 		if !item.OK {
 			continue
 		}
-		detail, merr := json.Marshal(map[string]any{"session": id, "kind": item.Kind, "vaulted": item.Secrets})
+		detail, merr := json.Marshal(map[string]any{"session": id, "kind": item.Kind, "vaulted": item.Secrets, "gitRepo": item.GitRepo})
 		if merr != nil {
 			h.app.Logger.Error("encoding the import audit detail failed", "error", merr)
 		}

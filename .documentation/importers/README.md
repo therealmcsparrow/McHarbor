@@ -9,10 +9,10 @@ Open it under **Docker → Import stacks** (`/stacks/import`), or use `mcharbor 
 
 | Source | How it is read | Versions |
 |---|---|---|
-| Dockge | Finds the `louislam/dockge` container on the environment, takes the stacks folder from `--stacksDir`, `DOCKGE_STACKS_DIR` or `/opt/stacks`, and maps it to the host folder of its mount. Reads `<stacks>/<name>/` with `compose.yaml`, `docker-compose.yaml`, `docker-compose.yml` or `compose.yml`, the stack's `.env`, and the shared `global.env` at the root | 1.x |
+| Dockge | Finds the `louislam/dockge` container on the environment, takes the stacks folder from `--stacksDir`, `DOCKGE_STACKS_DIR` or `/opt/stacks`, and maps it to the host folder of its mount. Reads `<stacks>/<name>/` with `compose.yaml`, `docker-compose.yaml`, `docker-compose.yml` or `compose.yml`, the stack's `.env`, and the shared `global.env` at the root (Dockge 1.5.0 has no `global.env`; only its unreleased master reads one) | 1.x |
 | Arcane | Finds the `getarcaneapp/manager` (or older `getarcaneapp/arcane`) container. Roots come from `ARCANE_PROJECTS_DIRECTORY` (3.x), `PROJECTS_DIRECTORY` (2.x) or `/app/data/projects`, plus `ARCANE_PROJECTS_DIRECTORIES`; the depth from `ARCANE_PROJECT_SCAN_MAX_DEPTH` (1 when unset, at most 5). Override files (`compose.override.yml`/`.yaml`) are merged and named in the review, and `COMPOSE_FILE` in `.env` takes precedence over file names | 2.x, 3.x |
 | Portainer API | `X-API-Key` access token against `/api/system/version` (or `/api/status`), `/api/endpoints`, `/api/stacks`, `/api/stacks/{id}/file` and `/api/registries` | 2.x |
-| Portainer backup | An uploaded `.tar.gz` or `.tar.gz.encrypted` backup, read as a stream. The database (`portainer.db`) is read with bbolt, read-only; compose files come from `compose/<id>/` and its `v<N>` or commit sub-folders | 2.x, before and after 2.19 |
+| Portainer backup | An uploaded `.tar.gz` or `.tar.gz.encrypted` backup, read as a stream. The database (`portainer.db`) is read with bbolt, read-only; compose files come from `compose/<id>/`, where Portainer keeps the current file flat; a `v<N>` or commit sub-folder is only a fallback. From Portainer 2.43 a Git stack's repository is read from the `workflows` and `sources` records its `WorkflowID` points at | 2.x, before and after 2.19 and 2.43 |
 
 A version the importer knows to be unsupported (Dockge 2, Arcane 1 or 4, Portainer 1 or 3) is refused
 with `err.importer.unsupported_version`. When a Dockge or Arcane image carries no version (`latest` and no
@@ -25,6 +25,17 @@ paths it read.
 Folders are read through two short-lived helpers on the environment, both binding the folder read-only:
 one lists the allow-listed files with `find` (symlinks are not followed), the other serves each file
 through the archive endpoint. Nothing is extracted on the host, and it works over the remote agent.
+
+### Checked against upstream
+
+The layouts above were compared with the upstream source (Portainer 2.19.5 and 2.45.6, Arcane 3.4.1,
+Dockge 1.5.0). Portainer stores the current compose file flat in `compose/<id>/` and clones a Git stack into
+the same folder. Its encrypted database hashes the secret file's raw bytes with SHA-256 for the AES-256-GCM
+key and keeps each value as nonce followed by ciphertext. Arcane merges `.env.global` under a project's own
+`.env` (the project wins), and Dockge's `global.env` follows the same order. Arcane's image carries an OCI
+version label and Dockge's only its tag, which is why an unlabelled `latest` Dockge scans with a warning.
+Not verified: a Portainer `GitCredentialID` points at a saved credential whose record this reader does not
+know, so such a stack arrives without its password and asks for it.
 
 ## The review
 
@@ -52,7 +63,15 @@ keeps the server's message behind its error button.
   - **Start empty**: the bind stays relative and the stack gets a new, empty folder.
 - **Git source** (Portainer Git stacks): the repository, reference and file path. **Plain compose**
   imports the current file and records the repository in the stack description; later Git changes are
-  not followed. **GitOps source** is shown but not available in this release.
+  not followed. **GitOps source** creates a Git repository and links the stack to it as its Git source, on the
+  branch and compose path Portainer used, so the stack appears under GitOps. The Git login Portainer held
+  (a backup carries it; the API never does, and a login saved as a Portainer credential is not readable) is
+  stored in the vault as `GIT_<NAME>_CREDENTIAL` and linked to the repository; when the source did not carry
+  the password the review asks for it. Redeploy on push stays off until you turn it on under GitOps, and no
+  pipeline is created, because a pipeline deploys its own copy of the repository under another stack name.
+  A reference that is a tag, not a branch, blocks the choice. The choice needs `git.manage` and
+  `gitops.manage` (and `secrets.manage` with `secrets.manage_global` for a stored login) and is offered
+  only when the GitOps module is present.
 - **Environment**: the `.env` table of the stack `.env` import. Credential-looking values are masked and
   ticked for the vault under `<STACK>_<KEY>`; a name that is taken gets `_IMPORTED` appended by default.
 - **Registry password**: Portainer's API never returns registry passwords, so every API registry asks for
@@ -66,8 +85,8 @@ or Kubernetes plugin to accept a stack, which no plugin offers yet.
 **Import approved items** creates each approved stack stopped, imports its environment through the stack
 `.env` import (vault rows included), copies data where asked, and creates registries with their password
 as a vault secret `REGISTRY_<NAME>_PASSWORD` linked to the registry. Each stack is all or nothing: if the
-environment import or the copy fails, the stack is removed again and the vault secrets the import made are
-removed with it.
+environment import, the copy or the Git source fails, the stack is removed again and the vault secrets, the
+repository and the Git source the import made are removed with it.
 
 Nothing is started. Each imported row offers **Deploy** (a confirm, then the stack's own deploy route);
 **Deploy all imported stacks** deploys them one after the other.
@@ -83,6 +102,7 @@ Nothing is started. Each imported row offers **Deploy** (a confirm, then the sta
 | Importing a stack | also `stacks.manage` on the target environment |
 | Vault rows | also `secrets.manage` and `secrets.use` on the target environment |
 | Importing a registry | also `registry.manage` and `secrets.manage` |
+| Importing a stack with the GitOps source choice | also `git.manage` and `gitops.manage`, and for a stored Git login `secrets.manage` and `secrets.manage_global` |
 | Deploying an imported stack | `stacks.manage` (the stack deploy route) |
 
 ## Routes
@@ -99,7 +119,7 @@ Nothing is started. Each imported row offers **Deploy** (a confirm, then the sta
 | `DELETE /api/imports/{id}` | Discards the session |
 
 Audit actions: `import.scanned` (source kind and counts, never the URL, token or paths, severity
-warning), `import.host_path_read`, `import.applied` (per item, with the vaulted secret names) and
+warning), `import.host_path_read`, `import.applied` (per item, with the vaulted secret names and the id of a repository the GitOps choice created) and
 `import.discarded`.
 
 ## Limits and secrets
@@ -127,7 +147,7 @@ warning), `import.host_path_read`, `import.applied` (per item, with the vaulted 
   stack's data folder only.
 - The access token, the backup password and the Portainer secret key are used for the one scan and never
   stored or logged. The CLI reads them from standard input or a file, never from an argument.
-- Staged compose files, env text and registry passwords are encrypted at rest; a session expires 24 hours
+- Staged compose files, env text, registry passwords and Git passwords are encrypted at rest; a session expires 24 hours
   after its last change and is then deleted, and an upload left behind by a crash is removed after an hour.
 
 ## Encrypted backups
@@ -155,6 +175,7 @@ Portainer was started with (`--secret-key-name`); without it the scan is refused
 | `err.importer.database_corrupt` | The Portainer database could not be read |
 | `err.importer.item_blocked` | Apply found a blocking finding on the item |
 | `err.importer.env_import_failed`, `err.importer.copy_failed` | The stack was removed again; the detail names the cause |
+| `err.importer.gitops_failed` | The GitOps source could not be created (the repository is unreachable, refused, or its secret name is taken); the stack was removed again |
 | `err.importer.copy_needs_stop` | Stop the old stack in the old tool, then import again |
 | `err.importer.busy` | Two backups are already being read; try again in a minute |
 

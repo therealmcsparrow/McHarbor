@@ -75,8 +75,10 @@ func majorOf(v string) int {
 	return n
 }
 
-// toolVersion reads a tool's version from its image tag, then the OCI version label. Arcane's
-// variable names tell 3.x (ARCANE_ prefix) from 2.x when neither states a version.
+// toolVersion reads a tool's version from its image tag, then the OCI version label. Dockge's
+// images carry no label, so only its tag states a version; Arcane's carry
+// org.opencontainers.image.version (GoReleaser, v3.4.1). Arcane's variable names tell 3.x
+// (ARCANE_ prefix) from 2.x when neither states a version.
 func toolVersion(kind, image string, labels map[string]string, env map[string]string) (string, int) {
 	if tag := imageTag(image); majorOf(tag) >= 0 {
 		return strings.TrimPrefix(tag, "v"), majorOf(tag)
