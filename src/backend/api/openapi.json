@@ -9727,11 +9727,20 @@
           "tlsCa": {
             "type": "string"
           },
+          "tlsCaLink": {
+            "$ref": "#/components/schemas/Secrets.LinkView"
+          },
           "tlsCert": {
             "type": "string"
           },
+          "tlsCertLink": {
+            "$ref": "#/components/schemas/Secrets.LinkView"
+          },
           "tlsKey": {
             "type": "string"
+          },
+          "tlsKeyLink": {
+            "$ref": "#/components/schemas/Secrets.LinkView"
           },
           "trackContainerEventsEnabled": {
             "type": "boolean"
@@ -9917,11 +9926,29 @@
           "tlsCa": {
             "type": "string"
           },
+          "tlsCaSecretId": {
+            "type": "string"
+          },
+          "tlsCaUnlink": {
+            "type": "boolean"
+          },
           "tlsCert": {
             "type": "string"
           },
+          "tlsCertSecretId": {
+            "type": "string"
+          },
+          "tlsCertUnlink": {
+            "type": "boolean"
+          },
           "tlsKey": {
             "type": "string"
+          },
+          "tlsKeySecretId": {
+            "type": "string"
+          },
+          "tlsKeyUnlink": {
+            "type": "boolean"
           },
           "trackContainerEventsEnabled": {
             "type": "boolean"

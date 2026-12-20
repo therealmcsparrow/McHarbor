@@ -22,6 +22,7 @@ var linkStoreLabels = map[string]string{
 	"ai_provider_connections": "AI provider",
 	"identity_providers":      "identity provider",
 	"communication_channels":  "channel",
+	"environments":            "environment",
 }
 
 // referenceStore turns a reference's resource type into the STORE column: a link reference

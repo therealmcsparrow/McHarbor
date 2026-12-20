@@ -31,7 +31,7 @@ environment at all.
 | Connection type | select | Unix Socket, TCP, TLS, SSH or Remote Agent |
 | Socket path | text | For a local socket |
 | Host, Port | text | For TCP, TLS and SSH |
-| CA certificate, Client certificate, Client key | secret | For TLS. McHarbor trusts only this CA for the daemon and presents the client certificate; a TLS environment missing any of the three is refused rather than connected without verification. The three are read through the vault, so a value linked to a vault secret is followed when connecting; an edit that does not rewrite a value keeps its link. The form has no link control for them yet. |
+| CA certificate, Client certificate, Client key | secret | For TLS. McHarbor trusts only this CA for the daemon and presents the client certificate; a TLS environment missing any of the three is refused rather than connected without verification. The three are read through the vault, so a value linked to a vault secret is followed when connecting; an edit that does not rewrite a value keeps its link. **Edit environment** shows them under **TLS certificates** for a TLS environment, each with **From vault**, **New secret** and **Unlink**; a stored own value is never shown, only that one is stored. Global secrets and this environment's own secrets can be linked. |
 | SSH user, SSH key or password, Host fingerprint | mixed | For SSH and for SSH agent deployment |
 | Deployment method | select | Manual (copy commands) or Automated via SSH |
 | Deploy as | select | Docker container or system binary |

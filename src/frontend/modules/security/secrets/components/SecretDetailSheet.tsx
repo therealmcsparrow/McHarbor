@@ -15,6 +15,7 @@ import { LiveReferenceList } from './LiveReferenceList';
 import { MoveReviewNotice } from './MoveReviewNotice';
 import { SecretLeaksTab } from './SecretLeaksTab';
 import { SecretPolicyTab } from './SecretPolicyTab';
+import { SecretVersionsTab } from './SecretVersionsTab';
 
 type SecretDetailSheetProps = {
   open: boolean;
@@ -22,7 +23,7 @@ type SecretDetailSheetProps = {
   secret: Secret | null;
 };
 
-/** A secret's metadata and, on the Used by tab, everything that uses it with a link to each. */
+/** A secret's metadata, its version history and, on the Used by tab, everything that uses it with a link to each. */
 export function SecretDetailSheet({ open: isOpen, onOpenChange, secret }: SecretDetailSheetProps) {
   const { t } = useTranslation('secrets');
   const id = isOpen ? (secret?.id ?? null) : null;
@@ -41,6 +42,7 @@ export function SecretDetailSheet({ open: isOpen, onOpenChange, secret }: Secret
         <Tabs defaultValue="overview">
           <TabsList>
             <TabsTrigger value="overview">{t('vaultUx.detail.overview')}</TabsTrigger>
+            <TabsTrigger value="versions">{t('vaultUx.detail.versions')}</TabsTrigger>
             <TabsTrigger value="usedBy">{t('vaultUx.detail.usedBy')}</TabsTrigger>
             <TabsTrigger value="leaks">{t('vaultUx.detail.leaks')}</TabsTrigger>
             <TabsTrigger value="policy">{t('policy.tab')}</TabsTrigger>
@@ -67,6 +69,7 @@ export function SecretDetailSheet({ open: isOpen, onOpenChange, secret }: Secret
               </dl>
             )}
           </TabsContent>
+          <TabsContent value="versions">{secret && isOpen && <SecretVersionsTab secret={secret} />}</TabsContent>
           <TabsContent value="usedBy" className="space-y-3">
             <MoveReviewNotice secretId={id} />
             {refsLoading || impactLoading ? (
