@@ -143,6 +143,7 @@ func main() {
 	}
 
 	sweepOrphanTemps(os.TempDir(), time.Now(), logger)
+	sweepComposeRuns(cfg.DataDir, time.Now(), logger)
 
 	ctx, cancel := context.WithCancel(context.Background())
 
