@@ -5,7 +5,8 @@ import type { EnvImportPreview, EnvImportRequest, EnvImportRow, EnvImportMode } 
 import { SECRET_NAME_PATTERN } from '@resources/utils/secret-name';
 
 /** What the operator decided for one row of the preview. */
-export type VaultChoice = { on: boolean; name: string; link: boolean };
+/** acceptDifferent lets a linked secret's value replace a differing value from the file (the CLI's --accept-different). */
+export type VaultChoice = { on: boolean; name: string; link: boolean; acceptDifferent?: boolean };
 
 export type VaultChoices = Record<string, VaultChoice>;
 
@@ -70,7 +71,16 @@ export function buildRequest(
 ): EnvImportRequest {
   const vault = preview.rows.flatMap((row) => {
     const choice = choices[row.key];
-    return choice?.on ? [{ key: row.key, name: choice.name, link: choice.link }] : [];
+    return choice?.on
+      ? [
+          {
+            key: row.key,
+            name: choice.name,
+            link: choice.link,
+            ...(choice.link && choice.acceptDifferent ? { acceptDifferent: true } : {}),
+          },
+        ]
+      : [];
   });
   return { text, mode, vaultScope: 'stack', vault };
 }

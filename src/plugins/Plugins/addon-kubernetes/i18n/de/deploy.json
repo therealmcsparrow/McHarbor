@@ -1,0 +1,68 @@
+{
+  "deploy": {
+    "title": "Bereitstellen",
+    "description": "Stellt eine Workload aus einer McHarbor-Vorlage bereit. Ihre Daten liegen unter dem Datenstamm des Clusters, sofern gesetzt, sonst im Standardspeicher des Clusters.",
+    "dataRoot": {
+      "title": "Datenstamm",
+      "description": "Der Ordner auf einem Knoten, in dem Vorlagen-Workloads ihre Daten ablegen. Ein Volume liegt auf einem Knoten, daher ist jedes Vorlagen-Volume an den Knoten gebunden, auf dem der Ordner geprüft wurde.",
+      "active": "Datenstamm: {{root}}",
+      "pinned": "Volumes sind an Knoten {{node}} gebunden.",
+      "validated": "Geprüft am {{at}} von {{by}}.",
+      "none": "Kein Datenstamm gesetzt. Vorlagen fordern Speicher von der Standard-StorageClass des Clusters an.",
+      "rootLabel": "Ordner auf dem Knoten",
+      "rootHint": "Ein absoluter Pfad wie /srv/mcharbor. Volumes liegen unter <Stamm>/k8s/<Namespace>/<Claim>. Systemordner werden abgelehnt.",
+      "nodeLabel": "Knoten",
+      "nodePlaceholder": "Knoten wählen",
+      "nodeHint": "Die Prüfung läuft auf diesem Knoten, und jedes Volume wird daran gebunden.",
+      "save": "Prüfen und speichern",
+      "clear": "Entfernen",
+      "confirmTitle": "Datenstamm setzen?",
+      "confirm": "Ein kurzlebiger Pod läuft auf Knoten {{node}}, bindet {{root}} ein, schreibt und liest eine Markerdatei und wird gelöscht. Der Stamm wird nur gespeichert, wenn das gelingt. Vorhandene Volumes behalten ihre Pfade.",
+      "confirmClearTitle": "Datenstamm entfernen?",
+      "confirmClear": "Neue Vorlagen-Workloads nutzen die Standard-StorageClass des Clusters. Vorhandene Volumes und ihre Daten bleiben, wo sie sind.",
+      "toast": {
+        "saved": "Datenstamm gespeichert."
+      }
+    },
+    "template": {
+      "title": "Deployment-Vorlage",
+      "description": "Ein Container, ein Replikat und ein Volume für seine Daten. Der Namespace muss existieren, ein bereits vergebener Name wird abgelehnt.",
+      "name": "Name",
+      "namespace": "Namespace",
+      "namespacePlaceholder": "Namespace wählen",
+      "image": "Image",
+      "port": "Container-Port (optional)",
+      "storageSize": "Speichergröße",
+      "mountPath": "Einhängepfad",
+      "env": "Umgebungsvariablen (optional)",
+      "envHint": "Eine Zeile NAME=Wert pro Variable. Nur einfache Werte: keine Geheimnisse hier eintragen.",
+      "preview": "Vorschau",
+      "deploy": "Bereitstellen",
+      "confirmTitle": "{{name}} in {{namespace}} bereitstellen?",
+      "confirmDescription": "Diese Objekte werden angelegt. Bis zur Bestätigung existiert nichts im Cluster.",
+      "storageRoot": "Daten liegen unter {{path}} auf Knoten {{node}}",
+      "storageRootHint": "Ein hostPath-Volume, an diesen Knoten gebunden und beim Löschen des Claims erhalten. Ein Container, der als Nicht-Root läuft, braucht evtl. einen vorbereiteten Ordner.",
+      "storageDefault": "Der Speicher kommt aus der Standard-StorageClass des Clusters.",
+      "objects": "Objekte",
+      "manifest": "Manifest",
+      "toast": {
+        "deployed": "Workload bereitgestellt."
+      }
+    }
+  },
+  "err": {
+    "kubernetes": {
+      "template_invalid": "Die Vorlage ist ungültig. Die Details nennen das Feld.",
+      "template_namespace_missing": "Dieser Namespace existiert nicht.",
+      "template_exists": "Ein Objekt mit diesem Namen existiert bereits. Wähle einen anderen Namen.",
+      "template_failed": "Die Vorlage konnte nicht bereitgestellt werden.",
+      "data_root_invalid": "Dieser Ordner kann kein Datenstamm sein.",
+      "data_root_node_not_found": "Dieser Knoten existiert im Cluster nicht.",
+      "data_root_node_not_ready": "Dieser Knoten ist nicht bereit.",
+      "data_root_check_failed": "Der Prüf-Pod konnte nicht in den Ordner schreiben. Die Details nennen den Grund.",
+      "data_root_check_timeout": "Der Prüf-Pod wurde nicht rechtzeitig fertig.",
+      "data_root_read_failed": "Der Datenstamm konnte nicht gelesen werden.",
+      "data_root_save_failed": "Der Datenstamm konnte nicht gespeichert werden."
+    }
+  }
+}

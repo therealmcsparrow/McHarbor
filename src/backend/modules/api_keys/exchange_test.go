@@ -7,10 +7,13 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"path/filepath"
 	"slices"
+	"sync"
 	"testing"
 	"time"
 
+	"github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 )
 
@@ -239,6 +242,67 @@ func TestExchangeCapsLiveChildrenPerParent(t *testing.T) {
 		t.Fatal(err)
 	}
 	mustExchange(t, svc, parent.ID, now)
+}
+
+// TestConcurrentExchangesNeverPassTheCap: exchanges racing at the cap cannot overshoot it. Ten
+// slots are left and thirty callers race for them, so exactly ten succeed and the rest are refused.
+func TestConcurrentExchangesNeverPassTheCap(t *testing.T) {
+	database, err := db.OpenSQLite(filepath.Join(t.TempDir(), "race.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := database.Close(); err != nil {
+			t.Errorf("closing test database: %v", err)
+		}
+	})
+	if err := db.Migrate(database, db.DriverSQLite); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := database.Exec(`INSERT INTO users (id, username, password_hash) VALUES ('user-1', 'carlo', 'x')`); err != nil {
+		t.Fatal(err)
+	}
+	svc := NewService(database, rbac.NewService(database))
+	now := time.Now().UTC()
+	parent := mustCreate(t, svc, &CreateAPIKeyInput{Name: "ci", Scopes: []string{"stacks.view"}})
+	for i := 0; i < MaxLiveChildren-10; i++ {
+		mustExchange(t, svc, parent.ID, now)
+	}
+
+	const callers = 30
+	var wg sync.WaitGroup
+	results := make(chan error, callers)
+	start := make(chan struct{})
+	for i := 0; i < callers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			_, err := svc.Exchange(context.Background(), parent.ID, &ExchangeAPIKeyInput{}, now)
+			results <- err
+		}()
+	}
+	close(start)
+	wg.Wait()
+	close(results)
+	granted, refused := 0, 0
+	for err := range results {
+		switch {
+		case err == nil:
+			granted++
+		case errors.Is(err, ErrExchangeTooMany):
+			refused++
+		default:
+			t.Errorf("an exchange failed for another reason: %v", err)
+		}
+	}
+	var live int
+	if err := database.QueryRow(`SELECT COUNT(*) FROM api_keys WHERE parent_id = ? AND is_active = 1`, parent.ID).Scan(&live); err != nil {
+		t.Fatal(err)
+	}
+	if granted != 10 || refused != callers-10 || live != MaxLiveChildren {
+		t.Fatalf("granted %d refused %d live %d, want 10 granted, %d refused and exactly %d live", granted, refused, live, callers-10, MaxLiveChildren)
+	}
 }
 
 // TestEphemeralKeysCannotBeEditedOrRotated: editing a child could widen it past its parent.

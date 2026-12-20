@@ -24,10 +24,13 @@ import (
 // only its own "<cluster id>/" scope, so two clusters linked to one environment never
 // close each other's pods.
 
+// availabilityTimeout bounds the client lookup of one cluster and, separately, each kind's listing;
+// a variable so a test can shorten it.
+var availabilityTimeout = 45 * time.Second
+
 const (
 	podSubjectType       = "k8s_pod"
 	availabilityInterval = time.Minute
-	availabilityTimeout  = 45 * time.Second
 	// availabilityPageSize is one List page; the feed follows continue tokens to the end,
 	// so a cluster of any size is recorded and reconciled whole.
 	availabilityPageSize = 500
@@ -138,9 +141,13 @@ func reportClusters(ctx context.Context, rec availabilityRecorder, get clusterCl
 			markAll(c, "cluster_unreachable")
 			continue
 		}
-		// Each kind stands alone: a cluster that denies listing deployments still reports its pods.
+		// Each kind stands alone: a cluster that denies listing deployments still reports its pods,
+		// and each has its own deadline, so a slow pod list does not leave the other kinds unknown.
 		for _, k := range availabilityKinds {
-			if err := reportClusterKind(pollCtx, rec, cs, c, k, time.Now()); err != nil {
+			kindCtx, kindCancel := context.WithTimeout(ctx, availabilityTimeout)
+			err := reportClusterKind(kindCtx, rec, cs, c, k, time.Now())
+			kindCancel()
+			if err != nil {
 				logger("kubernetes: availability report failed; marking the cluster's subjects unknown", "error", err, "cluster", c.ID, "subjectType", k.subjectType)
 				if merr := rec.MarkAvailabilityUnknown(ctx, c.EnvironmentID, k.subjectType, clusterScope(c), "cluster_unreachable", time.Now()); merr != nil {
 					logger("kubernetes: marking a cluster's subjects unknown failed", "error", merr, "cluster", c.ID, "subjectType", k.subjectType)

@@ -132,6 +132,19 @@ func (r *HookRefusal) Error() string {
 	return fmt.Sprintf("deploy refused: the before-deploy hook workflow %q (run %s) %s", r.WorkflowName, r.RunID, r.Outcome)
 }
 
+// MsgCode is the i18n code of the refusal, so a consumer that cannot import this module (a
+// GitOps promotion, a workflow node) stores the code and renders the message in its own language.
+func (r *HookRefusal) MsgCode() string { return string(r.Code) }
+
+// MsgArgs are the arguments of the refusal's message: the hook workflow's name for a refusal by
+// the hook, none for a loop guard.
+func (r *HookRefusal) MsgArgs() []any {
+	if r.Code == ErrStackDeployRefusedByHook {
+		return []any{r.WorkflowName}
+	}
+	return nil
+}
+
 // SetPermissionChecker sets how the hook settings check the caller's workflows.run grant, and
 // how a saved vault reference checks the saver's secrets.use.
 func (s *Service) SetPermissionChecker(c PermissionChecker) {

@@ -6,6 +6,7 @@ package scans
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 )
@@ -234,5 +235,41 @@ func TestSARIFOfAMissingScanIsNotFound(t *testing.T) {
 	svc, _ := newTestService(t)
 	if _, found, err := svc.SARIF(context.Background(), "nope"); err != nil || found {
 		t.Fatalf("found=%v err=%v, want not found without an error", found, err)
+	}
+}
+
+// TestSARIFHelpURIRefusesCredentialsAndInternalHosts: a reference link goes to the report's reader,
+// so only an http(s) link to a public DNS name without credentials survives.
+func TestSARIFHelpURIRefusesCredentialsAndInternalHosts(t *testing.T) {
+	keep := []string{
+		"https://avd.aquasec.com/nvd/cve-2024-1",
+		"http://example.test/CVE-OK",
+		"https://nvd.nist.gov/vuln/detail/CVE-2024-1#top",
+	}
+	for _, link := range keep {
+		if got := sarifHelpURI(link); got != link {
+			t.Errorf("%q = %q, want it kept", link, got)
+		}
+	}
+	drop := []string{
+		"https://user:pass@example.com/x",
+		"https://user@example.com/x",
+		"https://localhost/x",
+		"https://intranet/x",
+		"http://127.0.0.1/x",
+		"http://10.0.0.5:8080/x",
+		"http://[::1]/x",
+		"https://printer.local/x",
+		"https://git.corp.internal/x",
+		"https://example.com/a\nb",
+		"https://example.com/" + strings.Repeat("a", sarifMaxHelpURI),
+		"ftp://example.com/x",
+		"//example.com/x",
+		"",
+	}
+	for _, link := range drop {
+		if got := sarifHelpURI(link); got != "" {
+			t.Errorf("%q = %q, want it dropped", link, got)
+		}
 	}
 }

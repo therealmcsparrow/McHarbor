@@ -66,17 +66,6 @@ func (s *Service) Exchange(ctx context.Context, parentID string, in *ExchangeAPI
 		}
 	}
 
-	// A soft cap: two exchanges racing at the 50th child can both pass, which is harmless.
-	var live int
-	if err := s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM api_keys WHERE parent_id = ? AND is_active = 1 AND expires_at > ?`,
-		parent.ID, now.UTC().Format(time.RFC3339)).Scan(&live); err != nil {
-		return nil, fmt.Errorf("counting live exchanged keys: %w", err)
-	}
-	if live >= MaxLiveChildren {
-		return nil, ErrExchangeTooMany
-	}
-
 	roleIDs, scopes, err := s.childGrants(ctx, parent, in)
 	if err != nil {
 		return nil, err
@@ -102,6 +91,9 @@ func (s *Service) Exchange(ctx context.Context, parentID string, in *ExchangeAPI
 		scopes: scopes, cidrs: cidrs, expiresAt: &expiresAt, parentID: parent.ID, ephemeral: true, now: stamp,
 	}
 	err = inTx(ctx, s.db, func(tx *sql.Tx) error {
+		if err := capLiveChildren(ctx, tx, parent.ID, stamp); err != nil {
+			return err
+		}
 		if err := insertKeyRow(ctx, tx, &row); err != nil {
 			return err
 		}
@@ -114,6 +106,30 @@ func (s *Service) Exchange(ctx context.Context, parentID string, in *ExchangeAPI
 		return nil, err
 	}
 	return s.resultFor(ctx, id, plain)
+}
+
+// capLiveChildren enforces MaxLiveChildren inside the transaction that inserts the child. It first
+// writes the parent's row, which takes that row's write lock on every dialect and holds it until
+// commit, so concurrent exchanges of one parent run the count one after another and the 51st finds
+// the 50 before it. A parent deleted or deactivated meanwhile refuses the exchange.
+func capLiveChildren(ctx context.Context, tx *sql.Tx, parentID, now string) error {
+	locked, err := tx.ExecContext(ctx, `UPDATE api_keys SET updated_at = ? WHERE id = ? AND is_active = 1`, now, parentID)
+	if err != nil {
+		return fmt.Errorf("locking the calling key: %w", err)
+	}
+	if db.RowsAffected(locked) == 0 {
+		return ErrExchangeNotAllowed
+	}
+	var live int
+	if err := tx.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM api_keys WHERE parent_id = ? AND is_active = 1 AND expires_at > ?`,
+		parentID, now).Scan(&live); err != nil {
+		return fmt.Errorf("counting live exchanged keys: %w", err)
+	}
+	if live >= MaxLiveChildren {
+		return ErrExchangeTooMany
+	}
+	return nil
 }
 
 // childGrants resolves the child's roles and scopes. Leaving both out inherits both; naming

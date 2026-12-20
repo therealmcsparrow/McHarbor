@@ -131,3 +131,42 @@ func TestReportDeploymentsFollowsEveryPage(t *testing.T) {
 		t.Fatalf("recorded %d, reconciled %d, want %d each", len(rec.records), len(rec.reconciled[deploymentSubjectType+"|env-1|c1/"]), n)
 	}
 }
+
+// deadlineRecorder remembers the deadline of the context each kind reconciled under.
+type deadlineRecorder struct {
+	*fakeAvailability
+	deadlines map[string]time.Time
+}
+
+func (d *deadlineRecorder) ReconcileAvailability(ctx context.Context, env, subjectType, scope string, present []string, at time.Time) error {
+	if dl, ok := ctx.Deadline(); ok {
+		d.deadlines[subjectType] = dl
+	}
+	return d.fakeAvailability.ReconcileAvailability(ctx, env, subjectType, scope, present, at)
+}
+
+// TestReportClustersGivesEachKindItsOwnDeadline: a slow pod list uses up its own window only, so
+// deployments and statefulsets are listed under a later deadline and are not left unknown.
+func TestReportClustersGivesEachKindItsOwnDeadline(t *testing.T) {
+	cs := fake.NewClientset(deployment("web", 1, 1), statefulSet("db", 1, 1))
+	cs.PrependReactor("list", "pods", func(k8stesting.Action) (bool, runtime.Object, error) {
+		time.Sleep(150 * time.Millisecond)
+		return false, nil, nil
+	})
+	prev := availabilityTimeout
+	availabilityTimeout = 2 * time.Second
+	t.Cleanup(func() { availabilityTimeout = prev })
+	get := func(context.Context, string) (kubernetes.Interface, error) { return cs, nil }
+	rec := &deadlineRecorder{fakeAvailability: &fakeAvailability{}, deadlines: map[string]time.Time{}}
+	reportClusters(context.Background(), rec, get, []Cluster{{ID: "c1", EnvironmentID: "env-1", IsActive: true}}, func(string, ...any) {})
+	pods, deps, sets := rec.deadlines[podSubjectType], rec.deadlines[deploymentSubjectType], rec.deadlines[statefulSetSubjectType]
+	if pods.IsZero() || deps.IsZero() || sets.IsZero() {
+		t.Fatalf("a kind was not reconciled: %v", rec.deadlines)
+	}
+	if deps.Sub(pods) < 100*time.Millisecond || sets.Before(deps) {
+		t.Fatalf("deadlines pods %v deployments %v statefulsets %v: each kind needs its own window, started after the one before", pods, deps, sets)
+	}
+	if len(rec.marks) != 0 {
+		t.Fatalf("marked unknown: %v", rec.marks)
+	}
+}

@@ -193,7 +193,8 @@
     "cluster": "Cluster",
     "clusters": "Verbindingen",
     "gitops": "GitOps",
-    "policies": "Beleid"
+    "policies": "Beleid",
+    "deploy": "Uitrollen"
   },
   "clusters": {
     "title": "Clusterverbindingen",

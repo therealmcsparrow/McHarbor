@@ -1,0 +1,68 @@
+{
+  "deploy": {
+    "title": "Implantar",
+    "description": "Implanta uma carga de trabalho a partir de um modelo do McHarbor. Os dados ficam sob a raiz de dados do cluster, se houver uma, ou no armazenamento padrão do cluster.",
+    "dataRoot": {
+      "title": "Raiz de dados",
+      "description": "A pasta de um nó onde as cargas de modelo guardam os dados. Um volume vive num nó, então cada volume de modelo fica fixado ao nó em que a pasta foi verificada.",
+      "active": "Raiz de dados: {{root}}",
+      "pinned": "Os volumes estão fixados ao nó {{node}}.",
+      "validated": "Verificada em {{at}} por {{by}}.",
+      "none": "Nenhuma raiz de dados definida. Os modelos pedem armazenamento à StorageClass padrão do cluster.",
+      "rootLabel": "Pasta no nó",
+      "rootHint": "Um caminho absoluto como /srv/mcharbor. Os volumes ficam em <raiz>/k8s/<namespace>/<claim>. Pastas do sistema são recusadas.",
+      "nodeLabel": "Nó",
+      "nodePlaceholder": "Escolha um nó",
+      "nodeHint": "A verificação corre neste nó e cada volume fica fixado a ele.",
+      "save": "Verificar e guardar",
+      "clear": "Limpar",
+      "confirmTitle": "Definir a raiz de dados?",
+      "confirm": "Um Pod de curta duração corre no nó {{node}}, monta {{root}}, escreve e lê um ficheiro marcador e é eliminado. A raiz só é guardada se tudo passar. Os volumes existentes mantêm os caminhos.",
+      "confirmClearTitle": "Limpar a raiz de dados?",
+      "confirmClear": "As novas cargas de modelo usarão a StorageClass padrão do cluster. Os volumes existentes e os seus dados ficam onde estão.",
+      "toast": {
+        "saved": "Raiz de dados guardada."
+      }
+    },
+    "template": {
+      "title": "Modelo de Deployment",
+      "description": "Um contentor, uma réplica e um volume para os dados. O namespace tem de existir e um nome já usado é recusado.",
+      "name": "Nome",
+      "namespace": "Namespace",
+      "namespacePlaceholder": "Escolha um namespace",
+      "image": "Imagem",
+      "port": "Porta do contentor (opcional)",
+      "storageSize": "Tamanho do armazenamento",
+      "mountPath": "Caminho de montagem",
+      "env": "Variáveis de ambiente (opcional)",
+      "envHint": "Uma linha NOME=valor por variável. Apenas valores simples: não coloque segredos aqui.",
+      "preview": "Pré-visualizar",
+      "deploy": "Implantar",
+      "confirmTitle": "Implantar {{name}} em {{namespace}}?",
+      "confirmDescription": "Estes objetos são criados. Nada existe no cluster até confirmar.",
+      "storageRoot": "Os dados vão para {{path}} no nó {{node}}",
+      "storageRootHint": "Um volume hostPath fixado a esse nó, mantido quando o claim é eliminado. Um contentor que corre sem root pode precisar da pasta preparada.",
+      "storageDefault": "O armazenamento vem da StorageClass padrão do cluster.",
+      "objects": "Objetos",
+      "manifest": "Manifesto",
+      "toast": {
+        "deployed": "Carga de trabalho implantada."
+      }
+    }
+  },
+  "err": {
+    "kubernetes": {
+      "template_invalid": "O modelo não é válido. O detalhe indica o campo.",
+      "template_namespace_missing": "Esse namespace não existe.",
+      "template_exists": "Já existe um objeto com esse nome. Escolha outro.",
+      "template_failed": "A implantação do modelo falhou.",
+      "data_root_invalid": "Essa pasta não pode ser uma raiz de dados.",
+      "data_root_node_not_found": "Esse nó não existe no cluster.",
+      "data_root_node_not_ready": "Esse nó não está Ready.",
+      "data_root_check_failed": "O Pod de verificação não conseguiu escrever na pasta. O detalhe indica o motivo.",
+      "data_root_check_timeout": "O Pod de verificação não terminou a tempo.",
+      "data_root_read_failed": "A leitura da raiz de dados falhou.",
+      "data_root_save_failed": "A gravação da raiz de dados falhou."
+    }
+  }
+}

@@ -1948,7 +1948,7 @@ func (s *Service) runDockerCompose(ctx context.Context, args []string, projectPa
 	// back to the database, logged, or returned in a response.
 	resolved, composeFile, err := s.resolveSecrets(ctx, projectPath, envVars, envID)
 	if err != nil {
-		return &ComposeResult{Success: false, Error: deploySecretError(ctx, err)}
+		return &ComposeResult{Success: false, Error: s.deploySecretError(ctx, err)}
 	}
 	if code := s.composePreflightRefusal(ctx, envID); code != "" {
 		return &ComposeResult{Success: false, Error: i18n.T(i18n.FromContext(ctx), code)}
