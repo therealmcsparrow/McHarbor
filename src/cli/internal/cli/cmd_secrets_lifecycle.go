@@ -30,6 +30,7 @@ func secretPath(id string) string { return "/api/secrets/" + url.PathEscape(id) 
 func addSecretsLifecycleCommands(sx *cobra.Command, g *globals) {
 	sx.AddCommand(secretsListCommand(g), secretsSetCommand(g), secretsFolderCommand(g))
 	addSecretsPolicyCommands(sx, g)
+	addSecretsMoveReviewCommands(sx, g)
 }
 
 func secretsListCommand(g *globals) *cobra.Command {
@@ -39,7 +40,8 @@ func secretsListCommand(g *globals) *cobra.Command {
 		Use: "list", Aliases: []string{"ls"}, Short: "List vault secrets (metadata only, never values)", Args: cobra.NoArgs,
 		Long: "list shows the secrets you may see in the --env environment plus the global ones. Folders whose\n" +
 			"access does not include you are left out. --due rotation|expiring|expired keeps the secrets past\n" +
-			"their rotation interval, expiring within 14 days, or expired.",
+			"their rotation interval, expiring within 14 days, or expired. REVIEW says \"review links\" for a secret moved\n" +
+			"while in use (see secrets move-review).",
 		Example: "  mcharbor secrets list --due rotation\n  mcharbor secrets list --folder prod/db --tag pci",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			switch due {
@@ -47,7 +49,11 @@ func secretsListCommand(g *globals) *cobra.Command {
 			default:
 				return usageError("--due must be rotation, expiring or expired, not %q", due)
 			}
-			return g.runList(cmd, "secretsList", func(ctx context.Context, a *API) (*http.Response, error) {
+			p, err := g.printer()
+			if err != nil {
+				return err
+			}
+			v, err := g.fetch(cmd, "secretsList", func(ctx context.Context, a *API) (*http.Response, error) {
 				q := a.stackQuery()
 				q.Set("per_page", "1000")
 				for k, v := range map[string]string{"folder": folder, "due": due, "search": search} {
@@ -59,9 +65,20 @@ func secretsListCommand(g *globals) *cobra.Command {
 					q.Add("tag", t)
 				}
 				return a.rawGet(ctx, secretsListPath, q, map[string]string{"Accept": jsonContent})
-			}, []Column{
+			})
+			if err != nil {
+				return err
+			}
+			rows := listItems(v)
+			for _, row := range rows {
+				if flagged, _ := row["moveReview"].(bool); flagged {
+					row["reviewText"] = "review links"
+				}
+			}
+			return p.List(rows, []Column{
 				{Header: "NAME", Path: "name"}, {Header: "FOLDER", Path: "group"}, {Header: "SCOPE", Path: "scope"},
 				{Header: "TAGS", Path: "tags"}, {Header: "EXPIRES", Path: "expiresAt"}, {Header: "ROTATION DUE", Path: "rotationDueAt"},
+				{Header: "REVIEW", Path: "reviewText"},
 			})
 		},
 	}

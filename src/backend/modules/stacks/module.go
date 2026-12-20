@@ -42,6 +42,7 @@ func init() {
 		// application's lifetime.
 		r.OnStart(func(context.Context) error {
 			if mounted != nil {
+				mounted.SweepComposeRuns()
 				mounted.StartSecretReferenceSeed(app.ContextOrBackground(), app.AuditLog) //nolint:contextcheck // the retries outlive boot; the app context ends them
 			}
 			return nil
