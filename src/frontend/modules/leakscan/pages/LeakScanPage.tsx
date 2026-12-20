@@ -10,6 +10,7 @@ import { ErrorState } from '@resources/components/ui/ErrorState';
 import { Select } from '@resources/components/ui/Select';
 import { TablePage } from '@resources/layout/TablePage';
 import { useEnvironmentStore } from '@resources/stores/environment';
+import { tableDefaultPageSize } from '@resources/components/TablePagination';
 import { PERM } from '@core/auth/permissionKeys';
 import { AcknowledgeFindingDialog } from '../components/AcknowledgeFindingDialog';
 import { ReplaceLiteralDialog } from '../components/ReplaceLiteralDialog';
@@ -23,7 +24,13 @@ export default function LeakScanPage() {
   const navigate = useNavigate();
   const envId = useEnvironmentStore((s) => s.currentId);
   const [statusFilter, setStatusFilter] = useState<LeakStatus | ''>('open');
-  const findings = useLeakFindings({ status: statusFilter, envId });
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(tableDefaultPageSize);
+  const findings = useLeakFindings({ status: statusFilter, envId, page, perPage: pageSize });
+  const total = findings.data?.total ?? 0;
+  const totalPages = Math.max(findings.data?.total_pages ?? 1, 1);
+  const shown = findings.data?.items.length ?? 0;
+  const rangeFrom = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const run = useRunLeakScan();
   const [acknowledging, setAcknowledging] = useState<LeakFinding | null>(null);
   const [replacing, setReplacing] = useState<LeakFinding | null>(null);
@@ -54,7 +61,10 @@ export default function LeakScanPage() {
         filters={
           <Select
             value={statusFilter}
-            onChange={(value) => setStatusFilter(STATUSES.find((s) => s === value) ?? '')}
+            onChange={(value) => {
+              setStatusFilter(STATUSES.find((s) => s === value) ?? '');
+              setPage(1);
+            }}
             options={[
               { value: '', label: t('filter.all') },
               ...STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) })),
@@ -69,7 +79,21 @@ export default function LeakScanPage() {
           refresh: { onRefresh: () => void findings.refetch(), isFetching: findings.isFetching },
         }}
         columns={columns}
-        data={findings.data ?? []}
+        data={findings.data?.items ?? []}
+        pagination={{
+          mode: 'server',
+          page,
+          totalPages,
+          pageSize,
+          total,
+          from: rangeFrom,
+          to: shown === 0 ? 0 : rangeFrom + shown - 1,
+          onPageChange: (next) => setPage(Math.min(Math.max(Math.trunc(next), 1), totalPages)),
+          onPageSizeChange: (next) => {
+            setPageSize(next);
+            setPage(1);
+          },
+        }}
         loading={findings.isLoading}
         empty={{ title: t('empty.title'), description: t('empty.description') }}
         getRowId={(f) => f.id}
