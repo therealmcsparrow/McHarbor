@@ -32,8 +32,9 @@ user or to a group the user belongs to.
 | Granted by | Every source, e.g. "Role Operator via group Ops, in Production", "Elevation until …", "Deny override, global" |
 
 The two columns can differ because route gates and handler checks read only per-user deny overrides, never grants: a live
-deny refuses the route, while a grant is consulted only by the policy engine (`Authorize`). A deny on one key of an "any of" route is
-bypassed by holding another listed key, and a stack-scoped deny does not match an environment-wide gate (see
+deny refuses the route, while a grant is consulted only by the policy engine (`Authorize`). A deny on any key of an "any of" route
+closes it even when another listed key is held, an open break-glass session sets per-user denies aside (each use is
+audited as `break_glass.deny_overridden`, and "With overrides" then follows the break-glass grant), and a stack-scoped deny does not match an environment-wide gate (see
 [Permissions](../../../api/conventions/permissions.md#per-user-deny-overrides)). An override bound to one resource is
 shown as "only for &lt;resource&gt;" and changes neither column.
 

@@ -134,6 +134,11 @@ func (s *Service) evaluateGate(ctx context.Context, in SimulateInput, stack stri
 			res.Allowed = true
 		}
 	}
+	// A live per-user deny on any key of an any-of gate closes it, as the route gate
+	// decides. The account-scope self-service gate is left out: a session passes it.
+	if gate.Any && gate.Scope != rbac.ScopeAccount {
+		res.Allowed = rbac.AnyOfAllowed(res.Decisions)
+	}
 	if gate.Scope == rbac.ScopeAccount && len(gate.Keys) == 0 {
 		exp, err := s.explain.Explain(ctx, rbac.ExplainRequest{UserID: in.UserID, Permission: rbac.PermAccountManage, Scope: rbac.ScopeGlobal})
 		if err != nil {
