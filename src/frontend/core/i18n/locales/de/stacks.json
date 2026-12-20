@@ -467,6 +467,8 @@
     "vaultDenied": "Werte im Tresor zu speichern erfordert die Rechte secrets.manage und secrets.use",
     "vaultExists": "Ein Tresor-Secret mit dem Namen {{name}} existiert bereits",
     "linkExisting": "{{name}} verknüpfen, statt es anzulegen",
+    "acceptDifferent": "Den Wert des Secrets übernehmen, falls er von der Datei abweicht",
+    "acceptDifferentAria": "Den Wert des Tresor-Secrets für {{key}} beibehalten, auch wenn er von der Datei abweicht",
     "renameToContinue": "Verknüpfen Sie es oder benennen Sie diese Zeile um, um fortzufahren",
     "vaultNameInvalid": "Verwenden Sie Großbuchstaben, Ziffern und Unterstriche und beginnen Sie mit einem Buchstaben",
     "errorsTitle": "Diese Zeilen können nicht gelesen werden",

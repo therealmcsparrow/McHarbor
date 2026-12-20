@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/inapp"
 	"github.com/therealmcsparrow/mcharbor/core/notifyprefs"
 )
@@ -60,14 +61,11 @@ func (s *SettingsStore) SetSoloReveal(ctx context.Context, on bool) error {
 // NotifySoloRevealChanged tells every administrator in-app that the switch moved, so turning
 // it on is never silent.
 func (s *SettingsStore) NotifySoloRevealChanged(ctx context.Context, username string, on bool) error {
-	state := "off"
-	if on {
-		state = "on"
-	}
+	title, body := soloRevealNotice(i18n.FromContext(ctx), username, on)
 	err := inapp.CreateBroadcastContext(ctx, s.db, inapp.Record{
 		Level:      "warning",
-		Title:      "Solo reveal turned " + state,
-		Message:    username + " turned solo reveal " + state + ": administrators can now " + soloNotice(on) + ".",
+		Title:      title,
+		Message:    body,
 		EntityType: "secret_settings",
 		EntityID:   soloRevealKey,
 		ItemKey:    notifyprefs.AreaSecrets + "." + notifyprefs.ActionUpdated,
@@ -76,11 +74,4 @@ func (s *SettingsStore) NotifySoloRevealChanged(ctx context.Context, username st
 		return fmt.Errorf("insert solo-reveal notification: %w", err)
 	}
 	return nil
-}
-
-func soloNotice(on bool) string {
-	if on {
-		return "read secret values without a second person approving"
-	}
-	return "read secret values only through an approved elevation"
 }

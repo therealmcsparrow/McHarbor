@@ -6,12 +6,15 @@ package workflows
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 	"testing"
 	"time"
 
 	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
 	wfc "github.com/therealmcsparrow/mcharbor/core/contracts/workflows"
 	"github.com/therealmcsparrow/mcharbor/core/hooks"
+	"github.com/therealmcsparrow/mcharbor/core/i18n"
 )
 
 type fakeDeployer struct {
@@ -64,6 +67,33 @@ func TestStackDeployNodeReportsARefusedDeploy(t *testing.T) {
 	}
 	if payload, _ := out["payload"].(map[string]interface{}); payload["output"] != "deploy refused: the before-deploy hook failed" {
 		t.Fatalf("the refusal must reach the workflow: %v", out["payload"])
+	}
+}
+
+// codedRefusal is a deploy refusal that names its i18n code, as the stacks module's hook refusals do.
+type codedRefusal struct {
+	code string
+	args []any
+}
+
+func (c codedRefusal) Error() string   { return "deploy refused (english fallback)" }
+func (c codedRefusal) MsgCode() string { return c.code }
+func (c codedRefusal) MsgArgs() []any  { return c.args }
+
+// TestStackDeployNodeRendersACodedRefusalInTheRunsLanguage: a refusal that carries an i18n code
+// reaches the payload as that code plus the message in the run's language, not its English fallback.
+func TestStackDeployNodeRendersACodedRefusalInTheRunsLanguage(t *testing.T) {
+	refusal := codedRefusal{code: "err.stack.deploy_refused_by_hook", args: []any{"pre-flight"}}
+	s := &Service{logger: quietFwdLogger(), stackDeployer: &fakeDeployer{err: fmt.Errorf("deploying: %w", refusal)}}
+	ctx := i18n.WithLang(context.Background(), i18n.NL)
+	_, out, err := s.executeStackManage(ctx, deployNode(), NewMsg(nil), "env1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload, _ := out["payload"].(map[string]interface{})
+	got, _ := payload["output"].(string)
+	if payload["code"] != refusal.code || !strings.Contains(got, "pre-flight") || got == refusal.Error() || got != i18n.Tf(i18n.NL, i18n.MsgCode(refusal.code), "pre-flight") {
+		t.Fatalf("payload = %v, want the code and the Dutch message naming the workflow", payload)
 	}
 }
 

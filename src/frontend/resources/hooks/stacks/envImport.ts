@@ -38,7 +38,7 @@ export type EnvImportPreview = {
   vaultAllowed: boolean;
 };
 
-export type EnvImportVaultRow = { key: string; name: string; link: boolean };
+export type EnvImportVaultRow = { key: string; name: string; link: boolean; acceptDifferent?: boolean };
 
 export type EnvImportRequest = {
   text: string;

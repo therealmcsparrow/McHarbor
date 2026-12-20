@@ -10,6 +10,13 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-20 23:09 — McHarbor 2026.12.03 — Nits batch 4: vault names, import link option, SARIF links
+
+### Changed
+- `screens/stacks/env-import.md` — the review step offers "Keep the secret's value if it differs from the file" on a linked row.
+- A stack deploy or a workflow node refused for an expired vault secret names the secret only to someone who may view it in the vault; anyone else is told a secret has expired. The solo-reveal notice to administrators is written in the language of the administrator who moved the switch.
+- SARIF export drops a reference link with credentials, an IP address, a single-label or private-network host. A GitOps promotion and the workflow stack-deploy node show a deploy-hook refusal in the reader's language, with its code.
+
 ## 2026-12-20 20:15 — McHarbor 2026.12.03 — Kubernetes: deploy from a template, per-cluster data root
 
 ### Added

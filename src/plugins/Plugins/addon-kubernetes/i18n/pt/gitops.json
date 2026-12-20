@@ -51,6 +51,28 @@
       "ready": "Pronto",
       "sources": "+{{count}} origens"
     },
+    "argo": {
+      "sync": {
+        "Synced": "Sincronizado",
+        "OutOfSync": "Dessincronizado",
+        "Unknown": "Desconhecido"
+      },
+      "health": {
+        "Healthy": "Saudável",
+        "Progressing": "Em curso",
+        "Degraded": "Degradado",
+        "Suspended": "Suspenso",
+        "Missing": "Em falta",
+        "Unknown": "Desconhecido"
+      },
+      "phase": {
+        "Running": "Em execução",
+        "Succeeded": "Bem-sucedido",
+        "Failed": "Falhou",
+        "Error": "Erro",
+        "Terminating": "A terminar"
+      }
+    },
     "reasons": {
       "not_ready": "Não pronto",
       "revision_behind": "A revisão aplicada está atrás da origem",
