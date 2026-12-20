@@ -499,15 +499,6 @@ func chainEdges(ctx context.Context, starts []string, p string) []chainEdge {
 	return edges
 }
 
-// chainsReaching names every start whose backing chain reaches p or a path beneath it.
-func chainsReaching(ctx context.Context, starts []string, p string) []string {
-	var hits []string
-	for _, edge := range chainEdges(ctx, starts, p) {
-		hits = append(hits, edge.start+" backs onto "+edge.backing)
-	}
-	return hits
-}
-
 // rebaseTarget is the copy a linked clone can be repointed at before its base is purged: the
 // base's counterpart in the copy of a location moved with its source kept. It answers false for
 // a record that is a single volume (its copy may be renamed), a base with no copy, and an image a
