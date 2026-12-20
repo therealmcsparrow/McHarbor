@@ -5,7 +5,7 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "addon-swarm"
 name:     "Docker Swarm"
-version:  "2026.12.03"
+version:  "2026.12.04"
 author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"
@@ -15,7 +15,7 @@ description: >-
   swarm stacks and overlay networks — with cluster init, join, leave,
   join-token and unlock-key lifecycle, service scaling, rolling restarts and
   rollback. Swarm is discovered by probing the daemon an environment is
-  already connected to, so the add-on stores nothing and needs no credentials
+  already connected to, so the add-on stores only imported stacks waiting to be deployed and needs no credentials
   of its own.
 
 mcharbor: ">=2026.12.03"
@@ -33,6 +33,11 @@ permissions:
   # whether or not Reporting is installed, and the types only become reachable
   # once it is.
   - reporting.adapter.register
+  # One table, plugin_addon_swarm_stack_drafts: stacks the host importer
+  # recorded through the stack-import capability and nobody deployed yet. The
+  # env text of a draft is encrypted with the host key.
+  - db.migrations.run
+  - encryption.handle.read
 
 # The twenty keys the host carried, unchanged.
 #
@@ -176,7 +181,7 @@ adds_permissions:
     scope:    "stack"
     category: "Plugins"
     label:    "Deploy Swarm stacks"
-    description: "Allows deploying a Compose file as a Swarm stack."
+    description: "Allows deploying a Compose file as a Swarm stack, recording an imported stack without deploying it, and deploying or discarding such a stack."
   - key:      "swarm_stacks.delete"
     presets:      [operator]
     scope:    "env"
@@ -195,6 +200,16 @@ consumes_permissions: []
 
 contributes:
   capabilities:
+    # The host stack importer records a Portainer Swarm stack here, stopped:
+    # the import route stores the compose file and its env as a draft, and the
+    # Stacks page deploys it later. Gated by swarm_stacks.manage, which the
+    # host re-checks before it calls the route as the operator.
+    - kind: stack-import
+      subject_type: swarm
+      i18n_ns: swarm
+      label_key: stackImport.label
+      routes:
+        import: "/api/swarm/stacks/import"
     - kind: maintenance-drain
       subject_type: swarm_service
       i18n_ns: swarm
@@ -584,6 +599,27 @@ contributes:
       audit_required: true
       audit_action: "plugin.swarm.stack.removed"
       audit_entity_type: "swarm_stack"
+    - method: POST
+      path: "/api/swarm/stacks/import"
+      requires_permission: "swarm_stacks.manage"
+      audit_required: true
+      audit_action: "plugin.swarm.stack.imported"
+      audit_entity_type: "swarm_stack"
+    - method: GET
+      path: "/api/swarm/stack-drafts"
+      requires_permission: "swarm_stacks.view"
+    - method: POST
+      path: "/api/swarm/stack-drafts/{id}/deploy"
+      requires_permission: "swarm_stacks.manage"
+      audit_required: true
+      audit_action: "plugin.swarm.stack.deployed"
+      audit_entity_type: "swarm_stack"
+    - method: DELETE
+      path: "/api/swarm/stack-drafts/{id}"
+      requires_permission: "swarm_stacks.manage"
+      audit_required: true
+      audit_action: "plugin.swarm.stack.draft_removed"
+      audit_entity_type: "swarm_stack"
 
     # --- overlay networks --------------------------------------------------
     - method: GET
@@ -649,11 +685,11 @@ contributes:
     - "swarm-overview"
     - "swarm-event"
 
-  # No migrations. Swarm never had a table: the cluster is state on the Docker
-  # daemon, discovered by a capability probe. That is what makes this the
-  # cheapest of the add-on migrations — nothing to hand over, nothing to
-  # re-encrypt, nothing to roll back.
-  migrations: []
+  # Swarm itself still has no table: the cluster is state on the Docker
+  # daemon, discovered by a capability probe. The one table is the stack
+  # drafts the host importer records (backend/stack_drafts.go).
+  migrations:
+    - "migrations/0001_stack_drafts.sql"
 
   i18n_namespaces:
     - "swarm"

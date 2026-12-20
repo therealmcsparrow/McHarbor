@@ -127,6 +127,7 @@
     "deployAllDescription": "Dit voert compose up uit voor elke geïmporteerde stack in zijn doelomgeving, één voor één.",
     "deployed": "Uitrol gestart",
     "openStack": "Stack openen",
+    "recordedIn": "Vastgelegd in {{provider}}, niet uitgerold. Rol hem daar uit.",
     "readOnly": "Deze sessie is {{status}} en kan niet meer worden gewijzigd."
   },
   "item": {
@@ -196,6 +197,21 @@
     "version_unknown": "De versie van de tool kon niet worden gelezen; de mapindeling is gelezen als een ondersteunde versie.",
     "registry_passwords_api": "Via de API gelezen registers hebben hun wachtwoord opnieuw nodig."
   },
+  "provider": {
+    "title": "Vastgelegd in",
+    "hint": "Een {{type}}-stack wordt door een plug-in vastgelegd, niet gestart: je rolt hem later uit vanaf de pagina van die plug-in.",
+    "plugin": "Plug-in",
+    "choose": "Kies een plug-in",
+    "denied": "Je rol mist {{key}}, die de import van deze plug-in nodig heeft.",
+    "cluster": "Doelcluster",
+    "chooseCluster": "Kies een cluster",
+    "targetsFailed": "De clusters konden niet worden opgehaald. Daarvoor is {{key}} nodig.",
+    "namespace": "Kubernetes-namespace",
+    "namespaceFrom": "Portainer rolde hem uit naar {{namespace}}.",
+    "stopped": "Er wordt niets uitgerold of toegepast wanneer deze stack wordt geïmporteerd.",
+    "none": "Geen geïnstalleerde plug-in kan een {{type}}-stack opnemen, dus deze stack kan niet worden geïmporteerd. Installeer de plug-in die {{type}} beheert om hem gestopt te importeren.",
+    "unknown": "de plug-in"
+  },
   "findings": {
     "invalid_compose": "Het compose-bestand kan niet worden gelezen.",
     "container_name": "Zet een vaste containernaam ({{detail}}), die botst als de oude container nog bestaat.",
@@ -216,6 +232,12 @@
     "shared_env": "Neemt gedeelde variabelen uit {{detail}}.",
     "in_use": "{{detail}} draaiende containers van de oude stack.",
     "stack_type_not_supported": "{{detail}}-stacks worden getoond maar niet geïmporteerd in deze release: daarvoor moet de {{detail}}-plug-in een stack kunnen aannemen.",
+    "stack_import_unavailable": "Geen geïnstalleerde plug-in kan een {{detail}}-stack opnemen. Installeer de plug-in die {{detail}} beheert en open deze controle opnieuw.",
+    "stack_import_no_provider": "Kies waar deze stack wordt vastgelegd.",
+    "stack_import_provider_missing": "De gekozen plug-in ({{detail}}) is niet meer geïnstalleerd. Kies een andere.",
+    "no_target_cluster": "Kies het cluster waarvoor deze stack wordt vastgelegd.",
+    "invalid_namespace": "De namespace moet een DNS-label in kleine letters van hoogstens 63 tekens zijn.",
+    "env_not_carried": "Kubernetes-stacks hebben geen variabelen; de Portainer-variabelen van deze stack worden niet geïmporteerd.",
     "file_missing": "Het compose-bestand is niet in de bron gevonden.",
     "git_unsaved_changes": "Portainer heeft niet-opgeslagen wijzigingen voor deze Git-stack en gaf het bestand daarom niet terug.",
     "file_too_large": "Het compose-bestand is groter dan 1 MiB.",

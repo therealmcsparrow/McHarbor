@@ -308,8 +308,8 @@ func TestBackupLayoutsAndFormats(t *testing.T) {
 				g.Commit != "h1" || g.Username != "bob" || !g.HasCredentials || items["newgit"].GitPassword != "git-pw" || !strings.Contains(items["newgit"].Compose, "ng") {
 				t.Fatalf("%s: workflow-held git source: %+v", name, items["newgit"])
 			}
-			if items["swarmy"].SkipReason != skipStackType || items["swarmy"].StackType != StackSwarm {
-				t.Fatalf("%s: swarm must be listed and skipped", name)
+			if items["swarmy"].SkipReason != "" || items["swarmy"].StackType != StackSwarm {
+				t.Fatalf("%s: a swarm stack is staged for a stack-import plugin", name)
 			}
 			reg := items["private"].Registry
 			if reg == nil || reg.NeedsPassword || reg.Password != "regpass" {

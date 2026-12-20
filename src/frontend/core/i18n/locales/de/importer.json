@@ -127,6 +127,7 @@
     "deployAllDescription": "Damit läuft compose up für jeden importierten Stack in seiner Zielumgebung, einer nach dem anderen.",
     "deployed": "Ausrollen gestartet",
     "openStack": "Stack öffnen",
+    "recordedIn": "In {{provider}} erfasst, nicht bereitgestellt. Stelle ihn dort bereit.",
     "readOnly": "Diese Sitzung ist {{status}} und kann nicht mehr geändert werden."
   },
   "item": {
@@ -196,6 +197,21 @@
     "version_unknown": "Die Version des Werkzeugs konnte nicht gelesen werden; die Ordnerstruktur wurde als unterstützte Version gelesen.",
     "registry_passwords_api": "Über die API gelesene Registrys brauchen ihre Passwörter erneut."
   },
+  "provider": {
+    "title": "Erfasst in",
+    "hint": "Ein {{type}}-Stack wird von einem Plugin erfasst, nicht gestartet: Du stellst ihn später auf der Seite dieses Plugins bereit.",
+    "plugin": "Plug-in",
+    "choose": "Plugin wählen",
+    "denied": "Deiner Rolle fehlt {{key}}, das der Import dieses Plugins braucht.",
+    "cluster": "Zielcluster",
+    "chooseCluster": "Cluster wählen",
+    "targetsFailed": "Die Cluster konnten nicht aufgelistet werden. Dafür ist {{key}} nötig.",
+    "namespace": "Kubernetes-Namespace",
+    "namespaceFrom": "Portainer hat ihn in {{namespace}} bereitgestellt.",
+    "stopped": "Beim Import dieses Stacks wird nichts bereitgestellt oder angewendet.",
+    "none": "Kein installiertes Plugin kann einen {{type}}-Stack aufnehmen, daher kann dieser Stack nicht importiert werden. Installiere das Plugin, das {{type}} verwaltet, um ihn gestoppt zu importieren.",
+    "unknown": "seinem Plugin"
+  },
   "findings": {
     "invalid_compose": "Die Compose-Datei kann nicht gelesen werden.",
     "container_name": "Setzt einen festen Containernamen ({{detail}}), der kollidiert, wenn der alte Container noch existiert.",
@@ -216,6 +232,12 @@
     "shared_env": "Übernimmt gemeinsame Variablen aus {{detail}}.",
     "in_use": "{{detail}} laufende Container des alten Stacks.",
     "stack_type_not_supported": "{{detail}}-Stacks werden aufgeführt, in dieser Version aber nicht importiert: Dafür muss das {{detail}}-Plugin einen Stack annehmen können.",
+    "stack_import_unavailable": "Kein installiertes Plugin kann einen {{detail}}-Stack aufnehmen. Installiere das Plugin, das {{detail}} verwaltet, und öffne diese Prüfung erneut.",
+    "stack_import_no_provider": "Wähle, wo dieser Stack erfasst wird.",
+    "stack_import_provider_missing": "Das gewählte Plugin ({{detail}}) ist nicht mehr installiert. Wähle ein anderes.",
+    "no_target_cluster": "Wähle den Cluster, für den dieser Stack erfasst wird.",
+    "invalid_namespace": "Der Namespace muss ein DNS-Label in Kleinbuchstaben mit höchstens 63 Zeichen sein.",
+    "env_not_carried": "Kubernetes-Stacks haben keine Variablen; die Portainer-Variablen dieses Stacks werden nicht importiert.",
     "file_missing": "Die Compose-Datei wurde in der Quelle nicht gefunden.",
     "git_unsaved_changes": "Portainer hält ungespeicherte Änderungen für diesen Git-Stack und hat die Datei daher nicht geliefert.",
     "file_too_large": "Die Compose-Datei ist größer als 1 MiB.",

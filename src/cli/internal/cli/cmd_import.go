@@ -35,6 +35,7 @@ var importItemColumns = []Column{
 	{Header: "KIND", Path: "kind"},
 	{Header: "NAME", Path: "name"},
 	{Header: "TARGET", Path: "targetEnvironmentId"},
+	{Header: "PROVIDER", Path: "choices.provider"},
 	{Header: "DECISION", Path: "decision"},
 	{Header: "STATE", Path: "state"},
 	{Header: "ERROR", Path: "lastErrorMessage"},
@@ -304,7 +305,9 @@ func importApplyCommand(g *globals) *cobra.Command {
 			"choices saved in the review: credential-looking values go to the vault, bind mounts point\n" +
 			"at the original folder. Each stack is all or nothing. Nothing is started. Needs\n" +
 			"stacks.manage on each target, secrets.manage and secrets.use for vault rows, and\n" +
-			"registry.manage for registries.",
+			"registry.manage for registries. A Swarm or Kubernetes stack is recorded, not deployed, in the\n" +
+			"plugin chosen in the review (PROVIDER in `import show`, with its cluster and namespace), and\n" +
+			"needs that plugin's own import key instead of stacks.manage.",
 		Example: "  mcharbor import apply c9k2l\n  mcharbor import apply c9k2l --stack web --stack db",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -329,10 +332,17 @@ func importApplyCommand(g *globals) *cobra.Command {
 				return p.Object(v, nil)
 			}
 			results, _ := lookup(v, "results").([]any)
-			failed := 0
+			failed, compose := 0, 0
 			for _, r := range results {
 				name := render(lookup(r, "name"))
 				if ok, _ := lookup(r, "ok").(bool); ok {
+					if provider := render(lookup(r, "provider")); provider != "" {
+						p.Message("%s %s: recorded in %s as %s, not deployed", render(lookup(r, "kind")), name, provider, render(lookup(r, "stack")))
+						continue
+					}
+					if render(lookup(r, "kind")) == "stack" {
+						compose++
+					}
 					p.Message("%s %s: created (vault: %s)", render(lookup(r, "kind")), name, joinRendered(asSlice(lookup(r, "secrets"))))
 					continue
 				}
@@ -346,8 +356,10 @@ func importApplyCommand(g *globals) *cobra.Command {
 			if failed > 0 {
 				return fmt.Errorf("%d of %d items were not imported", failed, len(results))
 			}
-			if len(results) > 0 {
+			if compose > 0 {
 				p.Message("Nothing was started. Deploy each stack with `mcharbor stack up <name>`.")
+			} else if len(results) > 0 {
+				p.Message("Nothing was started.")
 			}
 			return nil
 		},

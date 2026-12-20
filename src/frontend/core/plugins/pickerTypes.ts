@@ -61,7 +61,7 @@ export type PluginCapability = {
   link?: string;
   /** A log-store's label filters, each titled by `labelKey` in the capability's `labelNs`. */
   filters?: PluginLogStoreFilter[];
-  /** A log-store's or kubernetes-apply's route keys, resolved from the manifest: route name to required key. */
+  /** A log-store's, kubernetes-apply's or stack-import's route keys, resolved from the manifest: route name to required key. */
   routePermissions?: Record<string, string>;
 };
 

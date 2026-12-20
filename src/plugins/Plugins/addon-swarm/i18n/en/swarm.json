@@ -75,6 +75,24 @@
     "empty": "No stacks are deployed.",
     "deploy": "Deploy stack"
   },
+  "stackDrafts": {
+    "title": "Imported, not deployed",
+    "description": "Stacks the stack importer recorded on this environment. Nothing runs until you deploy one; its stored variables are substituted into the Compose file first.",
+    "noOrigin": "Imported stack",
+    "envKeys_one": "{{count}} variable",
+    "envKeys_other": "{{count}} variables",
+    "deploy": "Deploy",
+    "deployLabel": "Deploy {{name}}",
+    "deployTitle": "Deploy {{name}}?",
+    "deployDescription": "The stack's services are created on the Swarm with its stored variables substituted. The imported copy is removed once the deploy succeeds.",
+    "remove": "Discard",
+    "removeLabel": "Discard {{name}}",
+    "removeTitle": "Discard {{name}}?",
+    "removeDescription": "The imported stack and its stored variables are deleted. Nothing was deployed, so nothing in the cluster changes."
+  },
+  "stackImport": {
+    "label": "Docker Swarm"
+  },
   "networks": {
     "title": "Overlay networks",
     "description": "{{count}} swarm-scoped network(s).",
@@ -380,6 +398,7 @@
     "deployFailed": "The stack could not be deployed."
   },
   "toast": {
+    "stackDraftRemoved": "Imported stack discarded",
     "initialised": "Swarm initialised",
     "joined": "Joined the Swarm",
     "left": "Left the Swarm",

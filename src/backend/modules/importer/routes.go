@@ -29,9 +29,9 @@ func Mount(app *router.AppDeps, h *Handler) {
 			r.With(manage).Get("/{id}", h.HandleGet, apispec.Response(SessionDetail{}),
 				apispec.Describe("Returns a session with every stack and registry, its findings and choices. Credential-looking values are masked and registry passwords are never returned."))
 			r.With(manage).Put("/{id}/items/{itemId}", h.HandleUpdateItem, apispec.Request(ItemUpdate{}),
-				apispec.Describe("Saves one item's review: decision, target environment, name, vault rows, mount choices, Git mode, or a registry's password."))
+				apispec.Describe("Saves one item's review: decision, target environment, name, vault rows, mount choices, Git mode, a registry's password, or a Swarm or Kubernetes stack's provider, cluster and namespace."))
 			r.With(manage).Post("/{id}/apply", h.HandleApply, apispec.Request(ApplyRequest{}), apispec.Response(ApplyResult{}),
-				apispec.Describe("Creates the approved stacks (stopped) and registries. Each item re-checks stacks.manage, secrets.manage and secrets.use, or registry.manage, and each stack is all or nothing. Nothing is deployed."))
+				apispec.Describe("Creates the approved stacks (stopped) and registries. Each item re-checks stacks.manage, secrets.manage and secrets.use, or registry.manage, and each stack is all or nothing. A Swarm or Kubernetes stack is recorded, not deployed, in the plugin chosen from the stack-import providers, re-checking that plugin's own import key. Nothing is deployed."))
 			r.With(manage).Delete("/{id}", h.HandleDiscard,
 				apispec.Describe("Discards a session and purges its staged files and credentials."))
 		})

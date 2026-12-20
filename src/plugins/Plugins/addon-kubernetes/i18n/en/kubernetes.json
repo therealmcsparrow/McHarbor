@@ -193,7 +193,32 @@
     "cluster": "Cluster",
     "clusters": "Connections",
     "gitops": "GitOps",
-    "policies": "Policies"
+    "policies": "Policies",
+    "imports": "Imported stacks"
+  },
+  "stackImport": {
+    "label": "Kubernetes"
+  },
+  "stackImports": {
+    "title": "Imported stacks",
+    "description": "Stacks the stack importer recorded for this cluster. Nothing is applied until you apply one.",
+    "loadFailed": "The imported stacks could not be loaded",
+    "empty": "No imported stacks wait for this cluster.",
+    "noOrigin": "Imported stack",
+    "objects_one": "{{count}} object: {{names}}",
+    "objects_other": "{{count}} objects: {{names}}",
+    "apply": "Apply",
+    "applyLabel": "Apply {{name}}",
+    "applyTitle": "Apply {{name}} to {{namespace}}?",
+    "applyDescription": "Every object is server-side applied to the stack's cluster and namespace, taking over fields the old tool owned. The namespace is created when it is missing. The record is removed once the apply succeeds.",
+    "remove": "Discard",
+    "removeLabel": "Discard {{name}}",
+    "removeTitle": "Discard {{name}}?",
+    "removeDescription": "The recorded manifests are deleted. Nothing was applied, so the cluster does not change.",
+    "toast": {
+      "applied": "Stack applied",
+      "removed": "Imported stack discarded"
+    }
   },
   "clusters": {
     "title": "Cluster connections",

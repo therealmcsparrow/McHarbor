@@ -75,6 +75,24 @@
     "empty": "Não há stacks implantados.",
     "deploy": "Implantar stack"
   },
+  "stackDrafts": {
+    "title": "Importadas, não implementadas",
+    "description": "Stacks que o importador registou neste ambiente. Nada corre até implementar uma; as variáveis guardadas são primeiro substituídas no ficheiro Compose.",
+    "noOrigin": "Stack importada",
+    "envKeys_one": "{{count}} variável",
+    "envKeys_other": "{{count}} variáveis",
+    "deploy": "Implementar",
+    "deployLabel": "Implementar {{name}}",
+    "deployTitle": "Implementar {{name}}?",
+    "deployDescription": "Os serviços da stack são criados no Swarm com as variáveis guardadas substituídas. A cópia importada é removida quando a implementação tiver êxito.",
+    "remove": "Descartar",
+    "removeLabel": "Descartar {{name}}",
+    "removeTitle": "Descartar {{name}}?",
+    "removeDescription": "A stack importada e as suas variáveis guardadas são eliminadas. Nada foi implementado, por isso nada muda no cluster."
+  },
+  "stackImport": {
+    "label": "Docker Swarm"
+  },
   "networks": {
     "title": "Redes overlay",
     "description": "{{count}} rede(s) com âmbito swarm.",
@@ -380,6 +398,7 @@
     "deployFailed": "Não foi possível implantar a stack."
   },
   "toast": {
+    "stackDraftRemoved": "Stack importada descartada",
     "initialised": "Swarm inicializado",
     "joined": "Ingressou no Swarm",
     "left": "Saiu do Swarm",

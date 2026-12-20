@@ -69,6 +69,10 @@ the manifest. The host mounts only what the manifest declares.
 | `POST` | `/api/swarm/stacks` | `swarm_stacks.manage` | `plugin.swarm.stack.deployed` |
 | `GET` | `/api/swarm/stacks/{name}` | `swarm_stacks.view` | — |
 | `DELETE` | `/api/swarm/stacks/{name}` | `swarm_stacks.delete` | `plugin.swarm.stack.removed` |
+| `POST` | `/api/swarm/stacks/import` | `swarm_stacks.manage` | `plugin.swarm.stack.imported` |
+| `GET` | `/api/swarm/stack-drafts` | `swarm_stacks.view` | — |
+| `POST` | `/api/swarm/stack-drafts/{id}/deploy` | `swarm_stacks.manage` | `plugin.swarm.stack.deployed` |
+| `DELETE` | `/api/swarm/stack-drafts/{id}` | `swarm_stacks.manage` | `plugin.swarm.stack.draft_removed` |
 | `GET` | `/api/swarm/networks` | `swarm_networks.view` | — |
 
 Secrets are encrypted with the host's AES-256-GCM service before they are written, and

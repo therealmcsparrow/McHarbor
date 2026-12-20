@@ -133,9 +133,9 @@ func gatedRoute(doc *manifestDoc, key, method, path, what, gates string) error {
 }
 
 // resolveRoutePermissions copies each named route's requires_permission onto a validated
-// log-store or kubernetes-apply, so the host gates on the key the plugin itself enforces.
+// log-store, kubernetes-apply or stack-import, so the host gates on the key the plugin itself enforces.
 func resolveRoutePermissions(doc *manifestDoc, c *Capability) {
-	methods := map[Kind]map[string]string{KindLogStore: LogStoreRoutes, KindKubernetesApply: KubernetesApplyRoutes}[c.Kind]
+	methods := map[Kind]map[string]string{KindLogStore: LogStoreRoutes, KindKubernetesApply: KubernetesApplyRoutes, KindStackImport: StackImportRoutes}[c.Kind]
 	if methods == nil {
 		return
 	}

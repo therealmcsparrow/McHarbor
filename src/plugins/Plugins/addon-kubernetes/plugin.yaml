@@ -9,7 +9,7 @@ slug:     "addon-kubernetes"
 # uninstall still finds them.
 table_prefix: "plugin_kubernetes_"
 name:     "Kubernetes"
-version:  "2026.12.01"
+version:  "2026.12.02"
 author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"
@@ -107,11 +107,30 @@ adds_permissions:
     category: "Plugins"
     label:    "Apply Kubernetes policy packs"
     description: "Allows applying and reverting Pod Security and network-policy packs on a namespace: namespace Pod Security labels and McHarbor-labelled NetworkPolicies."
+  # Separate from kubernetes.manage: applying an imported stack writes whatever
+  # its manifests declare, far more than scaling or restarting a deployment.
+  - key:      "kubernetes.stacks.manage"
+    presets:      [operator]
+    scope:    "env"
+    category: "Plugins"
+    label:    "Import and apply Kubernetes stacks"
+    description: "Allows recording a stack the stack importer read from another tool without applying it, applying such a stack to its cluster and namespace, and discarding it."
 
 consumes_permissions: []
 
 contributes:
   capabilities:
+    # The host stack importer records a Portainer Kubernetes stack here, not
+    # applied: the import route stores the manifests for the cluster and
+    # namespace chosen in the review (picked from the targets route), and the
+    # Imported stacks page applies it later.
+    - kind: stack-import
+      subject_type: kubernetes
+      i18n_ns: kubernetes
+      label_key: stackImport.label
+      routes:
+        import: "/api/kubernetes/stacks/import"
+        targets: "/api/kubernetes/clusters"
     - kind: kubernetes-apply
       routes:
         apply: "/api/kubernetes/manifests/apply"
@@ -440,6 +459,28 @@ contributes:
       audit_action: "plugin.kubernetes.manifest.applied"
       audit_entity_type: "kubernetes_manifest"
       audit_severity: "warning"
+    - method: POST
+      path: "/api/kubernetes/stacks/import"
+      requires_permission: "kubernetes.stacks.manage"
+      audit_required: true
+      audit_action: "plugin.kubernetes.stack.imported"
+      audit_entity_type: "kubernetes_stack"
+    - method: GET
+      path: "/api/kubernetes/stack-imports"
+      requires_permission: "kubernetes.view"
+    - method: POST
+      path: "/api/kubernetes/stack-imports/{id}/apply"
+      requires_permission: "kubernetes.stacks.manage"
+      audit_required: true
+      audit_action: "plugin.kubernetes.stack.applied"
+      audit_entity_type: "kubernetes_stack"
+      audit_severity: "warning"
+    - method: DELETE
+      path: "/api/kubernetes/stack-imports/{id}"
+      requires_permission: "kubernetes.stacks.manage"
+      audit_required: true
+      audit_action: "plugin.kubernetes.stack.import_removed"
+      audit_entity_type: "kubernetes_stack"
 
     # GitOps view (backend/gitops_handler.go). Reads ride on kubernetes.view; every
     # action needs kubernetes.gitops.manage, and a sync with prune also needs
@@ -595,6 +636,12 @@ contributes:
       required_permission: "kubernetes.view"
     - parent: "kubernetes"
       label_ns: "kubernetes"
+      label_key: "nav.imports"
+      path: "/plugins/addon-kubernetes/imports"
+      icon: "IconStack2"
+      required_permission: "kubernetes.view"
+    - parent: "kubernetes"
+      label_ns: "kubernetes"
       label_key: "nav.clusters"
       path: "/plugins/addon-kubernetes/clusters"
       icon: "IconCloudNetwork"
@@ -620,6 +667,7 @@ contributes:
     - "migrations/0001_init.sql"
     - "migrations/0002_argocd.sql"
     - "migrations/0003_policy_packs.sql"
+    - "migrations/0004_stack_imports.sql"
 
   i18n_namespaces:
     - "kubernetes"

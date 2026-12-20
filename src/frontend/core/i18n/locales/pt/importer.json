@@ -127,6 +127,7 @@
     "deployAllDescription": "Executa compose up para cada stack importada no ambiente de destino, uma após a outra.",
     "deployed": "Implementação iniciada",
     "openStack": "Abrir stack",
+    "recordedIn": "Registada em {{provider}}, não implementada. Implemente-a a partir daí.",
     "readOnly": "Esta sessão está {{status}} e já não pode ser alterada."
   },
   "item": {
@@ -196,6 +197,21 @@
     "version_unknown": "Não foi possível ler a versão da ferramenta; a estrutura de pastas foi lida como uma versão suportada.",
     "registry_passwords_api": "Os registos lidos pela API precisam que as palavras-passe sejam introduzidas de novo."
   },
+  "provider": {
+    "title": "Registada em",
+    "hint": "Uma stack {{type}} é registada por um plugin, não é iniciada: implementa-a mais tarde a partir da página desse plugin.",
+    "plugin": "Extensão",
+    "choose": "Escolha um plugin",
+    "denied": "A sua função não tem {{key}}, de que a importação deste plugin precisa.",
+    "cluster": "Cluster de destino",
+    "chooseCluster": "Escolha um cluster",
+    "targetsFailed": "Não foi possível listar os clusters. Para isso é preciso {{key}}.",
+    "namespace": "Espaço de nomes",
+    "namespaceFrom": "O Portainer implementou-a em {{namespace}}.",
+    "stopped": "Nada é implementado nem aplicado ao importar esta stack.",
+    "none": "Nenhum plugin instalado consegue receber uma stack {{type}}, por isso esta stack não pode ser importada. Instale o plugin que gere {{type}} para a importar parada.",
+    "unknown": "o seu plugin"
+  },
   "findings": {
     "invalid_compose": "Não é possível ler o ficheiro Compose.",
     "container_name": "Define um nome de contentor fixo ({{detail}}), que entra em conflito se o contentor antigo ainda existir.",
@@ -216,6 +232,12 @@
     "shared_env": "Usa variáveis partilhadas de {{detail}}.",
     "in_use": "{{detail}} contentores em execução da stack antiga.",
     "stack_type_not_supported": "As stacks {{detail}} são listadas mas não importadas nesta versão: para as importar, o plugin {{detail}} teria de aceitar uma stack.",
+    "stack_import_unavailable": "Nenhum plugin instalado consegue receber uma stack {{detail}}. Instale o plugin que gere {{detail}} e volte a abrir esta revisão.",
+    "stack_import_no_provider": "Escolha onde esta stack é registada.",
+    "stack_import_provider_missing": "O plugin escolhido ({{detail}}) já não está instalado. Escolha outro.",
+    "no_target_cluster": "Escolha o cluster para o qual esta stack é registada.",
+    "invalid_namespace": "O namespace tem de ser uma etiqueta DNS em minúsculas com 63 caracteres no máximo.",
+    "env_not_carried": "As stacks Kubernetes não têm variáveis; as variáveis do Portainer desta stack não são importadas.",
     "file_missing": "O ficheiro Compose não foi encontrado na origem.",
     "git_unsaved_changes": "O Portainer tem alterações por guardar para esta stack Git, por isso não devolveu o ficheiro.",
     "file_too_large": "O ficheiro Compose tem mais de 1 MiB.",

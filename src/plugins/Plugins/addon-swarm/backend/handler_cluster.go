@@ -23,6 +23,8 @@ type Handler struct {
 	svc    *Service
 	logger pluginLogger
 	audits auditSink
+	// drafts holds the stacks recorded through the stack-import capability; nil until Init.
+	drafts *draftStore
 }
 
 // attach wires the host into a handler the routes are already pointing at.

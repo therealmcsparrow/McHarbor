@@ -190,14 +190,7 @@ func (s portainerAPISource) Scan(ctx context.Context, in ScanInput) (*Staged, er
 	}
 	files, fileErr := map[int]string{}, map[int]string{}
 	budget := int64(maxSourceBytes)
-	epType := map[int]int{}
-	for _, e := range endpoints {
-		epType[e.ID] = e.Type
-	}
 	for _, st := range stacks {
-		if stackTypeOf(st, epType[st.EndpointID]) != StackCompose {
-			continue
-		}
 		var f struct {
 			StackFileContent string `json:"StackFileContent"`
 		}

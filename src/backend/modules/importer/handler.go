@@ -409,7 +409,7 @@ func (h *Handler) HandleApply(w http.ResponseWriter, r *http.Request) {
 		if !item.OK {
 			continue
 		}
-		detail, merr := json.Marshal(map[string]any{"session": id, "kind": item.Kind, "vaulted": item.Secrets, "gitRepo": item.GitRepo})
+		detail, merr := json.Marshal(map[string]any{"session": id, "kind": item.Kind, "vaulted": item.Secrets, "gitRepo": item.GitRepo, "provider": item.Provider, "ref": item.Stack})
 		if merr != nil {
 			h.app.Logger.Error("encoding the import audit detail failed", "error", merr)
 		}

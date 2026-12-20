@@ -24,6 +24,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/egress"
 	"github.com/therealmcsparrow/mcharbor/core/helperctr"
 	"github.com/therealmcsparrow/mcharbor/core/module"
+	"github.com/therealmcsparrow/mcharbor/core/plugincaps"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
 
@@ -32,8 +33,8 @@ const purgeJob = "importer_purge"
 
 // init registers the module. It creates stacks and imports their env through the stacks
 // contracts, registries through the registries contract, Git sources through the gitops contract,
-// and copies data under the data root
-// when that module is present; it imports none of those modules.
+// copies data under the data root when that module is present, and records Swarm and Kubernetes
+// stacks in whichever plugin declares a stack-import; it imports none of those modules or plugins.
 func init() {
 	module.Register(module.New("importer", func(r module.Registrar) error {
 		module.Require(r, router.AppKey)
@@ -63,6 +64,10 @@ func init() {
 			root, _ := module.Lookup(s, dr.Key)
 			tmpDir = filepath.Join(app.Config.DataDir, "importer-uploads")
 			dockerFor := poolDocker(app.DockerPool)
+			var plugins PluginRoutes
+			if app.PluginRoutes != nil {
+				plugins = app.PluginRoutes
+			}
 			svc = NewService(Deps{
 				Store: &store{db: app.DB, enc: app.Encryption},
 				Sources: map[string]Source{
@@ -74,6 +79,7 @@ func init() {
 				Deployer: deployer, Env: envImp, Registries: registries, GitOps: gitOps, DataRoot: root,
 				Docker: dockerFor, Folder: NewHelperFolder, Copier: helperCopier{docker: dockerFor},
 				Authz: app.RBACService.DenyAware(), Log: app.Logger,
+				StackImports: plugincaps.Default.StackImporters, Plugins: plugins,
 			})
 			Mount(app, NewHandler(app, svc, tmpDir))
 			return nil

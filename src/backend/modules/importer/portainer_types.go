@@ -120,8 +120,8 @@ func stripUserinfo(raw string) string {
 	return u.String()
 }
 
-// stagePortainer turns Portainer's records into items: every stack is listed, Swarm and
-// Kubernetes stacks with the reason they are skipped, and every registry.
+// stagePortainer turns Portainer's records into items: every stack, of any type, and every
+// registry. A Swarm or Kubernetes stack is imported through a plugin's stack-import capability.
 func stagePortainer(stacks []portainerStack, files map[int]string, fileErr map[int]string, registries []portainerRegistry, endpoints []portainerEndpoint, passwordsKnown bool) []StagedItem {
 	epType := map[int]int{}
 	for _, e := range endpoints {
@@ -133,13 +133,9 @@ func stagePortainer(stacks []portainerStack, files map[int]string, fileErr map[i
 		it := StagedItem{
 			Kind: KindStack, SourceRef: strconv.Itoa(s.ID), Name: composeProjectName(s.Name),
 			StackType: stackTypeOf(s, epType[s.EndpointID]), PortainerEndpoint: strconv.Itoa(s.EndpointID),
-			Compose: files[s.ID], Env: envText(s.Env),
+			Compose: files[s.ID], Env: envText(s.Env), Namespace: s.Namespace,
 		}
-		if it.StackType != StackCompose {
-			// No plugin capability accepts an imported stack yet, so the type is listed and skipped.
-			it.SkipReason = skipStackType
-		}
-		if it.SkipReason == "" && it.Compose == "" {
+		if it.Compose == "" {
 			code := fileErr[s.ID]
 			if code == "" {
 				code = "file_missing"

@@ -75,6 +75,24 @@
     "empty": "Aucun stack déployé.",
     "deploy": "Déployer un stack"
   },
+  "stackDrafts": {
+    "title": "Importées, non déployées",
+    "description": "Stacks enregistrées par l'importateur sur cet environnement. Rien ne tourne tant que vous n'en déployez pas une ; ses variables enregistrées sont d'abord substituées dans le fichier Compose.",
+    "noOrigin": "Stack importée",
+    "envKeys_one": "{{count}} variable d'environnement",
+    "envKeys_other": "{{count}} variables d'environnement",
+    "deploy": "Déployer",
+    "deployLabel": "Déployer {{name}}",
+    "deployTitle": "Déployer {{name}} ?",
+    "deployDescription": "Les services de la stack sont créés sur le Swarm avec ses variables enregistrées substituées. La copie importée est supprimée une fois le déploiement réussi.",
+    "remove": "Écarter",
+    "removeLabel": "Écarter {{name}}",
+    "removeTitle": "Écarter {{name}} ?",
+    "removeDescription": "La stack importée et ses variables enregistrées sont supprimées. Rien n'a été déployé, donc rien ne change dans le cluster."
+  },
+  "stackImport": {
+    "label": "Docker Swarm"
+  },
   "networks": {
     "title": "Réseaux overlay",
     "description": "{{count}} réseau(x) de portée swarm.",
@@ -380,6 +398,7 @@
     "deployFailed": "Le stack n'a pas pu être déployé."
   },
   "toast": {
+    "stackDraftRemoved": "Stack importée écartée",
     "initialised": "Swarm initialisé",
     "joined": "Swarm rejoint",
     "left": "Swarm quitté",

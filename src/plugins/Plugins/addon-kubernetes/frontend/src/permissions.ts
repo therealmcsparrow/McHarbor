@@ -22,6 +22,7 @@ export const KUBE_PERM = {
   CLUSTERS_MANAGE: 'kubernetes.clusters.manage',
   GITOPS_MANAGE: 'kubernetes.gitops.manage',
   POLICY_MANAGE: 'kubernetes.policy.manage',
+  STACKS_MANAGE: 'kubernetes.stacks.manage',
 } as const;
 
 export type KubePermission = (typeof KUBE_PERM)[keyof typeof KUBE_PERM];

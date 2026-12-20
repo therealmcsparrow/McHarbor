@@ -35,7 +35,8 @@ type DataCopier interface {
 	Copy(ctx context.Context, envID, src, dataDir, rel string) error
 }
 
-// Deps is what the service is built from; Registries, GitOps, DataRoot, Docker and Copier may be nil.
+// Deps is what the service is built from; Registries, GitOps, DataRoot, Docker, Copier, StackImports
+// and Plugins may be nil (with no stack importer loaded, Swarm and Kubernetes stacks are refused).
 type Deps struct {
 	Store      *store
 	Sources    map[string]Source
@@ -49,6 +50,9 @@ type Deps struct {
 	Copier     DataCopier
 	Authz      Authorizer
 	Log        *slog.Logger
+	// StackImports and Plugins reach the plugins that record a Swarm or Kubernetes stack.
+	StackImports StackImports
+	Plugins      PluginRoutes
 }
 
 // Service runs scans, keeps the review and applies it.
@@ -159,7 +163,7 @@ func (s *Service) stage(ctx context.Context, st *Staged) []storedItem {
 	var hostPaths []string
 	analyses := make([]*analysis, len(st.Items))
 	for i, it := range st.Items {
-		if it.Kind != KindStack || it.SkipReason != "" {
+		if it.Kind != KindStack || it.SkipReason != "" || !isComposeType(it.StackType) {
 			continue
 		}
 		a := analyzeCompose(it.Compose, analyzeInput{OriginalDir: it.OriginalDir, Project: it.Name, Name: it.Name})
@@ -198,6 +202,9 @@ func (s *Service) stage(ctx context.Context, st *Staged) []storedItem {
 		if it.SkipReason != "" {
 			row.Decision = DecisionSkipped
 		}
+		if isPluginStack(&row) {
+			s.stagePluginDefaults(&row, it.Namespace)
+		}
 		inUse := usageOf(it.Notes)
 		if a := analyses[i]; a != nil {
 			for _, m := range a.Mounts {
@@ -215,7 +222,7 @@ func (s *Service) stage(ctx context.Context, st *Staged) []storedItem {
 				row.Choices.Mounts[m.ID] = m.Choice
 			}
 		}
-		if it.Kind == KindStack && it.SkipReason == "" {
+		if it.Kind == KindStack && it.SkipReason == "" && !isPluginStack(&row) {
 			row.Choices.Vault = s.defaultVault(ctx, row)
 		}
 		row.Findings = s.findings(ctx, &row)
@@ -296,6 +303,12 @@ func (s *Service) findings(ctx context.Context, it *storedItem) []Finding {
 	}
 	if it.TargetEnvironmentID == "" {
 		out = append(out, Finding{Code: "no_target_environment", Severity: SeverityBlocking})
+	}
+	if isPluginStack(it) {
+		if !stackNamePattern.MatchString(it.Name) {
+			out = append(out, Finding{Code: "invalid_name", Severity: SeverityBlocking, Detail: it.Name})
+		}
+		return append(out, s.pluginFindings(it)...)
 	}
 	if !stackNamePattern.MatchString(it.Name) {
 		out = append(out, Finding{Code: "invalid_name", Severity: SeverityBlocking, Detail: it.Name})
@@ -475,7 +488,8 @@ func (s *Service) Get(ctx context.Context, userID, id string, lang i18n.Lang) (*
 		view.Compose = it.ComposeText
 		view.Overrides = it.Overrides
 		view.HasPassword = it.Secret != ""
-		view.GitOpsAvailable = s.d.GitOps != nil
+		view.GitOpsAvailable = s.d.GitOps != nil && !isPluginStack(&it)
+		view.Providers = []ImportProvider{}
 		if view.LastError != "" {
 			view.LastErrorMessage = i18n.T(lang, i18n.MsgCode(view.LastError))
 		}
@@ -491,8 +505,13 @@ func (s *Service) Get(ctx context.Context, userID, id string, lang i18n.Lang) (*
 				}
 				allowed[env] = ok
 			}
-			view.VaultAllowed = ok
+			view.VaultAllowed = ok && !isPluginStack(&it)
 			view.Env = s.envRows(ctx, it)
+			if isPluginStack(&it) {
+				if view.Providers, err = s.providerViews(ctx, userID, &it); err != nil {
+					return nil, err
+				}
+			}
 		} else {
 			view.Env = []EnvRow{}
 		}
@@ -594,7 +613,13 @@ func (s *Service) applyUpdate(ctx context.Context, userID string, it *storedItem
 		}
 		it.Name = name
 	}
+	if err := s.applyPluginChoices(it, upd); err != nil {
+		return err
+	}
 	if upd.Vault != nil {
+		if len(*upd.Vault) > 0 && isPluginStack(it) {
+			return fmt.Errorf("%w: a Swarm or Kubernetes stack keeps its env in the plugin, not the vault", ErrInvalidChoice)
+		}
 		if err := checkVaultRows(it.EnvText, *upd.Vault); err != nil {
 			return err
 		}
@@ -618,6 +643,9 @@ func (s *Service) applyUpdate(ctx context.Context, userID string, it *storedItem
 	if upd.GitMode != nil {
 		if *upd.GitMode != GitPlain && *upd.GitMode != GitGitOps {
 			return fmt.Errorf("%w: git mode", ErrInvalidChoice)
+		}
+		if *upd.GitMode == GitGitOps && isPluginStack(it) {
+			return fmt.Errorf("%w: a GitOps source is for compose stacks", ErrInvalidChoice)
 		}
 		it.Choices.GitMode = *upd.GitMode
 	}
@@ -740,13 +768,20 @@ func (s *Service) applyItem(ctx context.Context, userID string, sess Session, it
 			return fail(code, err)
 		}
 	default:
+		apply := s.applyStack
+		if isPluginStack(&it) {
+			apply = s.applyPluginStack
+		}
 		var code i18n.MsgCode
-		code, err = s.applyStack(ctx, userID, sess, &it)
+		code, err = apply(ctx, userID, sess, &it)
 		if err != nil || code != "" {
 			return fail(code, err)
 		}
 	}
 	res.OK, res.Stack, res.Secrets, res.GitRepo = true, it.ResultStack, it.ResultSecrets, it.resultGitRepo
+	if isPluginStack(&it) {
+		res.Provider = it.Choices.Provider
+	}
 	if rerr := s.d.Store.recordResult(ctx, it, true, "", ""); rerr != nil {
 		s.d.Log.Error("recording an import result failed", "item", it.ID, "error", rerr)
 	}

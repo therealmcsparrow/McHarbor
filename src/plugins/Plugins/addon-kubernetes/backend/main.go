@@ -59,6 +59,10 @@ type KubernetesPlugin struct {
 	gitops *gitopsRuntime
 	// policy is the Pod Security and network-policy packs (policy_handler.go); nil until Init.
 	policy *policyRuntime
+	// stackImports and stackApply hold and apply the stacks the host importer recorded through
+	// the stack-import capability (stack_imports.go); nil until Init.
+	stackImports *stackImportStore
+	stackApply   stackApplier
 }
 
 // Plugin is the symbol the host looks up after dlopen.
@@ -70,7 +74,7 @@ var manifest = plugin.Manifest{
 	Schema:   "mcharbor.plugin/v1",
 	Slug:     "addon-kubernetes",
 	Name:     "Kubernetes",
-	Version:  "2026.12.01",
+	Version:  "2026.12.02",
 	Author:   "McSparrow",
 	License:  "Apache-2.0",
 	Homepage: "https://www.mcharbor.eu/docs/plugins",
@@ -153,6 +157,15 @@ var manifest = plugin.Manifest{
 			Description: "Allows applying and reverting Pod Security and network-policy packs on a namespace: " +
 				"namespace Pod Security labels and McHarbor-labelled NetworkPolicies.",
 		},
+		{
+			// Its own key, not kubernetes.manage: applying an imported stack writes whatever its
+			// manifests declare, which is far more than scaling or restarting a deployment.
+			Key:      permStacksManage,
+			Scope:    "env",
+			Category: "Plugins",
+			Description: "Allows recording a stack the stack importer read from another tool without applying it, " +
+				"applying such a stack to its cluster and namespace, and discarding it.",
+		},
 	},
 }
 
@@ -182,6 +195,7 @@ func (p *KubernetesPlugin) RegisterRoutes(reg plugin.Registry) error {
 	p.registerGitOpsRoutes(reg)
 	p.registerPolicyRoutes(reg)
 	reg.Protected(http.MethodPost, "/api/kubernetes/manifests/apply", p.handleApplyManifest)
+	p.registerStackImportRoutes(reg)
 	return nil
 }
 
@@ -230,6 +244,10 @@ func (p *KubernetesPlugin) RegisterMenu(reg plugin.MenuRegistry) error {
 		{
 			Parent: "kubernetes", LabelNS: "kubernetes", LabelKey: "nav.policies",
 			Path: "/plugins/addon-kubernetes/policies", Icon: "IconShieldLock", Required: "kubernetes.view",
+		},
+		{
+			Parent: "kubernetes", LabelNS: "kubernetes", LabelKey: "nav.imports",
+			Path: "/plugins/addon-kubernetes/imports", Icon: "IconStack2", Required: "kubernetes.view",
 		},
 		{
 			Parent: "kubernetes", LabelNS: "kubernetes", LabelKey: "nav.clusters",
@@ -374,6 +392,9 @@ func (p *KubernetesPlugin) Init(ctx context.Context, host plugin.HostContext) er
 		return err
 	}
 	if err := p.initPolicies(ctx); err != nil {
+		return err
+	}
+	if err := p.initStackImports(ctx); err != nil {
 		return err
 	}
 	p.startWatcher()

@@ -173,8 +173,8 @@ func TestCLIRootAccepted(t *testing.T) {
 	if reg.root.Short == "" {
 		t.Error("root has no Short, so `mcharbor --help` would list a blank line")
 	}
-	if len(reg.commands) != 31 {
-		t.Fatalf("declared %d commands, want 31", len(reg.commands))
+	if len(reg.commands) != 34 {
+		t.Fatalf("declared %d commands, want 34", len(reg.commands))
 	}
 }
 

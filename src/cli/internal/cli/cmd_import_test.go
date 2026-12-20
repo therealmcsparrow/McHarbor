@@ -69,7 +69,10 @@ func newImportsServer(t *testing.T) *importsServer {
 			ok(w, session)
 		case r.URL.Path == "/api/imports/s1/apply":
 			record()
-			ok(w, map[string]any{"results": []map[string]any{{"name": "web", "kind": "stack", "ok": true, "secrets": []string{"WEB_DB_PASSWORD"}}}})
+			ok(w, map[string]any{"results": []map[string]any{
+				{"name": "web", "kind": "stack", "ok": true, "secrets": []string{"WEB_DB_PASSWORD"}},
+				{"name": "swarmy", "kind": "stack", "ok": true, "provider": "addon-fixture", "stack": "draft-1", "secrets": []string{}},
+			}})
 		case r.URL.Path == "/api/imports/s1" && r.Method == http.MethodDelete:
 			s.mu.Lock()
 			s.discarded++
@@ -135,8 +138,15 @@ func TestImportScanBackupStreamsFileAndPassword(t *testing.T) {
 // TestImportApplyAndDiscard: --stack narrows the apply, and discard asks first unless --yes.
 func TestImportApplyAndDiscard(t *testing.T) {
 	s := newImportsServer(t)
-	if code, _, stderr := run(t, s.fakeServer, goodKey, "--yes", "import", "apply", "s1", "--stack", "web"); code != ExitOK {
+	code, stdout, stderr := run(t, s.fakeServer, goodKey, "--yes", "import", "apply", "s1", "--stack", "web")
+	if code != ExitOK {
 		t.Fatalf("apply: exit %d: %s", code, stderr)
+	}
+	// A stack recorded in a plugin says where it waits; only a compose stack is pointed at stack up.
+	out := stdout + stderr
+	if !strings.Contains(out, "stack swarmy: recorded in addon-fixture as draft-1, not deployed") ||
+		!strings.Contains(out, "stack web: created (vault: WEB_DB_PASSWORD)") || !strings.Contains(out, "mcharbor stack up") {
+		t.Fatalf("apply output:\n%s", out)
 	}
 	items, _ := s.bodies["/api/imports/s1/apply"]["items"].([]any)
 	if len(items) != 1 || items[0] != "web" {
