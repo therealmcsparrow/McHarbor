@@ -47,6 +47,10 @@ If the name is already taken, the row asks you to **link the existing secret** (
 points at it and the file's value is ignored) or to **rename** the new one. An existing secret is
 never overwritten.
 
+When you link, a **Keep the secret's value if it differs from the file** box appears. Without it the
+import is refused when the file's value is not the secret's, so a link never changes a value by
+surprise; with it the stack runs the secret's value (the CLI's `--accept-different`).
+
 The import is all or nothing. The vault secrets are created first; if saving the stack fails
 afterwards, they are removed again and the stack is left as it was.
 

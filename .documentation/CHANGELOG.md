@@ -14,12 +14,28 @@ convention carry a date only.
 
 ### Added
 - `development/contracts/capabilities.md` — the `stack-import` capability kind: its fields, validation, the importer's in-process call and the "store, never deploy" contract ("Stack import").
-- `kubernetes/README.md` — "Imported stacks": record, apply and discard, the `kubernetes.stacks.manage` key, migration `0004_stack_imports.sql`, four routes, the sidebar entry.
+- `kubernetes/README.md` — "Imported stacks": record, apply and discard, the `kubernetes.stacks.manage` key, migration `0005_stack_imports.sql`, four routes, the sidebar entry.
 - `docker-swarm/README.md`, `docker-swarm/configuration.md` — "Imported, not deployed": stack drafts, variable substitution on deploy, the four routes and migration `0001_stack_drafts.sql`.
 
 ### Changed
 - `importers/README.md` — Swarm and Kubernetes stacks are imported through a plugin chosen in the review (with cluster and namespace for Kubernetes) instead of skipped; apply and permissions rows updated.
 - `docker-swarm/README.md` — no longer says the plugin stores nothing; version 2026.12.04. `kubernetes/README.md` version 2026.12.02.
+
+## 2026-12-20 23:09 — McHarbor 2026.12.03 — Nits batch 4: vault names, import link option, SARIF links
+
+### Changed
+- `screens/stacks/env-import.md` — the review step offers "Keep the secret's value if it differs from the file" on a linked row.
+- A stack deploy or a workflow node refused for an expired vault secret names the secret only to someone who may view it in the vault; anyone else is told a secret has expired. The solo-reveal notice to administrators is written in the language of the administrator who moved the switch.
+- SARIF export drops a reference link with credentials, an IP address, a single-label or private-network host. A GitOps promotion and the workflow stack-deploy node show a deploy-hook refusal in the reader's language, with its code.
+
+## 2026-12-20 20:15 — McHarbor 2026.12.03 — Kubernetes: deploy from a template, per-cluster data root
+
+### Added
+- `kubernetes/deploy.md` — the **Deploy** page: the single-container Deployment template with its volume claim, where the data lives with and without a data root, the per-cluster data root and the node-pinned check Pod that validates it, the new keys `kubernetes.deploy` and `kubernetes.data_root.manage`, the `mcharbor k8s data-root` and `k8s deploy` commands, and the error codes.
+
+### Changed
+- `kubernetes/README.md` — version 2026.12.02, route, sidebar and permission counts, migration `0004_data_root.sql`, and a link to the new page.
+- `environments/data-root/README.md` — says Kubernetes is outside the environment data root and points to its own.
 
 ## 2026-12-20 20:09 — McHarbor 2026.12.03 — Approval settings: parked request expiry
 

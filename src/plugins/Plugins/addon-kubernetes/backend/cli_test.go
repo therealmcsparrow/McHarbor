@@ -173,8 +173,8 @@ func TestCLIRootAccepted(t *testing.T) {
 	if reg.root.Short == "" {
 		t.Error("root has no Short, so `mcharbor --help` would list a blank line")
 	}
-	if len(reg.commands) != 34 {
-		t.Fatalf("declared %d commands, want 34", len(reg.commands))
+	if len(reg.commands) != 38 {
+		t.Fatalf("declared %d commands, want 38", len(reg.commands))
 	}
 }
 
@@ -245,7 +245,7 @@ func TestCLIPathsAreUnique(t *testing.T) {
 	}
 }
 
-// TestCLIGitOpsAndPolicyCoverEveryRoute fails when a GitOps or policy route has no command,
+// TestCLIGitOpsAndPolicyCoverEveryRoute fails when a GitOps, policy, data root or template route has no command,
 // so a new route cannot ship without its CLI answer.
 func TestCLIGitOpsAndPolicyCoverEveryRoute(t *testing.T) {
 	covered := map[string]bool{}
@@ -253,7 +253,8 @@ func TestCLIGitOpsAndPolicyCoverEveryRoute(t *testing.T) {
 		covered[strings.ToUpper(cmd.Method)+" "+cmd.Route] = true
 	}
 	for route := range readRegisteredRoutes(t) {
-		if !strings.Contains(route, "/api/kubernetes/gitops/") && !strings.Contains(route, "/api/kubernetes/policies") {
+		if !strings.Contains(route, "/api/kubernetes/gitops/") && !strings.Contains(route, "/api/kubernetes/policies") &&
+			!strings.Contains(route, "/api/kubernetes/data-root") && !strings.Contains(route, "/api/kubernetes/templates/") {
 			continue
 		}
 		if !covered[route] {

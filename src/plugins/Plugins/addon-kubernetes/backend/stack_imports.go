@@ -59,10 +59,8 @@ var (
 	errStackImportNotFound = errors.New("imported stack not found")
 )
 
-var (
-	reStackName = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,62}$`)
-	reNamespace = regexp.MustCompile(`^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$`)
-)
+// reStackName is the importer's stack name grammar; a namespace is checked with reNamespace (dataroot_probe.go).
+var reStackName = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,62}$`)
 
 // StackImport is one recorded stack as the page lists it; Objects names what an apply would write.
 type StackImport struct {
@@ -77,7 +75,7 @@ type StackImport struct {
 	CreatedAt     string   `json:"createdAt"`
 }
 
-// stackImportsSchema is migrations/0004_stack_imports.sql, applied again on Init because an
+// stackImportsSchema is migrations/0005_stack_imports.sql, applied again on Init because an
 // install updated into this version may not have run the new migration.
 const stackImportsSchema = `CREATE TABLE IF NOT EXISTS ` + stackImportsTable + ` (
     id             TEXT PRIMARY KEY,

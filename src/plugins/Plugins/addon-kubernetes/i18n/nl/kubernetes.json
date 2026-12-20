@@ -194,7 +194,8 @@
     "clusters": "Verbindingen",
     "gitops": "GitOps",
     "policies": "Beleid",
-    "imports": "Geïmporteerde stacks"
+    "imports": "Geïmporteerde stacks",
+    "deploy": "Uitrollen"
   },
   "stackImport": {
     "label": "Kubernetes"

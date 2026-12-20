@@ -16,6 +16,7 @@ import {
 import { ErrorState } from '@resources/components/ui/ErrorState';
 import { Spinner } from '@resources/components/ui/Spinner';
 import { useArgoApplication, useArgoDiff } from '../../hooks/useGitOps';
+import { ArgoStatusText } from './ArgoStatusText';
 import type { ArgoRef, ArgoResourceDiff } from '../../gitops-types';
 import { healthTone, syncTone } from './gitops-format';
 
@@ -56,16 +57,25 @@ export function ArgoAppDrawer({ target, onOpenChange }: Props) {
           {detail.data && detail.data.drift.length > 0 && (
             <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
               {detail.data.drift.map((r) => (
-                <li key={`${r.group}/${r.kind}/${r.namespace}/${r.name}`} className="flex items-center gap-2 p-2 text-sm">
+                <li
+                  key={`${r.group}/${r.kind}/${r.namespace}/${r.name}`}
+                  className="flex items-center gap-2 p-2 text-sm"
+                >
                   <span className="font-mono text-xs text-muted-foreground">{r.kind}</span>
                   <span className="font-medium">{r.namespace ? `${r.namespace}/${r.name}` : r.name}</span>
                   <span className="ml-auto flex gap-1">
                     {r.requiresPruning ? (
                       <Badge variant="secondary">{t('gitops.drawer.prune')}</Badge>
                     ) : (
-                      <Badge variant={syncTone(r.status)}>{r.status}</Badge>
+                      <Badge variant={syncTone(r.status)}>
+                        <ArgoStatusText group="sync" value={r.status} />
+                      </Badge>
                     )}
-                    {r.health && <Badge variant={healthTone(r.health)}>{r.health}</Badge>}
+                    {r.health && (
+                      <Badge variant={healthTone(r.health)}>
+                        <ArgoStatusText group="health" value={r.health} />
+                      </Badge>
+                    )}
                   </span>
                 </li>
               ))}

@@ -33,6 +33,14 @@ const (
 // the stacks module's ten-minute compose bound, so a live run is never swept.
 const promotionStaleAfter = 30 * time.Minute
 
+// codedRefusal is a deploy refusal that names its i18n code and the arguments of its message, as the
+// stacks module's hook refusals do, so the promotion's recorded error is a code plus translated text.
+type codedRefusal interface {
+	error
+	MsgCode() string
+	MsgArgs() []any
+}
+
 // ErrPipelineNotFound is a promotion refusal the HTTP layer maps to a 404; its
 // text is unchanged from the string the handler used to compare against.
 var ErrPipelineNotFound = errors.New("pipeline not found")
@@ -373,6 +381,12 @@ func (s *Service) runPromotion(ctx context.Context, run *promotionRun) {
 		if errors.As(err, &ref) {
 			s.finishPromotion(ctx, run, promotionFailed, fmt.Sprintf("deploying stack %s was refused [%s]: %s (%s)",
 				run.target.StackName, ref.Code, i18n.T(i18n.FromContext(ctx), ref.Code), strings.Join(ref.Reasons, ", ")))
+			return
+		}
+		var coded codedRefusal
+		if errors.As(err, &coded) {
+			s.finishPromotion(ctx, run, promotionFailed, fmt.Sprintf("deploying stack %s was refused [%s]: %s",
+				run.target.StackName, coded.MsgCode(), i18n.Tf(i18n.FromContext(ctx), i18n.MsgCode(coded.MsgCode()), coded.MsgArgs()...)))
 			return
 		}
 		var elsewhere *stacksc.StackElsewhereError

@@ -19,6 +19,7 @@ import { useEffect, useState } from 'react';
 import { setSelectedCluster } from './cluster-store';
 import { PluginNavProvider } from './nav-context';
 import { ClustersPage } from './pages/ClustersPage';
+import { DeployPage } from './pages/DeployPage';
 import { GitOpsPage } from './pages/GitOpsPage';
 import { KubernetesPage } from './pages/KubernetesPage';
 import { PoliciesPage } from './pages/PoliciesPage';
@@ -50,6 +51,7 @@ export function App({ initial, subscribe }: Props) {
   if (section === 'clusters') page = <ClustersPage />;
   else if (section === 'gitops') page = <GitOpsPage />;
   else if (section === 'policies') page = <PoliciesPage />;
+  else if (section === 'deploy') page = <DeployPage />;
   else if (section === 'imports') page = <StackImportsPage />;
 
   return <PluginNavProvider value={ctx}>{page}</PluginNavProvider>;

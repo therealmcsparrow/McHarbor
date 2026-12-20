@@ -642,6 +642,30 @@
     "public": false
   },
   {
+    "slug": "addon-kubernetes",
+    "method": "GET",
+    "path": "/api/kubernetes/data-root",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "PUT",
+    "path": "/api/kubernetes/data-root",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "POST",
+    "path": "/api/kubernetes/templates/deployment/preview",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "POST",
+    "path": "/api/kubernetes/templates/deployment",
+    "public": false
+  },
+  {
     "slug": "addon-kvm",
     "method": "GET",
     "path": "/api/vm-balancing/groups",

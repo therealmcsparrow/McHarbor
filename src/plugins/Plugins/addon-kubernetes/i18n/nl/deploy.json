@@ -1,0 +1,68 @@
+{
+  "deploy": {
+    "title": "Uitrollen",
+    "description": "Rol een workload uit vanuit een McHarbor-sjabloon. De data staat onder de dataroot van het cluster als die is ingesteld, anders op de standaardopslag van het cluster.",
+    "dataRoot": {
+      "title": "Dataroot",
+      "description": "De map op één node waar sjabloonworkloads hun data bewaren. Een volume staat op één node, dus elk sjabloonvolume is vastgezet op de node waarop de map is gecontroleerd.",
+      "active": "Dataroot: {{root}}",
+      "pinned": "Volumes zijn vastgezet op node {{node}}.",
+      "validated": "Gecontroleerd op {{at}} door {{by}}.",
+      "none": "Geen dataroot ingesteld. Sjablonen vragen opslag aan bij de standaard-StorageClass van het cluster.",
+      "rootLabel": "Map op de node",
+      "rootHint": "Een absoluut pad zoals /srv/mcharbor. Volumes komen onder <root>/k8s/<namespace>/<claim>. Systeemmappen worden geweigerd.",
+      "nodeLabel": "Node",
+      "nodePlaceholder": "Kies een node",
+      "nodeHint": "De controle draait op deze node en elk volume wordt eraan vastgezet.",
+      "save": "Controleren en opslaan",
+      "clear": "Wissen",
+      "confirmTitle": "Dataroot instellen?",
+      "confirm": "Een kortlevende Pod draait op node {{node}}, koppelt {{root}}, schrijft en leest een markeerbestand en wordt verwijderd. De root wordt alleen opgeslagen als dat lukt. Bestaande volumes houden hun paden.",
+      "confirmClearTitle": "Dataroot wissen?",
+      "confirmClear": "Nieuwe sjabloonworkloads gebruiken de standaard-StorageClass van het cluster. Bestaande volumes en hun data blijven staan waar ze staan.",
+      "toast": {
+        "saved": "Dataroot opgeslagen."
+      }
+    },
+    "template": {
+      "title": "Deployment-sjabloon",
+      "description": "Eén container, één replica en een volume voor de data. De namespace moet bestaan en een al gebruikte naam wordt geweigerd.",
+      "name": "Naam",
+      "namespace": "Namespace",
+      "namespacePlaceholder": "Kies een namespace",
+      "image": "Image",
+      "port": "Containerpoort (optioneel)",
+      "storageSize": "Opslaggrootte",
+      "mountPath": "Koppelpad",
+      "env": "Omgevingsvariabelen (optioneel)",
+      "envHint": "Eén NAAM=waarde per regel. Alleen gewone waarden: zet hier geen geheimen.",
+      "preview": "Voorbeeld",
+      "deploy": "Uitrollen",
+      "confirmTitle": "{{name}} uitrollen naar {{namespace}}?",
+      "confirmDescription": "Deze objecten worden aangemaakt. Er bestaat niets op het cluster tot je bevestigt.",
+      "storageRoot": "Data komt in {{path}} op node {{node}}",
+      "storageRootHint": "Een hostPath-volume dat aan die node is vastgezet en blijft bestaan als de claim wordt verwijderd. Een container die niet als root draait heeft mogelijk een voorbereide map nodig.",
+      "storageDefault": "De opslag komt van de standaard-StorageClass van het cluster.",
+      "objects": "Objecten",
+      "manifest": "Manifest",
+      "toast": {
+        "deployed": "Workload uitgerold."
+      }
+    }
+  },
+  "err": {
+    "kubernetes": {
+      "template_invalid": "Het sjabloon is ongeldig. De details noemen het veld.",
+      "template_namespace_missing": "Die namespace bestaat niet.",
+      "template_exists": "Er bestaat al een object met die naam. Kies een andere naam.",
+      "template_failed": "Het uitrollen van het sjabloon is mislukt.",
+      "data_root_invalid": "Die map kan geen dataroot zijn.",
+      "data_root_node_not_found": "Die node bestaat niet in het cluster.",
+      "data_root_node_not_ready": "Die node is niet Ready.",
+      "data_root_check_failed": "De controle-Pod kon niet naar de map schrijven. De details noemen de reden.",
+      "data_root_check_timeout": "De controle-Pod was niet op tijd klaar.",
+      "data_root_read_failed": "Het lezen van de dataroot is mislukt.",
+      "data_root_save_failed": "Het opslaan van de dataroot is mislukt."
+    }
+  }
+}
