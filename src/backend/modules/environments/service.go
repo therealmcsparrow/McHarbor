@@ -25,6 +25,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/docker"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
 	"github.com/therealmcsparrow/mcharbor/core/hooks"
+	"github.com/therealmcsparrow/mcharbor/core/secrets"
 )
 
 // agentTokenFormatRE matches the plaintext shape the agent binary
@@ -49,6 +50,9 @@ type Service struct {
 	// bus carries environment.deleted and environment.merged; nil publishes nothing,
 	// which is right for the read-side instances other modules build.
 	bus *hooks.Bus
+	// vault follows and writes TLS links; nil (the read-side instances) leaves the link
+	// views off a response and refuses a link request.
+	vault *secrets.Service
 }
 
 // ServiceOption configures a Service at construction.
@@ -128,6 +132,9 @@ func (s *Service) ListContext(ctx context.Context) ([]Environment, error) {
 		envs[i].Location = locs[envs[i].ID]
 		envs[i].PublicHost = publicHosts[envs[i].ID]
 		applyRuntime(&envs[i], runtimes[envs[i].ID])
+		if err := s.attachTLSLinks(ctx, &envs[i]); err != nil {
+			return nil, err
+		}
 	}
 	return envs, nil
 }
@@ -172,6 +179,9 @@ func (s *Service) ByID(ctx context.Context, id string) (*Environment, error) {
 		return nil, err
 	}
 	applyRuntime(env, rc)
+	if err := s.attachTLSLinks(ctx, env); err != nil {
+		return nil, err
+	}
 	return env, nil
 }
 
@@ -313,8 +323,14 @@ func (s *Service) Create(ctx context.Context, req CreateRequest) (*Environment, 
 	return env, plainToken, err
 }
 
-// Update modifies an existing environment.
+// Update modifies an existing environment on behalf of no user, so it cannot link a TLS field.
 func (s *Service) Update(ctx context.Context, id string, req UpdateRequest) (*Environment, error) {
+	env, _, err := s.UpdateAs(ctx, "", id, req)
+	return env, err
+}
+
+// updateRow writes the row's own columns; UpdateAs has already applied any TLS link.
+func (s *Service) updateRow(ctx context.Context, id string, req UpdateRequest) (*Environment, error) {
 	existing, err := s.ByID(ctx, id)
 	if err != nil {
 		return nil, err

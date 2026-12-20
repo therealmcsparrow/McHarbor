@@ -131,7 +131,7 @@ func teamsConfigSchema() []plugin.ConfigFieldDecl {
 	return []plugin.ConfigFieldDecl{
 		{
 			Key:         "webhook_url",
-			Type:        "string",
+			Type:        "secret",
 			Label:       "Webhook URL",
 			LabelKey:    "fields.webhookUrl",
 			Required:    true,
@@ -181,6 +181,6 @@ var Plugin plugin.Plugin = &CommTeamsPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "comm-teams",
 		Name:    "Microsoft Teams",
-		Version: "2026.11.01",
+		Version: "2026.12.01",
 	},
 }

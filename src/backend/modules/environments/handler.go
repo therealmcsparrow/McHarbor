@@ -99,8 +99,8 @@ func (h *Handler) canSeeConnection(r *http.Request, user *auth.User) bool {
 	return allowed
 }
 
-// redactConnection removes where an environment connects — its Docker socket
-// path, TCP target and SSH target — for callers who may only view it.
+// redactConnection removes where and how an environment connects — its Docker socket path,
+// TCP and SSH targets and the vault secrets its TLS links — for callers who may only view it.
 func redactConnection(env *Environment) {
 	env.SocketPath = nil
 	env.Host = nil
@@ -108,6 +108,9 @@ func redactConnection(env *Environment) {
 	env.SSHHost = nil
 	env.SSHPort = nil
 	env.SSHUser = nil
+	env.TLSCaLink = nil
+	env.TLSCertLink = nil
+	env.TLSKeyLink = nil
 }
 
 // HandleCreate creates a new environment.
@@ -293,8 +296,13 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	env, err := h.service.Update(r.Context(), id, req)
+	env, change, err := h.service.UpdateAs(r.Context(), user.ID, id, req)
+	// A link that committed before a later step failed is still on record.
+	h.auditTLSLinkChange(r, existing, change)
 	if err != nil {
+		if h.respondTLSLinkError(w, r, err) {
+			return
+		}
 		h.app.Logger.Error("failed to update environment", "id", id, "error", err)
 		response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
 		return

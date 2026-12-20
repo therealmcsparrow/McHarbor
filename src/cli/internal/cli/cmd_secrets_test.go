@@ -157,3 +157,19 @@ func TestSecretsUsedByShowsTheEnvironmentName(t *testing.T) {
 		t.Errorf("json output should keep the raw environmentId:\n%s", stdout)
 	}
 }
+
+// TestReferenceStoreNamesEveryLinkStore: each link store reads as a name, environment TLS links
+// included, and a non-link type is shown as is.
+func TestReferenceStoreNamesEveryLinkStore(t *testing.T) {
+	cases := map[string]string{
+		"link:environments": "environment",
+		"link:registries":   "registry",
+		"link:unknown":      "unknown",
+		"stack":             "stack",
+	}
+	for in, want := range cases {
+		if got := referenceStore(in); got != want {
+			t.Errorf("referenceStore(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
