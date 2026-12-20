@@ -10,6 +10,14 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-20 13:25 — McHarbor 2026.12.03 — Environment TLS vault links and secret versions
+
+### Changed
+- `screens/environments/fields.md` — the TLS fields have link controls in **Edit environment** (**TLS certificates**).
+- `screens/security/secrets.md` — environment TLS fields in the linkable list, environment secrets allowed there, the link audit actions, and the detail view's **Versions** tab.
+- `api/endpoints/environments.md` — `PUT /api/environments/{id}` takes `tlsCaSecretId`, `tlsCertSecretId`, `tlsKeySecretId` and the `*Unlink` flags.
+- `plugins/communication/microsoft-teams/README.md`, `configuration.md` — version 2026.12.01; `webhook_url` is a secret field with a vault link control.
+
 ## 2026-12-20 13:20 — McHarbor 2026.12.03 — Importer: GitOps source for Git stacks, upstream checks
 
 ### Added

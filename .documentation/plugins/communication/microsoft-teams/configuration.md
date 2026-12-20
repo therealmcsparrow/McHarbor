@@ -10,7 +10,7 @@ Everything this plugin asks for, as the plugin itself declares it.
 
 | Field | Type | Required | Default | What it is |
 |---|---|---|---|---|
-| `webhook_url` | string | Yes | — | Incoming Webhook connector URL from Microsoft Teams. Channel menu (...) → Connectors → Incoming Webhook → Configure → copy the URL. The UUID in the URL is the auth credential; treat it as a secret. |
+| `webhook_url` | secret | Yes | — | Incoming Webhook connector URL from Microsoft Teams. Channel menu (...) → Connectors → Incoming Webhook → Configure → copy the URL. The UUID in the URL is the auth credential; treat it as a secret. |
 | `theme_color` | string | No | `5059C9` | Optional. Hex color (no #) used for the Adaptive Card's left accent stripe. Defaults to Teams brand purple. Useful for color-coding by environment or severity. |
 
 Secrets are encrypted with the host's AES-256-GCM service before they are written, and

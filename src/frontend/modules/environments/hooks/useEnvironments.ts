@@ -4,6 +4,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@core/api/client';
 import type { HostMetrics } from '@core/types/docker';
+import type { SecretLink } from '@resources/components/secrets/SecretField';
 import { assertSuccess } from '@resources/utils/api-mutation';
 import { useEnvironmentUploadActive } from '@resources/stores/upload-activity';
 
@@ -20,6 +21,13 @@ type EnvironmentInfo = {
   socketPath?: string;
   host?: string;
   port?: number;
+  /** "[encrypted]" when an own value is stored; the value itself never reaches the browser. */
+  tlsCa?: string;
+  tlsCert?: string;
+  tlsKey?: string;
+  tlsCaLink?: SecretLink | null;
+  tlsCertLink?: SecretLink | null;
+  tlsKeyLink?: SecretLink | null;
   dockerVersion: string | null;
   isDefault: boolean;
   isActive: boolean;

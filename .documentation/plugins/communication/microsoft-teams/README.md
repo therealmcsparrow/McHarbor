@@ -2,7 +2,7 @@
 
 Delivers notifications into a Microsoft Teams channel as an Adaptive Card (the title as a bold header, the message as a wrapping body) through an Incoming Webhook connector.
 
-- **Slug** `comm-teams`, **version** 2026.09.01, **channel type** `teams`
+- **Slug** `comm-teams`, **version** 2026.12.01, **channel type** `teams`
 - **Host range** `>=2026.09.01`
 - **Where it appears** Settings → Integrations → Communications, as a channel type
 - **Gated by** `communications.view` to see channels, `communications.manage` to add or change one, and `channels:use-comm-teams` (global) to route events through this channel
@@ -10,7 +10,7 @@ Delivers notifications into a Microsoft Teams channel as an Adaptive Card (the t
 ## How it works
 
 - `theme_color` is a hex value **without** the `#`, used for the card's accent stripe. It is the cheapest way to tell environments apart at a glance.
-- This is the only channel in the family that does **not** advertise `EncryptedCredentials`: the connector URL is stored as a plain configuration string rather than as a secret. Treat the URL as sensitive anyway: it is a post-anything token for that channel.
+- This is the only channel in the family that does **not** advertise `EncryptedCredentials`: it has no credential of its own beside the connector URL. The URL is declared a **secret** field, so the API never returns it once saved and the channel dialogs offer a vault link control for it, like the Slack and Discord webhook URLs: it is a post-anything token for that channel.
 - Microsoft has been retiring Office 365 connectors in stages. If sends start failing on a tenant that used to work, check whether connectors are still enabled there before debugging McHarbor.
 
 ## Capabilities it advertises
