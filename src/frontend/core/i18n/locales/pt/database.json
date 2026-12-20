@@ -7,7 +7,7 @@
     },
     "postgres": {
       "name": "PostgreSQL",
-      "description": "Um PostgreSQL 12 ou mais recente externo. A escolha mais completa para um banco compartilhado, inclusive multinó ativo/passivo."
+      "description": "Um PostgreSQL 16 ou mais recente externo. A escolha mais completa para um banco compartilhado, inclusive multinó ativo/passivo."
     },
     "mysql": {
       "name": "MySQL / MariaDB",
@@ -98,7 +98,7 @@
       },
       "version": {
         "title": "Versão suportada",
-        "description": "PostgreSQL 12+, MySQL 8+, MariaDB 10.6+ ou SQL Server 2022+; servidores mais antigos não têm a sintaxe que o esquema do McHarbor usa."
+        "description": "PostgreSQL 16+, MySQL 8+, MariaDB 10.6+ ou SQL Server 2022+; servidores mais antigos não têm a sintaxe que o esquema do McHarbor usa."
       },
       "privileges": {
         "title": "Acesso de escrita",

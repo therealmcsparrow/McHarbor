@@ -7,7 +7,7 @@
     },
     "postgres": {
       "name": "PostgreSQL",
-      "description": "Een externe PostgreSQL 12 of nieuwer. De meest complete keuze voor een gedeelde database, ook voor actief/passief met meerdere nodes."
+      "description": "Een externe PostgreSQL 16 of nieuwer. De meest complete keuze voor een gedeelde database, ook voor actief/passief met meerdere nodes."
     },
     "mysql": {
       "name": "MySQL / MariaDB",
@@ -98,7 +98,7 @@
       },
       "version": {
         "title": "Versie ondersteund",
-        "description": "PostgreSQL 12+, MySQL 8+, MariaDB 10.6+ of SQL Server 2022+; oudere servers missen syntaxis die het McHarbor-schema gebruikt."
+        "description": "PostgreSQL 16+, MySQL 8+, MariaDB 10.6+ of SQL Server 2022+; oudere servers missen syntaxis die het McHarbor-schema gebruikt."
       },
       "privileges": {
         "title": "Schrijftoegang",
