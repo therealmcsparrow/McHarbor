@@ -256,3 +256,37 @@ func TestSessionListNamesTheBrowser(t *testing.T) {
 		t.Fatalf("sessions = %+v; want the browser family next to the address", items)
 	}
 }
+
+func TestSignInFeedCoversEveryUserInsideTheWindowNewestFirst(t *testing.T) {
+	database, svc := openGovernanceDB(t)
+	now := time.Now()
+	seedAttempt(t, database, "f1", "u1", "203.0.113.7", firefoxUA, "", true, now.Add(-48*time.Hour))
+	seedAttempt(t, database, "f2", "u2", "198.51.100.20", "curl/8.5.0", "invalid_credentials", false, now.Add(-2*time.Hour))
+	seedAttempt(t, database, "f3", "u1", "192.0.2.9", firefoxUA, "", true, now.Add(-time.Hour))
+
+	all, total, err := svc.ListSignInFeed(context.Background(), time.Time{}, time.Time{}, 1, 25)
+	if err != nil || total != 3 || len(all) != 3 {
+		t.Fatalf("feed = %d rows, total %d, err %v; want 3", len(all), total, err)
+	}
+	windowed, total, err := svc.ListSignInFeed(context.Background(), now.Add(-24*time.Hour), time.Time{}, 1, 25)
+	if err != nil || total != 2 || len(windowed) != 2 {
+		t.Fatalf("windowed feed = %d rows, total %d, err %v; want 2", len(windowed), total, err)
+	}
+	if windowed[0].Succeeded != true || windowed[1].Reason != "invalid_credentials" || windowed[1].Browser != "curl" {
+		t.Fatalf("rows = %+v", windowed)
+	}
+}
+
+func TestSignInFeedRouteRefusesAMalformedWindow(t *testing.T) {
+	database, svc := openGovernanceDB(t)
+	h := &Handler{app: &router.AppDeps{DB: database, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))}, service: svc}
+	r := chi.NewRouter()
+	r.Get("/users/sign-ins", h.HandleSignInFeed)
+	for path, want := range map[string]int{"/users/sign-ins?since=yesterday": http.StatusBadRequest, "/users/sign-ins": http.StatusOK} {
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		if rec.Code != want {
+			t.Fatalf("%s = %d, want %d", path, rec.Code, want)
+		}
+	}
+}

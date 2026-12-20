@@ -8286,6 +8286,15 @@
           "appliedRoot": {
             "type": "string"
           },
+          "checkFreeBytes": {
+            "type": "integer"
+          },
+          "checkFsType": {
+            "type": "string"
+          },
+          "checkedAt": {
+            "type": "string"
+          },
           "dataRoot": {
             "type": "string"
           },
@@ -8312,6 +8321,9 @@
           },
           "supported": {
             "type": "boolean"
+          },
+          "workloads": {
+            "type": "integer"
           }
         },
         "required": [
@@ -8323,6 +8335,10 @@
           "appliedRoot",
           "appliedAt",
           "lastErrorCode",
+          "checkFsType",
+          "checkFreeBytes",
+          "checkedAt",
+          "workloads",
           "supported",
           "moveRunning"
         ],
@@ -22384,6 +22400,53 @@
         ],
         "type": "object"
       },
+      "Secrets.SourceInventoryRow": {
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "cacheTtlSeconds": {
+            "type": "integer"
+          },
+          "environmentId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lastTestAt": {
+            "type": "string"
+          },
+          "lastTestCode": {
+            "type": "string"
+          },
+          "lastTestOk": {
+            "type": "boolean"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "providerType": {
+            "type": "string"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/Secrets.SourceUsage"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "providerType",
+          "mode",
+          "cacheTtlSeconds",
+          "available",
+          "usage"
+        ],
+        "type": "object"
+      },
       "Secrets.SourceRequest": {
         "properties": {
           "cacheTtlSeconds": {
@@ -22433,6 +22496,24 @@
         },
         "required": [
           "ok"
+        ],
+        "type": "object"
+      },
+      "Secrets.SourceUsage": {
+        "properties": {
+          "approvals": {
+            "type": "integer"
+          },
+          "copies": {
+            "type": "integer"
+          },
+          "lastSyncedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "copies",
+          "approvals"
         ],
         "type": "object"
       },
@@ -26395,6 +26476,36 @@
         },
         "required": [
           "overrides"
+        ],
+        "type": "object"
+      },
+      "Users.SignInFeedEntry": {
+        "properties": {
+          "browser": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "ipAddress": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "succeeded": {
+            "type": "boolean"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "createdAt",
+          "ipAddress",
+          "browser",
+          "succeeded"
         ],
         "type": "object"
       },
@@ -82663,6 +82774,74 @@
         ]
       }
     },
+    "/api/secrets/sources/inventory": {
+      "get": {
+        "description": "Each visible source with its mode, last test and how many values it copied and when; counts only, never a value.",
+        "operationId": "secretsSourceInventory",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Secrets.SourceInventoryRow"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Source inventory",
+        "tags": [
+          "secrets"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "secrets.view"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
     "/api/secrets/sources/sync": {
       "post": {
         "operationId": "secretsSourceSync",
@@ -97058,6 +97237,109 @@
           {
             "keys": [
               "users.view"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/users/sign-ins": {
+      "get": {
+        "operationId": "usersSignInFeed",
+        "parameters": [
+          {
+            "description": "1-based page number.",
+            "example": "1",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Rows per page; default 25, maximum 1000.",
+            "example": "25",
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "RFC3339 start of the window; empty is open.",
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "RFC3339 end of the window; empty is open.",
+            "in": "query",
+            "name": "until",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Users.SignInFeedEntry"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Sign in feed",
+        "tags": [
+          "users"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "sessions.view"
             ],
             "match": "all",
             "scope": "environment"

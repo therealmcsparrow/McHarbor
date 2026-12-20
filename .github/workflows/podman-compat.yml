@@ -35,9 +35,11 @@ jobs:
       matrix:
         podman:
           - tag: v5.8.9
-            digest: sha256:f7a17ef911a2b9b866ada8a9426a07e29a6e4f8109ef8c0e0b7010c2541b4e49
+            image: v5.8.9-immutable
+            digest: sha256:0ccbc4e7f79f9c33e7fc959be59f714abbc0f4c9cffbe14f5bceff537a014738
           - tag: v6.2.1
-            digest: sha256:698a499ca0ec8bf2222306973bcba3bf34926345335bc081e224ae9869ce9e7f
+            image: v6.2.1-immutable
+            digest: sha256:1e0371fee6f525d3cc961036a1b5bfe664a2932218aebc461f8264004f7a6896
         mode: [rootful, rootless]
     steps:
       - name: Checkout
@@ -51,13 +53,17 @@ jobs:
           go-version: '1.27.5'
           cache-dependency-path: src/backend/go.sum
 
+      - name: Allow unprivileged user namespaces
+        if: matrix.mode == 'rootless'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
       - name: Start the Podman service
         run: |
           user=root
           if [ "${{ matrix.mode }}" = rootless ]; then user=podman; fi
           docker run -d --name "$PODMAN_SERVICE" --privileged --user "$user" \
             --security-opt label=disable --device /dev/fuse -p 127.0.0.1:8888:8888 \
-            quay.io/podman/stable:${{ matrix.podman.tag }}@${{ matrix.podman.digest }} \
+            quay.io/podman/stable:${{ matrix.podman.image }}@${{ matrix.podman.digest }} \
             podman system service --time=0 tcp://0.0.0.0:8888
           for _ in $(seq 1 60); do
             if curl -fsS "http://$PODMAN_ADDR/_ping" >/dev/null; then exit 0; fi

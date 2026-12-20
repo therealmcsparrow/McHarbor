@@ -5,6 +5,7 @@ package main
 
 import (
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -120,20 +121,30 @@ func readManifestRoutes(t *testing.T) map[string]manifestRoute {
 	return routes
 }
 
-// readRegisteredRoutes parses main.go's RegisterRoutes so a command naming a route
+// readRegisteredRoutes parses every non-test source's route registrations (main.go and the
+// GitOps and policy files it delegates to) so a command naming a route
 // nobody registers fails here rather than at runtime.
 func readRegisteredRoutes(t *testing.T) map[string]bool {
 	t.Helper()
-	raw, err := os.ReadFile("main.go")
+	files, err := filepath.Glob("*.go")
 	if err != nil {
-		t.Fatalf("reading main.go: %v", err)
+		t.Fatalf("listing sources: %v", err)
 	}
 	found := map[string]bool{}
-	for _, m := range reRegisteredRoute.FindAllStringSubmatch(string(raw), -1) {
-		found[strings.ToUpper(m[1])+" "+m[2]] = true
+	for _, file := range files {
+		if strings.HasSuffix(file, "_test.go") {
+			continue
+		}
+		raw, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatalf("reading %s: %v", file, err)
+		}
+		for _, m := range reRegisteredRoute.FindAllStringSubmatch(string(raw), -1) {
+			found[strings.ToUpper(m[1])+" "+m[2]] = true
+		}
 	}
 	if len(found) == 0 {
-		t.Fatal("parsed no route registrations from main.go")
+		t.Fatal("parsed no route registrations from the backend sources")
 	}
 	return found
 }
@@ -162,8 +173,8 @@ func TestCLIRootAccepted(t *testing.T) {
 	if reg.root.Short == "" {
 		t.Error("root has no Short, so `mcharbor --help` would list a blank line")
 	}
-	if len(reg.commands) != 13 {
-		t.Fatalf("declared %d commands, want 13 — one per registered route", len(reg.commands))
+	if len(reg.commands) != 31 {
+		t.Fatalf("declared %d commands, want 31", len(reg.commands))
 	}
 }
 
@@ -230,6 +241,35 @@ func TestCLIPathsAreUnique(t *testing.T) {
 		seen[path] = true
 		if len(cmd.Path) == 0 {
 			t.Error("a command has an empty path")
+		}
+	}
+}
+
+// TestCLIGitOpsAndPolicyCoverEveryRoute fails when a GitOps or policy route has no command,
+// so a new route cannot ship without its CLI answer.
+func TestCLIGitOpsAndPolicyCoverEveryRoute(t *testing.T) {
+	covered := map[string]bool{}
+	for _, cmd := range buildCLI(t).commands {
+		covered[strings.ToUpper(cmd.Method)+" "+cmd.Route] = true
+	}
+	for route := range readRegisteredRoutes(t) {
+		if !strings.Contains(route, "/api/kubernetes/gitops/") && !strings.Contains(route, "/api/kubernetes/policies") {
+			continue
+		}
+		if !covered[route] {
+			t.Errorf("%s has no CLI command", route)
+		}
+	}
+}
+
+// TestCLISecretsAreNotFlags keeps the Argo CD token and CA off the command line.
+func TestCLISecretsAreNotFlags(t *testing.T) {
+	for _, cmd := range buildCLI(t).commands {
+		for _, f := range cmd.Flags {
+			switch f.Field {
+			case "apiToken", "caCert", "bearerToken", "kubeconfig":
+				t.Errorf("command %q takes %s as a flag; it belongs in --data", strings.Join(cmd.Path, " "), f.Name)
+			}
 		}
 	}
 }

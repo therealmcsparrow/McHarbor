@@ -81,6 +81,9 @@ var (
 	mssqlRealTypeRE    = regexp.MustCompile(`(?i)(\s)REAL\b`)
 	mssqlBlobTypeRE    = regexp.MustCompile(`(?i)(\s)BLOB\b`)
 	mssqlTextTypeRE    = regexp.MustCompile(`(?i)(\s)TEXT\b`)
+	// mssqlVarcharTypeRE matches a sized VARCHAR, which SQL Server stores as single-byte
+	// text; every string the schema holds is Unicode, as it is on SQLite.
+	mssqlVarcharTypeRE = regexp.MustCompile(`(?i)(\s)VARCHAR\(([0-9]+)\)`)
 	mssqlDatetimeTypeR = regexp.MustCompile(`(?i)(\s)DATETIME\b`)
 	// mssqlCurrentTimestampDefaultRE matches the timestamp default the corpus
 	// writes on a text column, in both spellings it uses.
@@ -90,7 +93,7 @@ var (
 	mssqlGlobRE = regexp.MustCompile(`(?i)\bGLOB\s+'([^']*)'`)
 	// mssqlJSONExtractRE / mssqlJSONExtractWholeRE are the two json_extract
 	// shapes the schema uses.
-	mssqlJSONExtractRE      = regexp.MustCompile(`(?i)json_extract\(\s*([^,]+?)\s*,\s*'\$\.([a-z0-9_]+)'\s*\)`)
+	mssqlJSONExtractRE      = regexp.MustCompile(`(?i)json_extract\(\s*([^,]+?)\s*,\s*'\$\.([a-z0-9_]+(?:\.[a-z0-9_]+)*)'\s*\)`)
 	mssqlJSONExtractWholeRE = regexp.MustCompile(`(?i)json_extract\(\s*([^,]+?)\s*,\s*'\$'\s*\)`)
 	// mssqlDropTableRE matches the DROP that closes a SQLite table rebuild.
 	mssqlDropTableRE = regexp.MustCompile(`(?i)\bDROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?("?[a-z_][a-z0-9_]*"?)\s*;`)
@@ -195,6 +198,7 @@ func translateMSSQL(stmt string) string {
 	out = mssqlRealTypeRE.ReplaceAllString(out, "${1}FLOAT")
 	out = mssqlBlobTypeRE.ReplaceAllString(out, "${1}VARBINARY(MAX)")
 	out = mssqlTextTypeRE.ReplaceAllString(out, "${1}NVARCHAR(MAX)")
+	out = mssqlVarcharTypeRE.ReplaceAllString(out, "${1}NVARCHAR(${2})")
 
 	out = autoincrementRE.ReplaceAllString(out, "")
 	// The default collation of a SQL Server database is case-insensitive, so
@@ -228,7 +232,7 @@ func translateMSSQL(stmt string) string {
 		if len(groups) < 2 {
 			return match
 		}
-		table, ok := indexTableIndex()[strings.ToLower(groups[1])]
+		table, ok := indexTable(strings.ToLower(groups[1]))
 		if !ok {
 			return match
 		}
@@ -692,6 +696,7 @@ var mssqlReservedContexts = func() map[string][]*regexp.Regexp {
 	for _, word := range mssqlReservedWords {
 		out[word] = []*regexp.Regexp{
 			regexp.MustCompile(`(?i)([\n(,]\s*)(` + word + `)(\s+` + types + `[\s,)])`),
+			regexp.MustCompile(`(?i)(\bADD\s+(?:COLUMN\s+)?)(` + word + `)(\s+` + types + `[\s,)])`),
 			regexp.MustCompile(`(?i)(\bREFERENCES\s+)(` + word + `)(\s*\()`),
 			regexp.MustCompile(`(?i)([(,]\s*)(` + word + `)(\s*[,)])`),
 			regexp.MustCompile(`(?i)(\b(?:SET|WHERE|AND|OR|ON)\s+)(` + word + `)(\s*(?:[=<>!]|\b(?:IN|LIKE|IS|NOT|BETWEEN)\b))`),
@@ -753,7 +758,6 @@ func rewriteKeyedTextAs(stmt, targetType string) string {
 		return stmt
 	}
 	table = canonicalTableName(table)
-	corpus := keyedColumnIndex()
 	local := keyedColumnNames(stmt)
 
 	return keyedTextRE.ReplaceAllStringFunc(stmt, func(match string) string {
@@ -762,7 +766,7 @@ func rewriteKeyedTextAs(stmt, targetType string) string {
 			return match
 		}
 		name := strings.ToLower(strings.Trim(groups[2], `"`))
-		if !local[name] && !corpus[table+"."+name] {
+		if !local[name] && !isKeyedColumn(table+"."+name) {
 			return match
 		}
 		return groups[1] + groups[2] + " " + targetType

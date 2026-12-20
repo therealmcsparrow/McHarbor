@@ -585,3 +585,26 @@ func TestSourceValidation(t *testing.T) {
 		t.Errorf("duplicate name: %v", err)
 	}
 }
+
+func TestSourceUsageCountsCopiesAndApprovalsPerSource(t *testing.T) {
+	f := newSourceFixture(t)
+	a := f.addSource(t, "bao-a", SourceModeCopy, 0)
+	b := f.addSource(t, "bao-b", SourceModeCopy, 0)
+	if err := f.store.PutCopy(t.Context(), a.ID, "kv/db", "sealed1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.store.PutCopy(t.Context(), a.ID, "kv/api", "sealed2"); err != nil {
+		t.Fatal(err)
+	}
+	f.approve(t, "ext://bao-b/kv/db", stackA)
+	usage, err := f.store.Usage(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if usage[a.ID].Copies != 2 || usage[a.ID].LastSyncedAt == "" || usage[a.ID].Approvals != 0 {
+		t.Fatalf("a = %+v", usage[a.ID])
+	}
+	if usage[b.ID].Copies != 0 || usage[b.ID].Approvals != 1 {
+		t.Fatalf("b = %+v", usage[b.ID])
+	}
+}

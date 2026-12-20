@@ -124,6 +124,11 @@
     "description": "Son jeton d'envoi cesse de fonctionner. Les lignes déjà stockées restent jusqu'à ce que la rétention les supprime. Les objets d'un expéditeur Kubernetes restent dans le cluster jusqu'à ce que vous les supprimiez.",
     "confirm": "Supprimer l'expéditeur"
   },
+  "reporting": {
+    "platform": {
+      "label": "Loki"
+    }
+  },
   "toast": {
     "storeDeployed": "Le stockage de journaux est en cours d'exécution.",
     "storeConnected": "Le stockage de journaux est connecté.",

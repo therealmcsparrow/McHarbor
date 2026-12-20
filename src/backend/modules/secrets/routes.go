@@ -45,6 +45,7 @@ func Mount(app *router.AppDeps, proposer approvalsc.Proposer) {
 			// copy, so it needs secrets.manage_global too.
 			r.Route("/sources", func(r *apispec.Router) {
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsView)).Get("/", src.HandleSourceList, apispec.Response([]SecretSource{}))
+				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsView)).Get("/inventory", src.HandleSourceInventory, apispec.Response([]SourceInventoryRow{}), apispec.Describe("Each visible source with its mode, last test and how many values it copied and when; counts only, never a value."))
 				r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSecretsManageGlobal)).Post("/", src.HandleSourceCreate, apispec.Request(SourceRequest{}), apispec.Response(SecretSource{}))
 				r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSecretsManageGlobal)).Post("/sync", src.HandleSourceSync, apispec.Request(SyncRequest{}), apispec.Response(SyncResult{}))
 				r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSecretsManageGlobal)).Put("/{id}", src.HandleSourceUpdate, apispec.Request(SourceRequest{}), apispec.Response(SecretSource{}))

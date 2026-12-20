@@ -27,14 +27,14 @@ func NewStore(db *sql.DB) *Store { return &Store{db: db} }
 func now() string { return time.Now().UTC().Format(time.RFC3339) }
 
 const rowColumns = `id, environment_id, data_root, grace_hours, suggested_root, suggested_platform,
-	applied_root, applied_at, last_error_code, created_at, updated_at`
+	applied_root, applied_at, last_error_code, check_fs_type, check_free_bytes, checked_at, created_at, updated_at`
 
 const allocationColumns = `id, environment_id, name, kind, ref, path, COALESCE(released_at, ''), created_at, updated_at`
 
 func scanRow(row interface{ Scan(...any) error }) (Row, error) {
 	var r Row
 	err := row.Scan(&r.ID, &r.EnvironmentID, &r.DataRoot, &r.GraceHours, &r.SuggestedRoot, &r.SuggestedPlatform,
-		&r.AppliedRoot, &r.AppliedAt, &r.LastErrorCode, &r.CreatedAt, &r.UpdatedAt)
+		&r.AppliedRoot, &r.AppliedAt, &r.LastErrorCode, &r.CheckFsType, &r.CheckFreeBytes, &r.CheckedAt, &r.CreatedAt, &r.UpdatedAt)
 	return r, err
 }
 
@@ -98,6 +98,26 @@ func (s *Store) SetApplied(ctx context.Context, envID, appliedRoot, errCode stri
 		return fmt.Errorf("recording the applied data root of %s: %w", envID, err)
 	}
 	return nil
+}
+
+// SetCheck stores the filesystem type and free bytes the last validation of the committed root
+// read, so reports can show a reading without probing the host; an environment with no row is left alone.
+func (s *Store) SetCheck(ctx context.Context, envID, fsType string, freeBytes int64) error {
+	ts := now()
+	if _, err := s.db.ExecContext(ctx, `UPDATE environment_data_roots SET check_fs_type = ?, check_free_bytes = ?, checked_at = ?, updated_at = ? WHERE environment_id = ?`,
+		fsType, freeBytes, ts, ts, envID); err != nil {
+		return fmt.Errorf("recording the data root check of %s: %w", envID, err)
+	}
+	return nil
+}
+
+// LiveAllocations counts the workload folders of envID that a live workload still owns.
+func (s *Store) LiveAllocations(ctx context.Context, envID string) (int, error) {
+	var n int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM data_root_allocations WHERE environment_id = ? AND (released_at IS NULL OR released_at = '')`, envID).Scan(&n); err != nil {
+		return 0, fmt.Errorf("counting allocations of %s: %w", envID, err)
+	}
+	return n, nil
 }
 
 // ListWithRoot returns every environment that has a root set, for the start-up replay.
