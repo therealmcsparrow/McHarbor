@@ -50,7 +50,11 @@ func runCancelledTree(t *testing.T, script string) (int, *ComposeResult, time.Du
 	deadline := time.Now().Add(10 * time.Second)
 	for pid == 0 {
 		if raw, err := os.ReadFile(pidFile); err == nil && strings.HasSuffix(string(raw), "\n") {
-			pid, _ = strconv.Atoi(strings.TrimSpace(string(raw)))
+			n, convErr := strconv.Atoi(strings.TrimSpace(string(raw)))
+			if convErr != nil {
+				t.Fatalf("the stand-in wrote a pid that is not a number: %v", convErr)
+			}
+			pid = n
 		}
 		if time.Now().After(deadline) {
 			t.Fatal("the compose stand-in never started its child")
