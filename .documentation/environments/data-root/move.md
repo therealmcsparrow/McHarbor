@@ -239,8 +239,9 @@ path, downtime and warnings. **Keep where it is** is the default and nothing is 
 the total downtime, warns that writes made during the health window are lost if the workload
 is rolled back, and asks for your password or authenticator code (the step-up).
 
-Starting a move and deleting an old copy early are **UI only**. The CLI cannot do either,
-because they need a step-up window.
+Starting a move and deleting an old copy early need a step-up window, which only a signed-in
+browser session can hold. The CLI has both commands, but with an API key the server answers
+403 `err.auth.sudo_required` and the CLI tells you to do it in the web interface.
 
 ### Progress
 
@@ -381,14 +382,17 @@ decides the group of new files. The old copy keeps its original bits.
 
 ## Command line
 
-`mcharbor env data-root move` plans and follows a move and keeps an old copy. It does not
-start a move or delete a copy early.
+`mcharbor env data-root move` plans, starts and follows a move, keeps an old copy and deletes
+one early. `start` and `delete-now` need the step-up window, so from an API key they are refused
+by the server (403 `err.auth.sudo_required`).
 
 | Command | What it does | Permissions |
 |---|---|---|
 | `mcharbor env data-root move plan <env-id> <to-root> [--item kind:ref …]` | Prints the plan. Exits 1 when the ticked workloads do not fit the target; the plan is still printed. | `environments.manage` and `data_root.move`, both global |
 | `mcharbor env data-root move status <env-id> [move-id]` | Lists the moves, or shows one move with each item's phase and countdown. `--page`, `--per-page`. | `environments.manage`, global |
 | `mcharbor env data-root move keep <env-id> <move-id> <item-id>` | Cancels the scheduled delete of an old copy. | `data_root.move`, global |
+| `mcharbor env data-root move start <env-id> <to-root> [--item kind:ref …] [--grace-hours 0-720]` | Starts the move. Disruptive: asks unless `--yes`. Prints the move id. | `environments.manage` and `data_root.move`, both global, plus a step-up |
+| `mcharbor env data-root move delete-now <env-id> <move-id> <item-id>` | Deletes an old copy now. Irreversible: needs `--confirm <item-id>`. | `data_root.move`, global, plus a step-up |
 
 ## Routes
 

@@ -367,39 +367,46 @@ type WeakSecret struct {
 // OpenFindings implements leakscanc.FindingsReader for the alert condition: open leak and
 // old-value findings, each with its secret's name and whether its folder is restricted.
 func (s *Service) OpenFindings(ctx context.Context) ([]leakscanc.Finding, error) {
-	rows, err := s.store.Findings(ctx, FindingFilter{Status: StatusOpen})
-	if err != nil {
-		return nil, err
-	}
-	ids := make([]string, 0, len(rows))
-	for _, f := range rows {
-		ids = append(ids, f.SecretID)
-	}
-	secrets, err := s.vault.LeakSecrets(ctx, ids)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]leakscanc.Finding, 0, len(rows))
-	for _, f := range rows {
-		// Delivered findings are shown on the page only; they never alert.
-		if f.Class == ClassDelivered {
-			continue
+	out := []leakscanc.Finding{}
+	var cursor FindingCursor
+	// bounded by the open findings in leak_findings, read findingBatch rows at a time.
+	for {
+		rows, next, err := s.store.FindingsAfter(ctx, FindingFilter{Status: StatusOpen}, nil, cursor, findingBatch)
+		if err != nil {
+			return nil, err
 		}
-		name, restricted := f.ExternalRef, false
-		if f.SecretID != "" {
-			sec, ok := secrets[f.SecretID]
-			if !ok {
+		cursor = next
+		ids := make([]string, 0, len(rows))
+		for _, f := range rows {
+			ids = append(ids, f.SecretID)
+		}
+		secrets, err := s.vault.LeakSecrets(ctx, ids)
+		if err != nil {
+			return nil, err
+		}
+		for _, f := range rows {
+			// Delivered findings are shown on the page only; they never alert.
+			if f.Class == ClassDelivered {
 				continue
 			}
-			name, restricted = sec.Name, sec.Restricted
+			name, restricted := f.ExternalRef, false
+			if f.SecretID != "" {
+				sec, ok := secrets[f.SecretID]
+				if !ok {
+					continue
+				}
+				name, restricted = sec.Name, sec.Restricted
+			}
+			first, _ := time.Parse(time.RFC3339, f.FirstSeen) //nolint:errcheck // a zero time for an unparseable stamp only blanks a label
+			out = append(out, leakscanc.Finding{
+				ID: f.ID, SecretID: f.SecretID, SecretName: name, Class: f.Class, Kind: f.Kind,
+				EnvironmentID: f.EnvironmentID, ResourceName: f.ResourceName, FirstSeen: first, Restricted: restricted,
+			})
 		}
-		first, _ := time.Parse(time.RFC3339, f.FirstSeen) //nolint:errcheck // a zero time for an unparseable stamp only blanks a label
-		out = append(out, leakscanc.Finding{
-			ID: f.ID, SecretID: f.SecretID, SecretName: name, Class: f.Class, Kind: f.Kind,
-			EnvironmentID: f.EnvironmentID, ResourceName: f.ResourceName, FirstSeen: first, Restricted: restricted,
-		})
+		if len(rows) < findingBatch {
+			return out, nil
+		}
 	}
-	return out, nil
 }
 
 // notifyNew posts the in-app notice for a run that opened leak or old-value findings; delivered

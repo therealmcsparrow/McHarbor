@@ -18,6 +18,12 @@ convention carry a date only.
 - `api/endpoints/environments.md` — `PUT /api/environments/{id}` takes `tlsCaSecretId`, `tlsCertSecretId`, `tlsKeySecretId` and the `*Unlink` flags.
 - `plugins/communication/microsoft-teams/README.md`, `configuration.md` — version 2026.12.01; `webhook_url` is a secret field with a vault link control.
 
+## 2026-12-20 12:25 — McHarbor 2026.12.03 — Leak alert past 1000 findings
+
+### Changed
+
+- The "Secret leak found" alert condition now reads every open leak finding, not only the first 1000, so it fires and resolves correctly on installations with more.
+
 ## 2026-12-20 11:30 — McHarbor 2026.12.03 — Plugin CLI: quadlets, data-root, firewall
 
 ### Added
@@ -28,6 +34,15 @@ convention carry a date only.
 ### Changed
 - `podman/pods/README.md` — CLI line lists quadlets and data-root, and the `--kube-yaml`, `--remove-containers` and `--remove-volumes` flags.
 - `ingress/README.md` — `controller upgrade` takes `--confirm-recreate`.
+
+## 2026-12-20 10:30 — McHarbor 2026.12.03 — CLI: TLS certificate, data-root move start, vault move review
+
+### Added
+- `cli/README.md` — `settings tls status|upload|import|chain fix|ca download`, `env data-root move start|delete-now` and `secrets move-review get|done`, each with its permission key.
+
+### Changed
+- `cli/README.md` — starting a move and deleting a copy early are no longer UI-only: the CLI sends the request and explains the server's step-up refusal.
+- `importers/README.md` — the 10-minute single-copy limit and the offline helper image under Limits.
 
 ## 2026-12-19 20:20 — McHarbor 2026.12.03 — Vault access lock on server databases
 
