@@ -30,6 +30,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/therealmcsparrow/mcharbor/core/audit"
+	coredb "github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/core/egress"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
 	"github.com/therealmcsparrow/mcharbor/core/plugin"
@@ -746,25 +747,30 @@ func (d *DefaultInstaller) runMigrations(ctx context.Context, installDir, slug s
 	if err != nil {
 		return err
 	}
+	// The whole set is read first: a column keyed by an index in a later file has
+	// to be widened where an earlier file creates it, on MySQL and SQL Server.
+	var names, bodies []string
 	for _, e := range entries {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".sql") {
-			continue
-		}
-		if applied[e.Name()] {
 			continue
 		}
 		b, err := os.ReadFile(filepath.Join(migDir, e.Name()))
 		if err != nil {
 			return err
 		}
+		names = append(names, e.Name())
+		bodies = append(bodies, string(b))
+	}
+	coredb.NoteMigrationCorpus(bodies...)
+	for i, name := range names {
+		if applied[name] {
+			continue
+		}
 		mctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
-		err = runMigrationTx(mctx, d.db, string(b))
+		err = runMigrationTx(mctx, d.db, slug, name, bodies[i])
 		cancel()
 		if err != nil {
-			return fmt.Errorf("applying %s: %w", e.Name(), err)
-		}
-		if err := d.recordMigration(ctx, slug, e.Name()); err != nil {
-			return fmt.Errorf("recording %s: %w", e.Name(), err)
+			return fmt.Errorf("applying %s: %w", name, err)
 		}
 	}
 	return nil
@@ -827,8 +833,16 @@ func (d *DefaultInstaller) LedgerBlockers(ctx context.Context, st *Staged) ([]st
 // recordMigration notes one applied migration file, tolerating a row that is
 // already there so a backfill and a fresh apply cannot collide.
 func (d *DefaultInstaller) recordMigration(ctx context.Context, slug, filename string) error {
+	return recordMigrationOn(ctx, d.db, slug, filename)
+}
+
+// recordMigrationOn writes the ledger row through exec, so the row can join the
+// transaction that applied the file.
+func recordMigrationOn(ctx context.Context, exec interface {
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+}, slug, filename string) error {
 	now := time.Now().UTC().Format(time.RFC3339)
-	_, err := d.db.ExecContext(ctx,
+	_, err := exec.ExecContext(ctx,
 		`INSERT OR IGNORE INTO plugin_migrations (id, origin, filename, applied_at, created_at, updated_at)
 		 VALUES (?, ?, ?, ?, ?, ?)`,
 		uuid.NewString(), slug, filename, now, now, now)
@@ -874,7 +888,10 @@ func (d *DefaultInstaller) clearMigrationLedger(ctx context.Context, slug string
 	return err
 }
 
-func runMigrationTx(ctx context.Context, db *sql.DB, sqlText string) error {
+// runMigrationTx applies one plugin migration file and its ledger row in one
+// transaction. The file goes through the core runner's splitter and dialect
+// translator, so a SQLite-idiom file also runs on Postgres, MySQL and SQL Server.
+func runMigrationTx(ctx context.Context, db *sql.DB, slug, filename, sqlText string) error {
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -884,8 +901,11 @@ func runMigrationTx(ctx context.Context, db *sql.DB, sqlText string) error {
 			slog.Warn("plugin install: rolling back migration failed", "error", err)
 		}
 	}()
-	if _, err := tx.ExecContext(ctx, sqlText); err != nil {
+	if err := coredb.ApplyMigrationText(ctx, tx, coredb.DriverOf(), slug+"/"+filename, sqlText); err != nil {
 		return err
+	}
+	if err := recordMigrationOn(ctx, tx, slug, filename); err != nil {
+		return fmt.Errorf("recording %s: %w", filename, err)
 	}
 	return tx.Commit()
 }

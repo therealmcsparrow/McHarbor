@@ -124,6 +124,11 @@
     "description": "Su token de envío deja de funcionar. Las líneas ya almacenadas se mantienen hasta que la retención las elimine. Los objetos de un remitente de Kubernetes quedan en el clúster hasta que los elimine.",
     "confirm": "Eliminar remitente"
   },
+  "reporting": {
+    "platform": {
+      "label": "Loki"
+    }
+  },
   "toast": {
     "storeDeployed": "El almacén de registros está en ejecución.",
     "storeConnected": "El almacén de registros está conectado.",

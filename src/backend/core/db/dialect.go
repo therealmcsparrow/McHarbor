@@ -342,6 +342,7 @@ var (
 	// before it; integerAutoincrementRE is SQLite's rowid-alias key, which
 	// Postgres spells BIGSERIAL.
 	integerTypeRE          = regexp.MustCompile(`(?i)(\s)INTEGER\b`)
+	blobTypeRE             = regexp.MustCompile(`(?i)(\s)BLOB\b`)
 	integerAutoincrementRE = regexp.MustCompile(`(?i)(\s)INTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT\b`)
 
 	// dropTableRE adds CASCADE on Postgres. Every DROP TABLE in this set is
@@ -353,7 +354,7 @@ var (
 	// SQLite scalar functions with per-driver equivalents.
 	randomblobRE  = regexp.MustCompile(`(?i)\bhex\s*\(\s*randomblob\s*\(\s*(\d+)\s*\)\s*\)`)
 	strftimeNowRE = regexp.MustCompile(`(?i)strftime\(\s*'[^']*'\s*,\s*'now'\s*\)`)
-	jsonExtractRE = regexp.MustCompile(`(?i)json_extract\(\s*([^,]+?)\s*,\s*'\$\.([a-z0-9_]+)'\s*\)`)
+	jsonExtractRE = regexp.MustCompile(`(?i)json_extract\(\s*([^,]+?)\s*,\s*'\$\.([a-z0-9_]+(?:\.[a-z0-9_]+)*)'\s*\)`)
 
 	// datetimeTypeRE matches a DATETIME column type. Anchored on the
 	// whitespace before it so `DATETIME` inside an identifier or a string is
@@ -406,6 +407,8 @@ func translatePostgres(stmt string) string {
 	// first, because stripping AUTOINCREMENT would leave a key with no default.
 	out = integerAutoincrementRE.ReplaceAllString(out, "${1}BIGSERIAL PRIMARY KEY")
 	out = integerTypeRE.ReplaceAllString(out, "${1}BIGINT")
+	// Postgres has no BLOB; BYTEA is its byte string.
+	out = blobTypeRE.ReplaceAllString(out, "${1}BYTEA")
 	out = autoincrementRE.ReplaceAllString(out, "")
 	out = createViewRE.ReplaceAllString(out, "CREATE OR REPLACE VIEW ")
 
@@ -443,8 +446,14 @@ func translatePostgres(stmt string) string {
 	// is. Must run before the field form, whose pattern would otherwise not
 	// match it and leave the call intact.
 	out = jsonExtractWholeRE.ReplaceAllString(out, "$1")
-	// json_extract(col, '$.field') → col::jsonb ->> 'field'
-	out = jsonExtractRE.ReplaceAllString(out, "($1::jsonb ->> '$2')")
+	// json_extract(col, '$.field') → col::jsonb ->> 'field'; a nested path takes #>>.
+	out = jsonExtractRE.ReplaceAllStringFunc(out, func(match string) string {
+		m := jsonExtractRE.FindStringSubmatch(match)
+		if strings.Contains(m[2], ".") {
+			return "(" + m[1] + "::jsonb #>> '{" + strings.ReplaceAll(m[2], ".", ",") + "}')"
+		}
+		return "(" + m[1] + "::jsonb ->> '" + m[2] + "')"
+	})
 
 	// datetime('now') / datetime('now', '-1 day') — SQLite scalars with no
 	// Postgres equivalent under that name. Run before the DATETIME *type*
@@ -580,7 +589,7 @@ func translateMySQL(stmt string) string {
 		if len(groups) < 2 {
 			return match
 		}
-		table, ok := indexTableIndex()[strings.ToLower(groups[1])]
+		table, ok := indexTable(strings.ToLower(groups[1]))
 		if !ok {
 			return match
 		}
@@ -663,7 +672,6 @@ func rewriteKeyedText(stmt string) string {
 		return stmt
 	}
 	table = canonicalTableName(table)
-	corpus := keyedColumnIndex()
 
 	// Columns keyed inside this very statement, for a CREATE TABLE the corpus
 	// scan has not seen (a test fixture, or a migration added after the index
@@ -676,7 +684,7 @@ func rewriteKeyedText(stmt string) string {
 			return match
 		}
 		name := strings.ToLower(strings.Trim(groups[2], `"`))
-		if !local[name] && !corpus[table+"."+name] {
+		if !local[name] && !isKeyedColumn(table+"."+name) {
 			return match
 		}
 		return groups[1] + groups[2] + " VARCHAR(" + strconv.Itoa(keyedTextLength) + ")"
@@ -761,7 +769,7 @@ func isDuplicateObjectError(err error) bool {
 // every DEFAULT clause in the corpus.
 var mysqlReservedWords = []string{
 	"key", "condition", "generated", "system", "trigger",
-	"order", "interval", "read", "rank", "usage", "groups", "long",
+	"order", "interval", "read", "rank", "usage", "groups", "long", "release",
 }
 
 // The first attempt at this quoted every whole-word occurrence outside a
@@ -784,6 +792,8 @@ var reservedWordContexts = func() map[string][]*regexp.Regexp {
 			// this runs, and there is no word boundary between `)` and the
 			// space after it.
 			regexp.MustCompile(`(?i)([\n(,]\s*)(` + word + `)(\s+` + types + `[\s,)])`),
+			// A column added later: `ADD COLUMN release TEXT …`.
+			regexp.MustCompile(`(?i)(\bADD\s+(?:COLUMN\s+)?)(` + word + `)(\s+` + types + `[\s,)])`),
 			// A foreign key's target table: `REFERENCES groups(id)`.
 			regexp.MustCompile(`(?i)(\bREFERENCES\s+)(` + word + `)(\s*\()`),
 			// A column list entry, in an INSERT or an index: `(id, key, value)`.
@@ -898,7 +908,7 @@ func canonicalTableName(table string) string {
 	// The corpus's own renames are exact; the suffix list below is the
 	// fallback for a scratch table whose rename lives in a migration this
 	// index could not parse.
-	if final, ok := tableRenameIndex()[table]; ok {
+	if final, ok := renamedTable(table); ok {
 		return final
 	}
 	for _, suffix := range []string{"_new", "_old", "_tmp", "_backup", "_legacy", "_fixed"} {

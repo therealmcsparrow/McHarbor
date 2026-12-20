@@ -9,23 +9,23 @@ mcharbor plugin [flags]
 ### Options
 
 ```
-  -h, --help   help for plugin
+  -h, --help[=true|false]   help for plugin
 ```
 
 ### Options inherited from parent commands
 
 ```
-      --ca-file string     PEM root to trust for the server certificate ($MCHARBOR_CA_FILE)
-      --confirm string     name the target of an irreversible change to confirm it non-interactively
-      --context string     context to use instead of the current one ($MCHARBOR_CONTEXT)
-      --env string         environment id for scoped commands ($MCHARBOR_ENV)
-      --insecure           skip certificate verification; for labs only ($MCHARBOR_INSECURE=true)
-      --json               shorthand for --output json
-  -o, --output string      output format: table, json, yaml or tsv (default "table")
-      --timeout duration   give up on a request after this long; 0 waits forever (default 1m0s)
-      --url string         McHarbor URL, overriding the context ($MCHARBOR_URL)
-      --yaml               shorthand for --output yaml
-      --yes                skip the prompt for disruptive but reversible changes
+      --ca-file string          PEM root to trust for the server certificate ($MCHARBOR_CA_FILE)
+      --confirm string          name the target of an irreversible change to confirm it non-interactively
+      --context string          context to use instead of the current one ($MCHARBOR_CONTEXT)
+      --env string              environment id for scoped commands ($MCHARBOR_ENV)
+      --insecure[=true|false]   skip certificate verification; for labs only ($MCHARBOR_INSECURE=true)
+      --json[=true|false]       shorthand for --output json
+  -o, --output string           output format: table, json, yaml or tsv (default "table")
+      --timeout duration        give up on a request after this long; 0 waits forever (default 1m0s)
+      --url string              McHarbor URL, overriding the context ($MCHARBOR_URL)
+      --yaml[=true|false]       shorthand for --output yaml
+      --yes[=true|false]        skip the prompt for disruptive but reversible changes
 ```
 
 ### SEE ALSO
@@ -40,6 +40,7 @@ mcharbor plugin [flags]
 * [mcharbor plugin list](mcharbor_plugin_list.md)	 - List installed plugins
 * [mcharbor plugin reconcile](mcharbor_plugin_reconcile.md)	 - Pin a plugin to an exact catalog version: install, update or keep it
 * [mcharbor plugin return](mcharbor_plugin_return.md)	 - Return a plugin from a prerelease to the newest stable build; its data is kept
+* [mcharbor plugin sbom](mcharbor_plugin_sbom.md)	 - Show a plugin release's SBOM as verified by this McHarbor host
 * [mcharbor plugin status](mcharbor_plugin_status.md)	 - What the plugin runtime loaded, and what it refused
 * [mcharbor plugin uninstall](mcharbor_plugin_uninstall.md)	 - Uninstall a plugin; its settings are kept unless --purge-data
 * [mcharbor plugin update](mcharbor_plugin_update.md)	 - Update an installed plugin to the catalog's version; its settings are kept

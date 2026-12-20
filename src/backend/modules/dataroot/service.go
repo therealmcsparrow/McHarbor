@@ -76,9 +76,15 @@ type Settings struct {
 	AppliedRoot       string `json:"appliedRoot"`
 	AppliedAt         string `json:"appliedAt"`
 	LastErrorCode     string `json:"lastErrorCode"`
-	Supported         bool   `json:"supported"`
-	Reason            string `json:"reason,omitempty"`
-	MoveRunning       bool   `json:"moveRunning"`
+	// CheckFsType, CheckFreeBytes and CheckedAt are the last validation of the committed root; empty
+	// CheckedAt means none ran yet. Workloads counts the folders live workloads hold under the root.
+	CheckFsType    string `json:"checkFsType"`
+	CheckFreeBytes int64  `json:"checkFreeBytes"`
+	CheckedAt      string `json:"checkedAt"`
+	Workloads      int    `json:"workloads"`
+	Supported      bool   `json:"supported"`
+	Reason         string `json:"reason,omitempty"`
+	MoveRunning    bool   `json:"moveRunning"`
 }
 
 // SettingsUpdate is the PUT body. An empty DataRoot clears the root; a nil GraceHours keeps the
@@ -310,6 +316,11 @@ func (s *Service) Settings(ctx context.Context, envID string) (Settings, error) 
 		out = settingsOf(row)
 	}
 	out.Supported, out.Reason = s.support(envID, e)
+	if out.DataRoot != "" {
+		if out.Workloads, err = s.store.LiveAllocations(ctx, envID); err != nil {
+			return Settings{}, err
+		}
+	}
 	if out.MoveRunning, err = s.moveRunning(ctx, envID); err != nil {
 		return Settings{}, err
 	}
@@ -321,6 +332,7 @@ func settingsOf(row Row) Settings {
 		EnvironmentID: row.EnvironmentID, DataRoot: row.DataRoot, GraceHours: row.GraceHours,
 		SuggestedRoot: row.SuggestedRoot, SuggestedPlatform: row.SuggestedPlatform,
 		AppliedRoot: row.AppliedRoot, AppliedAt: row.AppliedAt, LastErrorCode: row.LastErrorCode,
+		CheckFsType: row.CheckFsType, CheckFreeBytes: row.CheckFreeBytes, CheckedAt: row.CheckedAt,
 	}
 }
 
@@ -356,7 +368,27 @@ func (s *Service) Validate(ctx context.Context, envID, root string) (ValidateRes
 	if err != nil {
 		return ValidateResult{}, err
 	}
-	return call[ValidateResult](ctx, run, OpValidate, ValidateBody{Path: root})
+	res, err := call[ValidateResult](ctx, run, OpValidate, ValidateBody{Path: root})
+	if err != nil {
+		return res, err
+	}
+	s.recordCheck(ctx, envID, res)
+	return res, nil
+}
+
+// recordCheck keeps a passing reading of the committed root; a candidate that is not the stored
+// root is a what-if and leaves the stored reading alone. A failed write is logged, never fatal.
+func (s *Service) recordCheck(ctx context.Context, envID string, res ValidateResult) {
+	if !res.OK || res.Resolved == "" {
+		return
+	}
+	row, err := s.store.Get(ctx, envID)
+	if err != nil || row.DataRoot != res.Resolved {
+		return
+	}
+	if err := s.store.SetCheck(ctx, envID, res.FsType, res.FreeBytes); err != nil {
+		s.logger.Warn("dataroot: recording the check failed", "env", envID, "error", err)
+	}
 }
 
 // Browse lists the sub-folders of p on envID's host for a path picker. It reads names only; the
@@ -433,6 +465,7 @@ func (s *Service) Set(ctx context.Context, envID string, in SettingsUpdate) (Set
 		return Settings{}, Change{}, refuse(http.StatusBadRequest, ErrDataRootInvalidGrace, nil)
 	}
 	resolved := ""
+	var checked ValidateResult
 	var run func(context.Context, string, []byte) ([]byte, error)
 	var e envInfo
 	if in.DataRoot != "" {
@@ -461,7 +494,7 @@ func (s *Service) Set(ctx context.Context, envID string, in SettingsUpdate) (Set
 		if !usableResolved(res.Resolved) {
 			return Settings{}, Change{}, refuse(http.StatusBadGateway, ErrDataRootAgentFailed, fmt.Errorf("agent returned an unusable resolved path for %s", envID))
 		}
-		resolved = res.Resolved
+		resolved, checked = res.Resolved, res
 	} else if run, e, err = s.runner(ctx, envID); err != nil {
 		var refusal *Refusal
 		if !errors.As(err, &refusal) || refusal.Status == http.StatusNotFound {
@@ -471,6 +504,9 @@ func (s *Service) Set(ctx context.Context, envID string, in SettingsUpdate) (Set
 	}
 	if _, err := s.store.Put(ctx, envID, resolved, grace); err != nil {
 		return Settings{}, Change{}, err
+	}
+	if resolved != "" {
+		s.recordCheck(ctx, envID, checked)
 	}
 	s.apply(ctx, envID, e, run, resolved, grace)
 	after, err := s.Settings(ctx, envID)

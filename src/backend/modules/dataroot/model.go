@@ -34,6 +34,9 @@ type Row struct {
 	AppliedRoot       string
 	AppliedAt         string
 	LastErrorCode     string
+	CheckFsType       string
+	CheckFreeBytes    int64
+	CheckedAt         string
 	CreatedAt         string
 	UpdatedAt         string
 }

@@ -124,6 +124,11 @@
     "description": "Het pushtoken werkt dan niet meer. Al opgeslagen regels blijven tot de bewaartermijn ze verwijdert. De objecten van een Kubernetes-verzender blijven in het cluster tot u ze verwijdert.",
     "confirm": "Verzender verwijderen"
   },
+  "reporting": {
+    "platform": {
+      "label": "Loki"
+    }
+  },
   "toast": {
     "storeDeployed": "De logopslag draait.",
     "storeConnected": "De logopslag is gekoppeld.",

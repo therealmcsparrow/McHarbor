@@ -124,6 +124,11 @@
     "description": "Sein Push-Token funktioniert dann nicht mehr. Bereits gespeicherte Zeilen bleiben, bis die Aufbewahrung sie löscht. Die Objekte eines Kubernetes-Versenders bleiben im Cluster, bis Sie sie löschen.",
     "confirm": "Versender entfernen"
   },
+  "reporting": {
+    "platform": {
+      "label": "Loki"
+    }
+  },
   "toast": {
     "storeDeployed": "Der Log-Speicher läuft.",
     "storeConnected": "Der Log-Speicher ist verbunden.",
