@@ -3,7 +3,10 @@
 
 package environments
 
-import "github.com/therealmcsparrow/mcharbor/core/docker"
+import (
+	"github.com/therealmcsparrow/mcharbor/core/docker"
+	"github.com/therealmcsparrow/mcharbor/core/secrets"
+)
 
 // TopologyNode is a single node in an environment's topology graph. Nodes
 // can represent containers, networks, or volumes.
@@ -43,12 +46,17 @@ type Environment struct {
 	TLSCa          *string `json:"tlsCa,omitempty"`
 	TLSCert        *string `json:"tlsCert,omitempty"`
 	TLSKey         *string `json:"tlsKey,omitempty"`
-	SSHHost        *string `json:"sshHost,omitempty"`
-	SSHPort        *int    `json:"sshPort,omitempty"`
-	SSHUser        *string `json:"sshUser,omitempty"`
-	SSHKey         *string `json:"sshKey,omitempty"`
-	IsDefault      bool    `json:"isDefault"`
-	IsActive       bool    `json:"isActive"`
+	// TLSCaLink, TLSCertLink and TLSKeyLink name the vault secret each TLS field links,
+	// never its value; nil for an own value or an empty field.
+	TLSCaLink   *secrets.LinkView `json:"tlsCaLink,omitempty"`
+	TLSCertLink *secrets.LinkView `json:"tlsCertLink,omitempty"`
+	TLSKeyLink  *secrets.LinkView `json:"tlsKeyLink,omitempty"`
+	SSHHost     *string           `json:"sshHost,omitempty"`
+	SSHPort     *int              `json:"sshPort,omitempty"`
+	SSHUser     *string           `json:"sshUser,omitempty"`
+	SSHKey      *string           `json:"sshKey,omitempty"`
+	IsDefault   bool              `json:"isDefault"`
+	IsActive    bool              `json:"isActive"`
 	// Location is the optional site-map position; it is not a connection secret.
 	Location *Location `json:"location,omitempty"`
 	// PublicHost is the address people browse this environment's services on; service links use it for {{host}}.
@@ -146,14 +154,23 @@ type CreateRequest struct {
 // of which a field edit does. POST /environments/{id}/migrate is the one path
 // that does all of it. See migration.go.
 type UpdateRequest struct {
-	Name                                *string `json:"name,omitempty"`
-	ConnectionType                      *string `json:"connectionType,omitempty"`
-	SocketPath                          *string `json:"socketPath,omitempty"`
-	Host                                *string `json:"host,omitempty"`
-	Port                                *int    `json:"port,omitempty"`
-	TLSCa                               *string `json:"tlsCa,omitempty"`
-	TLSCert                             *string `json:"tlsCert,omitempty"`
-	TLSKey                              *string `json:"tlsKey,omitempty"`
+	Name           *string `json:"name,omitempty"`
+	ConnectionType *string `json:"connectionType,omitempty"`
+	SocketPath     *string `json:"socketPath,omitempty"`
+	Host           *string `json:"host,omitempty"`
+	Port           *int    `json:"port,omitempty"`
+	TLSCa          *string `json:"tlsCa,omitempty"`
+	TLSCert        *string `json:"tlsCert,omitempty"`
+	TLSKey         *string `json:"tlsKey,omitempty"`
+	// TLSCaSecretID, TLSCertSecretID and TLSKeySecretID link the field to a vault secret instead
+	// of an own value; the matching *Unlink drops a link and leaves the field empty. A field takes
+	// one of value, link or unlink.
+	TLSCaSecretID                       string  `json:"tlsCaSecretId,omitempty"`
+	TLSCertSecretID                     string  `json:"tlsCertSecretId,omitempty"`
+	TLSKeySecretID                      string  `json:"tlsKeySecretId,omitempty"`
+	TLSCaUnlink                         bool    `json:"tlsCaUnlink,omitempty"`
+	TLSCertUnlink                       bool    `json:"tlsCertUnlink,omitempty"`
+	TLSKeyUnlink                        bool    `json:"tlsKeyUnlink,omitempty"`
 	SSHHost                             *string `json:"sshHost,omitempty"`
 	SSHPort                             *int    `json:"sshPort,omitempty"`
 	SSHUser                             *string `json:"sshUser,omitempty"`

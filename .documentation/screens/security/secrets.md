@@ -258,6 +258,7 @@ A credential field can point at a vault secret instead of holding its own value.
 - Storage location: password, private key, passphrase, CA certificate, client certificate, client key, access key id, secret access key and client secret.
 - AI provider: API key and OAuth client secret.
 - Identity provider: client secret.
+- Environment (TLS connection): CA certificate, client certificate and client key.
 - Plugin settings: the secret fields of communication channels and identity providers, such as an SMTP password or an LDAP bind password.
 
 To link a field:
@@ -266,7 +267,7 @@ To link a field:
 2. To make a new secret on the spot, press **New secret** in the picker. It creates the secret and links it in one step. The Shift + right-click picker has the same button and inserts the new secret.
 3. Save the form.
 
-A row with no environment links **global** secrets only.
+A row with no environment links **global** secrets only. An environment's TLS fields also take that environment's own secrets.
 
 For plugin settings, use the **Link settings to the vault** block in the create or edit dialog of the channel or identity provider; the identity-provider wizard shows it on its Configure step, with the client secret link above it. A field linked while creating needs no typed value. Typing stays in the plugin's own form: there, Shift + right-click a field and choose a secret. That inserts `${secret:NAME}`, and McHarbor turns it into a link when you save. A storage location's edit dialog has a **Link credentials to the vault** block for its credentials. A channel saved while its plugin is not loaded cannot say which fields are secret, so a `${secret:NAME}` typed in it is stored as that literal text and is not linked. Load the plugin and save again, or link the field from the edit dialog.
 
@@ -278,7 +279,7 @@ A linked secret keeps its scope: changing the scope, environment or stack of a s
 
 Linking needs `secrets.use`, checked at the linked secret's scope: a global secret needs a global grant, while the key itself is environment-scoped in the role editor. It was added to every role and role preset that already holds `secrets.manage`.
 
-**Environment TLS and SSH.** An environment's TLS CA certificate, client certificate and client key are linkable, scoped to that environment, and McHarbor follows the link when it connects. The environment form has no link control for them yet. Environment SSH keys are not linkable: no Docker connection uses them.
+**Environment TLS and SSH.** An environment's TLS CA certificate, client certificate and client key are linkable, scoped to that environment, and McHarbor follows the link when it connects. Link them in **Edit environment** on a TLS environment: the **TLS certificates** block has **From vault**, **New secret** and **Unlink** on each field, and a field holding an own value says so without showing it. A link or unlink there needs `environments.manage` and `secrets.use`, and is audited as `link_environment_tls` / `unlink_environment_tls` with the field. Environment SSH keys are not linkable: no Docker connection uses them.
 
 ### Folders
 
@@ -718,7 +719,9 @@ To see where a secret is used from a terminal, run `mcharbor secrets used-by <na
 
 Click a secret's name for its detail view. The **Used by** tab lists every stack, container and
 workflow that resolves it (with a link to each and a *No longer exists* mark for the gone ones)
-and every credential field that links it. The **Leaks** tab lists where the leak scan saw this
+and every credential field that links it, by store, row name and field. The **Versions** tab
+lists the current version and each archived one with the time a rotation replaced it; it shows
+no value (`GET /api/secrets/{id}/versions`, `secrets.view`). The **Leaks** tab lists where the leak scan saw this
 secret's value where it should not be, with its class and status; it needs `leakscan.view`
 (see [Leak scan](./leak-scan/README.md)). Every value is fingerprinted when it is created, rotated
 or rolled back, so the leak scan can match it without a copy of the value.

@@ -2977,8 +2977,11 @@ type EnvironmentsEnvironment struct {
 	StackCount                          *int                      `json:"stackCount,omitempty"`
 	Timezone                            string                    `json:"timezone"`
 	TlsCa                               *string                   `json:"tlsCa,omitempty"`
+	TlsCaLink                           *SecretsLinkView          `json:"tlsCaLink,omitempty"`
 	TlsCert                             *string                   `json:"tlsCert,omitempty"`
+	TlsCertLink                         *SecretsLinkView          `json:"tlsCertLink,omitempty"`
 	TlsKey                              *string                   `json:"tlsKey,omitempty"`
+	TlsKeyLink                          *SecretsLinkView          `json:"tlsKeyLink,omitempty"`
 	TrackContainerEventsEnabled         bool                      `json:"trackContainerEventsEnabled"`
 	UpdatedAt                           string                    `json:"updatedAt"`
 }
@@ -3035,8 +3038,14 @@ type EnvironmentsUpdateRequest struct {
 	SshUser                             *string `json:"sshUser,omitempty"`
 	Timezone                            *string `json:"timezone,omitempty"`
 	TlsCa                               *string `json:"tlsCa,omitempty"`
+	TlsCaSecretId                       *string `json:"tlsCaSecretId,omitempty"`
+	TlsCaUnlink                         *bool   `json:"tlsCaUnlink,omitempty"`
 	TlsCert                             *string `json:"tlsCert,omitempty"`
+	TlsCertSecretId                     *string `json:"tlsCertSecretId,omitempty"`
+	TlsCertUnlink                       *bool   `json:"tlsCertUnlink,omitempty"`
 	TlsKey                              *string `json:"tlsKey,omitempty"`
+	TlsKeySecretId                      *string `json:"tlsKeySecretId,omitempty"`
+	TlsKeyUnlink                        *bool   `json:"tlsKeyUnlink,omitempty"`
 	TrackContainerEventsEnabled         *bool   `json:"trackContainerEventsEnabled,omitempty"`
 }
 
