@@ -197,6 +197,15 @@ export type SecretReference = {
   createdAt: string;
 };
 
+/** One archived value of a secret, metadata only: the version it was and when a rotation replaced it. */
+export type SecretVersion = {
+  id: string;
+  secretId: string;
+  version: number;
+  rotatedBy?: string;
+  createdAt: string;
+};
+
 export type SecretImpactResource = {
   resourceType: string;
   resourceId: string;

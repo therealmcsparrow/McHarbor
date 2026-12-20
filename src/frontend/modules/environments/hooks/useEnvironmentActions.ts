@@ -55,6 +55,15 @@ export type UpdateEnvironmentData = {
   dockerDiskUsageNotificationsEnabled?: boolean;
   dockerDiskUsageThresholdPercent?: number;
   timezone?: string;
+  tlsCa?: string;
+  tlsCaSecretId?: string;
+  tlsCaUnlink?: true;
+  tlsCert?: string;
+  tlsCertSecretId?: string;
+  tlsCertUnlink?: true;
+  tlsKey?: string;
+  tlsKeySecretId?: string;
+  tlsKeyUnlink?: true;
   // Omitting a secret leaves the stored one in place — the backend COALESCEs.
 };
 

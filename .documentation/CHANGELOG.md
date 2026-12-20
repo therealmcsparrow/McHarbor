@@ -25,6 +25,14 @@ convention carry a date only.
 - `screens/security/access-review/README.md` — the any-of and break-glass rules in "Reading the table".
 - `screens/security/governance/approvals.md` — on a route that accepts several keys, a deny on any one refuses at the approval gate.
 
+## 2026-12-20 13:25 — McHarbor 2026.12.03 — Environment TLS vault links and secret versions
+
+### Changed
+- `screens/environments/fields.md` — the TLS fields have link controls in **Edit environment** (**TLS certificates**).
+- `screens/security/secrets.md` — environment TLS fields in the linkable list, environment secrets allowed there, the link audit actions, and the detail view's **Versions** tab.
+- `api/endpoints/environments.md` — `PUT /api/environments/{id}` takes `tlsCaSecretId`, `tlsCertSecretId`, `tlsKeySecretId` and the `*Unlink` flags.
+- `plugins/communication/microsoft-teams/README.md`, `configuration.md` — version 2026.12.01; `webhook_url` is a secret field with a vault link control.
+
 ## 2026-12-20 13:20 — McHarbor 2026.12.03 — Importer: GitOps source for Git stacks, upstream checks
 
 ### Added
