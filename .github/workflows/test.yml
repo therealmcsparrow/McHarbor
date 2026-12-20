@@ -387,6 +387,16 @@ jobs:
           MCHARBOR_TEST_MSSQL_DSN: sqlserver://sa:Str0ng-McHarbor-2026@localhost:1433?database=mcharbor&encrypt=disable
         run: go test -p 1 ./core/db/ ./core/sqldialect/ ./core/coordinator/ ./modules/cluster/ ./modules/environments/ ./core/instancebackup/ -count=1
 
+      - name: Every shipped plugin's migrations on every database backend
+        working-directory: src/backend
+        env:
+          GOWORK: 'off'
+          MCHARBOR_TEST_PG_DSN: postgres://postgres:test@localhost:5432/mcharbor?sslmode=disable
+          MCHARBOR_TEST_MYSQL_DSN: root:test@tcp(localhost:3306)/mcharbor?parseTime=true&loc=UTC
+          MCHARBOR_TEST_MARIADB_DSN: root:test@tcp(localhost:3307)/mcharbor?parseTime=true&loc=UTC
+          MCHARBOR_TEST_MSSQL_DSN: sqlserver://sa:Str0ng-McHarbor-2026@localhost:1433?database=master&encrypt=disable
+        run: go test ./modules/appstore/plugins/ -run 'TestPluginMigration' -count=1 -v
+
   ha-failover:
     name: Active/passive failover on ${{ matrix.name }}
     runs-on: ubuntu-latest
