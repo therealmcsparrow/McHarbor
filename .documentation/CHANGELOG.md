@@ -18,6 +18,11 @@ convention carry a date only.
 ### Changed
 - `importers/README.md` — Portainer backups: the current compose file is the flat `compose/<id>/` one, and a Git source of Portainer 2.43 and later is read from the `workflows` and `sources` records; Dockge's `global.env` exists only on its unreleased master.
 
+## 2026-12-20 12:45 — McHarbor 2026.12.03 — Data root: compute move follow-ups
+
+### Changed
+- `environments/data-root/move.md` — Compute following the root: a move shuts down system containers as well as virtual machines and waits for each to run from the new location; a guest you stop or delete during the health window no longer rolls the move back, only a crash or a disk error does; the purge repoints linked clones at the base's copy first; the old copies list names each row's kind; `participant_forbidden` now says which permission is missing and what to do.
+
 ## 2026-12-20 12:25 — McHarbor 2026.12.03 — Leak alert past 1000 findings
 
 ### Changed

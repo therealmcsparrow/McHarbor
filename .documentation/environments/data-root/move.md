@@ -148,7 +148,7 @@ with a reason, and the move sheet and `mcharbor env data-root move plan` show it
 
 | Reason | Meaning |
 |---|---|
-| `participant_forbidden` | The plugin refused you (401 or 403): you lack the key it gates its list route with. Its workloads are not in the plan. |
+| `participant_forbidden` | The plugin refused you (401 or 403): your account lacks the plugin's own permission to list its workloads (for example Compute's `compute.view`), which is separate from the data root permissions. Its workloads are not in the plan. Ask an administrator to grant that permission, then plan the move again. |
 | `participant_unavailable` | The plugin failed or timed out, or it declares a delegate with no `apply` or `status` route. |
 
 Only a plugin participant is tolerated this way. A failure of the host's own stack or container
@@ -198,15 +198,23 @@ shows its status. Compute then does not apply the new locations itself.
 
 1. The source stays. The agent copies and verifies the data without removing the source. An
    agent that does not report keeping it (`keepSource`) is refused with `keep_source_unsupported`.
-2. **Switch.** Compute points its locations at the new folders. Guests that were running are
-   stopped. **Compute cannot start them again**: guests are owned by the KVM and LXC plugins.
+2. **Switch.** Compute points its locations at the new folders. Every virtual machine and every
+   system container that was running is shut down first, so a container is never copied while it
+   writes. **Compute cannot start them again**: guests are owned by the KVM and LXC plugins.
    The status lists the guests to start, and you start them from the new location by hand. The
-   move does not pass its health check until they are running.
+   move does not pass its health check until each one has run from the new location.
 3. **Health window and grace.** The same 30-minute window and grace hours as other workloads.
+   A guest that ran from the new location and then **crashed**, or that QEMU paused on a disk
+   error, fails the window and rolls the whole compute move back. A guest you stop or delete
+   yourself does not: it neither fails the window nor holds it back once it has run.
 4. **Purge.** After the window, the grace and the gates, Compute asks the agent to delete the old
    location. The agent first plans, then deletes only what the move recorded. It refuses when a
    pool or guest config still references the location, when it overlaps a current location, when a
-   process holds it open, or when the old copy no longer matches the move's manifest. A refusal
+   process holds it open, or when the old copy no longer matches the move's manifest. A linked
+   clone (a disk backed by a base image in the old location, in a pool or elsewhere) is repointed
+   at the base's copy first, header only and never the data, so purging the old base does not
+   break it; one that cannot be repointed (no copy of its base, or a running guest holds it open)
+   refuses the purge. A refusal
    keeps the old copy, with a reason on the item; the purge is not retried blindly. An agent too old to
    purge also keeps it (`purge_agent_outdated`).
 5. **Rollback.** A failure inside the health window switches the locations back to the kept old
@@ -328,7 +336,8 @@ the gates, backup and delete run in the background; the item's phase shows how f
 all moves, newest move first, including failed items. It takes `page` and `per_page`, returns
 the total in `X-Total-Count`, and needs `environments.manage` granted globally. The **Storage
 cleanup** list in the card reads it and offers **Keep** and **Delete now** per row, with the
-time left in the grace period.
+time left in the grace period. Each row carries a kind label: Stack, Container, or the plugin's
+own name for its workload kind (for example Podman pod).
 
 ## What the copy does to files
 
@@ -464,7 +473,7 @@ Responses carry the code in `code`. A reason on a move item (`errorCode`) uses t
 | `err.data_root.rollback_failed` | The rollback could not finish. Both copies were kept. |
 | `err.data_root.participant_missing` | The module or plugin that manages this kind of workload is not available. |
 | `err.data_root.delegate_failed` | A delegate plugin's own mover (Compute) refused or failed, so its item ended `failed`. |
-| `err.data_root.participant_forbidden` | A plugin participant refused you when the plan asked it for its workloads. It is listed as unavailable. |
+| `err.data_root.participant_forbidden` | Your account lacks the plugin's own permission to list its workloads, so they are not in the plan. Ask an administrator to grant it, then plan the move again. |
 | `err.data_root.participant_unavailable` | A plugin participant could not answer the plan. It is listed as unavailable. |
 | `err.data_root.daemon_not_local` | The environment's Docker daemon does not run on the host McHarbor runs on, so a local check is refused. |
 | `err.auth.sudo_required` | The route needs a live step-up window for `data_root.move`. 403. |

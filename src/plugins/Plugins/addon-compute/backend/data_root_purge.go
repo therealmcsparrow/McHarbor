@@ -5,7 +5,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -37,63 +36,29 @@ const (
 	// healthWaiting: a guest the move stopped has not been started from the new location yet.
 	healthWaiting
 	healthOK
-	// healthFailed: the roots left the new location, or a guest that ran from it stopped.
+	// healthFailed: the roots left the new location, or a guest that ran from it crashed.
 	healthFailed
 )
 
-// sampleDataRootHealth reads the roots in force and the running guests once, and returns the
-// stopped guests seen running since the switch.
+// sampleDataRootHealth reads the roots in force and the guests once, and returns the stopped
+// guests seen running since the switch. Which guest states fail the window is judgeGuests' call.
 func (s *Service) sampleDataRootHealth(ctx context.Context, move dataRootMove) (healthSample, []string) {
-	started := nonNil(append([]string{}, move.StartedGuests...))
 	callCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	roots, err := s.rpc.ConfigureRoots(callCtx, move.EnvironmentID, RootsConfig{})
 	cancel()
 	if err != nil {
 		s.logger.Warn("compute: reading the roots for the health window failed", "env", move.EnvironmentID, "error", err)
-		return healthUnknown, started
+		return healthUnknown, nonNil(append([]string{}, move.StartedGuests...))
 	}
-	running, err := s.runningGuestsChecked(ctx, move.EnvironmentID)
+	guests, err := s.observeGuests(ctx, move.EnvironmentID, move.StoppedGuests...)
 	if err != nil {
 		s.logger.Warn("compute: reading the guests for the health window failed", "env", move.EnvironmentID, "error", err)
-		return healthUnknown, started
+		return healthUnknown, nonNil(append([]string{}, move.StartedGuests...))
 	}
 	if roots != move.To {
-		return healthFailed, started
+		return healthFailed, nonNil(append([]string{}, move.StartedGuests...))
 	}
-	for _, id := range move.StoppedGuests {
-		if slices.Contains(running, id) && !slices.Contains(started, id) {
-			started = append(started, id)
-		}
-	}
-	for _, id := range started {
-		if !slices.Contains(running, id) {
-			return healthFailed, started
-		}
-	}
-	if len(started) < len(move.StoppedGuests) {
-		return healthWaiting, started
-	}
-	return healthOK, started
-}
-
-// runningGuestsChecked is runningGuests with its failure kept: the health window must tell
-// "no guest runs" from "the agent did not answer".
-func (s *Service) runningGuestsChecked(ctx context.Context, envID string) ([]string, error) {
-	raw, err := s.rpc.send(ctx, envID, msgVMQuery, []byte(`{}`))
-	if err != nil {
-		return nil, err
-	}
-	var reply agentVMStates
-	if err := json.Unmarshal(raw, &reply); err != nil {
-		return nil, fmt.Errorf("decoding the guest states: %w", err)
-	}
-	out := make([]string, 0, len(reply.States))
-	for _, state := range reply.States {
-		if strings.EqualFold(state.State, "running") || strings.EqualFold(state.State, "paused") {
-			out = append(out, state.VMID)
-		}
-	}
-	return out, nil
+	return judgeGuests(move, guests)
 }
 
 // rollbackSwitched puts the roots back on the source the move kept, after a failed health
@@ -101,7 +66,7 @@ func (s *Service) runningGuestsChecked(ctx context.Context, envID string) ([]str
 // decision 4). A step that fails leaves the move switched, so the next sample retries it.
 func (s *Service) rollbackSwitched(ctx context.Context, move dataRootMove) {
 	env := move.EnvironmentID
-	stopped, err := s.stopGuestsForMove(ctx, env)
+	stopped, err := s.stopAllGuestsForMove(ctx, env)
 	if err != nil {
 		s.logger.Error("compute: stopping guests for the rollback failed", "env", env, "error", err)
 		return

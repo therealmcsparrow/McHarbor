@@ -88,7 +88,7 @@ var slotFor = map[string]string{
 	msgPoolBrowse: "pool", msgPoolFile: "pool", msgPoolRegister: "pool",
 	msgNetDetect: "net", msgNetEnsure: "net", msgNetRemove: "net",
 	msgImageFetch: "compute_image", msgImageList: "compute_image", msgImageRemove: "compute_image",
-	msgVMQuery: "vm", msgVMShutdown: "vm",
+	msgVMQuery: "vm", msgVMShutdown: "vm", msgCTQuery: "ct", msgCTShutdown: "ct",
 }
 
 func newFakeAgentRPC(t *testing.T) *fakeAgentRPC {

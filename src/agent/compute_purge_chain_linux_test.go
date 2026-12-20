@@ -56,8 +56,13 @@ func keptBase(t *testing.T, before func(f *keepFixture)) (*keepFixture, string) 
 	return f, base
 }
 
+// wantReferencedBy purges f.old after removing the base's copy, so the referencing image has
+// nothing to be repointed at and the purge must refuse.
 func wantReferencedBy(t *testing.T, f *keepFixture, base, who string) {
 	t.Helper()
+	if err := os.Remove(filepath.Join(f.new, filepath.Base(base))); err != nil {
+		t.Fatal(err)
+	}
 	out, err := f.purge(t, f.old, false)
 	wantRefusal(t, out, err, purgeCodeReferenced)
 	if !strings.Contains(strings.Join(out.Detail, " "), who) {
@@ -180,5 +185,85 @@ func TestQcow2BackingRefusesWhatIsNotQcow2(t *testing.T) {
 	writeQcow2(t, hand, "../base.qcow2")
 	if got, ok := qcow2Backing(hand); !ok || got != "../base.qcow2" {
 		t.Fatalf("hand-written header backing = %q %v", got, ok)
+	}
+}
+
+// qemuImg runs qemu-img or skips the test on a host without it.
+func qemuImg(t *testing.T, args ...string) {
+	t.Helper()
+	if _, err := exec.LookPath("qemu-img"); err != nil {
+		t.Skip("needs qemu-img")
+	}
+	if out, err := exec.Command("qemu-img", args...).CombinedOutput(); err != nil {
+		t.Fatalf("qemu-img %v: %v %s", args, err, out)
+	}
+}
+
+// keptRealBase is keptVM with a real qcow2 base image in the old location, copied with it.
+func keptRealBase(t *testing.T) (*keepFixture, string) {
+	t.Helper()
+	requireRoot(t)
+	f := newKeepFixture(t)
+	f.write(t, filepath.Join(f.old, "g1", "args.json"), `{"disk":"x"}`, 0o600)
+	base := filepath.Join(f.old, "base.qcow2")
+	qemuImg(t, "create", "-f", "qcow2", base, "16M")
+	f.keepVM(t)
+	return f, base
+}
+
+func TestComputePurgeRebasesALinkedCloneOntoTheCopyBeforeDeletingTheBase(t *testing.T) {
+	f, base := keptRealBase(t)
+	reg, err := newPoolRegistry(filepath.Join(f.base, "reg"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg.validate = func(string, string) error { return nil }
+	pool := filepath.Join(f.base, "pool")
+	reg.state.Pools["p1"] = poolRegistryEntry{Backend: "dir", Target: pool}
+	f.rt.poolRegistry = reg
+	clone := filepath.Join(pool, "g9-0.qcow2")
+	if err := os.MkdirAll(pool, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	qemuImg(t, "create", "-f", "qcow2", "-b", base, "-F", "qcow2", clone)
+
+	// The plan passes, because the clone can be repointed, and changes nothing.
+	if out, err := f.purge(t, f.old, true); err != nil {
+		t.Fatalf("plan refused a clone it can rebase: %+v %v", out, err)
+	}
+	if got, _ := imageBacking(context.Background(), clone); got != base {
+		t.Fatalf("a plan rewrote the clone: backing %q", got)
+	}
+
+	out, err := f.purge(t, f.old, false)
+	if err != nil || !out.Completed {
+		t.Fatalf("purge refused a rebasable clone: %+v %v", out, err)
+	}
+	copyOfBase := filepath.Join(f.new, "base.qcow2")
+	if got, _ := imageBacking(context.Background(), clone); got != copyOfBase {
+		t.Fatalf("clone backs onto %q, want the copy %q", got, copyOfBase)
+	}
+	if _, err := os.Lstat(base); !os.IsNotExist(err) {
+		t.Fatalf("the old base survived: %v", err)
+	}
+	if out, err := exec.Command("qemu-img", "check", clone).CombinedOutput(); err != nil {
+		t.Fatalf("the rebased clone no longer opens: %v %s", err, out)
+	}
+}
+
+func TestComputePurgeRefusesACloneWhoseBaseHasNoCopy(t *testing.T) {
+	f, base := keptRealBase(t)
+	clone := filepath.Join(f.base, "elsewhere", "clone.qcow2")
+	if err := os.MkdirAll(filepath.Dir(clone), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	qemuImg(t, "create", "-f", "qcow2", "-b", base, "-F", "qcow2", clone)
+	f.rt.backedVolumes = &backedVolumeLedger{path: filepath.Join(f.base, "ledger.json")}
+	if err := f.rt.backedVolumes.record(clone); err != nil {
+		t.Fatal(err)
+	}
+	wantReferencedBy(t, f, base, "clone.qcow2")
+	if got, _ := imageBacking(context.Background(), clone); got != base {
+		t.Fatalf("a refused purge still rewrote the clone: backing %q", got)
 	}
 }

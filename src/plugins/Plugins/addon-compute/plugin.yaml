@@ -144,6 +144,8 @@ contributes:
         - compute_image_remove
         - vm_query
         - vm_shutdown
+        - ct_query
+        - ct_shutdown
       observe:
         - net_lease_event
         - compute_migrate_progress

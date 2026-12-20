@@ -5,8 +5,8 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -315,48 +315,33 @@ func (s *Service) watchMoveProgress(ctx context.Context, envID, poolID string) {
 	}
 }
 
-// runningGuests asks the host which guests are up.
+// runningGuests asks the host which guests, VMs and system containers, are up. A read that
+// fails answers nothing: the callers that refuse on a running guest then fall back on the
+// agent's own check.
 //
-// A raw vm_query rather than anything richer: guest lifecycle belongs to the
-// plugins that own guests, and this one needs exactly two facts about them —
-// which are running, and that they stop when asked.
+// The agent reports a guest's state only for ids the caller names, so the list takes the
+// two-step query of observeGuests rather than one raw vm_query.
 func (s *Service) runningGuests(ctx context.Context, envID string) []string {
-	raw, err := s.rpc.send(ctx, envID, msgVMQuery, []byte(`{}`))
+	guests, err := s.observeGuests(ctx, envID)
 	if err != nil {
-		return nil
-	}
-	var reply agentVMStates
-	if err := json.Unmarshal(raw, &reply); err != nil {
+		s.logger.Warn("compute: listing the running guests failed", "env", envID, "error", err)
 		return nil
 	}
 	out := make([]string, 0, 4)
-	for _, state := range reply.States {
-		if strings.EqualFold(state.State, "running") || strings.EqualFold(state.State, "paused") {
-			out = append(out, state.VMID)
+	for _, guest := range guests {
+		if guest.up() {
+			out = append(out, guest.ID)
 		}
 	}
+	slices.Sort(out)
 	return out
 }
 
-// stopGuestsForMove shuts down everything that is up, and reports what it
-// stopped so the operator knows what to start again.
+// stopGuestsForMove shuts down everything that is up, VMs and system containers, and reports
+// what it stopped so the operator knows what to start again.
 //
-// The host refuses to move a running guest's disk, which is the backstop; this
-// is the part that means the operator does not have to do it by hand first.
+// The agent is meant to refuse a move over a running guest, which is the backstop; this is the
+// part that means the operator does not have to do it by hand first.
 func (s *Service) stopGuestsForMove(ctx context.Context, envID string) ([]string, error) {
-	running := s.runningGuests(ctx, envID)
-	stopped := make([]string, 0, len(running))
-	for _, guestID := range running {
-		payload, err := json.Marshal(map[string]any{
-			"vmId": guestID, "graceSeconds": migrationGraceSeconds,
-		})
-		if err != nil {
-			return stopped, err
-		}
-		if _, err := s.rpc.send(ctx, envID, msgVMShutdown, payload); err != nil {
-			return stopped, fmt.Errorf("stopping %s before the move: %w", guestID, err)
-		}
-		stopped = append(stopped, guestID)
-	}
-	return stopped, nil
+	return s.stopAllGuestsForMove(ctx, envID)
 }

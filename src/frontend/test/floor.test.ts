@@ -479,7 +479,7 @@ const FLOOR: Record<string, number> = {
   'modules/environments/components/DataRootCard.test.tsx': 16,
   'modules/environments/components/DataRootCard.move.test.tsx': 5,
   'modules/environments/components/DataRootMoveSheet.test.tsx': 20,
-  'modules/environments/components/DataRootCleanupList.test.tsx': 18,
+  'modules/environments/components/DataRootCleanupList.test.tsx': 19,
   'modules/environments/components/DataRootMoveProgress.test.tsx': 15,
   'modules/containers/components/createContainerPayload.dataRoot.test.ts': 4,
   'modules/containers/components/CreateContainerVolumesSection.test.tsx': 3,

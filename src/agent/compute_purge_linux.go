@@ -142,6 +142,9 @@ func (rt *computeRuntime) runPurge(ctx context.Context, a *Agent, req ComputePur
 	if req.Plan {
 		return nil
 	}
+	if err := rt.rebaseClones(ctx, rec); err != nil {
+		return err
+	}
 
 	rec.Phase = keepPhasePurging
 	if err := store.save(rec); err != nil {
@@ -212,7 +215,13 @@ func (rt *computeRuntime) purgeGates(ctx context.Context, rec keepRecord) error 
 	}
 	roots := effectiveRoots(rt)
 	refs = append(refs, configsNaming(ctx, []string{roots.VMRoot, roots.CTRoot}, rec.Path)...)
-	refs = append(refs, chainsReaching(ctx, rt.purgeChainStarts(ctx, rec), rec.Path)...)
+	for _, edge := range chainEdges(ctx, rt.purgeChainStarts(ctx, rec), rec.Path) {
+		// A clone whose base was copied is rebased onto the copy by the purge itself, so it
+		// only blocks the purge when that cannot be done.
+		if _, ok := rt.rebaseTarget(rec, edge); !ok {
+			refs = append(refs, edge.start+" backs onto "+edge.backing)
+		}
+	}
 	if len(refs) > 0 {
 		return refuse(purgeCodeReferenced, refs...)
 	}
@@ -450,12 +459,16 @@ func qcow2FilesUnder(ctx context.Context, dir string) []string {
 	return files
 }
 
-// chainsReaching names every start whose backing chain, followed to its end, reaches p or a
-// path beneath it. A start inside p goes with it and is not a reference.
-func chainsReaching(ctx context.Context, starts []string, p string) []string {
+// chainEdge is one image outside a purged location whose backing file lies inside it: start is
+// the disk the chain was followed from, image the file in the chain that names backing.
+type chainEdge struct{ start, image, backing string }
+
+// chainEdges names, for every start whose backing chain, followed to its end, reaches p or a
+// path beneath it, the link that does. A start inside p goes with it and is not a reference.
+func chainEdges(ctx context.Context, starts []string, p string) []chainEdge {
 	canonP := canonicalPath(p)
 	inside := func(q string) bool { return within(q, p) || within(canonicalPath(q), canonP) }
-	var hits []string
+	var edges []chainEdge
 	seen := map[string]bool{}
 	for _, start := range starts {
 		if ctx.Err() != nil || seen[start] || inside(start) {
@@ -473,7 +486,7 @@ func chainsReaching(ctx context.Context, starts []string, p string) []string {
 			}
 			backing = filepath.Clean(backing)
 			if inside(backing) {
-				hits = append(hits, start+" backs onto "+backing)
+				edges = append(edges, chainEdge{start: start, image: current, backing: backing})
 				break
 			}
 			if visited[backing] {
@@ -483,7 +496,53 @@ func chainsReaching(ctx context.Context, starts []string, p string) []string {
 			current = backing
 		}
 	}
-	return hits
+	return edges
+}
+
+// rebaseTarget is the copy a linked clone can be repointed at before its base is purged: the
+// base's counterpart in the copy of a location moved with its source kept. It answers false for
+// a record that is a single volume (its copy may be renamed), a base with no copy, and an image a
+// process holds open, because a running guest's disk cannot have its backing file rewritten.
+func (rt *computeRuntime) rebaseTarget(rec keepRecord, edge chainEdge) (string, bool) {
+	if rec.Root != rec.Path {
+		return "", false
+	}
+	target, ok := keptCounterpart(edge.backing, []keptReloc{{from: rec.Path, to: rec.To}})
+	if !ok {
+		return "", false
+	}
+	holders, err := holdersUnder(linuxProc{root: "/proc"}, edge.image)
+	if err != nil || len(holders) > 0 {
+		return "", false
+	}
+	return target, true
+}
+
+// rebaseClones repoints every image outside rec.Path that still names a base inside it onto
+// that base's copy, header only (qemu-img rebase -u), so purging the old copy cannot break a
+// linked clone. One it cannot repoint refuses the purge, before anything is deleted.
+func (rt *computeRuntime) rebaseClones(ctx context.Context, rec keepRecord) error {
+	var left []string
+	done := map[string]bool{}
+	for _, edge := range chainEdges(ctx, rt.purgeChainStarts(ctx, rec), rec.Path) {
+		if done[edge.image] {
+			continue
+		}
+		done[edge.image] = true
+		target, ok := rt.rebaseTarget(rec, edge)
+		if !ok {
+			left = append(left, edge.start+" backs onto "+edge.backing)
+			continue
+		}
+		_, format := imageBacking(ctx, edge.image)
+		if !rt.rebaseTo(ctx, edge.image, target, format) {
+			left = append(left, edge.start+" backs onto "+edge.backing+" (rebasing "+edge.image+" onto "+target+" failed)")
+		}
+	}
+	if len(left) > 0 {
+		return refuse(purgeCodeReferenced, left...)
+	}
+	return nil
 }
 
 // qcow2MaxBackingName is qemu's own limit on a backing file name.

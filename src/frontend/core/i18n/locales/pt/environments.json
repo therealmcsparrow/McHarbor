@@ -1213,7 +1213,7 @@
         "title": "Alguns plugins não conseguiram listar as suas cargas de trabalho",
         "item": "{{name}}: {{reason}}",
         "reason": {
-          "participant_forbidden": "não tem a permissão de que este plugin precisa, por isso as suas cargas de trabalho ficam fora do plano.",
+          "participant_forbidden": "a sua conta não tem a permissão própria do plugin para listar as suas cargas de trabalho, por isso não constam deste plano. Peça a um administrador que a conceda e planeie a mudança novamente.",
           "participant_unavailable": "o plugin não respondeu, por isso as suas cargas de trabalho ficam fora do plano."
         }
       },

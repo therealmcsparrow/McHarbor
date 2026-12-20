@@ -103,7 +103,7 @@ type dataRootMove struct {
 	From, To                                   RootsConfig
 	StoppedGuests                              []string
 	// StartedGuests are the stopped guests seen running again after the switch; one that
-	// stops again fails the health window.
+	// then crashes fails the health window, one the operator stops does not.
 	StartedGuests            []string
 	GraceHours               int
 	SwitchedAt, HealthySince *time.Time
@@ -333,7 +333,7 @@ func (s *Service) runDataRootMove(move dataRootMove) {
 		})
 	}
 
-	stopped, err := s.stopGuestsForMove(ctx, move.EnvironmentID)
+	stopped, err := s.stopAllGuestsForMove(ctx, move.EnvironmentID)
 	move.StoppedGuests = append([]string{}, stopped...)
 	if err != nil {
 		rollback(err)
@@ -386,15 +386,20 @@ func (s *Service) runDataRootMove(move dataRootMove) {
 	})
 }
 
-// guestsToStart lists the guests a move stopped that are not running again.
+// guestsToStart lists the guests a move stopped that were never seen running again; one the
+// operator started and later stopped, or deleted, is theirs to handle.
 func (s *Service) guestsToStart(ctx context.Context, move dataRootMove) []string {
 	if len(move.StoppedGuests) == 0 {
 		return []string{}
 	}
-	running := s.runningGuests(ctx, move.EnvironmentID)
+	guests, err := s.observeGuests(ctx, move.EnvironmentID, move.StoppedGuests...)
+	if err != nil {
+		s.logger.Warn("compute: listing the guests to start failed", "env", move.EnvironmentID, "error", err)
+		return append([]string{}, move.StoppedGuests...)
+	}
 	out := []string{}
 	for _, id := range move.StoppedGuests {
-		if !slices.Contains(running, id) {
+		if guest, ok := guests[id]; ok && !guest.up() && !slices.Contains(move.StartedGuests, id) {
 			out = append(out, id)
 		}
 	}
