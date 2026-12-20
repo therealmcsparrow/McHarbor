@@ -118,4 +118,15 @@ A write reloads systemd. A remove stops the service first (best effort), deletes
 | Save refused with `podman.quadlet_shadows_host_unit` | A host unit of that service name already exists | Rename the file, or ask someone holding `host_self.manage` |
 | Save refused with `podman.quadlet_pod_unusable` | `Pod=` names a `.pod` that is missing or malformed | Create or fix the `.pod` quadlet first |
 
-The CLI has no quadlet commands yet (`.references/todo/2026-12-04-1545-addon-podman-cli.md`).
+## Command line
+
+| Command | Route | Permission |
+|---|---|---|
+| `mcharbor podman quadlets list --env <env>` | `GET /api/podman/quadlets` | `podman.pods.view` |
+| `mcharbor podman quadlets get <name> --env <env>` | `GET /api/podman/quadlets/{name}` | `podman.quadlets.manage` |
+| `mcharbor podman quadlets put <name> --env <env> --content "$(cat web.container)"` | `PUT /api/podman/quadlets/{name}` | `podman.quadlets.manage` |
+| `mcharbor podman quadlets rm <name> --env <env>` | `DELETE /api/podman/quadlets/{name}` | `podman.quadlets.manage` |
+| `mcharbor podman quadlets action <name> start\|stop --env <env>` | `POST /api/podman/quadlets/{name}/{action}` | `podman.quadlets.manage` |
+
+`rm` asks you to type the unit name; `action` asks for confirmation (`--yes` skips it). `put` also takes a JSON `--data`
+file holding `{"content": "..."}`. The same refusals as the editor apply.

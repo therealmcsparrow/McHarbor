@@ -118,13 +118,24 @@ func NewHostSessionIssuerWithRecorder(authSvc *auth.Service, rec signin.Recorder
 // auth.SessionDuration so the cookie's Max-Age matches the DB row's
 // expires_at).
 func (h *HostSessionIssuer) IssueSession(userID string) (string, int, error) {
-	sessionID, err := h.authSvc.CreateSession(userID)
+	return h.issue(context.Background(), nil, userID) //nolint:contextcheck // the plugin ABI call carries no context or request
+}
+
+// IssueSessionForRequest implements pluginruntime.SessionIssuerSource.IssueSessionForRequest:
+// the sign-in is recorded with the client the host resolves from r, so it stamps the session
+// and can raise a new-location notice like a password or SSO sign-in.
+func (h *HostSessionIssuer) IssueSessionForRequest(r *http.Request, userID string) (string, int, error) {
+	return h.issue(r.Context(), r, userID)
+}
+
+// issue mints the session and records the sign-in. A nil r (a plugin with no request, such as a
+// scheduled job) is recorded without an address or browser and raises no new-location notice.
+func (h *HostSessionIssuer) issue(ctx context.Context, r *http.Request, userID string) (string, int, error) {
+	sessionID, err := h.authSvc.CreateSessionContext(ctx, userID)
 	if err != nil {
 		return "", 0, fmt.Errorf("identity issue session: %w", err)
 	}
-	// The plugin ABI passes no request here, so the sign-in is recorded without an address or
-	// browser and raises no new-location notice.
-	signin.Record(context.Background(), h.signIns, signin.RequestInfo{}, signin.SignIn{UserID: userID, SessionID: sessionID})
+	signin.Record(ctx, h.signIns, signin.RequestInfo{Request: r}, signin.SignIn{UserID: userID, SessionID: sessionID})
 	return sessionID, int(auth.SessionDuration.Seconds()), nil
 }
 

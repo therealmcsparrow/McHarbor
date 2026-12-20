@@ -21,6 +21,10 @@ var ErrBuildxUnsupported = errors.New("agent does not support multi-platform bui
 // list buildx, so the build would fail on the agent host anyway.
 var ErrBuildxMissing = errors.New("docker buildx is not installed on the agent host")
 
+// ErrBuildxSyntaxUnsupported is the refusal for an agent that runs buildx but predates
+// BuildxSyntaxArg, so it would refuse the Railpack frontend argument as reserved.
+var ErrBuildxSyntaxUnsupported = errors.New("agent does not accept the Railpack BuildKit frontend")
+
 // buildxOutputBuffer bounds the output frames queued for one run. The agent sends at most
 // four a second, so this is a minute of backlog before the read loop starts dropping.
 const buildxOutputBuffer = 256
@@ -46,6 +50,19 @@ func (t *AgentTransport) BuildxReady() error {
 	}
 	if has, known := t.ReportsCapability(CapabilityBuildx); known && !has {
 		return ErrBuildxMissing
+	}
+	return nil
+}
+
+// BuildxSyntaxReady reports whether this agent can run a build that selects the pinned Railpack
+// frontend: it must pass BuildxReady and carry the BuildxSyntaxArg exception.
+func (t *AgentTransport) BuildxSyntaxReady() error {
+	if err := t.BuildxReady(); err != nil {
+		return err
+	}
+	if !clearsBuildFloor(t.conn, BuildxSyntaxMinVersion, BuildxSyntaxMinBuild) {
+		return fmt.Errorf("%w: requires agent %s build %s or newer, running %s build %s",
+			ErrBuildxSyntaxUnsupported, BuildxSyntaxMinVersion, BuildxSyntaxMinBuild, t.conn.Version, t.conn.Build)
 	}
 	return nil
 }

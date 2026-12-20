@@ -141,28 +141,34 @@ func (l *localBuildx) run(ctx context.Context, p coreagent.BuildxPayload, contex
 	return &coreagent.BuildxPayload{Success: true, Digest: readBuildxDigest(metadata)}, nil
 }
 
-// ensureBuilder creates the shared builder when missing, bootstraps it and returns the
-// platforms it can build. Losing a create race to a concurrent run is fine.
+// ensureBuilder bootstraps the shared builder and returns the platforms it can build. Only a
+// builder that will not bootstrap is created: a stopped one fails a plain inspect as well, and
+// creating it again fails because the name is taken. Losing a create race to a concurrent run
+// is fine, since the second bootstrap then finds the other run's builder.
 func (l *localBuildx) ensureBuilder(ctx context.Context, env []string) ([]string, error) {
-	probe := func(args ...string) error {
-		probeCtx, cancel := context.WithTimeout(ctx, buildxProbeTimeout)
-		defer cancel()
-		return l.docker(probeCtx, args, env, nil, io.Discard)
-	}
 	name := l.builderName()
-	if probe("buildx", "inspect", name) != nil {
-		createErr := probe("buildx", "create", "--name", name, "--driver", "docker-container")
-		if createErr != nil && probe("buildx", "inspect", name) != nil {
-			return nil, fmt.Errorf("creating the %s builder: %w", name, createErr)
-		}
+	bootstrap := func() (string, error) {
+		bootCtx, cancel := context.WithTimeout(ctx, buildxBootstrapTimeout)
+		defer cancel()
+		var out bytes.Buffer
+		err := l.docker(bootCtx, []string{"buildx", "inspect", "--bootstrap", name}, env, nil, &out)
+		return out.String(), err
 	}
-	bootCtx, cancel := context.WithTimeout(ctx, buildxBootstrapTimeout)
-	defer cancel()
-	var out bytes.Buffer
-	if err := l.docker(bootCtx, []string{"buildx", "inspect", "--bootstrap", name}, env, nil, &out); err != nil {
+	if out, err := bootstrap(); err == nil {
+		return parseBuildxPlatforms(out), nil
+	}
+	probeCtx, cancel := context.WithTimeout(ctx, buildxProbeTimeout)
+	createErr := l.docker(probeCtx, []string{"buildx", "create", "--name", name, "--driver", "docker-container"}, env, nil, io.Discard)
+	cancel()
+	out, err := bootstrap()
+	switch {
+	case err == nil:
+		return parseBuildxPlatforms(out), nil
+	case createErr != nil:
+		return nil, fmt.Errorf("creating the %s builder: %w (bootstrapping it: %w)", name, createErr, err)
+	default:
 		return nil, fmt.Errorf("bootstrapping the %s builder: %w", name, err)
 	}
-	return parseBuildxPlatforms(out.String()), nil
 }
 
 // buildxEnv adds the per-run config directories and the build-arg values: argv carries

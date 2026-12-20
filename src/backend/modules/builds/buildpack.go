@@ -23,6 +23,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/filemode"
 	"github.com/moby/moby/client"
 
+	coreagent "github.com/therealmcsparrow/mcharbor/core/agent"
 	"github.com/therealmcsparrow/mcharbor/core/helperctr"
 	"github.com/therealmcsparrow/mcharbor/internal/closeutil"
 )
@@ -33,7 +34,8 @@ import (
 // and the release tarball, whose sha256 is checked per architecture.
 const (
 	railpackVersion = "v0.46.1"
-	railpackImage   = "ghcr.io/railwayapp/railpack-frontend@sha256:b496b103f716c43992c61bb525411f505942136811c336b30329421a038a59ef"
+	// railpackImage is shared with the agent, which accepts no other frontend.
+	railpackImage = coreagent.RailpackFrontendImage
 
 	nixpacksVersion    = "v1.41.0"
 	nixpacksBaseImage  = "alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f"
@@ -49,7 +51,7 @@ RUN set -eu; arch="$(uname -m)"; case "$arch" in x86_64) target=x86_64-unknown-l
 	// Generated files are read back from the helper, so they are bounded like any untrusted input.
 	maxGeneratedBytes = 8 << 20
 	maxGeneratedFiles = 200
-	buildkitSyntaxArg = "BUILDKIT_SYNTAX"
+	buildkitSyntaxArg = coreagent.BuildxSyntaxArg
 )
 
 // ErrBuildpackFailed reports a buildpack tool that exited non-zero; the text after it is the

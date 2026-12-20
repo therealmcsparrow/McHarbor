@@ -204,6 +204,7 @@ const FLOOR: Record<string, number> = {
   'modules/settings/encryption/components/EncryptionFailureSurface.test.tsx': 3,
   'modules/settings/encryption/components/SwitchJobCard.test.tsx': 4,
   'resources/utils/hostMutationCache.test.ts': 3,
+  'resources/utils/pluginMutationCache.test.ts': 3,
   'modules/settings/components/AgentReleasePullPicker.test.tsx': 7,
   'modules/containers/pages/ContainerEditHeader.test.tsx': 6,
   'modules/containers/pages/ContainerEditPage.cancel.test.tsx': 2,
@@ -516,6 +517,8 @@ const FLOOR: Record<string, number> = {
   'resources/utils/secret-likeness.test.ts': 3,
   'modules/security/secrets/components/MoveReviewNotice.test.tsx': 3,
   'modules/security/components/governance/ApprovalRequestCard.cancelled.test.tsx': 1,
+  'modules/settings/components/CreateChannelDialog.links.test.tsx': 1,
+  'modules/security/components/CreateProviderDialog.links.test.tsx': 1,
 };
 
 function countTests(source: string): number {

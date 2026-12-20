@@ -89,6 +89,13 @@ func buildxArgReserved(name string) bool {
 	return false
 }
 
+// buildxSyntaxAllowed is the single exception to the BUILDKIT_ reservation: BUILDKIT_SYNTAX,
+// spelled exactly so, whose value is exactly the pinned Railpack frontend. Any other frontend
+// would run an image of the caller's choosing inside the builder, so nothing else passes.
+func buildxSyntaxAllowed(name, value string) bool {
+	return name == BuildxSyntaxArg && value == RailpackFrontendImage
+}
+
 // runBuildx runs one build and reports it on conn: output frames as they come, then exactly
 // one result. Every write goes through writeMu so a build cannot starve stats or exec.
 func (a *Agent) runBuildx(ctx context.Context, conn *websocket.Conn, id string, payload BuildxPayload) {
@@ -236,9 +243,12 @@ func validateBuildx(p BuildxPayload) (string, error) {
 			return reject("invalid label %q", key)
 		}
 	}
-	for name := range p.BuildArgs {
+	for name, value := range p.BuildArgs {
 		if !buildxArgNameRe.MatchString(name) {
 			return reject("invalid build arg name %q", name)
+		}
+		if buildxSyntaxAllowed(name, value) {
+			continue
 		}
 		if buildxArgReserved(name) {
 			return reject("build arg %s is reserved on the agent host", name)
@@ -557,26 +567,33 @@ func probeDocker(ctx context.Context, env []string, args ...string) error {
 	return cmd.Run()
 }
 
-// ensureBuildxBuilder creates the shared builder when it is missing, bootstraps it and
-// returns the platforms it can build. A create that loses a race to a concurrent run is
-// fine as long as the builder then inspects.
+// ensureBuildxBuilder bootstraps the shared builder and returns the platforms it can build.
+// Only a builder that will not bootstrap is created: a stopped one fails a plain inspect as
+// well, and creating it again fails because the name is taken. A create that loses a race to
+// a concurrent run is fine, since the second bootstrap then finds the other run's builder.
 func ensureBuildxBuilder(ctx context.Context, env []string) ([]string, error) {
-	if probeDocker(ctx, env, "buildx", "inspect", buildxBuilderName) != nil {
-		createErr := probeDocker(ctx, env, "buildx", "create", "--name", buildxBuilderName, "--driver", "docker-container")
-		if createErr != nil && probeDocker(ctx, env, "buildx", "inspect", buildxBuilderName) != nil {
-			return nil, fmt.Errorf("creating the %s builder: %w", buildxBuilderName, createErr)
-		}
+	bootstrap := func() (string, error) {
+		bootCtx, cancel := context.WithTimeout(ctx, buildxBootstrapTimeout)
+		defer cancel()
+		cmd := dockerCommand(bootCtx, "buildx", "inspect", "--bootstrap", buildxBuilderName)
+		cmd.Env = env
+		cmd.WaitDelay = time.Second
+		out, err := cmd.CombinedOutput()
+		return string(out), err
 	}
-	bootCtx, cancel := context.WithTimeout(ctx, buildxBootstrapTimeout)
-	defer cancel()
-	cmd := dockerCommand(bootCtx, "buildx", "inspect", "--bootstrap", buildxBuilderName)
-	cmd.Env = env
-	cmd.WaitDelay = time.Second
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		return nil, fmt.Errorf("bootstrapping the %s builder: %w: %s", buildxBuilderName, err, lastBytes(string(out), buildxErrorTailBytes))
+	if out, err := bootstrap(); err == nil {
+		return parseBuildxPlatforms(out), nil
 	}
-	return parseBuildxPlatforms(string(out)), nil
+	createErr := probeDocker(ctx, env, "buildx", "create", "--name", buildxBuilderName, "--driver", "docker-container")
+	out, err := bootstrap()
+	switch {
+	case err == nil:
+		return parseBuildxPlatforms(out), nil
+	case createErr != nil:
+		return nil, fmt.Errorf("creating the %s builder: %w (bootstrapping it: %w: %s)", buildxBuilderName, createErr, err, lastBytes(out, buildxErrorTailBytes))
+	default:
+		return nil, fmt.Errorf("bootstrapping the %s builder: %w: %s", buildxBuilderName, err, lastBytes(out, buildxErrorTailBytes))
+	}
 }
 
 // parseBuildxPlatforms reads the Platforms lines of `buildx inspect`, including their

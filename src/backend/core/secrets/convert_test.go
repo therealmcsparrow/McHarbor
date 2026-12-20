@@ -168,7 +168,7 @@ func TestConvertSkipsNonLinkableEnvironments(t *testing.T) {
 	if err != nil {
 		t.Fatalf("encrypt: %v", err)
 	}
-	if _, err := database.Exec("UPDATE environments SET tls_key = ? WHERE id = 'envAAA'", enc); err != nil {
+	if _, err := database.Exec("UPDATE environments SET ssh_key = ? WHERE id = 'envAAA'", enc); err != nil {
 		t.Fatalf("seeding env key: %v", err)
 	}
 
@@ -178,7 +178,7 @@ func TestConvertSkipsNonLinkableEnvironments(t *testing.T) {
 	}
 	var got string
 	var pointer sql.NullString
-	if err := database.QueryRow("SELECT tls_key, tls_key_secret_id FROM environments WHERE id = 'envAAA'").Scan(&got, &pointer); err != nil {
+	if err := database.QueryRow("SELECT ssh_key, ssh_key_secret_id FROM environments WHERE id = 'envAAA'").Scan(&got, &pointer); err != nil {
 		t.Fatalf("reading env: %v", err)
 	}
 	if got != enc || pointer.Valid {

@@ -145,8 +145,9 @@ func (s *Switcher) SwitchToKeyRing(ctx context.Context, actorUserID string, with
 	if !created {
 		return backup, ErrAlreadySwitched
 	}
+	// The ring exists from here on, so its audit row must not be lost to a shutdown cancelling ctx.
+	s.audit(context.WithoutCancel(ctx), actorUserID, withBackup, backup)
 	s.ring.recheck(ctx)
-	s.audit(ctx, actorUserID, withBackup, backup)
 	afterMasterChange(ctx, s.app, s.ring, s.rekeyer)
 	if s.onSwitched != nil {
 		s.onSwitched(ctx)

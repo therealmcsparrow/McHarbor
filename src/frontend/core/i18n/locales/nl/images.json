@@ -281,7 +281,7 @@
     "builder": {
       "railpackNeedsPush": "Railpack-builds pushen naar de registry: hij bouwt met docker buildx, dat het image niet op de builder kan bewaren. Zet Push aan.",
       "planNetworkRequired": "Railpack downloadt zijn gereedschap tijdens het plannen. Zet Netwerk toestaan tijdens plannen aan om ermee te bouwen.",
-      "railpackLocalOnly": "Railpack heeft voorlopig een builder op een lokale Docker-socket nodig; een agent-builder kan het BuildKit-frontend nog niet kiezen."
+      "railpackLocalOnly": "Railpack bouwt op een builder met een lokale Docker-socket, of op een agent-builder met de huidige agent; een oudere agent weigert het BuildKit-frontend."
     },
     "builderKind": {
       "dockerfile": "Dockerfile",

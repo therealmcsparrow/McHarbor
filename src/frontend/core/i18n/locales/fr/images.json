@@ -281,7 +281,7 @@
     "builder": {
       "railpackNeedsPush": "Les builds Railpack poussent vers le registre : il construit avec docker buildx, qui ne peut pas garder l'image sur le constructeur. Activez Pousser.",
       "planNetworkRequired": "Railpack télécharge ses outils pendant la planification. Activez Autoriser le réseau pendant la planification pour construire avec lui.",
-      "railpackLocalOnly": "Railpack nécessite pour l'instant un constructeur sur un socket Docker local ; un constructeur à agent ne peut pas encore choisir son frontend BuildKit."
+      "railpackLocalOnly": "Railpack construit sur un constructeur à socket Docker local, ou sur un constructeur à agent avec l'agent actuel ; un agent plus ancien refuse son frontend BuildKit."
     },
     "builderKind": {
       "dockerfile": "Dockerfile",

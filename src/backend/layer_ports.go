@@ -5,12 +5,15 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"net/http"
 
 	"github.com/therealmcsparrow/mcharbor/core/db"
 	coredemo "github.com/therealmcsparrow/mcharbor/core/demo"
 	"github.com/therealmcsparrow/mcharbor/core/docker"
+	"github.com/therealmcsparrow/mcharbor/core/encryption"
 	"github.com/therealmcsparrow/mcharbor/core/nodelink"
+	coresecrets "github.com/therealmcsparrow/mcharbor/core/secrets"
 )
 
 // nodeRelay adapts the node link to the port core/docker declares, so the Docker pool
@@ -32,6 +35,20 @@ func dockerRelay(link *nodelink.Link) docker.PoolOption {
 		return nil
 	}
 	return docker.WithNodeRelay(nodeRelay{link: link})
+}
+
+// dockerCredentials opens a TLS environment's certificate and key through the vault, which
+// follows a link to a vault secret or decrypts the stored value, so core/docker never imports it.
+func dockerCredentials(database *sql.DB, enc *encryption.Service) docker.PoolOption {
+	if database == nil || enc == nil {
+		return nil
+	}
+	vault := coresecrets.NewService(database, enc, nil)
+	return docker.WithCredentialReader(func(ctx context.Context, envID, envName, column string, pointer sql.NullString, stored string) (string, error) {
+		return vault.ReadCredential(ctx, coresecrets.LinkTarget{
+			Table: "environments", RowID: envID, Field: column, RowName: envName, EnvironmentID: envID,
+		}, pointer, stored)
+	})
 }
 
 // demoBootDatabase is the boot override every dbconfig.Resolve call passes: a demo.json
