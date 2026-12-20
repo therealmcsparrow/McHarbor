@@ -19,6 +19,7 @@ import type {
   SecretReference,
   SecretUsage,
   SecretValueResponse,
+  SecretVersion,
   VaultSettings,
 } from '@core/types/secrets';
 
@@ -31,6 +32,14 @@ export function useSecretReferences(id: string | null) {
   return useQuery({
     queryKey: [SECRETS_KEY, 'references', id],
     queryFn: () => api.get<SecretReference[]>(`/secrets/${id}/references`).then((r) => r.data ?? []),
+    enabled: Boolean(id),
+  });
+}
+
+export function useSecretVersions(id: string | null) {
+  return useQuery({
+    queryKey: [SECRETS_KEY, 'versions', id],
+    queryFn: () => api.get<SecretVersion[]>(`/secrets/${id}/versions`).then(assertSuccess),
     enabled: Boolean(id),
   });
 }

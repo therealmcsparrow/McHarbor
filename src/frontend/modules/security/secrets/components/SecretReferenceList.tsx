@@ -28,6 +28,7 @@ export function SecretReferenceList({ references }: SecretReferenceListProps) {
       ai_provider_connections: t('references.store.ai_provider_connections'),
       identity_providers: t('references.store.identity_providers'),
       communication_channels: t('references.store.communication_channels'),
+      environments: t('references.store.environments'),
     }),
     [t],
   );

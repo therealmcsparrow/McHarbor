@@ -17,6 +17,8 @@ import { Label } from '@resources/components/ui/Label';
 import { Switch } from '@resources/components/ui/Switch';
 import { PERM } from '@core/auth/permissionKeys';
 import { DockerConnectionFields, type RuntimeChoice } from './DockerConnectionFields';
+import { EnvironmentTlsFields, type TlsField } from './EnvironmentTlsFields';
+import { useSecretEdits } from '@resources/components/secrets/secret-field-request';
 import { EnvironmentLocationFields, locationInputOf, type LocationDraft } from './EnvironmentLocationFields';
 import { EnvironmentPublicHostField } from './EnvironmentPublicHostField';
 import { isValidPublicHost } from '@resources/utils/service-links';
@@ -64,6 +66,7 @@ export function EditEnvironmentDialog({ open: isOpen, onOpenChange, env }: EditE
   const [isActive, setIsActive] = useState(env.isActive);
   const [loc, setLoc] = useState<LocationDraft>(() => draftOf(env));
   const [publicHost, setPublicHost] = useState(env.publicHost ?? '');
+  const tls = useSecretEdits<TlsField>();
 
   const [syncedOpen, setSyncedOpen] = useState(isOpen);
   const [syncedEnv, setSyncedEnv] = useState(env);
@@ -81,6 +84,7 @@ export function EditEnvironmentDialog({ open: isOpen, onOpenChange, env }: EditE
       setIsActive(env.isActive);
       setLoc(draftOf(env));
       setPublicHost(env.publicHost ?? '');
+      tls.reset();
     }
   }
 
@@ -110,6 +114,10 @@ export function EditEnvironmentDialog({ open: isOpen, onOpenChange, env }: EditE
     if (connType === 'tcp' || connType === 'tls') {
       data.host = host.trim();
       data.port = Number(port) || 0;
+    }
+    if (connType === 'tls') {
+      // An untouched field sends nothing, so the stored PEM or its vault link stays as it is.
+      Object.assign(data, tls.request);
     }
     if (connType !== 'agent' && runtime !== runtimeOf(env)) {
       data.runtime = runtime;
@@ -161,6 +169,10 @@ export function EditEnvironmentDialog({ open: isOpen, onOpenChange, env }: EditE
             runtime={runtime}
             onRuntimeChange={setRuntime}
           />
+
+          {connType === 'tls' && (
+            <EnvironmentTlsFields env={env} onChange={tls.onChange} resetKey={isOpen ? 'open' : 'closed'} />
+          )}
 
           <div className="flex items-center justify-between border-t border-border pt-4">
             <div className="space-y-0.5">

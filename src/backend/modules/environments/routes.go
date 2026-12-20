@@ -15,6 +15,9 @@ import (
 // destroy its own ephemeral environments without importing this package.
 func Mount(app *router.AppDeps, bus *hooks.Bus) *Service {
 	h := &Handler{app: app, service: NewService(app.DB, app.DockerPool, app.AgentPool, app.Encryption, WithBus(bus))}
+	if app.RBACService != nil {
+		h.service.WithAuthorizer(app.RBACService.DenyAware())
+	}
 
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/environments", func(r *apispec.Router) {
