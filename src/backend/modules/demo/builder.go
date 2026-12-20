@@ -224,16 +224,37 @@ func (s *Service) applyPluginMigrations(ctx context.Context, target *sql.DB) err
 			if err != nil {
 				return fmt.Errorf("reading %s/%s: %w", in.slug, e.Name(), err)
 			}
-			if _, err := target.ExecContext(ctx, string(body)); err != nil {
-				return fmt.Errorf("applying %s/%s: %w", in.slug, e.Name(), err)
-			}
-			now := time.Now().UTC().Format(time.RFC3339)
-			if _, err := target.ExecContext(ctx,
-				`INSERT OR IGNORE INTO plugin_migrations (id, origin, filename, applied_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
-				uuid.NewString(), in.slug, e.Name(), now, now, now); err != nil {
-				return fmt.Errorf("recording %s/%s: %w", in.slug, e.Name(), err)
+			if err := s.applyPluginMigrationFile(ctx, target, in.slug, e.Name(), string(body)); err != nil {
+				return err
 			}
 		}
+	}
+	return nil
+}
+
+// applyPluginMigrationFile runs one plugin migration file and its ledger row in one
+// transaction, through the core runner the installer uses, so both take the same path.
+func (s *Service) applyPluginMigrationFile(ctx context.Context, target *sql.DB, slug, filename, sqlText string) error {
+	tx, err := target.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("applying %s/%s: %w", slug, filename, err)
+	}
+	defer func() {
+		if rbErr := tx.Rollback(); rbErr != nil && !errors.Is(rbErr, sql.ErrTxDone) {
+			s.logger.Warn("demo: rolling back plugin migration failed", "plugin", slug, "file", filename, "error", rbErr)
+		}
+	}()
+	if err := db.ApplyMigrationText(ctx, tx, db.DriverSQLite, slug+"/"+filename, sqlText); err != nil {
+		return fmt.Errorf("applying %s/%s: %w", slug, filename, err)
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	if _, err := tx.ExecContext(ctx,
+		`INSERT OR IGNORE INTO plugin_migrations (id, origin, filename, applied_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
+		uuid.NewString(), slug, filename, now, now, now); err != nil {
+		return fmt.Errorf("recording %s/%s: %w", slug, filename, err)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("committing %s/%s: %w", slug, filename, err)
 	}
 	return nil
 }

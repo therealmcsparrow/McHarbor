@@ -15,6 +15,7 @@ import (
 	"time"
 
 	dr "github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
+	gitc "github.com/therealmcsparrow/mcharbor/core/contracts/gitops"
 	regc "github.com/therealmcsparrow/mcharbor/core/contracts/registries"
 	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
 	"github.com/therealmcsparrow/mcharbor/core/coordinator"
@@ -30,7 +31,8 @@ import (
 const purgeJob = "importer_purge"
 
 // init registers the module. It creates stacks and imports their env through the stacks
-// contracts, registries through the registries contract, and copies data under the data root
+// contracts, registries through the registries contract, Git sources through the gitops contract,
+// and copies data under the data root
 // when that module is present; it imports none of those modules.
 func init() {
 	module.Register(module.New("importer", func(r module.Registrar) error {
@@ -39,6 +41,7 @@ func init() {
 		module.Require(r, stacksc.ComposeKey)
 		module.Require(r, stacksc.EnvImporterKey)
 		module.Optional(r, regc.Key)
+		module.Optional(r, gitc.Key)
 		module.Optional(r, dr.Key)
 		var (
 			svc    *Service
@@ -56,6 +59,7 @@ func init() {
 				return err
 			}
 			registries, _ := module.Lookup(s, regc.Key)
+			gitOps, _ := module.Lookup(s, gitc.Key)
 			root, _ := module.Lookup(s, dr.Key)
 			tmpDir = filepath.Join(app.Config.DataDir, "importer-uploads")
 			dockerFor := poolDocker(app.DockerPool)
@@ -67,7 +71,7 @@ func init() {
 					SourcePortainer:       portainerAPISource{policy: egress.Policy{}},
 					SourcePortainerBackup: portainerBackupSource{tmpDir: tmpDir},
 				},
-				Deployer: deployer, Env: envImp, Registries: registries, DataRoot: root,
+				Deployer: deployer, Env: envImp, Registries: registries, GitOps: gitOps, DataRoot: root,
 				Docker: dockerFor, Folder: NewHelperFolder, Copier: helperCopier{docker: dockerFor},
 				Authz: app.RBACService.DenyAware(), Log: app.Logger,
 			})

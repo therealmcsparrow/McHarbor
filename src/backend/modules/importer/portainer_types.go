@@ -34,15 +34,22 @@ type portainerEnvVar struct {
 	Value string `json:"value"`
 }
 
-// portainerGit is a stack's repository; the credential stays behind.
+// portainerGit is a stack's repository and, when the source held it, its login.
 type portainerGit struct {
 	URL            string
 	ReferenceName  string
 	ConfigFilePath string
 	ConfigHash     string
-	Authentication *struct {
-		Username string
-	}
+	Authentication *portainerGitAuth
+}
+
+// portainerGitAuth is a Git login as Portainer stores it: the password sits in the database as a
+// plain JSON string (only API answers blank it), and GitCredentialID names a saved credential
+// whose record this reader does not know, so such a login arrives without its password.
+type portainerGitAuth struct {
+	Username        string
+	Password        string
+	GitCredentialID int
 }
 
 // portainerRegistry is the part of a Portainer registry the import reads; the API never fills
@@ -65,15 +72,17 @@ type portainerEndpoint struct {
 
 // Portainer stack and endpoint types the import tells apart.
 const (
-	portainerSwarmStack   = 1
-	portainerComposeStack = 2
+	portainerSwarmStack      = 1
+	portainerComposeStack    = 2
+	portainerKubernetesStack = 3
 )
 
 // kubernetesEndpointTypes are Portainer's Kubernetes environment types (local, agent, edge agent).
 var kubernetesEndpointTypes = map[int]bool{5: true, 6: true, 7: true}
 
-// stackTypeOf tells a Compose stack from a Swarm or a Kubernetes one. No StackType value for
-// Kubernetes is documented, so the namespace and the endpoint type decide it.
+// stackTypeOf tells a Compose stack from a Swarm or a Kubernetes one. StackType counts Swarm 1,
+// Compose 2, Kubernetes 3 (api/portainer.go, release 2.45.6); a namespace or a Kubernetes endpoint
+// type also marks a Kubernetes stack, and any other value is treated as one rather than as Compose.
 func stackTypeOf(s portainerStack, endpointType int) string {
 	switch {
 	case s.Namespace != "" || kubernetesEndpointTypes[endpointType]:
@@ -82,6 +91,8 @@ func stackTypeOf(s portainerStack, endpointType int) string {
 		return StackSwarm
 	case s.Type == portainerComposeStack:
 		return StackCompose
+	case s.Type == portainerKubernetesStack:
+		return StackKubernetes
 	}
 	return StackKubernetes
 }
@@ -141,6 +152,10 @@ func stagePortainer(stacks []portainerStack, files map[int]string, fileErr map[i
 		if s.GitConfig != nil && s.GitConfig.URL != "" {
 			it.Git = &GitSource{URL: stripUserinfo(s.GitConfig.URL), Branch: s.GitConfig.ReferenceName, Path: s.GitConfig.ConfigFilePath,
 				Commit: s.GitConfig.ConfigHash, HasCredentials: s.GitConfig.Authentication != nil}
+			if a := s.GitConfig.Authentication; a != nil {
+				it.Git.Username = a.Username
+				it.GitPassword = a.Password
+			}
 			if it.Git.HasCredentials {
 				it.Notes = append(it.Notes, Finding{Code: "git_credentials", Severity: SeverityInfo})
 			}

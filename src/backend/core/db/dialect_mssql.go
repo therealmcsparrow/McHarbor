@@ -198,7 +198,15 @@ func translateMSSQL(stmt string) string {
 	out = mssqlRealTypeRE.ReplaceAllString(out, "${1}FLOAT")
 	out = mssqlBlobTypeRE.ReplaceAllString(out, "${1}VARBINARY(MAX)")
 	out = mssqlTextTypeRE.ReplaceAllString(out, "${1}NVARCHAR(MAX)")
-	out = mssqlVarcharTypeRE.ReplaceAllString(out, "${1}NVARCHAR(${2})")
+	out = mssqlVarcharTypeRE.ReplaceAllStringFunc(out, func(m string) string {
+		parts := mssqlVarcharTypeRE.FindStringSubmatch(m)
+		// 191 is the key width MySQL gives keyed TEXT; a plugin that spells it out must
+		// match the NVARCHAR(450) its referenced key column becomes here.
+		if parts[2] == strconv.Itoa(keyedTextLength) {
+			return parts[1] + "NVARCHAR(" + strconv.Itoa(mssqlKeyedTextLength) + ")"
+		}
+		return parts[1] + "NVARCHAR(" + parts[2] + ")"
+	})
 
 	out = autoincrementRE.ReplaceAllString(out, "")
 	// The default collation of a SQL Server database is case-insensitive, so

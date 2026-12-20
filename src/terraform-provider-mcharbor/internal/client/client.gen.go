@@ -3975,6 +3975,7 @@ type ImagesTagRequest struct {
 type ImporterApplyItemResult struct {
 	Code    *string  `json:"code,omitempty"`
 	Detail  *string  `json:"detail,omitempty"`
+	GitRepo *string  `json:"gitRepo,omitempty"`
 	ItemId  string   `json:"itemId"`
 	Kind    string   `json:"kind"`
 	Message *string  `json:"message,omitempty"`
@@ -4065,6 +4066,7 @@ type ImporterGitSource struct {
 	HasCredentials bool    `json:"hasCredentials"`
 	Path           string  `json:"path"`
 	Url            string  `json:"url"`
+	Username       *string `json:"username,omitempty"`
 }
 
 // ImporterItem defines model for Importer.Item.
@@ -4075,6 +4077,7 @@ type ImporterItem struct {
 	Decision            string               `json:"decision"`
 	Env                 []ImporterEnvRow     `json:"env"`
 	Findings            []ImporterFinding    `json:"findings"`
+	GitOpsAvailable     bool                 `json:"gitOpsAvailable"`
 	HasPassword         bool                 `json:"hasPassword"`
 	Id                  string               `json:"id"`
 	Kind                string               `json:"kind"`
@@ -4111,6 +4114,7 @@ type ImporterItemMeta struct {
 type ImporterItemUpdate struct {
 	Decision            *string             `json:"decision,omitempty"`
 	GitMode             *string             `json:"gitMode,omitempty"`
+	GitPassword         *string             `json:"gitPassword,omitempty"`
 	Mounts              *map[string]string  `json:"mounts,omitempty"`
 	Name                *string             `json:"name,omitempty"`
 	RegistryPassword    *string             `json:"registryPassword,omitempty"`

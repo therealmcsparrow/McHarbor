@@ -771,8 +771,10 @@ func mssqlColumnStart(toks []token, i int) (int, bool) {
 // reserves. Derived by intersecting all 1055 table and column names the migration corpus
 // declares with the T-SQL reserved-keyword list, not with MySQL's: only these two are in
 // both sets, and `size`, `system`, `condition`, `groups` and `generated` — which MySQL
-// does reserve — are not T-SQL keywords at all.
-var mssqlRuntimeReserved = map[string]bool{"key": true, "trigger": true}
+// does reserve — are not T-SQL keywords at all. The shipped plugins add `plan`
+// (addon-reporting); TestPluginIdentifiersAreQuotedPerDialect re-derives the set from the
+// plugin migrations so a new reserved column fails there rather than on a live server.
+var mssqlRuntimeReserved = map[string]bool{"key": true, "trigger": true, "plan": true}
 
 // quoteReservedMSSQL brackets the reserved words a statement uses as names. Literals,
 // comments and already-bracketed names are never touched, so running it twice is a no-op.

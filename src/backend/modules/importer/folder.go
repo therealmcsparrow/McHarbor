@@ -19,7 +19,8 @@ var composeCandidates = []string{"compose.yaml", "docker-compose.yaml", "docker-
 var overrideCandidates = []string{"compose.override.yaml", "compose.override.yml", "docker-compose.override.yaml", "docker-compose.override.yml"}
 
 // sharedEnvNames are the env files a tool keeps at the root of its stacks folder and passes to
-// every stack: Dockge's global.env, and Arcane's .env.global.
+// every stack: Dockge's global.env (only on Dockge's unreleased master, not 1.5.0), and Arcane's
+// .env.global. In both the stack's own .env wins (Arcane backend/pkg/projects/env.go, v3.4.1).
 var sharedEnvNames = map[string]string{SourceDockge: "global.env", SourceArcane: ".env.global"}
 
 // listedNames is the filename allow-list a folder listing returns; nothing else is ever read,

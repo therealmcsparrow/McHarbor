@@ -110,13 +110,15 @@ type NamedFile struct {
 	Content string `json:"content"`
 }
 
-// GitSource is where a Git-backed Portainer stack came from; the credential is never staged.
+// GitSource is where a Git-backed Portainer stack came from. Its password is staged encrypted
+// beside the item and never returned; Username is shown so the operator knows whose login it is.
 type GitSource struct {
 	URL            string `json:"url"`
 	Branch         string `json:"branch"`
 	Path           string `json:"path"`
 	Commit         string `json:"commit,omitempty"`
 	HasCredentials bool   `json:"hasCredentials"`
+	Username       string `json:"username,omitempty"`
 }
 
 // RegistryData is a Portainer registry; Password is staged encrypted and never returned.
@@ -140,9 +142,12 @@ type StagedItem struct {
 	GlobalEnvKeys     []string
 	OriginalDir       string
 	Git               *GitSource
-	Registry          *RegistryData
-	SkipReason        string
-	Notes             []Finding
+	// GitPassword is the Git login's password or token when the source carried it; it is staged
+	// encrypted and only the GitOps choice uses it.
+	GitPassword string
+	Registry    *RegistryData
+	SkipReason  string
+	Notes       []Finding
 }
 
 // Finding is one thing the review shows about an item; Detail never holds a credential.
@@ -243,30 +248,32 @@ type Endpoint struct {
 // Item is one stack or registry under review. Compose is the stored file, shown read-only;
 // the env values that look like credentials are masked in Env.
 type Item struct {
-	ID                  string      `json:"id"`
-	SessionID           string      `json:"sessionId"`
-	Kind                string      `json:"kind"`
-	SourceRef           string      `json:"sourceRef"`
-	Name                string      `json:"name"`
-	PortainerEndpoint   string      `json:"portainerEndpoint,omitempty"`
-	TargetEnvironmentID string      `json:"targetEnvironmentId"`
-	Decision            string      `json:"decision"`
-	State               string      `json:"state"`
-	Findings            []Finding   `json:"findings"`
-	Meta                ItemMeta    `json:"meta"`
-	Choices             Choices     `json:"choices"`
-	Compose             string      `json:"compose,omitempty"`
-	Overrides           []NamedFile `json:"overrides,omitempty"`
-	Env                 []EnvRow    `json:"env"`
-	VaultAllowed        bool        `json:"vaultAllowed"`
-	ResultStack         string      `json:"resultStack,omitempty"`
-	ResultSecrets       []string    `json:"resultSecrets"`
-	LastError           string      `json:"lastError,omitempty"`
-	LastErrorMessage    string      `json:"lastErrorMessage,omitempty"`
-	LastErrorDetail     string      `json:"lastErrorDetail,omitempty"`
-	HasPassword         bool        `json:"hasPassword"`
-	CreatedAt           string      `json:"createdAt"`
-	UpdatedAt           string      `json:"updatedAt"`
+	ID                  string    `json:"id"`
+	SessionID           string    `json:"sessionId"`
+	Kind                string    `json:"kind"`
+	SourceRef           string    `json:"sourceRef"`
+	Name                string    `json:"name"`
+	PortainerEndpoint   string    `json:"portainerEndpoint,omitempty"`
+	TargetEnvironmentID string    `json:"targetEnvironmentId"`
+	Decision            string    `json:"decision"`
+	State               string    `json:"state"`
+	Findings            []Finding `json:"findings"`
+	Meta                ItemMeta  `json:"meta"`
+	Choices             Choices   `json:"choices"`
+	// GitOpsAvailable is true when this host can create a GitOps source, so the review offers it.
+	GitOpsAvailable  bool        `json:"gitOpsAvailable"`
+	Compose          string      `json:"compose,omitempty"`
+	Overrides        []NamedFile `json:"overrides,omitempty"`
+	Env              []EnvRow    `json:"env"`
+	VaultAllowed     bool        `json:"vaultAllowed"`
+	ResultStack      string      `json:"resultStack,omitempty"`
+	ResultSecrets    []string    `json:"resultSecrets"`
+	LastError        string      `json:"lastError,omitempty"`
+	LastErrorMessage string      `json:"lastErrorMessage,omitempty"`
+	LastErrorDetail  string      `json:"lastErrorDetail,omitempty"`
+	HasPassword      bool        `json:"hasPassword"`
+	CreatedAt        string      `json:"createdAt"`
+	UpdatedAt        string      `json:"updatedAt"`
 }
 
 // Item states the review table shows as chips.
@@ -295,6 +302,9 @@ type ItemUpdate struct {
 	GitMode             *string           `json:"gitMode,omitempty"`
 	// RegistryPassword supplies the password a registry arrived without; stored encrypted until apply.
 	RegistryPassword *string `json:"registryPassword,omitempty"`
+	// GitPassword supplies the Git password or token a Git stack arrived without; stored encrypted
+	// until apply and used only by the GitOps choice.
+	GitPassword *string `json:"gitPassword,omitempty"`
 }
 
 // ApplyRequest limits an apply to the named items; empty applies every approved item.
@@ -313,6 +323,8 @@ type ApplyItemResult struct {
 	Detail  string   `json:"detail,omitempty"`
 	Stack   string   `json:"stack,omitempty"`
 	Secrets []string `json:"secrets"`
+	// GitRepo is the id of the repository a GitOps import created for the stack.
+	GitRepo string `json:"gitRepo,omitempty"`
 }
 
 // ApplyResult reports every item an apply touched.

@@ -278,3 +278,88 @@ jobs:
         env:
           GOWORK: 'off'
         run: go test -count=1 -timeout 30m ./...
+
+  plugin-migrations:
+    # The five-backend check test.yml runs on the test branch, here so a plugin migration a
+    # backend refuses is caught on the pull request and not a promotion later.
+    name: Plugin migrations on all database backends
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: mcharbor
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: test
+          MYSQL_DATABASE: mcharbor
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "mysqladmin ping -ptest --silent" --health-interval 5s --health-timeout 5s --health-retries 30
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: test
+          MARIADB_DATABASE: mcharbor
+        ports: ['3307:3306']
+        options: >-
+          --health-cmd "mariadb-admin ping -ptest --silent" --health-interval 5s --health-timeout 5s --health-retries 30
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: 'Y'
+          MSSQL_SA_PASSWORD: Str0ng-McHarbor-2026
+        ports: ['1433:1433']
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.27.5'
+          cache: true
+
+      # SQL Server has no usable health-cmd of its own: the image's sqlcmd path moved
+      # between revisions, so the wait lives here and creates the database, which unlike
+      # the other three backends cannot be created from an environment variable.
+      - name: Wait for SQL Server and create the database
+        env:
+          SA_PASSWORD: Str0ng-McHarbor-2026
+        run: |
+          set -u
+          sqlcmd() {
+            docker run --rm --network host mcr.microsoft.com/mssql/server:2022-latest sh -lc \
+              "for tool in /opt/mssql-tools18/bin/sqlcmd /opt/mssql-tools/bin/sqlcmd; do
+                 [ -x \"\$tool\" ] && exec \"\$tool\" -C -S localhost,1433 -U sa -P '$SA_PASSWORD' -b -Q \"$1\"
+               done; echo 'no sqlcmd in the image' >&2; exit 1"
+          }
+          for attempt in $(seq 1 40); do
+            if sqlcmd "SELECT 1" >/dev/null 2>&1; then
+              echo "SQL Server answered after ${attempt} attempts"
+              break
+            fi
+            if [ "$attempt" -eq 40 ]; then
+              echo "::error::SQL Server did not become ready"
+              exit 1
+            fi
+            sleep 5
+          done
+          sqlcmd "IF DB_ID('mcharbor') IS NULL CREATE DATABASE mcharbor;"
+          sqlcmd "ALTER DATABASE mcharbor SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE;"
+
+      - name: Every shipped plugin's migrations on every database backend
+        working-directory: src/backend
+        env:
+          GOWORK: 'off'
+          MCHARBOR_TEST_PG_DSN: postgres://postgres:test@localhost:5432/mcharbor?sslmode=disable
+          MCHARBOR_TEST_MYSQL_DSN: root:test@tcp(localhost:3306)/mcharbor?parseTime=true&loc=UTC
+          MCHARBOR_TEST_MARIADB_DSN: root:test@tcp(localhost:3307)/mcharbor?parseTime=true&loc=UTC
+          MCHARBOR_TEST_MSSQL_DSN: sqlserver://sa:Str0ng-McHarbor-2026@localhost:1433?database=master&encrypt=disable
+        run: go test ./modules/appstore/plugins/ -run 'TestPluginMigration' -count=1 -v

@@ -15,6 +15,7 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
+	"github.com/therealmcsparrow/mcharbor/core/secrets"
 	"github.com/therealmcsparrow/mcharbor/internal/bootstrap"
 	"github.com/therealmcsparrow/mcharbor/modules/configsync"
 	"github.com/therealmcsparrow/mcharbor/modules/git"
@@ -32,6 +33,7 @@ func init() {
 		module.Provide(r, gitops.WritebackKey)
 		module.Provide(r, gitops.ConfigBackupKey)
 		module.Provide(r, gitops.PushRedeployKey)
+		module.Provide(r, gitops.RepoKey)
 		r.OnMount(func(_ context.Context, s *module.Scope) error {
 			var err error
 			p := module.Need(s, platformKey, &err)
@@ -44,6 +46,11 @@ func init() {
 				return err
 			}
 			if err := module.Set[gitops.PushRedeployer](s, gitops.PushRedeployKey, gitopsPushRedeployer{svc: stackSvc}); err != nil {
+				return err
+			}
+			authz := p.rbacSvc.DenyAware()
+			if err := module.Set[gitops.RepoCreator](s, gitops.RepoKey, gitopsRepoCreator{
+				repos: git.NewService(p.database, p.enc).WithAuthorizer(authz), vault: secrets.NewService(p.database, p.enc, authz)}); err != nil {
 				return err
 			}
 			return module.Set[gitops.ConfigBackupDeps](s, gitops.ConfigBackupKey, gitopsConfigBackup{
@@ -216,4 +223,57 @@ func (p gitopsPushRedeployer) StackEnv(ctx context.Context, name string) (map[st
 // TargetsMcHarbor reports whether the stack runs McHarbor itself.
 func (p gitopsPushRedeployer) TargetsMcHarbor(ctx context.Context, envID, name string) (bool, error) {
 	return p.svc.TargetsMcHarbor(ctx, envID, name)
+}
+
+// gitopsRepoCreator adapts the git module and the vault to the repository half of the stack
+// source creator in GitOps, which imports neither.
+type gitopsRepoCreator struct {
+	repos *git.Service
+	vault *secrets.Service
+}
+
+// CreateRepo stores the credential as a global vault secret, then creates the repository linked
+// to it; a failed create removes the secret it just made.
+func (c gitopsRepoCreator) CreateRepo(ctx context.Context, userID string, in gitops.RepoImport) (*gitops.RepoCreated, error) {
+	input := git.CreateRepoInput{Name: in.Name, URL: in.URL, Branch: in.Branch, AuthType: in.AuthType, AutoSync: false}
+	secretID := ""
+	if in.Credential != "" {
+		kind := secrets.KindToken
+		if in.AuthType == "basic" {
+			kind = secrets.KindPassword
+		}
+		sec, _, err := c.vault.Create(ctx, userID, "", secrets.CreateRequest{
+			Name: in.SecretName, Kind: kind, Scope: secrets.ScopeGlobal, Value: in.Credential,
+			Description: "Git credential for " + in.Name,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("creating the Git credential secret: %w", err)
+		}
+		secretID = sec.ID
+		input.CredentialRefSecretID = sec.ID
+	}
+	repo, err := c.repos.CreateRepo(ctx, userID, input)
+	if err != nil {
+		if secretID != "" {
+			if derr := c.vault.Delete(context.WithoutCancel(ctx), secretID, true); derr != nil {
+				slog.Error("removing the Git credential secret after a failed repository create failed", "secret_id", secretID, "error", derr)
+			}
+		}
+		return nil, fmt.Errorf("creating repository %s: %w", in.Name, err)
+	}
+	return &gitops.RepoCreated{RepoID: repo.ID, SecretID: secretID}, nil
+}
+
+// RemoveRepo deletes the repository first, so its link no longer pins the secret, then the secret.
+func (c gitopsRepoCreator) RemoveRepo(ctx context.Context, repoID, secretID string) error {
+	if err := c.repos.DeleteRepo(ctx, repoID); err != nil && !errors.Is(err, git.ErrRepoNotFound) {
+		return fmt.Errorf("deleting repository %s: %w", repoID, err)
+	}
+	if secretID == "" {
+		return nil
+	}
+	if err := c.vault.Delete(ctx, secretID, true); err != nil {
+		return fmt.Errorf("deleting the Git credential secret: %w", err)
+	}
+	return nil
 }

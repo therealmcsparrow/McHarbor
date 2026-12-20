@@ -9,6 +9,7 @@ import (
 
 	coordc "github.com/therealmcsparrow/mcharbor/core/contracts/coordinator"
 	envc "github.com/therealmcsparrow/mcharbor/core/contracts/environments"
+	gitc "github.com/therealmcsparrow/mcharbor/core/contracts/gitops"
 	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/router"
@@ -24,7 +25,8 @@ var (
 )
 
 // init registers the module: sync, previews over the ephemeral-environment contract,
-// write-back and configuration backup.
+// write-back, configuration backup, and the stack source creator the importer puts imported
+// Git stacks under Git through.
 func init() {
 	module.Register(module.New("gitops", func(r module.Registrar) error {
 		module.Require(r, router.AppKey)
@@ -34,6 +36,8 @@ func init() {
 		module.Require(r, WritebackKey)
 		module.Require(r, ConfigBackupKey)
 		module.Require(r, PushRedeployKey)
+		module.Require(r, RepoKey)
+		module.Provide(r, gitc.Key)
 		var mounted *Service
 		// Git sources that predate the allow-list get it seeded once from what they already use.
 		r.OnStart(func(ctx context.Context) error {
@@ -57,6 +61,7 @@ func init() {
 			writeback := module.Need(s, WritebackKey, &err)
 			backup := module.Need(s, ConfigBackupKey, &err)
 			push := module.Need(s, PushRedeployKey, &err)
+			repos := module.Need(s, RepoKey, &err)
 			if err != nil {
 				return err
 			}
@@ -65,7 +70,7 @@ func init() {
 			AttachConfigBackup(app, svc, backup)
 			svc.AttachPushRedeployer(push)
 			mounted = svc
-			return nil
+			return module.Set(s, gitc.Key, NewStackSourceCreator(svc, repos))
 		})
 		return nil
 	}))

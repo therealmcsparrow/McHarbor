@@ -75,7 +75,7 @@ to run and no credentials to keep. It is **single node only**. A SQLite path typ
 must resolve inside the data directory (`DATA_DIR`); any other path is refused, because a
 connection test creates the file it names.
 
-PostgreSQL 12+ or MySQL 8 / MariaDB 10.6+ are the alternatives, and the reason to pick one
+PostgreSQL 16+ or MySQL 8 / MariaDB 10.6+ are the alternatives, and the reason to pick one
 is active-active multi-node. The form takes host, port, database, user, password and an SSL
 mode, or a raw connection string for a managed database whose options the form does not
 model. Credentials are encrypted with the McHarbor secret key and stored in the data

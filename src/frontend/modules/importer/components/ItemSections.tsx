@@ -6,6 +6,9 @@ import { useTranslation } from 'react-i18next';
 import { Alert } from '@resources/components/ui/Alert';
 import { Badge } from '@resources/components/ui/Badge';
 import { Button } from '@resources/components/ui/Button';
+import { PasswordInput } from '@resources/components/ui/PasswordInput';
+import { PERM } from '@core/auth/permissionKeys';
+import { useAllPermissions } from '@core/auth/usePermission';
 import type { BindMount, Finding, ImportItem, MountChoice } from '../hooks/useImports';
 
 const SEVERITY_VARIANT = { info: 'secondary', warning: 'warning', blocking: 'destructive' } as const;
@@ -106,13 +109,20 @@ type GitProps = {
   mode: 'plain' | 'gitops';
   onChange: (mode: 'plain' | 'gitops') => void;
   disabled: boolean;
+  password: string;
+  onPassword: (password: string) => void;
 };
 
+const GITOPS_KEYS = [PERM.GIT_MANAGE, PERM.GITOPS_MANAGE];
+const GITOPS_LOGIN_KEYS = [...GITOPS_KEYS, PERM.SECRETS_MANAGE, PERM.SECRETS_MANAGE_GLOBAL];
+
 /** Where a Git-backed Portainer stack came from and what each import choice means for later changes. */
-export function GitSection({ item, mode, onChange, disabled }: GitProps) {
+export function GitSection({ item, mode, onChange, disabled, password, onPassword }: GitProps) {
   const { t } = useTranslation('importer');
   const git = item.meta.git;
+  const permitted = useAllPermissions(git?.hasCredentials ? GITOPS_LOGIN_KEYS : GITOPS_KEYS);
   if (!git) return null;
+  const gitOpsOffered = item.gitOpsAvailable && permitted;
   return (
     <section className="space-y-2">
       <h3 className="text-sm font-semibold text-foreground">{t('git.title')}</h3>
@@ -123,6 +133,12 @@ export function GitSection({ item, mode, onChange, disabled }: GitProps) {
         <dd className="font-mono">{git.branch}</dd>
         <dt className="text-muted-foreground">{t('git.path')}</dt>
         <dd className="font-mono">{git.path}</dd>
+        {git.username && (
+          <>
+            <dt className="text-muted-foreground">{t('git.user')}</dt>
+            <dd className="font-mono">{git.username}</dd>
+          </>
+        )}
       </dl>
       <fieldset className="flex flex-wrap gap-2 border-0 p-0">
         <legend className="sr-only">{t('git.title')}</legend>
@@ -135,13 +151,37 @@ export function GitSection({ item, mode, onChange, disabled }: GitProps) {
         >
           {t('git.plain')}
         </Button>
-        <Button size="sm" variant="outline" aria-pressed={mode === 'gitops'} disabled>
+        <Button
+          size="sm"
+          variant={mode === 'gitops' ? 'default' : 'outline'}
+          aria-pressed={mode === 'gitops'}
+          disabled={disabled || !gitOpsOffered}
+          onClick={() => onChange('gitops')}
+        >
           {t('git.gitops')}
         </Button>
       </fieldset>
       <p className="text-xs text-muted-foreground">{t('git.plainHint')}</p>
       <p className="text-xs text-muted-foreground">{t('git.gitopsHint')}</p>
+      {!item.gitOpsAvailable && <p className="text-xs text-muted-foreground">{t('git.gitopsUnavailable')}</p>}
+      {item.gitOpsAvailable && !permitted && <p className="text-xs text-muted-foreground">{t('git.gitopsDenied')}</p>}
       {git.hasCredentials && <Alert variant="info" description={t('git.credentials')} />}
+      {mode === 'gitops' && git.hasCredentials && (
+        <div className="space-y-1">
+          <label htmlFor={`${item.id}-git-pw`} className="text-sm font-medium">
+            {t('git.password')}
+          </label>
+          {item.hasPassword && <p className="text-xs text-muted-foreground">{t('git.passwordSet')}</p>}
+          <PasswordInput
+            id={`${item.id}-git-pw`}
+            value={password}
+            disabled={disabled}
+            autoComplete="off"
+            onChange={(e) => onPassword(e.target.value)}
+          />
+          <p className="text-xs text-muted-foreground">{t('git.passwordHint')}</p>
+        </div>
+      )}
     </section>
   );
 }
