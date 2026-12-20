@@ -131,7 +131,7 @@ func (h *HostSessionIssuer) IssueSessionForRequest(r *http.Request, userID strin
 // issue mints the session and records the sign-in. A nil r (a plugin with no request, such as a
 // scheduled job) is recorded without an address or browser and raises no new-location notice.
 func (h *HostSessionIssuer) issue(ctx context.Context, r *http.Request, userID string) (string, int, error) {
-	sessionID, err := h.authSvc.CreateSession(userID)
+	sessionID, err := h.authSvc.CreateSessionContext(ctx, userID)
 	if err != nil {
 		return "", 0, fmt.Errorf("identity issue session: %w", err)
 	}
