@@ -192,7 +192,28 @@ func TestDataRootMoveSkipsBindBackedSealed(t *testing.T) {
 	}
 }
 
-type fakePort struct{ at sealedsecrets.AtRest }
+type fakePort struct {
+	at    sealedsecrets.AtRest
+	marks *markLog
+}
+
+// markLog records the rematerialise marks a deploy cleared.
+type markLog struct {
+	mu      sync.Mutex
+	cleared []string
+}
+
+func (l *markLog) add(envID, volume string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.cleared = append(l.cleared, envID+"/"+volume)
+}
+
+func (l *markLog) all() []string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return append([]string(nil), l.cleared...)
+}
 
 func (p fakePort) AtRest(context.Context, string) (sealedsecrets.AtRest, error) { return p.at, nil }
 func (fakePort) ActiveBackupKey(context.Context) (string, []byte, error) {
@@ -293,4 +314,15 @@ func TestFirstRecreateOfLegacyContainerRemovesNameKeyedVolume(t *testing.T) {
 	if got := staleSecretOwner(false, "", "", "db"); got != "db" {
 		t.Fatalf("file mode off on a legacy container removes the name-keyed volume, got %q", got)
 	}
+}
+
+func (fakePort) PendingRematerialise(context.Context, string, string) (bool, error) {
+	return false, nil
+}
+
+func (p fakePort) ClearRematerialise(_ context.Context, envID, volume string) error {
+	if p.marks != nil {
+		p.marks.add(envID, volume)
+	}
+	return nil
 }

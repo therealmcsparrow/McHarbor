@@ -254,3 +254,65 @@ func (s *sealedStore) ClearRematerialise(ctx context.Context, envID, volume stri
 	}
 	return nil
 }
+
+// TPMEnvironment is one environment whose sealed volumes sit on a TPM-unlocked root, with the state
+// the last check recorded.
+type TPMEnvironment struct {
+	EnvID         string
+	Root          string
+	VerifiedState string
+}
+
+// TPMEnvironments lists every environment opted into TPM storage, for the monitor.
+func (s *sealedStore) TPMEnvironments(ctx context.Context) ([]TPMEnvironment, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT env_id, root, verified_state FROM sealed_storage_envs WHERE mode = ? ORDER BY env_id LIMIT 1000`, docker.AtRestTPM)
+	if err != nil {
+		return nil, fmt.Errorf("listing TPM sealed storage environments: %w", err)
+	}
+	defer rows.Close() //nolint:errcheck // a close failure after a full read changes nothing
+	var out []TPMEnvironment
+	for rows.Next() {
+		var e TPMEnvironment
+		if err := rows.Scan(&e.EnvID, &e.Root, &e.VerifiedState); err != nil {
+			return nil, fmt.Errorf("reading a TPM sealed storage environment: %w", err)
+		}
+		out = append(out, e)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("reading TPM sealed storage environments: %w", err)
+	}
+	return out, nil
+}
+
+// SetVerified records what the monitor found at the sealed root of envID. It only touches a row
+// that is still in TPM mode, so a mode change racing a check is not overwritten.
+func (s *sealedStore) SetVerified(ctx context.Context, envID, state string, at time.Time) error {
+	if _, err := s.db.ExecContext(ctx,
+		`UPDATE sealed_storage_envs SET verified_state = ?, verified_at = ? WHERE env_id = ? AND mode = ?`,
+		state, at.UTC().Format(time.RFC3339), envID, docker.AtRestTPM); err != nil {
+		return fmt.Errorf("recording the sealed storage state of %s: %w", envID, err)
+	}
+	return nil
+}
+
+// EnvironmentIDs lists every environment id, for the startup sweep of leftover helpers.
+func (s *sealedStore) EnvironmentIDs(ctx context.Context) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT id FROM environments ORDER BY id LIMIT 1000`)
+	if err != nil {
+		return nil, fmt.Errorf("listing environments: %w", err)
+	}
+	defer rows.Close() //nolint:errcheck // a close failure after a full read changes nothing
+	var out []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("reading an environment id: %w", err)
+		}
+		out = append(out, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("reading environment ids: %w", err)
+	}
+	return out, nil
+}

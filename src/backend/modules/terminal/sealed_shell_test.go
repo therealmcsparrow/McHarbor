@@ -369,3 +369,9 @@ func TestShellExecsTargetTheInspectedID(t *testing.T) {
 		}
 	}
 }
+
+func (*viewPort) PendingRematerialise(context.Context, string, string) (bool, error) {
+	return false, nil
+}
+
+func (*viewPort) ClearRematerialise(context.Context, string, string) error { return nil }

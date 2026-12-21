@@ -3444,6 +3444,7 @@ func (s *Service) resolveSecretsFor(
 	if err != nil {
 		return nil, "", err
 	}
+	clearRematerialiseMark(ctx, envID, volumeName)
 
 	generated, err := writeSecretComposeFile(projectPath, composeFile, volumeName)
 	if err != nil {

@@ -10,6 +10,7 @@ import (
 	approvalsc "github.com/therealmcsparrow/mcharbor/core/contracts/approvals"
 	coordc "github.com/therealmcsparrow/mcharbor/core/contracts/coordinator"
 	sealedc "github.com/therealmcsparrow/mcharbor/core/contracts/sealedsecrets"
+	coredemo "github.com/therealmcsparrow/mcharbor/core/demo"
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 	coresecrets "github.com/therealmcsparrow/mcharbor/core/secrets"
@@ -57,13 +58,17 @@ func init() {
 			if app != nil {
 				adoptAtStart(boot, app)
 			}
-			if coord == nil || app == nil {
+			if app == nil {
 				return nil
 			}
 			var ctx context.Context
 			ctx, cancel = context.WithCancel(context.WithoutCancel(boot))
 			// goroutine lifecycle: ends when OnStop cancels ctx.
-			go runReminder(ctx, app, coord)
+			go newDockerSealedMonitor(newSealedStore(app.DB, app.Encryption), app.DockerPool, r.Hooks(), app.Logger, coredemo.Active).Run(ctx)
+			if coord != nil {
+				// goroutine lifecycle: ends when OnStop cancels ctx.
+				go runReminder(ctx, app, coord)
+			}
 			return nil
 		})
 		r.OnStop(func(context.Context) error {

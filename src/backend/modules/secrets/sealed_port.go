@@ -74,3 +74,13 @@ func newSealedPort(app *router.AppDeps) *sealedPort {
 		sudo: func(r *http.Request) error { return requireSudoWindow(r, app.AuthService, app.Logger) },
 	}
 }
+
+// PendingRematerialise implements sealedsecrets.Port.
+func (p *sealedPort) PendingRematerialise(ctx context.Context, envID, volume string) (bool, error) {
+	return p.store.PendingRematerialise(ctx, envID, volume)
+}
+
+// ClearRematerialise implements sealedsecrets.Port.
+func (p *sealedPort) ClearRematerialise(ctx context.Context, envID, volume string) error {
+	return p.store.ClearRematerialise(ctx, envID, volume)
+}

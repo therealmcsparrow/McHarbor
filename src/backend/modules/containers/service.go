@@ -3493,6 +3493,7 @@ func (s *Service) prepareSecrets(
 	if err != nil {
 		return nil, nil, err
 	}
+	clearRematerialiseMark(ctx, envID, volumeName)
 	slog.Info("container secrets delivered as files",
 		"container", owner, "volume", volumeName, "variables", plan.Replaced)
 

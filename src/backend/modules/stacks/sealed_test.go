@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 
@@ -168,7 +169,28 @@ func TestStackDeployWithoutVolumesAsksNoDocker(t *testing.T) {
 	}
 }
 
-type fakeSealedPort struct{ at sealedsecrets.AtRest }
+type fakeSealedPort struct {
+	at    sealedsecrets.AtRest
+	marks *markLog
+}
+
+// markLog records the rematerialise marks a deploy cleared.
+type markLog struct {
+	mu      sync.Mutex
+	cleared []string
+}
+
+func (l *markLog) add(envID, volume string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.cleared = append(l.cleared, envID+"/"+volume)
+}
+
+func (l *markLog) all() []string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return append([]string(nil), l.cleared...)
+}
 
 func (p fakeSealedPort) AtRest(context.Context, string) (sealedsecrets.AtRest, error) {
 	return p.at, nil
@@ -226,4 +248,15 @@ func TestStopAndDownNeverMaterialiseInTPMModeWithLockedRoot(t *testing.T) {
 	if d.creates.Load() != 0 {
 		t.Fatalf("a stop or down materialised a secret volume (%d helper creates)", d.creates.Load())
 	}
+}
+
+func (fakeSealedPort) PendingRematerialise(context.Context, string, string) (bool, error) {
+	return false, nil
+}
+
+func (p fakeSealedPort) ClearRematerialise(_ context.Context, envID, volume string) error {
+	if p.marks != nil {
+		p.marks.add(envID, volume)
+	}
+	return nil
 }

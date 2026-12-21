@@ -518,3 +518,9 @@ func TestSealedParentMountSkipped(t *testing.T) {
 		t.Fatal("sibling prefix treated as a parent")
 	}
 }
+
+func (f *fakeSealedPort) PendingRematerialise(context.Context, string, string) (bool, error) {
+	return false, nil
+}
+
+func (f *fakeSealedPort) ClearRematerialise(context.Context, string, string) error { return nil }

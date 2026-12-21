@@ -216,3 +216,15 @@ func staleSecretOwner(fileMode bool, previousOwner, volumeOwner, name string) st
 	}
 	return ""
 }
+
+// clearRematerialiseMark drops volume's "redeploy needed" mark once a deploy has rewritten it under
+// the environment's current storage; a failure is logged, because the mark only drives a notice.
+func clearRematerialiseMark(ctx context.Context, envID, volume string) {
+	p := sealedPort.Load()
+	if p == nil {
+		return
+	}
+	if err := (*p).ClearRematerialise(ctx, envID, volume); err != nil {
+		slog.Warn("clearing the sealed rematerialise mark failed", "env", envID, "volume", volume, "error", err)
+	}
+}
