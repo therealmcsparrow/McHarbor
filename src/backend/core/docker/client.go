@@ -391,8 +391,22 @@ func (p *ClientPool) AgentExec(ctx context.Context, envID, containerID string, c
 		return nil, fmt.Errorf("docker client: %w", err)
 	}
 
+	// A container that mounts a sealed volume is exec'd unprivileged: this path has no caller to
+	// hold a step-up window, so it never gets root there.
+	inspectCtx, inspectCancel := context.WithTimeout(ctx, CallTimeout)
+	inspected, err := cli.ContainerInspect(inspectCtx, containerID, client.ContainerInspectOptions{})
+	inspectCancel()
+	if err != nil {
+		return nil, fmt.Errorf("inspecting %s before exec: %w", containerID, err)
+	}
+	user := ""
+	if len(SealedMountDestinations(inspected.Container)) > 0 {
+		user = UnprivilegedExecUser
+	}
+
 	// Create exec on remote Docker via agent transport (standard HTTP, works through RoundTrip)
 	execResp, err := cli.ExecCreate(ctx, containerID, client.ExecCreateOptions{
+		User:         user,
 		Cmd:          cmd,
 		AttachStdout: true,
 		AttachStderr: true,

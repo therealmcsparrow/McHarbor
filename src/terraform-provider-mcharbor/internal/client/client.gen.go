@@ -10830,6 +10830,9 @@ type TerminalWSParams struct {
 	User      *string `form:"user,omitempty" json:"user,omitempty"`
 	WorkDir   *string `form:"workDir,omitempty" json:"workDir,omitempty"`
 
+	// Root On a container that mounts a sealed secret volume, open the shell as root (or as user); needs secrets.mount.view and a step-up window, audited as secret_mount_root_shell. Without it such a shell runs as 65534:65534.
+	Root *string `form:"root,omitempty" json:"root,omitempty"`
+
 	// DebugSession Attach to a debug shell installed by POST /containers/{id}/debug-shell; needs containers.debug_shell.
 	DebugSession *string `form:"debugSession,omitempty" json:"debugSession,omitempty"`
 }
@@ -74753,6 +74756,22 @@ func NewTerminalWSRequest(server string, params *TerminalWSParams) (*http.Reques
 		if params.WorkDir != nil {
 
 			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "workDir", runtime.ParamLocationQuery, *params.WorkDir); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Root != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "root", runtime.ParamLocationQuery, *params.Root); err != nil {
 				return nil, err
 			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
 				return nil, err

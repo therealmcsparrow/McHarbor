@@ -26,6 +26,8 @@ type ExecRequest struct {
 	// container entrypoint handle it" (i.e. exec the command verbatim).
 	// When set, the command is wrapped as `<shell> -c '<cmd joined>'`.
 	Shell string `json:"shell,omitempty"`
+	// rootGranted is set by the handler once the sealed root gate passed; it never comes from JSON.
+	rootGranted bool
 }
 
 // ExecResult is the JSON response for POST /containers/{id}/exec.
@@ -90,9 +92,13 @@ func (s *Service) RunExec(ctx context.Context, envID, containerID, username, use
 	if req.WorkDir != "" {
 		execConfig.WorkingDir = req.WorkDir
 	}
-	if req.User != "" {
-		execConfig.User = req.User
+	// On a sealed container the exec runs unprivileged unless the handler granted root.
+	infoRes, err := cli.ContainerInspect(ctx, containerID, client.ContainerInspectOptions{})
+	if err != nil {
+		return ExecResult{}, fmt.Errorf("inspecting container %s before an exec: %w", containerID, err)
 	}
+	info := infoRes.Container
+	execConfig.User = sealedExecUser(info, req.User, req.rootGranted)
 
 	execResp, err := cli.ExecCreate(ctx, containerID, execConfig)
 	if err != nil {
@@ -136,10 +142,7 @@ func (s *Service) RunExec(ctx context.Context, envID, containerID, username, use
 
 	// Best-effort audit/history persistence. A failure here must not
 	// mask the command result the caller is waiting on.
-	name := normalizeContainerName(containerID, containerID)
-	if info, inspectErr := cli.ContainerInspect(ctx, containerID, client.ContainerInspectOptions{}); inspectErr == nil {
-		name = normalizeContainerName(info.Container.Name, containerID)
-	}
+	name := normalizeContainerName(info.Name, containerID)
 	historyEntry := ExecHistoryEntry{
 		ID:            xid.New().String(),
 		UserID:        userID,
@@ -149,7 +152,7 @@ func (s *Service) RunExec(ctx context.Context, envID, containerID, username, use
 		ContainerName: name,
 		Command:       req.Command,
 		WorkDir:       req.WorkDir,
-		User:          req.User,
+		User:          execConfig.User,
 		ExitCode:      result.ExitCode,
 		Stdout:        result.Stdout,
 		Stderr:        result.Stderr,

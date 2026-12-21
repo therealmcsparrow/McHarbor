@@ -95837,6 +95837,14 @@
             }
           },
           {
+            "description": "On a container that mounts a sealed secret volume, open the shell as root (or as user); needs secrets.mount.view and a step-up window, audited as secret_mount_root_shell. Without it such a shell runs as 65534:65534.",
+            "in": "query",
+            "name": "root",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "Attach to a debug shell installed by POST /containers/{id}/debug-shell; needs containers.debug_shell.",
             "in": "query",
             "name": "debugSession",

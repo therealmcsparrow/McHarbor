@@ -2755,6 +2755,15 @@ func (s *Service) executeContainerLogs(ctx context.Context, node *CanvasNode, ms
 	return "output", out, nil
 }
 
+// sealedExecUser is the user a workflow exec runs as: the unprivileged user on a container that
+// mounts a sealed volume, so a secret file is unreadable, and the image's own user elsewhere.
+func sealedExecUser(info container.InspectResponse) string {
+	if len(docker.SealedMountDestinations(info)) > 0 {
+		return docker.UnprivilegedExecUser
+	}
+	return ""
+}
+
 // executeContainerExec runs a command inside a running container using detached exec + inspect.
 func (s *Service) executeContainerExec(ctx context.Context, node *CanvasNode, msg Msg, envID string) (string, Msg, error) {
 	cli, err := s.pool.GetContext(ctx, envID)
@@ -2785,6 +2794,19 @@ func (s *Service) executeContainerExec(ctx context.Context, node *CanvasNode, ms
 		AttachStdout: true,
 		AttachStderr: true,
 	}
+	// A container that mounts a sealed volume is exec'd unprivileged, with no override: a workflow
+	// has no step-up window to open a root shell with.
+	inspectCtx, inspectCancel := context.WithTimeout(ctx, docker.CallTimeout)
+	inspected, inspectErr := cli.ContainerInspect(inspectCtx, ref, dockerclient.ContainerInspectOptions{})
+	inspectCancel()
+	if inspectErr != nil {
+		s.logger.Error("workflows: container inspect before exec failed", "error", inspectErr, "container", containerName, "envID", envID)
+		out := CloneMsg(msg)
+		out = EnsureMsgID(out)
+		out["payload"] = map[string]interface{}{"error": "exec create failed", "container": containerName}
+		return "error", out, nil
+	}
+	execConfig.User = sealedExecUser(inspected.Container)
 	if workdir != "" {
 		execConfig.WorkingDir = workdir
 	}

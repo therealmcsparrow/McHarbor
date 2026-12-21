@@ -1954,11 +1954,16 @@ func (s *Service) DetectShells(ctx context.Context, envID, id string) ([]ShellRe
 	ctx, cancel := context.WithTimeout(ctx, docker.CallTimeout)
 	defer cancel()
 
+	user, err := backgroundExecUser(ctx, cli, id)
+	if err != nil {
+		return nil, err
+	}
+
 	shells := []string{"/bin/bash", "/bin/sh", "/bin/zsh"}
 	results := make([]ShellResult, 0, len(shells))
 
 	for _, shell := range shells {
-		available := s.probeShell(ctx, cli, id, shell)
+		available := s.probeShell(ctx, cli, id, shell, user)
 		results = append(results, ShellResult{
 			Shell:     shell,
 			Available: available,
@@ -1968,12 +1973,13 @@ func (s *Service) DetectShells(ctx context.Context, envID, id string) ([]ShellRe
 	return results, nil
 }
 
-// probeShell tests if a shell is available in the container by running a quick exec.
-func (s *Service) probeShell(ctx context.Context, cli *client.Client, containerID, shell string) bool {
+// probeShell tests if a shell is available in the container by running a quick exec as user.
+func (s *Service) probeShell(ctx context.Context, cli *client.Client, containerID, shell, user string) bool {
 	execConfig := client.ExecCreateOptions{
 		Cmd:          []string{shell, "-c", "echo ok"},
 		AttachStdout: true,
 		AttachStderr: true,
+		User:         user,
 	}
 
 	execResp, err := cli.ExecCreate(ctx, containerID, execConfig)
@@ -2025,15 +2031,26 @@ func (s *Service) ListFiles(ctx context.Context, envID, id, dirPath string) ([]F
 		return nil, err
 	}
 
+	// On a sealed container ls runs as the unprivileged user; a directory it cannot read falls back
+	// to the archive copy, which the handler gates, never to a root exec.
+	user, err := backgroundExecUser(ctx, cli, id)
+	if err != nil {
+		return nil, err
+	}
+
 	if s.pool.IsAgentEnvContext(ctx, envID) {
 		// Agent: use detached exec + CopyFromContainer for the output file.
 		// This works through standard HTTP (RoundTrip) without requiring
 		// the agent exec protocol.
-		return s.listFilesViaDetachedExec(ctx, envID, id, dirPath)
+		entries, err := s.listFilesViaDetachedExec(ctx, envID, id, dirPath, user)
+		if err == nil || user == "" {
+			return entries, err
+		}
+		return s.listFilesViaCopy(ctx, cli, id, dirPath)
 	}
 
 	// Local/direct: try exec-based listing first (fast)
-	entries, err := s.listFilesViaExec(ctx, cli, id, dirPath)
+	entries, err := s.listFilesViaExec(ctx, cli, id, dirPath, user)
 	if err == nil {
 		return entries, nil
 	}
@@ -2042,10 +2059,11 @@ func (s *Service) ListFiles(ctx context.Context, envID, id, dirPath string) ([]F
 	return s.listFilesViaCopy(ctx, cli, id, dirPath)
 }
 
-// listFilesViaDetachedExec runs ls -la as a detached exec, writes output to a
+// listFilesViaDetachedExec runs ls -la as a detached exec under user, writes output to a
 // temp file, then retrieves it via CopyFromContainer. All steps use standard
-// HTTP through RoundTrip, so this works with any agent version.
-func (s *Service) listFilesViaDetachedExec(ctx context.Context, envID, id, dirPath string) ([]FileEntry, error) {
+// HTTP through RoundTrip, so this works with any agent version. With a user set (a
+// sealed container) a failed ls is an error, so the caller falls back to the gated copy.
+func (s *Service) listFilesViaDetachedExec(ctx context.Context, envID, id, dirPath, user string) ([]FileEntry, error) {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 
@@ -2058,7 +2076,8 @@ func (s *Service) listFilesViaDetachedExec(ctx context.Context, envID, id, dirPa
 
 	// Create exec that writes ls output to a temp file
 	execResp, err := cli.ExecCreate(ctx, id, client.ExecCreateOptions{
-		Cmd: []string{"/bin/sh", "-c", fmt.Sprintf("ls -la %s > %s 2>&1", shellQuote(dirPath), tmpFile)},
+		Cmd:  []string{"/bin/sh", "-c", fmt.Sprintf("ls -la %s > %s 2>&1", shellQuote(dirPath), tmpFile)},
+		User: user,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("exec create: %w", err)
@@ -2070,12 +2089,14 @@ func (s *Service) listFilesViaDetachedExec(ctx context.Context, envID, id, dirPa
 	}
 
 	// Poll until exec finishes
+	exitCode := 0
 	for {
 		inspect, err := cli.ExecInspect(ctx, execResp.ID, client.ExecInspectOptions{})
 		if err != nil {
 			return nil, fmt.Errorf("exec inspect: %w", err)
 		}
 		if !inspect.Running {
+			exitCode = inspect.ExitCode
 			break
 		}
 		select {
@@ -2114,7 +2135,8 @@ func (s *Service) listFilesViaDetachedExec(ctx context.Context, envID, id, dirPa
 		cleanCtx, cleanCancel := context.WithTimeout(cleanupCtxBase, 5*time.Second)
 		defer cleanCancel()
 		cleanExec, cerr := cli.ExecCreate(cleanCtx, id, client.ExecCreateOptions{
-			Cmd: []string{"/bin/sh", "-c", "rm -f " + tmpFile},
+			Cmd:  []string{"/bin/sh", "-c", "rm -f " + tmpFile},
+			User: user,
 		})
 		if cerr == nil {
 			if _, err := cli.ExecStart(cleanCtx, cleanExec.ID, client.ExecStartOptions{Detach: true}); err != nil {
@@ -2122,6 +2144,10 @@ func (s *Service) listFilesViaDetachedExec(ctx context.Context, envID, id, dirPa
 			}
 		}
 	}()
+
+	if user != "" && exitCode != 0 {
+		return nil, fmt.Errorf("ls as %s exited with code %d", user, exitCode)
+	}
 
 	return parseLsOutput(string(data), dirPath), nil
 }
@@ -2134,8 +2160,8 @@ func stripAnsi(s string) string {
 	return ansiRegex.ReplaceAllString(s, "")
 }
 
-// listFilesViaExec runs ls -la inside the container and parses the output.
-func (s *Service) listFilesViaExec(ctx context.Context, cli *client.Client, id, dirPath string) ([]FileEntry, error) {
+// listFilesViaExec runs ls -la inside the container as user and parses the output.
+func (s *Service) listFilesViaExec(ctx context.Context, cli *client.Client, id, dirPath, user string) ([]FileEntry, error) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 
@@ -2143,6 +2169,7 @@ func (s *Service) listFilesViaExec(ctx context.Context, cli *client.Client, id, 
 		Cmd:          []string{"/bin/sh", "-c", "ls -la " + shellQuote(dirPath)},
 		AttachStdout: true,
 		AttachStderr: true,
+		User:         user,
 	})
 	if err != nil {
 		return nil, err
@@ -2333,14 +2360,18 @@ func (s *Service) DetectServices(ctx context.Context, envID, id string) (Contain
 	var output string
 	var err error
 
+	cli, cErr := s.getClient(ctx, envID)
+	if cErr != nil {
+		return empty, cErr
+	}
+	user, uErr := backgroundExecUser(ctx, cli, id)
+	if uErr != nil {
+		return empty, uErr
+	}
 	if s.pool.IsAgentEnvContext(ctx, envID) {
-		output, err = s.execViaDetached(ctx, envID, id, cmd)
+		output, err = s.execViaDetached(ctx, envID, id, cmd, user)
 	} else {
-		cli, cErr := s.getClient(ctx, envID)
-		if cErr != nil {
-			return empty, cErr
-		}
-		output, err = s.execViaAttach(ctx, cli, id, cmd)
+		output, err = s.execViaAttach(ctx, cli, id, cmd, user)
 	}
 	if err != nil {
 		return empty, err
@@ -2349,8 +2380,8 @@ func (s *Service) DetectServices(ctx context.Context, envID, id string) (Contain
 	return parseServicesOutput(output), nil
 }
 
-// execViaAttach runs a command inside a container using attached exec (local environments).
-func (s *Service) execViaAttach(ctx context.Context, cli *client.Client, id, cmd string) (string, error) {
+// execViaAttach runs a command inside a container as user using attached exec (local environments).
+func (s *Service) execViaAttach(ctx context.Context, cli *client.Client, id, cmd, user string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 
@@ -2358,6 +2389,7 @@ func (s *Service) execViaAttach(ctx context.Context, cli *client.Client, id, cmd
 		Cmd:          []string{"/bin/sh", "-c", cmd},
 		AttachStdout: true,
 		AttachStderr: true,
+		User:         user,
 	})
 	if err != nil {
 		return "", fmt.Errorf("exec create: %w", err)
@@ -2387,8 +2419,8 @@ func (s *Service) execViaAttach(ctx context.Context, cli *client.Client, id, cmd
 	return stdout.String(), nil
 }
 
-// execViaDetached runs a command via detached exec + CopyFromContainer (for agent environments).
-func (s *Service) execViaDetached(ctx context.Context, envID, id, cmd string) (string, error) {
+// execViaDetached runs a command as user via detached exec + CopyFromContainer (for agent environments).
+func (s *Service) execViaDetached(ctx context.Context, envID, id, cmd, user string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 
@@ -2400,7 +2432,8 @@ func (s *Service) execViaDetached(ctx context.Context, envID, id, cmd string) (s
 	tmpFile := fmt.Sprintf("/tmp/.mcharbor-svc-%d", time.Now().UnixNano())
 
 	execResp, err := cli.ExecCreate(ctx, id, client.ExecCreateOptions{
-		Cmd: []string{"/bin/sh", "-c", fmt.Sprintf("%s > %s 2>&1", cmd, tmpFile)},
+		Cmd:  []string{"/bin/sh", "-c", fmt.Sprintf("%s > %s 2>&1", cmd, tmpFile)},
+		User: user,
 	})
 	if err != nil {
 		return "", fmt.Errorf("exec create: %w", err)
@@ -2450,7 +2483,8 @@ func (s *Service) execViaDetached(ctx context.Context, envID, id, cmd string) (s
 		cleanCtx, cleanCancel := context.WithTimeout(cleanupCtxBase, 5*time.Second)
 		defer cleanCancel()
 		cleanExec, cerr := cli.ExecCreate(cleanCtx, id, client.ExecCreateOptions{
-			Cmd: []string{"/bin/sh", "-c", "rm -f " + tmpFile},
+			Cmd:  []string{"/bin/sh", "-c", "rm -f " + tmpFile},
+			User: user,
 		})
 		if cerr == nil {
 			if _, err := cli.ExecStart(cleanCtx, cleanExec.ID, client.ExecStartOptions{Detach: true}); err != nil {
@@ -2866,14 +2900,18 @@ func (s *Service) Prune(ctx context.Context, envID string) (container.PruneRepor
 // Returns stdout output and any error.
 func (s *Service) execCommand(ctx context.Context, envID, id string, cmd []string) (string, error) {
 	shellCmd := strings.Join(cmd, " ")
-	if s.pool.IsAgentEnvContext(ctx, envID) {
-		return s.execViaDetached(ctx, envID, id, shellCmd)
-	}
 	cli, err := s.getClient(ctx, envID)
 	if err != nil {
 		return "", err
 	}
-	return s.execViaAttach(ctx, cli, id, shellCmd)
+	user, err := backgroundExecUser(ctx, cli, id)
+	if err != nil {
+		return "", err
+	}
+	if s.pool.IsAgentEnvContext(ctx, envID) {
+		return s.execViaDetached(ctx, envID, id, shellCmd, user)
+	}
+	return s.execViaAttach(ctx, cli, id, shellCmd, user)
 }
 
 // copyContentToContainer writes content as a single file into a container using CopyToContainer.

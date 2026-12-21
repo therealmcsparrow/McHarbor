@@ -19,12 +19,14 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+	"github.com/moby/moby/api/types/container"
 	dockerclient "github.com/moby/moby/client"
 	"github.com/rs/xid"
 
 	"github.com/therealmcsparrow/mcharbor/core/agent"
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
+	"github.com/therealmcsparrow/mcharbor/core/contracts/sealedsecrets"
 	coredocker "github.com/therealmcsparrow/mcharbor/core/docker"
 	"github.com/therealmcsparrow/mcharbor/core/httpx"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
@@ -40,6 +42,8 @@ import (
 type Handler struct {
 	app      *router.AppDeps
 	upgrader websocket.Upgrader
+	// sealed gates a root shell on a container with a sealed mount; nil refuses every such shell.
+	sealed sealedsecrets.Port
 }
 
 // NewHandler creates a new terminal handler.
@@ -126,7 +130,12 @@ func (h *Handler) HandleWS(w http.ResponseWriter, r *http.Request) {
 		response.InternalErrorCause(w, r, i18n.ErrTerminalFailed, err)
 		return
 	}
-	if !h.guardSelfShell(w, r, cli, envID, containerID) {
+	info, ok := h.guardSelfShell(w, r, cli, envID, containerID)
+	if !ok {
+		return
+	}
+	user, ok = h.shellUser(w, r, info, envID, user, r.URL.Query().Get("root") == "true")
+	if !ok {
 		return
 	}
 
@@ -190,7 +199,7 @@ func (h *Handler) HandleWS(w http.ResponseWriter, r *http.Request) {
 	} else {
 		// Detect available shell
 		h.app.Logger.Info("terminal: detecting shell", "container", containerID, "isAgent", isAgent)
-		detectedShell = detectShell(ctx, cli, containerID, shell, isAgent)
+		detectedShell = detectShell(ctx, cli, containerID, shell, user, isAgent)
 		h.app.Logger.Info("terminal: shell detected", "shell", detectedShell, "container", containerID)
 		cmd = []string{detectedShell}
 	}
@@ -276,8 +285,9 @@ func (h *Handler) hasPermission(ctx context.Context, userID, envID string, perm 
 
 // guardSelfShell refuses a shell in a McHarbor container, or in a container on
 // McHarbor's own environment that reaches its host, to a caller without the global
-// host_self.manage, and records an allowed one as an override.
-func (h *Handler) guardSelfShell(w http.ResponseWriter, r *http.Request, cli *dockerclient.Client, envID, containerID string) bool {
+// host_self.manage, and records an allowed one as an override. It returns the inspected
+// container so the exec user is chosen from the same answer.
+func (h *Handler) guardSelfShell(w http.ResponseWriter, r *http.Request, cli *dockerclient.Client, envID, containerID string) (container.InspectResponse, bool) {
 	inspectCtx, cancel := context.WithTimeout(r.Context(), coredocker.CallTimeout)
 	inspected, err := cli.ContainerInspect(inspectCtx, containerID, dockerclient.ContainerInspectOptions{})
 	cancel()
@@ -285,22 +295,22 @@ func (h *Handler) guardSelfShell(w http.ResponseWriter, r *http.Request, cli *do
 		h.app.Logger.Error("terminal: protected container check failed", "error", err, "container", containerID, "env", envID)
 		h.auditShellSession(r, "shell.session.failed", "container", containerID, "container shell", envID, "reason=protected_check")
 		response.InternalErrorCause(w, r, i18n.ErrTerminalFailed, err)
-		return false
+		return container.InspectResponse{}, false
 	}
 	info := inspected.Container
 	target, reasons := h.app.DockerPool.SelfTargetFor(r.Context(), envID, info, true)
 	if target == coredocker.SelfTargetNone {
-		return true
+		return info, true
 	}
 	allowed, err := selfguard.Allowed(r.Context())
 	if err != nil {
 		h.app.Logger.Error("terminal: host_self.manage check failed", "error", err, "container", containerID, "env", envID)
 		response.InternalErrorCause(w, r, i18n.ErrTerminalFailed, err)
-		return false
+		return info, false
 	}
 	if allowed {
 		h.auditShellSession(r, "shell.session.opened.protected_override", "container", containerID, "container shell", envID, "reason=protected_target_override permission="+string(selfguard.Permission)+" target="+string(target))
-		return true
+		return info, true
 	}
 	code := i18n.ErrHostSelfContainerRequired
 	if target == coredocker.SelfTargetHostAccess {
@@ -310,7 +320,7 @@ func (h *Handler) guardSelfShell(w http.ResponseWriter, r *http.Request, cli *do
 	selfguard.Refuse(w, r, h.app.AuditLog, &selfguard.Refusal{Code: code, Target: string(target), Reasons: reasons}, audit.Entry{
 		EntityType: "container", EntityID: info.ID, EntityName: strings.TrimPrefix(info.Name, "/"), EnvironmentID: envID, Details: "op=terminal",
 	})
-	return false
+	return info, false
 }
 
 func (h *Handler) auditShellSession(r *http.Request, action, entityType, entityID, entityName, envID, details string) {
@@ -675,10 +685,11 @@ func execAttachAccepted(resp *http.Response) bool {
 		strings.HasPrefix(ct, "application/vnd.docker.multiplexed-stream")
 }
 
-// detectShell checks which shell is available in the container.
+// detectShell checks which shell is available in the container, probing as the shell's own user so
+// a sealed container is never probed as root.
 // For agent environments, ContainerExecStart(Detach:false) uses postHijacked which
 // bypasses the agent transport, so we use detached exec + inspect instead.
-func detectShell(ctx context.Context, cli *dockerclient.Client, containerID, preferred string, isAgent bool) string {
+func detectShell(ctx context.Context, cli *dockerclient.Client, containerID, preferred, user string, isAgent bool) string {
 	shells := []string{preferred, "/bin/bash", "/bin/sh", "sh"}
 	seen := make(map[string]bool)
 
@@ -693,6 +704,7 @@ func detectShell(ctx context.Context, cli *dockerclient.Client, containerID, pre
 			Cmd:          []string{"which", sh},
 			AttachStdout: true,
 			AttachStderr: true,
+			User:         user,
 		})
 		if err != nil {
 			checkCancel()

@@ -1301,11 +1301,12 @@ func (h *Handler) HandleListFiles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !h.guardProtectedPath(w, r, envID, id, "secret_file_list", dirPath) {
+	allowed, sealed := h.guardPath(w, r, envID, id, "secret_file_list", dirPath)
+	if !allowed {
 		return
 	}
 	canReveal := h.canRevealSecrets(r, envID)
-	if isSecretPath(dirPath) {
+	if isSecretPath(dirPath) && !sealed {
 		if !canReveal {
 			h.logSecretFileAudit(r, envID, id, "secret_file_list_denied", dirPath)
 			response.ForbiddenCode(w, r, ErrSecretPathForbidden)
@@ -1428,6 +1429,9 @@ func (h *Handler) HandleExec(w http.ResponseWriter, r *http.Request) {
 	var req ExecRequest
 	if err := response.DecodeBody(r, &req); err != nil {
 		response.BadRequestCause(w, r, ErrContainerExecBadRequest, err)
+		return
+	}
+	if !h.gateSealedExecUser(w, r, envID, id, &req) {
 		return
 	}
 
