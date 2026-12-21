@@ -6669,8 +6669,14 @@
             },
             "type": "array"
           },
+          "sealedPassphrase": {
+            "type": "string"
+          },
           "secretKey": {
             "type": "string"
+          },
+          "skipSealed": {
+            "type": "boolean"
           }
         },
         "type": "object"

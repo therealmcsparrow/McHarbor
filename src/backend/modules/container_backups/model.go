@@ -43,6 +43,9 @@ type BackupPlan struct {
 	SnapshotConfigName string `json:"snapshotConfigName,omitempty"`
 	CreatedAt          string `json:"createdAt"`
 	UpdatedAt          string `json:"updatedAt"`
+	// sealedMounts names the mounts of the inspected container that are sealed secret volumes,
+	// set by the capture before it freezes anything so a snapshot never takes one.
+	sealedMounts map[string]bool
 }
 
 // RunOriginUpload marks a backup run whose archive an operator uploaded rather than one a backup plan produced.
@@ -153,6 +156,12 @@ func (d *BackupDownload) Close() {
 type RestoreBackupInput struct {
 	SecretKey    string   `json:"secretKey,omitempty"`
 	RestoreItems []string `json:"restoreItems,omitempty"`
+	// SealedPassphrase is the backup passphrase typed for a sealed volume; it wins over the stored
+	// key, so a fresh instance restores with it alone. It is never logged or stored.
+	SealedPassphrase string `json:"sealedPassphrase,omitempty"`
+	// SkipSealed leaves sealed volumes out of the restore; the next deploy rematerialises them
+	// from the vault, which is their source of truth.
+	SkipSealed bool `json:"skipSealed,omitempty"`
 	// WorkflowSelfAuthorized is the saved host_self decision of the workflow running the
 	// restore; nil means a user-driven restore. It is never decoded from a request body.
 	WorkflowSelfAuthorized *bool `json:"-"`
@@ -226,7 +235,10 @@ type RestoreUploadedBackupInput struct {
 	EnvironmentID string
 	ContainerID   string
 	SecretKey     string
-	Reader        interface {
+	// SealedPassphrase and SkipSealed carry the sealed-volume choice of RestoreBackupInput.
+	SealedPassphrase string
+	SkipSealed       bool
+	Reader           interface {
 		Read([]byte) (int, error)
 	}
 }
@@ -252,6 +264,19 @@ type BackupOption struct {
 	ParentMount string `json:"parentMount,omitempty"`
 	Size        int64  `json:"size,omitempty"`
 	Truncated   bool   `json:"truncated,omitempty"`
+	// Sealed marks a sealed secret volume: offered but never selected by default, captured only
+	// encrypted under the backup key, and restored whole.
+	Sealed bool `json:"sealed,omitempty"`
+	// Disabled and DisabledReason (an i18n code) say the option cannot be chosen, such as a
+	// sealed volume while no backup key is set.
+	Disabled       bool   `json:"disabled,omitempty"`
+	DisabledReason string `json:"disabledReason,omitempty"`
+	// KeyID names the backup key a sealed restore row was encrypted under, sanitised for display,
+	// and KeyStored says whether this instance still holds that key's passphrase.
+	KeyID     string `json:"keyId,omitempty"`
+	KeyStored bool   `json:"keyStored,omitempty"`
+	// rawKeyID is the key id as the archive header carries it, for the stored-key lookup.
+	rawKeyID string
 }
 
 // BackupOptions is the option set returned for a specific container.

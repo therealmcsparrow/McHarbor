@@ -819,13 +819,19 @@ func (h *Handler) HandleRestoreUpload(w http.ResponseWriter, r *http.Request) {
 	defer closeLogged(file, "uploaded backup archive")
 
 	result, err := h.service.RestoreUploaded(r.Context(), RestoreUploadedBackupInput{
-		EnvironmentID: envID,
-		ContainerID:   containerID,
-		SecretKey:     r.FormValue("secretKey"),
-		Reader:        file,
+		EnvironmentID:    envID,
+		ContainerID:      containerID,
+		SecretKey:        r.FormValue("secretKey"),
+		SealedPassphrase: r.FormValue("sealedPassphrase"),
+		SkipSealed:       r.FormValue("skipSealed") == "true",
+		Reader:           file,
 	})
 	if err != nil {
 		if h.refuseSelfRestore(w, r, audit.Entry{EntityType: "container", EntityID: containerID, EnvironmentID: envID, Details: "op=restore_upload"}, err) {
+			return
+		}
+		if code, ok := sealedRestoreCode(err); ok {
+			response.BadRequestCode(w, r, code)
 			return
 		}
 		switch {

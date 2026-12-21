@@ -1999,8 +1999,10 @@ type ContainerBackupsCreateBackupPlanInput struct {
 
 // ContainerBackupsRestoreBackupInput defines model for ContainerBackups.RestoreBackupInput.
 type ContainerBackupsRestoreBackupInput struct {
-	RestoreItems *[]string `json:"restoreItems,omitempty"`
-	SecretKey    *string   `json:"secretKey,omitempty"`
+	RestoreItems     *[]string `json:"restoreItems,omitempty"`
+	SealedPassphrase *string   `json:"sealedPassphrase,omitempty"`
+	SecretKey        *string   `json:"secretKey,omitempty"`
+	SkipSealed       *bool     `json:"skipSealed,omitempty"`
 }
 
 // ContainerBackupsRestoreBackupOptionsInput defines model for ContainerBackups.RestoreBackupOptionsInput.
