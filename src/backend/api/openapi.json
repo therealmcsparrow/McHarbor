@@ -21763,6 +21763,44 @@
         ],
         "type": "object"
       },
+      "Secrets.BackupKeyRequest": {
+        "properties": {
+          "keyId": {
+            "type": "string"
+          },
+          "passphrase": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "passphrase"
+        ],
+        "type": "object"
+      },
+      "Secrets.BackupKeyStatus": {
+        "properties": {
+          "configured": {
+            "type": "boolean"
+          },
+          "keyId": {
+            "type": "string"
+          },
+          "previousKeys": {
+            "type": "integer"
+          },
+          "setAt": {
+            "type": "string"
+          },
+          "setBy": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "configured",
+          "previousKeys"
+        ],
+        "type": "object"
+      },
       "Secrets.BulkRequest": {
         "properties": {
           "addTags": {
@@ -22407,6 +22445,84 @@
           "value",
           "generate",
           "generateLength"
+        ],
+        "type": "object"
+      },
+      "Secrets.SealedFile": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "size"
+        ],
+        "type": "object"
+      },
+      "Secrets.SealedFileContent": {
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "content"
+        ],
+        "type": "object"
+      },
+      "Secrets.SealedStorageRequest": {
+        "properties": {
+          "mode": {
+            "type": "string"
+          },
+          "root": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "type": "object"
+      },
+      "Secrets.SealedStorageState": {
+        "properties": {
+          "envId": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "root": {
+            "type": "string"
+          },
+          "tpmSupported": {
+            "type": "boolean"
+          },
+          "unsupportedReason": {
+            "type": "string"
+          },
+          "verifiedAt": {
+            "type": "string"
+          },
+          "verifiedState": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "envId",
+          "mode",
+          "root",
+          "verifiedState",
+          "verifiedAt",
+          "tpmSupported"
         ],
         "type": "object"
       },
@@ -82263,6 +82379,144 @@
         ]
       }
     },
+    "/api/secrets/backup-key": {
+      "get": {
+        "description": "The active backup key's id, setter and time; never the passphrase. Needs a step-up window.",
+        "operationId": "secretsBackupKeyStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Secrets.BackupKeyStatus"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Backup key status",
+        "tags": [
+          "secrets"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "secrets.backup_key.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      },
+      "put": {
+        "description": "Sets a new backup passphrase; earlier keys still restore. 409 err.sealed.backup_key_duplicate on a used key id.",
+        "operationId": "secretsSetBackupKey",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Secrets.BackupKeyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Secrets.BackupKeyStatus"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Set backup key",
+        "tags": [
+          "secrets"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "secrets.backup_key.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
     "/api/secrets/bulk": {
       "post": {
         "description": "Each row is checked on its own (secrets.manage where it lives, manage_global for global rows, and the folder grants); skipped rows are listed, never partly written.",
@@ -82886,6 +83140,335 @@
           }
         ]
       }
+    },
+    "/api/secrets/sealed-storage/{env}": {
+      "get": {
+        "description": "Where the environment keeps sealed volumes and whether the TPM opt-in is available. Needs a step-up window.",
+        "operationId": "secretsSealedStorage",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Secrets.SealedStorageState"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Sealed storage",
+        "tags": [
+          "secrets"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "secrets.sealed_storage.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "env",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "put": {
+        "description": "Changes the storage mode and marks every sealed volume there for rematerialisation at its next deploy; tpm is refused on hosts without it.",
+        "operationId": "secretsSetSealedStorage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Secrets.SealedStorageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Secrets.SealedStorageState"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Set sealed storage",
+        "tags": [
+          "secrets"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "secrets.sealed_storage.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/secrets/sealed/{owner}/content": {
+      "get": {
+        "description": "One sealed file's content; needs a step-up window, refuses API keys, rate limited, audited as secret_mount_view before it is read.",
+        "operationId": "secretsSealedContent",
+        "parameters": [
+          {
+            "description": "Environment id the request applies to.",
+            "in": "query",
+            "name": "env",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The file, relative to the mount.",
+            "in": "query",
+            "name": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Secrets.SealedFileContent"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Sealed content",
+        "tags": [
+          "secrets"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "secrets.mount.view"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "owner",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/secrets/sealed/{owner}/files": {
+      "get": {
+        "description": "Names and sizes of a sealed mount's files; needs a step-up window, refuses API keys, audited as secret_mount_view.",
+        "operationId": "secretsSealedFiles",
+        "parameters": [
+          {
+            "description": "Environment id the request applies to.",
+            "in": "query",
+            "name": "env",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Secrets.SealedFile"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Sealed files",
+        "tags": [
+          "secrets"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "secrets.mount.view"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "owner",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
     },
     "/api/secrets/settings": {
       "get": {

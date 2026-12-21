@@ -152,7 +152,14 @@ func TestSealedAuthorizeView(t *testing.T) {
 		{"api key", &sealedPort{allowed: allow, sudo: sudoOK}, req(true), sealedsecrets.ErrSudoRequired},
 	}
 	for _, c := range cases {
-		if err := c.p.AuthorizeView(c.r, "env1"); !errors.Is(err, c.want) && err != c.want {
+		err := c.p.AuthorizeView(c.r, "env1")
+		if c.want == nil {
+			if err != nil {
+				t.Errorf("%s: err = %v, want nil", c.name, err)
+			}
+			continue
+		}
+		if !errors.Is(err, c.want) {
 			t.Errorf("%s: err = %v, want %v", c.name, err, c.want)
 		}
 	}

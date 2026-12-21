@@ -45,6 +45,11 @@ func (s *sealedStore) SetBackupKey(ctx context.Context, keyID string, passphrase
 		return fmt.Errorf("starting backup key change: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }() //nolint:errcheck // the rollback after a commit has nothing to undo
+	if dup, err := backupKeyExists(ctx, tx, keyID); err != nil {
+		return err
+	} else if dup {
+		return ErrBackupKeyDuplicate
+	}
 	if _, err := tx.ExecContext(ctx, `UPDATE secret_backup_keys SET active = 0 WHERE active = 1`); err != nil {
 		return fmt.Errorf("deactivating earlier backup keys: %w", err)
 	}
@@ -111,6 +116,141 @@ func (s *sealedStore) SetAtRest(ctx context.Context, envID string, at sealedsecr
 		envID, at.Mode, at.Root, updatedBy, time.Now().UTC().Format(time.RFC3339))
 	if err != nil {
 		return fmt.Errorf("storing sealed storage of %s: %w", envID, err)
+	}
+	return nil
+}
+
+// ErrBackupKeyDuplicate is returned when a backup key id is already stored; ids are stamped
+// into archives, so one id must never name two passphrases.
+var ErrBackupKeyDuplicate = errors.New("sealed backup key id already exists")
+
+// BackupKeyStatus is what the API shows of the backup key: who set which id when, never the passphrase.
+type BackupKeyStatus struct {
+	Configured   bool   `json:"configured"`
+	KeyID        string `json:"keyId,omitempty"`
+	SetBy        string `json:"setBy,omitempty"`
+	SetAt        string `json:"setAt,omitempty"`
+	PreviousKeys int    `json:"previousKeys"`
+}
+
+// BackupKeyStatus reports the active key's id, setter and time and how many older keys still
+// restore; it never reads the passphrase column.
+func (s *sealedStore) BackupKeyStatus(ctx context.Context) (BackupKeyStatus, error) {
+	var out BackupKeyStatus
+	err := s.db.QueryRowContext(ctx, `
+		SELECT k.key_id, COALESCE(u.username, k.created_by), k.created_at
+		FROM secret_backup_keys k LEFT JOIN users u ON u.id = k.created_by
+		WHERE k.active = 1`).Scan(&out.KeyID, &out.SetBy, &out.SetAt)
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+	case err != nil:
+		return BackupKeyStatus{}, fmt.Errorf("reading sealed backup key status: %w", err)
+	default:
+		out.Configured = true
+	}
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM secret_backup_keys WHERE active = 0`).Scan(&out.PreviousKeys); err != nil {
+		return BackupKeyStatus{}, fmt.Errorf("counting earlier sealed backup keys: %w", err)
+	}
+	return out, nil
+}
+
+// backupKeyExists reports whether keyID is already stored, inside tx so the check and the insert agree.
+func backupKeyExists(ctx context.Context, tx *sql.Tx, keyID string) (bool, error) {
+	var n int
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM secret_backup_keys WHERE key_id = ?`, keyID).Scan(&n); err != nil {
+		return false, fmt.Errorf("checking sealed backup key id: %w", err)
+	}
+	return n > 0, nil
+}
+
+// RecentViews counts userID's sealed views since since, the same audit-row count the vault
+// reveal limits on.
+func (s *sealedStore) RecentViews(ctx context.Context, userID string, since time.Time) (int, error) {
+	var n int
+	if err := s.db.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM audit_logs WHERE user_id = ? AND action = ? AND timestamp >= ?`,
+		userID, auditSealedView, since.UTC().Format(time.RFC3339)).Scan(&n); err != nil {
+		return 0, fmt.Errorf("counting recent sealed views: %w", err)
+	}
+	return n, nil
+}
+
+// SealedStorageRecord is an environment's stored sealed storage row; VerifiedState is what the
+// last check found and stays empty until something verifies the root.
+type SealedStorageRecord struct {
+	Mode          string
+	Root          string
+	VerifiedState string
+	VerifiedAt    string
+}
+
+// StorageRecord returns envID's stored row, plain and unverified when there is none.
+func (s *sealedStore) StorageRecord(ctx context.Context, envID string) (SealedStorageRecord, error) {
+	var out SealedStorageRecord
+	err := s.db.QueryRowContext(ctx,
+		`SELECT mode, root, verified_state, verified_at FROM sealed_storage_envs WHERE env_id = ?`, envID).
+		Scan(&out.Mode, &out.Root, &out.VerifiedState, &out.VerifiedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return SealedStorageRecord{Mode: docker.AtRestPlain}, nil
+	}
+	if err != nil {
+		return SealedStorageRecord{}, fmt.Errorf("reading sealed storage of %s: %w", envID, err)
+	}
+	return out, nil
+}
+
+// ChangeAtRest stores envID's new storage choice and marks each named sealed volume for
+// rematerialisation in one transaction, so a mode never changes without its volumes following.
+// The verified state is cleared: it described the old root.
+func (s *sealedStore) ChangeAtRest(ctx context.Context, envID string, at sealedsecrets.AtRest, updatedBy string, volumes []string) error {
+	if at.Mode != docker.AtRestPlain && at.Mode != docker.AtRestTPM {
+		return ErrSealedModeUnknown
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("starting sealed storage change: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }() //nolint:errcheck // the rollback after a commit has nothing to undo
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO sealed_storage_envs (env_id, mode, root, verified_state, verified_at, updated_by, updated_at) VALUES (?, ?, ?, '', '', ?, ?)
+		ON CONFLICT (env_id) DO UPDATE SET mode = excluded.mode, root = excluded.root, verified_state = '', verified_at = '',
+			updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
+		envID, at.Mode, at.Root, updatedBy, now); err != nil {
+		return fmt.Errorf("storing sealed storage of %s: %w", envID, err)
+	}
+	for _, name := range volumes {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM sealed_rematerialise WHERE env_id = ? AND volume_name = ?`, envID, name); err != nil {
+			return fmt.Errorf("clearing the rematerialise mark of %s: %w", name, err)
+		}
+		if _, err := tx.ExecContext(ctx,
+			`INSERT INTO sealed_rematerialise (env_id, volume_name, mode, marked_at) VALUES (?, ?, ?, ?)`,
+			envID, name, at.Mode, now); err != nil {
+			return fmt.Errorf("marking %s for rematerialisation: %w", name, err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("committing sealed storage change: %w", err)
+	}
+	return nil
+}
+
+// PendingRematerialise reports whether volume in envID was marked by a mode change and not yet
+// rematerialised; a refresh in place must not write into the old storage.
+func (s *sealedStore) PendingRematerialise(ctx context.Context, envID, volume string) (bool, error) {
+	var n int
+	if err := s.db.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM sealed_rematerialise WHERE env_id = ? AND volume_name = ?`, envID, volume).Scan(&n); err != nil {
+		return false, fmt.Errorf("reading the rematerialise mark of %s: %w", volume, err)
+	}
+	return n > 0, nil
+}
+
+// ClearRematerialise drops volume's mark once a deploy has rematerialised it.
+func (s *sealedStore) ClearRematerialise(ctx context.Context, envID, volume string) error {
+	if _, err := s.db.ExecContext(ctx,
+		`DELETE FROM sealed_rematerialise WHERE env_id = ? AND volume_name = ?`, envID, volume); err != nil {
+		return fmt.Errorf("clearing the rematerialise mark of %s: %w", volume, err)
 	}
 	return nil
 }

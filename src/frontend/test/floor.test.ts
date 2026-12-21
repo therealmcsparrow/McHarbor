@@ -533,6 +533,7 @@ const FLOOR: Record<string, number> = {
   'modules/security/components/governance/ApprovalRequestCard.cancelled.test.tsx': 1,
   'modules/settings/components/CreateChannelDialog.links.test.tsx': 1,
   'modules/security/components/CreateProviderDialog.links.test.tsx': 1,
+  'core/auth/sealedSecretsPermission.test.ts': 3,
 };
 
 function countTests(source: string): number {

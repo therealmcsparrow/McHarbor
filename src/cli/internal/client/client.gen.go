@@ -6808,6 +6808,21 @@ type SecretsApplyTargetRef struct {
 	ResourceType string `json:"resourceType"`
 }
 
+// SecretsBackupKeyRequest defines model for Secrets.BackupKeyRequest.
+type SecretsBackupKeyRequest struct {
+	KeyId      *string `json:"keyId,omitempty"`
+	Passphrase string  `json:"passphrase"`
+}
+
+// SecretsBackupKeyStatus defines model for Secrets.BackupKeyStatus.
+type SecretsBackupKeyStatus struct {
+	Configured   bool    `json:"configured"`
+	KeyId        *string `json:"keyId,omitempty"`
+	PreviousKeys int     `json:"previousKeys"`
+	SetAt        *string `json:"setAt,omitempty"`
+	SetBy        *string `json:"setBy,omitempty"`
+}
+
 // SecretsBulkRequest defines model for Secrets.BulkRequest.
 type SecretsBulkRequest struct {
 	AddTags    *[]string `json:"addTags,omitempty"`
@@ -7027,6 +7042,35 @@ type SecretsRotateRequest struct {
 	Generate       bool   `json:"generate"`
 	GenerateLength int    `json:"generateLength"`
 	Value          string `json:"value"`
+}
+
+// SecretsSealedFile defines model for Secrets.SealedFile.
+type SecretsSealedFile struct {
+	Name string `json:"name"`
+	Size int    `json:"size"`
+}
+
+// SecretsSealedFileContent defines model for Secrets.SealedFileContent.
+type SecretsSealedFileContent struct {
+	Content string `json:"content"`
+	Path    string `json:"path"`
+}
+
+// SecretsSealedStorageRequest defines model for Secrets.SealedStorageRequest.
+type SecretsSealedStorageRequest struct {
+	Mode string  `json:"mode"`
+	Root *string `json:"root,omitempty"`
+}
+
+// SecretsSealedStorageState defines model for Secrets.SealedStorageState.
+type SecretsSealedStorageState struct {
+	EnvId             string  `json:"envId"`
+	Mode              string  `json:"mode"`
+	Root              string  `json:"root"`
+	TpmSupported      bool    `json:"tpmSupported"`
+	UnsupportedReason *string `json:"unsupportedReason,omitempty"`
+	VerifiedAt        string  `json:"verifiedAt"`
+	VerifiedState     string  `json:"verifiedState"`
 }
 
 // SecretsSecret defines model for Secrets.Secret.
@@ -10464,6 +10508,21 @@ type SecretsRenameFolderParams struct {
 	Env *string `form:"env,omitempty" json:"env,omitempty"`
 }
 
+// SecretsSealedContentParams defines parameters for SecretsSealedContent.
+type SecretsSealedContentParams struct {
+	// Env Environment id the request applies to.
+	Env *string `form:"env,omitempty" json:"env,omitempty"`
+
+	// Path The file, relative to the mount.
+	Path *string `form:"path,omitempty" json:"path,omitempty"`
+}
+
+// SecretsSealedFilesParams defines parameters for SecretsSealedFiles.
+type SecretsSealedFilesParams struct {
+	// Env Environment id the request applies to.
+	Env *string `form:"env,omitempty" json:"env,omitempty"`
+}
+
 // SecretsUsageParams defines parameters for SecretsUsage.
 type SecretsUsageParams struct {
 	// Env Environment id the request applies to.
@@ -11620,6 +11679,9 @@ type ScimUpdateJSONRequestBody = ScimEndpointInput
 // SecretsCreateJSONRequestBody defines body for SecretsCreate for application/json ContentType.
 type SecretsCreateJSONRequestBody = SecretsCreateRequest
 
+// SecretsSetBackupKeyJSONRequestBody defines body for SecretsSetBackupKey for application/json ContentType.
+type SecretsSetBackupKeyJSONRequestBody = SecretsBackupKeyRequest
+
 // SecretsBulkJSONRequestBody defines body for SecretsBulk for application/json ContentType.
 type SecretsBulkJSONRequestBody = SecretsBulkRequest
 
@@ -11634,6 +11696,9 @@ type SecretsRenameFolderJSONRequestBody = SecretsFolderRenameRequest
 
 // SecretsGenerateJSONRequestBody defines body for SecretsGenerate for application/json ContentType.
 type SecretsGenerateJSONRequestBody = SecretsGenerateRequest
+
+// SecretsSetSealedStorageJSONRequestBody defines body for SecretsSetSealedStorage for application/json ContentType.
+type SecretsSetSealedStorageJSONRequestBody = SecretsSealedStorageRequest
 
 // SecretsPutSettingsJSONRequestBody defines body for SecretsPutSettings for application/json ContentType.
 type SecretsPutSettingsJSONRequestBody = SecretsVaultSettings
@@ -14696,6 +14761,14 @@ type ClientInterface interface {
 
 	SecretsCreate(ctx context.Context, params *SecretsCreateParams, body SecretsCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// SecretsBackupKeyStatus request
+	SecretsBackupKeyStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SecretsSetBackupKeyWithBody request with any body
+	SecretsSetBackupKeyWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	SecretsSetBackupKey(ctx context.Context, body SecretsSetBackupKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// SecretsBulkWithBody request with any body
 	SecretsBulkWithBody(ctx context.Context, params *SecretsBulkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -14729,6 +14802,20 @@ type ClientInterface interface {
 	SecretsGenerateWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	SecretsGenerate(ctx context.Context, body SecretsGenerateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SecretsSealedStorage request
+	SecretsSealedStorage(ctx context.Context, env string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SecretsSetSealedStorageWithBody request with any body
+	SecretsSetSealedStorageWithBody(ctx context.Context, env string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	SecretsSetSealedStorage(ctx context.Context, env string, body SecretsSetSealedStorageJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SecretsSealedContent request
+	SecretsSealedContent(ctx context.Context, owner string, params *SecretsSealedContentParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SecretsSealedFiles request
+	SecretsSealedFiles(ctx context.Context, owner string, params *SecretsSealedFilesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SecretsGetSettings request
 	SecretsGetSettings(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -27435,6 +27522,42 @@ func (c *Client) SecretsCreate(ctx context.Context, params *SecretsCreateParams,
 	return c.Client.Do(req)
 }
 
+func (c *Client) SecretsBackupKeyStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSecretsBackupKeyStatusRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SecretsSetBackupKeyWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSecretsSetBackupKeyRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SecretsSetBackupKey(ctx context.Context, body SecretsSetBackupKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSecretsSetBackupKeyRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) SecretsBulkWithBody(ctx context.Context, params *SecretsBulkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSecretsBulkRequestWithBody(c.Server, params, contentType, body)
 	if err != nil {
@@ -27581,6 +27704,66 @@ func (c *Client) SecretsGenerateWithBody(ctx context.Context, contentType string
 
 func (c *Client) SecretsGenerate(ctx context.Context, body SecretsGenerateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSecretsGenerateRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SecretsSealedStorage(ctx context.Context, env string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSecretsSealedStorageRequest(c.Server, env)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SecretsSetSealedStorageWithBody(ctx context.Context, env string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSecretsSetSealedStorageRequestWithBody(c.Server, env, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SecretsSetSealedStorage(ctx context.Context, env string, body SecretsSetSealedStorageJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSecretsSetSealedStorageRequest(c.Server, env, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SecretsSealedContent(ctx context.Context, owner string, params *SecretsSealedContentParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSecretsSealedContentRequest(c.Server, owner, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SecretsSealedFiles(ctx context.Context, owner string, params *SecretsSealedFilesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSecretsSealedFilesRequest(c.Server, owner, params)
 	if err != nil {
 		return nil, err
 	}
@@ -66547,6 +66730,73 @@ func NewSecretsCreateRequestWithBody(server string, params *SecretsCreateParams,
 	return req, nil
 }
 
+// NewSecretsBackupKeyStatusRequest generates requests for SecretsBackupKeyStatus
+func NewSecretsBackupKeyStatusRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/secrets/backup-key")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSecretsSetBackupKeyRequest calls the generic SecretsSetBackupKey builder with application/json body
+func NewSecretsSetBackupKeyRequest(server string, body SecretsSetBackupKeyJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSecretsSetBackupKeyRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewSecretsSetBackupKeyRequestWithBody generates requests for SecretsSetBackupKey with any type of body
+func NewSecretsSetBackupKeyRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/secrets/backup-key")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PUT", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewSecretsBulkRequest calls the generic SecretsBulk builder with application/json body
 func NewSecretsBulkRequest(server string, params *SecretsBulkParams, body SecretsBulkJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -66972,6 +67222,215 @@ func NewSecretsGenerateRequestWithBody(server string, contentType string, body i
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewSecretsSealedStorageRequest generates requests for SecretsSealedStorage
+func NewSecretsSealedStorageRequest(server string, env string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "env", runtime.ParamLocationPath, env)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/secrets/sealed-storage/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSecretsSetSealedStorageRequest calls the generic SecretsSetSealedStorage builder with application/json body
+func NewSecretsSetSealedStorageRequest(server string, env string, body SecretsSetSealedStorageJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSecretsSetSealedStorageRequestWithBody(server, env, "application/json", bodyReader)
+}
+
+// NewSecretsSetSealedStorageRequestWithBody generates requests for SecretsSetSealedStorage with any type of body
+func NewSecretsSetSealedStorageRequestWithBody(server string, env string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "env", runtime.ParamLocationPath, env)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/secrets/sealed-storage/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PUT", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewSecretsSealedContentRequest generates requests for SecretsSealedContent
+func NewSecretsSealedContentRequest(server string, owner string, params *SecretsSealedContentParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "owner", runtime.ParamLocationPath, owner)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/secrets/sealed/%s/content", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Env != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "env", runtime.ParamLocationQuery, *params.Env); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Path != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "path", runtime.ParamLocationQuery, *params.Path); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSecretsSealedFilesRequest generates requests for SecretsSealedFiles
+func NewSecretsSealedFilesRequest(server string, owner string, params *SecretsSealedFilesParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "owner", runtime.ParamLocationPath, owner)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/secrets/sealed/%s/files", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Env != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "env", runtime.ParamLocationQuery, *params.Env); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -81828,6 +82287,14 @@ type ClientWithResponsesInterface interface {
 
 	SecretsCreateWithResponse(ctx context.Context, params *SecretsCreateParams, body SecretsCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*SecretsCreateResponse, error)
 
+	// SecretsBackupKeyStatusWithResponse request
+	SecretsBackupKeyStatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SecretsBackupKeyStatusResponse, error)
+
+	// SecretsSetBackupKeyWithBodyWithResponse request with any body
+	SecretsSetBackupKeyWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SecretsSetBackupKeyResponse, error)
+
+	SecretsSetBackupKeyWithResponse(ctx context.Context, body SecretsSetBackupKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*SecretsSetBackupKeyResponse, error)
+
 	// SecretsBulkWithBodyWithResponse request with any body
 	SecretsBulkWithBodyWithResponse(ctx context.Context, params *SecretsBulkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SecretsBulkResponse, error)
 
@@ -81861,6 +82328,20 @@ type ClientWithResponsesInterface interface {
 	SecretsGenerateWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SecretsGenerateResponse, error)
 
 	SecretsGenerateWithResponse(ctx context.Context, body SecretsGenerateJSONRequestBody, reqEditors ...RequestEditorFn) (*SecretsGenerateResponse, error)
+
+	// SecretsSealedStorageWithResponse request
+	SecretsSealedStorageWithResponse(ctx context.Context, env string, reqEditors ...RequestEditorFn) (*SecretsSealedStorageResponse, error)
+
+	// SecretsSetSealedStorageWithBodyWithResponse request with any body
+	SecretsSetSealedStorageWithBodyWithResponse(ctx context.Context, env string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SecretsSetSealedStorageResponse, error)
+
+	SecretsSetSealedStorageWithResponse(ctx context.Context, env string, body SecretsSetSealedStorageJSONRequestBody, reqEditors ...RequestEditorFn) (*SecretsSetSealedStorageResponse, error)
+
+	// SecretsSealedContentWithResponse request
+	SecretsSealedContentWithResponse(ctx context.Context, owner string, params *SecretsSealedContentParams, reqEditors ...RequestEditorFn) (*SecretsSealedContentResponse, error)
+
+	// SecretsSealedFilesWithResponse request
+	SecretsSealedFilesWithResponse(ctx context.Context, owner string, params *SecretsSealedFilesParams, reqEditors ...RequestEditorFn) (*SecretsSealedFilesResponse, error)
 
 	// SecretsGetSettingsWithResponse request
 	SecretsGetSettingsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SecretsGetSettingsResponse, error)
@@ -105154,6 +105635,66 @@ func (r SecretsCreateResponse) StatusCode() int {
 	return 0
 }
 
+type SecretsBackupKeyStatusResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *SecretsBackupKeyStatus `json:"data,omitempty"`
+		Message *string                 `json:"message,omitempty"`
+		Success bool                    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r SecretsBackupKeyStatusResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SecretsBackupKeyStatusResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type SecretsSetBackupKeyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *SecretsBackupKeyStatus `json:"data,omitempty"`
+		Message *string                 `json:"message,omitempty"`
+		Success bool                    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r SecretsSetBackupKeyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SecretsSetBackupKeyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type SecretsBulkResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -105385,6 +105926,126 @@ func (r SecretsGenerateResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r SecretsGenerateResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type SecretsSealedStorageResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *SecretsSealedStorageState `json:"data,omitempty"`
+		Message *string                    `json:"message,omitempty"`
+		Success bool                       `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r SecretsSealedStorageResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SecretsSealedStorageResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type SecretsSetSealedStorageResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *SecretsSealedStorageState `json:"data,omitempty"`
+		Message *string                    `json:"message,omitempty"`
+		Success bool                       `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r SecretsSetSealedStorageResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SecretsSetSealedStorageResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type SecretsSealedContentResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *SecretsSealedFileContent `json:"data,omitempty"`
+		Message *string                   `json:"message,omitempty"`
+		Success bool                      `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r SecretsSealedContentResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SecretsSealedContentResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type SecretsSealedFilesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *[]SecretsSealedFile `json:"data,omitempty"`
+		Message *string              `json:"message,omitempty"`
+		Success bool                 `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r SecretsSealedFilesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SecretsSealedFilesResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -122067,6 +122728,32 @@ func (c *ClientWithResponses) SecretsCreateWithResponse(ctx context.Context, par
 	return ParseSecretsCreateResponse(rsp)
 }
 
+// SecretsBackupKeyStatusWithResponse request returning *SecretsBackupKeyStatusResponse
+func (c *ClientWithResponses) SecretsBackupKeyStatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SecretsBackupKeyStatusResponse, error) {
+	rsp, err := c.SecretsBackupKeyStatus(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSecretsBackupKeyStatusResponse(rsp)
+}
+
+// SecretsSetBackupKeyWithBodyWithResponse request with arbitrary body returning *SecretsSetBackupKeyResponse
+func (c *ClientWithResponses) SecretsSetBackupKeyWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SecretsSetBackupKeyResponse, error) {
+	rsp, err := c.SecretsSetBackupKeyWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSecretsSetBackupKeyResponse(rsp)
+}
+
+func (c *ClientWithResponses) SecretsSetBackupKeyWithResponse(ctx context.Context, body SecretsSetBackupKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*SecretsSetBackupKeyResponse, error) {
+	rsp, err := c.SecretsSetBackupKey(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSecretsSetBackupKeyResponse(rsp)
+}
+
 // SecretsBulkWithBodyWithResponse request with arbitrary body returning *SecretsBulkResponse
 func (c *ClientWithResponses) SecretsBulkWithBodyWithResponse(ctx context.Context, params *SecretsBulkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SecretsBulkResponse, error) {
 	rsp, err := c.SecretsBulkWithBody(ctx, params, contentType, body, reqEditors...)
@@ -122177,6 +122864,50 @@ func (c *ClientWithResponses) SecretsGenerateWithResponse(ctx context.Context, b
 		return nil, err
 	}
 	return ParseSecretsGenerateResponse(rsp)
+}
+
+// SecretsSealedStorageWithResponse request returning *SecretsSealedStorageResponse
+func (c *ClientWithResponses) SecretsSealedStorageWithResponse(ctx context.Context, env string, reqEditors ...RequestEditorFn) (*SecretsSealedStorageResponse, error) {
+	rsp, err := c.SecretsSealedStorage(ctx, env, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSecretsSealedStorageResponse(rsp)
+}
+
+// SecretsSetSealedStorageWithBodyWithResponse request with arbitrary body returning *SecretsSetSealedStorageResponse
+func (c *ClientWithResponses) SecretsSetSealedStorageWithBodyWithResponse(ctx context.Context, env string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SecretsSetSealedStorageResponse, error) {
+	rsp, err := c.SecretsSetSealedStorageWithBody(ctx, env, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSecretsSetSealedStorageResponse(rsp)
+}
+
+func (c *ClientWithResponses) SecretsSetSealedStorageWithResponse(ctx context.Context, env string, body SecretsSetSealedStorageJSONRequestBody, reqEditors ...RequestEditorFn) (*SecretsSetSealedStorageResponse, error) {
+	rsp, err := c.SecretsSetSealedStorage(ctx, env, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSecretsSetSealedStorageResponse(rsp)
+}
+
+// SecretsSealedContentWithResponse request returning *SecretsSealedContentResponse
+func (c *ClientWithResponses) SecretsSealedContentWithResponse(ctx context.Context, owner string, params *SecretsSealedContentParams, reqEditors ...RequestEditorFn) (*SecretsSealedContentResponse, error) {
+	rsp, err := c.SecretsSealedContent(ctx, owner, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSecretsSealedContentResponse(rsp)
+}
+
+// SecretsSealedFilesWithResponse request returning *SecretsSealedFilesResponse
+func (c *ClientWithResponses) SecretsSealedFilesWithResponse(ctx context.Context, owner string, params *SecretsSealedFilesParams, reqEditors ...RequestEditorFn) (*SecretsSealedFilesResponse, error) {
+	rsp, err := c.SecretsSealedFiles(ctx, owner, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSecretsSealedFilesResponse(rsp)
 }
 
 // SecretsGetSettingsWithResponse request returning *SecretsGetSettingsResponse
@@ -167990,6 +168721,122 @@ func ParseSecretsCreateResponse(rsp *http.Response) (*SecretsCreateResponse, err
 	return response, nil
 }
 
+// ParseSecretsBackupKeyStatusResponse parses an HTTP response from a SecretsBackupKeyStatusWithResponse call
+func ParseSecretsBackupKeyStatusResponse(rsp *http.Response) (*SecretsBackupKeyStatusResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SecretsBackupKeyStatusResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *SecretsBackupKeyStatus `json:"data,omitempty"`
+			Message *string                 `json:"message,omitempty"`
+			Success bool                    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSecretsSetBackupKeyResponse parses an HTTP response from a SecretsSetBackupKeyWithResponse call
+func ParseSecretsSetBackupKeyResponse(rsp *http.Response) (*SecretsSetBackupKeyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SecretsSetBackupKeyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *SecretsBackupKeyStatus `json:"data,omitempty"`
+			Message *string                 `json:"message,omitempty"`
+			Success bool                    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseSecretsBulkResponse parses an HTTP response from a SecretsBulkWithResponse call
 func ParseSecretsBulkResponse(rsp *http.Response) (*SecretsBulkResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -168417,6 +169264,238 @@ func ParseSecretsGenerateResponse(rsp *http.Response) (*SecretsGenerateResponse,
 			return nil, err
 		}
 		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSecretsSealedStorageResponse parses an HTTP response from a SecretsSealedStorageWithResponse call
+func ParseSecretsSealedStorageResponse(rsp *http.Response) (*SecretsSealedStorageResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SecretsSealedStorageResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *SecretsSealedStorageState `json:"data,omitempty"`
+			Message *string                    `json:"message,omitempty"`
+			Success bool                       `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSecretsSetSealedStorageResponse parses an HTTP response from a SecretsSetSealedStorageWithResponse call
+func ParseSecretsSetSealedStorageResponse(rsp *http.Response) (*SecretsSetSealedStorageResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SecretsSetSealedStorageResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *SecretsSealedStorageState `json:"data,omitempty"`
+			Message *string                    `json:"message,omitempty"`
+			Success bool                       `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSecretsSealedContentResponse parses an HTTP response from a SecretsSealedContentWithResponse call
+func ParseSecretsSealedContentResponse(rsp *http.Response) (*SecretsSealedContentResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SecretsSealedContentResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *SecretsSealedFileContent `json:"data,omitempty"`
+			Message *string                   `json:"message,omitempty"`
+			Success bool                      `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSecretsSealedFilesResponse parses an HTTP response from a SecretsSealedFilesWithResponse call
+func ParseSecretsSealedFilesResponse(rsp *http.Response) (*SecretsSealedFilesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SecretsSealedFilesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *[]SecretsSealedFile `json:"data,omitempty"`
+			Message *string              `json:"message,omitempty"`
+			Success bool                 `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest BadRequest
