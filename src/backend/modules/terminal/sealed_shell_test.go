@@ -41,8 +41,9 @@ const (
 // shellDaemon answers the inspect, exec create, start and inspect calls a terminal session makes, and
 // records the body of every exec create so a test can read the user it would run as.
 type shellDaemon struct {
-	mu    sync.Mutex
-	execs []map[string]any
+	mu      sync.Mutex
+	execs   []map[string]any
+	targets []string
 }
 
 func (d *shellDaemon) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -63,6 +64,7 @@ func (d *shellDaemon) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		d.mu.Lock()
 		d.execs = append(d.execs, body)
+		d.targets = append(d.targets, strings.TrimSuffix(p[strings.Index(p, "/containers/")+len("/containers/"):], "/exec"))
 		n := len(d.execs)
 		d.mu.Unlock()
 		w.WriteHeader(http.StatusCreated)
@@ -336,5 +338,34 @@ func TestPlainContainerShellUnchanged(t *testing.T) {
 	}
 	if n := f.audits(t, "secret_mount_root_shell"); n != 0 {
 		t.Errorf("a plain shell wrote %d secret_mount_root_shell rows", n)
+	}
+}
+
+// TestShellExecsTargetTheInspectedID: the user is decided from the inspect of name x, so every exec
+// (shell detection and the shell) must target the id that inspect returned, never the name; a
+// container swapped in under x afterwards then fails the exec instead of running unjudged.
+func TestShellExecsTargetTheInspectedID(t *testing.T) {
+	f := newShellFixture(t)
+	f.h.sealed = &viewPort{}
+	for _, tc := range []struct{ query, id string }{
+		{"container=web&user=0:0", plainTermID},
+		{"container=vault", sealedTermID},
+		{"container=vault&root=true", sealedTermID},
+	} {
+		f.daemon.mu.Lock()
+		f.daemon.targets = nil
+		f.daemon.mu.Unlock()
+		f.open(t, tc.query)
+		f.daemon.mu.Lock()
+		targets := append([]string(nil), f.daemon.targets...)
+		f.daemon.mu.Unlock()
+		if len(targets) == 0 {
+			t.Fatalf("%s: no exec recorded", tc.query)
+		}
+		for i, got := range targets {
+			if got != tc.id {
+				t.Errorf("%s: exec %d targeted %q, want the inspected id %s", tc.query, i, got, tc.id)
+			}
+		}
 	}
 }

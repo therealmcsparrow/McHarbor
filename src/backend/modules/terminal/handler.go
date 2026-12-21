@@ -138,6 +138,14 @@ func (h *Handler) HandleWS(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	// Every exec targets the inspected id, never the caller's name: a container swapped in under
+	// the same name after the user was decided makes the exec fail instead of running unjudged.
+	execTarget := info.ID
+	if execTarget == "" {
+		h.auditShellSession(r, "shell.session.failed", "container", containerID, "container shell", envID, "reason=protected_check")
+		response.InternalErrorCode(w, r, i18n.ErrTerminalFailed)
+		return
+	}
 
 	var debugSess *debugshell.Session
 	if debugSessionID != "" {
@@ -199,7 +207,7 @@ func (h *Handler) HandleWS(w http.ResponseWriter, r *http.Request) {
 	} else {
 		// Detect available shell
 		h.app.Logger.Info("terminal: detecting shell", "container", containerID, "isAgent", isAgent)
-		detectedShell = detectShell(ctx, cli, containerID, shell, user, isAgent)
+		detectedShell = detectShell(ctx, cli, execTarget, shell, user, isAgent)
 		h.app.Logger.Info("terminal: shell detected", "shell", detectedShell, "container", containerID)
 		cmd = []string{detectedShell}
 	}
@@ -223,7 +231,7 @@ func (h *Handler) HandleWS(w http.ResponseWriter, r *http.Request) {
 		execCfg.User = user
 	}
 
-	execResp, err := cli.ExecCreate(ctx, containerID, execCfg)
+	execResp, err := cli.ExecCreate(ctx, execTarget, execCfg)
 	if err != nil {
 		h.app.Logger.Error("terminal: exec create failed", "error", err, "container", containerID)
 		h.auditShellSession(r, "shell.session.failed", "container", containerID, "container shell", envID, "reason=exec_create session="+sessionID)
