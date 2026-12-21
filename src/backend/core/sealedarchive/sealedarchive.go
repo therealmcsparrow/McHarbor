@@ -227,12 +227,19 @@ func (w *writer) Close() error {
 }
 
 // readHeader parses and validates the header, returning it with its raw bytes and base nonce.
+// On failure the raw bytes are what it consumed, so ReadHeader can replay them.
 func readHeader(src io.Reader) (Header, []byte, []byte, error) {
 	var raw bytes.Buffer
 	tee := io.TeeReader(src, &raw)
 	m := make([]byte, len(magic))
-	if _, err := io.ReadFull(tee, m); err != nil || string(m) != magic {
-		return Header{}, nil, nil, ErrNotSealedArchive
+	if _, err := io.ReadFull(tee, m); err != nil {
+		if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+			return Header{}, raw.Bytes(), nil, ErrNotSealedArchive
+		}
+		return Header{}, raw.Bytes(), nil, fmt.Errorf("sealedarchive: read magic: %w", err)
+	}
+	if string(m) != magic {
+		return Header{}, raw.Bytes(), nil, ErrNotSealedArchive
 	}
 	read := func(n int) ([]byte, error) {
 		b := make([]byte, n)
@@ -247,41 +254,43 @@ func readHeader(src io.Reader) (Header, []byte, []byte, error) {
 	var h Header
 	b, err := read(2)
 	if err != nil {
-		return Header{}, nil, nil, err
+		return Header{}, raw.Bytes(), nil, err
 	}
 	h.Version = b[0]
 	if h.Version != formatVersion {
-		return Header{}, nil, nil, fmt.Errorf("%w: unsupported version %d", ErrNotSealedArchive, h.Version)
+		return Header{}, raw.Bytes(), nil, fmt.Errorf("%w: unsupported version %d", ErrNotSealedArchive, h.Version)
 	}
 	if b, err = read(int(b[1]) + 1); err != nil {
-		return Header{}, nil, nil, err
+		return Header{}, raw.Bytes(), nil, err
 	}
 	h.KeyID = string(b[:len(b)-1])
 	saltLen := int(b[len(b)-1])
 	if saltLen < minSaltLen || saltLen > maxSaltLen {
-		return Header{}, nil, nil, fmt.Errorf("%w: salt length %d", ErrNotSealedArchive, saltLen)
+		return Header{}, raw.Bytes(), nil, fmt.Errorf("%w: salt length %d", ErrNotSealedArchive, saltLen)
 	}
 	if b, err = read(saltLen + 9 + nonceSize); err != nil {
-		return Header{}, nil, nil, err
+		return Header{}, raw.Bytes(), nil, err
 	}
 	h.Salt = bytes.Clone(b[:saltLen])
 	h.Time = binary.BigEndian.Uint32(b[saltLen:])
 	h.MemoryKiB = binary.BigEndian.Uint32(b[saltLen+4:])
 	h.Threads = b[saltLen+8]
 	if err := h.validate(); err != nil {
-		return Header{}, nil, nil, err
+		return Header{}, raw.Bytes(), nil, err
 	}
 	return h, raw.Bytes(), bytes.Clone(b[saltLen+9:]), nil
 }
 
 // ReadHeader reads the header without a passphrase, so a restore can name the key it needs.
-// The returned reader replays the whole archive, header included, ready for NewReader.
+// The returned reader replays the whole stream, header included, ready for NewReader; it comes
+// back on failure too, so a caller can read a stream that is not sealed as another format.
 func ReadHeader(src io.Reader) (Header, io.Reader, error) {
 	h, raw, _, err := readHeader(src)
+	replay := io.MultiReader(bytes.NewReader(raw), src)
 	if err != nil {
-		return Header{}, nil, err
+		return Header{}, replay, err
 	}
-	return h, io.MultiReader(bytes.NewReader(raw), src), nil
+	return h, replay, nil
 }
 
 type reader struct {
@@ -335,7 +344,6 @@ func (r *reader) next() error {
 		return r.setErr(fmt.Errorf("%w: chunk %d", ErrBadPassphrase, r.counter))
 	}
 	r.counter++
-	r.plain = plain
 	if flag == flagFinal {
 		r.done = true
 		var probe [1]byte
@@ -347,6 +355,8 @@ func (r *reader) next() error {
 			return r.setErr(fmt.Errorf("sealedarchive: read: %w", err))
 		}
 	}
+	// Set only once the chunk is fully accepted, so a failed stream never hands out its last chunk.
+	r.plain = plain
 	return nil
 }
 
@@ -363,10 +373,10 @@ func (r *reader) setErr(err error) error {
 }
 
 func (r *reader) Read(p []byte) (int, error) {
+	if r.err != nil {
+		return 0, r.err
+	}
 	for len(r.plain) == 0 {
-		if r.err != nil {
-			return 0, r.err
-		}
 		if r.done {
 			return 0, io.EOF
 		}

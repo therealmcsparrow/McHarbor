@@ -267,3 +267,62 @@ func TestWriterRejectsBadInput(t *testing.T) {
 		t.Fatal("write after close accepted")
 	}
 }
+
+// TestErrorIsStickyBeforeBufferedPlaintext guards that a stream failing on its final chunk never
+// hands that chunk's plaintext to a caller that reads again after the error.
+func TestErrorIsStickyBeforeBufferedPlaintext(t *testing.T) {
+	archive := append(seal(t, testKeyID, testPass, pattern(chunkSize+100)), 0x00)
+	r, err := NewReader(bytes.NewReader(archive), testPass)
+	if err != nil {
+		t.Fatalf("NewReader: %v", err)
+	}
+	buf := make([]byte, 2*chunkSize)
+	var firstErr error
+	for range 4 {
+		if _, err := r.Read(buf); err != nil {
+			firstErr = err
+			break
+		}
+	}
+	if !errors.Is(firstErr, ErrNotSealedArchive) {
+		t.Fatalf("want ErrNotSealedArchive, got %v", firstErr)
+	}
+	n, err := r.Read(buf)
+	if n != 0 || !errors.Is(err, ErrNotSealedArchive) {
+		t.Fatalf("read after error returned %d bytes, err %v", n, err)
+	}
+}
+
+type failingReader struct{ err error }
+
+func (f failingReader) Read([]byte) (int, error) { return 0, f.err }
+
+// TestMagicReadErrorIsWrapped guards that an I/O failure while reading the magic surfaces as
+// itself, not as a format verdict that would send a caller down its plain-archive fallback.
+func TestMagicReadErrorIsWrapped(t *testing.T) {
+	ioErr := errors.New("disk on fire")
+	_, _, err := ReadHeader(failingReader{err: ioErr})
+	if !errors.Is(err, ioErr) || errors.Is(err, ErrNotSealedArchive) {
+		t.Fatalf("ReadHeader: want wrapped I/O error, got %v", err)
+	}
+	if _, err := NewReader(failingReader{err: ioErr}, testPass); !errors.Is(err, ioErr) || errors.Is(err, ErrNotSealedArchive) {
+		t.Fatalf("NewReader: want wrapped I/O error, got %v", err)
+	}
+}
+
+// TestReadHeaderReplaysOnMismatch guards the legacy-format fallback: a stream that is not a
+// sealed archive comes back whole, so the caller can read it as a plain tar.
+func TestReadHeaderReplaysOnMismatch(t *testing.T) {
+	in := append([]byte("ustar\x00"), pattern(600)...)
+	_, rest, err := ReadHeader(bytes.NewReader(in))
+	if !errors.Is(err, ErrNotSealedArchive) {
+		t.Fatalf("want ErrNotSealedArchive, got %v", err)
+	}
+	if rest == nil {
+		t.Fatal("no replay reader on mismatch")
+	}
+	got, err := io.ReadAll(rest)
+	if err != nil || !bytes.Equal(got, in) {
+		t.Fatalf("replay: err=%v equal=%v", err, bytes.Equal(got, in))
+	}
+}
