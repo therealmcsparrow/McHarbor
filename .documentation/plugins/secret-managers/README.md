@@ -129,7 +129,7 @@ picker links a credential field, because a link needs a vault secret.
 
 ## References to a removed source
 
-Removing a source deletes its approvals, so a stack, container or workflow that saved `ext://bao/...` fails on its next deploy. McHarbor keeps one record per such reference when the source is removed and lists it under `GET /api/secrets/sources/dangling` (`secrets.view`, installation-wide) and in the **Secrets Hygiene** report, in a section named *References to removed secret sources*. Each row has the resource (a stack by its name), the reference, and why: `removed`, `renamed` (the saved text names the old name) or `reapprove` (a source of that name exists again, but approvals do not carry over). A row clears when the reference is approved again, dropped from the stack's allow-list, or its resource is deleted. References to sources removed before this record existed are not listed.
+Removing a source deletes its approvals, so a stack, container or workflow that saved `ext://bao/...` fails on its next deploy. McHarbor keeps one record per such reference when the source is removed and lists it under `GET /api/secrets/sources/dangling` (`secrets.view`) and in the **Secrets Hygiene** report, in a section named *References to removed secret sources*. Each row has the resource (a stack by its name), the reference, and why: `removed`, `renamed` (the saved text names the old name) or `reapprove` (a source of that name exists again, but approvals do not carry over). A row clears when the reference is approved again, dropped from the stack's allow-list, or its resource is deleted. References to sources removed before this record existed are not listed.
 
 ## CLI
 

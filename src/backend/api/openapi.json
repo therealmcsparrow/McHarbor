@@ -83225,7 +83225,7 @@
               "secrets.view"
             ],
             "match": "all",
-            "scope": "global"
+            "scope": "environment"
           }
         ]
       }
