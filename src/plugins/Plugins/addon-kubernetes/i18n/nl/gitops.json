@@ -35,7 +35,8 @@
     "errors": {
       "loadFailed": "De GitOps-objecten konden niet worden gelezen",
       "detailFailed": "De applicatie kon niet worden gelezen",
-      "diffFailed": "De veldverschillen konden niet uit Argo CD worden gelezen"
+      "diffFailed": "De veldverschillen konden niet uit Argo CD worden gelezen",
+      "revealFailed": "De Helm-waarden konden niet worden getoond"
     },
     "status": {
       "inSync": "Gesynchroniseerd",
@@ -100,6 +101,8 @@
       "prune": "Wordt opgeruimd",
       "showDiff": "Veldverschillen tonen",
       "hideDiff": "Veldverschillen verbergen",
+      "reveal": "Helm-waarden tonen",
+      "revealNote": "De Helm-waarden worden getoond. Waarden onder sleutels die op een wachtwoord, token, geheim of sleutel lijken blijven verborgen. Deze weergave wordt in het auditlogboek vastgelegd.",
       "diffUnavailable": "Voeg een Argo CD-API-token toe aan de Argo CD-verbinding van dit cluster om te zien welke velden verschillen. Zonder token worden alleen de resources getoond.",
       "diffEmpty": "Argo CD meldt geen veldverschillen.",
       "redacted": "Dit is een Secret: de waarden worden nooit getoond.",
@@ -107,6 +110,7 @@
       "extra": "Niet in Git",
       "notSet": "(niet ingesteld)",
       "valueHidden": "(Helm-waarde gewijzigd, inhoud verborgen)",
+      "valueMasked": "(referentie, inhoud verborgen)",
       "target": "Git",
       "live": "Actueel",
       "truncated": "Er zijn meer verschillen dan hier staan."

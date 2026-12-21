@@ -64,8 +64,9 @@ var applyKinds = map[string]applyKind{
 var (
 	readOnlyVerbs     = []string{"get", "list", "watch"}
 	readOnlyResources = []string{"pods", "pods/log", "nodes", "namespaces"}
-	// reAlloyImage is the one workload image the applier runs: the log shipper, pinned by digest.
-	reAlloyImage = regexp.MustCompile(`^(docker\.io/)?grafana/alloy(:[A-Za-z0-9._-]+)?@sha256:[a-f0-9]{64}$`)
+	// reAlloyImage is the one workload image the applier runs: the log shipper, only at the digest the
+	// logging-loki plugin pins (its images.go alloyImage; a bump of that image changes this digest too).
+	reAlloyImage = regexp.MustCompile(`^(docker\.io/)?grafana/alloy(:[A-Za-z0-9._-]+)?@sha256:41c41849989b7e054ccbadc17938ee1e5592fe26bfbc56ef3ffc109c0b0b2739$`)
 	reDNSName    = regexp.MustCompile(`^[a-z0-9]([-a-z0-9.]{0,251}[a-z0-9])?$`)
 )
 

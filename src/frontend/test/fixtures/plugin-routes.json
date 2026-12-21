@@ -560,6 +560,12 @@
   {
     "slug": "addon-kubernetes",
     "method": "POST",
+    "path": "/api/kubernetes/gitops/argocd/applications/{namespace}/{name}/diff/reveal",
+    "public": false
+  },
+  {
+    "slug": "addon-kubernetes",
+    "method": "POST",
     "path": "/api/kubernetes/gitops/argocd/applications/{namespace}/{name}/sync",
     "public": false
   },

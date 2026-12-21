@@ -2,7 +2,7 @@
 
 Manages Kubernetes clusters from McHarbor: workloads, services and networking, storage, config, namespaces, nodes and events, with pod logs, deployment scaling and rolling restarts. Cluster connections belong to the plugin, and their kubeconfig and bearer-token credentials are encrypted at rest with the host's own key.
 
-- **Slug** `addon-kubernetes`, **version** 2026.12.02
+- **Slug** `addon-kubernetes`, **version** 2026.12.03
 - **Host range** `>=2026.10.01`
 - **Where it appears** its own section in the sidebar, and its own pages under `/plugins/<slug>`
 - **Gated by** the permission keys it declares (see below)
@@ -27,7 +27,7 @@ Manages Kubernetes clusters from McHarbor: workloads, services and networking, s
 
 | | |
 |---|---|
-| Routes | 38, twelve of them for the [GitOps view](./gitops.md), five for [policy packs](./policies.md), four for [templates and the data root](./deploy.md) and four for imported stacks |
+| Routes | 39, thirteen of them for the [GitOps view](./gitops.md), five for [policy packs](./policies.md), four for [templates and the data root](./deploy.md) and four for imported stacks |
 | Sidebar entries | 11 |
 | Dashboard widgets | `cluster-health`, `workloads`, `events` |
 | Workflow nodes | `kubernetes-scale-deployment`, `kubernetes-deployment-action`, `kubernetes-delete-pod`, `kubernetes-pod-logs`, `kubernetes-summary`, `kubernetes-event`. The deployment and pod fields are pick lists, and a typed name or `namespace/name` is still accepted |

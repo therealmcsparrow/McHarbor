@@ -62,11 +62,24 @@ export function useArgoDiff(ref: ArgoRef | null, enabled: boolean) {
   });
 }
 
+/** Asks for the diff with Helm values shown; the server audits every call and still masks credentials. */
+export function useArgoDiffReveal() {
+  const cluster = useSelectedCluster();
+  return useMutation({
+    mutationFn: (ref: ArgoRef) =>
+      api
+        .post<ArgoDiff>(`${argoBase}/${ref.namespace}/${ref.name}/diff/reveal${clusterSuffix(cluster)}`)
+        .then(assertSuccess),
+    meta: { inlineError: true },
+  });
+}
+
 export function useArgoSettings() {
   const cluster = useSelectedCluster();
   return useQuery({
     queryKey: [...GITOPS_KEY, 'argocd-settings', cluster],
-    queryFn: () => api.get<ArgoSettings>('/kubernetes/gitops/argocd/settings', clusterParams(cluster)).then(assertSuccess),
+    queryFn: () =>
+      api.get<ArgoSettings>('/kubernetes/gitops/argocd/settings', clusterParams(cluster)).then(assertSuccess),
   });
 }
 

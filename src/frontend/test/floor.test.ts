@@ -517,6 +517,7 @@ const FLOOR: Record<string, number> = {
   '../plugins/Plugins/addon-kubernetes/frontend/src/components/gitops/ArgoStatusText.test.tsx': 1,
   '../plugins/Plugins/addon-kubernetes/frontend/src/components/policies/PoliciesTable.test.tsx': 1,
   'test/plugins/k8s-gitops-sync.test.tsx': 7,
+  'test/plugins/k8s-gitops-reveal.test.tsx': 2,
   'test/plugins/k8s-policy-packs.test.tsx': 17,
   'test/plugins/k8s-deploy-template.test.tsx': 12,
   'modules/logs/pages/LogsPage.stored.test.tsx': 5,

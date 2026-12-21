@@ -202,3 +202,37 @@ func TestFilesGoIntoTheirOwnDirectory(t *testing.T) {
 		}
 	}
 }
+
+// TestSocketProxyStripsContainerEnvironment: an inspect response passes through the njs filter that
+// deletes Config.Env, the filter file ships with the proxy, and no other path is filtered.
+func TestSocketProxyStripsContainerEnvironment(t *testing.T) {
+	conf := renderSocketProxy()
+	inspect := strings.Index(conf, "location ~ "+socketProxyInspectPath)
+	general := strings.Index(conf, "location ~ "+socketProxyPaths)
+	if inspect < 0 || general < 0 || inspect > general {
+		t.Fatalf("the filtered inspect location must come before the general allow-list:\n%s", conf)
+	}
+	for _, want := range []string{"load_module modules/ngx_http_js_module.so;", "js_body_filter strip.stripEnv", "js_header_filter strip.dropLength", "js_import strip from strip-env.js;"} {
+		if !strings.Contains(conf, want) {
+			t.Errorf("proxy config lacks %q", want)
+		}
+	}
+	if strings.Count(conf, "js_body_filter") != 1 {
+		t.Error("only the inspect location may be filtered")
+	}
+	if !strings.Contains(socketProxyStripJS, "delete doc.Config.Env") {
+		t.Error("the filter does not delete Config.Env")
+	}
+	found := false
+	for _, f := range socketProxySpec().Files {
+		if f.Path == socketProxyStripPath && string(f.Body) == socketProxyStripJS {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("the proxy container is not given the filter file")
+	}
+	if !mustCompileNginx(t, socketProxyInspectPath).MatchString("/v1.47/containers/abc/json") || mustCompileNginx(t, socketProxyInspectPath).MatchString("/containers/json") {
+		t.Error("the inspect path must match one container's json and not the list")
+	}
+}
