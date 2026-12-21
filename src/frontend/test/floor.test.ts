@@ -545,6 +545,7 @@ const FLOOR: Record<string, number> = {
   'resources/hooks/useStepUp.toast.test.tsx': 2,
   'modules/containers/components/useRestoreRunState.sealed.test.tsx': 3,
   'modules/containers/components/tabs/TerminalTab.sealed.test.tsx': 2,
+  'resources/hooks/sealedMutationsGc.test.tsx': 3,
 };
 
 function countTests(source: string): number {

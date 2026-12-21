@@ -73,6 +73,8 @@ export function useSealedFileContent(owner: string, envId: string | undefined) {
         })
         .then(assertSuccess),
     meta: { inlineError: true },
+    // The plaintext must not outlive the dialog in the MutationCache.
+    gcTime: 0,
   });
 }
 
@@ -93,6 +95,8 @@ export function useSetBackupKey() {
     mutationFn: (input: { passphrase: string; keyId?: string }) =>
       api.put<BackupKeyStatus>('/secrets/backup-key', input).then(assertSuccess),
     meta: { success: t('sealed.backupKey.saved'), inlineError: true },
+    // The passphrase is the mutation's variables; it must not linger in the MutationCache.
+    gcTime: 0,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [SEALED_KEY, 'backup-key'] });
     },

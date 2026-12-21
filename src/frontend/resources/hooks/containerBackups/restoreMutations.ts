@@ -70,6 +70,8 @@ export function useRestoreContainerBackup(containerId: string) {
         })
         .then(assertSuccess),
     meta: { success: () => t('backups.toast.restoreStarted') },
+    // The typed sealed passphrase is in the variables; it must not linger in the MutationCache.
+    gcTime: 0,
     onSuccess: (run) => {
       const queryKey = ['container-backup-runs', envId, containerId] as const;
       queryClient.setQueryData<ContainerBackupRun[]>(queryKey, (current = []) => [
