@@ -696,6 +696,8 @@ var byOperation = map[string][]string{
 	"secretsSealedContent":                     []string{"secrets.mount.view"},
 	"secretsSealedFiles":                       []string{"secrets.mount.view"},
 	"secretsSealedStorage":                     []string{"secrets.sealed_storage.manage"},
+	"secretsSealedStorageSetup":                []string{"secrets.sealed_storage.manage"},
+	"secretsSealedStorageVerify":               []string{"secrets.sealed_storage.manage"},
 	"secretsSetBackupKey":                      []string{"secrets.backup_key.manage"},
 	"secretsSetSealedStorage":                  []string{"secrets.sealed_storage.manage"},
 	"secretsSourceCreate":                      []string{"secrets.manage_global"},

@@ -6,8 +6,9 @@ Where an environment keeps its sealed secret volumes
 
 plain keeps them as Docker volumes owned by root; tpm keeps them in a TPM-protected folder on a Linux host
 that has one. Changing the mode marks every sealed volume there for rematerialisation at its next deploy.
-Both commands need secrets.sealed_storage.manage and the --env environment; status works with an API key,
-set needs a fresh password check, which an API key cannot give.
+All of them need secrets.sealed_storage.manage and the --env environment; status and verify work with an API key,
+set and setup need a fresh password check, which an API key cannot give. setup formats a new encrypted
+disk file on the host through its native agent; the root must be /var/lib/mcharbor-sealed or one folder below it.
 
 ```
 mcharbor secrets sealed-storage [flags]
@@ -39,5 +40,7 @@ mcharbor secrets sealed-storage [flags]
 
 * [mcharbor secrets](mcharbor_secrets.md)	 - Vault secrets
 * [mcharbor secrets sealed-storage set](mcharbor_secrets_sealed-storage_set.md)	 - Change where the environment keeps sealed volumes
+* [mcharbor secrets sealed-storage setup](mcharbor_secrets_sealed-storage_setup.md)	 - Format a TPM-encrypted disk on the host through its native agent
 * [mcharbor secrets sealed-storage status](mcharbor_secrets_sealed-storage_status.md)	 - Show the storage mode and whether the TPM opt-in is available
+* [mcharbor secrets sealed-storage verify](mcharbor_secrets_sealed-storage_verify.md)	 - Check the sealed root and show whether the agent verified it
 

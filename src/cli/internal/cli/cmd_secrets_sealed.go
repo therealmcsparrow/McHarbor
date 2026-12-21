@@ -24,6 +24,7 @@ var backupKeyColumns = []Column{
 var sealedStorageColumns = []Column{
 	{Header: "ENV", Path: "envId"}, {Header: "MODE", Path: "mode"}, {Header: "ROOT", Path: "root"},
 	{Header: "TPM SUPPORTED", Path: "tpmSupported"}, {Header: "REASON", Path: "unsupportedReason"},
+	{Header: "AGENT SETUP", Path: "agentSetup"}, {Header: "VERIFICATION", Path: "verification.state"},
 }
 
 // sealedRefusal explains a step-up refusal in terms an API-key caller can act on: the server's own
@@ -37,7 +38,7 @@ func sealedRefusal(err error) error {
 }
 
 // addSecretsSealedCommands adds `secrets mount ls|cat`, `secrets backup-key set|status` and
-// `secrets sealed-storage status|set`: the sealed secret mounts' read side, the backup passphrase and
+// `secrets sealed-storage status|set|setup|verify`: the sealed secret mounts' read side, the backup passphrase and
 // where an environment keeps its sealed volumes. Reading content and every change go through a
 // step-up window the server refuses to API keys, so the CLI shows the refusal and nothing else.
 func addSecretsSealedCommands(sx *cobra.Command, g *globals) {
@@ -139,8 +140,9 @@ func addSecretsSealedStorageCommands(sx *cobra.Command, g *globals) {
 		Use: "sealed-storage", Short: "Where an environment keeps its sealed secret volumes",
 		Long: "plain keeps them as Docker volumes owned by root; tpm keeps them in a TPM-protected folder on a Linux host\n" +
 			"that has one. Changing the mode marks every sealed volume there for rematerialisation at its next deploy.\n" +
-			"Both commands need secrets.sealed_storage.manage and the --env environment; status works with an API key,\n" +
-			"set needs a fresh password check, which an API key cannot give.",
+			"All of them need secrets.sealed_storage.manage and the --env environment; status and verify work with an API key,\n" +
+			"set and setup need a fresh password check, which an API key cannot give. setup formats a new encrypted\n" +
+			"disk file on the host through its native agent; the root must be /var/lib/mcharbor-sealed or one folder below it.",
 	}
 	envOf := func() (string, error) {
 		a, err := g.api()
@@ -182,6 +184,50 @@ func addSecretsSealedStorageCommands(sx *cobra.Command, g *globals) {
 			return sealedRefusal(err)
 		},
 	}
-	ss.AddCommand(status, set)
+	var setupRoot string
+	var sizeGiB int
+	setup := &cobra.Command{
+		Use: "setup", Short: "Format a TPM-encrypted disk on the host through its native agent", Args: cobra.NoArgs,
+		Long: "Creates a LUKS disk file on the environment's host, unlocked by its TPM and mounted before Docker starts, then\n" +
+			"verifies it. It does not switch the mode: run `sealed-storage set tpm` afterwards. Needs a native agent, a TPM2 device\n" +
+			"and a fresh password check, which an API key cannot give.",
+		Example: "  mcharbor secrets sealed-storage setup --env prod --size-gib 2",
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if sizeGiB < 1 || sizeGiB > 64 {
+				return usageError("--size-gib must be between 1 and 64")
+			}
+			env, err := envOf()
+			if err != nil {
+				return err
+			}
+			size := sizeGiB << 30
+			body := client.SecretsSealedStorageSetupJSONRequestBody{Root: &setupRoot, SizeBytes: &size}
+			err = g.runAction(cmd, "secretsSealedStorageSetup", Disruptive, "set up TPM encryption on", env, func(ctx context.Context, a *API) (*http.Response, error) {
+				return a.c.SecretsSealedStorageSetup(ctx, env, body)
+			})
+			return sealedRefusal(err)
+		},
+	}
+	setup.Flags().StringVar(&setupRoot, "root", "/var/lib/mcharbor-sealed", "folder on the host: /var/lib/mcharbor-sealed or one folder below it")
+	setup.Flags().IntVar(&sizeGiB, "size-gib", 1, "size of the disk file in GiB (1 to 64)")
+	var verifyRoot string
+	verify := &cobra.Command{
+		Use: "verify", Short: "Check the sealed root and show whether the agent verified it", Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			env, err := envOf()
+			if err != nil {
+				return err
+			}
+			body := client.SecretsSealedStorageVerifyJSONRequestBody{}
+			if verifyRoot != "" {
+				body.Root = &verifyRoot
+			}
+			return g.runGet(cmd, "secretsSealedStorageVerify", func(ctx context.Context, a *API) (*http.Response, error) {
+				return a.c.SecretsSealedStorageVerify(ctx, env, body)
+			}, sealedStorageColumns)
+		},
+	}
+	verify.Flags().StringVar(&verifyRoot, "root", "", "the root to check (default: the stored one)")
+	ss.AddCommand(status, set, setup, verify)
 	sx.AddCommand(ss)
 }

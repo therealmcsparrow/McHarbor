@@ -30,6 +30,20 @@ export type SealedStorageState = {
   verifiedAt: string;
   tpmSupported: boolean;
   unsupportedReason?: string;
+  /** A native agent can run the TPM setup on this environment's host. */
+  agentSetup?: boolean;
+  defaultRoot?: string;
+  /** The last setup check; stale when its root differs from `root`. */
+  verification?: SealedVerification;
+};
+
+/** What a setup check found: verified by the agent, set up by hand (marker only), or failed. */
+export type SealedVerification = {
+  state: 'verified' | 'manual' | 'failed';
+  by: 'agent' | 'marker';
+  root: string;
+  at?: string;
+  checks?: Partial<Record<'tpm2Present' | 'luksOpen' | 'tpmKeyslot' | 'mounted' | 'beforeDocker' | 'marker', boolean>>;
 };
 
 const SEALED_KEY = 'sealed-secrets';
@@ -105,6 +119,37 @@ export function useSetSealedStorage(envId: string | undefined) {
         .put<SealedStorageState>(`/secrets/sealed-storage/${encodeURIComponent(envId ?? '')}`, input)
         .then(assertSuccess),
     meta: { success: t('sealed.storage.saved'), inlineError: true },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [SEALED_KEY, 'storage', envId ?? ''] });
+    },
+  });
+}
+
+/** useSetupSealedStorage runs the TPM setup through the environment's native agent; the caller opens a step-up window first. */
+export function useSetupSealedStorage(envId: string | undefined) {
+  const { t } = useTranslation('secrets');
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { root: string; sizeBytes: number }) =>
+      api
+        .post<SealedStorageState>(`/secrets/sealed-storage/${encodeURIComponent(envId ?? '')}/setup`, input)
+        .then(assertSuccess),
+    meta: { success: t('sealedSetup.done'), inlineError: true },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [SEALED_KEY, 'storage', envId ?? ''] });
+    },
+  });
+}
+
+/** useVerifySealedStorage re-checks an environment's sealed root; it needs the permission only. */
+export function useVerifySealedStorage(envId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { root?: string }) =>
+      api
+        .post<SealedStorageState>(`/secrets/sealed-storage/${encodeURIComponent(envId ?? '')}/verify`, input)
+        .then(assertSuccess),
+    meta: { inlineError: true },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [SEALED_KEY, 'storage', envId ?? ''] });
     },

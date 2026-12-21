@@ -69,8 +69,36 @@ panel says so. If the TPM folder is locked or missing when a deploy, auto-update
 scheduled restart needs it, McHarbor refuses and **never falls back to plain storage**. The
 alert "sealed secret storage not available" is raised while it is missing.
 
-Not built yet: setting up the TPM folder from the panel and showing whether the agent verified
-the setup. Today the folder is prepared with the host script that ships with the agent.
+### Setting up TPM encryption through the agent
+
+On an environment with a **native agent** on a systemd host with a TPM2 device, **Set up TPM
+encryption** in the panel prepares the folder for you (`secrets.sealed_storage.manage`, with a
+step-up window). Setup:
+
+- asks for the folder (default `/var/lib/mcharbor-sealed`; only that folder or one folder directly
+  below it is accepted) and a size from 1 to 64 GiB, and asks you to confirm, because it formats a
+  new encrypted disk file on the host;
+- runs the same script that ships with the agent: a LUKS2 disk file unlocked by the TPM, mounted at
+  the folder before Docker starts, with a marker file inside;
+- refuses a second setup while one runs (`409 err.sealed.setup_busy`), refuses a folder that holds
+  other data, and is audited before the agent runs (`sealed_storage_setup`);
+- verifies the result and stores it, but does **not** switch the mode: choose the TPM-protected
+  folder afterwards.
+
+The button is disabled, with the reason, when the environment has no native agent (a containerised
+or relayed agent, or an older one, cannot run it) or the host has no TPM2.
+
+**Verify** (permission only, no step-up, API keys allowed) checks the folder again. The panel then
+shows one of three states:
+
+| State | Meaning |
+|---|---|
+| Verified by the agent | The agent confirmed the TPM2 device, the open encrypted disk, the TPM key slot, the mount, that it mounts before Docker and the marker file |
+| Set up manually, not verified | Only the marker file was seen through a helper container, as when you ran the script by hand or the agent is not native |
+| Verification failed | A check failed; the error icon lists which |
+
+A verification of another folder than the current one is not shown. A failed verification does not
+block a deploy; only a missing sealed root does.
 
 ## Permissions
 

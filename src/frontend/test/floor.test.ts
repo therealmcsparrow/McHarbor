@@ -541,6 +541,7 @@ const FLOOR: Record<string, number> = {
   'modules/containers/components/BackupSelectionOptionRow.sealed.test.tsx': 2,
   'modules/containers/components/RestoreSealedFields.test.tsx': 2,
   'resources/utils/sealed.test.ts': 3,
+  'resources/components/secrets/SealedStorageSetup.test.tsx': 5,
   'resources/hooks/useStepUp.toast.test.tsx': 2,
   'modules/containers/components/useRestoreRunState.sealed.test.tsx': 3,
   'modules/containers/components/tabs/TerminalTab.sealed.test.tsx': 2,

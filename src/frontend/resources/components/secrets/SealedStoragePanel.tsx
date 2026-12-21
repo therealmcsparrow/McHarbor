@@ -16,6 +16,7 @@ import {
 import { ErrorState } from '@resources/components/ui/ErrorState';
 import { Spinner } from '@resources/components/ui/Spinner';
 import { PERM } from '@core/auth/permissionKeys';
+import { SealedStorageSetup } from '@resources/components/secrets/SealedStorageSetup';
 import { StepUpFields } from '@resources/components/secrets/StepUpFields';
 import { usePermissionGate } from '@resources/hooks/usePermissionGate';
 import { useSealedStorage, useSetSealedStorage, type SealedStorageState } from '@resources/hooks/useSealedSecrets';
@@ -35,6 +36,8 @@ function reasonKey(reason: string | undefined) {
       return 'sealed.storage.reason.notLinux' as const;
     case 'docker_desktop':
       return 'sealed.storage.reason.dockerDesktop' as const;
+    case 'no_tpm2':
+      return 'sealedSetup.noTpm2' as const;
     case 'unreachable':
       return 'sealed.storage.reason.unreachable' as const;
     default:
@@ -142,6 +145,7 @@ export function SealedStoragePanel({ envId }: SealedStoragePanelProps) {
             {t(reasonKey(current.unsupportedReason))}
           </p>
         )}
+        <SealedStorageSetup envId={envId} state={current} />
         {redeploy && <output className="block text-xs text-warning">{t('sealed.storage.redeployNeeded')}</output>}
       </div>
     );

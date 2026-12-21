@@ -10,6 +10,16 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-21 19:10 — McHarbor 2026.12.03 — Sealed storage: TPM setup through the agent
+
+### Added
+- `secrets/README.md` — "Setting up TPM encryption through the agent": the button, what setup does and refuses, Verify and its three states.
+- `api/endpoints/secrets.md` — `POST /api/secrets/sealed-storage/{env}/setup` and `/verify`.
+- `cli/README.md` and `cli/reference/` — `secrets sealed-storage setup` and `verify`.
+
+### Changed
+- `secrets/README.md` no longer says the setup and the verified state are not built.
+
 ## 2026-12-21 18:40 — McHarbor 2026.12.03 — Sealed secret mounts: pages, API, CLI and report
 
 ### Added

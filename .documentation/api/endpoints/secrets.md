@@ -1,6 +1,6 @@
 # Secrets vault
 
-20 endpoints: stored credentials, their rotation history, what uses them, and pushing a
+22 endpoints: stored credentials, their rotation history, what uses them, and pushing a
 rotation out to the containers and stacks that run them.
 
 | Key | Covers |
@@ -72,6 +72,8 @@ cannot see, so `secrets.manage_global` is enforced by the service for a `global`
 | `PUT` | `/api/secrets/backup-key` | `secrets.backup_key.manage` | Sets a new passphrase `{passphrase, keyId?}` (12 to 1024 characters); earlier keys stay. Needs a step-up window. `409 err.sealed.backup_key_duplicate` for a used key id | — |
 | `GET` | `/api/secrets/sealed-storage/{env}` | `secrets.sealed_storage.manage` | `{envId, mode, root, verifiedState, verifiedAt, tpmSupported, unsupportedReason?}`. No step-up; API keys allowed | `{env}` |
 | `PUT` | `/api/secrets/sealed-storage/{env}` | `secrets.sealed_storage.manage` | Sets `{mode: plain\|tpm}` and marks every sealed volume there for recreation at its next deploy; `tpm` is refused on a host without it. Needs a step-up window | `{env}` |
+| `POST` | `/api/secrets/sealed-storage/{env}/setup` | `secrets.sealed_storage.manage` | Formats a TPM-encrypted disk file on the host through its native agent `{root?, sizeBytes?}` (defaults `/var/lib/mcharbor-sealed`, 1 GiB; the root must be that folder or one folder below it), then verifies it; the mode is not changed. Needs a step-up window; an API key gets `403 err.auth.sudo_required`. `400 err.sealed.setup_invalid`, `409 err.sealed.setup_needs_agent` (no native agent), `409 err.sealed.setup_busy`, `409 err.sealed.setup_failed` (script error in `detail`). Audited before the agent runs | `{env}` |
+| `POST` | `/api/secrets/sealed-storage/{env}/verify` | `secrets.sealed_storage.manage` | Re-checks the sealed root `{root?}` and stores the result; answers the sealed storage state with `verification {state: verified\|manual\|failed, by: agent\|marker, root, at, checks}`. No step-up; API keys allowed | `{env}` |
 | `POST` | `/api/secrets/{id}/rollback` | `secrets.manage` | Restores a historical value as the current one, without displaying it | `{id}` |
 | `GET` | `/api/secrets/{id}/versions` | `secrets.view` | Lists a secret's rotation history, metadata only | `{id}` |
 | `GET` | `/api/secrets/sources` | `secrets.view` | Lists the external secret sources the caller may view where each one lives (`secrets.view` in its environment, or installation-wide for a global source), with `available` saying whether an installed plugin serves each provider type. Never a credential | — |

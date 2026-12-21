@@ -26,8 +26,10 @@ func sealedServer(t *testing.T) (*fakeServer, *[]string) {
 		mu.Unlock()
 		switch r.Method + " " + r.URL.Path {
 		case "GET /api/secrets/sealed/own1/files", "GET /api/secrets/sealed/own1/content",
-			"PUT /api/secrets/backup-key", "PUT /api/secrets/sealed-storage/env1":
+			"PUT /api/secrets/backup-key", "PUT /api/secrets/sealed-storage/env1", "POST /api/secrets/sealed-storage/env1/setup":
 			fail(w, http.StatusForbidden, "err.auth.sudo_required", "Confirm your password or authentication code to continue")
+		case "POST /api/secrets/sealed-storage/env1/verify":
+			ok(w, map[string]any{"envId": "env1", "mode": "plain", "root": "/var/lib/mcharbor-sealed", "verification": map[string]any{"state": "verified", "by": "agent"}})
 		case "GET /api/secrets/backup-key":
 			ok(w, map[string]any{"configured": true, "keyId": "bk-1", "setBy": "admin", "setAt": "2026-12-01T10:00:00Z", "previousKeys": 2})
 		case "GET /api/secrets/sealed-storage/env1":
@@ -115,5 +117,43 @@ func TestSecretsSealedStorageNeedsAnEnvironmentAndAKnownMode(t *testing.T) {
 	}
 	if len(*seen) != 0 {
 		t.Fatalf("a refused command sent %v", *seen)
+	}
+}
+
+// TestSecretsSealedStorageSetupRefusesAnAPIKey: the server answers a key's
+// setup with the step-up code; the CLI exits forbidden with the web-interface hint, after sending
+// the validated default root and size and nothing else.
+func TestSecretsSealedStorageSetupRefusesAnAPIKey(t *testing.T) {
+	f, seen := sealedServer(t)
+	code, out, errOut := run(t, f, goodKey, "secrets", "sealed-storage", "setup", "--env", "env1", "--yes")
+	if code != ExitForbidden || strings.TrimSpace(out) != "" || !strings.Contains(errOut, "web interface") {
+		t.Fatalf("exit %d out %q err %q", code, out, errOut)
+	}
+	var sent string
+	for _, line := range *seen {
+		if strings.HasPrefix(line, "POST /api/secrets/sealed-storage/env1/setup") {
+			sent = line
+		}
+	}
+	if !strings.Contains(sent, "/var/lib/mcharbor-sealed") || !strings.Contains(sent, "1073741824") {
+		t.Fatalf("setup request %q lacks the default root and size", sent)
+	}
+}
+
+func TestSecretsSealedStorageSetupRejectsABadSizeBeforeAnyRequest(t *testing.T) {
+	f, seen := sealedServer(t)
+	if code, _, _ := run(t, f, goodKey, "secrets", "sealed-storage", "setup", "--env", "env1", "--size-gib", "99", "--yes"); code != ExitUsage {
+		t.Fatalf("exit %d, want %d", code, ExitUsage)
+	}
+	if len(*seen) != 0 {
+		t.Fatalf("a refused command sent %v", *seen)
+	}
+}
+
+func TestSecretsSealedStorageVerifyWorksWithAnAPIKey(t *testing.T) {
+	f, _ := sealedServer(t)
+	code, out, errOut := run(t, f, goodKey, "secrets", "sealed-storage", "verify", "--env", "env1")
+	if code != 0 || !strings.Contains(out, "verified") {
+		t.Fatalf("exit %d out %q err %q", code, out, errOut)
 	}
 }
