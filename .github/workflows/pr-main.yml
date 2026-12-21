@@ -279,6 +279,98 @@ jobs:
           GOWORK: 'off'
         run: go test -count=1 -timeout 30m ./...
 
+  plugin-backends:
+    # Each plugin backend is its own Go module (src/plugins/Plugins/<slug>/go.mod, replaced onto
+    # src/backend), so neither `go vet ./...` nor `go test ./...` of the host reaches it. The
+    # modules are dealt across four shards that share one build cache each; a failing module does
+    # not stop its shard, so one run lists every plugin that is broken.
+    name: Plugin backends (shard ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.27.5'
+          cache-dependency-path: |
+            src/backend/go.sum
+            src/plugins/Plugins/*/go.sum
+
+      - name: Vet and test the plugin backends of this shard
+        shell: bash
+        env:
+          GOWORK: 'off'
+          SHARD: ${{ matrix.shard }}
+          SHARDS: '4'
+        run: |
+          set -u
+          failed=()
+          index=0
+          for gomod in $(ls src/plugins/Plugins/*/go.mod | sort); do
+            dir="$(dirname "$gomod")"
+            [[ -d "$dir/backend" ]] || continue
+            this=$((index % SHARDS))
+            index=$((index + 1))
+            [[ "$this" -eq "$SHARD" ]] || continue
+            echo "::group::$dir"
+            if ! (cd "$dir" && go vet ./... && go test -count=1 -timeout 10m ./...); then
+              failed+=("$dir")
+              echo "::error::$dir failed go vet or go test"
+            fi
+            echo "::endgroup::"
+          done
+          if [[ "${#failed[@]}" -gt 0 ]]; then
+            printf 'failed: %s\n' "${failed[@]}"
+            exit 1
+          fi
+
+  plugin-frontends:
+    # The plugin frontends that ship a vitest config. They resolve react, msw and vitest from
+    # the host's node_modules and the rest from their own, so both are installed first.
+    name: Plugin frontend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '26'
+          cache: 'npm'
+          cache-dependency-path: src/frontend/package-lock.json
+
+      - name: Install host npm dependencies
+        working-directory: src/frontend
+        run: npm ci --legacy-peer-deps
+
+      - name: Install and test every plugin frontend with a vitest config
+        shell: bash
+        run: |
+          set -u
+          failed=()
+          for config in src/plugins/Plugins/*/frontend/vitest.config.mjs; do
+            dir="$(dirname "$config")"
+            echo "::group::$dir"
+            if ! (cd "$dir" && npm ci --legacy-peer-deps && node ../../../../frontend/node_modules/vitest/vitest.mjs run --config vitest.config.mjs); then
+              failed+=("$dir")
+              echo "::error::$dir failed its vitest suite"
+            fi
+            echo "::endgroup::"
+          done
+          if [[ "${#failed[@]}" -gt 0 ]]; then
+            printf 'failed: %s\n' "${failed[@]}"
+            exit 1
+          fi
+
   plugin-migrations:
     # The five-backend check test.yml runs on the test branch, here so a plugin migration a
     # backend refuses is caught on the pull request and not a promotion later.

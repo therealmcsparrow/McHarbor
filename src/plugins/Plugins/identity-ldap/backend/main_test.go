@@ -60,7 +60,7 @@ func TestManifestDeclaresTheAuthRoutePublic(t *testing.T) {
 		t.Fatalf("read plugin.yaml: %v", err)
 	}
 	var entry string
-	for _, block := range strings.Split(string(raw), "- method:") {
+	for _, block := range strings.Split(string(raw), "- method:")[1:] {
 		if strings.Contains(block, `"`+ldapAuthPath+`"`) {
 			entry = block
 			break

@@ -223,6 +223,18 @@ func (l *Link) ServeAgentStream(w http.ResponseWriter, r *http.Request, envID st
 		l.logger.Warn("nodelink: agent stream upgrade failed", "env", envID, "peer", claims.NodeID, "error", err)
 		return
 	}
+	rl := &relay{
+		link: l, envID: envID, peer: claims.NodeID, conn: conn, transport: transport,
+		out: make(chan []byte, relayQueue), done: make(chan struct{}), taps: map[string]*tapState{},
+		pushReady: make(chan struct{}, 1),
+	}
+	replaced := l.admitRelay(rl)
+	for _, old := range replaced {
+		old.close(websocket.CloseNormalClosure, relayReplacedReason)
+	}
+	// The tap is live before the greeting, because the asking node treats the greeting as
+	// "linked" and a progress push sent right after it would otherwise be missed.
+	transport.AddUnsolicitedTap(rl)
 	info := transport.ConnectionInfo()
 	greeting := hello{Type: helloType, Node: l.NodeID(), Agent: agentInfo{
 		EnvID: envID, Hostname: info.Hostname, OS: info.OS, Arch: info.Arch,
@@ -236,20 +248,10 @@ func (l *Link) ServeAgentStream(w http.ResponseWriter, r *http.Request, envID st
 	}
 	if greetErr != nil {
 		l.logger.Warn("nodelink: agent stream greeting failed", "env", envID, "peer", claims.NodeID, "error", greetErr)
-		closeQuietly(conn)
+		rl.close(websocket.CloseAbnormalClosure, "")
 		return
 	}
 
-	rl := &relay{
-		link: l, envID: envID, peer: claims.NodeID, conn: conn, transport: transport,
-		out: make(chan []byte, relayQueue), done: make(chan struct{}), taps: map[string]*tapState{},
-		pushReady: make(chan struct{}, 1),
-	}
-	replaced := l.admitRelay(rl)
-	for _, old := range replaced {
-		old.close(websocket.CloseNormalClosure, relayReplacedReason)
-	}
-	transport.AddUnsolicitedTap(rl)
 	l.logger.Info("nodelink: relaying agent sessions for another node", "env", envID, "peer", claims.NodeID)
 
 	go rl.writeLoop()
