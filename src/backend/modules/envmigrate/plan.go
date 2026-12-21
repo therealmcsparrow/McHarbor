@@ -17,6 +17,7 @@ import (
 	containersc "github.com/therealmcsparrow/mcharbor/core/contracts/containers"
 	dr "github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
 	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
+	"github.com/therealmcsparrow/mcharbor/core/docker"
 	"github.com/therealmcsparrow/mcharbor/core/secrets"
 )
 
@@ -242,6 +243,7 @@ func (p *planner) stacks(ctx context.Context, managed []stacksc.MigratableStack)
 		st := PlanStack{ID: ms.ID, Name: ms.Name, Volumes: []PlanVolume{}, Folders: []string{}, Images: []PlanImage{},
 			Ports: []string{}, ContainerNames: []string{}, ExternalNetworks: []string{}}
 		devices := false
+		sealedNoted := map[string]bool{}
 		for _, c := range p.src.Containers {
 			if c.Project != ms.Name {
 				continue
@@ -256,6 +258,14 @@ func (p *planner) stacks(ctx context.Context, managed []stacksc.MigratableStack)
 			for _, m := range c.Mounts {
 				switch m.Type {
 				case "volume":
+					// A sealed volume never travels: the target deploy rematerialises it from the vault.
+					if docker.IsSecretVolumeName(m.Name) {
+						if !sealedNoted[m.Name] {
+							sealedNoted[m.Name] = true
+							p.find(FindingSealedVolume, SeverityWarning, ms.Name, m.Name)
+						}
+						continue
+					}
 					if !containsVolume(st.Volumes, m.Name) {
 						st.Volumes = append(st.Volumes, PlanVolume{Name: m.Name})
 					}
@@ -407,6 +417,8 @@ func (p *planner) containers(ctx context.Context, managed []stacksc.MigratableSt
 			reason = NotMovedSwarm
 		case c.HasDevices:
 			reason = NotMovedDevices
+		case hasSealedVolume(c):
+			reason = NotMovedSealed
 		case c.Project != "":
 			reason = NotMovedUnmanaged
 		}
@@ -785,4 +797,14 @@ func itemsFor(plan Plan) []Item {
 		add(KindContainer, c.ID, "container:"+c.ID, c.Bytes)
 	}
 	return items
+}
+
+// hasSealedVolume reports whether a container mounts a sealed secret volume.
+func hasSealedVolume(c ContainerInfo) bool {
+	for _, m := range c.Mounts {
+		if m.Type == "volume" && docker.IsSecretVolumeName(m.Name) {
+			return true
+		}
+	}
+	return false
 }

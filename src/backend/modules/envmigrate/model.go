@@ -76,6 +76,9 @@ const (
 	FindingDockerSocket       = "docker_socket"
 	FindingCopyTimeout        = "copy_exceeds_timeout"
 	FindingDataRootMove       = "data_root_move_running"
+	// FindingSealedVolume notes a sealed secret volume left out of the copy: the target deploy
+	// rematerialises it from the vault, so its bytes never travel.
+	FindingSealedVolume = "sealed_volume_rematerialised"
 )
 
 // Reasons a workload is listed but not moved.
@@ -85,6 +88,9 @@ const (
 	NotMovedDevices       = "devices"
 	NotMovedSelf          = "mcharbor"
 	NotMovedUnmanaged     = "compose_unmanaged"
+	// NotMovedSealed is a standalone container with a sealed secret volume: the container mover
+	// refuses one, and no deploy exists to rematerialise it on the target.
+	NotMovedSealed = "sealed_secret_volume"
 )
 
 // Secret plan actions.
