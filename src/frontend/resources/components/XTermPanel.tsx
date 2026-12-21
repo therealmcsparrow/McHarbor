@@ -21,6 +21,12 @@ type UseXTermOptions = {
   debugSession?: string;
 };
 
+/** Per-connection choices that are not hook options: a root shell is asked for once, after a step-up. */
+export type ConnectOverrides = {
+  /** Open the shell as root on a container with a sealed mount; the server needs secrets.mount.view and a step-up window. */
+  root?: boolean;
+};
+
 type XTermInstance = import('@xterm/xterm').Terminal;
 type FitAddonInstance = import('@xterm/addon-fit').FitAddon;
 
@@ -68,7 +74,7 @@ export function useXTerm(containerId: string, options?: UseXTermOptions) {
   // code and the page opens a new session, which the server routes to the new node.
   const reopensRef = useRef(0);
   const reopenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const connectRef = useRef<() => Promise<void>>(async () => {});
+  const connectRef = useRef<(overrides?: ConnectOverrides) => Promise<void>>(async () => {});
 
   const disconnect = useCallback(() => {
     if (reopenTimerRef.current) {
@@ -84,7 +90,8 @@ export function useXTerm(containerId: string, options?: UseXTermOptions) {
     setConnected(false);
   }, []);
 
-  const connect = useCallback(async () => {
+  const connect = useCallback(async (overrides?: ConnectOverrides) => {
+    const asRoot = overrides?.root === true;
     if (!containerId || !termRef.current) return;
     disconnect();
     const attemptId = connectAttemptRef.current;
@@ -128,6 +135,7 @@ export function useXTerm(containerId: string, options?: UseXTermOptions) {
     if (user) params.set('user', user);
     if (workingDir) params.set('workDir', workingDir);
     if (debugSession) params.set('debugSession', debugSession);
+    if (asRoot) params.set('root', 'true');
     if (envId) params.set('env', envId);
     const ws = new WebSocket(`${protocol}//${window.location.host}/api/terminal/ws?${params}`);
     ws.binaryType = 'arraybuffer';
@@ -150,7 +158,7 @@ export function useXTerm(containerId: string, options?: UseXTermOptions) {
         term.writeln(`\r\n\x1b[33m${t('agentSession.movedReopening')}\x1b[0m`);
         reopenTimerRef.current = setTimeout(() => {
           reopenTimerRef.current = null;
-          void connectRef.current();
+          void connectRef.current({ root: asRoot });
         }, AGENT_MOVED_REOPEN_DELAY_MS);
         return;
       }

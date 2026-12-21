@@ -18,6 +18,8 @@ export type VolumeInfo = {
   };
   RefCount: number;
   Protected?: boolean;
+  /** A sealed secret volume: its contents are never listed. */
+  sealed?: boolean;
   UsedBy?: string[];
 };
 

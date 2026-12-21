@@ -71,6 +71,8 @@ type governanceData struct {
 	SecretImpact   map[string]govSecretImpact
 	// Leaks are the leak scanner's open findings (family_governance_leaks.go).
 	Leaks []govLeakRow
+	// Sealed is each environment's sealed volume count and at-rest mode (family_governance_sealed.go).
+	Sealed []govSealedRow
 
 	Workflows    []govWorkflowRow
 	WorkflowRuns []govWorkflowRunRow
@@ -330,7 +332,7 @@ func governanceTypes(common []ReportOption) []ReportType {
 		{
 			Key: TypeSecretsHygiene, Category: "assurance", Icon: "lock",
 			Levels:      []Level{Strategic, Tactical, Operational},
-			Sources:     []string{srcSecrets, srcLeakFindings},
+			Sources:     []string{srcSecrets, srcLeakFindings, srcSealedVolumes},
 			PointInTime: true, Options: common,
 		},
 		{
@@ -390,7 +392,8 @@ func governanceJobs(ctx context.Context, api *hostAPI, snap *Snapshot, period Pe
 			}
 			govCollectSecretDetail(ctx, api, g)
 		},
-		srcLeakFindings: func() { govCollectLeaks(ctx, api, g) },
+		srcLeakFindings:  func() { govCollectLeaks(ctx, api, g) },
+		srcSealedVolumes: func() { govCollectSealed(ctx, api, g) },
 		srcWorkflows: func() {
 			api.getList(ctx, srcWorkflows, "Workflows", "/api/workflows",
 				map[string]string{"per_page": "1000"}, &g.Workflows)

@@ -2,6 +2,9 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { useTranslation } from 'react-i18next';
+import { IconLock } from '@tabler/icons-react';
+import { StatusError } from '@resources/components/ui/StatusError';
+import { sealedReasonKey } from '@resources/utils/sealedReason';
 import { SelectionModeToggle } from './SelectionModeToggle';
 import { ContainerPathTree } from './ContainerPathTree';
 import { ConfigItemTree } from './ConfigItemTree';
@@ -35,6 +38,7 @@ export function BackupSelectionOptionRow({
   onChange,
 }: BackupSelectionOptionRowProps) {
   const { t } = useTranslation('containers');
+  const locked = option.disabled === true;
   const selection = selectionOf(value, option);
   // "choose" needs something to browse. Image and logs are
   // all-or-nothing by nature; the others need a container id
@@ -65,10 +69,25 @@ export function BackupSelectionOptionRow({
     <div key={option.key} className="mc-glass space-y-3 rounded-lg p-4">
       <div className="flex items-start justify-between gap-3">
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-medium text-foreground">{option.label}</span>
+          <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+            {option.sealed && <IconLock className="size-3.5 text-muted-foreground" aria-hidden="true" />}
+            {option.label}
+            {locked && <StatusError error={t(sealedReasonKey(option.disabledReason), { ns: 'secrets' })} />}
+          </span>
           <span className="block text-xs text-muted-foreground">{option.description}</span>
+          {option.sealed && !locked && (
+            <span className="block text-xs text-muted-foreground">
+              {t('sealed.backup.encryptedNote', { ns: 'secrets' })}
+            </span>
+          )}
         </span>
-        <SelectionModeToggle value={selection.mode} onChange={setMode} allowChoose={allowChoose} label={option.label} />
+        <SelectionModeToggle
+          value={locked ? 'off' : selection.mode}
+          onChange={setMode}
+          allowChoose={allowChoose}
+          label={option.label}
+          disabled={locked}
+        />
       </div>
 
       {selection.mode === 'choose' && option.type === 'config' && (

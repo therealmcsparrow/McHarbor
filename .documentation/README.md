@@ -15,6 +15,7 @@ end up needing them.
 | [Getting started](./getting-started/README.md) | Prerequisites, installation, first run, every environment variable, upgrading, production deployment, verifying releases |
 | [Screens](./screens/README.md) | The application frame, and one folder per screen: what it shows, what you can do, every field, what goes wrong |
 | [Settings](./settings/README.md) | All 20 settings sections in their six groups, each with a reference table of every setting |
+| [Sealed secret mounts](./secrets/README.md) | Secrets delivered as files in a root-only volume: who may view them, the unprivileged shell, encrypted backups with a passphrase, and the optional TPM-protected folder |
 | [Backup](./backup/README.md) | Backup end to end: plans, runs, consistency, encryption, retention, restore, and where archives go |
 | [Workflows](./workflows/README.md) | The execution model, the message contract, triggers, all 86 nodes, and building your own |
 | [GitOps](./gitops/README.md) | Promotion pipelines and ephemeral pull-request preview environments |

@@ -9,6 +9,7 @@ import { Switch } from '@resources/components/ui/Switch';
 import type { ContainerBackupRun } from '@resources/hooks/useContainerBackups';
 import { PERM } from '@core/auth/permissionKeys';
 import { RestoreLayerSection } from './RestoreLayerSection';
+import { RestoreSealedFields } from './RestoreSealedFields';
 import type { RestoreRunState } from './useRestoreRunState';
 
 type RestoreOptionsPanelProps = {
@@ -130,6 +131,17 @@ export function RestoreOptionsPanel({ run, state }: RestoreOptionsPanelProps) {
               onSelectedChange={setRestoreSelectedItems}
             />
           ))}
+
+          {state.sealedItems.length > 0 && (
+            <RestoreSealedFields
+              items={state.sealedItems}
+              passphrase={state.sealedPassphrase}
+              onPassphrase={state.setSealedPassphrase}
+              skip={state.skipSealed}
+              onSkip={state.setSkipSealed}
+              disabled={state.restoreBackup.isPending}
+            />
+          )}
 
           {imageAndLogItems.length > 0 && (
             <div className="space-y-1 rounded-md border border-border p-3">

@@ -10,6 +10,18 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-21 18:40 — McHarbor 2026.12.03 — Sealed secret mounts: pages, API, CLI and report
+
+### Added
+- `secrets/README.md` — new page: what sealed means, viewing the files, the unprivileged shell, encrypted backups and the backup passphrase, the TPM-protected folder, the three permission keys, the CLI commands and the report section. Linked from the documentation index.
+- `api/endpoints/secrets.md` — six endpoints (sealed files and content, backup key read and set, sealed storage read and set), the three keys `secrets.mount.view`, `secrets.backup_key.manage` and `secrets.sealed_storage.manage`, and the two request bodies.
+- `cli/README.md` — a row for `secrets mount`, `secrets backup-key` and `secrets sealed-storage`, saying which of them an API key is refused.
+- `reporting/reports/README.md` — the Secrets Hygiene report's "Sealed volumes per environment" section and the two reads behind it.
+- `cli/reference/` — pages for `secrets mount`, `secrets backup-key` and `secrets sealed-storage`, and the `secrets` index, generated with `mcharbor docs markdown`.
+
+### Changed
+- `secrets/README.md` states what is not built yet: setting up the TPM folder from the panel and showing the agent's verified state.
+
 ## 2026-12-21 01:55 — McHarbor 2026.12.03 — CLI: log queries, top-level tls, availability list, dangling secret references
 
 ### Added

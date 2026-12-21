@@ -60,11 +60,13 @@ export function useRestoreContainerBackup(containerId: string) {
   const { t } = useTranslation('containers');
 
   return useMutation({
-    mutationFn: ({ id, secretKey, restoreItems }: ContainerBackupRestoreInput) =>
+    mutationFn: ({ id, secretKey, restoreItems, sealedPassphrase, skipSealed }: ContainerBackupRestoreInput) =>
       api
         .post<ContainerBackupRun>(`/container-backups/runs/${id}/restore`, {
           ...(secretKey?.trim() ? { secretKey: secretKey.trim() } : {}),
           restoreItems,
+          ...(sealedPassphrase ? { sealedPassphrase } : {}),
+          ...(skipSealed ? { skipSealed: true } : {}),
         })
         .then(assertSuccess),
     meta: { success: () => t('backups.toast.restoreStarted') },
