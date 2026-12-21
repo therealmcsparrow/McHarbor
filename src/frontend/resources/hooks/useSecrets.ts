@@ -276,8 +276,13 @@ export function useGenerateSecretValue() {
  * The password or TOTP code is sent once and kept nowhere — not in the Query
  * cache, not in a store, not in component state past the submit that spends it.
  */
-export function useStepUp() {
+/**
+ * `inline` (the default) says the caller renders a failed step-up itself, so the mutation cache raises no
+ * toast; pass false where nothing shows the error and the toast is the only surface.
+ */
+export function useStepUp(inline = true) {
   return useMutation({
+    meta: { inlineError: inline },
     mutationFn: ({ password, totpCode }: { password?: string; totpCode?: string }) =>
       api
         .post<{ expiresAt: string; expiresIn: number }>('/auth/sudo', {
