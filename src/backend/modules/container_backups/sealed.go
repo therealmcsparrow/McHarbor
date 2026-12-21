@@ -7,6 +7,7 @@ import (
 	"archive/tar"
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -19,6 +20,7 @@ import (
 	"github.com/moby/moby/client"
 
 	"github.com/therealmcsparrow/mcharbor/core/contracts/sealedsecrets"
+	"github.com/therealmcsparrow/mcharbor/core/db"
 	coredocker "github.com/therealmcsparrow/mcharbor/core/docker"
 	"github.com/therealmcsparrow/mcharbor/core/helperctr"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
@@ -192,6 +194,9 @@ type sealedCapture struct {
 	// of a key is not among them.
 	mounts []string
 	set    map[string]bool
+	// skipped are the selected mounts this run leaves out, in plan order: sealed mounts without a
+	// key, and plain mounts whose copy would carry a sealed volume nested below them in plaintext.
+	skipped []string
 }
 
 // release clears the passphrase.
@@ -201,37 +206,113 @@ func (c *sealedCapture) release() {
 	}
 }
 
+// skips reports whether this run leaves dest out.
+func (c *sealedCapture) skips(dest string) bool {
+	for _, m := range c.skipped {
+		if m == dest {
+			return true
+		}
+	}
+	return false
+}
+
+// sealedBelow returns a sealed destination nested strictly below dest, if any: copying dest would
+// copy that volume's files with it, unencrypted.
+func sealedBelow(dest string, sealed map[string]bool) (string, bool) {
+	parent := strings.TrimSuffix(path.Clean(dest), "/") + "/"
+	for d := range sealed {
+		if strings.HasPrefix(path.Clean(d), parent) {
+			return d, true
+		}
+	}
+	return "", false
+}
+
 // prepareSealedCapture reads the backup key when the plan captures a sealed mount. Without a key
-// the sealed mounts are skipped and the skip is recorded on the run: never written in plaintext.
+// the sealed mounts are skipped; a plain mount holding a sealed volume below it is skipped too.
+// Each skip is recorded on the run and dropped from its included items: never written in plaintext.
 func (s *Service) prepareSealedCapture(ctx context.Context, plan *BackupPlan, info container.InspectResponse, runID string) (*sealedCapture, error) {
 	sealed := sealedMountSet(info)
+	capture := &sealedCapture{set: sealed}
+	skip := func(dest, msg string) {
+		capture.skipped = append(capture.skipped, dest)
+		if s.logger != nil {
+			s.logger.Warn("container backup: mount skipped to keep a sealed volume out of the archive", "run", runID, "mount", dest)
+		}
+		s.recordStageLog(ctx, runID, "mounts", msg)
+	}
 	var wanted []string
 	for _, mountPath := range plan.SelectedMounts {
 		clean := strings.TrimSpace(mountPath)
-		if sealed[clean] && selectionFor(plan.Selections, selectionKeyMountPfx+clean).captures() {
+		if !selectionFor(plan.Selections, selectionKeyMountPfx+clean).captures() {
+			continue
+		}
+		if sealed[clean] {
 			wanted = append(wanted, clean)
+			continue
+		}
+		if inner, ok := sealedBelow(clean, sealed); ok {
+			skip(clean, "Mount "+clean+" skipped: it contains the sealed volume "+inner+", which is backed up only on its own, encrypted.")
 		}
 	}
-	capture := &sealedCapture{set: sealed}
-	if len(wanted) == 0 {
-		return capture, nil
-	}
-	keyID, pass, err := s.activeSealedKey(ctx)
-	if errors.Is(err, errNoSealedKey) {
-		for _, dest := range wanted {
-			msg := "Sealed volume " + dest + " skipped: no backup key is set."
-			if s.logger != nil {
-				s.logger.Warn("container backup: sealed volume skipped, no backup key", "run", runID, "mount", dest)
+	if len(wanted) > 0 {
+		keyID, pass, err := s.activeSealedKey(ctx)
+		switch {
+		case errors.Is(err, errNoSealedKey):
+			for _, dest := range wanted {
+				skip(dest, "Sealed volume "+dest+" skipped: no backup key is set.")
 			}
-			s.recordStageLog(ctx, runID, "mounts", msg)
+		case err != nil:
+			return nil, err
+		default:
+			capture.keyID, capture.pass, capture.mounts = keyID, pass, wanted
 		}
-		return capture, nil
 	}
-	if err != nil {
+	if err := s.dropRunItems(ctx, runID, capture.skipped); err != nil {
+		capture.release()
 		return nil, err
 	}
-	capture.keyID, capture.pass, capture.mounts = keyID, pass, wanted
 	return capture, nil
+}
+
+// dropRunItems removes skipped mounts from a run's included items, so the run never claims to hold
+// a mount it left out.
+func (s *Service) dropRunItems(ctx context.Context, runID string, mounts []string) error {
+	if len(mounts) == 0 || strings.TrimSpace(runID) == "" {
+		return nil
+	}
+	var raw sql.NullString
+	err := s.db.QueryRowContext(ctx, `SELECT included_items FROM container_backup_runs WHERE id = ?`, runID).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("reading backup run items: %w", err)
+	}
+	items, err := decodeRunItems(raw.String)
+	if err != nil {
+		return fmt.Errorf("decoding backup run items: %w", err)
+	}
+	drop := map[string]bool{}
+	for _, m := range mounts {
+		drop[runItemMountPfx+m] = true
+	}
+	kept := make([]string, 0, len(items))
+	for _, item := range items {
+		if !drop[item] {
+			kept = append(kept, item)
+		}
+	}
+	if len(kept) == len(items) {
+		return nil
+	}
+	if err := db.RetryOnBusy(ctx, 5, func() error {
+		_, execErr := s.db.ExecContext(ctx, `UPDATE container_backup_runs SET included_items = ? WHERE id = ?`, encodeRunItems(kept), runID)
+		return execErr
+	}); err != nil {
+		return fmt.Errorf("updating backup run items: %w", err)
+	}
+	return nil
 }
 
 // captures reports whether this run writes dest as a sealed archive.
@@ -530,7 +611,7 @@ func (s *Service) archiveHasSealedMounts(ctx context.Context, run *BackupRun, se
 	return len(manifest.SealedMounts) > 0
 }
 
-// planCapturesSealedMount reports whether a plan selects one of its container's sealed mounts. The
+// planCapturesSealedMount reports whether a plan selects a sealed mount, or a mount above one. The
 // agent ignores selections and only the host seals, so any doubt answers true.
 func (s *Service) planCapturesSealedMount(ctx context.Context, plan *BackupPlan) bool {
 	cli, err := s.client(ctx, plan.EnvironmentID)
@@ -546,7 +627,7 @@ func (s *Service) planCapturesSealedMount(ctx context.Context, plan *BackupPlan)
 	sealed := sealedMountSet(res.Container)
 	for _, mountPath := range plan.SelectedMounts {
 		clean := strings.TrimSpace(mountPath)
-		if sealed[clean] {
+		if _, below := sealedBelow(clean, sealed); sealed[clean] || below {
 			return true
 		}
 	}

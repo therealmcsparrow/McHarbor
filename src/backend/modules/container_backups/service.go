@@ -4456,8 +4456,11 @@ func (s *Service) writeArchiveEntries(ctx context.Context, cli *client.Client, t
 		}
 		s.updateRunProgress(ctx, runID, "mounts", "")
 		name := backupMountEntryName(cleanMount)
-		// A sealed volume is captured whole, live and sealed, or (with no key) not at all; never
-		// from a snapshot and never in plaintext.
+		// A skipped mount (a sealed one without a key, or a plain one with a sealed volume below it)
+		// is left out; a sealed volume is captured whole, live and sealed, never from a snapshot.
+		if sealed.skips(cleanMount) {
+			continue
+		}
 		if sealed.set[cleanMount] {
 			if !sealed.captures(cleanMount) {
 				continue

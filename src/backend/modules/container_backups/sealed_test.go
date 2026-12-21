@@ -200,15 +200,24 @@ func sealedTestService(t *testing.T) *Service {
 // captureSealed runs the archive writer over the sealed mount and returns the outer entries.
 func captureSealed(t *testing.T, s *Service, frozen snapshotHold) map[string][]byte {
 	t.Helper()
+	return captureMounts(t, s, sealedMounts(), []string{sealedTestTarget}, "run1", frozen)
+}
+
+// captureMounts runs the archive writer over the selected mounts of a container with mounts.
+func captureMounts(t *testing.T, s *Service, mounts []container.MountPoint, selected []string, runID string, frozen snapshotHold) map[string][]byte {
+	t.Helper()
 	plan := &BackupPlan{
 		ID: "p1", EnvironmentID: "env1", ContainerID: "c1",
-		SelectedMounts: []string{sealedTestTarget},
-		Selections:     map[string]BackupSelection{selectionKeyMountPfx + sealedTestTarget: {Mode: BackupSelectionFull}},
+		SelectedMounts: selected,
+		Selections:     map[string]BackupSelection{},
 	}
-	info := container.InspectResponse{Mounts: sealedMounts()}
+	for _, m := range selected {
+		plan.Selections[selectionKeyMountPfx+m] = BackupSelection{Mode: BackupSelectionFull}
+	}
+	info := container.InspectResponse{Mounts: mounts}
 	var out bytes.Buffer
 	tw := tar.NewWriter(&out)
-	if err := s.writeArchiveEntries(context.Background(), sealedCaptureDaemon(t), tw, plan, info, "run1", frozen); err != nil {
+	if err := s.writeArchiveEntries(context.Background(), sealedCaptureDaemon(t), tw, plan, info, runID, frozen); err != nil {
 		t.Fatalf("writeArchiveEntries: %v", err)
 	}
 	if err := tw.Close(); err != nil {
@@ -436,5 +445,76 @@ func TestSealedSnapshotTargetsExcluded(t *testing.T) {
 	got := s.resolveSnapshotTargets(context.Background(), plan, &SnapshotConfig{})
 	if len(got) != 1 || got[0] != "/data" {
 		t.Fatalf("snapshot targets = %v, want only /data", got)
+	}
+}
+
+// recordedRun creates a run row whose included items name every mount in mounts.
+func recordedRun(t *testing.T, s *Service, mounts ...string) string {
+	t.Helper()
+	included := []string{}
+	for _, m := range mounts {
+		included = append(included, runItemMountPfx+m)
+	}
+	run, err := s.createRun(context.Background(), "p1", "env1", "c1", "app", included, included)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return run.ID
+}
+
+func runIncluded(t *testing.T, s *Service, runID string) []string {
+	t.Helper()
+	var raw sql.NullString
+	if err := s.db.QueryRowContext(context.Background(), `SELECT included_items FROM container_backup_runs WHERE id = ?`, runID).Scan(&raw); err != nil {
+		t.Fatal(err)
+	}
+	items, err := decodeRunItems(raw.String)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return items
+}
+
+func TestSealedSkippedMountNotInRunItems(t *testing.T) {
+	s := sealedTestService(t)
+	s.SetSealedSecrets(&fakeSealedPort{})
+	runID := recordedRun(t, s, "/data", sealedTestTarget)
+	captureMounts(t, s, sealedMounts(), []string{"/data", sealedTestTarget}, runID, snapshotHold{})
+	for _, item := range runIncluded(t, s, runID) {
+		if item == runItemMountPfx+sealedTestTarget {
+			t.Fatalf("skipped sealed mount still recorded as included: %v", runIncluded(t, s, runID))
+		}
+	}
+}
+
+// TestSealedParentMountSkipped guards that a plain mount above a sealed volume never carries the
+// sealed files into the archive: the daemon's copy of /run would include /run/secrets in plaintext.
+func TestSealedParentMountSkipped(t *testing.T) {
+	s := sealedTestService(t)
+	s.SetSealedSecrets(&fakeSealedPort{activeID: "bk_a", active: []byte("pass-a")})
+	mounts := append(sealedMounts(), container.MountPoint{Type: mount.TypeBind, Source: "/host/run", Destination: "/run"})
+	runID := recordedRun(t, s, "/run", sealedTestTarget)
+	entries := captureMounts(t, s, mounts, []string{"/run", sealedTestTarget}, runID, snapshotHold{})
+
+	if _, ok := entries[backupMountEntryName("/run")]; ok {
+		t.Fatal("parent mount of a sealed volume was archived")
+	}
+	if !bytes.HasPrefix(entries[backupMountEntryName(sealedTestTarget)], []byte("MCHSEAL1")) {
+		t.Fatal("sealed mount not archived sealed")
+	}
+	for name, b := range entries {
+		if bytes.Contains(b, []byte(sealedTestMarker)) {
+			t.Fatalf("plaintext marker found in archive entry %s", name)
+		}
+	}
+	got := runIncluded(t, s, runID)
+	if len(got) != 1 || got[0] != runItemMountPfx+sealedTestTarget {
+		t.Fatalf("run items = %v, want only the sealed mount", got)
+	}
+	if _, ok := sealedBelow("/", map[string]bool{sealedTestTarget: true}); !ok {
+		t.Fatal("root mount not seen as above the sealed volume")
+	}
+	if _, ok := sealedBelow("/run/sec", map[string]bool{sealedTestTarget: true}); ok {
+		t.Fatal("sibling prefix treated as a parent")
 	}
 }
