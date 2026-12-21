@@ -121,7 +121,9 @@ func withSealedHelper(ctx context.Context, d sealedDocker, volume string, fn fun
 func listSealedFiles(ctx context.Context, d sealedDocker, volume string) ([]SealedFile, error) {
 	out := []SealedFile{}
 	err := withSealedHelper(ctx, d, volume, func(ctx context.Context, id string) error {
-		res, err := d.CopyFromContainer(ctx, id, client.CopyFromContainerOptions{SourcePath: sealedViewMount + "/"})
+		callCtx, cancel := context.WithTimeout(ctx, helperctr.CallTimeout)
+		defer cancel()
+		res, err := d.CopyFromContainer(callCtx, id, client.CopyFromContainerOptions{SourcePath: sealedViewMount + "/"})
 		if err != nil {
 			return fmt.Errorf("copying the sealed listing: %w", err)
 		}
@@ -157,7 +159,9 @@ func listSealedFiles(ctx context.Context, d sealedDocker, volume string) ([]Seal
 func readSealedFile(ctx context.Context, d sealedDocker, volume, rel string) ([]byte, error) {
 	var body []byte
 	err := withSealedHelper(ctx, d, volume, func(ctx context.Context, id string) error {
-		res, err := d.CopyFromContainer(ctx, id, client.CopyFromContainerOptions{SourcePath: path.Join(sealedViewMount, rel)})
+		callCtx, cancel := context.WithTimeout(ctx, helperctr.CallTimeout)
+		defer cancel()
+		res, err := d.CopyFromContainer(callCtx, id, client.CopyFromContainerOptions{SourcePath: path.Join(sealedViewMount, rel)})
 		if cerrdefs.IsNotFound(err) {
 			return errSealedNotReadable
 		}

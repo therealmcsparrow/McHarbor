@@ -294,3 +294,22 @@ func TestStatusReadsNeedNoSudo(t *testing.T) {
 		}
 	}
 }
+
+// TestViewRefusedWhenAuditFails proves a view whose audit row cannot be written answers the error
+// code and never reaches the volume: no row, no disclosure.
+func TestViewRefusedWhenAuditFails(t *testing.T) {
+	f := newSealedFix(t)
+	f.failAuditInserts(t, auditSealedView)
+	for _, u := range []string{filesURL(), contentURL()} {
+		rec, out := f.do(t, http.MethodGet, u, "", false)
+		if rec.Code != http.StatusInternalServerError || out.Code != string(ErrSealedViewFailed) {
+			t.Errorf("%s: status %d code %q, want 500 %s", u, rec.Code, out.Code, ErrSealedViewFailed)
+		}
+		if strings.Contains(rec.Body.String(), "hunter2") {
+			t.Errorf("%s: content returned without an audit row", u)
+		}
+	}
+	if f.docker.copies != 0 {
+		t.Errorf("CopyFromContainer called %d times without an audit row", f.docker.copies)
+	}
+}

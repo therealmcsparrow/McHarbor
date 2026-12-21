@@ -231,6 +231,22 @@ func (h *sealedHandler) viewError(w http.ResponseWriter, r *http.Request, err er
 	return false
 }
 
+// recordView writes the view row and returns false, having answered ErrSealedViewFailed, when the
+// insert fails: AuditLog.Log only logs a failed write, and no view may happen without its row.
+func (h *sealedHandler) recordView(w http.ResponseWriter, r *http.Request, e audit.Entry) bool {
+	user := auth.UserFromContext(r.Context())
+	var id, name string
+	if user != nil {
+		id, name = user.ID, user.Username
+	}
+	if err := h.app.AuditLog.RecordContext(r.Context(), id, name, e); err != nil {
+		h.logError("writing the sealed view audit row failed", err)
+		response.InternalErrorCode(w, r, ErrSealedViewFailed)
+		return false
+	}
+	return true
+}
+
 // HandleSealedFiles lists the files of a sealed mount, names and sizes only. The listing is a view:
 // it needs secrets.mount.view on the environment and a step-up window, and is audited first.
 // GET /api/secrets/sealed/{owner}/files?env=
@@ -240,8 +256,10 @@ func (h *sealedHandler) HandleSealedFiles(w http.ResponseWriter, r *http.Request
 		return
 	}
 	owner := chi.URLParam(r, "owner")
-	h.app.AuditLog.Log(r, audit.Entry{Action: auditSealedView, Severity: "warning", EntityType: "secret_mount",
-		EntityID: owner, EntityName: vol, Details: "env=" + response.ParseEnvID(r) + " op=list"})
+	if !h.recordView(w, r, audit.Entry{Action: auditSealedView, Severity: "warning", EntityType: "secret_mount",
+		EntityID: owner, EntityName: vol, Details: "env=" + response.ParseEnvID(r) + " op=list"}) {
+		return
+	}
 	files, err := listSealedFiles(r.Context(), d, vol)
 	if !h.viewError(w, r, err) {
 		return
@@ -277,8 +295,10 @@ func (h *sealedHandler) HandleSealedContent(w http.ResponseWriter, r *http.Reque
 	if !ok {
 		return
 	}
-	h.app.AuditLog.Log(r, audit.Entry{Action: auditSealedView, Severity: "warning", EntityType: "secret_mount",
-		EntityID: owner, EntityName: vol, Details: "env=" + envID + " op=read path=" + rel})
+	if !h.recordView(w, r, audit.Entry{Action: auditSealedView, Severity: "warning", EntityType: "secret_mount",
+		EntityID: owner, EntityName: vol, Details: "env=" + envID + " op=read path=" + rel}) {
+		return
+	}
 	body, err := readSealedFile(r.Context(), d, vol, rel)
 	if !h.viewError(w, r, err) {
 		return

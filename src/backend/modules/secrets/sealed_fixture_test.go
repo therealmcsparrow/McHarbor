@@ -239,3 +239,12 @@ func (f *sealedFix) auditDetails(t *testing.T, action string) string {
 	}
 	return details
 }
+
+// failAuditInserts makes every audit insert of action fail, as a full disk or a locked database would.
+func (f *sealedFix) failAuditInserts(t *testing.T, action string) {
+	t.Helper()
+	if _, err := f.db.Exec(`CREATE TRIGGER fail_sealed_audit BEFORE INSERT ON audit_logs
+		WHEN NEW.action = '` + action + `' BEGIN SELECT RAISE(ABORT, 'audit write refused'); END`); err != nil {
+		t.Fatal(err)
+	}
+}
