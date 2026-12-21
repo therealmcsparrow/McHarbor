@@ -36,13 +36,14 @@ func TestGitOpsRoutesDeclared(t *testing.T) {
 		owned[p.Key] = true
 	}
 	wantAudit := map[string]string{
-		"POST /api/kubernetes/gitops/argocd/applications/{namespace}/{name}/sync":    auditArgoSynced,
-		"POST /api/kubernetes/gitops/argocd/applications/{namespace}/{name}/refresh": auditArgoRefreshed,
-		"PUT /api/kubernetes/gitops/argocd/settings":                                 auditArgoSettingsUpdated,
-		"DELETE /api/kubernetes/gitops/argocd/settings":                              auditArgoSettingsRemoved,
-		"POST /api/kubernetes/gitops/flux/{kind}/{namespace}/{name}/reconcile":       auditFluxReconciled,
-		"POST /api/kubernetes/gitops/flux/{kind}/{namespace}/{name}/suspend":         auditFluxSuspended,
-		"POST /api/kubernetes/gitops/flux/{kind}/{namespace}/{name}/resume":          auditFluxResumed,
+		"POST /api/kubernetes/gitops/argocd/applications/{namespace}/{name}/sync":        auditArgoSynced,
+		"POST /api/kubernetes/gitops/argocd/applications/{namespace}/{name}/refresh":     auditArgoRefreshed,
+		"POST /api/kubernetes/gitops/argocd/applications/{namespace}/{name}/diff/reveal": auditArgoValuesRevealed,
+		"PUT /api/kubernetes/gitops/argocd/settings":                                     auditArgoSettingsUpdated,
+		"DELETE /api/kubernetes/gitops/argocd/settings":                                  auditArgoSettingsRemoved,
+		"POST /api/kubernetes/gitops/flux/{kind}/{namespace}/{name}/reconcile":           auditFluxReconciled,
+		"POST /api/kubernetes/gitops/flux/{kind}/{namespace}/{name}/suspend":             auditFluxSuspended,
+		"POST /api/kubernetes/gitops/flux/{kind}/{namespace}/{name}/resume":              auditFluxResumed,
 	}
 	seen := 0
 	for _, r := range m.Contribs.Routes {
@@ -79,8 +80,8 @@ func TestGitOpsRoutesDeclared(t *testing.T) {
 			t.Errorf("%s is gated by %q, want %s", id, r.Requires, permGitOpsManage)
 		}
 	}
-	if seen != 12 {
-		t.Errorf("%d GitOps routes declared, want 12", seen)
+	if seen != 13 {
+		t.Errorf("%d GitOps routes declared, want 13", seen)
 	}
 }
 

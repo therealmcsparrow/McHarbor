@@ -330,8 +330,10 @@ func (c *azureClient) TestSteps(ctx context.Context, cfg map[string]string) ([]p
 			if err != nil {
 				return err
 			}
-			defer func() { _ = rc.Close() }()
 			b, err := io.ReadAll(io.LimitReader(rc, 1<<10))
+			if cerr := rc.Close(); err == nil {
+				err = cerr
+			}
 			if err != nil {
 				return classify(s.cfg, err)
 			}

@@ -16,6 +16,14 @@ convention carry a date only.
 - `screens/security/governance/approvals.md` — a deny scoped to one resource (a stack or a container by resource ID) is now refused by the approval gate at once with 403; nothing is queued. It no longer says such a request is queued and refused at replay.
 - `api/conventions/permissions.md` — "Per-user deny overrides": background work acting as a user (scheduled drains, data-root moves, build registry logins and redeploys, push delivery, pull-request previews, unattended `Authorize`) honours a deny and break-glass never sets it aside; the approval gate resolves the resource first; stack checks read a deny written for the stack resource; the stack list and update check leave out a denied stack; `TestModuleChecksHonourPerUserDenies`; the stack-scoped deny limit now names what still counts the stack (the dashboard figure).
 
+## 2026-12-20 23:58 — McHarbor 2026.12.03 — Plugin nits: wake tokens, shipper environment, Helm reveal
+
+### Changed
+- `ingress/README.md` — the Caddyfile references each wake token by file instead of containing it; version 2026.12.05.
+- `plugins/logging/loki/README.md` — the socket proxy removes `Config.Env` from container inspect, so that known limit is gone.
+- `kubernetes/gitops.md`, `kubernetes/README.md` — **Reveal Helm values**, its route, permission, audit action and CLI command; route count 39; version 2026.12.03.
+- `plugins/storage/azure-blob/README.md` — version 2026.12.02.
+
 ## 2026-12-20 23:36 — McHarbor 2026.12.03 — Importer: Portainer Swarm and Kubernetes stacks, stopped
 
 ### Added

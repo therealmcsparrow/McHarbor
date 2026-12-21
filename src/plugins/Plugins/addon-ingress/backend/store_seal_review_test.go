@@ -103,7 +103,7 @@ func TestARouteWithAnUnreadableWakeTokenCanBeDeletedAndParkedAgain(t *testing.T)
 	if strings.Contains(cfg, bad) || strings.Contains(block, "header_up X-McHarbor-Wake") {
 		t.Errorf("the unreadable token reached the config:\n%s", block)
 	}
-	if !strings.Contains(hostBlock(cfg, "api.shop.example.com"), "header_up X-McHarbor-Wake "+testWakeToken) {
+	if !strings.Contains(hostBlock(cfg, "api.shop.example.com"), "header_up X-McHarbor-Wake {file./etc/caddy/wake/") {
 		t.Error("the readable route lost its token")
 	}
 
@@ -189,9 +189,17 @@ func TestStoredConfigNeverContainsTheWakeToken(t *testing.T) {
 	if _, err := g.h.svc.Sleep(ctx, "env1", SleepRequest{Project: "shop", WakeURL: "http://mcharbor:8705/api/stack-wake", Token: testWakeToken}); err != nil {
 		t.Fatal(err)
 	}
-	// The applied config does carry the token: that is what Caddy needs.
-	if !strings.Contains(lastConfig(t, g), testWakeToken) {
-		t.Fatal("setup: the applied config has no token")
+	// The applied config only references the token file; the token itself goes to the controller's 0600 file.
+	if strings.Contains(lastConfig(t, g), testWakeToken) {
+		t.Fatal("the applied config carries the plaintext token")
+	}
+	if len(g.eng.wake) == 0 {
+		t.Fatal("no wake token file was written to the controller")
+	}
+	for id, tok := range g.eng.wake {
+		if tok != testWakeToken || !strings.Contains(lastConfig(t, g), "{file./etc/caddy/wake/"+id+"}") {
+			t.Fatalf("wake file %s = %q, want the token and a reference in the config", id, tok)
+		}
 	}
 	st := g.h.svc.st
 	if raw := rawLastGood(t, st, "env1"); strings.Contains(raw, testWakeToken) || !strings.HasPrefix(raw, "enc:") {
@@ -199,7 +207,7 @@ func TestStoredConfigNeverContainsTheWakeToken(t *testing.T) {
 	}
 	// It still reads back whole, for the rollback path.
 	c, err := st.controller(ctx, "env1")
-	if err != nil || c == nil || !strings.Contains(c.LastGood, "header_up X-McHarbor-Wake "+testWakeToken) {
+	if err != nil || c == nil || !strings.Contains(c.LastGood, "header_up X-McHarbor-Wake {file./etc/caddy/wake/") || strings.Contains(c.LastGood, testWakeToken) {
 		t.Fatalf("controller() = (%v, %v), want the opened config", c, err)
 	}
 }

@@ -23,6 +23,8 @@ The list button on a row opens the out-of-sync resources. **Show field differenc
 
 The field diff is computed by McHarbor from Argo CD's `targetState` and `liveState`. Fields that only exist on the live object (defaults, status, server-written metadata) are not listed. A Secret is reported as differing or not, and its values are never shown. Helm values are listed by path as changed, never with their content: `spec.source(s).helm.values`, `valuesObject`, `parameters` and `fileParameters` of an Argo CD Application, and `spec.values` and `valuesFrom` of a Flux HelmRelease, because they routinely carry credentials.
 
+**Reveal Helm values** (shown beside **Show field differences** when some values are hidden) asks for the same diff with the Helm values shown. It needs `kubernetes.gitops.manage`, is a `POST .../diff/reveal` and is audited every time. Values under keys whose name reads as a credential (password, token, secret, key, certificate and similar) stay hidden even then, in `valuesObject`, in `spec.values`, in the text of `helm.values` and in `parameters` whose name is such a key. A `helm.values` document that does not parse as YAML stays hidden whole. `mcharbor k8s argocd diff-reveal <namespace> <name>` is the CLI form.
+
 ### Flux
 
 One row per `kustomizations.kustomize.toolkit.fluxcd.io` and `helmreleases.helm.toolkit.fluxcd.io` object:
@@ -122,7 +124,7 @@ Leave out `patch` for a read-only view.
 | Key | Scope | Presets | Gates |
 |---|---|---|---|
 | `kubernetes.view` | env | viewer, editor, operator | Every read, including the field diff |
-| `kubernetes.gitops.manage` | env | operator | Sync, refresh, reconcile, suspend, resume. Separate from `kubernetes.manage`: a role that may scale a deployment does not thereby push Git's state or stop reconciliation |
+| `kubernetes.gitops.manage` | env | operator | Sync, refresh, reveal Helm values in the diff, reconcile, suspend, resume. Separate from `kubernetes.manage`: a role that may scale a deployment does not thereby push Git's state or stop reconciliation |
 | `kubernetes.delete` | env | operator | Also required for a sync with prune |
 | `kubernetes.clusters.manage` | global | none | The Argo CD connection |
 
@@ -132,6 +134,7 @@ Leave out `patch` for a read-only view.
 |---|---|
 | `plugin.kubernetes.argocd.synced` | warning with prune, otherwise success; records the path (`via`), prune and revision |
 | `plugin.kubernetes.argocd.refreshed` | success |
+| `plugin.kubernetes.argocd.values_revealed` | warning; records the cluster, application and how many Helm-value fields were shown, never a value |
 | `plugin.kubernetes.flux.reconciled` | success |
 | `plugin.kubernetes.flux.suspended` | warning |
 | `plugin.kubernetes.flux.resumed` | success |

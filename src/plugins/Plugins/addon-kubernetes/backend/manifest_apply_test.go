@@ -88,6 +88,7 @@ func TestManifestApplierRefusesEscalation(t *testing.T) {
 		"no capabilities at all":   {", capabilities: {drop: [ALL]}}", "}"},
 		"another image":            {"image: grafana/alloy:v1.17.0@", "image: evil/alloy:v1.17.0@"},
 		"alloy by tag only":        {"image: grafana/alloy:v1.17.0@sha256:41c41849989b7e054ccbadc17938ee1e5592fe26bfbc56ef3ffc109c0b0b2739", "image: grafana/alloy:v1.17.0"},
+		"another alloy digest":     {"@sha256:41c41849989b7e054ccbadc17938ee1e5592fe26bfbc56ef3ffc109c0b0b2739", "@sha256:0000000000000000000000000000000000000000000000000000000000000000"},
 		"apparmor annotation":      {"  template:\n    spec:", "  template:\n    metadata: {annotations: {container.apparmor.security.beta.kubernetes.io/alloy: unconfined}}\n    spec:"},
 		"seccomp annotation":       {"  template:\n    spec:", "  template:\n    metadata: {annotations: {seccomp.security.alpha.kubernetes.io/pod: unconfined}}\n    spec:"},
 		"template metadata extra":  {"  template:\n    spec:", "  template:\n    metadata: {namespace: kube-system}\n    spec:"},

@@ -35,7 +35,8 @@
     "errors": {
       "loadFailed": "Impossible de lire les objets GitOps",
       "detailFailed": "Impossible de lire l'application",
-      "diffFailed": "Impossible de lire les différences de champs depuis Argo CD"
+      "diffFailed": "Impossible de lire les différences de champs depuis Argo CD",
+      "revealFailed": "Impossible d'afficher les valeurs Helm"
     },
     "status": {
       "inSync": "Synchronisé",
@@ -100,6 +101,8 @@
       "prune": "Serait élaguée",
       "showDiff": "Afficher les différences de champs",
       "hideDiff": "Masquer les différences de champs",
+      "reveal": "Afficher les valeurs Helm",
+      "revealNote": "Les valeurs Helm sont affichées. Les valeurs sous des clés nommées comme un mot de passe, un jeton, un secret ou une clé restent masquées. Cet affichage est consigné dans le journal d'audit.",
       "diffUnavailable": "Ajoutez un jeton d'API Argo CD à la connexion Argo CD de ce cluster pour voir quels champs diffèrent. Sans lui, seules les ressources sont listées.",
       "diffEmpty": "Argo CD ne signale aucune différence de champ.",
       "redacted": "Ceci est un Secret : ses valeurs ne sont jamais affichées.",
@@ -107,6 +110,7 @@
       "extra": "Absent de Git",
       "notSet": "(non défini)",
       "valueHidden": "(valeur Helm modifiée, contenu masqué)",
+      "valueMasked": "(identifiant, contenu masqué)",
       "target": "Git",
       "live": "En direct",
       "truncated": "Il existe plus de différences que celles listées."

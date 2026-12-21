@@ -35,7 +35,8 @@
     "errors": {
       "loadFailed": "Die GitOps-Objekte konnten nicht gelesen werden",
       "detailFailed": "Die Anwendung konnte nicht gelesen werden",
-      "diffFailed": "Die Feldunterschiede konnten nicht aus Argo CD gelesen werden"
+      "diffFailed": "Die Feldunterschiede konnten nicht aus Argo CD gelesen werden",
+      "revealFailed": "Die Helm-Werte konnten nicht angezeigt werden"
     },
     "status": {
       "inSync": "Synchron",
@@ -100,6 +101,8 @@
       "prune": "Würde bereinigt",
       "showDiff": "Feldunterschiede anzeigen",
       "hideDiff": "Feldunterschiede ausblenden",
+      "reveal": "Helm-Werte anzeigen",
+      "revealNote": "Die Helm-Werte werden angezeigt. Werte unter Schlüsseln, die wie ein Passwort, Token, Secret oder Key benannt sind, bleiben verborgen. Diese Ansicht wird im Audit-Log protokolliert.",
       "diffUnavailable": "Fügen Sie der Argo-CD-Verbindung dieses Clusters ein Argo-CD-API-Token hinzu, um zu sehen, welche Felder abweichen. Ohne Token werden nur die Ressourcen aufgeführt.",
       "diffEmpty": "Argo CD meldet keine Feldunterschiede.",
       "redacted": "Dies ist ein Secret: Seine Werte werden nie angezeigt.",
@@ -107,6 +110,7 @@
       "extra": "Nicht in Git",
       "notSet": "(nicht gesetzt)",
       "valueHidden": "(Helm-Wert geändert, Inhalt verborgen)",
+      "valueMasked": "(Zugangsdaten, Inhalt verborgen)",
       "target": "Git",
       "live": "Ist-Zustand",
       "truncated": "Es gibt mehr Unterschiede als aufgeführt."

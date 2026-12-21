@@ -9,7 +9,7 @@ slug:     "addon-kubernetes"
 # uninstall still finds them.
 table_prefix: "plugin_kubernetes_"
 name:     "Kubernetes"
-version:  "2026.12.02"
+version:  "2026.12.03"
 author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"
@@ -510,6 +510,12 @@ contributes:
     - method: GET
       path: "/api/kubernetes/gitops/argocd/applications/{namespace}/{name}/diff"
       requires_permission: "kubernetes.view"
+    - method: POST
+      path: "/api/kubernetes/gitops/argocd/applications/{namespace}/{name}/diff/reveal"
+      requires_permission: "kubernetes.gitops.manage"
+      audit_required: true
+      audit_action: "plugin.kubernetes.argocd.values_revealed"
+      audit_entity_type: "kubernetes_argocd_application"
     - method: POST
       path: "/api/kubernetes/gitops/argocd/applications/{namespace}/{name}/sync"
       requires_permission: "kubernetes.gitops.manage"
