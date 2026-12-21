@@ -113,10 +113,17 @@ if [ -f "$IMAGE" ] && cryptsetup isLuks "$IMAGE" 2>/dev/null && ! has_tpm_token;
     if mountpoint -q "$ROOT" && [ -f "$ROOT/$MARKER" ]; then
         die "$IMAGE holds a sealed root but has no TPM2 keyslot; refusing to rebuild it, run --uninstall first if that is intended"
     fi
-    echo "setup-tpm.sh: $IMAGE has no TPM2 keyslot (an earlier run stopped half way), rebuilding it"
-    systemctl stop "$(mount_unit)" 2>/dev/null || true
-    systemctl stop "systemd-cryptsetup@$NAME.service" 2>/dev/null || cryptsetup close "$NAME" 2>/dev/null || true
-    rm -f "$IMAGE"
+    if grep -q "^$NAME " /etc/crypttab 2>/dev/null; then
+        die "$IMAGE has no TPM2 keyslot but is listed in /etc/crypttab, so it may hold sealed data; refusing to rebuild it, run --uninstall first if that is intended"
+    fi
+    echo "setup-tpm.sh: $IMAGE has no TPM2 keyslot and was never put in service (an earlier run stopped half way), rebuilding it"
+    if mountpoint -q "$ROOT"; then
+        systemctl stop "$(mount_unit)" 2>/dev/null || umount "$ROOT" || die "could not unmount $ROOT, unmount it by hand and run this again"
+    fi
+    if [ -e "$MAPPER" ]; then
+        systemctl stop "systemd-cryptsetup@$NAME.service" 2>/dev/null || cryptsetup close "$NAME" || die "could not close $MAPPER, close it by hand and run this again"
+    fi
+    rm -f "$IMAGE" || die "could not remove $IMAGE"
 fi
 
 if [ ! -f "$IMAGE" ]; then
