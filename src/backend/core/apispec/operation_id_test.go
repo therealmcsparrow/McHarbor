@@ -28,3 +28,42 @@ func TestClosureHandlersGetPathBasedOperationIDs(t *testing.T) {
 		t.Fatalf("named handler id = %q, want stacksList (unchanged)", got)
 	}
 }
+
+// Two closures on one path with different verbs share the path-based name; the document must still
+// give each its own operationId (the second gets its verb), or the generated clients reject it.
+func TestClosureHandlersOnOnePathWithTwoVerbsGetDistinctOperationIDs(t *testing.T) {
+	reg := NewRegistry()
+	const closure = "x/modules/stacks.(*Handler).deployAsync.func1"
+	reg.Add(Operation{Method: "GET", Path: "/api/stacks/{name}/restart", Module: "stacks", Handler: closure})
+	reg.Add(Operation{Method: "POST", Path: "/api/stacks/{name}/restart", Module: "stacks", Handler: closure})
+	paths, _ := Document(reg, "test")["paths"].(map[string]any)
+	item, _ := paths["/api/stacks/{name}/restart"].(map[string]any)
+	ids := map[string]bool{}
+	for _, verb := range []string{"get", "post"} {
+		obj, _ := item[verb].(map[string]any)
+		id, _ := obj["operationId"].(string)
+		if id == "" || ids[id] {
+			t.Fatalf("%s operationId %q is empty or repeats one already given (%v)", verb, id, ids)
+		}
+		ids[id] = true
+	}
+	if !ids["stacksRestart"] {
+		t.Fatalf("operationIds %v, want one of them stacksRestart", ids)
+	}
+}
+
+// A closure on a path with no literal segment beyond the module (or no path at all) has no
+// path-based name; it falls back to the verb so the id is never just the module or empty.
+func TestClosureHandlerOnAnEmptyPathFallsBackToTheVerb(t *testing.T) {
+	for _, c := range []struct{ method, path, module, want string }{
+		{"POST", "/api/stacks", "stacks", "stacksPost"},
+		{"GET", "/api/stacks/{name}", "stacks", "stacksGet"},
+		{"DELETE", "", "stacks", "stacksDelete"},
+		{"PUT", "", "", "put"},
+	} {
+		got := operationID(Operation{Method: c.method, Path: c.path, Module: c.module, Handler: "x/modules/stacks.glob..func3"})
+		if got != c.want {
+			t.Fatalf("%s %q in %q: operationId %q, want %q", c.method, c.path, c.module, got, c.want)
+		}
+	}
+}

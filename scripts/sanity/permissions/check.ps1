@@ -194,10 +194,11 @@ foreach ($f in @(Get-SanityFiles -Root $Root -Paths $routesScope -Include @('rou
   foreach ($gf in @(Get-ChildItem -LiteralPath (Split-Path -Parent $f.Full) -Filter '*.go' -File | Where-Object { $_.Name -notlike '*_test.go' })) {
     foreach ($cm in [regex]::Matches((Get-SanityText $gf.FullName), '(?m)^\s*(?:const\s+)?(\w+)\s*=\s*"((?:[^"\\]|\\.)*)"')) { $pkgConsts[$cm.Groups[1].Value] = $cm.Groups[2].Value }
   }
-  # Local variables holding a gate (manage := rbac.RequirePermission(...)) count as gates when used in r.With(manage)
+  # Local variables holding a gate (manage := rbac.RequirePermission(...)) count as gates when used in r.With(manage),
+  # in any argument position: r.With(usersManage, keysManage) is gated by both.
   $gateVars = @([regex]::Matches((Get-SanityText $f.Full), '(?m)^\s*(\w+)\s*:?=\s*rbac\.' + $gate) | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
   $fileGate = $gate
-  if ($gateVars.Count) { $fileGate = $gate + '|\.With\((' + (($gateVars | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')\b' }
+  if ($gateVars.Count) { $fileGate = $gate + '|\.With\(([^()]*,\s*)?(' + (($gateVars | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')\b' }
   $depth = 0; $covered = @()
   for ($i = 0; $i -lt $lines.Length; $i++) {
     $line = $lines[$i]
@@ -410,8 +411,13 @@ foreach ($f in @(Get-SanityFiles -Root $Root -Paths $routesScope -Include @('rou
     if ($line -notmatch '^\s*\w+\s*:?=\s*rbac\.') {
       foreach ($m in [regex]::Matches($line, $gateUseRx)) { $uses += @{ Global = ($m.Groups[1].Value -eq 'Global'); Const = $m.Groups[2].Value; GlobalGate = (($m.Groups[1].Value -eq 'Global') -and ($line -match $globalGateRx)) } }
     }
-    foreach ($vm in [regex]::Matches($line, '\.With\((\w+)\)')) {
-      if ($gateVarMap.ContainsKey($vm.Groups[1].Value)) { $uses += $gateVarMap[$vm.Groups[1].Value] }
+    # Every argument of .With(...) counts: r.With(usersManage, keysManage) applies both gates. A nested
+    # call's own arguments (rbac.RequirePermission(app.RBACService, ...)) are never a bare gate variable.
+    foreach ($vm in [regex]::Matches($line, '\.With\(((?:[^()]|\([^()]*\))*)\)')) {
+      foreach ($arg in ($vm.Groups[1].Value -split ',')) {
+        $name = $arg.Trim()
+        if ($gateVarMap.ContainsKey($name)) { $uses += $gateVarMap[$name] }
+      }
     }
     if ($uses.Count -gt 0) {
       $paths = @($permVerbRx.Matches($line) | ForEach-Object { (($prefix + $_.Groups[2].Value) -replace '/+', '/') })

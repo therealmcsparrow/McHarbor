@@ -82,6 +82,7 @@ func (s *Service) SetRBAC(r *rbac.Service) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.rbacSvc = r.DenyAware()
+	s.unattendedRBACSvc = r.UnattendedChecker()
 }
 
 // SetPermissionChecker installs an alternative checker. Used by tests; the
@@ -90,6 +91,7 @@ func (s *Service) SetPermissionChecker(c permissionChecker) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.rbacSvc = c
+	s.unattendedRBACSvc = c
 }
 
 // SetAudit wires the audit logger. A teardown the reaper performs on its own
@@ -125,6 +127,14 @@ func (s *Service) rbac() permissionChecker {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return s.rbacSvc
+}
+
+// unattendedRBAC is the checker for work no session stands behind (a webhook-provisioned preview,
+// a route lease): a per-user deny still refuses, and break-glass never sets it aside.
+func (s *Service) unattendedRBAC() permissionChecker {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.unattendedRBACSvc
 }
 
 func (s *Service) audit() *audit.Logger {
@@ -341,7 +351,7 @@ func (s *Service) provisionPreview(ctx context.Context, pipeline *Pipeline, prev
 		s.failPreview(ctx, preview, "no preview owner is configured on this pipeline, so environments.manage cannot be checked against a real principal")
 		return
 	}
-	checker := s.rbac()
+	checker := s.unattendedRBAC()
 	if checker == nil {
 		s.failPreview(ctx, preview, "permission checking is unavailable, refusing to create an environment")
 		return
