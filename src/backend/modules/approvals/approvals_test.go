@@ -42,7 +42,7 @@ func (a allowAll) RouteDecision(_ *http.Request, userID, _ string, _ rbac.Permis
 func (a allowAll) RouteDecisionAny(_ *http.Request, userID, _ string, _ ...rbac.Permission) (bool, error) {
 	return a.allowed[userID], nil
 }
-func (a allowAll) HasStackPermissionUnlessDenied(_ context.Context, userID, _, _ string, _ rbac.Permission) (bool, error) {
+func (a allowAll) StackRouteDecision(_ *http.Request, userID, _, _ string, _ rbac.Permission) (bool, error) {
 	return a.allowed[userID], nil
 }
 

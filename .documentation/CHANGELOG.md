@@ -10,6 +10,12 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-21 01:48 — McHarbor 2026.12.03 — Per-user denies: approval gate, background work, stack lists
+
+### Changed
+- `screens/security/governance/approvals.md` — a deny scoped to one resource (a stack or a container by resource ID) is now refused by the approval gate at once with 403; nothing is queued. It no longer says such a request is queued and refused at replay.
+- `api/conventions/permissions.md` — "Per-user deny overrides": background work acting as a user (scheduled drains, data-root moves, build registry logins and redeploys, push delivery, pull-request previews, unattended `Authorize`) honours a deny and break-glass never sets it aside; the approval gate resolves the resource first; stack checks read a deny written for the stack resource; the stack list and update check leave out a denied stack; `TestModuleChecksHonourPerUserDenies`; the stack-scoped deny limit now names what still counts the stack (the dashboard figure).
+
 ## 2026-12-20 23:58 — McHarbor 2026.12.03 — Plugin nits: wake tokens, shipper environment, Helm reveal
 
 ### Changed

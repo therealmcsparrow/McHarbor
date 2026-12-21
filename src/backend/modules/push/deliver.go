@@ -59,7 +59,7 @@ func (s *Service) userMay(ctx context.Context, userID string, aud Audience) bool
 	if s.rbac == nil {
 		return false
 	}
-	ok, err := s.rbac.HasPermission(ctx, userID, aud.EnvID, aud.Permission)
+	ok, err := s.rbac.HasPermissionUnattended(ctx, userID, aud.EnvID, aud.Permission)
 	if err != nil {
 		s.logger.Error("push: permission check failed", "user", userID, "permission", aud.Permission, "error", err)
 		return false

@@ -308,7 +308,7 @@ func (s *Service) creatorMayUseRegistries(ctx context.Context, d *storedDefiniti
 const registryViewPermission rbac.Permission = "registry.view"
 
 // registryUseFor answers whether userID, acting unattended, may use stored registry logins:
-// an active user whose global grants hold registry.view and whom no ABAC policy denies.
+// an active user whose global grants hold registry.view and whom no ABAC policy or per-user deny refuses.
 // A nil RBAC service yields a nil check, which buildxAuths reads as no.
 func registryUseFor(rb *rbac.Service, store *Store) func(ctx context.Context, userID string) (bool, error) {
 	if rb == nil || store == nil {
@@ -323,7 +323,7 @@ func registryUseFor(rb *rbac.Service, store *Store) func(ctx context.Context, us
 			ResourceType: "registry", Unattended: true}); matched && !allow {
 			return false, nil
 		}
-		return rb.HasPermission(ctx, userID, "", registryViewPermission)
+		return rb.HasPermissionUnattended(ctx, userID, "", registryViewPermission)
 	}
 }
 

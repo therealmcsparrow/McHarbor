@@ -88,8 +88,17 @@ export function PolicyEditorDialog({ open: isOpen, onOpenChange, initial, onSubm
     const start = el?.selectionStart ?? form.expression.length;
     const end = el?.selectionEnd ?? form.expression.length;
     const expression = form.expression.slice(0, start) + text + form.expression.slice(end);
+    const caret = start + text.length;
+    // An insert that leaves the text as it was (the selection replaced by itself) triggers no
+    // layout effect, so the caret is placed now; a pending one would jump on the next keystroke.
+    if (expression === form.expression) {
+      pendingCaret.current = null;
+      el?.focus();
+      el?.setSelectionRange(caret, caret);
+      return;
+    }
     setForm({ ...form, expression });
-    pendingCaret.current = start + text.length;
+    pendingCaret.current = caret;
   };
 
   // Restore the caret synchronously after the inserted text is rendered, so a
