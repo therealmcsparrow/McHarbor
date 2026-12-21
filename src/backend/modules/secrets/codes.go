@@ -181,7 +181,7 @@ var vaultMessages = i18n.Messages{
 }
 
 func init() {
-	if err := i18n.ModuleMessages.RegisterModule("secrets", vaultMessages, sourceMessages, vaultUXMessages, folderMessages, policyMessages, moveReviewMessages); err != nil {
+	if err := i18n.ModuleMessages.RegisterModule("secrets", vaultMessages, sourceMessages, vaultUXMessages, folderMessages, policyMessages, moveReviewMessages, sealedMessages); err != nil {
 		panic(err) // panic-ok: a code two owners claim, or one missing a language, must abort start-up
 	}
 }

@@ -9,6 +9,7 @@ import (
 
 	approvalsc "github.com/therealmcsparrow/mcharbor/core/contracts/approvals"
 	coordc "github.com/therealmcsparrow/mcharbor/core/contracts/coordinator"
+	sealedc "github.com/therealmcsparrow/mcharbor/core/contracts/sealedsecrets"
 	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/router"
@@ -24,6 +25,7 @@ import (
 func init() {
 	module.Register(module.New("secrets", func(r module.Registrar) error {
 		module.Require(r, router.AppKey)
+		module.Provide(r, sealedc.Key)
 		module.Optional(r, stacksc.Key)
 		module.Optional(r, coordc.Key)
 		module.Optional(r, approvalsc.ProposerKey)
@@ -45,6 +47,9 @@ func init() {
 			var proposer approvalsc.Proposer
 			if p, perr := module.Get(s, approvalsc.ProposerKey); perr == nil {
 				proposer = p
+			}
+			if err := module.Set[sealedc.Port](s, sealedc.Key, newSealedPort(app)); err != nil {
+				return err
 			}
 			Mount(app, proposer)
 			atrestCtx, cancelAtrest := context.WithTimeout(ctx, 2*time.Minute)
