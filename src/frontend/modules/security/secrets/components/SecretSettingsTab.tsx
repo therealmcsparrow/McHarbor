@@ -20,6 +20,7 @@ import { Spinner } from '@resources/components/ui/Spinner';
 import { Switch } from '@resources/components/ui/Switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@resources/components/ui/Tooltip';
 import { PERM } from '@core/auth/permissionKeys';
+import { BackupKeyPanel } from '@resources/components/secrets/BackupKeyPanel';
 import { usePermissionGate } from '@resources/hooks/usePermissionGate';
 import { useSecretSettings, useStepUp, useUpdateSecretSettings } from '@resources/hooks/useSecrets';
 
@@ -89,6 +90,7 @@ export function SecretSettingsTab() {
         </Tooltip>
       </div>
       {gate.denied && <p className="text-xs text-muted-foreground">{gate.reason}</p>}
+      <BackupKeyPanel />
       {!confirming && update.isError && (
         <p role="alert" className="text-xs text-destructive">
           {update.error.message}

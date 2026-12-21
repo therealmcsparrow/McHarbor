@@ -7,6 +7,7 @@ import type { VolumeInfo } from '@core/types/docker';
 import { isProtectedVolume } from '@core/utils/protection';
 import { Card, CardContent, CardFooter } from '@resources/components/ui/Card';
 import { Badge } from '@resources/components/ui/Badge';
+import { SealedVolumeBadge } from '@resources/components/secrets/SealedVolumeBadge';
 import { Button } from '@resources/components/ui/Button';
 import { PlainButton } from '@resources/components/ui/PlainButton';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@resources/components/ui/Tooltip';
@@ -38,6 +39,7 @@ export function VolumeCard({ volume, onRemove, onOpen }: VolumeCardProps) {
             >
               {volume.Name}
             </PlainButton>
+            {volume.sealed && <SealedVolumeBadge />}
             {locked && (
               <Badge variant="secondary" className="shrink-0 gap-1 px-1.5 py-0 text-[9px]">
                 <IconLock className="size-3" />

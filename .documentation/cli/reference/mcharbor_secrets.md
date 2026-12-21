@@ -31,11 +31,14 @@ mcharbor secrets [flags]
 ### SEE ALSO
 
 * [mcharbor](mcharbor.md)	 - Operate McHarbor from a terminal or a CI job
+* [mcharbor secrets backup-key](mcharbor_secrets_backup-key.md)	 - The passphrase sealed volumes are encrypted with in container backups
 * [mcharbor secrets folder](mcharbor_secrets_folder.md)	 - Vault folders and who they grant access
 * [mcharbor secrets list](mcharbor_secrets_list.md)	 - List vault secrets (metadata only, never values)
+* [mcharbor secrets mount](mcharbor_secrets_mount.md)	 - Look inside the sealed secret mount of a stack or container
 * [mcharbor secrets move-review](mcharbor_secrets_move-review.md)	 - Read and clear the flag on a secret that was moved while in use
 * [mcharbor secrets policy](mcharbor_secrets_policy.md)	 - A secret's own policy: reveal mode, who may reveal or link it, what expiry does
 * [mcharbor secrets reveal](mcharbor_secrets_reveal.md)	 - Ask for, or withdraw, a second person's approval to reveal a two-person secret
+* [mcharbor secrets sealed-storage](mcharbor_secrets_sealed-storage.md)	 - Where an environment keeps its sealed secret volumes
 * [mcharbor secrets set](mcharbor_secrets_set.md)	 - Set a secret's expiry, rotation interval, tags or folder
 * [mcharbor secrets settings](mcharbor_secrets_settings.md)	 - Installation-wide vault settings
 * [mcharbor secrets source](mcharbor_secrets_source.md)	 - External secret managers the vault reads from

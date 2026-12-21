@@ -16,6 +16,7 @@ import {
 } from '@resources/hooks/useStacks';
 import { PromoteToSecretDialog } from '@resources/components/secrets/PromoteToSecretDialog';
 import { SecretUsagePanel } from '@resources/components/secrets/SecretUsagePanel';
+import { SealedMountsPanel } from '@resources/components/secrets/SealedMountsPanel';
 import { EnvironmentVarRow, type VaultNudgeProps } from './EnvironmentVarRow';
 import { useDismissVaultNudge, useMoveEnvToVault, useVaultNudges } from '../../hooks/useVaultNudges';
 import { EnvironmentTabEditor } from './EnvironmentTabEditor';
@@ -147,6 +148,7 @@ export function EnvironmentTab({ stackName, editing, readOnly = false }: Environ
       {importControls}
       <div className="mb-3">
         <SecretUsagePanel resourceType="stack" resourceId={stackName} environmentId={stack?.environmentId} />
+        {stack?.secretFileMode && <SealedMountsPanel owners={[stack.id]} environmentId={stack.environmentId} />}
       </div>
       <div className="overflow-hidden rounded-lg border border-border">
         <table className="w-full text-sm">

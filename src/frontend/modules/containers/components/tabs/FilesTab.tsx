@@ -10,6 +10,7 @@ import { useEnvironmentStore } from '@resources/stores/environment';
 import { usePermission } from '@core/auth/usePermission';
 import { PERM } from '@core/auth/permissionKeys';
 import type { FileEntry, ContainerMount } from '@core/types/docker';
+import { sealedOwnersOf } from '@resources/utils/sealed';
 import { QuickAccessCards } from './QuickAccessCards';
 import { FilesTabToolbar } from './FilesTabToolbar';
 import { FilesTabDialogs } from './FilesTabDialogs';
@@ -30,6 +31,7 @@ type FilesTabProps = {
 
 export function FilesTab({ containerId, isRunning, mounts, readOnly = false }: FilesTabProps) {
   const { t } = useTranslation('containers');
+  const sealedMounts = sealedOwnersOf(mounts).length > 0;
   const writePermission = useContainerHostSelfGate(containerId).exec(PERM.CONTAINERS_MANAGE);
   const envId = useEnvironmentStore((s) => s.currentId);
   const [currentPath, setCurrentPath] = useState('/');
@@ -113,6 +115,7 @@ export function FilesTab({ containerId, isRunning, mounts, readOnly = false }: F
 
   return (
     <div className="space-y-4">
+      {sealedMounts && <p className="text-xs text-muted-foreground">{t('sealed.files.note', { ns: 'secrets' })}</p>}
       <QuickAccessCards mounts={visibleMounts} currentPath={currentPath} onNavigate={navigateTo} />
 
       <div className="space-y-3">

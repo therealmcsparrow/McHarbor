@@ -32,6 +32,11 @@ export type ContainerBackupOption = {
   // partial is false for image and logs, which are all-or-nothing; the
   // UI renders those two-state instead of three-state.
   partial?: boolean;
+  /** A sealed secret volume: captured only encrypted under the backup passphrase, never selected by default. */
+  sealed?: boolean;
+  /** The option cannot be chosen; disabledReason is the i18n code why (no backup passphrase set, for one). */
+  disabled?: boolean;
+  disabledReason?: string;
 };
 
 export type ContainerBackupOptions = {
@@ -147,6 +152,10 @@ export type ContainerBackupRestoreInput = {
   id: string;
   secretKey?: string;
   restoreItems: string[];
+  /** The backup passphrase typed for sealed volumes; it wins over the stored key and is never kept. */
+  sealedPassphrase?: string;
+  /** Leave sealed volumes out; the next deploy recreates them from the vault. */
+  skipSealed?: boolean;
 };
 
 export type ContainerBackupUploadRestoreInput = {
@@ -175,6 +184,11 @@ export type ContainerBackupRestoreOption = {
   parentMount?: string;
   size?: number;
   truncated?: boolean;
+  /** A sealed mount in the archive: restored whole, with the passphrase it was encrypted under. */
+  sealed?: boolean;
+  /** The backup key id the archive names, and whether this instance still holds that key's passphrase. */
+  keyId?: string;
+  keyStored?: boolean;
 };
 
 export type ContainerBackupRestoreOptions = {
