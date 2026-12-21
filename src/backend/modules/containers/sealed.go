@@ -21,6 +21,7 @@ import (
 	containersc "github.com/therealmcsparrow/mcharbor/core/contracts/containers"
 	"github.com/therealmcsparrow/mcharbor/core/contracts/sealedsecrets"
 	"github.com/therealmcsparrow/mcharbor/core/docker"
+	"github.com/therealmcsparrow/mcharbor/core/helperctr"
 	"github.com/therealmcsparrow/mcharbor/core/secrets"
 )
 
@@ -227,4 +228,20 @@ func clearRematerialiseMark(ctx context.Context, envID, volume string) {
 	if err := (*p).ClearRematerialise(ctx, envID, volume); err != nil {
 		slog.Warn("clearing the sealed rematerialise mark failed", "env", envID, "volume", volume, "error", err)
 	}
+}
+
+// withClearHelperImage gives a TPM at-rest the pinned helper image its clear step runs: that step
+// needs a shell, which the container's own image may lack (distroless). When the helper image cannot be
+// had, the clear runs on the container's image as before, and refuses the deploy if that has no shell.
+func withClearHelperImage(ctx context.Context, cli *client.Client, at docker.AtRest) docker.AtRest {
+	if at.Mode != docker.AtRestTPM {
+		return at
+	}
+	img, err := helperctr.Resolve(ctx, cli)
+	if err != nil {
+		slog.Warn("sealed storage: helper image unavailable, clearing with the container's own image", "error", err)
+		return at
+	}
+	at.HelperImage = img
+	return at
 }

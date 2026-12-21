@@ -430,3 +430,27 @@ func TestIsSecretVolumeName(t *testing.T) {
 		t.Fatal("only names SecretVolumeName builds are secret volume names")
 	}
 }
+
+// TestMaterialiseTPMClearRunsOnHelperImage is final-review finding 4: the clear step is the one
+// root helper that runs a shell, so it runs the pinned helper image, not the stack's own image,
+// which may be distroless; the never-started helpers keep the stack's image.
+func TestMaterialiseTPMClearRunsOnHelperImage(t *testing.T) {
+	f := &fakeDocker{}
+	cli := fakeClient(t, f)
+	if _, err := MaterialiseSecretVolume(context.Background(), cli, "stk_A", "distroless:1",
+		map[string]string{"db": "x"}, AtRest{Mode: AtRestTPM, Root: "/sealed", HelperImage: "busybox:pinned"}); err != nil {
+		t.Fatal(err)
+	}
+	creates := f.find(http.MethodPost, "/containers/create")
+	if len(creates) != 4 {
+		t.Fatalf("creates = %d, want check, dir, clear and seed helpers", len(creates))
+	}
+	if !strings.Contains(creates[2].body, `"Image":"busybox:pinned"`) || !strings.Contains(creates[2].body, "-delete") {
+		t.Fatalf("clear helper must run the helper image: %s", creates[2].body)
+	}
+	for _, i := range []int{0, 1, 3} {
+		if !strings.Contains(creates[i].body, `"Image":"distroless:1"`) {
+			t.Fatalf("never-started helper %d must keep the stack image: %s", i, creates[i].body)
+		}
+	}
+}

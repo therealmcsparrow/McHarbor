@@ -117,7 +117,11 @@ func MaterialiseSecretVolume(
 		},
 	}
 	if at.Mode == AtRestTPM {
-		if err := ensureSealedDir(ctx, cli, image, at.Root, name); err != nil {
+		clearImage := at.HelperImage
+		if clearImage == "" {
+			clearImage = image
+		}
+		if err := ensureSealedDir(ctx, cli, image, clearImage, at.Root, name); err != nil {
 			return "", err
 		}
 		create.Driver = "local"

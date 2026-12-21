@@ -3440,6 +3440,7 @@ func (s *Service) resolveSecretsFor(
 	if err != nil {
 		return nil, "", err
 	}
+	at = withClearHelperImage(ctx, cli, at)
 	volumeName, err := docker.MaterialiseSecretVolume(ctx, cli, resourceID, image, plan.Files, at)
 	if err != nil {
 		return nil, "", err

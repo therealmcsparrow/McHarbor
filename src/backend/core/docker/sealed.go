@@ -55,6 +55,9 @@ var (
 type AtRest struct {
 	Mode string
 	Root string
+	// HelperImage is the pinned helper image the TPM clear step runs, since it needs a shell the
+	// stack's own image may lack; empty falls back to the stack's image.
+	HelperImage string
 }
 
 // VolumeInspector is the one Docker call CheckSealedMounts needs, so tests can
@@ -183,9 +186,9 @@ func createRootHelper(ctx context.Context, cli *sdkclient.Client, image, root st
 	return helper.ID, cleanup, nil
 }
 
-// ensureSealedDir creates the per-volume directory (0700, root) under the
-// sealed root through a helper, so the bind volume has a device to point at.
-func ensureSealedDir(ctx context.Context, cli *sdkclient.Client, image, root, name string) error {
+// ensureSealedDir creates the per-volume directory (0700, root) under the sealed root through a
+// never-started helper of image, then empties it with a clearImage helper, which runs a shell.
+func ensureSealedDir(ctx context.Context, cli *sdkclient.Client, image, clearImage, root, name string) error {
 	helperID, cleanup, err := createRootHelper(ctx, cli, image, root)
 	if err != nil {
 		return err
@@ -208,12 +211,12 @@ func ensureSealedDir(ctx context.Context, cli *sdkclient.Client, image, root, na
 	if _, err := cli.CopyToContainer(ctx, helperID, sdkclient.CopyToContainerOptions{DestinationPath: sealedRootPath, Content: &buf}); err != nil {
 		return fmt.Errorf("creating sealed dir %s under %s: %w", name, root, err)
 	}
-	return clearSealedDir(ctx, cli, image, root, name)
+	return clearSealedDir(ctx, cli, clearImage, root, name)
 }
 
 // clearSealedDir empties the per-volume directory, keeping the 0700 directory
 // itself, so a recreate never leaves a retired secret's old value on the host.
-// It is the one helper that actually runs and needs find in the image; if it
+// It is the one helper that actually runs, so its image is the pinned helper (a shell and find); if it
 // cannot clear the directory the deploy is refused rather than seeded over it.
 func clearSealedDir(ctx context.Context, cli *sdkclient.Client, image, root, name string) error {
 	// The directory name is built by SecretVolumeName, which only emits
