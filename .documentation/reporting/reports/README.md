@@ -113,7 +113,7 @@ leaves that part "not assessed".
 | `ha-posture` | `/api/cluster/status`, `/api/cluster/readiness`; failover history from `/api/audit` | `cluster.view`, `audit.view` |
 | `itsm-integration` | `/api/itsm/links`, `/api/itsm/channels` | `alerts.view`, `communications.view` |
 | `change-approvals` | `/api/approvals`, `…/rules`, `…/categories`; `/api/elevations/all` | `approvals.view`; `users.manage` for elevations |
-| `secrets-hygiene` | `/api/secrets`, `…/{id}/versions`, `…/{id}/impact`, `/api/leakscan/findings?status=open` | `secrets.view`; `leakscan.view` for the *Leaks* section |
+| `secrets-hygiene` | `/api/secrets`, `…/{id}/versions`, `…/{id}/impact`, `/api/leakscan/findings?status=open`, `/api/secrets/sources/inventory`, `/api/secrets/sources/dangling` | `secrets.view` (the *dangling* read needs it installation-wide); `leakscan.view` for the *Leaks* section |
 | `workflow-automation` | `/api/workflows`, `/api/workflows/runs` | `workflows.view` |
 | `webhook-delivery` | `/api/webhooks`, `/api/webhooks/{id}/deliveries` | `webhooks.view` |
 | `compliance-posture` | `/api/compliance/posture?redact=1` | `compliance.view` |
@@ -127,7 +127,10 @@ What these reports never read or print:
   **Protected secrets**: each secret with a policy of its own, its reveal mode (*Two people* or
   *Never*), the approvals a reveal needs, how many principals narrow who may reveal and who may
   link, the expiry action and whether a loosening awaits approval. A host without per-secret
-  policies adds no table.
+  policies adds no table. It also lists the external secret sources and a section named
+  **References to removed secret sources**: each stack, container or workflow whose saved
+  `ext://` reference names a source that was removed or renamed, with why. It prints names and
+  ids only; an unreadable list prints nothing rather than "none".
 - **Webhook Delivery** prints an endpoint as scheme and host only. It never prints the path,
   the query string, the signing secret, the payload or the response body.
 - **Instance Disaster Recovery Readiness** never calls the export download or the key-file

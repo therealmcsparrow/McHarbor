@@ -205,7 +205,7 @@ func (f *SourceFetcher) ExternalApproved(ctx context.Context, ref coresecrets.Ex
 func (f *SourceFetcher) RevokeExternal(ctx context.Context, ref coresecrets.ExternalRef, res coresecrets.ExternalResource) error {
 	src, err := f.store.ByRef(ctx, ref.Source)
 	if errors.Is(err, ErrSourceNotFound) {
-		return nil
+		return f.store.ClearOrphan(ctx, ref.Raw, res)
 	}
 	if err != nil {
 		return err

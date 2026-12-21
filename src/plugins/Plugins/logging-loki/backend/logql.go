@@ -41,6 +41,28 @@ type queryRequest struct {
 	Mode   string            `json:"mode"`
 	Limit  int               `json:"limit"`
 	Cursor string            `json:"cursor"`
+	// Since is a duration such as 1h that stands for the range ending now, for a caller (the CLI)
+	// that has no clock of its own; an explicit Start or End wins over it.
+	Since string `json:"since"`
+}
+
+// applySince turns Since into a range ending at now. It does nothing when Since is empty, so a
+// caller that sends both ends is read exactly as before.
+func (q *queryRequest) applySince(now time.Time) error {
+	if q.Since == "" {
+		return nil
+	}
+	d, err := time.ParseDuration(q.Since)
+	if err != nil || d <= 0 || d > maxQueryRange {
+		return fmt.Errorf("%w: since", ErrInvalidInput)
+	}
+	if q.End.IsZero() {
+		q.End = now.UTC()
+	}
+	if q.Start.IsZero() {
+		q.Start = q.End.Add(-d)
+	}
+	return nil
 }
 
 // validateQuery bounds the request and fills defaults. It never trusts the host to have done it.

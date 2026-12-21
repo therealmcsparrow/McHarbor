@@ -8,7 +8,9 @@ Creates every approved item of the session, or only the ones named with --stack,
 choices saved in the review: credential-looking values go to the vault, bind mounts point
 at the original folder. Each stack is all or nothing. Nothing is started. Needs
 stacks.manage on each target, secrets.manage and secrets.use for vault rows, and
-registry.manage for registries.
+registry.manage for registries. A Swarm or Kubernetes stack is recorded, not deployed, in the
+plugin chosen in the review (PROVIDER in `import show`, with its cluster and namespace), and
+needs that plugin's own import key instead of stacks.manage.
 
 ```
 mcharbor import apply <session> [flags]

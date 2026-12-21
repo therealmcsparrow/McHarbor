@@ -20,6 +20,7 @@ const (
 	srcEnvMigrations = "int_env_migrations"
 	srcSignIns       = "int_sign_ins"
 	srcSecretSources = "int_secret_sources"
+	srcSecretRefs    = "int_secret_source_refs"
 	srcDataRoot      = "int_data_root"
 )
 
@@ -67,6 +68,17 @@ type secretSourceRow struct {
 	Approvals    int
 }
 
+// danglingRefRow is one resource holding a reference its external source can no longer serve.
+type danglingRefRow struct {
+	Source       string
+	Ref          string
+	Reason       string
+	ResourceType string
+	Resource     string
+	Environment  string
+	RemovedAt    string
+}
+
 type dataRootRow struct {
 	Environment string
 	Root        string
@@ -82,6 +94,7 @@ func lifecycleJobs(ctx context.Context, api *hostAPI, d *integrationsData, perio
 		srcEnvMigrations: func() { collectEnvMigrations(ctx, api, d, period) },
 		srcSignIns:       func() { collectSignIns(ctx, api, d, period) },
 		srcSecretSources: func() { collectSecretSources(ctx, api, d) },
+		srcSecretRefs:    func() { collectDanglingRefs(ctx, api, d) },
 		srcDataRoot:      func() { collectDataRoots(ctx, api, d) },
 	}
 }
@@ -92,6 +105,7 @@ func lifecycleSourceCatalog() []sourceDescriptor {
 		{srcEnvMigrations, "Environment migrations that finished inside the period: which environment moved to which, in what mode, who started it and how it ended, how many stacks and containers moved or were rolled back, the bytes copied and whether the old containers and volumes were committed away", []string{"source", "target", "mode", "status", "started_by", "started_at", "finished_at", "stacks_moved", "stacks_rolled_back", "containers_moved", "bytes_copied", "committed_containers", "committed_volumes"}},
 		{srcSignIns, "Sign-in attempts per user inside the period: when, from which IP address and browser, whether it succeeded and why it failed. Kept for the instance's sign-in history retention (security.signin_history_days, 7 to 365 days); the newest 1000 attempts", []string{"user", "at", "ip", "browser", "result", "reason"}},
 		{srcSecretSources, "External secret sources (vault managers McHarbor reads from): provider, mode, cache lifetime, last connection test, whether the plugin serving it is installed, how many values it copied into the vault's copy table, when it last synced and how many resource approvals name it", []string{"source", "provider", "mode", "cache_ttl_seconds", "environment", "last_test_at", "last_test_result", "plugin_available", "copies", "last_synced_at", "approvals"}},
+		{srcSecretRefs, "References to an external secret source that was removed or renamed: the source name, the reference text, why it no longer resolves (removed, renamed or approve again), the resource that saved it, its environment and when the source was removed. Names and ids only, never a value; these are the deploys that will fail", []string{"source", "ref", "reason", "resource_type", "resource", "environment", "removed_at"}},
 		{srcDataRoot, "Data root per environment: the configured root, the filesystem type and free bytes at the last check, when that check ran and how many workload folders sit under the root", []string{"environment", "root", "fs_type", "free_bytes", "workloads", "checked_at"}},
 	}
 }
@@ -134,6 +148,15 @@ func projectLifecycle(d *integrationsData, key string, cap int) any {
 				"source": r.Source, "provider": r.Provider, "mode": r.Mode, "cache_ttl_seconds": r.CacheTTL,
 				"environment": r.Environment, "last_test_at": r.LastTestAt, "last_test_result": r.LastTest,
 				"plugin_available": r.Available, "copies": r.Copies, "last_synced_at": r.LastSyncedAt, "approvals": r.Approvals,
+			}) {
+				break
+			}
+		}
+	case srcSecretRefs:
+		for _, r := range d.DanglingRefs {
+			if !add(map[string]any{
+				"source": r.Source, "ref": r.Ref, "reason": r.Reason, "resource_type": r.ResourceType,
+				"resource": r.Resource, "environment": r.Environment, "removed_at": r.RemovedAt,
 			}) {
 				break
 			}
@@ -298,6 +321,39 @@ func collectSecretSources(ctx context.Context, api *hostAPI, d *integrationsData
 	api.record(srcSecretSources, label, true, "", started)
 }
 
+// collectDanglingRefs reads the references whose external source was removed or renamed
+// (secrets.view, installation-wide). A resource shows by its name when the host knows it, else its id.
+func collectDanglingRefs(ctx context.Context, api *hostAPI, d *integrationsData) {
+	started := time.Now()
+	const label = "References to removed secret sources"
+	var rows []struct {
+		Source        string `json:"source"`
+		Ref           string `json:"ref"`
+		Reason        string `json:"reason"`
+		ResourceType  string `json:"resourceType"`
+		ResourceID    string `json:"resourceId"`
+		ResourceName  string `json:"resourceName"`
+		EnvironmentID string `json:"environmentId"`
+		RemovedAt     string `json:"removedAt"`
+	}
+	if ok, note := api.doGet(ctx, "/api/secrets/sources/dangling", nil, &rows); !ok {
+		api.record(srcSecretRefs, label, false, note, started)
+		return
+	}
+	d.DanglingRefs = nil
+	for _, r := range rows {
+		name := r.ResourceName
+		if name == "" {
+			name = r.ResourceID
+		}
+		d.DanglingRefs = append(d.DanglingRefs, danglingRefRow{
+			Source: r.Source, Ref: r.Ref, Reason: r.Reason, ResourceType: r.ResourceType, Resource: name,
+			Environment: r.EnvironmentID, RemovedAt: r.RemovedAt,
+		})
+	}
+	api.record(srcSecretRefs, label, true, "", started)
+}
+
 // collectDataRoots reads each environment's data-root setting (environments.view); an
 // environment with no root set has nothing to report.
 func collectDataRoots(ctx context.Context, api *hostAPI, d *integrationsData) {
@@ -401,9 +457,46 @@ func buildEnvMigrationSection(b *buildCtx) []Section {
 	return []Section{sec}
 }
 
-// buildSecretSourceSection is the external-source inventory of the secrets report. A source whose
-// last test failed or whose plugin is not installed is the one a deploy would fail on, so both are flagged.
+// buildSecretSourceSection is the external-source half of the secrets report: the inventory of each
+// source and the references to sources that are gone. A source that did not answer prints nothing.
 func buildSecretSourceSection(b *buildCtx) []Section {
+	return append(buildSecretSourceInventory(b), buildDanglingRefSection(b)...)
+}
+
+// buildDanglingRefSection lists the references that name a source that was removed or renamed. Each
+// is a deploy that fails on its next run, so a non-empty list is flagged rather than only counted.
+func buildDanglingRefSection(b *buildCtx) []Section {
+	if !b.snap.available(srcSecretRefs) {
+		return nil
+	}
+	refs := b.snap.Integrations.DanglingRefs
+	sec := section(Tactical, "References to removed secret sources")
+	if len(refs) == 0 {
+		sec.Blocks = append(sec.Blocks, para("No stack, container or workflow names an external secret source that was removed or renamed."))
+		return []Section{sec}
+	}
+	reasons := map[string]string{"removed": "source removed", "renamed": "source renamed", "reapprove": "approve again"}
+	rows := [][]Cell{}
+	for _, r := range refs {
+		why := reasons[r.Reason]
+		if why == "" {
+			why = r.Reason
+		}
+		rows = append(rows, []Cell{cell(r.Resource), cell(r.ResourceType), cell(r.Ref), cellStatus(why, StatusBad),
+			cell(orDash(r.Environment)), cell(orDash(r.RemovedAt))})
+	}
+	sec.Blocks = append(sec.Blocks,
+		para("A resource saved a reference to an external source that no longer answers to that name. Its next deploy fails until the reference is changed or the source is restored. Only names and ids are read, never a value."),
+		kpis(KPI{Label: "Dangling references", Value: fmtInt(len(refs)), Target: "0", Status: countStatus(len(refs), 0, 1)}),
+		table([]Column{{Label: "Resource", Width: 2}, {Label: "Type", Width: 1}, {Label: "Reference", Width: 3}, {Label: "Why", Width: 1.6},
+			{Label: "Environment", Width: 1.4}, {Label: "Source removed", Width: 2}},
+			rows, "", ""))
+	return []Section{sec}
+}
+
+// buildSecretSourceInventory is the external-source table of the secrets report. A source whose
+// last test failed or whose plugin is not installed is the one a deploy would fail on, so both are flagged.
+func buildSecretSourceInventory(b *buildCtx) []Section {
 	if !b.snap.available(srcSecretSources) {
 		return nil
 	}

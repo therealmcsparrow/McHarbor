@@ -200,3 +200,46 @@ func TestValidateQueryBounds(t *testing.T) {
 		}
 	}
 }
+
+// TestApplySinceBuildsTheRangeEndingNow: the CLI sends a duration, and an explicit end or start
+// the caller also sent is never overwritten.
+func TestApplySinceBuildsTheRangeEndingNow(t *testing.T) {
+	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
+	q := queryRequest{Since: "30m"}
+	if err := q.applySince(now); err != nil {
+		t.Fatal(err)
+	}
+	if !q.End.Equal(now) || !q.Start.Equal(now.Add(-30*time.Minute)) {
+		t.Fatalf("range %s to %s", q.Start, q.End)
+	}
+	if err := validateQuery(&q); err != nil {
+		t.Fatalf("a since range must validate: %v", err)
+	}
+
+	start := now.Add(-3 * time.Hour)
+	q = queryRequest{Since: "1h", Start: start}
+	if err := q.applySince(now); err != nil || !q.Start.Equal(start) || !q.End.Equal(now) {
+		t.Fatalf("explicit start lost: %s to %s (%v)", q.Start, q.End, err)
+	}
+
+	q = queryRequest{Start: start, End: start.Add(time.Hour)}
+	if err := q.applySince(now); err != nil || !q.End.Equal(start.Add(time.Hour)) {
+		t.Fatalf("no since must change nothing: %v", err)
+	}
+}
+
+// TestApplySinceRefusesWhatCannotBeARange: a bad, negative or over-long duration is a bad input,
+// and an unset Since leaves a zero range for validateQuery to refuse as before.
+func TestApplySinceRefusesWhatCannotBeARange(t *testing.T) {
+	now := time.Now()
+	for _, since := range []string{"soon", "-1h", "0s", "721h"} {
+		q := queryRequest{Since: since}
+		if err := q.applySince(now); !errors.Is(err, ErrInvalidInput) {
+			t.Errorf("since %q: %v", since, err)
+		}
+	}
+	q := queryRequest{}
+	if err := q.applySince(now); err != nil || validateQuery(&q) == nil {
+		t.Fatal("an empty query must still fail the range check")
+	}
+}

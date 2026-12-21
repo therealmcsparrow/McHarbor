@@ -301,20 +301,37 @@ func (s *SourceStore) Update(ctx context.Context, id string, req SourceRequest) 
 	return s.ByRef(ctx, id)
 }
 
-// Delete removes a source with its copies and approvals.
+// Delete removes a source with its copies and approvals. Each approval is first written to
+// secret_source_orphans, because an approval is the only record that a resource saved a reference
+// to the source, and the report on references to a removed source reads it from there.
 func (s *SourceStore) Delete(ctx context.Context, id string) error {
-	if _, err := s.db.ExecContext(ctx, `DELETE FROM secret_source_copies WHERE source_id = ?`, id); err != nil {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("deleting external source: %w", err)
+	}
+	defer tx.Rollback() //nolint:errcheck // a no-op after Commit
+	if _, err := tx.ExecContext(ctx, `INSERT OR REPLACE INTO secret_source_orphans
+		(source_name, ref, resource_type, resource_id, environment_id, removed_at)
+		SELECT src.name, a.ref, a.resource_type, a.resource_id, a.environment_id, ?
+		FROM secret_source_approvals a JOIN secret_sources src ON src.id = a.source_id WHERE a.source_id = ?`,
+		s.stamp(), id); err != nil {
+		return fmt.Errorf("keeping the references of a removed external source: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM secret_source_copies WHERE source_id = ?`, id); err != nil {
 		return fmt.Errorf("deleting external source copies: %w", err)
 	}
-	if _, err := s.db.ExecContext(ctx, `DELETE FROM secret_source_approvals WHERE source_id = ?`, id); err != nil {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM secret_source_approvals WHERE source_id = ?`, id); err != nil {
 		return fmt.Errorf("deleting external source approvals: %w", err)
 	}
-	res, err := s.db.ExecContext(ctx, `DELETE FROM secret_sources WHERE id = ?`, id)
+	res, err := tx.ExecContext(ctx, `DELETE FROM secret_sources WHERE id = ?`, id)
 	if err != nil {
 		return fmt.Errorf("deleting external source: %w", err)
 	}
 	if db.RowsAffected(res) == 0 {
 		return ErrSourceNotFound
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("deleting external source: %w", err)
 	}
 	return nil
 }
@@ -384,6 +401,17 @@ func (s *SourceStore) PutApproval(ctx context.Context, sourceID, ref string, res
 		sourceID, ref, res.Type, res.ID, res.EnvironmentID, approver, s.stamp()); err != nil {
 		return fmt.Errorf("recording an external approval: %w", err)
 	}
+	return s.ClearOrphan(ctx, ref, res)
+}
+
+// ClearOrphan drops the record that res referenced ref after its source was removed: the reference
+// was approved again, or its resource let it go.
+func (s *SourceStore) ClearOrphan(ctx context.Context, ref string, res coresecrets.ExternalResource) error {
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM secret_source_orphans
+		WHERE ref = ? AND resource_type = ? AND resource_id = ? AND environment_id = ?`,
+		ref, res.Type, res.ID, res.EnvironmentID); err != nil {
+		return fmt.Errorf("clearing a removed-source reference: %w", err)
+	}
 	return nil
 }
 
@@ -406,6 +434,14 @@ func (s *SourceStore) RebindApprovals(ctx context.Context, resourceType, fromID,
 		resourceType, fromID); err != nil {
 		return fmt.Errorf("rebinding external approvals: %w", err)
 	}
+	if _, err := tx.ExecContext(ctx, `UPDATE OR IGNORE secret_source_orphans SET resource_id = ? WHERE resource_type = ? AND resource_id = ?`,
+		toID, resourceType, fromID); err != nil {
+		return fmt.Errorf("rebinding removed-source references: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM secret_source_orphans WHERE resource_type = ? AND resource_id = ?`,
+		resourceType, fromID); err != nil {
+		return fmt.Errorf("rebinding removed-source references: %w", err)
+	}
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("rebinding external approvals: %w", err)
 	}
@@ -427,6 +463,10 @@ func (s *SourceStore) ForgetApprovals(ctx context.Context, resourceType, resourc
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM secret_source_approvals WHERE resource_type = ? AND resource_id = ?`,
 		resourceType, resourceID); err != nil {
 		return fmt.Errorf("forgetting external approvals: %w", err)
+	}
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM secret_source_orphans WHERE resource_type = ? AND resource_id = ?`,
+		resourceType, resourceID); err != nil {
+		return fmt.Errorf("forgetting removed-source references: %w", err)
 	}
 	return nil
 }

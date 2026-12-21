@@ -59,6 +59,7 @@ type integrationsData struct {
 	EnvMigrations []envMigrationRow
 	SignIns       []signInRow
 	SecretSources []secretSourceRow
+	DanglingRefs  []danglingRefRow
 	DataRoots     []dataRootRow
 }
 
@@ -261,7 +262,7 @@ var integrationEnvScoped = map[string]bool{
 // sources it also collects and prints.
 var integrationReportSources = map[string][]string{
 	TypeChangeDelivery:   {srcBuildRuns, srcEnvMigrations},
-	TypeSecretsHygiene:   {srcSecretSources},
+	TypeSecretsHygiene:   {srcSecretSources, srcSecretRefs},
 	TypeAvailability:     {srcMaintenance, srcStatusPages, srcAvailability},
 	TypeBackupRecovery:   {srcStackGitBackups},
 	TypeDriftEnforcement: {srcStackWriteback, srcConfigSyncRuns},

@@ -24,7 +24,7 @@ var hostReservedCLINames = []string{
 	"group", "groups", "help", "host", "identity", "image", "images", "import",
 	"leakscan", "link", "links", "login", "logout", "mcp", "module", "network", "networks", "plugin", "plugins",
 	"policies", "policy", "runbooks", "runbook", "restore", "role", "roles", "sbom", "scan", "scim", "secret", "secrets",
-	"settings", "stack", "stacks", "status", "status-page", "status-pages", "support", "tui", "ui",
+	"settings", "stack", "stacks", "status", "status-page", "status-pages", "support", "tls", "tui", "ui",
 	"user", "users", "version", "volume", "volumes", "whoami", "widgets",
 }
 

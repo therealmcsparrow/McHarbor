@@ -46,4 +46,5 @@ mcharbor settings [flags]
 * [mcharbor settings notifications](mcharbor_settings_notifications.md)	 - In-app notification items: the policy for everyone and your own preferences
 * [mcharbor settings posture](mcharbor_settings_posture.md)	 - List the security posture findings the server logged at boot
 * [mcharbor settings set](mcharbor_settings_set.md)	 - Change one setting; a security.* key asks for confirmation
+* [mcharbor settings tls](mcharbor_settings_tls.md)	 - Read and replace the HTTPS certificate
 

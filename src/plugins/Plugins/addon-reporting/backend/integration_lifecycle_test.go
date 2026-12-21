@@ -115,12 +115,56 @@ func TestSecretsReportFlagsASourceNobodyServes(t *testing.T) {
 
 func TestSecretSourcesJoinTheSecretsReportSources(t *testing.T) {
 	rt, ok := reportTypeByKey(TypeSecretsHygiene)
-	if !ok || !contains(rt.Sources, srcSecretSources) {
+	if !ok || !contains(rt.Sources, srcSecretSources) || !contains(rt.Sources, srcSecretRefs) {
 		t.Fatalf("secrets report sources = %v", rt.Sources)
 	}
 	rt, _ = reportTypeByKey(TypeChangeDelivery)
 	if !contains(rt.Sources, srcEnvMigrations) {
 		t.Fatalf("change report sources = %v", rt.Sources)
+	}
+}
+
+func danglingRefStub(t *testing.T) *hostAPI {
+	return hostStub(t, map[string]string{
+		"/api/secrets/sources/dangling": `{"success":true,"data":[
+			{"source":"bao","ref":"ext://bao/kv/db","reason":"removed","resourceType":"stack","resourceId":"s1","resourceName":"shop","environmentId":"e1","removedAt":"2026-12-10T00:00:00Z"},
+			{"source":"old","ref":"ext://old/kv/api","reason":"renamed","resourceType":"container","resourceId":"abc123"}]}`,
+	})
+}
+
+func TestDanglingRefsNameTheResourceAndWhy(t *testing.T) {
+	snap := runSource(t, danglingRefStub(t), srcSecretRefs, Period{})
+	rows := snap.Integrations.DanglingRefs
+	if len(rows) != 2 || rows[0].Resource != "shop" || rows[0].Reason != "removed" || rows[1].Resource != "abc123" || rows[1].Reason != "renamed" {
+		t.Fatalf("rows = %+v", rows)
+	}
+	assertProjectsCatalogColumns(t, snap, srcSecretRefs)
+}
+
+func TestSecretsReportFlagsAReferenceToARemovedSource(t *testing.T) {
+	snap := resTestSnap(t, false)
+	snap.Sources = append(snap.Sources, SourceStatus{Key: srcSecretRefs, OK: true})
+	snap.Integrations.DanglingRefs = []danglingRefRow{{Source: "bao", Ref: "ext://bao/kv/db", Reason: "removed", ResourceType: "stack", Resource: "shop"}}
+	secs := buildSecretSourceSection(resTestCtx(t, TypeSecretsHygiene, snap))
+	text := rbSectionText(secs)
+	if len(secs) != 1 || !strings.Contains(text, "ext://bao/kv/db") || !strings.Contains(text, "source removed") {
+		t.Fatalf("sections = %+v", secs)
+	}
+	snap.Integrations.DanglingRefs = nil
+	if text := rbSectionText(buildSecretSourceSection(resTestCtx(t, TypeSecretsHygiene, snap))); !strings.Contains(text, "No stack, container or workflow") {
+		t.Fatalf("an empty list must say so: %q", text)
+	}
+	snap.Sources = nil
+	if got := buildSecretSourceSection(resTestCtx(t, TypeSecretsHygiene, snap)); len(got) != 0 {
+		t.Fatalf("an unanswered source printed %d sections", len(got))
+	}
+}
+
+func TestDanglingRefsAreUnavailableWithoutSecretsView(t *testing.T) {
+	api := hostStub(t, nil, "/api/secrets/sources/dangling")
+	runSource(t, api, srcSecretRefs, Period{})
+	if st := sourceStatus(t, api, srcSecretRefs); st.OK || st.Note != noteDenied {
+		t.Fatalf("status = %+v", st)
 	}
 }
 
@@ -167,7 +211,7 @@ func TestDataRootsAreUnavailableWithoutEnvironmentsView(t *testing.T) {
 
 func TestLifecycleSourcesAreOfferedAndCollected(t *testing.T) {
 	jobs := collectJobs(context.Background(), nil, &Snapshot{}, Period{})
-	for _, k := range []string{srcEnvMigrations, srcSignIns, srcSecretSources, srcDataRoot} {
+	for _, k := range []string{srcEnvMigrations, srcSignIns, srcSecretSources, srcSecretRefs, srcDataRoot} {
 		if _, ok := jobs[k]; !ok {
 			t.Errorf("no collector job fills %s", k)
 		}

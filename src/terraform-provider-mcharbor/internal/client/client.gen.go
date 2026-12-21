@@ -6847,6 +6847,18 @@ type SecretsCreateRequest struct {
 	Value           string    `json:"value"`
 }
 
+// SecretsDanglingRef defines model for Secrets.DanglingRef.
+type SecretsDanglingRef struct {
+	EnvironmentId *string `json:"environmentId,omitempty"`
+	Reason        string  `json:"reason"`
+	Ref           string  `json:"ref"`
+	RemovedAt     *string `json:"removedAt,omitempty"`
+	ResourceId    string  `json:"resourceId"`
+	ResourceName  *string `json:"resourceName,omitempty"`
+	ResourceType  string  `json:"resourceType"`
+	Source        string  `json:"source"`
+}
+
 // SecretsFolder defines model for Secrets.Folder.
 type SecretsFolder struct {
 	CanManage   bool   `json:"canManage"`
@@ -14733,6 +14745,9 @@ type ClientInterface interface {
 	SecretsSourceCreateWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	SecretsSourceCreate(ctx context.Context, body SecretsSourceCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SecretsSourceDangling request
+	SecretsSourceDangling(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SecretsSourceInventory request
 	SecretsSourceInventory(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -27635,6 +27650,18 @@ func (c *Client) SecretsSourceCreateWithBody(ctx context.Context, contentType st
 
 func (c *Client) SecretsSourceCreate(ctx context.Context, body SecretsSourceCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSecretsSourceCreateRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SecretsSourceDangling(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSecretsSourceDanglingRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -67068,6 +67095,33 @@ func NewSecretsSourceCreateRequestWithBody(server string, contentType string, bo
 	return req, nil
 }
 
+// NewSecretsSourceDanglingRequest generates requests for SecretsSourceDangling
+func NewSecretsSourceDanglingRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/secrets/sources/dangling")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewSecretsSourceInventoryRequest generates requests for SecretsSourceInventory
 func NewSecretsSourceInventoryRequest(server string) (*http.Request, error) {
 	var err error
@@ -81767,6 +81821,9 @@ type ClientWithResponsesInterface interface {
 	SecretsSourceCreateWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SecretsSourceCreateResponse, error)
 
 	SecretsSourceCreateWithResponse(ctx context.Context, body SecretsSourceCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*SecretsSourceCreateResponse, error)
+
+	// SecretsSourceDanglingWithResponse request
+	SecretsSourceDanglingWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SecretsSourceDanglingResponse, error)
 
 	// SecretsSourceInventoryWithResponse request
 	SecretsSourceInventoryWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SecretsSourceInventoryResponse, error)
@@ -105395,6 +105452,36 @@ func (r SecretsSourceCreateResponse) StatusCode() int {
 	return 0
 }
 
+type SecretsSourceDanglingResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *[]SecretsDanglingRef `json:"data,omitempty"`
+		Message *string               `json:"message,omitempty"`
+		Success bool                  `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r SecretsSourceDanglingResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SecretsSourceDanglingResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type SecretsSourceInventoryResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -122054,6 +122141,15 @@ func (c *ClientWithResponses) SecretsSourceCreateWithResponse(ctx context.Contex
 		return nil, err
 	}
 	return ParseSecretsSourceCreateResponse(rsp)
+}
+
+// SecretsSourceDanglingWithResponse request returning *SecretsSourceDanglingResponse
+func (c *ClientWithResponses) SecretsSourceDanglingWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SecretsSourceDanglingResponse, error) {
+	rsp, err := c.SecretsSourceDangling(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSecretsSourceDanglingResponse(rsp)
 }
 
 // SecretsSourceInventoryWithResponse request returning *SecretsSourceInventoryResponse
@@ -168456,6 +168552,64 @@ func ParseSecretsSourceCreateResponse(rsp *http.Response) (*SecretsSourceCreateR
 			return nil, err
 		}
 		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSecretsSourceDanglingResponse parses an HTTP response from a SecretsSourceDanglingWithResponse call
+func ParseSecretsSourceDanglingResponse(rsp *http.Response) (*SecretsSourceDanglingResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SecretsSourceDanglingResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *[]SecretsDanglingRef `json:"data,omitempty"`
+			Message *string               `json:"message,omitempty"`
+			Success bool                  `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest BadRequest
