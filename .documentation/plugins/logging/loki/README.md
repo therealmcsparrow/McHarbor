@@ -38,7 +38,8 @@ Every shipper pushes to the gateway over TLS with its own **push token**.
 - **Docker.** Grafana Alloy runs as `mcharbor-loki-alloy` and reads Docker through
   `mcharbor-loki-socket-proxy`, an nginx on an internal network that mounts the socket
   read-only and answers `GET` on a fixed list of paths only: ping, version, the container
-  list, one container's inspect and logs, and the network list. Archive, export, exec, images,
+  list, one container's inspect and logs, and the network list. An inspect answer passes through
+  an njs filter that removes `Config.Env`, so the shipper never sees a container's environment variables. Archive, export, exec, images,
   volumes and every write are refused. Each stream carries `container`, `stack` and `service`
   labels. Alloy pushes outbound, so an environment behind NAT works as long as it can reach
   the gateway.
@@ -105,8 +106,6 @@ LogQL it ran, never with the lines it returned.
 
 ## Known limits
 
-- Container inspect stays readable through the socket proxy (Alloy needs it), so the shipper
-  can read container environment variables on its environment.
 - The gateway's configuration holds the live push tokens and, in connect mode, the connected
   credential; anyone with root on the store host can read it, as they can read the data volume.
 - In a single-tenant connected Loki, a shipper's own `mcharbor_environment` label is what

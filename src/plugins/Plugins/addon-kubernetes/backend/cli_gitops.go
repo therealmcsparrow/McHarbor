@@ -54,6 +54,16 @@ func gitopsCommands() []plugin.CLICommand {
 			Example: "mcharbor k8s argocd diff argocd web -o json",
 		},
 		{
+			Path: []string{"argocd", "diff-reveal"}, Kind: plugin.CLIAction, Method: http.MethodPost, Route: routeArgoApp + "/diff/reveal", Args: appArgs,
+			Body:  plugin.BodyFlags,
+			Flags: []plugin.CLIFlag{clusterFlag()},
+			Needs: "kubernetes.gitops.manage", Risk: plugin.RiskSafe,
+			Short: "Show the field-level diff of an Argo CD application with its Helm values",
+			Long: "Like `argocd diff` but Helm values are shown, except the values under keys named like a password, token, secret or key. " +
+				"Every call is audited.",
+			Example: "mcharbor k8s argocd diff-reveal argocd web -o json",
+		},
+		{
 			Path: []string{"argocd", "sync"}, Kind: plugin.CLIAction, Method: http.MethodPost, Route: routeArgoApp + "/sync", Args: appArgs,
 			Body: plugin.BodyFlags,
 			Flags: []plugin.CLIFlag{

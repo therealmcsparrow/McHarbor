@@ -264,15 +264,18 @@ func (s *Service) runDockerShipper(ctx context.Context, t shipperTarget) (string
 // socketProxySpec is the read-only Docker API in front of the shipper: the pinned nginx image
 // serving only the GET paths in socketProxyPaths, on an internal network, publishing nothing.
 // It runs as root because the socket is root's; it keeps Docker's default capabilities because
-// nginx switches its worker's group at start. Container inspect remains readable: the residual
-// risk the docs record.
+// nginx switches its worker's group at start. Container inspect remains readable with
+// Config.Env removed by an njs filter.
 func socketProxySpec() containerSpec {
 	return containerSpec{
 		Name: nameSocketProxy, Image: gatewayImage, KeepCaps: true, User: "0:0",
 		Entrypoint: []string{"nginx"}, Cmd: []string{"-c", socketProxyConfPath, "-g", "daemon off;"},
 		Networks: []string{netShipInternal},
 		Mounts:   []mount.Mount{{Type: mount.TypeBind, Source: "/var/run/docker.sock", Target: "/var/run/docker.sock", ReadOnly: true}},
-		Files:    []fileSpec{{Path: socketProxyConfPath, Body: []byte(renderSocketProxy()), UID: 0, Mode: 0o644}},
+		Files: []fileSpec{
+			{Path: socketProxyConfPath, Body: []byte(renderSocketProxy()), UID: 0, Mode: 0o644},
+			{Path: socketProxyStripPath, Body: []byte(socketProxyStripJS), UID: 0, Mode: 0o644},
+		},
 	}
 }
 

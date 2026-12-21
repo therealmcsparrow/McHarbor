@@ -115,7 +115,7 @@ var (
 			Schema:  "mcharbor.plugin/v1",
 			Slug:    "storage-azure-blob",
 			Name:    "Azure Blob Storage",
-			Version: "2026.12.01",
+			Version: "2026.12.02",
 			Perms:   []string{"storage.adapter.register", "audit.emit"},
 		},
 	}

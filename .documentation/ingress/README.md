@@ -5,7 +5,7 @@ Caddy reverse proxy on a Docker environment, then maps hostnames to containers, 
 redirects, basic-auth, IP allow-lists and certificate expiry for certificates issued by Let's Encrypt
 (ACME HTTP-01).
 
-- **Slug** `addon-ingress`, **version** 2026.12.02
+- **Slug** `addon-ingress`, **version** 2026.12.05
 - **Host range** `>=2026.12.01`
 - **Where it appears** a top-level sidebar entry, **Ingress**, at `/plugins/addon-ingress`; the page is titled **Ingress and TLS**
 - **Gated by** `ingress.view`, `ingress.manage` and `ingress.delete`
@@ -179,7 +179,8 @@ The plugin declares the `ingress-sleep` capability with `POST /api/ingress/sleep
 - `{ "project": "<stack>", "wakeUrl": "<url>", "token": "<token>" }` parks every route whose target belongs to the
   compose project. A parked route keeps its upstream and gains, after its allow-list and basic-auth, a
   `forward_auth` to the wake URL that sends the token as `X-McHarbor-Wake` and strips the visitor's `Cookie` and
-  `Authorization`. When the wake URL's host is a container on the environment (McHarbor's own, say), the plugin
+  `Authorization`. The Caddyfile never holds the token: it names `{file./etc/caddy/wake/<route id>}`, and the plugin
+  writes that file (mode 0600, one per parked route, pruned when the route is released) before every reload. When the wake URL's host is a container on the environment (McHarbor's own, say), the plugin
   creates the `mcharbor-wake` network (internal, IPv6 off) and joins only the controller and that container to
   it, never to `mcharbor-ingress`, so no routed workload can reach the wake host. Every reload re-joins both,
   because a recreated controller or McHarbor container has lost the network. A project one of whose containers

@@ -10,6 +10,14 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-20 23:58 — McHarbor 2026.12.03 — Plugin nits: wake tokens, shipper environment, Helm reveal
+
+### Changed
+- `ingress/README.md` — the Caddyfile references each wake token by file instead of containing it; version 2026.12.05.
+- `plugins/logging/loki/README.md` — the socket proxy removes `Config.Env` from container inspect, so that known limit is gone.
+- `kubernetes/gitops.md`, `kubernetes/README.md` — **Reveal Helm values**, its route, permission, audit action and CLI command; route count 39; version 2026.12.03.
+- `plugins/storage/azure-blob/README.md` — version 2026.12.02.
+
 ## 2026-12-20 23:36 — McHarbor 2026.12.03 — Importer: Portainer Swarm and Kubernetes stacks, stopped
 
 ### Added

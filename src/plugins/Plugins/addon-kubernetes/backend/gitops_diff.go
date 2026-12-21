@@ -44,7 +44,7 @@ type ArgoFieldDiff struct {
 }
 
 // Helm values live under these paths of an Argo CD Application and a Flux HelmRelease.
-// The plugin has no permission that reveals secret values, so they are always redacted.
+// They are redacted unless the operator holds kubernetes.gitops.manage and asks for a reveal.
 var (
 	reArgoHelmValues = regexp.MustCompile(`^spec\.(source|sources\[\d+\])\.helm\.(values|valuesObject|parameters|fileParameters)(\.|\[|$)`)
 	reFluxHelmValues = regexp.MustCompile(`^spec\.(values|valuesFrom)(\.|\[|$)`)
@@ -105,13 +105,17 @@ func ignoredDiffPath(path string) bool {
 
 // diffManagedResources turns managed-resources into the drawer's diff. Hooks are skipped,
 // as in the resource-level drift.
-func diffManagedResources(items []argoManagedResource) ArgoDiff {
+func diffManagedResources(items []argoManagedResource) ArgoDiff { return diffManaged(items, false) }
+
+// diffManaged is diffManagedResources with an optional reveal: Helm values are then shown, with the
+// values under credential-named keys still hidden.
+func diffManaged(items []argoManagedResource, reveal bool) ArgoDiff {
 	out := ArgoDiff{Available: true, Resources: []ArgoResourceDiff{}}
 	for _, item := range items {
 		if item.Hook {
 			continue
 		}
-		entry, differs := diffOne(item)
+		entry, differs := diffOne(item, reveal)
 		if !differs {
 			continue
 		}
@@ -124,7 +128,7 @@ func diffManagedResources(items []argoManagedResource) ArgoDiff {
 	return out
 }
 
-func diffOne(item argoManagedResource) (ArgoResourceDiff, bool) {
+func diffOne(item argoManagedResource, reveal bool) (ArgoResourceDiff, bool) {
 	entry := ArgoResourceDiff{
 		Group: item.Group, Kind: item.Kind, Namespace: item.Namespace, Name: item.Name, Fields: []ArgoFieldDiff{},
 	}
@@ -152,10 +156,21 @@ func diffOne(item argoManagedResource) (ArgoResourceDiff, bool) {
 		return entry, true
 	}
 	fields := fieldDiffs(target, live)
+	var targetLeaves, liveLeaves map[string]any
+	if reveal {
+		targetLeaves, liveLeaves = map[string]any{}, map[string]any{}
+		flatten("", target, targetLeaves)
+		flatten("", live, liveLeaves)
+	}
 	for i := range fields {
-		if sensitiveDiffPath(item.Group, item.Kind, fields[i].Path) {
-			fields[i].Target, fields[i].Live, fields[i].Redacted = "", "", true
+		if !sensitiveDiffPath(item.Group, item.Kind, fields[i].Path) {
+			continue
 		}
+		if reveal {
+			revealField(&fields[i], targetLeaves, liveLeaves)
+			continue
+		}
+		fields[i].Target, fields[i].Live, fields[i].Redacted = "", "", true
 	}
 	if len(fields) > maxDiffFieldsPerEntry {
 		fields = fields[:maxDiffFieldsPerEntry]

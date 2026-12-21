@@ -351,6 +351,62 @@ func (m *moby) Apply(ctx context.Context, envID, caddyfile string) error {
 	}
 }
 
+// pruneWakeScript deletes every wake token file whose name is not among the arguments.
+const pruneWakeScript = `cd /etc/caddy/wake 2>/dev/null || exit 0
+for f in *; do
+  keep=0
+  for k in "$@"; do [ "$f" = "$k" ] && keep=1; done
+  [ "$keep" = 1 ] || rm -f -- "$f"
+done
+`
+
+// WriteWakeFiles writes one 0600 token file per parked route under /etc/caddy/wake and removes the rest.
+func (m *moby) WriteWakeFiles(ctx context.Context, envID string, files map[string]string) error {
+	cli, err := m.client(envID)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(ctx, applyTimeout)
+	defer cancel()
+	var buf bytes.Buffer
+	tw := tar.NewWriter(&buf)
+	names := make([]string, 0, len(files))
+	if err := tw.WriteHeader(&tar.Header{Name: "wake/", Mode: 0o700, Typeflag: tar.TypeDir}); err != nil {
+		return fmt.Errorf("building wake archive: %w", err)
+	}
+	for name, token := range files {
+		names = append(names, name)
+		if err := tw.WriteHeader(&tar.Header{Name: "wake/" + name, Mode: 0o600, Size: int64(len(token)), Typeflag: tar.TypeReg}); err != nil {
+			return fmt.Errorf("building wake archive: %w", err)
+		}
+		if _, err := tw.Write([]byte(token)); err != nil {
+			return fmt.Errorf("building wake archive: %w", err)
+		}
+	}
+	if err := tw.Close(); err != nil {
+		return fmt.Errorf("building wake archive: %w", err)
+	}
+	if _, err := cli.CopyToContainer(ctx, controllerContainer, client.CopyToContainerOptions{DestinationPath: "/etc/caddy", Content: &buf}); err != nil {
+		if cerrdefs.IsNotFound(err) {
+			return ErrNoController
+		}
+		return fmt.Errorf("writing wake tokens: %w", err)
+	}
+	ex, err := cli.ExecCreate(ctx, controllerContainer, client.ExecCreateOptions{Cmd: append([]string{"sh", "-c", pruneWakeScript, "sh"}, names...)})
+	if err != nil {
+		return fmt.Errorf("creating wake prune exec: %w", err)
+	}
+	if _, err := cli.ExecStart(ctx, ex.ID, client.ExecStartOptions{Detach: true}); err != nil {
+		return fmt.Errorf("starting wake prune exec: %w", err)
+	}
+	if code, err := waitExec(ctx, cli, ex.ID); err != nil {
+		return err
+	} else if code != 0 {
+		return fmt.Errorf("wake prune exec exited with status %d", code)
+	}
+	return nil
+}
+
 func waitExec(ctx context.Context, cli *client.Client, id string) (int, error) {
 	t := time.NewTicker(300 * time.Millisecond)
 	defer t.Stop()
