@@ -98,6 +98,8 @@ type BackupRun struct {
 	DurationMS       int64  `json:"durationMs"`
 	CreatedAt        string `json:"createdAt"`
 	UpdatedAt        string `json:"updatedAt"`
+	// sealedUnlock is how a restore run opens its sealed entries, for the audit row only.
+	sealedUnlock string
 }
 
 // BackupRunDestination records where a backup archive was stored.
@@ -165,6 +167,11 @@ type RestoreBackupInput struct {
 	// WorkflowSelfAuthorized is the saved host_self decision of the workflow running the
 	// restore; nil means a user-driven restore. It is never decoded from a request body.
 	WorkflowSelfAuthorized *bool `json:"-"`
+	// AuthorizeStoredKey vouches for the caller before this instance's stored backup key may open a
+	// sealed entry in place of a typed passphrase; nil refuses. It is never decoded from a body.
+	AuthorizeStoredKey func(envID string) error `json:"-"`
+	// sealedStoredKeyAllowed is set once AuthorizeStoredKey passed for this restore.
+	sealedStoredKeyAllowed bool
 	// deferFilesystem makes a restore leave the filesystem layer for a second
 	// pass into the recreated container; set by restoreConfigThenFilesystem only.
 	deferFilesystem bool
@@ -182,6 +189,8 @@ type RestoreBackupResult struct {
 	// recreatedID is the replacement container a config restore created, for
 	// the filesystem pass that has to follow it there.
 	recreatedID string
+	// sealedUnlock is how this restore opened its sealed entries, for the audit row only.
+	sealedUnlock string
 }
 
 // RestoreBackupOptionsInput describes a restore options request for an encrypted backup run.
@@ -238,7 +247,9 @@ type RestoreUploadedBackupInput struct {
 	// SealedPassphrase and SkipSealed carry the sealed-volume choice of RestoreBackupInput.
 	SealedPassphrase string
 	SkipSealed       bool
-	Reader           interface {
+	// AuthorizeStoredKey is RestoreBackupInput.AuthorizeStoredKey for the uploaded archive.
+	AuthorizeStoredKey func(envID string) error
+	Reader             interface {
 		Read([]byte) (int, error)
 	}
 }

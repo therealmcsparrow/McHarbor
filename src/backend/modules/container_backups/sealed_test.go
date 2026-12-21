@@ -41,6 +41,9 @@ type fakeSealedPort struct {
 	active   []byte
 	stored   map[string][]byte
 	asked    []string
+	// authErr is what AuthorizeView answers; authCalls counts the asks.
+	authErr   error
+	authCalls int
 }
 
 func (f *fakeSealedPort) AtRest(context.Context, string) (sealedsecrets.AtRest, error) {
@@ -62,7 +65,10 @@ func (f *fakeSealedPort) PassphraseFor(_ context.Context, keyID string) ([]byte,
 	return nil, sealedsecrets.ErrNoBackupKey
 }
 
-func (f *fakeSealedPort) AuthorizeView(*http.Request, string) error { return nil }
+func (f *fakeSealedPort) AuthorizeView(*http.Request, string) error {
+	f.authCalls++
+	return f.authErr
+}
 
 // recordingWriter stands in for the helper container that commits restored files into the volume.
 type recordingWriter struct {
@@ -365,7 +371,7 @@ func TestRestoreAfterKeyRotation(t *testing.T) {
 
 	stillStored := &fakeSealedPort{activeID: "bk_new", active: []byte("new passphrase"), stored: map[string][]byte{"bk_old": oldPass}}
 	s.SetSealedSecrets(stillStored)
-	if applied, err := restoreSealedForTest(s, RestoreBackupInput{}, entry); err != nil || !applied {
+	if applied, err := restoreSealedForTest(s, RestoreBackupInput{sealedStoredKeyAllowed: true}, entry); err != nil || !applied {
 		t.Fatalf("stored old key: applied=%v err=%v", applied, err)
 	}
 	if len(stillStored.asked) != 1 || stillStored.asked[0] != "bk_old" {
@@ -373,7 +379,7 @@ func TestRestoreAfterKeyRotation(t *testing.T) {
 	}
 
 	s.SetSealedSecrets(rotated)
-	if _, err := restoreSealedForTest(s, RestoreBackupInput{}, entry); !errors.Is(err, ErrSealedPassphraseRequired) {
+	if _, err := restoreSealedForTest(s, RestoreBackupInput{sealedStoredKeyAllowed: true}, entry); !errors.Is(err, ErrSealedPassphraseRequired) {
 		t.Fatalf("no typed passphrase and old key gone: want ErrSealedPassphraseRequired, got %v", err)
 	}
 	if w.calls != 2 {

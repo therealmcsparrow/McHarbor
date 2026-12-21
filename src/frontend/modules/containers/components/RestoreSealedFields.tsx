@@ -20,8 +20,9 @@ type RestoreSealedFieldsProps = {
 
 /**
  * What a restore asks for when the archive holds sealed secret volumes: the backup passphrase they
- * were encrypted with (the stored one is tried first when it still matches the archive's key id),
- * or a choice to skip them, since the next deploy recreates them from the vault.
+ * were encrypted with (left empty, the server uses the stored one only for a caller with
+ * secrets.mount.view and a live step-up window), or a choice to skip them, since the next deploy
+ * recreates them from the vault.
  */
 export function RestoreSealedFields({
   items,

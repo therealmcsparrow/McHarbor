@@ -2216,10 +2216,16 @@ func (s *Service) StartRestore(ctx context.Context, runID string, input RestoreB
 	if err := s.guardSelfRestoreFor(ctx, sourceRun.EnvironmentID, sourceRun.ContainerID, input.WorkflowSelfAuthorized); err != nil {
 		return nil, err
 	}
+	// Decided here, while the caller is still on the line: the background restore cannot ask.
+	input, unlock, err := s.gateSealedRestore(ctx, sourceRun, sourceRun.EnvironmentID, input)
+	if err != nil {
+		return nil, err
+	}
 	run, err := s.createRestoreRun(ctx, sourceRun, input.RestoreItems)
 	if err != nil {
 		return nil, err
 	}
+	run.sealedUnlock = unlock
 	s.startBackgroundRestore(ctx, run.ID, sourceRun.ID, input)
 	return run, nil
 }
@@ -2238,7 +2244,15 @@ func (s *Service) Restore(ctx context.Context, runID string, input RestoreBackup
 		return nil, fmt.Errorf("preparing restore temp folder: %w", err)
 	}
 	defer releaseTemp()
-	return s.restoreFromRun(ctx, "", run, input)
+	input, unlock, err := s.gateSealedRestore(ctx, run, run.EnvironmentID, input)
+	if err != nil {
+		return nil, err
+	}
+	result, err := s.restoreFromRun(ctx, "", run, input)
+	if result != nil {
+		result.sealedUnlock = unlock
+	}
+	return result, err
 }
 
 // requested is the caller's item selection; empty means "everything in
@@ -2701,9 +2715,10 @@ func (s *Service) RestoreUploaded(ctx context.Context, input RestoreUploadedBack
 		return nil, err
 	}
 	result, err := s.Restore(ctx, run.ID, RestoreBackupInput{
-		SecretKey:        strings.TrimSpace(input.SecretKey),
-		SealedPassphrase: input.SealedPassphrase,
-		SkipSealed:       input.SkipSealed,
+		SecretKey:          strings.TrimSpace(input.SecretKey),
+		SealedPassphrase:   input.SealedPassphrase,
+		SkipSealed:         input.SkipSealed,
+		AuthorizeStoredKey: input.AuthorizeStoredKey,
 	})
 	if err != nil {
 		return nil, err

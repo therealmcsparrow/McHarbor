@@ -381,6 +381,11 @@ func (s *Service) restoreSealedMount(ctx context.Context, run *BackupRun, input 
 	pass := []byte(input.SealedPassphrase)
 	defer clear(pass)
 	if len(pass) == 0 {
+		// Only a caller gateSealedRestore vouched for may use the stored key: anyone else could
+		// move another container's archive here and have this instance open it.
+		if !input.sealedStoredKeyAllowed {
+			return false, fmt.Errorf("sealed volume %s: %w (key %s)", target, ErrSealedPassphraseRequired, sanitizeKeyID(h.KeyID))
+		}
 		stored, err := s.storedSealedPassphrase(ctx, h.KeyID)
 		if err != nil {
 			return false, fmt.Errorf("sealed volume %s: %w", target, err)
@@ -649,4 +654,85 @@ func (s *Service) annotateSealedKeys(ctx context.Context, items []BackupOption) 
 		items[i].KeyStored = err == nil && len(pass) > 0
 		clear(pass)
 	}
+}
+
+// The ways a restore opens its sealed entries, recorded on its audit row.
+const (
+	sealedUnlockNone    = ""
+	sealedUnlockSkipped = "skipped"
+	sealedUnlockTyped   = "typed"
+	sealedUnlockStored  = "stored"
+)
+
+// gateSealedRestore decides, before anything is written, how a restore opens the sealed entries it
+// selects. The stored key exists only so scheduled backups run unattended: using it to restore needs
+// a caller AuthorizeStoredKey vouches for, so an archive moved into another container stays sealed.
+func (s *Service) gateSealedRestore(ctx context.Context, run *BackupRun, envID string, input RestoreBackupInput) (RestoreBackupInput, string, error) {
+	if run.LocalCopyDropped {
+		return s.gateUnreadSealedRestore(envID, input)
+	}
+	mounts, err := s.archiveSealedMounts(ctx, run, input.SecretKey)
+	if err != nil {
+		return input, sealedUnlockNone, err
+	}
+	plan := newRestorePlan(input.RestoreItems)
+	wanted := false
+	for _, m := range mounts {
+		wanted = wanted || plan.wantsUnit(runItemMountPfx+strings.TrimSpace(m))
+	}
+	switch {
+	case !wanted:
+		return input, sealedUnlockNone, nil
+	case input.SkipSealed:
+		return input, sealedUnlockSkipped, nil
+	case input.SealedPassphrase != "":
+		return input, sealedUnlockTyped, nil
+	case input.AuthorizeStoredKey == nil || s.sealedSecrets() == nil:
+		return input, sealedUnlockNone, ErrSealedPassphraseRequired
+	}
+	if err := input.AuthorizeStoredKey(envID); err != nil {
+		return input, sealedUnlockNone, err
+	}
+	input.sealedStoredKeyAllowed = true
+	return input, sealedUnlockStored, nil
+}
+
+// gateUnreadSealedRestore handles an archive whose local copy was dropped, so its manifest is not
+// read up front: a vouched-for caller may use the stored key, anyone else needs the passphrase,
+// and a sealed entry met without either refuses at that entry, before it is written.
+func (s *Service) gateUnreadSealedRestore(envID string, input RestoreBackupInput) (RestoreBackupInput, string, error) {
+	switch {
+	case input.SkipSealed:
+		return input, sealedUnlockSkipped, nil
+	case input.SealedPassphrase != "":
+		return input, sealedUnlockTyped, nil
+	case input.AuthorizeStoredKey == nil || s.sealedSecrets() == nil:
+		return input, sealedUnlockNone, nil
+	}
+	if err := input.AuthorizeStoredKey(envID); err == nil {
+		input.sealedStoredKeyAllowed = true
+		return input, sealedUnlockStored, nil
+	}
+	return input, sealedUnlockNone, nil
+}
+
+// archiveSealedMounts returns the sealed mounts a backup's manifest lists. An archive without a
+// leading manifest lists none; its entries still refuse the stored key on their own.
+func (s *Service) archiveSealedMounts(ctx context.Context, run *BackupRun, secretKey string) ([]string, error) {
+	file, decrypted, err := s.openRestoreArchive(ctx, run, secretKey)
+	if err != nil {
+		return nil, err
+	}
+	defer closeLogged(file, "backup archive")
+	defer closeLogged(decrypted, "decrypted backup stream")
+	tr := tar.NewReader(decrypted)
+	h, err := tr.Next()
+	if err != nil || h.Name != "manifest.json" {
+		return nil, nil
+	}
+	var manifest sealedManifest
+	if err := json.NewDecoder(tr).Decode(&manifest); err != nil {
+		return nil, nil
+	}
+	return manifest.SealedMounts, nil
 }
