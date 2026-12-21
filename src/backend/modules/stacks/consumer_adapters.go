@@ -127,7 +127,7 @@ func NewContainerLinker(db *sql.DB, dockerPool *docker.ClientPool, dataDir strin
 
 // buildAuthorizer is the part of the RBAC service a redeploy re-check uses.
 type buildAuthorizer interface {
-	HasStackPermission(ctx context.Context, userID, envID, stackName string, perm rbac.Permission) (bool, error)
+	HasStackPermissionUnattended(ctx context.Context, userID, envID, stackName string, perm rbac.Permission) (bool, error)
 	PolicyDecision(ctx context.Context, req rbac.AuthzRequest) (matched, allow bool)
 }
 
@@ -162,7 +162,8 @@ func (r buildRedeployer) StacksUsingImage(ctx context.Context, repository string
 // stacks.manage on the stack. A deleted or deactivated creator answers
 // stacksc.ErrCreatorUnavailable, the same owner rule config-sync applies.
 // The ABAC policies are asked first, unattended (no request behind a build): a
-// matching deny refuses, one reading request.* fails closed, and an allow never
+// matching deny refuses, one reading request.* fails closed, a per-user deny refuses (no break-glass,
+// no session behind a build), and an allow never
 // widens the stack-scoped role answer that follows.
 func (r buildRedeployer) CanRedeploy(ctx context.Context, userID string, ref stacksc.Ref) (bool, error) {
 	var active int
@@ -177,7 +178,7 @@ func (r buildRedeployer) CanRedeploy(ctx context.Context, userID string, ref sta
 		EnvironmentID: ref.EnvironmentID, StackName: ref.Name, ResourceType: "stack", ResourceID: ref.Name, Unattended: true}); matched && !allow {
 		return false, nil
 	}
-	return r.rbac.HasStackPermission(ctx, userID, ref.EnvironmentID, ref.Name, rbac.PermStacksManage)
+	return r.rbac.HasStackPermissionUnattended(ctx, userID, ref.EnvironmentID, ref.Name, rbac.PermStacksManage)
 }
 
 // Redeploy pulls and recreates the stack.

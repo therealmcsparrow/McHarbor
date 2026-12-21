@@ -25,3 +25,10 @@ func (s *Service) RouteDecisionAny(r *http.Request, userID, envID string, perms 
 	}
 	return false, nil
 }
+
+// StackRouteDecision answers exactly what RequireStackPermission would for r: a per-user deny
+// written for the stack, its environment or the resource the route names refuses, then the
+// stack-scoped role answer decides.
+func (s *Service) StackRouteDecision(r *http.Request, userID, envID, stackName string, perm Permission) (bool, error) {
+	return s.stackAllowed(r, userID, envID, stackName, perm)
+}

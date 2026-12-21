@@ -343,12 +343,26 @@ checked, not only by the policy engine:
   satisfies uses `HasAnyPermissionUnlessDenied`, which a deny on any listed key refuses (the
   terminal shell check, which accepts `terminal.access` or `containers.manage`, is one). `HasPermission` and `HasStackPermission`
   themselves read roles, groups and elevations only and **ignore denies**; a test
-  (`TestNoNewDirectPermissionCallers`) fails when a new file calls them directly.
+  (`TestNoNewDirectPermissionCallers`) fails when a new file calls them directly, and
+  `TestModuleChecksHonourPerUserDenies` boots the host and calls a representative route of each
+  such module with a deny on the key the module checks. A stack check also reads a deny written for
+  the stack resource (`resource_type` `stack`, `resource_id` the stack name), as a stack route does.
+- **Background work acting as a user.** A scheduled maintenance drain, a data-root move, a build's
+  registry logins and its stack redeploy, a push delivery, a pull-request preview and its route
+  lease, and an unattended `Authorize` (config-sync and Git backups, runbooks) check the user they act
+  as with `HasPermissionUnattended` / `rbac.UnattendedChecker`: a live deny refuses, and the user's
+  break-glass session never sets it aside, because no session stands behind the work.
+- **The approval gate** decides as the route will. It resolves the resource the request names before
+  the route is matched, so a deny scoped to one resource (one stack, one container) refuses the
+  request at once with 403 and nothing is queued.
+- **Stack lists.** `GET /api/stacks` and `POST /api/stacks/check-updates` leave out a stack a deny on
+  `stacks.view` covers for the caller (by stack name, as the stack resource, or for its environment).
 - **Grants never open a route.** A grant override is read only by the policy engine, so it cannot
   open a gate a role keeps shut.
 - **The system principals** (`system`, the legacy owner) are never denied.
 - **Break-glass sets a deny aside.** While the user holds an open break-glass session, a per-user
-  deny refuses nothing on the route gates, the handler checks, `ExplicitlyDenied` or `Authorize`.
+  deny refuses nothing on the route gates, the handler checks, `ExplicitlyDenied` or `Authorize` (an
+  unattended `Authorize` excepted: background work has no session).
   A request a deny would have refused and break-glass let through writes one
   `break_glass.deny_overridden` audit row (warning) per permission and deny row, however many
   checks (approval gate, route gate, handler) read it, naming the key, the deny row
@@ -362,8 +376,9 @@ Two limits to know when writing a deny:
   refuses a user denied `a` even when they hold `b`. To leave such a route open to the user, do
   not deny any key it lists.
 - **A stack-scoped deny does not match an environment-wide gate.** A deny written for stack `web`
-  applies to routes that name that stack; a gate that checks the whole environment (a list, a
-  bulk action) does not see it.
+  applies to routes that name that stack; a gate that checks the whole environment (a bulk action)
+  does not see it. The stack list and the update check do: they leave the stack out. The dashboard's
+  stack count is an environment figure and still counts it.
 
 Self-service routes keep their own rule: a session is never refused by a deny there, so a user
 cannot be locked out of MFA enrolment, sudo or break-glass activation. Only an API key is refused,

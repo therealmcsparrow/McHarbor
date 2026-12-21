@@ -272,6 +272,7 @@ type Service struct {
 	// environments.manage, attribute a teardown, and reach the environments
 	// service without importing it. All three are nil-safe.
 	rbacSvc             permissionChecker
+	unattendedRBACSvc   permissionChecker
 	auditLog            *audit.Logger
 	resolveEnvironments func() (EnvironmentProvisioner, bool)
 	// hostnames publishes a preview's URL through a hostname-provider plugin; nil keeps every URL informational.

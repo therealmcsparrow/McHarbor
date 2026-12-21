@@ -19,8 +19,8 @@ var directPermissionCall = regexp.MustCompile(`\.(HasPermission|HasStackPermissi
 
 // directCallerAllowlist names every file outside core/rbac that may call them, and why that
 // is safe. A new entry needs the same reason: the caller is wired to a deny-aware checker
-// (rbac.DenyAware, HasPermissionUnlessDenied), sits behind a deny-aware gate, or acts for no
-// user's request.
+// (rbac.DenyAware, HasPermissionUnlessDenied) or sits behind a deny-aware gate. Background work
+// acting as a user is not a reason: it uses HasPermissionUnattended or rbac.UnattendedChecker.
 var directCallerAllowlist = map[string]string{
 	"core/pluginruntime/loader.go":          "calls the host deps, which are deny-aware (plugin_boot.go)",
 	"core/router/pluginpermiddleware.go":    "runs after RouteDenied in the same function",
@@ -31,7 +31,6 @@ var directCallerAllowlist = map[string]string{
 	"modules/ai_assistant/tools/call.go":    "Authorizer interface; the assistant adapters are deny-aware",
 	"modules/ai_assistant/tools/catalog.go": "Authorizer interface; the assistant adapters are deny-aware",
 	"modules/availability/handler.go":       "PermissionChecker; wired with rbac.DenyAware",
-	"modules/builds/buildx.go":              "unattended build, no user request",
 	"modules/envmigrate/plan.go":            "Authorizer interface; wired with rbac.DenyAware",
 	"modules/envmigrate/service.go":         "Authorizer interface; wired with rbac.DenyAware",
 	"modules/gitops/allowed_secrets.go":     "permissionChecker; SetRBAC stores rbac.DenyAware",
@@ -41,11 +40,9 @@ var directCallerAllowlist = map[string]string{
 	"modules/importer/service.go":           "Authorizer interface; wired with rbac.DenyAware",
 	"modules/leakscan/service.go":           "Authorizer interface; module.go wires rbac.DenyAware",
 	"modules/logs/stored.go":                "permissionChecker; wired with rbac.DenyAware",
-	"modules/push/deliver.go":               "unattended delivery to a subscriber, no user request",
 	"modules/secrets/sources_fetch.go":      "Authorizer interface; wired with rbac.DenyAware",
-	"modules/stacks/consumer_adapters.go":   "unattended redeploy by the definition's creator, already policy-checked",
 	"modules/stacks/deploy_hooks.go":        "PermissionChecker; wired with rbac.DenyAware",
-	"modules/stacks/handler.go":             "list filters that follow a deny-aware route gate",
+	"modules/stacks/handler.go":             "list filters that follow a deny-aware route gate; per-stack denies are dropped with DeniedStackNames",
 }
 
 // TestNoNewDirectPermissionCallers fails when a file outside core/rbac starts calling the

@@ -77,8 +77,9 @@ func DefaultBreakGlassOverrideHook(auditLog *audit.Logger) BreakGlassOverrideHoo
 
 // overrideDeniedFor is the one per-user deny decision: a live deny row refuses req,
 // unless the user holds an open break-glass session, which sets it aside. Break-glass
-// is session-only, so a request made with an API key is still refused. When record is
-// set a set-aside deny runs the audit hook; Explain passes false.
+// is session-only, so a request made with an API key, or background work acting as the user
+// (req.Unattended), is still refused. When record is set a set-aside deny runs the audit hook;
+// Explain passes false.
 func (s *Service) overrideDeniedFor(ctx context.Context, r *http.Request, req AuthzRequest, record bool) (bool, error) {
 	if s == nil || s.db == nil || req.UserID == "" || req.UserID == "system" || req.UserID == "__legacy_owner__" {
 		return false, nil
@@ -87,7 +88,7 @@ func (s *Service) overrideDeniedFor(ctx context.Context, r *http.Request, req Au
 	if err != nil || denyID == "" {
 		return false, err
 	}
-	if req.APIKey != nil {
+	if req.APIKey != nil || req.Unattended {
 		return true, nil
 	}
 	sessionID, err := s.breakGlassSessionID(ctx, req.UserID)

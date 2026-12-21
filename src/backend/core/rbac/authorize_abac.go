@@ -178,10 +178,12 @@ func (s *Service) anyOfRouteDenied(r *http.Request, userID, envID string, perms 
 }
 
 // HasStackPermissionUnlessDenied is HasPermissionUnlessDenied for one stack, so a deny
-// written for that stack, for its environment or for everything refuses.
+// written for that stack (by name or as the stack resource, as a stack route reads it), for its
+// environment or for everything refuses.
 func (s *Service) HasStackPermissionUnlessDenied(ctx context.Context, userID, envID, stackName string, perm Permission) (bool, error) {
 	denied, err := s.overrideDenied(ctx, AuthzRequest{
-		UserID: userID, Permission: perm, EnvironmentID: envID, StackName: stackName, APIKey: APIKeyFromContext(ctx),
+		UserID: userID, Permission: perm, EnvironmentID: envID, StackName: stackName,
+		ResourceType: "stack", ResourceID: stackName, APIKey: APIKeyFromContext(ctx),
 	})
 	if err != nil || denied {
 		return false, err

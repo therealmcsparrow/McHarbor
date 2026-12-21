@@ -108,4 +108,28 @@ describe('Policy editor', () => {
       '!isWeekend() && between(now.hour, 8, 18)',
     );
   });
+
+  it('leaves the caret where the user puts it when an insert does not change the expression', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <PolicyEditorDialog
+        open
+        onOpenChange={() => undefined}
+        initial={null}
+        onSubmit={() => undefined}
+        isSubmitting={false}
+      />,
+    );
+    const expr = screen.getByRole('textbox', { name: 'Expression' }) as HTMLTextAreaElement;
+    await user.clear(expr);
+    await user.type(expr, 'user.id');
+    // Replacing the selected "user.id" with the same variable leaves the text unchanged.
+    expr.setSelectionRange(0, expr.value.length);
+    await user.click(await screen.findByRole('button', { name: /user\.id/ }));
+    expect(expr.value).toBe('user.id');
+    expect(expr.selectionStart).toBe(7);
+
+    await user.type(expr, 'xy', { initialSelectionStart: 0, initialSelectionEnd: 0 });
+    expect(expr.value).toBe('xyuser.id');
+  });
 });

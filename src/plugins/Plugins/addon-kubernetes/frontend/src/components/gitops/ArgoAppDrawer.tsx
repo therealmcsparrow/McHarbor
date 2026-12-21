@@ -15,7 +15,8 @@ import {
 } from '@resources/components/ui/Dialog';
 import { ErrorState } from '@resources/components/ui/ErrorState';
 import { Spinner } from '@resources/components/ui/Spinner';
-import { useArgoApplication, useArgoDiff } from '../../hooks/useGitOps';
+import { useArgoApplication, useArgoDiff, useArgoDiffReveal } from '../../hooks/useGitOps';
+import { KUBE_PERM } from '../../permissions';
 import { ArgoStatusText } from './ArgoStatusText';
 import type { ArgoRef, ArgoResourceDiff } from '../../gitops-types';
 import { healthTone, syncTone } from './gitops-format';
@@ -34,12 +35,20 @@ export function ArgoAppDrawer({ target, onOpenChange }: Props) {
   const [showDiff, setShowDiff] = useState(false);
   const detail = useArgoApplication(target);
   const diff = useArgoDiff(target, showDiff);
+  const reveal = useArgoDiffReveal();
+  const shown = reveal.data ?? diff.data;
+  const hasHiddenValues = Boolean(
+    diff.data?.available && diff.data.resources.some((r) => !r.redacted && r.fields.some((f) => f.redacted)),
+  );
 
   return (
     <Dialog
       open={Boolean(target)}
       onOpenChange={(nextOpen) => {
-        if (!nextOpen) setShowDiff(false);
+        if (!nextOpen) {
+          setShowDiff(false);
+          reveal.reset();
+        }
         onOpenChange(nextOpen);
       }}
     >
@@ -83,22 +92,47 @@ export function ArgoAppDrawer({ target, onOpenChange }: Props) {
           )}
 
           <div>
-            <Button variant="outline" size="sm" onClick={() => setShowDiff((v) => !v)}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                reveal.reset();
+                setShowDiff((v) => !v);
+              }}
+            >
               {showDiff ? t('gitops.drawer.hideDiff') : t('gitops.drawer.showDiff')}
             </Button>
+            {showDiff && hasHiddenValues && !reveal.data && target && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="ml-2"
+                permission={KUBE_PERM.GITOPS_MANAGE}
+                disabled={reveal.isPending}
+                onClick={() => reveal.mutate(target)}
+              >
+                {t('gitops.drawer.reveal')}
+              </Button>
+            )}
           </div>
+          {showDiff && reveal.error && (
+            <ErrorState variant="inline" title={t('gitops.errors.revealFailed')} error={reveal.error} />
+          )}
+          {showDiff && reveal.data && <p className="text-xs text-muted-foreground">{t('gitops.drawer.revealNote')}</p>}
           {showDiff && diff.isLoading && <Spinner />}
           {showDiff && diff.error && (
             <ErrorState variant="inline" title={t('gitops.errors.diffFailed')} error={diff.error} />
           )}
-          {showDiff && diff.data && !diff.data.available && (
+          {showDiff && shown && !shown.available && (
             <p className="text-sm text-muted-foreground">{t('gitops.drawer.diffUnavailable')}</p>
           )}
-          {showDiff && diff.data?.available && diff.data.resources.length === 0 && (
+          {showDiff && shown?.available && shown.resources.length === 0 && (
             <p className="text-sm text-muted-foreground">{t('gitops.drawer.diffEmpty')}</p>
           )}
-          {showDiff && diff.data?.available && diff.data.resources.map((r) => <DiffEntry key={diffKey(r)} entry={r} />)}
-          {showDiff && diff.data?.truncated && (
+          {showDiff &&
+            shown?.available &&
+            shown.resources.map((r) => <DiffEntry key={diffKey(r)} entry={r} revealed={Boolean(reveal.data)} />)}
+          {showDiff && shown?.truncated && (
             <p className="text-xs text-muted-foreground">{t('gitops.drawer.truncated')}</p>
           )}
         </DialogBody>
@@ -111,7 +145,7 @@ function diffKey(r: ArgoResourceDiff): string {
   return `${r.group}/${r.kind}/${r.namespace}/${r.name}`;
 }
 
-function DiffEntry({ entry }: { entry: ArgoResourceDiff }) {
+function DiffEntry({ entry, revealed }: { entry: ArgoResourceDiff; revealed: boolean }) {
   const { t } = useTranslation('kubernetes');
   return (
     <section className="rounded-md border border-border">
@@ -131,7 +165,9 @@ function DiffEntry({ entry }: { entry: ArgoResourceDiff }) {
             <div key={f.path} className="contents">
               <dt className="break-all">{f.path}</dt>
               {f.redacted ? (
-                <dd className="col-span-2 font-sans text-muted-foreground">{t('gitops.drawer.valueHidden')}</dd>
+                <dd className="col-span-2 font-sans text-muted-foreground">
+                  {t(revealed ? 'gitops.drawer.valueMasked' : 'gitops.drawer.valueHidden')}
+                </dd>
               ) : (
                 <>
                   <dd className="break-all text-success">{f.target}</dd>

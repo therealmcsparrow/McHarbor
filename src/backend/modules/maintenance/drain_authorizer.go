@@ -20,5 +20,5 @@ func NewRBACDrainAuthorizer(svc *rbac.Service) DrainAuthorizer {
 
 // CanMaintain reports whether userID holds environments.maintenance on envID now.
 func (m rbacDrainAuthorizer) CanMaintain(ctx context.Context, userID, envID string) (bool, error) {
-	return m.rbac.HasPermissionUnlessDenied(ctx, userID, envID, PermEnvironmentsMaintenance)
+	return m.rbac.HasPermissionUnattended(ctx, userID, envID, PermEnvironmentsMaintenance)
 }
