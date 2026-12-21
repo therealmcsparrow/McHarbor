@@ -21,26 +21,27 @@ import (
 
 // Platform condition keys.
 const (
-	conditionBackupRunFailed         = "backup_run_failed"
-	conditionBackupRunSucceeded      = "backup_run_succeeded"
-	conditionRestoreRunFailed        = "restore_run_failed"
-	conditionRestoreRunSucceeded     = "restore_run_succeeded"
-	conditionBackupNoSuccessWithin   = "backup_no_success_within"
-	conditionBackupDestinationFailed = "backup_destination_failed"
-	conditionScanFindings            = "scan_findings"
-	conditionWorkflowRunFailed       = "workflow_run_failed"
-	conditionUpdateFailed            = "update_failed"
-	conditionUpdatesWaiting          = "updates_waiting"
-	conditionFailedLogins            = "failed_logins"
-	conditionDesiredStateDrift       = "desired_state_drift"
-	conditionInstanceBackupOverdue   = "instance_backup_no_success_within"
-	conditionInstanceBackupFailed    = "instance_backup_failed"
-	conditionReconcilerBreakerOpen   = "reconciler_breaker_open"
-	conditionAPIKeyRotationDue       = "api_key_rotation_due" //nolint:gosec // G101: an alert condition key, not a credential
-	conditionAPIKeyExpiring          = "api_key_expiring"     //nolint:gosec // G101: an alert condition key, not a credential
-	conditionSecretRotationDue       = "secret_rotation_due"  //nolint:gosec // G101: an alert condition key, not a credential
-	conditionSecretExpiring          = "secret_expiring"      //nolint:gosec // G101: an alert condition key, not a credential
-	conditionSecretExpired           = "secret_expired"       //nolint:gosec // G101: an alert condition key, not a credential
+	conditionBackupRunFailed          = "backup_run_failed"
+	conditionBackupRunSucceeded       = "backup_run_succeeded"
+	conditionRestoreRunFailed         = "restore_run_failed"
+	conditionRestoreRunSucceeded      = "restore_run_succeeded"
+	conditionBackupNoSuccessWithin    = "backup_no_success_within"
+	conditionBackupDestinationFailed  = "backup_destination_failed"
+	conditionScanFindings             = "scan_findings"
+	conditionWorkflowRunFailed        = "workflow_run_failed"
+	conditionUpdateFailed             = "update_failed"
+	conditionUpdatesWaiting           = "updates_waiting"
+	conditionFailedLogins             = "failed_logins"
+	conditionDesiredStateDrift        = "desired_state_drift"
+	conditionInstanceBackupOverdue    = "instance_backup_no_success_within"
+	conditionInstanceBackupFailed     = "instance_backup_failed"
+	conditionReconcilerBreakerOpen    = "reconciler_breaker_open"
+	conditionAPIKeyRotationDue        = "api_key_rotation_due" //nolint:gosec // G101: an alert condition key, not a credential
+	conditionAPIKeyExpiring           = "api_key_expiring"     //nolint:gosec // G101: an alert condition key, not a credential
+	conditionSecretRotationDue        = "secret_rotation_due"  //nolint:gosec // G101: an alert condition key, not a credential
+	conditionSecretExpiring           = "secret_expiring"      //nolint:gosec // G101: an alert condition key, not a credential
+	conditionSealedStorageUnavailable = "sealed_storage_unavailable"
+	conditionSecretExpired            = "secret_expired" //nolint:gosec // G101: an alert condition key, not a credential
 )
 
 // platformPollInterval is the shared cadence for the platform source.
@@ -250,6 +251,14 @@ func platformSourceSpec() alerting.AlertSourceAdapterSpec {
 				TargetKind:   alerting.TargetNone,
 				PollInterval: platformPollInterval,
 			},
+			{
+				Key:          conditionSealedStorageUnavailable,
+				DisplayName:  "Sealed secret storage not available",
+				Description:  "A TPM-encrypted sealed root is not mounted, so secret deploys to that environment are refused. Resolves when the root returns.",
+				Kind:         alerting.KindEvent,
+				TargetKind:   alerting.TargetNone,
+				PollInterval: platformPollInterval,
+			},
 			leakFindingsDecl(),
 			{
 				Key:              conditionFailedLogins,
@@ -335,6 +344,8 @@ func (s *platformSource) Evaluate(ctx context.Context, req alerting.EvaluateRequ
 		return s.secretLifecycle(ctx, req.ConditionKey)
 	case conditionSecretLeakFound:
 		return s.secretLeaks(ctx)
+	case conditionSealedStorageUnavailable:
+		return s.sealedStorageUnavailable(ctx)
 	default:
 		return nil, fmt.Errorf("platform source: unknown condition %q", req.ConditionKey)
 	}

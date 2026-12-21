@@ -351,6 +351,9 @@ func (p *platform) openDatabase() error {
 	if err := p.alertsService.SeedDefaultRules(context.Background()); err != nil {
 		logger.Error("failed to seed the default disk alert rules", "error", err)
 	}
+	if err := p.alertsService.SeedSealedStorageRule(context.Background()); err != nil {
+		logger.Error("failed to seed the sealed storage alert rule", "error", err)
+	}
 	alerts.WireHostFSThresholds(p.alertsService, metrics.SetHostFSThresholds)
 	if err := metrics.SubscribeEnvironmentInvalidation(p.bus, alerts.DropAllStates); err != nil {
 		logger.Error("failed to subscribe the environment invalidation", "error", err)
