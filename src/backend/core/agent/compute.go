@@ -57,6 +57,9 @@ var (
 	ErrComputeUnsupported = errors.New("agent does not support compute")
 	// ErrAgentOffline means there is no live transport for this environment.
 	ErrAgentOffline = errors.New("agent is offline")
+	// ErrAgentSend means the request never left: writing it to the agent socket failed. The agent
+	// was not asked, so a caller must read it as "not known", never as the agent refusing.
+	ErrAgentSend = errors.New("could not send the request to the agent")
 	// ErrUplinkBusy means the host refused the adapter an external network was
 	// to be built on. The agent names what is stacked on it; the reason has to
 	// reach the operator, so it is typed rather than logged.
@@ -148,7 +151,7 @@ func (t *AgentTransport) computeCall(
 	build(&msg)
 
 	if err := t.conn.WriteJSON(msg); err != nil {
-		return nil, fmt.Errorf("sending %s to agent: %w", messageType, err)
+		return nil, fmt.Errorf("%w: sending %s: %w", ErrAgentSend, messageType, err)
 	}
 
 	if progressCh != nil {
@@ -600,7 +603,7 @@ func (t *AgentTransport) ImageFetch(
 		ID:           reqID,
 		ComputeImage: &payload,
 	}); err != nil {
-		return nil, fmt.Errorf("sending image fetch to agent: %w", err)
+		return nil, fmt.Errorf("%w: sending image fetch: %w", ErrAgentSend, err)
 	}
 
 	// The progress pump stops when this function returns, via done. Every

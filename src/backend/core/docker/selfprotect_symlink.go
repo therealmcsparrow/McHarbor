@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"path"
 	"runtime"
@@ -16,6 +17,7 @@ import (
 	"sync"
 	"time"
 
+	cerrdefs "github.com/containerd/errdefs"
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/api/types/mount"
 	"github.com/moby/moby/client"
@@ -387,4 +389,20 @@ func existingBindDevices(lookup VolumeLookup, names []string) ([]string, error) 
 		}
 	}
 	return out, nil
+}
+
+// removeHelperContainer force-removes the bind check helper; a helper already gone is not an error.
+func removeHelperContainer(ctx context.Context, cli *client.Client, id string) {
+	rmCtx, cancel := context.WithTimeout(ctx, CallTimeout)
+	defer cancel()
+	if _, err := cli.ContainerRemove(rmCtx, id, client.ContainerRemoveOptions{Force: true}); err != nil && !cerrdefs.IsNotFound(err) {
+		slog.Warn("removing a helper container failed", "container", id, "error", err)
+	}
+}
+
+// closeQuietly closes c on a read-only path where a close failure cannot change the result, logging it so it is not lost.
+func closeQuietly(c io.Closer, what string) {
+	if err := c.Close(); err != nil {
+		slog.Warn("closing "+what+" failed", "error", err)
+	}
 }

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
+// Package docker owns the per-environment Docker client pool and the host-side helpers (protection, secret volumes, self-update) built on it.
 package docker
 
 import (

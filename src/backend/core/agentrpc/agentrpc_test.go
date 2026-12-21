@@ -115,6 +115,8 @@ func TestClassifyKeepsTheTransportWording(t *testing.T) {
 	}{
 		{floor, CodeAgentOutdated},
 		{fmt.Errorf("%w: gone", coreagent.ErrAgentOffline), CodeAgentOffline},
+		// A request the socket would not take never reached the agent: not a refusal.
+		{fmt.Errorf("%w: sending vm_query: %w", coreagent.ErrAgentSend, errors.New("broken pipe")), CodeAgentOffline},
 		{fmt.Errorf("%w: eth0 carries br0", coreagent.ErrUplinkBusy), CodeUplinkBusy},
 		{fmt.Errorf("%w: lan0 belongs to the operator", coreagent.ErrHostLinkNameTaken), CodeNameTaken},
 		{fmt.Errorf("%w: eth9", coreagent.ErrHostLinkParentNotFound), CodeParentNotFound},

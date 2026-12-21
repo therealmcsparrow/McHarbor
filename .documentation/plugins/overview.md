@@ -112,7 +112,10 @@ the operator's decision, not the loader's.
 - Scope tokens in the manifest are checked against a known set, and a plugin asking for
   something outside it is refused at install.
 - Credentials a plugin stores go through the host's AES-256-GCM encryption service; the
-  plugin sees them decrypted at call time and never holds the key.
+  plugin sees them decrypted at call time and never holds the key. Every value a plugin
+  hands the service is sealed, including one that already looks sealed (`enc:...`): a
+  pasted ciphertext is stored as text and opens as that text, never as the secret it
+  was copied from.
 - The plugin router is mounted **last**, after every host route, so a plugin cannot
   shadow a core endpoint.
 - There is no process sandbox. A plugin runs in the host process with the host's

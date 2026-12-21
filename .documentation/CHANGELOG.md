@@ -39,6 +39,13 @@ convention carry a date only.
 - A stack deploy or a workflow node refused for an expired vault secret names the secret only to someone who may view it in the vault; anyone else is told a secret has expired. The solo-reveal notice to administrators is written in the language of the administrator who moved the switch.
 - SARIF export drops a reference link with credentials, an IP address, a single-label or private-network host. A GitOps promotion and the workflow stack-deploy node show a deploy-hook refusal in the reader's language, with its code.
 
+## 2026-12-20 23:08 — McHarbor 2026.12.03 — Key-ring leftovers: plugin values always sealed, VM move backstop
+
+### Changed
+- `plugins/overview.md` — every value a plugin hands the host encryption service is sealed, one that already looks sealed (`enc:...`) included.
+- `kubernetes/configuration.md` — a cluster credential that starts with `enc:` is encrypted again like any text and used as typed.
+- `compute-foundation/host-detail.md` — when a host declines a move of the virtual machine location: any VM with a live QEMU process, known to McHarbor or not; stopped and crashed ones do not block it.
+
 ## 2026-12-20 20:15 — McHarbor 2026.12.03 — Kubernetes: deploy from a template, per-cluster data root
 
 ### Added

@@ -12,7 +12,6 @@ import (
 	"time"
 
 	containersc "github.com/therealmcsparrow/mcharbor/core/contracts/containers"
-	"github.com/therealmcsparrow/mcharbor/core/docker"
 	"github.com/therealmcsparrow/mcharbor/core/helperctr"
 )
 
@@ -87,7 +86,7 @@ func (c dataCopier) Copy(ctx context.Context, spec containersc.CopySpec, progres
 		return containersc.CopyResult{}, err
 	}
 	if spec.To.Path != "" {
-		if err := docker.EnsureBindMountPaths(ctx, dstCli, []string{path.Clean(spec.To.Path)}); err != nil {
+		if err := helperctr.EnsureHostPaths(ctx, dstCli, []string{path.Clean(spec.To.Path)}); err != nil {
 			return containersc.CopyResult{}, fmt.Errorf("preparing target folder %s: %w", spec.To.Path, err)
 		}
 	}

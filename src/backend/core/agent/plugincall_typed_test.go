@@ -391,19 +391,31 @@ func TestCallStreamsImageProgressLikeTheTypedFetch(t *testing.T) {
 	defer cancel()
 	tr, agent := dialFamilyAgent(t, "2026.09.01", false)
 
+	// The typed fetch calls onProgress from its own pump goroutine, which is not joined before
+	// ImageFetch returns, so typed is shared with that goroutine and read only under mu.
+	var mu sync.Mutex
 	var typed []string
 	if _, err := tr.ImageFetch(ctx, typedFetch, func(p *ComputeImagePayload) {
 		data, err := json.Marshal(p)
 		if err != nil {
 			t.Error(err)
 		}
+		mu.Lock()
 		typed = append(typed, MsgImageFetchProgress+" "+string(data))
+		mu.Unlock()
 	}); err != nil {
 		t.Fatal(err)
 	}
+	for deadline := time.Now().Add(2 * time.Second); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
+		mu.Lock()
+		n := len(typed)
+		mu.Unlock()
+		if n >= 2 {
+			break
+		}
+	}
 	slot := slotOf(t, agent.raw()[0], SlotComputeImage)
 
-	var mu sync.Mutex
 	var routed []string
 	if _, err := tr.Call(ctx, "env-1", MsgImageFetchRequest, slot, func(msgType string, frame []byte) {
 		mu.Lock()
