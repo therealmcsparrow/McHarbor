@@ -1048,11 +1048,9 @@ func (s *Service) recreate(ctx context.Context, envID, id string, req RecreateRe
 	// Only once the old container is gone is the volume detached and actually
 	// removable. Leaving it would leave the credentials readable on the host
 	// after the operator asked for file mode to be turned off.
-	if !fileMode {
-		stale := previousOwner
-		if stale == "" {
-			stale = secretOwner
-		}
+	// A container built before the owner label keyed its volume by name; the first file-mode
+	// recreate moves it to an id, so the old volume and its secrets go once the old container does.
+	if stale := staleSecretOwner(fileMode, previousOwner, volumeOwner, secretOwner); stale != "" {
 		if err := docker.RemoveSecretVolume(ctx, cli, stale); err != nil {
 			slog.Warn("containers: failed to remove secret volume after recreate", "error", err, "container", secretOwner)
 		}

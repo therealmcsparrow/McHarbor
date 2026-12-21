@@ -201,3 +201,18 @@ func refuseSealedSource(ctx context.Context, cli sealedDocker, src containersc.S
 	}
 	return nil
 }
+
+// staleSecretOwner names the owner whose secret volume a finished recreate must remove, or "". With
+// file mode off it is the previous owner (the name for a container built before the owner label);
+// with it on, only a legacy name-keyed volume that the new id-keyed one replaced.
+func staleSecretOwner(fileMode bool, previousOwner, volumeOwner, name string) string {
+	switch {
+	case !fileMode && previousOwner != "":
+		return previousOwner
+	case !fileMode:
+		return name
+	case previousOwner == "" && volumeOwner != name:
+		return name
+	}
+	return ""
+}

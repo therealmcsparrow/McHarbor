@@ -1954,7 +1954,7 @@ func (s *Service) runDockerCompose(ctx context.Context, args []string, projectPa
 	//
 	// The resolved values live in this local variable and are never written
 	// back to the database, logged, or returned in a response.
-	resolved, composeFile, err := s.resolveSecrets(ctx, projectPath, envVars, envID)
+	resolved, composeFile, err := s.resolveSecretsFor(ctx, projectPath, envVars, envID, refusesSealedRecreate(args))
 	if err != nil {
 		return &ComposeResult{Success: false, Error: s.deploySecretError(ctx, err)}
 	}
@@ -3352,6 +3352,14 @@ func (s *Service) CheckImageUpdates(ctx context.Context, envID string, stackName
 func (s *Service) resolveSecrets(
 	ctx context.Context, projectPath string, envVars map[string]string, envID string,
 ) (map[string]string, string, error) {
+	return s.resolveSecretsFor(ctx, projectPath, envVars, envID, true)
+}
+
+// resolveSecretsFor is resolveSecrets that writes secret files only when materialise is set: a stop,
+// down or sleep needs none, and must not depend on the sealed root being unlocked.
+func (s *Service) resolveSecretsFor(
+	ctx context.Context, projectPath string, envVars map[string]string, envID string, materialise bool,
+) (map[string]string, string, error) {
 	composeFile := "docker-compose.yml"
 	if s.resolver == nil || len(envVars) == 0 {
 		return envVars, composeFile, nil
@@ -3395,6 +3403,9 @@ func (s *Service) resolveSecrets(
 		return resolved, composeFile, nil
 	}
 
+	if !materialise {
+		return envVars, composeFile, nil
+	}
 	planner, ok := s.resolver.(secretFilePlanner)
 	if !ok {
 		return nil, "", fmt.Errorf("file-based secret injection is unavailable")

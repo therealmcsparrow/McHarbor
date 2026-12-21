@@ -279,3 +279,18 @@ func TestSealedRefusalAnswersCodeNeverTheVolume(t *testing.T) {
 		t.Fatal("an unrelated error must not be answered as sealed")
 	}
 }
+
+func TestFirstRecreateOfLegacyContainerRemovesNameKeyedVolume(t *testing.T) {
+	if got := staleSecretOwner(true, "", "xid1", "db"); got != "db" {
+		t.Fatalf("legacy container staying in file mode must drop the name-keyed volume, got %q", got)
+	}
+	if got := staleSecretOwner(true, "xid1", "xid1", "db"); got != "" {
+		t.Fatalf("an id-owned volume is reused in place, got %q", got)
+	}
+	if got := staleSecretOwner(false, "xid1", "", "db"); got != "xid1" {
+		t.Fatalf("file mode off removes the previous owner, got %q", got)
+	}
+	if got := staleSecretOwner(false, "", "", "db"); got != "db" {
+		t.Fatalf("file mode off on a legacy container removes the name-keyed volume, got %q", got)
+	}
+}

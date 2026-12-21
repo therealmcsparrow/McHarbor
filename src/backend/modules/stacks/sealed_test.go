@@ -27,6 +27,7 @@ import (
 type sealedDaemon struct {
 	volumes map[string]map[string]string
 	inspect atomic.Int32
+	creates atomic.Int32
 }
 
 func (d *sealedDaemon) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -46,6 +47,9 @@ func (d *sealedDaemon) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		_, _ = w.Write([]byte(`{"Name":"` + name + `","Driver":"local","Labels":{` + strings.Join(parts, ",") + `}}`))
 		return
+	}
+	if strings.HasSuffix(r.URL.Path, "/containers/create") {
+		d.creates.Add(1)
 	}
 	if strings.HasSuffix(r.URL.Path, "/containers/json") {
 		_, _ = w.Write([]byte(`[]`))
@@ -199,5 +203,27 @@ func TestDeploySecretErrorMapsSealedRefusals(t *testing.T) {
 	}
 	if got, want := svc.deploySecretError(ctx, docker.ErrSealedNotOwner), i18n.T(i18n.FromContext(ctx), ErrStackSealedForeign); got != want {
 		t.Fatalf("foreign: %q want %q", got, want)
+	}
+}
+
+func TestStopAndDownNeverMaterialiseInTPMModeWithLockedRoot(t *testing.T) {
+	svc, d, project, id := sealedStack(t)
+	if _, err := svc.db.Exec("UPDATE stacks SET secret_file_mode = 1 WHERE id = ?", id); err != nil {
+		t.Fatal(err)
+	}
+	writeCompose(t, project, "services:\n  app:\n    image: nginx\n")
+	setSealedSecrets(fakeSealedPort{at: sealedsecrets.AtRest{Mode: docker.AtRestTPM, Root: "/locked"}})
+	t.Cleanup(func() { setSealedSecrets(nil) })
+	svc.composeRunner = func(*exec.Cmd) error { return nil }
+	vars := map[string]string{"DB_PASSWORD": "${secret:TEAM_DB}"}
+
+	for _, args := range [][]string{{"stop"}, {"down", "--remove-orphans"}, {"start"}} {
+		res := svc.runDockerCompose(context.Background(), args, project, vars, "envBBB")
+		if !res.Success {
+			t.Fatalf("%v with the sealed root locked must succeed: %+v", args, res)
+		}
+	}
+	if d.creates.Load() != 0 {
+		t.Fatalf("a stop or down materialised a secret volume (%d helper creates)", d.creates.Load())
 	}
 }
