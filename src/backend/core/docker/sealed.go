@@ -146,12 +146,17 @@ func CheckSealedRoot(ctx context.Context, cli *sdkclient.Client, image, root str
 	return nil
 }
 
-// createRootHelper creates a never-started helper with root bind-mounted at
-// sealedRootPath and returns its id and a cleanup that removes it.
-func createRootHelper(ctx context.Context, cli *sdkclient.Client, image, root string) (string, func(), error) {
+// createRootHelper creates a helper with root bind-mounted at sealedRootPath
+// and returns its id and a cleanup that removes it. It is never started unless
+// the caller passes an entrypoint and starts it.
+func createRootHelper(ctx context.Context, cli *sdkclient.Client, image, root string, entrypoint ...string) (string, func(), error) {
+	if len(entrypoint) == 0 {
+		entrypoint = []string{"/nonexistent-mcharbor-secret-seeder"}
+	}
 	helper, err := cli.ContainerCreate(ctx, sdkclient.ContainerCreateOptions{Config: &container.Config{
 		Image:      image,
-		Entrypoint: []string{"/nonexistent-mcharbor-secret-seeder"},
+		User:       "0",
+		Entrypoint: entrypoint,
 		Labels:     map[string]string{SecretVolumeLabel: "seeder"},
 	}, HostConfig: &container.HostConfig{
 		Mounts: []mount.Mount{{Type: mount.TypeBind, Source: root, Target: sealedRootPath}},
@@ -196,6 +201,35 @@ func ensureSealedDir(ctx context.Context, cli *sdkclient.Client, image, root, na
 	}
 	if _, err := cli.CopyToContainer(ctx, helperID, sdkclient.CopyToContainerOptions{DestinationPath: sealedRootPath, Content: &buf}); err != nil {
 		return fmt.Errorf("creating sealed dir %s under %s: %w", name, root, err)
+	}
+	return clearSealedDir(ctx, cli, image, root, name)
+}
+
+// clearSealedDir empties the per-volume directory, keeping the 0700 directory
+// itself, so a recreate never leaves a retired secret's old value on the host.
+// It is the one helper that actually runs and needs find in the image; if it
+// cannot clear the directory the deploy is refused rather than seeded over it.
+func clearSealedDir(ctx context.Context, cli *sdkclient.Client, image, root, name string) error {
+	// The directory name is built by SecretVolumeName, which only emits
+	// [A-Za-z0-9._-], so it needs no quoting.
+	helperID, cleanup, err := createRootHelper(ctx, cli, image, root,
+		"/bin/sh", "-c", "find $1 -mindepth 1 -delete", "sh", path.Join(sealedRootPath, name))
+	if err != nil {
+		return err
+	}
+	defer cleanup()
+
+	if _, err := cli.ContainerStart(ctx, helperID, sdkclient.ContainerStartOptions{}); err != nil {
+		return fmt.Errorf("clearing sealed dir %s: %w", name, err)
+	}
+	wait := cli.ContainerWait(ctx, helperID, sdkclient.ContainerWaitOptions{Condition: container.WaitConditionNotRunning})
+	select {
+	case err := <-wait.Error:
+		return fmt.Errorf("waiting for sealed dir clear of %s: %w", name, err)
+	case res := <-wait.Result:
+		if res.StatusCode != 0 {
+			return fmt.Errorf("clearing sealed dir %s exited with status %d", name, res.StatusCode)
+		}
 	}
 	return nil
 }

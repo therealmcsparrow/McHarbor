@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -156,6 +157,7 @@ type fakeDocker struct {
 	mu       sync.Mutex
 	calls    []apiCall
 	rootMiss bool
+	waitCode int
 }
 
 func (f *fakeDocker) record(r *http.Request) apiCall {
@@ -195,6 +197,10 @@ func (f *fakeDocker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case c.method == http.MethodPost && strings.HasSuffix(c.path, "/containers/create"):
 		w.WriteHeader(http.StatusCreated)
 		_, _ = w.Write([]byte(`{"Id":"helper1"}`))
+	case c.method == http.MethodPost && strings.HasSuffix(c.path, "/start"):
+		w.WriteHeader(http.StatusNoContent)
+	case c.method == http.MethodPost && strings.HasSuffix(c.path, "/wait"):
+		_, _ = fmt.Fprintf(w, `{"StatusCode":%d}`, f.waitCode)
 	case c.method == http.MethodPut && strings.HasSuffix(c.path, "/archive"):
 		w.WriteHeader(http.StatusOK)
 	case c.method == http.MethodHead && strings.HasSuffix(c.path, "/archive"):
@@ -343,5 +349,46 @@ func TestCheckSealedRoot(t *testing.T) {
 func TestUnprivilegedExecUser(t *testing.T) {
 	if UnprivilegedExecUser != "65534:65534" {
 		t.Fatal(UnprivilegedExecUser)
+	}
+}
+
+func TestMaterialiseTPMClearsStaleFiles(t *testing.T) {
+	f := &fakeDocker{}
+	cli := fakeClient(t, f)
+	if _, err := MaterialiseSecretVolume(context.Background(), cli, "stk_A", "img:1",
+		map[string]string{"db": "x"}, AtRest{Mode: "tpm", Root: "/sealed"}); err != nil {
+		t.Fatal(err)
+	}
+	var order []string
+	f.mu.Lock()
+	for _, c := range f.calls {
+		switch {
+		case c.method == http.MethodPost && strings.HasSuffix(c.path, "/start"):
+			order = append(order, "clear")
+		case c.method == http.MethodPut && strings.HasSuffix(c.path, "/archive"):
+			order = append(order, "archive")
+		}
+	}
+	f.mu.Unlock()
+	if want := []string{"archive", "clear", "archive"}; !reflect.DeepEqual(order, want) {
+		t.Fatalf("order %v, want %v (dir, clear, then seed)", order, want)
+	}
+	creates := f.find(http.MethodPost, "/containers/create")
+	dir := "/mcharbor-sealed-root/" + SecretVolumeName("stk_A")
+	if len(creates) != 3 || !strings.Contains(creates[1].body, "-delete") || !strings.Contains(creates[1].body, dir) {
+		t.Fatalf("clear helper must find-delete the volume dir: %+v", creates)
+	}
+}
+
+func TestMaterialiseTPMClearFailureRefuses(t *testing.T) {
+	f := &fakeDocker{waitCode: 1}
+	cli := fakeClient(t, f)
+	_, err := MaterialiseSecretVolume(context.Background(), cli, "stk_A", "img:1",
+		map[string]string{"db": "x"}, AtRest{Mode: "tpm", Root: "/sealed"})
+	if err == nil {
+		t.Fatal("a failed clear must refuse")
+	}
+	if len(f.find(http.MethodPost, "/volumes/create")) != 0 {
+		t.Fatal("must not create the volume after a failed clear")
 	}
 }
