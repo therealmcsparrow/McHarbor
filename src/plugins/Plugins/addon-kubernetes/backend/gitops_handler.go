@@ -63,6 +63,7 @@ const (
 const (
 	auditArgoSynced          = "plugin.kubernetes.argocd.synced"
 	auditArgoRefreshed       = "plugin.kubernetes.argocd.refreshed"
+	auditArgoValuesRevealed  = "plugin.kubernetes.argocd.values_revealed"
 	auditFluxReconciled      = "plugin.kubernetes.flux.reconciled"
 	auditFluxSuspended       = "plugin.kubernetes.flux.suspended"
 	auditFluxResumed         = "plugin.kubernetes.flux.resumed"
@@ -115,6 +116,7 @@ func (p *KubernetesPlugin) registerGitOpsRoutes(reg plugin.Registry) {
 	reg.Protected(http.MethodGet, "/api/kubernetes/gitops/argocd/applications", p.handleArgoApplications)
 	reg.Protected(http.MethodGet, "/api/kubernetes/gitops/argocd/applications/{namespace}/{name}", p.handleArgoApplication)
 	reg.Protected(http.MethodGet, "/api/kubernetes/gitops/argocd/applications/{namespace}/{name}/diff", p.handleArgoDiff)
+	reg.Protected(http.MethodPost, "/api/kubernetes/gitops/argocd/applications/{namespace}/{name}/diff/reveal", p.handleArgoDiffReveal)
 	reg.Protected(http.MethodPost, "/api/kubernetes/gitops/argocd/applications/{namespace}/{name}/sync", p.handleArgoSync)
 	reg.Protected(http.MethodPost, "/api/kubernetes/gitops/argocd/applications/{namespace}/{name}/refresh", p.handleArgoRefresh)
 	reg.Protected(http.MethodGet, "/api/kubernetes/gitops/argocd/settings", p.handleArgoSettings)
@@ -159,6 +161,16 @@ func (p *KubernetesPlugin) handleArgoApplication(w http.ResponseWriter, r *http.
 
 // handleArgoDiff answers the field-level diff, or available:false without a token.
 func (p *KubernetesPlugin) handleArgoDiff(w http.ResponseWriter, r *http.Request) {
+	p.serveArgoDiff(w, r, false)
+}
+
+// handleArgoDiffReveal answers the same diff with Helm values shown, except the values under
+// credential-named keys. The route is gated on kubernetes.gitops.manage and every call is audited.
+func (p *KubernetesPlugin) handleArgoDiffReveal(w http.ResponseWriter, r *http.Request) {
+	p.serveArgoDiff(w, r, true)
+}
+
+func (p *KubernetesPlugin) serveArgoDiff(w http.ResponseWriter, r *http.Request, reveal bool) {
 	if !p.authed(w, r) {
 		return
 	}
@@ -191,7 +203,28 @@ func (p *KubernetesPlugin) handleArgoDiff(w http.ResponseWriter, r *http.Request
 		p.gitopsFail(w, r, "kubernetes argocd diff failed", err, codeGitOpsReadFailed, "cluster", cluster, "namespace", namespace, "name", name)
 		return
 	}
-	ok(w, diffManagedResources(items))
+	diff := diffManaged(items, reveal)
+	if reveal {
+		p.auditGitOps(r, auditArgoValuesRevealed, "warning", map[string]any{
+			"cluster": cluster, "namespace": namespace, "name": name, "fields": revealedFields(diff),
+		})
+	}
+	ok(w, diff)
+}
+
+// revealedFields counts the Helm-values fields a reveal showed, for the audit record.
+func revealedFields(d ArgoDiff) int {
+	n := 0
+	for _, res := range d.Resources {
+		for _, f := range res.Fields {
+			if f.Target != "" || f.Live != "" {
+				if sensitiveDiffPath(res.Group, res.Kind, f.Path) {
+					n++
+				}
+			}
+		}
+	}
+	return n
 }
 
 func (p *KubernetesPlugin) handleFlux(w http.ResponseWriter, r *http.Request) {

@@ -21,6 +21,14 @@ convention carry a date only.
 - `cli/README.md` — the TLS row now leads with `tls` and says `settings tls` is the same tree; the "not reserved" caveat is gone.
 - `plugins/logging/loki/README.md` — known limits no longer say there are no CLI commands, and note that `loki query` checks `loki.query` only.
 
+## 2026-12-20 23:58 — McHarbor 2026.12.03 — Plugin nits: wake tokens, shipper environment, Helm reveal
+
+### Changed
+- `ingress/README.md` — the Caddyfile references each wake token by file instead of containing it; version 2026.12.05.
+- `plugins/logging/loki/README.md` — the socket proxy removes `Config.Env` from container inspect, so that known limit is gone.
+- `kubernetes/gitops.md`, `kubernetes/README.md` — **Reveal Helm values**, its route, permission, audit action and CLI command; route count 39; version 2026.12.03.
+- `plugins/storage/azure-blob/README.md` — version 2026.12.02.
+
 ## 2026-12-20 23:36 — McHarbor 2026.12.03 — Importer: Portainer Swarm and Kubernetes stacks, stopped
 
 ### Added

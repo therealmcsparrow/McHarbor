@@ -35,7 +35,8 @@
     "errors": {
       "loadFailed": "Não foi possível ler os objetos GitOps",
       "detailFailed": "Não foi possível ler a aplicação",
-      "diffFailed": "Não foi possível ler as diferenças de campos no Argo CD"
+      "diffFailed": "Não foi possível ler as diferenças de campos no Argo CD",
+      "revealFailed": "Não foi possível mostrar os valores do Helm"
     },
     "status": {
       "inSync": "Sincronizado",
@@ -100,6 +101,8 @@
       "prune": "Seria removido",
       "showDiff": "Mostrar diferenças de campos",
       "hideDiff": "Ocultar diferenças de campos",
+      "reveal": "Mostrar valores do Helm",
+      "revealNote": "Os valores do Helm são exibidos. Valores sob chaves com nome de senha, token, segredo ou chave continuam ocultos. Esta exibição é registrada no log de auditoria.",
       "diffUnavailable": "Adicione um token da API do Argo CD à conexão do Argo CD deste cluster para ver quais campos diferem. Sem ele, só os recursos são listados.",
       "diffEmpty": "O Argo CD não indica diferenças de campos.",
       "redacted": "Isto é um Secret: os seus valores nunca são mostrados.",
@@ -107,6 +110,7 @@
       "extra": "Não está no Git",
       "notSet": "(não definido)",
       "valueHidden": "(valor do Helm alterado, conteúdo oculto)",
+      "valueMasked": "(credencial, conteúdo oculto)",
       "target": "Git",
       "live": "Em execução",
       "truncated": "Existem mais diferenças do que as listadas."

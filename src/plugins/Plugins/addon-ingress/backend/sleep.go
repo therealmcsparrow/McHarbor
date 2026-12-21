@@ -28,9 +28,10 @@ var ErrNoSleepRoutes = errors.New("ingress: no route fronts that compose project
 var ErrSleepUnsupported = errors.New("ingress: this engine cannot read compose projects")
 
 var (
-	wakeTokenRe = regexp.MustCompile(`^[A-Za-z0-9_-]{32,128}$`)
-	wakeHostRe  = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9_.-]{0,252})$`)
-	wakePathRe  = regexp.MustCompile(`^/[A-Za-z0-9._~/-]{0,199}$`)
+	wakeTokenRe    = regexp.MustCompile(`^[A-Za-z0-9_-]{32,128}$`)
+	wakeFileNameRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
+	wakeHostRe     = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9_.-]{0,252})$`)
+	wakePathRe     = regexp.MustCompile(`^/[A-Za-z0-9._~/-]{0,199}$`)
 )
 
 // projectEngine is the optional engine surface that maps every container name of an environment to
@@ -344,6 +345,36 @@ func (s *Service) hostProjects(ctx context.Context, envID string, hosts []HostMe
 	return hosts, nil
 }
 
+// wakeDir is where the controller keeps one 0600 file per parked route, named by route id and holding only
+// that route's wake token, so the rendered Caddyfile can reference the token without containing it.
+const wakeDir = "/etc/caddy/wake"
+
+// wakeEngine is the optional engine surface that writes the wake token files into the controller and
+// removes the ones no parked route needs any more.
+type wakeEngine interface {
+	WriteWakeFiles(ctx context.Context, envID string, files map[string]string) error
+}
+
+// wakeFiles maps route id to wake token for every parked route that has one.
+func wakeFiles(routes []Route) map[string]string {
+	files := map[string]string{}
+	for _, r := range routes {
+		if r.SleepProject != "" && r.WakeToken != "" && wakeFileNameRe.MatchString(r.ID) {
+			files[r.ID] = r.WakeToken
+		}
+	}
+	return files
+}
+
+// syncWakeFiles writes the token files before the proxy loads a config that references them.
+func (s *Service) syncWakeFiles(ctx context.Context, envID string, routes []Route) error {
+	eng, ok := s.eng.(wakeEngine)
+	if !ok {
+		return nil
+	}
+	return eng.WriteWakeFiles(ctx, envID, wakeFiles(routes))
+}
+
 // renderWake writes the forward_auth block of a parked route. The client's credentials are stripped:
 // the wake handler needs none, and a session cookie of the app has no business reaching McHarbor.
 func renderWake(b *strings.Builder, r Route) {
@@ -359,7 +390,9 @@ func renderWake(b *strings.Builder, r Route) {
 		// wake handler refuses the request until the stack is parked again.
 		b.WriteString("\t\t\theader_up -X-McHarbor-Wake\n")
 	} else {
-		fmt.Fprintf(b, "\t\t\theader_up X-McHarbor-Wake %s\n", r.WakeToken)
+		// The proxy reads the token from a 0600 file at request time, so the Caddyfile (and its stored
+		// copies) never hold it.
+		fmt.Fprintf(b, "\t\t\theader_up X-McHarbor-Wake {file.%s/%s}\n", wakeDir, r.ID)
 	}
 	b.WriteString("\t\t\theader_up -Cookie\n")
 	b.WriteString("\t\t\theader_up -Authorization\n")

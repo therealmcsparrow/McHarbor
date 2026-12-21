@@ -115,6 +115,9 @@ func (s *Service) Install(ctx context.Context, envID, email string) error {
 	if err := s.eng.Install(ctx, envID, image, cfg); err != nil {
 		return err
 	}
+	if err := s.syncWakeFiles(ctx, envID, routes); err != nil {
+		return err
+	}
 	if err := s.st.saveController(ctx, Controller{EnvironmentID: envID, AcmeEmail: email, Image: image, LastGood: cfg}); err != nil {
 		return err
 	}
@@ -422,6 +425,9 @@ func (s *Service) reapply(ctx context.Context, envID string) error {
 		return err
 	}
 	routeErrs := s.connect(ctx, envID, routes)
+	if err := s.syncWakeFiles(ctx, envID, routes); err != nil {
+		return err
+	}
 	if err := s.eng.Apply(ctx, envID, cfg); err != nil {
 		if rErr := s.st.recordApply(ctx, envID, "", err.Error()); rErr != nil {
 			return errors.Join(err, rErr)

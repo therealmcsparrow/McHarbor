@@ -50,6 +50,12 @@ type fakeEngine struct {
 	connected []string
 	ids       map[string]string
 	idsErr    error
+	wake      map[string]string
+}
+
+func (f *fakeEngine) WriteWakeFiles(_ context.Context, _ string, files map[string]string) error {
+	f.wake = files
+	return nil
 }
 
 func (f *fakeEngine) PublishedPorts(context.Context, string) ([]publishedPort, error) {

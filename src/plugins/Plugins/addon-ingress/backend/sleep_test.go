@@ -145,7 +145,7 @@ func TestSleepParksOnlyTheProjectsRoutesBehindTheWakeHandler(t *testing.T) {
 	cfg := lastConfig(t, g)
 	for _, host := range []string{"shop.example.com", "api.shop.example.com"} {
 		block := hostBlock(cfg, host)
-		for _, want := range []string{"forward_auth http://mcharbor:8705 {", "uri /api/stack-wake", "header_up X-McHarbor-Wake " + testWakeToken,
+		for _, want := range []string{"forward_auth http://mcharbor:8705 {", "uri /api/stack-wake", "header_up X-McHarbor-Wake {file./etc/caddy/wake/",
 			"header_up -Cookie", "header_up -Authorization"} {
 			if !strings.Contains(block, want) {
 				t.Errorf("%s block lacks %q:\n%s", host, want, block)
