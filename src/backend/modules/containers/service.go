@@ -3420,7 +3420,7 @@ func (s *Service) prepareSecrets(
 		return resolvedEnv, nil, nil
 	}
 
-	volumeName, err := docker.MaterialiseSecretVolume(ctx, cli, owner, image, plan.Files)
+	volumeName, err := docker.MaterialiseSecretVolume(ctx, cli, owner, image, plan.Files, docker.AtRest{Mode: "plain"})
 	if err != nil {
 		return nil, nil, err
 	}

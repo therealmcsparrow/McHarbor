@@ -3418,7 +3418,7 @@ func (s *Service) resolveSecrets(
 		return nil, "", fmt.Errorf("could not determine an image to seed the secret volume from")
 	}
 
-	volumeName, err := docker.MaterialiseSecretVolume(ctx, cli, resourceID, image, plan.Files)
+	volumeName, err := docker.MaterialiseSecretVolume(ctx, cli, resourceID, image, plan.Files, docker.AtRest{Mode: "plain"})
 	if err != nil {
 		return nil, "", err
 	}

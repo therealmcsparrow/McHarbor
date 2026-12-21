@@ -1,0 +1,347 @@
+// Copyright (c) 2026 McSparrow. All rights reserved.
+// McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+package docker
+
+import (
+	"archive/tar"
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"reflect"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/volume"
+	sdkclient "github.com/moby/moby/client"
+)
+
+type fakeInspector struct {
+	volumes map[string]volume.Volume
+}
+
+func (f fakeInspector) VolumeInspect(_ context.Context, name string, _ sdkclient.VolumeInspectOptions) (sdkclient.VolumeInspectResult, error) {
+	v, ok := f.volumes[name]
+	if !ok {
+		return sdkclient.VolumeInspectResult{}, errNotFoundFake{}
+	}
+	return sdkclient.VolumeInspectResult{Volume: v}, nil
+}
+
+type errNotFoundFake struct{}
+
+func (errNotFoundFake) Error() string { return "no such volume" }
+func (errNotFoundFake) NotFound()     {}
+
+func sealedVolume(name, owner string) volume.Volume {
+	labels := map[string]string{SecretVolumeLabel: "true"}
+	if owner != "" {
+		labels[SecretVolumeOwnerLabel] = owner
+	}
+	return volume.Volume{Name: name, Labels: labels}
+}
+
+func TestCheckSealedMountsRefusesOtherOwner(t *testing.T) {
+	cli := fakeInspector{volumes: map[string]volume.Volume{"v": sealedVolume("v", "stk_A")}}
+	err := CheckSealedMounts(context.Background(), cli, "stk_B", []string{"v"})
+	if !errors.Is(err, ErrSealedNotOwner) {
+		t.Fatalf("want ErrSealedNotOwner, got %v", err)
+	}
+	if !strings.Contains(err.Error(), "v") {
+		t.Fatalf("error should name the volume: %v", err)
+	}
+}
+
+func TestCheckSealedMountsRefusesMissingOwner(t *testing.T) {
+	cli := fakeInspector{volumes: map[string]volume.Volume{"v": sealedVolume("v", "")}}
+	err := CheckSealedMounts(context.Background(), cli, "stk_A", []string{"v"})
+	if !errors.Is(err, ErrSealedNoOwner) {
+		t.Fatalf("want ErrSealedNoOwner, got %v", err)
+	}
+}
+
+func TestCheckSealedMountsAllowsOwnerAndPlainVolumes(t *testing.T) {
+	cli := fakeInspector{volumes: map[string]volume.Volume{
+		"sealed": sealedVolume("sealed", "stk_A"),
+		"plain":  {Name: "plain", Labels: map[string]string{"x": "y"}},
+	}}
+	err := CheckSealedMounts(context.Background(), cli, "stk_A", []string{"sealed", "plain", "not-created-yet"})
+	if err != nil {
+		t.Fatalf("owner and plain volumes must pass: %v", err)
+	}
+}
+
+// A stack deleted and recreated under the same name gets a new id; the old
+// volume's owner label is the old id, so the new stack must not mount it.
+func TestSameNameNewIDCannotMount(t *testing.T) {
+	cli := fakeInspector{volumes: map[string]volume.Volume{"mcharbor-secrets-web": sealedVolume("mcharbor-secrets-web", "stk_old")}}
+	err := CheckSealedMounts(context.Background(), cli, "stk_new", []string{"mcharbor-secrets-web"})
+	if !errors.Is(err, ErrSealedNotOwner) {
+		t.Fatalf("new id must not mount the old volume, got %v", err)
+	}
+	if err := CheckSealedMounts(context.Background(), cli, "stk_old", []string{"mcharbor-secrets-web"}); err != nil {
+		t.Fatalf("old id still owns it: %v", err)
+	}
+}
+
+func TestSecretTarModes(t *testing.T) {
+	buf, err := secretTar(map[string]string{"b": "2", "a": "1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := tar.NewReader(buf)
+	var names []string
+	for {
+		h, err := tr.Next()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		names = append(names, h.Name)
+		if h.Uid != 0 || h.Gid != 0 {
+			t.Errorf("%s: owner %d:%d, want 0:0", h.Name, h.Uid, h.Gid)
+		}
+		if h.Typeflag == tar.TypeDir {
+			if h.Mode != 0o700 {
+				t.Errorf("dir %s mode %o, want 0700", h.Name, h.Mode)
+			}
+			continue
+		}
+		if h.Mode != 0o400 {
+			t.Errorf("file %s mode %o, want 0400", h.Name, h.Mode)
+		}
+	}
+	if len(names) != 3 || names[0] != "./" || names[1] != "a" || names[2] != "b" {
+		t.Fatalf("entries = %v, want root dir first then sorted files", names)
+	}
+}
+
+func TestSealedMountDestinations(t *testing.T) {
+	info := container.InspectResponse{Mounts: []container.MountPoint{
+		{Type: "volume", Name: SecretVolumeName("stk_A"), Destination: "/run/secrets"},
+		{Type: "volume", Name: "pgdata", Destination: "/var/lib/postgresql"},
+		{Type: "bind", Source: "/etc", Destination: "/etc/host"},
+	}}
+	got := SealedMountDestinations(info)
+	if !reflect.DeepEqual(got, []string{"/run/secrets"}) {
+		t.Fatalf("got %v", got)
+	}
+	if got := SealedMountDestinations(container.InspectResponse{}); len(got) != 0 {
+		t.Fatalf("no mounts, got %v", got)
+	}
+}
+
+func TestIsSealedVolume(t *testing.T) {
+	if !IsSealedVolume(map[string]string{SecretVolumeLabel: "true"}) {
+		t.Fatal("labelled volume is sealed")
+	}
+	if IsSealedVolume(map[string]string{SecretVolumeLabel: "seeder"}) || IsSealedVolume(nil) {
+		t.Fatal("seeder and unlabelled are not sealed")
+	}
+}
+
+type apiCall struct {
+	method, path, query, body string
+}
+
+type fakeDocker struct {
+	mu       sync.Mutex
+	calls    []apiCall
+	rootMiss bool
+}
+
+func (f *fakeDocker) record(r *http.Request) apiCall {
+	b, _ := io.ReadAll(r.Body)
+	c := apiCall{r.Method, r.URL.Path, r.URL.RawQuery, string(b)}
+	f.mu.Lock()
+	f.calls = append(f.calls, c)
+	f.mu.Unlock()
+	return c
+}
+
+func (f *fakeDocker) find(method, suffix string) []apiCall {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var out []apiCall
+	for _, c := range f.calls {
+		if c.method == method && strings.HasSuffix(c.path, suffix) {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+func (f *fakeDocker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	c := f.record(r)
+	w.Header().Set("Content-Type", "application/json")
+	switch {
+	case strings.HasSuffix(c.path, "/_ping"):
+		w.Header().Set("API-Version", "1.47")
+		_, _ = w.Write([]byte("OK"))
+	case c.method == http.MethodDelete && strings.Contains(c.path, "/volumes/"):
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"message":"no such volume"}`))
+	case c.method == http.MethodPost && strings.HasSuffix(c.path, "/volumes/create"):
+		w.WriteHeader(http.StatusCreated)
+		_, _ = w.Write([]byte(`{"Name":"x"}`))
+	case c.method == http.MethodPost && strings.HasSuffix(c.path, "/containers/create"):
+		w.WriteHeader(http.StatusCreated)
+		_, _ = w.Write([]byte(`{"Id":"helper1"}`))
+	case c.method == http.MethodPut && strings.HasSuffix(c.path, "/archive"):
+		w.WriteHeader(http.StatusOK)
+	case c.method == http.MethodHead && strings.HasSuffix(c.path, "/archive"):
+		if f.rootMiss {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		st, _ := json.Marshal(map[string]any{"name": sealedMarker, "size": 0, "mode": 0o644})
+		w.Header().Set("X-Docker-Container-Path-Stat", base64.StdEncoding.EncodeToString(st))
+		w.WriteHeader(http.StatusOK)
+	case c.method == http.MethodDelete && strings.Contains(c.path, "/containers/"):
+		w.WriteHeader(http.StatusNoContent)
+	default:
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"message":"unexpected"}`))
+	}
+}
+
+func fakeClient(t *testing.T, f *fakeDocker) *sdkclient.Client {
+	t.Helper()
+	srv := httptest.NewServer(f)
+	t.Cleanup(srv.Close)
+	cli, err := sdkclient.New(sdkclient.WithHost("tcp://" + strings.TrimPrefix(srv.URL, "http://")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = cli.Close() })
+	return cli
+}
+
+func TestMaterialiseTPMUsesBindDevice(t *testing.T) {
+	f := &fakeDocker{}
+	cli := fakeClient(t, f)
+
+	name, err := MaterialiseSecretVolume(context.Background(), cli, "stk_A", "img:1",
+		map[string]string{"db": "s3cret"}, AtRest{Mode: "tpm", Root: "/var/lib/mcharbor/sealed"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if name != SecretVolumeName("stk_A") {
+		t.Fatalf("name %q", name)
+	}
+
+	creates := f.find(http.MethodPost, "/volumes/create")
+	if len(creates) != 1 {
+		t.Fatalf("want 1 VolumeCreate, got %d", len(creates))
+	}
+	var body struct {
+		Driver     string
+		DriverOpts map[string]string
+		Labels     map[string]string
+	}
+	if err := json.Unmarshal([]byte(creates[0].body), &body); err != nil {
+		t.Fatal(err)
+	}
+	wantOpts := map[string]string{"type": "none", "o": "bind", "device": "/var/lib/mcharbor/sealed/" + name}
+	if body.Driver != "local" || !reflect.DeepEqual(body.DriverOpts, wantOpts) {
+		t.Fatalf("driver %q opts %v, want local %v", body.Driver, body.DriverOpts, wantOpts)
+	}
+	if body.Labels[SecretVolumeLabel] != "true" || body.Labels[SecretVolumeOwnerLabel] != "stk_A" {
+		t.Fatalf("labels %v", body.Labels)
+	}
+
+	// The per-volume directory is created through a helper with the sealed
+	// root bind-mounted, before the volume that points at it.
+	helpers := f.find(http.MethodPost, "/containers/create")
+	if len(helpers) < 2 {
+		t.Fatalf("want a dir helper and a seeder, got %d container creates", len(helpers))
+	}
+	var hc struct {
+		HostConfig struct {
+			Mounts []struct{ Type, Source, Target string }
+		}
+	}
+	if err := json.Unmarshal([]byte(helpers[0].body), &hc); err != nil {
+		t.Fatal(err)
+	}
+	if len(hc.HostConfig.Mounts) != 1 || hc.HostConfig.Mounts[0].Type != "bind" || hc.HostConfig.Mounts[0].Source != "/var/lib/mcharbor/sealed" {
+		t.Fatalf("dir helper mounts %+v", hc.HostConfig.Mounts)
+	}
+	var order []string
+	f.mu.Lock()
+	for _, c := range f.calls {
+		switch {
+		case c.method == http.MethodPut && strings.HasSuffix(c.path, "/archive"):
+			order = append(order, "archive")
+		case strings.HasSuffix(c.path, "/volumes/create"):
+			order = append(order, "volume")
+		}
+	}
+	f.mu.Unlock()
+	if len(order) != 3 || order[0] != "archive" || order[1] != "volume" || order[2] != "archive" {
+		t.Fatalf("order %v, want dir archive, volume, secret archive", order)
+	}
+}
+
+func TestMaterialisePlainCreatesNoBindVolume(t *testing.T) {
+	f := &fakeDocker{}
+	cli := fakeClient(t, f)
+	if _, err := MaterialiseSecretVolume(context.Background(), cli, "stk_A", "img:1",
+		map[string]string{"db": "x"}, AtRest{Mode: "plain"}); err != nil {
+		t.Fatal(err)
+	}
+	creates := f.find(http.MethodPost, "/volumes/create")
+	if len(creates) != 1 || strings.Contains(creates[0].body, "device") {
+		t.Fatalf("plain must create an ordinary volume: %+v", creates)
+	}
+}
+
+func TestMaterialiseTPMWithoutRootRefuses(t *testing.T) {
+	f := &fakeDocker{}
+	cli := fakeClient(t, f)
+	_, err := MaterialiseSecretVolume(context.Background(), cli, "stk_A", "img:1",
+		map[string]string{"db": "x"}, AtRest{Mode: "tpm"})
+	if !errors.Is(err, ErrSealedRootMissing) {
+		t.Fatalf("want ErrSealedRootMissing, got %v", err)
+	}
+	if len(f.find(http.MethodPost, "/volumes/create")) != 0 {
+		t.Fatal("must not fall back to a plain volume")
+	}
+}
+
+func TestCheckSealedRoot(t *testing.T) {
+	f := &fakeDocker{}
+	if err := CheckSealedRoot(context.Background(), fakeClient(t, f), "img:1", "/sealed"); err != nil {
+		t.Fatalf("marker present: %v", err)
+	}
+	m := f.find(http.MethodPost, "/containers/create")
+	if len(m) != 1 || !strings.Contains(m[0].body, `"Source":"/sealed"`) {
+		t.Fatalf("helper must bind the root: %+v", m)
+	}
+	if len(f.find(http.MethodDelete, "/helper1")) != 1 {
+		t.Fatal("helper must be removed")
+	}
+
+	miss := &fakeDocker{rootMiss: true}
+	err := CheckSealedRoot(context.Background(), fakeClient(t, miss), "img:1", "/sealed")
+	if !errors.Is(err, ErrSealedRootMissing) {
+		t.Fatalf("want ErrSealedRootMissing, got %v", err)
+	}
+	if err := CheckSealedRoot(context.Background(), fakeClient(t, &fakeDocker{}), "img:1", ""); !errors.Is(err, ErrSealedRootMissing) {
+		t.Fatalf("empty root must refuse: %v", err)
+	}
+}
+
+func TestUnprivilegedExecUser(t *testing.T) {
+	if UnprivilegedExecUser != "65534:65534" {
+		t.Fatal(UnprivilegedExecUser)
+	}
+}

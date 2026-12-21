@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"path"
 	"sort"
 	"strings"
 	"time"
@@ -41,8 +42,11 @@ func SecretVolumeName(owner string) string {
 			return '-'
 		}
 	}, owner)
-	return "mcharbor-secrets-" + strings.Trim(safe, "-")
+	return secretVolumeNamePrefix + strings.Trim(safe, "-")
 }
+
+// secretVolumeNamePrefix starts every secret volume name SecretVolumeName builds.
+const secretVolumeNamePrefix = "mcharbor-secrets-"
 
 // MaterialiseSecretVolume creates the volume for an owner and writes the given
 // files into it, replacing whatever was there before.
@@ -69,14 +73,22 @@ func SecretVolumeName(owner string) string {
 // until the owner is removed. That is a higher bar than `docker inspect`, which
 // any other Docker manager on the host reads trivially — it is not the same as
 // never touching disk.
+//
+// With at.Mode "tpm" the volume is the local driver bound into a per-volume
+// directory under at.Root, the TPM-unlocked folder; a missing Root refuses
+// rather than falling back to plain storage.
 func MaterialiseSecretVolume(
 	ctx context.Context,
 	cli *sdkclient.Client,
 	owner, image string,
 	files map[string]string,
+	at AtRest,
 ) (string, error) {
 	if len(files) == 0 {
 		return "", nil
+	}
+	if at.Mode == AtRestTPM && at.Root == "" {
+		return "", fmt.Errorf("sealed storage for %s: %w", owner, ErrSealedRootMissing)
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, CallTimeout)
@@ -91,13 +103,25 @@ func MaterialiseSecretVolume(
 		return "", err
 	}
 
-	if _, err := cli.VolumeCreate(ctx, sdkclient.VolumeCreateOptions{
+	create := sdkclient.VolumeCreateOptions{
 		Name: name,
 		Labels: map[string]string{
 			SecretVolumeLabel:      "true",
 			SecretVolumeOwnerLabel: owner,
 		},
-	}); err != nil {
+	}
+	if at.Mode == AtRestTPM {
+		if err := ensureSealedDir(ctx, cli, image, at.Root, name); err != nil {
+			return "", err
+		}
+		create.Driver = "local"
+		create.DriverOpts = map[string]string{
+			"type":   "none",
+			"o":      "bind",
+			"device": path.Join(at.Root, name),
+		}
+	}
+	if _, err := cli.VolumeCreate(ctx, create); err != nil {
 		return "", fmt.Errorf("creating secret volume %s: %w", name, err)
 	}
 
@@ -248,7 +272,8 @@ func SignalContainer(ctx context.Context, cli *sdkclient.Client, containerID, si
 // mistaken for the real thing.
 const secretSeedPath = "/mcharbor-secret-seed"
 
-// secretTar renders the files as a tar stream, 0400 and owned by root.
+// secretTar renders the files as a tar stream, 0400 and owned by root, behind
+// a 0700 entry for the volume root so the directory itself is closed too.
 //
 // 0400 rather than 0600: nothing should be writing these, including the
 // process that reads them. The volume is mounted read-only into the target as
@@ -257,6 +282,15 @@ const secretSeedPath = "/mcharbor-secret-seed"
 func secretTar(files map[string]string) (*bytes.Buffer, error) {
 	var buf bytes.Buffer
 	tw := tar.NewWriter(&buf)
+
+	if err := tw.WriteHeader(&tar.Header{
+		Typeflag: tar.TypeDir,
+		Name:     "./",
+		Mode:     0o700,
+		ModTime:  time.Unix(0, 0),
+	}); err != nil {
+		return nil, fmt.Errorf("writing secret tar root header: %w", err)
+	}
 
 	// Sorted so the archive is byte-identical for identical input, which makes
 	// a diff of two seeding runs meaningful.
