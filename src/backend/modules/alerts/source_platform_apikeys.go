@@ -6,11 +6,25 @@ package alerts
 import (
 	"context"
 	"fmt"
-	"log/slog"
+	"sync/atomic"
 	"time"
 
+	apikeysc "github.com/therealmcsparrow/mcharbor/core/contracts/apikeys"
 	"github.com/therealmcsparrow/mcharbor/core/plugin/specs/alerting"
 )
+
+// apiKeyReader is the api_keys module's reader, set when the alerts module mounts with that module
+// present. Absent, the key conditions report nothing.
+var apiKeyReader atomic.Pointer[apikeysc.AlertReader]
+
+// setAPIKeyReader installs (or, with nil, removes) the key reader.
+func setAPIKeyReader(r apikeysc.AlertReader) {
+	if r == nil {
+		apiKeyReader.Store(nil)
+		return
+	}
+	apiKeyReader.Store(&r)
+}
 
 // apiKeyAges reports every active key's age in days. The subject is the key, so
 // rotating it (which revokes it) drops the subject and resolves the alert.
@@ -24,71 +38,47 @@ func (s *platformSource) apiKeysExpiring(ctx context.Context) ([]alerting.AlertO
 	return s.apiKeyObservations(ctx, true)
 }
 
-// The two queries skip short-lived exchanged keys (ephemeral, a column the api_keys module
-// owns): they expire within the hour by design and would fire the expiry alert on every CI
-// run. Each orders by what its alert ranks, so the LIMIT drops the least urgent keys.
-const (
-	apiKeyAgesQuery = //nolint:gosec // G101 false positive: a SQL query over key metadata, not a credential
-	`
-		SELECT k.id, k.name, COALESCE(u.username, ''), k.created_at, COALESCE(k.expires_at, '')
-		  FROM api_keys k
-		  LEFT JOIN users u ON u.id = k.user_id
-		 WHERE k.is_active = 1 AND k.ephemeral = 0
-		 ORDER BY k.created_at ASC
-		 LIMIT 1000`
-	apiKeysExpiringQuery = //nolint:gosec // G101 false positive: a SQL query over key metadata, not a credential
-	`
-		SELECT k.id, k.name, COALESCE(u.username, ''), k.created_at, COALESCE(k.expires_at, '')
-		  FROM api_keys k
-		  LEFT JOIN users u ON u.id = k.user_id
-		 WHERE k.is_active = 1 AND k.ephemeral = 0
-		   AND k.expires_at IS NOT NULL AND k.expires_at <> '' AND k.expires_at > ?
-		 ORDER BY k.expires_at ASC
-		 LIMIT 1000`
-)
-
 func (s *platformSource) apiKeyObservations(ctx context.Context, expiring bool) ([]alerting.AlertObservation, error) {
-	now := time.Now().UTC()
-	query, args := apiKeyAgesQuery, []any{}
-	if expiring {
-		query, args = apiKeysExpiringQuery, []any{now.Format(time.RFC3339)}
+	ptr := apiKeyReader.Load()
+	if ptr == nil {
+		return nil, nil
 	}
-	rows, err := s.db.QueryContext(ctx, query, args...)
+	now := time.Now().UTC()
+	var (
+		keys []apikeysc.KeyInfo
+		err  error
+	)
+	if expiring {
+		keys, err = (*ptr).ActiveExpiringAfter(ctx, now)
+	} else {
+		keys, err = (*ptr).ActiveByAge(ctx)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("listing api keys: %w", err)
 	}
-	defer func() {
-		if err := rows.Close(); err != nil {
-			slog.Warn("closing sql rows failed", "error", err)
-		}
-	}()
-	out := make([]alerting.AlertObservation, 0, 16)
-	for rows.Next() {
-		var id, name, owner, created, expires string
-		if err := rows.Scan(&id, &name, &owner, &created, &expires); err != nil {
-			return nil, fmt.Errorf("scanning api key: %w", err)
-		}
+	out := make([]alerting.AlertObservation, 0, len(keys))
+	for _, k := range keys {
 		var days float64
 		if expiring {
-			exp, err := parseDBTime(expires)
-			if expires == "" || err != nil || !exp.After(now) {
+			exp, err := parseDBTime(k.ExpiresAt)
+			if k.ExpiresAt == "" || err != nil || !exp.After(now) {
 				continue
 			}
 			days = exp.Sub(now).Hours() / 24
 		} else {
-			born, err := parseDBTime(created)
+			born, err := parseDBTime(k.CreatedAt)
 			if err != nil {
 				continue
 			}
 			days = now.Sub(born).Hours() / 24
 		}
 		out = append(out, alerting.AlertObservation{
-			SubjectID:   id,
-			SubjectName: name,
+			SubjectID:   k.ID,
+			SubjectName: k.Name,
 			Value:       float64(int(days)),
 			ValueLabel:  fmt.Sprintf("%d days", int(days)),
-			Context:     map[string]string{"owner": owner},
+			Context:     map[string]string{"owner": k.Owner},
 		})
 	}
-	return out, rows.Err()
+	return out, nil
 }

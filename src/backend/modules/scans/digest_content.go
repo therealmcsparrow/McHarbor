@@ -308,6 +308,12 @@ func imageKey(image, env string) string { return image + "\x00" + env }
 // The body is at most digestMaxBody characters, because chat providers refuse a longer message. Whole
 // lines are dropped from the end and the last line says how many findings were left out.
 func RenderDigest(c DigestContent) (title, body string) {
+	return RenderDigestFor(c, digestMaxBody)
+}
+
+// RenderDigestFor is RenderDigest with the body held to limit characters, so a channel type that
+// accepts a longer message than the default is not cut short and one that accepts less is not refused.
+func RenderDigestFor(c DigestContent, limit int) (title, body string) {
 	d := c.Digest
 	title = "McHarbor scan digest: " + d.Name
 	var lines []digestLine
@@ -366,12 +372,11 @@ func RenderDigest(c DigestContent) (title, body string) {
 	if c.includeNew {
 		newCount = c.NewCount
 	}
-	return title, fitDigest(lines, newCount, digestMaxBody)
+	return title, fitDigest(lines, newCount, limit)
 }
 
-// digestMaxBody is the longest digest message body in characters. Chat providers refuse a longer
-// message and the channel registry publishes no per-type limit, so one conservative cap, with
-// headroom for the title, applies to every channel.
+// digestMaxBody is the longest digest message body in characters for a channel type with no entry
+// in digestChannelLimits: the strictest chat limit, with headroom for the title.
 const digestMaxBody = 1900
 
 // lineKind says what a digest line is, so trimming can drop a section header whose rows are gone.

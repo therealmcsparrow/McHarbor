@@ -23,6 +23,11 @@ yourself.
 
 ## What each backend is verified against
 
+The role grants that module migrations add (`json_type`, `json_each` and a membership guard on a role's permission array) are
+run on PostgreSQL, MySQL, MariaDB and SQL Server by a test that runs wherever the matching `MCHARBOR_TEST_*_DSN` is set. On MySQL
+and MariaDB a correlated membership guard used to be skipped; the repair migrations that ship with each such module grant what
+those installs missed, and replay safely.
+
 The complete migration set (82 files) is applied from empty against **SQLite**,
 **PostgreSQL 16**, **MySQL 8** and **MariaDB 10.6** as part of the test suite, and against
 **SQL Server 2022**. Copying a SQLite database into SQL Server 2022 through **Migrate** is

@@ -81,7 +81,7 @@ reaches it.
 - When a plugin is uninstalled its items stay on the page, read **No data**, and the editor shows the kind as
   `<kind> (provider not installed)`. They survive an edit unchanged; a new item of that kind is refused. An editor
   needs `availability.view` on the environment to see such an item.
-- Incidents are matched for stacks and containers only. A plugin service shows no incidents on the public page.
+- Incidents are matched by what the item is. A stack or container matches the host incidents that name it. A plugin service matches the incidents its plugin raised against that service (same kind, environment and service), and no other: a virtual machine and a container that share a name never answer for each other.
 
 ## Who can see and change which services
 

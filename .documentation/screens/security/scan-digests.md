@@ -42,8 +42,10 @@ One node runs the digests: the cluster leader. Each due run is claimed once, so 
 send the same digest twice. The message goes through the same dispatcher as every other
 notification, once per channel; one channel that is down does not stop the others, and its error
 is recorded against that channel. The text is plain, with `- ` bullets, so it reads the same in
-chat and in e-mail. The body is at most 1,900 characters, because chat providers refuse longer
-messages (the strictest accepts 2,000): whole lines are dropped from the end, a section left with
+chat and in e-mail. The body is cut to what each channel's type accepts: 1,900 characters for Discord and any type
+McHarbor has no limit for (the strictest chat limit is 2,000), 2,900 for Slack, 3,900 for Telegram,
+WhatsApp and ntfy, 6,000 for Microsoft Teams and 20,000 for e-mail (SMTP, Exchange and Gmail). A digest sent to
+several channels is cut once per distinct limit. Whole lines are dropped from the end, a section left with
 no rows loses its header too, and the last line reads "…and N more findings in McHarbor", where N
 counts each hidden finding once even when it is also inside a dropped top-image row. A run is written to the audit log as `scans.digest_sent`.
 

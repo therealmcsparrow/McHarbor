@@ -27,6 +27,16 @@ convention carry a date only.
 - `screens/security/governance/approvals.md` — a deny scoped to one resource (a stack or a container by resource ID) is now refused by the approval gate at once with 403; nothing is queued. It no longer says such a request is queued and refused at replay.
 - `api/conventions/permissions.md` — "Per-user deny overrides": background work acting as a user (scheduled drains, data-root moves, build registry logins and redeploys, push delivery, pull-request previews, unattended `Authorize`) honours a deny and break-glass never sets it aside; the approval gate resolves the resource first; stack checks read a deny written for the stack resource; the stack list and update check leave out a denied stack; `TestModuleChecksHonourPerUserDenies`; the stack-scoped deny limit now names what still counts the stack (the dashboard figure).
 
+## 2026-12-20 23:59 — McHarbor 2026.12.03 — Host nits: module grants on every database, per-channel digest cap, per-row unlink
+
+### Added
+- `screens/security/secrets.md` — the Policy tab's per-row **Unlink** for credential links, its audit action and `DELETE /api/secrets/{id}/references/{refId}`.
+
+### Changed
+- `screens/security/scan-digests.md` — the digest body is cut per channel type instead of one 1,900-character cap.
+- `status-pages/README.md` — plugin services now show their incidents; matching rules.
+- `settings/system/database/reference.md` — the module role grants are run on every supported engine; repair migrations for MySQL and MariaDB.
+
 ## 2026-12-20 23:58 — McHarbor 2026.12.03 — Plugin nits: wake tokens, shipper environment, Helm reveal
 
 ### Changed

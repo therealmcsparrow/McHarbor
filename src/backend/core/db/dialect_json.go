@@ -109,7 +109,7 @@ func matchParen(s string, start int) (int, bool) {
 
 // translateJSONPostgres rewrites the three primitives into Postgres.
 func translateJSONPostgres(stmt string) string {
-	out := translateJSONScalarsPostgres(stmt)
+	out := translateJSONTypePostgres(translateJSONScalarsPostgres(stmt))
 
 	// json_object(k, v, …) builds an object; Postgres spells it
 	// json_build_object, and the column it lands in is text.
@@ -173,7 +173,7 @@ var jsonUnionTemplateRE = regexp.MustCompile(`(?is)SELECT\s+json_group_array\(\s
 
 // translateJSONMySQL rewrites the primitives into MySQL / MariaDB.
 func translateJSONMySQL(stmt string) string {
-	out := stmt
+	out := translateJSONExistsMySQL(translateJSONTypeMySQL(stmt))
 
 	// The whole-template rewrite runs first; whatever it matches never reaches
 	// the primitive path and so never needs JSON_TABLE.

@@ -7,6 +7,7 @@ import (
 	"context"
 	"time"
 
+	apikeysc "github.com/therealmcsparrow/mcharbor/core/contracts/apikeys"
 	coordc "github.com/therealmcsparrow/mcharbor/core/contracts/coordinator"
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/router"
@@ -22,6 +23,7 @@ func init() {
 	module.Register(module.New("api_keys", func(r module.Registrar) error {
 		module.Require(r, router.AppKey)
 		module.Require(r, coordc.Key)
+		module.Provide(r, apikeysc.AlertReaderKey)
 		var (
 			app    *router.AppDeps
 			coord  coordc.Leader
@@ -38,7 +40,10 @@ func init() {
 			// The Bearer middleware lives in core and never reads this module's columns; it
 			// runs the allow-list and parent checks through this registration instead.
 			admit := NewService(app.DB, app.RBACService).Admission(clientIPFor(app))
-			return app.RBACService.APIKeyAdmissions().Register(admissionName, admit)
+			if err := app.RBACService.APIKeyAdmissions().Register(admissionName, admit); err != nil {
+				return err
+			}
+			return module.Set[apikeysc.AlertReader](s, apikeysc.AlertReaderKey, NewAlertReader(app.DB))
 		})
 		r.OnStart(func(boot context.Context) error {
 			var ctx context.Context

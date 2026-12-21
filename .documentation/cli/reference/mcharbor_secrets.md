@@ -40,5 +40,6 @@ mcharbor secrets [flags]
 * [mcharbor secrets settings](mcharbor_secrets_settings.md)	 - Installation-wide vault settings
 * [mcharbor secrets source](mcharbor_secrets_source.md)	 - External secret managers the vault reads from
 * [mcharbor secrets sync](mcharbor_secrets_sync.md)	 - Refresh the vault copy of an external secret
+* [mcharbor secrets unlink](mcharbor_secrets_unlink.md)	 - Unlink one credential field from a vault secret
 * [mcharbor secrets used-by](mcharbor_secrets_used-by.md)	 - List where a vault secret is used
 

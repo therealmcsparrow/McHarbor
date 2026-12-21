@@ -20,8 +20,9 @@ func NewStatusPageSource(db *sql.DB) spc.IncidentSource {
 	return statusPageIncidents{store: NewStore(db)}
 }
 
-// Incidents lists the incidents of each target's environment and keeps those that
-// name the target's container or stack. Plugin incidents never match.
+// Incidents lists the incidents of each target's environment and keeps those that name the
+// target: a container by name, a stack by name, and any other kind (a service a plugin
+// declares) by the subject type and id the plugin raised the incident against.
 func (s statusPageIncidents) Incidents(ctx context.Context, targets []spc.Target, since time.Time) ([]spc.TargetIncident, error) {
 	byEnv := map[string][]Incident{}
 	var out []spc.TargetIncident
@@ -36,11 +37,7 @@ func (s statusPageIncidents) Incidents(ctx context.Context, targets []spc.Target
 			byEnv[t.EnvironmentID] = list
 		}
 		for _, in := range list {
-			if in.Source != "" || in.LastSignalAt < since.UTC().Format(time.RFC3339) {
-				continue
-			}
-			matches := (t.Kind == spc.KindContainer && in.SubjectName == t.Ref) || (t.Kind == spc.KindStack && in.StackName == t.Ref)
-			if !matches {
+			if in.LastSignalAt < since.UTC().Format(time.RFC3339) || !incidentTouches(in, t) {
 				continue
 			}
 			out = append(out, spc.TargetIncident{
@@ -50,4 +47,19 @@ func (s statusPageIncidents) Incidents(ctx context.Context, targets []spc.Target
 		}
 	}
 	return out, nil
+}
+
+// incidentTouches reports whether an incident is about a status page target. A host incident
+// (no source) matches a container or stack target; a plugin incident matches only a target of
+// the subject type it was raised against, in the same environment, with the same subject id, so a
+// VM and a container that share a name never answer for each other.
+func incidentTouches(in Incident, t spc.Target) bool {
+	switch t.Kind {
+	case spc.KindContainer:
+		return in.Source == "" && in.SubjectName == t.Ref
+	case spc.KindStack:
+		return in.Source == "" && in.StackName == t.Ref
+	default:
+		return in.Source != "" && in.SubjectType == t.Kind && in.EnvID == t.EnvironmentID && in.SubjectID == t.Ref
+	}
 }

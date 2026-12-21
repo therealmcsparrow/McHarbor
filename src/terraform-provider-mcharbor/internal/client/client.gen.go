@@ -14822,6 +14822,9 @@ type ClientInterface interface {
 
 	SecretsPruneReferences(ctx context.Context, id string, body SecretsPruneReferencesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// SecretsUnlinkReference request
+	SecretsUnlinkReference(ctx context.Context, id string, refId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// SecretsRevealWithBody request with any body
 	SecretsRevealWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -27986,6 +27989,18 @@ func (c *Client) SecretsPruneReferencesWithBody(ctx context.Context, id string, 
 
 func (c *Client) SecretsPruneReferences(ctx context.Context, id string, body SecretsPruneReferencesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSecretsPruneReferencesRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SecretsUnlinkReference(ctx context.Context, id string, refId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSecretsUnlinkReferenceRequest(c.Server, id, refId)
 	if err != nil {
 		return nil, err
 	}
@@ -67993,6 +68008,47 @@ func NewSecretsPruneReferencesRequestWithBody(server string, id string, contentT
 	return req, nil
 }
 
+// NewSecretsUnlinkReferenceRequest generates requests for SecretsUnlinkReference
+func NewSecretsUnlinkReferenceRequest(server string, id string, refId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "id", runtime.ParamLocationPath, id)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "refId", runtime.ParamLocationPath, refId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/secrets/%s/references/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewSecretsRevealRequest calls the generic SecretsReveal builder with application/json body
 func NewSecretsRevealRequest(server string, id string, body SecretsRevealJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -81897,6 +81953,9 @@ type ClientWithResponsesInterface interface {
 	SecretsPruneReferencesWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SecretsPruneReferencesResponse, error)
 
 	SecretsPruneReferencesWithResponse(ctx context.Context, id string, body SecretsPruneReferencesJSONRequestBody, reqEditors ...RequestEditorFn) (*SecretsPruneReferencesResponse, error)
+
+	// SecretsUnlinkReferenceWithResponse request
+	SecretsUnlinkReferenceWithResponse(ctx context.Context, id string, refId string, reqEditors ...RequestEditorFn) (*SecretsUnlinkReferenceResponse, error)
 
 	// SecretsRevealWithBodyWithResponse request with any body
 	SecretsRevealWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SecretsRevealResponse, error)
@@ -106045,6 +106104,35 @@ func (r SecretsPruneReferencesResponse) StatusCode() int {
 	return 0
 }
 
+type SecretsUnlinkReferenceResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r SecretsUnlinkReferenceResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SecretsUnlinkReferenceResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type SecretsRevealResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -122385,6 +122473,15 @@ func (c *ClientWithResponses) SecretsPruneReferencesWithResponse(ctx context.Con
 		return nil, err
 	}
 	return ParseSecretsPruneReferencesResponse(rsp)
+}
+
+// SecretsUnlinkReferenceWithResponse request returning *SecretsUnlinkReferenceResponse
+func (c *ClientWithResponses) SecretsUnlinkReferenceWithResponse(ctx context.Context, id string, refId string, reqEditors ...RequestEditorFn) (*SecretsUnlinkReferenceResponse, error) {
+	rsp, err := c.SecretsUnlinkReference(ctx, id, refId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSecretsUnlinkReferenceResponse(rsp)
 }
 
 // SecretsRevealWithBodyWithResponse request with arbitrary body returning *SecretsRevealResponse
@@ -169705,6 +169802,63 @@ func ParseSecretsPruneReferencesResponse(rsp *http.Response) (*SecretsPruneRefer
 			return nil, err
 		}
 		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSecretsUnlinkReferenceResponse parses an HTTP response from a SecretsUnlinkReferenceWithResponse call
+func ParseSecretsUnlinkReferenceResponse(rsp *http.Response) (*SecretsUnlinkReferenceResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SecretsUnlinkReferenceResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest BadRequest

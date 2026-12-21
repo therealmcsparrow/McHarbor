@@ -156,10 +156,18 @@ func (r *DigestRunner) run(ctx context.Context, d Digest) {
 
 // deliver sends content to each of the digest's channels; one failing channel never stops the rest.
 func (r *DigestRunner) deliver(ctx context.Context, d Digest, content DigestContent) DigestResult {
-	title, body := RenderDigest(content)
 	result := DigestResult{Vulnerabilities: content.TotalCount, New: content.NewCount}
+	types := r.channelTypes(ctx)
+	type rendered struct{ title, body string }
+	byLimit := map[int]rendered{}
 	for _, channel := range d.Channels {
-		if _, err := r.sender.SendChannel(ctx, notify.ChannelRequest{ChannelID: channel, Title: title, Message: body}); err != nil {
+		limit := digestBodyLimit(types[channel])
+		msg, ok := byLimit[limit]
+		if !ok {
+			msg.title, msg.body = RenderDigestFor(content, limit)
+			byLimit[limit] = msg
+		}
+		if _, err := r.sender.SendChannel(ctx, notify.ChannelRequest{ChannelID: channel, Title: msg.title, Message: msg.body}); err != nil {
 			r.logger.Warn("scan digest: sending failed", "digest", d.ID, "channel", channel, "error", err)
 			result.Failed = append(result.Failed, channel+": "+redact.ErrorDetail(err.Error()))
 			continue
@@ -167,4 +175,19 @@ func (r *DigestRunner) deliver(ctx context.Context, d Digest, content DigestCont
 		result.Sent++
 	}
 	return result
+}
+
+// channelTypes maps each enabled channel id to its type, so each message is cut to what that type
+// accepts. A lookup that fails leaves every channel on the default cap rather than stopping the send.
+func (r *DigestRunner) channelTypes(ctx context.Context) map[string]string {
+	channels, err := r.store.Channels(ctx)
+	if err != nil {
+		r.logger.Warn("scan digest: reading channel types failed, using the default message cap", "error", err)
+		return nil
+	}
+	types := make(map[string]string, len(channels))
+	for _, c := range channels {
+		types[c.ID] = c.Type
+	}
+	return types
 }

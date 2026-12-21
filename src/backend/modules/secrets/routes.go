@@ -90,6 +90,7 @@ func Mount(app *router.AppDeps, proposer approvalsc.Proposer) {
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsView)).Get("/impact", h.HandleImpact)
 				r.With(rbac.RequirePermission(app.RBACService, PermSecretsApply)).Post("/apply", h.HandleApply, apispec.Request(coresecrets.ApplyRequest{}))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsManage)).Post("/references/prune", h.HandlePruneReferences, apispec.Request(coresecrets.ApplyRequest{}))
+				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsManage)).Delete("/references/{refId}", h.HandleUnlinkReference, apispec.Describe("Clears one credential link to the secret; the field holds no credential until one is set again. A reference that is not a credential link answers 400."))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsView)).Get("/move-review", h.HandleGetMoveReview, apispec.Response(coresecrets.MoveReview{}),
 					apispec.Describe("The open flag of a secret moved to another folder while resources used it, or null. Its links keep resolving; the flag asks for a review."))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsManage)).Delete("/move-review", h.HandleMarkMoveReviewed,

@@ -10,17 +10,10 @@ const LINK_PREFIX = 'link:';
 /** True for a reference row written by a credential link (`link:<table>`), as opposed to a `${secret:NAME}` use. */
 export const isLinkReference = (reference: SecretReference) => reference.resourceType.startsWith(LINK_PREFIX);
 
-type SecretReferenceListProps = {
-  references: SecretReference[];
-};
-
-/**
- * Lists what uses a secret. A credential link shows the store, the row's name and the field;
- * any other reference keeps its resource type and id.
- */
-export function SecretReferenceList({ references }: SecretReferenceListProps) {
+/** The label of each store a credential link can sit in, keyed by its table name. */
+export function useLinkStoreLabels(): Record<string, string> {
   const { t } = useTranslation('secrets');
-  const storeLabels = useMemo<Record<string, string>>(
+  return useMemo<Record<string, string>>(
     () => ({
       registries: t('references.store.registries'),
       git_repos: t('references.store.git_repos'),
@@ -32,6 +25,18 @@ export function SecretReferenceList({ references }: SecretReferenceListProps) {
     }),
     [t],
   );
+}
+
+type SecretReferenceListProps = {
+  references: SecretReference[];
+};
+
+/**
+ * Lists what uses a secret. A credential link shows the store, the row's name and the field;
+ * any other reference keeps its resource type and id.
+ */
+export function SecretReferenceList({ references }: SecretReferenceListProps) {
+  const storeLabels = useLinkStoreLabels();
 
   return (
     <ul className="max-h-40 space-y-1 overflow-auto rounded border border-border p-2">
