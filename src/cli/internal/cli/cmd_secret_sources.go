@@ -25,7 +25,7 @@ func addSecretSourceCommands(root *cobra.Command, g *globals) {
 		root.AddCommand(sx)
 	}
 	src := &cobra.Command{Use: "source", Aliases: []string{"sources"}, Short: "External secret managers the vault reads from"}
-	src.AddCommand(secretSourceList(g), secretSourceAdd(g), secretSourceTest(g), secretSourceRemove(g))
+	src.AddCommand(secretSourceList(g), secretSourceDangling(g), secretSourceAdd(g), secretSourceTest(g), secretSourceRemove(g))
 	sx.AddCommand(src, secretSync(g))
 }
 
@@ -49,6 +49,26 @@ func secretSourceList(g *globals) *cobra.Command {
 				{Header: "MODE", Path: "mode"}, {Header: "TTL", Path: "cacheTtlSeconds"},
 				{Header: "AVAILABLE", Path: "available"}, {Header: "LAST TEST", Path: "lastTestOk"},
 				{Header: "ID", Path: "id"},
+			})
+		},
+	}
+}
+
+func secretSourceDangling(g *globals) *cobra.Command {
+	return &cobra.Command{
+		Use: "dangling", Short: "List references to a source that was removed or renamed", Args: cobra.NoArgs,
+		Long: "dangling lists every stack, container or workflow that saved a reference to an external source\n" +
+			"that no longer answers to that name; its next deploy fails. WHY is removed, renamed, or reapprove\n" +
+			"(a source of that name exists again but the approval went with the old one). Fix one by changing the\n" +
+			"reference or restoring the source and saving the resource again. Reads names and ids, never a value.\n" +
+			"Needs secrets.view.",
+		Example: "  mcharbor secrets source dangling",
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return g.runList(cmd, "secretsSourceDangling", func(ctx context.Context, a *API) (*http.Response, error) {
+				return a.rawGet(ctx, secretSourcesPath+"/dangling", nil, map[string]string{"Accept": jsonContent})
+			}, []Column{
+				{Header: "RESOURCE", Path: "resourceName"}, {Header: "TYPE", Path: "resourceType"}, {Header: "ID", Path: "resourceId"},
+				{Header: "REFERENCE", Path: "ref"}, {Header: "WHY", Path: "reason"}, {Header: "REMOVED", Path: "removedAt"},
 			})
 		},
 	}

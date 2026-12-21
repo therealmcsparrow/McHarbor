@@ -6,7 +6,8 @@ List vault secrets (metadata only, never values)
 
 list shows the secrets you may see in the --env environment plus the global ones. Folders whose
 access does not include you are left out. --due rotation|expiring|expired keeps the secrets past
-their rotation interval, expiring within 14 days, or expired.
+their rotation interval, expiring within 14 days, or expired. REVIEW says "review links" for a secret moved
+while in use (see secrets move-review).
 
 ```
 mcharbor secrets list [flags]

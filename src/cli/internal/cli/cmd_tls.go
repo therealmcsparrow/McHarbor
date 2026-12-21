@@ -48,9 +48,9 @@ func readTLSFile(flag, path string) ([]byte, error) {
 	return data, nil
 }
 
-// settingsTLSCommand is `mcharbor settings tls`: read and replace the HTTPS certificate, the case
-// a renewal hook (certbot, cron) needs. It lives under settings because a top-level tls name is
-// not reserved against plugin roots yet.
+// settingsTLSCommand builds `mcharbor tls` and its alias `mcharbor settings tls`: read and replace the
+// HTTPS certificate, the case a renewal hook (certbot, cron) needs. Each call returns a fresh tree,
+// because a cobra command has one parent; `tls` is reserved against plugin roots in the host list.
 func settingsTLSCommand(g *globals) *cobra.Command {
 	tls := &cobra.Command{
 		Use:   "tls",

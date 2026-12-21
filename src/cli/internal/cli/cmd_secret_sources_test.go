@@ -126,3 +126,22 @@ func TestSecretSyncPostsTheReference(t *testing.T) {
 		t.Error("sync of a vault name was accepted")
 	}
 }
+
+// TestSecretSourceDanglingListsTheReferencesThatWillFail: the resource, its reference and why it no
+// longer resolves are printed.
+func TestSecretSourceDanglingListsTheReferencesThatWillFail(t *testing.T) {
+	f := groupServer(t, map[string]func(http.ResponseWriter, string){
+		"GET /api/secrets/sources/dangling": func(w http.ResponseWriter, _ string) {
+			ok(w, []map[string]any{{"source": "bao", "ref": "ext://bao/kv/db", "reason": "removed", "resourceType": "stack", "resourceId": "s1", "resourceName": "shop"}})
+		},
+	})
+	code, out, stderr := run(t, f, goodKey, "secrets", "source", "dangling")
+	if code != ExitOK {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	for _, want := range []string{"shop", "ext://bao/kv/db", "removed"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output lacks %q:\n%s", want, out)
+		}
+	}
+}

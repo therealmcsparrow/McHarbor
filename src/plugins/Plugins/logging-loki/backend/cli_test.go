@@ -4,7 +4,10 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -37,12 +40,11 @@ var wantGate = map[string]string{
 }
 
 // cliDeferred are routes with no command: the store's deploy, connect, test and removal and the
-// manifests are interface flows, and a query command must go through the host's stored-logs route
-// (logs.view and loki.query together), which a plugin command cannot declare.
+// manifests are interface flows, and the labels route only feeds the Logs page's filter pickers.
 var cliDeferred = map[string]bool{
 	"POST /api/loki/store": true, "POST /api/loki/store/connect": true, "DELETE /api/loki/store": true,
 	"POST /api/loki/store/test": true, "GET /api/loki/shippers/{env}/manifest": true,
-	"GET /api/loki/kubernetes-manifest": true, "POST /api/loki/query": true, "GET /api/loki/labels": true,
+	"GET /api/loki/kubernetes-manifest": true, "GET /api/loki/labels": true,
 }
 
 // The host refuses a command whose route is undeclared or whose Needs differs from the route's
@@ -122,4 +124,45 @@ func TestWantGateMatchesTheManifest(t *testing.T) {
 func readManifestFile() (string, error) {
 	b, err := os.ReadFile("../plugin.yaml")
 	return string(b), err
+}
+
+// TestQueryCommandFieldsAreOnTheQueryRequest: every body flag of `loki query` lands in a field the
+// route reads, so a renamed JSON tag cannot leave a flag that silently filters nothing.
+func TestQueryCommandFieldsAreOnTheQueryRequest(t *testing.T) {
+	var cmd plugin.CLICommand
+	for _, c := range lokiCLICommands() {
+		if strings.Join(c.Path, " ") == "query" {
+			cmd = c
+		}
+	}
+	if cmd.Route != "/api/loki/query" || !cmd.EnvScoped || cmd.Needs != "loki.query" {
+		t.Fatalf("query command %+v", cmd)
+	}
+	raw := map[string]any{}
+	for _, f := range cmd.Flags {
+		parts := strings.Split(f.Field, ".")
+		if len(parts) == 2 && parts[0] == "labels" {
+			if !slices.Contains(filterKeys, parts[1]) {
+				t.Errorf("flag --%s filters on %q, which the route refuses", f.Name, parts[1])
+			}
+			raw["labels"] = map[string]any{parts[1]: "x"}
+			continue
+		}
+		switch f.Type {
+		case plugin.FlagInt:
+			raw[f.Field] = 5
+		default:
+			raw[f.Field] = "x"
+		}
+		var probe queryRequest
+		one, err := json.Marshal(map[string]any{f.Field: raw[f.Field]})
+		if err != nil {
+			t.Fatal(err)
+		}
+		dec := json.NewDecoder(bytes.NewReader(one))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&probe); err != nil && !strings.Contains(err.Error(), "parsing time") {
+			t.Errorf("flag --%s does not map to a queryRequest field: %v", f.Name, err)
+		}
+	}
 }

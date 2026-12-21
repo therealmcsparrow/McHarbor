@@ -24,7 +24,7 @@ var reservedCLINames = map[string]bool{
 	"leakscan": true, "link": true, "links": true, "login": true, "logout": true, "mcp": true, "module": true, "network": true, "networks": true, "plugin": true,
 	"plugins": true, "policies": true, "policy": true, "runbooks": true, "runbook": true, "restore": true, "role": true,
 	"roles": true, "sbom": true, "scan": true, "scim": true, "secret": true, "secrets": true, "settings": true, "stack": true, "stacks": true, "status": true, "status-page": true, "status-pages": true,
-	"support": true, "tui": true, "ui": true, "user": true, "users": true,
+	"support": true, "tls": true, "tui": true, "ui": true, "user": true, "users": true,
 	"version": true, "volume": true, "volumes": true, "whoami": true, "widgets": true,
 }
 

@@ -690,6 +690,7 @@ var byOperation = map[string][]string{
 	"secretsRollback":                          []string{"secrets.manage"},
 	"secretsRotate":                            []string{"secrets.manage"},
 	"secretsSourceCreate":                      []string{"secrets.manage_global"},
+	"secretsSourceDangling":                    []string{"secrets.view"},
 	"secretsSourceDelete":                      []string{"secrets.manage_global"},
 	"secretsSourceInventory":                   []string{"secrets.view"},
 	"secretsSourceList":                        []string{"secrets.view"},

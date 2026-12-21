@@ -159,3 +159,36 @@ func TestTLSUploadForbiddenNamesTheKey(t *testing.T) {
 		t.Fatalf("exit %d err %q; want forbidden naming settings.manage", code, errOut)
 	}
 }
+
+// TestTopLevelTLSIsTheSameTreeAsSettingsTLS: `mcharbor tls ...` reaches the same routes and the same
+// subcommands as `mcharbor settings tls ...`, so a renewal hook can use either.
+func TestTopLevelTLSIsTheSameTreeAsSettingsTLS(t *testing.T) {
+	f := groupServer(t, map[string]func(http.ResponseWriter, string){
+		"GET /api/settings/tls": func(w http.ResponseWriter, _ string) { ok(w, tlsStatusBody) },
+	})
+	code, out, errOut := run(t, f, goodKey, "tls", "status")
+	if code != 0 || !strings.Contains(out, "CN=mch.example") {
+		t.Fatalf("exit %d out %q err %q", code, out, errOut)
+	}
+	root, _ := NewRoot(&strings.Builder{}, &strings.Builder{})
+	var top, nested []string
+	for _, c := range root.Commands() {
+		if c.Name() == "tls" {
+			for _, s := range c.Commands() {
+				top = append(top, s.Name())
+			}
+		}
+		if c.Name() == "settings" {
+			for _, s := range c.Commands() {
+				if s.Name() == "tls" {
+					for _, leaf := range s.Commands() {
+						nested = append(nested, leaf.Name())
+					}
+				}
+			}
+		}
+	}
+	if len(top) == 0 || strings.Join(top, ",") != strings.Join(nested, ",") {
+		t.Fatalf("top-level tls %v, settings tls %v", top, nested)
+	}
+}

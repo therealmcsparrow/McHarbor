@@ -296,6 +296,10 @@ func (h *Handler) HandleQuery(w http.ResponseWriter, r *http.Request) {
 		failCause(w, r, http.StatusBadRequest, codeInvalidBody, err)
 		return
 	}
+	if err := q.applySince(time.Now()); err != nil {
+		h.fail(w, r, "loki: reading the query range", err)
+		return
+	}
 	page, logql, err := h.svc.Query(r.Context(), envID, q)
 	if err != nil {
 		h.fail(w, r, "loki: querying", err)

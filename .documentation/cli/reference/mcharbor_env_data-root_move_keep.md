@@ -34,5 +34,5 @@ mcharbor env data-root move keep <env-id> <move-id> <item-id> [flags]
 
 ### SEE ALSO
 
-* [mcharbor env data-root move](mcharbor_env_data-root_move.md)	 - Plan and follow moving an environment's workload data to another data root
+* [mcharbor env data-root move](mcharbor_env_data-root_move.md)	 - Plan, start and follow moving an environment's workload data to another data root
 

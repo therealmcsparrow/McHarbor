@@ -32,6 +32,7 @@ mcharbor secrets source [flags]
 
 * [mcharbor secrets](mcharbor_secrets.md)	 - Vault secrets
 * [mcharbor secrets source add](mcharbor_secrets_source_add.md)	 - Add an external source
+* [mcharbor secrets source dangling](mcharbor_secrets_source_dangling.md)	 - List references to a source that was removed or renamed
 * [mcharbor secrets source list](mcharbor_secrets_source_list.md)	 - List external sources
 * [mcharbor secrets source remove](mcharbor_secrets_source_remove.md)	 - Remove an external source (irreversible)
 * [mcharbor secrets source test](mcharbor_secrets_source_test.md)	 - Check a source's address and login

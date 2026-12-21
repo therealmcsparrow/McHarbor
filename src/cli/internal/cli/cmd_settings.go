@@ -21,6 +21,7 @@ func addSettingsCommands(root *cobra.Command, g *globals) {
 	settings.AddCommand(notificationItemCommand(g))
 	settings.AddCommand(settingsTLSCommand(g))
 	root.AddCommand(settings)
+	root.AddCommand(settingsTLSCommand(g))
 }
 
 var settingColumns = []Column{

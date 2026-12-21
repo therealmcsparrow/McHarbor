@@ -21898,6 +21898,42 @@
         ],
         "type": "object"
       },
+      "Secrets.DanglingRef": {
+        "properties": {
+          "environmentId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "removedAt": {
+            "type": "string"
+          },
+          "resourceId": {
+            "type": "string"
+          },
+          "resourceName": {
+            "type": "string"
+          },
+          "resourceType": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "ref",
+          "reason",
+          "resourceType",
+          "resourceId"
+        ],
+        "type": "object"
+      },
       "Secrets.Folder": {
         "properties": {
           "canManage": {
@@ -83122,6 +83158,74 @@
             ],
             "match": "all",
             "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/secrets/sources/dangling": {
+      "get": {
+        "description": "References saved to an external source that was removed or renamed, with the resource that holds each; names and ids only, never a value.",
+        "operationId": "secretsSourceDangling",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Secrets.DanglingRef"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Source dangling",
+        "tags": [
+          "secrets"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "secrets.view"
+            ],
+            "match": "all",
+            "scope": "environment"
           }
         ]
       }

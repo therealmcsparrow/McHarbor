@@ -10,6 +10,17 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-21 01:55 — McHarbor 2026.12.03 — CLI: log queries, top-level tls, availability list, dangling secret references
+
+### Added
+- `cli/README.md` — rows for `loki query` (and the other `loki` commands), `secrets source dangling` and the rest of `secrets source`, and `availability list`; the availability row names the plugin subject types and their id shapes.
+- `plugins/logging/loki/README.md` — "CLI" section; `plugins/secret-managers/README.md` — "References to a removed source"; `api/endpoints/secrets.md` — `GET /api/secrets/sources/dangling`; `reporting/reports/README.md` — the Secrets Hygiene report's new section and its two reads.
+- `cli/reference/` — regenerated with `mcharbor docs markdown`: it was missing `availability list`, `secrets move-review`, `secrets source dangling`, the `tls` and `settings tls` trees, and carried older help text for `env data-root`, `import apply` and `secrets list`.
+
+### Changed
+- `cli/README.md` — the TLS row now leads with `tls` and says `settings tls` is the same tree; the "not reserved" caveat is gone.
+- `plugins/logging/loki/README.md` — known limits no longer say there are no CLI commands, and note that `loki query` checks `loki.query` only.
+
 ## 2026-12-21 01:48 — McHarbor 2026.12.03 — Per-user denies: approval gate, background work, stack lists
 
 ### Changed

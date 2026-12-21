@@ -85,6 +85,17 @@ hold up to 500 lines; **Load older lines** fetches the next. **Export** download
 shown. McHarbor builds the LogQL itself from these fields: raw LogQL is never accepted, label
 values are quoted and the environment's own label is always part of the query.
 
+## CLI
+
+```bash
+mcharbor loki status
+mcharbor loki shipper list
+mcharbor loki query --env lab --since 30m --container web --text error
+mcharbor loki query --env lab --start 2026-12-20T10:00:00Z --end 2026-12-20T11:00:00Z --mode regex --text 'timeout|refused' --limit 200
+```
+
+`--since` takes a duration such as `15m` or `6h` (up to 720 hours) counted back from now; `--start` and `--end` (RFC 3339) win over it. The lines print newest first with their time, container and pod. Filters are the same five labels as the Logs page.
+
 ## Permissions
 
 | Key | Presets | Allows |
@@ -117,7 +128,8 @@ LogQL it ran, never with the lines it returned.
   keep tenants isolated and need neither.
 - Removing the store is refused while any shipper exists. Removing a Kubernetes shipper stops
   its token; its objects stay in the cluster until you delete them.
-- Reports do not include the log store yet, and it has no CLI commands yet.
+- `mcharbor loki query` runs the search through the plugin's own query route, so it needs `loki.query` and does not check `logs.view` the way the Logs page does; the same is true of calling `POST /api/loki/query` directly.
+- The shipper and retention commands take the environment twice, as the argument and as `--env`; the server refuses a mismatch.
 
 ## Related
 

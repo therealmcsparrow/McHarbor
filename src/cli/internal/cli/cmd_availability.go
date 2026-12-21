@@ -118,6 +118,49 @@ func availabilityCommand(g *globals) *cobra.Command {
 		},
 	}
 
-	root.AddCommand(uptime, timeline, types)
+	var listType string
+	var listPage, listLimit int
+	list := &cobra.Command{
+		Use: "list", Short: "Subjects with their current status and availability, and the ids uptime and timeline take", Args: cobra.NoArgs,
+		Long: "Lists what the environment records availability for: containers, the environment itself and every\n" +
+			"subject a loaded plugin reports. The SUBJECT column is the id `availability uptime` and `availability timeline` take as\n" +
+			"<subject>. Without --type every type you may read is listed.",
+		Example: "  mcharbor availability list --env prod\n" +
+			"  mcharbor availability list --env prod --type <type from availability types>",
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if listPage < 1 {
+				return usageError("--page must be at least 1")
+			}
+			if listLimit < 1 || listLimit > 100 {
+				return usageError("--limit must be between 1 and 100")
+			}
+			return g.runList(cmd, "availabilitySubjects", func(ctx context.Context, a *API) (*http.Response, error) {
+				q := url.Values{}
+				q.Set("page", strconv.Itoa(listPage))
+				q.Set("per_page", strconv.Itoa(listLimit))
+				if listType != "" {
+					q.Set("subject_type", listType)
+				}
+				if env := a.env(); env != nil {
+					q.Set("env", *env)
+				}
+				return a.rawGet(ctx, "/api/availability/subjects", q, map[string]string{"Accept": jsonContent})
+			}, []Column{
+				{Header: "TYPE", Path: "subjectType"},
+				{Header: "SUBJECT", Path: "subjectId"},
+				{Header: "NAME", Path: "subjectName"},
+				{Header: "STATUS", Path: "status"},
+				{Header: "SINCE", Path: "since"},
+				{Header: "24H %", Path: "uptime24h"},
+				{Header: "7D %", Path: "uptime7d"},
+				{Header: "30D %", Path: "uptime30d"},
+			})
+		},
+	}
+	list.Flags().StringVar(&listType, "type", "", "only this subject type (see `availability types`); default every type you may read")
+	list.Flags().IntVar(&listPage, "page", 1, "page of results")
+	list.Flags().IntVar(&listLimit, "limit", 100, "subjects per page (1-100)")
+
+	root.AddCommand(uptime, timeline, list, types)
 	return root
 }

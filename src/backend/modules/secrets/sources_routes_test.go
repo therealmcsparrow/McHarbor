@@ -26,6 +26,7 @@ func TestSourceRoutesAreGated(t *testing.T) {
 	want := map[string]string{
 		"GET /api/secrets/sources":            "secrets.view",
 		"GET /api/secrets/sources/inventory":  "secrets.view",
+		"GET /api/secrets/sources/dangling":   "secrets.view",
 		"POST /api/secrets/sources":           "secrets.manage_global",
 		"PUT /api/secrets/sources/{id}":       "secrets.manage_global",
 		"DELETE /api/secrets/sources/{id}":    "secrets.manage_global",

@@ -94,3 +94,33 @@ func TestAvailabilityRefusesBadInput(t *testing.T) {
 		t.Fatalf("a refused command still made %d requests", len(f.seen()))
 	}
 }
+
+// TestAvailabilityListFindsPluginSubjectIds: a Swarm service, a Podman pod and the Kubernetes
+// workloads are listed by their type, and the SUBJECT column is the id uptime and timeline take.
+func TestAvailabilityListFindsPluginSubjectIds(t *testing.T) {
+	f := groupServer(t, map[string]func(http.ResponseWriter, string){
+		"GET /api/availability/subjects": func(w http.ResponseWriter, _ string) {
+			ok(w, []map[string]any{
+				{"subjectType": "swarm_service", "subjectId": "e1/svc9", "subjectName": "web", "status": "degraded", "uptime24h": 93.5},
+				{"subjectType": "k8s_deployment", "subjectId": "c1/uid7", "subjectName": "api", "status": "up", "uptime24h": 100},
+			})
+		},
+	})
+	code, stdout, stderr := run(t, f, goodKey, "availability", "list", "--env", "e1", "--type", "swarm_service", "--limit", "50")
+	if code != ExitOK {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	for _, want := range []string{"e1/svc9", "degraded", "c1/uid7"} {
+		if !strings.Contains(stdout, want) {
+			t.Errorf("output lacks %q:\n%s", want, stdout)
+		}
+	}
+	q := f.seen()[len(f.seen())-1].URL.Query()
+	if q.Get("subject_type") != "swarm_service" || q.Get("per_page") != "50" || q.Get("env") != "e1" || q.Get("page") != "1" {
+		t.Fatalf("query = %v", q)
+	}
+	code, _, stderr = run(t, f, goodKey, "availability", "list", "--env", "e1", "--limit", "500")
+	if code == ExitOK || !strings.Contains(stderr, "--limit") {
+		t.Fatalf("an oversize --limit must be refused: %d %q", code, stderr)
+	}
+}
