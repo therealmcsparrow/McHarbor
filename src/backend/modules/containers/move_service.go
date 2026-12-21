@@ -119,6 +119,9 @@ func (s *Service) MoveWithProgress(ctx context.Context, envID, id string, req Mo
 }
 
 func moveProgressErrorMessage(err error) string {
+	if errors.Is(err, ErrSealedMove) {
+		return "A container that mounts a sealed secret volume cannot be moved; create it on the target and let it rematerialise from the vault."
+	}
 	if err != nil && strings.Contains(err.Error(), "streaming docker request bodies require") {
 		return "The target agent must be updated to mcharbor-agent 1.3.3 or newer before moving container data."
 	}
@@ -343,6 +346,11 @@ func emitMoveProgressBytes(emit moveProgressEmitter, step int, phase, message, s
 }
 
 func (s *Service) buildMovePlan(ctx context.Context, sourceEnvID, targetEnvID, targetName, networkMode string, networkConfigs []MoveNetworkConfig, volumeConfigs []MoveVolumeConfig, sourceCli, targetCli *client.Client, info container.InspectResponse) (MoveContainerPlan, error) {
+	// A sealed volume's bytes never travel to another host: the target is deployed there and
+	// rematerialised from the vault.
+	if err := refuseSealedMove(ctx, sourceCli, info); err != nil {
+		return MoveContainerPlan{}, err
+	}
 	containerName := normalizedMoveName(info.Name, info.ID)
 	targetName = normalizedMoveName(targetName, containerName)
 	imageRef := moveImageReference(info)

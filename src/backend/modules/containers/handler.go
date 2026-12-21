@@ -241,6 +241,9 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		if writeDataRootError(w, r, err) {
 			return
 		}
+		if writeSealedRefusal(w, r, h.app.Logger, err) {
+			return
+		}
 		var unlinked *SecretRefUnlinkedError
 		if errors.As(err, &unlinked) {
 			h.app.Logger.Warn("create refused: a vault reference the caller may not use", "env", envID, "variable", unlinked.Variable)
@@ -470,6 +473,9 @@ func (h *Handler) HandleMovePlan(w http.ResponseWriter, r *http.Request) {
 
 	plan, err := h.svc.MovePlan(r.Context(), envID, id, req)
 	if err != nil {
+		if writeSealedRefusal(w, r, h.app.Logger, err) {
+			return
+		}
 		if cerrdefs.IsNotFound(err) {
 			response.NotFoundCode(w, r, i18n.ErrContainerNotFound)
 			return
@@ -527,6 +533,9 @@ func (h *Handler) HandleMove(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if writeProtectedError(w, r, err) {
+			return
+		}
+		if writeSealedRefusal(w, r, h.app.Logger, err) {
 			return
 		}
 		if cerrdefs.IsNotFound(err) {
@@ -984,10 +993,17 @@ func (h *Handler) HandleRecreate(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		if errors.Is(err, ErrInvalidMount) {
 			h.app.Logger.Warn("recreate refused: invalid mount", "env", envID, "id", id, "error", err)
-			response.ErrCodeWithData(w, r, http.StatusBadRequest, i18n.ErrInvalidBody, map[string]string{"reason": "invalid_mount"})
+			reason := "invalid_mount"
+			if errors.Is(err, ErrSealedMountEdit) {
+				reason = "sealed_mount"
+			}
+			response.ErrCodeWithData(w, r, http.StatusBadRequest, i18n.ErrInvalidBody, map[string]string{"reason": reason})
 			return
 		}
 		if h.writeSelfRefusal(w, r, envID, id, "recreate", err) {
+			return
+		}
+		if writeSealedRefusal(w, r, h.app.Logger, err) {
 			return
 		}
 		if errors.Is(err, ErrMaskedValueMoved) {

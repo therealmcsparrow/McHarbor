@@ -94,15 +94,7 @@ func (p *containerParticipant) List(ctx context.Context, envID, root string) ([]
 	}
 	var out []dr.Workload
 	for _, c := range res.Items {
-		var paths []string
-		namedVolume := false
-		for _, m := range c.Mounts {
-			src := path.Clean(filepath.ToSlash(m.Source))
-			if (m.Type == mount.TypeBind || m.Type == mount.TypeVolume) && underDataRootPrefix(src, root) {
-				paths = append(paths, src)
-				namedVolume = namedVolume || m.Type == mount.TypeVolume
-			}
-		}
+		paths, namedVolume := dataRootPaths(c.Mounts, root)
 		if len(paths) == 0 || len(c.Names) == 0 {
 			continue
 		}
@@ -297,7 +289,7 @@ func repointMounts(info container.InspectResponse, oldPrefix, newPrefix string) 
 	seen := map[string]bool{}
 	changed := false
 	for _, m := range info.Mounts {
-		if m.Destination == secrets.SecretMountPath {
+		if m.Destination == secrets.SecretMountPath || (m.Type == mount.TypeVolume && docker.IsSecretVolumeName(m.Name)) {
 			continue
 		}
 		seen[m.Destination] = true

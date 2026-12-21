@@ -375,7 +375,7 @@ func TestMaterialiseTPMClearsStaleFiles(t *testing.T) {
 	}
 	creates := f.find(http.MethodPost, "/containers/create")
 	dir := "/mcharbor-sealed-root/" + SecretVolumeName("stk_A")
-	if len(creates) != 3 || !strings.Contains(creates[1].body, "-delete") || !strings.Contains(creates[1].body, dir) {
+	if len(creates) != 4 || !strings.Contains(creates[2].body, "-delete") || !strings.Contains(creates[2].body, dir) {
 		t.Fatalf("clear helper must find-delete the volume dir: %+v", creates)
 	}
 }
@@ -390,5 +390,43 @@ func TestMaterialiseTPMClearFailureRefuses(t *testing.T) {
 	}
 	if len(f.find(http.MethodPost, "/volumes/create")) != 0 {
 		t.Fatal("must not create the volume after a failed clear")
+	}
+}
+
+func TestMaterialiseRefusesUnknownMode(t *testing.T) {
+	for _, mode := range []string{"", "TPM", "enc", "plain "} {
+		f := &fakeDocker{}
+		cli := fakeClient(t, f)
+		_, err := MaterialiseSecretVolume(context.Background(), cli, "stk_A", "img:1",
+			map[string]string{"db": "x"}, AtRest{Mode: mode, Root: "/sealed"})
+		if err == nil {
+			t.Fatalf("mode %q must be refused, not treated as plain", mode)
+		}
+		if len(f.find(http.MethodPost, "/volumes/create")) != 0 {
+			t.Fatalf("mode %q created a volume", mode)
+		}
+	}
+}
+
+func TestMaterialiseTPMMissingMarkerWritesNothing(t *testing.T) {
+	f := &fakeDocker{rootMiss: true}
+	cli := fakeClient(t, f)
+	_, err := MaterialiseSecretVolume(context.Background(), cli, "stk_A", "img:1",
+		map[string]string{"db": "x"}, AtRest{Mode: AtRestTPM, Root: "/sealed"})
+	if !errors.Is(err, ErrSealedRootMissing) {
+		t.Fatalf("want ErrSealedRootMissing, got %v", err)
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, c := range f.calls {
+		if c.method == http.MethodPut || strings.HasSuffix(c.path, "/volumes/create") || strings.HasSuffix(c.path, "/start") {
+			t.Fatalf("wrote under a root without its marker: %s %s", c.method, c.path)
+		}
+	}
+}
+
+func TestIsSecretVolumeName(t *testing.T) {
+	if !IsSecretVolumeName(SecretVolumeName("stk_A")) || IsSecretVolumeName("pgdata") || IsSecretVolumeName("") {
+		t.Fatal("only names SecretVolumeName builds are secret volume names")
 	}
 }

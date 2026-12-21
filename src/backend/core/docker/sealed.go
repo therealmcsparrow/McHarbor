@@ -106,13 +106,19 @@ func checkSealedMount(ctx context.Context, cli VolumeInspector, owner, name stri
 	return nil
 }
 
+// IsSecretVolumeName reports whether name is one SecretVolumeName builds, so a mount list can be
+// screened without asking the daemon for labels.
+func IsSecretVolumeName(name string) bool {
+	return strings.HasPrefix(name, secretVolumeNamePrefix)
+}
+
 // SealedMountDestinations returns where a container mounts sealed volumes. A
 // mount point carries no labels, so a sealed volume is recognised by the
 // name SecretVolumeName gives it.
 func SealedMountDestinations(info container.InspectResponse) []string {
 	var out []string
 	for _, m := range info.Mounts {
-		if m.Type == mount.TypeVolume && strings.HasPrefix(m.Name, secretVolumeNamePrefix) {
+		if m.Type == mount.TypeVolume && IsSecretVolumeName(m.Name) {
 			out = append(out, m.Destination)
 		}
 	}

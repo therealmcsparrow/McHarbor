@@ -7,6 +7,7 @@ import (
 	"context"
 
 	dr "github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
+	sealedc "github.com/therealmcsparrow/mcharbor/core/contracts/sealedsecrets"
 	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
 	wfc "github.com/therealmcsparrow/mcharbor/core/contracts/workflows"
 	"github.com/therealmcsparrow/mcharbor/core/module"
@@ -25,6 +26,7 @@ func init() {
 	module.Register(module.New("stacks", func(r module.Registrar) error {
 		module.Require(r, router.AppKey)
 		module.Optional(r, dr.Key)
+		module.Optional(r, sealedc.Key)
 		module.Optional(r, wfc.Key)
 		module.Optional(r, HubKey)
 		module.Provide(r, ServiceKey)
@@ -58,6 +60,9 @@ func init() {
 			hub, ok := module.Lookup(s, HubKey)
 			if !ok {
 				hub = NewDeployHub()
+			}
+			if p, ok := module.Lookup(s, sealedc.Key); ok {
+				setSealedSecrets(p)
 			}
 			svc := Mount(app, WithDeployHub(hub))
 			registerLeakSources(svc)

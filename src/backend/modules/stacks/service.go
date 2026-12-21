@@ -1939,6 +1939,13 @@ func composeChildEnv(envVars map[string]string) []string {
 }
 
 func (s *Service) runDockerCompose(ctx context.Context, args []string, projectPath string, envVars map[string]string, envID string) *ComposeResult {
+	// A McHarbor-initiated (re)create never mounts a sealed volume another owner holds; a stop, start
+	// or down is left alone, so a running stack never depends on this check.
+	if refusesSealedRecreate(args) {
+		if err := s.checkSealedVolumes(ctx, projectPath, envID); err != nil {
+			return &ComposeResult{Success: false, Error: s.deploySecretError(ctx, err)}
+		}
+	}
 	// Resolve ${secret:NAME} references here, above the agent branch, so one
 	// call site covers local and agent deployments both. Moving it below the
 	// branch — or duplicating it into runAgentDockerCompose — is how an agent
@@ -3418,7 +3425,11 @@ func (s *Service) resolveSecrets(
 		return nil, "", fmt.Errorf("could not determine an image to seed the secret volume from")
 	}
 
-	volumeName, err := docker.MaterialiseSecretVolume(ctx, cli, resourceID, image, plan.Files, docker.AtRest{Mode: "plain"})
+	at, err := sealedAtRest(ctx, envID)
+	if err != nil {
+		return nil, "", err
+	}
+	volumeName, err := docker.MaterialiseSecretVolume(ctx, cli, resourceID, image, plan.Files, at)
 	if err != nil {
 		return nil, "", err
 	}

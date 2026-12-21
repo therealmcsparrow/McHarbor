@@ -182,7 +182,13 @@ func (s *Service) RefreshContainerSecrets(ctx context.Context, envID, containerI
 		return errRefreshUnavailable
 	}
 
-	if err := docker.RefreshSecretFiles(ctx, cli, owner, info.Config.Image, plan.Files); err != nil {
+	// The volume belongs to the id on the container's label; a build from before the label
+	// existed still keyed it by name.
+	volumeOwner := info.Config.Labels[secretOwnerLabel]
+	if volumeOwner == "" {
+		volumeOwner = owner
+	}
+	if err := docker.RefreshSecretFiles(ctx, cli, volumeOwner, info.Config.Image, plan.Files); err != nil {
 		return err
 	}
 	slog.Info("container secret files refreshed in place",

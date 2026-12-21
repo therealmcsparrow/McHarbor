@@ -10,7 +10,6 @@ import (
 	approvalsc "github.com/therealmcsparrow/mcharbor/core/contracts/approvals"
 	coordc "github.com/therealmcsparrow/mcharbor/core/contracts/coordinator"
 	sealedc "github.com/therealmcsparrow/mcharbor/core/contracts/sealedsecrets"
-	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 	coresecrets "github.com/therealmcsparrow/mcharbor/core/secrets"
@@ -19,14 +18,14 @@ import (
 
 // init registers the vault module. At mount it seals plaintext credential columns in place
 // and then adopts every module-owned credential into the vault; both are idempotent and
-// non-fatal, because a credential that cannot move keeps working from its own column. The
-// optional stacks dependency only orders this after the stacks module's own at-rest sweep.
+// non-fatal, because a credential that cannot move keeps working from its own column. They run
+// at start, after every module mounted, so the stacks module (which reads the sealed-storage port
+// this module provides) can mount after it and still have its own at-rest sweep done first.
 // With a coordinator, the elected node also posts the rotation and expiry reminder.
 func init() {
 	module.Register(module.New("secrets", func(r module.Registrar) error {
 		module.Require(r, router.AppKey)
 		module.Provide(r, sealedc.Key)
-		module.Optional(r, stacksc.Key)
 		module.Optional(r, coordc.Key)
 		module.Optional(r, approvalsc.ProposerKey)
 		var (
@@ -52,15 +51,12 @@ func init() {
 				return err
 			}
 			Mount(app, proposer)
-			atrestCtx, cancelAtrest := context.WithTimeout(ctx, 2*time.Minute)
-			atrest.Run(atrestCtx, app.DB, app.Encryption, app.Logger)
-			cancelAtrest()
-			if err := coresecrets.NewService(app.DB, app.Encryption, app.RBACService).BootAdopt(ctx); err != nil {
-				app.Logger.Error("adopting module credentials into the secrets vault failed", "error", err)
-			}
 			return nil
 		})
 		r.OnStart(func(boot context.Context) error {
+			if app != nil {
+				adoptAtStart(boot, app)
+			}
 			if coord == nil || app == nil {
 				return nil
 			}
@@ -99,5 +95,16 @@ func runReminder(ctx context.Context, app *router.AppDeps, coord coordc.Leader) 
 		case <-ticker.C:
 			once()
 		}
+	}
+}
+
+// adoptAtStart seals plaintext credential columns in place and adopts every module-owned credential
+// into the vault, bounded to two minutes; a failure is logged and tolerated.
+func adoptAtStart(ctx context.Context, app *router.AppDeps) {
+	atrestCtx, cancelAtrest := context.WithTimeout(ctx, 2*time.Minute)
+	atrest.Run(atrestCtx, app.DB, app.Encryption, app.Logger)
+	cancelAtrest()
+	if err := coresecrets.NewService(app.DB, app.Encryption, app.RBACService).BootAdopt(ctx); err != nil {
+		app.Logger.Error("adopting module credentials into the secrets vault failed", "error", err)
 	}
 }

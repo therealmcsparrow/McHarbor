@@ -5,7 +5,9 @@ package stacks
 
 import (
 	"context"
+	"errors"
 
+	"github.com/therealmcsparrow/mcharbor/core/docker"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/secrets"
 )
@@ -69,6 +71,12 @@ func (s *Service) expiryViewer() secrets.ExpiredViewer {
 // blocked secret answers the coded message, naming it only to a caller who may view it in the vault;
 // everything else goes through composeSecretError.
 func (s *Service) deploySecretError(ctx context.Context, err error) string {
+	switch {
+	case errors.Is(err, docker.ErrSealedNotOwner), errors.Is(err, docker.ErrSealedNoOwner):
+		return i18n.T(i18n.FromContext(ctx), ErrStackSealedForeign)
+	case errors.Is(err, docker.ErrSealedRootMissing):
+		return i18n.T(i18n.FromContext(ctx), ErrStackSealedRootMissing)
+	}
 	name, expired := secrets.ExpiredNameFor(ctx, s.expiryViewer(), err)
 	switch {
 	case !expired:

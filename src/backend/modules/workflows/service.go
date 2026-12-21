@@ -6396,6 +6396,10 @@ func workflowHelperImage(node *CanvasNode) string {
 }
 
 func (s *Service) runVolumeArchiveHelper(ctx context.Context, cli *dockerclient.Client, helperImage, volumeName, backupPath string, restore bool) error {
+	// A sealed volume's bytes are never archived: the backup would carry the plaintext secrets.
+	if err := docker.CheckSealedMounts(ctx, cli, "", []string{volumeName}); err != nil {
+		return fmt.Errorf("archiving volume: %w", err)
+	}
 	backupDir, backupFile, err := splitBackupPath(backupPath)
 	if err != nil {
 		return err

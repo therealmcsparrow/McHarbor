@@ -87,8 +87,14 @@ func MaterialiseSecretVolume(
 	if len(files) == 0 {
 		return "", nil
 	}
-	if at.Mode == AtRestTPM && at.Root == "" {
-		return "", fmt.Errorf("sealed storage for %s: %w", owner, ErrSealedRootMissing)
+	switch at.Mode {
+	case AtRestPlain:
+	case AtRestTPM:
+		if err := CheckSealedRoot(ctx, cli, image, at.Root); err != nil {
+			return "", fmt.Errorf("sealed storage for %s: %w", owner, err)
+		}
+	default:
+		return "", fmt.Errorf("sealed storage for %s: unknown storage mode %q", owner, at.Mode)
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, CallTimeout)

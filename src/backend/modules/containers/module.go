@@ -8,6 +8,7 @@ import (
 
 	containersc "github.com/therealmcsparrow/mcharbor/core/contracts/containers"
 	dr "github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
+	sealedc "github.com/therealmcsparrow/mcharbor/core/contracts/sealedsecrets"
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
@@ -18,6 +19,7 @@ func init() {
 	module.Register(module.New("containers", func(r module.Registrar) error {
 		module.Require(r, router.AppKey)
 		module.Optional(r, dr.Key)
+		module.Optional(r, sealedc.Key)
 		module.Provide(r, dr.ContainersParticipantKey)
 		module.Provide(r, containersc.DataCopierKey)
 		module.Provide(r, containersc.ContainerMoverKey)
@@ -27,6 +29,9 @@ func init() {
 				return err
 			}
 			res, _ := module.Lookup(s, dr.Key)
+			if p, ok := module.Lookup(s, sealedc.Key); ok {
+				setSealedSecrets(p)
+			}
 			MountWithDataRoot(app, res)
 			registerLeakSources(app.DockerPool, app.DB)
 			if err := module.Set(s, dr.ContainersParticipantKey, newParticipantService(app, res)); err != nil {

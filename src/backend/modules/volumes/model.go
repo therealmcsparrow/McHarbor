@@ -25,6 +25,8 @@ type VolumeSummary struct {
 	UsageData  *UsageData        `json:"UsageData,omitempty"`
 	RefCount   int               `json:"RefCount"`
 	Protected  bool              `json:"Protected"`
+	// Sealed marks a secret volume whose contents are never listed; size and owner stay visible.
+	Sealed bool `json:"sealed"`
 	// UsedBy names the containers (running or stopped) currently mounting
 	// this volume, leading "/" trimmed.
 	UsedBy []string `json:"UsedBy,omitempty"`

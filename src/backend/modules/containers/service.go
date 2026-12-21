@@ -305,7 +305,18 @@ func (s *Service) Create(ctx context.Context, envID string, req CreateRequest) (
 			s.forgetExternalApprovals(context.WithoutCancel(ctx), approvalID)
 		}
 	}()
-	resolvedEnv, secretMount, err := s.prepareSecrets(ctx, cli, envID, secretOwner, approvalID, req.Image, req.Env, req.SecretFileMode)
+	// The owner is an id minted here, not the name, so a container that later takes this name
+	// cannot claim the volume. A definition mounting anyone else's sealed volume is refused
+	// before anything is written.
+	volumeOwner := volumeOwnerOf(nil, req.SecretFileMode)
+	if err := s.checkSealedHostConfig(ctx, cli, volumeOwner, req.HostConfig); err != nil {
+		return container.CreateResponse{}, err
+	}
+	at, err := sealedAtRest(ctx, envID)
+	if err != nil {
+		return container.CreateResponse{}, err
+	}
+	resolvedEnv, secretMount, err := s.prepareSecrets(ctx, cli, envID, secretOwner, volumeOwner, approvalID, req.Image, req.Env, req.SecretFileMode, at)
 	if err != nil {
 		return container.CreateResponse{}, err
 	}
@@ -318,6 +329,8 @@ func (s *Service) Create(ctx context.Context, envID string, req CreateRequest) (
 		}
 		req.Labels[secretRefsLabel] = encoded
 	}
+	// The owner label is McHarbor's to write: a request cannot name another container's volume.
+	delete(req.Labels, secretOwnerLabel)
 	if secretMount != nil {
 		if req.HostConfig == nil {
 			req.HostConfig = &container.HostConfig{}
@@ -330,6 +343,7 @@ func (s *Service) Create(ctx context.Context, envID string, req CreateRequest) (
 			req.Labels = map[string]string{}
 		}
 		req.Labels[secretFileModeLabel] = "true"
+		req.Labels[secretOwnerLabel] = volumeOwner
 	}
 
 	config := &container.Config{
@@ -832,6 +846,17 @@ func (s *Service) recreate(ctx context.Context, envID, id string, req RecreateRe
 	if refs := captureSecretRefs(req.Env); len(refs) > 0 {
 		secretRefs = refs
 	}
+	// The sealed volume is owned by an id kept on the container, never by its name. Every sealed
+	// volume the replacement would mount is checked before anything is written or stopped.
+	volumeOwner := volumeOwnerOf(labels, fileMode)
+	previousOwner := labels[secretOwnerLabel]
+	if err := s.checkReplacementSealed(ctx, cli, info, req, imageName, mounts, volumeOwner); err != nil {
+		return container.CreateResponse{}, err
+	}
+	at, err := sealedAtRest(ctx, envID)
+	if err != nil {
+		return container.CreateResponse{}, err
+	}
 	var secretMount *mount.Mount
 	secretEnv := req.Env
 	if secretEnv == nil && len(secretRefs) > 0 && info.Config != nil {
@@ -851,7 +876,7 @@ func (s *Service) recreate(ctx context.Context, envID, id string, req RecreateRe
 			s.bindExternalApprovals(ctx, selfApprovalID(envID), info.ID)
 		}
 		// The container being replaced holds the approvals; they move to the new id below.
-		resolvedEnv, m, resolveErr := s.prepareSecrets(ctx, cli, envID, secretOwner, info.ID, imageName, secretEnv, fileMode)
+		resolvedEnv, m, resolveErr := s.prepareSecrets(ctx, cli, envID, secretOwner, volumeOwner, info.ID, imageName, secretEnv, fileMode, at)
 		if resolveErr != nil {
 			return container.CreateResponse{}, resolveErr
 		}
@@ -975,9 +1000,11 @@ func (s *Service) recreate(ctx context.Context, envID, id string, req RecreateRe
 	hc.Mounts = withoutSecretMount(hc.Mounts)
 	delete(labels, secretFileModeLabel)
 	delete(labels, secretRefsLabel)
+	delete(labels, secretOwnerLabel)
 	if secretMount != nil {
 		hc.Mounts = append(hc.Mounts, *secretMount)
 		labels[secretFileModeLabel] = "true"
+		labels[secretOwnerLabel] = volumeOwner
 	}
 	if encoded := encodeSecretRefs(secretRefs); encoded != "" {
 		labels[secretRefsLabel] = encoded
@@ -1022,7 +1049,11 @@ func (s *Service) recreate(ctx context.Context, envID, id string, req RecreateRe
 	// removable. Leaving it would leave the credentials readable on the host
 	// after the operator asked for file mode to be turned off.
 	if !fileMode {
-		if err := docker.RemoveSecretVolume(ctx, cli, secretOwner); err != nil {
+		stale := previousOwner
+		if stale == "" {
+			stale = secretOwner
+		}
+		if err := docker.RemoveSecretVolume(ctx, cli, stale); err != nil {
 			slog.Warn("containers: failed to remove secret volume after recreate", "error", err, "container", secretOwner)
 		}
 	}
@@ -3361,13 +3392,15 @@ const secretFileModeLabel = "com.mcharbor.secret-files" //nolint:gosec // G101 f
 // the value goes into a read-only volume at /run/secrets instead, and the
 // environment carries `<VAR>_FILE` pointing at it.
 //
-// Returns the environment to set and, in file mode, the mount to add.
+// Returns the environment to set and, in file mode, the mount to add. The volume is owned by
+// volumeOwner, an id, while owner (the name) still keys the vault references.
 func (s *Service) prepareSecrets(
 	ctx context.Context,
 	cli *client.Client,
-	envID, owner, approvalID, image string,
+	envID, owner, volumeOwner, approvalID, image string,
 	env []string,
 	fileMode bool,
+	at docker.AtRest,
 ) ([]string, *mount.Mount, error) {
 	if s.resolver == nil || len(env) == 0 {
 		return env, nil, nil
@@ -3420,7 +3453,7 @@ func (s *Service) prepareSecrets(
 		return resolvedEnv, nil, nil
 	}
 
-	volumeName, err := docker.MaterialiseSecretVolume(ctx, cli, owner, image, plan.Files, docker.AtRest{Mode: "plain"})
+	volumeName, err := docker.MaterialiseSecretVolume(ctx, cli, volumeOwner, image, plan.Files, at)
 	if err != nil {
 		return nil, nil, err
 	}
