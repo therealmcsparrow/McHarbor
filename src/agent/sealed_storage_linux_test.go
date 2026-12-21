@@ -10,6 +10,7 @@ import (
 	"errors"
 	"io/fs"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -17,11 +18,15 @@ import (
 // recordedHost answers commands from recorded outputs keyed by the joined command line; an
 // unknown command fails, as a missing tool on the host would.
 type recordedHost struct {
-	out    map[string]string
-	fail   map[string]bool
-	files  map[string]bool
-	ran    []string
-	script []string
+	// tree is the file tree setup checks: "dir", "file", "link" or "dir:name1,name2" for a folder
+	// with entries; resolved maps a path to where its symlinks lead.
+	tree     map[string]string
+	resolved map[string]string
+	out      map[string]string
+	fail     map[string]bool
+	files    map[string]bool
+	ran      []string
+	script   []string
 }
 
 func (h *recordedHost) run(_ context.Context, _ time.Duration, name string, args ...string) ([]byte, bool, error) {
@@ -53,8 +58,56 @@ func (h *recordedHost) stat(p string) (fs.FileInfo, error) {
 	return nil, fs.ErrNotExist
 }
 
+type fakeTreeInfo struct {
+	fs.FileInfo
+	mode fs.FileMode
+}
+
+func (f fakeTreeInfo) Mode() fs.FileMode { return f.mode }
+func (f fakeTreeInfo) IsDir() bool       { return f.mode.IsDir() }
+
+type fakeDirEntry struct {
+	fs.DirEntry
+	name string
+}
+
+func (e fakeDirEntry) Name() string { return e.name }
+
+func (h *recordedHost) lstat(p string) (fs.FileInfo, error) {
+	kind, ok := h.tree[p]
+	if !ok {
+		return nil, fs.ErrNotExist
+	}
+	switch {
+	case kind == "file":
+		return fakeTreeInfo{}, nil
+	case kind == "link":
+		return fakeTreeInfo{mode: fs.ModeSymlink}, nil
+	}
+	return fakeTreeInfo{mode: fs.ModeDir}, nil
+}
+
+func (h *recordedHost) evalSymlinks(p string) (string, error) {
+	if r, ok := h.resolved[p]; ok {
+		return r, nil
+	}
+	return p, nil
+}
+
+func (h *recordedHost) readDir(p string) ([]fs.DirEntry, error) {
+	_, names, _ := strings.Cut(h.tree[p], ":")
+	var out []fs.DirEntry
+	for _, n := range strings.Split(names, ",") {
+		if n != "" {
+			out = append(out, fakeDirEntry{name: n})
+		}
+	}
+	return out, nil
+}
+
 func (h *recordedHost) host() *sealedStorageHost {
-	return &sealedStorageHost{run: h.run, stat: h.stat, kind: InstallKindNative, systemd: true}
+	return &sealedStorageHost{run: h.run, stat: h.stat, lstat: h.lstat, evalSymlinks: h.evalSymlinks, readDir: h.readDir,
+		lock: new(sync.Mutex), kind: InstallKindNative, systemd: true}
 }
 
 const (
@@ -181,6 +234,7 @@ func TestSetupRefusesABadRootOrSizeWithoutRunning(t *testing.T) {
 	for _, req := range []SealedStoragePayload{
 		{Root: "/etc/x", SizeBytes: 1 << 30},
 		{Root: "/var/lib/../etc", SizeBytes: 1 << 30},
+		{Root: "/var/lib/docker", SizeBytes: 1 << 30},
 		{Root: recRoot, SizeBytes: 1},
 	} {
 		h := &recordedHost{out: map[string]string{}}
@@ -203,5 +257,96 @@ func TestSetupReportsTheScriptFailure(t *testing.T) {
 	got := sealedStorageAnswer(context.Background(), host, MsgSealedStorageSetup, SealedStoragePayload{Root: recRoot, SizeBytes: 1 << 30})
 	if got.OK || !strings.Contains(got.Error, "no TPM2 device") {
 		t.Fatalf("failed setup: %+v", got)
+	}
+}
+
+// okSetup answers the setup script with success, counting runs.
+func okSetup(runs *int) func(context.Context, time.Duration, string, ...string) ([]byte, bool, error) {
+	return func(context.Context, time.Duration, string, ...string) ([]byte, bool, error) {
+		*runs++
+		return nil, false, nil
+	}
+}
+
+func TestSetupRefusesASymlinkedParent(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		root string
+		tree map[string]string
+		res  map[string]string
+	}{
+		{"var/lib is a symlink", recRoot, map[string]string{"/var/lib": "dir"}, map[string]string{"/var/lib": "/srv/lib"}},
+		{"base is a symlink to docker", recRoot + "/x", map[string]string{"/var/lib/mcharbor-sealed": "link"},
+			map[string]string{"/var/lib/mcharbor-sealed": "/var/lib/docker"}},
+		{"nearest existing ancestor resolves elsewhere", recRoot + "/x", map[string]string{"/var/lib": "dir"}, map[string]string{"/var/lib": "/mnt/other"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			runs := 0
+			h := &recordedHost{tree: tc.tree, resolved: tc.res}
+			host := h.host()
+			host.run = okSetup(&runs)
+			got := sealedStorageAnswer(context.Background(), host, MsgSealedStorageSetup, SealedStoragePayload{Root: tc.root, SizeBytes: 1 << 30})
+			if got.ErrorCode != SealedStorageErrInvalid || runs != 0 {
+				t.Fatalf("setup behind a symlink: %+v runs=%d", got, runs)
+			}
+		})
+	}
+}
+
+func TestSetupRefusesANonEmptyRootWithoutTheMarker(t *testing.T) {
+	cases := []struct {
+		name   string
+		tree   map[string]string
+		marker bool
+		refuse bool
+	}{
+		{"fresh host", map[string]string{"/var/lib": "dir"}, false, false},
+		{"empty root", map[string]string{"/var/lib": "dir", recRoot: "dir:"}, false, false},
+		{"half-built, only lost+found", map[string]string{"/var/lib": "dir", recRoot: "dir:lost+found"}, false, false},
+		{"set up before, marker present", map[string]string{"/var/lib": "dir", recRoot: "dir:lost+found,.mcharbor-sealed,vol1"}, true, false},
+		{"someone's data, no marker", map[string]string{"/var/lib": "dir", recRoot: "dir:db.sqlite"}, false, true},
+		{"root is a file", map[string]string{"/var/lib": "dir", recRoot: "file"}, false, true},
+		{"root is a symlink", map[string]string{"/var/lib": "dir", recRoot: "link"}, false, true},
+		{"image is a symlink", map[string]string{"/var/lib": "dir", recRoot + ".img": "link"}, false, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			runs := 0
+			h := &recordedHost{tree: tc.tree}
+			if tc.marker {
+				h.files = map[string]bool{recRoot + "/.mcharbor-sealed": true}
+			}
+			host := h.host()
+			host.run = okSetup(&runs)
+			got := sealedStorageAnswer(context.Background(), host, MsgSealedStorageSetup, SealedStoragePayload{Root: recRoot, SizeBytes: 1 << 30})
+			if tc.refuse && (got.ErrorCode != SealedStorageErrInvalid || runs != 0) {
+				t.Fatalf("want refused: %+v runs=%d", got, runs)
+			}
+			if !tc.refuse && (!got.OK || runs != 1) {
+				t.Fatalf("want run: %+v runs=%d", got, runs)
+			}
+		})
+	}
+}
+
+func TestSetupRefusesASecondRunWhileOneIsRunning(t *testing.T) {
+	h := &recordedHost{}
+	host := h.host()
+	runs := 0
+	host.run = okSetup(&runs)
+	host.lock.Lock()
+	got := sealedStorageAnswer(context.Background(), host, MsgSealedStorageSetup, SealedStoragePayload{Root: recRoot, SizeBytes: 1 << 30})
+	if got.ErrorCode != SealedStorageErrBusy || runs != 0 {
+		t.Fatalf("setup while another runs: %+v runs=%d", got, runs)
+	}
+	host.lock.Unlock()
+	if got := sealedStorageAnswer(context.Background(), host, MsgSealedStorageSetup, SealedStoragePayload{Root: recRoot, SizeBytes: 1 << 30}); !got.OK || runs != 1 {
+		t.Fatalf("setup after the first finished: %+v runs=%d", got, runs)
+	}
+	if !host.lock.TryLock() {
+		t.Fatal("setup did not release the lock")
+	}
+	if newSealedStorageHost().lock != &sealedSetupLock {
+		t.Fatal("the real host does not share the one process-wide setup lock")
 	}
 }

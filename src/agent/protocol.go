@@ -3027,6 +3027,10 @@ const SealedStorageErrUnsupported = "unsupported"
 // SealedStorageErrInvalid is the ErrorCode of a root or size the agent refused.
 const SealedStorageErrInvalid = "invalid"
 
+// SealedStorageErrBusy is the ErrorCode of a setup refused because another one is still running
+// on the host: two runs at once could rebuild the image under each other.
+const SealedStorageErrBusy = "busy"
+
 // SealedStoragePayload carries both sealed storage messages. A setup request
 // sets Root and SizeBytes and is answered with OK or Error; a status request
 // sets Root and is answered with the checks, each read from the host itself.

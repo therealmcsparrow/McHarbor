@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -52,8 +53,6 @@ const tpmReasonNoTPM2 = "no_tpm2"
 const (
 	sealedDefaultRoot   = "/var/lib/mcharbor-sealed"
 	sealedDefaultSize   = int64(1) << 30
-	sealedRootPrefix    = "/var/lib/"
-	sealedRootMaxLen    = 200
 	sealedSizeMin       = int64(64) << 20
 	sealedSizeMax       = int64(64) << 30
 	sealedStatusWait    = 30 * time.Second
@@ -61,8 +60,9 @@ const (
 	sealedSetupDeadline = sealedSetupWait + 30*time.Second
 )
 
-// sealedSetupRootPattern is setup-tpm.sh's own --root charset.
-var sealedSetupRootPattern = regexp.MustCompile(`^/[A-Za-z0-9/._-]+$`)
+// sealedSetupRootSegment is the one folder name allowed below sealedDefaultRoot: the setup script's
+// charset, not starting with a dot or a dash, so it never names a parent or reads as an option.
+var sealedSetupRootSegment = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._-]{0,63}$`)
 
 // SealedChecks is what a native agent read from the host about the sealed root.
 type SealedChecks struct {
@@ -108,24 +108,15 @@ type sealedAgent interface {
 	SealedStorageStatus(ctx context.Context, root string) (*coreagent.SealedStoragePayload, error)
 }
 
-// validSetupRoot is the agent's own root rule: absolute, clean, strictly under /var/lib/, the
-// script's charset, and no part starting with - or . so nothing reads as an option or climbs out.
+// validSetupRoot admits only /var/lib/mcharbor-sealed or one folder directly below it, never a
+// system data directory the setup would mount over at every boot. It must stay in step with
+// validSealedRoot in src/agent/sealed_storage.go; the agent refuses the same on its side.
 func validSetupRoot(root string) bool {
-	if root == "" || len(root) > sealedRootMaxLen || !sealedSetupRootPattern.MatchString(root) {
-		return false
+	if root == sealedDefaultRoot {
+		return true
 	}
-	if path.Clean(root) != root || strings.Contains(root, "..") {
-		return false
-	}
-	if !strings.HasPrefix(root, sealedRootPrefix) || len(root) <= len(sealedRootPrefix) {
-		return false
-	}
-	for _, seg := range strings.Split(strings.TrimPrefix(root, "/"), "/") {
-		if strings.HasPrefix(seg, "-") || strings.HasPrefix(seg, ".") {
-			return false
-		}
-	}
-	return true
+	rest, ok := strings.CutPrefix(root, sealedDefaultRoot+"/")
+	return ok && sealedSetupRootSegment.MatchString(rest) && !strings.Contains(rest, "..")
 }
 
 // nativeSealedAgent returns envID's native agent when it is connected and serves sealed storage,
@@ -244,22 +235,22 @@ func (h *sealedHandler) HandleSealedStorageVerify(w http.ResponseWriter, r *http
 		response.BadRequestCode(w, r, ErrSealedStorageModeInvalid)
 		return
 	}
-	if !h.recordVerification(w, r, envID, root, user.ID) {
+	if !h.recordVerification(r.Context(), w, r, envID, root, user.ID) {
 		return
 	}
-	h.respondState(w, r, envID)
+	h.respondState(r.Context(), w, r, envID)
 }
 
 // recordVerification runs verify, stores and audits the result; it responds itself and returns
 // false when the check was inconclusive or could not be stored.
-func (h *sealedHandler) recordVerification(w http.ResponseWriter, r *http.Request, envID, root, userID string) bool {
-	v, err := h.verify(r.Context(), envID, root)
+func (h *sealedHandler) recordVerification(ctx context.Context, w http.ResponseWriter, r *http.Request, envID, root, userID string) bool {
+	v, err := h.verify(ctx, envID, root)
 	if err != nil {
 		h.logError("verifying the sealed root failed", err)
 		response.ErrCodeCause(w, r, http.StatusBadGateway, ErrSealedVerifyFailed, err)
 		return false
 	}
-	if err := h.store.SetVerification(r.Context(), envID, v, userID); err != nil {
+	if err := h.store.SetVerification(ctx, envID, v, userID); err != nil {
 		h.logError("storing the sealed storage verification failed", err)
 		response.InternalErrorCode(w, r, ErrSealedStorageFailed)
 		return false
@@ -269,8 +260,8 @@ func (h *sealedHandler) recordVerification(w http.ResponseWriter, r *http.Reques
 	return true
 }
 
-func (h *sealedHandler) respondState(w http.ResponseWriter, r *http.Request, envID string) {
-	st, err := h.storageState(r.Context(), envID)
+func (h *sealedHandler) respondState(ctx context.Context, w http.ResponseWriter, r *http.Request, envID string) {
+	st, err := h.storageState(ctx, envID)
 	if err != nil {
 		h.logError("reading sealed storage failed", err)
 		response.InternalErrorCode(w, r, ErrSealedStorageFailed)
@@ -315,6 +306,11 @@ func (h *sealedHandler) HandleSealedStorageSetup(w http.ResponseWriter, r *http.
 		response.ConflictCode(w, r, ErrSealedSetupNeedsAgent)
 		return
 	}
+	if !h.setups.begin(envID) {
+		response.ConflictCode(w, r, ErrSealedSetupBusy)
+		return
+	}
+	defer h.setups.end(envID)
 	details := "root=" + req.Root + " size=" + strconv.FormatInt(req.SizeBytes, 10)
 	if err := h.app.AuditLog.RecordContext(r.Context(), user.ID, user.Username, audit.Entry{Action: auditSealedStorageSetup,
 		Severity: "warning", EntityType: "environment", EntityID: envID, Details: details}); err != nil {
@@ -325,16 +321,18 @@ func (h *sealedHandler) HandleSealedStorageSetup(w http.ResponseWriter, r *http.
 	if err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(sealedSetupDeadline)); err != nil && !errors.Is(err, http.ErrNotSupported) {
 		h.logError("extending the write deadline for the sealed storage setup failed", err)
 	}
-	callCtx, cancel := context.WithTimeout(r.Context(), sealedSetupWait)
+	// Detached from the request: a browser that goes away must not turn a setup still running on the
+	// host into a recorded failure, so the outcome and its verification are stored either way.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), sealedSetupWait)
 	defer cancel()
-	reply, err := a.SealedStorageSetup(callCtx, req.Root, req.SizeBytes)
+	reply, err := a.SealedStorageSetup(ctx, req.Root, req.SizeBytes)
 	if !h.setupSucceeded(w, r, envID, details, reply, err) {
 		return
 	}
-	if !h.recordVerification(w, r, envID, req.Root, user.ID) {
+	if !h.recordVerification(ctx, w, r, envID, req.Root, user.ID) {
 		return
 	}
-	h.respondState(w, r, envID)
+	h.respondState(ctx, w, r, envID)
 }
 
 // setupSucceeded maps the agent's answer: transport failure, a refusal, or the script's own error
@@ -355,6 +353,9 @@ func (h *sealedHandler) setupSucceeded(w http.ResponseWriter, r *http.Request, e
 	case reply.ErrorCode == coreagent.SealedStorageErrUnsupported:
 		failed("unsupported")
 		response.ConflictCode(w, r, ErrSealedSetupNeedsAgent)
+	case reply.ErrorCode == coreagent.SealedStorageErrBusy:
+		failed("busy")
+		response.ConflictCode(w, r, ErrSealedSetupBusy)
 	case reply.ErrorCode == coreagent.SealedStorageErrInvalid:
 		failed("invalid")
 		response.BadRequestCode(w, r, ErrSealedSetupInvalid)
@@ -367,4 +368,30 @@ func (h *sealedHandler) setupSucceeded(w http.ResponseWriter, r *http.Request, e
 		return true
 	}
 	return false
+}
+
+// setupFlights admits one setup per environment on this server, so a double click or a second
+// operator gets a conflict instead of a second run racing the first on the host.
+type setupFlights struct {
+	mu      sync.Mutex
+	running map[string]bool
+}
+
+func (f *setupFlights) begin(envID string) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.running[envID] {
+		return false
+	}
+	if f.running == nil {
+		f.running = map[string]bool{}
+	}
+	f.running[envID] = true
+	return true
+}
+
+func (f *setupFlights) end(envID string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	delete(f.running, envID)
 }

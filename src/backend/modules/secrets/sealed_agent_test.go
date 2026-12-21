@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -250,6 +251,8 @@ func TestSetupRefusesABadRootOrSizeOrNoAgent(t *testing.T) {
 	f.withAgent(a)
 	for _, body := range []string{
 		`{"root":"/etc/mcharbor"}`, `{"root":"/var/lib/../etc"}`, `{"root":"/var/lib/a b"}`, `{"root":"/var/lib/-x"}`,
+		`{"root":"/var/lib/docker"}`, `{"root":"/var/lib/containerd"}`, `{"root":"/var/lib/mcharbor"}`, `{"root":"/var/lib/mcharbor-sealed/a/b"}`,
+		`{"root":"/var/lib/mcharbor-sealed/.."}`, `{"root":"/var/lib/mcharbor-sealed/.x"}`, `{"root":"/var/lib/mcharbor-sealed-x"}`,
 		`{"sizeBytes":1024}`, `{"sizeBytes":999999999999999}`,
 	} {
 		rec, out := f.do(t, http.MethodPost, "/sealed-storage/env1/setup", body, false)
@@ -293,5 +296,105 @@ func TestTPMSupportAsksTheNativeAgent(t *testing.T) {
 	f.docker.info.OperatingSystem = "Docker Desktop"
 	if ok, reason := f.h.tpmSupport(context.Background(), "env1", ""); ok || reason != tpmReasonDockerDesktop {
 		t.Fatalf("fallback: %v %q", ok, reason)
+	}
+}
+
+func TestValidSetupRootMatchesTheAgentRule(t *testing.T) {
+	cases := map[string]bool{
+		"/var/lib/mcharbor-sealed":           true,
+		"/var/lib/mcharbor-sealed/prod":      true,
+		"/var/lib/docker":                    false,
+		"/var/lib/mcharbor":                  false,
+		"/var/lib/mcharbor-sealed/":          false,
+		"/var/lib/mcharbor-sealed/a/b":       false,
+		"/var/lib/mcharbor-sealed/../docker": false,
+		"/var/lib/mcharbor-sealed/-rf":       false,
+		"/var/lib/mcharbor-sealed/.hidden":   false,
+		"/var/lib/mcharbor-sealed2":          false,
+	}
+	for root, want := range cases {
+		if got := validSetupRoot(root); got != want {
+			t.Errorf("validSetupRoot(%q) = %v, want %v", root, got, want)
+		}
+	}
+}
+
+func TestSetupSingleFlightPerEnvironment(t *testing.T) {
+	f := newSealedFix(t)
+	a := &fakeSealedAgent{setup: coreagent.SealedStoragePayload{OK: true}, status: allChecks()}
+	var second, other int
+	a.onSetup = func() {
+		if len(a.calls) > 1 {
+			return
+		}
+		rec, out := f.do(t, http.MethodPost, "/sealed-storage/env1/setup", "", false)
+		if rec.Code != http.StatusConflict || out.Code != string(ErrSealedSetupBusy) {
+			t.Errorf("second setup while the first runs: %d %s", rec.Code, rec.Body)
+		}
+		second = rec.Code
+		rec, _ = f.do(t, http.MethodPost, "/sealed-storage/env2/setup", "", false)
+		other = rec.Code
+	}
+	f.withAgent(a)
+	if rec, _ := f.do(t, http.MethodPost, "/sealed-storage/env1/setup", "", false); rec.Code != http.StatusOK {
+		t.Fatalf("first setup: %d %s", rec.Code, rec.Body)
+	}
+	if second != http.StatusConflict || other != http.StatusOK {
+		t.Fatalf("second=%d (want 409), other environment=%d (want 200)", second, other)
+	}
+	if rec, _ := f.do(t, http.MethodPost, "/sealed-storage/env1/setup", "", false); rec.Code != http.StatusOK {
+		t.Fatalf("setup after the first finished: %d %s", rec.Code, rec.Body)
+	}
+}
+
+func TestSetupAgentBusyIsAConflict(t *testing.T) {
+	f := newSealedFix(t)
+	f.withAgent(&fakeSealedAgent{setup: coreagent.SealedStoragePayload{ErrorCode: coreagent.SealedStorageErrBusy}})
+	rec, out := f.do(t, http.MethodPost, "/sealed-storage/env1/setup", "", false)
+	if rec.Code != http.StatusConflict || out.Code != string(ErrSealedSetupBusy) {
+		t.Fatalf("agent busy: %d %s", rec.Code, rec.Body)
+	}
+}
+
+// ctxAgent fails like a real transport does when its context ends before the agent answers.
+type ctxAgent struct{ fakeSealedAgent }
+
+func (a *ctxAgent) SealedStorageSetup(ctx context.Context, root string, size int64) (*coreagent.SealedStoragePayload, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return a.fakeSealedAgent.SealedStorageSetup(ctx, root, size)
+}
+
+func (a *ctxAgent) SealedStorageStatus(ctx context.Context, root string) (*coreagent.SealedStoragePayload, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return a.fakeSealedAgent.SealedStorageStatus(ctx, root)
+}
+
+func TestSetupOutcomeRecordedWhenTheClientGoesAway(t *testing.T) {
+	f := newSealedFix(t)
+	a := &ctxAgent{fakeSealedAgent{setup: coreagent.SealedStoragePayload{OK: true}, status: allChecks()}}
+	f.h.agent = func(context.Context, string) sealedAgent { return a }
+	req := httptest.NewRequest(http.MethodPost, "/sealed-storage/env1/setup", nil)
+	ctx, cancel := context.WithCancel(context.WithValue(req.Context(), auth.UserContextKey, &auth.User{ID: "u1", Username: "alice"}))
+	// The audit row and the agent lookup run before the client leaves; the browser drops while the
+	// agent works, which is when the request context is cancelled.
+	a.onSetup = cancel
+	defer cancel()
+	f.mux.ServeHTTP(httptest.NewRecorder(), req.WithContext(ctx))
+	if len(a.calls) < 2 || a.calls[0] != "setup" || a.calls[1] != "status" {
+		t.Fatalf("agent calls %v, want setup then the verification status", a.calls)
+	}
+	if n := f.auditCount(t, auditSealedStorageSetupFailed); n != 0 {
+		t.Fatalf("a dropped client recorded %d setup failures", n)
+	}
+	got, err := f.h.store.StorageRecord(context.Background(), "env1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Verification.State != verificationVerified {
+		t.Fatalf("verification after a dropped client: %+v", got.Verification)
 	}
 }

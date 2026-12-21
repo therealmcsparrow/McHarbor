@@ -9,13 +9,16 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"fmt"
 	"io/fs"
 	"os"
 	"path"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -28,19 +31,28 @@ const (
 	sealedSetupTimeout = 5 * time.Minute
 )
 
-// sealedStorageHost is what the sealed storage handler touches on the host; run and stat are
-// fields so a test replays recorded command outputs instead of a real TPM.
+// sealedSetupLock admits one setup at a time on this host: a second run could take the script's
+// rebuild branch and remove the image the first is still enrolling.
+var sealedSetupLock sync.Mutex
+
+// sealedStorageHost is what the sealed storage handler touches on the host; the functions are
+// fields so a test replays recorded command outputs and file trees instead of a real TPM.
 type sealedStorageHost struct {
-	run     func(ctx context.Context, timeout time.Duration, name string, args ...string) ([]byte, bool, error)
-	stat    func(name string) (fs.FileInfo, error)
-	kind    string
-	systemd bool
+	run          func(ctx context.Context, timeout time.Duration, name string, args ...string) ([]byte, bool, error)
+	stat         func(name string) (fs.FileInfo, error)
+	lstat        func(name string) (fs.FileInfo, error)
+	evalSymlinks func(name string) (string, error)
+	readDir      func(name string) ([]fs.DirEntry, error)
+	lock         *sync.Mutex
+	kind         string
+	systemd      bool
 }
 
 // newSealedStorageHost binds the handler to the real host.
 func newSealedStorageHost() *sealedStorageHost {
 	_, err := os.Stat("/run/systemd/system")
-	return &sealedStorageHost{run: runHostCommand, stat: os.Stat, kind: detectInstallKind(), systemd: err == nil}
+	return &sealedStorageHost{run: runHostCommand, stat: os.Stat, lstat: os.Lstat, evalSymlinks: filepath.EvalSymlinks,
+		readDir: os.ReadDir, lock: &sealedSetupLock, kind: detectInstallKind(), systemd: err == nil}
 }
 
 // sealedStorageCapabilities advertises SealedStorageCapability on a native agent of a systemd host,
@@ -81,14 +93,66 @@ func sealedStorageAnswer(ctx context.Context, h *sealedStorageHost, reqType stri
 	return &SealedStoragePayload{Root: req.Root, ErrorCode: SealedStorageErrInvalid, Error: "unknown sealed storage request"}
 }
 
-// setup runs the embedded script under sh with only the validated root and size as arguments.
+// setup runs the embedded script under sh with only the validated root and size as arguments,
+// one run at a time, after checking the folders it would mount over and write into.
 func (h *sealedStorageHost) setup(ctx context.Context, req SealedStoragePayload) *SealedStoragePayload {
+	if !h.lock.TryLock() {
+		return &SealedStoragePayload{Root: req.Root, ErrorCode: SealedStorageErrBusy, Error: "another sealed storage setup is still running on this host"}
+	}
+	defer h.lock.Unlock()
+	if err := h.checkSetupPaths(req.Root); err != nil {
+		return &SealedStoragePayload{Root: req.Root, ErrorCode: SealedStorageErrInvalid, Error: err.Error()}
+	}
 	out, _, err := h.run(ctx, sealedSetupTimeout, "/bin/sh", "-c", string(sealedSetupScript), "setup-tpm.sh",
 		"--root", req.Root, "--size", strconv.FormatInt(req.SizeBytes, 10))
 	if err != nil {
 		return &SealedStoragePayload{Root: req.Root, Error: orError(out, err)}
 	}
 	return &SealedStoragePayload{Root: req.Root, OK: true}
+}
+
+// checkSetupPaths refuses a root the lexical check cannot see through: a symlink anywhere on the
+// existing path, a root or image that is not what the script expects, and a non-empty root
+// without the marker, which is someone else's data the new filesystem would hide.
+func (h *sealedStorageHost) checkSetupPaths(root string) error {
+	existing := path.Dir(root)
+	for existing != "/" {
+		if _, err := h.lstat(existing); err == nil {
+			break
+		}
+		existing = path.Dir(existing)
+	}
+	resolved, err := h.evalSymlinks(existing)
+	if err != nil {
+		return fmt.Errorf("resolving %s: %w", existing, err)
+	}
+	if resolved != existing {
+		return fmt.Errorf("%s resolves to %s; the sealed root may not sit behind a symlink", existing, resolved)
+	}
+	if fi, err := h.lstat(root + ".img"); err == nil && !fi.Mode().IsRegular() {
+		return fmt.Errorf("%s.img exists and is not a regular file", root)
+	}
+	fi, err := h.lstat(root)
+	if err != nil {
+		return nil //nolint:nilerr // a root that does not exist yet is the normal first run
+	}
+	if !fi.IsDir() {
+		return fmt.Errorf("%s exists and is not a folder", root)
+	}
+	if mk, err := h.stat(path.Join(root, sealedMarkerName)); err == nil && mk.Mode().IsRegular() {
+		return nil
+	}
+	entries, err := h.readDir(root)
+	if err != nil {
+		return fmt.Errorf("reading %s: %w", root, err)
+	}
+	for _, e := range entries {
+		// lost+found is all a freshly made ext4 holds, as a half-finished run leaves it mounted.
+		if e.Name() != "lost+found" {
+			return fmt.Errorf("%s already holds files and no sealed storage marker; refusing to mount over it", root)
+		}
+	}
+	return nil
 }
 
 // status reads each check from the host's own tools; a tool that fails or is missing reads as

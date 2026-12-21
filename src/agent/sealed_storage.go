@@ -7,7 +7,6 @@ import (
 	"context"
 	_ "embed"
 	"errors"
-	"path"
 	"regexp"
 	"strings"
 
@@ -20,37 +19,29 @@ import (
 //go:embed sealed_storage_setup.sh
 var sealedSetupScript []byte
 
-// Bounds on a sealed storage request. The root must sit under sealedRootPrefix, and the image is
-// between 64 MiB and 64 GiB: a sealed volume holds a handful of small secret files.
+// Bounds on a sealed storage request. The root is sealedRootBase or one folder directly below it,
+// never a system data directory such as /var/lib/docker, which the setup would mount over at every
+// boot. The image is between 64 MiB and 64 GiB: a sealed volume holds a few small secret files.
 const (
-	sealedRootPrefix = "/var/lib/"
-	sealedRootMaxLen = 200
-	sealedSizeMin    = int64(64) << 20
-	sealedSizeMax    = int64(64) << 30
+	sealedRootBase = "/var/lib/mcharbor-sealed"
+	sealedSizeMin  = int64(64) << 20
+	sealedSizeMax  = int64(64) << 30
 )
 
-// sealedRootPattern is the setup script's own charset for --root; anything else would reach the
-// script as an argument it refuses, or a shell would read as an option.
-var sealedRootPattern = regexp.MustCompile(`^/[A-Za-z0-9/._-]+$`)
+// sealedRootSegment is the one folder name allowed below sealedRootBase: the setup script's
+// charset, not starting with a dot or a dash, so it never names a parent or reads as an option.
+var sealedRootSegment = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._-]{0,63}$`)
 
-// validSealedRoot refuses any root that is not an absolute, clean path strictly under
-// sealedRootPrefix in the script's charset; the server checks the same, and this side holds when
-// a patched server does not.
+// validSealedRoot admits only sealedRootBase or sealedRootBase/<one folder>. It must stay in step
+// with validSetupRoot in src/backend/modules/secrets/sealed_agent.go: both sides refuse, so a
+// patched server alone cannot point the setup at another folder.
 func validSealedRoot(root string) error {
-	switch {
-	case root == "" || len(root) > sealedRootMaxLen:
-		return errors.New("the sealed root must be a path of at most 200 characters")
-	case !sealedRootPattern.MatchString(root):
-		return errors.New("the sealed root may only contain letters, digits, slashes, dots, underscores and dashes")
-	case path.Clean(root) != root || strings.Contains(root, ".."):
-		return errors.New("the sealed root must be a clean absolute path")
-	case !strings.HasPrefix(root, sealedRootPrefix) || len(root) <= len(sealedRootPrefix):
-		return errors.New("the sealed root must be a folder under /var/lib/")
+	if root == sealedRootBase {
+		return nil
 	}
-	for _, seg := range strings.Split(strings.TrimPrefix(root, "/"), "/") {
-		if strings.HasPrefix(seg, "-") || strings.HasPrefix(seg, ".") {
-			return errors.New("no part of the sealed root may start with a dash or a dot")
-		}
+	rest, ok := strings.CutPrefix(root, sealedRootBase+"/")
+	if !ok || !sealedRootSegment.MatchString(rest) || strings.Contains(rest, "..") {
+		return errors.New("the sealed root must be /var/lib/mcharbor-sealed or one folder directly below it")
 	}
 	return nil
 }

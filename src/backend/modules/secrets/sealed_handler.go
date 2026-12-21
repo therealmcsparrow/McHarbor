@@ -90,6 +90,8 @@ type sealedHandler struct {
 	agent func(ctx context.Context, envID string) sealedAgent
 	// checkRoot looks for the sealed root's marker through a helper container.
 	checkRoot func(ctx context.Context, envID, root string) error
+	// setups admits one agent setup per environment at a time.
+	setups *setupFlights
 }
 
 func newSealedHandler(app *router.AppDeps) *sealedHandler {
@@ -116,6 +118,7 @@ func newSealedHandler(app *router.AppDeps) *sealedHandler {
 	}
 	h.agent = nativeSealedAgent(h.store, app.AgentPool, h.logError)
 	h.checkRoot = dockerMarkerProbe(app.DockerPool)
+	h.setups = &setupFlights{}
 	return h
 }
 

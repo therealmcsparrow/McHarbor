@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -28,21 +29,27 @@ func TestEmbeddedSetupScriptMatchesTheRepoCopy(t *testing.T) {
 
 func TestValidSealedRoot(t *testing.T) {
 	cases := map[string]bool{
-		"/var/lib/mcharbor-sealed":              true,
-		"/var/lib/mcharbor/sealed_1.d":          true,
-		"/var/lib/":                             false,
-		"/var/lib":                              false,
-		"/var/lib/../etc":                       false,
-		"/var/lib/a/../b":                       false,
-		"/var/lib/a/":                           false,
-		"var/lib/a":                             false,
-		"/etc/mcharbor":                         false,
-		"/var/lib/a b":                          false,
-		"/var/lib/-rf":                          false,
-		"/var/lib/a;rm":                         false,
-		"/var/library/x":                        false,
-		"":                                      false,
-		"/var/lib/" + string(make([]byte, 300)): false,
+		"/var/lib/mcharbor-sealed":                            true,
+		"/var/lib/mcharbor-sealed/prod":                       true,
+		"/var/lib/mcharbor-sealed/a_1.d-x":                    true,
+		"/var/lib/docker":                                     false,
+		"/var/lib/containerd":                                 false,
+		"/var/lib/mcharbor":                                   false,
+		"/var/lib/mcharbor-sealed-x":                          false,
+		"/var/lib/mcharbor-sealed/":                           false,
+		"/var/lib/mcharbor-sealed/a/b":                        false,
+		"/var/lib/mcharbor-sealed/..":                         false,
+		"/var/lib/mcharbor-sealed/a..b":                       false,
+		"/var/lib/mcharbor-sealed/.hidden":                    false,
+		"/var/lib/mcharbor-sealed/-rf":                        false,
+		"/var/lib/mcharbor-sealed/a b":                        false,
+		"/var/lib/mcharbor-sealed/a;rm":                       false,
+		"/var/lib/mcharbor-sealed/../docker":                  false,
+		"/var/lib/":                                           false,
+		"/etc/mcharbor-sealed":                                false,
+		"var/lib/mcharbor-sealed":                             false,
+		"":                                                    false,
+		"/var/lib/mcharbor-sealed/" + strings.Repeat("a", 65): false,
 	}
 	for root, want := range cases {
 		if got := validSealedRoot(root) == nil; got != want {
