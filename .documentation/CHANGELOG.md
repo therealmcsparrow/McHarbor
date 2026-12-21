@@ -10,6 +10,17 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-21 19:50 — McHarbor 2026.12.03 — Sealed secret mounts: review fixes
+
+### Added
+- `secrets/README.md` — "Moving to another environment" (sealed volumes are never copied; a standalone container with one is not moved) and "What sealing does not cover" (deploy rights are close to host root; host root and the Docker socket are out of scope).
+- `secrets/README.md` — dataset-wide storage snapshots carry sealed volumes unencrypted in plain mode; the TPM folder is confined to `/var/lib/mcharbor-sealed` or one folder below it for the mode change too, and a folder set up elsewhere has to be moved; the TPM clear step runs the pinned helper image.
+- `environments/migrate/README.md` — sealed volumes in the stack and not-moved lists, and the new warning row.
+
+### Changed
+- `secrets/README.md` — restoring with the stored backup key needs `secrets.mount.view` and a step-up window; the audit row names the unlock path and a refusal is `backup.restore_sealed_denied`.
+- `api/endpoints/backups.md` — the run restore and the upload restore name the sealed fields and the stored-key check; `api/endpoints/secrets.md` — the sealed-storage `PUT` root confinement.
+
 ## 2026-12-21 19:10 — McHarbor 2026.12.03 — Sealed storage: TPM setup through the agent
 
 ### Added

@@ -49,10 +49,23 @@ archive header.
   older backups still restore.
 - Without a passphrase the sealed row in a backup's options is locked, with the reason one click
   away, and a scheduled backup skips the sealed mount instead of failing.
-- To restore, McHarbor tries the stored key that matches the archive's key id. On a fresh
-  instance, or after the key was lost, type the passphrase in the restore dialog, or choose
-  **Skip sealed volumes**: the next deploy recreates them from the vault.
+- To restore, type the passphrase in the restore dialog, or choose **Skip sealed volumes**: the
+  next deploy recreates them from the vault. Leaving the passphrase empty uses the stored key that
+  matches the archive's key id, and only for a caller with `secrets.mount.view` in the target
+  environment and a live step-up window; anyone else, and every API key, is refused
+  (`403 err.auth.sudo_required` or `err.rbac.permission_denied`). The stored key exists so
+  scheduled backups run unattended, not so an archive downloaded from one container can be
+  uploaded into another and opened there.
+- That check runs when the restore is asked for, before anything is written. The restore's audit
+  row says how the sealed volumes were opened (`sealed_unlock=typed`, `stored` or `skipped`); a
+  refusal is audited as `backup.restore_sealed_denied`. A workflow's restore node has no step-up,
+  so a restore it runs that selects a sealed volume is refused unless the volume is left out.
 - A wrong passphrase or a damaged archive writes nothing.
+- A storage snapshot taken of a whole dataset (a snapshot target such as `/var/lib/docker`, or a
+  dataset prefix) contains the sealed volumes inside it **unencrypted** when the environment uses
+  plain volumes. Only snapshot targets that name a sealed volume are refused, and a backup never
+  reads a sealed volume from a snapshot. Use the TPM-protected folder, which sits outside Docker's
+  volume directory, if dataset snapshots must not carry secrets.
 
 ## Where an environment keeps sealed volumes
 
@@ -68,6 +81,16 @@ Switching marks every sealed volume in the environment for recreation at its nex
 panel says so. If the TPM folder is locked or missing when a deploy, auto-update, rollback or
 scheduled restart needs it, McHarbor refuses and **never falls back to plain storage**. The
 alert "sealed secret storage not available" is raised while it is missing.
+
+The TPM folder must be `/var/lib/mcharbor-sealed` or one folder directly below it, for the mode
+change as for setup (`400 err.sealed.storage_mode_invalid` otherwise). A folder prepared by hand
+somewhere else has to be moved there first: mount the encrypted disk at the new folder, update the
+host's mount configuration to match, and only then choose the TPM-protected folder.
+
+In TPM mode a deploy empties the volume's folder before it writes the files, with McHarbor's pinned
+helper image (busybox) rather than the stack's own image, so an image without a shell (distroless)
+deploys too. When the host has that image neither loaded nor reachable to pull, the clear falls back
+to the stack's own image, and a deploy of an image without a shell is then refused.
 
 ### Setting up TPM encryption through the agent
 
@@ -99,6 +122,24 @@ shows one of three states:
 
 A verification of another folder than the current one is not shown. A failed verification does not
 block a deploy; only a missing sealed root does.
+
+## Moving to another environment
+
+[Environment migration](../environments/migrate/README.md) never copies a sealed volume. A stack's
+sealed volume is left out of the plan with the note "This sealed secret volume is not copied";
+deploying the stack on the new host recreates it from the vault. A standalone container with a
+sealed volume is listed under **Not moved** ("Mounts a sealed secret volume"), because the
+container mover refuses one and nothing would recreate it: deploy it again on the new host.
+
+## What sealing does not cover
+
+- **Deploy rights are close to host root.** Anyone who may deploy a stack or create a container
+  can bind-mount Docker's volume directory or the sealed root, or define a volume whose
+  `driver_opts` point there, and read the files without the sealed checks. Grant deploy rights
+  only to people you would trust with the files.
+- **Host root and the Docker socket are out of scope.** A user with root on the host, or with
+  access to the Docker socket, reads sealed volumes directly. Sealing protects the files from
+  McHarbor users and from the container's own unprivileged processes, not from the host.
 
 ## Permissions
 

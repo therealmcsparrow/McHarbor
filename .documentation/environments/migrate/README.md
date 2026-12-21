@@ -42,12 +42,14 @@ Pick the new environment, the downtime mode and two options:
 **Plan the move** inventories the source, checks the target and changes nothing, except two throw-away
 volumes for the throughput probe (removed again).
 
-- **Stacks**: managed Compose stacks with their volumes, bind mounts, images, published ports,
+- **Stacks**: managed Compose stacks with their volumes (never a sealed secret volume: the deploy on the
+  new host recreates it from the vault), bind mounts, images, published ports,
   container names and external networks.
 - **Standalone containers**: containers in no Compose project; they move through the existing container
   move (image snapshot, volumes, start), the source stopped and kept.
 - **Not moved**, each with its reason: plugin-managed containers (ingress, tunnel, Loki… re-install the
-  plugin on the new host), Swarm workloads, containers with host devices, McHarbor and its agent, and
+  plugin on the new host), Swarm workloads, containers with host devices, containers with a sealed secret
+  volume (the container move refuses one; deploy it again on the new host), McHarbor and its agent, and
   Compose projects McHarbor does not manage. Kubernetes, VMs and LXC are not Docker workloads and are
   never part of a move.
 - **Secrets**: environment-scoped secrets the moving stacks reference are copied to the target
@@ -95,6 +97,7 @@ Blocking findings stop **Start the move**; fix them and plan again.
 | A stack that is not running, or a probe that failed | warning |
 | A standalone container that mounts a Docker socket | warning |
 | A copy that would take longer than the longest allowed step | warning |
+| A stack with a sealed secret volume, which is not copied and is recreated by the deploy on the new host | warning |
 
 The plan also names the transfer each copy will take: directly between agents, the target agent pulling
 from McHarbor, or Docker copy through McHarbor. These are the container move's existing transfer paths;

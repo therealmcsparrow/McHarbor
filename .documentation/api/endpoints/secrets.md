@@ -110,7 +110,7 @@ cannot see, so `secrets.manage_global` is enforced by the service for a `global`
 
 **`PUT` `/api/secrets/backup-key`**: `passphrase`, `keyId`? (letters, digits, dot, dash, underscore; a fresh id is made when empty)
 
-**`PUT` `/api/secrets/sealed-storage/{env}`**: `mode` (`plain` or `tpm`), `root`?
+**`PUT` `/api/secrets/sealed-storage/{env}`**: `mode` (`plain` or `tpm`), `root`? (for `tpm`: `/var/lib/mcharbor-sealed` or one folder directly below it, else `400 err.sealed.storage_mode_invalid`)
 
 ## Related
 
