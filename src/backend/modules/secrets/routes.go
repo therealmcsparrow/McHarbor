@@ -88,11 +88,11 @@ func Mount(app *router.AppDeps, proposer approvalsc.Proposer) {
 			r.With(rbac.RequirePermission(app.RBACService, PermSecretsMountView)).Get("/sealed/{owner}/content", sh.HandleSealedContent, apispec.Scoped(), apispec.Query("path", "The file, relative to the mount."), apispec.Response(SealedFileContent{}),
 				apispec.Describe("One sealed file's content; needs a step-up window, refuses API keys, rate limited, audited as secret_mount_view before it is read."))
 			r.With(rbac.RequireGlobalPermission(app.RBACService, PermSecretsBackupKeyManage)).Get("/backup-key", sh.HandleBackupKeyStatus, apispec.Response(BackupKeyStatus{}),
-				apispec.Describe("The active backup key's id, setter and time; never the passphrase. Needs a step-up window."))
+				apispec.Describe("The active backup key's id, setter and time; never the passphrase. Metadata only: no step-up window, API keys allowed."))
 			r.With(rbac.RequireGlobalPermission(app.RBACService, PermSecretsBackupKeyManage)).Put("/backup-key", sh.HandleSetBackupKey, apispec.Request(BackupKeyRequest{}), apispec.Response(BackupKeyStatus{}),
 				apispec.Describe("Sets a new backup passphrase; earlier keys still restore. 409 err.sealed.backup_key_duplicate on a used key id."))
 			r.With(rbac.RequireGlobalPermission(app.RBACService, PermSecretsSealedStorageManage)).Get("/sealed-storage/{env}", sh.HandleSealedStorage, apispec.Response(SealedStorageState{}),
-				apispec.Describe("Where the environment keeps sealed volumes and whether the TPM opt-in is available. Needs a step-up window."))
+				apispec.Describe("Where the environment keeps sealed volumes and whether the TPM opt-in is available. Metadata only: no step-up window, API keys allowed."))
 			r.With(rbac.RequireGlobalPermission(app.RBACService, PermSecretsSealedStorageManage)).Put("/sealed-storage/{env}", sh.HandleSetSealedStorage, apispec.Request(SealedStorageRequest{}), apispec.Response(SealedStorageState{}),
 				apispec.Describe("Changes the storage mode and marks every sealed volume there for rematerialisation at its next deploy; tpm is refused on hosts without it."))
 

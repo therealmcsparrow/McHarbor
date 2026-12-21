@@ -6,6 +6,7 @@ package secrets
 import (
 	"encoding/json"
 	"net/http"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -115,9 +116,7 @@ func TestAPIKeyCallerRefused(t *testing.T) {
 	cases := []struct{ method, url, body string }{
 		{http.MethodGet, filesURL(), ""},
 		{http.MethodGet, contentURL(), ""},
-		{http.MethodGet, "/backup-key", ""},
 		{http.MethodPut, "/backup-key", `{"passphrase":"correct horse battery staple"}`},
-		{http.MethodGet, "/sealed-storage/env1", ""},
 		{http.MethodPut, "/sealed-storage/env1", `{"mode":"plain"}`},
 	}
 	for _, c := range cases {
@@ -251,4 +250,47 @@ func TestViewRefusesForeignOrUnsealedVolume(t *testing.T) {
 func urlQuery(s string) string {
 	r := strings.NewReplacer("%", "%25", "&", "%26", "+", "%2B", "#", "%23", " ", "%20", `\`, "%5C")
 	return r.Replace(s)
+}
+
+// TestStatusReadsNeedNoSudo pins the ruling that the two status GETs are metadata: they need the
+// permission but no step-up window, an API key may read them, and neither carries the passphrase.
+func TestStatusReadsNeedNoSudo(t *testing.T) {
+	f := newSealedFix(t)
+	const pass = "correct horse battery staple"
+	if err := f.h.store.SetBackupKey(t.Context(), "k-status", []byte(pass), "u1"); err != nil {
+		t.Fatal(err)
+	}
+	f.h.sudo = func(*http.Request) error { return auth.ErrSudoRequired }
+	for _, apiKey := range []bool{false, true} {
+		for _, u := range []string{"/backup-key", "/sealed-storage/env1"} {
+			rec, out := f.do(t, http.MethodGet, u, "", apiKey)
+			if rec.Code != http.StatusOK {
+				t.Errorf("GET %s apiKey=%v: status %d code %q, want 200", u, apiKey, rec.Code, out.Code)
+			}
+			if strings.Contains(rec.Body.String(), pass) {
+				t.Errorf("GET %s carries the passphrase", u)
+			}
+		}
+	}
+	// The write and view routes keep the step-up requirement.
+	rec, out := f.do(t, http.MethodPut, "/backup-key", `{"passphrase":"another long passphrase"}`, false)
+	if rec.Code != http.StatusForbidden || out.Code != string(i18n.ErrSudoRequired) {
+		t.Errorf("PUT without sudo: status %d code %q", rec.Code, out.Code)
+	}
+	f.h.allowed = func(*http.Request, string, rbac.Permission) (bool, error) { return false, nil }
+	for _, u := range []string{"/backup-key", "/sealed-storage/env1"} {
+		rec, out := f.do(t, http.MethodGet, u, "", true)
+		if rec.Code != http.StatusForbidden || out.Code != string(i18n.ErrRBACPermissionDenied) {
+			t.Errorf("GET %s without permission: status %d code %q, want 403", u, rec.Code, out.Code)
+		}
+	}
+	// No field of the status shapes can hold a passphrase.
+	for _, v := range []any{BackupKeyStatus{}, SealedStorageState{}} {
+		typ := reflect.TypeOf(v)
+		for i := 0; i < typ.NumField(); i++ {
+			if strings.Contains(strings.ToLower(typ.Field(i).Name+typ.Field(i).Tag.Get("json")), "pass") {
+				t.Errorf("%s.%s could carry a passphrase", typ.Name(), typ.Field(i).Name)
+			}
+		}
+	}
 }

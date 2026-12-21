@@ -143,6 +143,26 @@ func (h *sealedHandler) authorize(w http.ResponseWriter, r *http.Request, envID 
 	return false
 }
 
+// authorizeStatus is the check of the two status GETs, which return metadata only (key id,
+// setter, mode, verified state): the permission, without a step-up window, and API keys may
+// read them so the CLI can show status. Anything that reveals content or changes state uses authorize.
+func (h *sealedHandler) authorizeStatus(w http.ResponseWriter, r *http.Request, envID string, perm rbac.Permission, denied audit.Entry) bool {
+	ok, err := h.allowed(r, envID, perm)
+	if err != nil {
+		h.logError("authorizing a sealed status route failed", err)
+		response.InternalErrorCode(w, r, i18n.ErrInternalServer)
+		return false
+	}
+	if !ok {
+		denied.Severity = "warning"
+		denied.Details = strings.TrimSpace(denied.Details + " reason=forbidden")
+		h.app.AuditLog.Log(r, denied)
+		response.ForbiddenCode(w, r, i18n.ErrRBACPermissionDenied)
+		return false
+	}
+	return true
+}
+
 // viewDenied is the denied row of a view of owner's sealed mount in envID.
 func viewDenied(owner, envID, op string) audit.Entry {
 	return audit.Entry{Action: auditSealedViewDenied, EntityType: "secret_mount", EntityID: owner, Details: "env=" + envID + " op=" + op}
@@ -274,7 +294,7 @@ func (h *sealedHandler) HandleBackupKeyStatus(w http.ResponseWriter, r *http.Req
 		response.UnauthorizedCode(w, r, i18n.ErrUnauthorized)
 		return
 	}
-	if !h.authorize(w, r, "", PermSecretsBackupKeyManage, audit.Entry{Action: auditBackupKeyDenied, EntityType: "secret_backup_key", Details: "op=status"}) {
+	if !h.authorizeStatus(w, r, "", PermSecretsBackupKeyManage, audit.Entry{Action: auditBackupKeyDenied, EntityType: "secret_backup_key", Details: "op=status"}) {
 		return
 	}
 	st, err := h.store.BackupKeyStatus(r.Context())
@@ -373,7 +393,7 @@ func (h *sealedHandler) HandleSealedStorage(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	envID := chi.URLParam(r, "env")
-	if !h.authorize(w, r, "", PermSecretsSealedStorageManage, storageDenied(envID, "status")) {
+	if !h.authorizeStatus(w, r, "", PermSecretsSealedStorageManage, storageDenied(envID, "status")) {
 		return
 	}
 	st, err := h.storageState(r.Context(), envID)

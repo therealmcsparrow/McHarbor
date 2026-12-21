@@ -82381,7 +82381,7 @@
     },
     "/api/secrets/backup-key": {
       "get": {
-        "description": "The active backup key's id, setter and time; never the passphrase. Needs a step-up window.",
+        "description": "The active backup key's id, setter and time; never the passphrase. Metadata only: no step-up window, API keys allowed.",
         "operationId": "secretsBackupKeyStatus",
         "responses": {
           "200": {
@@ -83143,7 +83143,7 @@
     },
     "/api/secrets/sealed-storage/{env}": {
       "get": {
-        "description": "Where the environment keeps sealed volumes and whether the TPM opt-in is available. Needs a step-up window.",
+        "description": "Where the environment keeps sealed volumes and whether the TPM opt-in is available. Metadata only: no step-up window, API keys allowed.",
         "operationId": "secretsSealedStorage",
         "responses": {
           "200": {
