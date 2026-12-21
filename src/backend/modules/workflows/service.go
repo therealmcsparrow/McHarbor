@@ -2807,11 +2807,17 @@ func (s *Service) executeContainerExec(ctx context.Context, node *CanvasNode, ms
 		return "error", out, nil
 	}
 	execConfig.User = sealedExecUser(inspected.Container)
+	// The exec goes to the id just inspected: by name, a container swapped in after the check would
+	// get an exec whose user was chosen for another one.
+	target := inspected.Container.ID
+	if target == "" {
+		target = ref
+	}
 	if workdir != "" {
 		execConfig.WorkingDir = workdir
 	}
 
-	execResp, execErr := cli.ExecCreate(opCtx, ref, execConfig)
+	execResp, execErr := cli.ExecCreate(opCtx, target, execConfig)
 	if execErr != nil {
 		s.logger.Error("workflows: container exec create failed", "error", execErr, "container", containerName, "envID", envID)
 		out := CloneMsg(msg)

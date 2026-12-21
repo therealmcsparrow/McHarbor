@@ -1954,7 +1954,7 @@ func (s *Service) DetectShells(ctx context.Context, envID, id string) ([]ShellRe
 	ctx, cancel := context.WithTimeout(ctx, docker.CallTimeout)
 	defer cancel()
 
-	user, err := backgroundExecUser(ctx, cli, id)
+	user, id, err := backgroundExecUser(ctx, cli, id)
 	if err != nil {
 		return nil, err
 	}
@@ -2033,7 +2033,7 @@ func (s *Service) ListFiles(ctx context.Context, envID, id, dirPath string) ([]F
 
 	// On a sealed container ls runs as the unprivileged user; a directory it cannot read falls back
 	// to the archive copy, which the handler gates, never to a root exec.
-	user, err := backgroundExecUser(ctx, cli, id)
+	user, id, err := backgroundExecUser(ctx, cli, id)
 	if err != nil {
 		return nil, err
 	}
@@ -2364,7 +2364,7 @@ func (s *Service) DetectServices(ctx context.Context, envID, id string) (Contain
 	if cErr != nil {
 		return empty, cErr
 	}
-	user, uErr := backgroundExecUser(ctx, cli, id)
+	user, id, uErr := backgroundExecUser(ctx, cli, id)
 	if uErr != nil {
 		return empty, uErr
 	}
@@ -2904,7 +2904,7 @@ func (s *Service) execCommand(ctx context.Context, envID, id string, cmd []strin
 	if err != nil {
 		return "", err
 	}
-	user, err := backgroundExecUser(ctx, cli, id)
+	user, id, err := backgroundExecUser(ctx, cli, id)
 	if err != nil {
 		return "", err
 	}
@@ -3489,6 +3489,10 @@ func (s *Service) prepareSecrets(
 		return resolvedEnv, nil, nil
 	}
 
+	at, err = withClearHelperImage(ctx, cli, at)
+	if err != nil {
+		return nil, nil, err
+	}
 	volumeName, err := docker.MaterialiseSecretVolume(ctx, cli, volumeOwner, image, plan.Files, at)
 	if err != nil {
 		return nil, nil, err

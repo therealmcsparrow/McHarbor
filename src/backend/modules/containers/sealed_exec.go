@@ -57,16 +57,25 @@ func wantsPrivilegedExec(info container.InspectResponse, requested string) bool 
 	return isSealedContainer(info) && requested != "" && requested != docker.UnprivilegedExecUser
 }
 
-// backgroundExecUser inspects id and returns the user a McHarbor-initiated exec runs as: the image's
-// own on a plain container, the unprivileged user on a sealed one with no override.
-func backgroundExecUser(ctx context.Context, cli *client.Client, id string) (string, error) {
+// backgroundExecUser inspects id and returns the user a McHarbor-initiated exec runs as (the image's
+// own on a plain container, the unprivileged user on a sealed one) and the inspected container id.
+// The exec must target that id: by name, a container swapped in after the inspect would get it.
+func backgroundExecUser(ctx context.Context, cli *client.Client, id string) (string, string, error) {
 	ctx, cancel := context.WithTimeout(ctx, docker.CallTimeout)
 	defer cancel()
 	res, err := cli.ContainerInspect(ctx, id, client.ContainerInspectOptions{})
 	if err != nil {
-		return "", fmt.Errorf("inspecting container %s before an exec: %w", id, err)
+		return "", "", fmt.Errorf("inspecting container %s before an exec: %w", id, err)
 	}
-	return sealedExecUser(res.Container, "", false), nil
+	return sealedExecUser(res.Container, "", false), inspectedID(res.Container, id), nil
+}
+
+// inspectedID is the id an inspect answered with, or ref when the daemon gave none.
+func inspectedID(info container.InspectResponse, ref string) string {
+	if info.ID != "" {
+		return info.ID
+	}
+	return ref
 }
 
 // gateSealedExecUser lets a one-shot exec name another user on a sealed container only through the

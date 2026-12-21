@@ -25,8 +25,9 @@ import (
 // execUserDaemon serves inspect for a sealed "vault" and a plain "web", records each exec create's
 // user, and answers the attached start with an empty raw stream.
 type execUserDaemon struct {
-	mu    sync.Mutex
-	users []string
+	mu      sync.Mutex
+	users   []string
+	targets []string
 }
 
 func (d *execUserDaemon) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -34,11 +35,11 @@ func (d *execUserDaemon) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case strings.HasSuffix(p, "/containers/vault/json"):
 		w.Header().Set("Content-Type", "application/json")
-		wsgWrite(w, `{"Id":"vault","Name":"/vault","State":{"Running":true},"Config":{"Image":"app","Labels":{}},"HostConfig":{},`+
+		wsgWrite(w, `{"Id":"`+vaultInspectedID+`","Name":"/vault","State":{"Running":true},"Config":{"Image":"app","Labels":{}},"HostConfig":{},`+
 			`"Mounts":[{"Type":"volume","Name":"mcharbor-secrets-c1","Destination":"/run/secrets"}]}`)
 	case strings.HasSuffix(p, "/containers/web/json"):
 		w.Header().Set("Content-Type", "application/json")
-		wsgWrite(w, `{"Id":"web","Name":"/web","State":{"Running":true},"Config":{"Image":"nginx","Labels":{}},"HostConfig":{},"Mounts":[]}`)
+		wsgWrite(w, `{"Id":"`+webInspectedID+`","Name":"/web","State":{"Running":true},"Config":{"Image":"nginx","Labels":{}},"HostConfig":{},"Mounts":[]}`)
 	case strings.HasSuffix(p, "/exec") && r.Method == http.MethodPost:
 		var body struct{ User string }
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
@@ -47,6 +48,7 @@ func (d *execUserDaemon) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		d.mu.Lock()
 		d.users = append(d.users, body.User)
+		d.targets = append(d.targets, strings.TrimSuffix(p[strings.LastIndex(p, "/containers/")+len("/containers/"):], "/exec"))
 		d.mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusCreated)
@@ -119,5 +121,38 @@ func TestWorkflowExecNodeOnSealedRunsAsNobody(t *testing.T) {
 	}
 	if len(d.users) != 2 || d.users[0] != docker.UnprivilegedExecUser || d.users[1] != "" {
 		t.Fatalf("exec users = %q, want [%s \"\"]", d.users, docker.UnprivilegedExecUser)
+	}
+}
+
+// The ids the daemon's inspect answers with: an exec created by name rather than by these could
+// land on a container swapped in after the sealed check (final-review finding 2).
+const (
+	vaultInspectedID = "0a11ce0000000000000000000000000000000000000000000000000000000001"
+	webInspectedID   = "0b0b000000000000000000000000000000000000000000000000000000000002"
+)
+
+// TestWorkflowExecTargetsTheInspectedID: the exec node creates its exec on the id the sealed check
+// inspected, never on the name the node was configured with.
+func TestWorkflowExecTargetsTheInspectedID(t *testing.T) {
+	d := &execUserDaemon{}
+	srv := httptest.NewServer(d)
+	t.Cleanup(srv.Close)
+	cli, err := dockerclient.New(dockerclient.WithHost("tcp://"+strings.TrimPrefix(srv.URL, "http://")), dockerclient.WithAPIVersion("1.47"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	pool := docker.NewClientPool(nil, nil, logger)
+	pool.SetClient("envA", cli)
+	s := &Service{pool: pool, logger: logger}
+	ctx := withSelfHostAuthorized(context.Background(), true)
+	for _, target := range []string{"vault", "web"} {
+		node := &CanvasNode{ID: "n1", Config: map[string]interface{}{"container": target, "command": "id"}}
+		if port, _, err := s.executeContainerExec(ctx, node, Msg{}, "envA"); err != nil || port != "output" {
+			t.Fatalf("%s exec node: port %q err %v", target, port, err)
+		}
+	}
+	if len(d.targets) != 2 || d.targets[0] != vaultInspectedID || d.targets[1] != webInspectedID {
+		t.Fatalf("exec created on %q, want the inspected ids", d.targets)
 	}
 }

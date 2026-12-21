@@ -100,7 +100,9 @@ func (s *Service) RunExec(ctx context.Context, envID, containerID, username, use
 	info := infoRes.Container
 	execConfig.User = sealedExecUser(info, req.User, req.rootGranted)
 
-	execResp, err := cli.ExecCreate(ctx, containerID, execConfig)
+	// Created on the id just inspected, so the user chosen for it cannot land on a container
+	// swapped in under the same name.
+	execResp, err := cli.ExecCreate(ctx, inspectedID(info, containerID), execConfig)
 	if err != nil {
 		return ExecResult{}, fmt.Errorf("creating exec: %w", err)
 	}
