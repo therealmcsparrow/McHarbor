@@ -4,6 +4,7 @@
 package stacks
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -106,9 +107,36 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 			}
 			stacks = filterStacksByName(stacks, allowedStackNames)
 		}
+		stacks, err = h.dropDeniedStacks(r.Context(), user.ID, envID, stacks)
+		if err != nil {
+			h.app.Logger.Error("failed to apply stack deny overrides", "env", envID, "error", err)
+			response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
+			return
+		}
 	}
 
 	response.OK(w, stacks)
+}
+
+// dropDeniedStacks removes the stacks a per-user deny on stacks.view refuses to userID, so a stack
+// the user may not open is not listed (or counted) either. The route gate only sees the whole
+// environment, where a deny written for one stack does not apply.
+func (h *Handler) dropDeniedStacks(ctx context.Context, userID, envID string, stacks []Stack) ([]Stack, error) {
+	names := make([]string, 0, len(stacks))
+	for _, st := range stacks {
+		names = append(names, st.Name)
+	}
+	denied, err := h.app.RBACService.DeniedStackNames(ctx, userID, envID, rbac.PermStacksView, names)
+	if err != nil || len(denied) == 0 {
+		return stacks, err
+	}
+	kept := make([]Stack, 0, len(stacks))
+	for _, st := range stacks {
+		if !denied[st.Name] {
+			kept = append(kept, st)
+		}
+	}
+	return kept, nil
 }
 
 // HandleCreate deploys a new Compose stack.
@@ -1268,6 +1296,9 @@ func (h *Handler) HandleCheckImageUpdates(w http.ResponseWriter, r *http.Request
 		// Allow an empty body and check all stacks.
 		req.StackNames = nil
 	}
+	// restricted means req.StackNames is the whole set the caller may see, so an empty list is
+	// "none"; the service reads an empty list as "every stack".
+	restricted := false
 	if user.ID != "system" {
 		allowedAll, err := h.app.RBACService.HasPermission(r.Context(), user.ID, envID, rbac.PermStacksView)
 		if err != nil {
@@ -1283,7 +1314,23 @@ func (h *Handler) HandleCheckImageUpdates(w http.ResponseWriter, r *http.Request
 				return
 			}
 			req.StackNames = restrictStackNames(req.StackNames, allowedStackNames)
+			restricted = true
 		}
+		if !restricted || len(req.StackNames) > 0 {
+			names, changed, err := h.namesWithoutDenied(r.Context(), user.ID, envID, req.StackNames)
+			if err != nil {
+				h.app.Logger.Error("failed to apply stack deny overrides", "env", envID, "error", err)
+				response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
+				return
+			}
+			if changed {
+				req.StackNames, restricted = names, true
+			}
+		}
+	}
+	if restricted && len(req.StackNames) == 0 {
+		response.OK(w, []StackUpdateResult{})
+		return
 	}
 
 	results, err := h.service.CheckImageUpdates(r.Context(), envID, req.StackNames)
@@ -1320,6 +1367,37 @@ func (h *Handler) HandleGetLogs(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response.OK(w, logs)
+}
+
+// namesWithoutDenied is dropDeniedStacks for the update check, which takes names. With no deny on
+// stacks.view it changes nothing; otherwise an empty request (every stack) is spelled out and the
+// denied names are left out, and changed reports that the result is now the complete set.
+func (h *Handler) namesWithoutDenied(ctx context.Context, userID, envID string, requested []string) (names []string, changed bool, err error) {
+	has, err := h.app.RBACService.HasDenyOverride(ctx, userID, rbac.PermStacksView)
+	if err != nil || !has {
+		return requested, false, err
+	}
+	if len(requested) == 0 {
+		all, err := h.service.List(ctx, envID)
+		if err != nil {
+			return nil, false, fmt.Errorf("listing stacks: %w", err)
+		}
+		requested = make([]string, 0, len(all))
+		for _, st := range all {
+			requested = append(requested, st.Name)
+		}
+	}
+	denied, err := h.app.RBACService.DeniedStackNames(ctx, userID, envID, rbac.PermStacksView, requested)
+	if err != nil {
+		return nil, false, err
+	}
+	kept := make([]string, 0, len(requested))
+	for _, name := range requested {
+		if !denied[name] {
+			kept = append(kept, name)
+		}
+	}
+	return kept, true, nil
 }
 
 func filterStacksByName(stacks []Stack, names []string) []Stack {

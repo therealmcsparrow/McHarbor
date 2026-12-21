@@ -1,0 +1,11 @@
+// Copyright (c) 2026 McSparrow. All rights reserved.
+// McHarbor is licensed under the McHarbor License. See LICENSE for details.
+
+package example
+
+func mount(r chi.Router, app *router.AppDeps, h *Handler) {
+	usersManage := rbac.RequireGlobalPermission(app.RBACService, rbac.PermUsersManage)  // global-gate: an ABAC allow must not grant credential minting
+	keysManage := rbac.RequireGlobalPermission(app.RBACService, rbac.PermAPIKeysManage) // global-gate: an ABAC allow must not grant credential minting
+	r.With(usersManage, keysManage).Post("/users/{id}/keys", h.HandleCreate)
+	r.With(rbac.RequirePermission(app.RBACService, rbac.PermAPIKeysManage)).Post("/keys", h.HandleOther)
+}

@@ -270,7 +270,7 @@ func (s *Service) acquireRoute(ctx context.Context, pipeline *Pipeline, preview 
 // ownerMayRoute re-checks, when a hostname is about to be requested, that the owner still holds
 // environments.manage on the route environment; an owner who was removed or disabled does not.
 func (s *Service) ownerMayRoute(ctx context.Context, owner, envID string) bool {
-	checker := s.rbac()
+	checker := s.unattendedRBAC()
 	if checker == nil || owner == "" {
 		return false
 	}

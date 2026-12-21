@@ -12,6 +12,8 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/go-chi/chi/v5"
+
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
@@ -35,12 +37,12 @@ func replayID(ctx context.Context) string {
 
 // PermissionChecker is the part of the RBAC service the gate needs. RouteDecision
 // is the environment-scoped route gate itself, policies and per-user denies included;
-// HasStackPermissionUnlessDenied answers the stack gate's question the same way, and
+// StackRouteDecision answers the stack gate's question the same way, and
 // RouteDecisionAny the any-of gate's, where a deny on any listed key refuses.
 type PermissionChecker interface {
 	RouteDecision(r *http.Request, userID, envID string, perm rbac.Permission) (bool, error)
 	RouteDecisionAny(r *http.Request, userID, envID string, perms ...rbac.Permission) (bool, error)
-	HasStackPermissionUnlessDenied(ctx context.Context, userID, envID, stackName string, perm rbac.Permission) (bool, error)
+	StackRouteDecision(r *http.Request, userID, envID, stackName string, perm rbac.Permission) (bool, error)
 }
 
 // pluginAwareChecker is the checker the module wires in: the RBAC service for host routes and
@@ -129,6 +131,9 @@ func (g *Gate) Middleware(next http.Handler) http.Handler {
 // bound to a plugin resource type applies here, not only at replay): a caller it would refuse is sent
 // on to that refusal rather than queued, so an approval can never widen access.
 func (g *Gate) callerMayRun(r *http.Request, userID, env string, route *guardedRoute, params map[string]string) (bool, error) {
+	if route.PluginPattern == "" {
+		r = asMatchedRoute(r, route, params)
+	}
 	// A host route that lists several keys is an any-of gate: a deny on any one closes it.
 	if len(route.Perms) > 1 && route.PluginPattern == "" && route.StackParam == "" {
 		return g.rbac.RouteDecisionAny(r, userID, env, route.Perms...)
@@ -139,7 +144,7 @@ func (g *Gate) callerMayRun(r *http.Request, userID, env string, route *guardedR
 		if decider, isPlugin := g.rbac.(router.PluginRouteDecider); isPlugin && route.PluginPattern != "" {
 			ok, err = decider.DecidePluginRoute(r, userID, env, string(perm), route.PluginPattern)
 		} else if route.StackParam != "" {
-			ok, err = g.rbac.HasStackPermissionUnlessDenied(r.Context(), userID, env, params[route.StackParam], perm)
+			ok, err = g.rbac.StackRouteDecision(r, userID, env, params[route.StackParam], perm)
 		} else {
 			ok, err = g.rbac.RouteDecision(r, userID, env, perm)
 		}
@@ -148,6 +153,19 @@ func (g *Gate) callerMayRun(r *http.Request, userID, env string, route *guardedR
 		}
 	}
 	return false, nil
+}
+
+// asMatchedRoute returns r as the guarded host route will see it once chi has matched it: the
+// gate runs ahead of that match, so without the pattern and parameters a deny or policy bound
+// to one resource (a stack, a container by id) would be missed here and only refuse at replay.
+// Only the decision reads the copy; the request routed onwards keeps its own routing state.
+func asMatchedRoute(r *http.Request, route *guardedRoute, params map[string]string) *http.Request {
+	rctx := chi.NewRouteContext()
+	rctx.RoutePatterns = []string{"/api" + route.Pattern}
+	for k, v := range params {
+		rctx.URLParams.Add(k, v)
+	}
+	return r.WithContext(context.WithValue(r.Context(), chi.RouteCtxKey, rctx))
 }
 
 func (g *Gate) hold(w http.ResponseWriter, r *http.Request, user *auth.User, env string, rule *Rule, route *guardedRoute, params map[string]string, body []byte) {

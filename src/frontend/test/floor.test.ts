@@ -266,7 +266,7 @@ const FLOOR: Record<string, number> = {
   'modules/security/secrets/components/RevealSecretDialog.policy.test.tsx': 7,
   'modules/security/secrets/components/SecretPolicyTab.test.tsx': 3,
   'modules/security/secrets/policyForm.test.ts': 3,
-  'modules/abac/components/PolicyEditor.test.tsx': 2,
+  'modules/abac/components/PolicyEditor.test.tsx': 3,
   'resources/components/security/PoliciesSection.grant.test.tsx': 1,
   'modules/security/components/ElevationsTab.test.tsx': 2,
   'modules/settings/components/AlertTemplateField.test.tsx': 4,
