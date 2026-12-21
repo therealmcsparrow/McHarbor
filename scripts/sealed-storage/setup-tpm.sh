@@ -79,6 +79,10 @@ remove_line() {
     fi
 }
 
+has_tpm_token() {
+    cryptsetup luksDump "$IMAGE" 2>/dev/null | grep -q "systemd-tpm2"
+}
+
 mount_unit() {
     systemd-escape -p --suffix=mount "$ROOT"
 }
@@ -104,6 +108,16 @@ tpm_list=$(systemd-cryptenroll --tpm2-device=list 2>/dev/null || true)
 umask 077
 mkdir -p "$ROOT"
 chmod 700 "$ROOT"
+
+if [ -f "$IMAGE" ] && cryptsetup isLuks "$IMAGE" 2>/dev/null && ! has_tpm_token; then
+    if mountpoint -q "$ROOT" && [ -f "$ROOT/$MARKER" ]; then
+        die "$IMAGE holds a sealed root but has no TPM2 keyslot; refusing to rebuild it, run --uninstall first if that is intended"
+    fi
+    echo "setup-tpm.sh: $IMAGE has no TPM2 keyslot (an earlier run stopped half way), rebuilding it"
+    systemctl stop "$(mount_unit)" 2>/dev/null || true
+    systemctl stop "systemd-cryptsetup@$NAME.service" 2>/dev/null || cryptsetup close "$NAME" 2>/dev/null || true
+    rm -f "$IMAGE"
+fi
 
 if [ ! -f "$IMAGE" ]; then
     truncate -s "$SIZE" "$IMAGE"
