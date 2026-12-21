@@ -313,6 +313,10 @@ func applyMigration(parent context.Context, db *sql.DB, driver Driver, name, sql
 // duplicate-key error, and a SQLite-only construct can be skipped without
 // taking the rest of the file with it.
 func execMigrationBody(ctx context.Context, tx migrationExecutor, driver Driver, name, sqlText string) error {
+	sqlText, err := dropPresentColumns(ctx, tx, driver, name, sqlText)
+	if err != nil {
+		return err
+	}
 	if driver == DriverSQLite {
 		if _, err := tx.ExecContext(ctx, sqlText); err != nil {
 			return fmt.Errorf("executing migration %s: %w", name, err)

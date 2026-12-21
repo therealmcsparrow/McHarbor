@@ -10,6 +10,16 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-20 23:59 — McHarbor 2026.12.03 — Host nits: module grants on every database, per-channel digest cap, per-row unlink
+
+### Added
+- `screens/security/secrets.md` — the Policy tab's per-row **Unlink** for credential links, its audit action and `DELETE /api/secrets/{id}/references/{refId}`.
+
+### Changed
+- `screens/security/scan-digests.md` — the digest body is cut per channel type instead of one 1,900-character cap.
+- `status-pages/README.md` — plugin services now show their incidents; matching rules.
+- `settings/system/database/reference.md` — the module role grants are run on every supported engine; repair migrations for MySQL and MariaDB.
+
 ## 2026-12-20 23:36 — McHarbor 2026.12.03 — Importer: Portainer Swarm and Kubernetes stacks, stopped
 
 ### Added

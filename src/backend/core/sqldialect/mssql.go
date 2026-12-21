@@ -601,7 +601,8 @@ func mssqlAliasDerivedTables(q string) string {
 // every paginated statement in this application has one, and a statement that does not is
 // left untranslated so the server refuses it rather than silently paging wrongly. A bare
 // LIMIT becomes TOP on the SELECT that owns it, because several of those are scalar
-// subqueries with no ORDER BY at all.
+// subqueries with no ORDER BY at all. A LIMIT that ends a UNION, after its ORDER BY, becomes
+// OFFSET 0 ROWS FETCH NEXT.
 //
 // It runs after the rebind, so moving a count to the front of the SELECT moves `@p4`
 // rather than a `?` whose number would then be assigned from its new position.
@@ -630,6 +631,11 @@ func mssqlLimitRules(q string) string {
 		}
 		sel, ok := mssqlOwningSelect(toks, i)
 		if !ok {
+			// A LIMIT closing a set operation has no SELECT to carry a TOP; with the compound's
+			// ORDER BY in front of it, OFFSET 0 / FETCH bounds the whole result.
+			if mssqlHasOrderBy(toks, i) {
+				edits = append(edits, edit{t.start, toks[j-1].end, "OFFSET 0 ROWS FETCH NEXT " + count + " ROWS ONLY"})
+			}
 			continue
 		}
 		edits = append(edits,

@@ -508,7 +508,13 @@ The table shows a shield badge beside a two-person or never secret.
 
 **References recorded before a policy keep resolving.** Narrowing *Who may link* does not
 break what already uses the secret; the Policy tab says how many references predate it, and the
-**Used by** tab links to each one to unlink or edit it.
+**Used by** tab links to each one to edit it. A credential link (a registry, Git repository, storage
+location, AI provider, identity provider, channel or environment field that reads the secret) is also listed
+on the Policy tab with its own **Unlink**, which asks first and needs `secrets.manage` on the secret. The row
+then stops using the secret and its field stays empty until a credential is set there again. It is audited as
+`unlink_secret_reference` with the row and field; `DELETE /api/secrets/{id}/references/{refId}` does the same and
+answers 400 `err.secret.reference_not_link` for a reference that is not a credential link (a stack or container
+using the secret by name is edited in that resource).
 
 **Two-person reveal.** The reveal dialog follows the request:
 

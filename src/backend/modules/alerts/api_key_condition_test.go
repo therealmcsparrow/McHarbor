@@ -6,46 +6,35 @@ package alerts
 import (
 	"context"
 	"database/sql"
-	"path/filepath"
 	"testing"
 	"time"
 
-	_ "modernc.org/sqlite"
-
-	coredb "github.com/therealmcsparrow/mcharbor/core/db"
+	apikeysc "github.com/therealmcsparrow/mcharbor/core/contracts/apikeys"
 	"github.com/therealmcsparrow/mcharbor/core/plugin/specs/alerting"
 )
 
+// fakeKeyReader answers the api_keys contract from a fixed list, so these tests do not link the
+// module that owns the table.
+type fakeKeyReader struct {
+	keys []apikeysc.KeyInfo
+}
+
+func (f fakeKeyReader) ActiveByAge(context.Context) ([]apikeysc.KeyInfo, error) { return f.keys, nil }
+
+func (f fakeKeyReader) ActiveExpiringAfter(context.Context, time.Time) ([]apikeysc.KeyInfo, error) {
+	return f.keys, nil
+}
+
 func TestAPIKeyRotationConditions(t *testing.T) {
-	database, err := sql.Open("sqlite", "file:"+filepath.Join(t.TempDir(), "k.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := database.Close(); err != nil {
-			t.Errorf("closing test database: %v", err)
-		}
-	})
-	if err := coredb.Migrate(database, coredb.DriverSQLite); err != nil {
-		t.Fatal(err)
-	}
-	addAPIKeysModuleColumns(t, database)
 	now := time.Now().UTC()
 	stamp := func(d time.Duration) string { return now.Add(d).Format(time.RFC3339) }
-	for _, q := range []struct {
-		sql  string
-		args []any
-	}{
-		{`INSERT INTO users (id, username, password_hash) VALUES ('u', 'owner', 'x')`, nil},
-		{`INSERT INTO api_keys (id, user_id, name, key_hash, key_prefix, scopes, expires_at, is_active, created_at, updated_at) VALUES ('old', 'u', 'old key', 'h1', 'p', '[]', NULL, 1, ?, ?)`, []any{stamp(-100 * 24 * time.Hour), stamp(0)}},
-		{`INSERT INTO api_keys (id, user_id, name, key_hash, key_prefix, scopes, expires_at, is_active, created_at, updated_at) VALUES ('exp', 'u', 'expiring', 'h2', 'p', '[]', ?, 1, ?, ?)`, []any{stamp(3*24*time.Hour + time.Hour), stamp(-time.Hour), stamp(0)}},
-		{`INSERT INTO api_keys (id, user_id, name, key_hash, key_prefix, scopes, expires_at, is_active, created_at, updated_at) VALUES ('dead', 'u', 'revoked', 'h3', 'p', '[]', ?, 0, ?, ?)`, []any{stamp(time.Hour), stamp(-500 * 24 * time.Hour), stamp(0)}},
-	} {
-		if _, err := database.Exec(q.sql, q.args...); err != nil {
-			t.Fatalf("seed: %v", err)
-		}
-	}
-	src := &platformSource{db: database}
+	setAPIKeyReader(fakeKeyReader{keys: []apikeysc.KeyInfo{
+		{ID: "old", Name: "old key", Owner: "owner", CreatedAt: stamp(-100 * 24 * time.Hour)},
+		{ID: "exp", Name: "expiring", Owner: "owner", CreatedAt: stamp(-time.Hour), ExpiresAt: stamp(3*24*time.Hour + time.Hour)},
+		{ID: "past", Name: "expired", Owner: "owner", CreatedAt: stamp(-time.Hour), ExpiresAt: stamp(-time.Hour)},
+	}})
+	t.Cleanup(func() { setAPIKeyReader(nil) })
+	src := &platformSource{db: new(sql.DB)}
 	eval := func(key string) map[string]alerting.AlertObservation {
 		t.Helper()
 		obs, err := src.Evaluate(context.Background(), alerting.EvaluateRequest{ConditionKey: key})
@@ -59,14 +48,23 @@ func TestAPIKeyRotationConditions(t *testing.T) {
 		return out
 	}
 	ages := eval(conditionAPIKeyRotationDue)
-	if ages["old"].Value != 100 || len(ages) != 2 {
+	if ages["old"].Value != 100 || len(ages) != 3 || ages["old"].Context["owner"] != "owner" {
 		t.Fatalf("ages: %+v", ages)
-	}
-	if _, ok := ages["dead"]; ok {
-		t.Fatal("a revoked key must not be observed")
 	}
 	expiring := eval(conditionAPIKeyExpiring)
 	if len(expiring) != 1 || expiring["exp"].Value != 3 {
-		t.Fatalf("expiring: %+v", expiring)
+		t.Fatalf("an already-expired key must not count as expiring: %+v", expiring)
+	}
+}
+
+// TestAPIKeyConditionsReportNothingWithoutTheAPIKeysModule: the reader is optional, and without
+// it the two conditions are quiet rather than an error.
+func TestAPIKeyConditionsReportNothingWithoutTheAPIKeysModule(t *testing.T) {
+	setAPIKeyReader(nil)
+	for _, condition := range []string{conditionAPIKeyRotationDue, conditionAPIKeyExpiring} {
+		obs, err := (&platformSource{db: new(sql.DB)}).Evaluate(context.Background(), alerting.EvaluateRequest{ConditionKey: condition})
+		if err != nil || len(obs) != 0 {
+			t.Errorf("%s = %+v, %v; want nothing", condition, obs, err)
+		}
 	}
 }

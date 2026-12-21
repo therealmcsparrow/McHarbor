@@ -150,6 +150,11 @@ func (r *ModuleMigrationRegistry) Apply(ctx context.Context, db *sql.DB, driver 
 	if err != nil {
 		return err
 	}
+	if driver != DriverSQLite {
+		if err := noteModuleCorpus(list); err != nil {
+			return err
+		}
+	}
 	// bounded by the registered module migration files, once at start-up
 	for _, m := range list {
 		name := m.ledgerName()
@@ -169,6 +174,21 @@ func (r *ModuleMigrationRegistry) Apply(ctx context.Context, db *sql.DB, driver 
 		}
 		slog.Info("migration applied", "name", name, "module", m.module, "driver", driver)
 	}
+	return nil
+}
+
+// noteModuleCorpus tells the dialect translator about every module file before the first one
+// runs, so a column one module indexes is created as a keyable type even when another file adds it.
+func noteModuleCorpus(list []moduleMigration) error {
+	bodies := make([]string, 0, len(list))
+	for _, m := range list {
+		raw, err := fs.ReadFile(m.fsys, m.file)
+		if err != nil {
+			return fmt.Errorf("reading migration %s: %w", m.ledgerName(), err)
+		}
+		bodies = append(bodies, string(raw))
+	}
+	NoteMigrationCorpus(bodies...)
 	return nil
 }
 

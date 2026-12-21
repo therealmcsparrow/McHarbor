@@ -32,7 +32,7 @@ mcharbor env data-root [flags]
 
 * [mcharbor env](mcharbor_env.md)	 - Environments: the Docker hosts McHarbor manages
 * [mcharbor env data-root get](mcharbor_env_data-root_get.md)	 - Show an environment's data root
-* [mcharbor env data-root move](mcharbor_env_data-root_move.md)	 - Plan and follow moving an environment's workload data to another data root
+* [mcharbor env data-root move](mcharbor_env_data-root_move.md)	 - Plan, start and follow moving an environment's workload data to another data root
 * [mcharbor env data-root set](mcharbor_env_data-root_set.md)	 - Set an environment's data root (an empty path clears it)
 * [mcharbor env data-root validate](mcharbor_env_data-root_validate.md)	 - Check a candidate data root on the environment's host without storing it
 

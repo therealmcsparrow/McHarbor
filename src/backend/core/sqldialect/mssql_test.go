@@ -283,3 +283,14 @@ func TestMSSQLEndToEnd(t *testing.T) {
 		"DELETE FROM e WHERE id IN (SELECT id FROM e WHERE julianday(occurred_at) < julianday('now', '-' || ? || ' days') LIMIT ?)":                                                                               "DELETE FROM e WHERE id IN (SELECT TOP (@p2) id FROM e WHERE (DATEDIFF_BIG(microsecond, '1970-01-01', CAST(REPLACE(REPLACE(occurred_at, 'T', ' '), 'Z', '') AS DATETIME2(3))) / 86400000000.0 + 2440587.5) < (DATEDIFF_BIG(microsecond, '1970-01-01', DATEADD(day, -(@p1), SYSUTCDATETIME())) / 86400000000.0 + 2440587.5))",
 	})
 }
+
+func TestMSSQLLimitClosingAUnionBecomesFetch(t *testing.T) {
+	got := MSSQL("SELECT a, 1 AS tried FROM x UNION ALL SELECT b, 0 AS tried FROM y ORDER BY tried LIMIT 1000")
+	if !strings.Contains(got, "ORDER BY tried OFFSET 0 ROWS FETCH NEXT 1000 ROWS ONLY") || strings.Contains(strings.ToUpper(got), "LIMIT") {
+		t.Fatalf("a LIMIT after a UNION's ORDER BY was left for the server to refuse:\n%s", got)
+	}
+	branch := MSSQL("SELECT a FROM x UNION ALL SELECT b FROM y LIMIT 5")
+	if !strings.Contains(strings.ToUpper(branch), "LIMIT") {
+		t.Fatalf("a LIMIT with no ORDER BY must stay untranslated so the server refuses it:\n%s", branch)
+	}
+}

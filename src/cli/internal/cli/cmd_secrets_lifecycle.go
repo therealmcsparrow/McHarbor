@@ -31,6 +31,7 @@ func addSecretsLifecycleCommands(sx *cobra.Command, g *globals) {
 	sx.AddCommand(secretsListCommand(g), secretsSetCommand(g), secretsFolderCommand(g))
 	addSecretsPolicyCommands(sx, g)
 	addSecretsMoveReviewCommands(sx, g)
+	addSecretsUnlinkCommand(sx, g)
 }
 
 func secretsListCommand(g *globals) *cobra.Command {

@@ -696,6 +696,7 @@ var byOperation = map[string][]string{
 	"secretsSourceSync":                        []string{"secrets.manage_global"},
 	"secretsSourceTest":                        []string{"secrets.use"},
 	"secretsSourceUpdate":                      []string{"secrets.manage_global"},
+	"secretsUnlinkReference":                   []string{"secrets.manage"},
 	"secretsUsage":                             []string{"secrets.view"},
 	"secretsVersions":                          []string{"secrets.view"},
 	"settingsBulkUpdate":                       []string{"settings.manage"},

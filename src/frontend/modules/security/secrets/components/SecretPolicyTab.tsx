@@ -13,6 +13,7 @@ import { Select } from '@resources/components/ui/Select';
 import { Spinner } from '@resources/components/ui/Spinner';
 import { useUsers } from '@resources/hooks/useUsers';
 import { useRoles } from '../../hooks/useRoles';
+import { GrandfatheredReferences } from './GrandfatheredReferences';
 import { useApplySecretPolicy, useSecretPolicy, useUpdateSecretPolicy } from '../hooks/useSecretPolicy';
 import { DEFAULT_POLICY, REVEAL_MODES, needsSecondPerson, principalValues, valuesToPrincipals } from '../policyForm';
 import type { Secret, SecretPolicy, SecretPolicySpec } from '../types';
@@ -146,6 +147,7 @@ export function SecretPolicyTab({ secret }: SecretPolicyTabProps) {
       {current.usePrincipals && secret.referenceCount > 0 && (
         <Alert variant="info" title={t('policy.grandfathered.title')}>
           {t('policy.grandfathered.body', { count: secret.referenceCount })}
+          <GrandfatheredReferences secretId={secret.id} environmentId={env} />
         </Alert>
       )}
       {held && (

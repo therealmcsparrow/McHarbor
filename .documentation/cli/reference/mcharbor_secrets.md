@@ -33,11 +33,13 @@ mcharbor secrets [flags]
 * [mcharbor](mcharbor.md)	 - Operate McHarbor from a terminal or a CI job
 * [mcharbor secrets folder](mcharbor_secrets_folder.md)	 - Vault folders and who they grant access
 * [mcharbor secrets list](mcharbor_secrets_list.md)	 - List vault secrets (metadata only, never values)
+* [mcharbor secrets move-review](mcharbor_secrets_move-review.md)	 - Read and clear the flag on a secret that was moved while in use
 * [mcharbor secrets policy](mcharbor_secrets_policy.md)	 - A secret's own policy: reveal mode, who may reveal or link it, what expiry does
 * [mcharbor secrets reveal](mcharbor_secrets_reveal.md)	 - Ask for, or withdraw, a second person's approval to reveal a two-person secret
 * [mcharbor secrets set](mcharbor_secrets_set.md)	 - Set a secret's expiry, rotation interval, tags or folder
 * [mcharbor secrets settings](mcharbor_secrets_settings.md)	 - Installation-wide vault settings
 * [mcharbor secrets source](mcharbor_secrets_source.md)	 - External secret managers the vault reads from
 * [mcharbor secrets sync](mcharbor_secrets_sync.md)	 - Refresh the vault copy of an external secret
+* [mcharbor secrets unlink](mcharbor_secrets_unlink.md)	 - Unlink one credential field from a vault secret
 * [mcharbor secrets used-by](mcharbor_secrets_used-by.md)	 - List where a vault secret is used
 

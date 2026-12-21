@@ -265,6 +265,8 @@ const FLOOR: Record<string, number> = {
   'modules/security/secrets/components/CancelRevealRequestDialog.test.tsx': 5,
   'modules/security/secrets/components/RevealSecretDialog.policy.test.tsx': 7,
   'modules/security/secrets/components/SecretPolicyTab.test.tsx': 3,
+  'modules/security/secrets/components/UnlinkReferenceDialog.test.tsx': 5,
+  'modules/security/secrets/components/GrandfatheredReferences.test.tsx': 3,
   'modules/security/secrets/policyForm.test.ts': 3,
   'modules/abac/components/PolicyEditor.test.tsx': 2,
   'resources/components/security/PoliciesSection.grant.test.tsx': 1,
