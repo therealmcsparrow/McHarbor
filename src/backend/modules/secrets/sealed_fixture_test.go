@@ -180,6 +180,8 @@ func newSealedFix(t *testing.T) *sealedFix {
 	mux.Put("/backup-key", h.HandleSetBackupKey)
 	mux.Get("/sealed-storage/{env}", h.HandleSealedStorage)
 	mux.Put("/sealed-storage/{env}", h.HandleSetSealedStorage)
+	mux.Post("/sealed-storage/{env}/setup", h.HandleSealedStorageSetup)
+	mux.Post("/sealed-storage/{env}/verify", h.HandleSealedStorageVerify)
 	return &sealedFix{db: database, h: h, docker: fd, mux: mux}
 }
 

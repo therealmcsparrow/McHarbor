@@ -6,6 +6,7 @@ package secrets
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -175,26 +176,36 @@ func (s *sealedStore) RecentViews(ctx context.Context, userID string, since time
 	return n, nil
 }
 
-// SealedStorageRecord is an environment's stored sealed storage row; VerifiedState is what the
-// last check found and stays empty until something verifies the root.
+// SealedStorageRecord is an environment's stored sealed storage row. VerifiedState is the
+// monitor's outage signal (ok or unavailable); Verification is the separate setup check.
 type SealedStorageRecord struct {
 	Mode          string
 	Root          string
 	VerifiedState string
 	VerifiedAt    string
+	Verification  SealedVerification
 }
 
 // StorageRecord returns envID's stored row, plain and unverified when there is none.
 func (s *sealedStore) StorageRecord(ctx context.Context, envID string) (SealedStorageRecord, error) {
 	var out SealedStorageRecord
-	err := s.db.QueryRowContext(ctx,
-		`SELECT mode, root, verified_state, verified_at FROM sealed_storage_envs WHERE env_id = ?`, envID).
-		Scan(&out.Mode, &out.Root, &out.VerifiedState, &out.VerifiedAt)
+	var checks string
+	v := &out.Verification
+	err := s.db.QueryRowContext(ctx, `
+		SELECT mode, root, verified_state, verified_at, verification, verification_by, verification_root, verification_at, verification_checks
+		FROM sealed_storage_envs WHERE env_id = ?`, envID).
+		Scan(&out.Mode, &out.Root, &out.VerifiedState, &out.VerifiedAt, &v.State, &v.By, &v.Root, &v.At, &checks)
 	if errors.Is(err, sql.ErrNoRows) {
 		return SealedStorageRecord{Mode: docker.AtRestPlain}, nil
 	}
 	if err != nil {
 		return SealedStorageRecord{}, fmt.Errorf("reading sealed storage of %s: %w", envID, err)
+	}
+	if checks != "" {
+		v.Checks = &SealedChecks{}
+		if err := json.Unmarshal([]byte(checks), v.Checks); err != nil {
+			return SealedStorageRecord{}, fmt.Errorf("reading the verification checks of %s: %w", envID, err)
+		}
 	}
 	return out, nil
 }
@@ -294,6 +305,45 @@ func (s *sealedStore) SetVerified(ctx context.Context, envID, state string, at t
 		return fmt.Errorf("recording the sealed storage state of %s: %w", envID, err)
 	}
 	return nil
+}
+
+// SetVerification records the result of a setup check on envID, creating a plain row when there
+// is none. It never touches mode or the monitor's verified_state: a check is informational and must
+// not change what a deploy or the outage alert reads.
+func (s *sealedStore) SetVerification(ctx context.Context, envID string, v SealedVerification, updatedBy string) error {
+	checks := ""
+	if v.Checks != nil {
+		b, err := json.Marshal(v.Checks)
+		if err != nil {
+			return fmt.Errorf("encoding the verification checks: %w", err)
+		}
+		checks = string(b)
+	}
+	if _, err := s.db.ExecContext(ctx, `
+		INSERT INTO sealed_storage_envs (env_id, mode, root, verification, verification_by, verification_root, verification_at, verification_checks, updated_by, updated_at)
+		VALUES (?, ?, '', ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (env_id) DO UPDATE SET verification = excluded.verification, verification_by = excluded.verification_by,
+			verification_root = excluded.verification_root, verification_at = excluded.verification_at,
+			verification_checks = excluded.verification_checks`,
+		envID, docker.AtRestPlain, v.State, v.By, v.Root, v.At, checks, updatedBy, time.Now().UTC().Format(time.RFC3339)); err != nil {
+		return fmt.Errorf("recording the sealed storage verification of %s: %w", envID, err)
+	}
+	return nil
+}
+
+// AgentKind returns envID's connection type and the install kind its agent reported, so only an
+// environment behind a native agent is offered the agent setup.
+func (s *sealedStore) AgentKind(ctx context.Context, envID string) (string, string, error) {
+	var connType string
+	var kind sql.NullString
+	err := s.db.QueryRowContext(ctx, `SELECT connection_type, agent_install_kind FROM environments WHERE id = ?`, envID).Scan(&connType, &kind)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", "", nil
+	}
+	if err != nil {
+		return "", "", fmt.Errorf("reading the connection of %s: %w", envID, err)
+	}
+	return connType, kind.String, nil
 }
 
 // EnvironmentIDs lists every environment id, for the startup sweep of leftover helpers.

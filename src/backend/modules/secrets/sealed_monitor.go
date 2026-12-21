@@ -211,20 +211,7 @@ func newDockerSealedMonitor(store *sealedStore, pool *docker.ClientPool, bus *ho
 		bus:   bus,
 		log:   log,
 		demo:  demo,
-		probe: func(ctx context.Context, envID, root string) error {
-			if pool == nil {
-				return errors.New("no docker pool")
-			}
-			cli, err := pool.GetContext(ctx, envID)
-			if err != nil {
-				return fmt.Errorf("getting the docker client of %s: %w", envID, err)
-			}
-			img, err := helperctr.Resolve(ctx, cli)
-			if err != nil {
-				return fmt.Errorf("resolving the helper image: %w", err)
-			}
-			return docker.CheckSealedRoot(ctx, cli, img, root)
-		},
+		probe: dockerMarkerProbe(pool),
 		sweep: func(ctx context.Context, envID string) {
 			if pool == nil {
 				return
@@ -235,5 +222,24 @@ func newDockerSealedMonitor(store *sealedStore, pool *docker.ClientPool, bus *ho
 			}
 			sweepSealedHelpers(ctx, cli, time.Now())
 		},
+	}
+}
+
+// dockerMarkerProbe looks for root's marker through a helper on envID's own daemon, the check a
+// deploy runs; the monitor and the verification share it.
+func dockerMarkerProbe(pool *docker.ClientPool) func(ctx context.Context, envID, root string) error {
+	return func(ctx context.Context, envID, root string) error {
+		if pool == nil {
+			return errors.New("no docker pool")
+		}
+		cli, err := pool.GetContext(ctx, envID)
+		if err != nil {
+			return fmt.Errorf("getting the docker client of %s: %w", envID, err)
+		}
+		img, err := helperctr.Resolve(ctx, cli)
+		if err != nil {
+			return fmt.Errorf("resolving the helper image: %w", err)
+		}
+		return docker.CheckSealedRoot(ctx, cli, img, root)
 	}
 }

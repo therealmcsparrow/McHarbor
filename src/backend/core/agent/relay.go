@@ -260,5 +260,5 @@ func (t *AgentTransport) InFlight() int {
 		len(t.pruneWaiters) + len(t.snapshotWaiters) + len(t.computeWaiters) + len(t.consoleSessions) +
 		len(t.computeStreams) + len(t.hostLogWaiters) + len(t.hostOSInfoWaiters) + len(t.hostUpdateWaiters) +
 		len(t.hostServiceWaiters) + len(t.hostLinkWaiters) + len(t.hostTerminalWaiters) + len(t.transferWaiters) +
-		len(t.agentUpdateWaiters)
+		len(t.agentUpdateWaiters) + len(t.sealedStorageWaiters)
 }

@@ -22454,6 +22454,37 @@
         ],
         "type": "object"
       },
+      "Secrets.SealedChecks": {
+        "properties": {
+          "beforeDocker": {
+            "type": "boolean"
+          },
+          "luksOpen": {
+            "type": "boolean"
+          },
+          "marker": {
+            "type": "boolean"
+          },
+          "mounted": {
+            "type": "boolean"
+          },
+          "tpm2Present": {
+            "type": "boolean"
+          },
+          "tpmKeyslot": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "tpm2Present",
+          "luksOpen",
+          "tpmKeyslot",
+          "mounted",
+          "beforeDocker",
+          "marker"
+        ],
+        "type": "object"
+      },
       "Secrets.SealedFile": {
         "properties": {
           "name": {
@@ -22498,8 +22529,25 @@
         ],
         "type": "object"
       },
+      "Secrets.SealedStorageSetupRequest": {
+        "properties": {
+          "root": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "Secrets.SealedStorageState": {
         "properties": {
+          "agentSetup": {
+            "type": "boolean"
+          },
+          "defaultRoot": {
+            "type": "string"
+          },
           "envId": {
             "type": "string"
           },
@@ -22515,6 +22563,9 @@
           "unsupportedReason": {
             "type": "string"
           },
+          "verification": {
+            "$ref": "#/components/schemas/Secrets.SealedVerification"
+          },
           "verifiedAt": {
             "type": "string"
           },
@@ -22528,7 +22579,43 @@
           "root",
           "verifiedState",
           "verifiedAt",
-          "tpmSupported"
+          "tpmSupported",
+          "agentSetup",
+          "defaultRoot"
+        ],
+        "type": "object"
+      },
+      "Secrets.SealedStorageVerifyRequest": {
+        "properties": {
+          "root": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Secrets.SealedVerification": {
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "checks": {
+            "$ref": "#/components/schemas/Secrets.SealedChecks"
+          },
+          "root": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "by",
+          "root",
+          "at"
         ],
         "type": "object"
       },
@@ -83281,6 +83368,176 @@
           }
         ],
         "summary": "Set sealed storage",
+        "tags": [
+          "secrets"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "secrets.sealed_storage.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/secrets/sealed-storage/{env}/setup": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "env",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "description": "Has the native agent create the TPM-unlocked sealed root (LUKS2 image, TPM2 enrolment, unlock before docker.service, marker), then verifies it. Destructive host action: step-up window, refuses API keys, audited as sealed_storage_setup before the agent runs. 409 err.sealed.setup_needs_agent without a native agent. Does not change the storage mode.",
+        "operationId": "secretsSealedStorageSetup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Secrets.SealedStorageSetupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Secrets.SealedStorageState"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Sealed storage setup",
+        "tags": [
+          "secrets"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "secrets.sealed_storage.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/secrets/sealed-storage/{env}/verify": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "env",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "description": "Checks the sealed root and stores verification.state: verified (native agent saw every check), manual (only the marker seen) or failed. Informational: never blocks a deploy or start. No step-up window, API keys allowed.",
+        "operationId": "secretsSealedStorageVerify",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Secrets.SealedStorageVerifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Secrets.SealedStorageState"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Sealed storage verify",
         "tags": [
           "secrets"
         ],

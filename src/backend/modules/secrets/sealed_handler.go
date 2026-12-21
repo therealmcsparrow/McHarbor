@@ -61,29 +61,39 @@ type SealedStorageRequest struct {
 }
 
 // SealedStorageState is an environment's sealed storage as the panel shows it, with whether the
-// TPM opt-in can be offered there and, when not, why.
+// TPM opt-in can be offered there and, when not, why. VerifiedState is the monitor's outage signal
+// (ok or unavailable); Verification is the last setup check; AgentSetup says a native agent can
+// run the setup here.
 type SealedStorageState struct {
-	EnvID             string `json:"envId"`
-	Mode              string `json:"mode"`
-	Root              string `json:"root"`
-	VerifiedState     string `json:"verifiedState"`
-	VerifiedAt        string `json:"verifiedAt"`
-	TPMSupported      bool   `json:"tpmSupported"`
-	UnsupportedReason string `json:"unsupportedReason,omitempty"`
+	EnvID             string              `json:"envId"`
+	Mode              string              `json:"mode"`
+	Root              string              `json:"root"`
+	VerifiedState     string              `json:"verifiedState"`
+	VerifiedAt        string              `json:"verifiedAt"`
+	TPMSupported      bool                `json:"tpmSupported"`
+	UnsupportedReason string              `json:"unsupportedReason,omitempty"`
+	AgentSetup        bool                `json:"agentSetup"`
+	DefaultRoot       string              `json:"defaultRoot"`
+	Verification      *SealedVerification `json:"verification,omitempty"`
 }
 
-// sealedHandler serves the sealed view, backup-key and sealed-storage routes. docker, allowed and
-// sudo are seams so a test can answer them without a daemon, roles or a session.
+// sealedHandler serves the sealed view, backup-key and sealed-storage routes. docker, allowed,
+// sudo, agent and checkRoot are seams so a test can answer them without a daemon, roles, a
+// session or a native agent.
 type sealedHandler struct {
 	app     *router.AppDeps
 	store   *sealedStore
 	docker  func(ctx context.Context, envID string) (sealedDocker, error)
 	allowed func(r *http.Request, envID string, perm rbac.Permission) (bool, error)
 	sudo    func(r *http.Request) error
+	// agent returns envID's native agent when it serves sealed storage, else nil.
+	agent func(ctx context.Context, envID string) sealedAgent
+	// checkRoot looks for the sealed root's marker through a helper container.
+	checkRoot func(ctx context.Context, envID, root string) error
 }
 
 func newSealedHandler(app *router.AppDeps) *sealedHandler {
-	return &sealedHandler{
+	h := &sealedHandler{
 		app:   app,
 		store: newSealedStore(app.DB, app.Encryption),
 		docker: func(ctx context.Context, envID string) (sealedDocker, error) {
@@ -104,6 +114,9 @@ func newSealedHandler(app *router.AppDeps) *sealedHandler {
 		},
 		sudo: func(r *http.Request) error { return requireSudoWindow(r, app.AuthService, app.Logger) },
 	}
+	h.agent = nativeSealedAgent(h.store, app.AgentPool, h.logError)
+	h.checkRoot = dockerMarkerProbe(app.DockerPool)
+	return h
 }
 
 func (h *sealedHandler) logError(msg string, err error) {
@@ -385,14 +398,31 @@ func (h *sealedHandler) storageState(ctx context.Context, envID string) (SealedS
 	if err != nil {
 		return SealedStorageState{}, err
 	}
-	out := SealedStorageState{EnvID: envID, Mode: rec.Mode, Root: rec.Root, VerifiedState: rec.VerifiedState, VerifiedAt: rec.VerifiedAt}
-	out.TPMSupported, out.UnsupportedReason = h.tpmSupport(ctx, envID)
+	out := SealedStorageState{EnvID: envID, Mode: rec.Mode, Root: rec.Root, VerifiedState: rec.VerifiedState, VerifiedAt: rec.VerifiedAt,
+		AgentSetup: h.agent(ctx, envID) != nil, DefaultRoot: sealedDefaultRoot}
+	if rec.Verification.State != "" {
+		v := rec.Verification
+		out.Verification = &v
+	}
+	out.TPMSupported, out.UnsupportedReason = h.tpmSupport(ctx, envID, rec.Root)
 	return out, nil
 }
 
-// tpmSupport is the one place the TPM opt-in is decided; Task 9's native-agent status replaces
-// the daemon-info heuristic behind it.
-func (h *sealedHandler) tpmSupport(ctx context.Context, envID string) (bool, string) {
+// tpmSupport is the one place the TPM opt-in is decided. A native agent answers from the host
+// itself (is there a TPM 2.0); without one, or when it cannot answer, the daemon-info rule decides.
+// root is the folder the agent is asked about; empty, or outside what it accepts, means the default.
+func (h *sealedHandler) tpmSupport(ctx context.Context, envID, root string) (bool, string) {
+	if a := h.agent(ctx, envID); a != nil {
+		if !validSetupRoot(root) {
+			root = sealedDefaultRoot
+		}
+		if st, ok := h.agentStatus(ctx, a, root); ok {
+			if st.TPM2Present {
+				return true, ""
+			}
+			return false, tpmReasonNoTPM2
+		}
+	}
 	d, err := h.docker(ctx, envID)
 	if err != nil {
 		h.logError("opening docker for the TPM check failed", err)
@@ -473,7 +503,7 @@ func (h *sealedHandler) HandleSetSealedStorage(w http.ResponseWriter, r *http.Re
 		return
 	}
 	if at.Mode == docker.AtRestTPM {
-		if supported, reason := h.tpmSupport(r.Context(), envID); !supported {
+		if supported, reason := h.tpmSupport(r.Context(), envID, at.Root); !supported {
 			denied := storageDenied(envID, "set")
 			denied.Severity = "warning"
 			denied.Details += " reason=tpm_unsupported:" + reason
