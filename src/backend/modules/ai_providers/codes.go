@@ -56,7 +56,7 @@ var ai_providersMessages = i18n.Messages{
 		ErrAIProviderSecretNotFound:      "Secret not found",
 		ErrAIProviderLinkedSecretMissing: "A secret linked to this AI provider connection no longer exists",
 	},
-	i18n.NL: {
+	i18n.NL: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAIProviderListFailed:         "Ophalen van AI-providerverbindingen mislukt",
 		ErrAIProviderNotFound:           "AI-providerverbinding niet gevonden",
 		ErrAIProviderNameRequired:       "Een verbindingsnaam is verplicht",
@@ -78,7 +78,7 @@ var ai_providersMessages = i18n.Messages{
 		ErrAIProviderSecretNotFound:      "Geheim niet gevonden",
 		ErrAIProviderLinkedSecretMissing: "Een geheim dat aan deze AI-providerverbinding is gekoppeld bestaat niet meer",
 	},
-	i18n.DE: {
+	i18n.DE: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAIProviderListFailed:         "Abrufen der KI-Anbieterverbindungen fehlgeschlagen",
 		ErrAIProviderNotFound:           "KI-Anbieterverbindung nicht gefunden",
 		ErrAIProviderNameRequired:       "Ein Verbindungsname ist erforderlich",
@@ -100,7 +100,7 @@ var ai_providersMessages = i18n.Messages{
 		ErrAIProviderSecretNotFound:      "Secret nicht gefunden",
 		ErrAIProviderLinkedSecretMissing: "Ein mit dieser KI-Anbieter-Verbindung verknüpftes Secret existiert nicht mehr",
 	},
-	i18n.ES: {
+	i18n.ES: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAIProviderListFailed:         "No se pudieron listar las conexiones de proveedores de IA",
 		ErrAIProviderNotFound:           "Conexión de proveedor de IA no encontrada",
 		ErrAIProviderNameRequired:       "Se requiere un nombre de conexión",
@@ -122,7 +122,7 @@ var ai_providersMessages = i18n.Messages{
 		ErrAIProviderSecretNotFound:      "Secreto no encontrado",
 		ErrAIProviderLinkedSecretMissing: "Un secreto vinculado a esta conexión de proveedor de IA ya no existe",
 	},
-	i18n.FR: {
+	i18n.FR: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAIProviderListFailed:         "Échec du listage des connexions aux fournisseurs d'IA",
 		ErrAIProviderNotFound:           "Connexion au fournisseur d'IA introuvable",
 		ErrAIProviderNameRequired:       "Un nom de connexion est obligatoire",
@@ -144,7 +144,7 @@ var ai_providersMessages = i18n.Messages{
 		ErrAIProviderSecretNotFound:      "Secret introuvable",
 		ErrAIProviderLinkedSecretMissing: "Un secret lié à cette connexion de fournisseur d'IA n'existe plus",
 	},
-	i18n.PT: {
+	i18n.PT: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAIProviderListFailed:         "Falha ao listar as ligações a fornecedores de IA",
 		ErrAIProviderNotFound:           "Ligação ao fornecedor de IA não encontrada",
 		ErrAIProviderNameRequired:       "É obrigatório indicar um nome para a ligação",

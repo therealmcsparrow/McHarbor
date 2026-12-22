@@ -1080,18 +1080,6 @@ func configPort(raw interface{}, fallback int) int {
 	return fallback
 }
 
-func filteredEnv(env []string, key string) []string {
-	prefix := key + "="
-	out := make([]string, 0, len(env))
-	for _, value := range env {
-		if strings.HasPrefix(value, prefix) {
-			continue
-		}
-		out = append(out, value)
-	}
-	return out
-}
-
 func buildArgsMap(values map[string]interface{}) map[string]*string {
 	if len(values) == 0 {
 		return nil

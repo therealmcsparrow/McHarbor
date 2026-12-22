@@ -8,7 +8,10 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
+	"errors"
 	"fmt"
+	"io"
+	"log/slog"
 	"strings"
 	"sync"
 	"testing"
@@ -56,7 +59,7 @@ func cloneTemplateSchema(ctx context.Context, target *sql.DB, driver Driver) (bo
 	if err != nil {
 		return false, nil
 	}
-	defer func() { _ = conn.Close() }()
+	defer closeTemplate(conn)
 
 	var objects int
 	if err := conn.QueryRowContext(ctx, "SELECT COUNT(*) FROM sqlite_master").Scan(&objects); err != nil || objects != 0 {
@@ -93,22 +96,19 @@ func templateFor(ctx context.Context) (*migrationTemplate, error) {
 	keep.SetMaxIdleConns(1)
 	started := time.Now().UTC().Add(-time.Second)
 	if err := migrateContext(ctx, keep, DriverSQLite); err != nil {
-		_ = keep.Close()
-		return nil, fmt.Errorf("migrating template: %w", err)
+		return nil, fmt.Errorf("migrating template: %w", errors.Join(err, keep.Close()))
 	}
 	tpl := &migrationTemplate{uri: uri, keep: keep}
 	rows, err := keep.QueryContext(ctx, `SELECT type, name, sql FROM sqlite_master
 		WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY rowid LIMIT 100000`)
 	if err != nil {
-		_ = keep.Close()
-		return nil, fmt.Errorf("reading template schema: %w", err)
+		return nil, fmt.Errorf("reading template schema: %w", errors.Join(err, keep.Close()))
 	}
-	defer func() { _ = rows.Close() }()
+	defer func() { CloseRows(rows) }()
 	for rows.Next() {
 		var kind, name, ddl string
 		if err := rows.Scan(&kind, &name, &ddl); err != nil {
-			_ = keep.Close()
-			return nil, fmt.Errorf("scanning template schema: %w", err)
+			return nil, fmt.Errorf("scanning template schema: %w", errors.Join(err, keep.Close()))
 		}
 		if kind == "table" {
 			tpl.tables = append(tpl.tables, name)
@@ -118,15 +118,20 @@ func templateFor(ctx context.Context) (*migrationTemplate, error) {
 		}
 	}
 	if err := rows.Err(); err != nil {
-		_ = keep.Close()
-		return nil, fmt.Errorf("reading template schema: %w", err)
+		return nil, fmt.Errorf("reading template schema: %w", errors.Join(err, keep.Close()))
 	}
 	if err := tpl.findStamps(ctx, started, time.Now().UTC().Add(time.Second)); err != nil {
-		_ = keep.Close()
-		return nil, err
+		return nil, errors.Join(err, keep.Close())
 	}
 	templateCache[key] = tpl
 	return tpl, nil
+}
+
+// closeTemplate closes what a template build or copy read from; a failure costs a test only its speed.
+func closeTemplate(c io.Closer) {
+	if err := c.Close(); err != nil {
+		slog.Debug("closing the migration template failed", "error", err)
+	}
 }
 
 // copyTemplate attaches the template to conn and replays tables, rows, then indexes and
@@ -145,7 +150,9 @@ func copyTemplate(ctx context.Context, conn *sql.Conn, tpl *migrationTemplate) (
 	}
 	defer func() {
 		if err != nil {
-			_, _ = conn.ExecContext(context.WithoutCancel(ctx), "ROLLBACK")
+			if _, rerr := conn.ExecContext(context.WithoutCancel(ctx), "ROLLBACK"); rerr != nil {
+				err = errors.Join(err, rerr)
+			}
 		}
 	}()
 	if _, err = conn.ExecContext(ctx, "PRAGMA defer_foreign_keys = ON"); err != nil {
@@ -220,7 +227,7 @@ func (tpl *migrationTemplate) columnNames(ctx context.Context, table string) ([]
 	if err != nil {
 		return nil, fmt.Errorf("reading columns of %s: %w", table, err)
 	}
-	defer func() { _ = rows.Close() }()
+	defer func() { CloseRows(rows) }()
 	var out []string
 	for rows.Next() {
 		var n string

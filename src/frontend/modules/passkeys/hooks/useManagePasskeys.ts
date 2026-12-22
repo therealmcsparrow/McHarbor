@@ -96,7 +96,8 @@ export function useSavePasskeySettings() {
   const refresh = useRefreshPasskeys();
   return useMutation({
     meta: { inlineError: true, success: () => t('toast.saved') },
-    mutationFn: (address: string) => api.put<PasskeySettings>('/passkeys/settings', { origin: address }).then(assertSuccess),
+    mutationFn: (address: string) =>
+      api.put<PasskeySettings>('/passkeys/settings', { origin: address }).then(assertSuccess),
     onSuccess: refresh,
   });
 }

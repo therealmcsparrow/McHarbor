@@ -240,11 +240,11 @@ func TestUnpackRootfsAppliesOnlySafeXattrs(t *testing.T) {
 	if got, present, err := lgetxattr(file, "user.keep"); err != nil || !present || string(got) != "yes" {
 		t.Skipf("this filesystem keeps no user xattrs here (%v), so the rest cannot be observed", err)
 	}
-	if _, present, _ := lgetxattr(file, "trusted.mcharbor"); present {
-		t.Error("a trusted.* attribute from an archive reached the host")
+	if _, present, err := lgetxattr(file, "trusted.mcharbor"); present {
+		t.Errorf("a trusted.* attribute from an archive reached the host (%v)", err)
 	}
-	if _, present, _ := lgetxattr(file, "system.posix_acl_access"); present {
-		t.Error("an ACL carrying raw uids reached the host")
+	if _, present, err := lgetxattr(file, "system.posix_acl_access"); present {
+		t.Errorf("an ACL carrying raw uids reached the host (%v)", err)
 	}
 	got, present, err := lgetxattr(file, capXattrName)
 	if err != nil || !present {

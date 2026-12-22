@@ -74,7 +74,7 @@ var usersMessages = i18n.Messages{
 		MsgUserForceReset:                 "The user must reset their password at next sign-in",
 		MsgUserSessionRevoked:             "Session revoked",
 	},
-	i18n.NL: {
+	i18n.NL: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrUserListFailed:                 "Kan gebruikers niet ophalen",
 		ErrUserCreateFailed:               "Kan gebruiker niet aanmaken",
 		ErrUserCreateNoDefault:            "Er is geen standaardrol geconfigureerd",
@@ -106,7 +106,7 @@ var usersMessages = i18n.Messages{
 		MsgUserForceReset:                 "De gebruiker moet bij de volgende aanmelding het wachtwoord opnieuw instellen",
 		MsgUserSessionRevoked:             "Sessie ingetrokken",
 	},
-	i18n.DE: {
+	i18n.DE: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrUserListFailed:                 "Benutzer konnten nicht aufgelistet werden",
 		ErrUserCreateFailed:               "Benutzer konnte nicht erstellt werden",
 		ErrUserCreateNoDefault:            "Es ist keine Standardrolle konfiguriert",
@@ -138,7 +138,7 @@ var usersMessages = i18n.Messages{
 		MsgUserForceReset:                 "Der Benutzer muss das Passwort bei der nächsten Anmeldung zurücksetzen",
 		MsgUserSessionRevoked:             "Sitzung widerrufen",
 	},
-	i18n.ES: {
+	i18n.ES: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrUserListFailed:                 "No se pudieron enumerar los usuarios",
 		ErrUserCreateFailed:               "No se pudo crear el usuario",
 		ErrUserCreateNoDefault:            "No hay un rol predeterminado configurado",
@@ -170,7 +170,7 @@ var usersMessages = i18n.Messages{
 		MsgUserForceReset:                 "El usuario deberá restablecer su contraseña en el próximo inicio de sesión",
 		MsgUserSessionRevoked:             "Sesión revocada",
 	},
-	i18n.FR: {
+	i18n.FR: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrUserListFailed:                 "Échec de la liste des utilisateurs",
 		ErrUserCreateFailed:               "Échec de la création de l'utilisateur",
 		ErrUserCreateNoDefault:            "Aucun rôle par défaut n’est configuré",
@@ -202,7 +202,7 @@ var usersMessages = i18n.Messages{
 		MsgUserForceReset:                 "L’utilisateur devra réinitialiser son mot de passe à la prochaine connexion",
 		MsgUserSessionRevoked:             "Session révoquée",
 	},
-	i18n.PT: {
+	i18n.PT: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrUserListFailed:                 "Falha ao listar usuários",
 		ErrUserCreateFailed:               "Falha ao criar usuário",
 		ErrUserCreateNoDefault:            "Não existe um perfil predefinido configurado",

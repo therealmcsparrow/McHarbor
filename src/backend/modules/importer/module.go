@@ -1,6 +1,8 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
+// Package importer stages stacks, registries and repositories from other tools and creates the chosen ones
+// in McHarbor.
 package importer
 
 import (

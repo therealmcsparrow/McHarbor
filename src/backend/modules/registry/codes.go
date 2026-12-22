@@ -95,7 +95,7 @@ var registryMessages = i18n.Messages{
 		ErrRegistrySecretNotFound:      "Secreto no encontrado",
 		ErrRegistryLinkedSecretMissing: "El secreto vinculado a la contraseña de este registro ya no existe",
 	},
-	i18n.FR: {
+	i18n.FR: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrRegistryFailed:       "L'opération de registre a échoué",
 		ErrRegistryNotFound:     "Registre introuvable",
 		ErrRegistryListFailed:   "Échec de la liste des registres",
@@ -112,7 +112,7 @@ var registryMessages = i18n.Messages{
 		ErrRegistrySecretNotFound:      "Secret introuvable",
 		ErrRegistryLinkedSecretMissing: "Le secret lié au mot de passe de ce registre n'existe plus",
 	},
-	i18n.PT: {
+	i18n.PT: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrRegistryFailed:       "Falha na operação do registro",
 		ErrRegistryNotFound:     "Registro não encontrado",
 		ErrRegistryListFailed:   "Falha ao listar registros",

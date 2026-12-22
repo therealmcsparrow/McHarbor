@@ -22,8 +22,8 @@ const (
 	ErrWorkloadSaveFailedCode      i18n.MsgCode = "err.api_key.workload.save_failed"
 	ErrWorkloadDeleteFailedCode    i18n.MsgCode = "err.api_key.workload.delete_failed"
 	MsgWorkloadPolicyDeletedCode   i18n.MsgCode = "msg.api_key.workload.policy_deleted"
-	ErrWorkloadTokenInvalidCode    i18n.MsgCode = "err.api_key.workload.token_invalid"
-	ErrWorkloadTokenExpiredCode    i18n.MsgCode = "err.api_key.workload.token_expired"
+	ErrWorkloadTokenInvalidCode    i18n.MsgCode = "err.api_key.workload.token_invalid" //nolint:gosec // G101: a message code, not a credential
+	ErrWorkloadTokenExpiredCode    i18n.MsgCode = "err.api_key.workload.token_expired" //nolint:gosec // G101: a message code, not a credential
 	ErrWorkloadNoPolicyCode        i18n.MsgCode = "err.api_key.workload.no_policy"
 	ErrWorkloadAmbiguousCode       i18n.MsgCode = "err.api_key.workload.ambiguous"
 	ErrWorkloadReplayCode          i18n.MsgCode = "err.api_key.workload.replay"
@@ -31,19 +31,19 @@ const (
 	ErrWorkloadTooManyCode         i18n.MsgCode = "err.api_key.workload.too_many"
 	ErrWorkloadKeysUnavailableCode i18n.MsgCode = "err.api_key.workload.keys_unavailable"
 	ErrWorkloadExchangeFailedCode  i18n.MsgCode = "err.api_key.workload.exchange_failed"
-	ErrAPIKeyPrincipalKeysRetired  i18n.MsgCode = "err.api_key.principal_keys_retired"
+	ErrAPIKeyPrincipalKeysRetired  i18n.MsgCode = "err.api_key.principal_keys_retired" //nolint:gosec // G101: a message code, not a credential
 	ErrOnBehalfSessionCode         i18n.MsgCode = "err.api_key.on_behalf.session_required"
 	ErrOnBehalfGrantCode           i18n.MsgCode = "err.api_key.on_behalf.grant_not_allowed"
 	ErrOnBehalfWorkloadCode        i18n.MsgCode = "err.api_key.on_behalf.workload_principal"
 	ErrOnBehalfSaveFailedCode      i18n.MsgCode = "err.api_key.on_behalf.save_failed"
-	ErrAPIKeyPrincipalImmutable    i18n.MsgCode = "err.api_key.principal_key_immutable"
+	ErrAPIKeyPrincipalImmutable    i18n.MsgCode = "err.api_key.principal_key_immutable" //nolint:gosec // G101: a message code, not a credential
 	ErrWorkloadMaxAgeCode          i18n.MsgCode = "err.api_key.workload.max_token_age_invalid"
 	ErrWorkloadNeedsSessionCode    i18n.MsgCode = "err.api_key.workload.session_required"
 )
 
 // workloadMessages holds the six translations of the codes above.
 var workloadMessages = i18n.Messages{
-	i18n.EN: {
+	i18n.EN: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAPIKeyPrincipalKeysRetired:  "Keys for a service principal can be created only once it is allowed on-behalf approval keys; other service principals authenticate only through keys a workload identity trust policy mints",
 		ErrOnBehalfSessionCode:         "On-behalf approval keys can only be allowed or created from a signed-in session, not with an API key",
 		ErrOnBehalfGrantCode:           "An on-behalf approval key carries only approvals.view and approvals.decide, and no role",
@@ -77,7 +77,7 @@ var workloadMessages = i18n.Messages{
 		ErrWorkloadKeysUnavailableCode: "The CI provider's signing keys could not be fetched; try again shortly",
 		ErrWorkloadExchangeFailedCode:  "Failed to exchange the CI token",
 	},
-	i18n.NL: {
+	i18n.NL: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAPIKeyPrincipalKeysRetired:  "Sleutels voor een serviceprincipal kunnen pas worden aangemaakt als die sleutels voor goedkeuring namens anderen mag hebben; andere serviceprincipals melden zich alleen aan met sleutels die een vertrouwensbeleid voor workload-identiteit uitgeeft",
 		ErrOnBehalfSessionCode:         "Sleutels voor goedkeuring namens anderen kunnen alleen vanuit een aangemelde sessie worden toegestaan of aangemaakt, niet met een API-sleutel",
 		ErrOnBehalfGrantCode:           "Een sleutel voor goedkeuring namens anderen heeft alleen approvals.view en approvals.decide, en geen rol",
@@ -111,7 +111,7 @@ var workloadMessages = i18n.Messages{
 		ErrWorkloadKeysUnavailableCode: "De ondertekeningssleutels van de CI-aanbieder konden niet worden opgehaald; probeer het zo opnieuw",
 		ErrWorkloadExchangeFailedCode:  "Kan het CI-token niet inwisselen",
 	},
-	i18n.DE: {
+	i18n.DE: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAPIKeyPrincipalKeysRetired:  "Schlüssel für ein Dienstkonto können erst erstellt werden, wenn es Schlüssel für Genehmigungen im Namen anderer haben darf; andere Dienstkonten authentifizieren sich nur mit Schlüsseln, die eine Vertrauensrichtlinie für Workload-Identität ausstellt",
 		ErrOnBehalfSessionCode:         "Schlüssel für Genehmigungen im Namen anderer können nur aus einer angemeldeten Sitzung erlaubt oder erstellt werden, nicht mit einem API-Schlüssel",
 		ErrOnBehalfGrantCode:           "Ein Schlüssel für Genehmigungen im Namen anderer trägt nur approvals.view und approvals.decide und keine Rolle",
@@ -145,7 +145,7 @@ var workloadMessages = i18n.Messages{
 		ErrWorkloadKeysUnavailableCode: "Die Signaturschlüssel des CI-Anbieters konnten nicht abgerufen werden; versuchen Sie es gleich erneut",
 		ErrWorkloadExchangeFailedCode:  "Das CI-Token konnte nicht ausgetauscht werden",
 	},
-	i18n.ES: {
+	i18n.ES: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAPIKeyPrincipalKeysRetired:  "Solo se pueden crear claves para una cuenta de servicio cuando se le permiten claves de aprobación en nombre de otros; las demás cuentas de servicio solo se autentican con claves que emite una política de confianza de identidad de carga de trabajo",
 		ErrOnBehalfSessionCode:         "Las claves de aprobación en nombre de otros solo se pueden permitir o crear desde una sesión iniciada, no con una clave API",
 		ErrOnBehalfGrantCode:           "Una clave de aprobación en nombre de otros solo lleva approvals.view y approvals.decide, y ningún rol",
@@ -179,7 +179,7 @@ var workloadMessages = i18n.Messages{
 		ErrWorkloadKeysUnavailableCode: "No se pudieron obtener las claves de firma del proveedor de CI; inténtelo de nuevo en breve",
 		ErrWorkloadExchangeFailedCode:  "No se pudo intercambiar el token de CI",
 	},
-	i18n.FR: {
+	i18n.FR: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAPIKeyPrincipalKeysRetired:  "Des clés ne peuvent être créées pour un compte de service qu'une fois qu'il est autorisé à détenir des clés d'approbation pour le compte d'autrui ; les autres comptes de service ne s'authentifient qu'avec les clés qu'émet une politique de confiance d'identité de charge de travail",
 		ErrOnBehalfSessionCode:         "Les clés d'approbation pour le compte d'autrui ne peuvent être autorisées ou créées que depuis une session connectée, pas avec une clé API",
 		ErrOnBehalfGrantCode:           "Une clé d'approbation pour le compte d'autrui ne porte que approvals.view et approvals.decide, et aucun rôle",
@@ -213,7 +213,7 @@ var workloadMessages = i18n.Messages{
 		ErrWorkloadKeysUnavailableCode: "Les clés de signature du fournisseur CI n'ont pas pu être récupérées ; réessayez sous peu",
 		ErrWorkloadExchangeFailedCode:  "Impossible d'échanger le jeton CI",
 	},
-	i18n.PT: {
+	i18n.PT: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAPIKeyPrincipalKeysRetired:  "Só é possível criar chaves para uma conta de serviço depois de lhe serem permitidas chaves de aprovação em nome de outros; as restantes contas de serviço só se autenticam com chaves emitidas por uma política de confiança de identidade de carga de trabalho",
 		ErrOnBehalfSessionCode:         "As chaves de aprovação em nome de outros só podem ser permitidas ou criadas a partir de uma sessão iniciada, não com uma chave API",
 		ErrOnBehalfGrantCode:           "Uma chave de aprovação em nome de outros só tem approvals.view e approvals.decide, e nenhuma função",

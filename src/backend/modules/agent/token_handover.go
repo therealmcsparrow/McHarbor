@@ -8,16 +8,18 @@ import "strings"
 // The markers an install or deploy script template carries, each on a line of its own, where
 // withAgentTokenHandover puts the token hand-over steps.
 const (
-	tokenProbeMarker  = "__MCHARBOR_TOKEN_PROBE__\n"
-	tokenUnitMarker   = "__MCHARBOR_TOKEN_UNIT__\n"
-	tokenDockerMarker = "__MCHARBOR_TOKEN_DOCKER__\n"
-	tokenSealMarker   = "__MCHARBOR_TOKEN_SEAL__\n"
+	tokenProbeMarker  = "__MCHARBOR_TOKEN_PROBE__\n"  //nolint:gosec // G101: a marker, field name or script text, not a credential
+	tokenUnitMarker   = "__MCHARBOR_TOKEN_UNIT__\n"   //nolint:gosec // G101: a marker, field name or script text, not a credential
+	tokenDockerMarker = "__MCHARBOR_TOKEN_DOCKER__\n" //nolint:gosec // G101: a marker, field name or script text, not a credential
+	tokenSealMarker   = "__MCHARBOR_TOKEN_SEAL__\n"   //nolint:gosec // G101: a marker, field name or script text, not a credential
 )
 
 // agentTokenProbeShell sets TOKEN_SEALABLE=1 when the agent binary just installed reads its token
 // from a credential, a secret file or its seal. The agent McHarbor serves can be an older target
 // release that only reads MCHARBOR_AGENT_TOKEN; without MCHARBOR_URL such a binary exits at once,
 // so the probe never starts a second agent.
+//
+//nolint:gosec // G101: a marker, field name or script text, not a credential
 const agentTokenProbeShell = `MCHARBOR_AGENT_BIN="${MCHARBOR_AGENT_BIN:-/usr/local/bin/mcharbor-agent}"
 MCHARBOR_TOKEN_DIR="${MCHARBOR_TOKEN_DIR:-/etc/mcharbor-agent}"
 TOKEN_SEALABLE=0
@@ -32,6 +34,8 @@ fi
 // fails under set -e falls back instead of aborting the install, and the unit keeps the token in
 // its environment only when nothing else worked. A seal left by an earlier env-token install is
 // removed once a credential is in place, so no stale copy of the token stays on disk.
+//
+//nolint:gosec // G101: a marker, field name or script text, not a credential
 const agentTokenUnitShell = `TOKEN_UNIT_LINE="Environment=MCHARBOR_AGENT_TOKEN=$MCHARBOR_AGENT_TOKEN"
 if [ "$TOKEN_SEALABLE" = "1" ] && mkdir -p "$MCHARBOR_TOKEN_DIR" 2>/dev/null && chmod 700 "$MCHARBOR_TOKEN_DIR" 2>/dev/null; then
   SYSTEMD_VERSION="$(systemctl --version 2>/dev/null | awk 'NR == 1 { print $2 }' | tr -cd '0-9')"
@@ -73,6 +77,8 @@ fi
 // second run proves the seal opens there. Nothing is written on the host outside that directory,
 // so a non-root docker-group deploy works too. TOKEN_ARGS is empty when both runs succeed; an
 // image too old to seal, or any failure, keeps passing MCHARBOR_AGENT_TOKEN.
+//
+//nolint:gosec // G101: a marker, field name or script text, not a credential
 const agentTokenDockerShell = `TOKEN_ARGS="-e MCHARBOR_AGENT_TOKEN=$MCHARBOR_AGENT_TOKEN"
 if printf '%s' "$MCHARBOR_AGENT_TOKEN" | docker run --rm -i --entrypoint /usr/local/bin/mcharbor-agent \
      -v "$MCHARBOR_DATA_DIR":"$MCHARBOR_DATA_DIR" -e MCHARBOR_DATA_DIR="$MCHARBOR_DATA_DIR" \
@@ -86,6 +92,8 @@ fi
 
 // agentTokenSealShell sets START_TOKEN for an agent started without systemd: empty once the
 // token is sealed into the data directory, else the token itself for an agent too old to seal.
+//
+//nolint:gosec // G101: a marker, field name or script text, not a credential
 const agentTokenSealShell = `START_TOKEN="$MCHARBOR_AGENT_TOKEN"
 if [ "$TOKEN_SEALABLE" = "1" ] && printf '%s' "$MCHARBOR_AGENT_TOKEN" | \
    env -u MCHARBOR_URL -u MCHARBOR_AGENT_TOKEN "$MCHARBOR_AGENT_BIN" token seal --stdin --data-dir "$MCHARBOR_DATA_DIR" >/dev/null 2>&1; then

@@ -45,9 +45,12 @@ func readCPUPercent() (float64, bool) {
 	if !ok {
 		return 0, false
 	}
-	totalDelta := second.total - first.total
-	idleDelta := second.idle - first.idle
-	if totalDelta <= 0 || idleDelta < 0 {
+	// The counters are unsigned and can step back (a CPU going offline, idle rounding), so compare first.
+	if second.total <= first.total || second.idle < first.idle {
+		return 0, true
+	}
+	totalDelta, idleDelta := second.total-first.total, second.idle-first.idle
+	if idleDelta > totalDelta {
 		return 0, true
 	}
 	busy := totalDelta - idleDelta

@@ -52,7 +52,7 @@ func TestProbeLinuxRefusesASymlinkedRootBeforeWriting(t *testing.T) {
 	if code != 1 || p.ErrorCode != dataRootCodeRootMismatch {
 		t.Fatalf("symlinked host root: exit %d %+v", code, p)
 	}
-	if left, _ := os.ReadDir(v.root); len(left) != 0 {
+	if left, err := os.ReadDir(v.root); err != nil || len(left) != 0 {
 		t.Fatalf("probe wrote before the bind was verified: %v", left)
 	}
 }

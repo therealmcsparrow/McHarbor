@@ -51,6 +51,8 @@ type Service struct {
 	sealedHashKey []byte
 	// reloader refreshes the ring from storage; this package has no database, so the owner installs it.
 	reloader func(ctx context.Context) error
+	// reloadNow is reloader for Decrypt, which has no context to pass on.
+	reloadNow func() error
 	// missMu guards missLast, the last LoadRingAfterMiss read; missClock is a test seam (nil = time.Now).
 	missMu    sync.Mutex
 	missLast  time.Time

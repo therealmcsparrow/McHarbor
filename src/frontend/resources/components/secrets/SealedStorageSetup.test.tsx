@@ -21,8 +21,15 @@ function serve(state: Record<string, unknown>, setupReply?: () => Response) {
       HttpResponse.json({
         success: true,
         data: {
-          envId: 'env1', mode: 'plain', root: '', verifiedState: '', verifiedAt: '',
-          tpmSupported: true, agentSetup: true, defaultRoot: ROOT, ...state,
+          envId: 'env1',
+          mode: 'plain',
+          root: '',
+          verifiedState: '',
+          verifiedAt: '',
+          tpmSupported: true,
+          agentSetup: true,
+          defaultRoot: ROOT,
+          ...state,
         },
       }),
     ),
@@ -83,7 +90,10 @@ describe('SealedStorageSetup', () => {
   it('keeps the dialog open and shows the server message when another setup is running', async () => {
     grantPermissions(['secrets.sealed_storage.manage']);
     serve({}, () =>
-      HttpResponse.json({ success: false, error: 'A setup is already running on this environment', code: 'err.sealed.setup_busy' }, { status: 409 }),
+      HttpResponse.json(
+        { success: false, error: 'A setup is already running on this environment', code: 'err.sealed.setup_busy' },
+        { status: 409 },
+      ),
     );
     const user = userEvent.setup();
     renderWithProviders(<SealedStoragePanel envId="env1" />);
@@ -113,7 +123,9 @@ describe('SealedStorageSetup', () => {
     expect(await screen.findByText('Set up manually, not verified')).toBeInTheDocument();
     manual.unmount();
 
-    serve({ verification: { state: 'failed', by: 'agent', root: ROOT, checks: { tpm2Present: true, tpmKeyslot: false } } });
+    serve({
+      verification: { state: 'failed', by: 'agent', root: ROOT, checks: { tpm2Present: true, tpmKeyslot: false } },
+    });
     const failed = renderWithProviders(<SealedStoragePanel envId="env1" />);
     await user.click(await screen.findByRole('button', { name: 'View the error' }));
     expect(await screen.findByText('TPM key slot enrolled')).toBeInTheDocument();

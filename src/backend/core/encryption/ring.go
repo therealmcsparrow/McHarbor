@@ -307,7 +307,7 @@ func (s *Service) openV2(rest string, aad []byte) (string, error) {
 	if sealed {
 		return "", ErrVaultSealed
 	}
-	if aead == nil && reload != nil && reload(context.Background()) == nil {
+	if aead == nil && reload != nil && reload() == nil {
 		aead, _, sealed = s.dataKey(kid)
 		if sealed {
 			return "", ErrVaultSealed
@@ -326,9 +326,9 @@ func (s *Service) openV2(rest string, aad []byte) (string, error) {
 // dataKey returns the ring key for kid (nil when unknown), the installed reloader (read under the
 // lock; the caller runs it without the lock, since LoadRing takes the write lock) and whether the
 // vault is sealed.
-func (s *Service) dataKey(kid string) (cipher.AEAD, func(context.Context) error, bool) {
+func (s *Service) dataKey(kid string) (cipher.AEAD, func() error, bool) {
 	s.mu.RLock()
-	reload := s.reloader
+	reload := s.reloadNow
 	s.mu.RUnlock()
 	st := s.state()
 	if st == nil {
@@ -346,7 +346,10 @@ func (s *Service) dataKey(kid string) (cipher.AEAD, func(context.Context) error,
 func (s *Service) SetReloader(fn func(ctx context.Context) error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.reloader = fn
+	s.reloader, s.reloadNow = fn, nil
+	if fn != nil {
+		s.reloadNow = func() error { return fn(context.Background()) }
+	}
 }
 
 // missReloadGap is the least time between two LoadRingAfterMiss reads, so a flood of unknown tokens

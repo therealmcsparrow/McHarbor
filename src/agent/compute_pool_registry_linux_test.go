@@ -19,6 +19,15 @@ func registerPool(t *testing.T, r *poolRegistry, id, backend, target string) {
 	}
 }
 
+func mustPoolRegistry(t *testing.T, dir string) *poolRegistry {
+	t.Helper()
+	r, err := newPoolRegistry(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r
+}
+
 func TestPoolRegistryUnarmedKeepsTheClientsValues(t *testing.T) {
 	r, err := newPoolRegistry(t.TempDir())
 	if err != nil {
@@ -31,7 +40,7 @@ func TestPoolRegistryUnarmedKeepsTheClientsValues(t *testing.T) {
 }
 
 func TestPoolRegistryRefusesAnUnknownIDOnceArmed(t *testing.T) {
-	r, _ := newPoolRegistry(t.TempDir())
+	r := mustPoolRegistry(t, t.TempDir())
 	registerPool(t, r, "p1", "dir", "/srv/pools/one")
 
 	unknown := &VMPayload{Disk: &VMDiskSpec{PoolID: "nope", PoolBackend: "dir", PoolTarget: "/srv/pools/one"}}
@@ -47,7 +56,7 @@ func TestPoolRegistryRefusesAnUnknownIDOnceArmed(t *testing.T) {
 }
 
 func TestPoolRegistryIgnoresTheClientsBackendAndTarget(t *testing.T) {
-	r, _ := newPoolRegistry(t.TempDir())
+	r := mustPoolRegistry(t, t.TempDir())
 	registerPool(t, r, "p1", "dir", "/srv/pools/one")
 
 	vm := &VMPayload{
@@ -77,7 +86,7 @@ func TestPoolRegistryIgnoresTheClientsBackendAndTarget(t *testing.T) {
 }
 
 func TestPoolRegistryRevalidatesTheTarget(t *testing.T) {
-	r, _ := newPoolRegistry(t.TempDir())
+	r := mustPoolRegistry(t, t.TempDir())
 	for _, bad := range []ComputePoolPayload{
 		{PoolID: "p1", Backend: "dir", Target: "/etc"},
 		{PoolID: "p1", Backend: "dir", Target: "/srv/../etc"},
@@ -96,7 +105,7 @@ func TestPoolRegistryRevalidatesTheTarget(t *testing.T) {
 
 func TestPoolRegistryPersistsAndRemoves(t *testing.T) {
 	dir := t.TempDir()
-	r, _ := newPoolRegistry(dir)
+	r := mustPoolRegistry(t, dir)
 	registerPool(t, r, "p1", "dir", "/srv/pools/one")
 	registerPool(t, r, "p2", "zfs", "tank/vms")
 
@@ -112,7 +121,7 @@ func TestPoolRegistryPersistsAndRemoves(t *testing.T) {
 	if err := reloaded.register(&ComputePoolPayload{PoolID: "p1", Removed: true}); err != nil {
 		t.Fatal(err)
 	}
-	again, _ := newPoolRegistry(dir)
+	again := mustPoolRegistry(t, dir)
 	if err := again.resolve("p1", &backend, &target); !errors.Is(err, errPoolUnknown) {
 		t.Fatalf("a removed pool still resolves: %v", err)
 	}

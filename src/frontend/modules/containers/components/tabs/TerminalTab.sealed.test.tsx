@@ -19,7 +19,19 @@ vi.mock('@resources/components/XTermPanel', () => ({
 function serve(mounts: Array<Record<string, unknown>>) {
   server.use(
     http.post('*/api/containers/c1/shells', () => HttpResponse.json({ success: true, data: [] })),
-    http.get('*/api/containers/c1', () => HttpResponse.json({ success: true, data: { Id: 'c1', Name: '/web', Names: ['/web'], Image: 'nginx:1', Config: { Image: 'nginx:1', Labels: {} }, Mounts: mounts } })),
+    http.get('*/api/containers/c1', () =>
+      HttpResponse.json({
+        success: true,
+        data: {
+          Id: 'c1',
+          Name: '/web',
+          Names: ['/web'],
+          Image: 'nginx:1',
+          Config: { Image: 'nginx:1', Labels: {} },
+          Mounts: mounts,
+        },
+      }),
+    ),
     http.post('*/api/auth/sudo', () =>
       HttpResponse.json({ success: true, data: { expiresAt: '2026-12-21T00:00:00Z', expiresIn: 300 } }),
     ),

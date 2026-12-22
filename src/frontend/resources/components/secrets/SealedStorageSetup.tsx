@@ -131,7 +131,9 @@ export function SealedStorageSetup({ envId, state }: SealedStorageSetupProps) {
         {verification?.state === 'failed' && (
           <span className="flex items-center gap-1 text-xs text-destructive">
             {t('sealedSetup.verification.failed')}
-            <StatusError error={failedChecks(verification.checks, checkLabel) || t('sealedSetup.verification.failed')} />
+            <StatusError
+              error={failedChecks(verification.checks, checkLabel) || t('sealedSetup.verification.failed')}
+            />
           </span>
         )}
         {verify.isError && (
@@ -143,9 +145,7 @@ export function SealedStorageSetup({ envId, state }: SealedStorageSetupProps) {
       </div>
       {!canSetup && (
         <p className="text-xs text-muted-foreground">
-          {state.unsupportedReason === 'no_tpm2'
-            ? t('sealedSetup.noTpm2')
-            : t('sealedSetup.needsAgent')}
+          {state.unsupportedReason === 'no_tpm2' ? t('sealedSetup.noTpm2') : t('sealedSetup.needsAgent')}
         </p>
       )}
 

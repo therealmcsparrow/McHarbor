@@ -19,50 +19,51 @@ func openTemplateTarget(t *testing.T, name string) *sql.DB {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = database.Close() })
+	t.Cleanup(func() {
+		if err := database.Close(); err != nil {
+			t.Error(err)
+		}
+	})
 	return database
+}
+
+func eachRow(t *testing.T, database *sql.DB, query string, scan func(rows *sql.Rows) error) {
+	t.Helper()
+	rows, err := database.Query(query)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { CloseRows(rows) }()
+	for rows.Next() {
+		if err := scan(rows); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func schemaAndLedger(t *testing.T, database *sql.DB) (objects []string, ledger []string, seq map[string]int64) {
 	t.Helper()
-	rows, err := database.Query("SELECT type || ':' || name || ':' || IFNULL(sql, '') FROM sqlite_master ORDER BY type, name")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for rows.Next() {
-		var s string
-		if err := rows.Scan(&s); err != nil {
-			t.Fatal(err)
+	collect := func(into *[]string) func(*sql.Rows) error {
+		return func(rows *sql.Rows) error {
+			var s string
+			err := rows.Scan(&s)
+			*into = append(*into, s)
+			return err
 		}
-		objects = append(objects, s)
 	}
-	_ = rows.Close()
-	lrows, err := database.Query("SELECT name FROM schema_migrations ORDER BY name")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for lrows.Next() {
-		var s string
-		if err := lrows.Scan(&s); err != nil {
-			t.Fatal(err)
-		}
-		ledger = append(ledger, s)
-	}
-	_ = lrows.Close()
+	eachRow(t, database, "SELECT type || ':' || name || ':' || IFNULL(sql, '') FROM sqlite_master ORDER BY type, name", collect(&objects))
+	eachRow(t, database, "SELECT name FROM schema_migrations ORDER BY name", collect(&ledger))
 	seq = map[string]int64{}
-	srows, err := database.Query("SELECT name, seq FROM sqlite_sequence")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for srows.Next() {
+	eachRow(t, database, "SELECT name, seq FROM sqlite_sequence", func(rows *sql.Rows) error {
 		var n string
 		var v int64
-		if err := srows.Scan(&n, &v); err != nil {
-			t.Fatal(err)
-		}
+		err := rows.Scan(&n, &v)
 		seq[n] = v
-	}
-	_ = srows.Close()
+		return err
+	})
 	return objects, ledger, seq
 }
 

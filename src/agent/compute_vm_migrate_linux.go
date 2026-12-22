@@ -317,13 +317,14 @@ func (rt *computeRuntime) receiveMigrationDisk(
 	})
 
 	var written int64
-	if !volume.IsBlock {
+	switch {
+	case !volume.IsBlock:
 		written, err = writeInto(volume.Path, counted, os.O_WRONLY|os.O_TRUNC)
 		landed.TargetFormat = format
-	} else if format == "raw" {
+	case format == "raw":
 		written, err = writeInto(volume.Path, counted, os.O_WRONLY)
 		landed.TargetFormat = "raw"
-	} else {
+	default:
 		written, err = rt.convertIntoBlock(ctx, counted, volume.Path)
 		landed.TargetFormat = "raw"
 	}

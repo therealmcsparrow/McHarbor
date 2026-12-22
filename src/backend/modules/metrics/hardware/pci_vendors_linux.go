@@ -67,8 +67,3 @@ var pciVendors = map[string]string{
 func pciVendorName(id string) string {
 	return pciVendors[id]
 }
-
-// nvidiaVendorID identifies the cards the nvidia-smi telemetry can be
-// merged onto. An AMD or Intel GPU is listed all the same, it just has no
-// utilisation figure to show.
-const nvidiaVendorID = "10de"

@@ -50,7 +50,7 @@ var agentMessages = i18n.Messages{
 		ErrAgentLogsFailed:             "Failed to load agent log",
 		MsgAgentAccessSaved:            "Access settings saved",
 	},
-	i18n.NL: {
+	i18n.NL: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAgentNotFound:               "Agent niet gevonden",
 		ErrAgentDeployFailed:           "Kan agent niet implementeren",
 		ErrAgentDeploySSHRequired:      "SSH-host, gebruiker en sleutel zijn vereist voor implementatie",
@@ -70,7 +70,7 @@ var agentMessages = i18n.Messages{
 		ErrAgentLogsFailed:             "Agentlog kon niet worden geladen",
 		MsgAgentAccessSaved:            "Toegangsinstellingen opgeslagen",
 	},
-	i18n.DE: {
+	i18n.DE: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAgentNotFound:               "Agent nicht gefunden",
 		ErrAgentDeployFailed:           "Agent konnte nicht bereitgestellt werden",
 		ErrAgentDeploySSHRequired:      "SSH-Host, Benutzer und Schlüssel sind für die Bereitstellung erforderlich",
@@ -90,7 +90,7 @@ var agentMessages = i18n.Messages{
 		ErrAgentLogsFailed:             "Agent-Protokoll konnte nicht geladen werden",
 		MsgAgentAccessSaved:            "Zugangsdaten gespeichert",
 	},
-	i18n.ES: {
+	i18n.ES: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAgentNotFound:               "Agente no encontrado",
 		ErrAgentDeployFailed:           "No se pudo implementar el agente",
 		ErrAgentDeploySSHRequired:      "Se requieren host, usuario y clave SSH para la implementación",
@@ -110,7 +110,7 @@ var agentMessages = i18n.Messages{
 		ErrAgentLogsFailed:             "No se pudo cargar el registro del agente",
 		MsgAgentAccessSaved:            "Ajustes de acceso guardados",
 	},
-	i18n.FR: {
+	i18n.FR: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAgentNotFound:               "Agent introuvable",
 		ErrAgentDeployFailed:           "Échec du déploiement de l'agent",
 		ErrAgentDeploySSHRequired:      "L'hôte, l'utilisateur et la clé SSH sont requis pour le déploiement",
@@ -130,7 +130,7 @@ var agentMessages = i18n.Messages{
 		ErrAgentLogsFailed:             "Impossible de charger le journal de l'agent",
 		MsgAgentAccessSaved:            "Parametres d'acces enregistres",
 	},
-	i18n.PT: {
+	i18n.PT: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAgentNotFound:               "Agente não encontrado",
 		ErrAgentDeployFailed:           "Falha ao implantar o agente",
 		ErrAgentDeploySSHRequired:      "Host, usuário e chave SSH são necessários para implantação",

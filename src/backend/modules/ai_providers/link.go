@@ -24,7 +24,7 @@ var ErrLinkAndValue = errors.New("a field takes an own value or a secret link, n
 const (
 	connectionsTable   = "ai_provider_connections"
 	fieldAPIKey        = "api_key"
-	fieldClientSecret  = "oauth_client_secret"
+	fieldClientSecret  = "oauth_client_secret" //nolint:gosec // G101: a marker, field name or script text, not a credential
 	resourceLinkPrefix = "link:"
 )
 

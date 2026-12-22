@@ -11,7 +11,13 @@ import { grantPermissions } from '../../../test/permissions';
 import { server } from '../../../test/server';
 import { useRestoreRunState } from './useRestoreRunState';
 
-const run = { id: 'r1', operation: 'backup', containerId: 'c1', environmentId: 'e1', status: 'completed' } as unknown as ContainerBackupRun;
+const run = {
+  id: 'r1',
+  operation: 'backup',
+  containerId: 'c1',
+  environmentId: 'e1',
+  status: 'completed',
+} as unknown as ContainerBackupRun;
 
 const item = (key: string, extra: Record<string, unknown> = {}) => ({
   key,

@@ -114,8 +114,8 @@ func TestValidateLinuxProbeRefusesASwappedComponent(t *testing.T) {
 	if dataRootCodeOf(err) != dataRootCodeSymlinkInPath {
 		t.Fatalf("probe through a symlink = %v, want %s", err, dataRootCodeSymlinkInPath)
 	}
-	entries, _ := os.ReadDir(filepath.Join(root, "elsewhere/data"))
-	if len(entries) != 0 {
+	entries, err := os.ReadDir(filepath.Join(root, "elsewhere/data"))
+	if err != nil || len(entries) != 0 {
 		t.Fatalf("the probe wrote through the symlink: %v", entries)
 	}
 }

@@ -615,7 +615,7 @@ func (h *Handler) HandleReveal(w http.ResponseWriter, r *http.Request) {
 		Details:    "scope=" + sec.Scope + " path=" + path + approval + " reason=" + reason,
 	})
 
-	value, err := h.service.Reveal(r.Context(), id)
+	value, err := h.service.Reveal(r.Context(), id) //nolint:contextcheck // r carries revealCtx, set above from r.Context()
 	if err != nil {
 		if !respondPolicyError(w, r, err) {
 			h.respondServiceError(w, r, "reveal", err, ErrSecretRevealFailed)

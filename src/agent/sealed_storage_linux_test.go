@@ -26,7 +26,6 @@ type recordedHost struct {
 	fail     map[string]bool
 	files    map[string]bool
 	ran      []string
-	script   []string
 }
 
 func (h *recordedHost) run(_ context.Context, _ time.Duration, name string, args ...string) ([]byte, bool, error) {
@@ -78,10 +77,10 @@ func (h *recordedHost) lstat(p string) (fs.FileInfo, error) {
 	if !ok {
 		return nil, fs.ErrNotExist
 	}
-	switch {
-	case kind == "file":
+	switch kind {
+	case "file":
 		return fakeTreeInfo{}, nil
-	case kind == "link":
+	case "link":
 		return fakeTreeInfo{mode: fs.ModeSymlink}, nil
 	}
 	return fakeTreeInfo{mode: fs.ModeDir}, nil

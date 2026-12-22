@@ -18,7 +18,9 @@ vi.mock('@resources/utils/toast', () => ({
 
 function wrapper() {
   const client = new QueryClient({ mutationCache: createHostMutationCache() });
-  return ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
 }
 
 async function wrongPassword(inline?: boolean) {

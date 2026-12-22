@@ -90,98 +90,101 @@ export function useXTerm(containerId: string, options?: UseXTermOptions) {
     setConnected(false);
   }, []);
 
-  const connect = useCallback(async (overrides?: ConnectOverrides) => {
-    const asRoot = overrides?.root === true;
-    if (!containerId || !termRef.current) return;
-    disconnect();
-    const attemptId = connectAttemptRef.current;
+  const connect = useCallback(
+    async (overrides?: ConnectOverrides) => {
+      const asRoot = overrides?.root === true;
+      if (!containerId || !termRef.current) return;
+      disconnect();
+      const attemptId = connectAttemptRef.current;
 
-    const { Terminal, FitAddon } = await loadTerminalAssets();
-    // disconnect() bumps the attempt counter, so a close or a newer connect during the
-    // xterm import leaves this attempt stale and it must not open a second socket.
-    if (attemptId !== connectAttemptRef.current || !termRef.current) {
-      return;
-    }
-
-    const surface = resolveSurfaceTokens();
-    const ansi = resolveAnsiPalette();
-    const term = new Terminal({
-      cursorBlink: true,
-      fontFamily: 'JetBrains Mono, Fira Code, monospace',
-      fontSize: 14,
-      theme: {
-        background: surface.background,
-        foreground: surface.foreground,
-        cursor: surface.cursor,
-        cursorAccent: surface.background,
-        selectionBackground: surface.selection,
-        ...ansi,
-      },
-    });
-
-    const fit = new FitAddon();
-    term.loadAddon(fit);
-    term.open(termRef.current);
-    fit.fit();
-
-    xtermRef.current = term;
-    fitRef.current = fit;
-
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const params = new URLSearchParams({ container: containerId });
-    // A debug session always runs the busybox the debug-shell route uploaded; the terminal
-    // handler replaces any shell param with it, so none is sent.
-    if (shell && !debugSession) params.set('shell', shell);
-    if (user) params.set('user', user);
-    if (workingDir) params.set('workDir', workingDir);
-    if (debugSession) params.set('debugSession', debugSession);
-    if (asRoot) params.set('root', 'true');
-    if (envId) params.set('env', envId);
-    const ws = new WebSocket(`${protocol}//${window.location.host}/api/terminal/ws?${params}`);
-    ws.binaryType = 'arraybuffer';
-    wsRef.current = ws;
-
-    ws.onopen = () => {
-      reopensRef.current = 0;
-      setConnected(true);
-      term.focus();
-    };
-
-    ws.onmessage = (e) => {
-      term.write(typeof e.data === 'string' ? e.data : new Uint8Array(e.data as ArrayBuffer));
-    };
-
-    ws.onclose = (closeEvent) => {
-      setConnected(false);
-      if (wsRef.current === ws && shouldReopenAfterMove(closeEvent.code, reopensRef.current)) {
-        reopensRef.current += 1;
-        term.writeln(`\r\n\x1b[33m${t('agentSession.movedReopening')}\x1b[0m`);
-        reopenTimerRef.current = setTimeout(() => {
-          reopenTimerRef.current = null;
-          void connectRef.current({ root: asRoot });
-        }, AGENT_MOVED_REOPEN_DELAY_MS);
+      const { Terminal, FitAddon } = await loadTerminalAssets();
+      // disconnect() bumps the attempt counter, so a close or a newer connect during the
+      // xterm import leaves this attempt stale and it must not open a second socket.
+      if (attemptId !== connectAttemptRef.current || !termRef.current) {
         return;
       }
-      term.writeln('\r\n\x1b[31m--- Connection closed ---\x1b[0m');
-    };
 
-    ws.onerror = () => {
-      term.writeln('\r\n\x1b[31m--- Connection error ---\x1b[0m');
-      setConnected(false);
-    };
+      const surface = resolveSurfaceTokens();
+      const ansi = resolveAnsiPalette();
+      const term = new Terminal({
+        cursorBlink: true,
+        fontFamily: 'JetBrains Mono, Fira Code, monospace',
+        fontSize: 14,
+        theme: {
+          background: surface.background,
+          foreground: surface.foreground,
+          cursor: surface.cursor,
+          cursorAccent: surface.background,
+          selectionBackground: surface.selection,
+          ...ansi,
+        },
+      });
 
-    term.onData((data) => {
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({ type: 'input', data }));
-      }
-    });
+      const fit = new FitAddon();
+      term.loadAddon(fit);
+      term.open(termRef.current);
+      fit.fit();
 
-    term.onResize(({ cols, rows }) => {
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({ type: 'resize', cols, rows }));
-      }
-    });
-  }, [containerId, envId, disconnect, shell, user, workingDir, debugSession, t]);
+      xtermRef.current = term;
+      fitRef.current = fit;
+
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const params = new URLSearchParams({ container: containerId });
+      // A debug session always runs the busybox the debug-shell route uploaded; the terminal
+      // handler replaces any shell param with it, so none is sent.
+      if (shell && !debugSession) params.set('shell', shell);
+      if (user) params.set('user', user);
+      if (workingDir) params.set('workDir', workingDir);
+      if (debugSession) params.set('debugSession', debugSession);
+      if (asRoot) params.set('root', 'true');
+      if (envId) params.set('env', envId);
+      const ws = new WebSocket(`${protocol}//${window.location.host}/api/terminal/ws?${params}`);
+      ws.binaryType = 'arraybuffer';
+      wsRef.current = ws;
+
+      ws.onopen = () => {
+        reopensRef.current = 0;
+        setConnected(true);
+        term.focus();
+      };
+
+      ws.onmessage = (e) => {
+        term.write(typeof e.data === 'string' ? e.data : new Uint8Array(e.data as ArrayBuffer));
+      };
+
+      ws.onclose = (closeEvent) => {
+        setConnected(false);
+        if (wsRef.current === ws && shouldReopenAfterMove(closeEvent.code, reopensRef.current)) {
+          reopensRef.current += 1;
+          term.writeln(`\r\n\x1b[33m${t('agentSession.movedReopening')}\x1b[0m`);
+          reopenTimerRef.current = setTimeout(() => {
+            reopenTimerRef.current = null;
+            void connectRef.current({ root: asRoot });
+          }, AGENT_MOVED_REOPEN_DELAY_MS);
+          return;
+        }
+        term.writeln('\r\n\x1b[31m--- Connection closed ---\x1b[0m');
+      };
+
+      ws.onerror = () => {
+        term.writeln('\r\n\x1b[31m--- Connection error ---\x1b[0m');
+        setConnected(false);
+      };
+
+      term.onData((data) => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'input', data }));
+        }
+      });
+
+      term.onResize(({ cols, rows }) => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'resize', cols, rows }));
+        }
+      });
+    },
+    [containerId, envId, disconnect, shell, user, workingDir, debugSession, t],
+  );
 
   useEffect(() => {
     connectRef.current = connect;

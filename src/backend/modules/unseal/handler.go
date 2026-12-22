@@ -228,7 +228,7 @@ type NodeState struct {
 }
 
 // UnsealInput is one attempt to open the seal: a passphrase, the recovery key, or one holder's share.
-type UnsealInput struct {
+type UnsealInput struct { //nolint:revive // the name is the API schema's, and Input alone would say nothing there
 	Passphrase  string `json:"passphrase,omitempty"`
 	RecoveryKey string `json:"recoveryKey,omitempty"`
 	Share       string `json:"share,omitempty"`

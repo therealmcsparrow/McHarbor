@@ -70,7 +70,9 @@ describe('AgentTokenDialog', () => {
     expect(all).not.toContain('MCHARBOR_AGENT_TOKEN');
     // Every place that still holds the token hands it to the agent, a file or a shell variable.
     for (const line of all.split('\n').filter((l) => l.includes('agt_test'))) {
-      expect(line.trim()).toMatch(/^(TOKEN='agt_test'|#? *\(umask 077; printf|printf '%s' 'agt_test' \| mcharbor-agent token seal|agt_test$)/);
+      expect(line.trim()).toMatch(
+        /^(TOKEN='agt_test'|#? *\(umask 077; printf|printf '%s' 'agt_test' \| mcharbor-agent token seal|agt_test$)/,
+      );
     }
   });
 
