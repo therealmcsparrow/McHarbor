@@ -63,6 +63,7 @@ type fakeDocker struct {
 	running    bool
 	readonly   bool
 	shell      bool
+	sealed     bool
 	gone       bool
 	arch       string
 	rmExit     int
@@ -91,7 +92,16 @@ func (f *fakeDocker) ContainerInspect(context.Context, string, client.ContainerI
 		State:      &container.State{Running: f.running},
 		HostConfig: &container.HostConfig{ReadonlyRootfs: f.readonly},
 		Config:     &container.Config{Image: "gcr.io/distroless/static:nonroot"},
+		Mounts:     f.mounts(),
 	}}, nil
+}
+
+// mounts is the container's mount list: a sealed secret volume at /run/secrets when sealed is set.
+func (f *fakeDocker) mounts() []container.MountPoint {
+	if !f.sealed {
+		return nil
+	}
+	return []container.MountPoint{{Type: "volume", Name: "mcharbor-secrets-c1", Destination: "/run/secrets"}}
 }
 
 func (f *fakeDocker) Info(context.Context, client.InfoOptions) (client.SystemInfoResult, error) {

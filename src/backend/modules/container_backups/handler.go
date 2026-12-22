@@ -743,9 +743,17 @@ func (h *Handler) HandleRestoreRun(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	input.AuthorizeStoredKey = h.storedKeyAuthorizer(r)
 	run, err := h.service.StartRestore(r.Context(), runID, input)
 	if err != nil {
 		if h.refuseSelfRestore(w, r, audit.Entry{EntityType: "container_backup_run", EntityID: runID, Details: "op=restore"}, err) {
+			return
+		}
+		if h.refuseSealedRestore(w, r, audit.Entry{EntityType: "container_backup_run", EntityID: runID, Details: "op=restore"}, err) {
+			return
+		}
+		if code, ok := sealedRestoreCode(err); ok {
+			response.BadRequestCode(w, r, code)
 			return
 		}
 		switch {
@@ -786,7 +794,7 @@ func (h *Handler) HandleRestoreRun(w http.ResponseWriter, r *http.Request) {
 		EntityType:    "container",
 		EntityID:      run.ContainerID,
 		EntityName:    run.ContainerName,
-		Details:       "restore_run=" + run.ID + " source_run=" + runID,
+		Details:       "restore_run=" + run.ID + " source_run=" + runID + sealedUnlockDetail(run.sealedUnlock),
 		EnvironmentID: run.EnvironmentID,
 	})
 
@@ -819,13 +827,23 @@ func (h *Handler) HandleRestoreUpload(w http.ResponseWriter, r *http.Request) {
 	defer closeLogged(file, "uploaded backup archive")
 
 	result, err := h.service.RestoreUploaded(r.Context(), RestoreUploadedBackupInput{
-		EnvironmentID: envID,
-		ContainerID:   containerID,
-		SecretKey:     r.FormValue("secretKey"),
-		Reader:        file,
+		EnvironmentID:      envID,
+		ContainerID:        containerID,
+		SecretKey:          r.FormValue("secretKey"),
+		SealedPassphrase:   r.FormValue("sealedPassphrase"),
+		SkipSealed:         r.FormValue("skipSealed") == "true",
+		AuthorizeStoredKey: h.storedKeyAuthorizer(r),
+		Reader:             file,
 	})
 	if err != nil {
 		if h.refuseSelfRestore(w, r, audit.Entry{EntityType: "container", EntityID: containerID, EnvironmentID: envID, Details: "op=restore_upload"}, err) {
+			return
+		}
+		if h.refuseSealedRestore(w, r, audit.Entry{EntityType: "container", EntityID: containerID, EnvironmentID: envID, Details: "op=restore_upload"}, err) {
+			return
+		}
+		if code, ok := sealedRestoreCode(err); ok {
+			response.BadRequestCode(w, r, code)
 			return
 		}
 		switch {
@@ -857,11 +875,15 @@ func (h *Handler) HandleRestoreUpload(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	unlock := sealedUnlockNone
+	if result != nil {
+		unlock = result.sealedUnlock
+	}
 	h.app.AuditLog.Log(r, audit.Entry{
 		Action:        "backup.restore_upload",
 		EntityType:    "container",
 		EntityID:      containerID,
-		Details:       "uploaded container backup archive restored",
+		Details:       "uploaded container backup archive restored" + sealedUnlockDetail(unlock),
 		EnvironmentID: envID,
 	})
 

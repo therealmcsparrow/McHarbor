@@ -130,7 +130,11 @@ What these reports never read or print:
   policies adds no table. It also lists the external secret sources and a section named
   **References to removed secret sources**: each stack, container or workflow whose saved
   `ext://` reference names a source that was removed or renamed, with why. It prints names and
-  ids only; an unreadable list prints nothing rather than "none".
+  ids only; an unreadable list prints nothing rather than "none". Its operational section
+  **Sealed volumes per environment** gives each environment's number of sealed secret volumes and
+  their at-rest mode (plain or TPM-protected folder); it reads volume flags and the storage mode
+  (`/api/volumes`, `/api/secrets/sealed-storage/{env}`), never a file name or content, and shows the
+  mode as "Not readable" without `secrets.sealed_storage.manage`.
 - **Webhook Delivery** prints an endpoint as scheme and host only. It never prints the path,
   the query string, the signing secret, the payload or the response body.
 - **Instance Disaster Recovery Readiness** never calls the export download or the key-file

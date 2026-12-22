@@ -62,6 +62,50 @@ convention carry a date only.
 
 ### Changed
 - `settings/system/encryption/README.md` — "Limits": a value embedded in a JSON cell is re-encrypted when the plugin declares it; undeclared or disabled-plugin values are still counted and still hold a retiring key.
+## 2026-12-21 23:10 — McHarbor 2026.12.03 — Sealed secret mounts: TPM file clean-up and host requirement
+
+### Changed
+- `secrets/README.md` — TPM mode deletes a removed volume's folder, and while the folder is mounted removes sealed volumes unmounted for an hour and the folders no volume binds; a stack left down longer gets its volume back at its next deploy through McHarbor. Agent setup needs systemd 252 or later.
+
+## 2026-12-21 21:30 — McHarbor 2026.12.03 — Sealed secret mounts: one sealed root per host
+
+### Changed
+- `secrets/README.md` — the TPM folder is only `/var/lib/mcharbor-sealed` (mode change, setup and verify), because the setup names its unlock and mount lines for one sealed root per host; setup shows the folder instead of asking for it.
+- `api/endpoints/secrets.md` — setup and the mode change accept only `/var/lib/mcharbor-sealed` as the root.
+- `cli/reference/mcharbor_secrets_sealed-storage.md`, `mcharbor_secrets_sealed-storage_setup.md` — `--root` accepts only `/var/lib/mcharbor-sealed`.
+
+## 2026-12-21 19:50 — McHarbor 2026.12.03 — Sealed secret mounts: review fixes
+
+### Added
+- `secrets/README.md` — "Moving to another environment" (sealed volumes are never copied; a standalone container with one is not moved) and "What sealing does not cover" (deploy rights are close to host root; host root and the Docker socket are out of scope).
+- `secrets/README.md` — dataset-wide storage snapshots carry sealed volumes unencrypted in plain mode; the TPM folder is confined to `/var/lib/mcharbor-sealed` or one folder below it for the mode change too, and a folder set up elsewhere has to be moved; the TPM clear step runs the pinned helper image.
+- `environments/migrate/README.md` — sealed volumes in the stack and not-moved lists, and the new warning row.
+
+### Changed
+- `secrets/README.md` — restoring with the stored backup key needs `secrets.mount.view` and a step-up window; the audit row names the unlock path and a refusal is `backup.restore_sealed_denied`.
+- `api/endpoints/backups.md` — the run restore and the upload restore name the sealed fields and the stored-key check; `api/endpoints/secrets.md` — the sealed-storage `PUT` root confinement.
+
+## 2026-12-21 19:10 — McHarbor 2026.12.03 — Sealed storage: TPM setup through the agent
+
+### Added
+- `secrets/README.md` — "Setting up TPM encryption through the agent": the button, what setup does and refuses, Verify and its three states.
+- `api/endpoints/secrets.md` — `POST /api/secrets/sealed-storage/{env}/setup` and `/verify`.
+- `cli/README.md` and `cli/reference/` — `secrets sealed-storage setup` and `verify`.
+
+### Changed
+- `secrets/README.md` no longer says the setup and the verified state are not built.
+
+## 2026-12-21 18:40 — McHarbor 2026.12.03 — Sealed secret mounts: pages, API, CLI and report
+
+### Added
+- `secrets/README.md` — new page: what sealed means, viewing the files, the unprivileged shell, encrypted backups and the backup passphrase, the TPM-protected folder, the three permission keys, the CLI commands and the report section. Linked from the documentation index.
+- `api/endpoints/secrets.md` — six endpoints (sealed files and content, backup key read and set, sealed storage read and set), the three keys `secrets.mount.view`, `secrets.backup_key.manage` and `secrets.sealed_storage.manage`, and the two request bodies.
+- `cli/README.md` — a row for `secrets mount`, `secrets backup-key` and `secrets sealed-storage`, saying which of them an API key is refused.
+- `reporting/reports/README.md` — the Secrets Hygiene report's "Sealed volumes per environment" section and the two reads behind it.
+- `cli/reference/` — pages for `secrets mount`, `secrets backup-key` and `secrets sealed-storage`, and the `secrets` index, generated with `mcharbor docs markdown`.
+
+### Changed
+- `secrets/README.md` states what is not built yet: setting up the TPM folder from the panel and showing the agent's verified state.
 
 ## 2026-12-21 01:55 — McHarbor 2026.12.03 — CLI: log queries, top-level tls, availability list, dangling secret references
 

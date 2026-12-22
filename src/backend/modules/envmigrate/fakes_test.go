@@ -28,6 +28,8 @@ import (
 type fakeVol struct {
 	files, bytes int64
 	labels       map[string]string
+	// opts marks a volume created with driver options, as a TPM-mode sealed volume is.
+	opts bool
 }
 
 // fakeStack is a compose stack the fake hosts run: its record's environment, and per host whether
@@ -412,7 +414,7 @@ func (w *world) Inventory(_ context.Context, envID string) (HostInventory, error
 	}
 	inv.Containers = append(inv.Containers, w.extra[envID]...)
 	for n, v := range w.volumes[envID] {
-		inv.Volumes[n] = VolumeInfo{Name: n, Driver: "local", Labels: v.labels}
+		inv.Volumes[n] = VolumeInfo{Name: n, Driver: "local", Labels: v.labels, HasOptions: v.opts}
 	}
 	for n, p := range w.networks[envID] {
 		inv.Networks[n] = p

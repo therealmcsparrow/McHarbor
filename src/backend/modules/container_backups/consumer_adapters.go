@@ -56,12 +56,20 @@ func (r workflowRunner) RunPlan(ctx context.Context, planID string) (any, error)
 
 // Restore replays a completed run into its container.
 func (r workflowRunner) Restore(ctx context.Context, runID string, input backupc.RestoreInput) (any, error) {
+	return r.ready().Restore(ctx, runID, workflowRestoreInput(input))
+}
+
+// workflowRestoreInput skips sealed volumes: a workflow has no one to type their passphrase and no
+// caller to vouch for the stored key, and the next deploy rematerialises them from the vault, so
+// the other layers still restore instead of the whole run failing.
+func workflowRestoreInput(input backupc.RestoreInput) RestoreBackupInput {
 	authorized := input.SelfHostAuthorized
-	return r.ready().Restore(ctx, runID, RestoreBackupInput{
+	return RestoreBackupInput{
 		SecretKey:              input.SecretKey,
 		RestoreItems:           input.RestoreItems,
 		WorkflowSelfAuthorized: &authorized,
-	})
+		SkipSealed:             true,
+	}
 }
 
 // ListPlans lists the plans of an environment, narrowed to containerID when set.

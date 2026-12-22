@@ -62,9 +62,9 @@ func (h *Handler) canRevealSecrets(r *http.Request, envID string) bool {
 
 // guardSecretPath answers the request itself when p reaches into the secret
 // mount and the caller may not reveal secrets, and audits the attempt either
-// way. A true return means the handler may continue. It runs guardProtectedPath
-// first, so every file-browser route that calls it also keeps McHarbor's own
-// database, keys and secrets out of reach.
+// way. A true return means the handler may continue. It runs guardPath first,
+// so every file-browser route that calls it also keeps McHarbor's own database,
+// keys and secrets out of reach, and a sealed mount needs mount.view and sudo.
 //
 // Both outcomes are logged at warning: a permitted read is still a plaintext
 // credential leaving the vault, and the reveal endpoint records its successes
@@ -72,10 +72,12 @@ func (h *Handler) canRevealSecrets(r *http.Request, envID string) bool {
 func (h *Handler) guardSecretPath(
 	w http.ResponseWriter, r *http.Request, envID, id, action, p string,
 ) bool {
-	if !h.guardProtectedPath(w, r, envID, id, action, p) {
+	allowed, sealed := h.guardPath(w, r, envID, id, action, p)
+	if !allowed {
 		return false
 	}
-	if !isSecretPath(p) {
+	// A sealed mount was already let through on mount.view and sudo; reveal is not its gate.
+	if sealed || !isSecretPath(p) {
 		return true
 	}
 	if !h.canRevealSecrets(r, envID) {

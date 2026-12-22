@@ -82,6 +82,7 @@ cookies.txt
 !/scripts/release/
 !/scripts/rbac/
 !/scripts/ha/
+!/scripts/sealed-storage/
 !/scripts/dependencies/
 /scripts/development/output/
 !/scripts/compute/

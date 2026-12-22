@@ -9,6 +9,7 @@ import type { VolumeInfo } from '@core/types/docker';
 import { isProtectedVolume } from '@core/utils/protection';
 import type { BatchAction } from '@resources/layout/table-page/types';
 import { Badge } from '@resources/components/ui/Badge';
+import { SealedVolumeBadge } from '@resources/components/secrets/SealedVolumeBadge';
 import { Button } from '@resources/components/ui/Button';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@resources/components/ui/Tooltip';
 import { formatDate } from '@resources/utils/format';
@@ -33,6 +34,7 @@ export function useVolumesPageConfig(
         cell: ({ row }) => (
           <div className="flex min-w-0 items-center gap-2">
             <span className="truncate font-medium">{row.original.Name}</span>
+            {row.original.sealed && <SealedVolumeBadge />}
             {isProtectedVolume(row.original) && (
               <Tooltip>
                 <TooltipTrigger asChild>

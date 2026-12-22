@@ -393,7 +393,7 @@ func buildSecretsHygiene(b *buildCtx) []Section {
 
 	op := section(Operational, "Vault inventory")
 	op.Blocks = append(op.Blocks, secretInventoryTable(f))
-	out = append(out, op)
+	out = append(out, op, sealedSection(snap))
 	return out
 }
 

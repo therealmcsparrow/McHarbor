@@ -81,7 +81,8 @@
       "swarm": "Charge Swarm",
       "devices": "Utilise des périphériques de l'hôte",
       "mcharbor": "McHarbor ou son agent",
-      "compose_unmanaged": "Projet Compose que McHarbor ne gère pas"
+      "compose_unmanaged": "Projet Compose que McHarbor ne gère pas",
+      "sealed_secret_volume": "Monte un volume de secrets scellé : redéployez-le sur le nouvel hôte depuis le coffre"
     },
     "severity": {
       "blocking": "Bloquant",
@@ -109,7 +110,8 @@
       "stack_not_running": "Cette stack ne tourne pas sur l'ancien hôte",
       "docker_socket": "Ce conteneur monte un socket Docker ; une fois déplacé, il pilote Docker sur le nouvel hôte",
       "copy_exceeds_timeout": "Cette copie prendrait plus longtemps que l'étape la plus longue qu'une exécution autorise ; elle peut être interrompue",
-      "data_root_move_running": "Un déplacement de la racine de données est en cours pour cette charge ; attendez sa fin, puis planifiez à nouveau"
+      "data_root_move_running": "Un déplacement de la racine de données est en cours pour cette charge ; attendez sa fin, puis planifiez à nouveau",
+      "sealed_volume_rematerialised": "Ce volume de secrets scellé n'est pas copié ; déployer la pile sur le nouvel hôte le recrée depuis le coffre"
     }
   },
   "run": {

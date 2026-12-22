@@ -4,6 +4,8 @@
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ContainerInspect } from '@core/types/docker';
+import { SealedMountsPanel } from '@resources/components/secrets/SealedMountsPanel';
+import { sealedOwnersOf } from '@resources/utils/sealed';
 import type { EditFormData, HealthcheckConfig } from '../../types/edit-form';
 import { EnvironmentConfigSection, EnvironmentImageSection, EnvironmentVariablesSection } from './EnvironmentSections';
 import { EnvironmentConsoleSection, EnvironmentLogOptionsSection } from './EnvironmentRuntimeSections';
@@ -71,8 +73,15 @@ export function EnvironmentTab({ container, editing, editData, onFieldChange }: 
     [editData?.healthcheck, onFieldChange],
   );
 
+  const sealedOwners = sealedOwnersOf(container.Mounts);
+
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      {sealedOwners.length > 0 && (
+        <div className="lg:col-span-2">
+          <SealedMountsPanel owners={sealedOwners} />
+        </div>
+      )}
       {editing && <EnvironmentImageSection t={t} image={editData?.image ?? ''} onFieldChange={onFieldChange} />}
       <EnvironmentVariablesSection
         t={t}

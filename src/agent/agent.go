@@ -447,7 +447,7 @@ func (a *Agent) Connect(ctx context.Context) error {
 			HostIP:        primaryOutboundIP(ctx),
 			DockerVersion: dockerVersion,
 			InstallKind:   detectInstallKind(),
-			Capabilities:  append(append(agentCapabilities(), runtimeCaps...), dataRootCapabilities(runtime.GOOS)...),
+			Capabilities:  append(append(append(agentCapabilities(), runtimeCaps...), dataRootCapabilities(runtime.GOOS)...), sealedStorageCapabilities()...),
 			DataRootHello: a.dataRootHello(),
 			TLSMode:       a.tlsMode(wsURL),
 			TransferURL:   a.transferAdvertiseURL(),
@@ -972,6 +972,15 @@ func (a *Agent) Connect(ctx context.Context) error {
 				continue
 			}
 			go a.handleHostServiceRequest(ctx, conn, msg.ID, *msg.HostService)
+
+		// Sealed secret storage: set up the TPM-unlocked root, or report its state. Native Linux
+		// agents only; a setup runs for minutes, so each request gets its own goroutine, bounded
+		// by the script and query timeouts.
+		case MsgSealedStorageSetup, MsgSealedStorageStatus:
+			if msg.SealedStorage == nil {
+				continue
+			}
+			go a.handleSealedStorageRequest(ctx, conn, msg.Type, msg.ID, *msg.SealedStorage)
 
 		// Podman on this host: an allow-listed libpod call, or a quadlet unit file.
 		// goroutine lifecycle: each is bounded by its own timeout (30 s, 10 min for kube play).

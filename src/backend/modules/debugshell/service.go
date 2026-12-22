@@ -143,7 +143,7 @@ func (s *Service) Install(ctx context.Context, req InstallRequest) (*Session, er
 	if existing != nil {
 		sess.Arch, sess.BusyboxDigest, sess.SizeBytes = existing.Arch, existing.BusyboxDigest, existing.SizeBytes
 	} else {
-		shell, err := hasShell(ctx, cli, info.ID)
+		shell, err := hasShell(ctx, cli, info)
 		if err != nil {
 			return nil, fmt.Errorf("probing %s for a shell: %w", info.ID, err)
 		}
@@ -413,6 +413,8 @@ func (s *Service) remove(ctx context.Context, sessionID string, trigger Trigger)
 	if info.State == nil || !info.State.Running {
 		return s.finish(ctx, sess, trigger, "container_not_running")
 	}
+	// Root on purpose, sealed or not: a fixed rm of the 0:0 directory McHarbor installed, which the
+	// unprivileged user cannot remove; it runs no caller input and reads nothing.
 	code, err := runDetached(ctx, cli, sess.ContainerID, "0", []string{sess.Path, "rm", "-rf", InstallDir})
 	if err != nil {
 		return s.fail(ctx, sess, trigger, err)

@@ -11,8 +11,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/api/types/system"
 	"github.com/moby/moby/client"
+
+	"github.com/therealmcsparrow/mcharbor/core/docker"
 )
 
 // dockerAPI is the whole of the Docker surface the debug shell touches. It has no
@@ -75,6 +78,15 @@ func runDetached(ctx context.Context, cli dockerAPI, containerID, user string, c
 	}
 }
 
+// probeUser is the user the shell probe runs as: the image's own on a plain container, and the
+// unprivileged user on one that mounts a sealed volume, so a probe is never a root exec there.
+func probeUser(info container.InspectResponse) string {
+	if len(docker.SealedMountDestinations(info)) > 0 {
+		return docker.UnprivilegedExecUser
+	}
+	return ""
+}
+
 // missingExecutable recognises the runtime's refusal to start a binary that is not
 // in the image, which on a detached exec arrives as the start error itself.
 func missingExecutable(err error) bool {
@@ -87,8 +99,8 @@ func missingExecutable(err error) bool {
 
 // hasShell probes for /bin/sh with a detached exec. A container that has one is
 // refused, because installing a binary it does not need is a change with no benefit.
-func hasShell(ctx context.Context, cli dockerAPI, containerID string) (bool, error) {
-	code, err := runDetached(ctx, cli, containerID, "", []string{"/bin/sh", "-c", ":"})
+func hasShell(ctx context.Context, cli dockerAPI, info container.InspectResponse) (bool, error) {
+	code, err := runDetached(ctx, cli, info.ID, probeUser(info), []string{"/bin/sh", "-c", ":"})
 	if err != nil {
 		if missingExecutable(err) {
 			return false, nil

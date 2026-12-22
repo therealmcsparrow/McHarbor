@@ -305,7 +305,18 @@ func (s *Service) Create(ctx context.Context, envID string, req CreateRequest) (
 			s.forgetExternalApprovals(context.WithoutCancel(ctx), approvalID)
 		}
 	}()
-	resolvedEnv, secretMount, err := s.prepareSecrets(ctx, cli, envID, secretOwner, approvalID, req.Image, req.Env, req.SecretFileMode)
+	// The owner is an id minted here, not the name, so a container that later takes this name
+	// cannot claim the volume. A definition mounting anyone else's sealed volume is refused
+	// before anything is written.
+	volumeOwner := volumeOwnerOf(nil, req.SecretFileMode)
+	if err := s.checkSealedHostConfig(ctx, cli, volumeOwner, req.HostConfig); err != nil {
+		return container.CreateResponse{}, err
+	}
+	at, err := sealedAtRest(ctx, envID)
+	if err != nil {
+		return container.CreateResponse{}, err
+	}
+	resolvedEnv, secretMount, err := s.prepareSecrets(ctx, cli, envID, secretOwner, volumeOwner, approvalID, req.Image, req.Env, req.SecretFileMode, at)
 	if err != nil {
 		return container.CreateResponse{}, err
 	}
@@ -318,6 +329,8 @@ func (s *Service) Create(ctx context.Context, envID string, req CreateRequest) (
 		}
 		req.Labels[secretRefsLabel] = encoded
 	}
+	// The owner label is McHarbor's to write: a request cannot name another container's volume.
+	delete(req.Labels, secretOwnerLabel)
 	if secretMount != nil {
 		if req.HostConfig == nil {
 			req.HostConfig = &container.HostConfig{}
@@ -330,6 +343,7 @@ func (s *Service) Create(ctx context.Context, envID string, req CreateRequest) (
 			req.Labels = map[string]string{}
 		}
 		req.Labels[secretFileModeLabel] = "true"
+		req.Labels[secretOwnerLabel] = volumeOwner
 	}
 
 	config := &container.Config{
@@ -832,6 +846,17 @@ func (s *Service) recreate(ctx context.Context, envID, id string, req RecreateRe
 	if refs := captureSecretRefs(req.Env); len(refs) > 0 {
 		secretRefs = refs
 	}
+	// The sealed volume is owned by an id kept on the container, never by its name. Every sealed
+	// volume the replacement would mount is checked before anything is written or stopped.
+	volumeOwner := volumeOwnerOf(labels, fileMode)
+	previousOwner := labels[secretOwnerLabel]
+	if err := s.checkReplacementSealed(ctx, cli, info, req, imageName, mounts, volumeOwner); err != nil {
+		return container.CreateResponse{}, err
+	}
+	at, err := sealedAtRest(ctx, envID)
+	if err != nil {
+		return container.CreateResponse{}, err
+	}
 	var secretMount *mount.Mount
 	secretEnv := req.Env
 	if secretEnv == nil && len(secretRefs) > 0 && info.Config != nil {
@@ -851,7 +876,7 @@ func (s *Service) recreate(ctx context.Context, envID, id string, req RecreateRe
 			s.bindExternalApprovals(ctx, selfApprovalID(envID), info.ID)
 		}
 		// The container being replaced holds the approvals; they move to the new id below.
-		resolvedEnv, m, resolveErr := s.prepareSecrets(ctx, cli, envID, secretOwner, info.ID, imageName, secretEnv, fileMode)
+		resolvedEnv, m, resolveErr := s.prepareSecrets(ctx, cli, envID, secretOwner, volumeOwner, info.ID, imageName, secretEnv, fileMode, at)
 		if resolveErr != nil {
 			return container.CreateResponse{}, resolveErr
 		}
@@ -975,9 +1000,11 @@ func (s *Service) recreate(ctx context.Context, envID, id string, req RecreateRe
 	hc.Mounts = withoutSecretMount(hc.Mounts)
 	delete(labels, secretFileModeLabel)
 	delete(labels, secretRefsLabel)
+	delete(labels, secretOwnerLabel)
 	if secretMount != nil {
 		hc.Mounts = append(hc.Mounts, *secretMount)
 		labels[secretFileModeLabel] = "true"
+		labels[secretOwnerLabel] = volumeOwner
 	}
 	if encoded := encodeSecretRefs(secretRefs); encoded != "" {
 		labels[secretRefsLabel] = encoded
@@ -1021,8 +1048,10 @@ func (s *Service) recreate(ctx context.Context, envID, id string, req RecreateRe
 	// Only once the old container is gone is the volume detached and actually
 	// removable. Leaving it would leave the credentials readable on the host
 	// after the operator asked for file mode to be turned off.
-	if !fileMode {
-		if err := docker.RemoveSecretVolume(ctx, cli, secretOwner); err != nil {
+	// A container built before the owner label keyed its volume by name; the first file-mode
+	// recreate moves it to an id, so the old volume and its secrets go once the old container does.
+	if stale := staleSecretOwner(fileMode, previousOwner, volumeOwner, secretOwner); stale != "" {
+		if err := docker.RemoveSecretVolume(ctx, cli, stale, sealedDeleteImage(cli)); err != nil {
 			slog.Warn("containers: failed to remove secret volume after recreate", "error", err, "container", secretOwner)
 		}
 	}
@@ -1925,11 +1954,16 @@ func (s *Service) DetectShells(ctx context.Context, envID, id string) ([]ShellRe
 	ctx, cancel := context.WithTimeout(ctx, docker.CallTimeout)
 	defer cancel()
 
+	user, id, err := backgroundExecUser(ctx, cli, id)
+	if err != nil {
+		return nil, err
+	}
+
 	shells := []string{"/bin/bash", "/bin/sh", "/bin/zsh"}
 	results := make([]ShellResult, 0, len(shells))
 
 	for _, shell := range shells {
-		available := s.probeShell(ctx, cli, id, shell)
+		available := s.probeShell(ctx, cli, id, shell, user)
 		results = append(results, ShellResult{
 			Shell:     shell,
 			Available: available,
@@ -1939,12 +1973,13 @@ func (s *Service) DetectShells(ctx context.Context, envID, id string) ([]ShellRe
 	return results, nil
 }
 
-// probeShell tests if a shell is available in the container by running a quick exec.
-func (s *Service) probeShell(ctx context.Context, cli *client.Client, containerID, shell string) bool {
+// probeShell tests if a shell is available in the container by running a quick exec as user.
+func (s *Service) probeShell(ctx context.Context, cli *client.Client, containerID, shell, user string) bool {
 	execConfig := client.ExecCreateOptions{
 		Cmd:          []string{shell, "-c", "echo ok"},
 		AttachStdout: true,
 		AttachStderr: true,
+		User:         user,
 	}
 
 	execResp, err := cli.ExecCreate(ctx, containerID, execConfig)
@@ -1996,15 +2031,26 @@ func (s *Service) ListFiles(ctx context.Context, envID, id, dirPath string) ([]F
 		return nil, err
 	}
 
+	// On a sealed container ls runs as the unprivileged user; a directory it cannot read falls back
+	// to the archive copy, which the handler gates, never to a root exec.
+	user, id, err := backgroundExecUser(ctx, cli, id)
+	if err != nil {
+		return nil, err
+	}
+
 	if s.pool.IsAgentEnvContext(ctx, envID) {
 		// Agent: use detached exec + CopyFromContainer for the output file.
 		// This works through standard HTTP (RoundTrip) without requiring
 		// the agent exec protocol.
-		return s.listFilesViaDetachedExec(ctx, envID, id, dirPath)
+		entries, err := s.listFilesViaDetachedExec(ctx, envID, id, dirPath, user)
+		if err == nil || user == "" {
+			return entries, err
+		}
+		return s.listFilesViaCopy(ctx, cli, id, dirPath)
 	}
 
 	// Local/direct: try exec-based listing first (fast)
-	entries, err := s.listFilesViaExec(ctx, cli, id, dirPath)
+	entries, err := s.listFilesViaExec(ctx, cli, id, dirPath, user)
 	if err == nil {
 		return entries, nil
 	}
@@ -2013,10 +2059,11 @@ func (s *Service) ListFiles(ctx context.Context, envID, id, dirPath string) ([]F
 	return s.listFilesViaCopy(ctx, cli, id, dirPath)
 }
 
-// listFilesViaDetachedExec runs ls -la as a detached exec, writes output to a
+// listFilesViaDetachedExec runs ls -la as a detached exec under user, writes output to a
 // temp file, then retrieves it via CopyFromContainer. All steps use standard
-// HTTP through RoundTrip, so this works with any agent version.
-func (s *Service) listFilesViaDetachedExec(ctx context.Context, envID, id, dirPath string) ([]FileEntry, error) {
+// HTTP through RoundTrip, so this works with any agent version. With a user set (a
+// sealed container) a failed ls is an error, so the caller falls back to the gated copy.
+func (s *Service) listFilesViaDetachedExec(ctx context.Context, envID, id, dirPath, user string) ([]FileEntry, error) {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 
@@ -2029,7 +2076,8 @@ func (s *Service) listFilesViaDetachedExec(ctx context.Context, envID, id, dirPa
 
 	// Create exec that writes ls output to a temp file
 	execResp, err := cli.ExecCreate(ctx, id, client.ExecCreateOptions{
-		Cmd: []string{"/bin/sh", "-c", fmt.Sprintf("ls -la %s > %s 2>&1", shellQuote(dirPath), tmpFile)},
+		Cmd:  []string{"/bin/sh", "-c", fmt.Sprintf("ls -la %s > %s 2>&1", shellQuote(dirPath), tmpFile)},
+		User: user,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("exec create: %w", err)
@@ -2041,12 +2089,14 @@ func (s *Service) listFilesViaDetachedExec(ctx context.Context, envID, id, dirPa
 	}
 
 	// Poll until exec finishes
+	exitCode := 0
 	for {
 		inspect, err := cli.ExecInspect(ctx, execResp.ID, client.ExecInspectOptions{})
 		if err != nil {
 			return nil, fmt.Errorf("exec inspect: %w", err)
 		}
 		if !inspect.Running {
+			exitCode = inspect.ExitCode
 			break
 		}
 		select {
@@ -2085,7 +2135,8 @@ func (s *Service) listFilesViaDetachedExec(ctx context.Context, envID, id, dirPa
 		cleanCtx, cleanCancel := context.WithTimeout(cleanupCtxBase, 5*time.Second)
 		defer cleanCancel()
 		cleanExec, cerr := cli.ExecCreate(cleanCtx, id, client.ExecCreateOptions{
-			Cmd: []string{"/bin/sh", "-c", "rm -f " + tmpFile},
+			Cmd:  []string{"/bin/sh", "-c", "rm -f " + tmpFile},
+			User: user,
 		})
 		if cerr == nil {
 			if _, err := cli.ExecStart(cleanCtx, cleanExec.ID, client.ExecStartOptions{Detach: true}); err != nil {
@@ -2093,6 +2144,10 @@ func (s *Service) listFilesViaDetachedExec(ctx context.Context, envID, id, dirPa
 			}
 		}
 	}()
+
+	if user != "" && exitCode != 0 {
+		return nil, fmt.Errorf("ls as %s exited with code %d", user, exitCode)
+	}
 
 	return parseLsOutput(string(data), dirPath), nil
 }
@@ -2105,8 +2160,8 @@ func stripAnsi(s string) string {
 	return ansiRegex.ReplaceAllString(s, "")
 }
 
-// listFilesViaExec runs ls -la inside the container and parses the output.
-func (s *Service) listFilesViaExec(ctx context.Context, cli *client.Client, id, dirPath string) ([]FileEntry, error) {
+// listFilesViaExec runs ls -la inside the container as user and parses the output.
+func (s *Service) listFilesViaExec(ctx context.Context, cli *client.Client, id, dirPath, user string) ([]FileEntry, error) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 
@@ -2114,6 +2169,7 @@ func (s *Service) listFilesViaExec(ctx context.Context, cli *client.Client, id, 
 		Cmd:          []string{"/bin/sh", "-c", "ls -la " + shellQuote(dirPath)},
 		AttachStdout: true,
 		AttachStderr: true,
+		User:         user,
 	})
 	if err != nil {
 		return nil, err
@@ -2304,14 +2360,18 @@ func (s *Service) DetectServices(ctx context.Context, envID, id string) (Contain
 	var output string
 	var err error
 
+	cli, cErr := s.getClient(ctx, envID)
+	if cErr != nil {
+		return empty, cErr
+	}
+	user, id, uErr := backgroundExecUser(ctx, cli, id)
+	if uErr != nil {
+		return empty, uErr
+	}
 	if s.pool.IsAgentEnvContext(ctx, envID) {
-		output, err = s.execViaDetached(ctx, envID, id, cmd)
+		output, err = s.execViaDetached(ctx, envID, id, cmd, user)
 	} else {
-		cli, cErr := s.getClient(ctx, envID)
-		if cErr != nil {
-			return empty, cErr
-		}
-		output, err = s.execViaAttach(ctx, cli, id, cmd)
+		output, err = s.execViaAttach(ctx, cli, id, cmd, user)
 	}
 	if err != nil {
 		return empty, err
@@ -2320,8 +2380,8 @@ func (s *Service) DetectServices(ctx context.Context, envID, id string) (Contain
 	return parseServicesOutput(output), nil
 }
 
-// execViaAttach runs a command inside a container using attached exec (local environments).
-func (s *Service) execViaAttach(ctx context.Context, cli *client.Client, id, cmd string) (string, error) {
+// execViaAttach runs a command inside a container as user using attached exec (local environments).
+func (s *Service) execViaAttach(ctx context.Context, cli *client.Client, id, cmd, user string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 
@@ -2329,6 +2389,7 @@ func (s *Service) execViaAttach(ctx context.Context, cli *client.Client, id, cmd
 		Cmd:          []string{"/bin/sh", "-c", cmd},
 		AttachStdout: true,
 		AttachStderr: true,
+		User:         user,
 	})
 	if err != nil {
 		return "", fmt.Errorf("exec create: %w", err)
@@ -2358,8 +2419,8 @@ func (s *Service) execViaAttach(ctx context.Context, cli *client.Client, id, cmd
 	return stdout.String(), nil
 }
 
-// execViaDetached runs a command via detached exec + CopyFromContainer (for agent environments).
-func (s *Service) execViaDetached(ctx context.Context, envID, id, cmd string) (string, error) {
+// execViaDetached runs a command as user via detached exec + CopyFromContainer (for agent environments).
+func (s *Service) execViaDetached(ctx context.Context, envID, id, cmd, user string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 
@@ -2371,7 +2432,8 @@ func (s *Service) execViaDetached(ctx context.Context, envID, id, cmd string) (s
 	tmpFile := fmt.Sprintf("/tmp/.mcharbor-svc-%d", time.Now().UnixNano())
 
 	execResp, err := cli.ExecCreate(ctx, id, client.ExecCreateOptions{
-		Cmd: []string{"/bin/sh", "-c", fmt.Sprintf("%s > %s 2>&1", cmd, tmpFile)},
+		Cmd:  []string{"/bin/sh", "-c", fmt.Sprintf("%s > %s 2>&1", cmd, tmpFile)},
+		User: user,
 	})
 	if err != nil {
 		return "", fmt.Errorf("exec create: %w", err)
@@ -2421,7 +2483,8 @@ func (s *Service) execViaDetached(ctx context.Context, envID, id, cmd string) (s
 		cleanCtx, cleanCancel := context.WithTimeout(cleanupCtxBase, 5*time.Second)
 		defer cleanCancel()
 		cleanExec, cerr := cli.ExecCreate(cleanCtx, id, client.ExecCreateOptions{
-			Cmd: []string{"/bin/sh", "-c", "rm -f " + tmpFile},
+			Cmd:  []string{"/bin/sh", "-c", "rm -f " + tmpFile},
+			User: user,
 		})
 		if cerr == nil {
 			if _, err := cli.ExecStart(cleanCtx, cleanExec.ID, client.ExecStartOptions{Detach: true}); err != nil {
@@ -2837,14 +2900,18 @@ func (s *Service) Prune(ctx context.Context, envID string) (container.PruneRepor
 // Returns stdout output and any error.
 func (s *Service) execCommand(ctx context.Context, envID, id string, cmd []string) (string, error) {
 	shellCmd := strings.Join(cmd, " ")
-	if s.pool.IsAgentEnvContext(ctx, envID) {
-		return s.execViaDetached(ctx, envID, id, shellCmd)
-	}
 	cli, err := s.getClient(ctx, envID)
 	if err != nil {
 		return "", err
 	}
-	return s.execViaAttach(ctx, cli, id, shellCmd)
+	user, id, err := backgroundExecUser(ctx, cli, id)
+	if err != nil {
+		return "", err
+	}
+	if s.pool.IsAgentEnvContext(ctx, envID) {
+		return s.execViaDetached(ctx, envID, id, shellCmd, user)
+	}
+	return s.execViaAttach(ctx, cli, id, shellCmd, user)
 }
 
 // copyContentToContainer writes content as a single file into a container using CopyToContainer.
@@ -3361,13 +3428,15 @@ const secretFileModeLabel = "com.mcharbor.secret-files" //nolint:gosec // G101 f
 // the value goes into a read-only volume at /run/secrets instead, and the
 // environment carries `<VAR>_FILE` pointing at it.
 //
-// Returns the environment to set and, in file mode, the mount to add.
+// Returns the environment to set and, in file mode, the mount to add. The volume is owned by
+// volumeOwner, an id, while owner (the name) still keys the vault references.
 func (s *Service) prepareSecrets(
 	ctx context.Context,
 	cli *client.Client,
-	envID, owner, approvalID, image string,
+	envID, owner, volumeOwner, approvalID, image string,
 	env []string,
 	fileMode bool,
+	at docker.AtRest,
 ) ([]string, *mount.Mount, error) {
 	if s.resolver == nil || len(env) == 0 {
 		return env, nil, nil
@@ -3420,10 +3489,12 @@ func (s *Service) prepareSecrets(
 		return resolvedEnv, nil, nil
 	}
 
-	volumeName, err := docker.MaterialiseSecretVolume(ctx, cli, owner, image, plan.Files)
+	at = withClearHelperImage(ctx, cli, at)
+	volumeName, err := docker.MaterialiseSecretVolume(ctx, cli, volumeOwner, image, plan.Files, at)
 	if err != nil {
 		return nil, nil, err
 	}
+	clearRematerialiseMark(ctx, envID, volumeName)
 	slog.Info("container secrets delivered as files",
 		"container", owner, "volume", volumeName, "variables", plan.Replaced)
 

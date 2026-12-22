@@ -81,7 +81,8 @@
       "swarm": "Swarm-Workload",
       "devices": "Nutzt Host-Geräte",
       "mcharbor": "McHarbor oder sein Agent",
-      "compose_unmanaged": "Compose-Projekt, das McHarbor nicht verwaltet"
+      "compose_unmanaged": "Compose-Projekt, das McHarbor nicht verwaltet",
+      "sealed_secret_volume": "Bindet ein versiegeltes Geheimnis-Volume ein: auf dem neuen Host aus dem Tresor neu bereitstellen"
     },
     "severity": {
       "blocking": "Blockierend",
@@ -109,7 +110,8 @@
       "stack_not_running": "Dieser Stack läuft auf dem alten Host nicht",
       "docker_socket": "Dieser Container bindet einen Docker-Socket ein; umgezogen steuert er Docker auf dem neuen Host",
       "copy_exceeds_timeout": "Diese Kopie würde länger dauern als der längste Schritt, den ein Lauf erlaubt; sie kann abgebrochen werden",
-      "data_root_move_running": "Für diese Arbeitslast läuft eine Verschiebung des Datenverzeichnisses; warte, bis sie beendet ist, und plane erneut"
+      "data_root_move_running": "Für diese Arbeitslast läuft eine Verschiebung des Datenverzeichnisses; warte, bis sie beendet ist, und plane erneut",
+      "sealed_volume_rematerialised": "Dieses versiegelte Geheimnis-Volume wird nicht kopiert; das Bereitstellen des Stacks auf dem neuen Host erstellt es aus dem Tresor neu"
     }
   },
   "run": {

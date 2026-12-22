@@ -48,6 +48,10 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
       {
         titleKey: 'whatsNew.2026_12_03.signedRequests.title',
         descriptionKey: 'whatsNew.2026_12_03.signedRequests.description',
+        },
+        {
+        titleKey: 'whatsNew.2026_12_03.sealedMounts.title',
+        descriptionKey: 'whatsNew.2026_12_03.sealedMounts.description',
       },
     ];
   }

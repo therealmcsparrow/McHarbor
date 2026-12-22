@@ -22,12 +22,13 @@ describe('getReleaseItems', () => {
       'whatsNew.2026_12_03.statusSources.title',
       'whatsNew.2026_12_03.templateDeploy.title',
       'whatsNew.2026_12_03.signedRequests.title',
+      'whatsNew.2026_12_03.sealedMounts.title',
     ]);
     const previous = getReleaseItems('2026.12.02').map((item) => item.titleKey);
     expect(previous.length).toBeGreaterThan(0);
     expect(
       previous.some((key) =>
-        /alertsAcknowledge|principalApiKeys|approveOnBehalf|secretPolicy|leakScan|statusSources|templateDeploy|signedRequests/.test(
+        /alertsAcknowledge|principalApiKeys|approveOnBehalf|secretPolicy|leakScan|statusSources|templateDeploy|signedRequests|sealedMounts/.test(
           key,
         ),
       ),

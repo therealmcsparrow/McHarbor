@@ -16,8 +16,11 @@ import {
   TerminalFullscreenButton,
   useTerminalFullscreen,
 } from '@resources/components/TerminalFullscreen';
+import { SealedShellControls } from './SealedShellControls';
+import { sealedOwnersOf } from '@resources/utils/sealed';
 import { DebugShellDialog } from '../DebugShellDialog';
 import { useDebugShellAttach, type DebugShellSession } from '../../hooks/useDebugShell';
+import { useContainer } from '../../hooks/useContainers';
 import { useContainerHostSelfGate } from '../../hooks/useHostSelfGate';
 
 type TerminalTabProps = {
@@ -29,6 +32,8 @@ type TerminalTabProps = {
 export function TerminalTab({ containerId, isRunning, active }: TerminalTabProps) {
   const { t } = useTranslation('containers');
   const gate = useContainerHostSelfGate(containerId);
+  const { data: inspected } = useContainer(containerId);
+  const sealed = sealedOwnersOf(inspected?.Mounts).length > 0;
   const [shell, setShell] = useState('');
   const [userPreset, setUserPreset] = useState(USER_PRESET_DEFAULT);
   const [customUser, setCustomUser] = useState('');
@@ -114,6 +119,9 @@ export function TerminalTab({ containerId, isRunning, active }: TerminalTabProps
         >
           <IconBug className="h-4 w-4" /> {t('debugShell.button')}
         </Button>
+        {sealed && (
+          <SealedShellControls disabled={connected || !active} onRootShell={() => void connect({ root: true })} />
+        )}
         {connected && <span className="text-xs text-success">{t('terminal.connected')}</span>}
         {connected && debugSession && (
           <span className="text-xs text-warning">

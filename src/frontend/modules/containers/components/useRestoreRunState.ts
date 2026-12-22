@@ -36,6 +36,9 @@ export function useRestoreRunState(
   const setModeFor = (key: string, mode: BackupSelectionMode) =>
     setRestoreModes((current) => ({ ...current, [key]: mode }));
   const [restoreRunId, setRestoreRunId] = useState<string | null>(null);
+  // The passphrase typed for sealed volumes lives in this state only; closing or switching the run wipes it.
+  const [sealedPassphrase, setSealedPassphrase] = useState('');
+  const [skipSealed, setSkipSealed] = useState(false);
 
   const runId = run?.id;
   const resetKey = `${runId ?? ''}|${initialSecretKey}`;
@@ -47,6 +50,8 @@ export function useRestoreRunState(
       setRestoreSelectedItems([]);
       setRestoreModes({});
       setRestoreRunId(null);
+      setSealedPassphrase('');
+      setSkipSealed(false);
     }
   }
 
@@ -65,13 +70,17 @@ export function useRestoreRunState(
 
   const filesystemItem = restoreOptions?.items.find((item) => item.type === 'filesystem');
   const configItem = restoreOptions?.items.find((item) => item.type === 'config');
-  const mountItems = restoreOptions?.items.filter((item) => item.type === 'mount') ?? [];
+  const allMountItems = restoreOptions?.items.filter((item) => item.type === 'mount') ?? [];
+  const sealedItems = allMountItems.filter((item) => item.sealed);
+  const mountItems = allMountItems.filter((item) => !item.sealed);
   const imageAndLogItems = restoreOptions?.items.filter((item) => item.type === 'image' || item.type === 'logs') ?? [];
 
+  // A sealed mount is restored whole, so its key counts as a full layer unless the restore skips it.
   const layerKeys = [
     ...(filesystemItem ? ['filesystem'] : []),
     ...(configItem ? ['config'] : []),
     ...mountItems.map((item) => item.key),
+    ...(skipSealed ? [] : sealedItems.map((item) => item.key)),
   ];
   const allFull = layerKeys.every((key) => modeFor(key) === 'full');
   // Layers left on full still restore completely in a mixed selection; layers
@@ -84,6 +93,8 @@ export function useRestoreRunState(
     setRestoreRunId(null);
     setRestoreSecretKey('');
     setRestoreSelectedItems([]);
+    setSealedPassphrase('');
+    setSkipSealed(false);
   }
 
   function toggleRestoreItem(key: string, checked: boolean) {
@@ -103,6 +114,8 @@ export function useRestoreRunState(
         id: run.id,
         secretKey: restoreSecretKey,
         restoreItems: itemsToSend,
+        sealedPassphrase: skipSealed ? undefined : sealedPassphrase,
+        skipSealed,
       },
       {
         onSuccess: (newRun) => {
@@ -133,6 +146,11 @@ export function useRestoreRunState(
     filesystemItem,
     configItem,
     mountItems,
+    sealedItems,
+    sealedPassphrase,
+    setSealedPassphrase,
+    skipSealed,
+    setSkipSealed,
     imageAndLogItems,
     allFull,
     closeRestoreDialog,

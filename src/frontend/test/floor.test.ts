@@ -534,6 +534,19 @@ const FLOOR: Record<string, number> = {
   'modules/security/components/governance/ApprovalRequestCard.cancelled.test.tsx': 1,
   'modules/settings/components/CreateChannelDialog.links.test.tsx': 1,
   'modules/security/components/CreateProviderDialog.links.test.tsx': 1,
+  'core/auth/sealedSecretsPermission.test.ts': 3,
+  'resources/components/secrets/ViewSealedFilesDialog.test.tsx': 3,
+  'resources/components/secrets/SealedStoragePanel.test.tsx': 3,
+  'resources/components/secrets/BackupKeyPanel.test.tsx': 3,
+  'modules/containers/components/tabs/SealedShellControls.test.tsx': 3,
+  'modules/containers/components/BackupSelectionOptionRow.sealed.test.tsx': 2,
+  'modules/containers/components/RestoreSealedFields.test.tsx': 2,
+  'resources/utils/sealed.test.ts': 3,
+  'resources/components/secrets/SealedStorageSetup.test.tsx': 5,
+  'resources/hooks/useStepUp.toast.test.tsx': 2,
+  'modules/containers/components/useRestoreRunState.sealed.test.tsx': 3,
+  'modules/containers/components/tabs/TerminalTab.sealed.test.tsx': 2,
+  'resources/hooks/sealedMutationsGc.test.tsx': 3,
 };
 
 function countTests(source: string): number {

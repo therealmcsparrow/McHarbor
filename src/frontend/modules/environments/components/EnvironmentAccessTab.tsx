@@ -4,6 +4,7 @@
 import { useTranslation } from 'react-i18next';
 import { ErrorState } from '@resources/components/ui/ErrorState';
 import { Spinner } from '@resources/components/ui/Spinner';
+import { SealedStoragePanel } from '@resources/components/secrets/SealedStoragePanel';
 import { useEnvironmentAccess } from '../hooks/useEnvironmentAccess';
 import { EnvironmentAccessCredentials } from './EnvironmentAccessCredentials';
 import { EnvironmentAccessHostCard } from './EnvironmentAccessHostCard';
@@ -48,6 +49,8 @@ export function EnvironmentAccessTab({ envId }: EnvironmentAccessTabProps) {
         canSave={state.canSave}
         onSave={state.handleSave}
       />
+
+      <SealedStoragePanel envId={envId} />
     </div>
   );
 }

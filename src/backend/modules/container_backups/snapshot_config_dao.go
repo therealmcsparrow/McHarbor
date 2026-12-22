@@ -633,8 +633,9 @@ func (s *Service) resolveSnapshotTargets(ctx context.Context, plan *BackupPlan, 
 	// declared without a Source are skipped; the plugin's Capability
 	// reply will tell the admin which volumes are snapshot-capable.
 	out := make([]string, 0, len(plan.SelectedMounts))
+	// A sealed mount is never frozen: it is captured live and sealed instead.
 	for _, m := range plan.SelectedMounts {
-		if m != "" {
+		if m != "" && !plan.sealedMounts[m] {
 			out = append(out, m)
 		}
 	}
