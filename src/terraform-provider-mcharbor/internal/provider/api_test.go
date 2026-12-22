@@ -19,7 +19,7 @@ func testClient(t *testing.T, handler http.HandlerFunc) *client.Client {
 	t.Helper()
 	srv := httptest.NewServer(handler)
 	t.Cleanup(srv.Close)
-	c, err := newClient(srv.URL, "mh_test_key", false, "test")
+	c, err := newClient(srv.URL, "mh_test_key", "", false, "test")
 	if err != nil {
 		t.Fatalf("newClient: %v", err)
 	}

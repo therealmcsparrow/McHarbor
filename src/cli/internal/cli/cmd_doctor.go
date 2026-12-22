@@ -78,6 +78,9 @@ func runDoctor(cmd *cobra.Command, g *globals) []check {
 	default:
 		add("credential", "ok", "from the "+map[string]string{"keyring": "OS keyring", "file": "credentials file"}[t.KeySource], 0)
 	}
+	if t.SigningSecret != "" {
+		add("signing", "ok", "requests are signed with MCHARBOR_SIGNING_SECRET", 0)
+	}
 	if t.Insecure {
 		add("tls", "warn", "certificate verification is off for this context", 0)
 	}

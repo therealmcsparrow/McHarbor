@@ -59,6 +59,7 @@ func (s *Service) Rotate(ctx context.Context, old *APIKey) (*CreateAPIKeyResult,
 	expires := rotatedExpiry(old, nowT)
 	id := xid.New().String()
 	var children []string
+	var signingSecret string
 
 	err = inTx(ctx, s.db, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx, `UPDATE api_keys SET is_active = 0, updated_at = ? WHERE id = ? AND is_active = 1`, now, old.ID)
@@ -73,18 +74,28 @@ func (s *Service) Rotate(ctx context.Context, old *APIKey) (*CreateAPIKeyResult,
 		}
 		// The allow-list is carried over from the stored column, not the decoded view, so a
 		// corrupt list fails the rotation instead of producing an unrestricted key.
+		// A signed key stays signed, with a new signing secret: a rotation is usually a
+		// suspected leak, and the old secret may have leaked with the key.
 		var rawCIDRs string
-		if err := tx.QueryRowContext(ctx, `SELECT allowed_cidrs FROM api_keys WHERE id = ?`, old.ID).Scan(&rawCIDRs); err != nil {
+		var signed bool
+		if err := tx.QueryRowContext(ctx, `SELECT allowed_cidrs, require_signed FROM api_keys WHERE id = ?`, old.ID).Scan(&rawCIDRs, &signed); err != nil {
 			return fmt.Errorf("reading rotated key allow-list: %w", err)
 		}
 		allow, err := ParseAllowList(rawCIDRs)
 		if err != nil {
 			return err
 		}
-		if err := insertKeyRow(ctx, tx, &keyRow{
+		row := keyRow{
 			id: id, userID: old.UserID, name: old.Name, hash: hash, display: display,
 			scopes: old.Scopes, cidrs: allow.Strings(), expiresAt: expires, now: now,
-		}); err != nil {
+		}
+		if signed {
+			if signingSecret, row.sealedSecret, err = s.mintSigningSecret(); err != nil {
+				return err
+			}
+			row.requireSigned = true
+		}
+		if err := insertKeyRow(ctx, tx, &row); err != nil {
 			return err
 		}
 		if err := replaceRoles(ctx, tx, id, roleIDs, now); err != nil {
@@ -96,7 +107,12 @@ func (s *Service) Rotate(ctx context.Context, old *APIKey) (*CreateAPIKeyResult,
 		return nil, err
 	}
 	s.invalidate(append(children, old.ID))
-	return s.resultFor(ctx, id, plain)
+	result, err := s.resultFor(ctx, id, plain)
+	if err != nil {
+		return nil, err
+	}
+	result.SigningSecret = signingSecret
+	return result, nil
 }
 
 // rotatedExpiry keeps the old key's lifetime rather than its deadline, so a

@@ -325,6 +325,25 @@
     },
     "ephemeral": "Short-lived",
     "ephemeralHint": "Exchanged from another key. It expires within an hour and cannot be edited or rotated.",
+    "signing": {
+      "label": "Require signed requests",
+      "help": "Each request must carry an HMAC signature made with a separate signing secret, a timestamp and a one-time nonce. A leaked key on its own is then refused.",
+      "enableNotice": "A new signing secret is shown once after you save. Requests without a valid signature will be refused.",
+      "disableNotice": "The signing secret is forgotten when you save; the key then works with the Bearer header alone.",
+      "badge": "Signed",
+      "badgeHint": "Requires signed requests",
+      "secretTitle": "Signing secret",
+      "secretWarning": "Copy the signing secret now; it is not shown again. Sign every request made with this key with it.",
+      "copySecret": "Copy signing secret",
+      "secretCopied": "Signing secret copied to clipboard"
+    },
+    "stepUp": {
+      "title": "Confirm it's you",
+      "description": "Saving changes to an API key needs your password or a code from your authenticator app.",
+      "password": "Password",
+      "totp": "Authenticator code",
+      "totpHint": "If your account has two-factor authentication, enter the code instead of your password."
+    },
     "cannotGrant": "You do not hold every permission in this role",
     "grantsCount_one": "{{count}} permission",
     "grantsCount_other": "{{count}} permissions",
@@ -431,7 +450,8 @@
         "revoked": "Revoked",
         "expired": "Expired",
         "owner_invalid": "Owner invalid",
-        "ip_denied": "IP not allowed"
+        "ip_denied": "IP not allowed",
+        "signature_invalid": "Signature refused"
       }
     },
     "deleted": "Deleted"

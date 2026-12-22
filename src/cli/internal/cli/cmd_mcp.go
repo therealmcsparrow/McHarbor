@@ -47,6 +47,12 @@ func addMCPCommands(root *cobra.Command, g *globals) {
 				return nil
 			}
 			emitf(g.stdout, "Endpoint: %s\n", endpoint)
+			if a.target.SigningSecret != "" {
+				// A client with fixed headers cannot sign each request; the local proxy does.
+				emitln(g.stdout, "This key requires signed requests. Run `mcharbor mcp proxy`, then:")
+				emitf(g.stdout, "claude mcp add --transport http mcharbor http://127.0.0.1:8765%s\n", mcpPath)
+				return nil
+			}
 			emitf(g.stdout, "claude mcp add --transport http mcharbor %s --header \"Authorization: Bearer <api-key>\"\n", endpoint)
 			return nil
 		},
@@ -62,7 +68,7 @@ func addMCPCommands(root *cobra.Command, g *globals) {
 		},
 	}
 
-	mcp.AddCommand(config, status)
+	mcp.AddCommand(config, status, mcpProxyCommand(g))
 	for _, use := range []string{"on", "off", "actions", "approve", "deny"} {
 		mcp.AddCommand(sessionOnlyMCPCommand(use))
 	}

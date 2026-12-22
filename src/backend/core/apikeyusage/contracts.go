@@ -47,12 +47,15 @@ const (
 	// OutcomeIPDenied means a valid key was presented from an address outside
 	// its IP allow-list.
 	OutcomeIPDenied Outcome = "ip_denied"
+	// OutcomeSignatureInvalid means a key that requires signed requests was
+	// presented without a valid, fresh, unreplayed signature.
+	OutcomeSignatureInvalid Outcome = "signature_invalid"
 )
 
-// Valid reports whether o is one of the five recorded outcomes.
+// Valid reports whether o is one of the six recorded outcomes.
 func (o Outcome) Valid() bool {
 	switch o {
-	case OutcomeAccepted, OutcomeRevoked, OutcomeExpired, OutcomeOwnerInvalid, OutcomeIPDenied:
+	case OutcomeAccepted, OutcomeRevoked, OutcomeExpired, OutcomeOwnerInvalid, OutcomeIPDenied, OutcomeSignatureInvalid:
 		return true
 	default:
 		return false

@@ -41,12 +41,18 @@ so it needs every permission the resources you manage require (see the reference
 provider "mcharbor" {
   endpoint = "https://mcharbor.example:8705"
   # api_key = ...            or MCHARBOR_API_KEY
+  # signing_secret = ...     or MCHARBOR_SIGNING_SECRET, for a key that requires signed requests
   # insecure_skip_verify = true   only for the default self-signed certificate
 }
 ```
 
 `endpoint` falls back to `MCHARBOR_ENDPOINT` and `api_key` to `MCHARBOR_API_KEY`. Prefer the
 environment variable for the key, so it never appears in configuration.
+
+A key that **requires signed requests** also needs its signing secret: `signing_secret` (or
+`MCHARBOR_SIGNING_SECRET`), and the provider then HMAC-signs every request it sends. Updating an
+`mcharbor_api_key` resource is accepted only from such a signed key, because an API key cannot
+take the step-up an edit needs; see the McHarbor guide *Signed API requests*.
 
 McHarbor serves HTTPS with a self-signed certificate by default. Either trust its CA on the machine
 running Terraform (preferred) or set `insecure_skip_verify = true`.

@@ -29,7 +29,7 @@ func apiKeyCommand(g *globals) *cobra.Command {
 				return a.c.ApiKeysList(ctx, &client.ApiKeysListParams{})
 			}, []Column{
 				{Header: "ID", Path: "id"}, {Header: "NAME", Path: "name"}, {Header: "OWNER", Path: "username"}, {Header: "PREFIX", Path: "keyPrefix"},
-				{Header: "ACTIVE", Path: "isActive"}, {Header: "EXPIRES", Path: "expiresAt"}, {Header: "LAST USED", Path: "lastUsedAt", Format: age},
+				{Header: "ACTIVE", Path: "isActive"}, {Header: "SIGNED", Path: "requireSignedRequests"}, {Header: "EXPIRES", Path: "expiresAt"}, {Header: "LAST USED", Path: "lastUsedAt", Format: age},
 			})
 		},
 	})
@@ -41,6 +41,7 @@ func apiKeyCommand(g *globals) *cobra.Command {
 	})
 	var scopes, roles, envs, cidrs []string
 	var expires time.Duration
+	var requireSigned bool
 	create := &cobra.Command{
 		Use:   "create <name>",
 		Short: "Create an API key and print it once",
@@ -51,7 +52,7 @@ func apiKeyCommand(g *globals) *cobra.Command {
 				return usageError("give at least one --scope or --role")
 			}
 			input := apiKeyCreateBody{
-				ApiKeysCreateAPIKeyInput: client.ApiKeysCreateAPIKeyInput{Name: args[0], Scopes: nonNilStrings(scopes), RoleIds: nonNilStrings(roles), EnvironmentIds: nonNilStrings(envs)},
+				ApiKeysCreateAPIKeyInput: client.ApiKeysCreateAPIKeyInput{Name: args[0], Scopes: nonNilStrings(scopes), RoleIds: nonNilStrings(roles), EnvironmentIds: nonNilStrings(envs), RequireSignedRequests: requireSigned},
 				AllowedCidrs:             nonNilStrings(cidrs),
 			}
 			if expires > 0 {
@@ -76,6 +77,11 @@ func apiKeyCommand(g *globals) *cobra.Command {
 				return p.Object(v, nil)
 			}
 			emitln(g.stdout, render(lookup(v, "key")))
+			if secret := lookup(v, "signingSecret"); secret != nil {
+				emitln(g.stdout, render(secret))
+				emitf(g.stderr, "Created %s (%s). The key (line 1) and its signing secret (line 2) are shown this once; set MCHARBOR_SIGNING_SECRET to the second.\n", args[0], render(lookup(v, "id")))
+				return nil
+			}
 			emitf(g.stderr, "Created %s (%s). This is the only time the key is shown.\n", args[0], render(lookup(v, "id")))
 			return nil
 		},
@@ -85,6 +91,7 @@ func apiKeyCommand(g *globals) *cobra.Command {
 	create.Flags().StringArrayVar(&envs, "env-scope", nil, "limit the key to this environment id; repeat for more")
 	create.Flags().DurationVar(&expires, "expires-in", 0, "lifetime such as 720h; no expiry when omitted")
 	create.Flags().StringArrayVar(&cidrs, "allow-cidr", nil, "only accept the key from this IPv4/IPv6 address or CIDR; repeat for more, up to 32")
+	create.Flags().BoolVar(&requireSigned, "require-signed", false, "refuse requests that are not signed with the key's signing secret, which is printed once on a second line")
 	k.AddCommand(create)
 	k.AddCommand(apiKeyUpdateCommand(g))
 	k.AddCommand(simpleAction(g, "revoke <id>", "Revoke an API key; anything using it stops working at once", "apiKeysRevoke", Irreversible, "revoke",
@@ -101,7 +108,8 @@ type apiKeyCreateBody struct {
 }
 
 // apiKeyUpdateCommand changes a key's name or IP allow-list; grants stay a UI edit, where the
-// grantable roles are shown.
+// grantable roles are shown. The signing switch is not here: the server lets only a signed-in
+// person (after a step-up) change it, and the CLI holds only keys.
 func apiKeyUpdateCommand(g *globals) *cobra.Command {
 	var name string
 	var cidrs []string
@@ -109,8 +117,10 @@ func apiKeyUpdateCommand(g *globals) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "update <id>",
 		Short: "Rename an API key or replace its IP allow-list",
-		Long:  "update replaces the whole IP allow-list with the --allow-cidr values given; --clear-allow-cidrs lifts the restriction. The key's secret and grants do not change.",
-		Args:  cobra.ExactArgs(1),
+		Long: "update replaces the whole IP allow-list with the --allow-cidr values given; --clear-allow-cidrs lifts the restriction. " +
+			"The key's secret and grants do not change. The server accepts an edit from an API key only when that key signs its " +
+			"own requests (MCHARBOR_SIGNING_SECRET); turning signed requests on or off is done in the web interface.",
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Only what the flags changed is sent: the server leaves an absent field as it is,
 			// and an explicit empty list is how the restriction is lifted.

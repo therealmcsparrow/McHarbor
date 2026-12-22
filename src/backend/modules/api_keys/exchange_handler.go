@@ -96,6 +96,16 @@ func (h *Handler) writeKeyError(w http.ResponseWriter, r *http.Request, err erro
 		response.ConflictCode(w, r, ErrAPIKeyEphemeralImmutable)
 	case errors.Is(err, ErrExchangeTooMany):
 		response.ErrCode(w, r, http.StatusTooManyRequests, ErrAPIKeyExchangeTooMany)
+	case errors.Is(err, ErrSigningUnavailable):
+		response.ErrCode(w, r, http.StatusServiceUnavailable, ErrAPIKeySigningUnavailable)
+	case errors.Is(err, auth.ErrSudoRequired):
+		response.ForbiddenCode(w, r, i18n.ErrSudoRequired)
+	case errors.Is(err, ErrSigningNeedsSession):
+		response.ForbiddenCode(w, r, ErrAPIKeySigningNeedsSession)
+	case errors.Is(err, ErrSigningNeedsSignedCaller):
+		response.ForbiddenCode(w, r, ErrAPIKeySigningNeedsSignedCaller)
+	case errors.Is(err, ErrSigningStateChanged):
+		response.ConflictCode(w, r, ErrAPIKeySigningStateChanged)
 	default:
 		return false
 	}

@@ -45,6 +45,10 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
         titleKey: 'whatsNew.2026_12_03.templateDeploy.title',
         descriptionKey: 'whatsNew.2026_12_03.templateDeploy.description',
       },
+      {
+        titleKey: 'whatsNew.2026_12_03.signedRequests.title',
+        descriptionKey: 'whatsNew.2026_12_03.signedRequests.description',
+      },
     ];
   }
   if (version === '2026.12.02') return get20261202Items();

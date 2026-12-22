@@ -42,5 +42,6 @@ mcharbor mcp [flags]
 
 * [mcharbor](mcharbor.md)	 - Operate McHarbor from a terminal or a CI job
 * [mcharbor mcp config](mcharbor_mcp_config.md)	 - Print the command that adds McHarbor to Claude Code
+* [mcharbor mcp proxy](mcharbor_mcp_proxy.md)	 - Serve a local signing proxy to /api/mcp for MCP clients with a signed key
 * [mcharbor mcp status](mcharbor_mcp_status.md)	 - Whether the MCP endpoint is switched on
 

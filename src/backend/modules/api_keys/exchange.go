@@ -90,6 +90,15 @@ func (s *Service) Exchange(ctx context.Context, parentID string, in *ExchangeAPI
 		id: id, userID: parent.UserID, name: childName(in.Name, parent.Name), hash: hash, display: display,
 		scopes: scopes, cidrs: cidrs, expiresAt: &expiresAt, parentID: parent.ID, ephemeral: true, now: stamp,
 	}
+	// A child of a signed key is signed too, with a secret of its own returned once here, so a
+	// child handed to a less trusted job never holds the parent's secret.
+	var signingSecret string
+	if parent.RequireSignedRequests {
+		if signingSecret, row.sealedSecret, err = s.mintSigningSecret(); err != nil {
+			return nil, err
+		}
+		row.requireSigned = true
+	}
 	err = inTx(ctx, s.db, func(tx *sql.Tx) error {
 		if err := capLiveChildren(ctx, tx, parent.ID, stamp); err != nil {
 			return err
@@ -105,7 +114,12 @@ func (s *Service) Exchange(ctx context.Context, parentID string, in *ExchangeAPI
 	if err != nil {
 		return nil, err
 	}
-	return s.resultFor(ctx, id, plain)
+	result, err := s.resultFor(ctx, id, plain)
+	if err != nil {
+		return nil, err
+	}
+	result.SigningSecret = signingSecret
+	return result, nil
 }
 
 // capLiveChildren enforces MaxLiveChildren inside the transaction that inserts the child. It first

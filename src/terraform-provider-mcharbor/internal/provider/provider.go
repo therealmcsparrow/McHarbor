@@ -29,6 +29,8 @@ const (
 	EnvEndpoint = "MCHARBOR_ENDPOINT"
 	// EnvAPIKey names the API key the provider authenticates with.
 	EnvAPIKey = "MCHARBOR_API_KEY"
+	// EnvSigningSecret names the signing secret of a key that requires signed requests.
+	EnvSigningSecret = "MCHARBOR_SIGNING_SECRET"
 )
 
 // requestTimeout bounds every call, because a wedged instance would otherwise
@@ -42,6 +44,7 @@ type mcharborProvider struct {
 type providerModel struct {
 	Endpoint           types.String `tfsdk:"endpoint"`
 	APIKey             types.String `tfsdk:"api_key"`
+	SigningSecret      types.String `tfsdk:"signing_secret"`
 	InsecureSkipVerify types.Bool   `tfsdk:"insecure_skip_verify"`
 }
 
@@ -70,6 +73,11 @@ func (p *mcharborProvider) Schema(_ context.Context, _ provider.SchemaRequest, r
 				Sensitive:   true,
 				Description: "API key sent as a Bearer token. Falls back to MCHARBOR_API_KEY.",
 			},
+			"signing_secret": schema.StringAttribute{
+				Optional:    true,
+				Sensitive:   true,
+				Description: "Signing secret (mchs_...) of an API key that requires signed requests; every request is then HMAC-signed. Falls back to MCHARBOR_SIGNING_SECRET.",
+			},
 			"insecure_skip_verify": schema.BoolAttribute{
 				Optional:    true,
 				Description: "Accept any TLS certificate. McHarbor ships a self-signed certificate by default; prefer trusting its CA over enabling this.",
@@ -84,7 +92,7 @@ func (p *mcharborProvider) Configure(ctx context.Context, req provider.Configure
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	if cfg.Endpoint.IsUnknown() || cfg.APIKey.IsUnknown() {
+	if cfg.Endpoint.IsUnknown() || cfg.APIKey.IsUnknown() || cfg.SigningSecret.IsUnknown() {
 		return
 	}
 
@@ -100,7 +108,8 @@ func (p *mcharborProvider) Configure(ctx context.Context, req provider.Configure
 		return
 	}
 
-	api, err := newClient(endpoint, apiKey, cfg.InsecureSkipVerify.ValueBool(), p.version)
+	signingSecret := firstNonEmpty(cfg.SigningSecret.ValueString(), os.Getenv(EnvSigningSecret))
+	api, err := newClient(endpoint, apiKey, signingSecret, cfg.InsecureSkipVerify.ValueBool(), p.version)
 	if err != nil {
 		addError(&resp.Diagnostics, "Could not build the McHarbor client", err)
 		return
@@ -144,13 +153,18 @@ func (p *mcharborProvider) DataSources(_ context.Context) []func() datasource.Da
 }
 
 // newClient builds the generated client with bearer auth, a user agent that
-// names the provider version, and the TLS policy the operator chose.
-func newClient(endpoint, apiKey string, insecure bool, version string) (*client.Client, error) {
+// names the provider version, and the TLS policy the operator chose. With a
+// signing secret every request is signed for a key that requires it.
+func newClient(endpoint, apiKey, signingSecret string, insecure bool, version string) (*client.Client, error) {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	if insecure {
 		transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec // operator opt-in for the default self-signed certificate
 	}
-	httpClient := &http.Client{Transport: transport, Timeout: requestTimeout}
+	var rt http.RoundTripper = transport
+	if strings.TrimSpace(signingSecret) != "" {
+		rt = &signingTransport{base: transport, key: apiKey, secret: signingSecret, now: time.Now}
+	}
+	httpClient := &http.Client{Transport: rt, Timeout: requestTimeout}
 
 	return client.NewClient(strings.TrimSuffix(endpoint, "/"),
 		client.WithHTTPClient(httpClient),

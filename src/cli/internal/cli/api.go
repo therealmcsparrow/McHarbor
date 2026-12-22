@@ -65,6 +65,9 @@ func newHTTPClient(t *Target) (*http.Client, error) {
 	}
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.TLSClientConfig = tlsCfg
+	if t.SigningSecret != "" {
+		return &http.Client{Transport: &signingTransport{base: transport, key: t.APIKey, secret: t.SigningSecret, now: time.Now}}, nil
+	}
 	return &http.Client{Transport: transport}, nil
 }
 
@@ -155,7 +158,11 @@ func apiError(op string, resp *http.Response, body []byte) *Error {
 		}
 	}
 	if resp.StatusCode == http.StatusUnauthorized {
-		e.Message += "; check the API key (`mcharbor login` or MCHARBOR_API_KEY)"
+		if strings.HasPrefix(e.ServerCode, "err.api_key.signature_") {
+			e.Message += "; check MCHARBOR_SIGNING_SECRET and the system clock"
+		} else {
+			e.Message += "; check the API key (`mcharbor login` or MCHARBOR_API_KEY)"
+		}
 	}
 	return e
 }

@@ -432,28 +432,29 @@ type AlertsUpdateAlertInput struct {
 
 // ApiKeysAPIKey defines model for ApiKeys.APIKey.
 type ApiKeysAPIKey struct {
-	AgeDays          int                 `json:"ageDays"`
-	AllowedCidrs     []string            `json:"allowedCidrs"`
-	CreatedAt        string              `json:"createdAt"`
-	DeletedAt        *string             `json:"deletedAt,omitempty"`
-	EnvironmentIds   []string            `json:"environmentIds"`
-	EnvironmentNames []string            `json:"environmentNames"`
-	Ephemeral        bool                `json:"ephemeral"`
-	ExpiresAt        *string             `json:"expiresAt,omitempty"`
-	ExpiringSoon     bool                `json:"expiringSoon"`
-	Id               string              `json:"id"`
-	IsActive         bool                `json:"isActive"`
-	KeyPrefix        string              `json:"keyPrefix"`
-	LastUsedAt       *string             `json:"lastUsedAt,omitempty"`
-	Name             string              `json:"name"`
-	ParentId         *string             `json:"parentId,omitempty"`
-	Roles            []ApiKeysAPIKeyRole `json:"roles"`
-	RotationDue      bool                `json:"rotationDue"`
-	Scopes           []string            `json:"scopes"`
-	Status           string              `json:"status"`
-	UpdatedAt        string              `json:"updatedAt"`
-	UserId           string              `json:"userId"`
-	Username         string              `json:"username"`
+	AgeDays               int                 `json:"ageDays"`
+	AllowedCidrs          []string            `json:"allowedCidrs"`
+	CreatedAt             string              `json:"createdAt"`
+	DeletedAt             *string             `json:"deletedAt,omitempty"`
+	EnvironmentIds        []string            `json:"environmentIds"`
+	EnvironmentNames      []string            `json:"environmentNames"`
+	Ephemeral             bool                `json:"ephemeral"`
+	ExpiresAt             *string             `json:"expiresAt,omitempty"`
+	ExpiringSoon          bool                `json:"expiringSoon"`
+	Id                    string              `json:"id"`
+	IsActive              bool                `json:"isActive"`
+	KeyPrefix             string              `json:"keyPrefix"`
+	LastUsedAt            *string             `json:"lastUsedAt,omitempty"`
+	Name                  string              `json:"name"`
+	ParentId              *string             `json:"parentId,omitempty"`
+	RequireSignedRequests bool                `json:"requireSignedRequests"`
+	Roles                 []ApiKeysAPIKeyRole `json:"roles"`
+	RotationDue           bool                `json:"rotationDue"`
+	Scopes                []string            `json:"scopes"`
+	Status                string              `json:"status"`
+	UpdatedAt             string              `json:"updatedAt"`
+	UserId                string              `json:"userId"`
+	Username              string              `json:"username"`
 }
 
 // ApiKeysAPIKeyDetail defines model for ApiKeys.APIKeyDetail.
@@ -477,6 +478,7 @@ type ApiKeysAPIKeyDetail struct {
 	LastUsedAt            *string                          `json:"lastUsedAt,omitempty"`
 	Name                  string                           `json:"name"`
 	ParentId              *string                          `json:"parentId,omitempty"`
+	RequireSignedRequests bool                             `json:"requireSignedRequests"`
 	RoleDetails           []ApiKeysAPIKeyRoleDetail        `json:"roleDetails"`
 	Roles                 []ApiKeysAPIKeyRole              `json:"roles"`
 	RotationDue           bool                             `json:"rotationDue"`
@@ -509,39 +511,42 @@ type ApiKeysAPIKeyRoleDetail struct {
 
 // ApiKeysCreateAPIKeyInput defines model for ApiKeys.CreateAPIKeyInput.
 type ApiKeysCreateAPIKeyInput struct {
-	AllowedCidrs   []string `json:"allowedCidrs"`
-	EnvironmentIds []string `json:"environmentIds"`
-	ExpiresAt      *string  `json:"expiresAt,omitempty"`
-	Name           string   `json:"name"`
-	RoleIds        []string `json:"roleIds"`
-	Scopes         []string `json:"scopes"`
+	AllowedCidrs          []string `json:"allowedCidrs"`
+	EnvironmentIds        []string `json:"environmentIds"`
+	ExpiresAt             *string  `json:"expiresAt,omitempty"`
+	Name                  string   `json:"name"`
+	RequireSignedRequests bool     `json:"requireSignedRequests"`
+	RoleIds               []string `json:"roleIds"`
+	Scopes                []string `json:"scopes"`
 }
 
 // ApiKeysCreateAPIKeyResult defines model for ApiKeys.CreateAPIKeyResult.
 type ApiKeysCreateAPIKeyResult struct {
-	AgeDays          int                 `json:"ageDays"`
-	AllowedCidrs     []string            `json:"allowedCidrs"`
-	CreatedAt        string              `json:"createdAt"`
-	DeletedAt        *string             `json:"deletedAt,omitempty"`
-	EnvironmentIds   []string            `json:"environmentIds"`
-	EnvironmentNames []string            `json:"environmentNames"`
-	Ephemeral        bool                `json:"ephemeral"`
-	ExpiresAt        *string             `json:"expiresAt,omitempty"`
-	ExpiringSoon     bool                `json:"expiringSoon"`
-	Id               string              `json:"id"`
-	IsActive         bool                `json:"isActive"`
-	Key              string              `json:"key"`
-	KeyPrefix        string              `json:"keyPrefix"`
-	LastUsedAt       *string             `json:"lastUsedAt,omitempty"`
-	Name             string              `json:"name"`
-	ParentId         *string             `json:"parentId,omitempty"`
-	Roles            []ApiKeysAPIKeyRole `json:"roles"`
-	RotationDue      bool                `json:"rotationDue"`
-	Scopes           []string            `json:"scopes"`
-	Status           string              `json:"status"`
-	UpdatedAt        string              `json:"updatedAt"`
-	UserId           string              `json:"userId"`
-	Username         string              `json:"username"`
+	AgeDays               int                 `json:"ageDays"`
+	AllowedCidrs          []string            `json:"allowedCidrs"`
+	CreatedAt             string              `json:"createdAt"`
+	DeletedAt             *string             `json:"deletedAt,omitempty"`
+	EnvironmentIds        []string            `json:"environmentIds"`
+	EnvironmentNames      []string            `json:"environmentNames"`
+	Ephemeral             bool                `json:"ephemeral"`
+	ExpiresAt             *string             `json:"expiresAt,omitempty"`
+	ExpiringSoon          bool                `json:"expiringSoon"`
+	Id                    string              `json:"id"`
+	IsActive              bool                `json:"isActive"`
+	Key                   string              `json:"key"`
+	KeyPrefix             string              `json:"keyPrefix"`
+	LastUsedAt            *string             `json:"lastUsedAt,omitempty"`
+	Name                  string              `json:"name"`
+	ParentId              *string             `json:"parentId,omitempty"`
+	RequireSignedRequests bool                `json:"requireSignedRequests"`
+	Roles                 []ApiKeysAPIKeyRole `json:"roles"`
+	RotationDue           bool                `json:"rotationDue"`
+	Scopes                []string            `json:"scopes"`
+	SigningSecret         *string             `json:"signingSecret,omitempty"`
+	Status                string              `json:"status"`
+	UpdatedAt             string              `json:"updatedAt"`
+	UserId                string              `json:"userId"`
+	Username              string              `json:"username"`
 }
 
 // ApiKeysExchangeAPIKeyInput defines model for ApiKeys.ExchangeAPIKeyInput.
@@ -556,11 +561,40 @@ type ApiKeysExchangeAPIKeyInput struct {
 
 // ApiKeysUpdateAPIKeyInput defines model for ApiKeys.UpdateAPIKeyInput.
 type ApiKeysUpdateAPIKeyInput struct {
-	AllowedCidrs   []string `json:"allowedCidrs"`
-	EnvironmentIds []string `json:"environmentIds"`
-	Name           *string  `json:"name,omitempty"`
-	RoleIds        []string `json:"roleIds"`
-	Scopes         []string `json:"scopes"`
+	AllowedCidrs          []string `json:"allowedCidrs"`
+	EnvironmentIds        []string `json:"environmentIds"`
+	Name                  *string  `json:"name,omitempty"`
+	RequireSignedRequests *bool    `json:"requireSignedRequests,omitempty"`
+	RoleIds               []string `json:"roleIds"`
+	Scopes                []string `json:"scopes"`
+}
+
+// ApiKeysUpdateAPIKeyResult defines model for ApiKeys.UpdateAPIKeyResult.
+type ApiKeysUpdateAPIKeyResult struct {
+	AgeDays               int                 `json:"ageDays"`
+	AllowedCidrs          []string            `json:"allowedCidrs"`
+	CreatedAt             string              `json:"createdAt"`
+	DeletedAt             *string             `json:"deletedAt,omitempty"`
+	EnvironmentIds        []string            `json:"environmentIds"`
+	EnvironmentNames      []string            `json:"environmentNames"`
+	Ephemeral             bool                `json:"ephemeral"`
+	ExpiresAt             *string             `json:"expiresAt,omitempty"`
+	ExpiringSoon          bool                `json:"expiringSoon"`
+	Id                    string              `json:"id"`
+	IsActive              bool                `json:"isActive"`
+	KeyPrefix             string              `json:"keyPrefix"`
+	LastUsedAt            *string             `json:"lastUsedAt,omitempty"`
+	Name                  string              `json:"name"`
+	ParentId              *string             `json:"parentId,omitempty"`
+	RequireSignedRequests bool                `json:"requireSignedRequests"`
+	Roles                 []ApiKeysAPIKeyRole `json:"roles"`
+	RotationDue           bool                `json:"rotationDue"`
+	Scopes                []string            `json:"scopes"`
+	SigningSecret         *string             `json:"signingSecret,omitempty"`
+	Status                string              `json:"status"`
+	UpdatedAt             string              `json:"updatedAt"`
+	UserId                string              `json:"userId"`
+	Username              string              `json:"username"`
 }
 
 // ApprovalsCategoryInfo defines model for Approvals.CategoryInfo.
@@ -84771,9 +84805,9 @@ type ApiKeysUpdateResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *struct {
-		Data    *ApiKeysAPIKey `json:"data,omitempty"`
-		Message *string        `json:"message,omitempty"`
-		Success bool           `json:"success"`
+		Data    *ApiKeysUpdateAPIKeyResult `json:"data,omitempty"`
+		Message *string                    `json:"message,omitempty"`
+		Success bool                       `json:"success"`
 	}
 	JSON400 *BadRequest
 	JSON401 *Unauthorized
@@ -129024,9 +129058,9 @@ func ParseApiKeysUpdateResponse(rsp *http.Response) (*ApiKeysUpdateResponse, err
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
-			Data    *ApiKeysAPIKey `json:"data,omitempty"`
-			Message *string        `json:"message,omitempty"`
-			Success bool           `json:"success"`
+			Data    *ApiKeysUpdateAPIKeyResult `json:"data,omitempty"`
+			Message *string                    `json:"message,omitempty"`
+			Success bool                       `json:"success"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err

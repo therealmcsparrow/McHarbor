@@ -72,6 +72,9 @@ var extraColumns = []Rule{
 	{Table: "secret_source_copies", Keys: []string{"source_id", "ref"}, Value: "value"},
 	// Host-owned plugin config: is_secret rows hold a sealed value, the rest plaintext.
 	{Table: "plugin_config", Keys: []string{"origin", "key"}, Value: "value_enc"},
+	// API-key signing secrets, sealed whole by the api_keys module; a key without signing
+	// stores '', which the sweep's sealed-prefix filter leaves alone.
+	{Table: "api_keys", Keys: []string{"id"}, Value: "signing_secret"},
 }
 
 // jsonMapColumns hold a JSON object whose secret fields are sealed per key.

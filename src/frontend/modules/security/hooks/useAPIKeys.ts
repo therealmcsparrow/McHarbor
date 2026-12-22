@@ -32,6 +32,8 @@ export type APIKey = {
   /** Set on a short-lived key minted through POST /api-keys/exchange. */
   parentId: string | null;
   ephemeral: boolean;
+  /** Refuses Bearer-only requests: each must be HMAC-signed with the key's signing secret. */
+  requireSignedRequests: boolean;
   expiresAt: string | null;
   lastUsedAt: string | null;
   isActive: boolean;
@@ -77,6 +79,19 @@ export type APIKeyDetail = APIKey & {
 
 export type CreateAPIKeyResult = APIKey & {
   key: string;
+  /** Present only when the key requires signed requests; shown once. */
+  signingSecret?: string;
+};
+
+/** The edited key, with the new signing secret when this edit turned signing on. */
+export type UpdateAPIKeyResult = APIKey & {
+  signingSecret?: string;
+};
+
+/** What the one-time reveal dialog can show: a new key, a new signing secret, or both. */
+export type APIKeySecrets = APIKey & {
+  key?: string;
+  signingSecret?: string;
 };
 
 export type APIKeyGrantInput = {
@@ -139,8 +154,10 @@ export function useCreateAPIKey(principalId?: string) {
   const path = principalId ? `/users/${encodeURIComponent(principalId)}/api-keys` : '/api-keys';
 
   return useMutation({
-    mutationFn: (body: { name: string; expiresAt?: string } & APIKeyGrantInput) =>
+    mutationFn: (body: { name: string; expiresAt?: string; requireSignedRequests: boolean } & APIKeyGrantInput) =>
       api.post<CreateAPIKeyResult>(path, body).then(assertSuccess),
+    // The result carries the key and signing secret in plaintext; drop it from the cache at once.
+    gcTime: 0,
     meta: { success: () => t('toast.keyCreated') },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['api-keys'] });
@@ -153,8 +170,15 @@ export function useUpdateAPIKey() {
   const { t } = useTranslation('security');
 
   return useMutation({
-    mutationFn: ({ id, body }: { id: string; body: { name?: string } & APIKeyGrantInput }) =>
-      api.patch<APIKey>(`/api-keys/${id}`, body).then(assertSuccess),
+    mutationFn: ({
+      id,
+      body,
+    }: {
+      id: string;
+      body: { name?: string; requireSignedRequests?: boolean } & APIKeyGrantInput;
+    }) => api.patch<UpdateAPIKeyResult>(`/api-keys/${id}`, body).then(assertSuccess),
+    // May carry a new signing secret; never kept in the mutation cache.
+    gcTime: 0,
     meta: { success: () => t('toast.keyUpdated') },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['api-keys'] });
@@ -181,6 +205,8 @@ export function useRotateAPIKey() {
 
   return useMutation({
     mutationFn: (id: string) => api.post<CreateAPIKeyResult>(`/api-keys/${id}/rotate`).then(assertSuccess),
+    // Carries the new key and signing secret; never kept in the mutation cache.
+    gcTime: 0,
     meta: { success: () => t('governance.apiKeys.rotated') },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['api-keys'] });

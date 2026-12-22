@@ -325,6 +325,25 @@
     },
     "ephemeral": "Kortlevend",
     "ephemeralHint": "Ingewisseld uit een andere sleutel. Verloopt binnen een uur en kan niet worden bewerkt of geroteerd.",
+    "signing": {
+      "label": "Ondertekende verzoeken vereisen",
+      "help": "Elk verzoek moet een HMAC-handtekening bevatten, gemaakt met een apart ondertekeningsgeheim, een tijdstempel en een eenmalige nonce. Een uitgelekte sleutel alleen wordt dan geweigerd.",
+      "enableNotice": "Na het opslaan wordt eenmalig een nieuw ondertekeningsgeheim getoond. Verzoeken zonder geldige handtekening worden geweigerd.",
+      "disableNotice": "Het ondertekeningsgeheim wordt bij het opslaan vergeten; de sleutel werkt dan alleen met de Bearer-header.",
+      "badge": "Ondertekend",
+      "badgeHint": "Vereist ondertekende verzoeken",
+      "secretTitle": "Ondertekeningsgeheim",
+      "secretWarning": "Kopieer het ondertekeningsgeheim nu; het wordt niet opnieuw getoond. Onderteken er elk verzoek met deze sleutel mee.",
+      "copySecret": "Ondertekeningsgeheim kopiëren",
+      "secretCopied": "Ondertekeningsgeheim gekopieerd naar het klembord"
+    },
+    "stepUp": {
+      "title": "Bevestig dat u het bent",
+      "description": "Voor het opslaan van wijzigingen aan een API-sleutel is uw wachtwoord of een code uit uw authenticator-app nodig.",
+      "password": "Wachtwoord",
+      "totp": "Authenticatorcode",
+      "totpHint": "Heeft uw account tweestapsverificatie, voer dan de code in in plaats van uw wachtwoord."
+    },
     "cannotGrant": "U heeft niet alle permissies van deze rol",
     "grantsCount_one": "{{count}} permissie",
     "grantsCount_other": "{{count}} permissies",
@@ -431,7 +450,8 @@
         "revoked": "Ingetrokken",
         "expired": "Verlopen",
         "owner_invalid": "Eigenaar ongeldig",
-        "ip_denied": "IP niet toegestaan"
+        "ip_denied": "IP niet toegestaan",
+        "signature_invalid": "Handtekening geweigerd"
       }
     },
     "deleted": "Verwijderd"

@@ -10,13 +10,7 @@ import { ConfirmDialog } from '@resources/components/ui/ConfirmDialog';
 import { EmptyState } from '@resources/components/ui/EmptyState';
 import { TablePage } from '@resources/layout/TablePage';
 import type { SearchMode } from '@resources/utils/search-filter';
-import {
-  useAPIKeys,
-  useDeleteAPIKey,
-  useRevokeAPIKey,
-  type APIKey,
-  type CreateAPIKeyResult,
-} from '../hooks/useAPIKeys';
+import { useAPIKeys, useDeleteAPIKey, useRevokeAPIKey, type APIKey, type APIKeySecrets } from '../hooks/useAPIKeys';
 import { APIKeyFormDialog } from './APIKeyFormDialog';
 import { APIKeyTokenDialog } from './APIKeyTokenDialog';
 import { CLIDownloadDialog } from './CLIDownloadDialog';
@@ -35,7 +29,7 @@ export function APIKeysTab() {
   const [cliOpen, setCliOpen] = useState(false);
   const [editing, setEditing] = useState<APIKey | null>(null);
   const [pending, setPending] = useState<PendingAction | null>(null);
-  const [createdKey, setCreatedKey] = useState<CreateAPIKeyResult | null>(null);
+  const [createdKey, setCreatedKey] = useState<APIKeySecrets | null>(null);
   const [query, setQuery] = useState('');
   const [searchMode, setSearchMode] = useState<SearchMode>('contains');
   const revokeKey = useRevokeAPIKey();

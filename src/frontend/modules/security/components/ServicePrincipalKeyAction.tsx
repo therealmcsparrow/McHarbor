@@ -9,7 +9,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@resources/components/u
 import { TooltipFocusTarget } from '@resources/components/ui/TooltipFocusTarget';
 import { PERM } from '@core/auth/permissionKeys';
 import { usePermission } from '@core/auth/usePermission';
-import type { CreateAPIKeyResult } from '../hooks/useAPIKeys';
+import type { APIKeySecrets } from '../hooks/useAPIKeys';
 import { APIKeyFormDialog } from './APIKeyFormDialog';
 import { APIKeyTokenDialog } from './APIKeyTokenDialog';
 
@@ -29,7 +29,7 @@ type ServicePrincipalKeyActionProps = {
 export function ServicePrincipalKeyAction({ userId }: ServicePrincipalKeyActionProps) {
   const { t } = useTranslation('security');
   const [formOpen, setFormOpen] = useState(false);
-  const [created, setCreated] = useState<CreateAPIKeyResult | null>(null);
+  const [created, setCreated] = useState<APIKeySecrets | null>(null);
   const canManageKeys = usePermission(PERM.API_KEYS_MANAGE);
   const canManageUsers = usePermission(PERM.USERS_MANAGE);
   const allowed = canManageKeys && canManageUsers;

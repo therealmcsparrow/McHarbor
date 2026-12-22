@@ -38,6 +38,7 @@ const existing: APIKey = {
   allowedCidrs: ['10.0.0.0/8', '2001:db8::/32'],
   parentId: null,
   ephemeral: false,
+  requireSignedRequests: false,
   expiresAt: null,
   lastUsedAt: null,
   isActive: true,
@@ -46,6 +47,14 @@ const existing: APIKey = {
   status: 'active',
   deletedAt: null,
 };
+
+const sudoCalls = vi.fn();
+
+/** Types the step-up password an edit needs, then saves. */
+async function confirmAndSave(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByLabelText('Password'), 'correct horse');
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+}
 
 async function pickRole(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole('button', { name: 'Roles' }));
@@ -61,6 +70,13 @@ describe('APIKeyFormDialog IP allow-list', () => {
     bodies.mockReset();
     grantPermissions(['api_keys.manage']);
     server.use(http.get('*/api/api-keys/options', () => HttpResponse.json({ success: true, data: options })));
+    sudoCalls.mockReset();
+    server.use(
+      http.post('*/api/auth/sudo', async ({ request }) => {
+        sudoCalls(await request.json());
+        return HttpResponse.json({ success: true, data: { expiresAt: '2026-01-01T00:05:00Z', expiresIn: 300 } });
+      }),
+    );
   });
 
   it('sends one entry per line on create', async () => {
@@ -97,7 +113,7 @@ describe('APIKeyFormDialog IP allow-list', () => {
       <APIKeyFormDialog open onOpenChange={() => undefined} existing={existing} onCreated={() => undefined} />,
     );
     expect(screen.getByLabelText('IP allow-list')).toHaveValue('10.0.0.0/8\n2001:db8::/32');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await confirmAndSave(user);
 
     await waitFor(() => expect(bodies).toHaveBeenCalledTimes(1));
     expect(bodies).toHaveBeenCalledWith(expect.objectContaining({ allowedCidrs: ['10.0.0.0/8', '2001:db8::/32'] }));
@@ -129,6 +145,7 @@ describe('APIKeyFormDialog IP allow-list', () => {
     await user.paste([...entries, '10.0.0.0/24'].join('\n'));
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText('Password'), 'pw');
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
 
@@ -143,21 +160,24 @@ describe('APIKeyFormDialog IP allow-list', () => {
     await user.type(field, '10.0.0.0/8{Enter}::/0');
 
     expect(await screen.findByText(/matches every address/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Password'), 'pw');
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
 
   it('keeps the dialog open when the server refuses an entry', async () => {
+    const patched = vi.fn();
     server.use(
-      http.patch('*/api/api-keys/k1', () =>
-        HttpResponse.json(
+      http.patch('*/api/api-keys/k1', () => {
+        patched();
+        return HttpResponse.json(
           {
             success: false,
             error: 'An IP allow-list entry is not a valid IP address or CIDR',
             code: 'err.api_key.cidr_invalid',
           },
           { status: 400 },
-        ),
-      ),
+        );
+      }),
     );
     const onOpenChange = vi.fn();
     const user = userEvent.setup();
@@ -167,10 +187,153 @@ describe('APIKeyFormDialog IP allow-list', () => {
     const field = screen.getByLabelText('IP allow-list');
     await user.clear(field);
     await user.type(field, 'not-an-ip');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await confirmAndSave(user);
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+    await waitFor(() => expect(patched).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled());
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
     expect(screen.getByLabelText('IP allow-list')).toHaveValue('not-an-ip');
+  });
+});
+
+describe('APIKeyFormDialog signed requests', () => {
+  const bodies = vi.fn();
+
+  beforeEach(() => {
+    bodies.mockReset();
+    grantPermissions(['api_keys.manage']);
+    server.use(http.get('*/api/api-keys/options', () => HttpResponse.json({ success: true, data: options })));
+    sudoCalls.mockReset();
+    server.use(
+      http.post('*/api/auth/sudo', async ({ request }) => {
+        sudoCalls(await request.json());
+        return HttpResponse.json({ success: true, data: { expiresAt: '2026-01-01T00:05:00Z', expiresIn: 300 } });
+      }),
+    );
+  });
+
+  it('sends the flag on create and hands the signing secret to the reveal', async () => {
+    server.use(
+      http.post('*/api/api-keys', async ({ request }) => {
+        bodies(await request.json());
+        return HttpResponse.json(
+          { success: true, data: { ...existing, requireSignedRequests: true, key: 'mch_x', signingSecret: 'mchs_y' } },
+          { status: 201 },
+        );
+      }),
+    );
+    const onCreated = vi.fn();
+    const user = userEvent.setup();
+    renderWithProviders(<APIKeyFormDialog open onOpenChange={() => undefined} existing={null} onCreated={onCreated} />);
+    await user.type(screen.getByLabelText('Name'), 'deploy');
+    await pickRole(user);
+    await user.click(screen.getByRole('switch', { name: 'Require signed requests' }));
+    expect(screen.getByText(/new signing secret is shown once/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    expect(bodies).toHaveBeenCalledWith(expect.objectContaining({ requireSignedRequests: true }));
+    expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ key: 'mch_x', signingSecret: 'mchs_y' }));
+  });
+
+  it('reveals the secret when an edit turns signing on, instead of just closing', async () => {
+    server.use(
+      http.patch('*/api/api-keys/k1', async ({ request }) => {
+        bodies(await request.json());
+        return HttpResponse.json({
+          success: true,
+          data: { ...existing, requireSignedRequests: true, signingSecret: 'mchs_new' },
+        });
+      }),
+    );
+    const onCreated = vi.fn();
+    const onOpenChange = vi.fn();
+    const user = userEvent.setup();
+    renderWithProviders(
+      <APIKeyFormDialog open onOpenChange={onOpenChange} existing={existing} onCreated={onCreated} />,
+    );
+    const toggle = screen.getByRole('switch', { name: 'Require signed requests' });
+    expect(toggle).not.toBeChecked();
+    await user.click(toggle);
+    await confirmAndSave(user);
+
+    await waitFor(() => expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ signingSecret: 'mchs_new' })));
+    expect(bodies).toHaveBeenCalledWith(expect.objectContaining({ requireSignedRequests: true }));
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+  });
+
+  it('warns before switching a signed key off and closes after saving', async () => {
+    server.use(
+      http.patch('*/api/api-keys/k1', async ({ request }) => {
+        bodies(await request.json());
+        return HttpResponse.json({ success: true, data: { ...existing, requireSignedRequests: false } });
+      }),
+    );
+    const onCreated = vi.fn();
+    const onOpenChange = vi.fn();
+    const user = userEvent.setup();
+    renderWithProviders(
+      <APIKeyFormDialog
+        open
+        onOpenChange={onOpenChange}
+        existing={{ ...existing, requireSignedRequests: true }}
+        onCreated={onCreated}
+      />,
+    );
+    const toggle = screen.getByRole('switch', { name: 'Require signed requests' });
+    expect(toggle).toBeChecked();
+    expect(screen.queryByText(/signing secret is forgotten/)).not.toBeInTheDocument();
+    await user.click(toggle);
+    expect(screen.getByText(/signing secret is forgotten/)).toBeInTheDocument();
+    await confirmAndSave(user);
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(bodies).toHaveBeenCalledWith(expect.objectContaining({ requireSignedRequests: false }));
+    expect(onCreated).not.toHaveBeenCalled();
+  });
+
+  it('asks for a step-up before an edit and opens the window before the PATCH', async () => {
+    const order: string[] = [];
+    sudoCalls.mockImplementation(() => order.push('sudo'));
+    server.use(
+      http.patch('*/api/api-keys/k1', async ({ request }) => {
+        bodies(await request.json());
+        order.push('patch');
+        return HttpResponse.json({ success: true, data: existing });
+      }),
+    );
+    const onOpenChange = vi.fn();
+    const user = userEvent.setup();
+    renderWithProviders(
+      <APIKeyFormDialog open onOpenChange={onOpenChange} existing={existing} onCreated={() => undefined} />,
+    );
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await confirmAndSave(user);
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(sudoCalls).toHaveBeenCalledWith({ scope: 'api_keys.edit', password: 'correct horse' });
+    expect(order).toEqual(['sudo', 'patch']);
+  });
+
+  it('does not PATCH when the step-up is refused', async () => {
+    server.use(
+      http.post('*/api/auth/sudo', () =>
+        HttpResponse.json({ success: false, error: 'wrong', code: 'err.auth.sudo_failed' }, { status: 401 }),
+      ),
+      http.patch('*/api/api-keys/k1', async ({ request }) => {
+        bodies(await request.json());
+        return HttpResponse.json({ success: true, data: existing });
+      }),
+    );
+    const onOpenChange = vi.fn();
+    const user = userEvent.setup();
+    renderWithProviders(
+      <APIKeyFormDialog open onOpenChange={onOpenChange} existing={existing} onCreated={() => undefined} />,
+    );
+    await confirmAndSave(user);
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+    expect(bodies).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
   });
 });

@@ -65,6 +65,11 @@ again. Revoking or rotating the parent revokes every child at once, and a child 
 is revoked, expired or deleted is refused even before that. Expired children are deleted 24
 hours after they expire, together with their usage history.
 
+A parent that [requires signed requests](../signed-requests/README.md) must sign the exchange
+call, and its child is signed too, with a signing secret of its own returned once in the
+exchange response. With `MCHARBOR_SIGNING_SECRET` set, `mcharbor token exchange` needs
+`--signing-secret-file <path>` and writes the child's secret there.
+
 ### GitHub Actions
 
 ```yaml

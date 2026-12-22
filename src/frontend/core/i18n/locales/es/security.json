@@ -325,6 +325,25 @@
     },
     "ephemeral": "De corta duración",
     "ephemeralHint": "Intercambiada a partir de otra clave. Caduca en menos de una hora y no se puede editar ni rotar.",
+    "signing": {
+      "label": "Exigir solicitudes firmadas",
+      "help": "Cada solicitud debe llevar una firma HMAC hecha con un secreto de firma aparte, una marca de tiempo y un nonce de un solo uso. Así, una clave filtrada por sí sola se rechaza.",
+      "enableNotice": "Al guardar se muestra una sola vez un nuevo secreto de firma. Las solicitudes sin una firma válida se rechazarán.",
+      "disableNotice": "Al guardar se olvida el secreto de firma; la clave funcionará entonces solo con la cabecera Bearer.",
+      "badge": "Firmada",
+      "badgeHint": "Exige solicitudes firmadas",
+      "secretTitle": "Secreto de firma",
+      "secretWarning": "Copie el secreto de firma ahora; no se vuelve a mostrar. Firme con él cada solicitud hecha con esta clave.",
+      "copySecret": "Copiar secreto de firma",
+      "secretCopied": "Secreto de firma copiado al portapapeles"
+    },
+    "stepUp": {
+      "title": "Confirme que es usted",
+      "description": "Para guardar cambios en una clave API hace falta su contraseña o un código de su aplicación de autenticación.",
+      "password": "Contraseña",
+      "totp": "Código de autenticación",
+      "totpHint": "Si su cuenta tiene autenticación de dos factores, introduzca el código en lugar de la contraseña."
+    },
     "cannotGrant": "No posee todos los permisos de este rol",
     "grantsCount_one": "{{count}} permiso",
     "grantsCount_other": "{{count}} permisos",
@@ -431,7 +450,8 @@
         "revoked": "Revocada",
         "expired": "Caducada",
         "owner_invalid": "Propietario no válido",
-        "ip_denied": "IP no permitida"
+        "ip_denied": "IP no permitida",
+        "signature_invalid": "Firma rechazada"
       }
     },
     "deleted": "Eliminada"

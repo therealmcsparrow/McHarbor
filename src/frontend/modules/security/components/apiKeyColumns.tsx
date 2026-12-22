@@ -47,6 +47,11 @@ export function useAPIKeyColumns({ onView, onEdit, onRevoke, onDelete, onRotate 
                   {t('apiKeys.ephemeral')}
                 </Badge>
               )}
+              {row.original.requireSignedRequests && (
+                <Badge variant="success" title={t('apiKeys.signing.badgeHint')}>
+                  {t('apiKeys.signing.badge')}
+                </Badge>
+              )}
             </div>
             <div className="text-xs text-muted-foreground">{row.original.username}</div>
           </div>

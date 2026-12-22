@@ -325,6 +325,25 @@
     },
     "ephemeral": "Kurzlebig",
     "ephemeralHint": "Aus einem anderen Schlüssel ausgetauscht. Er läuft innerhalb einer Stunde ab und kann nicht bearbeitet oder rotiert werden.",
+    "signing": {
+      "label": "Signierte Anfragen verlangen",
+      "help": "Jede Anfrage muss eine HMAC-Signatur mit einem separaten Signaturgeheimnis, einen Zeitstempel und eine einmalige Nonce enthalten. Ein geleakter Schlüssel allein wird dann abgewiesen.",
+      "enableNotice": "Nach dem Speichern wird einmalig ein neues Signaturgeheimnis angezeigt. Anfragen ohne gültige Signatur werden abgewiesen.",
+      "disableNotice": "Das Signaturgeheimnis wird beim Speichern verworfen; der Schlüssel funktioniert dann allein mit dem Bearer-Header.",
+      "badge": "Signiert",
+      "badgeHint": "Verlangt signierte Anfragen",
+      "secretTitle": "Signaturgeheimnis",
+      "secretWarning": "Kopieren Sie das Signaturgeheimnis jetzt; es wird nicht erneut angezeigt. Signieren Sie damit jede Anfrage mit diesem Schlüssel.",
+      "copySecret": "Signaturgeheimnis kopieren",
+      "secretCopied": "Signaturgeheimnis in die Zwischenablage kopiert"
+    },
+    "stepUp": {
+      "title": "Bestätigen Sie, dass Sie es sind",
+      "description": "Zum Speichern von Änderungen an einem API-Schlüssel ist Ihr Passwort oder ein Code aus Ihrer Authenticator-App nötig.",
+      "password": "Passwort",
+      "totp": "Authenticator-Code",
+      "totpHint": "Hat Ihr Konto eine Zwei-Faktor-Authentifizierung, geben Sie statt des Passworts den Code ein."
+    },
     "cannotGrant": "Sie besitzen nicht alle Berechtigungen dieser Rolle",
     "grantsCount_one": "{{count}} Berechtigung",
     "grantsCount_other": "{{count}} Berechtigungen",
@@ -431,7 +450,8 @@
         "revoked": "Widerrufen",
         "expired": "Abgelaufen",
         "owner_invalid": "Besitzer ungültig",
-        "ip_denied": "IP nicht zugelassen"
+        "ip_denied": "IP nicht zugelassen",
+        "signature_invalid": "Signatur abgewiesen"
       }
     },
     "deleted": "Gelöscht"

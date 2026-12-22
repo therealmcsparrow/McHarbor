@@ -4,7 +4,7 @@ Rename an API key or replace its IP allow-list
 
 ### Synopsis
 
-update replaces the whole IP allow-list with the --allow-cidr values given; --clear-allow-cidrs lifts the restriction. The key's secret and grants do not change.
+update replaces the whole IP allow-list with the --allow-cidr values given; --clear-allow-cidrs lifts the restriction. The key's secret and grants do not change. The server accepts an edit from an API key only when that key signs its own requests (MCHARBOR_SIGNING_SECRET); turning signed requests on or off is done in the web interface.
 
 ```
 mcharbor api-key update <id> [flags]
