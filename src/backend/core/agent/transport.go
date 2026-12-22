@@ -175,7 +175,15 @@ func (t *AgentTransport) awaitCancelledCompose(w *composeWaiter, emit func(strin
 		case chunk := <-w.output:
 			emit(chunk)
 		case <-w.result:
-			return
+			// Both channels can be ready at once; the output queued before the result still goes out.
+			for {
+				select {
+				case chunk := <-w.output:
+					emit(chunk)
+				default:
+					return
+				}
+			}
 		case <-timer.C:
 			t.logger.Warn("agent did not confirm a cancelled compose run", "env", t.conn.EnvID)
 			return

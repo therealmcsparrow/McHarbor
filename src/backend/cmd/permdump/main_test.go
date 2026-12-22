@@ -27,7 +27,7 @@ func TestFreshnessCheckCanFail(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stale := strings.Replace(string(raw), "  WEBHOOKS_VIEW: 'webhooks.view',\n", "", 1)
+	stale := strings.Replace(strings.ReplaceAll(string(raw), "\r\n", "\n"), "  WEBHOOKS_VIEW: 'webhooks.view',\n", "", 1)
 	if stale == string(raw) {
 		t.Fatal("the generated file has no WEBHOOKS_VIEW line to drop")
 	}

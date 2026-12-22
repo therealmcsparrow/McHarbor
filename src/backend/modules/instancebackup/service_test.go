@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -160,11 +161,11 @@ func TestRestoreRunsPlansRestartsAndReinstallsPluginsAfterwards(t *testing.T) {
 	}
 
 	dst, _ := newTestService(t)
-	restarts := 0
+	var restarts atomic.Int32
 	plugins := &fakePlugins{}
 	var intents []core.Intent
 	dst.SetRestoreHooks(RestoreHooks{
-		Restart: func(context.Context) error { restarts++; return nil },
+		Restart: func(context.Context) error { restarts.Add(1); return nil },
 		Plugins: plugins,
 		Emit:    func(_ context.Context, in core.Intent) error { intents = append(intents, in); return nil },
 	})
@@ -188,13 +189,13 @@ func TestRestoreRunsPlansRestartsAndReinstallsPluginsAfterwards(t *testing.T) {
 	deadline := time.Now().Add(30 * time.Second)
 	var st *RestoreStatus
 	for time.Now().Before(deadline) {
-		if st, err = dst.RestoreStatus(); err == nil && st != nil && st.State != RestoreRunning {
+		if st, err = dst.RestoreStatus(); err == nil && st != nil && st.State != RestoreRunning && (st.State != RestoreRestarting || restarts.Load() > 0) {
 			break
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
-	if st == nil || st.State != RestoreRestarting || restarts != 1 {
-		t.Fatalf("after the restore: %+v restarts=%d", st, restarts)
+	if st == nil || st.State != RestoreRestarting || restarts.Load() != 1 {
+		t.Fatalf("after the restore: %+v restarts=%d", st, restarts.Load())
 	}
 	var branding string
 	if err := dst.db.QueryRow(`SELECT value FROM settings WHERE key = 'branding_name'`).Scan(&branding); err != nil || branding != "Harbor Ops" {
@@ -206,14 +207,14 @@ func TestRestoreRunsPlansRestartsAndReinstallsPluginsAfterwards(t *testing.T) {
 
 	dst.ResumeAfterRestart(ctx)
 	st, err = dst.RestoreStatus()
-	if err != nil || st.State != RestoreDone || len(st.Plugins) != 1 || st.Plugins[0].Slug != "comm-ntfy" || restarts != 2 {
-		t.Fatalf("after the restart: %+v restarts=%d %v", st, restarts, err)
+	if err != nil || st.State != RestoreDone || len(st.Plugins) != 1 || st.Plugins[0].Slug != "comm-ntfy" || restarts.Load() != 2 {
+		t.Fatalf("after the restart: %+v restarts=%d %v", st, restarts.Load(), err)
 	}
 	if len(plugins.got) != 1 || plugins.got[0].Version != "2026.09.02" || !plugins.got[0].Enabled {
 		t.Fatalf("plugins asked for: %+v", plugins.got)
 	}
 	dst.ResumeAfterRestart(ctx)
-	if restarts != 2 {
+	if restarts.Load() != 2 {
 		t.Fatal("a finished restore restarted the server again")
 	}
 }

@@ -91,6 +91,10 @@ func TestDefinitionSaveNeedsSecretsUse(t *testing.T) {
 
 func TestBuildResolvesOnlyRecordedReferences(t *testing.T) {
 	svc, _ := newVaultBuilds(t)
+	// The upgrade marker is stamped to the second; a slow setup (-race) must not push the definition past it.
+	if _, err := svc.store.db.Exec(`UPDATE builds_secret_reference_seed SET created_at = datetime('now', '+1 hour') WHERE id = 'pending'`); err != nil {
+		t.Fatal(err)
+	}
 	d, err := svc.store.CreateDefinition(context.Background(), validInput(), "admin", "admin")
 	if err != nil {
 		t.Fatal(err)
