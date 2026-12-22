@@ -3,12 +3,13 @@ McHarbor is licensed under the McHarbor License. See LICENSE for details. -->
 
 # storage-azure-blob
 
-Azure Blob Storage backup destination for McHarbor. Sign in with a storage account key, a SAS token, or a Microsoft Entra ID service principal.
+Azure Blob Storage backup destination for McHarbor. Sign in with a storage account key, a SAS token, a Microsoft Entra ID service principal, a managed identity (no secret to store), or an AKS workload identity.
 
 - Block-blob uploads streamed in 16 MiB blocks, so a large backup is never held in memory.
 - Optional prefix applied to every key; paged listing; delete removes the blob and leaves its snapshots.
 - Optional endpoint override for sovereign clouds, private endpoints and Azurite.
 - Test separates rejected credentials, missing permissions, a missing container and an unreachable endpoint.
+- Managed identity and workload identity use short-lived Entra tokens that are cached and renewed before they expire; grant the identity **Storage Blob Data Contributor** on the container.
 - The account key, SAS token and client secret are secret fields and can link to a vault secret.
 
 User documentation lives in `.documentation/plugins/storage/azure-blob/`; the developer page is `.documentation/development/plugins/storage/azure-blob.md`.

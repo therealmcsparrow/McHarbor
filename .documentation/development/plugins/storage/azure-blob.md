@@ -29,7 +29,7 @@ It implements `AdapterContributor` and registers one adapter in `RegisterAdapter
 
 ## Authentication
 
-`auth_method` picks the client: `account_key` builds a shared-key client, `sas_token` appends the token to the container URL and sends no `Authorization` header, `entra_id` builds an `azidentity` client-secret credential from tenant, client id and secret (with `authority_host` for sovereign clouds). A new client is built per call and nothing is cached, so rotating a secret takes effect on the next request.
+`auth_method` picks the client: `account_key` builds a shared-key client, `sas_token` appends the token to the container URL and sends no `Authorization` header, `entra_id` builds an `azidentity` client-secret credential from tenant, client id and secret (with `authority_host` for sovereign clouds). `managed_identity` builds an `azidentity.ManagedIdentityCredential` (`ClientID` when `client_id` is set), which reads `IDENTITY_ENDPOINT` and `IDENTITY_HEADER` itself and otherwise calls IMDS. `workload_identity` builds an `azidentity.WorkloadIdentityCredential` from `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_FEDERATED_TOKEN_FILE` and `AZURE_AUTHORITY_HOST`, each overridable by config except the token file. A new blob client is built per call, so rotating a secret takes effect on the next request; the two identity credentials are the exception and are cached per identity in `azureClient.creds`, because they hold the access token and azidentity renews it before expiry. Each token request is bounded to 20 seconds by `boundedCredential`, and the credentials use their own transport, not `guardedHTTPClient`, because IMDS is link-local, which that guard refuses.
 
 ## Tests
 
@@ -38,7 +38,7 @@ cd src/plugins/Plugins/storage-azure-blob
 GOTOOLCHAIN=auto GOWORK=off go test ./backend/
 ```
 
-The fake covers every auth method on the wire, prefix handling, chunked upload (it asserts no request carries more than one block), continuation markers, snapshot refusal on delete and each failure class. `TestAzuriteRoundTrip` starts a container named exactly `mcharbor-test-azurite` from `mcr.microsoft.com/azure-storage/azurite`, runs the same operations against it, and removes it by that name afterwards. It is skipped when Docker is missing, when the image cannot be pulled, and under `go test -short`.
+`identity_test.go` runs the real `azidentity` credentials against httptest stand-ins for IMDS, the App Service identity endpoint and the Entra token endpoint (`clientEnv.credTransport` routes the SDK to them): the request each platform expects, user-assigned selection, token reuse and renewal, the federated assertion exchange, and that no token or identity header reaches an error. azidentity keeps a process-wide managed identity token cache, so tests that count token requests use a unique client id. The fake covers every auth method on the wire, prefix handling, chunked upload (it asserts no request carries more than one block), continuation markers, snapshot refusal on delete and each failure class. `TestAzuriteRoundTrip` starts a container named exactly `mcharbor-test-azurite` from `mcr.microsoft.com/azure-storage/azurite`, runs the same operations against it, and removes it by that name afterwards. It is skipped when Docker is missing, when the image cannot be pulled, and under `go test -short`.
 
 ## Dependencies
 

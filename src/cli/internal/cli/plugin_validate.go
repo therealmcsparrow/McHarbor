@@ -30,6 +30,7 @@ type pluginFinding struct {
 type pluginManifest struct {
 	Schema        string                 `yaml:"schema"`
 	Slug          string                 `yaml:"slug"`
+	TablePrefix   string                 `yaml:"table_prefix"`
 	Name          string                 `yaml:"name"`
 	Version       string                 `yaml:"version"`
 	Mcharbor      string                 `yaml:"mcharbor"`
