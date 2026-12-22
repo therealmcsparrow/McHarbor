@@ -2,6 +2,7 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { IconClockHour4, IconLockSquare } from '@tabler/icons-react';
 import { Notice } from './LoginForms';
 
@@ -9,10 +10,11 @@ type LoginAlertsProps = {
   locked: boolean;
   disabled: boolean;
   error: string;
+  sealed: boolean;
   countdown: string;
 };
 
-export function LoginAlerts({ locked, disabled, error, countdown }: LoginAlertsProps) {
+export function LoginAlerts({ locked, disabled, error, sealed, countdown }: LoginAlertsProps) {
   const { t } = useTranslation('auth');
   return (
     <>
@@ -34,6 +36,11 @@ export function LoginAlerts({ locked, disabled, error, countdown }: LoginAlertsP
           role="alert"
         >
           {error}
+          {sealed && (
+            <Link to="/unseal" className="mt-1 block font-medium underline underline-offset-2">
+              {t('login.openUnseal')}
+            </Link>
+          )}
         </div>
       )}
     </>

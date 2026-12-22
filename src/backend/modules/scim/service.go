@@ -49,7 +49,9 @@ func NewBearerToken(enc *encryption.Service) (plaintext, hash, encrypted string,
 	if enc == nil {
 		return plaintext, "", "", nil
 	}
-	hash = enc.StableHash(plaintext)
+	if hash, err = enc.StableHashChecked(plaintext); err != nil {
+		return "", "", "", fmt.Errorf("fingerprinting bearer token: %w", err)
+	}
 	encrypted, err = enc.Encrypt(plaintext)
 	if err != nil {
 		return "", "", "", fmt.Errorf("encrypting bearer token: %w", err)
@@ -263,7 +265,9 @@ func (s *Service) hashAndEncrypt(plaintext string) (hash, enc string, err error)
 	if plaintext == "" {
 		return "", "", nil
 	}
-	hash = s.enc.StableHash(plaintext)
+	if hash, err = s.enc.StableHashChecked(plaintext); err != nil {
+		return "", "", err
+	}
 	enc, err = s.enc.Encrypt(plaintext)
 	return hash, enc, err
 }
@@ -276,6 +280,10 @@ func (s *Service) hashAndEncrypt(plaintext string) (hash, enc string, err error)
 func (s *Service) LookupByBearerToken(ctx context.Context, bearer string) (*Endpoint, error) {
 	if bearer == "" {
 		return nil, ErrEndpointNotFound
+	}
+	// A sealed node can neither fingerprint nor read a bearer: the provider retries after the unseal.
+	if s.enc.Sealed() {
+		return nil, encryption.ErrVaultSealed
 	}
 	hash := s.enc.StableHash(bearer)
 	id, err := s.endpointByFingerprint(ctx, bearer, hash)

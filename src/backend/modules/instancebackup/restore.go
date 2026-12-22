@@ -136,7 +136,7 @@ type UploadResult struct {
 func (s *Service) SetRestoreHooks(h RestoreHooks) { s.hooks = h }
 
 func (s *Service) target() core.Target {
-	return core.Target{DB: s.db, Driver: s.driver, DataDir: s.dataDir, EncryptionKey: s.enc.KeyMaterial(),
+	return core.Target{DB: s.db, Driver: s.driver, DataDir: s.dataDir, EncryptionKey: s.enc.KeyMaterial(), Sealed: s.sealOn(),
 		Secret: s.secret, KeyPinned: s.hooks.KeyPinned, SecretPinned: s.hooks.SecretPinned}
 }
 

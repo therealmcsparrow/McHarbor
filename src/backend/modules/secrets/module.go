@@ -13,6 +13,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 	coresecrets "github.com/therealmcsparrow/mcharbor/core/secrets"
+	"github.com/therealmcsparrow/mcharbor/core/unseal"
 	"github.com/therealmcsparrow/mcharbor/internal/atrest"
 )
 
@@ -27,6 +28,7 @@ func init() {
 		module.Optional(r, stacksc.Key)
 		module.Optional(r, coordc.Key)
 		module.Optional(r, approvalsc.ProposerKey)
+		module.Optional(r, unseal.Key)
 		var (
 			app    *router.AppDeps
 			coord  coordc.Leader
@@ -47,12 +49,16 @@ func init() {
 				proposer = p
 			}
 			Mount(app, proposer)
-			atrestCtx, cancelAtrest := context.WithTimeout(ctx, 2*time.Minute)
-			atrest.Run(atrestCtx, app.DB, app.Encryption, app.Logger)
-			cancelAtrest()
-			if err := coresecrets.NewService(app.DB, app.Encryption, app.RBACService).BootAdopt(ctx); err != nil {
-				app.Logger.Error("adopting module credentials into the secrets vault failed", "error", err)
-			}
+			// Both sweeps encrypt; on a sealed node they run after the unseal instead of failing now.
+			gate, _ := module.Lookup(s, unseal.Key)
+			unseal.RunNowOrOnUnseal(ctx, gate, "secrets.atrest", func(ctx context.Context) {
+				atrestCtx, cancelAtrest := context.WithTimeout(ctx, 2*time.Minute)
+				atrest.Run(atrestCtx, app.DB, app.Encryption, app.Logger)
+				cancelAtrest()
+				if err := coresecrets.NewService(app.DB, app.Encryption, app.RBACService).BootAdopt(ctx); err != nil {
+					app.Logger.Error("adopting module credentials into the secrets vault failed", "error", err)
+				}
+			})
 			return nil
 		})
 		r.OnStart(func(boot context.Context) error {

@@ -18,6 +18,7 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
+	"github.com/therealmcsparrow/mcharbor/core/encryption"
 	"github.com/therealmcsparrow/mcharbor/core/plugincaps"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	coresecrets "github.com/therealmcsparrow/mcharbor/core/secrets"
@@ -281,6 +282,9 @@ func (f *SourceFetcher) fromCopy(ctx context.Context, src *SecretSource, ref cor
 		value, err := f.seal.Decrypt(sealed)
 		if err == nil {
 			return value, nil
+		}
+		if errors.Is(err, encryption.ErrVaultSealed) {
+			return "", err
 		}
 		f.logger.Error("secrets: unsealing an external copy", "source", src.Name, "error", err)
 		return "", extErr(ref, coresecrets.ReasonFailed)

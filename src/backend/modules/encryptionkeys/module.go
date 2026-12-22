@@ -13,6 +13,7 @@ import (
 	coordc "github.com/therealmcsparrow/mcharbor/core/contracts/coordinator"
 	"github.com/therealmcsparrow/mcharbor/core/contracts/fingerprints"
 	ibc "github.com/therealmcsparrow/mcharbor/core/contracts/instancebackup"
+	"github.com/therealmcsparrow/mcharbor/core/contracts/keyring"
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
@@ -39,6 +40,7 @@ func init() {
 		module.Optional(r, ibc.Key)
 		module.Optional(r, fingerprints.Key)
 		module.Provide(r, SwitcherKey)
+		module.Provide(r, keyring.Key)
 		var reload module.Job
 		var rekeyer *Rekeyer
 		var ring *Reloader
@@ -62,7 +64,7 @@ func init() {
 				return module.ErrNilJob
 			}
 			if app == nil || app.DB == nil || app.Encryption == nil {
-				return nil
+				return module.Set[keyring.Ring](s, keyring.Key, NewRingContract(nil, ring, nil, nil))
 			}
 			var reloadRing func(context.Context) error
 			if ring != nil {
@@ -87,6 +89,9 @@ func init() {
 			}
 			switcher.onSwitched = refingerprint
 			Mount(app, NewHandler(app, svc))
+			if err := module.Set[keyring.Ring](s, keyring.Key, NewRingContract(NewStore(app.DB), ring, rekeyer, svc.PreviousMasterReport)); err != nil {
+				return err
+			}
 			return module.Set(s, SwitcherKey, switcher)
 		})
 		r.OnStart(func(ctx context.Context) error {

@@ -16,6 +16,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/response"
+	"github.com/therealmcsparrow/mcharbor/core/unseal"
 )
 
 // webhookNameMax bounds a webhook's display name.
@@ -146,6 +147,9 @@ func (h *Handler) HandleWebhookDelivery(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	hook, err := h.webhooks.Verify(r.Context(), id, body, WebhookRequest{Header: r.Header, Query: r.URL.Query()})
+	if unseal.Refuse(w, r, err) {
+		return
+	}
 	if err != nil {
 		if !errors.Is(err, ErrWebhookSignature) && !errors.Is(err, ErrWebhookNotFound) {
 			h.app.Logger.Error("updates: verifying a webhook delivery failed", "error", err, "webhook", id)

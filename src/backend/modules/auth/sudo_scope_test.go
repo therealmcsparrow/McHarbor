@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
+	"github.com/therealmcsparrow/mcharbor/core/unseal"
 )
 
 func TestSudoScopeAllowsADataRootMove(t *testing.T) {
@@ -15,5 +16,13 @@ func TestSudoScopeAllowsADataRootMove(t *testing.T) {
 	}
 	if allowedSudoScopes["data_root.anything"] {
 		t.Fatal("the scope set must stay closed")
+	}
+}
+
+// TestSudoScopeAllowsSealManage guards the seal routes: without the scope no step-up window for
+// seal.manage can be opened, so every seal change would refuse.
+func TestSudoScopeAllowsSealManage(t *testing.T) {
+	if !allowedSudoScopes[unseal.SudoScopeManage] {
+		t.Fatalf("scope %q must be in the closed sudo scope set", unseal.SudoScopeManage)
 	}
 }

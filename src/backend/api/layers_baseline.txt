@@ -67,6 +67,8 @@ layer core/statshub infra
 layer core/storageconfig infra
 layer core/telemetry infra
 layer core/tlsconfig prims
+layer core/unseal platform
+layer core/unseal/shamir prims
 layer core/updatechannel infra
 layer core/useragent prims
 layer core/version prims

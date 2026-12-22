@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+	"strconv"
 
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/redact"
@@ -22,8 +23,26 @@ func ErrCodeCause(w http.ResponseWriter, r *http.Request, status int, code i18n.
 	ErrCodeCauseWithData(w, r, status, code, err, nil)
 }
 
-// ErrCodeCauseWithData is ErrCodeCause for a failure that also returns structure.
+// Refusal is an error that knows its own answer whatever the handler was doing, such as the sealed
+// vault: every *Cause helper sends its status and code instead of the handler's generic failure.
+type Refusal interface {
+	error
+	// HTTPRefusal returns the status, the message code and the Retry-After seconds (0 for none).
+	HTTPRefusal() (status int, code string, retryAfter int)
+}
+
+// ErrCodeCauseWithData is ErrCodeCause for a failure that also returns structure. An err that is a
+// Refusal answers with its own status and code, and without a cause or data.
 func ErrCodeCauseWithData(w http.ResponseWriter, r *http.Request, status int, code i18n.MsgCode, err error, data any) {
+	var refusal Refusal
+	if errors.As(err, &refusal) {
+		refusedStatus, refusedCode, retryAfter := refusal.HTTPRefusal()
+		if retryAfter > 0 {
+			w.Header().Set("Retry-After", strconv.Itoa(retryAfter))
+		}
+		ErrCode(w, r, refusedStatus, i18n.MsgCode(refusedCode))
+		return
+	}
 	msg := i18n.T(i18n.FromContext(r.Context()), code)
 	writeJSON(w, status, APIResponse{
 		Success:   false,

@@ -22,6 +22,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/response"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 	coreSettings "github.com/therealmcsparrow/mcharbor/core/settings"
+	"github.com/therealmcsparrow/mcharbor/core/unseal"
 )
 
 // Handler holds dependencies for auth HTTP handlers.
@@ -384,6 +385,9 @@ func (h *Handler) HandleLoginMFA(w http.ResponseWriter, r *http.Request) {
 				})
 			}
 			response.UnauthorizedCode(w, r, i18n.ErrMFAInvalidCode)
+			return
+		}
+		if unseal.RefuseSignIn(w, r, err) {
 			return
 		}
 		h.app.Logger.Error("mfa verification failed", "userId", userID, "error", err)

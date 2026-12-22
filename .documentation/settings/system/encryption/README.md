@@ -29,6 +29,8 @@ Since this release it does so with a key ring:
 The database configuration (`dbconfig`) is read before the database opens, so it stays sealed
 with the master key and never uses a data key.
 
+To keep the master key off the disk altogether, see [Vault seal](../vault-seal/README.md).
+
 ## Permissions
 
 | Key | What it unlocks |

@@ -125,6 +125,17 @@ func (s *Service) legacyFingerprints(ctx context.Context) (map[string]int, error
 	return maps.Clone(out), nil
 }
 
+// PreviousMasterReport is the status page's previous-master check, for the vault seal: it refuses to
+// turn off, and keeps the previous-master envelope, while anything stored still needs that key.
+func (s *Service) PreviousMasterReport(ctx context.Context) (PreviousReport, error) {
+	legacy, err := s.legacyFingerprints(ctx)
+	if err != nil {
+		return PreviousReport{}, err
+	}
+	cached := func(context.Context) (map[string]int, error) { return legacy, nil }
+	return NewMasterStatus(s.d.DB, s.d.Enc, s.d.DataDir, cached).PreviousMasterReport(ctx)
+}
+
 // Refingerprint runs every registered mover, so fingerprints made with the raw master move onto the
 // ring HMAC key, and drops the cached counts; the switch and every finished sweep call it.
 func (s *Service) Refingerprint(ctx context.Context) error {

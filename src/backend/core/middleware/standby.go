@@ -26,6 +26,8 @@ func (s *StandbyState) IsStandby() bool { return s != nil && s.on.Load() }
 var standbyExemptPrefixes = []string{
 	"/api/auth/",
 	"/api/cluster/",
+	"/api/seal/status",
+	"/api/seal/unseal",
 	"/api/livez",
 	"/api/readyz",
 	"/api/health",

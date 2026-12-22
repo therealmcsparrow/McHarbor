@@ -11,9 +11,10 @@ describe('getReleaseItems', () => {
     expect(getReleaseItems('2026.12.01-rc.1')).toEqual(release);
   });
 
-  it('gives 2026.12.03 its own seven highlights and keeps them out of 2026.12.02', () => {
+  it('gives 2026.12.03 its own eight highlights and keeps them out of 2026.12.02', () => {
     const keys = getReleaseItems('2026.12.03').map((item) => item.titleKey);
     expect(keys).toEqual([
+      'whatsNew.2026_12_03.vaultSeal.title',
       'whatsNew.2026_12_03.alertsAcknowledge.title',
       'whatsNew.2026_12_03.principalApiKeys.title',
       'whatsNew.2026_12_03.approveOnBehalf.title',

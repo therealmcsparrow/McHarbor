@@ -92,6 +92,7 @@ import (
 	_ "github.com/therealmcsparrow/mcharbor/modules/system"
 	_ "github.com/therealmcsparrow/mcharbor/modules/table_views"
 	_ "github.com/therealmcsparrow/mcharbor/modules/terminal"
+	_ "github.com/therealmcsparrow/mcharbor/modules/unseal"
 	_ "github.com/therealmcsparrow/mcharbor/modules/updates"
 	_ "github.com/therealmcsparrow/mcharbor/modules/users"
 	_ "github.com/therealmcsparrow/mcharbor/modules/versions"

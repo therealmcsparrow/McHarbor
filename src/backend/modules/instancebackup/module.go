@@ -13,6 +13,7 @@ import (
 	coredemo "github.com/therealmcsparrow/mcharbor/core/demo"
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/router"
+	"github.com/therealmcsparrow/mcharbor/core/unseal"
 )
 
 // UploaderKey and RestoreHooksKey name where exports go and what a restore calls back
@@ -32,6 +33,7 @@ func init() {
 		module.Require(r, UploaderKey)
 		module.Require(r, RestoreHooksKey)
 		module.Optional(r, clusterc.Key)
+		module.Optional(r, unseal.Key)
 		module.Provide(r, ibc.Key)
 		var (
 			svc      *Service
@@ -59,6 +61,9 @@ func init() {
 			}
 			Mount(app, svc, uploader)
 			svc.SetRestoreHooks(hooks)
+			if gate, ok := module.Lookup(s, unseal.Key); ok && gate != nil {
+				svc.SetSealState(func() bool { return gate.State() != unseal.StateDisabled })
+			}
 			if cluster, ok := module.Lookup(s, clusterc.Key); ok {
 				svc.SetLiveNodes(clusterLiveNodes(cluster))
 			}

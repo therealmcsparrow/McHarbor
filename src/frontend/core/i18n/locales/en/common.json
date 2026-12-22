@@ -1537,6 +1537,7 @@
                      "dismiss":  "Dismiss",
                      "gotIt":  "Got it",
                      "2026_12_03":  {
+                                        "vaultSeal":  { "title":  "Vault seal", "description":  "Keep the master key off the disk: turn on the seal under Settings → System → Security, and McHarbor asks for a passphrase or key shares after each restart before it uses stored secrets." },
                                         "alertsAcknowledge":  { "title":  "Acknowledge alerts without managing them", "description":  "The new alerts.acknowledge permission lets a role, an integration or a phone acknowledge a firing alert without alerts.manage. Everything that held alerts.manage holds it after the upgrade." },
                                         "principalApiKeys":  { "title":  "API keys for service principals", "description":  "Security → Users → a service principal now has a Create API key button. It needs users.manage and api_keys.manage, shows the key once and never gives the key more than the principal holds." },
                                         "approveOnBehalf":  { "title":  "Approve on behalf of a person", "description":  "A service principal, such as Home Assistant on a phone, can now decide an approval for a named user. McHarbor checks the person, the principal and the key together, refuses the requester and a second vote, and the approvals list shows the decision as via the principal." },

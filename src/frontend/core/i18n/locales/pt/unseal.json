@@ -1,0 +1,213 @@
+{
+  "banner": {
+    "title": "O McHarbor está selado",
+    "description": "Implementações que usam segredos, credenciais, notificações e cópias de segurança aguardam até um administrador o deselar.",
+    "unseal": "Deselar"
+  },
+  "page": {
+    "title": "Deselar o McHarbor",
+    "sealedDescription": "Os segredos guardados estão bloqueados. Introduza a frase-passe ou a chave de recuperação para os desbloquear.",
+    "notSealedDescription": "O McHarbor não está selado. Pode iniciar sessão.",
+    "passphrase": "Frase-passe da selagem",
+    "recoveryKey": "Chave de recuperação",
+    "recoveryPlaceholder": "MHR1-…",
+    "locked": "Demasiadas tentativas falhadas. Tente novamente dentro de {{time}}.",
+    "submit": "Deselar",
+    "unsealing": "A deselar…",
+    "useRecoveryKey": "Usar antes a chave de recuperação",
+    "usePassphrase": "Usar antes a frase-passe",
+    "unsealed": "O McHarbor está deselado.",
+    "signIn": "Iniciar sessão",
+    "share": "A sua parte da chave",
+    "sharePlaceholder": "MHS1-…",
+    "shareProgress": "{{have}} de {{need}} partes introduzidas. O pedido termina às {{until}}.",
+    "shareAccepted": "A sua parte foi aceite. Os outros titulares já podem introduzir a deles.",
+    "approveDescription": "Um administrador pede aos titulares que aprovem uma alteração da selagem. Introduza a sua parte para aprovar.",
+    "submitShare": "Introduzir parte",
+    "useShare": "Usar antes uma parte da chave"
+  },
+  "fields": {
+    "currentPassphrase": "Frase-passe atual da selagem",
+    "recoveryKey": "Chave de recuperação",
+    "useRecoveryKey": "Usar antes a chave de recuperação",
+    "usePassphrase": "Usar antes a frase-passe",
+    "newPassphrase": "Nova frase-passe",
+    "repeatPassphrase": "Repita a nova frase-passe",
+    "length": "{{chars}} caracteres (pelo menos {{min}})",
+    "mismatch": "As duas frases-passe não coincidem",
+    "typeToConfirm": "Escreva {{word}} para confirmar",
+    "openWith": "Abrir a selagem com",
+    "onePassphrase": "Uma frase-passe",
+    "keyShares": "Partes da chave, uma por pessoa",
+    "shareCount": "Número de partes",
+    "shareThreshold": "Partes necessárias para deselar",
+    "shareHint": "Cada titular introduz a sua própria parte. Se se perderem mais de {{spare}} partes e a chave de recuperação, os segredos guardados perdem-se.",
+    "askHolders": "Pedir as partes",
+    "askHint": "Esta alteração precisa de {{need}} titulares. Peça-lhes que abram a página de deselagem e introduzam a sua parte.",
+    "progress": "{{have}} de {{need}} partes introduzidas",
+    "complete": "Já há partes suficientes. Pode continuar.",
+    "cancelRequest": "Cancelar o pedido"
+  },
+  "showOnce": {
+    "warning": "Isto é mostrado uma só vez. O McHarbor não o pode voltar a mostrar.",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "acknowledge": "Guardei isto num local seguro",
+    "done": "Concluído",
+    "recoveryTitle": "A sua chave de recuperação",
+    "recoveryDescription": "A chave de recuperação desela o McHarbor quando a frase-passe se perde. Guarde-a separada da frase-passe.",
+    "masterTitle": "Chave mestra para os outros nós",
+    "masterDescription": "Esta instalação partilha a base de dados. Defina esta chave como ENCRYPTION_KEY_FILE em cada um dos outros nós antes de reiniciarem.",
+    "shareTitle": "Parte da chave {{number}} de {{count}}",
+    "shareDescription": "Entregue esta parte a uma só pessoa. Ninguém deve ter partes suficientes para deselar o McHarbor sozinho.",
+    "autoTitle": "Ficheiro de deselagem automática para {{label}}",
+    "autoDescription": "Guarde esta linha num ficheiro fora do diretório de dados que só o McHarbor possa ler (modo 0400). Indique o caminho em MCHARBOR_UNSEAL_FILE ou monte-o como /run/secrets/mcharbor_unseal."
+  },
+  "enable": {
+    "title": "Ativar a selagem do cofre",
+    "description": "O McHarbor cria uma nova chave mestra que só existe dentro da selagem. Após cada reinício alguém tem de o deselar antes de os segredos guardados poderem ser usados.",
+    "warning": "Se a frase-passe e a chave de recuperação se perderem ambas, todos os segredos guardados perdem-se para sempre.",
+    "skipRecovery": "Não criar uma chave de recuperação",
+    "confirm": "Ativar a selagem"
+  },
+  "sealNow": {
+    "title": "Selar agora",
+    "description": "Este nó descarta a chave mestra. As implementações com segredos, credenciais e cópias de segurança param até alguém o deselar.",
+    "confirm": "Selar agora"
+  },
+  "disable": {
+    "title": "Desativar a selagem do cofre",
+    "description": "A chave mestra volta a ser escrita no diretório de dados, por isso o McHarbor volta a arrancar deselado.",
+    "confirm": "Desativar a selagem"
+  },
+  "reset": {
+    "title": "Repor as credenciais da selagem",
+    "description": "Defina uma nova frase-passe e crie uma nova chave de recuperação a partir da chave que este nó tem. A frase-passe e a chave de recuperação antigas deixam de funcionar.",
+    "warning": "Use isto quando a frase-passe se perdeu. Todos os administradores veem esta ação no registo de auditoria.",
+    "confirm": "Repor credenciais"
+  },
+  "passphrase": {
+    "title": "Alterar a frase-passe da selagem",
+    "description": "A chave mestra não muda; só a frase-passe que a abre.",
+    "confirm": "Alterar frase-passe"
+  },
+  "settings": {
+    "title": "Definições da selagem",
+    "description": "Alterar estas definições com a selagem ativada requer a frase-passe ou a chave de recuperação.",
+    "confirm": "Guardar definições",
+    "peerHandover": "Nós do cluster reiniciados",
+    "peerAutomatic": "Deselar automaticamente a partir de um nó em execução",
+    "peerPairing": "Pedir o código de emparelhamento do nó",
+    "peerTradeOff": "O automático é cómodo, mas qualquer pessoa com MCHARBOR_SECRET e acesso de escrita à base de dados poderia obter a chave.",
+    "reset": "Repor credenciais sem a frase-passe",
+    "resetAllowed": "Permitido enquanto deselado",
+    "resetDisallowed": "Não permitido",
+    "resetTradeOff": "Permitido é a principal forma de recuperar de uma frase-passe perdida. Também permite que um administrador com verificação adicional altere a selagem sem a frase-passe."
+  },
+  "stepUp": {
+    "title": "Confirme a sua identidade",
+    "description": "As alterações à selagem requerem a sua palavra-passe ou o seu código de autenticação. A confirmação dura cinco minutos.",
+    "password": "Palavra-passe",
+    "totp": "Código de autenticação",
+    "submit": "Confirmar"
+  },
+  "panel": {
+    "title": "Selagem do cofre",
+    "intro": "Com a selagem ativada, a chave mestra nunca é guardada em claro. O McHarbor continua a funcionar após um reinício, mas os segredos guardados ficam bloqueados até alguém o deselar.",
+    "loadFailed": "Não foi possível carregar o estado da selagem do cofre",
+    "status": "Selagem",
+    "mode": "Desbloqueado com",
+    "recoveryKey": "Chave de recuperação",
+    "recoveryKeySet": "Definida",
+    "recoveryKeyNone": "Nenhuma",
+    "failedAttempts": "Tentativas falhadas",
+    "envelope": "{{kind}}: criado {{created}}, última utilização {{used}}",
+    "never": "nunca",
+    "offDescription": "A selagem está desativada. A chave mestra vem de ENCRYPTION_KEY, ENCRYPTION_KEY_FILE ou do diretório de dados.",
+    "sharesOf": "{{threshold}} de {{count}} partes da chave"
+  },
+  "state": {
+    "disabled": "Desativada",
+    "sealed": "Selado",
+    "unsealed": "Deselado"
+  },
+  "mode": {
+    "passphrase": "Frase-passe",
+    "shamir": "Partes da chave"
+  },
+  "kind": {
+    "passphrase": "Frase-passe",
+    "recovery": "Chave de recuperação",
+    "shamir": "Partes da chave",
+    "auto_file": "Ficheiro de deselagem automática"
+  },
+  "warning": {
+    "keyMaterial": "ENCRYPTION_KEY ou ENCRYPTION_KEY_FILE continua definida neste nó. Não abre nada atual, apenas cópias de segurança anteriores à selagem. Remova-a.",
+    "keyFile": "O ficheiro antigo da chave mestra continua no diretório de dados. Remova-o.",
+    "currentKey": "A chave mestra ATUAL está configurada em claro neste nó, por isso quem tiver esse ficheiro ou variável abre todos os segredos. Remova-a já.",
+    "previousMaster": "A chave mestra de antes da selagem ainda é guardada, por isso os valores antigos continuam legíveis até serem recifrados.",
+    "dsn": "A cadeia de ligação da base de dados está protegida por uma chave no diretório de dados, fora da selagem. Use MCHARBOR_DB_DSN_FILE para a manter fora do diretório de dados.",
+    "autoUnchecked": "No Windows, o McHarbor não verifica quem pode ler o ficheiro de deselagem automática. Limite o acesso.",
+    "auto": {
+      "missing": "O ficheiro de deselagem automática não existe.",
+      "not_a_file": "O caminho de deselagem automática não é um ficheiro.",
+      "world_readable": "Qualquer pessoa no anfitrião pode ler o ficheiro. Defina o modo como 0400.",
+      "wrong_owner": "O ficheiro pertence a outro utilizador.",
+      "inside_data_dir": "O ficheiro está no diretório de dados, junto dos dados que protege. Mova-o.",
+      "unreadable": "O McHarbor não consegue ler o ficheiro.",
+      "malformed": "O ficheiro de deselagem automática não é válido.",
+      "stale_seal": "O ficheiro pertence a uma selagem anterior. Crie um novo.",
+      "revoked": "A chave do ficheiro foi revogada.",
+      "does_not_open": "O ficheiro não abre a selagem."
+    },
+    "autoTitle": "Este nó não se deselou sozinho no último arranque"
+  },
+  "actions": {
+    "enable": "Ativar a selagem",
+    "passphrase": "Alterar frase-passe",
+    "sealNow": "Selar agora",
+    "reset": "Repor credenciais",
+    "disable": "Desativar a selagem",
+    "settings": "Definições",
+    "reshare": "Redistribuir as partes",
+    "rekey": "Substituir a chave mestra"
+  },
+  "reshare": {
+    "title": "Redistribuir as partes ou mudar a forma de abrir",
+    "description": "As partes atuais, ou a frase-passe, deixam de funcionar. A chave mestra, a chave de recuperação e os ficheiros de deselagem automática continuam válidos.",
+    "confirm": "Redistribuir"
+  },
+  "rekey": {
+    "title": "Substituir a chave mestra",
+    "description": "Use quando uma credencial antiga e uma cópia da base de dados possam ter sido divulgadas. A frase-passe, as partes, a chave de recuperação e os ficheiros de deselagem automática são substituídos, e todos os segredos voltam a ser cifrados.",
+    "warning": "Os nós com um ficheiro de deselagem automática ficam selados após reiniciar até receberem o novo.",
+    "confirm": "Substituir a chave"
+  },
+  "autoUnseal": {
+    "title": "Chaves de deselagem automática",
+    "intro": "Um nó com este ficheiro desela-se sozinho ao arrancar. A selagem fica então tão segura como o local do ficheiro.",
+    "empty": "Nenhum nó se pode deselar sozinho.",
+    "add": "Adicionar chave",
+    "created": "Criada {{created}}, última utilização {{used}}",
+    "revoke": "Revogar",
+    "createTitle": "Adicionar uma chave de deselagem automática",
+    "createDescription": "Crie uma chave por nó para as poder revogar uma a uma.",
+    "label": "Nome",
+    "labelPlaceholder": "Por exemplo, o nome do nó",
+    "createConfirm": "Adicionar",
+    "revokeTitle": "Revogar a chave {{label}}?",
+    "revokeDescription": "Um nó com este ficheiro fica selado após o próximo reinício até alguém o deselar.",
+    "revokeConfirm": "Revogar chave"
+  },
+  "nodes": {
+    "title": "Nós",
+    "self": "este nó",
+    "stopped": "Parado",
+    "handover": "Entregar a chave",
+    "handoverTitle": "Deselar o nó {{node}}?",
+    "handoverDescription": "Este nó entrega a sua chave cifrada a {{node}}. Leia o código de emparelhamento na página de deselagem desse nó e compare-o antes de continuar.",
+    "code": "Código de emparelhamento",
+    "confirm": "Entregar",
+    "yours": "Código de emparelhamento deste nó: {{code}}"
+  }
+}

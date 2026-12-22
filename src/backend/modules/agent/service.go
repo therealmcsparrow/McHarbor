@@ -72,6 +72,23 @@ func (s *Service) GenerateAgentToken() (string, error) {
 // A token fingerprinted before the key ring loaded is found by its raw-master
 // digest, verified the same way, and moved to the ring digest on this handshake.
 func (s *Service) ValidateAgentToken(ctx context.Context, token string) (string, error) {
+	if s.enc.Sealed() {
+		return s.validateSealed(ctx, token)
+	}
+	envID, err := s.validateUnsealed(ctx, token)
+	if err != nil {
+		return envID, err
+	}
+	var fingerprint string
+	if err := s.db.QueryRowContext(ctx, `SELECT agent_token_hash FROM environments WHERE id = ?`, envID).Scan(&fingerprint); err != nil {
+		slog.Warn("reading an agent token fingerprint failed", "env_id", envID, "error", err)
+	} else if err := s.saveVerifier(ctx, envID, fingerprint, token); err != nil {
+		slog.Warn("storing an agent token verifier failed; this agent waits for the unseal after a sealed start", "env_id", envID, "error", err)
+	}
+	return envID, nil
+}
+
+func (s *Service) validateUnsealed(ctx context.Context, token string) (string, error) {
 	tokenHash := s.enc.StableHash(token)
 
 	envID, err := s.agentByFingerprint(ctx, token, tokenHash)
@@ -95,7 +112,7 @@ func (s *Service) ValidateAgentToken(ctx context.Context, token string) (string,
 	// A node still waiting for the switch fingerprints with the raw master; another node may have
 	// switched and issued this token under the ring's HMAC key. Load the ring (rate limited) and retry.
 	if s.enc.LoadRingAfterMiss(ctx) {
-		return s.ValidateAgentToken(ctx, token)
+		return s.validateUnsealed(ctx, token)
 	}
 
 	return s.validateLegacyAgentToken(ctx, token, tokenHash)
@@ -313,7 +330,10 @@ func (s *Service) RegenerateToken(ctx context.Context, envID string) (string, er
 	if err != nil {
 		return "", fmt.Errorf("encrypting agent token: %w", err)
 	}
-	tokenHash := s.enc.StableHash(token)
+	tokenHash, err := s.enc.StableHashChecked(token)
+	if err != nil {
+		return "", fmt.Errorf("fingerprinting agent token: %w", err)
+	}
 
 	now := time.Now().UTC().Format(time.RFC3339)
 	_, err = s.db.ExecContext(ctx,

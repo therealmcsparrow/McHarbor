@@ -13,6 +13,7 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/core/nodelink"
+	"github.com/therealmcsparrow/mcharbor/core/unseal"
 )
 
 // Readiness targets accepted by GET /api/cluster/readiness.
@@ -55,9 +56,12 @@ type Readiness struct {
 // ReadinessInputs is everything the gates read, gathered once so the evaluation is
 // a pure function the tests can drive.
 type ReadinessInputs struct {
-	Driver        string
-	KeyFromEnv    bool
-	KeyMatches    bool
+	Driver     string
+	KeyFromEnv bool
+	KeyMatches bool
+	// SealOn means every node gets the key from the vault seal; Sealed means this one has none now.
+	SealOn        bool
+	Sealed        bool
 	KeyCheckErr   bool
 	PluginStore   string
 	Instances     []Instance
@@ -149,6 +153,10 @@ func databaseGate(in ReadinessInputs) Gate {
 func encryptionKeyGate(in ReadinessInputs) Gate {
 	g := Gate{ID: "encryptionKey"}
 	switch {
+	case in.SealOn && in.Sealed:
+		g.Status, g.Detail = GateFail, "This node is sealed, so it cannot use stored secrets."
+		g.Remediation = "Unseal it, or give it an auto-unseal file."
+		return g
 	case in.KeyCheckErr:
 		g.Status, g.Detail = GateFail, "The key check row could not be read."
 		g.Remediation = "Check database connectivity; the row lives in cluster_state."
@@ -158,6 +166,8 @@ func encryptionKeyGate(in ReadinessInputs) Gate {
 	case !in.KeyFromEnv:
 		g.Status, g.Detail = GateFail, "The key was generated in DATA_DIR, so another node cannot hold the same one."
 		g.Remediation = "Copy the key into ENCRYPTION_KEY or a file named by ENCRYPTION_KEY_FILE, and set it on every node."
+	case in.SealOn:
+		g.Status, g.Detail = GatePass, "The vault seal holds the key in the shared database, and every node opens it from there."
 	default:
 		g.Status, g.Detail = GatePass, "The key comes from ENCRYPTION_KEY or ENCRYPTION_KEY_FILE and matches the key check row every node verifies at boot."
 	}
@@ -374,6 +384,12 @@ func (s *Service) Readiness(ctx context.Context, target string) Readiness {
 		DatabaseOK:  s.pingOK(ctx),
 	}
 	in.CoordinatorOK = in.Driver != string(db.DriverSQLite) && s.coord != nil && s.coord.Ping(ctx) == nil
+	if in.SealOn = unseal.On(ctx, s.database); in.SealOn {
+		in.KeyFromEnv = true
+		if v, ok := keys.(interface{ Sealed() bool }); ok {
+			in.Sealed = v.Sealed()
+		}
+	}
 	match, err := s.keyMatches(ctx, keys)
 	in.KeyMatches, in.KeyCheckErr = match, err != nil
 	if err != nil && s.logger != nil {

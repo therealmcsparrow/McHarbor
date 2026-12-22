@@ -24,6 +24,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/response"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 	"github.com/therealmcsparrow/mcharbor/core/telemetry"
+	"github.com/therealmcsparrow/mcharbor/core/unseal"
 )
 
 // Handler holds dependencies for agent HTTP handlers.
@@ -60,6 +61,9 @@ func (h *Handler) HandleAgentWS(w http.ResponseWriter, r *http.Request) {
 	// Validate token
 	envID, err := h.service.ValidateAgentToken(r.Context(), token)
 	if err != nil {
+		if unseal.Refuse(w, r, err) {
+			return
+		}
 		h.app.Logger.Warn("agent: invalid token", "error", err)
 		telemetry.AgentHandshakeRejected("token")
 		response.UnauthorizedCode(w, r, i18n.ErrUnauthorized)

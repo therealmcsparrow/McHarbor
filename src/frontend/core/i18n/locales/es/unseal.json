@@ -1,0 +1,213 @@
+{
+  "banner": {
+    "title": "McHarbor está sellado",
+    "description": "Los despliegues que usan secretos, credenciales, notificaciones y copias de seguridad esperan hasta que un administrador lo deselle.",
+    "unseal": "Desellar"
+  },
+  "page": {
+    "title": "Desellar McHarbor",
+    "sealedDescription": "Los secretos guardados están bloqueados. Introduzca la frase de contraseña o la clave de recuperación para desbloquearlos.",
+    "notSealedDescription": "McHarbor no está sellado. Puede iniciar sesión.",
+    "passphrase": "Frase de contraseña del sellado",
+    "recoveryKey": "Clave de recuperación",
+    "recoveryPlaceholder": "MHR1-…",
+    "locked": "Demasiados intentos fallidos. Inténtelo de nuevo en {{time}}.",
+    "submit": "Desellar",
+    "unsealing": "Desellando…",
+    "useRecoveryKey": "Usar la clave de recuperación",
+    "usePassphrase": "Usar la frase de contraseña",
+    "unsealed": "McHarbor está desellado.",
+    "signIn": "Iniciar sesión",
+    "share": "Su fragmento de clave",
+    "sharePlaceholder": "MHS1-…",
+    "shareProgress": "{{have}} de {{need}} fragmentos introducidos. La solicitud termina a las {{until}}.",
+    "shareAccepted": "Su fragmento se ha aceptado. Los demás titulares ya pueden introducir el suyo.",
+    "approveDescription": "Un administrador pide a los titulares que aprueben un cambio del sellado. Introduzca su fragmento para aprobarlo.",
+    "submitShare": "Introducir fragmento",
+    "useShare": "Usar un fragmento de clave"
+  },
+  "fields": {
+    "currentPassphrase": "Frase de contraseña actual del sellado",
+    "recoveryKey": "Clave de recuperación",
+    "useRecoveryKey": "Usar la clave de recuperación",
+    "usePassphrase": "Usar la frase de contraseña",
+    "newPassphrase": "Nueva frase de contraseña",
+    "repeatPassphrase": "Repita la nueva frase de contraseña",
+    "length": "{{chars}} caracteres (al menos {{min}})",
+    "mismatch": "Las dos frases de contraseña no coinciden",
+    "typeToConfirm": "Escriba {{word}} para confirmar",
+    "openWith": "Abrir el sellado con",
+    "onePassphrase": "Una frase de contraseña",
+    "keyShares": "Fragmentos de clave, uno por persona",
+    "shareCount": "Número de fragmentos",
+    "shareThreshold": "Fragmentos necesarios para desellar",
+    "shareHint": "Cada titular introduce su propio fragmento. Si se pierden más de {{spare}} fragmentos y la clave de recuperación, los secretos guardados se pierden.",
+    "askHolders": "Pedir los fragmentos",
+    "askHint": "Este cambio necesita {{need}} titulares. Pídales que abran la página de desellado e introduzcan su fragmento.",
+    "progress": "{{have}} de {{need}} fragmentos introducidos",
+    "complete": "Ya hay suficientes fragmentos. Puede continuar.",
+    "cancelRequest": "Cancelar la solicitud"
+  },
+  "showOnce": {
+    "warning": "Esto se muestra una sola vez. McHarbor no puede volver a mostrarlo.",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "acknowledge": "Lo he guardado en un lugar seguro",
+    "done": "Hecho",
+    "recoveryTitle": "Su clave de recuperación",
+    "recoveryDescription": "La clave de recuperación deshace el sellado de McHarbor si se pierde la frase de contraseña. Guárdela separada de la frase de contraseña.",
+    "masterTitle": "Clave maestra para los demás nodos",
+    "masterDescription": "Esta instalación comparte su base de datos. Configure esta clave como ENCRYPTION_KEY_FILE en cada uno de los demás nodos antes de que se reinicien.",
+    "shareTitle": "Fragmento de clave {{number}} de {{count}}",
+    "shareDescription": "Entregue este fragmento a una sola persona. Nadie debería tener suficientes para desellar McHarbor por su cuenta.",
+    "autoTitle": "Archivo de desellado automático para {{label}}",
+    "autoDescription": "Guarde esta línea en un archivo fuera del directorio de datos que solo McHarbor pueda leer (modo 0400). Indique su ruta en MCHARBOR_UNSEAL_FILE o móntelo como /run/secrets/mcharbor_unseal."
+  },
+  "enable": {
+    "title": "Activar el sellado de la bóveda",
+    "description": "McHarbor crea una nueva clave maestra que solo existe dentro del sellado. Tras cada reinicio alguien debe desellarlo antes de poder usar los secretos guardados.",
+    "warning": "Si se pierden tanto la frase de contraseña como la clave de recuperación, todos los secretos guardados se pierden para siempre.",
+    "skipRecovery": "No crear una clave de recuperación",
+    "confirm": "Activar el sellado"
+  },
+  "sealNow": {
+    "title": "Sellar ahora",
+    "description": "Este nodo descarta su clave maestra. Los despliegues con secretos, credenciales y copias de seguridad se detienen hasta que alguien lo deselle.",
+    "confirm": "Sellar ahora"
+  },
+  "disable": {
+    "title": "Desactivar el sellado de la bóveda",
+    "description": "La clave maestra se vuelve a escribir en el directorio de datos, así que McHarbor vuelve a arrancar desellado.",
+    "confirm": "Desactivar el sellado"
+  },
+  "reset": {
+    "title": "Restablecer las credenciales del sellado",
+    "description": "Establezca una nueva frase de contraseña y cree una nueva clave de recuperación a partir de la clave que tiene este nodo. La frase de contraseña y la clave de recuperación anteriores dejan de funcionar.",
+    "warning": "Use esto cuando se haya perdido la frase de contraseña. Todos los administradores ven esta acción en el registro de auditoría.",
+    "confirm": "Restablecer credenciales"
+  },
+  "passphrase": {
+    "title": "Cambiar la frase de contraseña del sellado",
+    "description": "La clave maestra no cambia; solo la frase de contraseña que la abre.",
+    "confirm": "Cambiar frase de contraseña"
+  },
+  "settings": {
+    "title": "Ajustes del sellado",
+    "description": "Cambiar estos ajustes con el sellado activado requiere la frase de contraseña o la clave de recuperación.",
+    "confirm": "Guardar ajustes",
+    "peerHandover": "Nodos del clúster reiniciados",
+    "peerAutomatic": "Desellar automáticamente desde un nodo en marcha",
+    "peerPairing": "Pedir el código de emparejamiento del nodo",
+    "peerTradeOff": "Lo automático es cómodo, pero cualquiera con MCHARBOR_SECRET y acceso de escritura a la base de datos podría obtener la clave.",
+    "reset": "Restablecer credenciales sin la frase de contraseña",
+    "resetAllowed": "Permitido mientras esté desellado",
+    "resetDisallowed": "No permitido",
+    "resetTradeOff": "Permitido es la vía principal para recuperarse de una frase de contraseña perdida. También permite que un administrador con verificación adicional cambie el sellado sin la frase de contraseña."
+  },
+  "stepUp": {
+    "title": "Confirme que es usted",
+    "description": "Los cambios del sellado requieren su contraseña o su código de autenticación. La confirmación dura cinco minutos.",
+    "password": "Contraseña",
+    "totp": "Código de autenticación",
+    "submit": "Confirmar"
+  },
+  "panel": {
+    "title": "Sellado de la bóveda",
+    "intro": "Con el sellado activado, la clave maestra nunca se guarda en claro. McHarbor sigue funcionando tras un reinicio, pero los secretos guardados quedan bloqueados hasta que alguien lo deselle.",
+    "loadFailed": "No se pudo cargar el estado del sellado de la bóveda",
+    "status": "Sellado",
+    "mode": "Desbloqueado con",
+    "recoveryKey": "Clave de recuperación",
+    "recoveryKeySet": "Configurada",
+    "recoveryKeyNone": "Ninguna",
+    "failedAttempts": "Intentos fallidos",
+    "envelope": "{{kind}}: creado {{created}}, último uso {{used}}",
+    "never": "nunca",
+    "offDescription": "El sellado está desactivado. La clave maestra procede de ENCRYPTION_KEY, ENCRYPTION_KEY_FILE o del directorio de datos.",
+    "sharesOf": "{{threshold}} de {{count}} fragmentos de clave"
+  },
+  "state": {
+    "disabled": "Desactivado",
+    "sealed": "Sellado",
+    "unsealed": "Desellado"
+  },
+  "mode": {
+    "passphrase": "Frase de contraseña",
+    "shamir": "Fragmentos de clave"
+  },
+  "kind": {
+    "passphrase": "Frase de contraseña",
+    "recovery": "Clave de recuperación",
+    "shamir": "Fragmentos de clave",
+    "auto_file": "Archivo de desellado automático"
+  },
+  "warning": {
+    "keyMaterial": "ENCRYPTION_KEY o ENCRYPTION_KEY_FILE sigue configurada en este nodo. No abre nada actual, solo copias de seguridad anteriores al sellado. Quítela.",
+    "keyFile": "El antiguo archivo de la clave maestra sigue en el directorio de datos. Elimínelo.",
+    "currentKey": "La clave maestra ACTUAL está configurada en claro en este nodo, así que cualquiera con ese archivo o variable abre todos los secretos. Quítela ya.",
+    "previousMaster": "La clave maestra de antes del sellado aún se conserva, así que los valores antiguos siguen legibles hasta que se recifren.",
+    "dsn": "La cadena de conexión de la base de datos está protegida por una clave del directorio de datos, fuera del sellado. Use MCHARBOR_DB_DSN_FILE para sacarla del directorio de datos.",
+    "autoUnchecked": "En Windows, McHarbor no comprueba quién puede leer el archivo de desellado automático. Limite usted el acceso.",
+    "auto": {
+      "missing": "El archivo de desellado automático no existe.",
+      "not_a_file": "La ruta de desellado automático no es un archivo.",
+      "world_readable": "Cualquiera en el host puede leer el archivo. Ponga su modo en 0400.",
+      "wrong_owner": "El archivo pertenece a otro usuario.",
+      "inside_data_dir": "El archivo está en el directorio de datos, junto a los datos que protege. Muévalo.",
+      "unreadable": "McHarbor no puede leer el archivo.",
+      "malformed": "El archivo de desellado automático no es válido.",
+      "stale_seal": "El archivo pertenece a un sellado anterior. Cree uno nuevo.",
+      "revoked": "La clave del archivo fue revocada.",
+      "does_not_open": "El archivo no abre el sellado."
+    },
+    "autoTitle": "Este nodo no se deselló solo en el último arranque"
+  },
+  "actions": {
+    "enable": "Activar el sellado",
+    "passphrase": "Cambiar frase de contraseña",
+    "sealNow": "Sellar ahora",
+    "reset": "Restablecer credenciales",
+    "disable": "Desactivar el sellado",
+    "settings": "Ajustes",
+    "reshare": "Volver a repartir",
+    "rekey": "Sustituir la clave maestra"
+  },
+  "reshare": {
+    "title": "Volver a repartir los fragmentos o cambiar la apertura",
+    "description": "Los fragmentos actuales, o la frase de contraseña, dejan de funcionar. La clave maestra, la clave de recuperación y los archivos de desellado automático siguen siendo válidos.",
+    "confirm": "Volver a repartir"
+  },
+  "rekey": {
+    "title": "Sustituir la clave maestra",
+    "description": "Úselo si una credencial antigua y una copia de la base de datos pueden haberse filtrado. Se sustituyen la frase de contraseña, los fragmentos, la clave de recuperación y los archivos de desellado automático, y se vuelven a cifrar todos los secretos.",
+    "warning": "Los nodos con un archivo de desellado automático quedan sellados tras reiniciar hasta que reciban el nuevo.",
+    "confirm": "Sustituir la clave"
+  },
+  "autoUnseal": {
+    "title": "Claves de desellado automático",
+    "intro": "Un nodo con este archivo se desella solo al arrancar. El sellado es entonces tan seguro como el lugar donde está el archivo.",
+    "empty": "Ningún nodo puede desellarse solo.",
+    "add": "Añadir clave",
+    "created": "Creada {{created}}, último uso {{used}}",
+    "revoke": "Revocar",
+    "createTitle": "Añadir una clave de desellado automático",
+    "createDescription": "Cree una clave por nodo para poder revocarlas por separado.",
+    "label": "Nombre",
+    "labelPlaceholder": "Por ejemplo, el nombre del nodo",
+    "createConfirm": "Añadir",
+    "revokeTitle": "¿Revocar la clave {{label}}?",
+    "revokeDescription": "Un nodo con este archivo quedará sellado tras el próximo reinicio hasta que alguien lo deselle.",
+    "revokeConfirm": "Revocar clave"
+  },
+  "nodes": {
+    "title": "Nodos",
+    "self": "este nodo",
+    "stopped": "Detenido",
+    "handover": "Entregar la clave",
+    "handoverTitle": "¿Desellar el nodo {{node}}?",
+    "handoverDescription": "Este nodo entrega su clave cifrada a {{node}}. Lea el código de emparejamiento en la página de desellado de ese nodo y compárelo antes de continuar.",
+    "code": "Código de emparejamiento",
+    "confirm": "Entregar",
+    "yours": "Código de emparejamiento de este nodo: {{code}}"
+  }
+}

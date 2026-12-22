@@ -1,0 +1,213 @@
+{
+  "banner": {
+    "title": "McHarbor ist versiegelt",
+    "description": "Deployments mit Geheimnissen, Zugangsdaten, Benachrichtigungen und Backups warten, bis ein Administrator entsiegelt.",
+    "unseal": "Entsiegeln"
+  },
+  "page": {
+    "title": "McHarbor entsiegeln",
+    "sealedDescription": "Gespeicherte Geheimnisse sind gesperrt. Geben Sie die Passphrase oder den Wiederherstellungsschlüssel ein, um sie zu entsperren.",
+    "notSealedDescription": "McHarbor ist nicht versiegelt. Sie können sich anmelden.",
+    "passphrase": "Passphrase der Versiegelung",
+    "recoveryKey": "Wiederherstellungsschlüssel",
+    "recoveryPlaceholder": "MHR1-…",
+    "locked": "Zu viele fehlgeschlagene Versuche. Versuchen Sie es in {{time}} erneut.",
+    "submit": "Entsiegeln",
+    "unsealing": "Wird entsiegelt…",
+    "useRecoveryKey": "Stattdessen den Wiederherstellungsschlüssel verwenden",
+    "usePassphrase": "Stattdessen die Passphrase verwenden",
+    "unsealed": "McHarbor ist entsiegelt.",
+    "signIn": "Anmelden",
+    "share": "Ihr Schlüsselanteil",
+    "sharePlaceholder": "MHS1-…",
+    "shareProgress": "{{have}} von {{need}} Anteilen eingegeben. Die Anfrage endet um {{until}}.",
+    "shareAccepted": "Ihr Anteil wurde angenommen. Die anderen Personen können jetzt ihren eingeben.",
+    "approveDescription": "Ein Administrator bittet um Zustimmung zu einer Änderung der Versiegelung. Geben Sie Ihren Anteil ein, um zuzustimmen.",
+    "submitShare": "Anteil eingeben",
+    "useShare": "Stattdessen einen Schlüsselanteil verwenden"
+  },
+  "fields": {
+    "currentPassphrase": "Aktuelle Passphrase der Versiegelung",
+    "recoveryKey": "Wiederherstellungsschlüssel",
+    "useRecoveryKey": "Stattdessen den Wiederherstellungsschlüssel verwenden",
+    "usePassphrase": "Stattdessen die Passphrase verwenden",
+    "newPassphrase": "Neue Passphrase",
+    "repeatPassphrase": "Neue Passphrase wiederholen",
+    "length": "{{chars}} Zeichen (mindestens {{min}})",
+    "mismatch": "Die beiden Passphrasen stimmen nicht überein",
+    "typeToConfirm": "Geben Sie {{word}} zur Bestätigung ein",
+    "openWith": "Versiegelung öffnen mit",
+    "onePassphrase": "Einer Passphrase",
+    "keyShares": "Schlüsselanteilen, einer pro Person",
+    "shareCount": "Anzahl der Anteile",
+    "shareThreshold": "Zum Entsiegeln nötige Anteile",
+    "shareHint": "Jede Person gibt ihren eigenen Anteil ein. Gehen mehr als {{spare}} Anteile und der Wiederherstellungsschlüssel verloren, sind die gespeicherten Geheimnisse verloren.",
+    "askHolders": "Anteile anfordern",
+    "askHint": "Diese Änderung braucht {{need}} Personen mit einem Anteil. Bitten Sie sie, die Entsiegelungsseite zu öffnen und ihren Anteil einzugeben.",
+    "progress": "{{have}} von {{need}} Anteilen eingegeben",
+    "complete": "Es wurden genug Anteile eingegeben. Sie können fortfahren.",
+    "cancelRequest": "Anfrage abbrechen"
+  },
+  "showOnce": {
+    "warning": "Dies wird nur einmal angezeigt. McHarbor kann es nicht erneut anzeigen.",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "acknowledge": "Ich habe dies sicher aufbewahrt",
+    "done": "Fertig",
+    "recoveryTitle": "Ihr Wiederherstellungsschlüssel",
+    "recoveryDescription": "Der Wiederherstellungsschlüssel entsiegelt McHarbor, wenn die Passphrase verloren ist. Bewahren Sie ihn getrennt von der Passphrase auf.",
+    "masterTitle": "Hauptschlüssel für die anderen Knoten",
+    "masterDescription": "Diese Installation teilt ihre Datenbank. Setzen Sie diesen Schlüssel als ENCRYPTION_KEY_FILE auf jedem anderen Knoten, bevor er neu startet.",
+    "shareTitle": "Schlüsselanteil {{number}} von {{count}}",
+    "shareDescription": "Geben Sie diesen Anteil einer Person. Niemand sollte genug Anteile haben, um McHarbor allein zu entsiegeln.",
+    "autoTitle": "Datei zum automatischen Entsiegeln für {{label}}",
+    "autoDescription": "Speichern Sie diese Zeile als Datei außerhalb des Datenverzeichnisses, die nur McHarbor lesen kann (Modus 0400). Setzen Sie MCHARBOR_UNSEAL_FILE auf den Pfad oder binden Sie sie als /run/secrets/mcharbor_unseal ein."
+  },
+  "enable": {
+    "title": "Tresorversiegelung einschalten",
+    "description": "McHarbor erzeugt einen neuen Hauptschlüssel, der nur in der Versiegelung existiert. Nach jedem Neustart muss jemand entsiegeln, bevor gespeicherte Geheimnisse nutzbar sind.",
+    "warning": "Gehen Passphrase und Wiederherstellungsschlüssel beide verloren, sind alle gespeicherten Geheimnisse endgültig verloren.",
+    "skipRecovery": "Keinen Wiederherstellungsschlüssel erzeugen",
+    "confirm": "Versiegelung einschalten"
+  },
+  "sealNow": {
+    "title": "Jetzt versiegeln",
+    "description": "Dieser Knoten verwirft seinen Hauptschlüssel. Deployments mit Geheimnissen, Zugangsdaten und Backups halten an, bis jemand entsiegelt.",
+    "confirm": "Jetzt versiegeln"
+  },
+  "disable": {
+    "title": "Tresorversiegelung ausschalten",
+    "description": "Der Hauptschlüssel wird wieder ins Datenverzeichnis geschrieben, sodass McHarbor wieder entsiegelt startet.",
+    "confirm": "Versiegelung ausschalten"
+  },
+  "reset": {
+    "title": "Versiegelungsdaten zurücksetzen",
+    "description": "Legen Sie eine neue Passphrase fest und erzeugen Sie einen neuen Wiederherstellungsschlüssel aus dem Schlüssel dieses Knotens. Die alte Passphrase und der alte Wiederherstellungsschlüssel funktionieren nicht mehr.",
+    "warning": "Verwenden Sie dies, wenn die Passphrase verloren ist. Jeder Administrator sieht diese Aktion im Audit-Log.",
+    "confirm": "Daten zurücksetzen"
+  },
+  "passphrase": {
+    "title": "Passphrase der Versiegelung ändern",
+    "description": "Der Hauptschlüssel ändert sich nicht, nur die Passphrase, die ihn öffnet.",
+    "confirm": "Passphrase ändern"
+  },
+  "settings": {
+    "title": "Einstellungen der Versiegelung",
+    "description": "Diese Einstellungen bei eingeschalteter Versiegelung zu ändern, erfordert die Passphrase oder den Wiederherstellungsschlüssel.",
+    "confirm": "Einstellungen speichern",
+    "peerHandover": "Neu gestartete Clusterknoten",
+    "peerAutomatic": "Automatisch von einem laufenden Knoten entsiegeln",
+    "peerPairing": "Nach dem Kopplungscode des Knotens fragen",
+    "peerTradeOff": "Automatisch ist bequem, aber wer MCHARBOR_SECRET und Schreibzugriff auf die Datenbank hat, könnte den Schlüssel erhalten.",
+    "reset": "Daten ohne Passphrase zurücksetzen",
+    "resetAllowed": "Erlaubt, solange entsiegelt",
+    "resetDisallowed": "Nicht erlaubt",
+    "resetTradeOff": "Erlaubt ist der wichtigste Weg zurück nach einer verlorenen Passphrase. Es erlaubt einem Administrator mit Step-up aber auch, die Versiegelung ohne Passphrase zu ändern."
+  },
+  "stepUp": {
+    "title": "Bestätigen Sie Ihre Identität",
+    "description": "Änderungen an der Versiegelung erfordern Ihr Passwort oder Ihren Authentifizierungscode. Die Bestätigung gilt fünf Minuten.",
+    "password": "Passwort",
+    "totp": "Authentifizierungscode",
+    "submit": "Bestätigen"
+  },
+  "panel": {
+    "title": "Tresorversiegelung",
+    "intro": "Mit eingeschalteter Versiegelung wird der Hauptschlüssel nie im Klartext gespeichert. McHarbor läuft nach einem Neustart weiter, gespeicherte Geheimnisse bleiben aber gesperrt, bis jemand entsiegelt.",
+    "loadFailed": "Der Status der Tresorversiegelung konnte nicht geladen werden",
+    "status": "Versiegelung",
+    "mode": "Entsperrt mit",
+    "recoveryKey": "Wiederherstellungsschlüssel",
+    "recoveryKeySet": "Festgelegt",
+    "recoveryKeyNone": "Keiner",
+    "failedAttempts": "Fehlgeschlagene Versuche",
+    "envelope": "{{kind}}: erstellt {{created}}, zuletzt verwendet {{used}}",
+    "never": "nie",
+    "offDescription": "Die Versiegelung ist aus. Der Hauptschlüssel kommt aus ENCRYPTION_KEY, ENCRYPTION_KEY_FILE oder dem Datenverzeichnis.",
+    "sharesOf": "{{threshold}} von {{count}} Schlüsselanteilen"
+  },
+  "state": {
+    "disabled": "Aus",
+    "sealed": "Versiegelt",
+    "unsealed": "Entsiegelt"
+  },
+  "mode": {
+    "passphrase": "Mit Passphrase",
+    "shamir": "Schlüsselanteile"
+  },
+  "kind": {
+    "passphrase": "Passphrase der Versiegelung",
+    "recovery": "Wiederherstellungsschlüssel",
+    "shamir": "Schlüsselanteile",
+    "auto_file": "Datei zum automatischen Entsiegeln"
+  },
+  "warning": {
+    "keyMaterial": "ENCRYPTION_KEY oder ENCRYPTION_KEY_FILE ist auf diesem Knoten noch gesetzt. Er öffnet nichts Aktuelles, nur Backups von vor der Versiegelung. Entfernen Sie ihn.",
+    "keyFile": "Die alte Hauptschlüsseldatei liegt noch im Datenverzeichnis. Entfernen Sie sie.",
+    "currentKey": "Der AKTUELLE Hauptschlüssel ist auf diesem Knoten im Klartext konfiguriert; wer diese Datei oder Variable hat, öffnet jedes Geheimnis. Entfernen Sie ihn sofort.",
+    "previousMaster": "Der Hauptschlüssel von vor der Versiegelung wird noch aufbewahrt, damit ältere Werte lesbar bleiben, bis sie neu verschlüsselt sind.",
+    "dsn": "Die Verbindungszeichenfolge der Datenbank ist durch einen Schlüssel im Datenverzeichnis geschützt, außerhalb der Versiegelung. Verwenden Sie MCHARBOR_DB_DSN_FILE, um sie aus dem Datenverzeichnis herauszuhalten.",
+    "autoUnchecked": "Unter Windows prüft McHarbor nicht, wer die Datei zum automatischen Entsiegeln lesen kann. Beschränken Sie den Zugriff selbst.",
+    "auto": {
+      "missing": "Die Datei zum automatischen Entsiegeln existiert nicht.",
+      "not_a_file": "Der Pfad zum automatischen Entsiegeln ist keine Datei.",
+      "world_readable": "Alle auf dem Host können die Datei lesen. Setzen Sie ihren Modus auf 0400.",
+      "wrong_owner": "Die Datei gehört einem anderen Benutzer.",
+      "inside_data_dir": "Die Datei liegt im Datenverzeichnis neben den Daten, die sie schützt. Verschieben Sie sie.",
+      "unreadable": "McHarbor kann die Datei nicht lesen.",
+      "malformed": "Die Datei zum automatischen Entsiegeln ist ungültig.",
+      "stale_seal": "Die Datei gehört zu einer älteren Versiegelung. Erstellen Sie eine neue.",
+      "revoked": "Der Schlüssel in der Datei wurde widerrufen.",
+      "does_not_open": "Die Datei öffnet die Versiegelung nicht."
+    },
+    "autoTitle": "Dieser Knoten hat sich beim letzten Start nicht selbst entsiegelt"
+  },
+  "actions": {
+    "enable": "Versiegelung einschalten",
+    "passphrase": "Passphrase ändern",
+    "sealNow": "Jetzt versiegeln",
+    "reset": "Daten zurücksetzen",
+    "disable": "Versiegelung ausschalten",
+    "settings": "Einstellungen",
+    "reshare": "Anteile neu ausgeben",
+    "rekey": "Hauptschlüssel ersetzen"
+  },
+  "reshare": {
+    "title": "Anteile neu ausgeben oder die Öffnungsart ändern",
+    "description": "Alle bisherigen Anteile oder die Passphrase werden ungültig. Hauptschlüssel, Wiederherstellungsschlüssel und Dateien zum automatischen Entsiegeln bleiben gültig.",
+    "confirm": "Neu ausgeben"
+  },
+  "rekey": {
+    "title": "Hauptschlüssel ersetzen",
+    "description": "Verwenden Sie dies, wenn alte Zugangsdaten und eine Kopie der Datenbank bekannt geworden sein könnten. Passphrase, Anteile, Wiederherstellungsschlüssel und Dateien zum automatischen Entsiegeln werden ersetzt und alle Geheimnisse neu verschlüsselt.",
+    "warning": "Knoten mit einer Datei zum automatischen Entsiegeln bleiben nach einem Neustart versiegelt, bis sie ihre neue Datei haben.",
+    "confirm": "Schlüssel ersetzen"
+  },
+  "autoUnseal": {
+    "title": "Schlüssel zum automatischen Entsiegeln",
+    "intro": "Ein Knoten mit einer solchen Datei entsiegelt sich beim Start selbst. Die Versiegelung ist dann so sicher wie der Ort dieser Datei.",
+    "empty": "Kein Knoten kann sich selbst entsiegeln.",
+    "add": "Schlüssel hinzufügen",
+    "created": "Erstellt {{created}}, zuletzt verwendet {{used}}",
+    "revoke": "Widerrufen",
+    "createTitle": "Schlüssel zum automatischen Entsiegeln hinzufügen",
+    "createDescription": "Erstellen Sie einen Schlüssel pro Knoten, damit Sie sie einzeln widerrufen können.",
+    "label": "Name",
+    "labelPlaceholder": "Zum Beispiel der Name des Knotens",
+    "createConfirm": "Hinzufügen",
+    "revokeTitle": "Schlüssel {{label}} widerrufen?",
+    "revokeDescription": "Ein Knoten mit dieser Datei bleibt nach dem nächsten Neustart versiegelt, bis ihn jemand entsiegelt.",
+    "revokeConfirm": "Schlüssel widerrufen"
+  },
+  "nodes": {
+    "title": "Knoten",
+    "self": "dieser Knoten",
+    "stopped": "Läuft nicht",
+    "handover": "Schlüssel übergeben",
+    "handoverTitle": "Knoten {{node}} entsiegeln?",
+    "handoverDescription": "Dieser Knoten gibt seinen Schlüssel verschlüsselt an {{node}} weiter. Lesen Sie den Kopplungscode auf der Entsiegelungsseite des anderen Knotens ab und vergleichen Sie ihn, bevor Sie fortfahren.",
+    "code": "Kopplungscode",
+    "confirm": "Übergeben",
+    "yours": "Kopplungscode dieses Knotens: {{code}}"
+  }
+}

@@ -10,6 +10,15 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-22 18:35 — McHarbor 2026.12.03 — Vault seal
+
+### Added
+- `settings/system/vault-seal/README.md` — turning the seal on, what works while sealed, unsealing (browser, command line, file), clusters, backups, `seal-reset`.
+- `cli/README.md` — row for `unseal` and `seal status`; `getting-started/configuration/README.md` — `MCHARBOR_UNSEAL_FILE`.
+
+### Changed
+- `settings/system/README.md`, `settings/system/encryption/README.md` — link the new page.
+
 ## 2026-12-22 03:37 — McHarbor 2026.12.03 — Encrypted plugin columns
 
 ### Added

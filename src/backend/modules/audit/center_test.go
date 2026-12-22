@@ -156,12 +156,12 @@ func TestExportFieldSelectionIsSigned(t *testing.T) {
 	}
 	tampered := meta
 	tampered.Manifest.Columns = full.Manifest.Columns
-	if svc.signExportMetadata(tampered) == meta.Signature {
+	if sig, err := svc.signExportMetadata(tampered); err != nil || sig == meta.Signature {
 		t.Fatal("the signature must cover the column selection")
 	}
 	narrowed := meta
 	narrowed.Filters.Severities = []string{"error"}
-	if svc.signExportMetadata(narrowed) == meta.Signature {
+	if sig, err := svc.signExportMetadata(narrowed); err != nil || sig == meta.Signature {
 		t.Fatal("the signature must cover the severity filter")
 	}
 

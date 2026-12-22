@@ -15,6 +15,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	instancebackup "github.com/therealmcsparrow/mcharbor/core/instancebackup"
 	"github.com/therealmcsparrow/mcharbor/core/response"
+	"github.com/therealmcsparrow/mcharbor/core/unseal"
 )
 
 // SudoRequest is the body of POST /auth/sudo. Exactly one of the two proofs
@@ -43,6 +44,7 @@ var allowedSudoScopes = map[string]bool{
 	coreauth.SudoScopeBreakGlass:        true,
 	instancebackup.SudoScopeDownload:    true,
 	dataroot.SudoScopeMove:              true,
+	unseal.SudoScopeManage:              true,
 }
 
 // HandleSudo re-verifies the caller and opens a five-minute step-up window

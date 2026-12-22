@@ -171,6 +171,7 @@ export const PERM = {
   HOST_UPDATES_MANAGE: 'host_updates.manage',
   SYSTEM_VIEW: 'system.view',
   HOST_UPDATES_REBOOT: 'host_updates.reboot',
+  SEAL_MANAGE: 'seal.manage',
   ACCOUNT_PASSWORD_RESET: 'account.password.reset',
   PERMISSIONS_ASSIGN: 'permissions.assign',
   SESSIONS_MANAGE: 'sessions.manage',

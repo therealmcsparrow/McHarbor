@@ -15074,6 +15074,9 @@
             },
             "type": "array"
           },
+          "sealed": {
+            "type": "boolean"
+          },
           "tables": {
             "items": {
               "$ref": "#/components/schemas/Instancebackup.TableInventory"
@@ -15140,6 +15143,9 @@
           "sameKey": {
             "type": "boolean"
           },
+          "sealsTarget": {
+            "type": "boolean"
+          },
           "warnings": {
             "items": {
               "type": "string"
@@ -15155,6 +15161,7 @@
           "restoresSecret",
           "restoresFiles",
           "sameKey",
+          "sealsTarget",
           "plugins",
           "refusals",
           "warnings"
@@ -25683,6 +25690,586 @@
           "tableId",
           "layout",
           "filters"
+        ],
+        "type": "object"
+      },
+      "Unseal.AutoUnsealInput": {
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "passphrase": {
+            "type": "string"
+          },
+          "recoveryKey": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "type": "object"
+      },
+      "Unseal.AutoUnsealKey": {
+        "properties": {
+          "createdAt": {
+            "type": "string"
+          },
+          "fileContent": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "type": "object"
+      },
+      "Unseal.ConfigView": {
+        "properties": {
+          "autoUnsealKeys": {
+            "items": {
+              "$ref": "#/components/schemas/Unseal.AutoUnsealKey"
+            },
+            "type": "array"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "envelopes": {
+            "items": {
+              "$ref": "#/components/schemas/Unseal.EnvelopeInfo"
+            },
+            "type": "array"
+          },
+          "failedAttempts": {
+            "type": "integer"
+          },
+          "hasRecoveryKey": {
+            "type": "boolean"
+          },
+          "lockedUntil": {
+            "type": "string"
+          },
+          "masterSource": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/Unseal.NodeInfo"
+            },
+            "type": "array"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/Unseal.Settings"
+          },
+          "shareCount": {
+            "type": "integer"
+          },
+          "shareThreshold": {
+            "type": "integer"
+          },
+          "sharedDatabase": {
+            "type": "boolean"
+          },
+          "since": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "warnings": {
+            "$ref": "#/components/schemas/Unseal.Warnings"
+          }
+        },
+        "required": [
+          "state",
+          "enabled",
+          "since",
+          "envelopes",
+          "autoUnsealKeys",
+          "nodes",
+          "hasRecoveryKey",
+          "settings",
+          "warnings",
+          "failedAttempts",
+          "masterSource",
+          "sharedDatabase"
+        ],
+        "type": "object"
+      },
+      "Unseal.Credential": {
+        "properties": {
+          "passphrase": {
+            "type": "string"
+          },
+          "recoveryKey": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Unseal.DisableInput": {
+        "properties": {
+          "confirm": {
+            "type": "string"
+          },
+          "passphrase": {
+            "type": "string"
+          },
+          "recoveryKey": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "confirm"
+        ],
+        "type": "object"
+      },
+      "Unseal.DisableResult": {
+        "properties": {
+          "masterKey": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Unseal.EnableInput": {
+        "properties": {
+          "confirm": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "passphrase": {
+            "type": "string"
+          },
+          "shareCount": {
+            "type": "integer"
+          },
+          "shareThreshold": {
+            "type": "integer"
+          },
+          "skipRecoveryKey": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "Unseal.EnableResult": {
+        "properties": {
+          "keyFileRemoved": {
+            "type": "boolean"
+          },
+          "keyMaterialConfigured": {
+            "type": "boolean"
+          },
+          "recoveryKey": {
+            "type": "string"
+          },
+          "rotationStarted": {
+            "type": "boolean"
+          },
+          "shares": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "keyMaterialConfigured",
+          "keyFileRemoved",
+          "rotationStarted"
+        ],
+        "type": "object"
+      },
+      "Unseal.EnvelopeInfo": {
+        "properties": {
+          "createdAt": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "Unseal.HandoverInput": {
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
+      "Unseal.NewCredentials": {
+        "properties": {
+          "autoUnsealKeys": {
+            "items": {
+              "$ref": "#/components/schemas/Unseal.AutoUnsealKey"
+            },
+            "type": "array"
+          },
+          "recoveryKey": {
+            "type": "string"
+          },
+          "rotationStarted": {
+            "type": "boolean"
+          },
+          "shares": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "rotationStarted"
+        ],
+        "type": "object"
+      },
+      "Unseal.NodeInfo": {
+        "properties": {
+          "alive": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "self": {
+            "type": "boolean"
+          },
+          "since": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "since",
+          "alive",
+          "self"
+        ],
+        "type": "object"
+      },
+      "Unseal.NodeState": {
+        "properties": {
+          "shares": {
+            "$ref": "#/components/schemas/Unseal.ShareProgress"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      },
+      "Unseal.Openers": {
+        "properties": {
+          "mode": {
+            "type": "string"
+          },
+          "passphrase": {
+            "type": "string"
+          },
+          "shareCount": {
+            "type": "integer"
+          },
+          "shareThreshold": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Unseal.PassphraseInput": {
+        "properties": {
+          "newPassphrase": {
+            "type": "string"
+          },
+          "passphrase": {
+            "type": "string"
+          },
+          "recoveryKey": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "newPassphrase"
+        ],
+        "type": "object"
+      },
+      "Unseal.RekeyInput": {
+        "properties": {
+          "confirm": {
+            "type": "string"
+          },
+          "keepDataKey": {
+            "type": "boolean"
+          },
+          "new": {
+            "$ref": "#/components/schemas/Unseal.Openers"
+          },
+          "passphrase": {
+            "type": "string"
+          },
+          "recoveryKey": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "skipRecoveryKey": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "new",
+          "confirm"
+        ],
+        "type": "object"
+      },
+      "Unseal.ResetInput": {
+        "properties": {
+          "confirm": {
+            "type": "string"
+          },
+          "newPassphrase": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "newPassphrase",
+          "confirm"
+        ],
+        "type": "object"
+      },
+      "Unseal.ResetResult": {
+        "properties": {
+          "recoveryKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "recoveryKey"
+        ],
+        "type": "object"
+      },
+      "Unseal.ReshareInput": {
+        "properties": {
+          "new": {
+            "$ref": "#/components/schemas/Unseal.Openers"
+          },
+          "passphrase": {
+            "type": "string"
+          },
+          "recoveryKey": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "new"
+        ],
+        "type": "object"
+      },
+      "Unseal.Settings": {
+        "properties": {
+          "peerHandover": {
+            "type": "string"
+          },
+          "resetWithoutPassphrase": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "peerHandover",
+          "resetWithoutPassphrase"
+        ],
+        "type": "object"
+      },
+      "Unseal.SettingsInput": {
+        "properties": {
+          "passphrase": {
+            "type": "string"
+          },
+          "peerHandover": {
+            "type": "string"
+          },
+          "recoveryKey": {
+            "type": "string"
+          },
+          "resetWithoutPassphrase": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "peerHandover",
+          "resetWithoutPassphrase"
+        ],
+        "type": "object"
+      },
+      "Unseal.ShareProgress": {
+        "properties": {
+          "complete": {
+            "type": "boolean"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "have": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "need": {
+            "type": "integer"
+          },
+          "purpose": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "purpose",
+          "have",
+          "need",
+          "expiresAt",
+          "complete"
+        ],
+        "type": "object"
+      },
+      "Unseal.Status": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "lockedUntil": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "nodeId": {
+            "type": "string"
+          },
+          "pairingCode": {
+            "type": "string"
+          },
+          "sealed": {
+            "type": "boolean"
+          },
+          "shares": {
+            "$ref": "#/components/schemas/Unseal.ShareProgress"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "sealed",
+          "enabled",
+          "nodeId"
+        ],
+        "type": "object"
+      },
+      "Unseal.UnsealInput": {
+        "properties": {
+          "passphrase": {
+            "type": "string"
+          },
+          "recoveryKey": {
+            "type": "string"
+          },
+          "share": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Unseal.Warnings": {
+        "properties": {
+          "autoUnsealProblem": {
+            "type": "string"
+          },
+          "autoUnsealUnchecked": {
+            "type": "boolean"
+          },
+          "currentKeyExposed": {
+            "type": "boolean"
+          },
+          "dsnOutsideSeal": {
+            "type": "boolean"
+          },
+          "keyFilePresent": {
+            "type": "boolean"
+          },
+          "keyMaterialConfigured": {
+            "type": "boolean"
+          },
+          "previousMasterHeld": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "keyMaterialConfigured",
+          "keyFilePresent",
+          "currentKeyExposed",
+          "previousMasterHeld",
+          "dsnOutsideSeal",
+          "autoUnsealUnchecked"
         ],
         "type": "object"
       },
@@ -82037,6 +82624,1168 @@
         }
       ]
     },
+    "/api/seal/auto-unseal": {
+      "post": {
+        "operationId": "unsealCreateAutoUnseal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Unseal.AutoUnsealInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Unseal.AutoUnsealKey"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Create auto unseal",
+        "tags": [
+          "unseal"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "seal.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/seal/auto-unseal/{id}": {
+      "delete": {
+        "operationId": "unsealRevokeAutoUnseal",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Revoke auto unseal",
+        "tags": [
+          "unseal"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "seal.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/seal/config": {
+      "get": {
+        "operationId": "unsealConfig",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Unseal.ConfigView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Config",
+        "tags": [
+          "unseal"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "settings.view"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/seal/credentials/reset": {
+      "post": {
+        "operationId": "unsealReset",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Unseal.ResetInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Unseal.ResetResult"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Reset",
+        "tags": [
+          "unseal"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "seal.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/seal/disable": {
+      "post": {
+        "operationId": "unsealDisable",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Unseal.DisableInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Unseal.DisableResult"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Disable",
+        "tags": [
+          "unseal"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "seal.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/seal/enable": {
+      "post": {
+        "operationId": "unsealEnable",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Unseal.EnableInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Unseal.EnableResult"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Enable",
+        "tags": [
+          "unseal"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "seal.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/seal/nodes/{id}/handover": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "unsealHandover",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Unseal.HandoverInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Handover",
+        "tags": [
+          "unseal"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "seal.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/seal/passphrase": {
+      "post": {
+        "operationId": "unsealPassphrase",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Unseal.PassphraseInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Passphrase",
+        "tags": [
+          "unseal"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "seal.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/seal/rekey": {
+      "post": {
+        "operationId": "unsealRekey",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Unseal.RekeyInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Unseal.NewCredentials"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Rekey",
+        "tags": [
+          "unseal"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "seal.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/seal/reshare": {
+      "post": {
+        "operationId": "unsealReshare",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Unseal.ReshareInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Unseal.NewCredentials"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Reshare",
+        "tags": [
+          "unseal"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "seal.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/seal/seal": {
+      "post": {
+        "operationId": "unsealSealNow",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Unseal.NodeState"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Seal now",
+        "tags": [
+          "unseal"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "seal.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/seal/sessions": {
+      "delete": {
+        "operationId": "unsealCancelSession",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Cancel session",
+        "tags": [
+          "unseal"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "seal.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      },
+      "post": {
+        "operationId": "unsealStartSession",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Unseal.ShareProgress"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Start session",
+        "tags": [
+          "unseal"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "seal.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/seal/settings": {
+      "put": {
+        "operationId": "unsealSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Unseal.SettingsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Unseal.Settings"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Settings",
+        "tags": [
+          "unseal"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "seal.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/seal/status": {
+      "get": {
+        "operationId": "unsealStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Unseal.Status"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [],
+        "summary": "Status",
+        "tags": [
+          "unseal"
+        ],
+        "x-mcharbor-exempt": "pre-auth: seal status for the unseal page and the banner; no ids, paths or secrets"
+      }
+    },
+    "/api/seal/unseal": {
+      "post": {
+        "operationId": "unsealUnseal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Unseal.UnsealInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Unseal.NodeState"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [],
+        "summary": "Unseal",
+        "tags": [
+          "unseal"
+        ],
+        "x-mcharbor-exempt": "pre-auth: the passphrase, recovery key or share is the proof; rate limited per client, a cluster-wide lockout escalates and every attempt is audited"
+      }
+    },
+    "/api/seal/unseal/admin": {
+      "post": {
+        "operationId": "unsealAdminUnseal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Unseal.Credential"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Unseal.NodeState"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Admin unseal",
+        "tags": [
+          "unseal"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "seal.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
     "/api/secrets": {
       "get": {
         "operationId": "secretsList",
@@ -103343,6 +105092,9 @@
     },
     {
       "name": "terminal"
+    },
+    {
+      "name": "unseal"
     },
     {
       "name": "updates"

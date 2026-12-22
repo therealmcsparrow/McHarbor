@@ -776,8 +776,8 @@ func (c *SelfUpdateChecker) notify(ctx context.Context, settings SelfUpdateSetti
 	var firstErr error
 	for _, id := range settings.ChannelIDs {
 		_, err := c.dispatcher.SendChannel(ctx, notify.ChannelRequest{
-			ChannelID: id,
-			Title:     fmt.Sprintf("McHarbor %s is available", releaseLabel(state.LatestVersion, state.LatestBuild)),
+			ChannelID: id, DelayWhileSealed: true,
+			Title: fmt.Sprintf("McHarbor %s is available", releaseLabel(state.LatestVersion, state.LatestBuild)),
 			Message: fmt.Sprintf(
 				"A new McHarbor release is available. Running %s, latest is %s.\n\n%s",
 				releaseLabel(state.CurrentVersion, state.CurrentBuild), releaseLabel(state.LatestVersion, state.LatestBuild),
@@ -807,7 +807,7 @@ func (c *SelfUpdateChecker) notifyText(ctx context.Context, settings SelfUpdateS
 	}
 	for _, id := range settings.ChannelIDs {
 		if _, err := c.dispatcher.SendChannel(ctx, notify.ChannelRequest{
-			ChannelID: id, Title: title, Message: message,
+			ChannelID: id, Title: title, Message: message, DelayWhileSealed: true,
 		}); err != nil {
 			c.logger.Warn("self-update: channel notification failed", "channel", id, "error", err)
 		}

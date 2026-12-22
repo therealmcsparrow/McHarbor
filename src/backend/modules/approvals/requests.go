@@ -344,6 +344,19 @@ func (s *Service) Claim(ctx context.Context, id, requesterID string) (*Request, 
 	if req.RequesterID != requesterID {
 		return nil, nil, ErrNotRequester
 	}
+	// Opened before the claim: the one permitted attempt must not be spent on a body this node cannot
+	// open, such as while the vault is sealed.
+	var body []byte
+	if req.bodyEncrypted != "" {
+		if s.enc == nil {
+			return nil, nil, ErrEncryptionUnavailable
+		}
+		plain, err := s.enc.Decrypt(req.bodyEncrypted)
+		if err != nil {
+			return nil, nil, fmt.Errorf("decrypting held body: %w", err)
+		}
+		body = []byte(plain)
+	}
 	now := s.stamp()
 	res, err := s.db.ExecContext(ctx, `UPDATE approval_requests SET status = ?, updated_at = ?
 		WHERE id = ? AND requester_id = ? AND status = ? AND expires_at > ?`,
@@ -360,17 +373,6 @@ func (s *Service) Claim(ctx context.Context, id, requesterID string) (*Request, 
 		default:
 			return nil, nil, ErrNotApproved
 		}
-	}
-	var body []byte
-	if req.bodyEncrypted != "" {
-		if s.enc == nil {
-			return nil, nil, ErrEncryptionUnavailable
-		}
-		plain, err := s.enc.Decrypt(req.bodyEncrypted)
-		if err != nil {
-			return nil, nil, fmt.Errorf("decrypting held body: %w", err)
-		}
-		body = []byte(plain)
 	}
 	req.Status = StatusExecuting
 	return req, body, nil
