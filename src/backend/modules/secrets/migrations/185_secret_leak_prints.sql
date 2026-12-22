@@ -18,8 +18,8 @@ CREATE INDEX IF NOT EXISTS idx_secret_leak_prints_anchor ON secret_leak_prints (
 
 CREATE TABLE IF NOT EXISTS secret_copy_leak_prints (
     id             TEXT PRIMARY KEY,
-    source_id      TEXT NOT NULL REFERENCES secret_sources(id) ON DELETE CASCADE,
-    ref            TEXT NOT NULL,
+    source_id      VARCHAR(40) NOT NULL REFERENCES secret_sources(id) ON DELETE CASCADE,
+    ref            VARCHAR(160) NOT NULL,
     environment_id TEXT NOT NULL DEFAULT '',
     variant        VARCHAR(16) NOT NULL,
     length         INTEGER NOT NULL,

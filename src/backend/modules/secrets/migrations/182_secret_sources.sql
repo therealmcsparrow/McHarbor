@@ -2,7 +2,7 @@
 -- McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 CREATE TABLE IF NOT EXISTS secret_sources (
-    id                    TEXT PRIMARY KEY,
+    id                    VARCHAR(40) PRIMARY KEY,
     name                  TEXT NOT NULL UNIQUE,
     provider_type         TEXT NOT NULL,
     environment_id        TEXT,
@@ -19,19 +19,19 @@ CREATE TABLE IF NOT EXISTS secret_sources (
 );
 
 CREATE TABLE IF NOT EXISTS secret_source_copies (
-    source_id  TEXT NOT NULL REFERENCES secret_sources(id) ON DELETE CASCADE,
-    ref        TEXT NOT NULL,
+    source_id  VARCHAR(40) NOT NULL REFERENCES secret_sources(id) ON DELETE CASCADE,
+    ref        VARCHAR(160) NOT NULL,
     value      TEXT NOT NULL,
     synced_at  TEXT NOT NULL,
     PRIMARY KEY (source_id, ref)
 );
 
 CREATE TABLE IF NOT EXISTS secret_source_approvals (
-    source_id      TEXT NOT NULL REFERENCES secret_sources(id) ON DELETE CASCADE,
-    ref            TEXT NOT NULL,
-    resource_type  TEXT NOT NULL,
-    resource_id    TEXT NOT NULL,
-    environment_id TEXT NOT NULL DEFAULT '',
+    source_id      VARCHAR(40) NOT NULL REFERENCES secret_sources(id) ON DELETE CASCADE,
+    ref            VARCHAR(160) NOT NULL,
+    resource_type  VARCHAR(32) NOT NULL,
+    resource_id    VARCHAR(96) NOT NULL,
+    environment_id VARCHAR(40) NOT NULL DEFAULT '',
     approved_by    TEXT NOT NULL,
     approved_at    TEXT NOT NULL,
     PRIMARY KEY (source_id, ref, resource_type, resource_id, environment_id)

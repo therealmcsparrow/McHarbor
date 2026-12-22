@@ -44,6 +44,7 @@ two columns to approval decisions.
 
 ### Fixed
 
+- **Module migrations apply on Postgres, MySQL, MariaDB and SQL Server.** Several module migrations used SQL only SQLite accepts, so a new install on a database server could stop at start-up. They now apply from empty on all five engines, which CI checks. The leak scanner reads its sources once more from the start after this update.
 - **Role grants added by module migrations now apply on PostgreSQL, SQL Server, MySQL and MariaDB.** The `json_type` guard failed outright on PostgreSQL and SQL Server, and the correlated `json_each` guard was skipped on MySQL and MariaDB, so those installs never received grants such as `secrets.use`, `availability.view` or `alerts.acknowledge`. The dialect translator now expresses both, and a repair migration in each affected module grants what was missed (safe to replay). Module migrations also feed the keyed-column list before they run. **This edits `core/db`, which every plugin links: rebuild and republish all plugins with this release.**
 - Development databases that ran the first version of migrations 184 (secret policies, approval subjects) gain the `version` and `subject_fingerprint` columns they lack, through migrations that add a column only where it is missing.
 - On SQL Server, a `LIMIT` that ends a `UNION` after its `ORDER BY` is translated (the leak-print backfill's unprinted-versions list never ran there).
