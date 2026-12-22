@@ -75,8 +75,10 @@ follower would record a fabricated outage.
   exist only to fetch the install script.
 
 Treat the token like a credential for that host, because within its environment it is one.
-It appears in the systemd unit file and in the container's environment, so both inherit the
-same care.
+An install made by the install script or the SSH deploy holds it in a systemd credential (binary)
+or a seal in the container's data directory; an older or hand-made install holds it in the unit file or the
+container's environment until the agent seals it. Where it lives, and how to move it out of
+the environment, is [Token storage](../token/README.md).
 
 ## Updating agents
 

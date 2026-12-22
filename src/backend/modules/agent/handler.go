@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -51,9 +52,28 @@ func NewHandler(app *router.AppDeps) *Handler {
 	}
 }
 
+// agentAuthHeader answers an agent that sent its token in the Authorization header; the agent's own copy of
+// the name is in src/agent/agent.go.
+const agentAuthHeader = "X-McHarbor-Agent-Auth"
+
+// handshakeToken reads the token of an agent's handshake: from the Authorization header, or from ?token= for
+// an agent that predates it. A URL ends up in proxy and access logs, a header normally does not.
+func handshakeToken(r *http.Request) (token string, inHeader bool) {
+	if bearer, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
+		if bearer = strings.TrimSpace(bearer); bearer != "" {
+			return bearer, true
+		}
+	}
+	return r.URL.Query().Get("token"), false
+}
+
 // HandleAgentWS handles the WebSocket connection from a remote agent.
 func (h *Handler) HandleAgentWS(w http.ResponseWriter, r *http.Request) {
-	token := r.URL.Query().Get("token")
+	token, inHeader := handshakeToken(r)
+	if inHeader {
+		// Tells the agent its header was read, so a refusal is final and it need not try the URL.
+		w.Header().Set(agentAuthHeader, "header")
+	}
 	if token == "" {
 		response.UnauthorizedCode(w, r, i18n.ErrUnauthorized)
 		return

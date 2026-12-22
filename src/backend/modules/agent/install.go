@@ -244,7 +244,7 @@ func renderInstallScript(agentToken, serverURL string, forceTLS, insecure bool, 
 	}
 	methodLine := "MCHARBOR_INSTALL_METHOD=" + method
 
-	script := fmt.Sprintf(`#!/bin/bash
+	script := fmt.Sprintf(withAgentTokenHandover(`#!/bin/bash
 # McHarbor Agent Install Script
 # This script installs the McHarbor agent on the current machine.
 # Generated automatically — do not edit.
@@ -517,6 +517,8 @@ AGENTDOCKERFILE
   if [ "$BUILT_LOCAL" != "1" ]; then
     mcharbor_no_agent
   fi
+  AGENT_RUN_IMAGE="$AGENT_IMAGE"
+__MCHARBOR_TOKEN_DOCKER__
   docker ps -a --filter "name=^/mcharbor-agent-old-" --filter "status=exited" --filter "status=created" --format "{{.ID}}" | xargs -r docker rm -f
   docker rm -f mcharbor-agent 2>/dev/null || true
   # Host networking publishes 8788 directly, so the port mapping would be
@@ -545,7 +547,7 @@ AGENTDOCKERFILE
     -v "$MCHARBOR_COMPOSE_DIR":"$MCHARBOR_COMPOSE_DIR" \
     -v "$MCHARBOR_DATA_DIR":"$MCHARBOR_DATA_DIR" \
     -e MCHARBOR_URL="$MCHARBOR_URL" \
-    -e MCHARBOR_AGENT_TOKEN="$MCHARBOR_AGENT_TOKEN" \
+    $TOKEN_ARGS \
     -e MCHARBOR_FORCE_TLS="$MCHARBOR_FORCE_TLS" \
     -e MCHARBOR_INSECURE="$MCHARBOR_INSECURE" \
     -e MCHARBOR_PIN="$MCHARBOR_PIN" \
@@ -636,9 +638,12 @@ else
     ln -sfn mcharbor-agent /usr/local/bin/mcharbor
   fi
   mkdir -p "$MCHARBOR_COMPOSE_DIR" "$MCHARBOR_DATA_DIR"
+__MCHARBOR_TOKEN_PROBE__
 
   # Create systemd service if available
   if command -v systemctl &>/dev/null; then
+__MCHARBOR_TOKEN_UNIT__
+    install -m 600 /dev/null /etc/systemd/system/mcharbor-agent.service
     cat > /etc/systemd/system/mcharbor-agent.service <<SERVICEEOF
 [Unit]
 Description=McHarbor Remote Agent
@@ -649,7 +654,7 @@ Wants=network-online.target
 Type=simple
 ExecStart=/usr/local/bin/mcharbor-agent
 Environment=MCHARBOR_URL=$MCHARBOR_URL
-Environment=MCHARBOR_AGENT_TOKEN=$MCHARBOR_AGENT_TOKEN
+$TOKEN_UNIT_LINE
 Environment=MCHARBOR_FORCE_TLS=$MCHARBOR_FORCE_TLS
 Environment=MCHARBOR_INSECURE=$MCHARBOR_INSECURE
 Environment=MCHARBOR_PIN=$MCHARBOR_PIN
@@ -682,8 +687,9 @@ SERVICEEOF
     echo "Run 'systemctl status mcharbor-agent' to check status."
   else
     # No systemd — run directly in background
+__MCHARBOR_TOKEN_SEAL__
     MCHARBOR_URL="$MCHARBOR_URL" \
-    MCHARBOR_AGENT_TOKEN="$MCHARBOR_AGENT_TOKEN" \
+    MCHARBOR_AGENT_TOKEN="$START_TOKEN" \
     MCHARBOR_FORCE_TLS="$MCHARBOR_FORCE_TLS" \
     MCHARBOR_INSECURE="$MCHARBOR_INSECURE" \
     MCHARBOR_PIN="$MCHARBOR_PIN" \
@@ -702,7 +708,7 @@ fi
 
 echo ""
 echo "Done! The agent will connect to $MCHARBOR_URL automatically."
-`, shellEscape(serverURL), shellEscape(agentToken), forceTLSLine, insecureLine, pinLine, caLine, methodLine, transferScheme)
+`), shellEscape(serverURL), shellEscape(agentToken), forceTLSLine, insecureLine, pinLine, caLine, methodLine, transferScheme)
 
 	return script
 }

@@ -100,7 +100,9 @@ systemctl restart mcharbor-agent
 `daemon-reload` is the step people skip, and skipping it is silent: the restart reuses the
 previous definition and the change simply appears not to have worked.
 
-Keep the unit root-readable only (`chmod 600`); `MCHARBOR_AGENT_TOKEN` is in it.
+Keep the unit root-readable only (`chmod 600`) whenever `MCHARBOR_AGENT_TOKEN` is in it. A unit
+the install script wrote reads the token as a systemd credential instead; see
+[Token storage](../../agents/token/README.md).
 
 ### Under systemd: an env file
 

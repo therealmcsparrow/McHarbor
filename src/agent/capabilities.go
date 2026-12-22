@@ -33,8 +33,8 @@ var podmanSocketPaths = func() []string {
 // CapabilityReport always comes first so an all-absent host still reads as a report, and each
 // probe runs in its real command's environment: compose keeps DOCKER_CONFIG and its cli-plugins.
 func runtimeCapabilities(ctx context.Context, dockerHost string) []string {
-	composeEnv := composeCommandEnv(os.Environ(), nil, dockerHost)
-	buildxEnv := buildxBaseEnv(os.Environ(), dockerHost)
+	composeEnv := composeCommandEnv(scrubAgentSecrets(os.Environ()), nil, dockerHost)
+	buildxEnv := buildxBaseEnv(scrubAgentSecrets(os.Environ()), dockerHost)
 	var compose, buildx, podman bool
 	var wg sync.WaitGroup
 	wg.Add(3)

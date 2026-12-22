@@ -130,7 +130,7 @@ func (a *Agent) executeBuildx(ctx context.Context, p BuildxPayload, emit func(st
 	runCtx, cancel := context.WithTimeout(ctx, deadline)
 	defer cancel()
 
-	baseEnv := buildxBaseEnv(os.Environ(), a.cfg.DockerHost)
+	baseEnv := buildxBaseEnv(scrubAgentSecrets(os.Environ()), a.cfg.DockerHost)
 	if err := probeDocker(runCtx, baseEnv, "buildx", "version"); err != nil {
 		return buildxFailure(BuildxErrMissing, fmt.Errorf("docker buildx is not available on this host: %w", err))
 	}
@@ -156,7 +156,7 @@ func (a *Agent) executeBuildx(ctx context.Context, p BuildxPayload, emit func(st
 	}
 
 	configDir := filepath.Join(work, "docker-config")
-	if err := writeBuildxDockerConfig(configDir, p.Auths, buildxUserPluginDirs(os.Environ())); err != nil {
+	if err := writeBuildxDockerConfig(configDir, p.Auths, buildxUserPluginDirs(scrubAgentSecrets(os.Environ()))); err != nil {
 		return buildxFailure(BuildxErrBuilderFailed, err)
 	}
 	buildxConfig := filepath.Join(a.cfg.DataDir, "buildx")

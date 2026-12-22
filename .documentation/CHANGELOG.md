@@ -193,6 +193,29 @@ convention carry a date only.
 
 ### Removed
 - `how-to/ci-tokens/README.md` — the "Planned: OIDC workload identity" section, replaced by the one above.
+## 2026-12-22 19:16 — McHarbor 2026.12.03 — Agent token: header, install commands, Windows
+
+### Changed
+- `agents/token/README.md` — the **Add environment** commands no longer pass the token as a variable; Windows seals with data protection (`dpapi`).
+- `api/conventions/authentication.md`, `api/conventions/streaming.md`, `api/endpoints/environments.md` — an agent sends its token in the `Authorization` header; `?token=` is for older agents.
+
+## 2026-12-22 04:25 — McHarbor 2026.12.03 — Agent token storage: review fixes
+
+### Changed
+- `agents/token/README.md` — Windows never seals (use `MCHARBOR_AGENT_TOKEN_FILE`); a stale `MCHARBOR_AGENT_TOKEN` the seal replaced loses to it (the supersedes list); the container install path seals through the image into the data directory and verifies it instead of writing a host secret file; the SSH deploy sends its script on stdin; the unit is created 0600 and `systemctl show` exposes any `Environment=` token; `--tpm2-pcrs=`; the salt lives inside the seal; data-directory and symlink checks; machine ids that are not 32 hex are not bound, and the machine id is not a secret; child processes never inherit the token variables.
+- `agents/operations/README.md` — Tokens: a container install keeps a seal, not a secret file.
+
+## 2026-12-22 03:50 — McHarbor 2026.12.03 — Agent token storage and the seal
+
+### Added
+- `agents/token/README.md` — where the agent reads its token from (`MCHARBOR_AGENT_TOKEN_FILE`, the `mcharbor_agent_token` secret and systemd credential, the seal, `MCHARBOR_AGENT_TOKEN`), moving an install off the variable, what each install path does, a Compose secret example, the seal's two schemes and what it does and does not protect, the `mcharbor-agent token` command, and rotation.
+
+### Changed
+- `agents/README.md` — index rows for Token storage.
+- `agents/configuration/README.md` — `MCHARBOR_AGENT_TOKEN` is no longer required and is deprecated as the token's home; `MCHARBOR_AGENT_TOKEN_FILE` added; the unit paragraph says the install script's unit reads a credential.
+- `agents/installation/README.md` — the hand-written unit uses `LoadCredential=` with a root-only token file, and names the encrypted and older-systemd alternatives.
+- `agents/operations/README.md` — Tokens: where an install keeps the token now.
+- `how-to/agent/README.md`, `getting-started/configuration/README.md` — the same token facts.
 
 ## 2026-12-21 01:55 — McHarbor 2026.12.03 — CLI: log queries, top-level tls, availability list, dangling secret references
 

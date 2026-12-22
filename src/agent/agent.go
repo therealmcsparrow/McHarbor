@@ -123,7 +123,15 @@ type Agent struct {
 	hostLinks *hostLinkStore
 	// dataRoot holds the pushed data root and serves data_root_request ops.
 	dataRoot *dataRootState
+	// onAuthenticated runs once, after the first successful auth_result of
+	// this process; main uses it to seal a token taken from the environment.
+	onAuthenticated     func(ctx context.Context)
+	onAuthenticatedOnce sync.Once
 }
+
+// SetAuthenticatedHook sets fn to run once, synchronously, after the first
+// successful authentication. It must be bounded: the read loop waits for it.
+func (a *Agent) SetAuthenticatedHook(fn func(ctx context.Context)) { a.onAuthenticated = fn }
 
 // Authenticated reports whether the most recent connection attempt reached a
 // successful auth_result.
@@ -358,7 +366,7 @@ const (
 
 // redactWSURL strips the query string before the connect URL is logged.
 //
-// The enrolment token travels as `?token=`, so logging the URL whole wrote a
+// Against an older McHarbor the enrolment token travels as `?token=`, so logging the URL whole wrote a
 // live credential into the agent's stdout at Info level, on every connect and
 // every reconnect. That lands in `docker logs`, in McHarbor's own log viewer,
 // and in whatever ships logs off the host — three places a token has no
@@ -385,6 +393,40 @@ func (a *Agent) tlsMode(wsURL string) string {
 	default:
 		return "verified"
 	}
+}
+
+// agentAuthHeader is set by a McHarbor that read the token from the Authorization header.
+const agentAuthHeader = "X-McHarbor-Agent-Auth"
+
+// dialServer opens the control channel with the token in the Authorization header. A McHarbor from before
+// that support answers 401 without agentAuthHeader; only then is the token put in the URL, where proxies
+// and access logs can record it.
+func (a *Agent) dialServer(ctx context.Context, dialer *websocket.Dialer, wsURL string) (*websocket.Conn, error) {
+	// older reports a 401 from a server that never looked at the header.
+	dial := func(target string, header http.Header) (conn *websocket.Conn, older bool, err error) {
+		conn, resp, err := dialer.DialContext(ctx, target, header)
+		if resp != nil {
+			older = resp.StatusCode == http.StatusUnauthorized && resp.Header.Get(agentAuthHeader) == ""
+			if resp.Body != nil {
+				errlog.Log(resp.Body.Close())
+			}
+		}
+		return conn, older, err
+	}
+	conn, older, err := dial(wsURL, http.Header{"Authorization": {"Bearer " + a.cfg.AgentToken}})
+	if err == nil || !older {
+		return conn, err
+	}
+	a.logger.Info("this McHarbor does not read the agent token from the request header; update it to keep the token out of URLs")
+	u, parseErr := url.Parse(wsURL)
+	if parseErr != nil {
+		return nil, err
+	}
+	q := u.Query()
+	q.Set("token", a.cfg.AgentToken)
+	u.RawQuery = q.Encode()
+	conn, _, err = dial(u.String(), nil)
+	return conn, err
 }
 
 // Connect establishes a WebSocket connection and runs the message loop.
@@ -419,10 +461,7 @@ func (a *Agent) Connect(ctx context.Context) error {
 	// probes may take up to five.
 	runtimeCaps := runtimeCapabilities(ctx, a.cfg.DockerHost)
 
-	conn, resp, err := dialer.DialContext(ctx, wsURL, nil)
-	if resp != nil && resp.Body != nil {
-		errlog.Log(resp.Body.Close())
-	}
+	conn, err := a.dialServer(ctx, &dialer, wsURL)
 	if err != nil {
 		return fmt.Errorf("WebSocket dial: %w", err)
 	}
@@ -475,6 +514,9 @@ func (a *Agent) Connect(ctx context.Context) error {
 
 	a.logger.Info("authenticated", "envId", result.AuthResult.EnvID)
 	a.authenticated.Store(true)
+	if a.onAuthenticated != nil {
+		a.onAuthenticatedOnce.Do(func() { a.onAuthenticated(ctx) })
+	}
 
 	// connCtx ends with this connection so the replay goroutine never
 	// outlives the socket it writes to.
@@ -1529,9 +1571,6 @@ func (a *Agent) buildWSURL() (string, error) {
 	}
 
 	u.Path = "/api/agent/ws"
-	q := u.Query()
-	q.Set("token", a.cfg.AgentToken)
-	u.RawQuery = q.Encode()
 
 	return u.String(), nil
 }

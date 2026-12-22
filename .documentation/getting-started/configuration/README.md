@@ -303,7 +303,8 @@ The agent is a separate binary with its own environment.
 | Variable | Default | What it does |
 |---|---|---|
 | `MCHARBOR_URL` | **required** | The McHarbor instance to dial |
-| `MCHARBOR_AGENT_TOKEN` | **required** | The environment's agent token. Shown once, at creation |
+| `MCHARBOR_AGENT_TOKEN` | unset | The environment's agent token. Shown once, at creation. Deprecated as the token's home: the agent seals it after its first connection. One of the token sources in [Token storage](../../agents/token/README.md) is required |
+| `MCHARBOR_AGENT_TOKEN_FILE` | unset | A file holding the token; takes precedence over every other source |
 | `DOCKER_HOST` | `unix:///var/run/docker.sock` | The daemon the agent manages |
 | `LOG_LEVEL` | `info` | Agent log level |
 | `MCHARBOR_INSECURE` | `false` | Skip TLS verification when dialling McHarbor |

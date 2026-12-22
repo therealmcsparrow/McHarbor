@@ -21,6 +21,7 @@ DATA_DIR=/var/lib/mcharbor-agent
 COMPOSE_DIR="$DATA_DIR/compose"
 COMPUTE_ROOT=/var/lib/mcharbor/compute
 UNIT=/etc/systemd/system/mcharbor-agent.service
+TOKEN_FILE=/etc/mcharbor-agent/agent-token
 
 if [ ! -f "$BINARY" ]; then
   echo "Binary not found: $BINARY" >&2
@@ -41,6 +42,11 @@ from_container() {
     | sed -n "s/^$1=//p" | head -1
 }
 
+from_token_file() {
+  sudo test -f "$TOKEN_FILE" || return 0
+  sudo cat "$TOKEN_FILE" | tr -d '[:space:]'
+}
+
 resolve() {
   local name="$1" value
   value="$(from_unit "$name")"
@@ -50,7 +56,8 @@ resolve() {
 }
 
 MCHARBOR_URL="$(resolve MCHARBOR_URL)"
-MCHARBOR_AGENT_TOKEN="$(resolve MCHARBOR_AGENT_TOKEN)"
+MCHARBOR_AGENT_TOKEN="$(from_token_file)"
+[ -n "$MCHARBOR_AGENT_TOKEN" ] || MCHARBOR_AGENT_TOKEN="$(resolve MCHARBOR_AGENT_TOKEN)"
 MCHARBOR_FORCE_TLS="$(resolve MCHARBOR_FORCE_TLS)"
 MCHARBOR_INSECURE="$(resolve MCHARBOR_INSECURE)"
 MCHARBOR_TRANSFER_ADVERTISE_URL="$(resolve MCHARBOR_TRANSFER_ADVERTISE_URL)"
@@ -99,6 +106,16 @@ fi
 /usr/local/bin/mcharbor-agent --version 2>/dev/null || true
 
 echo "== 5. systemd unit =="
+SYSTEMD_VERSION="$(systemctl --version 2>/dev/null | awk 'NR == 1 { print $2 }' | tr -cd '0-9')"
+TOKEN_UNIT_LINE="Environment=MCHARBOR_AGENT_TOKEN=$MCHARBOR_AGENT_TOKEN"
+if [ -n "$SYSTEMD_VERSION" ] && [ "$SYSTEMD_VERSION" -ge 247 ] && \
+   sudo install -d -m 0700 "$(dirname "$TOKEN_FILE")" && \
+   printf '%s\n' "$MCHARBOR_AGENT_TOKEN" | sudo sh -c 'umask 077; cat > "$1.new" && mv -f "$1.new" "$1"' sh "$TOKEN_FILE" && \
+   [ "$(sudo cat "$TOKEN_FILE" | tr -d '[:space:]')" = "$MCHARBOR_AGENT_TOKEN" ]; then
+  TOKEN_UNIT_LINE="LoadCredential=mcharbor_agent_token:$TOKEN_FILE"
+  sudo /usr/local/bin/mcharbor-agent token forget --yes --data-dir "$DATA_DIR" >/dev/null 2>&1 || true
+fi
+sudo install -m 600 /dev/null "$UNIT"
 sudo tee "$UNIT" >/dev/null <<UNITFILE
 [Unit]
 Description=McHarbor Remote Agent
@@ -108,7 +125,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 Environment=MCHARBOR_URL=$MCHARBOR_URL
-Environment=MCHARBOR_AGENT_TOKEN=$MCHARBOR_AGENT_TOKEN
+$TOKEN_UNIT_LINE
 Environment=MCHARBOR_FORCE_TLS=${MCHARBOR_FORCE_TLS:-1}
 Environment=MCHARBOR_INSECURE=${MCHARBOR_INSECURE:-true}
 Environment=MCHARBOR_TRANSFER_ADVERTISE_URL=$MCHARBOR_TRANSFER_ADVERTISE_URL

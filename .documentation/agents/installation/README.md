@@ -218,7 +218,7 @@ Wants=network-online.target
 Type=simple
 ExecStart=/usr/local/bin/mcharbor-agent
 Environment=MCHARBOR_URL=https://mcharbor.example.com
-Environment=MCHARBOR_AGENT_TOKEN=agt_…
+LoadCredential=mcharbor_agent_token:/etc/mcharbor-agent/agent-token
 Environment=MCHARBOR_FORCE_TLS=1
 Environment=DOCKER_HOST=unix:///var/run/docker.sock
 Environment=LOG_LEVEL=info
@@ -232,6 +232,20 @@ RestartSec=5
 [Install]
 WantedBy=multi-user.target
 ```
+
+with the token in `/etc/mcharbor-agent/agent-token`, readable by root only:
+
+```bash
+install -d -m 700 /etc/mcharbor-agent
+(umask 077; cat > /etc/mcharbor-agent/agent-token)   # paste the token, then Ctrl-D
+```
+
+`LoadCredential=` needs systemd 247 or later. On systemd 250 or later you can encrypt the file
+instead, with `systemd-creds encrypt --name=mcharbor_agent_token - /etc/mcharbor-agent/agent-token.cred`
+and `LoadCredentialEncrypted=mcharbor_agent_token:/etc/mcharbor-agent/agent-token.cred`; the
+install script does exactly that when it can. An older systemd takes
+`Environment=MCHARBOR_AGENT_TOKEN=agt_…` instead, and the agent seals it after it connects. See
+[Token storage](../token/README.md).
 
 ```bash
 chmod 600 /etc/systemd/system/mcharbor-agent.service

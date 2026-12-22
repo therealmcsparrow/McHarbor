@@ -110,7 +110,7 @@ func (a *Agent) handleHostTerminalStart(ctx context.Context, conn *websocket.Con
 		}
 		cmd.Dir = payload.WorkingDir
 	}
-	cmd.Env = append(os.Environ(),
+	cmd.Env = append(scrubAgentSecrets(os.Environ()),
 		"TERM=xterm-256color",
 		// The 24-bit hint, to match the two Docker-backed paths.
 		"COLORTERM=truecolor",

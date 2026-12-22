@@ -297,7 +297,7 @@ func (s *Service) DeployViaSSH(ctx context.Context, envID string, req DeployRequ
 		return &DeployResult{Success: false, Code: i18n.ErrAgentReleaseNoArtifact, OS: osName, Arch: arch, Prerequisites: &report}, nil
 	}
 
-	output, err := runSSHCommand(client, deployCmd)
+	output, err := runSSHScript(client, deployCmd)
 	if err != nil {
 		logger.Error("agent deploy: command failed", "error", err, "output", output, "env", envID)
 		return &DeployResult{
@@ -416,6 +416,35 @@ func runSSHCommand(client *ssh.Client, cmd string) (string, error) {
 	return stdout.String(), nil
 }
 
+// sshScriptRunner is the remote command runSSHScript starts: a shell that reads the script from
+// stdin, bash where the host has it since the scripts were written for it.
+const sshScriptRunner = "if command -v bash >/dev/null 2>&1; then exec bash -s; else exec sh -s; fi"
+
+// runSSHScript runs script on the remote host by sending it on stdin rather than as the exec
+// command. A deploy script carries the agent token, and an exec command is the argv of a shell on
+// the remote host, readable by every local user through ps or /proc while it runs.
+func runSSHScript(client *ssh.Client, script string) (string, error) {
+	session, err := client.NewSession()
+	if err != nil {
+		return "", fmt.Errorf("creating SSH session: %w", err)
+	}
+	defer func() {
+		if err := session.Close(); err != nil {
+			slog.Warn("closing SSH session failed", "error", err)
+		}
+	}()
+
+	var stdout, stderr bytes.Buffer
+	session.Stdout = &stdout
+	session.Stderr = &stderr
+	session.Stdin = strings.NewReader(script)
+
+	if err := session.Run(sshScriptRunner); err != nil {
+		return stdout.String() + stderr.String(), err
+	}
+	return stdout.String(), nil
+}
+
 // legacyDefaultAgentImage is what older frontends sent as the image of every
 // Docker deploy. It was never an operator's choice, so it is not treated as a pin.
 const legacyDefaultAgentImage = "ghcr.io/therealmcsparrow/mcharbor-agent:latest"
@@ -457,7 +486,7 @@ func buildDockerDeployCmd(ctx context.Context, serverURL, token, agentImage, osN
 	}
 
 	// Stop and remove existing agent container if any, then run new one
-	return fmt.Sprintf(`
+	return fmt.Sprintf(withAgentTokenHandover(`
 set -e
 MCHARBOR_FORCE_TLS=%s
 MCHARBOR_TRANSFER_LISTEN="${MCHARBOR_TRANSFER_LISTEN:-0.0.0.0:8788}"
@@ -484,6 +513,9 @@ TRANSFER_ARGS="-e MCHARBOR_TRANSFER_LISTEN=$MCHARBOR_TRANSFER_LISTEN -p 8788:878
 if [ -n "${MCHARBOR_TRANSFER_ADVERTISE_URL:-}" ]; then
   TRANSFER_ARGS="$TRANSFER_ARGS -e MCHARBOR_TRANSFER_ADVERTISE_URL=$MCHARBOR_TRANSFER_ADVERTISE_URL"
 fi
+MCHARBOR_AGENT_TOKEN=%s
+AGENT_RUN_IMAGE=%s
+__MCHARBOR_TOKEN_DOCKER__
 # Pull and run the agent
 docker run -d \
   --name mcharbor-agent \
@@ -492,7 +524,7 @@ docker run -d \
   -v "$MCHARBOR_COMPOSE_DIR":"$MCHARBOR_COMPOSE_DIR" \
   -v "$MCHARBOR_DATA_DIR":"$MCHARBOR_DATA_DIR" \
   -e MCHARBOR_URL=%s \
-  -e MCHARBOR_AGENT_TOKEN=%s \
+  $TOKEN_ARGS \
   -e MCHARBOR_FORCE_TLS=%s \
   -e MCHARBOR_INSECURE="${MCHARBOR_TLS_INSECURE:-false}" \
   -e MCHARBOR_PIN=%s \
@@ -503,7 +535,7 @@ docker run -d \
   $TRANSFER_ARGS \
   %s
 echo "Agent container started successfully"
-`, forceTLSLine, transferScheme, imageStep, shellEscape(serverURL), shellEscape(token), forceTLSLine, shellEscape(pinFingerprint), imageArg)
+`), forceTLSLine, transferScheme, imageStep, shellEscape(token), imageArg, shellEscape(serverURL), forceTLSLine, shellEscape(pinFingerprint), imageArg)
 }
 
 // buildBinaryDeployCmd generates the shell command to deploy the agent as a
@@ -518,7 +550,7 @@ func buildBinaryDeployCmd(ctx context.Context, serverURL, token, osName, arch st
 	if forceTLS {
 		forceTLSLine = "1"
 	}
-	return fmt.Sprintf(`
+	return fmt.Sprintf(withAgentTokenHandover(`
 set -e
 MCHARBOR_FORCE_TLS=%s
 
@@ -540,8 +572,13 @@ if [ ! -e /usr/local/bin/mcharbor ] || [ "$(readlink /usr/local/bin/mcharbor)" =
   ln -sfn mcharbor-agent /usr/local/bin/mcharbor
 fi
 mkdir -p /var/lib/mcharbor-agent/compose
+MCHARBOR_DATA_DIR=/var/lib/mcharbor-agent
+MCHARBOR_AGENT_TOKEN=%s
+__MCHARBOR_TOKEN_PROBE__
+__MCHARBOR_TOKEN_UNIT__
 
 # Create systemd service
+install -m 600 /dev/null /etc/systemd/system/mcharbor-agent.service
 cat > /etc/systemd/system/mcharbor-agent.service << 'SERVICEEOF'
 [Unit]
 Description=McHarbor Remote Agent
@@ -552,7 +589,7 @@ Wants=network-online.target
 Type=simple
 ExecStart=/usr/local/bin/mcharbor-agent
 Environment=MCHARBOR_URL=%s
-Environment=MCHARBOR_AGENT_TOKEN=%s
+__MCHARBOR_UNIT_TOKEN_LINE__
 Environment=MCHARBOR_FORCE_TLS=%s
 Environment=MCHARBOR_INSECURE=__MCHARBOR_INSECURE__
 Environment=MCHARBOR_PIN=%s
@@ -573,6 +610,11 @@ SERVICEEOF
 # The agent has to accept whatever certificate the download just accepted, or
 # it installs cleanly and then never completes a handshake.
 sed -i "s|__MCHARBOR_INSECURE__|$MCHARBOR_TLS_INSECURE|" /etc/systemd/system/mcharbor-agent.service
+# Spliced in with awk, which reads the line from its environment, rather than sed with the line
+# in its arguments, where any user on the host could read it with ps while sed runs.
+(umask 077; TOKEN_UNIT_LINE="$TOKEN_UNIT_LINE" awk '$0 == "__MCHARBOR_UNIT_TOKEN_LINE__" { print ENVIRON["TOKEN_UNIT_LINE"]; next } { print }' \
+  /etc/systemd/system/mcharbor-agent.service > /etc/systemd/system/mcharbor-agent.service.tmp)
+mv /etc/systemd/system/mcharbor-agent.service.tmp /etc/systemd/system/mcharbor-agent.service
 
 if grep -qw avx512f /proc/cpuinfo 2>/dev/null; then
     for unit in containerd docker; do
@@ -585,8 +627,8 @@ systemctl daemon-reload
 systemctl enable mcharbor-agent
 systemctl restart mcharbor-agent
 echo "Agent binary installed and service started"
-`, forceTLSLine, curlFetchAgent(caPEM), shellEscape(downloadURL),
-		shellEscape(serverURL), shellEscape(token), forceTLSLine, shellEscape(pinFingerprint))
+`), forceTLSLine, curlFetchAgent(caPEM), shellEscape(downloadURL), shellEscape(token),
+		shellEscape(serverURL), forceTLSLine, shellEscape(pinFingerprint))
 }
 
 // shellEscape escapes a string for safe use in shell commands.

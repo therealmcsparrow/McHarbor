@@ -47,7 +47,7 @@ func runHostCommand(ctx context.Context, timeout time.Duration, name string, arg
 	cmd.Stdout = out
 	cmd.Stderr = out
 	// SYSTEMD_COLORS and the pager would otherwise decorate what is parsed.
-	cmd.Env = append(os.Environ(), "SYSTEMD_COLORS=0", "SYSTEMD_PAGER=", "LC_ALL=C")
+	cmd.Env = append(scrubAgentSecrets(os.Environ()), "SYSTEMD_COLORS=0", "SYSTEMD_PAGER=", "LC_ALL=C")
 	err := cmd.Run()
 	if runCtx.Err() != nil && err != nil {
 		err = errors.Join(err, runCtx.Err())
