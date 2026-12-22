@@ -23,7 +23,7 @@ const perHostMinMinor = 9
 // at release; while it is empty the WAF cannot be enabled, so an unpinned image is never pulled.
 const (
 	caddyWAFImageRepo   = "ghcr.io/therealmcsparrow/mcharbor-caddy"
-	caddyWAFImageTag    = "2.10.2-waf.1"
+	caddyWAFImageTag    = "2.11.9-waf.1"
 	caddyWAFImageDigest = ""
 )
 
@@ -46,7 +46,7 @@ func wafImageRef(repo, tag, digest string) string {
 }
 
 // ImageIsWAF reports whether an image reference names a McHarbor Caddy+Coraza build by its tag
-// (`2.10.2-waf.N`), which is the only kind of controller a coraza_waf directive may be written for.
+// (`2.11.9-waf.N`), which is the only kind of controller a coraza_waf directive may be written for.
 func ImageIsWAF(image string) bool {
 	if i := strings.IndexByte(image, '@'); i >= 0 {
 		image = image[:i]

@@ -144,6 +144,13 @@ func (p *MyPlugin) Init(ctx context.Context, host plugin.HostContext) error {
 }
 ```
 
+Store a sealed value as the whole cell of a column. The encryption key ring finds and re-seals
+those by itself when a data key is rotated. If you must keep a sealed value inside a JSON cell,
+declare where it is with an
+[`encrypted-columns`](../../development/contracts/capabilities.md#encrypted-columns)
+capability, or a rotation never moves it and the old key is never retired. That kind is refused by
+hosts released before it, so declare it only in a plugin that requires a host that has it.
+
 ## Rules that bite
 
 **Bound every external call.**

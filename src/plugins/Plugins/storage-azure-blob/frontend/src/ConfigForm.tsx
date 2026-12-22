@@ -1,7 +1,7 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
-import { AUTH_METHODS, CREDENTIALS_BY_AUTH, FIELDS, authOf, type AuthMethod } from './fields';
+import { AUTH_METHODS, BETA_METHODS, CREDENTIALS_BY_AUTH, FIELDS, authOf, type AuthMethod } from './fields';
 
 type T = (key: string, vars?: Record<string, unknown>) => string;
 
@@ -24,10 +24,12 @@ export function ConfigForm({ value, onChange, t: hostT }: ConfigFormProps) {
 
   function selectAuth(next: AuthMethod): void {
     const merged: Record<string, string> = { ...value, auth_method: next };
+    // A client id means a different principal in each method (a service principal, a
+    // user-assigned identity, a federated app), so only the authority host carries over.
     for (const method of AUTH_METHODS) {
       if (method === next) continue;
       for (const key of CREDENTIALS_BY_AUTH[method]) {
-        if (!CREDENTIALS_BY_AUTH[next].includes(key)) delete merged[key];
+        if (key !== 'authority_host' || !CREDENTIALS_BY_AUTH[next].includes(key)) delete merged[key];
       }
     }
     onChange(merged);
@@ -51,14 +53,19 @@ export function ConfigForm({ value, onChange, t: hostT }: ConfigFormProps) {
           value={auth}
           onChange={(e) => selectAuth(e.currentTarget.value as AuthMethod)}
           className={INPUT}
+          aria-describedby={`${authId}-help`}
         >
           {AUTH_METHODS.map((m) => (
             <option key={m} value={m}>
               {t(`config.field.auth_method.option.${m}`)}
+              {BETA_METHODS.includes(m) ? ` (${t('config.beta')})` : ''}
             </option>
           ))}
         </select>
-        <p className="text-sm text-muted-foreground">{t('config.field.auth_method.help')}</p>
+        <div id={`${authId}-help`} className="space-y-1 text-sm">
+          <p className="text-muted-foreground">{t('config.field.auth_method.help')}</p>
+          {BETA_METHODS.includes(auth) && <p className="text-warning">{t('config.field.auth_method.beta_note')}</p>}
+        </div>
       </div>
 
       {FIELDS.slice(3)

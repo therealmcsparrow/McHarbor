@@ -57,6 +57,7 @@ Each entry has a `kind` and the fields that kind uses. Any other field is refuse
 | `log-store` | `i18n_ns`, `label_key`, `routes` {`query`, `labels`, optional `manifest`}, `filters` | — (one per plugin; the first slug wins) | The Logs page's Stored mode (`modules/logs`, `GET /api/logs/stored`, `/stored/labels`). Searches stored container and pod logs through the plugin, as the requester. See [Log store](#log-store). |
 | `stack-import` | `subject_type`, `i18n_ns`, `label_key`, `routes` {`import`, `targets`} | `subject_type` | The stack importer (`modules/importer`). Records a Portainer Swarm or Kubernetes stack in the plugin without starting it. See [Stack import](#stack-import). |
 | `kubernetes-apply` | `routes` {`apply`, `targets`} | — (one per plugin; the first slug wins) | The pod-log shipper broker (`POST /api/logs/stored/shipper/apply`, `GET /api/logs/stored/shipper/targets`). Applies a manifest another plugin generated to a cluster, as the requester. See [Log store](#log-store). |
+| `encrypted-columns` | `table`, `columns`; optional `keys` | `table` | The encryption key ring (`modules/encryptionkeys`). Names one of the plugin's own tables and the columns, and JSON paths inside them, that hold values sealed with the host encryption service, so a key rotation re-seals them and a retiring key waits for them. See [Encrypted columns](#encrypted-columns). |
 
 Placeholders in `pages` and `routes`: `{subject}` is the backed-up object's id and `{id}` is the
 run or schedule id. The host path-escapes every value.
@@ -376,6 +377,7 @@ reboot calls).
   `contributes.nodes` or a `channel_type`.
 - A `channel_type` (`email-channel`, channel-type alias) matches `^[a-z][a-z0-9_]{0,62}$` and is
   the `key` of a `contributes.forms` entry with `resource: channel` in the same manifest.
+- An `encrypted-columns` names a `table` under the plugin's own table prefix (never the bare prefix), up to 4 distinct `keys` and 1 to 16 distinct `columns` that are not keys, each identifier matching `^[a-z][a-z0-9_]{0,62}$`, and per column up to 32 distinct `json_paths` of at most 8 `.`-separated segments, each a member name or `*`. See [Encrypted columns](#encrypted-columns).
 - One plugin declares each `kind` and key pair only once.
 
 A declaration that fails is **dropped whole** and logged
@@ -424,7 +426,7 @@ In Go, a host module reads `plugincaps.Default.Provider(kind, key)` or `OfKind(k
 lookup injected as a narrow interface the way `runbooks.RouterGateway` does. The workflow engine
 resolves aliases through `plugincaps.Default.NodeAliasAction` (replaceable with
 `Service.SetNodeAliasResolver` in tests) and `ChannelNodeAlias`, and the email types through
-`EmailChannelTypes` / `IsEmailChannel`.
+`EmailChannelTypes` / `IsEmailChannel`. The key ring reads `plugincaps.Default.EncryptedColumns()`.
 
 ## Adding a kind
 
@@ -459,7 +461,7 @@ the plugin node). The channel kinds are covered by `core/plugincaps/channel_test
 `modules/workflows/channel_caps_test.go` (a stored `send-<provider>` runs on the claiming
 plugin's channel; `send-email` uses only declared email channels),
 `modules/communications/email_capability_test.go` and, in the browser,
-`modules/workflows/components/EmailChannelSelect.test.tsx`.
+`modules/workflows/components/EmailChannelSelect.test.tsx`. `encrypted-columns` is covered by the shared cases and by `modules/encryptionkeys/plugin_json_test.go` (in-place JSON rewrite, census, retire). It has no browser consumer, so it is not in `PluginCapabilityKind`.
 
 ## Data-root participant
 
@@ -750,3 +752,30 @@ The host routes require `logs.view` on `?env=`. `Parse` resolves each named rout
 - `manifest` (optional) takes `GET` and answers `{manifest, target}`: a Kubernetes manifest for this environment's pod-log shipper and the cluster it is for.
 
 A `kubernetes-apply` is the other half. `POST /api/logs/stored/shipper/apply?env=` checks the store's `manifest` key and the applier's `apply` key, then makes the host fetch the store's `manifest` and post `{manifest, target}` to the applier's `apply` route, both as the requester, so the manifest (it carries a push token) never reaches the browser and each plugin checks its own key. `GET /api/logs/stored/shipper/targets?env=` lists the applier's `targets` route as `[{id, name}]`, dropping any other field. The host audits the apply as `logs.stored.shipper_applied`.
+
+## Encrypted columns
+
+An `encrypted-columns` tells the [encryption key ring](../../settings/system/encryption/README.md) where a plugin keeps values it sealed with `HostContext.Encryption`. The key ring already finds a whole-cell sealed value in any `plugin_*` table by itself. It cannot find a value sealed *inside* a larger JSON cell, which is what this kind is for. A plugin that only stores whole sealed values does not need it.
+
+```yaml
+  capabilities:
+    - kind: encrypted-columns
+      table: plugin_addon_demo_targets
+      keys: [id]                    # optional
+      columns:
+        - name: token_enc           # whole cell is one sealed value
+        - name: settings            # JSON; the sealed strings are at these paths
+          json_paths: ["auth.password", "headers.*.value"]
+```
+
+- **`table`** is one of the plugin's own tables. It must start with the plugin's table prefix, which is `plugin_<slug with - as _>_`, or the manifest's `table_prefix` (which must itself start with `plugin_`). It may not be the bare prefix. One declaration per table.
+- **`keys`** (optional, at most 4) are the columns that identify a row. The sweep uses the table's own primary key when it has one (or `rowid` on SQLite), and uses `keys` only for a table that has neither. The columns must exist and be unique together. A table that can be walked by neither stays skipped and counted, as before.
+- **`columns`** (1 to 16) each name a column. Without `json_paths` the whole cell is one sealed value. With `json_paths` the cell is JSON, and each path names the strings in it that hold sealed values.
+- **A JSON path** is a list of member names separated by `.` (`A-Z a-z 0-9 _ -`, at most 64 characters each), at most 8 segments deep, at most 32 per column. `*` matches every member of an object or every element of an array; a member name never indexes into an array. `$`, brackets and empty segments are refused.
+- Table, key and column names match `^[a-z][a-z0-9_]{0,62}$`. They are never quoted into meaning something else, and a declaration naming a host table or another plugin's table is refused.
+
+**What the host does with it.** On each re-encryption run, discovery reads the declarations of every loaded plugin (`plugincaps.Default.EncryptedColumns()`). For a declared JSON column it opens every sealed string at the declared paths and seals it again under the active data key. The rest of the cell keeps its bytes: the new value is spliced in for the old string literal. Where that is not possible (a writer escaped a character inside the literal), the cell is re-encoded with its numbers kept as written. A whole sealed value found in a declared JSON column is re-sealed as one. A plaintext string at a declared path is left alone. A cell that is not JSON fails as `declared JSON column is not JSON` and is counted as failed. The census and the retire check count every cell that still names a retiring key anywhere in the cell, declared path or not. A stale value at an undeclared path therefore keeps the key retiring and is counted as unconverted on the status page. A declared column the live table does not have as a text column is logged and ignored. Undeclared text columns of a declared table are still swept the usual way.
+
+**Disabled plugins.** Only loaded plugins are in the registry. A disabled plugin's declared JSON values are not rewritten until it is enabled again, but the census still counts them, so no key they use is retired in the meantime.
+
+**Older hosts.** A released host before this kind refuses an unknown `kind` and drops the plugin's whole capability set (see [Resolution and lifecycle](#resolution-and-lifecycle)). Do not declare `encrypted-columns` in a plugin that may be installed on a host older than the release that added it. No bundled plugin declares it today, because none seals a value inside a JSON cell.

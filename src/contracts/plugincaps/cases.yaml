@@ -2928,3 +2928,170 @@ cases:
         i18n_ns: demo
         label_key: dataRoot.label
         routes: {apply: "/api/demo/data-root/apply", status: "/api/demo/data-root/status"}
+  - name: encrypted-columns whole-value and JSON columns accepted
+    error: ""
+    capabilities: |
+      - kind: encrypted-columns
+        table: plugin_addon_demo_targets
+        keys: [id]
+        columns:
+          - name: token_enc
+          - name: settings
+            json_paths: ["auth.password", "headers.*.value", "items.*"]
+  - name: encrypted-columns without keys accepted
+    error: ""
+    capabilities: |
+      - kind: encrypted-columns
+        table: plugin_addon_demo_secrets
+        columns:
+          - name: blob
+            json_paths: [token]
+  - name: encrypted-columns under a declared table_prefix accepted
+    error: ""
+    manifest: |
+      schema: "mcharbor.plugin/v1"
+      slug: addon-demo
+      table_prefix: "plugin_demo_"
+      contributes:
+        capabilities:
+    capabilities: |
+      - kind: encrypted-columns
+        table: plugin_demo_clusters
+        columns:
+          - name: kubeconfig
+  - name: encrypted-columns on a host table
+    error: is not one of this plugin's tables
+    capabilities: |
+      - kind: encrypted-columns
+        table: plugin_config
+        columns:
+          - name: value_enc
+  - name: encrypted-columns on another plugin's table
+    error: is not one of this plugin's tables
+    capabilities: |
+      - kind: encrypted-columns
+        table: plugin_addon_other_items
+        columns:
+          - name: token
+  - name: encrypted-columns on the bare prefix
+    error: is not one of this plugin's tables
+    capabilities: |
+      - kind: encrypted-columns
+        table: plugin_addon_demo_
+        columns:
+          - name: token
+  - name: encrypted-columns table that would need quoting
+    error: must match
+    capabilities: |
+      - kind: encrypted-columns
+        table: "plugin_addon_demo_x\"; DROP TABLE users; --"
+        columns:
+          - name: token
+  - name: encrypted-columns column that would need quoting
+    error: must match
+    capabilities: |
+      - kind: encrypted-columns
+        table: plugin_addon_demo_items
+        columns:
+          - name: "Token Value"
+  - name: encrypted-columns key that would need quoting
+    error: must match
+    capabilities: |
+      - kind: encrypted-columns
+        table: plugin_addon_demo_items
+        keys: ["id`"]
+        columns:
+          - name: token
+  - name: encrypted-columns key listed twice
+    error: is listed twice
+    capabilities: |
+      - kind: encrypted-columns
+        table: plugin_addon_demo_items
+        keys: [id, id]
+        columns:
+          - name: token
+  - name: encrypted-columns column listed twice
+    error: is listed twice
+    capabilities: |
+      - kind: encrypted-columns
+        table: plugin_addon_demo_items
+        columns:
+          - name: token
+          - name: token
+  - name: encrypted-columns column that is a key
+    error: is a key column
+    capabilities: |
+      - kind: encrypted-columns
+        table: plugin_addon_demo_items
+        keys: [id]
+        columns:
+          - name: id
+  - name: encrypted-columns without columns
+    error: field columns is required
+    capabilities: |
+      - kind: encrypted-columns
+        table: plugin_addon_demo_items
+  - name: encrypted-columns with a field of another kind
+    error: field routes does not apply to this kind
+    capabilities: |
+      - kind: encrypted-columns
+        table: plugin_addon_demo_items
+        routes: {x: "/api/demo"}
+        columns:
+          - name: token
+  - name: encrypted-columns JSON path with an empty segment
+    error: must be dot-separated member names
+    capabilities: |
+      - kind: encrypted-columns
+        table: plugin_addon_demo_items
+        columns:
+          - name: settings
+            json_paths: ["auth..password"]
+  - name: encrypted-columns JSON path in JSONPath syntax
+    error: must be dot-separated member names
+    capabilities: |
+      - kind: encrypted-columns
+        table: plugin_addon_demo_items
+        columns:
+          - name: settings
+            json_paths: ["$.auth[0].password"]
+  - name: encrypted-columns JSON path too deep
+    error: is deeper than 8 segments
+    capabilities: |
+      - kind: encrypted-columns
+        table: plugin_addon_demo_items
+        columns:
+          - name: settings
+            json_paths: ["a.b.c.d.e.f.g.h.i"]
+  - name: encrypted-columns JSON path listed twice
+    error: is listed twice
+    capabilities: |
+      - kind: encrypted-columns
+        table: plugin_addon_demo_items
+        columns:
+          - name: settings
+            json_paths: [token, token]
+  - name: encrypted-columns declared twice for one table
+    error: encrypted-columns/plugin_addon_demo_items declared twice
+    capabilities: |
+      - kind: encrypted-columns
+        table: plugin_addon_demo_items
+        columns:
+          - name: token
+      - kind: encrypted-columns
+        table: plugin_addon_demo_items
+        columns:
+          - name: other
+  - name: encrypted-columns under a table_prefix outside plugin_
+    error: must start with plugin_
+    manifest: |
+      schema: "mcharbor.plugin/v1"
+      slug: addon-demo
+      table_prefix: "users_"
+      contributes:
+        capabilities:
+    capabilities: |
+      - kind: encrypted-columns
+        table: users_admins
+        columns:
+          - name: password_hash

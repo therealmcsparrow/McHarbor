@@ -4,11 +4,14 @@
 package encryptionkeys
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"strings"
 
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
+	"github.com/therealmcsparrow/mcharbor/core/plugincaps"
 )
 
 // Reasons a value is left as it is and counted as failed. Each is a fixed string, so a log
@@ -21,6 +24,7 @@ var (
 	errRoundTrip              = errors.New("re-sealed value does not open to the same plaintext")
 	errNotRingSealed          = errors.New("no key ring: value would not be sealed under a data key")
 	errNotJSONMap             = errors.New("column is not a JSON object")
+	errNotJSON                = errors.New("declared JSON column is not JSON")
 	errOpen                   = errors.New("value does not open")
 )
 
@@ -33,7 +37,7 @@ func failReason(err error) string {
 	case errors.Is(err, encryption.ErrAADRequired):
 		return "associated data required"
 	}
-	for _, known := range []error{errVaultValueOutsideVault, errPlainValueInVault, errMissingAAD, errNested, errRoundTrip, errNotRingSealed, errNotJSONMap} {
+	for _, known := range []error{errVaultValueOutsideVault, errPlainValueInVault, errMissingAAD, errNested, errRoundTrip, errNotRingSealed, errNotJSONMap, errNotJSON} {
 		if errors.Is(err, known) {
 			return known.Error()
 		}
@@ -265,4 +269,140 @@ func (rs resealer) embeddedStale(text string) bool {
 		}
 		rest = rest[i+len("enc:v"):]
 	}
+}
+
+// pluginJSON re-seals the sealed strings a plugin declared at paths inside a JSON cell and keeps
+// the rest of the cell byte for byte where it can. A whole-cell sealed value is handled as a plain
+// plugin cell; a stale value left at an undeclared path is counted as unconverted.
+func (rs resealer) pluginJSON(v string, paths [][]string) result {
+	t := strings.TrimSpace(v)
+	if strings.HasPrefix(t, "enc:") && !strings.ContainsAny(t, " \t\r\n\"") {
+		return rs.pluginCell(v)
+	}
+	r := result{value: v}
+	if !strings.Contains(v, "enc:") {
+		return r
+	}
+	doc, err := decodeJSON(v)
+	if err != nil {
+		r.err = errNotJSON
+		return r
+	}
+	moved := map[string]string{}
+	seen := map[string]bool{}
+	reseal := func(s string) (string, bool) {
+		if nv, ok := moved[s]; ok {
+			return nv, true
+		}
+		if seen[s] {
+			return s, false
+		}
+		seen[s] = true
+		if _, format := encryption.KidOf(s); format == "" {
+			return s, false
+		}
+		one := rs.plain(s)
+		r.kids = append(r.kids, one.kids...)
+		if one.err != nil {
+			if r.err == nil {
+				r.err = one.err
+			}
+			return s, false
+		}
+		if !one.changed {
+			return s, false
+		}
+		moved[s] = one.value
+		return one.value, true
+	}
+	// bounded by the declared paths of one column, at most plugincaps.MaxJSONPathsPerColumn
+	for _, p := range paths {
+		doc = rewriteJSONPath(doc, p, reseal)
+	}
+	if len(moved) > 0 {
+		out, err := splice(v, moved, doc)
+		if err != nil {
+			if r.err == nil {
+				r.err = err
+			}
+			return r
+		}
+		r.value, r.changed = out, true
+	}
+	r.unconverted = r.err == nil && rs.embeddedStale(r.value)
+	return r
+}
+
+// decodeJSON reads one JSON document with numbers kept as their text, so a rewrite never turns
+// a large integer into a float.
+func decodeJSON(v string) (any, error) {
+	dec := json.NewDecoder(strings.NewReader(v))
+	dec.UseNumber()
+	var doc any
+	if err := dec.Decode(&doc); err != nil {
+		return nil, err
+	}
+	if dec.More() {
+		return nil, errNotJSON
+	}
+	return doc, nil
+}
+
+// rewriteJSONPath applies fn to every string at path under node. A member segment matches that
+// object member, the wildcard matches every member of an object or every element of an array.
+func rewriteJSONPath(node any, path []string, fn func(string) (string, bool)) any {
+	if len(path) == 0 {
+		if s, ok := node.(string); ok {
+			if nv, changed := fn(s); changed {
+				return nv
+			}
+		}
+		return node
+	}
+	seg, rest := path[0], path[1:]
+	switch n := node.(type) {
+	case map[string]any:
+		if seg == plugincaps.JSONPathWildcard {
+			for k, child := range n {
+				n[k] = rewriteJSONPath(child, rest, fn)
+			}
+		} else if child, ok := n[seg]; ok {
+			n[seg] = rewriteJSONPath(child, rest, fn)
+		}
+	case []any:
+		if seg == plugincaps.JSONPathWildcard {
+			for i, child := range n {
+				n[i] = rewriteJSONPath(child, rest, fn)
+			}
+		}
+	}
+	return node
+}
+
+// splice swaps each moved value's JSON string literal in the original text, which keeps key
+// order, spacing and every other value as written. When the result does not decode to the
+// rewritten document (a writer escaped a character differently), the document is re-encoded.
+func splice(orig string, moved map[string]string, want any) (string, error) {
+	out := orig
+	for old, nv := range moved {
+		oldLit, err := json.Marshal(old)
+		if err != nil {
+			return "", err
+		}
+		newLit, err := json.Marshal(nv)
+		if err != nil {
+			return "", err
+		}
+		out = strings.ReplaceAll(out, string(oldLit), string(newLit))
+	}
+	if got, err := decodeJSON(out); err == nil && reflect.DeepEqual(got, want) {
+		return out, nil
+	}
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(want); err != nil {
+		return "", err
+	}
+	return strings.TrimSuffix(buf.String(), "\n"), nil
 }
