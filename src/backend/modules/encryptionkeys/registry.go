@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/therealmcsparrow/mcharbor/core/db"
+	"github.com/therealmcsparrow/mcharbor/core/plugincaps"
 	"github.com/therealmcsparrow/mcharbor/core/secrets"
 	"github.com/therealmcsparrow/mcharbor/internal/atrest"
 )
@@ -29,6 +30,9 @@ const (
 	// RulePlugin is a plugin table cell found by discovery, re-sealed only when the whole
 	// trimmed cell is one sealed value.
 	RulePlugin RuleKind = "plugin"
+	// RulePluginJSON is a plugin column the plugin declared (encrypted-columns) as JSON with
+	// sealed strings at known paths; those are re-sealed in place, the rest of the cell is kept.
+	RulePluginJSON RuleKind = "plugin_json"
 )
 
 // Rule names one column that holds sealed values. Table, Keys, Value and AAD are SQL
@@ -46,6 +50,8 @@ type Rule struct {
 	V1Wrapped bool
 	// IntKeys marks, per key column, an integer key the saved cursor is parsed back into.
 	IntKeys []bool
+	// JSONPaths are a RulePluginJSON column's declared paths, already split into segments.
+	JSONPaths [][]string
 }
 
 // Name is "table.column", the label progress rows and logs use.
@@ -127,6 +133,9 @@ const pluginTablePrefix = "plugin_"
 // could not sweep because they have no primary key (outside SQLite, which has rowid).
 type Discovery struct {
 	Rules []Rule
+	// Undeclared lists "table.column" names a plugin declared as encrypted that the live table
+	// does not have as a text column; the run logs them, since the declaration is then wrong.
+	Undeclared []string
 	// Skipped lists plugin tables that cannot be walked by key, so their cells are only counted.
 	Skipped []SkippedTable
 	// Unreadable lists plugin tables whose catalog read failed; they are reported and passed over so
@@ -148,8 +157,10 @@ type SkippedTable struct {
 }
 
 // DiscoverPluginRules lists every `plugin_*` table's text columns from the live schema,
-// leaving out tables the static registry already covers.
-func DiscoverPluginRules(ctx context.Context, database *sql.DB, driver db.Driver, registry []Rule) (Discovery, error) {
+// leaving out tables the static registry already covers. decls are the plugins' encrypted-columns
+// declarations: a declared JSON column is swept by its paths, and declared keys walk a table that
+// has no primary key of its own.
+func DiscoverPluginRules(ctx context.Context, database *sql.DB, driver db.Driver, registry []Rule, decls []plugincaps.Capability) (Discovery, error) {
 	tables, err := db.ListTables(ctx, database, driver)
 	if err != nil {
 		return Discovery{}, err
@@ -158,6 +169,7 @@ func DiscoverPluginRules(ctx context.Context, database *sql.DB, driver db.Driver
 	for _, r := range registry {
 		covered[strings.ToLower(r.Table)] = true
 	}
+	declared := declarationsByTable(decls)
 	var out Discovery
 	// bounded by the tables in the schema
 	for _, table := range tables {
@@ -178,10 +190,17 @@ func DiscoverPluginRules(ctx context.Context, database *sql.DB, driver db.Driver
 				text = append(text, c.name)
 			}
 		}
+		decl, isDeclared := declared[strings.ToLower(table)]
+		if isDeclared {
+			out.Undeclared = append(out.Undeclared, missingDeclared(table, decl, text)...)
+		}
 		if len(text) == 0 {
 			continue
 		}
 		keys, intKeys, err := walkKey(ctx, database, driver, table, cols)
+		if err == nil && len(keys) == 0 && isDeclared {
+			keys, intKeys = declaredKeys(decl.Keys, cols)
+		}
 		if err != nil {
 			if ctx.Err() != nil {
 				return Discovery{}, ctx.Err()
@@ -199,10 +218,79 @@ func DiscoverPluginRules(ctx context.Context, database *sql.DB, driver db.Driver
 			if slices.ContainsFunc(keys, func(k string) bool { return strings.EqualFold(k, col) }) {
 				continue
 			}
-			out.Rules = append(out.Rules, Rule{Table: table, Keys: keys, Value: col, Kind: RulePlugin, IntKeys: intKeys})
+			r := Rule{Table: table, Keys: keys, Value: col, Kind: RulePlugin, IntKeys: intKeys}
+			if paths := declaredPaths(decl, col); len(paths) > 0 {
+				r.Kind, r.JSONPaths = RulePluginJSON, paths
+			}
+			out.Rules = append(out.Rules, r)
 		}
 	}
 	return out, nil
+}
+
+// declarationsByTable indexes the declarations by lower-cased table name. Two plugins naming one
+// table (possible only where one slug's prefix contains another's) resolve to the first in the
+// registry's slug order, so the answer never depends on load order.
+func declarationsByTable(decls []plugincaps.Capability) map[string]plugincaps.Capability {
+	out := make(map[string]plugincaps.Capability, len(decls))
+	for _, d := range decls {
+		if d.Kind != plugincaps.KindEncryptedColumns || !strings.HasPrefix(d.Table, pluginTablePrefix) {
+			continue
+		}
+		if _, dup := out[strings.ToLower(d.Table)]; !dup {
+			out[strings.ToLower(d.Table)] = d
+		}
+	}
+	return out
+}
+
+// missingDeclared names the declared columns the live table does not have as text columns.
+func missingDeclared(table string, decl plugincaps.Capability, text []string) []string {
+	var out []string
+	for _, c := range decl.Columns {
+		if !slices.ContainsFunc(text, func(t string) bool { return strings.EqualFold(t, c.Name) }) {
+			out = append(out, table+"."+c.Name)
+		}
+	}
+	return out
+}
+
+// declaredKeys returns the declared walk key when every column of it exists, with which are
+// integers; none otherwise, so the table stays skipped and counted rather than walked wrongly.
+func declaredKeys(keys []string, cols []columnType) ([]string, []bool) {
+	if len(keys) == 0 {
+		return nil, nil
+	}
+	out := make([]string, 0, len(keys))
+	ints := make([]bool, 0, len(keys))
+	for _, k := range keys {
+		i := slices.IndexFunc(cols, func(c columnType) bool { return strings.EqualFold(c.name, k) })
+		if i < 0 {
+			return nil, nil
+		}
+		out = append(out, cols[i].name)
+		ints = append(ints, isIntType(cols[i].typ))
+	}
+	return out, ints
+}
+
+// declaredPaths returns the parsed JSON paths a declaration gives col; none for an undeclared
+// column or one declared as a whole value. Paths were validated at load, so a parse error only
+// drops that one path.
+func declaredPaths(decl plugincaps.Capability, col string) [][]string {
+	for _, c := range decl.Columns {
+		if !strings.EqualFold(c.Name, col) {
+			continue
+		}
+		var out [][]string
+		for _, p := range c.JSONPaths {
+			if segs, err := plugincaps.ParseJSONPath(p); err == nil {
+				out = append(out, segs)
+			}
+		}
+		return out
+	}
+	return nil
 }
 
 // sqliteRowid is the implicit key of a SQLite table declared without a primary key.
